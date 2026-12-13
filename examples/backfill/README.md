@@ -2,17 +2,17 @@
 
 `provenance_builder.py` maps an arbitrary source export (JSONL or CSV) into
 `capsule-seal-request/v1` files that carry a `provenance_mode: backfilled` block
-(`demo/backfill/test_provenance_builder.py` has its tests); `strip_labels.py`
+(`examples/backfill/test_provenance_builder.py` has its tests); `strip_labels.py`
 removes hand labels from a record before it is sealed. Both are
 operator-side data-prep scripts, not a compiler input.
 
 tau2 runs do not come through here. They enter the way an agent host's own logs
-do, each conversation into a case book of its own: `demo/quickstart/tau2_reader.py rows`
+do, each conversation into a case book of its own: `examples/quickstart/tau2_reader.py rows`
 writes the `backfill-source-record/v0` rows, `capsulectl book backfill run --case-books`
 imports them in one pass (each case book's import record declares its window and
 gaps), `tau2_reader.py cases --pass` writes one seal request per conversation with
 its `provenance_mode`, and `capsulectl book case publish` seals each into its book. See
-[the outcome report runbook](../quickstart/RUNBOOK.md) (step 7) for the steps, and `tests/tau2_book.sh` for the
+[the outcome report runbook](../quickstart/RUNBOOK.md) (step 7) for the steps, and `judge/tests/tau2_book.sh` for the
 sequence the pipelines run.
 
 The seal request's `case` block, with `--case-model`:

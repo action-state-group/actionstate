@@ -66,7 +66,7 @@ def test_the_approved_commit_is_fixed_before_approval_and_the_build_precedes_aut
 
 
 def test_the_credential_file_is_kept_out_of_the_image_context():
-    ignore = (WF.parents[2] / "demo" / "ard" / "hosted" / "Dockerfile.dockerignore").read_text().split()
+    ignore = (WF.parents[2] / "examples" / "ard" / "hosted" / "Dockerfile.dockerignore").read_text().split()
     assert "gha-creds-*.json" in ignore and "**/gha-creds-*.json" in ignore
 
 
@@ -84,7 +84,7 @@ def test_every_deployed_service_is_labeled_and_runs_as_the_bucket_only_account()
     text = WF.read_text()
     assert "--labels app=ard-demo" in text
     assert 'RUNTIME_SA: ard-seller-runtime@fluxxom.iam.gserviceaccount.com' in text and '--service-account "$RUNTIME_SA"' in text
-    deploy = (WF.parents[2] / "demo" / "ard" / "hosted" / "DEPLOY.md").read_text()
+    deploy = (WF.parents[2] / "examples" / "ard" / "hosted" / "DEPLOY.md").read_text()
     assert deploy.count("--labels app=ard-demo") >= 3 and deploy.count("--service-account ard-seller-runtime@") >= 2
 
 
@@ -142,10 +142,10 @@ RECORD = "\n".join(["evidencebook-skills: " + "a" * 40, "release-set: 7 " + SET_
 
 def stand_in_set(root, assets):
     """A repository root whose pinned set is a stand-in: the helper's calls the resolve step makes."""
-    (root / "demo" / "ard").mkdir(parents=True)
+    (root / "examples" / "ard").mkdir(parents=True)
     (root / "set.json").write_text(json.dumps({"components": {
         "capsule-cli": {"commit": "b" * 40}, "capsulectl": {"commit": "c" * 40, "tag": "capsulectl/v1.2.3", "assets": assets}}}))
-    (root / "demo" / "ard" / "release_set.sh").write_text(
+    (root / "examples" / "ard" / "release_set.sh").write_text(
         'rs_pin() { if [ "$1" = release_set ]; then echo 7; else echo ' + SET_DIGEST + '; fi; }\n'
         'rs_pinned() { cp set.json "$1"; }\n'
         "rs_get() { python3 -c 'import json,sys\nv=json.load(open(sys.argv[1]))\nfor k in sys.argv[2].split(\".\"): v=v[k]\nprint(v)' \"$1\" \"$2\"; }\n")
@@ -163,12 +163,12 @@ def test_the_set_is_resolved_before_the_approval_in_the_image_records_own_format
     assert out.read_text() == f"record<<END_OF_RECORD\n{RECORD}\nEND_OF_RECORD\n"
     assert RECORD in summary.read_text()
     # the same six labels, in the same order, as the build writes into the image
-    install = (WF.parents[2] / "demo" / "ard" / "hosted" / "install_release.sh").read_text()
+    install = (WF.parents[2] / "examples" / "ard" / "hosted" / "install_release.sh").read_text()
     written = next(line for line in install.splitlines() if line.startswith('{ echo "evidencebook-skills:'))
     assert re.findall(r'echo "([\w-]+):', written + install.split(written)[1].splitlines()[1]) == [line.split(":")[0] for line in RECORD.splitlines()]
     # the engine is the release's asset, installed by the same checked download as the plugins, and no longer built from a clone
     assert '"capsule-engine-$V-$PLATFORM"' in install and "go build" not in install and "capsule-engine-$V-$PLATFORM $(sha256sum" in install
-    assert "go build" not in (WF.parents[2] / "demo" / "ard" / "hosted" / "Dockerfile").read_text()
+    assert "go build" not in (WF.parents[2] / "examples" / "ard" / "hosted" / "Dockerfile").read_text()
 
 
 def test_a_set_without_the_engine_asset_approves_nothing(tmp_path):
@@ -199,8 +199,8 @@ def test_an_image_that_is_not_what_was_approved_stops_the_run(tmp_path, approved
 def redeploy(tmp_path, cannot_disable="", cannot_move="", interrupt=False):
     """The whole redeploy step against a fake gcloud, with kestrel's signed check failing after both services were deployed.
     Returns the exit status, the output and the log of gcloud calls and waits."""
-    (tmp_path / "demo" / "ard" / "hosted").mkdir(parents=True)
-    (tmp_path / "demo" / "ard" / "hosted" / "signed_check.py").write_text(
+    (tmp_path / "examples" / "ard" / "hosted").mkdir(parents=True)
+    (tmp_path / "examples" / "ard" / "hosted" / "signed_check.py").write_text(
         "import sys\nsys.exit(3 if 'kestrel' in sys.argv[1] else 0)\n")
     log = tmp_path / "calls"
     gcloud = r'''

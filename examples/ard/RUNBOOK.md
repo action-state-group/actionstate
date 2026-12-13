@@ -79,7 +79,7 @@ The countersigner is a program that adds its own signature to a deal record some
 First wait until the time step 4 printed ("counts it from …"), which is a minute or two after step 4 ended. A seller's window opened before then waits until that time to publish its card, so Maya may find no seller yet ([Troubleshooting 4](#troubleshooting)).
 
 ```
-(cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/goose/open-windows.py --rail fake)
+(cd ~/ard-demo/evidencebook-skills && .venv/bin/python examples/ard/goose/open-windows.py --rail fake)
 ```
 
 **Expect:** four Goose windows in quarters, and the terminal prints "tiled the four windows in quarters" (or it prints "could not tile"; then use the line below). On a screen too short for two rows of Goose's smallest windows it prints "tiled the four windows in quarters as far as this screen allows" and says by how many points the top two windows overlap the bottom two: that is as tiled as the screen can be, so click a window to bring it forward. A window opens each card and receipt page in your browser when you ask for one. The first time, allow macOS's two prompts (System Events, Accessibility).
@@ -322,7 +322,7 @@ Shows that a seller cannot stall a dispute by going silent: the buyer already ho
 4. Open Kestrel's window again (the script refuses while Goose runs, so print the link and open it). If it asks, click Trust and Execute; it shows no prompt when Goose already trusts this recipe:
 
    ```
-   (cd ~/ard-demo/evidencebook-skills && ARD_OPEN_PAGES=1 .venv/bin/python demo/ard/goose/open-windows.py --rail fake --only kestrel --print)
+   (cd ~/ard-demo/evidencebook-skills && ARD_OPEN_PAGES=1 .venv/bin/python examples/ard/goose/open-windows.py --rail fake --only kestrel --print)
    open 'THE-LINK-IT-PRINTED'
    ```
 
@@ -396,7 +396,7 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
 
 ## The testbed: every role in one step
 
-`testbed.sh` brings up every role of the deal with one command: the four Goose windows, and four roles that run no agent (the witness, the payment rail, the catalog and the countersigner), each in a window of the tmux session `ard-testbed` that shows what the parties sent that role and got back. Which roles, witness and rail: `demo/ard/testbed.yaml`.
+`testbed.sh` brings up every role of the deal with one command: the four Goose windows, and four roles that run no agent (the witness, the payment rail, the catalog and the countersigner), each in a window of the tmux session `ard-testbed` that shows what the parties sent that role and got back. Which roles, witness and rail: `examples/ard/testbed.yaml`.
 
 1. Bring it up. It runs the set-up script first, quits Goose if it runs (it asks), then does steps 3 to 6 (reset, the sample history, the countersigner, the four windows):
 
@@ -421,26 +421,26 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
 3. Quit and re-entry. Quit Goose (Cmd+Q), then open the windows again on the same home and witness, without reset (needs the three paths of step 2 exported; with the local witness it refuses once that witness has stopped, after a restart of the Mac say: bring the testbed up again). Each window opens on its own records, as a new chat:
 
    ```
-   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/testbed.py reopen)
+   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python examples/ard/testbed.py reopen)
    ```
 
    With `--agents cli`, end each agent session in its window instead: press Ctrl-C until it prints "session closed" (two presses while it is idle, more while its turn is still running, since the first presses only interrupt the turn), and wait for the window to close, which can take up to a minute. Then run the same command with `--agents cli`; it starts only the sessions that are gone, each on its own records, as a new chat:
 
    ```
-   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/testbed.py reopen --agents cli)
+   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python examples/ard/testbed.py reopen --agents cli)
    ```
 
    **Expect:** "started the … goose sessions", naming the sessions it restarted, then the line saying the agents are goose sessions in tmux.
 4. Shut down: quit Goose, then close the screens, reset and stop the local witness:
 
    ```
-   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/testbed.py down)
+   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python examples/ard/testbed.py down)
    ```
 
    With `--agents cli` there is no Goose to quit: add `--agents cli` to the command, which ends the four sessions itself first:
 
    ```
-   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/testbed.py down --agents cli)
+   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python examples/ard/testbed.py down --agents cli)
    ```
 
    **Expect:** it says it removed the demo's folder (and stopped the local witness, if you used one), and the tmux screens close. If Goose is still closing when you run it, it waits a few seconds; if Goose is then still running it asks "Goose Desktop is still running. Quit Goose now so the testbed can shut down?": answer `y`.

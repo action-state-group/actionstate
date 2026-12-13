@@ -247,7 +247,7 @@ def merge_subject_history(members):
 
 def main(argv):
     """`subject_history.py check --tier T --salt-file F --share-id ID`: exit 0 when a build may carry subject
-    history on those arguments, else 2 with the reason on stderr (scripts/report.sh asks before any judge runs)."""
+    history on those arguments, else 2 with the reason on stderr (judge/report.sh asks before any judge runs)."""
     import argparse
     import sys
     ap = argparse.ArgumentParser(prog="subject_history.py check")

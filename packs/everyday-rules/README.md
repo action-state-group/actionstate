@@ -1,6 +1,6 @@
 # everyday-rules
 
-An example pack. Whether it becomes a supported one is open under evidencebook-skills#192, where Steven picks the supported list. It judges the semantic rows of an Everyday Rules set; `pack-source.yaml` is the source and `compiled/` is what `scripts/pack_compile.py` writes from it.
+An example pack. Whether it becomes a supported one is open under evidencebook-skills#192, where Steven picks the supported list. It judges the semantic rows of an Everyday Rules set; `pack-source.yaml` is the source and `compiled/` is what `compiler/pack_compile.py` writes from it.
 
 ## Labelled cases
 

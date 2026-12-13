@@ -1,11 +1,11 @@
 """The evidencebook-report skill's three grades, at the pieces this repo owns.
 
-Grade 1 (narrated): scripts/narration_check.py over records given to it.
-Grade 2 (sealed and checked): scripts/report.sh --seal against a stub
+Grade 1 (narrated): judge/narration_check.py over records given to it.
+Grade 2 (sealed and checked): judge/report.sh --seal against a stub
 capsulectl, which isolates what report.sh decides: that it seals, that it runs
 `book report check`, and that a page which does not match is never left at
---out. tests/fresh_env_report.sh runs the same against a real capsulectl.
-No pack: scripts/packs.py's refusal.
+--out. judge/tests/fresh_env_report.sh runs the same against a real capsulectl.
+No pack: compiler/packs.py's refusal.
 """
 import json
 import os
@@ -17,8 +17,8 @@ import sys
 import tempfile
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 sys.path.insert(0, str(ROOT / "tests"))
 import narration_check  # noqa: E402
 import packs  # noqa: E402
@@ -129,7 +129,7 @@ class Narration(unittest.TestCase):
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
         (tmp / "r.json").write_text(json.dumps(RESULT))
         (tmp / "n.txt").write_text(narration(f"The report [{RID}] evaluated 13 checks."))
-        proc = subprocess.run([sys.executable, str(ROOT / "scripts/narration_check.py"), "--narration",
+        proc = subprocess.run([sys.executable, str(ROOT / "judge/narration_check.py"), "--narration",
                                str(tmp / "n.txt"), "--record", f"{RID}={tmp / 'r.json'}"],
                               capture_output=True, text=True)
         self.assertEqual(proc.returncode, 1, proc.stderr)
@@ -170,7 +170,7 @@ class NoPack(unittest.TestCase):
         self.assert_honest(answer)
 
     def test_refuse_needs_no_pack_name(self):
-        proc = subprocess.run([sys.executable, str(ROOT / "scripts/packs.py"), "refuse"],
+        proc = subprocess.run([sys.executable, str(ROOT / "compiler/packs.py"), "refuse"],
                               capture_output=True, text=True)
         self.assertEqual(proc.returncode, packs.REFUSED, proc.stderr)
         answer = json.loads(proc.stdout)
@@ -224,8 +224,8 @@ class SealedAndChecked(unittest.TestCase):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="test-report-grades-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         shutil.copytree(ROOT / "scripts", self.tmp / "scripts")
-        _exe(self.tmp / "scripts" / "run_daily.py", STUB_RUN_DAILY)
-        _exe(self.tmp / "scripts" / "rollup_day.py", STUB_ROLLUP_DAY)
+        _exe(self.tmp / "judge" / "run_daily.py", STUB_RUN_DAILY)
+        _exe(self.tmp / "judge" / "rollup_day.py", STUB_ROLLUP_DAY)
         self.ctl = self.tmp / "capsulectl"
         _exe(self.ctl, STUB_CAPSULECTL)
         self.spec = self.tmp / "contract.json"
@@ -240,7 +240,7 @@ class SealedAndChecked(unittest.TestCase):
                     "STUB_DAYS": "2026-10-01", "STUB_CALLS": str(self.calls_log),
                     "PATH": f"{pathlib.Path(sys.executable).parent}{os.pathsep}{env.get('PATH', '')}"})
         env.update(env_extra)
-        cmd = [BASH, str(self.tmp / "scripts" / "report.sh"), "--spec", str(self.spec), "--profile", "p",
+        cmd = [BASH, str(self.tmp / "judge" / "report.sh"), "--spec", str(self.spec), "--profile", "p",
                "--date", "2026-10-01", "--out", str(self.out), "--capsulectl", str(self.ctl),
                "--work", str(self.tmp / "work"), *args]
         return subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=120)

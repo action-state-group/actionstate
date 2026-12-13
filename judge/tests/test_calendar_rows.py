@@ -1,4 +1,4 @@
-"""scripts/calendar_rows.py: the rows a report's calendar reads and the plan that selects them (#747)."""
+"""judge/calendar_rows.py: the rows a report's calendar reads and the plan that selects them (#747)."""
 import contextlib
 import io
 import json
@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 import calendar_rows  # noqa: E402
 
 

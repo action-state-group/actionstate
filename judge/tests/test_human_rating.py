@@ -1,6 +1,6 @@
 """The weekly run's human ratings validate against AAC's human-rating/v1.
 
-tests/fixtures/human-rating-v1.json is a byte copy of agent-action-capsule's
+vectors/skills/human-rating-v1.json is a byte copy of agent-action-capsule's
 `schemas/judge/human-rating-v1.json` at commit `2821c56d40325fecfb767881960083e018b0c249`,
 SHA-256 `7f10ba6bdaf9e772aa4253ff9ad192865b9dac2bd3dfbcee4b69c8880e9f2b0d`.
 """
@@ -10,13 +10,13 @@ import pathlib
 import sys
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
 import jsonschema  # noqa: E402
 
 from human_rating import counted_cases, human_rating_record, statements  # noqa: E402
 
-SCHEMA_PATH = pathlib.Path(__file__).resolve().parent / "fixtures" / "human-rating-v1.json"
+SCHEMA_PATH = pathlib.Path(__file__).resolve().parents[2] / "vectors" / "skills" / "human-rating-v1.json"
 SCHEMA_SHA256 = "7f10ba6bdaf9e772aa4253ff9ad192865b9dac2bd3dfbcee4b69c8880e9f2b0d"
 REPORT = "ab" * 32
 RATER = {"role": "airline support lead", "qualification": "ten years in airline support", "stated_by": "rater"}

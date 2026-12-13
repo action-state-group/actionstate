@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate fixtures/two-case.json from tests/fixtures/inference-deals/{payer,provider}.jsonl,
+"""Regenerate fixtures/two-case.json from vectors/skills/inference-deals/{payer,provider}.jsonl,
 the two ledgers a Mesh node's own producer sealed for one scripted run.
 
     python3 packs/inference-deals/fixtures/generate.py > packs/inference-deals/fixtures/two-case.json
@@ -8,7 +8,7 @@ The `met` cases carry one deal's sealed records unchanged. The paid_as_agreed `n
 The other two are a copy of a sealed record set with one value edited: for served_as_agreed one settlement observation's amount_msat plus 1; for
 served_named_model the resolved_model_id replaced. The edited records keep their original
 capsule_id and signature, so they are no longer sealed records: the evaluator
-(scripts/evaluators/inference_deals.py) never verifies a seal, and these cases test its
+(compiler/evaluators/inference_deals.py) never verifies a seal, and these cases test its
 reading of the fields, not the seal.
 """
 import copy
@@ -17,7 +17,7 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-sys.path[:0] = [str(ROOT / "scripts" / "evaluators"), str(ROOT / "tests")]
+sys.path[:0] = [str(ROOT / "compiler" / "evaluators"), str(ROOT / "compiler" / "tests")]
 import inference_deals as d  # noqa: E402
 import test_inference_deals as T  # noqa: E402
 

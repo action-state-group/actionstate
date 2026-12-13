@@ -41,10 +41,10 @@ From the repository root, at the commit the guest README names:
 
 ```
 IMAGE=us-central1-docker.pkg.dev/fluxxom/ard-demo/seller:$(git rev-parse --short=12 HEAD)
-gcloud builds submit --config demo/ard/hosted/cloudbuild.yaml --substitutions _IMAGE=$IMAGE,_DEMO_SHA=$(git rev-parse HEAD) .
+gcloud builds submit --config examples/ard/hosted/cloudbuild.yaml --substitutions _IMAGE=$IMAGE,_DEMO_SHA=$(git rev-parse HEAD) .
 ```
 
-The build always runs without the layer cache (`--no-cache`) and installs the release set `release-set.pin` names, with its capsule-engine asset, each file checked against the set's digest, and writes the
+The build always runs without the layer cache (`--no-cache`) and installs the release set `examples/release-set.pin` names, with its capsule-engine asset, each file checked against the set's digest, and writes the
 set, versions and commits, the engine asset and its digest, and the demo commit, into the image (`/build.json` reports them). Record the image digest you deploy.
 
 ## 3. Seed each seller (once; the key is made inside GCP and never printed)
@@ -79,7 +79,7 @@ a service two: the project-number form and a hash form; `gcloud run services des
 lists them; the redeploy workflow reads them and sets the variable). A signed request is judged against the `https://` target of the Host it
 arrived with, so one signed for the other seller's host fails, and the endpoint refuses any other Host with 421.
 Check: `curl https://<the *.run.app URL>/health` answers `ok`, `/build.json` names the release, and
-`python3 demo/ard/hosted/signed_check.py https://<the *.run.app URL>` (needs `mcp` and `cryptography`) answers `SIGNED CHECK OK`: a
+`python3 examples/ard/hosted/signed_check.py https://<the *.run.app URL>` (needs `mcp` and `cryptography`) answers `SIGNED CHECK OK`: a
 signed `deal_list` and `ard_get`, as a buyer sends them. The unsigned checks alone passed on the first deploy while every signed
 request was refused.
 
@@ -141,7 +141,7 @@ A CAA record, if the zone has one, must allow `pki.goog` and `letsencrypt.org`. 
 
 ## 7. Hand run of the hosted flow (before guests are told)
 
-As a guest does it, on a Mac with only the buyer side installed by the README (the hosted path is chosen with `.venv/bin/python demo/ard/goose/open-windows.py --rail fake --hosted`, Maya's window only, after the release set-up (no `--main`), the reset and `demo.py seed --hosted`; `demo.py run --hosted` is a development-only terminal tool, never the hand run; the path is in `demo/ard/RUNBOOK-DNS.md`): install, start the demo, confirm the first screen
+As a guest does it, on a Mac with only the buyer side installed by the README (the hosted path is chosen with `.venv/bin/python examples/ard/goose/open-windows.py --rail fake --hosted`, Maya's window only, after the release set-up (no `--main`), the reset and `demo.py seed --hosted`; `demo.py run --hosted` is a development-only terminal tool, never the hand run; the path is in `examples/ard/RUNBOOK-DNS.md`): install, start the demo, confirm the first screen
 says it found the sellers through DNS-AID and that they are demo sellers run by Action State; run one deal to the end on the
 simulated rail; open Maya's view of the seller's card and check that after the witness stamps the deal (about a minute) the card shows N+1 deals, 1 not final yet (a guest's deal is on the card and stays not final for 7 days; the guest screen says so, and that the seller's history is shared by every guest); try a dispute and read the plain refusal; then repeat from a second Mac or
 a second home folder at the same time; stop in the middle of a deal, wait for the instance to scale to zero, and continue.
@@ -191,7 +191,7 @@ Say a redeploy is on when you run one.
 ## 9. Publishing a changed seller file or disclosure pack — writes the bucket, needs the coordinator's approval each time
 
 A redeploy does not change what a hosted seller publishes: its commitment and disclosure policy are served from
-`base/SELLER.tar`, written once by the seed. After a change to `demo/ard/sellers/SELLER.yaml` (what it discloses) or to its
+`base/SELLER.tar`, written once by the seed. After a change to `examples/ard/sellers/SELLER.yaml` (what it discloses) or to its
 disclosure pack, publish them under the identity the seller already has. `server.py publish` re-signs those two files with
 the seller's own key and leaves the rest of the base, and the live book, as they are (`hosted/publish.py`).
 

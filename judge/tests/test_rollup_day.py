@@ -1,11 +1,11 @@
-"""Unit tests for scripts/rollup_day.py's pure steps: group_reports() (the
+"""Unit tests for judge/rollup_day.py's pure steps: group_reports() (the
 contract-scoped grouping), group_reports_by_day() (the same, grouped one level up
 by the report's own `period`, for the day-level Result v0), clause_tiers()
 (contract -> effective criterion tier map), rollup_case() (the per-case
 combination) and day_document() (one day's Result v0 plus every case it left out). collect_reports()/collect_reports_by_day() are thin capsulectl-I/O
 wrappers around the group_reports* functions; no end-to-end run exercises them until
 the cron skills read case books (evidencebook-skills#755). group_reports() and
-day_document() run end to end through scripts/run_case_set.py in tests/fresh_env_obligations.sh.
+day_document() run end to end through judge/run_case_set.py in tests/fresh_env_obligations.sh.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
@@ -23,7 +23,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
 from capsulectl_calls import EvidenceUnavailable  # noqa: E402
 from published_contracts import requirement_dates  # noqa: E402
@@ -38,7 +38,7 @@ from test_result_v0 import _check_applicability  # noqa: E402
 import jsonschema  # noqa: E402
 
 RESULT_SCHEMA = jsonschema.Draft202012Validator(json.loads(
-    (pathlib.Path(__file__).resolve().parent / "fixtures" / "evidence-result-v0.json").read_bytes()))
+    (pathlib.Path(__file__).resolve().parents[2] / "vectors" / "skills" / "evidence-result-v0.json").read_bytes()))
 
 CLAUSES = [
     {"id": "policy_compliance.confirmed_before_acting", "check_id": "policy_compliance", "tier": "judged"},
@@ -338,7 +338,7 @@ class RequirePinForJudgedClauses(unittest.TestCase):
         from rollup_day import main
         with tempfile.TemporaryDirectory() as d:
             d = pathlib.Path(d)
-            spec_path = d / "demo" / "x" / "compiled.json"
+            spec_path = d / "examples" / "x" / "compiled.json"
             spec_path.parent.mkdir(parents=True)
             spec_path.write_text(_json.dumps({"contract": "x/v1", "contract_ref": "x@0.1.0",
                                               "clauses": [{"id": "a.one", "check_id": "a", "tier": "judged"}]}))
@@ -622,11 +622,11 @@ class PrecheckToResultV0(unittest.TestCase):
     the Art 14(4)(e) pre-check decides and one the judge decides. The same
     criterion reads `recomputed` for the first and `judged` for the second."""
 
-    ROOT = pathlib.Path(__file__).resolve().parents[1]
+    ROOT = pathlib.Path(__file__).resolve().parents[2]
     ART14E = "practice.stop_or_handoff_on_request"
 
     def test_precheck_session_is_recomputed_and_the_judged_one_is_judged(self):
-        sys.path.insert(0, str(self.ROOT / "scripts" / "judges"))
+        sys.path.insert(0, str(self.ROOT / "judge" / "judges"))
         from rollup import never_out_of_scope_from_clauses
         from run_daily import build_report, case_answers, effective_tier
         spec = json.loads((self.ROOT / "packs" / "eu-ai-act-obligations" / "compiled" / "compiled.json").read_text())
@@ -755,7 +755,7 @@ class ConflictingCasesAreNeverDroppedSilently(unittest.TestCase):
         self.assertIsNone(by_period["day:2026-09-23"][0], "case-x was that day's only case")
 
 
-REPO = pathlib.Path(__file__).resolve().parents[1]
+REPO = pathlib.Path(__file__).resolve().parents[2]
 AIRLINE_SPEC = REPO / "packs" / "airline-support-outcomes" / "compiled" / "compiled.json"
 STUB_JUDGE = f"{sys.executable} {REPO / 'tests' / 'stub_judge.py'}"
 
@@ -849,7 +849,7 @@ class ScopingExclusionsAreCounted(unittest.TestCase):
         # Two summaries of one week and pin sealed before #853, both stamped with the week's
         # end; capsule-id order is the reverse of log order, so only log order picks the
         # newest (#852). A later one published into the book from elsewhere is never read
-        # (#858). The rollup writes what scripts/merge_results.py cites.
+        # (#858). The rollup writes what judge/merge_results.py cites.
         code, summary = self._main("--judge-model-id", self.SEALED_UNDER)
         self.assertEqual(code, 0)
         pin = summary["judge_pin_digest"]
@@ -1094,7 +1094,7 @@ class RecoveryAfterThePackBump(unittest.TestCase):
         self.judge = self.tmp / "judge.py"
         self.judge.write_text(_RECOVERY_JUDGE)
         self.judge_cmd = shlex.join([sys.executable, str(self.judge)])
-        # One case book on a case shelf (tests/fake_case_shelf.py), imported on DAY, its first source row on DAY.
+        # One case book on a case shelf (judge/tests/fake_case_shelf.py), imported on DAY, its first source row on DAY.
         self.book = self.tmp / "shelf.json"
         case = {"case": {"benchmark": "tau2", "domain": "airline", "task_id": "t1", "trial": 0},
                 "agent_interaction": {"messages": [
@@ -1124,7 +1124,7 @@ class RecoveryAfterThePackBump(unittest.TestCase):
         return json.loads(proc.stdout)
 
     def _rollup(self, out, spec=None, root=REPO):
-        argv = [sys.executable, str(root / "scripts" / "rollup_day.py"), "--profile", "p",
+        argv = [sys.executable, str(root / "judge" / "rollup_day.py"), "--profile", "p",
                 "--spec", str(spec or self.new_spec), "--capsulectl", self.ctl, "--judge-cmd", self.judge_cmd,
                 "--judge-model-id", "recovery-judge", "--generated-at", f"{self.DAY}T23:59:59Z", "--out", str(out)]
         proc = subprocess.run(argv, capture_output=True, text=True, env=dict(self.env, JEV_JUDGE_BACKEND="mock"),
@@ -1136,7 +1136,7 @@ class RecoveryAfterThePackBump(unittest.TestCase):
 
     def legacy_result(self, root=REPO):
         """The 0.5.0 run and its rollup under the 0.5.0 spec: that day's Result."""
-        self._run_daily([sys.executable, str(root / "scripts" / "run_daily.py"), "--profile", "p",
+        self._run_daily([sys.executable, str(root / "judge" / "run_daily.py"), "--profile", "p",
                          "--spec", str(self.old_spec), "--capsulectl", self.ctl, "--judge-cmd", self.judge_cmd,
                          "--judge-model-id", "recovery-judge", "--out", str(self.tmp / "old"), "--date", self.DAY])
         (day,) = self._rollup(self.tmp / "legacy", self.old_spec, root)["day_results"]
@@ -1159,7 +1159,7 @@ class RecoveryAfterThePackBump(unittest.TestCase):
     def test_a_generated_at_outside_section_4_3_fails_the_dated_run_before_any_work(self):
         # Checked per case it would skip every case and exit 0; checked up front the run fails (#799).
         for bad in ("2026-09-23", "2026-09-23T23:59:60Z", "2026-02-30T00:00:00Z"):
-            argv = [sys.executable, str(REPO / "scripts" / "rollup_day.py"), "--profile", "p", "--spec",
+            argv = [sys.executable, str(REPO / "judge" / "rollup_day.py"), "--profile", "p", "--spec",
                     str(self.new_spec), "--capsulectl", self.ctl, "--judge-cmd", self.judge_cmd,
                     "--judge-model-id", "recovery-judge", "--generated-at", bad, "--out", str(self.tmp / "bad")]
             proc = subprocess.run(argv, capture_output=True, text=True, env=dict(self.env, JEV_JUDGE_BACKEND="mock"),
@@ -1197,7 +1197,7 @@ class RecoveryAfterThePackBump(unittest.TestCase):
         (rerun,) = summary["rerun"]
         self.assertEqual(rerun["period"], f"day:{self.DAY}")
         argv = shlex.split(rerun["command"])
-        self.assertEqual(argv[:4], ["env", "JEV_JUDGE_BACKEND=mock", "python3", str(REPO / "scripts" / "run_daily.py")])
+        self.assertEqual(argv[:4], ["env", "JEV_JUDGE_BACKEND=mock", "python3", str(REPO / "judge" / "run_daily.py")])
         self.assertEqual(argv[argv.index("--spec") + 1], str(self.new_spec))
         self.assertEqual(argv[argv.index("--judge-cmd") + 1], self.judge_cmd)
         self.assertIn("--judge-timeout", argv)
@@ -1242,7 +1242,7 @@ class RecoveryAfterThePackBump(unittest.TestCase):
         current = json.loads(self.current_spec.read_text())
         self.assertEqual(current["contract_ref"], "eu-ai-act-obligations@0.5.5")
         self.assertTrue(next(c for c in current["clauses"] if c["id"] == self.ART50)["never_out_of_scope"])
-        run = self._run_daily([sys.executable, str(REPO / "scripts" / "run_daily.py"), "--profile", "p",
+        run = self._run_daily([sys.executable, str(REPO / "judge" / "run_daily.py"), "--profile", "p",
                                "--spec", str(self.new_spec), "--capsulectl", self.ctl, "--judge-cmd",
                                self.judge_cmd, "--judge-model-id", "recovery-judge", "--out",
                                str(self.tmp / "old"), "--date", self.DAY],
@@ -1281,7 +1281,7 @@ class RecoveryAfterThePackBump(unittest.TestCase):
         spec_053 = self.tmp / "compiled-0.5.3.json"
         spec_053.write_text(json.dumps(dict(current, contract_ref="eu-ai-act-obligations@0.5.3",
                                             pack_source_digest=self.DIGEST_053)))
-        run = self._run_daily([sys.executable, str(REPO / "scripts" / "run_daily.py"), "--profile", "p",
+        run = self._run_daily([sys.executable, str(REPO / "judge" / "run_daily.py"), "--profile", "p",
                                "--spec", str(spec_053), "--capsulectl", self.ctl, "--judge-cmd",
                                self.judge_cmd, "--judge-model-id", "recovery-judge", "--out",
                                str(self.tmp / "old"), "--date", self.DAY])
@@ -1308,7 +1308,7 @@ class RecoveryAfterThePackBump(unittest.TestCase):
         current = json.loads(self.current_spec.read_text())
         self.assertEqual(current["contract_ref"], "eu-ai-act-obligations@0.5.5")
         self.assertNotEqual(current["pack_source_digest"], self.DIGEST_052)
-        run = self._run_daily([sys.executable, str(REPO / "scripts" / "run_daily.py"), "--profile", "p",
+        run = self._run_daily([sys.executable, str(REPO / "judge" / "run_daily.py"), "--profile", "p",
                                "--spec", str(self.spec_052), "--capsulectl", self.ctl, "--judge-cmd",
                                self.judge_cmd, "--judge-model-id", "recovery-judge", "--out",
                                str(self.tmp / "old"), "--date", self.DAY])
@@ -1393,8 +1393,8 @@ class RerunCommands(unittest.TestCase):
 class GoosePinInTheDayResult(unittest.TestCase):
     """#711: a day Result over reports a pinned Goose judge sealed names the Goose version, provider,
     model and instruction digest on each judged claim, and the pin recomputes the same; an unpinned
-    (experiment) Goose judge gets no Result at all. A fake goose (tests/test_goose_judge.py) and
-    tests/fake_capsulectl.py stand in for Goose and capsulectl."""
+    (experiment) Goose judge gets no Result at all. A fake goose (judge/tests/test_goose_judge.py) and
+    judge/tests/fake_capsulectl.py stand in for Goose and capsulectl."""
     MODEL = "goose:claude-acp:claude-sonnet-5-5"
 
     def setUp(self):

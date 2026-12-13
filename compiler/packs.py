@@ -14,7 +14,7 @@ answer without editing the skill.
                                   finds no pack covers
 
 NAME is a pack's directory name under packs/, its pack_id, or a name in
-SPEC_PACKS (a no-judge report-spec/v1 under scripts/specs/, which report.sh takes as it is). The refusal is
+SPEC_PACKS (a no-judge report-spec/v1 under compiler/specs/, which report.sh takes as it is). The refusal is
 JSON with the sentence the skill says to the person, naming the packs that
 exist by title; it carries no count and no judgment, because without a pack
 there is no Result to read one from.
@@ -27,7 +27,7 @@ import sys
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 import wire_presentation  # noqa: E402
 
 # report.sh's own default when a compiled pack has no presentation.json.
@@ -42,7 +42,7 @@ OFFER = ("I can narrate it from your records, without totals, or show your Histo
 
 
 def compiled_spec(root, name):
-    """The compiled contract scripts/pack_compile.py wrote for packs/NAME, beside
+    """The compiled contract compiler/pack_compile.py wrote for packs/NAME, beside
     its source (packs/NAME/compiled/). None if it is not compiled."""
     candidate = root / "packs" / name / "compiled" / "compiled.json"
     return candidate if candidate.is_file() else None
@@ -60,7 +60,7 @@ def pack_entry(root, source):
             wire_presentation.check_presentation(json.loads(presentation.read_text()))
             card = wire_presentation.card_of(*wire_presentation.default_wording(presentation))
         elif (compiled.get("presentation") or {}).get("card"):
-            # A deterministic pack (scripts/pack_compile.py EVALUATORS) names its card directly.
+            # A deterministic pack (compiler/pack_compile.py EVALUATORS) names its card directly.
             card = compiled["presentation"]["card"]
     return {
         "name": name,
@@ -80,13 +80,13 @@ def is_report_pack(source):
     return not (isinstance(scope, dict) and scope.get("kind") in ("admission", "disclosure"))
 
 
-# Report specs (scripts/specs/) that are supported Terms Packs without a pack-source.yaml:
+# Report specs (compiler/specs/) that are supported Terms Packs without a pack-source.yaml:
 # a no-judge report-spec/v1 that report.sh takes as it is.
 SPEC_PACKS = ("agent-activity-starter",)
 
 
 def spec_pack_entry(root, name):
-    path = root / "scripts" / "specs" / f"{name}.yaml"
+    path = root / "compiler" / "specs" / f"{name}.yaml"
     spec = yaml.safe_load(path.read_text())
     return {
         "name": name,
@@ -100,7 +100,7 @@ def spec_pack_entry(root, name):
 
 def list_packs(root=ROOT):
     packs = [pack_entry(root, s) for s in sorted((root / "packs").glob("*/pack-source.yaml")) if is_report_pack(s)]
-    return packs + [spec_pack_entry(root, n) for n in SPEC_PACKS if (root / "scripts" / "specs" / f"{n}.yaml").is_file()]
+    return packs + [spec_pack_entry(root, n) for n in SPEC_PACKS if (root / "compiler" / "specs" / f"{n}.yaml").is_file()]
 
 
 def require(name, root=ROOT):

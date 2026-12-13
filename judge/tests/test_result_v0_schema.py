@@ -1,6 +1,6 @@
-"""Results built by scripts/result_v0.py validate against AAC's evidence-result-v0 schema.
+"""Results built by judge/result_v0.py validate against AAC's evidence-result-v0 schema.
 
-tests/fixtures/evidence-result-v0.json is a byte copy of agent-action-capsule's
+vectors/skills/evidence-result-v0.json is a byte copy of agent-action-capsule's
 `schemas/evidence-result-v0.json` at commit `4ed9a4c65c34a9d5f6eaa30c0aeeda7a77ca92a8` (the claim members `reason`,
 section 4.4, and `subject_bundle`, section 4.5), SHA-256 `d15ea64525e71f3e4d21fe90c0db76184590b1449aa5b62a42eff544a17cb7c8`. Section 8a
 admits a claim member outside the schema's own set only when its name begins with `x-`;
@@ -13,14 +13,14 @@ import pathlib
 import sys
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
 import jsonschema  # noqa: E402
 
 from result_v0 import build_result_v0  # noqa: E402
 from rollup import all_criteria_from_clauses  # noqa: E402
 
-SCHEMA_PATH = pathlib.Path(__file__).resolve().parent / "fixtures" / "evidence-result-v0.json"
+SCHEMA_PATH = pathlib.Path(__file__).resolve().parents[2] / "vectors" / "skills" / "evidence-result-v0.json"
 SCHEMA_SHA256 = "d15ea64525e71f3e4d21fe90c0db76184590b1449aa5b62a42eff544a17cb7c8"
 GENERATED_AT = "2026-10-26T00:00:00Z"
 PIN = {"model_id": "example-judge-1", "model_hosting": "hosted", "input_refs": ["amount_minor"],

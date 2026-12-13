@@ -18,7 +18,7 @@ _paths.setup()
 
 # The tests never use the person's own demo folders (evidencebook-skills#357, #324): a laptop holds a seeded demo home
 # that CI's clean runner lacks, so a test that read it passed locally and failed on main (#353). Each folder below is
-# taken from its variable when that is set (scripts/check.sh gives every job fresh, empty ones) and is otherwise a fresh,
+# taken from its variable when that is set (scripts/skills-check.sh gives every job fresh, empty ones) and is otherwise a fresh,
 # empty one of this test process's own, so a laptop and CI test the same thing. The real folders are those of the user
 # this process runs as, from the password database: a test that changes $HOME (test_reset.py's ``mac``) never moves them.
 DEMO_HOMES = ("ARD_HOME", "ARD_GOOSE_ROOT", "ARD_TESTBED", "ARD_ACP_PREFIX", "ARD_CAPSULE_ANCHOR", "ARD_DEMO_DIR",

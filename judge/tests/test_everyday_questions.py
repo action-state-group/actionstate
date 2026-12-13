@@ -11,7 +11,7 @@ import unittest
 
 import yaml
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 SOURCE = ROOT / "packs" / "everyday-rules" / "pack-source.yaml"
 COMPILED = ROOT / "packs" / "everyday-rules" / "compiled" / "compiled.json"
 

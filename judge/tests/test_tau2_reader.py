@@ -1,4 +1,4 @@
-"""demo/quickstart/tau2_reader.py: one seal request per task, for the trial asked for, with its
+"""examples/quickstart/tau2_reader.py: one seal request per task, for the trial asked for, with its
 backfilled provenance, its book id and its person.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
@@ -12,8 +12,8 @@ import sys
 import tempfile
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "demo" / "quickstart"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "examples" / "quickstart"))
 
 import tau2_reader  # noqa: E402
 
@@ -92,7 +92,7 @@ class CaseModel(unittest.TestCase):
         return run_reader(d, results, *extra)[0]
 
     def test_default_case_has_no_model_and_the_old_id(self):
-        sys.path.insert(0, str(ROOT / "scripts"))
+        sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
         from capsulectl_calls import case_id_of
         out = self._run(dict(RESULTS, info=dict(RESULTS["info"], agent_info={"llm": "agent-a"})))
         case = out["task-1.json"]["payload"]["case"]
@@ -101,7 +101,7 @@ class CaseModel(unittest.TestCase):
         self.assertEqual(out["task-1.json"]["capsule"]["ActionID"], "urn:tau2:airline:task-1:trial-0")
 
     def test_case_model_puts_the_agent_in_case_id_and_action_id(self):
-        sys.path.insert(0, str(ROOT / "scripts"))
+        sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
         from capsulectl_calls import case_id_of
         ids = set()
         for llm in ("agent-a", "agent-b"):
@@ -117,7 +117,7 @@ class CaseModel(unittest.TestCase):
             self._run(RESULTS, "--case-model")
 
     def test_case_id_refuses_a_model_with_a_colon_or_a_slash(self):
-        sys.path.insert(0, str(ROOT / "scripts"))
+        sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
         from capsulectl_calls import case_id_of
         for model in ("a:b", "openai/gpt-4.1", "", "anthropic.claude-3-v1:0"):
             with self.assertRaisesRegex(ValueError, r"\[A-Za-z0-9\._-\]\+"):
@@ -227,9 +227,9 @@ class Backfilled(unittest.TestCase):
             self.assertEqual(tau2_reader.person_of(_task("0", known)), (want, None))
 
     def test_every_airline_task_in_the_shipped_file_names_a_person_in_its_user_db(self):
-        data = json.loads((ROOT / "airline-data" / "claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json")
+        data = json.loads((ROOT / "examples" / "airline-data" / "claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json")
                           .read_text())
-        users = json.loads((ROOT / "airline-data" / "db.json").read_text())["users"]
+        users = json.loads((ROOT / "examples" / "airline-data" / "db.json").read_text())["users"]
         people = [tau2_reader.person_of(t)[0] for t in data["tasks"]]
         self.assertEqual(len(people), 50)
         self.assertTrue(all(p in users for p in people), people)
@@ -309,7 +309,7 @@ class CaseBooks(unittest.TestCase):
             self._lines(results, "--case-model")
 
     def test_the_shipped_airline_file_gives_one_person_five_tickets_and_ten_people_two_to_five(self):
-        lines, _ = self._lines_of(ROOT / "airline-data" / "claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json")
+        lines, _ = self._lines_of(ROOT / "examples" / "airline-data" / "claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json")
         cases = [l for l in lines if l["kind"] == "case"]
         self.assertEqual(len(cases), 50)
         per_person = {}
@@ -376,7 +376,7 @@ class CaseBooks(unittest.TestCase):
 class RecordedTimes(unittest.TestCase):
     """evidencebook-skills#1167: every time the reader states is the results file's own, never a replay day."""
 
-    AIRLINE = ROOT / "airline-data" / "claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json"
+    AIRLINE = ROOT / "examples" / "airline-data" / "claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json"
 
     def _run(self, results_file, *extra):
         d = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))

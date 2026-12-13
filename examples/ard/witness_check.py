@@ -20,7 +20,7 @@ witness's receipt:
 
 What one check writes to the witness: the checkpoints of one new, empty log (hashes, a size and a time, never content).
 
-    python demo/ard/witness_check.py      # exit 0 when the witness took the stamp, 1 when not
+    python examples/ard/witness_check.py      # exit 0 when the witness took the stamp, 1 when not
 
 It needs ``ARD_EVIDENCEBOOK`` (the Goose reference's ``Ctl``) and ``CAPSULECTL_DEAL``, as the demo does. With
 ``ARD_WITNESS=off`` the demo names no witness, so there is nothing to check and it says so."""

@@ -1,4 +1,4 @@
-"""Runs tests/test_fresh_env_cleanup.sh so the unit-test discovery (fast.yml, scripts/check.sh) covers it (#594)."""
+"""Runs judge/tests/test_fresh_env_cleanup.sh so the unit-test discovery (fast.yml, scripts/skills-check.sh) covers it (#594)."""
 import pathlib
 import shutil
 import subprocess

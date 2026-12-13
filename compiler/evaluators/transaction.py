@@ -5,7 +5,7 @@ from each transaction's own record with no model and no key.
 
 A deal pack (`scope.kind: deal`; packs/sticker-sale and
 packs/coffee-beans-sale are the example packs) names this module as its
-`evaluator: transaction`; scripts/studio/terms.py runs it (`terms run`, `terms test`).
+`evaluator: transaction`; compiler/studio/terms.py runs it (`terms run`, `terms test`).
 Terms Pack Studio first demo, evidencebook-skills#117.
 
 A transaction is one normalized dict, the fields the deal store's records carry once
@@ -44,7 +44,7 @@ missed a delivery term.
                                seller accepted the price offered, not that the buyer was
                                charged it; an x-deal-v1 sale's accepted_price is the amount
                                the seller's own payee-observed settlement record says it
-                               received (scripts/studio/deal_store.py), so there it says
+                               received (compiler/studio/deal_store.py), so there it says
                                the seller was paid the price offered
 
 `CHECKS` is the closed list of check names a row may use; `CASES` builds the two
@@ -140,7 +140,7 @@ CASES = {
     "paid_before_delivered": lambda arg: (_delivered_after(datetime.timedelta(hours=2)),
                                           _delivered_after(datetime.timedelta(hours=-1))),
     # the miss is a delivery reported before payment (#186: it used to pass); the
-    # N days + 1 second edge is pinned in tests/test_terms_studio.py
+    # N days + 1 second edge is pinned in compiler/tests/test_terms_studio.py
     "delivered_within_days": lambda arg: (_delivered_after(datetime.timedelta(days=arg)),
                                           _delivered_after(datetime.timedelta(days=-arg))),
     "price_as_offered": lambda arg: ({"offered_price": 500, "accepted_price": 500},

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Goose judge: a --judge-cmd that asks a model through Goose, speaking the contract
-scripts/judges/jev_judge.py's docstring states and scripts/run_daily.py calls:
+judge/judges/jev_judge.py's docstring states and judge/run_daily.py calls:
 
-  python3 scripts/judges/goose_judge.py --provider claude-acp --model M --goose-version V [--goose PATH] [--timeout S]
-  python3 scripts/judges/goose_judge.py [--goose PATH] [--timeout S]          (an experiment, never pinned)
+  python3 judge/judges/goose_judge.py --provider claude-acp --model M --goose-version V [--goose PATH] [--timeout S]
+  python3 judge/judges/goose_judge.py [--goose PATH] [--timeout S]          (an experiment, never pinned)
 
 The request shapes, prompt, verdict options (out_of_scope where the request allows it), the identity
-check and the answer checks are scripts/judges/cli_judge.py's, reused, not copied: single
+check and the answer checks are judge/judges/cli_judge.py's, reused, not copied: single
 {"clause", ...} -> {"verdict", "rationale"}; batch {"clauses": [...]} -> {"answers": {id: ...}};
 describe {"describe": true[, "mode"]}. Only the transport differs: Goose instead of `claude -p` or
 `codex exec`.
@@ -24,12 +24,12 @@ answer's own metadata.inference.provider and requestedModel must equal --provide
 mismatch fails closed: there is no fallback provider. every judging call first runs preflight() (a
 session set up the same way must report no tools) and is then checked in Claude Code's own transcript
 (tools_that_ran()); describe makes no model call and reports the instruction digest with
-goose_version, goose_provider and goose_model, which scripts/judge_pin.py seals into the judge pin.
+goose_version, goose_provider and goose_model, which judge/judge_pin.py seals into the judge pin.
 
 Experiment (none of the three): Goose runs on the person's own Goose configuration, whatever provider
 and model it names. Every answer carries "experiment" and the model id is EXPERIMENT_MODEL_ID. Its
-describe exits non-zero, so no judge pin can be built for it: scripts/run_daily.py,
-scripts/run_case_set.py and scripts/rollup_day.py refuse to seal reports or build a Result from it.
+describe exits non-zero, so no judge pin can be built for it: judge/run_daily.py,
+judge/run_case_set.py and judge/rollup_day.py refuse to seal reports or build a Result from it.
 
 Any failure exits non-zero with the reason on stderr and prints nothing on stdout. What Goose cannot be
 made to promise is in docs/goose-judge.md.

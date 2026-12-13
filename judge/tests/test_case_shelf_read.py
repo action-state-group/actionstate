@@ -1,4 +1,4 @@
-"""scripts/case_shelf.py read_case reads a case's records together, in the records' order (#1080, #817, #830):
+"""judge/case_shelf.py read_case reads a case's records together, in the records' order (#1080, #817, #830):
 the obligations-report job spent most of its time in one `capsulectl get` process after another."""
 import pathlib
 import sys
@@ -7,8 +7,8 @@ import time
 import unittest
 from unittest import mock
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 
 import case_shelf  # noqa: E402
 from case_shelf import REPORT_ACTION, NotJudgeable, read_case  # noqa: E402

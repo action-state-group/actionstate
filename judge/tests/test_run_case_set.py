@@ -1,4 +1,4 @@
-"""Tests for scripts/run_case_set.py over a small case set (three case books), with a stand-in
+"""Tests for judge/run_case_set.py over a small case set (three case books), with a stand-in
 capsulectl that keeps the shelf in one JSON file and a stand-in judge that counts its calls.
 The real sequence is checked by hand against capsulectl (docs in the script's own docstring).
 
@@ -16,8 +16,8 @@ import sys
 import tempfile
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 
 import run_case_set  # noqa: E402
 from capsulectl_calls import EvidenceUnavailable  # noqa: E402
@@ -313,7 +313,7 @@ class ShelfFixture(unittest.TestCase):
                 "--judge-cmd", judge_cmd or f"{sys.executable} {self.dir / 'judge.py'}", "--judge-model-id", model,
                 "--date", "2026-12-02", "--generated-at", "2026-12-02T23:59:59Z",
                 "--out", str(self.dir / out), "--holder-checkpoint-key", KEY, *extra]
-        proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "run_case_set.py"), *argv],
+        proc = subprocess.run([sys.executable, str(ROOT / "judge" / "run_case_set.py"), *argv],
                               capture_output=True, text=True)
         self.stderr = proc.stderr
         return proc.returncode, json.loads(proc.stdout)
@@ -324,7 +324,7 @@ class DefaultJudgeCommand(unittest.TestCase):
         """#1102: Quickstart accepts a checkout path with a space; the default judge command split it in two."""
         with tempfile.TemporaryDirectory() as tmp:
             checkout = pathlib.Path(tmp) / "my checkout"
-            judge = checkout / "scripts" / "judges" / "jev_judge.py"
+            judge = checkout / "judge" / "judges" / "jev_judge.py"
             judge.parent.mkdir(parents=True)
             judge.write_text("import sys\nprint('ran', len(sys.argv))\n")
             argv = shlex.split(run_case_set.default_judge_cmd(checkout))
@@ -334,7 +334,7 @@ class DefaultJudgeCommand(unittest.TestCase):
 
     def test_the_default_for_this_checkout_splits_into_the_interpreter_and_the_script(self):
         self.assertEqual(shlex.split(run_case_set.DEFAULT_JUDGE_CMD),
-                         ["python3", str(ROOT / "scripts" / "judges" / "jev_judge.py")])
+                         ["python3", str(ROOT / "judge" / "judges" / "jev_judge.py")])
 
 
 class CaseSetRun(ShelfFixture):
@@ -445,7 +445,7 @@ class CaseSetRun(ShelfFixture):
 
 
 class GoosePinnedCaseSet(ShelfFixture):
-    """#711: a case-set Result judged by the pinned Goose judge (a fake goose, tests/test_goose_judge.py)
+    """#711: a case-set Result judged by the pinned Goose judge (a fake goose, judge/tests/test_goose_judge.py)
     names the Goose version, provider, model and instruction digest on each judged claim, and the pin
     recomputes the same; an unpinned Goose judge seals nothing and builds no Result."""
     MODEL = "goose:claude-acp:claude-sonnet-5-5"
@@ -785,7 +785,7 @@ class CalendarRows(unittest.TestCase):
                          "the cases are listed from a headers-only seal; the Result cites the one the caller chose")
 
     def test_a_period_needs_both_dates(self):
-        proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "run_case_set.py"), "--profile", "p", "--spec",
+        proc = subprocess.run([sys.executable, str(ROOT / "judge" / "run_case_set.py"), "--profile", "p", "--spec",
                                str(SPEC), "--date", "2026-12-02", "--generated-at", "2026-12-02T23:59:59Z",
                                "--out", str(self.dir / "x"), "--holder-checkpoint-key", KEY, "--from", "2026-11-28"],
                               capture_output=True, text=True)
@@ -819,7 +819,7 @@ class ContractHandoff(ShelfFixture):
     def test_the_published_contract_and_its_file_digest_reach_every_build(self):
         code, log = self.run_case_set("run")
         self.assertEqual(code, 0, log)
-        source = ROOT / "contracts" / "airline-support-outcomes" / "1.6.1.json"
+        source = ROOT / "compiler" / "contracts" / "airline-support-outcomes" / "1.6.1.json"
         digest = hashlib.sha256(source.read_bytes()).hexdigest()
         self.assertEqual(log["contract"], {"contract_ref": "airline-support-outcomes@1.6.1", "sha256": digest})
         builds = self.builds()
@@ -869,7 +869,7 @@ class ContractHandoff(ShelfFixture):
         self.assertIn("has no --contract", log["contract"])
 
 
-NO_JUDGE = ROOT / "scripts" / "specs" / "tau2-airline-no-judge.yaml"
+NO_JUDGE = ROOT / "compiler" / "specs" / "tau2-airline-no-judge.yaml"
 
 
 def cancelling_conversation(task_id, amount):
@@ -1025,7 +1025,7 @@ class NoJudgeSpec(unittest.TestCase):
         self.assertEqual(self.load()["seal_args"], [])
 
     def test_a_record_source_is_refused_over_a_case_set(self):
-        self.spec = ROOT / "scripts" / "specs" / "mesh-llm-settlement-draft.yaml"
+        self.spec = ROOT / "compiler" / "specs" / "mesh-llm-settlement-draft.yaml"
         code, log = self.run_case_set("run")
         self.assertEqual(code, 2)
         self.assertIn("case set holds conversations only", log["evidence_unavailable"])
@@ -1043,7 +1043,7 @@ class NoJudgeSpec(unittest.TestCase):
     def test_a_conversation_every_where_sets_aside_is_still_cited(self):
         # agent-activity-starter's three claims each set aside a conversation that made no tool call; the
         # third conversation here made none, and a case-set Result must still cite it
-        self.spec = ROOT / "scripts" / "specs" / "agent-activity-starter.yaml"
+        self.spec = ROOT / "compiler" / "specs" / "agent-activity-starter.yaml"
         code, log = self.run_case_set("run")
         self.assertEqual(code, 0, log)
         st = self.load()
@@ -1252,7 +1252,7 @@ class RegradeRows(ShelfFixture):
     _publish_own, _reports = EuOutputGaps._publish_own, EuOutputGaps._reports
 
     def rate(self, pin, ratings):
-        """A week-49 summary and one rating per (report, label, rated_at), as scripts/run_weekly.py seals them."""
+        """A week-49 summary and one rating per (report, label, rated_at), as judge/run_weekly.py seals them."""
         contract = json.loads(AIRLINE.read_text())["contract"]
         self._publish_own({"record_version": "calibration-summary/v1",
                            "record_id": f"urn:evidencebook-skills:calibration-summary:{contract}:week:2026-W49:{pin[:16]}",

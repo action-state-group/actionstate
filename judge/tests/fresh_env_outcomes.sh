@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Fresh-environment test for the outcomes adjudicator on a case shelf (evidencebook-skills#833): rubric v3.2's nine
-# jev-judged clauses (packs/tau2-outcomes/compiled/compiled.json), scripts/judges/jev_judge.py as the --judge-cmd and
-# scripts/rollup_day.py's all-required rollup, end to end with a clean HOME, over all 50 trial-0 claude-3-7-sonnet
+# jev-judged clauses (packs/tau2-outcomes/compiled/compiled.json), judge/judges/jev_judge.py as the --judge-cmd and
+# judge/rollup_day.py's all-required rollup, end to end with a clean HOME, over all 50 trial-0 claude-3-7-sonnet
 # airline tickets, each imported as its own case book with its conversation replayed onto one ended day.
 #
-# tests/fresh_env.sh's sibling: that one covers the single-clause contract and the weekly-blind-expert skill; this
+# judge/tests/fresh_env.sh's sibling: that one covers the single-clause contract and the weekly-blind-expert skill; this
 # one the daily skill judging all nine clauses at 50 cases, every capsule verifying and every bundle passing.
 #
 # Then the compiled airline-support-outcomes pack (packs/airline-support-outcomes/compiled) runs on a second
@@ -13,7 +13,7 @@
 # 0.95, above the mock's 0.9), a recomputed clause, and pin and pack_source_digest scoping in the rollup (each pack's
 # rollup counts the other's reports as excluded, never combines them).
 #
-#   tests/fresh_env_outcomes.sh [LOG_FILE]
+#   judge/tests/fresh_env_outcomes.sh [LOG_FILE]
 #
 # Environment:
 #   CAPSULECTL     a capsulectl binary that loads the capsulectl-book plugin (required; CAPSULECTL_PLUGIN_ROOTS
@@ -22,7 +22,7 @@
 #   AIRLINE_CASES  how many of them the airline-support-outcomes phase judges (default: 12)
 #
 # Needs Go (it builds tests/aacverify). No model runs anywhere: JEV_JUDGE_BACKEND=mock makes
-# scripts/judges/jev_judge.py a deterministic hash-of-request stand-in (its own docstring says so).
+# judge/judges/jev_judge.py a deterministic hash-of-request stand-in (its own docstring says so).
 set -euo pipefail
 
 CTL=${CAPSULECTL:?set CAPSULECTL to a capsulectl that loads the capsulectl-book plugin}
@@ -35,7 +35,7 @@ JUDGE="python3 $REPO/scripts/judges/jev_judge.py"
 MODEL="jev-1.13.0 (mock backend, no model read the conversation)"
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/fresh-env.XXXXXX")
-# BEGIN work-dir cleanup (checked by tests/test_fresh_env_cleanup.sh)
+# BEGIN work-dir cleanup (checked by judge/tests/test_fresh_env_cleanup.sh)
 # This run's own folder, the default log inside it included, is removed on every exit path (success, failure, INT, TERM, HUP).
 # Signal the process group, as Ctrl-C does: bash runs a trap only when its current foreground command ends, so a signal to the shell alone waits for it.
 # KEEP_WORK=1 keeps it and prints its path; pass LOG_FILE to keep the log without the folder.
@@ -91,11 +91,11 @@ profile() {
 }
 # daily PROFILE SPEC OUT, rollup PROFILE SPEC OUT: the two scripts as the cron and report.sh run them.
 daily() {
-  python3 scripts/run_daily.py --profile "$1" --spec "$2" --capsulectl "$CTL" --judge-cmd "$JUDGE" \
+  python3 judge/run_daily.py --profile "$1" --spec "$2" --capsulectl "$CTL" --judge-cmd "$JUDGE" \
     --judge-model-id "$MODEL" --date "$day" --out "$3"
 }
 rollup() {
-  python3 scripts/rollup_day.py --profile "$1" --spec "$2" --capsulectl "$CTL" --judge-cmd "$JUDGE" \
+  python3 judge/rollup_day.py --profile "$1" --spec "$2" --capsulectl "$CTL" --judge-cmd "$JUDGE" \
     --judge-model-id "$MODEL" --generated-at "${day}T23:59:59Z" --out "$3"
 }
 shelf_state() {
@@ -105,7 +105,7 @@ shelf_state() {
 
 day=$(python3 -c 'import datetime as d; t=d.datetime.now(d.timezone.utc).date(); print(t - d.timedelta(days=t.weekday() + 5))')
 printf 'tickets replayed onto %s (an ended day)\n' "$day"
-# shellcheck source=tests/tau2_book.sh
+# shellcheck source=judge/tests/tau2_book.sh
 source "$REPO/tests/tau2_book.sh"
 TAU2_REPO=$REPO
 RESULTS=$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json
@@ -140,7 +140,7 @@ diff <(jq -c .reports "$work/daily.json") <(jq -c .reports "$work/daily-again.js
 diff "$work/state-before" "$work/state-after" >/dev/null || fail "a second run added records"
 printf 're-run: same %s reports, same Closes, no record added to any book\n' "$expected_reports"
 
-step "the all-required rollup over every case's nine sealed reports (scripts/rollup_day.py, reading the shelf)"
+step "the all-required rollup over every case's nine sealed reports (judge/rollup_day.py, reading the shelf)"
 rollup tau2 "$SPEC" "$work/runs/rollup" | tee "$work/rollup-summary.json"
 jq -e ".cases_complete == $CASES and (.cases_incomplete | length) == 0" "$work/rollup-summary.json" >/dev/null \
   || fail "rollup did not find all $CASES cases complete with nine reports each"
@@ -191,7 +191,7 @@ prev=$(python3 -c 'import datetime as d, sys; print(d.date.fromisoformat(sys.arg
 step "report.sh's judged path over $prev to $day: it reads the judgments the daily run sealed, judges nothing, and seals the page"
 # The same judge command, backend and model id as the daily run, so the same pin: report.sh adds the mock
 # backend's note to the model id itself.
-scripts/report.sh --spec "$SPEC" --profile tau2 --date "$prev" --to "$day" --capsulectl "$CTL" --judge-cmd "$JUDGE" \
+judge/report.sh --spec "$SPEC" --profile tau2 --date "$prev" --to "$day" --capsulectl "$CTL" --judge-cmd "$JUDGE" \
   --judge-model-id "${MODEL% (mock backend*}" --judge-backend mock --work "$work/report-runs" --seal --out "$work/report.html" \
   >"$work/report.log" 2>&1 || { cat "$work/report.log"; fail "report.sh did not build the page"; }
 run_dir=$work/report-runs/last-run
@@ -233,7 +233,7 @@ tau2_publish "$CTL" range "$work/range-import"
 # set under that key.
 # Nothing judged is lost: the run with the right key below judges nothing.
 wrong_key=$(python3 -c 'print("ab" * 32)')
-if scripts/report.sh --spec "$SPEC" --profile range --date "$first" --to "$day" --capsulectl "$CTL" --judge-cmd "$JUDGE" \
+if judge/report.sh --spec "$SPEC" --profile range --date "$first" --to "$day" --capsulectl "$CTL" --judge-cmd "$JUDGE" \
   --judge-model-id "${MODEL% (mock backend*}" --judge-backend mock --work "$work/range-wrong" --seal --out "$work/range-wrong.html" \
   --holder-checkpoint-key "$wrong_key" >"$work/range-wrong.log" 2>&1; then
   fail "report.sh built a page under a key that is not the holder's"
@@ -247,7 +247,7 @@ for d in "$first" "$day"; do
     "$work/range-wrong/last-run/runs/day-$d/run.json" >/dev/null \
     || fail "the wrong-key run's daily run for $d did not judge and close its case"
 done
-scripts/report.sh --spec "$SPEC" --profile range --date "$first" --to "$day" --capsulectl "$CTL" --judge-cmd "$JUDGE" \
+judge/report.sh --spec "$SPEC" --profile range --date "$first" --to "$day" --capsulectl "$CTL" --judge-cmd "$JUDGE" \
   --judge-model-id "${MODEL% (mock backend*}" --judge-backend mock --work "$work/range-runs" --seal --out "$work/range.html" \
   >"$work/range.log" 2>&1 || { cat "$work/range.log"; fail "report.sh did not build the page over two populated days"; }
 range_dir=$work/range-runs/last-run
@@ -317,7 +317,7 @@ never_oos_hits=$(jq -s --argjson ids "$NEVER_OOS" \
 printf 'airline: %s reports, %s out_of_scope (all in the out_of_scope bucket), never_out_of_scope clauses never out_of_scope\n' "$a_reports" "$a_oos"
 
 step "a variant of the pack: within_fare_rules recomputed, judge.min_confidence 0.95 (the mock answers at 0.9)"
-# The variant is compiled where its files cite it (demo/airline-support-outcomes-variant) in a copy of this
+# The variant is compiled where its files cite it (examples/airline-support-outcomes-variant) in a copy of this
 # checkout in the run's folder, so the checkout itself is never written; its daily run and rollup run from that copy.
 mkdir -p "$work/skills"
 git -C "$REPO" ls-files -z --cached --others --exclude-standard | tar -C "$REPO" --null -T - -cf - | tar -C "$work/skills" -xf -
@@ -329,8 +329,8 @@ source["judge"]["min_confidence"] = 0.95
 open(sys.argv[1], "w").write(yaml.safe_dump(source, sort_keys=False))
 PYEOF
 cp "$work/airline-variant.yaml" "$work/skills/packs/airline-support-outcomes/variant-source.yaml"
-(cd "$work/skills" && python3 scripts/pack_compile.py compile packs/airline-support-outcomes/variant-source.yaml \
-  --out demo/airline-support-outcomes-variant >/dev/null)
+(cd "$work/skills" && python3 compiler/pack_compile.py compile packs/airline-support-outcomes/variant-source.yaml \
+  --out examples/airline-support-outcomes-variant >/dev/null)
 [[ $(jq -r .pack_source_digest "$VARIANT_SPEC") != $(jq -r .pack_source_digest "$AIRLINE_SPEC") ]] || fail "the variant kept the pack_source_digest"
 (cd "$work/skills" && daily airline "$VARIANT_SPEC" "$work/airline/variant") | tee "$work/airline-variant-daily.json"
 [[ $(jq '.reports | length' "$work/airline-variant-daily.json") -eq "$a_reports" ]] || fail "variant: not $a_reports reports"

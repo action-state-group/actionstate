@@ -1,6 +1,6 @@
-"""A `scope.kind: disclosure` pack (scripts/disclosure_pack.py, evidencebook-skills#949).
+"""A `scope.kind: disclosure` pack (compiler/disclosure_pack.py, evidencebook-skills#949).
 The compiled member against evidencebook's own schema is checked where an
-evidencebook checkout is at hand (demo/ard/tests/test_disclosure_member.py)."""
+evidencebook checkout is at hand (examples/ard/tests/test_disclosure_member.py)."""
 import copy
 import json
 import pathlib
@@ -8,8 +8,8 @@ import sys
 import tempfile
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-for sub in ("scripts", "scripts/studio"):
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+for sub in ("scripts", "compiler/studio"):
     sys.path.insert(0, str(ROOT / sub))
 
 import rfc8785  # noqa: E402

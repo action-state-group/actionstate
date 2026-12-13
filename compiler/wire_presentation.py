@@ -6,7 +6,7 @@
     wire_presentation.py opt-in --bundle bundle.json --out wired.json
     wire_presentation.py label --bundle bundle.json
 
-scripts/pack_compile.py writes, beside every judged pack's compiled.json:
+compiler/pack_compile.py writes, beside every judged pack's compiled.json:
 
   - presentation.json: the empty "contract-report/v1": {} opt-in (evidencebook
     spec/contract-report-v1.md section 1) and, for a pack that declares chart
@@ -60,7 +60,7 @@ import wording_pack
 CONTRACT_REPORT_KEY = "contract-report/v1"
 
 # The pack's calendar, timeline and co-failure view declarations and their wording
-# (scripts/chart_views.py, evidencebook-skills#94). Copied onto the bundle as-is:
+# (compiler/chart_views.py, evidencebook-skills#94). Copied onto the bundle as-is:
 # capsule-viewer reads `charts` as its builder setting and `wording` as
 # wording-pack entries. Presentation, never evidence.
 CHART_VIEWS_KEY = "chart-views/v1"
@@ -97,7 +97,7 @@ def check_presentation(presentation):
     earlier = sorted(set(presentation) & set(EARLIER_BLOCKS))
     if earlier:
         raise WireError(f"presentation.json carries the earlier display block {earlier[0]}, which reports no "
-                        "longer write; recompile the pack (scripts/pack_compile.py compile)")
+                        "longer write; recompile the pack (compiler/pack_compile.py compile)")
     unknown = sorted(set(presentation) - {CONTRACT_REPORT_KEY, CHART_VIEWS_KEY})
     if unknown:
         raise WireError(f"presentation.json carries block(s) this report does not know: {unknown!r}")
@@ -167,7 +167,7 @@ def wire(bundle, presentation):
 def opt_in(bundle):
     """Pure: a new bundle whose extensions carry the closed empty contract-report/v1
     opt-in and nothing else. For a report with no presentation.json (the evaluator
-    path, scripts/report.sh --wording): the opt-in alone selects the contract-report
+    path, judge/report.sh --wording): the opt-in alone selects the contract-report
     module, which reads the page's words from a wording pack. A bundle that already
     carries it is refused, never overwritten."""
     if not isinstance(bundle, dict):

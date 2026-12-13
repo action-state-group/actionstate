@@ -6,7 +6,7 @@ theme: default
 ---
 
 <!--
-Render (from repo root):  npx @marp-team/marp-cli@latest demo/slides/demo-deck.md -o demo-deck.html
+Render (from repo root):  npx @marp-team/marp-cli@latest examples/slides/demo-deck.md -o demo-deck.html
          (--pdf, or --pptx for PowerPoint; --pptx-editable needs LibreOffice/soffice)
 Live demo: run the fenced commands in ONE terminal; shell variables (TAU2, EC, DEMO,
 …) persist across the blocks. Two exceptions to top-to-bottom: B3's first step is presenter-driven
@@ -73,7 +73,7 @@ brew install git gh jq python3
 gh auth status
 ```
 
-No API key: `capsulectl` generates the signing keys itself. B2 and B3 need a Python venv with `requirements.txt` (pyyaml, rfc8785, jevals); [`DEMO.md`](https://github.com/action-state-group/evidencebook-skills/blob/d8fa0e6f7a8282ad962c00cffb2e962d7250d9ce/demo/DEMO.md) Prerequisites shows it.
+No API key: `capsulectl` generates the signing keys itself. B2 and B3 need a Python venv with `scripts/skills-requirements.txt` (pyyaml, rfc8785, jevals); [`DEMO.md`](https://github.com/action-state-group/evidencebook-skills/blob/d8fa0e6f7a8282ad962c00cffb2e962d7250d9ce/demo/DEMO.md) Prerequisites shows it.
 
 ---
 
@@ -296,7 +296,7 @@ python3 "$EC/scripts/run_case_set.py" --profile airlinedemo --spec "packs/$PACK/
   and the new rubric's judgments are told apart from the old ones in the same book.
 - Records sealed by the retired agent-run evaluation bundles
   (`case-evaluation/v1`, `evaluation-summary/v1`) are named in
-  `docs/retired-evaluation-records.md`.
+  `docs/skills/retired-evaluation-records.md`.
 ---
 
 ## Checkpoint the profile's log  *(live, offline — no witness)*
@@ -421,4 +421,4 @@ against a `capsule_id` they trust — offline, no key — and confirms **authors
 - The report **verifies offline** and can be **witnessed** on a public transparency log.
 
 Repos: `action-state-group/capsule-cli`, `action-state-group/evidencebook-skills`,
-`sierra-research/tau2-bench`. Full runnable script: [`demo/DEMO.md`](https://github.com/action-state-group/evidencebook-skills/blob/d8fa0e6f7a8282ad962c00cffb2e962d7250d9ce/demo/DEMO.md), as of evidencebook-skills d8fa0e6f; the current runbook is `demo/quickstart/RUNBOOK.md`.
+`sierra-research/tau2-bench`. Full runnable script: [`examples/DEMO.md`](https://github.com/action-state-group/evidencebook-skills/blob/d8fa0e6f7a8282ad962c00cffb2e962d7250d9ce/demo/DEMO.md), as of evidencebook-skills d8fa0e6f; the current runbook is `examples/quickstart/RUNBOOK.md`.

@@ -1,5 +1,5 @@
 """A copy handed to someone else carries per-share contact handles and no raw customer id
-(evidencebook-skills#950): scripts/run_case_set.py and scripts/report.sh take --subject-tier.
+(evidencebook-skills#950): judge/run_case_set.py and judge/report.sh take --subject-tier.
 
 Over the stand-in shelf of tests/test_run_case_set.py. Three conversations: two for one contact, one for
 another. The tau2 user ids are synthetic and recognisable, so a byte grep of every output finds them.
@@ -13,8 +13,8 @@ import subprocess
 import sys
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 sys.path.insert(0, str(ROOT / "tests"))
 
 import test_run_case_set as base  # noqa: E402
@@ -108,7 +108,7 @@ class SharedCopy(base.ShelfFixture):
                ("--subject-tier", "operator", "--subject-salt-file", str(self.salt), "--subject-share-id", "x1"),
                ("--subject-salt-file", str(self.salt))]
         for i, argv in enumerate(bad):
-            proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "run_case_set.py"), "--profile", "p",
+            proc = subprocess.run([sys.executable, str(ROOT / "judge" / "run_case_set.py"), "--profile", "p",
                                    "--spec", str(self.spec), "--capsulectl", str(self.dir / "capsulectl"),
                                    "--date", "2026-12-02", "--generated-at", "2026-12-02T23:59:59Z",
                                    "--out", str(self.dir / f"bad{i}"), "--holder-checkpoint-key", base.KEY, *argv],
@@ -121,7 +121,7 @@ class SharedCopy(base.ShelfFixture):
     def test_a_shared_build_refuses_what_puts_a_customer_id_in_the_copy(self):
         for extra in (("--payloads", "selected"), ("--cases", "person=synthetic_ann_1001")):
             code = subprocess.run(
-                [sys.executable, str(ROOT / "scripts" / "run_case_set.py"), "--profile", "p", "--spec", str(self.spec),
+                [sys.executable, str(ROOT / "judge" / "run_case_set.py"), "--profile", "p", "--spec", str(self.spec),
                  "--capsulectl", str(self.dir / "capsulectl"), "--date", "2026-12-02",
                  "--generated-at", "2026-12-02T23:59:59Z", "--out", str(self.dir / "refused"),
                  "--holder-checkpoint-key", base.KEY, "--subject-tier", "shared", "--subject-salt-file", str(self.salt),
@@ -139,9 +139,9 @@ class SharedCopy(base.ShelfFixture):
         self.assertNotIn("gone-salt-file", str(caught.exception))
 
     def test_a_report_spec_has_no_row_per_conversation_so_a_tier_is_refused(self):
-        spec = ROOT / "scripts" / "specs" / "tau2-airline-no-judge.yaml"
+        spec = ROOT / "compiler" / "specs" / "tau2-airline-no-judge.yaml"
         proc = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "run_case_set.py"), "--profile", "p", "--spec", str(spec),
+            [sys.executable, str(ROOT / "judge" / "run_case_set.py"), "--profile", "p", "--spec", str(spec),
              "--capsulectl", str(self.dir / "capsulectl"), "--date", "2026-12-02",
              "--generated-at", "2026-12-02T23:59:59Z", "--out", str(self.dir / "spec"),
              "--holder-checkpoint-key", base.KEY, "--subject-tier", "operator", "--subject-salt-file", str(self.salt)],

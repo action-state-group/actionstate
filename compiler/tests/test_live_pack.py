@@ -1,4 +1,4 @@
-"""`scope.kind: live` pack sources (scripts/live_pack.py): the required scope kind, a
+"""`scope.kind: live` pack sources (compiler/live_pack.py): the required scope kind, a
 rejected missing or unknown kind, row-naming errors, the contract a live pack compiles to,
 and the projection reproducing capsule-engine's definition_digest.
 
@@ -21,7 +21,7 @@ import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
 import yaml  # noqa: E402
 
@@ -35,9 +35,9 @@ try:
 except ImportError:
     jsonschema = None
 
-REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
-FIXTURES = REPO_ROOT / "tests/fixtures/live-pack"
-SCHEMA = REPO_ROOT / "tests/fixtures/capsule-engine/evidence-contract-v0.json"
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
+FIXTURES = REPO_ROOT / "vectors/skills/live-pack"
+SCHEMA = REPO_ROOT / "vectors/skills/capsule-engine/evidence-contract-v0.json"
 ENGINE_DIGESTS = {
     "inference-0.1.0": "b8410fcf29faa0c027012a76bd275d397e210b788a6aa64098e96c4cd09098ed",
     "seller-0.1.6": "5e112a7f5136e2193adb177605dfad10b7b0753a2de93ed72e446695b7acc56a",
@@ -165,7 +165,7 @@ class LiveFixtures(unittest.TestCase):
         self.assertTrue(all(r["tier"] == "must_have" and r["forward_verdict"] == "DETERMINISTIC"
                             for r in contract["requirements"]))
 
-    @unittest.skipUnless(jsonschema, "jsonschema not installed (requirements.txt)")
+    @unittest.skipUnless(jsonschema, "jsonschema not installed (scripts/skills-requirements.txt)")
     def test_contracts_are_valid_against_the_pinned_schema(self):
         validator = jsonschema.Draft202012Validator(json.loads(SCHEMA.read_text()))
         for name in ENGINE_DIGESTS:

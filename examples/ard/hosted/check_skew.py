@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Whether a hosted seller runs the release set this repository pins (DESIGN.md 3c; evidencebook-skills#1150). Read-only, no
 secrets: it asks each seller's public ``/build.json`` for the release set (number and manifest digest) and the capsule-engine
-asset (name and digest) its image was built with and compares them with the set ``release-set.pin`` names and that set's
+asset (name and digest) its image was built with and compares them with the set ``examples/release-set.pin`` names and that set's
 capsule-engine asset, so a seller on the same set but another engine is a difference too. An image built before the set was
 recorded is a difference. A difference exits 1 with the two, so a nightly job can open a ``ci-red`` issue; an unreachable
 seller or any other failure exits 2 (not a difference). Exit 1 means only a confirmed difference: the hosted-skew workflow
@@ -25,11 +25,11 @@ ARD = Path(__file__).resolve().parents[1]
 def pinned_set() -> tuple[str, str, str]:
     """The pinned set as a seller records it ("<number> <manifest digest>"), its capsulectl version and the ``capsule-engine:``
     line an image built from it records (hosted/install_release.sh): the linux-amd64 asset (Cloud Run runs amd64) and its digest."""
-    pin = (ARD.parents[1] / "release-set.pin").read_text()
+    pin = (ARD.parents[1] / "examples/release-set.pin").read_text()
     number = re.search(r"^release_set=(\d+)$", pin, re.M)
     digest = re.search(r"^manifest_sha256=([0-9a-f]{64})$", pin, re.M)
     if not number or not digest:
-        print("release-set.pin names no release set")
+        print("examples/release-set.pin names no release set")
         sys.exit(2)
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "release-set.json"

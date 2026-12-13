@@ -1,4 +1,4 @@
-"""scripts/chart_views.py: the calendar, timeline and co-failure declarations a pack
+"""compiler/chart_views.py: the calendar, timeline and co-failure declarations a pack
 compiles into presentation.json, and their wiring (evidencebook-skills#94).
 
     python3 -m unittest tests.test_chart_views
@@ -8,7 +8,7 @@ import pathlib
 import sys
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
 import chart_views  # noqa: E402
 import wire_presentation  # noqa: E402

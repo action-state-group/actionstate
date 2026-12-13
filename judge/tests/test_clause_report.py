@@ -8,8 +8,8 @@ import pathlib
 import sys
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts" / "judges"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "judge" / "judges"))
 
 from clause_report import CLAUSE_REPORT, LEGACY_CLAUSE_REPORT, is_clause_report  # noqa: E402
 from rollup_day import _in_scope, case_tiers, report_determinations  # noqa: E402

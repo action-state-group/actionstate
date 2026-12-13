@@ -1,4 +1,4 @@
-# The Goose judge (`scripts/judges/goose_judge.py`)
+# The Goose judge (`judge/judges/goose_judge.py`)
 
 `goose_judge.py` is a `--judge-cmd` that asks a model through Goose. It is the
 [CLI judge](cli-judge.md) with Goose as the transport: the same request shapes (single,
@@ -13,10 +13,10 @@ Goose as the judge harness and model, pinned and named in the Result
 Name the provider, the model and the Goose version, and pass the matching judge id:
 
 ```console
-$ scripts/report.sh --spec packs/eu-ai-act-obligations/compiled/compiled.json \
+$ judge/report.sh --spec packs/eu-ai-act-obligations/compiled/compiled.json \
     --profile tau2 --date "$DAY" --out report.html --capsulectl capsulectl \
     --judge-backend live \
-    --judge-cmd "python3 scripts/judges/goose_judge.py --provider claude-acp --model claude-sonnet-5-5 --goose-version 1.59.2" \
+    --judge-cmd "python3 judge/judges/goose_judge.py --provider claude-acp --model claude-sonnet-5-5 --goose-version 1.59.2" \
     --judge-model-id "goose:claude-acp:claude-sonnet-5-5"
 ```
 
@@ -95,7 +95,7 @@ reports, and the SHA-256 of the request sent. These are per-call evidence, not p
 
 `{"describe": true}` returns `instruction_template_digest`, `pinned_model`
 (`goose:<provider>:<model>`), and `goose_version`, `goose_provider` and `goose_model`.
-`scripts/judge_pin.py` folds all of them into the judge pin: the three Goose fields ride in
+`judge/judge_pin.py` folds all of them into the judge pin: the three Goose fields ride in
 `sampling_params` beside the digest, so the pin input every judged report seals, and every judged
 claim of the Result states as `x-judge-pin.pin` (case-set and day Results alike), names the Goose
 version, provider and model and the instruction digest. `judge_pin.py` refuses a description with
@@ -103,7 +103,7 @@ only some of the three, an empty one, model `current`, or a model id that is not
 `goose:<provider>:<model>` on both sides. A judge that describes none of them pins exactly as before.
 
 The digest covers what `cli_judge.py` hashes for its own prompt (template, options, system prompt,
-answer schema, the source of the prompt and state builders and of `scripts/airline_facts.py`) plus
+answer schema, the source of the prompt and state builders and of `judge/airline_facts.py`) plus
 how this judge starts Goose and reads it: the argv, the config it writes, the environment it builds
 and the source of its answer and provider checks. It does not depend on the provider or model,
 which the pin names on their own. The guards that only refuse (the version check, the preflight
@@ -123,7 +123,7 @@ does whenever the person runs it. It answers only under
 `goose:experiment (unpinned: ...)` (`EXPERIMENT_MODEL_ID`) and labels the output and every answer
 `experiment`. Its `{"describe": true}` exits non-zero, so `run_daily.py`, `run_case_set.py` and
 `rollup_day.py` cannot build a pin for it: nothing is sealed under it and no Result is built from
-it. The tau2-live demo's default judge (`demo/tau2-live/goose_judge.py`, a thin entry onto this
+it. The tau2-live demo's default judge (`examples/tau2-live/goose_judge.py`, a thin entry onto this
 one) is this experiment. The demo calls the judge directly and seals only its model id in the
 signed verdict: given the three pin flags, the version, provider and model checks run on every
 call, but the verdict records `goose:<provider>:<model>`, not the Goose version or the instruction
@@ -133,7 +133,7 @@ reports `run_daily.py` sealed) or `run_case_set.py` (a case-set Result).
 ## Agreement on the EU AI Act rows
 
 `packs/eu-ai-act-obligations/fixtures/cases.json` holds labelled cases for the pack's ten judged
-rows, and `scripts/judge_agreement.py` measures a judge against them (resumable, one checkpoint
+rows, and `judge/judge_agreement.py` measures a judge against them (resumable, one checkpoint
 per case; see its docstring). The measured run and its numbers are in
 [the pack README](../packs/eu-ai-act-obligations/README.md#judge-agreement).
 

@@ -12,7 +12,7 @@ import pathlib
 import re
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 SKILL = ROOT / "skills" / "otel-capsules" / "SKILL.md"
 
 _FENCED = re.compile(r"^```[^\n]*\n(.*?)^```", re.M | re.S)

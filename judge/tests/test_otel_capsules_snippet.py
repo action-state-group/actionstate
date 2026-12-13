@@ -18,7 +18,7 @@ import sys
 import types
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 SKILL = ROOT / "skills" / "otel-capsules" / "SKILL.md"
 KEY = "org.agentactioncapsule.otel"
 

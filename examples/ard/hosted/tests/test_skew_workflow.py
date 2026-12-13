@@ -87,7 +87,7 @@ V = "v0.1.10"
 
 def _check_skew():
     import sys
-    sys.path.insert(0, str(ROOT / "demo" / "ard" / "hosted"))
+    sys.path.insert(0, str(ROOT / "examples" / "ard" / "hosted"))
     import check_skew
     return check_skew
 

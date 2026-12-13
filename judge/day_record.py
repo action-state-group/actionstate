@@ -13,7 +13,7 @@ from evidencebook#241 items 5-8, Sherlock2: pack members, as in #89), as a `day_
 `request_labels` and `usd_band` come from the same functions as subject_history's, so the two
 agree; neither carries transcript text. `terms` follow the contract's clause order: the verdict is
 the case's claim, `out_of_scope` where the criterion has no claim, and the tier is the clause's
-`requirement_tier` (`must_have` when unmarked, as scripts/evidence_contract.py writes it).
+`requirement_tier` (`must_have` when unmarked, as compiler/evidence_contract.py writes it).
 `spans` are the start and end of a routed action or an incident flag that the caller read from the
 records (this repo holds none): validated, never inferred. `lane_totals` count the spans per lane.
 `judged_at` is the run's own time, the caller's --generated-at.

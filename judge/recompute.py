@@ -6,7 +6,7 @@ still pending, so this is the minimal seam run_daily.py uses in its place
 Each checker reads the same judge-request shape run_daily.py's judge()/judge_batch()
 build -- {"clause", "case", "agent_interaction", "policy", "booking_db", ...} -- and
 returns exactly what a judge returns: {"verdict", "rationale"}, verdict in
-scripts/run_daily.py's VERDICTS, so run_daily.py's checked_answer() validates a
+judge/run_daily.py's VERDICTS, so run_daily.py's checked_answer() validates a
 recomputed clause's answer identically to a judged one, and a bug here fails the run
 closed rather than sealing a guessed verdict.
 

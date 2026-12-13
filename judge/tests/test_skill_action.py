@@ -1,4 +1,4 @@
-"""Tests for skill-action/v1 (scripts/skill_record.py) and scripts/skill_action.py.
+"""Tests for skill-action/v1 (judge/skill_record.py) and judge/skill_action.py.
 
 The pure record/request builders and the wrapper run against a stand-in
 capsulectl. When CAPSULECTL names a real capsulectl binary, one more test seals
@@ -17,8 +17,8 @@ import tempfile
 import textwrap
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 
 from capsulectl_calls import EvidenceUnavailable  # noqa: E402
 from skill_record import SKILL_ACTION, json_digest, skill_action_record, skill_action_request  # noqa: E402
@@ -127,7 +127,7 @@ class Wrapper(unittest.TestCase):
         self.env = dict(os.environ, FAKE_LOG=str(self.log))
 
     def wrap(self, *own, command=("echo", '{"valid": true}'), env=None, at="2026-09-23T12:00:00Z"):
-        argv = [sys.executable, str(ROOT / "scripts" / "skill_action.py"), "--profile", "p",
+        argv = [sys.executable, str(ROOT / "judge" / "skill_action.py"), "--profile", "p",
                 "--capsulectl", str(self.ctl), "--work", str(self.tmp / "work"),
                 *(("--at", at) if at else ()), *own, "--", *command]
         return subprocess.run(argv, capture_output=True, text=True, env=env or self.env)
@@ -214,7 +214,7 @@ class AgainstCapsulectl(unittest.TestCase):
         contract.write_text("contract: example\n")
         ids = []
         for _ in range(2):
-            proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "skill_action.py"), "--profile", "t",
+            proc = subprocess.run([sys.executable, str(ROOT / "judge" / "skill_action.py"), "--profile", "t",
                                    "--capsulectl", ctl, "--work", str(tmp / "work"), "--skill", "s",
                                    "--action", "pack-validate", "--input", f"contract={contract}",
                                    "--at", "2026-09-23T12:00:00Z", "--", "echo", "ok"],

@@ -1,6 +1,6 @@
 """The weekly run's calibration summaries validate against AAC's calibration-summary/v1.
 
-tests/fixtures/calibration-summary-v1.json is a byte copy of agent-action-capsule's
+vectors/skills/calibration-summary-v1.json is a byte copy of agent-action-capsule's
 `schemas/judge/calibration-summary-v1.json` at commit `1456285979bd759b7828fd3ccc4a24296074e552`
 (main when #74 was fixed), SHA-256 `2801e9e3865b756c8d73a5b7bb75c840db2d07c41626f11863ef9c16d48c752f`.
 The schema cannot say k <= n; spec section 8 makes a verifier check it, so the test does.
@@ -11,13 +11,13 @@ import pathlib
 import sys
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
 import jsonschema  # noqa: E402
 
 from calibration_summary import calibration_summaries, disagreement_with_verb  # noqa: E402
 
-SCHEMA_PATH = pathlib.Path(__file__).resolve().parent / "fixtures" / "calibration-summary-v1.json"
+SCHEMA_PATH = pathlib.Path(__file__).resolve().parents[2] / "vectors" / "skills" / "calibration-summary-v1.json"
 SCHEMA_SHA256 = "2801e9e3865b756c8d73a5b7bb75c840db2d07c41626f11863ef9c16d48c752f"
 PIN_A, PIN_B = "ab" * 32, "cd" * 32
 NOW = "2026-10-25T23:59:59Z"

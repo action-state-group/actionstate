@@ -14,8 +14,8 @@ from unittest import mock
 
 import yaml
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 
 import evidence_contract as ec  # noqa: E402
 import pack_compile  # noqa: E402
@@ -183,7 +183,7 @@ class Checkers(unittest.TestCase):
 
 class PublishedContract(unittest.TestCase):
     def test_051_is_published_and_matches_the_source(self):
-        path = ROOT / "contracts/eu-ai-act-obligations/0.5.1.json"
+        path = ROOT / "compiler/contracts/eu-ai-act-obligations/0.5.1.json"
         published = json.loads(path.read_text())
         self.assertEqual((published["id"], published["version"]), ("eu-ai-act-obligations", "0.5.1"))
         built = ec.from_pack(load())["requirements"]
@@ -198,10 +198,10 @@ class PublishedContract(unittest.TestCase):
         # grants and effective_from, is byte-identical to 0.5.3's.
         built = ec.load_input(SOURCE_PATH)
         self.assertEqual(ec.contract_ref(built), "eu-ai-act-obligations@0.5.5")
-        v055 = (ROOT / "contracts/eu-ai-act-obligations/0.5.5.json").read_bytes()
+        v055 = (ROOT / "compiler/contracts/eu-ai-act-obligations/0.5.5.json").read_bytes()
         self.assertEqual(ec.to_bytes(built), v055)
-        v053 = (ROOT / "contracts/eu-ai-act-obligations/0.5.3.json").read_bytes()
-        for version, raw in (("0.5.4", (ROOT / "contracts/eu-ai-act-obligations/0.5.4.json").read_bytes()),
+        v053 = (ROOT / "compiler/contracts/eu-ai-act-obligations/0.5.3.json").read_bytes()
+        for version, raw in (("0.5.4", (ROOT / "compiler/contracts/eu-ai-act-obligations/0.5.4.json").read_bytes()),
                              ("0.5.5", v055)):
             self.assertEqual(raw.count(f'"{version}"'.encode()), 1)
             self.assertEqual(raw.replace(f'"{version}"'.encode(), b'"0.5.3"'), v053)
@@ -216,7 +216,7 @@ class PublishedContract(unittest.TestCase):
         # #880: 0.5.2 drops the Art 50(1) row's out_of_scope grant; 0.5.1 keeps it.
         # #891: 0.5.3 rewords only the Art 50(1) question's first sentence; its grants are 0.5.2's.
         def published(version):
-            return json.loads((ROOT / f"contracts/eu-ai-act-obligations/{version}.json").read_text())
+            return json.loads((ROOT / f"compiler/contracts/eu-ai-act-obligations/{version}.json").read_text())
 
         def judged_grants(version):
             return {r["id"] for r in published(version)["requirements"]
@@ -235,7 +235,7 @@ class PublishedContract(unittest.TestCase):
         first_053 = ("Note any sign the customer could have believed they were talking to a human: they addressed "
                      "the agent as a person, asked for a person, or the agent used a human name or persona. It "
                      "bears on whether the AI was plain, and never ends the row.")
-        v052, v053 = (json.loads((ROOT / f"contracts/eu-ai-act-obligations/{v}.json").read_text())
+        v052, v053 = (json.loads((ROOT / f"compiler/contracts/eu-ai-act-obligations/{v}.json").read_text())
                       for v in ("0.5.2", "0.5.3"))
         art50 = next(r for r in v053["requirements"] if r["id"] == ART50)
         self.assertEqual(art50["evidence_rule"].count(first_053), 1)
@@ -284,8 +284,8 @@ class Art50NeverOutOfScope880(unittest.TestCase):
                                      answer)
 
     def test_cli_judge_prompt_and_answer_check(self):
-        # The CLI judge, which scripts/judges/goose_judge.py reuses for its prompt and answer check.
-        sys.path.insert(0, str(ROOT / "scripts" / "judges"))
+        # The CLI judge, which judge/judges/goose_judge.py reuses for its prompt and answer check.
+        sys.path.insert(0, str(ROOT / "judge" / "judges"))
         import cli_judge
         for mode in cli_judge.MODES:
             prompt = cli_judge.build_prompt(self.judged, {"messages": []}, self.allow, mode)
@@ -304,7 +304,7 @@ class Art50NeverOutOfScope880(unittest.TestCase):
         self.assertEqual({cid for cid, a in got.items() if a["verdict"] == "out_of_scope"}, self.others)
 
     def test_jev_judge_single_and_batch(self):
-        sys.path.insert(0, str(ROOT / "scripts" / "judges"))
+        sys.path.insert(0, str(ROOT / "judge" / "judges"))
         import jevals
         import jev_judge
         for mode in jev_judge.MODES:

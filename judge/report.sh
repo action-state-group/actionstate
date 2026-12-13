@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # report.sh -- ONE COMMAND: report.html from a book, --spec picks the path.
 #
-# A --spec that is a report-spec/v1 YAML (scripts/report_spec.py,
-# scripts/specs/*.yaml) goes the NO-JUDGE path: every claim is computed
+# A --spec that is a report-spec/v1 YAML (judge/report_spec.py,
+# compiler/specs/*.yaml) goes the NO-JUDGE path: every claim is computed
 # deterministically from the sealed records themselves, no rubric, no Jev.
-# A --spec that is a compiled pack contract (scripts/pack_compile.py's own
+# A --spec that is a compiled pack contract (compiler/pack_compile.py's own
 # compiled.json, e.g. packs/airline-support-outcomes/compiled/compiled.json) goes the
-# JUDGED path: scripts/run_daily.py (one Jev call per clause per case, mock
-# backend by default) then scripts/rollup_day.py's all-required rollup. On a
+# JUDGED path: judge/run_daily.py (one Jev call per clause per case, mock
+# backend by default) then judge/rollup_day.py's all-required rollup. On a
 # profile with a case shelf (one case book per ticket) the daily runs are
-# followed by scripts/run_case_set.py --reuse-only over --date..--to instead,
+# followed by judge/run_case_set.py --reuse-only over --date..--to instead,
 # which reuses their reports and builds and checks the page itself: a Result
 # over case books cites each case through its case_bundle (evidencebook-skills
 # #833). It does not take --attach-input-originals or --receipts
@@ -28,7 +28,7 @@
 # to a deterministic pack (below).
 # A --spec that is a compiled DETERMINISTIC pack (its compiled.json names an
 # `evaluator` and has no judge, e.g. packs/inference-deals/compiled/compiled.json)
-# goes the EVALUATOR path: scripts/evaluators/<evaluator>.py decides every row
+# goes the EVALUATOR path: compiler/evaluators/<evaluator>.py decides every row
 # from the sealed records in process, with no model, over the pack's window of
 # whole closed periods ending at the last period boundary at or before the end
 # of --date (--to is refused there; --period-policy FILE replaces the pack's
@@ -39,7 +39,7 @@
 # All paths converge on the SAME tail: capsulectl book result build -> a fresh
 # checkpoint -> disclose -> (judged path only) wire the pack's presentation.json
 # (the empty contract-report/v1 opt-in, and chart views where the pack declares
-# them; scripts/wire_presentation.py) onto the bundle -> book report build, with
+# them; compiler/wire_presentation.py) onto the bundle -> book report build, with
 # the pack's wording pack. The words are the producer's, carried in the page and
 # pinned by their digest, never signed by a record. Verdicts and counts never
 # come from them.
@@ -52,9 +52,9 @@
 #       [--receipts FILE]
 #
 # --profile names an ALREADY SET UP book (this command builds the report
-# from one; it does not seal data into it -- see tests/fresh_env_deals.sh
+# from one; it does not seal data into it -- see judge/tests/fresh_env_deals.sh
 # for a producer's own sealing). Case books on a profile's shelf, the way tau2
-# runs enter, are reported by scripts/run_case_set.py instead. Every capsulectl call
+# runs enter, are reported by judge/run_case_set.py instead. Every capsulectl call
 # below runs in the CALLER's own environment (HOME/XDG_CONFIG_HOME
 # unchanged). Intermediate files (never the final --out) go in a fresh,
 # empty run directory: under --work when given (a new run.XXXXXX inside it,
@@ -64,7 +64,7 @@
 # --out only once it is built (and, with --seal, checked). An --out that is a
 # directory, or a link to one, is always refused. Without --seal the direct
 # build refuses an existing --out and keeps the page it built in the run
-# directory as report.html; a case-shelf run (scripts/run_case_set.py) replaces
+# directory as report.html; a case-shelf run (judge/run_case_set.py) replaces
 # it, as it always has. The run directory's calendar.json says whether the page drew
 # the pack's calendar ("drawn") or why it has none; a pack that declares a
 # calendar view gets it or no page (#916).
@@ -73,11 +73,11 @@
 # or, on the judged path, the card the wording pack's layout.grouping selects
 # ("obligation" for groups, "outcome" for lines, "outcome" when the pack has no
 # presentation.json); --judge-backend defaults
-# to mock (scripts/judges/jev_judge.py's mock backend, no key, no network
+# to mock (judge/judges/jev_judge.py's mock backend, no key, no network
 # call) -- pass --judge-backend live with TYPESAFE_API_KEY (or OPENROUTER_API_KEY) set in
 # the environment for a real Jev run (the key is required only for the default
 # judge command; a --judge-cmd of your own brings its own credentials).
-# --judge-cmd defaults to scripts/judges/jev_judge.py. --judge-model-id, when
+# --judge-cmd defaults to judge/judges/jev_judge.py. --judge-model-id, when
 # given, wins; otherwise the pack's own judge.model_id is used. A judged pack
 # with no judge.model_id (packs/tau2-airline-policy, packs/tau2-outcomes) needs
 # --judge-model-id: with the default judge command that is jev-1.13.0 (the only
@@ -102,10 +102,10 @@
 # --wording FILE --wording-digest SHA256 lays an aac.wording-pack/v0 wording pack
 # over the page's words (capsulectl book report build --wording; the two flags
 # come together, and the digest is the lowercase hex SHA-256 of the pack's exact
-# bytes). scripts/wording_pack.py checks the file and the digest before anything
+# bytes). compiler/wording_pack.py checks the file and the digest before anything
 # is written to the book, so a bad pack stops the run with nothing sealed. The
-# settlement pack is wording/inference-deals-settlement-en.json (its digest is in
-# wording/inference-deals-settlement-en.sha256). On the evaluator path the pack
+# settlement pack is compiler/wording/inference-deals-settlement-en.json (its digest is in
+# compiler/wording/inference-deals-settlement-en.sha256). On the evaluator path the pack
 # also needs the page to use the contract-report view, which is what reads its
 # row words: report.sh adds the closed empty contract-report/v1 opt-in to the
 # disclosed bundle (wire_presentation.py opt-in), which nothing signs and which
@@ -140,10 +140,10 @@
 # never handed over.
 #
 # On the judged path the page is built with the pack's published Evidence Contract
-# (contracts/<id>/<version>.json for the compiled pack's contract_ref): `book report build
+# (compiler/contracts/<id>/<version>.json for the compiled pack's contract_ref): `book report build
 # --contract <a snapshot of its bytes> --contract-digest <their SHA-256>`, so the page reads each
 # rule's tier as the rollup does, an informational rule shown with its verdict and never deciding
-# (capsule-viewer#1044). scripts/published_contracts.py handoff checks it before anything is judged
+# (capsule-viewer#1044). compiler/published_contracts.py handoff checks it before anything is judged
 # or sealed and refuses a contract whose requirements or tiers differ from the compiled pack, a pack
 # that marks a rule informational with none published, and a capsulectl whose build has no
 # --contract when the pack marks one; with none published (tau2-outcomes, tau2-airline-policy, everyday-rules), or
@@ -235,7 +235,7 @@ fi
 if [[ "$RECEIPTS_GIVEN" -eq 1 ]]; then
   # Before the first write to the book: an older capsulectl would seal a Result for a page it cannot build.
   # Captured first: `grep -q` closing the pipe early would fail a pipefail pipeline.
-  # (The subcommand is in an array so tests/test_presentation_digest.py still sees one real build call.)
+  # (The subcommand is in an array so compiler/tests/test_presentation_digest.py still sees one real build call.)
   HELP_CMD=(book report build --help)
   BUILD_HELP=$("$CAPSULECTL" "${HELP_CMD[@]}" 2>&1 || true)
   grep -q -e '--receipts' <<<"$BUILD_HELP" \
@@ -397,7 +397,7 @@ elif [[ "$MODE" == "evaluator" ]]; then
   [[ -z "$PERIOD" ]] || fail "--period does not apply to a deterministic pack: its window is set by its own period policy"
   EVALUATOR=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['evaluator'])" "$SPEC")
   [[ "$EVALUATOR" =~ ^[a-z_]+$ && -f "$REPO/scripts/evaluators/$EVALUATOR.py" ]] \
-    || fail "the pack names evaluator '$EVALUATOR', which scripts/evaluators/ does not have"
+    || fail "the pack names evaluator '$EVALUATOR', which compiler/evaluators/ does not have"
   step "evaluators/$EVALUATOR.py: every row from the sealed records, no model"
   POLICY_ARGS=()
   if [[ -n "$PERIOD_POLICY" ]]; then POLICY_ARGS+=(--period-policy "$PERIOD_POLICY"); fi
@@ -448,7 +448,7 @@ except jev_judge.JudgeError as e:
         || fail "could not resolve the judge route for the sealed model id (its output above says why)"
     fi
   fi
-  # The pack's published contract (contracts/<id>/<version>.json for its contract_ref) goes to the page build
+  # The pack's published contract (compiler/contracts/<id>/<version>.json for its contract_ref) goes to the page build
   # with the SHA-256 of its bytes, so the page reads each rule's tier as the rollup does: an informational rule
   # is shown with its verdict and never decides (capsule-viewer#1044). Checked here, before anything is judged
   # or sealed: a contract that disagrees with the compiled pack, a pack that marks a rule informational with no
@@ -467,7 +467,7 @@ except jev_judge.JudgeError as e:
   if [[ -n "$CONTRACT_NOTICE" ]]; then echo "report.sh: $CONTRACT_NOTICE" >&2; fi
   # The pack's page: its presentation block and the wording pack the page is built with (its own unless
   # --wording was given), checked before anything is judged. The pack-compiler convention
-  # (scripts/pack_compile.py): a compiled.json has a presentation.json beside it.
+  # (compiler/pack_compile.py): a compiled.json has a presentation.json beside it.
   # `${SPEC/compiled.json/presentation.json}` is a no-op for a --spec not named compiled.json, so that is
   # guarded rather than reading a contract as its own presentation file.
   candidate="${SPEC/compiled.json/presentation.json}"
@@ -504,7 +504,7 @@ except jev_judge.JudgeError as e:
     || fail "capsulectl book case list failed for profile $PROFILE (its output above says why); nothing was judged"
   if [[ "$CASE_BOOKS" -gt 0 ]]; then
     [[ "$ATTACH_ORIGINALS" -eq 0 && "$RECEIPTS_GIVEN" -eq 0 ]] \
-      || fail "--attach-input-originals and --receipts do not apply to a report over case books (scripts/run_case_set.py builds it); nothing was judged"
+      || fail "--attach-input-originals and --receipts do not apply to a report over case books (judge/run_case_set.py builds it); nothing was judged"
     if [[ -z "$HOLDER_KEY" ]]; then
       # The profile's one trusted checkpoint key, from its configuration. Whether it is the key the page's case
       # set is anchored to is the page check's to say (evidencebook report/caseset.go); a refusal there loses no
@@ -526,7 +526,7 @@ except jev_judge.JudgeError as e:
       || fail "daily judge-and-close failed for $day (its output above says why); nothing was reported"
   done
   # A profile with a case shelf (one case book per ticket, evidencebook#1209): a Result over case books cites
-  # each case through its case_bundle, which only scripts/run_case_set.py builds, so it reports the range. It
+  # each case through its case_bundle, which only judge/run_case_set.py builds, so it reports the range. It
   # judges nothing (--reuse-only: a case the daily runs above did not judge, such as one imported while they
   # ran, is refused, naming its day), under the same pin (the same judge command, backend and model id, its
   # mock note added by run_case_set.py's effective_model_id as above), and builds and checks the page
@@ -580,7 +580,7 @@ if [[ "$MODE" == "judged" ]]; then
   # rollup_day.py writes every day in the book under this pin (and an
   # unknown-period file): take the days in the range that have one. A day with no
   # records has no result: it is an empty day, shown "not run" and never as zero
-  # (capsule-viewer docs/design/report-views.md; Sherlock2's ruling on #747), and
+  # (capsule-viewer docs/skills/design/report-views.md; Sherlock2's ruling on #747), and
   # it does not stop the run. A range with no result at all still does, below.
   DAY_RESULTS=() EMPTY_DAYS=()
   for day in "${DATES[@]}"; do
@@ -710,7 +710,7 @@ REPORT_EXTRA=() WORDING_ARGS=() RECEIPTS_ARGS=() CHARTS_ARGS=()
 if [[ "$RECEIPTS_GIVEN" -eq 1 ]]; then RECEIPTS_ARGS=(--receipts "$RECEIPTS"); fi
 if [[ -n "$WORDING" ]]; then WORDING_ARGS=(--wording "$WORDING" --wording-digest "$WORDING_DIGEST"); fi
 if [[ "$SEAL" -eq 1 ]]; then REPORT_EXTRA+=(--seal); fi
-# The pack's chart views (scripts/chart_views.py, the declarations its presentation.json carries) are
+# The pack's chart views (compiler/chart_views.py, the declarations its presentation.json carries) are
 # drawn only when the build is given them with --charts, over the sealed dataset the calendar rows' plan
 # selected (evidencebook-skills#747); a pack with a calendar view always has that plan here (#916).
 if [[ ${#PLAN_ARGS[@]} -gt 0 ]]; then

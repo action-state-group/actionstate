@@ -1,17 +1,24 @@
-"""The published Evidence Contracts under contracts/, read without the compilers.
+"""The published Evidence Contracts under compiler/contracts/, read without the compilers.
 
-scripts/evidence_contract.py writes `contracts/<id>/<version>.json` (`publish`); this module
+compiler/evidence_contract.py writes `compiler/contracts/<id>/<version>.json` (`publish`); this module
 holds where that file is and reads what a Result producer copies from it, and what an outcome
 page build is handed (`handoff`, capsule-viewer#1044). It imports only the standard library and
-scripts/rollup.py (itself standard library only), so scripts/result_v0.py, which every Result
+judge/rollup.py (itself standard library only), so judge/result_v0.py, which every Result
 producer calls and which evidence_contract.py itself imports, can read a contract too.
 
-    python3 scripts/published_contracts.py handoff --spec COMPILED.json --capsulectl CTL --snapshot-dir DIR
+    python3 compiler/published_contracts.py handoff --spec COMPILED.json --capsulectl CTL --snapshot-dir DIR
 
 prints the `book report build` flags for the judged pack's published contract as JSON (exit 0),
-or refuses (exit 2) before anything is judged or sealed; scripts/report.sh, scripts/run_case_set.py
+or refuses (exit 2) before anything is judged or sealed; judge/report.sh, judge/run_case_set.py
 and the evidencebook-report skill's hand procedure run it first.
 """
+import pathlib as _pl, sys as _sys
+_sibling_dirs = ('../judge',)  # code folders this module imports from; one flat import namespace
+for _rel in _sibling_dirs:
+    _p = str((_pl.Path(__file__).resolve().parent / _rel).resolve())
+    if _p not in _sys.path:
+        _sys.path.append(_p)
+
 import argparse
 import hashlib
 import json
@@ -26,17 +33,17 @@ import tempfile
 from rollup import informational_from_clauses
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-CONTRACTS_DIR = ROOT / "contracts"
+CONTRACTS_DIR = ROOT / "compiler" / "contracts"
 
 # Path segments of a published contract's file: no empty, dot or dot-dot
-# segment can escape contracts/.
+# segment can escape compiler/contracts/.
 _SEGMENT = re.compile(r"\A(?!\.{1,2}\Z)[^/\\\s@]+\Z")
 # The contract_ref shape of the Evidence Result v0 schema (claims[].contract_ref).
 _REF = re.compile(r"\A[^@\s]+@[^@\s]+\Z")
 
 
 # Evidence Contract v0 requirement tiers: whether a row decides the overall answer
-# (scripts/evidence_contract.py writes one on every requirement; pack_compile.REQUIREMENT_TIERS).
+# (compiler/evidence_contract.py writes one on every requirement; pack_compile.REQUIREMENT_TIERS).
 REQUIREMENT_TIERS = ("must_have", "informational")
 
 
@@ -46,7 +53,7 @@ class PublishedContractError(ValueError):
 
 
 def resolve_contract_ref(spec):
-    """A compiled contract's contract_ref, or the "@1" placeholder fallback scripts/result_v0.py's
+    """A compiled contract's contract_ref, or the "@1" placeholder fallback judge/result_v0.py's
     docstring documents for a contract compiled before that field existed
     (e.g. packs/tau2-outcomes/compiled/compiled.json) -- never a bare, unversioned contract
     id, which the <contract_id>@<version> schema shape (read from the PR diff)
@@ -56,7 +63,7 @@ def resolve_contract_ref(spec):
 
 
 def published_path(id_, version, root=None):
-    """contracts/<id>/<version>.json under `root` (default CONTRACTS_DIR); an id may hold `/`."""
+    """compiler/contracts/<id>/<version>.json under `root` (default CONTRACTS_DIR); an id may hold `/`."""
     segments = id_.split("/") + [version]
     for seg in segments:
         if not _SEGMENT.match(seg):
@@ -65,7 +72,7 @@ def published_path(id_, version, root=None):
 
 
 def _read_inside(base, id_, version, path):
-    """The bytes of contracts/<id>/<version>.json read through one descriptor per folder from `base` down,
+    """The bytes of compiler/contracts/<id>/<version>.json read through one descriptor per folder from `base` down,
     none of them a link, and the file a regular one: the page carries the whole file, so it is read from
     inside the contracts folder only, and the bytes checked are the bytes read. None when no such file
     exists; any other failure, a link included, is a PublishedContractError."""
@@ -116,7 +123,7 @@ def _dates(ref, root):
     if dated:
         raise PublishedContractError(
             f"{ref} is not published, and published versions of it ({', '.join(dated)}) carry effective dates a "
-            "Result must copy: publish it first (scripts/evidence_contract.py publish)")
+            "Result must copy: publish it first (compiler/evidence_contract.py publish)")
     return {}
 
 
@@ -143,7 +150,7 @@ def requirement_dates(ref, root=None):
 
 def _clause_tiers(spec):
     """{clause id: tier} of a compiled pack: informational where rollup.informational_from_clauses says so
-    (the set the rollup and the calendar set aside), else must_have, as scripts/evidence_contract.py
+    (the set the rollup and the calendar set aside), else must_have, as compiler/evidence_contract.py
     compiles each requirement's `tier`. A clause id listed twice, or a tier that is not one of
     REQUIREMENT_TIERS, is refused: the page and the calendar could read it two ways."""
     ids = [c["id"] for c in spec["clauses"]]
@@ -211,7 +218,7 @@ def published_contract(spec, root=None):
         if informational:
             raise PublishedContractError(
                 f"the pack marks {', '.join(informational)} informational, and no contract is published for {ref}, "
-                "so its page would count them: publish it first (scripts/evidence_contract.py publish)")
+                "so its page would count them: publish it first (compiler/evidence_contract.py publish)")
         return ref, None, None
     published = _published_tiers(raw, path, ref)
     if set(published) != set(compiled):

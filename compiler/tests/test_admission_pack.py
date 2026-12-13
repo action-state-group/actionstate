@@ -1,4 +1,4 @@
-"""`scope.kind: admission` pack sources (scripts/admission_pack.py, admission
+"""`scope.kind: admission` pack sources (compiler/admission_pack.py, admission
 pack profile v0): the baseline pack and its fixtures, the design rules the lint
 holds, and the Evidence Contract an admission pack compiles to. The fixtures'
 expected decisions are checked against the evaluator in capsule-engine#265's
@@ -13,7 +13,7 @@ import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
 import rfc8785  # noqa: E402
 import yaml  # noqa: E402
@@ -27,9 +27,9 @@ try:
 except ImportError:
     jsonschema = None
 
-REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 BASELINE = REPO_ROOT / "packs/admission-baseline"
-SCHEMA = REPO_ROOT / "tests/fixtures/capsule-engine/evidence-contract-v0.json"
+SCHEMA = REPO_ROOT / "vectors/skills/capsule-engine/evidence-contract-v0.json"
 
 INPUT_KEYS = {"now", "amount", "currency", "platform", "card", "selection", "own", "operator", "vouches",
               "subject", "judged", "asks", "asks_made", "stake"}
@@ -310,7 +310,7 @@ class Baseline(unittest.TestCase):
     def test_compile_writes_the_contract_and_the_pinned_artifact(self):
         with tempfile.TemporaryDirectory(dir=REPO_ROOT / "packs") as tmp:
             out = pathlib.Path(tmp).relative_to(REPO_ROOT)
-            run = subprocess.run([sys.executable, "scripts/pack_compile.py", "compile",
+            run = subprocess.run([sys.executable, "compiler/pack_compile.py", "compile",
                                   str(BASELINE / "pack-source.yaml"), "--out", str(out)],
                                  cwd=REPO_ROOT, capture_output=True, text=True)
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
@@ -906,7 +906,7 @@ class TextIssues(unittest.TestCase):
         # The source's plain scalar rule: PyYAML, in the compiler, is the one
         # YAML reader an admission pack has (the evaluator reads the compiled
         # pack-definition.json), so this guards what it would misread.
-        probes = json.loads((REPO_ROOT / "tests/fixtures/admission-plain-scalars.json").read_text())
+        probes = json.loads((REPO_ROOT / "vectors/skills/admission-plain-scalars.json").read_text())
         for doc in probes["accepted"]:
             self.assertEqual(admission_pack.text_issues(doc), [], doc)
         for doc in probes["refused"]:
@@ -924,7 +924,7 @@ class TextIssues(unittest.TestCase):
         with tempfile.NamedTemporaryFile("w", suffix=".yaml", dir=REPO_ROOT / "packs", delete=False) as f:
             f.write(baseline_text().replace("max_asks: 3", "max_asks: 0x3", 1))
         try:
-            run = subprocess.run([sys.executable, "scripts/pack_compile.py", "validate", f.name],
+            run = subprocess.run([sys.executable, "compiler/pack_compile.py", "validate", f.name],
                                  cwd=REPO_ROOT, capture_output=True, text=True)
         finally:
             pathlib.Path(f.name).unlink()

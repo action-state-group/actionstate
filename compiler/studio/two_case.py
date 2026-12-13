@@ -2,7 +2,7 @@
 the row is met and one where it is not met (Terms Pack Studio PRD v5 section 15
 item 1).
 
-A deal pack needs no file: its evaluator (scripts/evaluators/transaction.py) builds
+A deal pack needs no file: its evaluator (compiler/evaluators/transaction.py) builds
 the two cases of each check itself, the one kind `terms test` can run. Any other kind has `fixtures/two-case.json`
 next to its pack-source.yaml:
 
@@ -13,7 +13,7 @@ next to its pack-source.yaml:
 evaluator input, an evaluator pack's `records` and `date`, a report or conduct
 pack's disclosed facts). The test checks the
 file against the pack: every row has exactly one case of each name, and no case
-names a row the pack does not have. It evaluates a case through scripts/studio/case_eval.py: an admission pack's by a
+names a row the pack does not have. It evaluates a case through compiler/studio/case_eval.py: an admission pack's by a
 capsule-engine binary, a live pack's by the Python capsule-engine CLI
 (`packs evaluate`, capsule-engine#286), an evaluator pack's by that evaluator over the
 records the case's `input` carries. A judged row's cases are decided by its pinned judge only
@@ -21,6 +21,13 @@ with `--judge live` and a key (each case is one paid call); otherwise they are r
 `evaluated: false`, and a case that cannot run is never reported passed.
 The two cases of a row must differ, or the pair says nothing.
 """
+import pathlib as _pl, sys as _sys
+_sibling_dirs = ('..',)  # code folders this module imports from; one flat import namespace
+for _rel in _sibling_dirs:
+    _p = str((_pl.Path(__file__).resolve().parent / _rel).resolve())
+    if _p not in _sys.path:
+        _sys.path.append(_p)
+
 import json
 import pathlib
 

@@ -10,7 +10,7 @@ verify, show). Their instructions are kept here as they were taught before.
 sampling). For a judged pack, the pack's judge pin must resolve before a grade 2 report is
 built, as [`daily-judge-and-close`](../../daily-judge-and-close/SKILL.md) requires; its judge
 run resolves it in step 1. Run on its own, the check is an action, so seal it with
-`scripts/skill_action.py` as a `skill-action/v1` capsule, digests only, as the skill's
+`judge/skill_action.py` as a `skill-action/v1` capsule, digests only, as the skill's
 "Every action seals a record" section says.
 
 ## Show what a stranger sees

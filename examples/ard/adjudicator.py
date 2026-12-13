@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The demo's adjudicator: a capsulectl-deal profile of its own (one key for its records and its checkpoints, the key every
 agreement names), run by the operator, which rules with capsulectl's own verbs (evidencebook#861, design note
-``docs/design/861-four-books.md``; capsulectl at the run sheet's pin):
+``docs/skills/design/861-four-books.md``; capsulectl at the run sheet's pin):
 
 1. A party sends it the dispute it raised (``deal dispute``'s file).
 2. It asks each party for its books: a ``deal_adjudicator_copy/1`` evidence request over the deal's correlation. Each

@@ -1,4 +1,4 @@
-"""Unit tests for scripts/rollup.py's pure combine/check/all-required logic.
+"""Unit tests for judge/rollup.py's pure combine/check/all-required logic.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
@@ -7,7 +7,7 @@ import pathlib
 import sys
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
 from rollup import (OUT_OF_SCOPE, VERDICTS_WITH_OOS, RollupError, all_criteria_from_clauses,  # noqa: E402
                     all_required_met, checks_from_clauses, check_verdicts, combine,

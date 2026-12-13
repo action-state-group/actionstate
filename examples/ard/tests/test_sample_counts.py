@@ -298,10 +298,10 @@ def test_a_request_to_show_the_cards_and_then_assess_opens_each_page_between_fet
     assert "A card whose page is refused after the fetch is not fetched or retried again: open the other, then assess." in skill
     assert "the card's counts and the rulings under it stay on the pages" in skill
     root = pathlib.Path(__file__).resolve().parents[3]
-    windows = (root / "demo/ard/goose/open-windows.py").read_text().replace('"\n                  "', "")
+    windows = (root / "examples/ard/goose/open-windows.py").read_text().replace('"\n                  "', "")
     assert ("when I also ask you to assess or order again, say the assessment's verdicts and reasons after the page lines, with no card counts; "
             "the rule below to say every count as printed never brings a card's counts into the chat") in " ".join(windows.split())
-    assert "a card's text in chat is a defect" in (root / "demo/ard/RUNBOOK.md").read_text()
+    assert "a card's text in chat is a defect" in (root / "examples/ard/RUNBOOK.md").read_text()
 
 
 def test_a_card_refused_when_last_fetched_can_be_opened_once_a_later_fetch_checks_it(monkeypatch, tmp_path):

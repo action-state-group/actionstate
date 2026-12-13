@@ -11,7 +11,7 @@ import tempfile
 import unittest
 import unittest.mock
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
 import datetime  # noqa: E402
 
@@ -416,12 +416,12 @@ if __name__ == "__main__":
 
 class CitedTestsExist(unittest.TestCase):
     """A script, skill or doc that points a reader at a test file names one
-    that exists: scripts/pack_compile.py once cited a
+    that exists: compiler/pack_compile.py once cited a
     tests/test_judge_pin_airline.py that never did."""
 
     def test_every_cited_test_file_exists(self):
         import re
-        root = pathlib.Path(__file__).resolve().parents[1]
+        root = pathlib.Path(__file__).resolve().parents[2]
         cited = set()
         for base in ("scripts", "skills", "docs"):
             for path in (root / base).rglob("*"):

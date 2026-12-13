@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A stand-in judge for tests: no model, deterministic, and labelled as such.
 
-Reads one judge request on stdin (see scripts/run_daily.py) and answers from a hash
+Reads one judge request on stdin (see judge/run_daily.py) and answers from a hash
 of the case id alone, so a test run is reproducible and runs anywhere with no model,
 key or network. Its verdicts say nothing about the conversation; a real deployment
 points --judge-cmd at the pinned judge instead.
@@ -11,7 +11,7 @@ import json
 import sys
 
 # What the stub "sends" is fixed: it reads no instructions at all. Its describe
-# answer pins that, as scripts/judge_pin.py requires of every judge command.
+# answer pins that, as judge/judge_pin.py requires of every judge command.
 TEMPLATE = "stub judge: verdict derived from the case id; no instructions, no model"
 
 request = json.load(sys.stdin)

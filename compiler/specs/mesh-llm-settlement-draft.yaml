@@ -8,9 +8,9 @@
 # `record_type` value below (`mesh-settlement-exchange/v1`) is this draft's own
 # placeholder, not a name Mesh has committed to for its export. Nothing in
 # evidencebook-skills' tests runs this spec against a live book;
-# scripts/report_spec.py's own engine (select_record_rows, the `fields:`
+# judge/report_spec.py's own engine (select_record_rows, the `fields:`
 # projection, evaluate_group) is exercised instead with synthetic rows shaped
-# like this draft's own record (tests/test_mesh_llm_draft_spec.py). It stays a
+# like this draft's own record (judge/tests/test_mesh_llm_draft_spec.py). It stays a
 # labelled DRAFT until Mesh range bundles verify (AAC #339).
 #
 # Grouped by day only, never by counterparty: a per-peer summary reads like a

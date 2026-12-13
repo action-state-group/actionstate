@@ -13,14 +13,14 @@ import sys
 import tempfile
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts" / "studio"))
-sys.path.insert(0, str(ROOT / "scripts" / "evaluators"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "compiler" / "studio"))
+sys.path.insert(0, str(ROOT / "compiler" / "evaluators"))
 
 import readiness  # noqa: E402
 import terms  # noqa: E402
 
-TRADES = ROOT / "tests" / "fixtures" / "sticker-sale" / "trades.json"
+TRADES = ROOT / "vectors" / "skills" / "sticker-sale" / "trades.json"
 
 
 def call(*argv):

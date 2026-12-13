@@ -31,18 +31,18 @@ answer different questions.
 The pre-action check stays as it is. This note changes nothing a person sees or does before paying. Today it runs like
 this:
 
-1. The demo calls `deal check` for the payment (`demo/ard/buyer.py:386-392`, `check_payment`).
+1. The demo calls `deal check` for the payment (`examples/ard/buyer.py:386-392`, `check_payment`).
 2. capsulectl runs the profile's pinned rules checker, capsule-engine `guard check` with the person's limits
-   (`demo/ard/limits.py:145-162`, `pin`), from `deal check` (evidencebook `capsulectl/internal/deal/deal.go:2392`,
+   (`examples/ard/limits.py:145-162`, `pin`), from `deal check` (evidencebook `capsulectl/internal/deal/deal.go:2392`,
    `runRulesChecker`).
 3. The checker prints `external-check-result/v0`. It gives one finding per rule, and one per caps period for the
    spending-limit rule (capsule-engine `go/cmd/capsule-engine/guard_check.go:350`, `externalResultOf`, and `:376`,
    `capsFindings`).
 4. capsulectl seals what the rules said in the check's `verdict` record (section 3), and pauses the check when a finding
    asks.
-5. The demo reads the hold from the check's output (`demo/ard/limits.py:217`, `read`) and shows the held-order dialog
-   (`demo/ard/buyer.py:416-425`, `question`). The person's answer, yes or no, is sealed as an `approval` record by `deal note --kind approval`
-   (`demo/ard/party.py:424-427`, called at `demo/ard/buyer.py:583, 587`).
+5. The demo reads the hold from the check's output (`examples/ard/limits.py:217`, `read`) and shows the held-order dialog
+   (`examples/ard/buyer.py:416-425`, `question`). The person's answer, yes or no, is sealed as an `approval` record by `deal note --kind approval`
+   (`examples/ard/party.py:424-427`, called at `examples/ard/buyer.py:583, 587`).
 
 The two checks join at the check's sealed records: the `verdict` record in the deal's journal, and a new `rules_check_input`
 record holding the exact input the checker read (section 3). The pre-action check writes both, and the Evidence Result
@@ -111,7 +111,7 @@ so one requirement. The claim for each rule is the engine's rule-level verdict (
 2. Otherwise, any configured period not evaluable: `not_evaluable`.
 3. Otherwise, every configured period passed: `met`.
 
-A period is configured unless the invocation leaves it unchecked (`--unchecked-caps`, `demo/ard/limits.py:162`); an
+A period is configured unless the invocation leaves it unchecked (`--unchecked-caps`, `examples/ard/limits.py:162`); an
 unchecked period has no finding (`guard_check.go:383-387`) and plays no part in the claim. Which periods were configured
 is read from the check's recorded invocation (below), never from the profile's pin at a later time.
 
@@ -131,7 +131,7 @@ Result itself is built later, by a separate verb (section 4).
    executable, and the bytes of each file those arguments name, which for capsule-engine `guard check` is the
    `--limits` profile (`guard_check.go:181-196`). Today the arguments are passed through unchanged and the checker
    opens the limits path itself (`rules_checker.go:198-215`), and the demo rewrites that file when the person changes a
-   limit (`demo/ard/limits.py:154-162`). So the follow-up has the deal plugin parse the supported invocation first
+   limit (`examples/ard/limits.py:154-162`). So the follow-up has the deal plugin parse the supported invocation first
    (section 4, admission), then read each named file once and hand the checker a private copy, as it already does for
    the executable (`privateExecutableCopy`, `rules_checker.go:251`). The bytes recorded are then the bytes the checker
    read. The record captures the run whose findings are sealed: with `--history`, that is the run given the
@@ -183,7 +183,7 @@ Result the deal and agentact producers seal today.
 
 **What is not a claim.**
 
-- The held-order dialog (`screens.hold_question`, `demo/ard/screens.py:564-588`) and the card: text a person was shown.
+- The held-order dialog (`screens.hold_question`, `examples/ard/screens.py:564-588`) and the card: text a person was shown.
   The record holds only a commitment to the card (`card_commitment`).
 - The person's answer, the `approval` record (`deal_profile.go:1214-1232`: `choice`, `proceed`, `approver`, and a
   commitment to what was said). No rule of the pack is "the person said yes", so it answers no requirement. The Result
@@ -200,7 +200,7 @@ only what the join needs. It parses the invocation, seals the input record, runs
 the verdict with `rules_input`. That is one append more than today, and it must come before the checker runs, because
 the verdict binds it. The Result is built and sealed by a separate owner verb, `deal rules-result --deal <id> --check
 <check id>`, beside `deal terms-result`. `--check` takes the same check id `deal note` and `deal settle` take
-(`demo/ard/party.py:426, 434`), and the verb resolves it to the verdict and its x-deal-v1 payload commitment from the
+(`examples/ard/party.py:426, 434`), and the verb resolves it to the verdict and its x-deal-v1 payload commitment from the
 owner's own records, so a caller needs no other digest. Nothing on the payment path waits for it, holds its lock or retries it:
 the check's response, the approval, the send and the cancellation are as they are today.
 
@@ -210,7 +210,7 @@ already linked to that verdict's input record and returns it, cutting a checkpoi
 (`result_seal.go:81-120`). Only if none is found does it replay and seal, with `Book.SealResultOnce`, whose report lock
 serializes two runs (`result_seal.go:12-25`). So a retry never replays over a Result already sealed, even if the
 projector changed between attempts. The demo calls the verb once, after the payment or the cancellation has completed, so even
-its own process never holds the party lock or the deal store's writer lock (`demo/ard/party.py:232-234`; evidencebook
+its own process never holds the party lock or the deal store's writer lock (`examples/ard/party.py:232-234`; evidencebook
 `capsulectl/internal/deal/deal_shelf.go:64-117`) while the payment path runs. Whatever the verb reports changes nothing
 the person sees (section 7, item 4).
 
@@ -353,7 +353,7 @@ on `r05-spending-limits#per_purchase`.
    enclosing journal record, and checks the same deal and the same `rules_input`, with or without an agreement. A digest
    it cannot resolve stays `unsupported`. Depends on item 2. Filed as [evidencebook#1380](https://github.com/action-state-group/evidencebook/issues/1380).
 4. **evidencebook-skills: the ARD buyer calls `deal rules-result` after the payment or the cancellation.** One call
-   with the check's `check_id`, once the payment (`demo/ard/buyer.py:591-601`) or the cancellation (`:584`, and `:589` on an error) has
+   with the check's `check_id`, once the payment (`examples/ard/buyer.py:591-601`) or the cancellation (`:584`, and `:589` on an error) has
    completed. Whatever it reports changes nothing the person sees. Depends on item 2. Filed as [evidencebook-skills#971](https://github.com/action-state-group/evidencebook-skills/issues/971).
 
 ## 8. Questions for Sherlock2, and its answers

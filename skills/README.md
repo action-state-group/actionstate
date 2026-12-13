@@ -2,24 +2,24 @@
 
 This directory is the repository's one skill tree: every skill lives in its own
 directory here, with its `SKILL.md`, a byte-identical `AGENTS.md`, and any `assets/` or
-`references/` it reads. Nothing outside `skills/` is a skill. `tests/test_skill_tree.py`
+`references/` it reads. Nothing outside `skills/` is a skill. `judge/tests/test_skill_tree.py`
 holds that layout.
 
 `outcome-pack-author` is the one authoring path for an outcome pack: an agent drafts
-`pack-source.yaml`, the person edits it, and `scripts/pack_compile.py` and
-`scripts/evidence_contract.py` compile it. It replaced `evaluation-compiler` and
+`pack-source.yaml`, the person edits it, and `compiler/pack_compile.py` and
+`compiler/evidence_contract.py` compile it. It replaced `evaluation-compiler` and
 `evidence-contract-compile`. The two cron skills run what it compiles (see "Running the two cron skills").
 
 ## The skills, and where each one lives
 
 | # | Skill | Here | Status |
 |---|---|---|---|
-| 0 | `outcome-pack-author` | [`outcome-pack-author/SKILL.md`](outcome-pack-author/SKILL.md) | runnable: draft `pack-source.yaml`, then `scripts/pack_compile.py`, `scripts/evidence_contract.py`, `scripts/report.sh` |
-| 2 | `daily-judge-and-close` | [`daily-judge-and-close/SKILL.md`](daily-judge-and-close/SKILL.md) | runnable: `scripts/run_daily.py` |
-| 3 | `weekly-blind-expert` | [`weekly-blind-expert/SKILL.md`](weekly-blind-expert/SKILL.md) | runnable: `scripts/run_weekly.py` |
-| 5 | `evidencebook-report` | [`evidencebook-report/SKILL.md`](evidencebook-report/SKILL.md) | drafted: the three grades (narrated, sealed and checked, stamped) over `capsulectl book result build`, `report build --seal`, `report check`; `scripts/report.sh --seal`, `scripts/packs.py`, `scripts/narration_check.py` |
-| 6 | `terms-pack-author` | [`terms-pack-author/SKILL.md`](terms-pack-author/SKILL.md) | runnable: `scripts/studio/terms` (lint, test, run, verify, compare, publish) over a deal terms pack |
-| 7 | `buy-with-evidence` | [`buy-with-evidence/SKILL.md`](buy-with-evidence/SKILL.md) | agent skill; demo host, step A: the ARD demo's tools (`docs/design/ard-buyer-seller-skills.md`) |
+| 0 | `outcome-pack-author` | [`outcome-pack-author/SKILL.md`](outcome-pack-author/SKILL.md) | runnable: draft `pack-source.yaml`, then `compiler/pack_compile.py`, `compiler/evidence_contract.py`, `judge/report.sh` |
+| 2 | `daily-judge-and-close` | [`daily-judge-and-close/SKILL.md`](daily-judge-and-close/SKILL.md) | runnable: `judge/run_daily.py` |
+| 3 | `weekly-blind-expert` | [`weekly-blind-expert/SKILL.md`](weekly-blind-expert/SKILL.md) | runnable: `judge/run_weekly.py` |
+| 5 | `evidencebook-report` | [`evidencebook-report/SKILL.md`](evidencebook-report/SKILL.md) | drafted: the three grades (narrated, sealed and checked, stamped) over `capsulectl book result build`, `report build --seal`, `report check`; `judge/report.sh --seal`, `compiler/packs.py`, `judge/narration_check.py` |
+| 6 | `terms-pack-author` | [`terms-pack-author/SKILL.md`](terms-pack-author/SKILL.md) | runnable: `compiler/studio/terms` (lint, test, run, verify, compare, publish) over a deal terms pack |
+| 7 | `buy-with-evidence` | [`buy-with-evidence/SKILL.md`](buy-with-evidence/SKILL.md) | agent skill; demo host, step A: the ARD demo's tools (`docs/skills/design/ard-buyer-seller-skills.md`) |
 | 8 | `sell-with-evidence` | [`sell-with-evidence/SKILL.md`](sell-with-evidence/SKILL.md) | agent skill; demo host, step A: the ARD demo's seller process |
 | 9 | `adjudicate-deal` | [`adjudicate-deal/SKILL.md`](adjudicate-deal/SKILL.md) | agent skill; demo host, step A: the ARD demo's adjudicator window (its own capsulectl-deal profile) |
 | 10 | `otel-capsules` | [`otel-capsules/SKILL.md`](otel-capsules/SKILL.md) | agent skill; record and verify through capsule-emit's released Python library: add capsules to an app that already uses OpenTelemetry (capsule-emit#522) |
@@ -32,7 +32,7 @@ holds that layout.
 or a receipt. Each agent skill has one table, "The five verbs", that maps each verb to the existing command,
 host tool or library call; no command is renamed or added. Commands outside the five (setting up a store or a
 profile, plugins, windows, judges, contracts, `x-deal-v0` sales) are expert commands: an agent skill names none
-of them in its own text, and keeps any it still needs in its `references/`. `tests/test_five_verbs.py` holds
+of them in its own text, and keeps any it still needs in its `references/`. `judge/tests/test_five_verbs.py` holds
 this. The agent skills here are `buy-with-evidence`, `sell-with-evidence`, `adjudicate-deal`,
 `evidencebook-report` and `otel-capsules`, which teaches a coding agent to record and verify through
 capsule-emit's library calls in an app that already uses OpenTelemetry.
@@ -84,16 +84,16 @@ calling only the verbs the skill lists:
 
 ```sh
 # nightly: judge yesterday's cases, seal one report per case, seal the day's Close
-python3 scripts/run_daily.py --profile NAME --spec COMPILED.json \
+python3 judge/run_daily.py --profile NAME --spec COMPILED.json \
     --judge-cmd "PINNED_JUDGE_COMMAND" --judge-model-id MODEL_ID --date YYYY-MM-DD --out RUN_DIR
 # weekly: seal the sample, then pause (exit 3) for the designated rater's blind ratings ...
-python3 scripts/run_weekly.py --profile NAME --spec COMPILED.json --date YYYY-MM-DD --out RUN_DIR
+python3 judge/run_weekly.py --profile NAME --spec COMPILED.json --date YYYY-MM-DD --out RUN_DIR
 # ... and resume with them: ratings, calibration summary (k of n), the week's Close
-python3 scripts/run_weekly.py --profile NAME --spec COMPILED.json --date YYYY-MM-DD --out RUN_DIR --ratings RATINGS.json
+python3 judge/run_weekly.py --profile NAME --spec COMPILED.json --date YYYY-MM-DD --out RUN_DIR --ratings RATINGS.json
 ```
 
 `COMPILED.json` is a compiled contract at `packs/<name>/compiled/compiled.json`, for example
-`python3 scripts/pack_compile.py compile packs/airline-support-outcomes/pack-source.yaml --out packs/airline-support-outcomes/compiled`;
+`python3 compiler/pack_compile.py compile packs/airline-support-outcomes/pack-source.yaml --out packs/airline-support-outcomes/compiled`;
 `run_daily.py` takes the repository root from its own location, so the spec's depth does not matter.
 `run_weekly.py` also needs the pack's `sample_policy` (`stratify_by`, `seed`, `per_stratum`). Set up the profile it
 runs on with one book and no window, `capsulectl book window init --profile NAME --period none` and then
@@ -104,7 +104,7 @@ when the rater rated it (RFC 3339 with a UTC offset, such as `2026-11-03T14:05:0
 verified, and who stated them: `rater {role, qualification, stated_by}` in the entry, or `--rater-ref` with
 `--rater-role`, `--rater-qualification` and `--stated-by rater|designator`.
 `everyday-rules` does not run through these skills: it compiles to `packs/everyday-rules/compiled/`
-and is judged with `scripts/judge_bundle.py`.
+and is judged with `judge/judge_bundle.py`.
 
 A case belongs to the UTC day of its first source row (the earliest source time among the rows
 imported into its book), whenever it was imported: the run for that day judges it, and only that
@@ -119,16 +119,16 @@ directory beside its run directory; give the reviewer that directory and nothing
 is a marked sample placeholder: the demo contract has none, and `capsulectl book close` requires
 the flag today. The judge is any
 command that reads one case on stdin and prints `{"verdict", "rationale"}`; no model runs in
-this repository. `tests/stub_judge.py` and `tests/stub_rater.py` are deterministic stand-ins
-for the judge and the designated rater. `tests/fresh_env.sh` and `tests/fresh_env_outcomes.sh` run both
-skills end to end on case books (in `scripts/check.sh` and fast.yml, `fresh_env.sh` in the
+this repository. `judge/tests/stub_judge.py` and `judge/tests/stub_rater.py` are deterministic stand-ins
+for the judge and the designated rater. `judge/tests/fresh_env.sh` and `judge/tests/fresh_env_outcomes.sh` run both
+skills end to end on case books (in `scripts/skills-check.sh` and fast.yml, `fresh_env.sh` in the
 `obligations-report` part and `fresh_env_outcomes.sh` in `obligations-outcomes`),
-and `tests/test_cron_day_rule.py` shows the day rule with a ticket imported long after its day.
+and `judge/tests/test_cron_day_rule.py` shows the day rule with a ticket imported long after its day.
 
 Still pending: the `capsulectl-engine` plugin (`fold run --clause ID --profile NAME`) for
 `tier: recomputed` clauses. Until it exists the daily skill runs such a clause through the
-checker `scripts/run_daily.py` registers for its id (`RECOMPUTE_CHECKS`), as the airline pack's
-`within_fare_rules` does in `tests/fresh_env_outcomes.sh`; a recomputed clause with no
+checker `judge/run_daily.py` registers for its id (`RECOMPUTE_CHECKS`), as the airline pack's
+`within_fare_rules` does in `judge/tests/fresh_env_outcomes.sh`; a recomputed clause with no
 registered checker stops the run.
 
 ## Record family — named here, not defined here
@@ -141,7 +141,7 @@ copy, and record names are kept in step with the monthly aggregation stage that 
 ## Calibration is k of n
 
 `calibration-summary/v1` reports agreement as k of n, never a score. The estimators in
-`docs/calibration-sampling-spec.md` are marked superseded there; its sampling rule stays.
+`docs/skills/calibration-sampling-spec.md` are marked superseded there; its sampling rule stays.
 
 ## Not yet done
 

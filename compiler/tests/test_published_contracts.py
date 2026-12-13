@@ -1,4 +1,4 @@
-"""scripts/published_contracts.py: where a published Evidence Contract lives, and the dates a Result
+"""compiler/published_contracts.py: where a published Evidence Contract lives, and the dates a Result
 copies from it (AAC spec/evidence-result-v0.md section 4.3, #799).
 
     python3 -m unittest discover -s tests -p 'test_published_contracts.py'
@@ -14,9 +14,9 @@ import tempfile
 import unittest
 from unittest import mock
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "scripts" / "studio"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
+sys.path.insert(0, str(ROOT / "compiler" / "studio"))
 
 import jsonschema  # noqa: E402
 
@@ -24,7 +24,7 @@ import published_contracts as pc  # noqa: E402
 import result_v0  # noqa: E402
 
 EU = "eu-ai-act-obligations"
-SCHEMA = jsonschema.Draft202012Validator(json.loads((ROOT / "tests" / "fixtures" / "evidence-result-v0.json").read_text()))
+SCHEMA = jsonschema.Draft202012Validator(json.loads((ROOT / "vectors" / "skills" / "evidence-result-v0.json").read_text()))
 
 
 class RealContracts(unittest.TestCase):
@@ -51,7 +51,7 @@ class RealContracts(unittest.TestCase):
             self.assertEqual(pc.requirement_dates(ref), {}, ref)
 
     def test_a_ref_with_no_published_contract_and_no_dated_sibling_has_no_dates(self):
-        # A report spec, a terms pack or a test contract that is not under contracts/, and the "@1"
+        # A report spec, a terms pack or a test contract that is not under compiler/contracts/, and the "@1"
         # placeholder of a compiled pack with no contract_ref (result_v0.resolve_contract_ref).
         for ref in ("sticker-sale@0.1.2", "asg/everyday-rules@0.2.0", "airline-support-outcomes@9.0.0",
                     "tau2-outcomes/v1@1", "contract@1.0.0", None, ""):
@@ -122,7 +122,7 @@ class ProducersCopyTheDate(unittest.TestCase):
     """The producers that pass no date of their own copy it all the same through result_v0's builders,
     at their real entry points, for the contract_ref they cite (#799): a report spec
     (report_spec.build_documents), a deal terms pack (studio terms.build_result) and the terms pack
-    report (demo/terms-pack-report/evaluator.py evaluate). None of their shipped contracts is dated, so
+    report (examples/terms-pack-report/evaluator.py evaluate). None of their shipped contracts is dated, so
     each test publishes a dated one under the producer's own contract_ref in a folder of its own."""
 
     def setUp(self):
@@ -169,7 +169,7 @@ class ProducersCopyTheDate(unittest.TestCase):
     def test_a_deal_terms_pack(self):
         import terms
         source = terms.load_pack(ROOT / "packs" / "sticker-sale" / "pack-source.yaml")
-        deals = terms.load_deals(ROOT / "tests" / "fixtures" / "sticker-sale" / "trades.json")
+        deals = terms.load_deals(ROOT / "vectors" / "skills" / "sticker-sale" / "trades.json")
         ref = f"{source['pack_id']}@{source['pack_version']}"
         ids = [r["id"] for r in source["rows"]]
         self.publish(ref, ids, ids[0], "2026-11-05")
@@ -178,7 +178,7 @@ class ProducersCopyTheDate(unittest.TestCase):
 
     def test_the_terms_pack_report(self):
         spec = importlib.util.spec_from_file_location("terms_pack_evaluator",
-                                                      ROOT / "demo" / "terms-pack-report" / "evaluator.py")
+                                                      ROOT / "examples" / "terms-pack-report" / "evaluator.py")
         evaluator = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(evaluator)
         pack = json.loads((ROOT / "packs" / "goose-record-keeping" / "pack.json").read_text())
@@ -363,13 +363,13 @@ class Handoff(unittest.TestCase):
     def test_the_cli_prints_the_flags_or_refuses_with_exit_2(self):
         spec_path = self.dir / "compiled.json"
         spec_path.write_text(json.dumps(self.spec(informational=("b",), ref="tau2-outcomes/v1@1")))
-        proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "published_contracts.py"), "handoff",
+        proc = subprocess.run([sys.executable, str(ROOT / "compiler" / "published_contracts.py"), "handoff",
                                "--spec", str(spec_path), "--capsulectl", self.ctl, "--snapshot-dir", str(self.dir / "run")],
                               capture_output=True, text=True)
         self.assertEqual(proc.returncode, 2, proc.stdout)
         self.assertIn("no contract is published for tau2-outcomes/v1@1", proc.stderr)
         spec_path.write_text(json.dumps({"contract": "tau2-airline-outcomes/v1", "clauses": [{"id": "a"}], "judge": {}}))
-        proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "published_contracts.py"), "handoff",
+        proc = subprocess.run([sys.executable, str(ROOT / "compiler" / "published_contracts.py"), "handoff",
                                "--spec", str(spec_path), "--capsulectl", self.ctl, "--snapshot-dir", str(self.dir / "run")],
                               capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)

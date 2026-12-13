@@ -1,4 +1,4 @@
-"""Unit tests for scripts/judges/jev_judge.py: the mock backend (well-formed answer,
+"""Unit tests for judge/judges/jev_judge.py: the mock backend (well-formed answer,
 API error), malformed input (bad JSON, missing fields), and the CLI's exit-code
 contract. No network, no TYPESAFE_API_KEY, no real Jev call anywhere in this file.
 
@@ -11,8 +11,8 @@ import subprocess
 import sys
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts" / "judges"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "judge" / "judges"))
 
 import jevals  # noqa: E402
 import jev_judge  # noqa: E402
@@ -33,12 +33,12 @@ SAMPLE_REQUEST = {
             {"role": "user", "content": "Yes, please cancel it."},
         ]
     },
-    "policy": str(ROOT / "airline-data" / "policy.md"),
-    "booking_db": str(ROOT / "airline-data" / "db.json"),
+    "policy": str(ROOT / "examples" / "airline-data" / "policy.md"),
+    "booking_db": str(ROOT / "examples" / "airline-data" / "db.json"),
     "judge_model_id": "jev-1.13.0",
 }
 
-JEV_JUDGE_PATH = str(ROOT / "scripts" / "judges" / "jev_judge.py")
+JEV_JUDGE_PATH = str(ROOT / "judge" / "judges" / "jev_judge.py")
 
 # What the CLI must be given under JEV_JUDGE_BACKEND=mock: an id that says it is
 # the mock (see MockBackendNeverPassesAsARealModel).
@@ -66,7 +66,7 @@ class JudgeFunction(unittest.TestCase):
         # not just state (conversation + policy, identical across a case's nine
         # clauses) -- otherwise every criterion in one conversation gets the same
         # verdict, which defeats the end-to-end mock runs' whole point: exercising a
-        # mixed-verdict case for scripts/rollup.py's combine()/check_verdicts().
+        # mixed-verdict case for judge/rollup.py's combine()/check_verdicts().
         # Checked across all nine real clauses (not just two, which a 1-in-3 hash
         # collision could pass by luck): at least one pair must differ.
         compiled = json.loads((ROOT / "packs" / "tau2-outcomes" / "compiled" / "compiled.json").read_text())
@@ -326,7 +326,7 @@ class NotApplicableOption(unittest.TestCase):
     def test_the_switch_run_daily_sends_is_the_one_jev_judge_reads(self):
         # Built by run_daily's own request builder, so a renamed key on either side
         # silently stops offering out_of_scope -- and this turns red.
-        sys.path.insert(0, str(ROOT / "scripts"))
+        sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
         from run_daily import _judge_request
         request = dict(_judge_request(SAMPLE_REQUEST, ROOT, "jev-1.13.0", True), clause=SAMPLE_REQUEST["clause"])
         answer = jev_judge.judge(request, backend=jevals.MockBackend(fn=lambda qid, q, state: "out_of_scope"))
@@ -343,7 +343,7 @@ class NotApplicableOption(unittest.TestCase):
         # The test above (test_out_of_scope_is_reachable_through_the_mock_backend_
         # when_allowed) proves the plumbing with a hand-rolled fn that always answers
         # "out_of_scope" -- it never exercises jev_judge._mock_fn, the function
-        # tests/fresh_env_obligations.sh and every real mock run actually uses. _mock_fn used
+        # judge/tests/fresh_env_obligations.sh and every real mock run actually uses. _mock_fn used
         # to pick `VERDICTS[hash % 3]` unconditionally -- the real production path --
         # which structurally could never land on a 4th option no matter how many
         # clauses were judged with the switch on; this is the bug that run hit (50
@@ -475,7 +475,7 @@ class PinnedInstructions(unittest.TestCase):
             jev_judge._disclosed_facts_sample = original_sample
 
     def test_the_digest_moves_when_an_airline_facts_extractor_moves(self):
-        """policy_current_time and reservation_timestamps (scripts/airline_facts.py)
+        """policy_current_time and reservation_timestamps (judge/airline_facts.py)
         compute fields the transcript-mode judge is sent; a change to either
         moves the transcript pin."""
         before = jev_judge.instruction_template_digest("transcript")
@@ -504,7 +504,7 @@ class PinnedInstructions(unittest.TestCase):
         old pin stop counting in a rollup under the new one, and are counted as
         excluded). A future edit to CHOICE_OPTIONS, OUT_OF_SCOPE_OPTION,
         INSTRUCTION_TEMPLATE, OUT_OF_SCOPE_INSTRUCTIONS, _transcript_sample,
-        _transcript_state or scripts/airline_facts.py -- or to how
+        _transcript_state or judge/airline_facts.py -- or to how
         instruction_template_digest() builds its basis dict -- moves this literal
         and must fail this test loudly, not drift silently."""
         self.assertEqual(jev_judge.instruction_template_digest(mode="transcript"),

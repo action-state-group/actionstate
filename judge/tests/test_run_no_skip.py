@@ -1,4 +1,4 @@
-"""tests/run_no_skip.py: a test that did not really run fails the run (evidencebook-skills#851)."""
+"""judge/tests/run_no_skip.py: a test that did not really run fails the run (evidencebook-skills#851)."""
 import pathlib
 import shutil
 import subprocess

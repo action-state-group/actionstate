@@ -5,13 +5,13 @@ clause/check shape) you hand it.
 
 Pack-driven, not hardcoded: `checks_from_clauses()`/`all_criteria_from_clauses()`
 derive the check groupings and the full criteria set from a compiled contract's own
-`clauses[]` (each clause carries `id`; scripts/pack_compile.py also writes `check_id`,
+`clauses[]` (each clause carries `id`; compiler/pack_compile.py also writes `check_id`,
 and a hand-authored contract whose clause has none, such as
 packs/tau2-airline-policy/compiled/compiled.json, makes that clause a check of its
 own, evidencebook-skills#840). `check_verdicts()`/`all_required_met()` take
 that shape as an explicit argument rather than assuming any fixed count or set of
 criteria, so a pack that adds, removes or renames a criterion rolls up correctly
-without a code change here -- only scripts/rollup_day.py's caller needs to derive
+without a code change here -- only judge/rollup_day.py's caller needs to derive
 the shape from the spec it already loaded.
 
 The rollup never reads a clause's tier/recompute_eligible fields, only the
@@ -94,14 +94,14 @@ VERDICTS = ("met", "not_met", "not_evaluable")
 # caller opts in. An out_of_scope verdict is set aside before combining: it is
 # never counted as met, and a group whose verdicts are ALL out_of_scope combines
 # to out_of_scope, never to met -- nothing in it was checked. See
-# scripts/result_v0.py's "excluded_not_applicable".
+# judge/result_v0.py's "excluded_not_applicable".
 OUT_OF_SCOPE = "out_of_scope"
 VERDICTS_WITH_OOS = VERDICTS + (OUT_OF_SCOPE,)
 
 # The retired spelling, refused by name rather than as "not a verdict": it has
 # meant three different things in this stack, and a reader that sees it cannot
-# tell which one was meant. Also refused by name in scripts/run_daily.py's
-# checked_answer and scripts/result_v0.py's build_result_v0_for_day.
+# tell which one was meant. Also refused by name in judge/run_daily.py's
+# checked_answer and judge/result_v0.py's build_result_v0_for_day.
 RETIRED_NOT_APPLICABLE = "not_applicable"
 RETIRED_NOT_APPLICABLE_REASON = ("not_applicable is not an adjudicator verdict: use out_of_scope (the criterion "
                                  "does not apply here) or not_evaluable (it applies and could not be determined)")

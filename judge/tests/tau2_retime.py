@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests only: a copy of a tau2 results file with trial 0's conversations moved to other days, so a pipeline test
 gets books on several days. Each conversation and its messages move by the same whole days, clock time kept.
-The reader itself never moves a day (demo/quickstart/tau2_reader.py).
+The reader itself never moves a day (examples/quickstart/tau2_reader.py).
 
     tau2_retime.py RESULTS OUT TASKS DAY STEP [DAYS]
         TASKS (comma-separated, in order): the i-th lands on DAY + i*STEP days, wrapping within DAYS days of DAY

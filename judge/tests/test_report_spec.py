@@ -1,8 +1,8 @@
-"""Unit tests for scripts/report_spec.py's pure functions: get_path, the three
+"""Unit tests for judge/report_spec.py's pure functions: get_path, the three
 source extractors (case rows are exercised indirectly through
 build_report_from_records's own plumbing in the fresh-env e2e, not here --
 select_case_rows is a thin capsulectl-I/O wrapper, same carve-out
-tests/test_rollup_day.py makes for collect_reports()), compute_metric,
+judge/tests/test_rollup_day.py makes for collect_reports()), compute_metric,
 evaluate_group, and build_report_from_records over an in-memory rows_by_name
 (no capsulectl, no book -- the engine's own contract-building and claim
 evaluation, isolated from I/O).
@@ -17,7 +17,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
 from report_spec import (UNREADABLE, MetricUnknown, ReportSpecError, _offset_matches, apply_field_projections,  # noqa: E402
                           build_documents, build_rows, compute_metric, contract_ref,
@@ -30,7 +30,7 @@ from safe_expr import ExprError  # noqa: E402
 # AgentActivityStarterSpec, test_version_1_keeps_its_old_output_byte_for_byte).
 TAU2_V1_SHA256 = "3d1ccd414018cdd496794768dae7b320950dc0269eea53a36a8db67d164172f7"
 STARTER_V1_SHA256 = "eac6c4fd96f1cac696e884763518ae2d1acf196950989c0bccffe7fabed43a71"
-RESULT_SCHEMA = pathlib.Path(__file__).resolve().parent / "fixtures" / "evidence-result-v0.json"
+RESULT_SCHEMA = pathlib.Path(__file__).resolve().parents[2] / "vectors" / "skills" / "evidence-result-v0.json"
 
 
 def _hexed(rows_by_name):
@@ -899,7 +899,7 @@ class WorkedSpecTitles(unittest.TestCase):
     start "<name> \u2014 ". The spec files stay ASCII (the separator is a YAML
     escape), so they read the same under any locale."""
 
-    SPECS = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "specs"
+    SPECS = pathlib.Path(__file__).resolve().parents[2] / "compiler" / "specs"
 
     def test_the_tau2_spec_titles_a_day_and_a_range(self):
         from result_v0 import report_title
@@ -1018,8 +1018,8 @@ claims: [{{id: has_activity, kind: forall, source: conversations, assert: "True"
 
 
 class Tau2NoJudgeSpec(unittest.TestCase):
-    """scripts/specs/tau2-airline-no-judge.yaml over hand-built rows."""
-    SPEC = load_spec(pathlib.Path(__file__).resolve().parents[1] / "scripts/specs/tau2-airline-no-judge.yaml")
+    """compiler/specs/tau2-airline-no-judge.yaml over hand-built rows."""
+    SPEC = load_spec(pathlib.Path(__file__).resolve().parents[2] / "compiler/specs/tau2-airline-no-judge.yaml")
 
     def _rows(self, cancels):
         conversations = [{"case_id": "c1", "day": "d1", "__capsule_id": "k1", "tool_call_count": 3},
@@ -1209,8 +1209,8 @@ claims: [{{id: ok, kind: forall, source: conversations, assert: "True"}}]
 
 
 class AgentActivityStarterSpec(unittest.TestCase):
-    """scripts/specs/agent-activity-starter.yaml over hand-built task rows (#192)."""
-    SPEC = load_spec(pathlib.Path(__file__).resolve().parents[1] / "scripts/specs/agent-activity-starter.yaml")
+    """compiler/specs/agent-activity-starter.yaml over hand-built task rows (#192)."""
+    SPEC = load_spec(pathlib.Path(__file__).resolve().parents[2] / "compiler/specs/agent-activity-starter.yaml")
     CLAIMS = ("person_wrote_before_first_action", "every_action_has_a_recorded_result", "agent_replied_after_last_action")
 
     def _verdicts(self, *answers):
@@ -1292,7 +1292,7 @@ class AgentActivityStarterSpec(unittest.TestCase):
         self.assertEqual(a, b)
 
     def test_the_spec_says_what_the_checks_show_not_that_it_went_well_and_never_compliant(self):
-        text = (pathlib.Path(__file__).resolve().parents[1] / "scripts/specs/agent-activity-starter.yaml").read_text()
+        text = (pathlib.Path(__file__).resolve().parents[2] / "compiler/specs/agent-activity-starter.yaml").read_text()
         flat = text.replace("\n    ", " ")
         self.assertIn("a result for every action and a final reply, not that the task went well", flat)
         self.assertNotIn("is complete", flat)

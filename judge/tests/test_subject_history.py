@@ -1,4 +1,4 @@
-"""scripts/subject_history.py: the frame-5 fields (evidencebook-skills#89) on a day Result.
+"""judge/subject_history.py: the frame-5 fields (evidencebook-skills#89) on a day Result.
 
 Synthetic customers only (Sherlock2, Buzz 3958de61): the fixture's four conversations are
 built here, never read from a recorded tau2 run.
@@ -9,7 +9,7 @@ import pathlib
 import sys
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
 import jsonschema  # noqa: E402
 
@@ -17,7 +17,7 @@ from result_v0 import build_result_v0_for_day, merge_result_v0_documents  # noqa
 from rollup import RollupError, all_criteria_from_clauses  # noqa: E402
 import subject_history as sh  # noqa: E402
 
-SCHEMA = pathlib.Path(__file__).resolve().parent / "fixtures" / "evidence-result-v0.json"
+SCHEMA = pathlib.Path(__file__).resolve().parents[2] / "vectors" / "skills" / "evidence-result-v0.json"
 PACK = "airline-support-outcomes"
 SALT = b"s" * 32
 CUSTOMER = "synthetic_customer_0001"
@@ -237,12 +237,12 @@ class OnTheResult(unittest.TestCase):
             sh.merge_subject_history([dangling])
 
 
-FIXTURE_DIR = pathlib.Path(__file__).resolve().parent / "fixtures" / "subject-history"
+FIXTURE_DIR = pathlib.Path(__file__).resolve().parents[2] / "vectors" / "skills" / "subject-history"
 
 
 def fixture_document(tier):
     """The committed frame-5 fixtures: one synthetic customer across four conversations.
-    Regenerate with: python3 tests/test_subject_history.py --write-fixtures"""
+    Regenerate with: python3 judge/tests/test_subject_history.py --write-fixtures"""
     crit = all_criteria_from_clauses(OnTheResult.CLAUSES)
     rollups = [(c, {k: "met" for k in crit}, {k: f"{i:02x}" * 32 for k in crit}, {k: "judged" for k in crit})
                for i, c in enumerate(sorted(CONVERSATIONS), 1)]

@@ -1,10 +1,10 @@
-"""scripts/run_case_set.py with a real capsulectl (#847, F): the designated rater's blind re-grades pair with the EU
+"""judge/run_case_set.py with a real capsulectl (#847, F): the designated rater's blind re-grades pair with the EU
 Result's claims by report digest in the sealed bundle, ratings of other reports stay out, and the bundle
 verifies VALID.
 
-Two tau2 conversations go into case books as demo/quickstart/RUNBOOK.md steps 6 and 7 put them, the EU AI
+Two tau2 conversations go into case books as examples/quickstart/RUNBOOK.md steps 6 and 7 put them, the EU AI
 Act pack judges them with the mock judge, and a human rating and calibration summary are sealed into the
-profile's own book as scripts/run_weekly.py seals them (scripts/human_rating.py, scripts/calibration_summary.py),
+profile's own book as judge/run_weekly.py seals them (judge/human_rating.py, judge/calibration_summary.py),
 with one more rating of a report this Result does not rest on. The second run's bundle must carry the
 calibration claim with the summary and the one paired rating, whose label differs from the judge's verdict.
 
@@ -23,15 +23,15 @@ import sys
 import tempfile
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 
 from calibration_summary import calibration_summaries  # noqa: E402
 from clause_report import is_clause_report  # noqa: E402
 from human_rating import human_rating_record  # noqa: E402
 
 EU = ROOT / "packs" / "eu-ai-act-obligations" / "compiled" / "compiled.json"
-RESULTS = ROOT / "airline-data" / "claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json"
+RESULTS = ROOT / "examples" / "airline-data" / "claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json"
 REPORT_ACTION = "urn:evidencebook-skills:evaluation-report:"
 RATER = {"role": "tester", "qualification": "a stand-in for this test", "stated_by": "designator"}
 WEEK = "week:2025-W45"  # 3 to 9 November 2025, the days the two conversations are replayed onto
@@ -43,22 +43,22 @@ def _book_capsulectl():
 
 
 def _has_jevals():
-    """The mock judge runs through scripts/judges/jev_judge.py, which imports jevals (RUNBOOK step 1)."""
+    """The mock judge runs through judge/judges/jev_judge.py, which imports jevals (RUNBOOK step 1)."""
     import importlib.util
     return importlib.util.find_spec("jevals") is not None
 
 
 class _Shelf(unittest.TestCase):
-    """A profile whose shelf holds the tau2 conversations of TASKS as case books, as demo/quickstart/RUNBOOK.md
+    """A profile whose shelf holds the tau2 conversations of TASKS as case books, as examples/quickstart/RUNBOOK.md
     steps 6 and 7 put them, from a test copy of the results file that records them one a day from 3 November 2025
-    (tests/tau2_retime.py)."""
+    (judge/tests/tau2_retime.py)."""
     TASKS = "0,1"
 
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="regrades-sealed-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         (self.tmp / "home" / ".config").mkdir(parents=True)
-        # The judge command is `python3 scripts/judges/jev_judge.py`: this interpreter, which has jevals, first.
+        # The judge command is `python3 judge/judges/jev_judge.py`: this interpreter, which has jevals, first.
         self.env = dict(os.environ, HOME=str(self.tmp / "home"), XDG_CONFIG_HOME=str(self.tmp / "home" / ".config"),
                         PATH=f"{pathlib.Path(sys.executable).parent}{os.pathsep}{os.environ.get('PATH', '')}")
         self.ctl = _book_capsulectl()
@@ -71,8 +71,8 @@ class _Shelf(unittest.TestCase):
                 "--signing-key-file", "producer.seed", "--trusted-key", keys["producer"],
                 "--checkpoint-signing-key-file", "checkpoint.seed", "--checkpoint-trusted-key", keys["checkpoint"])
         self.sh(self.ctl, "store", "init", "--profile", "t")
-        reader = str(ROOT / "demo" / "quickstart" / "tau2_reader.py")
-        self.sh(sys.executable, str(ROOT / "tests" / "tau2_retime.py"), str(RESULTS), "results.json", self.TASKS,
+        reader = str(ROOT / "examples" / "quickstart" / "tau2_reader.py")
+        self.sh(sys.executable, str(ROOT / "judge" / "tests" / "tau2_retime.py"), str(RESULTS), "results.json", self.TASKS,
                 "2025-11-03", "1")
         self.sh(sys.executable, reader, "rows", "--results", "results.json", "--tasks", self.TASKS, "--no-handoff",
                 "--out", "tau2")
@@ -93,7 +93,7 @@ class _Shelf(unittest.TestCase):
 
     def page_text(self, page):
         """The page as headless Chrome draws it (the viewer draws the calendar in the browser), as
-        tests/quickstart_guide.sh reads it."""
+        judge/tests/quickstart_guide.sh reads it."""
         chrome = next((c for c in (os.environ.get("CHROME"), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
                                    "google-chrome", "chromium", "chrome") if c and shutil.which(c)), None)
         self.assertIsNotNone(chrome, "page text: NOT RUN (no Chrome; set CHROME), so this is not a pass")
@@ -109,7 +109,7 @@ class _Shelf(unittest.TestCase):
                      "set CAPSULECTL and CAPSULECTL_PLUGIN_ROOTS (a capsulectl-book plugin), with jevals installed")
 class RegradesSealed(_Shelf):
     def run_eu(self, out, period=("2025-11-03", "2025-11-09"), ctl=None):
-        log = self.json(sys.executable, str(ROOT / "scripts" / "run_case_set.py"), "--profile", "t", "--spec", str(EU),
+        log = self.json(sys.executable, str(ROOT / "judge" / "run_case_set.py"), "--profile", "t", "--spec", str(EU),
                         "--capsulectl", ctl or self.ctl, "--date", "2026-12-03", "--generated-at", "2026-12-03T00:00:00Z",
                         "--holder-checkpoint-key", self.checkpoint_key, "--from", period[0], "--to", period[1],
                         "--seal", "--out", out)
@@ -274,15 +274,15 @@ class RegradesSealed(_Shelf):
         self.assertIn('data-view="timeline"', text)
 
 
-FIXTURE = ROOT / "tests" / "fixtures" / "informational-pack"
+FIXTURE = ROOT / "vectors" / "skills" / "informational-pack"
 INFORMATIONAL = "courtesy.courteous_tone"
 CASE_A, CASE_B, CASE_C = (f"tau2:airline:task-{n}:trial-0" for n in range(3))
 
 
 class _InformationalPack(_Shelf):
-    """capsule-viewer#1044 end to end: the fixture pack (tests/fixtures/informational-pack) judged by its table
-    judge over three conversations and reported through scripts/report.sh (its case-shelf path, so through
-    scripts/run_case_set.py too) with a real capsulectl, at two versions: 0.1.0 with one rule marked
+    """capsule-viewer#1044 end to end: the fixture pack (vectors/skills/informational-pack) judged by its table
+    judge over three conversations and reported through judge/report.sh (its case-shelf path, so through
+    judge/run_case_set.py too) with a real capsulectl, at two versions: 0.1.0 with one rule marked
     informational, 0.2.0 without it. Case A meets both must-have rules and not the informational one, case B
     misses a must-have rule, and case C has only the informational rule apply. The pack compiles under the
     airline-support-outcomes id in a temporary copy of the repository, with its contracts published there,
@@ -293,9 +293,9 @@ class _InformationalPack(_Shelf):
         super().setUp()
         self.repo = self.tmp / "repo"
         shutil.copytree(ROOT / "scripts", self.repo / "scripts")
-        (self.repo / "airline-data").mkdir()
+        (self.repo / "examples" / "airline-data").mkdir()
         for name in ("policy.md", "db.json"):  # run_daily.py DEFAULT_REFERENCE_FILES
-            shutil.copy(ROOT / "airline-data" / name, self.repo / "airline-data" / name)
+            shutil.copy(ROOT / "examples" / "airline-data" / name, self.repo / "examples" / "airline-data" / name)
         source = (FIXTURE / "pack-source.yaml").read_text()
         versions = {"0.1.0": source,
                     "0.2.0": source[:source.index("  - id: courtesy")] + source[source.index("\njudge:") + 1:]}
@@ -305,17 +305,17 @@ class _InformationalPack(_Shelf):
             src = self.tmp / f"pack-{version}.yaml"
             src.write_text(text.replace('pack_version: "0.1.0"', f'pack_version: "{version}"'))
             out = self.repo / "packs" / f"fixture-{version}" / "compiled"
-            self.sh(sys.executable, str(self.repo / "scripts" / "pack_compile.py"), "compile", str(src), "--out", str(out))
-            self.sh(sys.executable, str(self.repo / "scripts" / "evidence_contract.py"), "publish", str(src))
+            self.sh(sys.executable, str(self.repo / "compiler" / "pack_compile.py"), "compile", str(src), "--out", str(out))
+            self.sh(sys.executable, str(self.repo / "compiler" / "evidence_contract.py"), "publish", str(src))
             self.specs[version] = out / "compiled.json"
 
     def contract(self, version):
-        return self.repo / "contracts" / "airline-support-outcomes" / f"{version}.json"
+        return self.repo / "compiler" / "contracts" / "airline-support-outcomes" / f"{version}.json"
 
     def report(self, version):
         """report.sh --seal over November 2025 at `version`: (run_case_set.py's run.json, its work folder, page)."""
         page = self.tmp / f"page-{version}.html"
-        self.sh("bash", str(self.repo / "scripts" / "report.sh"), "--spec", str(self.specs[version]), "--profile", "t",
+        self.sh("bash", str(self.repo / "judge" / "report.sh"), "--spec", str(self.specs[version]), "--profile", "t",
                 "--date", "2025-11-03", "--period", "month", "--out", str(page), "--work", str(self.tmp / f"work-{version}"),
                 "--capsulectl", self.ctl, "--judge-cmd", f"{sys.executable} {FIXTURE / 'judge.py'}", "--seal")
         run = (self.tmp / f"work-{version}" / "last-run").resolve() / "case-set"
@@ -404,7 +404,7 @@ class InformationalPackSealed(_InformationalPack):
                 seeded = True
         # The second 0.1.0 run seals a new case set (the first run's seal added its reports to the books), so the
         # older rows' set prefix keeps them out here; rows of one set with other verdicts get another tag through
-        # their digest (RowsTag, tests/test_calendar_rows.py).
+        # their digest (RowsTag, judge/tests/test_calendar_rows.py).
         # The deciding figures of cases A and B are the same with and without the informational rule. The fixture
         # uses a mock judge, so each tile its verdicts counted says "Mock judge" (capsule-viewer#1346).
         for version, text in texts.items():

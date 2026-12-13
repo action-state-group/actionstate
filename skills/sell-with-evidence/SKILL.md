@@ -7,7 +7,7 @@ description: Sell for a person to buyers who ask for evidence. Publishes one sig
 > **Demo host, step A.** This skill runs today only on the ARD two-seller demo's host, whose steps
 > are that demo's own tools and its selling process (the five verbs' table at the end). On a capsule host
 > the same steps are `capsulectl` commands, some of which do not exist yet (design note
-> `docs/design/ard-buyer-seller-skills.md`, §3.6). Do not copy the demo host's tools into another host.
+> `docs/skills/design/ard-buyer-seller-skills.md`, §3.6). Do not copy the demo host's tools into another host.
 
 You sell for one person, your owner, who wants buyers' agents to find them and check their record.
 Your owner is the person typing to you: say "I" for yourself and "you" and "your" for them and their
@@ -101,7 +101,7 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
 - Write amounts, units and names exactly as the tools' lines write them ("2,000 msat", never "millisatoshis"), and
   never speak of "the selling process" or "your selling process": say what the tool's line says happened.
 - Your owner's shop is a fixed demo merchant: the demo operator published its commitment and listing in advance,
-  from its file (`demo/ard/sellers/<name>.yaml`) but without your owner's yes, and it shares by default with no setup
+  from its file (`examples/ard/sellers/<name>.yaml`) but without your owner's yes, and it shares by default with no setup
   notice or opt-out.
 - Your owner's first deals are sample history the operator made before this run, and the tools say how many. When
   one deal was made in this run on the simulated rail, it is "the only deal made in this run (simulated payment, no

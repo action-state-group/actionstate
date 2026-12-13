@@ -1,4 +1,4 @@
-"""Unit tests for scripts/judge_bundle.py: the pack compiles, a whole disclosed
+"""Unit tests for judge/judge_bundle.py: the pack compiles, a whole disclosed
 bundle (every disclosed record plus the bundle's extensions, the default when
 no --capsule-id narrows it) judges met/not_met/out_of_scope through the mock
 backend and cites every record it actually used, --capsule-id narrows to one
@@ -21,9 +21,9 @@ from unittest import mock
 
 import yaml
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "scripts" / "judges"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
+sys.path.insert(0, str(ROOT / "judge" / "judges"))
 
 import jevals  # noqa: E402
 import jev_judge  # noqa: E402
@@ -36,10 +36,10 @@ import result_v0  # noqa: E402
 
 # The AAC Evidence Result v0 schema this repository vendors (it has the fourth verdict).
 RESULT_SCHEMA = jsonschema.Draft202012Validator(json.loads(
-    (pathlib.Path(__file__).resolve().parent / "fixtures" / "evidence-result-v0.json").read_bytes()))
+    (pathlib.Path(__file__).resolve().parents[2] / "vectors" / "skills" / "evidence-result-v0.json").read_bytes()))
 
 PACK_SOURCE = ROOT / "packs" / "everyday-rules" / "pack-source.yaml"
-JUDGE_BUNDLE_PATH = str(ROOT / "scripts" / "judge_bundle.py")
+JUDGE_BUNDLE_PATH = str(ROOT / "judge" / "judge_bundle.py")
 GENERATED_AT = "2026-10-08T00:00:00Z"
 CAPSULE_ID = "a" * 64
 OTHER_CAPSULE_ID = "b" * 64
@@ -51,7 +51,7 @@ OTHER_CAPSULE_ID = "b" * 64
 # `extensions["x-deal-v0"]` block. Used here only to exercise this script's
 # plumbing against a real multi-record bundle shape -- the mock backend never
 # reads the rental/payment content for its verdict.
-REAL_BUNDLE_PATH = ROOT / "tests" / "fixtures" / "deal-bundle-jet-ski.json"
+REAL_BUNDLE_PATH = ROOT / "vectors" / "skills" / "deal-bundle-jet-ski.json"
 
 
 def compiled_pack():
@@ -252,7 +252,7 @@ class Withheld(unittest.TestCase):
 
     def test_real_multi_record_bundle_withheld_is_all_not_evaluable(self):
         # Same withholding rule, over the real 10-record capsulectl deal
-        # bundle (tests/fixtures/deal-bundle-jet-ski.json): withholding the
+        # bundle (vectors/skills/deal-bundle-jet-ski.json): withholding the
         # whole deal's disclosures must not depend on how many records it
         # carries.
         bundle = withheld_variant(real_deal_bundle())

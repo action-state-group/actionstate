@@ -74,7 +74,7 @@ def test_a_refusal_makes_no_folder_first():
 def test_the_checkouts_beside_the_testbed_stay_readable():
     # The RUNBOOK keeps this repository's and evidencebook's checkouts in ~/ard-demo: tests run from there.
     ard_demo = conftest.REAL_FOLDERS[2].parent
-    for p in (ard_demo / "evidencebook-skills" / "demo" / "ard" / "pages.py", ard_demo / "evidencebook" / "go.mod"):
+    for p in (ard_demo / "evidencebook-skills" / "examples" / "ard" / "pages.py", ard_demo / "evidencebook" / "go.mod"):
         conftest.GUARD("open", (str(p), "r", 0))
     assert conftest.GUARD.take() == []
 

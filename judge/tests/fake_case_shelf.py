@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A stand-in capsulectl for a profile with a case shelf and a clock, for the cron skills' unit tests
-(tests/test_cron_day_rule.py). State is one JSON file (FAKE_SHELF); the clock is FAKE_NOW (RFC 3339 UTC).
+(judge/tests/test_cron_day_rule.py). State is one JSON file (FAKE_SHELF); the clock is FAKE_NOW (RFC 3339 UTC).
 
 It keeps what the cron skills depend on, as capsulectl and capsulectl-book on main do:
 - every record carries the time it was committed (FAKE_NOW), and a Close covers the records its book
@@ -13,7 +13,7 @@ It keeps what the cron skills depend on, as capsulectl and capsulectl-book on ma
 - `calibration summarize` pairs by case_id and refuses a repeated one (capsule-cli cli/judge.go);
 - `book window list` refuses, as on a store with one book and no window, unless FAKE_WINDOW names a period.
 Signatures, digests and bundles are not real: nothing here verifies anything. Its seed is
-tests/test_cron_day_rule.py's `ticket` (books of root, import and conversation records)."""
+judge/tests/test_cron_day_rule.py's `ticket` (books of root, import and conversation records)."""
 import datetime
 import fcntl
 import hashlib

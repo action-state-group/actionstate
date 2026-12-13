@@ -1,5 +1,5 @@
-"""The Terms Pack Studio verbs (scripts/studio/terms) and the transaction evaluator
-(evidencebook-skills#117), end to end on tests/fixtures/sticker-sale/trades.json:
+"""The Terms Pack Studio verbs (compiler/studio/terms) and the transaction evaluator
+(evidencebook-skills#117), end to end on vectors/skills/sticker-sale/trades.json:
 the ten-sale rehearsal reads 9 of 10 with the price miss, the page verifies
 offline and carries result.json's bytes, `compare` of a 1-day and a 2-day pack
 shows ten ties on that row and both digests, and `run` writes only into the
@@ -21,9 +21,9 @@ import os
 import tempfile
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts" / "studio"))
-sys.path.insert(0, str(ROOT / "scripts" / "evaluators"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "compiler" / "studio"))
+sys.path.insert(0, str(ROOT / "compiler" / "evaluators"))
 
 import jsonschema  # noqa: E402
 import rfc8785  # noqa: E402
@@ -33,7 +33,7 @@ import transaction  # noqa: E402
 import terms  # noqa: E402
 
 SOURCE = ROOT / "packs" / "sticker-sale" / "pack-source.yaml"
-TRADES = ROOT / "tests" / "fixtures" / "sticker-sale" / "trades.json"
+TRADES = ROOT / "vectors" / "skills" / "sticker-sale" / "trades.json"
 GENERATED = "2026-11-04T12:00:00Z"
 
 
@@ -510,7 +510,7 @@ class DealStore(unittest.TestCase):
 
 # What `deal check` handed the pinned checker on an x-deal-v1 seller's commit at $0.75 after a $0.50 offer:
 # captured from capsulectl built at evidencebook 4ee3cb8f (core: capsule-cli 9acb91c6).
-V1_COMMIT = ROOT / "tests" / "fixtures" / "terms-checker" / "v1-seller-commit.json"
+V1_COMMIT = ROOT / "vectors" / "skills" / "terms-checker" / "v1-seller-commit.json"
 STATEMENT = 'your rule "The accepted price matched the price offered"'
 NO_OFFER = f"{STATEMENT} could not be checked: no offer of this deal on record"
 BAD_OFFER = f"{STATEMENT} could not be checked: the offer on record does not match its digest"
@@ -751,7 +751,7 @@ class RulesChecker(unittest.TestCase):
         self.assertEqual(by["price_as_offered"], "fail")
 
     def test_the_checkers_jcs_writes_what_rfc8785_writes(self):
-        loader = importlib.machinery.SourceFileLoader("terms_checker", str(ROOT / "scripts" / "studio" / "terms-checker"))
+        loader = importlib.machinery.SourceFileLoader("terms_checker", str(ROOT / "compiler" / "studio" / "terms-checker"))
         checker = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
         loader.exec_module(checker)
         edges = {"\U0001f600": 1, "\ue000": 2, "a": [None, True, False, 0, -7, 2 ** 53 - 1, {}, []],
@@ -909,7 +909,7 @@ class OtherGoods(unittest.TestCase):
     """The evaluator is about transactions, not stickers (evidencebook-skills#124): a
     second pack for different goods lints, tests and runs with no evaluator change."""
     BEANS = ROOT / "packs" / "coffee-beans-sale" / "pack-source.yaml"
-    BEAN_TRADES = ROOT / "tests" / "fixtures" / "coffee-beans-sale" / "trades.json"
+    BEAN_TRADES = ROOT / "vectors" / "skills" / "coffee-beans-sale" / "trades.json"
 
     def test_every_row_that_reads_delivered_at_says_it_is_the_sellers_report(self):
         # delivered_at is the seller's report, not buyer-checked (evidencebook-skills#156)
@@ -1243,7 +1243,7 @@ V1_BUILD = os.environ.get("STUDIO_V1_EVIDENCEBOOK")
 
 @unittest.skipUnless(V1_BUILD and os.environ.get("CAPSULECTL") and os.environ.get("CAPSULECTL_PLUGIN_ROOTS"),
                      "needs STUDIO_V1_EVIDENCEBOOK (the evidencebook checkout the deal plugin is built from), CAPSULECTL and "
-                     "CAPSULECTL_PLUGIN_ROOTS (fast.yml's terms-studio-v1 job, scripts/check.sh)")
+                     "CAPSULECTL_PLUGIN_ROOTS (fast.yml's terms-studio-v1 job, scripts/skills-check.sh)")
 class V1ReplayStore(unittest.TestCase):
     """The real x-deal-v1 Studio replay (evidencebook capsulectl/scripts/studio-replay-v1.sh seed) through the Studio
     (evidencebook-skills#958): three separate facts, each from its own source."""

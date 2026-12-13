@@ -1,10 +1,10 @@
-"""scripts/calibration_claims.py: the week's calibration summaries and ratings cited in a window Result."""
+"""judge/calibration_claims.py: the week's calibration summaries and ratings cited in a window Result."""
 import datetime
 import pathlib
 import sys
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
 from calibration_claims import add_calibration_claims, calibration_records, week_start  # noqa: E402
 from calibration_summary import URN as SUMMARY_URN  # noqa: E402

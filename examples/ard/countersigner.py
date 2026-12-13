@@ -39,7 +39,7 @@ from pathlib import Path
 
 #: The capsule-anchor commit a person's ``countersigner.py up`` installs: capsule-anchor main at capsule-anchor#123
 #: (v0.1.4 refuses the withheld copy capsulectl writes, payloads_mode "selected"; #123 accepts it when the bundle
-#: discloses nothing). CI and scripts/check.sh do not install it: they pass ARD_COUNTERSIGN_PYTHON, a fresh install of
+#: discloses nothing). CI and scripts/skills-check.sh do not install it: they pass ARD_COUNTERSIGN_PYTHON, a fresh install of
 #: capsule-anchor main resolved once per run (evidencebook-skills#892).
 ANCHOR_REF = "e117b23b5592e9a9badea22de5ab6ae7929e97d5"
 ANCHOR_PIP = f"capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@{ANCHOR_REF}"
@@ -174,7 +174,7 @@ def env(d: str | Path) -> dict[str, str]:
     st = running(d)
     if st is None:
         raise CountersignerError("the demo's countersigner is not running: start it with "
-                                 "`python demo/ard/countersigner.py up` (after `demo.py seed`)")
+                                 "`python examples/ard/countersigner.py up` (after `demo.py seed`)")
     d = Path(d)
     # capsule-cli posts to the URL as given: the countersign surface's own path (capsule-anchor countersign/router.py)
     return {"ARD_COUNTERSIGN_URL": st["url"] + "/countersign/register", "ARD_COUNTERSIGN_KEY": st["key"],
@@ -184,7 +184,7 @@ def env(d: str | Path) -> dict[str, str]:
 def _python(d: Path) -> Path:
     """The service's own Python (3.11 or later, capsule-anchor's pyproject), with capsule-anchor at :data:`ANCHOR_REF`;
     made once per folder. ``ARD_COUNTERSIGN_PYTHON`` names one already made instead."""
-    # CI's ard-demo job and scripts/check.sh set it: capsule-anchor at the run's commit of its main (#892)
+    # CI's ard-demo job and scripts/skills-check.sh set it: capsule-anchor at the run's commit of its main (#892)
     if given := os.environ.get("ARD_COUNTERSIGN_PYTHON"):
         return Path(given)
     py = d / "venv" / "bin" / "python"

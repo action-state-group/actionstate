@@ -10,7 +10,7 @@ import pathlib
 import re
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 SKILLS = ROOT / "skills"
 
 AGENT_SKILLS = ("buy-with-evidence", "sell-with-evidence", "adjudicate-deal", "evidencebook-report",

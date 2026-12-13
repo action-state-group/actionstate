@@ -18,6 +18,13 @@ so the table says why, never checked). Dropping a row, or deleting a candidate f
 candidates.json, removes the term from the table. labels.json maps a term id to
 [{"deal_id": ..., "met": true|false}], one entry per labelled sale.
 """
+import pathlib as _pl, sys as _sys
+_sibling_dirs = ('../evaluators',)  # code folders this module imports from; one flat import namespace
+for _rel in _sibling_dirs:
+    _p = str((_pl.Path(__file__).resolve().parent / _rel).resolve())
+    if _p not in _sys.path:
+        _sys.path.append(_p)
+
 import json
 import pathlib
 import re
@@ -33,7 +40,7 @@ LABELS_NEEDED = 4  # PRD v5 section 6: four labelled rows per judged term
 STATUSES = ("checkable now", "needs examples", "needs a field", "needs the other side",
             "not this pack's concern")
 
-# Proposed for every dataset: the deal evaluator's three checks (scripts/evaluators/transaction.py).
+# Proposed for every dataset: the deal evaluator's three checks (compiler/evaluators/transaction.py).
 PROPOSED_ROWS = (
     {"id": "paid_before_delivered", "statement": "The buyer paid no later than the delivery time the seller reports.",
      "tier": "recomputed", "check": "paid_before_delivered", "proves": ["paid_at", "delivered_at"]},

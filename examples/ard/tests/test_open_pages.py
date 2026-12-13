@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """A card or receipt page opens in the browser only in a person's run (#465): ``pages.open_page`` runs ``open`` only on
 ``ARD_OPEN_PAGES=1``, which ``goose/open-windows.py`` puts only in the recipes it opens in Goose Desktop. Agent runs,
-tests, the goose command line (``--print``) and scripts/check.sh leave it unset, so they write the page and never call
+tests, the goose command line (``--print``) and scripts/skills-check.sh leave it unset, so they write the page and never call
 ``open``. No browser runs: ``subprocess.run`` is recorded."""
 from __future__ import annotations
 

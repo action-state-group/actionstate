@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Judge a whole evidence-bundle/v2 file against a compiled pack's rows
-(packs/everyday-rules/pack-source.yaml, compiled by scripts/pack_compile.py),
+(packs/everyday-rules/pack-source.yaml, compiled by compiler/pack_compile.py),
 and write one Evidence Result v0 document plus its judge sidecar.
 
-    python3 scripts/judge_bundle.py --bundle BUNDLE.json --pack COMPILED.json \\
+    python3 judge/judge_bundle.py --bundle BUNDLE.json --pack COMPILED.json \\
         --generated-at 2026-10-08T00:00:00Z --out RESULT.json [--capsule-id ID] \\
         [--rule-ids 8,9,26] [--judge-model-id jev-1.13.0]
 
@@ -92,12 +92,12 @@ Fail-closed rules, never inferred:
 
 Only when none of the above applies does this script call the real (or mock)
 judge: one jev_judge.judge_many() call, "disclosed_facts" mode
-(scripts/judges/jev_judge.py) -- transcript-blind, every in-scope row sharing
+(judge/judges/jev_judge.py) -- transcript-blind, every in-scope row sharing
 the same batched request's shared state, same cost-fix packs/airline-support-outcomes
 uses for one conversation's criteria.
 
 Every claim the judge actually ran on carries an `x-judge-pin` member {rule_id, pin_digest, pin} (the
-judged-instrument pin, scripts/instrument_pin.py: model_id,
+judged-instrument pin, judge/instrument_pin.py: model_id,
 prompt_template_hash, schema_hash, input_refs and model_hosting -- matching
 capsule-engine PR #96's own judge_pin key set -- a `judged` claim names its
 model and what it actually read, not only a policy digest) and cites every
@@ -135,7 +135,7 @@ ever consulted, rather than invent a field name or omit the pin silently
 
 No forbidden vocabulary: every string this script emits (rationale, reasons) is
 either the judge's own answer or one of the fixed reason strings above -- checked
-by tests/test_forbidden_vocabulary.py against vocab/forbidden-vocabulary.yaml.
+by compiler/tests/test_forbidden_vocabulary.py against compiler/vocab/forbidden-vocabulary.yaml.
 
 Judge sidecar: the Result document carries only the top-level keys of the
 evidence-result-v0 schema's EvidenceResult (result_version, generated_at,
@@ -146,7 +146,7 @@ RESULT.judge.json):
     {"spec_version": "judge-sidecar/v1",
      "result_sha256": "<sha256 hex of the exact Result bytes written>",
      "instruction_template_digest": "<jev_judge's disclosed_facts digest>",
-     "judge_source_sha256": "<sha256 hex of scripts/judges/jev_judge.py's bytes>",
+     "judge_source_sha256": "<sha256 hex of judge/judges/jev_judge.py's bytes>",
      "judged_selection": {"rule_ids": [...], "requirement_refs": [...],
                           "out_of_scope": [...], "allow_out_of_scope": <the pack's switch>}}
 
@@ -159,12 +159,12 @@ judged_selection.requirement_refs and .out_of_scope hold the compiled pack's
 clause ids. instruction_template_digest is
 jev_judge.instruction_template_digest("disclosed_facts") of the judge that
 produced the Result, the part of the judge prompt_template_hash folds in.
-judge_source_sha256 is the sha256 of that judge's scripts/judges/jev_judge.py
+judge_source_sha256 is the sha256 of that judge's judge/judges/jev_judge.py
 bytes: the file that renders every question (build_eval) and computes
 prompt_template_hash. Recomputing the pin needs that file exactly, and the
 sidecar names it by digest rather than leave it to a guess; its questions are
 jevals.ChoiceEval subclasses, so use the jevals version pinned in that
-revision's requirements.txt. An abstention document (every row not_evaluable, no judge call) gets a
+revision's scripts/skills-requirements.txt. An abstention document (every row not_evaluable, no judge call) gets a
 sidecar too: its judged_selection is the selection asked for, not rows sent,
 its out_of_scope is empty, no claim carries a judge_pin, and its
 instruction_template_digest and judge_source_sha256 are those of the judge in
@@ -179,8 +179,15 @@ the verdicts offered included (out_of_scope from a pack whose switch is off: the
 jev_judge adapter refuses it; result_v0 refuses it again should any answer get
 past). Never a guessed verdict; never a partial document on stdout.
 
-    JEV_JUDGE_BACKEND=mock python3 scripts/judge_bundle.py --bundle ... --pack ...
+    JEV_JUDGE_BACKEND=mock python3 judge/judge_bundle.py --bundle ... --pack ...
 """
+import pathlib as _pl, sys as _sys
+_sibling_dirs = ('../compiler', 'judges',)  # code folders this module imports from; one flat import namespace
+for _rel in _sibling_dirs:
+    _p = str((_pl.Path(__file__).resolve().parent / _rel).resolve())
+    if _p not in _sys.path:
+        _sys.path.append(_p)
+
 import argparse
 import hashlib
 import json
@@ -509,7 +516,7 @@ def judge_bundle(bundle, clauses, capsule_id, judge_model_id, allow_out_of_scope
 def declared_input_refs(clauses):
     """The judge_pin.input_refs for a batch of clauses actually being judged
     together: the union of each clause's own `judge_input_refs` (packs/
-    everyday-rules/pack-source.yaml, passed through by scripts/pack_compile.py
+    everyday-rules/pack-source.yaml, passed through by compiler/pack_compile.py
     onto the compiled clause) -- the normalized action fields (capsule-engine
     PR #96's own closed vocabulary) that clause's own judge prompt declares it
     reads. Sorted, deduplicated; empty when no clause in this batch declares
@@ -550,7 +557,7 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
     in the judge sidecar, never on the document): pulled out of main() so a
     test can inject a mock backend without
     going through the CLI/JEV_JUDGE_BACKEND environment seam, the same way
-    tests/test_jev_judge.py calls jev_judge.judge()/judge_many() directly. Raises
+    judge/tests/test_jev_judge.py calls jev_judge.judge()/judge_many() directly. Raises
     BadInput/RollupError/EvidenceUnavailable/OSError for bad input, JudgeBackendFailure
     for a judge backend failure -- main() is the only place that catches them."""
     check_pack(pack, pack.get("contract_ref") if isinstance(pack, dict) else None)

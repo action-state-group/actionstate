@@ -8,7 +8,7 @@ be checked). The demo's own processes are Python running ``stage.py``, ``desktop
 either hold one of the home's lock files (a ``desktop_server.py`` holds ``.desktop-<role>.lock``, a ``watch.py``
 ``.watch-<role>.lock``, a ``stage.py`` ``stage/.stage.lock``, :data:`stage.STAGE_LOCK`), or, like a stage started before stages held a lock, hold a file
 under the home or listen on the stage's ports and either name this home in their arguments or run from this
-checkout's ``demo/ard``, whatever commit started them. A countersigner whose home was renamed aside (the operator's way
+checkout's ``examples/ard``, whatever commit started them. A countersigner whose home was renamed aside (the operator's way
 round a held home) is found by process: the service's own command line, run in a folder whose ``state.json`` names its
 pid, with a certificate that is no longer that folder's (:func:`countersigner.orphan_folder`), wherever it ran. Anything else holding the home or listening on those ports stops
 the reset. Then stop ours (SIGTERM, then SIGKILL, each pid checked again just before each signal), check again, delete
@@ -38,7 +38,7 @@ import countersigner
 
 SAVED_RECIPE = "maya-buys-conference-badges.yaml"
 DEFAULT_HOME = "~/.config/ard-commerce-demo"  # demo.DEFAULT_HOME, kept here so reset needs no evidencebook checkout
-HERE = Path(__file__).resolve().parent  # this checkout's demo/ard: a stage or server run from here is ours
+HERE = Path(__file__).resolve().parent  # this checkout's examples/ard: a stage or server run from here is ours
 STAGE_LOCK = ".stage.lock"  # stage.STAGE_LOCK, kept here so reset needs none of the demo's heavier modules
 #: The demo's own Goose root: Goose 1.59.2 keeps its config (provider, extensions), data and state under
 #: ``GOOSE_PATH_ROOT`` when it is set (crates/goose/src/config/paths.rs), and Goose Desktop reads it from its own

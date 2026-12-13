@@ -19,7 +19,7 @@ set -euo pipefail
 
 main() {
   local demo="${ARD_DEMO_DIR:-$HOME/ard-demo}"
-  local skills="$demo/evidencebook-skills"
+  local skills="$examples/evidencebook-skills"
   local args=("$@")
   if [ "${ARD_TESTBED_SET_UP_DONE:-}" = 1 ]; then
     unset ARD_TESTBED_SET_UP_DONE  # the hand-over below is once, and nothing started later inherits it
@@ -32,9 +32,9 @@ main() {
     ARD_TESTBED_SET_UP_DONE=1 exec /bin/bash "$skills/demo/ard/testbed.sh" ${args[@]+"${args[@]}"}
   fi
   # The three paths every demo command needs (RUNBOOK.md, "In every terminal"): the set-up just put them there.
-  export ARD_EVIDENCEBOOK="$demo/evidencebook" \
+  export ARD_EVIDENCEBOOK="$examples/evidencebook" \
     CAPSULECTL_DEAL="$HOME/.local/lib/capsulectl/plugins/capsulectl-deal" \
-    CAPSULE_ENGINE="$demo/bin/capsule-engine"
+    CAPSULE_ENGINE="$examples/bin/capsule-engine"
   cd "$skills"
   exec "$skills/.venv/bin/python" "$skills/demo/ard/testbed.py" up "$@"
 }

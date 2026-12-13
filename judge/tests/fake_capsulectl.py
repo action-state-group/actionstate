@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A stand-in for the read verbs scripts/rollup_day.py calls -- `judge pin`,
+"""A stand-in for the read verbs judge/rollup_day.py calls -- `judge pin`,
 `cll list`, `get` and `book case list` (always no case books: this book is the profile's own) -- over a book held in one JSON file (FAKE_CAPSULECTL_BOOK:
 a list of {"capsule_id", "appended_at", "payload"}). Lets a test run
 rollup_day.main() end to end without building capsulectl. It seals nothing and

@@ -147,7 +147,7 @@ AGENT_MODEL_PATTERN = re.compile(r"[A-Za-z0-9._-]+")
 
 def check_agent_model(model):
     """The one check on a case's agent_model, shared by the writer
-    (demo/quickstart/tau2_reader.py, at seal time) and every reader (case_id_of).
+    (examples/quickstart/tau2_reader.py, at seal time) and every reader (case_id_of).
     The model goes into the case id, the ActionID and, via the case id, file
     names (per-case results), so it is restricted to
     [A-Za-z0-9._-]+: no ':' (the case id's own separator) and no '/' (a path
@@ -161,12 +161,12 @@ def check_agent_model(model):
 
 def case_id_of(case):
     """The one case_id convention every reader of a sealed tau2 case shares
-    (scripts/run_daily.py, scripts/rollup_day.py's per-case output filenames,
-    scripts/report_spec.py's own case rows) -- demo/quickstart/tau2_reader.py's own
+    (judge/run_daily.py, judge/rollup_day.py's per-case output filenames,
+    judge/report_spec.py's own case rows) -- examples/quickstart/tau2_reader.py's own
     `case` block shape (benchmark/domain/task_id/trial, plus agent_model when
     sealed with --case-model), never redefined per-caller."""
     model = case.get("agent_model")
-    if model is not None:  # demo/quickstart/tau2_reader.py rows --case-model: one agent's run of a task+trial
+    if model is not None:  # examples/quickstart/tau2_reader.py rows --case-model: one agent's run of a task+trial
         check_agent_model(model)
         return f"{case['benchmark']}:{case['domain']}:{model}:task-{case['task_id']}:trial-{case['trial']}"
     return f"{case['benchmark']}:{case['domain']}:task-{case['task_id']}:trial-{case['trial']}"

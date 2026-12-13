@@ -1,12 +1,12 @@
 """report.sh --wording and the committed settlement wording pack (evidencebook-skills#102).
 
-Three groups. (1) scripts/wording_pack.py refuses a pack that capsulectl would
+Three groups. (1) compiler/wording_pack.py refuses a pack that capsulectl would
 take but the page would not use. (2) report.sh passes the pack to
 `book report build` on each path, adds the contract-report/v1 opt-in only on the
 evaluator path, and refuses a bad pack before anything is written to the book.
 (3) The committed pack covers every row of packs/inference-deals and says
 nothing the viewer locks. What the page then SHOWS is checked in a real browser
-by tests/fresh_env_deals.sh, which needs a capsulectl-book carrying --wording.
+by judge/tests/fresh_env_deals.sh, which needs a capsulectl-book carrying --wording.
 """
 import hashlib
 import json
@@ -19,19 +19,19 @@ import sys
 import tempfile
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 import wire_presentation  # noqa: E402
 import wording_pack  # noqa: E402
 
 BASH = shutil.which("bash")
-PACK = ROOT / "wording" / "inference-deals-settlement-en.json"
-PACK_DIGEST = ROOT / "wording" / "inference-deals-settlement-en.sha256"
+PACK = ROOT / "compiler" / "wording" / "inference-deals-settlement-en.json"
+PACK_DIGEST = ROOT / "compiler" / "wording" / "inference-deals-settlement-en.sha256"
 COMPILED = ROOT / "packs" / "inference-deals" / "compiled" / "compiled.json"
 
 STUB_EVALUATOR = r'''#!/usr/bin/env python3
 import json, pathlib, sys
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from result_v0 import build_result_v0_for_day
 argv = sys.argv[1:]
 out = pathlib.Path(argv[argv.index("--out") + 1])
@@ -267,7 +267,7 @@ class ReportShWording(unittest.TestCase):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="test-report-wording-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         shutil.copytree(ROOT / "scripts", self.tmp / "scripts")
-        _exe(self.tmp / "scripts" / "evaluators" / "stub_eval.py", STUB_EVALUATOR)
+        _exe(self.tmp / "compiler" / "evaluators" / "stub_eval.py", STUB_EVALUATOR)
         self.ctl = self.tmp / "capsulectl"
         _exe(self.ctl, STUB_CAPSULECTL)
         self.capture = self.tmp / "capture"
@@ -280,7 +280,7 @@ class ReportShWording(unittest.TestCase):
         env = dict(os.environ)
         env.update({"STUB_CAPTURE": str(self.capture),
                     "PATH": f"{pathlib.Path(sys.executable).parent}{os.pathsep}{env.get('PATH', '')}"})
-        cmd = [BASH, str(self.tmp / "scripts" / "report.sh"), "--spec", str(spec or self.spec), "--profile", "p",
+        cmd = [BASH, str(self.tmp / "judge" / "report.sh"), "--spec", str(spec or self.spec), "--profile", "p",
                "--date", "2026-10-01", "--out", str(self.tmp / "report.html"), "--capsulectl", str(self.ctl),
                "--work", str(self.tmp / "work"), *args]
         return subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=120)
@@ -328,7 +328,7 @@ class ReportShWording(unittest.TestCase):
             (self.tmp / "r.html").unlink(missing_ok=True)  # each run starts with no page at --out (#916)
             env = dict(os.environ, STUB_CAPTURE=str(self.capture),
                        PATH=f"{pathlib.Path(sys.executable).parent}{os.pathsep}{os.environ.get('PATH', '')}")
-            proc = subprocess.run(["/bin/bash", str(self.tmp / "scripts" / "report.sh"), "--spec", str(self.spec),
+            proc = subprocess.run(["/bin/bash", str(self.tmp / "judge" / "report.sh"), "--spec", str(self.spec),
                                    "--profile", "p", "--date", "2026-10-01", "--out", str(self.tmp / "r.html"),
                                    "--capsulectl", str(self.ctl), "--work", str(self.tmp / "w3"), *case],
                                   capture_output=True, text=True, env=env, timeout=120)
@@ -365,8 +365,8 @@ class ReportShWording(unittest.TestCase):
         spec = self.tmp / "judged.json"
         spec.write_text(json.dumps({"contract": "stub-pack", "clauses": [{"id": "c1"}],
                                     "judge": {"model_id": "jev-1.13.0"}}))
-        _exe(self.tmp / "scripts" / "run_daily.py", "#!/usr/bin/env python3\n")
-        _exe(self.tmp / "scripts" / "rollup_day.py", STUB_ROLLUP_DAY)
+        _exe(self.tmp / "judge" / "run_daily.py", "#!/usr/bin/env python3\n")
+        _exe(self.tmp / "judge" / "rollup_day.py", STUB_ROLLUP_DAY)
         proc = self.run_report(*self.digest_args(), spec=spec)
         self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
         argv = self.build_argv()

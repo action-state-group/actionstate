@@ -1,9 +1,9 @@
-"""Unit tests for scripts/safe_expr.py's restricted expression grammar."""
+"""Unit tests for compiler/safe_expr.py's restricted expression grammar."""
 import pathlib
 import sys
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
 from safe_expr import ExprError, MissingField, eval_expr  # noqa: E402
 

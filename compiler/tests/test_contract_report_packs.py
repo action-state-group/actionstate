@@ -14,8 +14,8 @@ import sys
 import tempfile
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 
 import evidence_contract as ec  # noqa: E402
 import pack_compile  # noqa: E402
@@ -301,7 +301,7 @@ class EuReaderWords(unittest.TestCase):
 
 
 class CaseSetPage(unittest.TestCase):
-    """scripts/run_case_set.py, the case-book path of report.sh, passes the pack's
+    """judge/run_case_set.py, the case-book path of report.sh, passes the pack's
     own wording unless one is given, and refuses before judging."""
 
     def args(self, wording=None, digest=None):
@@ -328,7 +328,7 @@ class CaseSetPage(unittest.TestCase):
     def test_a_bad_wording_flag_is_refused_before_anything_is_written(self):
         # A report spec has no presentation.json, so the check cannot wait for pack_page.
         with tempfile.TemporaryDirectory() as tmp, self.assertRaises(SystemExit) as stopped:
-            run_case_set.main(["--profile", "none", "--spec", "scripts/specs/agent-activity-starter.yaml",
+            run_case_set.main(["--profile", "none", "--spec", "compiler/specs/agent-activity-starter.yaml",
                                "--out", str(pathlib.Path(tmp) / "out"), "--holder-checkpoint-key", "00",
                                "--date", "2026-11-30", "--generated-at", "2026-11-30T00:00:00Z",
                                "--wording", str(pathlib.Path(tmp) / "missing.json"), "--wording-digest", "0" * 64])

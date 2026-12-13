@@ -1,4 +1,4 @@
-"""scripts/wire_presentation.py: a compiled pack's presentation.json onto a
+"""compiler/wire_presentation.py: a compiled pack's presentation.json onto a
 disclosed bundle's extensions, and the card its wording pack selects.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
@@ -11,8 +11,8 @@ import sys
 import tempfile
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 
 from wire_presentation import (  # noqa: E402
     CHART_VIEWS_KEY, CONTRACT_REPORT_KEY, EARLIER_BLOCKS, WireError, card_of, check_presentation,
@@ -133,7 +133,7 @@ class Wording(unittest.TestCase):
 
 class Cli(unittest.TestCase):
     def _run(self, *args):
-        return subprocess.run([sys.executable, str(ROOT / "scripts/wire_presentation.py"), *args],
+        return subprocess.run([sys.executable, str(ROOT / "compiler/wire_presentation.py"), *args],
                               capture_output=True, text=True)
 
     def test_wire_writes_the_bundle(self):

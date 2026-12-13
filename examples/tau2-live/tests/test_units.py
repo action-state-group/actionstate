@@ -522,7 +522,7 @@ def test_a_card_with_rows_or_a_not_started_table_gets_no_withheld_clause(tmp_pat
 
 
 def test_the_report_loads_after_the_shared_judge_leads_sys_path(tmp_path):
-    # evaluate.py's mock judge puts scripts/judges first on sys.path; a report rendered later in that process
+    # evaluate.py's mock judge puts judge/judges first on sys.path; a report rendered later in that process
     # must still find this demo's unpinned id, not the shared judge module of the same name.
     script = (f"import sys; sys.path.insert(0, {str(HERE)!r}); "
               f"sys.path.insert(0, {str(records.REPO / 'scripts' / 'judges')!r}); "

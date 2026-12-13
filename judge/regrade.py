@@ -7,10 +7,10 @@ row, never replaces".
 
 - `judge_report` is the clause report daily-judge-and-close already seals
   (`clause-report/v1`, and `evaluation-report/v1` before 2026-11-03, read by shape:
-  scripts/clause_report.py). One record is one judged row: a case, a clause, the
+  judge/clause_report.py). One record is one judged row: a case, a clause, the
   judge's verdict and rationale, and the judge pin (`judge_pin`, `judge_pin_digest`).
   The profile's rule keeps a name present in only one implementation, so no
-  second name is coined and nothing is renamed. docs/judge-report-and-regrade.md
+  second name is coined and nothing is renamed. docs/skills/judge-report-and-regrade.md
   lists the members.
 - `regrade` is new. It cites the one judged row it grades by that row's capsule id
   and carries the person's grade and reason. It never supersedes the row: no reader
@@ -18,9 +18,9 @@ row, never replaces".
   which compares the judge with blind ratings, does not read one (a regrade is not
   blind). A row may have several regrades; each stays.
 
-    python3 scripts/regrade.py seal --profile NAME --row CAPSULE_ID --grade not_met \\
+    python3 judge/regrade.py seal --profile NAME --row CAPSULE_ID --grade not_met \\
         --reason TEXT --rater-ref REF --at 2026-11-27T00:00:00Z [--spec COMPILED.json] [--reason-sealed-ok]
-    python3 scripts/regrade.py rows --profile NAME
+    python3 judge/regrade.py rows --profile NAME
 
 `seal` first tells the rater that the reason is sealed for good and asks them to
 confirm (`--reason-sealed-ok` when they already have). It then authenticates the
@@ -84,7 +84,7 @@ def out_of_scope_allowed(row, spec):
     """Whether the contract the row was judged under let its judge answer
     `out_of_scope` for the row's clause: the compiled spec's switch
     `out_of_scope_verdict` is on and the clause is not `never_out_of_scope`
-    (scripts/run_daily.py valid_verdicts). The row does not carry either, so the
+    (judge/run_daily.py valid_verdicts). The row does not carry either, so the
     spec must be the one it was judged under: the row's `contract_ref`, and its
     `pack_source_digest` when it has one, must equal the spec's. A row that names
     no contract_ref cannot show which contract it was judged under, so it is

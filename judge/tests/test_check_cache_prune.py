@@ -1,4 +1,4 @@
-"""scripts/check.sh's dependency cache pruning (evidencebook-skills#988): src/ checkouts and bin/ binaries no run has
+"""scripts/skills-check.sh's dependency cache pruning (evidencebook-skills#988): src/ checkouts and bin/ binaries no run has
 used for 3 days are removed, never one a live run has taken, one being filled, or anything through a symlink.
 
 Needs bash 4.4 or later first on PATH, as check.sh itself does.
@@ -61,13 +61,13 @@ job_unit() {
         return src, out
 
     def run_check(self, **env):
-        run = subprocess.run([str(self.repo / "scripts" / "check.sh")], cwd=self.repo, env={**self.env, **env},
+        run = subprocess.run([str(self.repo / "scripts" / "skills-check.sh")], cwd=self.repo, env={**self.env, **env},
                              capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         return run
 
     def start(self, **env):
-        proc = subprocess.Popen([str(self.repo / "scripts" / "check.sh")], cwd=self.repo, env={**self.env, **env},
+        proc = subprocess.Popen([str(self.repo / "scripts" / "skills-check.sh")], cwd=self.repo, env={**self.env, **env},
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True)
 
         def stop():
@@ -164,7 +164,7 @@ job_unit() {
     def test_the_file_system_root_is_refused_as_the_cache(self):
         for root in ("/", "///", "/./", "/..", "/tmp/../.."):
             self.env["CHECK_DEPS"] = root
-            run = subprocess.run([str(self.repo / "scripts" / "check.sh")], cwd=self.repo, env=self.env,
+            run = subprocess.run([str(self.repo / "scripts" / "skills-check.sh")], cwd=self.repo, env=self.env,
                                  capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
             self.assertEqual(run.returncode, 2, root)
             self.assertIn("the cache cannot be /", run.stderr)

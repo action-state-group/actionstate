@@ -5,7 +5,7 @@ compiles to, and the projection to capsule-engine's pack definition.
 SEAMS ruling 1: one pack format. A pack source declares `scope.kind`, `live`
 (rules a guard enforces on an agent's action before it runs, capsule-engine's
 `pack.yaml` packs) or `after_the_fact` (outcome and obligation rows judged over a
-finished session, the rest of scripts/pack_compile.py). Every source states its
+finished session, the rest of compiler/pack_compile.py). Every source states its
 kind: one with no `scope.kind` is refused (#708).
 
 A live source states what capsule-engine's `pack.yaml` states, under the same
@@ -76,9 +76,9 @@ import re
 import rfc8785
 import yaml
 
-# `admission` (an admission pack, #51) is validated by scripts/admission_pack.py,
-# `deal` (a seller's deal terms, #117) by scripts/deal_pack.py, `disclosure` (what
-# a holder answers, #949) by scripts/disclosure_pack.py. `conduct` (a
+# `admission` (an admission pack, #51) is validated by compiler/admission_pack.py,
+# `deal` (a seller's deal terms, #117) by compiler/deal_pack.py, `disclosure` (what
+# a holder answers, #949) by compiler/disclosure_pack.py. `conduct` (a
 # private pack, judged only for its owner and never sent to a counterparty;
 # PRD v5 section 5) has the judgment form of `after_the_fact` under its own kind.
 SCOPE_KINDS = ("live", "after_the_fact", "admission", "deal", "conduct", "disclosure")

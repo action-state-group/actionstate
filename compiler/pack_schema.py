@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The pack JSON Schema (schemas/pack-source.schema.json) and the lint that
+"""The pack JSON Schema (compiler/schemas/pack-source.schema.json) and the lint that
 checks a pack-source.yaml against it (Terms Pack Studio PRD v5 section 15 item 1).
 
 Every Terms Pack is one `pack-source.yaml`, told apart by `scope.kind`:
@@ -19,7 +19,7 @@ import pathlib
 
 import live_pack
 
-SCHEMA_PATH = pathlib.Path(__file__).resolve().parents[1] / "schemas" / "pack-source.schema.json"
+SCHEMA_PATH = pathlib.Path(__file__).resolve().parent / "schemas" / "pack-source.schema.json"
 KINDS = live_pack.SCOPE_KINDS
 
 

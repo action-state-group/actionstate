@@ -1,4 +1,4 @@
-"""Unit tests for scripts/judges/cli_judge.py with stubbed `claude` and `codex` executables on PATH:
+"""Unit tests for judge/judges/cli_judge.py with stubbed `claude` and `codex` executables on PATH:
 single, batch and describe requests, every refusal, the isolation flags, the dropped credentials,
 the process-group kill and a pin that moves with the template. No model, login or network.
 
@@ -13,12 +13,12 @@ import tempfile
 import time
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts" / "judges"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "judge" / "judges"))
 
 import cli_judge  # noqa: E402
 
-JUDGE = str(ROOT / "scripts" / "judges" / "cli_judge.py")
+JUDGE = str(ROOT / "judge" / "judges" / "cli_judge.py")
 
 # One stub for both CLIs (installed under both names). STUB_MODE picks its behaviour; every call is
 # appended to STUB_LOG as a JSON line: its name, argv, stdin, cwd and the credential variables it saw.
@@ -69,7 +69,7 @@ INTERACTION = {"messages": [
 
 def request(cli="claude", model="m-1", **extra):
     base = {"clause": CLAUSE, "case": {"task_id": "1"}, "agent_interaction": INTERACTION,
-            "policy": str(ROOT / "airline-data" / "policy.md"),
+            "policy": str(ROOT / "examples" / "airline-data" / "policy.md"),
             "judge_model_id": cli_judge.pinned_model(cli, model)}
     base.update(extra)
     return base
@@ -306,7 +306,7 @@ class Describe(Harness):
                             self.describe(mode="disclosed_facts")["instruction_template_digest"])
 
     def test_the_digest_is_accepted_by_the_run_daily_pin_reader(self):
-        sys.path.insert(0, str(ROOT / "scripts"))
+        sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
         import judge_pin
         cmd = f"{sys.executable} {JUDGE} --cli claude --model m-1"
         self.assertEqual(judge_pin.describe_judge(cmd)["instruction_template_digest"],

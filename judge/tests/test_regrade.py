@@ -16,8 +16,8 @@ import tempfile
 import unittest
 import unittest.mock
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 
 from capsulectl_calls import CapsuleDoesNotVerify, EvidenceUnavailable, UntrustedSigner  # noqa: E402
 from clause_report import CLAUSE_REPORT, LEGACY_CLAUSE_REPORT  # noqa: E402

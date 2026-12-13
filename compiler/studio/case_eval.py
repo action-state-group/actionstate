@@ -1,6 +1,6 @@
 """Run the met / not_met cases of a non-deal pack for `terms test`.
 
-Each runner takes the pack's cases (scripts/studio/two_case.py) and returns one
+Each runner takes the pack's cases (compiler/studio/two_case.py) and returns one
 dict per row. A row either ran (`evaluated: True`, with `met_case`, `miss_case`
 and `passed`, and who decided it) or did not (`evaluated: False`, with the
 reason). A case that cannot run -- no engine, no model key -- is never reported
@@ -9,17 +9,24 @@ passed: the caller sets `passed` to null while any row is unrun.
     admission  the capsule-engine binary (`capsule-engine admission evaluate`),
                named by --engine or $CAPSULE_ENGINE, optionally pinned to a
                commit with --engine-commit
-    evaluator  the pack's own evaluator in scripts/evaluators, over the
+    evaluator  the pack's own evaluator in compiler/evaluators, over the
                records the case carries: {"records": [<capsule>, ...], "date": "YYYY-MM-DD"}
     live       the Python capsule-engine CLI (`capsule-engine packs evaluate`, capsule-engine#286),
                named by --live-engine or $CAPSULE_LIVE_ENGINE, optionally pinned with
                --engine-commit. Its version is a release number that a source install
                shares with the release before it, so a git install is identified by the
                commit its install record names
-    judged     the pinned judge (scripts/judges/jev_judge.py), one paid model call per
+    judged     the pinned judge (judge/judges/jev_judge.py), one paid model call per
                case, so only with --judge live and a key (TYPESAFE_API_KEY, or
                OPENROUTER_API_KEY for TypeSafe's jev-1.13 via OpenRouter); otherwise not evaluated
 """
+import pathlib as _pl, sys as _sys
+_sibling_dirs = ('..', '../../judge/judges', '../evaluators',)  # code folders this module imports from; one flat import namespace
+for _rel in _sibling_dirs:
+    _p = str((_pl.Path(__file__).resolve().parent / _rel).resolve())
+    if _p not in _sys.path:
+        _sys.path.append(_p)
+
 import datetime
 import hashlib
 import json
@@ -129,7 +136,7 @@ def run_admission(source, cases, engine, engine_commit):
 def evaluator_identity(module):
     """The evaluator that ran, by the digest of its source: it has no release of its own."""
     f = pathlib.Path(module.__file__)
-    return {"name": f.stem, "path": f"scripts/evaluators/{f.name}", "sha256": hashlib.sha256(f.read_bytes()).hexdigest()}
+    return {"name": f.stem, "path": f"compiler/evaluators/{f.name}", "sha256": hashlib.sha256(f.read_bytes()).hexdigest()}
 
 
 def run_inference_deals(source, cases):

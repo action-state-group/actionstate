@@ -14,11 +14,11 @@
     terms keep-transcript SRC FILE [--workspace DIR]   (opt-in, private; no verb keeps a transcript otherwise)
     terms publish SRC [--workspace DIR]
 
-SRC is a pack-source.yaml with `scope.kind: deal` (scripts/deal_pack.py). Every
+SRC is a pack-source.yaml with `scope.kind: deal` (compiler/deal_pack.py). Every
 verb prints one JSON object on stdout and exits 0, or 1 with the reason in it. `test` also exits
 3 (UNRUN) when no case failed but some did not run (`passed: null`), so a script that checks
 only for 0 cannot read unrun cases as passed.
-The entry point is scripts/studio/terms (a bare `test` would be the shell's).
+The entry point is compiler/studio/terms (a bare `test` would be the shell's).
 
 `init` reads the sales, writes the field census and a proposed pack under
 <workspace>/packs/<pack_id>/, and `readiness` prints (and refreshes) each term's status. `lint`, `test` and
@@ -30,14 +30,14 @@ The workspace (default ~/studio, or $TERMS_WORKSPACE) is the only place a verb
 writes: `run` writes runs/<pack_id>/<n>/{result.json,report.html,plan.json,dataset.json} and `publish`
 writes published/<pack_id>/<digest>/; both also keep packs/<pack_id>/{workspace.json,
 history.jsonl,history/} (the dataset, the last run, one line per pack digest; see
-scripts/studio/workspace.py), `checkout` overwrites SRC (inside the workspace) and
+compiler/studio/workspace.py), `checkout` overwrites SRC (inside the workspace) and
 `keep-transcript` writes packs/<pack_id>/private/ and `studio` writes studio-view.json and studio.html at the workspace root. --deals and the Results `compare`
 reads are only read. With no --workspace or $TERMS_WORKSPACE, a SRC inside a pack folder
 `init` made names its own workspace.
 
-A Result is Evidence Result v0 (scripts/result_v0.py), one claim per sale per
+A Result is Evidence Result v0 (judge/result_v0.py), one claim per sale per
 row, `plan_ref` and `dataset_ref` (section 7.3: the digests of plan.json and dataset.json,
-written beside result.json; scripts/studio/dataset_plan.py), a `coverage_report` (per row,
+written beside result.json; compiler/studio/dataset_plan.py), a `coverage_report` (per row,
 the sales as records: backfilled_count the sales a deal export or --deals marks `backfilled: true`,
 contemporaneous_count the ones marked `contemporaneous: true`, so a Result over backfill alone reads as
 imported on the report page; with any sale that states neither, the Result carries no coverage_report and
@@ -47,6 +47,13 @@ carries result.json's exact bytes in a <script type="application/json">, and
 states their SHA-256 beside them; `terms verify` checks the page against itself
 offline.
 """
+import pathlib as _pl, sys as _sys
+_sibling_dirs = ('..', '../../judge', '../evaluators',)  # code folders this module imports from; one flat import namespace
+for _rel in _sibling_dirs:
+    _p = str((_pl.Path(__file__).resolve().parent / _rel).resolve())
+    if _p not in _sys.path:
+        _sys.path.append(_p)
+
 import argparse
 import datetime
 import hashlib
@@ -61,9 +68,9 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "scripts" / "evaluators"))
-sys.path.insert(0, str(ROOT / "scripts" / "studio"))
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
+sys.path.insert(0, str(ROOT / "compiler" / "evaluators"))
+sys.path.insert(0, str(ROOT / "compiler" / "studio"))
 
 import rfc8785  # noqa: E402
 import yaml  # noqa: E402
@@ -569,7 +576,7 @@ _SCRIPT = re.compile(r'<script type="application/json" id="terms-result" data-sh
 
 def cited_documents(result, folder):
     """Issues with plan_ref and dataset_ref, which a verifier can rebuild from the Result's own
-    x-pack.sales (scripts/studio/dataset_plan.py), and with plan.json and dataset.json beside the
+    x-pack.sales (compiler/studio/dataset_plan.py), and with plan.json and dataset.json beside the
     page, which are optional: one that is there must be the canonical bytes of that rebuild. A
     Result with neither ref (made before they were set) has nothing to check."""
     if "plan_ref" not in result and "dataset_ref" not in result:

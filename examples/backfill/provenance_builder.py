@@ -6,7 +6,7 @@ provenance-mode builder ([batch3-backfill-builder-provenance-mode]).
         [--format jsonl|csv] [--source-type <label>] [--import-batch <id>]
         [--contemporaneous <dir of already-sealed capsule JSON files>]
 
-Where `demo/quickstart/tau2_reader.py` reads exactly one shipped shape (a tau2 results file,
+Where `examples/quickstart/tau2_reader.py` reads exactly one shipped shape (a tau2 results file,
 per-act), this module reads an arbitrary source export -- one JSON object
 per line (JSONL) or one row per line (CSV) -- and maps each row/object to a
 `capsule-seal-request/v1` file carrying an AAC -05

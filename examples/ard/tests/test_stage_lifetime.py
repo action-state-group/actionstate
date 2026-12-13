@@ -113,12 +113,12 @@ def test_a_relative_home_is_the_folder_it_names_from_here(tmp_path, monkeypatch)
     (tmp_path / "a").mkdir()
     monkeypatch.chdir(tmp_path / "a")
     monkeypatch.setattr(stage, "stage_up", lambda: True)
-    monkeypatch.setattr(stage, "serves", lambda: str(tmp_path / "b" / "demo"))  # the stage another folder's window started
+    monkeypatch.setattr(stage, "serves", lambda: str(tmp_path / "b" / "examples"))  # the stage another folder's window started
     with pytest.raises(RuntimeError, match="another demo home"):
         stage.ensure_stage(Path("demo"))
-    monkeypatch.setattr(stage, "serves", lambda: str((tmp_path / "a" / "demo").resolve()))
+    monkeypatch.setattr(stage, "serves", lambda: str((tmp_path / "a" / "examples").resolve()))
     stage.ensure_stage(Path("demo"))
-    assert stage.live_owners(tmp_path / "a" / "demo") == {os.getpid()}
+    assert stage.live_owners(tmp_path / "a" / "examples") == {os.getpid()}
 
 
 def test_two_windows_starting_at_once_start_one_stage(tmp_path, monkeypatch):

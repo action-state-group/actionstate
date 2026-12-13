@@ -27,7 +27,7 @@ gap is never filled from another stratum. A report that states k of n also state
    the run's log), each verified before it counts. On a case shelf the reports covered are
    those in the case books of the covered days: a case belongs to the UTC day of its first
    source row (the earliest source time among the rows imported into its book), so a ticket
-   imported weeks later belongs to the frame of the week it happened in (`scripts/run_weekly.py`,
+   imported weeks later belongs to the frame of the week it happened in (`judge/run_weekly.py`,
    evidencebook-skills#833). The frame is fixed when the week's `sample-manifest/v1` is sealed: a case
    judged into that week afterwards is outside that sample and its k of n; drawing again to take it
    in is a second sample, under step 3's rule for a redraw.
@@ -49,17 +49,17 @@ The grader rates blind to the judge's verdict, and no rating is filled in from a
 who stated them, `rater` or `designator`. Neither is a name, email, licence or registration number,
 and no grader id is sealed. Its epistemic type is always `human_report`, which AAC defines as
 asserted by a human: when the designated rater is not a person, `stated_by` is `designator` and
-the report says who or what rated. `scripts/run_weekly.py` refuses a new rating without the three.
+the report says who or what rated. `judge/run_weekly.py` refuses a new rating without the three.
 
 A report states the role and qualification from the sealed ratings it cites and from nowhere else:
-`graders` in the log of `scripts/run_case_set.py` (for the weekly run alone, `raters` in the log of
-`scripts/run_weekly.py`). It says "as stated by the rater" or "as stated by the person who
+`graders` in the log of `judge/run_case_set.py` (for the weekly run alone, `raters` in the log of
+`judge/run_weekly.py`). It says "as stated by the rater" or "as stated by the person who
 designated this rater", never that either was verified. A rating with `rater: null` there was sealed
 without a statement, and the report says there is no sealed statement for it.
 
 The grader receives the packets directory and nothing else. A packet carries the case and
 the evidence the judge had (the rule text, the disclosed facts, the criteria), never the
-verdict, rationale, axis judgments, stratum or report id. In `scripts/run_weekly.py` that is the
+verdict, rationale, axis judgments, stratum or report id. In `judge/run_weekly.py` that is the
 conversation, the criterion's id, its wording as the judged report sealed it (`clause_claim`) and
 the ratings the grader may give it (`ratings`), and, in the directory's `materials/` folder shared by every packet, the pack's rubric, its policy
 text and its booking database, copied by content, each checked against the digest the judged
@@ -73,7 +73,7 @@ binds to the one report its packet shows, even when two reports of one case were
 grader answers `met`,
 `not_met` or `not_evaluable` for the one rule the packet names. When the pack turns on
 `switches.out_of_scope_verdict` (all three packs on main do), the grader may also answer
-`out_of_scope`, except on a criterion marked `never_out_of_scope`. `scripts/run_weekly.py`
+`out_of_scope`, except on a criterion marked `never_out_of_scope`. `judge/run_weekly.py`
 refuses an `out_of_scope` rating from a pack that leaves the switch off, or on a
 `never_out_of_scope` criterion even with the switch on, and one refused rating refuses
 the whole ratings file: no `human-rating/v1` is sealed, and no calibration summary or Close
@@ -86,12 +86,12 @@ answers `met`, `not_met` or `not_evaluable` there.
 
 A case is withheld when what the rule needs was not disclosed: the bundle's
 `payloads_mode` is `none` with no disclosures, nothing in it was disclosed, or the
-record named was missing or undisclosed (`scripts/judge_bundle.py`). It is recorded
+record named was missing or undisclosed (`judge/judge_bundle.py`). It is recorded
 `not_evaluable` with that fixed reason, no judge is called, and it is never dropped. The
 report counts withheld cases in the frame, by reason, beside the sample.
 
 `not_evaluable` reports, withheld or answered so by the judge, are counted today the way
-`scripts/run_weekly.py` and `capsulectl calibration summarize` count them:
+`judge/run_weekly.py` and `capsulectl calibration summarize` count them:
 
 - **Drawn:** they are a stratum of their own, drawn by the same rule up to `per_stratum`,
   on top of the `met`/`not_met` cases.
@@ -117,7 +117,7 @@ reports are drawn like any other verdict:
 
 Agreement as **k of n** per judge pin, which the sealed summary breaks down by clause. n counts
 the pin's pairs of one report and its rating where the verdict and the rating are each `met` or
-`not_met`, and k those where they are the same (`counted_cases` in `scripts/human_rating.py`).
+`not_met`, and k those where they are the same (`counted_cases` in `judge/human_rating.py`).
 Beside it, the drawn n, any stratum short of `per_stratum`, any drawn case not rated (the run
 log's `shortfall`), the reasons, the manifest's capsule id, and the grader's role and
 qualification as [Who grades](#who-grades) says.
@@ -131,10 +131,10 @@ stratum, 11 reports drawn from 5 conversations. The rater was a model the mainta
 [result](blind-checks/eu-ai-act-obligations-2025-W23.md). That run did not use the 20-case
 method. Still open:
 
-- `scripts/run_weekly.py` draws per week. A report covering more than one week draws the
+- `judge/run_weekly.py` draws per week. A report covering more than one week draws the
   20 over the whole report period; the script has no period argument yet.
 - `run_weekly.py`'s packet is the airline shape (`PACKET_FIELDS`). A pack judged from
-  disclosed facts (`everyday-rules`, through `scripts/judge_bundle.py`) needs a packet
+  disclosed facts (`everyday-rules`, through `judge/judge_bundle.py`) needs a packet
   built from its bundle's disclosed records.
 - `airline-support-outcomes` and `eu-ai-act-obligations` set `sample_policy.per_stratum: 3`;
   `everyday-rules` sets none (below). The 20-case method needs 10

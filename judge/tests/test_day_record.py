@@ -1,11 +1,11 @@
-"""scripts/day_record.py: the span, case-column and run-time fields (evidencebook-skills#95).
+"""judge/day_record.py: the span, case-column and run-time fields (evidencebook-skills#95).
 Synthetic data only."""
 import json
 import pathlib
 import sys
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
 import jsonschema  # noqa: E402
 
@@ -14,7 +14,7 @@ from result_v0 import build_result_v0_for_day, merge_result_v0_documents  # noqa
 from rollup import RollupError, all_criteria_from_clauses  # noqa: E402
 from subject_history import build_subject_history, extension_name  # noqa: E402
 
-SCHEMA = pathlib.Path(__file__).resolve().parent / "fixtures" / "evidence-result-v0.json"
+SCHEMA = pathlib.Path(__file__).resolve().parents[2] / "vectors" / "skills" / "evidence-result-v0.json"
 PACK = "airline-support-outcomes"
 CLAUSES = [{"id": "a.one", "check_id": "a"}, {"id": "a.two", "check_id": "a", "requirement_tier": "must_have"},
            {"id": "b.three", "check_id": "b"}]

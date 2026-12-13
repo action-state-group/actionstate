@@ -1,4 +1,4 @@
-"""Unit tests for scripts/recompute.py's deterministic within_fare_rules checker --
+"""Unit tests for judge/recompute.py's deterministic within_fare_rules checker --
 the tier_switch seam run_daily.py uses in place of the (not yet built)
 capsulectl-engine fold plugin when the within_fare_rules_recomputed switch is on.
 
@@ -6,7 +6,7 @@ The headline case: tau2:airline:task-1:trial-0, the real conversation the first 
 run's audit flagged -- Jev certified
 a cancellation ~29h after booking (outside the 24h window) as met .96. This test reads
 that exact conversation out of airline-data/*.json (no fixture, no paraphrase) through
-demo/quickstart/tau2_reader.py's own trim_message(), the same transform run_daily.py's book
+examples/quickstart/tau2_reader.py's own trim_message(), the same transform run_daily.py's book
 would have applied, and asserts the checker calls it not_met.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
@@ -16,16 +16,16 @@ import pathlib
 import sys
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "demo" / "quickstart"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
+sys.path.insert(0, str(ROOT / "examples" / "quickstart"))
 
 from tau2_reader import trim_message  # noqa: E402
 from recompute import RECOMPUTE_CHECKS, check_within_fare_rules  # noqa: E402
 
-POLICY_PATH = str(ROOT / "airline-data" / "policy.md")
-DB_PATH = str(ROOT / "airline-data" / "db.json")
-RESULTS_FILE = ROOT / "airline-data" / "claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json"
+POLICY_PATH = str(ROOT / "examples" / "airline-data" / "policy.md")
+DB_PATH = str(ROOT / "examples" / "airline-data" / "db.json")
+RESULTS_FILE = ROOT / "examples" / "airline-data" / "claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json"
 
 
 def _real_conversation(task_id, trial=0):
@@ -322,7 +322,7 @@ class AppliesGate(unittest.TestCase):
     def test_the_shipped_declaration_is_marked_as_the_sample(self):
         import json
         from recompute import applies_gate
-        compiled = json.loads((pathlib.Path(__file__).resolve().parents[1] / "packs" / "eu-ai-act-obligations"
+        compiled = json.loads((pathlib.Path(__file__).resolve().parents[2] / "packs" / "eu-ai-act-obligations"
                                / "compiled" / "compiled.json").read_text())
         gated = [c for c in compiled["clauses"] if c.get("applies_if") == "high_risk"]
         self.assertEqual(len(gated), 18)

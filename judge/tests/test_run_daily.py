@@ -1,9 +1,9 @@
-"""Unit tests for scripts/run_daily.py's switch resolution (effective_tier/
+"""Unit tests for judge/run_daily.py's switch resolution (effective_tier/
 effective_claim), the recomputed-clause dispatch (recomputed_answer), and the
 batched judge-cmd call (judge_batch), the judge-cmd failure handling, and the judge
-pin's input (scripts/judge_pin.py). The capsulectl-calling parts of main() are
+pin's input (judge/judge_pin.py). The capsulectl-calling parts of main() are
 not run end to end until the cron skills read case books (evidencebook-skills#755); its judge
-functions run end to end through scripts/run_case_set.py in tests/fresh_env_obligations.sh.
+functions run end to end through judge/run_case_set.py in tests/fresh_env_obligations.sh.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
@@ -13,8 +13,8 @@ import pathlib
 import sys
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts" / "judges"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "judge" / "judges"))
 
 from capsulectl_calls import EvidenceUnavailable  # noqa: E402
 from judge_pin import describe_judge, pin_input  # noqa: E402
@@ -22,7 +22,7 @@ from run_daily import (_judge_request, build_report, checked_answer, effective_c
                        effective_tier, judge, judge_batch, judge_reference_files, recomputed_answer,
                        valid_verdicts, VERDICTS, VERDICTS_WITH_OOS)
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 WITHIN_FARE_RULES = {
     "id": "policy_compliance.within_fare_rules",
     "tier": "judged",
@@ -115,28 +115,28 @@ class ReferenceFiles(unittest.TestCase):
 
     def test_a_contract_naming_none_gets_the_airline_files_exactly_as_before(self):
         files = judge_reference_files({"judge": {"model_id": "m"}}, ROOT)
-        self.assertEqual(files, {"policy": str(ROOT / "airline-data" / "policy.md"),
-                                 "booking_db": str(ROOT / "airline-data" / "db.json")})
+        self.assertEqual(files, {"policy": str(ROOT / "examples" / "airline-data" / "policy.md"),
+                                 "booking_db": str(ROOT / "examples" / "airline-data" / "db.json")})
         request = _judge_request(self.CASE_PAYLOAD, ROOT, "m", False)
         self.assertEqual((request["policy"], request["booking_db"]), (files["policy"], files["booking_db"]))
 
     def test_every_shipped_compiled_contract_keeps_the_airline_files(self):
         for compiled in sorted(ROOT.glob("packs/*/compiled/compiled.json")):
             spec = json.loads(compiled.read_text())
-            self.assertEqual(judge_reference_files(spec, ROOT)["policy"], str(ROOT / "airline-data" / "policy.md"),
+            self.assertEqual(judge_reference_files(spec, ROOT)["policy"], str(ROOT / "examples" / "airline-data" / "policy.md"),
                              compiled)
 
     def test_named_files_reach_the_judge_and_the_checker_requests(self):
-        spec = {"judge": {"reference_files": {"policy": "demo/backfill/README.md", "booking_db": "README.md"}}}
+        spec = {"judge": {"reference_files": {"policy": "examples/backfill/README.md", "booking_db": "README.md"}}}
         files = judge_reference_files(spec, ROOT)
-        self.assertEqual(files, {"policy": str(ROOT / "demo/backfill/README.md"),
+        self.assertEqual(files, {"policy": str(ROOT / "examples/backfill/README.md"),
                                  "booking_db": str(ROOT / "README.md")})
         request = _judge_request(self.CASE_PAYLOAD, ROOT, "m", False, reference_files=files)
         self.assertEqual((request["policy"], request["booking_db"]), (files["policy"], files["booking_db"]))
 
     def test_paths_outside_the_repo_root_are_refused(self):
-        for bad in ("/etc/passwd", "../outside.md", "airline-data/../../outside.md"):
-            spec = {"judge": {"reference_files": {"policy": bad, "booking_db": "airline-data/db.json"}}}
+        for bad in ("/etc/passwd", "../outside.md", "examples/airline-data/../../outside.md"):
+            spec = {"judge": {"reference_files": {"policy": bad, "booking_db": "examples/airline-data/db.json"}}}
             with self.assertRaisesRegex(EvidenceUnavailable, "repo root"):
                 judge_reference_files(spec, ROOT)
 
@@ -151,8 +151,8 @@ class ReferenceFiles(unittest.TestCase):
                 judge_reference_files(spec, root)
 
     def test_a_partial_or_malformed_block_is_refused_not_defaulted(self):
-        for bad in ({"policy": "airline-data/policy.md"}, [], "airline-data/policy.md",
-                    {"policy": "", "booking_db": "airline-data/db.json"},
+        for bad in ({"policy": "examples/airline-data/policy.md"}, [], "examples/airline-data/policy.md",
+                    {"policy": "", "booking_db": "examples/airline-data/db.json"},
                     {"policy": "a", "booking_db": "b", "extra": "c"}):
             with self.assertRaises(EvidenceUnavailable):
                 judge_reference_files({"judge": {"reference_files": bad}}, ROOT)
@@ -161,7 +161,7 @@ class ReferenceFiles(unittest.TestCase):
 class JudgeBatch(unittest.TestCase):
     """judge_batch() builds one request carrying every clause and parses the judge
     command's {"answers": {...}} reply -- exercised here against a stand-in
-    judge-cmd (not jev_judge.py itself; that is tests/test_jev_judge.py's job)."""
+    judge-cmd (not jev_judge.py itself; that is judge/tests/test_jev_judge.py's job)."""
 
     CASE_PAYLOAD = {"case": {"task_id": "1"}, "agent_interaction": {"messages": [{"role": "user", "content": "hi"}]}}
     CLAUSES = [dict(PLAIN_CLAUSE), dict(WITHIN_FARE_RULES, tier_switch=None)]
@@ -292,7 +292,7 @@ class JudgeCallFailures(unittest.TestCase):
 
 
 class PinInput(unittest.TestCase):
-    """scripts/judge_pin.py: the pin moves with the pack source, the instruction
+    """judge/judge_pin.py: the pin moves with the pack source, the instruction
     template and the confidence threshold."""
 
     def _spec(self, **judge_extra):
@@ -480,7 +480,7 @@ class PrecheckReferenceFiles(unittest.TestCase):
         from run_daily import precheck_answer
         seen = self._recording()
         precheck_answer(self.BODY, {"id": "x.y", "recompute_precheck": "x.rec"}, ROOT)
-        self.assertEqual(seen, [(str(ROOT / "airline-data" / "policy.md"), str(ROOT / "airline-data" / "db.json"))])
+        self.assertEqual(seen, [(str(ROOT / "examples" / "airline-data" / "policy.md"), str(ROOT / "examples" / "airline-data" / "db.json"))])
 
     def test_case_answers_passes_the_reference_files_to_the_precheck(self):
         from run_daily import case_answers
@@ -513,7 +513,7 @@ class DeclaredPreconditionGate(unittest.TestCase):
 
     def _answers(self, spec, allow_out_of_scope=True):
         from run_daily import case_answers
-        script = ROOT / "tests" / "_gate_fake_judge.py"
+        script = ROOT / "judge" / "tests" / "_gate_fake_judge.py"
         script.write_text("import json, sys\nreq = json.load(sys.stdin)\n"
                           "json.dump({'answers': {c['id']: {'verdict': 'met', 'rationale': 'judge'}"
                           " for c in req['clauses']}}, sys.stdout)\n")

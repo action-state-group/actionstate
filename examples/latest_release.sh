@@ -2,16 +2,16 @@
 # shellcheck shell=bash
 # Which capsulectl release is the latest, asked of GitHub when a run starts (evidencebook-skills#513, #515). Source it:
 #
-#   . scripts/latest_release.sh
+#   . examples/latest_release.sh
 #   resolve_latest_capsulectl     # sets CAPSULECTL_VERSION, CAPSULE_CLI_COMMIT, EVIDENCEBOOK_COMMIT
 #
-# The one rule for every install a person outside Action State runs (demo/ard/setup.sh, tests/fresh_env*.sh; the
-# README blocks that must stay copy-pasteable carry the same rule inline and tests/test_latest_release.py checks them
+# The one rule for every install a person outside Action State runs (examples/ard/setup.sh, tests/fresh_env*.sh; the
+# README blocks that must stay copy-pasteable carry the same rule inline and judge/tests/test_latest_release.py checks them
 # against this file): the latest capsulectl is the newest vX.Y.Z (no pre-release) that BOTH capsule-cli (tag vX.Y.Z) and
 # evidencebook (tag capsulectl/vX.Y.Z) have published, one release giving both the same number. A lookup that fails for
 # any reason but a 404 stops the run; nothing ever falls back to an older release.
 #
-# A failure calls latest_fail <message>, which the caller may define first (demo/ard/setup.sh does, to stop its set-up
+# A failure calls latest_fail <message>, which the caller may define first (examples/ard/setup.sh does, to stop its set-up
 # with its own wording); the default prints the message and exits the calling script.
 
 ORG=${ORG:-https://github.com/action-state-group}
@@ -52,7 +52,7 @@ semver_tags() {  # semver_tags <repository> <tag prefix>: its vX.Y.Z tags under 
 # them has so far, and the commits their tags name.
 resolve_latest_capsulectl() {
   local v st tags
-  # shellcheck disable=SC2034  # read by demo/ard/setup.sh, which names the step it was in when a command fails
+  # shellcheck disable=SC2034  # read by examples/ard/setup.sh, which names the step it was in when a command fails
   DOING="finding the latest capsulectl release"
   CAPSULECTL_VERSION=""
   tags=$(semver_tags evidencebook capsulectl/) || latest_fail "could not list evidencebook's capsulectl tags. Check the network, then run this again."

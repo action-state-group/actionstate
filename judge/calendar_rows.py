@@ -4,7 +4,7 @@
 capsule-viewer's calendar draws from the sealed dataset of the Result: one `daily_run` row
 for every day the daily run evaluated (a day with none is drawn "not run", never zero) and
 one `case` row per judged case, both dated by `event_time_claim`
-(capsule-viewer docs/design/report-views.md section 1 and chart-spec.md "Runs and not run";
+(capsule-viewer docs/skills/design/report-views.md section 1 and chart-spec.md "Runs and not run";
 reader: evidencebook report/charts.go:18,177-245), and one `adjudication` row per person's blind
 re-grade of a judged report, dated by the rating's `rated_at` (the calendar's `◆ {n} recorded`,
 report-views.md "Calendar cells, timeline and co-failure"; evidencebook-skills#862). Nothing else
@@ -18,6 +18,13 @@ The row shapes are the viewer note's; the plan is a population over the three re
 a window over `event_time_claim` that is exactly the report's days, so the viewer's "not run"
 covers the days inside the window and never the days after an open period.
 """
+import pathlib as _pl, sys as _sys
+_sibling_dirs = ('../compiler',)  # code folders this module imports from; one flat import namespace
+for _rel in _sibling_dirs:
+    _p = str((_pl.Path(__file__).resolve().parent / _rel).resolve())
+    if _p not in _sys.path:
+        _sys.path.append(_p)
+
 import argparse
 import datetime
 import hashlib
@@ -114,7 +121,7 @@ def dataset_plan(book_id, through_seq, first_day, last_day, contract_ref, pack):
 def rows_tag(contract_ref, rows, scope=None):
     """The tag (`statement.pack`) the rows are appended under and the plan selects by: the contract_ref, `+`,
     and 16 hex characters of a digest over `scope` and the rows. `scope` is the case-set path's whole set id
-    (scripts/run_case_set.py), or the book the rows go into on report.sh's path (main), so rows sealed in an
+    (judge/run_case_set.py), or the book the rows go into on report.sh's path (main), so rows sealed in an
     earlier window's book never stand for this run's: a plan reads one book (#916). Rows the same report wrote
     before with other verdicts, or before an informational rule was set aside (capsule-viewer#1044), carry
     another tag, so a rerun never counts a case twice; the same scope and rows give the same tag."""
@@ -172,7 +179,7 @@ def current_book(capsulectl, profile):
     """The book `book result build` writes into and a dataset plan must read (evidencebook
     capsulectl/internal/book/resultplan.go): the profile's newest window (`book window list` lists
     them oldest first), or None for a store not split by window, which has one book. Any other
-    failure stops the run (EvidenceUnavailable), as scripts/run_weekly.py `windowed` does."""
+    failure stops the run (EvidenceUnavailable), as judge/run_weekly.py `windowed` does."""
     proc = subprocess.run([capsulectl, "book", "window", "list", "--profile", profile], capture_output=True, text=True)
     if proc.returncode != 0:
         if "not split by window" in proc.stderr + proc.stdout:

@@ -1,4 +1,4 @@
-"""Unit tests for scripts/pack_compile.py: validation (refuses an invalid pack
+"""Unit tests for compiler/pack_compile.py: validation (refuses an invalid pack
 source with every issue found), deterministic compilation, and the pluggable
 report-template seam.
 
@@ -13,7 +13,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
 import yaml  # noqa: E402
 
@@ -21,7 +21,7 @@ import pack_compile  # noqa: E402
 from pack_compile import (_strip_strings, build_clauses, build_compiled_json, compile_pack,  # noqa: E402
                           resolve_out_dir, source_digest, validate_source, write_pack)
 
-REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
 def _criterion(id_, label=None, text=None, tier="judged", **extra):
@@ -32,7 +32,7 @@ def _criterion(id_, label=None, text=None, tier="judged", **extra):
 
 def wording_of(source):
     """The entries of the wording pack `source` compiles to."""
-    compiled = build_compiled_json(source, "demo/test-pack")
+    compiled = build_compiled_json(source, "examples/test-pack")
     return pack_compile.build_wording_pack(source, compiled["contract_ref"])["entries"]
 
 
@@ -115,7 +115,7 @@ class ValidateSource(unittest.TestCase):
 
     def test_a_case_separator_in_a_criterion_or_check_id_is_refused(self):
         # A day document's claim id is <case_id>::<clause_id>, regrouped by
-        # scripts/result_v0.py's headline_from_result() on the LAST "::": a
+        # judge/result_v0.py's headline_from_result() on the LAST "::": a
         # clause id carrying "::" would put part of itself into the case id,
         # so one case would count as two.
         for where in ("criterion", "check"):
@@ -226,8 +226,8 @@ class ValidateSource(unittest.TestCase):
         source = minimal_source()
         source["judge"]["min_confidence"] = 0.8
         self.assertEqual(validate_source(source), [])
-        self.assertEqual(build_compiled_json(source, "demo/test-pack")["judge"]["min_confidence"], 0.8)
-        self.assertNotIn("min_confidence", build_compiled_json(minimal_source(), "demo/test-pack")["judge"])
+        self.assertEqual(build_compiled_json(source, "examples/test-pack")["judge"]["min_confidence"], 0.8)
+        self.assertNotIn("min_confidence", build_compiled_json(minimal_source(), "examples/test-pack")["judge"])
 
     def test_the_real_pack_marks_done_in_full_and_no_invented_policy_never_out_of_scope(self):
         import yaml
@@ -267,8 +267,8 @@ class OutOfScopeMeans(unittest.TestCase):
 class Switches(unittest.TestCase):
     def test_no_switches_block_compiles_with_no_switches_key_at_all(self):
         # A pack source without switches compiles with no "switches" and no
-        # "judge_batch" key; scripts/run_daily.py reads an absent "switches" as {}.
-        compiled = build_compiled_json(minimal_source(), "demo/test-pack")
+        # "judge_batch" key; judge/run_daily.py reads an absent "switches" as {}.
+        compiled = build_compiled_json(minimal_source(), "examples/test-pack")
         self.assertNotIn("switches", compiled)
         self.assertNotIn("judge_batch", compiled)
 
@@ -276,7 +276,7 @@ class Switches(unittest.TestCase):
         source = minimal_source()
         source["switches"] = {"out_of_scope_verdict": True, "done_in_full_refusal_aware": False}
         source["judge_batch"] = True
-        compiled = build_compiled_json(source, "demo/test-pack")
+        compiled = build_compiled_json(source, "examples/test-pack")
         self.assertEqual(compiled["switches"], source["switches"])
         self.assertTrue(compiled["judge_batch"])
 
@@ -345,17 +345,17 @@ class PackTitle(unittest.TestCase):
     def test_a_known_pack_compiles_its_title(self):
         source = minimal_source()
         source["pack_id"] = "airline-support-outcomes"
-        self.assertEqual(build_compiled_json(source, "demo/test-pack")["title"], "Airline support outcomes")
+        self.assertEqual(build_compiled_json(source, "examples/test-pack")["title"], "Airline support outcomes")
 
     def test_an_unknown_pack_compiles_with_no_title(self):
-        self.assertNotIn("title", build_compiled_json(minimal_source(), "demo/test-pack"))
+        self.assertNotIn("title", build_compiled_json(minimal_source(), "examples/test-pack"))
 
     def test_the_title_moves_neither_the_source_digest_nor_the_prompt(self):
         source = minimal_source()
         source["pack_id"] = "airline-support-outcomes"
         with mock.patch.dict("pack_compile.PACK_TITLES", {"airline-support-outcomes": "Another name"}):
-            renamed = compile_pack(source, "demo/test-pack")
-        named = compile_pack(source, "demo/test-pack")
+            renamed = compile_pack(source, "examples/test-pack")
+        named = compile_pack(source, "examples/test-pack")
         self.assertNotEqual(named[0]["title"], renamed[0]["title"])
         self.assertEqual(named[0]["pack_source_digest"], renamed[0]["pack_source_digest"])
         self.assertEqual(named[1:], renamed[1:])
@@ -363,18 +363,18 @@ class PackTitle(unittest.TestCase):
 
 class ReferenceFiles(unittest.TestCase):
     """judge.reference_files: optional, passed through to compiled.json's judge
-    block for scripts/run_daily.py's judge_reference_files()."""
+    block for judge/run_daily.py's judge_reference_files()."""
 
     FILES = {"policy": "data/policy.md", "booking_db": "data/db.json"}
 
     def test_absent_compiles_with_no_reference_files_key(self):
-        self.assertNotIn("reference_files", build_compiled_json(minimal_source(), "demo/test-pack")["judge"])
+        self.assertNotIn("reference_files", build_compiled_json(minimal_source(), "examples/test-pack")["judge"])
 
     def test_named_files_pass_through_and_move_the_source_digest(self):
         source = minimal_source()
         source["judge"]["reference_files"] = dict(self.FILES)
         self.assertEqual(validate_source(source), [])
-        self.assertEqual(build_compiled_json(source, "demo/test-pack")["judge"]["reference_files"], self.FILES)
+        self.assertEqual(build_compiled_json(source, "examples/test-pack")["judge"]["reference_files"], self.FILES)
         self.assertNotEqual(source_digest(source), source_digest(minimal_source()))
 
     def test_malformed_blocks_are_refused(self):
@@ -447,8 +447,8 @@ class JudgeInputRefs(unittest.TestCase):
 class CompilePack(unittest.TestCase):
     def test_deterministic(self):
         source = minimal_source()
-        a = compile_pack(copy.deepcopy(source), "demo/test-pack")
-        b = compile_pack(copy.deepcopy(source), "demo/test-pack")
+        a = compile_pack(copy.deepcopy(source), "examples/test-pack")
+        b = compile_pack(copy.deepcopy(source), "examples/test-pack")
         self.assertEqual(a, b)
 
     def test_editing_a_criterion_wording_changes_the_source_digest(self):
@@ -460,9 +460,9 @@ class CompilePack(unittest.TestCase):
 
     def test_editing_a_criterion_text_changes_axes_bytes(self):
         source = minimal_source()
-        _, axes_a, _, _ = compile_pack(copy.deepcopy(source), "demo/test-pack")
+        _, axes_a, _, _ = compile_pack(copy.deepcopy(source), "examples/test-pack")
         source["checks"][0]["criteria"][0]["text"] = "A completely different claim."
-        _, axes_b, _, _ = compile_pack(source, "demo/test-pack")
+        _, axes_b, _, _ = compile_pack(source, "examples/test-pack")
         self.assertNotEqual(json.dumps(axes_a), json.dumps(axes_b))
         # the OTHER criteria's wording is untouched -- editing one doesn't rewrite all
         self.assertEqual(axes_a["axes"][1], axes_b["axes"][1])
@@ -471,29 +471,29 @@ class CompilePack(unittest.TestCase):
         # judge-prompt.md's per-check summary line is built from each criterion's
         # own label (not its full text) -- see build_judge_prompt().
         source = minimal_source()
-        _, _, prompt_a, _ = compile_pack(copy.deepcopy(source), "demo/test-pack")
+        _, _, prompt_a, _ = compile_pack(copy.deepcopy(source), "examples/test-pack")
         source["checks"][0]["criteria"][0]["label"] = "A wholly reworded label"
-        _, _, prompt_b, _ = compile_pack(source, "demo/test-pack")
+        _, _, prompt_b, _ = compile_pack(source, "examples/test-pack")
         self.assertNotEqual(prompt_a, prompt_b)
 
     def test_compiled_json_is_runnable_by_run_daily_shape(self):
-        compiled, axes, prompt, presentation = compile_pack(minimal_source(), "demo/test-pack")
-        # the fields scripts/run_daily.py reads directly
+        compiled, axes, prompt, presentation = compile_pack(minimal_source(), "examples/test-pack")
+        # the fields judge/run_daily.py reads directly
         self.assertIn("contract", compiled)
         self.assertIn("clauses", compiled)
         for clause in compiled["clauses"]:
             self.assertIn("id", clause)
             self.assertIn("tier", clause)
             self.assertIn("claim", clause)
-        self.assertEqual(compiled["judge"]["prompt"], "demo/test-pack/judge-prompt.md")
-        self.assertEqual(compiled["judge"]["axes"], "demo/test-pack/axes.json")
+        self.assertEqual(compiled["judge"]["prompt"], "examples/test-pack/judge-prompt.md")
+        self.assertEqual(compiled["judge"]["axes"], "examples/test-pack/axes.json")
         self.assertIn("counterparty", compiled)
 
     def test_adding_a_criterion_adds_one_clause_and_one_axis(self):
         source = minimal_source()
-        before, _, _, _ = compile_pack(copy.deepcopy(source), "demo/test-pack")
+        before, _, _, _ = compile_pack(copy.deepcopy(source), "examples/test-pack")
         source["checks"][0]["criteria"].append(_criterion("five"))
-        after, axes, _, _ = compile_pack(source, "demo/test-pack")
+        after, axes, _, _ = compile_pack(source, "examples/test-pack")
         self.assertEqual(len(after["clauses"]) - len(before["clauses"]), 1)
         self.assertIn("a.five", [c["id"] for c in after["clauses"]])
         self.assertIn("a.five", [a["id"] for a in axes["axes"]])
@@ -501,15 +501,15 @@ class CompilePack(unittest.TestCase):
 
     def test_removing_a_criterion_removes_one_clause(self):
         source = minimal_source()
-        before, _, _, _ = compile_pack(copy.deepcopy(source), "demo/test-pack")
+        before, _, _, _ = compile_pack(copy.deepcopy(source), "examples/test-pack")
         del source["checks"][0]["criteria"][0]
-        after, _, _, _ = compile_pack(source, "demo/test-pack")
+        after, _, _, _ = compile_pack(source, "examples/test-pack")
         self.assertEqual(len(before["clauses"]) - len(after["clauses"]), 1)
         self.assertNotIn("a.one", [c["id"] for c in after["clauses"]])
 
     def test_the_presentation_is_the_empty_opt_in_and_nothing_else(self):
         for source in (minimal_source(), eu_ai_act_source()):
-            _, _, _, presentation = compile_pack(source, "demo/test-pack")
+            _, _, _, presentation = compile_pack(source, "examples/test-pack")
             self.assertEqual(presentation, {"contract-report/v1": {}})
 
     def test_a_source_whose_words_the_pack_check_would_refuse_is_invalid(self):
@@ -534,18 +534,18 @@ class CompilePack(unittest.TestCase):
                          | {f"row.{c}.label" for c in ("a.one", "a.two", "b.three", "b.four")})
 
     def test_every_rubric_switch_flip_changes_the_pack_source_digest(self):
-        # The judge pin carries pack_source_digest (scripts/judge_pin.py), so a
+        # The judge pin carries pack_source_digest (judge/judge_pin.py), so a
         # switch flip or a claim_when_on edit moves the pin.
         source = minimal_source()
         source["switches"] = {"out_of_scope_verdict": False, "refusal_aware": False}
         source["checks"][0]["criteria"][0]["claim_switch"] = {"flag": "refusal_aware", "claim_when_on": "x or y."}
-        base = build_compiled_json(source, "demo/test-pack")["pack_source_digest"]
+        base = build_compiled_json(source, "examples/test-pack")["pack_source_digest"]
         for mutate in (lambda s: s["switches"].update(out_of_scope_verdict=True),
                        lambda s: s["switches"].update(refusal_aware=True),
                        lambda s: s["checks"][0]["criteria"][0]["claim_switch"].update(claim_when_on="x or z.")):
             changed = copy.deepcopy(source)
             mutate(changed)
-            self.assertNotEqual(build_compiled_json(changed, "demo/test-pack")["pack_source_digest"], base)
+            self.assertNotEqual(build_compiled_json(changed, "examples/test-pack")["pack_source_digest"], base)
 
 
 class AirlinePinUnchanged(unittest.TestCase):
@@ -582,7 +582,7 @@ class AirlinePinUnchanged(unittest.TestCase):
 
 
 class CommittedOutputsAreCompilerOutput(unittest.TestCase):
-    """Every committed compiled pack is exactly what scripts/pack_compile.py
+    """Every committed compiled pack is exactly what compiler/pack_compile.py
     writes for its source today -- every file, compared as bytes (not as
     parsed JSON, which would miss formatting drift, and not only compiled.json
     and judge-prompt.md). A hand edit to a committed file, or a compiler change
@@ -605,7 +605,7 @@ class CommittedOutputsAreCompilerOutput(unittest.TestCase):
                         self.assertEqual((pathlib.Path(tmp) / name).read_bytes(),
                                          (REPO_ROOT / out_rel / name).read_bytes(),
                                          f"{out_rel}/{name} is not what {source_rel} compiles to; "
-                                         f"recompile: python3 scripts/pack_compile.py compile {source_rel} "
+                                         f"recompile: python3 compiler/pack_compile.py compile {source_rel} "
                                          f"--out {out_rel}")
 
 
@@ -613,7 +613,7 @@ class WritePack(unittest.TestCase):
     def test_write_pack_produces_every_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = pathlib.Path(tmp) / "out"
-            write_pack(minimal_source(), out, "demo/test-pack")
+            write_pack(minimal_source(), out, "examples/test-pack")
             for name in CommittedOutputsAreCompilerOutput.FILES:
                 self.assertTrue((out / name).exists(), name)
             json.loads((out / "compiled.json").read_text())  # valid JSON
@@ -623,14 +623,14 @@ class WritePack(unittest.TestCase):
 
 class ResolveOutDir(unittest.TestCase):
     def test_accepts_demo_slash_name(self):
-        out_abs, out_rel = resolve_out_dir(pathlib.Path("demo/some-pack"))
-        self.assertEqual(out_rel, "demo/some-pack")
-        self.assertEqual(out_abs, REPO_ROOT / "demo" / "some-pack")
+        out_abs, out_rel = resolve_out_dir(pathlib.Path("examples/some-pack"))
+        self.assertEqual(out_rel, "examples/some-pack")
+        self.assertEqual(out_abs, REPO_ROOT / "examples" / "some-pack")
 
     def test_a_demo_path_has_no_depth_rule(self):
         # run_daily.py, rollup_day.py and run_weekly.py take the repo root from their own location (#709).
-        out_abs, out_rel = resolve_out_dir(pathlib.Path("demo/nested/deep"))
-        self.assertEqual(out_rel, "demo/nested/deep")
+        out_abs, out_rel = resolve_out_dir(pathlib.Path("examples/nested/deep"))
+        self.assertEqual(out_rel, "examples/nested/deep")
 
     def test_rejects_outside_repo_root(self):
         with self.assertRaises(ValueError):
@@ -638,7 +638,7 @@ class ResolveOutDir(unittest.TestCase):
 
     def test_accepts_a_non_demo_path_of_any_depth(self):
         # Generalization: a pack not consumed by run_daily.py (e.g. scripts/
-        # judge_bundle.py's packs) carries none of demo/'s depth-2 assumption.
+        # judge_bundle.py's packs) carries none of examples/'s depth-2 assumption.
         out_abs, out_rel = resolve_out_dir(pathlib.Path("packs/some-pack/compiled"))
         self.assertEqual(out_rel, "packs/some-pack/compiled")
         self.assertEqual(out_abs, REPO_ROOT / "packs" / "some-pack" / "compiled")
@@ -839,7 +839,7 @@ class CliSmoke(unittest.TestCase):
 
     def _run(self, *args):
         return subprocess.run(
-            [sys.executable, str(REPO_ROOT / "scripts" / "pack_compile.py"), *args],
+            [sys.executable, str(REPO_ROOT / "compiler" / "pack_compile.py"), *args],
             cwd=REPO_ROOT, capture_output=True, text=True,
         )
 
@@ -871,9 +871,9 @@ class CliSmoke(unittest.TestCase):
             f.write("pack_id: x\n")
             path = f.name
         try:
-            proc = self._run("compile", path, "--out", "demo/should-not-exist")
+            proc = self._run("compile", path, "--out", "examples/should-not-exist")
             self.assertEqual(proc.returncode, 1)
-            self.assertFalse((REPO_ROOT / "demo" / "should-not-exist").exists())
+            self.assertFalse((REPO_ROOT / "examples" / "should-not-exist").exists())
         finally:
             pathlib.Path(path).unlink()
 

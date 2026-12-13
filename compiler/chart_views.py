@@ -3,8 +3,8 @@ page, and the wording that goes with them (evidencebook-skills#94).
 
     chart_views.build_block(pack_id) -> the "chart-views/v1" block, or None
 
-Format: capsule-viewer docs/design/report-views.md, "Calendar cells, timeline and
-co-failure", over the closed Vega-Lite subset of docs/design/chart-spec.md. The
+Format: capsule-viewer docs/skills/design/report-views.md, "Calendar cells, timeline and
+co-failure", over the closed Vega-Lite subset of docs/skills/design/chart-spec.md. The
 viewer reads the block's `charts` as its `charts` builder setting and `wording`
 as entries of the wording pack, so nothing here is a second schema.
 

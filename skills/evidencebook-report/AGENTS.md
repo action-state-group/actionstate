@@ -53,7 +53,7 @@ resolving a judge pin by hand, and probing the holder's own responder as a stran
 3. The person says **"make an EvidenceBook report"**, "make it official", "I need to show
    this to someone", or a grade-1 answer contained a count or a judgment: grade 2, if a
    Terms Pack (an Evidence Contract) covers the question. If none does, run
-   `python3 scripts/packs.py refuse` (or `require NAME` for a pack the person named,
+   `python3 compiler/packs.py refuse` (or `require NAME` for a pack the person named,
    which exits 3 when that pack is missing or not compiled) and say its `say` sentence:
    it names the packs that exist by title and offers grade 1 or the History card (the
    person's checkpoints and receipts; no totals yet). It states no count.
@@ -75,7 +75,7 @@ derivations where the holder's host exposes them. A sealed Result is not a capsu
 consequential action.
 
 Before the person sees a narration, run
-`python3 scripts/narration_check.py --narration ANSWER.txt --record ID=FILE ...` with
+`python3 judge/narration_check.py --narration ANSWER.txt --record ID=FILE ...` with
 each record it cites. It checks the rules below against those records: every statement
 cites a record, and every number is held by a record cited in the same sentence. Write
 numbers as digits so the check can read them. A finding means rewrite the answer; it is
@@ -99,7 +99,7 @@ Rules that make a narration safe:
 
 Preconditions, checked before any verb runs:
 
-- A **pack** whose contract covers the question. `python3 scripts/packs.py list` names
+- A **pack** whose contract covers the question. `python3 compiler/packs.py list` names
   the packs in this repository, each with its title, compiled spec and card. A Mesh
   node's inference-deals pack reports on card `settlement`: no model judges it, and its
   window is the last 12 months of whole closed periods, so a report for any day of a
@@ -109,9 +109,9 @@ Preconditions, checked before any verb runs:
 - For a judged pack, the pack's **judge pin** resolves, as `daily-judge-and-close` requires;
   step 1's judge run resolves it (by hand: [references/expert.md](references/expert.md)).
 - For a judged pack, the **contract the page is built with** is settled:
-  `python3 scripts/published_contracts.py handoff --spec SPEC --capsulectl CTL --snapshot-dir RUN_DIR`
+  `python3 compiler/published_contracts.py handoff --spec SPEC --capsulectl CTL --snapshot-dir RUN_DIR`
   prints the step 4 flags as JSON (`args`). A pack whose contract is published
-  (`contracts/<id>/<version>.json` for its compiled `contract_ref`, such as the airline
+  (`compiler/contracts/<id>/<version>.json` for its compiled `contract_ref`, such as the airline
   support and EU AI Act packs) gets `--contract <a snapshot of that file in RUN_DIR>
   --contract-digest <SHA-256 of its bytes>`, so the page reads each rule's tier as the
   rollup does: an informational rule is shown met or not met and never decides
@@ -127,10 +127,10 @@ Steps, in order; each one's output is the next one's input. For the airline supp
 EU AI Act packs, one command runs steps 1 to 5, with the spec `packs.py` names. When the
 conversations are case books on the profile's shelf (`capsulectl book case list --profile NAME`
 lists them; tau2 runs enter only this way), it is
-`scripts/run_case_set.py --profile NAME --spec SPEC --from FROM --to TO --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" --holder-checkpoint-key HEX --out RUN_DIR --seal --judge-backend live`,
+`judge/run_case_set.py --profile NAME --spec SPEC --from FROM --to TO --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" --holder-checkpoint-key HEX --out RUN_DIR --seal --judge-backend live`,
 which reports the period's case books as one Result (`HEX` is the profile's checkpoint public key).
 When they are the profile's own book, it is
-`scripts/report.sh --spec SPEC --profile NAME --date FROM --to TO --out report.html --seal --judge-backend live`. `--judge-backend live` runs the pack's real judge (it
+`judge/report.sh --spec SPEC --profile NAME --date FROM --to TO --out report.html --seal --judge-backend live`. `--judge-backend live` runs the pack's real judge (it
 needs `TYPESAFE_API_KEY`, or `OPENROUTER_API_KEY` for TypeSafe's `jev-1.13` via OpenRouter, and makes model calls); the default `mock` backend is for demos
 and tests, and its page says no model read the conversations, so it is never handed over
 as a report. The command stops at the first refusal, and it hands over no page of this
@@ -153,7 +153,7 @@ Copies of one report stay linkable through their shared records, so someone hold
 match a contact across them.
 
 A pack that declares a calendar view (the airline support and EU AI Act packs, whose
-views `scripts/chart_views.py` lists) is reported only through one of these two
+views `compiler/chart_views.py` lists) is reported only through one of these two
 commands, never by steps 2 to 4 by hand: its Result is sealed over the calendar's
 dataset plan and its page built with `--charts`, which only they do. Each command
 draws the calendar or stops and hands over no page; it never builds the page without
@@ -175,17 +175,17 @@ and `calendar.json` in report.sh's run directory read `drawn`, or say why there 
 calendar.
 
 For a Mesh node's inference-deals pack the one command is
-`scripts/report.sh --spec packs/inference-deals/compiled/compiled.json --profile NAME --date DAY --out report.html --seal`,
+`judge/report.sh --spec packs/inference-deals/compiled/compiled.json --profile NAME --date DAY --out report.html --seal`,
 adding `--period-policy FILE` with the node's own `period_policy` when it is not the
 pack's default. It takes no `--to` and no judge flags: the window is the last 12 months of
 whole closed periods ending at the last period boundary on or before the end of `DAY`,
 and a `DAY` whose window would end after now is refused. In place of step 1 the pack's evaluator
-(`scripts/evaluators/inference_deals.py`) decides every row from the node's own records,
+(`compiler/evaluators/inference_deals.py`) decides every row from the node's own records,
 with no model; steps 2 to 5 are the same.
 
 1. **Judge.** Run the pack's judge over the period's cases exactly as
    [`../daily-judge-and-close/SKILL.md`](../daily-judge-and-close/SKILL.md) does
-   (`scripts/run_daily.py` for the cron packs, `scripts/judge_bundle.py` for
+   (`judge/run_daily.py` for the cron packs, `judge/judge_bundle.py` for
    `everyday-rules`). Days already judged are not re-judged. The outcome is an Evidence
    Result v0 document whose claims cite the sealed `clause-report/v1` records.
 2. **Seal the Result.**
@@ -199,7 +199,7 @@ with no model; steps 2 to 5 are the same.
 4. **Build and seal the page.** For a judged pack, put its `contract-report/v1`
    opt-in on the bundle, then build from that bundle with the pack's own words
    (no record signs them; the verdicts and counts come from the signed claims):
-   `python3 scripts/wire_presentation.py --bundle BUNDLE.json --presentation packs/PACK/compiled/presentation.json --out WIRED.json`
+   `python3 compiler/wire_presentation.py --bundle BUNDLE.json --presentation packs/PACK/compiled/presentation.json --out WIRED.json`
    `capsulectl book report build --profile NAME --bundle WIRED.json --card CARD --presentation PRESENTATION.json --wording packs/PACK/compiled/wording.en.json --wording-digest "$(cat packs/PACK/compiled/wording.en.sha256)" --out report.html --seal`
    Any other pack:
    `capsulectl book report build --profile NAME --bundle BUNDLE.json --card CARD --presentation PRESENTATION.json --out report.html --seal`.
@@ -215,17 +215,17 @@ with no model; steps 2 to 5 are the same.
    operator's pack for Mesh) is applied through the SDK's `report.View.Wording`
    (`evidencebook/report` v0.2.0). On the command line it is `--wording FILE
    --wording-digest SHA256` (in capsulectl-book v0.1.0-rc46: `book report build --help`
-   lists it), and `scripts/report.sh` takes the same two flags, checking the file and
+   lists it), and `judge/report.sh` takes the same two flags, checking the file and
    its digest before it writes anything to the book. For a Mesh node's settlement page
-   the pack is `wording/inference-deals-settlement-en.json` (its digest is beside it in
-   `wording/inference-deals-settlement-en.sha256`); with `--wording` on the
+   the pack is `compiler/wording/inference-deals-settlement-en.json` (its digest is beside it in
+   `compiler/wording/inference-deals-settlement-en.sha256`); with `--wording` on the
    deterministic (evaluator) pack, such as inference-deals, report.sh also adds the
    `contract-report/v1` opt-in to the bundle, because the contract report is the view
    that reads the pack's row words. A
    pack the viewer refuses is dropped and the page still seals and checks `match`, so
    when you hand over a worded page, read its text: the pack's row labels must be on
    it and the line "The wording pack supplied with this page was refused" must not
-   (`tests/fresh_env_deals.sh` does this). A worded page gets no permalink, by
+   (`judge/tests/fresh_env_deals.sh` does this). A worded page gets no permalink, by
    design: the permalink would carry the bundle without the words.
 5. **Check.** `capsulectl book report check --profile NAME --page report.html` must say
    `match`. Anything else (`mismatch`, `no sealed record`, `not covered by a checkpoint`)
@@ -261,7 +261,7 @@ Steps 2 and 4 (with `--seal`) are primary actions: running them is the record. S
 seals its reports as `daily-judge-and-close` does. Steps 3 and 5 and every grade-1 read
 seal nothing. Any other action this skill takes (an expert check from
 [references/expert.md](references/expert.md), such as a judge pin resolved on its own) is
-sealed with `scripts/skill_action.py` as a `skill-action/v1` capsule, digests only. A seal
+sealed with `judge/skill_action.py` as a `skill-action/v1` capsule, digests only. A seal
 that fails is reported as `evidence unavailable` and the skill stops before the next
 consequential step.
 
@@ -278,9 +278,9 @@ Answer another party's evidence request.
 Shipped: `capsulectl book result build`, `report build --seal`, `report check` on
 in the `capsulectl-book` plugin of published `capsulectl` releases; `evidencebook/report` v0.2.0
 with `View.Wording` and `View.ContractReport`; the judged packs above with their judges;
-the Mesh inference-deals pack (`scripts/evaluators/inference_deals.py`, no judge, run end
-to end by `tests/fresh_env_deals.sh`, which also runs `scripts/report.sh --seal`);
-`scripts/run_case_set.py --seal` over case books, `scripts/packs.py` and
-`scripts/narration_check.py`, run end to end by `tests/fresh_env_report.sh`.
+the Mesh inference-deals pack (`compiler/evaluators/inference_deals.py`, no judge, run end
+to end by `judge/tests/fresh_env_deals.sh`, which also runs `judge/report.sh --seal`);
+`judge/run_case_set.py --seal` over case books, `compiler/packs.py` and
+`judge/narration_check.py`, run end to end by `judge/tests/fresh_env_report.sh`.
 Not yet: a Muse personal-deals pack; the ad-hoc report path. The skill states each gap to the person instead of
 working around it.

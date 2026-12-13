@@ -57,7 +57,7 @@ def catalog(path: Path = CATALOG) -> dict[str, dict[str, dict]]:
 
 #: The pack home (``packs/<name>/``), where a seller's deal terms pack lives.
 PACKS_DIR = Path(__file__).resolve().parents[2] / "packs"
-#: A deal pack's id, which names its folder (scripts/deal_pack.py).
+#: A deal pack's id, which names its folder (compiler/deal_pack.py).
 PACK_NAME = re.compile(r"[a-z][a-z0-9_-]*")
 
 
@@ -84,7 +84,7 @@ def terms_pack_ref(pack: str, seller_file_path: Path) -> dict[str, str]:
 def disclosure_policy(pack: str, seller_file_path: Path) -> dict:
     """The ``disclosure-pack/0`` member the seller signs as its disclosure policy (evidencebook-skills#949): what the
     compiler makes of ``packs/<pack>/pack-source.yaml``, so nothing read from the compiled file reaches the signer and
-    whatever the compiler refuses (all a signer must refuse, scripts/disclosure_pack.py) is never signed. The committed
+    whatever the compiler refuses (all a signer must refuse, compiler/disclosure_pack.py) is never signed. The committed
     ``compiled/compiled.json``, which a reader opens, must be byte for byte that."""
     bad = f"{seller_file_path}: discloses.pack {pack!r}"
     if not isinstance(pack, str) or not PACK_NAME.fullmatch(pack):
@@ -99,7 +99,7 @@ def disclosure_policy(pack: str, seller_file_path: Path) -> dict:
         raise ValueError(f"{bad}: {folder / 'pack-source.yaml'} is not a valid disclosure pack source")
     if compiled != disclosure_pack.compiled_bytes(source):
         raise ValueError(f"{bad}: {folder / 'compiled' / 'compiled.json'} is not what its pack source compiles to. Rebuild "
-                         f"it: python3 scripts/pack_compile.py compile packs/{pack}/pack-source.yaml --out packs/{pack}/compiled")
+                         f"it: python3 compiler/pack_compile.py compile packs/{pack}/pack-source.yaml --out packs/{pack}/compiled")
     return disclosure_pack.member(source)
 
 

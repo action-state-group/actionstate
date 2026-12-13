@@ -1,7 +1,7 @@
 # Zero to a verified outcome report
 
 One binary (`capsulectl`) with its `capsulectl-book` plugin, two packs (one a
-person can edit and recompile), and one script (`scripts/run_case_set.py`) that
+person can edit and recompile), and one script (`judge/run_case_set.py`) that
 judges a shelf of case books, one per support conversation, against a pack's
 rubric, seals the result and renders it. The output, an **outcome report**, is a
 self-contained **`report.html`** you open offline in any browser; the sealed
@@ -98,7 +98,7 @@ To set up another commit or branch of this repository instead of `main`, such
 as a pull request's head before it merges, run one of the two blocks below. It
 waits for a full 40-character commit id or a branch name (a tag is refused):
 type it and press Return. The set-up then runs that commit's own
-`demo/quickstart/setup.sh` and `install_capsulectl.sh`, not `main`'s. Read
+`examples/quickstart/setup.sh` and `install_capsulectl.sh`, not `main`'s. Read
 those two files at that commit first, and give the commit's full id: a branch
 name runs whatever the branch holds when the set-up runs, which may be newer
 than what you read.
@@ -150,7 +150,7 @@ A profile name is taken once per machine: to run this page again from the top,
 start with a new `HOME` or pick another `--name`, because `profile create`
 refuses a profile that already exists.
 
-`jevals` is how `scripts/judges/jev_judge.py` talks to Jev, and how the mock
+`jevals` is how `judge/judges/jev_judge.py` talks to Jev, and how the mock
 backend below stands in for it with no key and no network call.
 
 ## 3. Compile the airline support outcomes pack
@@ -167,7 +167,7 @@ edits `packs/airline-support-outcomes/pack-source.yaml` (tier, wording, the
 These commands are the same for the default set-up and `--main`.
 
 ```bash
-python3 scripts/pack_compile.py compile packs/airline-support-outcomes/pack-source.yaml \
+python3 compiler/pack_compile.py compile packs/airline-support-outcomes/pack-source.yaml \
   --out packs/airline-support-outcomes/compiled
 git diff --exit-code --stat -- packs/airline-support-outcomes/compiled && echo "compiled files unchanged"
 ```
@@ -204,7 +204,7 @@ These commands are the same for the default set-up and `--main`.
 be installed and signed in, `claude auth status`):
 
 ```bash
-judge_args=(--judge-backend live --judge-cmd "python3 scripts/judges/cli_judge.py --cli claude --model claude-sonnet-5-5" --judge-model-id claude-cli:claude-sonnet-5-5)
+judge_args=(--judge-backend live --judge-cmd "python3 judge/judges/cli_judge.py --cli claude --model claude-sonnet-5-5" --judge-model-id claude-cli:claude-sonnet-5-5)
 ```
 
 **Your own Codex login** (`codex login status`). This first block waits for the
@@ -217,7 +217,7 @@ printf 'Codex model: ' && read -r codex_model
 Then:
 
 ```bash
-judge_args=(--judge-backend live --judge-cmd "python3 scripts/judges/cli_judge.py --cli codex --model $codex_model" --judge-model-id "codex-cli:$codex_model")
+judge_args=(--judge-backend live --judge-cmd "python3 judge/judges/cli_judge.py --cli codex --model $codex_model" --judge-model-id "codex-cli:$codex_model")
 ```
 
 The calls run on your account's quota, not a Jev bill;
@@ -324,11 +324,11 @@ whole block: it books the cases, then seals each conversation into its case
 book.
 
 ```bash
-python3 demo/quickstart/tau2_reader.py rows \
+python3 examples/quickstart/tau2_reader.py rows \
   --results airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json \
   --no-handoff --out ./tau2 &&
 capsulectl book backfill run --profile tau2 --case-books --source ./tau2/rows.jsonl > ./tau2/pass.json &&
-python3 demo/quickstart/tau2_reader.py cases --plan ./tau2 --pass ./tau2/pass.json &&
+python3 examples/quickstart/tau2_reader.py cases --plan ./tau2 --pass ./tau2/pass.json &&
 jq -r '.conversations[] | "\(.task_id) \(.book_id)"' ./tau2/plan.json | while read -r task case; do
   capsulectl book case publish --profile tau2 --case "$case" --request "./tau2/requests/task-$task.json" > /dev/null
 done &&
@@ -364,7 +364,7 @@ anyone else carries the commitment only.
 
 ## 8. Judge the airline conversations
 
-`scripts/run_case_set.py` takes the case books on the shelf through the whole
+`judge/run_case_set.py` takes the case books on the shelf through the whole
 sequence and calls only `capsulectl` verbs: it seals the case set, judges each
 conversation (nine criteria, one judge request per conversation) and publishes
 each judgment into that conversation's case book, seals the set again, rolls
@@ -387,7 +387,7 @@ network call. These commands are the same for the default set-up and `--main`.
 All 50 conversations, over the one day they were recorded:
 
 ```bash
-python3 scripts/run_case_set.py --profile tau2 \
+python3 judge/run_case_set.py --profile tau2 \
   --spec packs/airline-support-outcomes/compiled/compiled.json \
   --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
   --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
@@ -499,7 +499,7 @@ mean, yourself or by asking the agent. When you agree with all of it, compile
 it in your terminal:
 
 ```bash
-python3 scripts/pack_compile.py compile packs/my-airline-outcomes/pack-source.yaml \
+python3 compiler/pack_compile.py compile packs/my-airline-outcomes/pack-source.yaml \
   --out packs/my-airline-outcomes/compiled
 ```
 
@@ -510,7 +510,7 @@ Then judge with it. The page lands in `./my-report`, so the airline page
 stays:
 
 ```bash
-python3 scripts/run_case_set.py --profile tau2 \
+python3 judge/run_case_set.py --profile tau2 \
   --spec packs/my-airline-outcomes/compiled/compiled.json \
   --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
   --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
@@ -595,9 +595,9 @@ Compile, judge the conversations and check the page. A changed pack is judged af
 so with step 5's live judge this is 50 more judge calls:
 
 ```bash
-python3 scripts/pack_compile.py compile packs/airline-support-outcomes/pack-source.yaml \
+python3 compiler/pack_compile.py compile packs/airline-support-outcomes/pack-source.yaml \
   --out packs/airline-support-outcomes/compiled &&
-python3 scripts/run_case_set.py --profile tau2 \
+python3 judge/run_case_set.py --profile tau2 \
   --spec packs/airline-support-outcomes/compiled/compiled.json \
   --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
   --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
@@ -653,7 +653,7 @@ the EU AI Act.
 These commands are the same for the default set-up and `--main`.
 
 ```bash
-python3 scripts/run_case_set.py --profile tau2 \
+python3 judge/run_case_set.py --profile tau2 \
   --spec packs/eu-ai-act-obligations/compiled/compiled.json \
   --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
   --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
@@ -671,7 +671,7 @@ only day with conversations is 5 June) and seals the draw before anyone sees a c
 one blind packet for each, and stops until the rater has rated them:
 
 ```bash
-python3 scripts/run_weekly.py --profile tau2 \
+python3 judge/run_weekly.py --profile tau2 \
   --spec packs/eu-ai-act-obligations/compiled/compiled.json \
   --date 2025-06-05 --out ./eu-weekly
 ```
@@ -746,7 +746,7 @@ model session, and `designator` says you, who chose it, state its role; with a
 rater of your own, pass an opaque reference, role and qualification of your own:
 
 ```bash
-python3 scripts/run_weekly.py --profile tau2 \
+python3 judge/run_weekly.py --profile tau2 \
   --spec packs/eu-ai-act-obligations/compiled/compiled.json \
   --date 2025-06-05 --out ./eu-weekly --ratings ./eu-ratings.json --rater-ref demo-model-session \
   --rater-role "demo rater (a model session)" \
@@ -769,7 +769,7 @@ one rater's reading of a sample of the judge's work.
 ### The report with the re-grades
 
 ```bash
-python3 scripts/run_case_set.py --profile tau2 \
+python3 judge/run_case_set.py --profile tau2 \
   --spec packs/eu-ai-act-obligations/compiled/compiled.json \
   --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
   --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \

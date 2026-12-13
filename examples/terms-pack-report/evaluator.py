@@ -8,7 +8,7 @@ The pack is the compiled definition the auditor named by its digest; each clause
 carries its own rule, so the terms the holder answered under are the terms this
 runs, and a pack whose digest is not the one the holder answered under is refused.
 The two rule kinds are this pack's own (a Terms Pack's rule vocabulary is the pack's
-to define); scripts/report_spec.py's `forall` reads records of the auditor's own book,
+to define); judge/report_spec.py's `forall` reads records of the auditor's own book,
 which is not what a derived answer is. Every claim cites exactly the holder's response record (the id
 `derived-inputs` prints as `response`), which is what `capsulectl book report
 derive` requires. Stdlib only. No model is called.
@@ -16,7 +16,7 @@ derive` requires. Stdlib only. No model is called.
 The rows are what the holder attested: each row's digest was checked in the
 holder's log at a signed checkpoint (`proven`), the values are the holder's word,
 and no proof shows that no row was left out. So every claim carries claim_for's
-default grade, `self-attested`, which tests/test_terms_pack_report.py pins.
+default grade, `self-attested`, which compiler/tests/test_terms_pack_report.py pins.
 """
 import argparse
 import datetime
@@ -25,7 +25,7 @@ import json
 import pathlib
 import sys
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 from result_v0 import build_result_v0  # noqa: E402
 
 

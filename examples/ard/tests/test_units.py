@@ -35,7 +35,7 @@ def card(of=12, held=12, dnh=0, undecided=0, against=0, open_=0, for_=0, split=0
 
 
 def assessment(verdict, reasons=(), rulings=(), cap=None, price=1000):
-    return buyer.Assessment("kestrel", price, verdict, "T0" if verdict == "LIMIT" else "T2", cap, "demo/ard_admission/2.1.0",
+    return buyer.Assessment("kestrel", price, verdict, "T0" if verdict == "LIMIT" else "T2", cap, "examples/ard_admission/2.1.0",
                             "d" * 64, list(reasons), [], "r" * 64, {}, buyer.Own(rulings=list(rulings)))
 
 

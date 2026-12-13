@@ -15,7 +15,7 @@ import pathlib
 import re
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 SKILLS = ROOT / "skills"
 
 # CommonMark inline links (bare or <angle-bracketed> destination, with an optional

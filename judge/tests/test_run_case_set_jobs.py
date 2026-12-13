@@ -1,4 +1,4 @@
-"""scripts/run_case_set.py --jobs: cases are judged and sealed together, results taken in the shelf's order (#1080, #817, #830)."""
+"""judge/run_case_set.py --jobs: cases are judged and sealed together, results taken in the shelf's order (#1080, #817, #830)."""
 import argparse
 import pathlib
 import sys
@@ -8,8 +8,8 @@ import time
 import unittest
 from unittest import mock
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 
 import run_case_set  # noqa: E402
 from capsulectl_calls import EvidenceUnavailable  # noqa: E402

@@ -1,11 +1,11 @@
 """packs/inference-deals and its evaluator (evidencebook-skills#71).
 
-Fixtures: tests/fixtures/inference-deals/{payer,provider}.jsonl, the two
+Fixtures: vectors/skills/inference-deals/{payer,provider}.jsonl, the two
 ledgers the Mesh plugin's own producer sealed for one scripted two-node run
 (that directory's README). Each test hands the evaluator a node's records
-as (book capsule id, payload) pairs, the shape scripts/evaluators/
+as (book capsule id, payload) pairs, the shape compiler/evaluators/
 inference_deals.py reads from a book; the book id here is the Mesh
-capsule's own id. tests/fresh_env_deals.sh runs the same records through a
+capsule's own id. judge/tests/fresh_env_deals.sh runs the same records through a
 real book, `report.sh --seal` and `report check`.
 """
 import copy
@@ -19,9 +19,9 @@ import tempfile
 import unittest
 from unittest import mock
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "scripts" / "evaluators"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
+sys.path.insert(0, str(ROOT / "compiler" / "evaluators"))
 
 import evidence_contract  # noqa: E402
 import inference_deals as deals  # noqa: E402
@@ -29,7 +29,7 @@ import pack_compile  # noqa: E402
 import published_contracts  # noqa: E402
 import packs  # noqa: E402
 
-FIXTURES = ROOT / "tests" / "fixtures" / "inference-deals"
+FIXTURES = ROOT / "vectors" / "skills" / "inference-deals"
 SOURCE = ROOT / "packs" / "inference-deals" / "pack-source.yaml"
 COMPILED = ROOT / "packs" / "inference-deals" / "compiled" / "compiled.json"
 DATE = datetime.date(2026, 11, 1)  # the window ends 2026-11-02T00:00Z, after the fixtures' week
@@ -84,7 +84,7 @@ class PackCompiles(unittest.TestCase):
         contract = evidence_contract.from_pack(pack_compile._strip_strings(source))
         self.assertEqual([r["tier"] for r in contract["requirements"]], ["must_have"] * 3)
         self.assertTrue(all(r["backward_verdict"] == "DETERMINISTIC" for r in contract["requirements"]))
-        published = json.loads((ROOT / "contracts" / "inference-deals" / "0.1.4.json").read_text())
+        published = json.loads((ROOT / "compiler" / "contracts" / "inference-deals" / "0.1.4.json").read_text())
         self.assertEqual(published, contract)
         # #798: every row may answer out_of_scope (the side of the deal the node was not on)
         self.assertTrue(all(r.get("out_of_scope_allowed") is True for r in contract["requirements"]))
@@ -233,7 +233,7 @@ class DatedContract(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = pathlib.Path(tmp.name)
-        contract = json.loads((ROOT / "contracts" / "inference-deals" / "0.1.4.json").read_text())
+        contract = json.loads((ROOT / "compiler" / "contracts" / "inference-deals" / "0.1.4.json").read_text())
         for req in contract["requirements"]:
             if req["id"] == PAID:
                 req["clause"] = {"instrument": "test", "article": "1", "effective_from": "2026-11-02"}
@@ -257,7 +257,7 @@ class DatedContract(unittest.TestCase):
             coverage = doc["aggregate"]["coverage"]
             self.assertEqual(coverage.get("not_yet_in_force"), len(dated) if later else None)
             self.assertEqual(coverage["evaluated_population"], len(doc["claims"]) - (len(dated) if later else 0))
-            jsonschema.validate(doc, json.loads((ROOT / "tests" / "fixtures" / "evidence-result-v0.json").read_text()))
+            jsonschema.validate(doc, json.loads((ROOT / "vectors" / "skills" / "evidence-result-v0.json").read_text()))
 
 
 class Goldens(unittest.TestCase):
@@ -357,7 +357,7 @@ class Goldens(unittest.TestCase):
 
     def test_results_validate_against_evidence_result_v0(self):
         import jsonschema
-        schema = json.loads((ROOT / "tests" / "fixtures" / "evidence-result-v0.json").read_text())
+        schema = json.loads((ROOT / "vectors" / "skills" / "evidence-result-v0.json").read_text())
         for node in ("payer", "provider"):
             jsonschema.validate(run(load(node))[0], schema)
 
@@ -463,7 +463,7 @@ class SubjectBundles(unittest.TestCase):
 
     def test_the_result_with_subject_bundles_validates(self):
         import jsonschema
-        schema = json.loads((ROOT / "tests" / "fixtures" / "evidence-result-v0.json").read_text())
+        schema = json.loads((ROOT / "vectors" / "skills" / "evidence-result-v0.json").read_text())
         ids = self.exchange_ids(load("payer"))
         jsonschema.validate(self.run_with(
             [{"exchange_capsule_id": ids["deal-settled"], "receipt": json.dumps(self.receipt("s"))}]), schema)
@@ -1013,7 +1013,7 @@ class ReadBookVerifiesEveryCapsule(unittest.TestCase):
     def run_main(self, verify):
         self.start(verify)
         out = pathlib.Path(self.tmp.name) / "out"
-        proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "evaluators" / "inference_deals.py"),
+        proc = subprocess.run([sys.executable, str(ROOT / "compiler" / "evaluators" / "inference_deals.py"),
                                "--profile", "p", "--spec", str(COMPILED), "--capsulectl", str(self.ctl),
                                "--date", "2026-11-01", "--generated-at", GENERATED_AT, "--out", str(out),
                                "--now", "2026-12-01T00:00:00Z"],
@@ -1058,7 +1058,7 @@ class ReadBookVerifiesEveryCapsule(unittest.TestCase):
 
 class ReportShFlags(unittest.TestCase):
     def report_sh(self, *args):
-        return subprocess.run(["bash", str(ROOT / "scripts" / "report.sh"), "--profile", "p",
+        return subprocess.run(["bash", str(ROOT / "judge" / "report.sh"), "--profile", "p",
                                "--out", "/dev/null", "--capsulectl", "/bin/false", *args],
                               capture_output=True, text=True,
                               env={**os.environ, "PATH": f"{pathlib.Path(sys.executable).parent}:{os.environ['PATH']}"})
@@ -1069,7 +1069,7 @@ class ReportShFlags(unittest.TestCase):
         self.assertIn("--to does not apply to a deterministic pack", proc.stderr)
 
     def test_window_flags_are_refused_for_any_other_spec(self):
-        spec = ROOT / "scripts" / "specs" / "tau2-airline-no-judge.yaml"
+        spec = ROOT / "compiler" / "specs" / "tau2-airline-no-judge.yaml"
         for flag, value in (("--period-policy", "/dev/null"), ("--now", "2026-11-02T00:00:00Z")):
             proc = self.report_sh("--spec", str(spec), "--date", "2026-10-01", flag, value)
             self.assertNotEqual(proc.returncode, 0)
@@ -1314,7 +1314,7 @@ class LegSignatureRead(unittest.TestCase):
 
 class EvaluatorRefusesAnOpenPeriod(unittest.TestCase):
     def test_an_anchor_after_now_is_refused(self):
-        proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "evaluators" / "inference_deals.py"),
+        proc = subprocess.run([sys.executable, str(ROOT / "compiler" / "evaluators" / "inference_deals.py"),
                                "--profile", "p", "--spec", str(COMPILED), "--capsulectl", "/bin/false",
                                "--date", "2026-11-01", "--generated-at", GENERATED_AT, "--out", "/dev/null",
                                "--now", "2026-11-01T12:00:00Z"], capture_output=True, text=True)
@@ -1330,7 +1330,7 @@ class ReasonMember(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import jsonschema
-        schema = json.loads((ROOT / "tests" / "fixtures" / "evidence-result-v0.json").read_text())
+        schema = json.loads((ROOT / "vectors" / "skills" / "evidence-result-v0.json").read_text())
         cls.validator = jsonschema.Draft202012Validator(schema)
 
     def setUp(self):

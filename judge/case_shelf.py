@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The one reader of a profile's case shelf (one book per support ticket, as `capsulectl book backfill run
---case-books` and `book case publish` make it), shared by scripts/run_case_set.py, scripts/run_daily.py,
-scripts/run_weekly.py and scripts/rollup_day.py (#712, #833).
+--case-books` and `book case publish` make it), shared by judge/run_case_set.py, judge/run_daily.py,
+judge/run_weekly.py and judge/rollup_day.py (#712, #833).
 
 `get` and `cll list` take no --case, so a case book's records are listed through the `case_bundle` that
 `book case set seal --payloads none` seals for it (headers only, conversation text withheld by digest);

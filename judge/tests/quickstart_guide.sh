@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# demo/quickstart/RUNBOOK.md, run as it is written, for both packs (evidencebook-skills#748): a book and its
+# examples/quickstart/RUNBOOK.md, run as it is written, for both packs (evidencebook-skills#748): a book and its
 # one-book store (no window, #842), the 50 tau2 conversations on the day they were recorded, backfilled
-# into one case book each, the airline pack compiled from its source, then scripts/run_case_set.py over the case
+# into one case book each, the airline pack compiled from its source, then judge/run_case_set.py over the case
 # shelf for the airline outcomes pack (all 50) and the EU AI Act obligations pack (one person's five, until
 # evidencebook#1216), mock judge. Each page must verify (VALID, 0 unsupported claims) and is read in a headless
 # Chrome for its case lines and its could-not-decide / could-not-be-checked wording.
 #
-#   tests/quickstart_guide.sh [LOG_FILE]
-#   tests/quickstart_guide.sh --main [LOG_FILE]
+#   judge/tests/quickstart_guide.sh [LOG_FILE]
+#   judge/tests/quickstart_guide.sh --main [LOG_FILE]
 #
 # --main (evidencebook-skills#1007) first sets up from the runbook's own set-up, `setup.sh --main`, in this run's HOME,
 # then runs the guide from the checkout it made, with the capsulectl and plugin it built from current main (no CAPSULECTL
@@ -33,7 +33,7 @@ PERSON=sophia_silva_7557
 
 t=${TMPDIR:-/tmp}
 work=$(mktemp -d "${t%/}/fresh-env.XXXXXX")  # no "//": capsulectl names a plugin's path cleaned, and --main compares it
-# BEGIN work-dir cleanup (checked by tests/test_fresh_env_cleanup.sh)
+# BEGIN work-dir cleanup (checked by judge/tests/test_fresh_env_cleanup.sh)
 # This run's own folder, the default log inside it included, is removed on every exit path (success, failure, INT, TERM, HUP).
 # Signal the process group, as Ctrl-C does: bash runs a trap only when its current foreground command ends, so a signal to the shell alone waits for it.
 # KEEP_WORK=1 keeps it and prints its path; pass LOG_FILE to keep the log without the folder.
@@ -200,7 +200,7 @@ PYEOF
 }
 
 # page_design NAME COUNT PAYLOADS (--main only): the page as a reader opens it, every toggle open, carries the current
-# design: Technical details' three sections for a bundle (capsule-viewer docs/design/sources/technical-details-v15.html;
+# design: Technical details' three sections for a bundle (capsule-viewer docs/skills/design/sources/technical-details-v15.html;
 # its section 3, Terms, is a deal's), the case-set notice, and in each of the COUNT case cards the conversation once
 # (capsule-viewer#1081), or with PAYLOADS none its withheld-text line once. Chrome is driven over its debugging pipe,
 # since a card's body is built only when it is opened, which --dump-dom cannot do. A read that finds no case card prints
@@ -435,7 +435,7 @@ python3 "$REPO/scripts/run_weekly.py" --profile tau2 --spec "$EU" --capsulectl "
 jq -e --slurpfile a "$work/weekly-sample.json" '.sample_manifest == $a[0].sample_manifest and .sample_manifest_reused' \
   "$work/weekly-again.json" >/dev/null || fail "the weekly sample run again did not reuse the sealed sample"
 [[ "$(cd "$PACKETS" && find . -type f | sort | xargs shasum -a 256)" == "$before" ]] || fail "the weekly sample run again changed the packets"
-# The person's ratings: tests/stub_rater.py stands in for them here, as in tests/fresh_env.sh; the guide has a person rate.
+# The person's ratings: judge/tests/stub_rater.py stands in for them here, as in judge/tests/fresh_env.sh; the guide has a person rate.
 python3 "$REPO/tests/stub_rater.py" "$PACKETS" >./eu-ratings.json
 [[ "$(jq length ./eu-ratings.json)" -eq "$drawn" ]] || fail "the ratings file rates $(jq length ./eu-ratings.json) packets, not $drawn"
 python3 "$REPO/scripts/run_weekly.py" --profile tau2 --spec "$EU" --capsulectl "$CTL" \

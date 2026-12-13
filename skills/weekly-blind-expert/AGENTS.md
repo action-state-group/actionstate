@@ -28,8 +28,8 @@ run refuses a directory that holds another's.
 [`../../scripts/run_weekly.py`](../../scripts/run_weekly.py) performs exactly the steps
 below for one week: without the designated rater's ratings it seals the sample manifest, writes the
 blind packets and stops (exit 3); given them, it seals the ratings, the calibration summary
-and the week's Close. `tests/fresh_env.sh` runs it end to end on case books;
-`tests/stub_rater.py` is the deterministic test rater that rates the packets in place of a designated one.
+and the week's Close. `judge/tests/fresh_env.sh` runs it end to end on case books;
+`judge/tests/stub_rater.py` is the deterministic test rater that rates the packets in place of a designated one.
 
 ## Verbs this skill may call, and nothing else
 
@@ -49,7 +49,7 @@ and the week's Close. `tests/fresh_env.sh` runs it end to end on case books;
   log as `frame_unjudged_skipped`.
 - Draw the sample per the contract's `sample_policy` (`per_stratum: N`, `stratify_by`, `seed`),
   reusing the deterministic rule this repo already specifies in
-  `docs/calibration-sampling-spec.md` (order each stratum by the hex of
+  `docs/skills/calibration-sampling-spec.md` (order each stratum by the hex of
   `SHA-256(u32be(len(seed)) || seed || report_capsule_id)`, break ties by capsule id,
   take the first `n` per stratum) — do not invent a second sampling rule for this
   skill. Seal the draw as `sample-manifest/v1` (frame, strata sizes, seed, exact rule,
@@ -144,7 +144,7 @@ and the week's Close. `tests/fresh_env.sh` runs it end to end on case books;
   the sampled reports they audit into **agreement as k of n per judge pin**, nothing more.
   The verb returns those per-pin totals only. The sealed `calibration-summary/v1` records
   (one per judge pin, k of n **per clause**, drift 0 of 0 until a drift check is run) are
-  built by `scripts/calibration_summary.py`, as `run_weekly.py` step 5 does, and checked
+  built by `judge/calibration_summary.py`, as `run_weekly.py` step 5 does, and checked
   against the verb's totals before anything is sealed. The drawn sample size and any
   shortfall are in the run's log, the sample manifest and the human-rating records (which cite
   the report they rate), not in the record; the step's skill action ties the summaries to the manifest.
@@ -165,31 +165,31 @@ and the week's Close. `tests/fresh_env.sh` runs it end to end on case books;
 one judge pin (the record cites the pin by digest). The drawn sample size and any shortfall are
 reported by the run's log, the sample manifest and the human-rating records (which cite the
 report they rate), not by this record (the step's skill action ties it to the manifest), and nobody computes an accuracy
-score from it. The estimators in `docs/calibration-sampling-spec.md` (`Â`, `p̂`, the
+score from it. The estimators in `docs/skills/calibration-sampling-spec.md` (`Â`, `p̂`, the
 error rates) are marked superseded there; that document's sampling rule and blinding
 rules still apply.
 
 ## Every action seals a record
 
-`scripts/run_weekly.py` seals one `skill-action/v1` capsule each for the week's frame
+`judge/run_weekly.py` seals one `skill-action/v1` capsule each for the week's frame
 read, the blind packets handed to the reviewer (one digest over every file of the packets directory,
 by path, never their content) and the
 calibration summaries (tied to the sample manifest they summarize).
 The manifest, each rating, one calibration summary per judge pin and the Close are their own
 capsules. Any action run by hand seals one capsule too.
-Seal it with `scripts/skill_action.py`. That is one `skill-action/v1` capsule with
+Seal it with `judge/skill_action.py`. That is one `skill-action/v1` capsule with
 digests only (inputs, stdout, argv), never contents, paths, profile or environment.
 For example:
 
 ```sh
-python3 scripts/skill_action.py --profile NAME --skill weekly-blind-expert --action calibration-summarize \
+python3 judge/skill_action.py --profile NAME --skill weekly-blind-expert --action calibration-summarize \
     --at 2026-09-27T23:59:59Z -- capsulectl calibration summarize SAMPLED.json RATINGS.json
 ```
 
 `--at` fixes the capsule's timestamp, so a re-run with the same `--at` seals nothing
 new. A failed action is sealed too (`outcome: failed`). If its record cannot be sealed,
 the action reports `evidence unavailable` and the skill stops there. See
-`docs/skill-action-capsules.md`.
+`docs/skills/skill-action-capsules.md`.
 
 ## Evidence policy
 

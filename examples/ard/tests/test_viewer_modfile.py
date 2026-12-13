@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""viewer_modfile (demo/ard/main_viewer.sh) when capsule-viewer's main requires a newer module than evidencebook pins
+"""viewer_modfile (examples/ard/main_viewer.sh) when capsule-viewer's main requires a newer module than evidencebook pins
 (evidencebook-skills#1120: `go: updates to go.mod needed; to update it: go mod tidy`). Real go, no network."""
 import os
 import shutil

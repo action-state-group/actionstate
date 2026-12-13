@@ -1,4 +1,4 @@
-"""demo/quickstart/setup.sh and the re-run skip of demo/quickstart/install_capsulectl.sh (evidencebook-skills#837).
+"""examples/quickstart/setup.sh and the re-run skip of examples/quickstart/install_capsulectl.sh (evidencebook-skills#837).
 
 setup.sh runs against a local stand-in of this repository (a bare git repository whose install_capsulectl.sh only logs)
 with a temporary HOME and stand-in gh and python3, so each test sees what it clones, moves, installs or refuses.
@@ -19,10 +19,10 @@ import tempfile
 import textwrap
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-SETUP = ROOT / "demo" / "quickstart" / "setup.sh"
-INSTALL = ROOT / "demo" / "quickstart" / "install_capsulectl.sh"
-HELPER = ROOT / "scripts" / "latest_release.sh"
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+SETUP = ROOT / "examples" / "quickstart" / "setup.sh"
+INSTALL = ROOT / "examples" / "quickstart" / "install_capsulectl.sh"
+HELPER = ROOT / "examples" / "latest_release.sh"
 BASH = shutil.which("bash")
 GIT = shutil.which("git")
 JQ = shutil.which("jq")
@@ -57,9 +57,9 @@ class SetUp(unittest.TestCase):
         self.log.write_text("")
         # the stand-in repository: this setup.sh, and an install_capsulectl.sh that logs and puts a capsulectl in place
         src = self.t / "src"
-        (src / "demo" / "quickstart").mkdir(parents=True)
-        shutil.copy(SETUP, src / "demo" / "quickstart" / "setup.sh")
-        write_exe(src / "demo" / "quickstart" / "install_capsulectl.sh", f'''\
+        (src / "examples" / "quickstart").mkdir(parents=True)
+        shutil.copy(SETUP, src / "examples" / "quickstart" / "setup.sh")
+        write_exe(src / "examples" / "quickstart" / "install_capsulectl.sh", f'''\
             echo "install_capsulectl $(git -C "$(dirname "$0")" rev-parse --short=7 HEAD)${{*:+ $*}}" >>"{self.log}"
             [ ! -f "{self.t}/build-fails" ] || {{ echo "capsule-cli main did not build" >&2; exit 1; }}
             mkdir -p ~/.local/bin && printf '#!/bin/bash\\necho "capsulectl v0.0.1 (commit c0ffee)"\\n' >~/.local/bin/capsulectl
@@ -136,7 +136,7 @@ class SetUp(unittest.TestCase):
         self.assertIn('  cd ~/outcome-report/evidencebook-skills && . .venv/bin/activate\n'
                       '  export PATH="$VIRTUAL_ENV/bin:$HOME/.local/bin:$PATH"\n', run.stdout)
         # the runbook's step 2 shows the same two lines
-        runbook = (ROOT / "demo" / "quickstart" / "RUNBOOK.md").read_text()
+        runbook = (ROOT / "examples" / "quickstart" / "RUNBOOK.md").read_text()
         self.assertIn("cd ~/outcome-report/evidencebook-skills && . .venv/bin/activate\n"
                       'export PATH="$VIRTUAL_ENV/bin:$HOME/.local/bin:$PATH"\n', runbook)
         self.assertIn(f"Set-up is done at evidencebook-skills {self.second[:7]}, capsulectl v0.0.1", run.stdout)
@@ -206,7 +206,7 @@ class SetUp(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertEqual(git("rev-parse", "HEAD", cwd=self.checkout), self.first)
         # the checked-out path, at the same ref: stays there, and the checkout's own copy ran the rest
-        run = self.run_setup(script=self.checkout / "demo" / "quickstart" / "setup.sh", QUICKSTART_REF=self.first)
+        run = self.run_setup(script=self.checkout / "examples" / "quickstart" / "setup.sh", QUICKSTART_REF=self.first)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertEqual(git("rev-parse", "HEAD", cwd=self.checkout), self.first)
         self.assertIn(f"install_capsulectl {self.first[:7]}", self.logged())
@@ -316,8 +316,8 @@ class SetUp(unittest.TestCase):
     def test_a_folder_inside_another_checkout_stops(self):
         other = self.t / "outer"
         git("clone", "-q", str(self.origin), str(other))
-        (other / "demo" / "evidencebook-skills").mkdir()  # the checkout's place is a folder inside "outer"
-        run = self.run_setup(QUICKSTART_DIR=str(other / "demo"))
+        (other / "examples" / "evidencebook-skills").mkdir()  # the checkout's place is a folder inside "outer"
+        run = self.run_setup(QUICKSTART_DIR=str(other / "examples"))
         self.assert_stopped(run, "is there but is not a git checkout")
         self.assertEqual(git("rev-parse", "HEAD", cwd=other), self.second)
 
@@ -345,7 +345,7 @@ class SetUp(unittest.TestCase):
     def test_a_checkout_with_changes_of_its_own_is_not_moved(self):
         git("clone", "-q", str(self.origin), str(self.checkout))
         git("checkout", "-q", "--detach", self.first, cwd=self.checkout)
-        (self.checkout / "demo" / "quickstart" / "install_capsulectl.sh").write_text("# changed\n")
+        (self.checkout / "examples" / "quickstart" / "install_capsulectl.sh").write_text("# changed\n")
         self.assert_stopped(self.run_setup(), "has changes of its own")
         self.assertEqual(git("rev-parse", "HEAD", cwd=self.checkout), self.first)
         self.assertFalse([l for l in self.logged() if not l.startswith("gh auth")], self.logged())
@@ -394,7 +394,7 @@ class SetUp(unittest.TestCase):
 
     def test_a_checkout_whose_setup_does_not_know_main_stops_instead_of_installing_a_release(self):
         self.siblings()
-        (self.src / "demo" / "quickstart" / "setup.sh").write_text(
+        (self.src / "examples" / "quickstart" / "setup.sh").write_text(
             '#!/bin/bash\n[ "$*" = --continue ] || { echo "unknown option ${*:2}" >&2; exit 1; }\necho released\n')
         git("commit", "-q", "-am", "a setup.sh from before --main", cwd=self.src)
         git("push", "-q", str(self.origin), "HEAD:refs/heads/old", cwd=self.src)
@@ -466,7 +466,7 @@ class SetUp(unittest.TestCase):
     def test_a_sibling_with_changes_of_its_own_is_not_built_from(self):
         self.siblings()
         self.assertEqual(self.run_main().returncode, 0)
-        (self.home / "outcome-report" / "evidencebook" / "demo" / "quickstart" / "setup.sh").write_text("# mine\n")
+        (self.home / "outcome-report" / "evidencebook" / "examples" / "quickstart" / "setup.sh").write_text("# mine\n")
         self.log.write_text("")
         run = self.run_main()
         self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
@@ -492,7 +492,7 @@ class SetUp(unittest.TestCase):
 
     def test_setup_names_no_capsulectl_version_and_installs_through_the_script(self):
         text = SETUP.read_text()
-        self.assertIn("demo/quickstart/install_capsulectl.sh", text)
+        self.assertIn("examples/quickstart/install_capsulectl.sh", text)
         for copied in ("gh release download", "SHA256SUMS", "latest_release.sh", "plugin install"):
             self.assertNotIn(copied, text)
         self.assertNotRegex(text, r"\bv0\.1\.\d+")
@@ -675,7 +675,7 @@ class InstallSkip(unittest.TestCase):
 @unittest.skipUnless(BASH and GIT and JQ, "needs bash, git and jq")
 class InstallFromMain(unittest.TestCase):
     """install_capsulectl.sh --main, where a build fails: the installed capsulectl stays, and nothing is downloaded.
-    The build that succeeds is tests/quickstart_guide.sh --main's, on the real repositories."""
+    The build that succeeds is judge/tests/quickstart_guide.sh --main's, on the real repositories."""
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

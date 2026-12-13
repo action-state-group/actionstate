@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The whole story, end to end, with the real binaries: capsulectl-deal (``CAPSULECTL_DEAL``), capsule-engine
 (``CAPSULE_ENGINE``); capsulectl-deal also rules as the adjudicator's own profile) and a witness every agreement names:
-the one ``ARD_E2E_WITNESS_URL`` and ``ARD_E2E_WITNESS_KEY`` name (scripts/check.sh and CI's local leg start one;
+the one ``ARD_E2E_WITNESS_URL`` and ``ARD_E2E_WITNESS_KEY`` name (scripts/skills-check.sh and CI's local leg start one;
 :func:`_local_witness`), or Action State's hosted one only with ``ARD_E2E_WITNESS=hosted`` (CI's hosted leg); with
 neither it refuses (:mod:`_e2ewitness`, evidencebook-skills#453). It seeds a home (about a minute), then runs
 deal 1 (Maya buys from Kestrel, Kestrel's own delivery record says 150 of 200, Maya disputes, the adjudicator rules
@@ -30,7 +30,7 @@ pytestmark = pytest.mark.skipif(os.environ.get("ARD_E2E") != "1" or not all(
 
 
 def _local_witness(mp: pytest.MonkeyPatch) -> None:
-    """Name the witness ``ARD_E2E_WITNESS_URL`` and ``ARD_E2E_WITNESS_KEY`` give, instead of the hosted one: scripts/check.sh
+    """Name the witness ``ARD_E2E_WITNESS_URL`` and ``ARD_E2E_WITNESS_KEY`` give, instead of the hosted one: scripts/skills-check.sh
     starts one on this machine (capsule-anchor's ci/local-witness, evidencebook-skills#371), so parallel local checks
     neither wait on nor load Action State's service. The demo's own code then names it the way ``ARD_WITNESS=local`` does
     (evidencebook-skills#382): every profile after ``deal init`` (:meth:`party.Party.create`), and the buyer's pack trusts
@@ -253,7 +253,7 @@ def _chrome() -> str:
 
 def _drawn(page) -> str:
     """The page's DOM after its script has drawn it, as a person's browser shows it: headless Chrome with a throwaway
-    profile and no keychain (tests/fresh_env_deals.sh does the same). Chrome can exit non-zero from its own teardown
+    profile and no keychain (judge/tests/fresh_env_deals.sh does the same). Chrome can exit non-zero from its own teardown
     after writing the DOM, so the DOM is the result, not the exit status."""
     import subprocess
     import tempfile
@@ -930,7 +930,7 @@ def test_a_re_ask_after_an_unsent_cancel_still_says_first_time(world):
 def test_the_set_ups_witness_check_takes_a_real_stamp(monkeypatch, tmp_path):
     """The set-up's witness check (evidencebook-skills#359) against Action State's hosted witness: one throwaway log,
     its stamp taken. It runs only in CI's hosted leg (``ARD_E2E_WITNESS=hosted``, nightly and by hand); a run on a local
-    witness (``ARD_E2E_WITNESS_URL``: scripts/check.sh, CI's local leg) skips it and stamps nothing on the hosted one
+    witness (``ARD_E2E_WITNESS_URL``: scripts/skills-check.sh, CI's local leg) skips it and stamps nothing on the hosted one
     (#375, #453)."""
     import witness_check as wc
 

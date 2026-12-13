@@ -1,8 +1,8 @@
-"""Where scripts/report.sh's judged path gets its judge model id (#848).
+"""Where judge/report.sh's judged path gets its judge model id (#848).
 
 An explicit --judge-model-id wins, else the pack's own judge.model_id; a pack with neither
 (the two tau2 packs) is refused with a plain message before anything is judged, never a
-Python traceback. Runs report.sh against tests/test_report_sh.py's stand-ins; the harness
+Python traceback. Runs report.sh against judge/tests/test_report_sh.py's stand-ins; the harness
 is reached through its module so `unittest discover` does not collect its tests twice.
 """
 import pathlib

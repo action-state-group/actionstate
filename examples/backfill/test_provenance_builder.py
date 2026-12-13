@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Standalone stdlib-unittest tests for provenance_builder.py -- this repo
 ships no test framework/dependency manifest (it is a Claude Code skill repo,
-demo/ scripts only), so these use only the standard library, exactly like
+examples/ scripts only), so these use only the standard library, exactly like
 every other script here.
 
-Run with:  python3 demo/backfill/test_provenance_builder.py -v
+Run with:  python3 examples/backfill/test_provenance_builder.py -v
 
 Every negative case flips exactly one thing and confirms the mutant is
 caught, per QUEUE_PROTOCOL §7.

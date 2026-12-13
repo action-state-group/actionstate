@@ -1,12 +1,12 @@
-"""scripts/judge_pin.py: a harness judge's version, provider and model ride in the pin; every other
+"""judge/judge_pin.py: a harness judge's version, provider and model ride in the pin; every other
 judge pins exactly as before."""
 import json
 import pathlib
 import sys
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 from capsulectl_calls import EvidenceUnavailable  # noqa: E402
 from judge_pin import HARNESS_KEYS, harness_pin, pin_input  # noqa: E402
 

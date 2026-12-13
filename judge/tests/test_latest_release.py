@@ -1,6 +1,6 @@
 """The rule for the latest capsulectl release (evidencebook-skills#513, #515): the newest vX.Y.Z that BOTH capsule-cli and
 evidencebook have published, no pre-release, a lookup that fails for any reason but a 404 stops the run, nothing falls back
-to an older release. scripts/latest_release.sh holds it once; the docs' copy-pasteable blocks carry it inline, and each
+to an older release. examples/latest_release.sh holds it once; the docs' copy-pasteable blocks carry it inline, and each
 block is run here against the same stand-in GitHub as the helper, so a block that drifts from the rule fails.
 
     python3 -m unittest tests.test_latest_release
@@ -13,12 +13,12 @@ import subprocess
 import tempfile
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-HELPER = ROOT / "scripts" / "latest_release.sh"
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+HELPER = ROOT / "examples" / "latest_release.sh"
 # Every doc a person outside Action State follows to install capsulectl.
-DOCS = [ROOT / "demo" / "terms-pack-report" / "README.md"]
+DOCS = [ROOT / "examples" / "terms-pack-report" / "README.md"]
 # Every script that installs a released capsulectl.
-SCRIPTS = [ROOT / "demo" / "quickstart" / "install_capsulectl.sh"]
+SCRIPTS = [ROOT / "examples" / "quickstart" / "install_capsulectl.sh"]
 BASH = shutil.which("bash")
 
 # The stand-in git serves $STUB/tags/<repository> (lines "<commit> <ref>"); the stand-in curl answers a SHA256SUMS probe
@@ -199,7 +199,7 @@ class Resolution(unittest.TestCase):
         self.assert_nothing_went_on()
 
     def test_a_caller_can_own_the_failure(self):
-        """demo/ard/setup.sh defines latest_fail first, so its own stop wording applies."""
+        """examples/ard/setup.sh defines latest_fail first, so its own stop wording applies."""
         run = run_bash(self.stub, f'latest_fail() {{ echo "CALLER: $*"; exit 7; }}; . "{HELPER}"; resolve_latest_capsulectl')
         self.assertEqual(run.returncode, 7)
         self.assertIn("CALLER: found no capsulectl release", run.stdout)
@@ -216,13 +216,13 @@ class NothingIsPinned(unittest.TestCase):
     def test_the_install_scripts_resolve_through_the_helper(self):
         for path in SCRIPTS:
             text = path.read_text()
-            self.assertIn("scripts/latest_release.sh", text)
+            self.assertIn("examples/latest_release.sh", text)
             self.assertIn("resolve_latest_capsulectl", text)
 
     def test_the_ard_set_up_takes_a_release_set_and_holds_no_copy_of_the_rule(self):
         # evidencebook-skills#1150: the ARD demo installs one release set, not the newest release per component
-        text = (ROOT / "demo" / "ard" / "setup.sh").read_text()
-        self.assertIn("demo/ard/release_set.sh", text)
+        text = (ROOT / "examples" / "ard" / "setup.sh").read_text()
+        self.assertIn("examples/ard/release_set.sh", text)
         self.assertNotIn("latest_release.sh", text)
         for name in ("release_status()", "semver_tags()", "tag_commit()"):
             self.assertNotIn(name, text)

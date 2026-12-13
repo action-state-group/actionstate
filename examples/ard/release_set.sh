@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: Apache-2.0
 # The release set this demo installs (evidencebook-skills#1150; evidencebook's docs/RELEASE-SET.md). Source it, or run it:
 #
-#   release_set.sh pinned OUT     the set release-set.pin names, its manifest digest checked (release, deploy, hosted)
+#   release_set.sh pinned OUT     the set examples/release-set.pin names, its manifest digest checked (release, deploy, hosted)
 #   release_set.sh release OUT    the newest published set, resolved once (an outside install)
 #   release_set.sh main OUT       every component at its main, resolved once (our own runs)
 #   release_set.sh get SET PATH   one value of a resolved set, PATH as dotted keys (components.capsulectl.tag)
 #   release_set.sh viewer SET DIR the History page's script of the set's capsule-viewer npm release, digest checked
 #   release_set.sh pins           this repository against its pinned set (the drift check)
 #
-# The checking and resolving is evidencebook's scripts/release_set_drift.py, fetched at the commit release-set.pin names;
+# The checking and resolving is evidencebook's scripts/release_set_drift.py, fetched at the commit examples/release-set.pin names;
 # nothing here is a second version of it. Needs python3 and curl; `main` needs git.
 
 RS_ROOT=${RS_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}
@@ -23,7 +23,7 @@ rs_tool() {
   local commit repo dir f
   if [ -n "${RS_TOOL:-}" ]; then printf '%s\n' "$RS_TOOL"; return 0; fi
   commit=$(rs_pin tool_commit) && repo=$(rs_pin repo) || return 1
-  [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "release-set.pin names no tool_commit" >&2; return 1; }
+  [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "examples/release-set.pin names no tool_commit" >&2; return 1; }
   dir="${RS_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/ard-release-set}/$commit"
   if [ ! -f "$dir/scripts/release_set_drift.py" ] || [ ! -f "$dir/release-set/schema.json" ]; then
     # each process stages in a folder of its own and publishes it by one rename, which never replaces a folder that is
@@ -66,11 +66,11 @@ print(r.manifest_digest(json.load(open(sys.argv[2]))))' "$tool" "$1"
 rs_pinned() {  # rs_pinned OUT
   local out=$1 n repo want got
   n=$(rs_pin release_set) && repo=$(rs_pin repo) && want=$(rs_pin manifest_sha256)
-  [ -n "$n" ] && [ -n "$repo" ] && [ -n "$want" ] || { echo "release-set.pin names no release set" >&2; return 1; }
+  [ -n "$n" ] && [ -n "$repo" ] && [ -n "$want" ] || { echo "examples/release-set.pin names no release set" >&2; return 1; }
   curl -fsSL --connect-timeout 20 --max-time 120 -o "$out.partial" "${RS_GITHUB:-https://github.com}/$repo/releases/download/release-set/v$n/release-set.json" \
     || { echo "could not download release-set/v$n" >&2; return 1; }
   got=$(rs_digest "$out.partial") || return 1
-  [ "$got" = "$want" ] || { echo "release-set/v$n has manifest digest $got, release-set.pin names $want" >&2; rm -f "$out.partial"; return 1; }
+  [ "$got" = "$want" ] || { echo "release-set/v$n has manifest digest $got, examples/release-set.pin names $want" >&2; rm -f "$out.partial"; return 1; }
   mv -f "$out.partial" "$out"
 }
 

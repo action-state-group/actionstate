@@ -7,15 +7,15 @@
 > writes today (`skills/weekly-blind-expert/SKILL.md` describes that):
 >
 > - **Strata.** The run makes one stratum per verdict present in the frame, not the two
->   (pass, fail) described below (`scripts/run_weekly.py`).
+>   (pass, fail) described below (`judge/run_weekly.py`).
 > - **Records.** The `sample-manifest/v1` and `human-rating/v1` shapes below are the older
 >   capsule-chain form. A rating is `human-rating/v1` as AAC's schema defines it
 >   (`schemas/judge/human-rating-v1.json`): `record_version`, `record_id`, `epistemic_type`,
 >   `rated_at`, `blind`, `rater_ref`, `rater {role, qualification, stated_by}` (as stated,
 >   never verified, with no rater id), `label`, and `case`, which cites the rated report
->   (`scripts/human_rating.py`). It names no sample manifest and has no chain parent.
+>   (`judge/human_rating.py`). It names no sample manifest and has no chain parent.
 > - **The join.** The run joins a rating to its report by `case.digest` and counts it only
->   when that report is in the week's sealed sample (`scripts/run_weekly.py`), not through
+>   when that report is in the week's sealed sample (`judge/run_weekly.py`), not through
 >   `chain.parent_capsule_id`.
 > - **Estimators.** The judge accuracy `Â`, the error rates and the corrected pass rate `p̂`
 >   are not computed: `calibration-summary/v1` reports agreement as k of n per judge pin,

@@ -1,5 +1,5 @@
 """A tiny, restricted boolean/arithmetic expression language for report specs
-(scripts/report_spec.py) -- never Python's own eval() over attacker-reachable
+(judge/report_spec.py) -- never Python's own eval() over attacker-reachable
 text. A report spec's `where`/`assert`/`value` strings are evaluated against one
 row (a flat dict of already-extracted field values, never a nested object or a
 record straight from the book), so the grammar never needs attribute access,
@@ -18,7 +18,7 @@ moment the expression reads it. It is never None: a field that is present
 and null is a value, a field that is absent is missing evidence, and missing
 evidence never passes -- `status != 'failed'`, `status not in [...]` and
 `not status` over a row with no `status` would all be silently true if absent
-read as None. Callers (scripts/report_spec.py) turn MissingField into
+read as None. Callers (judge/report_spec.py) turn MissingField into
 not_evaluable, never met."""
 import ast
 

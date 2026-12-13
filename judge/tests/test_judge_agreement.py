@@ -1,5 +1,5 @@
-"""scripts/judge_agreement.py and the eu-ai-act-obligations labelled cases, offline: a fake `goose`
-(tests/test_goose_judge.py) stands in for the model, so no key and no Goose are needed."""
+"""judge/judge_agreement.py and the eu-ai-act-obligations labelled cases, offline: a fake `goose`
+(judge/tests/test_goose_judge.py) stands in for the model, so no key and no Goose are needed."""
 import collections
 import contextlib
 import io
@@ -11,8 +11,8 @@ import tempfile
 import unittest
 from unittest import mock
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import judge_agreement as ja  # noqa: E402
 import recompute  # noqa: E402
@@ -290,8 +290,8 @@ class Runner(tg.FakeGoose):
         self.assertEqual(code, 2)
         self.assertIn("cases_sha256", err)
         policy = self.tmp / "policy.md"
-        policy.write_text((ROOT / "airline-data" / "policy.md").read_text() + "\nEdited.\n")
-        files = {"policy": str(policy), "booking_db": str(ROOT / "airline-data" / "db.json")}
+        policy.write_text((ROOT / "examples" / "airline-data" / "policy.md").read_text() + "\nEdited.\n")
+        files = {"policy": str(policy), "booking_db": str(ROOT / "examples" / "airline-data" / "db.json")}
         with mock.patch.object(run_daily, "judge_reference_files", return_value=files):
             code, err = self.run_main("--only", "eu05a-met")
         self.assertEqual(code, 2)

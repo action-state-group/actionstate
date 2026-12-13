@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Measure a judge command against a pack's labelled cases, resumably.
 
-  python3 scripts/judge_agreement.py --judge-cmd CMD --judge-model-id ID --out DIR \
+  python3 judge/judge_agreement.py --judge-cmd CMD --judge-model-id ID --out DIR \
       [--cases packs/eu-ai-act-obligations/fixtures/cases.json] \
       [--spec packs/eu-ai-act-obligations/compiled/compiled.json] [--only CASE,...] [--retry-errors]
       [--retry-unknown]
 
 Each labelled case (the #199 form: case, rule_id, clause_id, why, expected, plus the conversation in
-agent_interaction) becomes the request scripts/run_daily.py sends for one conversation with
+agent_interaction) becomes the request judge/run_daily.py sends for one conversation with
 judge_batch on: every judged clause of the contract, effective claim wording, the contract's
 min_confidence, one call (run_daily._judge_request, judge_batch's shape). Only the labelled clause is
 scored. The label never reaches the judge: the request carries the conversation, the contract's
@@ -15,7 +15,7 @@ clauses, the reference file paths and an opaque case header, never the case name
 
 Calibration, not production: the declared precondition's gate (recompute.applies_gate) and the
 recompute pre-checks are not run, so every judged clause, the high-risk-gated ones included, goes to
-the judge; run_daily decides those before any model call (tests/test_judge_agreement.py tests that
+the judge; run_daily decides those before any model call (judge/tests/test_judge_agreement.py tests that
 separately). The report says so.
 
 Agreement is an exact verdict match, so a not_evaluable answer to a not_evaluable label agrees. A call
@@ -25,7 +25,7 @@ reported apart and counted in the denominator as a disagreement.
 Resumable, one checkpoint per case under --out (the paid-batch-runs rules), one run at a time
 (.lock; a second run on the same --out is refused):
   manifest.json      frozen before the first call: the case list digest, the judge pin input (from the
-                     judge's own description, scripts/judge_pin.py) and its digest, each reference
+                     judge's own description, judge/judge_pin.py) and its digest, each reference
                      file's digest (policy, booking db) and each case's full request digest. A resume
                      whose cases, judge, reference files or requests differ is refused, naming what
                      changed.

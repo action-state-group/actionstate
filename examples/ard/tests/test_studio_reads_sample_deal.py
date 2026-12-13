@@ -17,7 +17,7 @@ import cast
 import party as pt
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path[:0] = [str(ROOT / "scripts" / "studio"), str(ROOT / "scripts" / "evaluators")]
+sys.path[:0] = [str(ROOT / "compiler" / "studio"), str(ROOT / "compiler" / "evaluators")]
 import deal_store  # noqa: E402
 import transaction  # noqa: E402
 

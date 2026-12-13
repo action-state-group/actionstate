@@ -41,7 +41,7 @@ class ReportShReceipts(unittest.TestCase):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="test-report-receipts-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         shutil.copytree(ROOT / "scripts", self.tmp / "scripts")
-        tw._exe(self.tmp / "scripts" / "evaluators" / "stub_eval.py", tw.STUB_EVALUATOR)
+        tw._exe(self.tmp / "compiler" / "evaluators" / "stub_eval.py", tw.STUB_EVALUATOR)
         self.ctl = self.tmp / "capsulectl"
         tw._exe(self.ctl, STUB_CAPSULECTL)
         self.capture = self.tmp / "capture"
@@ -58,7 +58,7 @@ class ReportShReceipts(unittest.TestCase):
         env.pop("STUB_HAS_RECEIPTS", None)
         if has_flag:
             env["STUB_HAS_RECEIPTS"] = "1"
-        cmd = [bash, str(self.tmp / "scripts" / "report.sh"), "--spec", str(spec or self.spec), "--profile", "p",
+        cmd = [bash, str(self.tmp / "judge" / "report.sh"), "--spec", str(spec or self.spec), "--profile", "p",
                "--date", "2026-10-01", "--out", str(self.tmp / "report.html"), "--capsulectl", str(self.ctl),
                "--work", str(self.tmp / "work"), *args]
         return subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=120)
@@ -88,7 +88,7 @@ class ReportShReceipts(unittest.TestCase):
             "argv = sys.argv[1:]\n",
             "argv = sys.argv[1:]\nimport os\n"
             "(pathlib.Path(os.environ['STUB_CAPTURE']) / 'eval-argv.json').write_text(json.dumps(argv))\n", 1)
-        tw._exe(self.tmp / "scripts" / "evaluators" / "stub_eval.py", stub)
+        tw._exe(self.tmp / "compiler" / "evaluators" / "stub_eval.py", stub)
         proc = self.run_report("--receipts", str(self.receipts))
         self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
         argv = json.loads((self.capture / "eval-argv.json").read_text())
@@ -140,8 +140,8 @@ class ReportShReceipts(unittest.TestCase):
         spec = self.tmp / "judged.json"
         spec.write_text(json.dumps({"contract": "stub-pack", "clauses": [{"id": "c1"}],
                                     "judge": {"model_id": "jev-1.13.0"}}))
-        tw._exe(self.tmp / "scripts" / "run_daily.py", "#!/usr/bin/env python3\n")
-        tw._exe(self.tmp / "scripts" / "rollup_day.py", tw.STUB_ROLLUP_DAY)
+        tw._exe(self.tmp / "judge" / "run_daily.py", "#!/usr/bin/env python3\n")
+        tw._exe(self.tmp / "judge" / "rollup_day.py", tw.STUB_ROLLUP_DAY)
         proc = self.run_report("--receipts", str(self.receipts), spec=spec)
         self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
         argv = self.build_argv()

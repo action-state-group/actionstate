@@ -280,7 +280,7 @@ def test_an_edited_compiled_file_is_never_signed_and_the_refusal_says_how_to_reb
     assert edit(was) != was
     compiled.write_text(edit(was))
     monkeypatch.setattr(cast, "PACKS_DIR", packs)
-    with pytest.raises(ValueError, match="is not what its pack source compiles to. Rebuild it: python3 scripts/pack_compile.py"):
+    with pytest.raises(ValueError, match="is not what its pack source compiles to. Rebuild it: python3 compiler/pack_compile.py"):
         cast.seller_file("alder")
 
 

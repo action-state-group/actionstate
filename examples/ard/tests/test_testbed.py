@@ -954,9 +954,9 @@ def _marker(tmp_path, monkeypatch, *, commit=None, stamp=None, pid=None, text=No
     """A ``.main-resolved`` in a demo home, as setup.sh leaves it (by default: this checkout, now, this process)."""
     head = "a" * 40
     monkeypatch.setattr(testbed, "_checkout_head", lambda: head)
-    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "demo"))
-    (tmp_path / "demo").mkdir(exist_ok=True)
-    path = tmp_path / "demo" / ".main-resolved"
+    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "examples"))
+    (tmp_path / "examples").mkdir(exist_ok=True)
+    path = tmp_path / "examples" / ".main-resolved"
     path.write_text(text if text is not None else f"{commit or head} {int(time.time()) if stamp is None else stamp} {os.getpid() if pid is None else pid}\n")
     return path
 

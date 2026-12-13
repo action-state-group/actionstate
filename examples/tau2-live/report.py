@@ -36,15 +36,15 @@ import telemetry
 HERE = Path(__file__).resolve().parent
 
 
-# capsule-viewer's History script, which holds the status wording: the folder ARD_VIEWER_SET names (CI and scripts/check.sh
-# put the release set's there, demo/ard/release_set.sh viewer); unset, a value stays raw.
+# capsule-viewer's History script, which holds the status wording: the folder ARD_VIEWER_SET names (CI and scripts/skills-check.sh
+# put the release set's there, examples/ard/release_set.sh viewer); unset, a value stays raw.
 VIEWER = [p for p in [Path(os.environ["ARD_VIEWER_SET"]) / "history-view.iife.js"] if p.is_file()] \
     if os.environ.get("ARD_VIEWER_SET") else []
 
 
 def demo_goose_judge():
     """This demo's goose_judge.py, loaded by its path: a bare ``import goose_judge`` finds
-    scripts/judges/goose_judge.py instead once that folder leads sys.path (evaluate.py's mock judge puts it there)."""
+    judge/judges/goose_judge.py instead once that folder leads sys.path (evaluate.py's mock judge puts it there)."""
     spec = importlib.util.spec_from_file_location("tau2_live_goose_judge", HERE / "goose_judge.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -53,7 +53,7 @@ def demo_goose_judge():
 
 # The judge ids the demo's default, unpinned Goose judge has recorded: today's (goose_judge.MODEL_ID, what
 # evaluate.py records) and the one it recorded before #879, which the committed sample holds. A pinned Goose judge
-# records goose:<provider>:<model> (scripts/judges/goose_judge.py, pinned_model) and gets no note; neither do the
+# records goose:<provider>:<model> (judge/judges/goose_judge.py, pinned_model) and gets no note; neither do the
 # jev-1.13.0 and mock ids.
 UNPINNED_GOOSE_IDS = frozenset({demo_goose_judge().MODEL_ID, "goose provider model (not the pinned jev-1.13.0 judge)"})
 # Wording: Sherlock2, ops a1b8043a (R3, u684: an unpinned run is labelled an experiment). On this page "judge"
@@ -61,7 +61,7 @@ UNPINNED_GOOSE_IDS = frozenset({demo_goose_judge().MODEL_ID, "goose provider mod
 UNPINNED_NOTE = ("This model id marks an unpinned run of the demo's evaluator on Goose, with the operator's own Goose "
                  "provider and model, and names neither. So this verdict is an experiment, not one by the rubric's "
                  "pinned judge model. A pinned Goose run is recorded as <code>{}</code>.")
-# Why the adjudicator's copy has no rows (evidencebook docs/design/461-deal-profile.md, rows_state; producer
+# Why the adjudicator's copy has no rows (evidencebook docs/skills/design/461-deal-profile.md, rows_state; producer
 # dealprofile/xdealv1/report.go): a judge works each row out from the records it is handed, not from a party's
 # statement of the result. It is the rule for that copy, not an account of how this case's evaluator judged.
 WITHHELD_NOTE = ("a judge's copy leaves the row statuses out, since a judge works each row out from the records "

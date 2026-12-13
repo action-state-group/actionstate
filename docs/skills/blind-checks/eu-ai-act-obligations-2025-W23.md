@@ -10,7 +10,7 @@ The sample is 11 clause reports (one conversation judged on one clause) from **5
 
 | | Model | Family |
 |---|---|---|
-| Judge | `claude-sonnet-5-5`, through `scripts/judges/cli_judge.py` (judge id `claude-cli:claude-sonnet-5-5`) | Claude |
+| Judge | `claude-sonnet-5-5`, through `judge/judges/cli_judge.py` (judge id `claude-cli:claude-sonnet-5-5`) | Claude |
 | Rater | `gpt-6.2-sol`, one fresh `codex exec` session (Codex CLI 0.173.0) | GPT |
 
 The two are different model families.

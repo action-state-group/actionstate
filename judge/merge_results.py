@@ -2,19 +2,19 @@
 """Thin CLI wrapper over scripts/result_v0.merge_result_v0_documents: `capsulectl
 book report build` takes exactly one sealed Result as its bundle's root, so a --date/--to
 range that produced one result-v0-<day>.json per day (either path --
-scripts/rollup_day.py or scripts/report_spec.py) needs them combined into one
-document before scripts/report.sh's "book result build" step. A single input file
+judge/rollup_day.py or judge/report_spec.py) needs them combined into one
+document before judge/report.sh's "book result build" step. A single input file
 is accepted too (the common one-day case) -- it passes through in the same
 shape merge_result_v0_documents always produces (claims/aggregate recomputed
 from the one document's own claims, not copied verbatim), so a caller never
 needs to branch on "one day vs many."
 
-    python3 scripts/merge_results.py --title "..." --generated-at RFC3339 \\
+    python3 judge/merge_results.py --title "..." --generated-at RFC3339 \\
         --out result-v0-merged.json INPUT1.json [INPUT2.json ...]
 
 or, instead of --title, `--spec SPEC --period "2026-10-01 to 2026-10-03"`: the
 title is then composed here by result_v0.report_title from the spec's own name,
-so a caller (scripts/report.sh) passes only ASCII arguments and never has to
+so a caller (judge/report.sh) passes only ASCII arguments and never has to
 carry the title's non-ASCII separator through the shell's locale.
 """
 import argparse
@@ -39,7 +39,7 @@ def main(argv):
     ap.add_argument("--generated-at", required=True)
     ap.add_argument("--out", required=True, type=pathlib.Path)
     ap.add_argument("--calibration-records", type=pathlib.Path,
-                    help="scripts/rollup_day.py's calibration-records.json: cite each week's calibration summary and "
+                    help="judge/rollup_day.py's calibration-records.json: cite each week's calibration summary and "
                          "ratings as calibration claims (with --window-from and --window-to)")
     ap.add_argument("--window-from", help="the Result's first day, YYYY-MM-DD")
     ap.add_argument("--window-to", help="the Result's last day, YYYY-MM-DD")

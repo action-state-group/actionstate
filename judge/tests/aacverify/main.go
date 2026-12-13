@@ -1,5 +1,5 @@
 // Command aacverify checks an Evidence Bundle with the neutral agent-action-capsule bundle verifier alone,
-// independent of capsulectl: tests/fresh_env.sh runs it on the cron skills' Close and calibration bundles.
+// independent of capsulectl: judge/tests/fresh_env.sh runs it on the cron skills' Close and calibration bundles.
 // It prints the verifier's three claim statuses and fails unless all three pass. It is a test fixture, not
 // part of any skill (it replaces tests/bookfixture's aac-verify, evidencebook-skills#833).
 //

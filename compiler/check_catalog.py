@@ -17,10 +17,10 @@ recomputes it and fails on any difference:
     `pack_source_digest` (judged and evaluator packs);
   - a pack with no source (the hand-authored tau2 contracts): sha256 of its compiled.json;
   - goose-record-keeping: the canonical-JSON digest a requester names it by
-    (demo/terms-pack-report/evaluator.py canonical_digest);
+    (examples/terms-pack-report/evaluator.py canonical_digest);
   - airline-support-admission, a hand-authored admission pack-definition: sha256 of the file, as
     the compiler digests an admission pack's definition bytes;
-  - a report spec listed in scripts/packs.py SPEC_PACKS: sha256 of the spec file.
+  - a report spec listed in compiler/packs.py SPEC_PACKS: sha256 of the spec file.
 
 scope is the pack's `scope.kind`, one of live_pack.SCOPE_KINDS (#708): a pack-source.yaml states it;
 the packs with no source (tau2-outcomes, tau2-airline-policy, goose-record-keeping) have it in
@@ -38,7 +38,7 @@ import tempfile
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 import pack_compile  # noqa: E402
 import packs as packs_module  # noqa: E402
 
@@ -59,7 +59,7 @@ def sha256_file(path):
 
 
 def _canonical_digest(pack):
-    path = ROOT / "demo" / "terms-pack-report" / "evaluator.py"
+    path = ROOT / "examples" / "terms-pack-report" / "evaluator.py"
     spec = importlib.util.spec_from_file_location("terms_pack_evaluator", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -90,7 +90,7 @@ def _derive_from_source(root, directory, problems):
             problems.append(f"{out_rel} holds {sorted(have)}, the compiler writes {sorted(fresh)}")
         for name in sorted(fresh.keys() & have.keys()):
             if fresh[name] != have[name]:
-                problems.append(f"{out_rel}/{name} is not what `scripts/pack_compile.py compile "
+                problems.append(f"{out_rel}/{name} is not what `compiler/pack_compile.py compile "
                                 f"{_rel(source_path, root)} --out {out_rel}` writes")
         if "pack-definition.json" in fresh and source.get("scope", {}).get("kind") == "live":
             digest = json.loads(fresh["pack-definition.json"])["definition_digest"]
@@ -136,7 +136,7 @@ def derive(root=ROOT, names=None):
         if entry:
             facts.append(entry)
     for name in (packs_module.SPEC_PACKS if names is None else ()):
-        path = root / "scripts" / "specs" / f"{name}.yaml"
+        path = root / "compiler" / "specs" / f"{name}.yaml"
         spec = yaml.safe_load(path.read_text())
         facts.append({"path": _rel(path, root), "id": spec["id"], "version": str(spec["version"]), "scope": "report-spec",
                       "definition_digest": sha256_file(path), "source": _rel(path, root), "compiled": None})

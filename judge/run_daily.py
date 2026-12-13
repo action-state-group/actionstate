@@ -4,7 +4,7 @@
 It performs the skill's steps in order and calls only the verbs the skill lists:
 judge pin, book case set seal, get, verify, book case publish, book close. It reads a
 profile's case shelf (one case book per support ticket, evidencebook#1209) with the reader
-scripts/case_shelf.py shares with run_case_set.py, run_weekly.py and rollup_day.py, and
+judge/case_shelf.py shares with run_case_set.py, run_weekly.py and rollup_day.py, and
 judges with run_case_set.py's judge_case (evidencebook-skills#833). The judge is an external command
 (--judge-cmd) that reads one case on stdin and prints {"verdict", "rationale"};
 for every judged-tier clause this script never decides a verdict itself -- the one
@@ -20,7 +20,7 @@ else in this script, so a judge that pins its own model internally (e.g. a fixed
 API model string) is the only thing that can catch a mismatch.
 
     run_daily.py --profile tau2 --spec packs/tau2-airline-policy/compiled/compiled.json \\
-        --judge-cmd "python3 tests/stub_judge.py" --judge-model-id stub-judge/0 \\
+        --judge-cmd "python3 judge/tests/stub_judge.py" --judge-model-id stub-judge/0 \\
         --date 2026-09-16 --out RUN_DIR
 
 The day rule: a case belongs to the UTC day of its first source row, whenever it was
@@ -42,9 +42,9 @@ effective_claim() below and packs/tau2-outcomes/compiled/compiled.json's own "sw
 for what each one does.
 
 A clause whose effective tier is "recomputed" never reaches the judge command at
-all: scripts/recompute.py's registered checker runs in-process instead (see
+all: judge/recompute.py's registered checker runs in-process instead (see
 recomputed_answer()). A judged clause may name a "recompute_precheck"
-(scripts/recompute.py's RECOMPUTE_PRECHECKS): it runs first, and when it decides a
+(judge/recompute.py's RECOMPUTE_PRECHECKS): it runs first, and when it decides a
 session, that session's clause is not sent to the judge and its report is sealed as
 a recomputed determination (see precheck_answer() and case_answers()). A contract may additionally set a top-level "judge_batch": true
 to have every judged clause of one case go through the judge command in a single
@@ -52,7 +52,7 @@ call (judge_batch() below) instead of one call per clause -- a cost fix (the pol
 text was being sent once per criterion, nine times per conversation). A contract that
 doesn't set judge_batch keeps calling judge() once per clause, unchanged.
 
-The judge pin (scripts/judge_pin.py) covers the model id, the compiled prompt and
+The judge pin (judge/judge_pin.py) covers the model id, the compiled prompt and
 axes, the sampling params, the pack source's digest and the instruction template the
 judge command reports sending; a clause marked never_out_of_scope is never offered
 out_of_scope. Every judge-cmd call runs under --judge-timeout, and an unparseable
@@ -61,7 +61,7 @@ or incomplete answer stops the run with `evidence unavailable`, never a crash.
 The reference files a judge or checker reads besides the conversation (the policy
 text and the booking database) come from the compiled contract's own
 `judge.reference_files` ({"policy", "booking_db"}, repo-root-relative paths), and
-default to tau2 airline's `airline-data/policy.md` / `airline-data/db.json` when the
+default to tau2 airline's `examples/airline-data/policy.md` / `examples/airline-data/db.json` when the
 contract names none -- every pack compiled before this field existed, unchanged.
 See judge_reference_files().
 """
@@ -77,7 +77,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 # The repo this script lives in. A spec's own depth no longer says where the root is: it sits at
-# packs/<pack>/compiled/compiled.json, not demo/<name>/compiled.json (#709).
+# packs/<pack>/compiled/compiled.json, not examples/<name>/compiled.json (#709).
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 from clause_report import CLAUSE_REPORT  # noqa: E402
 from capsulectl_calls import EvidenceUnavailable, case_id_of, run, verify  # noqa: E402
@@ -131,12 +131,12 @@ def effective_claim(clause, switches):
 # The reference files a pack judges against when its compiled contract names none:
 # tau2 airline's own, the only data every pack compiled before
 # `judge.reference_files` existed was judged against.
-DEFAULT_REFERENCE_FILES = {"policy": "airline-data/policy.md", "booking_db": "airline-data/db.json"}
+DEFAULT_REFERENCE_FILES = {"policy": "examples/airline-data/policy.md", "booking_db": "examples/airline-data/db.json"}
 
 
 def judge_reference_files(spec, root):
     """{"policy": path, "booking_db": path} for the judge and checker requests, from
-    the compiled contract's `judge.reference_files` (scripts/pack_compile.py passes a
+    the compiled contract's `judge.reference_files` (compiler/pack_compile.py passes a
     pack source's own through), else DEFAULT_REFERENCE_FILES. Each is a relative
     path under `root` (the repo root run_daily.py already resolves the prompt and
     axes against); an absolute path, a `..` step, or a symlink that resolves outside
@@ -190,7 +190,7 @@ def _call_judge(cmd, request, timeout):
     """One judge-cmd call under a timeout; any failure -- non-zero exit, timeout,
     output that is not JSON -- is EvidenceUnavailable, never a crash. On a timeout or an
     interrupt the judge gets SIGTERM and JUDGE_GRACE_SECONDS to clean up (a harness judge such as
-    scripts/judges/goose_judge.py kills the processes it started, which outlive it otherwise)
+    judge/judges/goose_judge.py kills the processes it started, which outlive it otherwise)
     before it is killed outright."""
     try:
         proc = subprocess.Popen(shlex.split(cmd), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -226,7 +226,7 @@ def _call_judge(cmd, request, timeout):
 def judge(cmd, case_payload, clause, spec_root, judge_model_id, allow_out_of_scope=False,
           min_confidence=None, timeout=DEFAULT_JUDGE_TIMEOUT, reference_files=None):
     """Judge exactly one clause with one judge-cmd call. What packs/tau2-airline-policy/compiled/compiled.json
-    (tests/stub_judge.py) and any contract without "judge_batch": true uses."""
+    (judge/tests/stub_judge.py) and any contract without "judge_batch": true uses."""
     request = dict(_judge_request(case_payload, spec_root, judge_model_id, allow_out_of_scope, min_confidence,
                                   reference_files), clause=clause)
     return checked_answer(_call_judge(cmd, request, timeout), valid_verdicts(clause, allow_out_of_scope))
@@ -285,7 +285,7 @@ def recomputed_answer(case_payload, clause, spec_root, reference_files=None, all
 
 def precheck_answer(case_payload, clause, spec_root, reference_files=None, allow_out_of_scope=False):
     """A tier:judged clause's recompute pre-check (its compiled
-    "recompute_precheck", a key of scripts/recompute.py's RECOMPUTE_PRECHECKS),
+    "recompute_precheck", a key of judge/recompute.py's RECOMPUTE_PRECHECKS),
     run before the judge: None when the clause names none or the pre-check
     leaves the session to the judge, else the checked answer that replaces the
     judge for this session. A named pre-check that is not registered fails the
@@ -373,7 +373,7 @@ def build_report(clause, switches, answer, contract, case_id, capsule_id, pin, d
 
     `reference_digests` ({"policy", "booking_db"} -> SHA-256 of the reference file the judge was given) is
     sealed beside the pin on a judged report when given, so a blind packet can later hand a reviewer those
-    files by content and show they are the ones judged (scripts/run_weekly.py, #850). It is not in the pin:
+    files by content and show they are the ones judged (judge/run_weekly.py, #850). It is not in the pin:
     adding it moves no pin and judges nothing again."""
     tier = effective_tier(clause, switches)
     report = {"record_type": CLAUSE_REPORT,

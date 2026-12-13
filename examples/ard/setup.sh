@@ -18,7 +18,7 @@
 # built in $DEMO/resolved.txt. A dependency whose main does not build stops the set-up naming it; nothing falls back
 # to an older release. --main also resolves capsule-viewer at main (evidencebook-skills#525): the deal plugin, whose
 # receipt page capsule-viewer draws, is built against that checkout, and the History page's script is built from it
-# (demo/ard/main_viewer.sh). --main --update does only the resolving, building and recording: the refresh `demo.py reset`
+# (examples/ard/main_viewer.sh). --main --update does only the resolving, building and recording: the refresh `demo.py reset`
 # runs in main mode, so every internal run follows main without a full set-up.
 #
 # The whole script is functions, and main runs on the last line: bash reads all of it before running any, so moving
@@ -39,7 +39,7 @@ EVIDENCEBOOK_COMMIT=""
 CAPSULE_CLI_COMMIT=""
 CAPSULE_ENGINE_COMMIT=""
 VIEWER_COMMIT=""  # --main only: capsule-viewer, which a release brings with its capsulectl
-# The versions of the third-party tools stay fixed, in the checkout's release-set.pin (read_tool_pins): they are not ours
+# The versions of the third-party tools stay fixed, in the checkout's examples/release-set.pin (read_tool_pins): they are not ours
 # to float.
 GOOSE_VERSION=""
 ACP_VERSION=""
@@ -154,7 +154,7 @@ prerequisites() {
 # digest the set names. release_set.sh is sourced from the checkout this copy runs in (step 2 moved it already).
 SET_FILE=""
 resolve_release_set() {
-  # shellcheck disable=SC1091  # the helper is checked on its own (demo/ard/tests/test_setup.py, test_shellcheck)
+  # shellcheck disable=SC1091  # the helper is checked on its own (examples/ard/tests/test_setup.py, test_shellcheck)
   . "$SKILLS/demo/ard/release_set.sh"
   # read by release_set.sh's functions
   # shellcheck disable=SC2034
@@ -209,7 +209,7 @@ engine_label() {  # what this run's capsule-engine is, for the lines that name v
 }
 
 read_tool_pins() {
-  # shellcheck disable=SC1091  # the helper is checked on its own (demo/ard/tests/test_setup.py, test_shellcheck)
+  # shellcheck disable=SC1091  # the helper is checked on its own (examples/ard/tests/test_setup.py, test_shellcheck)
   . "$SKILLS/demo/ard/release_set.sh"
   # shellcheck disable=SC2034  # read by release_set.sh's functions
   RS_ROOT=$SKILLS
@@ -339,7 +339,7 @@ viewer_at_pin() {  # the stamp names this commit and the script still is the one
     && (cd "$VIEWER_MAIN" && shasum -a 256 -c history-view.iife.js.sha256 >/dev/null 2>&1)
 }
 capsulectl_main_step() {
-  # shellcheck disable=SC1091  # the helper is checked on its own (demo/ard/tests/test_setup.py, test_shellcheck)
+  # shellcheck disable=SC1091  # the helper is checked on its own (examples/ard/tests/test_setup.py, test_shellcheck)
   . "$SKILLS/demo/ard/main_viewer.sh"  # from the checkout this copy runs in (step 2 moved it already)
   say "capsulectl and its book and deal plugins, built from main ..."
   if capsulectl_at_pin && viewer_at_pin; then
@@ -616,7 +616,7 @@ goose_settings_step() {
 }
 
 # Last: a real stamp on a throwaway log, so a witness whose home page answers but that takes no stamps stops the set-up
-# here and not in the middle of a run (evidencebook-skills#359; demo/ard/witness_check.py).
+# here and not in the middle of a run (evidencebook-skills#359; examples/ard/witness_check.py).
 witness_step() {
   # testbed.sh hands this check to the testbed, which measures the hosted witness and offers the local one when it is
   # slow (evidencebook-skills#382): a slow or refusing hosted witness must not stop the set-up before that offer

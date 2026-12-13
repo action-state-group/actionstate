@@ -7,7 +7,7 @@
 # a last step imports every ticket of the file and lists one person's books
 # from the shelf.
 #
-#   tests/fresh_env_report.sh [LOG_FILE]
+#   judge/tests/fresh_env_report.sh [LOG_FILE]
 #
 # Environment:
 #   CAPSULECTL     a capsulectl binary that loads the capsulectl-book plugin
@@ -18,7 +18,7 @@
 #   CASES          how many recorded tau2 airline runs to report on (default: 4)
 #
 # The book is new, in a temporary HOME, and the report goes the no-judge path
-# (scripts/run_case_set.py with scripts/specs/tau2-airline-no-judge.yaml): every
+# (judge/run_case_set.py with compiler/specs/tau2-airline-no-judge.yaml): every
 # claim is computed from the sealed conversations, so no model and no judge runs.
 # The cases are the recorded runs in airline-data/, imported through
 # tau2_reader.py and `capsulectl book backfill run --case-books`.
@@ -29,7 +29,7 @@ CASES=${CASES:-4}
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/fresh-env.XXXXXX")
-# BEGIN work-dir cleanup (checked by tests/test_fresh_env_cleanup.sh)
+# BEGIN work-dir cleanup (checked by judge/tests/test_fresh_env_cleanup.sh)
 # This run's own folder, the default log inside it included, is removed on every exit path (success, failure, INT, TERM, HUP).
 # Signal the process group, as Ctrl-C does: bash runs a trap only when its current foreground command ends, so a signal to the shell alone waits for it.
 # KEEP_WORK=1 keeps it and prints its path; pass LOG_FILE to keep the log without the folder.
@@ -76,7 +76,7 @@ python3 -m venv "$work/venv" >/dev/null
 export PATH="$work/venv/bin:$PATH"
 
 step "import $CASES recorded tau2 airline runs, one case book each, then publish each conversation into its book"
-# shellcheck source=tests/tau2_book.sh
+# shellcheck source=judge/tests/tau2_book.sh
 source "$REPO/tests/tau2_book.sh"
 TAU2_REPO=$REPO
 RESULTS=$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json

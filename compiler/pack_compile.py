@@ -21,13 +21,13 @@ compiled files live beside its source, `packs/<name>/compiled`; at least two pat
 segments inside the repo):
 
   - compiled.json      -- the specialised daily-judge-and-close spec, the shape
-                           scripts/run_daily.py / rollup_day.py run.
+                           judge/run_daily.py / rollup_day.py run.
   - judge-prompt.md     -- generated judge instructions, one per compiled pack.
   - axes.json           -- the outcome/checks/axes document judge-prompt.md and
                            compiled.json both refer to.
   - presentation.json   -- what goes on the bundle's extensions: the empty
                            contract-report/v1 opt-in, plus chart-views/v1 for a
-                           pack that declares views. scripts/wire_presentation.py
+                           pack that declares views. compiler/wire_presentation.py
                            wires it.
   - wording.en.json     -- the pack's words for the report page, an
                            aac.wording-pack/v0 laid out as report.template says,
@@ -44,17 +44,17 @@ uses.
 A pack source with `scope: {kind: conduct}` is a private pack (judged only for its
 owner, never sent to a counterparty) in the same form as an after-the-fact one.
 A pack source with `scope: {kind: live}` is a
-capsule-engine live pack; scripts/live_pack.py validates it, and `compile` writes
+capsule-engine live pack; compiler/live_pack.py validates it, and `compile` writes
 contract.json (the Evidence Contract) and pack-definition.json (the engine's pack
 definition and its definition_digest, also printed by `project`) instead of the
 four documents above; a fold `file` it names is read relative to the source's
 directory, as capsule-engine reads it. A pack source with `scope: {kind: admission}` is an
-admission pack (docs/admission-pack-profile-v0.md); scripts/admission_pack.py
+admission pack (docs/skills/admission-pack-profile-v0.md); compiler/admission_pack.py
 validates it, and `compile` writes contract.json and pack-definition.json, the
 pinned artifact the evaluator reads.
 
-    python3 scripts/pack_compile.py validate packs/airline-support-outcomes/pack-source.yaml
-    python3 scripts/pack_compile.py compile packs/airline-support-outcomes/pack-source.yaml \\
+    python3 compiler/pack_compile.py validate packs/airline-support-outcomes/pack-source.yaml
+    python3 compiler/pack_compile.py compile packs/airline-support-outcomes/pack-source.yaml \\
         --out packs/airline-support-outcomes/compiled
 """
 import argparse
@@ -80,7 +80,7 @@ TIERS = {"judged", "recomputed"}
 # whether it decides the overall answer. Distinct from `tier` above (how it is checked).
 REQUIREMENT_TIERS = {"must_have", "informational"}
 
-# scripts/rollup.py's CASE_SEPARATOR, repeated here rather than imported so
+# judge/rollup.py's CASE_SEPARATOR, repeated here rather than imported so
 # this compiler keeps no dependency on the rollup modules: a day document's
 # claim id is <case_id>::<clause_id>, so no check or criterion id may carry it.
 CASE_SEPARATOR = "::"
@@ -90,7 +90,7 @@ CASE_SEPARATOR = "::"
 # `NORMALIZED_ACTION_FIELDS`, commit 9069cf70aa562b42c9983d7277ec1ce2e1e34ce5).
 # Vendored as a flat constant, not imported: capsule-engine is a separate repo
 # this one does not depend on at runtime, only in the cross-check test
-# (tests/test_judge_pin_capsule_engine_96.py, tests/fixtures/capsule-engine/).
+# (judge/tests/test_judge_pin_capsule_engine_96.py, vectors/skills/capsule-engine/).
 # A judged criterion's own `judge_input_refs` (below) must be drawn from this
 # set -- the same "unregistered is a typo" doctrine this file already applies
 # to TIERS/MEASURABILITY -- so a typo'd field name is refused at compile time,
@@ -111,7 +111,7 @@ NORMALIZED_ACTION_FIELDS = frozenset(
     }
 )
 
-# Orthogonal to tier (docs/jev-judge.md): tier is checkability (recomputed = a
+# Orthogonal to tier (docs/skills/jev-judge.md): tier is checkability (recomputed = a
 # stranger can re-run it, judged = trust the model), measurability is corpus
 # coverage (is the signal this row needs actually present here at all). A
 # semantic row is normally measurability: measured, mode: judged -- declaring
@@ -120,7 +120,7 @@ NORMALIZED_ACTION_FIELDS = frozenset(
 # it deterministically".
 MEASURABILITY = {"measured", "declared_not_measured"}
 
-# Rubric switches (scripts/run_daily.py's effective_tier()/effective_claim()):
+# Rubric switches (judge/run_daily.py's effective_tier()/effective_claim()):
 # a pack source MAY declare a top-level `switches: {flag: bool, ...}` block (passed
 # through to compiled.json verbatim -- run_daily.py reads it generically, by
 # whatever flag name a clause's own tier_switch/claim_switch names, never a fixed
@@ -234,8 +234,8 @@ PACK_TITLES = {
 }
 
 # A deterministic pack names one of these instead of a judge: the module under
-# scripts/evaluators/ that answers every one of its criteria from the sealed
-# records, in process, with no model (scripts/report.sh runs it). Unregistered
+# compiler/evaluators/ that answers every one of its criteria from the sealed
+# records, in process, with no model (judge/report.sh runs it). Unregistered
 # is a typo, as with TIERS.
 EVALUATORS = frozenset({"inference_deals"})
 
@@ -408,7 +408,7 @@ REPORT_KEYS = ("template", "percentages")
 # contract-report view, a closed empty object, and the only display block a
 # report carries. report.template stays in the pack source as the builder
 # selector above: the judge pin carries pack_source_digest, a hash over the
-# whole pack source (scripts/judge_pin.py), so renaming it would move every pin
+# whole pack source (judge/judge_pin.py), so renaming it would move every pin
 # and start a new pin scope for work already judged.
 CONTRACT_REPORT_KEY = "contract-report/v1"
 
@@ -547,7 +547,7 @@ def validate_source(source, base_dir=None):
                 crit_id = None
             elif CASE_SEPARATOR in crit_id:
                 # A day document's claim id is <case_id>::<clause_id>, regrouped on
-                # the LAST "::" (scripts/result_v0.py:headline_from_result): a clause
+                # the LAST "::" (judge/result_v0.py:headline_from_result): a clause
                 # id carrying it would split one case into two.
                 issues.append(f"{cwhere}.id {crit_id!r} contains {CASE_SEPARATOR!r}, the separator a day "
                               "document's claim ids use between case id and clause id")
@@ -585,7 +585,7 @@ def validate_source(source, base_dir=None):
                 issues.append(f"{cwhere}.rule_id must be a non-empty string")
             elif crit.get("rule_id") in seen_rule_ids:
                 # Two judged clauses sharing a rule_id would collapse to one entry
-                # in scripts/judge_bundle.py's select_clauses() by_rule_id lookup,
+                # in judge/judge_bundle.py's select_clauses() by_rule_id lookup,
                 # silently dropping whichever criterion lost the collision.
                 issues.append(f"duplicate rule_id across the pack: {crit['rule_id']!r}")
             elif crit.get("rule_id"):
@@ -616,7 +616,7 @@ def validate_source(source, base_dir=None):
                 issues.append(f"{cwhere}.register_note must be a non-empty string")
             # A deterministic pre-check that runs before the judge on a judged
             # criterion and may replace its verdict for a session
-            # (scripts/recompute.py's RECOMPUTE_PRECHECKS, read by run_daily.py).
+            # (judge/recompute.py's RECOMPUTE_PRECHECKS, read by run_daily.py).
             # Named here, checked against the registry there, at run time.
             # The declared-precondition gate belongs to the EU obligations template, which
             # validates its declaration (_validate_row_columns); any other pack refuses it.
@@ -648,7 +648,7 @@ def validate_source(source, base_dir=None):
             # (NORMALIZED_ACTION_FIELDS, above). Optional: a criterion whose
             # prompt reads nothing in that closed vocabulary (most of this
             # pack's rows -- see packs/everyday-rules/pack-source.yaml's own
-            # note) declares none; scripts/judge_bundle.py's
+            # note) declares none; judge/judge_bundle.py's
             # declared_input_refs() unions whatever the clauses actually
             # judged in one call declare, and refuses to seal a judge_pin
             # when that union is empty rather than inventing a field name.
@@ -716,7 +716,7 @@ def validate_source(source, base_dir=None):
                                      or not 0 < min_conf <= 1):
             issues.append(f"judge.min_confidence must be a number in (0, 1], or absent; got {min_conf!r}")
         # Optional: the reference files the judge and the recompute checkers read
-        # besides the conversation (scripts/run_daily.py's judge_reference_files(),
+        # besides the conversation (judge/run_daily.py's judge_reference_files(),
         # which re-checks the same rules at run time and defaults to tau2 airline's
         # files when a pack names none -- every pack written before this field).
         ref_files = judge.get("reference_files")
@@ -911,7 +911,7 @@ def build_clauses(source):
                 clause["recompute_precheck"] = crit["recompute_precheck"]
             if crit.get("applies_if"):
                 # The row applies only to a high-risk system; the gate reads the declared
-                # classification from the clause itself (scripts/recompute.py:applies_gate).
+                # classification from the clause itself (judge/recompute.py:applies_gate).
                 clause["applies_if"] = crit["applies_if"]
                 pre = source["precondition"]
                 clause["precondition"] = {"classification": pre["classification"],
@@ -929,8 +929,8 @@ def build_clauses(source):
 def build_deterministic_compiled_json(source):
     """compiled.json for a pack that names an evaluator: its clauses (each with
     the fold that answers it), the window, the card, and no judge block, so no
-    judge prompt, axes or judge pin exist for it. scripts/report.sh runs
-    scripts/evaluators/<evaluator>.py over it."""
+    judge prompt, axes or judge pin exist for it. judge/report.sh runs
+    compiler/evaluators/<evaluator>.py over it."""
     clauses = build_clauses(source)
     folds = {f"{check['id']}.{crit['id']}": crit["fold_id"]
              for check in source["checks"] for crit in check["criteria"]}
@@ -984,7 +984,7 @@ def build_compiled_json(source, out_rel):
         "pack_source_digest": source_digest(source),
     }
     # Rubric switches: only present when the pack source declares them; a pack with
-    # none compiles without the block, and scripts/run_daily.py reads an absent
+    # none compiles without the block, and judge/run_daily.py reads an absent
     # "switches" as an empty one.
     if source["judge"].get("min_confidence") is not None:
         compiled["judge"]["min_confidence"] = source["judge"]["min_confidence"]
@@ -1037,7 +1037,7 @@ def _join_evidence(evidence):
 # pack that is transcript-shaped also gets "the transcript" wording there, never a
 # generic "the evidence" that a transcript-reading judge never actually said.
 # Changing any of these moves airline's judge-prompt.md, and the judge pin that
-# hashes it (scripts/judge_pin.py's prompt_digest) -- see tests/test_pack_compile.py
+# hashes it (judge/judge_pin.py's prompt_digest) -- see compiler/tests/test_pack_compile.py
 # (AirlinePinUnchanged, CommittedOutputsAreCompilerOutput).
 _LEGACY_JUDGE_SUBJECT = "one recorded conversation"
 _LEGACY_JUDGE_EVIDENCE = [
@@ -1205,7 +1205,7 @@ def resolve_out_dir(out_arg):
 def write_compiled(source, source_dir, out_abs, out_rel):
     """Write the compiled files of one valid pack source into out_abs, whose repo-relative name is
     out_rel (the compiled files cite it), and return the summary `compile` prints. out_abs may be a
-    temporary directory while out_rel names the committed one (scripts/check_catalog.py does that)."""
+    temporary directory while out_rel names the committed one (compiler/check_catalog.py does that)."""
     if live_pack.is_live(source):
         write_live_pack(source, out_abs, source_dir)
         return {

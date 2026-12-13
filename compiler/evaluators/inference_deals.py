@@ -3,7 +3,7 @@
 its own paid exchanges, decided from its sealed records with no model.
 
 packs/inference-deals/pack-source.yaml names this module as its `evaluator`
-(scripts/pack_compile.py EVALUATORS); scripts/report.sh runs it in place of a
+(compiler/pack_compile.py EVALUATORS); judge/report.sh runs it in place of a
 judge. Steven's rulings, 2026-10-29: fully deterministic, no LLM call (ops
 c18ddbd8); terms 1-3, all must_have, over 12 months in whole closed periods
 tied to AAC #315 `period_policy` (ops f4f269eb).
@@ -14,7 +14,7 @@ tied to AAC #315 `period_policy` (ops f4f269eb).
 
 Subject bundles (capsule-viewer#353; agent-action-capsule Evidence Result
 §4.5, agent-action-capsule#674). With --receipts FILE, the list
-scripts/report.sh forwards to the page builder ({"exchange_capsule_id",
+judge/report.sh forwards to the page builder ({"exchange_capsule_id",
 "receipt": <bundle JSON text>} or {"exchange_capsule_id", "held": true}), every
 claim of a deal whose own exchange record's capsule id has a receipt carries
 `subject_bundle`: that receipt's bundle digest (SHA-256 of the RFC 8785 JCS
@@ -32,7 +32,7 @@ is display-only: no verdict, grade or count reads it. Without --receipts no
 claim carries it.
 
 writes DIR/result-v0-<from>_<to>.json (one Result v0 for the window) and
-DIR/summary.json, the file names scripts/report.sh's tail reads.
+DIR/summary.json, the file names judge/report.sh's tail reads.
 
 The records it reads, as a Mesh node seals them (Mesh-LLM/capsules-plugin
 a0297e0; each book record's payload is one Mesh capsule):
@@ -155,6 +155,13 @@ in a record the reader already verified. A row with no leg of the other side in
 the book carries no `reason`: nothing failed. A deal one of whose records
 failed its own check shows that reason alone.
 """
+import pathlib as _pl, sys as _sys
+_sibling_dirs = ('..', '../../judge',)  # code folders this module imports from; one flat import namespace
+for _rel in _sibling_dirs:
+    _p = str((_pl.Path(__file__).resolve().parent / _rel).resolve())
+    if _p not in _sys.path:
+        _sys.path.append(_p)
+
 import argparse
 import calendar
 import datetime

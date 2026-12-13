@@ -5,7 +5,7 @@ The custody and record-kind profile v0 (the
 section 3) reserves two record kinds and names this repository as their producer:
 `judge_report` and `regrade`. This page gives their contents. It follows Steven's
 answer to the note's Q3 (ops DECISION u647, 2026-11-26): "re-grade sits beside the
-judged row, never replaces". So both grades stay readable: `scripts/regrade.py rows`
+judged row, never replaces". So both grades stay readable: `judge/regrade.py rows`
 shows them side by side.
 
 ## `judge_report`: the judged clause report
@@ -19,7 +19,7 @@ repository reads it.
 A clause report is a `judge_report` when:
 
 - its `record_type` is `clause-report/v1`, or `evaluation-report/v1` for a report
-  sealed before 2026-11-03 that has no `cases[]` (`scripts/clause_report.py`);
+  sealed before 2026-11-03 that has no `cases[]` (`judge/clause_report.py`);
 - its `epistemic_type` is `semantic_judgment`; and
 - it names the judge pin it was judged under (`judge_pin_digest`).
 
@@ -27,7 +27,7 @@ A recomputed determination, including a judged clause whose verdict came from it
 recompute pre-check, has no judge, so it is not a `judge_report` and cannot be
 re-graded.
 
-One record is one judged row (`scripts/run_daily.py`, `build_report`):
+One record is one judged row (`judge/run_daily.py`, `build_report`):
 
 | Member | What it holds |
 |---|---|
@@ -43,7 +43,7 @@ One record is one judged row (`scripts/run_daily.py`, `build_report`):
 ## `regrade`: a person's grade beside the judged row
 
 A `regrade` is a new record. It cites one judged row and carries a person's grade
-and reason. `scripts/regrade.py seal` seals it.
+and reason. `judge/regrade.py seal` seals it.
 
 ```json
 {
@@ -86,7 +86,7 @@ and reason. `scripts/regrade.py seal` seals it.
 
 ## Reading both grades
 
-`scripts/regrade.py rows --profile NAME` prints, as JSON, each judged row that has a
+`judge/regrade.py rows --profile NAME` prints, as JSON, each judged row that has a
 regrade: the judge's verdict and judge pin under `judge`, and each regrade under
 `regrades`, in log order. It verifies each regrade and its row first. A regrade it
 does not show is listed under `not_shown` with the reason: it does not verify, it is

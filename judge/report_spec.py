@@ -7,26 +7,26 @@ Every claim this module produces carries tier "recomputed" and cites the
 capsule ids of the records it was computed from, so the report and the
 verifier can both recompute it from the same book.
 
-This is scripts/rollup_day.py's sibling, not its replacement: where
+This is judge/rollup_day.py's sibling, not its replacement: where
 rollup_day.py turns a day's JUDGED clause-report/v1 capsules (one Jev
 verdict per clause per case) into a Result v0 document, this module turns the
 SEALED RECORDS THEMSELVES -- no judge in the loop at all -- into the same
-Result v0 shape, by calling the exact same scripts/result_v0.py functions
+Result v0 shape, by calling the exact same judge/result_v0.py functions
 (build_result_v0_for_day) rollup_day.py calls. A "case" (one conversation) is
 the group-less building block in both modules; what differs is only how a
 criterion's verdict gets decided -- a judge's answer there, a declarative
 spec's deterministic computation here.
 
-    python3 scripts/report_spec.py --profile tau2 --spec scripts/specs/tau2-airline-no-judge.yaml \\
+    python3 judge/report_spec.py --profile tau2 --spec compiler/specs/tau2-airline-no-judge.yaml \\
         --capsulectl capsulectl --generated-at 2026-09-23T23:59:59Z --out RUN_DIR/rollup
 
 Writes one result-v0-<group>.json per group (day, or whatever --spec's
 group_by names) plus a summary.json -- the same file-naming convention
-rollup_day.py uses, so scripts/report.sh's tail (book result build ->
+rollup_day.py uses, so judge/report.sh's tail (book result build ->
 checkpoint -> disclose -> book report build) runs identically over either module's output.
 
-Report spec v1 shape (see scripts/specs/tau2-airline-no-judge.yaml for a worked
-example, scripts/specs/mesh-llm-settlement-draft.yaml for a second use case's DRAFT):
+Report spec v1 shape (see compiler/specs/tau2-airline-no-judge.yaml for a worked
+example, compiler/specs/mesh-llm-settlement-draft.yaml for a second use case's DRAFT):
 
     spec_version: report-spec/v1
     id: <becomes the contract id>
@@ -125,14 +125,21 @@ not_evaluable:
 With `switches: {out_of_scope_verdict: true}` (ruling 10) a zero-rows claim is
 out_of_scope ("did not apply") instead, citing the records examined to find
 that (summary.json; evaluate_group), or not_evaluable when there are none to
-cite. Its contract grants out_of_scope_allowed (scripts/evidence_contract.py
+cite. Its contract grants out_of_scope_allowed (compiler/evidence_contract.py
 from_report_spec), so the Result carries it as a claim in
 aggregate.buckets.out_of_scope; a spec version published before that grant
-(#798) keeps the legacy exclusion (scripts/result_v0.py). A claim is never met on zero
+(#798) keeps the legacy exclusion (judge/result_v0.py). A claim is never met on zero
 rows. A claim may set `never_out_of_scope: true` to stay not_evaluable.
 A threshold claim cites the records behind EVERY metric it uses, its `value`
 side included. summary.json lists each not_evaluable claim's reason per group.
 """
+import pathlib as _pl, sys as _sys
+_sibling_dirs = ('../compiler',)  # code folders this module imports from; one flat import namespace
+for _rel in _sibling_dirs:
+    _p = str((_pl.Path(__file__).resolve().parent / _rel).resolve())
+    if _p not in _sys.path:
+        _sys.path.append(_p)
+
 import argparse
 import ast
 import datetime
@@ -239,7 +246,7 @@ def apply_field_projections(row, body, fields):
         if isinstance(projection, str):
             # A path the body does not carry leaves the field ABSENT, never
             # None: an expression reading it raises MissingField
-            # (scripts/safe_expr.py), so missing evidence never passes. A
+            # (compiler/safe_expr.py), so missing evidence never passes. A
             # path holding JSON null projects None, which is a value. A row
             # that already carries a field of this name (a tool-result row
             # holds its parent's fields) drops it, so a missing path can
@@ -323,7 +330,7 @@ def _tool_results(messages, tool_name):
     """(call, parsed_result_or_None) for every call to `tool_name`, in
     conversation order -- a small, generic correlator (tool_calls[] carry the
     call id; the matching tool-role message carries the result under the same
-    id), independent of scripts/recompute.py's own tau2-specific helper of the
+    id), independent of judge/recompute.py's own tau2-specific helper of the
     same shape: that one lives with the tau2 policy checkers it serves, this
     one is this engine's own, reusable for any tool-calling conversation
     format, not just tau2's."""
@@ -366,7 +373,7 @@ def select_case_rows(capsulectl, profile, date_from=None, date_to=None, fields=N
 def case_row(capsule_id, body, day, provenance_mode, fields=None):
     """The `kind: case` row of one conversation record (its payload `body`, with a `case` block), on `day`
     (YYYY-MM-DD): the built-in fields and the `fields` projections. Shared by the book path
-    (select_case_rows) and the case-set path (scripts/run_case_set.py), which reads each case book's
+    (select_case_rows) and the case-set path (judge/run_case_set.py), which reads each case book's
     conversation itself."""
     messages = (body.get("agent_interaction") or {}).get("messages")
     try:
@@ -710,7 +717,7 @@ def out_of_scope_allowed(spec, claim):
 
 def grants_out_of_scope(spec, claim):
     """Whether the claim's contract requirement carries `out_of_scope_allowed`
-    (scripts/evidence_contract.py from_report_spec) and so its Result claims do: every
+    (compiler/evidence_contract.py from_report_spec) and so its Result claims do: every
     claim that may answer out_of_scope, but under a spec version published before
     report-spec rows were granted (result_v0.legacy_ungranted: agent-activity-starter@1,
     tau2-airline-no-judge@1, #798), whose out_of_scope stays an exclusion."""
@@ -756,7 +763,7 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
     it is a Result claim in its own bucket; under a legacy spec version
     (agent-activity-starter@1, tau2-airline-no-judge@1) it cites the group's
     base-source records and the Result keeps it out of claims[], counted in
-    coverage.excluded_not_applicable (scripts/result_v0.py).
+    coverage.excluded_not_applicable (judge/result_v0.py).
     A threshold claim cites the records of EVERY metric it uses, its `value`
     side included, so the disclosure can recompute both sides. A not_evaluable
     claim that would cite nothing cites the group's base-source records, the
@@ -967,10 +974,10 @@ def build_documents(spec, rows_by_name, generated_at):
     document}, plus the per-group metric values -- groups them by
     spec['group_by'] (default "day"), evaluates every claim per group
     (evaluate_group), and calls the SAME scripts/result_v0.build_result_v0_for_day
-    function scripts/rollup_day.py calls for the judged path, one group at a
+    function judge/rollup_day.py calls for the judged path, one group at a
     time. Separated from build_report_from_records's file-writing/capsulectl-I/O
     so this half -- the actual contract-building logic -- has a direct unit
-    test, the same split tests/test_rollup_day.py's own docstring describes for
+    test, the same split judge/tests/test_rollup_day.py's own docstring describes for
     group_reports()/rollup_case() versus collect_reports()."""
     group_field = spec.get("group_by", "day")
     all_claims = tuple(c["id"] for c in spec["claims"])
@@ -1013,11 +1020,11 @@ def build_documents(spec, rows_by_name, generated_at):
 
 
 def build_report_from_records(spec, capsulectl, profile, generated_at, out_dir, date_from=None, date_to=None):
-    """The engine's own entry point (also scripts/report.sh's no-judge path):
+    """The engine's own entry point (also judge/report.sh's no-judge path):
     reads the book (build_rows), computes every group's Result v0 document
     (build_documents), and writes one result-v0-<group>.json plus a
-    summary.json -- same file-naming convention scripts/rollup_day.py uses, so
-    scripts/report.sh's tail doesn't need to know which path produced its
+    summary.json -- same file-naming convention judge/rollup_day.py uses, so
+    judge/report.sh's tail doesn't need to know which path produced its
     input."""
     rows_by_name = build_rows(spec, capsulectl, profile, date_from, date_to)
     docs, group_results = build_documents(spec, rows_by_name, generated_at)

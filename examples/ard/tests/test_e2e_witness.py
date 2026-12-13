@@ -18,7 +18,7 @@ def test_the_hosted_witness_only_when_asked_for():
 
 
 def test_no_witness_named_is_refused_not_hosted():
-    with pytest.raises(w.Refused, match="names no witness: run it through scripts/check.sh --full"):
+    with pytest.raises(w.Refused, match="names no witness: run it through scripts/skills-check.sh --full"):
         w.choose({})
 
 

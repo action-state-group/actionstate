@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Install what a hosted seller image needs, the way demo/ard/setup.sh installs it for a guest, from the one release set
-# release-set.pin names (evidencebook-skills#1150): capsulectl, its book and deal plugins and views and capsule-engine, each
+# Install what a hosted seller image needs, the way examples/ard/setup.sh installs it for a guest, from the one release set
+# examples/release-set.pin names (evidencebook-skills#1150): capsulectl, its book and deal plugins and views and capsule-engine, each
 # file checked against the digest the set lists, and the evidencebook checkout at the set's capsulectl commit. Writes
 # ~/ard-hosted-build (what /build.json reports): the set (number and manifest digest), the versions and commits, the engine
 # asset and its digest, and the demo commit this image was built from (DEMO_SHA), nothing else.

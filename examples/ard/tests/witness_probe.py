@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """How long the witness takes to take one stamp, through the demo's own path (evidencebook-skills#378).
 
-    python demo/ard/tests/witness_probe.py [--stamps N] [--parallel K] [--wait S]
+    python examples/ard/tests/witness_probe.py [--stamps N] [--parallel K] [--wait S]
 
 K fresh profiles, each made as :meth:`party.Party.create` makes one (naming Action State's hosted witness, or the one
 ``ARD_E2E_WITNESS_URL`` and ``ARD_E2E_WITNESS_KEY`` name), each take N stamps one after another, all K at once. Each

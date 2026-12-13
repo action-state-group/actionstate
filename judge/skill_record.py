@@ -3,7 +3,7 @@
 Every action a skill takes (install, discover, map, contract validate, a week's
 frame read, handing out blind packets, ...) seals one skill-action/v1 record
 through the same `seal_request` / `publish` helpers that seal evaluation reports
-(scripts/capsulectl_calls.py). The record carries digests only: of the inputs the
+(judge/capsulectl_calls.py). The record carries digests only: of the inputs the
 action read, of what it printed, and of its argv. Never file contents, paths,
 profile details or environment. Records the skills already seal (evaluation
 reports, sample manifests, ratings, calibration summaries, Closes) are the

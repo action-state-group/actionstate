@@ -1,4 +1,4 @@
-# The Jev judge (`scripts/judges/jev_judge.py`)
+# The Jev judge (`judge/judges/jev_judge.py`)
 
 `jev_judge.py` is the `--judge-cmd` the outcomes pack runs: it judges one recorded
 conversation against each judged criterion and answers `met`, `not_met`,
@@ -31,7 +31,7 @@ pack's r4 tuning of its judged rows.
 
 ## What the pin covers
 
-The judge pin (`scripts/judge_pin.py`) sealed on every judged report covers:
+The judge pin (`judge/judge_pin.py`) sealed on every judged report covers:
 
 - the model id and sampling params;
 - the compiled `judge-prompt.md` and `axes.json`;
@@ -42,7 +42,7 @@ The judge pin (`scripts/judge_pin.py`) sealed on every judged report covers:
   options, the out_of_scope paragraph, and the state layout -- the source of the
   function that builds the request's sample, of the `state()` function that lays
   it out, and of every module whose extractors compute a state field
-  (`scripts/airline_facts.py` for transcript mode). It builds its instructions in
+  (`judge/airline_facts.py` for transcript mode). It builds its instructions in
   code; `{"describe": true}` on stdin reports the digest. Source, not behaviour,
   is hashed, so any edit to those functions or that module (a comment included)
   moves the pin;
@@ -51,17 +51,17 @@ The judge pin (`scripts/judge_pin.py`) sealed on every judged report covers:
 The model id in a pin names the real model only when the real backend answered.
 Under `JEV_JUDGE_BACKEND=mock` the judge refuses a `--judge-model-id` that does not
 say it is the mock (`run_daily.py` seals that id before the judge answers), and
-`scripts/judge_bundle.py` stamps the backend onto the id it seals, e.g.
+`judge/judge_bundle.py` stamps the backend onto the id it seals, e.g.
 `jev-1.13.0 (mock backend, no model read the evidence)`.
 
-`scripts/judge_bundle.py` writes the Result document and, next to it, a judge
+`judge/judge_bundle.py` writes the Result document and, next to it, a judge
 sidecar `<result>.judge.json` (`--out day.json` gives `day.judge.json`; with the
 Result on stdout, `--sidecar PATH` is required). The sidecar holds
 `spec_version` (`judge-sidecar/v1`, the format id and its version; any change to
 the sidecar's keys or their meaning is a new version), `result_sha256`, the
 sha256 of the exact Result bytes written, `instruction_template_digest`, the
 judge's `disclosed_facts` instruction template digest, `judge_source_sha256`,
-the sha256 of the judge's `scripts/judges/jev_judge.py` bytes, and
+the sha256 of the judge's `judge/judges/jev_judge.py` bytes, and
 `judged_selection`: the rows
 selected for the judge in order (`rule_ids`, and `requirement_refs`, the
 compiled pack's clause ids), the requirement refs among them that came back
@@ -69,12 +69,12 @@ compiled pack's clause ids), the requirement refs among them that came back
 `allow_out_of_scope`, the pack's `out_of_scope_verdict` switch, which the judge request and the pin
 use too. `requirement_refs` is the selection that recomputes the pin: claims[] also holds the
 rows outside `--rule-ids`, which were never sent.
-With the pack, the Result, its sidecar and the `scripts/judges/jev_judge.py`
+With the pack, the Result, its sidecar and the `judge/judges/jev_judge.py`
 whose sha256 equals the sidecar's `judge_source_sha256`, a reader recomputes the
 pin's `prompt_template_hash` and `input_refs`. That file renders every question
 and computes the hash, so the sidecar names it exactly, by digest. Its
 questions are `jevals.ChoiceEval` subclasses, which neither digest covers: use
-the jevals version pinned in that revision's `requirements.txt`. On an
+the jevals version pinned in that revision's `scripts/skills-requirements.txt`. On an
 abstention (a withheld or declared-incomplete bundle, or a missing or
 undisclosed record) no judge call is made: `judged_selection` is the selection
 asked for, `out_of_scope` is empty, no claim carries a `judge_pin`, and
@@ -82,13 +82,13 @@ asked for, `out_of_scope` is empty, no claim carries a `judge_pin`, and
 in the tree, which did not run. The
 Result itself adds no top-level key beyond the evidence-result-v0 schema's own.
 An `out_of_scope` answer is a claim of its own (evidence-result-v0 section 4.2) where the
-pack's contract grants it (`out_of_scope_allowed`, scripts/evidence_contract.py
+pack's contract grants it (`out_of_scope_allowed`, compiler/evidence_contract.py
 `grants_out_of_scope`), and every claim of such a row carries that flag; when every selected
 row comes back `out_of_scope`, the Result holds those claims and the run exits 0 like any
 other. When a judged record (the `--capsule-id` target, or every record of a whole-bundle
 run) commits to a payload member the bundle does not carry, suppressed or withheld, an
 `out_of_scope` answer is recorded `not_evaluable` instead: the situation may have arisen in
-what the judge did not see (`partly_withheld` in scripts/judge_bundle.py).
+what the judge did not see (`partly_withheld` in judge/judge_bundle.py).
 
 ## Failure behaviour
 
@@ -99,7 +99,7 @@ pinned `min_confidence` (recorded `not_evaluable`). `run_daily.py` runs each cal
 under `--judge-timeout` and treats a timeout or non-JSON output as
 `evidence unavailable`.
 
-`scripts/judge_bundle.py` never sends a partially disclosed bundle to the judge as
+`judge/judge_bundle.py` never sends a partially disclosed bundle to the judge as
 if it were whole: a bundle that declares records missing (`records_mode`
 `declared_incomplete`, or a non-empty `missing[]`) gets `not_evaluable` on every
 row with the reason `bundle declares missing records`, and no judge call or pin;

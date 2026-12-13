@@ -1,6 +1,6 @@
-"""main() orchestration test for scripts/merge_results.py -- the CLI wrapper
+"""main() orchestration test for judge/merge_results.py -- the CLI wrapper
 around scripts/result_v0.merge_result_v0_documents (already unit-tested in
-tests/test_result_v0.py's own MergeResultV0Documents), exercised here through
+judge/tests/test_result_v0.py's own MergeResultV0Documents), exercised here through
 its actual command-line entry point (argument parsing, file reading, exit
 code, and the error path), same split tests/test_pack_edit.py's
 MainOrchestration makes for pack_edit.py.
@@ -16,7 +16,7 @@ import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
 from merge_results import main  # noqa: E402
 
@@ -109,7 +109,7 @@ class MainOrchestration(unittest.TestCase):
         d1 = self._write("d1.json", doc("d1::x", "met"))
         d2 = self._write("d2.json", doc("d2::x", "met"))
         out = self.work / "merged.json"
-        script = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "merge_results.py"
+        script = pathlib.Path(__file__).resolve().parents[2] / "judge" / "merge_results.py"
         env = dict(os.environ, LC_ALL="C", LANG="C", PYTHONUTF8="0")
         subprocess.run([sys.executable, str(script), "--spec", str(spec), "--period", "2026-10-01 to 2026-10-02",
                         "--generated-at", "2026-09-25T00:00:00Z", "--out", str(out), str(d1), str(d2)],

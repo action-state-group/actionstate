@@ -4,7 +4,7 @@
 # packs/inference-deals, and `book report check` saying match with the embedded
 # evidence VALID, once for the payer node's book and once for the provider's.
 #
-#   tests/fresh_env_deals.sh [LOG_FILE]
+#   judge/tests/fresh_env_deals.sh [LOG_FILE]
 #
 # Environment:
 #   CAPSULECTL     a capsulectl that loads the capsulectl-book plugin (required;
@@ -13,7 +13,7 @@
 #                  report check` are on evidencebook main, not yet in a
 #                  capsulectl-book release.
 #
-# The records are tests/fixtures/inference-deals/{payer,provider}.jsonl, each one
+# The records are vectors/skills/inference-deals/{payer,provider}.jsonl, each one
 # Mesh capsule the plugin's producer sealed (see that directory's README). Each
 # goes into the book as one record whose payload is the capsule, stamped with the
 # capsule's own time. The report's --date is the end of the fixtures' week, so the
@@ -26,7 +26,7 @@ REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 DATE=2026-11-01
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/fresh-env.XXXXXX")
-# BEGIN work-dir cleanup (checked by tests/test_fresh_env_cleanup.sh)
+# BEGIN work-dir cleanup (checked by judge/tests/test_fresh_env_cleanup.sh)
 # This run's own folder, the default log inside it included, is removed on every exit path (success, failure, INT, TERM, HUP).
 # Signal the process group, as Ctrl-C does: bash runs a trap only when its current foreground command ends, so a signal to the shell alone waits for it.
 # KEEP_WORK=1 keeps it and prints its path; pass LOG_FILE to keep the log without the folder.

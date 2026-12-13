@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A reader for the outcome report runbook (demo/quickstart/RUNBOOK.md): tau2 airline logs in, capsulectl's formats out.
+"""A reader for the outcome report runbook (examples/quickstart/RUNBOOK.md): tau2 airline logs in, capsulectl's formats out.
 
 capsulectl holds no host-specific code. A reader like this one selects what the
 host recorded and writes it in capsulectl's two input formats: the effects rows
@@ -98,7 +98,7 @@ def trim_message(message: dict) -> dict:
 
 def check_agent_model(model: str) -> str:
     """The agent model as a case-id segment (scripts/capsulectl_calls.check_agent_model)."""
-    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
+    sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
     from capsulectl_calls import check_agent_model as check  # noqa: E402
     return check(model)
 

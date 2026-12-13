@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""The demo's judge command: the repository's one Goose judge, scripts/judges/goose_judge.py.
+"""The demo's judge command: the repository's one Goose judge, judge/judges/goose_judge.py.
 
 Arguments pass through unchanged. With none, the judge runs as an experiment on the
 model your own Goose configuration names: every answer is labelled an experiment,
@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 # Loaded under its own name: this file is also called goose_judge, so a plain import would find itself.
-_PATH = Path(__file__).resolve().parents[2] / "scripts" / "judges" / "goose_judge.py"
+_PATH = Path(__file__).resolve().parents[2] / "judge" / "judges" / "goose_judge.py"
 _spec = importlib.util.spec_from_file_location("scripts_goose_judge", _PATH)
 judge = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(judge)

@@ -1,4 +1,4 @@
-"""demo/quickstart/RUNBOOK.md and tests/quickstart_guide.sh (which runs it) say the same commands.
+"""examples/quickstart/RUNBOOK.md and judge/tests/quickstart_guide.sh (which runs it) say the same commands.
 
 The script is the guide's run, so a command the guide shows and the script does not run is untested text,
 and a flag the script uses and the guide lacks is a step a reader cannot follow (evidencebook-skills#748).
@@ -16,14 +16,14 @@ import tempfile
 import textwrap
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests"))
 
 from test_quickstart_setup import git  # noqa: E402
 
-GUIDE = (ROOT / "demo" / "quickstart" / "RUNBOOK.md").read_text()
-SCRIPT = (ROOT / "tests" / "quickstart_guide.sh").read_text()
-SETUP = (ROOT / "demo" / "quickstart" / "setup.sh").read_text()
+GUIDE = (ROOT / "examples" / "quickstart" / "RUNBOOK.md").read_text()
+SCRIPT = (ROOT / "judge" / "tests" / "quickstart_guide.sh").read_text()
+SETUP = (ROOT / "examples" / "quickstart" / "setup.sh").read_text()
 
 # each: a fragment the guide shows and the same fragment the script runs
 SHARED = [
@@ -53,12 +53,12 @@ def bash_blocks(text=None):
 
 
 def guide_runs(spec_is_mine=False):
-    """Each `scripts/run_case_set.py` command of the guide as (spec, from, to, seal, out, payloads, jobs): those of the
+    """Each `judge/run_case_set.py` command of the guide as (spec, from, to, seal, out, payloads, jobs): those of the
     shipped packs, or with SPEC_IS_MINE step 8a's."""
     runs = []
     for block in bash_blocks():
         for command in re.sub(r"\\\n\s*", " ", block).split("\n"):
-            if "scripts/run_case_set.py" not in command:
+            if "judge/run_case_set.py" not in command:
                 continue
             flag = lambda name: (re.search(rf"--{name} (\S+)", command) or [None, None])[1]
             if flag("out") == "./tfr-report":  # step 8b's live change, run by its own test below
@@ -94,7 +94,7 @@ def script_runs(script=None):
 
 
 def weekly_runs(text):
-    """Each `scripts/run_weekly.py` command of TEXT (guide or script) as (profile, spec, date, out, ratings, rater-ref,
+    """Each `judge/run_weekly.py` command of TEXT (guide or script) as (profile, spec, date, out, ratings, rater-ref,
     role, qualification,
     stated-by), in
     order. The spec is the compiled pack's path, written out (the guide) or as "$EU" (the script)."""
@@ -143,7 +143,7 @@ class GuideAndScript(unittest.TestCase):
                 ("guide", GUIDE, "--out ./eu-report ", "--out ./eu-rated "),
                 ("script", SCRIPT, "run_pack eu-report ", "run_pack eu-rated ")):
             with self.subTest(text=name):
-                first, last = text.index("scripts/run_weekly.py"), text.rindex("scripts/run_weekly.py")
+                first, last = text.index("judge/run_weekly.py"), text.rindex("judge/run_weekly.py")
                 self.assertLess(text.index(first_report), first)
                 self.assertLess(last, text.index(rated))
                 self.assertLess(text.index("--ratings ./eu-ratings.json"), text.index(rated))
@@ -198,7 +198,7 @@ class GuideAndScript(unittest.TestCase):
         self.assertIn(f"install --quiet {' '.join(packages)}", SCRIPT)
 
     def test_the_guide_sets_up_with_setup_sh_and_types_no_install(self):
-        self.assertIn("demo/quickstart/setup.sh", GUIDE)
+        self.assertIn("examples/quickstart/setup.sh", GUIDE)
         for typed in ("V=$(", "gh release download", "git clone", "python3 -m venv", "pip install"):
             with self.subTest(typed=typed):
                 self.assertNotIn(typed, GUIDE)
@@ -260,11 +260,11 @@ class GuideAndScript(unittest.TestCase):
 
     def test_every_judged_command_takes_step_5s_judge(self):
         commands = [c for b in bash_blocks() for c in re.sub(r"\\\n\s*", " ", b).split("\n")]
-        judged = [c for c in commands if "scripts/run_case_set.py" in c]
+        judged = [c for c in commands if "judge/run_case_set.py" in c]
         self.assertEqual(len(judged), 5)
         for command in judged:
             self.assertTrue(command.removesuffix(" &&").endswith(' "${judge_args[@]}"'), command)
-        for command in (c for c in commands if "scripts/run_weekly.py" in c):
+        for command in (c for c in commands if "judge/run_weekly.py" in c):
             self.assertNotIn("judge", command)
 
     def test_step_5s_blocks_hand_run_case_set_the_flags_it_reads(self):
@@ -273,7 +273,7 @@ class GuideAndScript(unittest.TestCase):
         start = next(b for b in bash_blocks() if "judge_args=()" in b).splitlines()[-1]
         self.assertEqual(start, "judge_args=()")
         blocks = [b for b in bash_blocks() if b.startswith("judge_args=")]
-        cli = "python3 scripts/judges/cli_judge.py --cli"
+        cli = "python3 judge/judges/cli_judge.py --cli"
         want = [["--judge-backend", "live", "--judge-cmd", f"{cli} claude --model claude-sonnet-5-5",
                  "--judge-model-id", "claude-cli:claude-sonnet-5-5"],
                 ["--judge-backend", "live", "--judge-cmd", f"{cli} codex --model m1",
@@ -309,10 +309,10 @@ class GuideAndScript(unittest.TestCase):
             self.assertEqual(added.returncode, 0, added.stderr)
             version = re.search(r'^pack_version: "(.*)"$', added.stdout.strip(), flags=re.M).group(1)
             self.assertNotIn(f'pack_version: "{version}"', before)
-            compiled = run("scripts/pack_compile.py", "compile", str(pack / "pack-source.yaml"), "--out", str(pack / "compiled"))
+            compiled = run("compiler/pack_compile.py", "compile", str(pack / "pack-source.yaml"), "--out", str(pack / "compiled"))
             self.assertEqual(compiled.returncode, 0, compiled.stdout + compiled.stderr)
             self.assertEqual(json.loads(compiled.stdout)["clauses"], 10)
-            handoff = run("scripts/published_contracts.py", "handoff", "--spec", str(pack / "compiled" / "compiled.json"),
+            handoff = run("compiler/published_contracts.py", "handoff", "--spec", str(pack / "compiled" / "compiled.json"),
                           "--snapshot-dir", "snap")
             self.assertEqual(handoff.returncode, 0, handoff.stderr)
             self.assertIsNone(json.loads(handoff.stdout)["sha256"])

@@ -7,7 +7,7 @@ description: Buy something for a person from sellers who answer evidence request
 > **Demo host, step A.** This skill runs today only on the ARD two-seller demo's host, whose steps
 > are that demo's own tools (the five verbs' table at the end). On a capsule host the same steps are
 > `capsulectl` commands, some of which do not exist yet (design note
-> `docs/design/ard-buyer-seller-skills.md`, §3.6). Do not copy the demo host's tools into another host.
+> `docs/skills/design/ard-buyer-seller-skills.md`, §3.6). Do not copy the demo host's tools into another host.
 
 A person asks you to buy something. You find sellers, check what each says about itself, read
 each one's History card, assess each one with the person's admission pack, and tell the person

@@ -75,7 +75,7 @@ def test_no_deal_with_that_seller_is_refused(maya):
 
 def test_no_countersigner_running_says_how_to_start_it(maya, monkeypatch):
     def none(d):
-        raise cs.CountersignerError("no countersigner runs; start it with `python demo/ard/countersigner.py up`")
+        raise cs.CountersignerError("no countersigner runs; start it with `python examples/ard/countersigner.py up`")
     monkeypatch.setattr(cs, "env", none)
     out = ds.ard_countersign("alder")
     assert "countersigner.py up" in out and maya.asked == []
@@ -108,7 +108,7 @@ def test_the_terminal_run_countersigns_deal_2_and_says_the_receipts_line(tmp_pat
 
 def test_the_terminal_run_without_a_countersigner_says_how_to_start_it(tmp_path, monkeypatch, capsys):
     def none(d):
-        raise cs.CountersignerError("no countersigner runs; start it with `python demo/ard/countersigner.py up`")
+        raise cs.CountersignerError("no countersigner runs; start it with `python examples/ard/countersigner.py up`")
     monkeypatch.setattr(cs, "env", none)
     s = _script(tmp_path)
     s.countersign(_deal("aaaa3333aaaa3333"))

@@ -1,5 +1,5 @@
 """Maps this contract's per-criterion clause-report/v1 records
-(scripts/run_daily.py, one conversation) into the Evidence Result v0 document
+(judge/run_daily.py, one conversation) into the Evidence Result v0 document
 (evidence-result-v0) `capsulectl book result build` takes as its --result input and
 validates against its vendored schema. Written to match that schema exactly.
 
@@ -14,16 +14,16 @@ Known, flagged gaps against the schema:
     schema's Claim.allOf rule (sufficiency SATISFIED <-> verdict in {met,
     not_met}; otherwise verdict MUST be not_evaluable).
   - `contract_ref` is the compiled contract's own `contract_ref` field when present
-    (scripts/pack_compile.py writes "<pack_id>@<pack_version>"); a hand-authored
+    (compiler/pack_compile.py writes "<pack_id>@<pack_version>"); a hand-authored
     contract without one (packs/tau2-outcomes/compiled/compiled.json) falls back to a "@1"
     placeholder suffix on the contract id.
 
 `out_of_scope` (AAC spec/evidence-result-v0.md section 4.2): a judged outcome, the
 situation the requirement asks about did not arise. Where the Evidence Contract grants it
-(`out_of_scope_allowed` on the requirement: scripts/evidence_contract.py's
+(`out_of_scope_allowed` on the requirement: compiler/evidence_contract.py's
 grants_out_of_scope: with the pack's out_of_scope_verdict switch on, every row not marked
 never_out_of_scope that can answer it, judged, answered by the pack's evaluator or gated by its
-declared precondition; scripts/evidence_contract.py from_report_spec for a report spec), every claim of that requirement carries
+declared precondition; compiler/evidence_contract.py from_report_spec for a report spec), every claim of that requirement carries
 `out_of_scope_allowed: true` whatever its verdict, an out_of_scope verdict is a claim like
 any other (sufficiency SATISFIED), and `aggregate.buckets.out_of_scope` is present exactly
 when a claim carries the flag. It is never folded into `met`, and never into
@@ -52,12 +52,19 @@ ids (rollup.informational_from_clauses; a claim does not record its requirement
 tier, and none is needed when no criterion is informational). In a day document
 every claim's id is `<case_id>::<criterion_id>`; a case is resolved exactly when
 every one of its claims that decides and is not out_of_scope is met, and at least one
-is (headline_from_result()). That equals scripts/rollup.py's all_required_met for
+is (headline_from_result()). That equals judge/rollup.py's all_required_met for
 every case the document carries: an out_of_scope verdict is set aside there too, so it
 never supplies the met and never cancels one, and a case whose deciding verdicts are all
 out_of_scope is not resolved. A document needs at least one claim, so a case whose every
 criterion is out_of_scope where the contract does not grant it is refused.
 """
+import pathlib as _pl, sys as _sys
+_sibling_dirs = ('../compiler',)  # code folders this module imports from; one flat import namespace
+for _rel in _sibling_dirs:
+    _p = str((_pl.Path(__file__).resolve().parent / _rel).resolve())
+    if _p not in _sys.path:
+        _sys.path.append(_p)
+
 import copy
 import datetime
 import pathlib
@@ -67,7 +74,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from rollup import CASE_SEPARATOR, RollupError, all_required_met, refuse_unknown_verdicts  # noqa: E402
 from day_record import merge_day_records  # noqa: E402
-# resolve_contract_ref lives with the published contracts it names (scripts/published_contracts.py) and is
+# resolve_contract_ref lives with the published contracts it names (compiler/published_contracts.py) and is
 # re-exported here for the Result producers that import it from this module.
 from published_contracts import (PublishedContractError, is_published, requirement_dates,  # noqa: E402,F401
                                  resolve_contract_ref)
@@ -136,10 +143,10 @@ def as_of_date(generated_at):
 
 def contract_dates(contract_ref, generated_at=None):
     """The dated requirements of the published Evidence Contract `contract_ref` names
-    ({requirement id: clause.effective_from}, scripts/published_contracts.py): the dates every claim of
+    ({requirement id: clause.effective_from}, compiler/published_contracts.py): the dates every claim of
     one of them copies as `applies_from` (section 4.3). A contract_ref with no published contract has
     no dates to copy and gets {} (a report spec, a terms pack or a test contract that is not under
-    contracts/), except one whose contract id has a published dated version, which is refused: a
+    compiler/contracts/), except one whose contract id has a published dated version, which is refused: a
     published dated contract is never read as undated. With `generated_at`, also checks it against
     section 4.3's grammar when any requirement is dated, so a producer can refuse a bad one before it
     does any work. Every date is checked as a calendar date. RollupError on any refusal."""
@@ -161,7 +168,7 @@ def claim_for(criterion_id, verdict, contract_ref, tier, report_digest=None, cla
     for one criterion. `tier` is that criterion's own tier ("judged" or
     "recomputed") from the compiled contract's clause -- required, never
     hardcoded or defaulted, so a criterion later flipped to tier: recomputed
-    (scripts/pack_compile.py) is reported as what it actually is, not silently
+    (compiler/pack_compile.py) is reported as what it actually is, not silently
     relabelled "judged".
 
     `report_digest` is the sealed clause-report/v1 capsule's digest for this
@@ -170,16 +177,16 @@ def claim_for(criterion_id, verdict, contract_ref, tier, report_digest=None, cla
     RollupError: Evidence Result v0 requires every claim to cite at least one
     record (agent-action-capsule#353). Either one
     digest (a string, every existing caller's shape) or several (a list/tuple --
-    scripts/judge_bundle.py's whole-bundle mode, which judges every disclosed
+    judge/judge_bundle.py's whole-bundle mode, which judges every disclosed
     record in one request and cites every one it actually used, not just one;
-    and scripts/report_spec.py's deterministic (tier: recomputed) claims over a
+    and judge/report_spec.py's deterministic (tier: recomputed) claims over a
     GROUP of records, which cite every contributing capsule). A set is accepted
     too (ordered as given by iteration).
 
     `judge_pin_digest`/`judge_pin` are the model identity a judged claim carries
     (a `judged` claim needs a code/model identity, not only the policy digest a
     `recomputed` one has) -- sealed only when `tier == "judged"`, same
-    rule scripts/run_daily.py's build_report() follows for its own
+    rule judge/run_daily.py's build_report() follows for its own
     clause-report/v1 record: a recomputed clause was never judged, and citing
     a judge's identity on it would misstate what produced the verdict. `rule_id`,
     `judge_pin_digest`, and `judge_pin` are written as one `x-judge-pin` object,
@@ -216,7 +223,7 @@ def claim_for(criterion_id, verdict, contract_ref, tier, report_digest=None, cla
 
     `grade` is the claim's evidence strength (Evidence Result v0 `Grade`):
     "self-attested" unless a caller that can show more says so, as
-    scripts/evaluators/inference_deals.py does for a payment the counterparty's
+    compiler/evaluators/inference_deals.py does for a payment the counterparty's
     own signed leg also records ("countersigned"). `extensions` are further
     `x-` members for the claim (section 8a), and the registered `reason` member (section 4.4),
     each name checked here.
@@ -363,7 +370,7 @@ def build_result_v0(case_id, criterion_verdicts, report_digests, generated_at, a
     claim's second evidence[] entry (see claim_for's own docstring); never
     fabricated for a criterion this dict doesn't name.
     `all_criteria`: tuple of every criterion id the compiled contract defines
-    (scripts/rollup.py:all_criteria_from_clauses) -- pack-driven, not a fixed nine.
+    (judge/rollup.py:all_criteria_from_clauses) -- pack-driven, not a fixed nine.
     `contract_ref` is the compiled contract's own contract_ref, passed straight
     through to every claim. `tiers`: dict[criterion_id -> tier], each
     criterion's own tier from the compiled contract's clause -- required for
@@ -376,7 +383,7 @@ def build_result_v0(case_id, criterion_verdicts, report_digests, generated_at, a
     `judge_pin_digests`/`judge_pins`/`rule_ids`: optional dict[criterion_id -> ...],
     threaded straight to claim_for() for each evaluated criterion -- see its own
     docstring. All three default to omitted so an existing caller (nothing in this
-    module's own tests, or scripts/rollup_day.py) that never names them gets
+    module's own tests, or judge/rollup_day.py) that never names them gets
     exactly the claims it always has.
 
     allow_out_of_scope: the out_of_scope_verdict switch (off by default, so the
@@ -475,7 +482,7 @@ def coverage_report_from_records(contract_ref, records_by_requirement):
     """The coverage_report body both builders share. `records_by_requirement`: requirement_ref ->
     (claim ids, [(mode, evidence digest), ...]), one pair per record behind that requirement.
     Conversation records name no independent producer, so a row's status is UNKNOWN and its
-    independence unmet, as scripts/studio/terms.py's coverage_report has it."""
+    independence unmet, as compiler/studio/terms.py's coverage_report has it."""
     requirements = []
     for requirement, (claim_ids, records) in records_by_requirement.items():
         modes = [mode for mode, _ in records]
@@ -538,7 +545,7 @@ def build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, co
     -- already-grouped, already-complete cases against `all_criteria`; a caller
     that hands in an incomplete case gets RollupError, same fail-closed rule as
     every other rollup here. `all_criteria`/`contract_ref` are the same pack-driven
-    values scripts/rollup_day.py derives from --spec once, never a fixed nine or a
+    values judge/rollup_day.py derives from --spec once, never a fixed nine or a
     hardcoded ref. Each claim's `id` is `<case_id>::<criterion_id>` so one document
     can hold every case's claims without collision, and so headline_from_result()
     can regroup them; `requirement_ref` stays the bare criterion_id.
@@ -561,7 +568,7 @@ def build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, co
     `allow_out_of_scope`/`never_out_of_scope`/`out_of_scope_allowed`: the same switch, set and
     grant build_result_v0() takes; the claims are dated from the contract as there.
     `judge_pin_digest`/`judge_pin`: the one judge pin every judged report of the period was
-    scoped by (scripts/rollup_day.py resolve_pin()), stated on each judged claim as claim_for()
+    scoped by (judge/rollup_day.py resolve_pin()), stated on each judged claim as claim_for()
     states it; a recomputed claim states none. Every case must pass all_required_met
     (never_out_of_scope included) and leave at least one claim, or the whole call is
     refused: the caller filters cases first and reports the ones it filtered.
@@ -624,7 +631,7 @@ TITLE_SEPARATOR = " \u2014 "
 def report_title(spec, label):
     """A Result's title: the spec's own name, then what the Result covers (a
     day, a range, or a bundle's root). A compiled pack's name is its title
-    (scripts/pack_compile.py's PACK_TITLES), else its contract id; a
+    (compiler/pack_compile.py's PACK_TITLES), else its contract id; a
     report-spec/v1 spec's is its title, else its id. The one place report
     titles are composed, so every report path uses the same separator."""
     name = spec.get("title") or spec.get("contract") or spec.get("id") or spec.get("contract_ref")
@@ -642,7 +649,7 @@ def headline_from_result(document, informational=frozenset()):
     by_case = {}
     for claim in document["claims"]:
         if claim.get("type") == "calibration":
-            continue  # reports a judge's calibration, not a case's verdict (scripts/calibration_claims.py)
+            continue  # reports a judge's calibration, not a case's verdict (judge/calibration_claims.py)
         case_id, sep, _ = claim["id"].rpartition(CASE_SEPARATOR)
         if not sep:
             raise RollupError(f"claim id {claim['id']!r} names no case (expected <case_id>{CASE_SEPARATOR}<criterion>)")
@@ -655,8 +662,8 @@ def headline_from_result(document, informational=frozenset()):
 
 def merge_result_v0_documents(docs, title, generated_at):
     """Combine several already-built Result v0 documents (e.g. one per day
-    over a --date/--to range, from either scripts/rollup_day.py's judged path
-    or scripts/report_spec.py's no-judge path -- this function does not care
+    over a --date/--to range, from either judge/rollup_day.py's judged path
+    or judge/report_spec.py's no-judge path -- this function does not care
     which) into ONE Result v0 document spanning all of them: `book report build`
     takes exactly one sealed Result as its bundle's root, so a multi-day
     report needs its days combined before `book result build` ever sees them, not
@@ -666,7 +673,7 @@ def merge_result_v0_documents(docs, title, generated_at):
     two documents share a claim id, which would mean two different inputs
     both computed a verdict for what the schema's own closed id space treats
     as the same claim, or if they don't all share one contract_ref, which
-    would mean mixing results from two different contracts/specs into one
+    would mean mixing results from two different compiler/contracts/specs into one
     document) and recomputes aggregate.buckets and
     aggregate.coverage.evaluated_population from the merged claims list
     directly, never by trusting the inputs' own buckets/evaluated_population
@@ -733,7 +740,7 @@ def merge_result_v0_documents(docs, title, generated_at):
     coverage = merge_coverage_reports(d.get("coverage_report") for d in docs)
     if coverage:
         merged["coverage_report"] = coverage
-    # A pack's subject-history and day-record sections (scripts/subject_history.py, scripts/day_record.py)
+    # A pack's subject-history and day-record sections (judge/subject_history.py, judge/day_record.py)
     # are combined across the days and must be on every day or none; any other document-level x- member
     # is per-document and not carried.
     sections = ("subject_history", "day_record")

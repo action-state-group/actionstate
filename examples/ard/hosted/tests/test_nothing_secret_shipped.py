@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""No key, seed or state ships in the hosted layer or its image (DESIGN.md 2, 7): the tracked files under demo/ard/hosted hold no
+"""No key, seed or state ships in the hosted layer or its image (DESIGN.md 2, 7): the tracked files under examples/ard/hosted hold no
 seed or key file, and the image build leaves them out."""
 import subprocess
 from pathlib import Path

@@ -1,4 +1,4 @@
-"""demo/terms-pack-report (evidencebook-skills#217): the pack, its evaluator and its wording pack.
+"""examples/terms-pack-report (evidencebook-skills#217): the pack, its evaluator and its wording pack.
 
 The runbook's commands (backfill, request by digest, derive, verify, build) run
 against the released capsulectl and are checked by hand, not here. What is checked
@@ -7,7 +7,7 @@ what a holder answered into a Result whose every claim cites the response record
 a row or path that is missing reads not_evaluable and never not_met, an unproven
 answer is refused, the pack names only the fields it reads, the digest the runbook
 has the auditor compute is the JCS digest the holder's book computes, and the
-wording pack covers every row and is accepted by scripts/wording_pack.py.
+wording pack covers every row and is accepted by compiler/wording_pack.py.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
@@ -20,10 +20,10 @@ import subprocess
 import sys
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-DEMO = ROOT / "demo" / "terms-pack-report"
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+DEMO = ROOT / "examples" / "terms-pack-report"
 PACK_DIR = ROOT / "packs" / "goose-record-keeping"
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 import wording_pack  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("terms_pack_evaluator", DEMO / "evaluator.py")
@@ -225,8 +225,8 @@ class ThePack(unittest.TestCase):
 
 
 class TheWordingPack(unittest.TestCase):
-    path = ROOT / "wording" / "goose-record-keeping-en.json"
-    digest = ROOT / "wording" / "goose-record-keeping-en.sha256"
+    path = ROOT / "compiler" / "wording" / "goose-record-keeping-en.json"
+    digest = ROOT / "compiler" / "wording" / "goose-record-keeping-en.sha256"
     entries = json.loads(path.read_text())["entries"]
 
     def test_its_digest_is_the_one_committed_beside_it(self):

@@ -24,8 +24,8 @@ import sys
 import tempfile
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 
 from result_v0 import build_result_v0_for_day  # noqa: E402
 from rollup import all_criteria_from_clauses  # noqa: E402
@@ -103,7 +103,7 @@ class NewReports(unittest.TestCase):
         self.assertEqual(presentation_label(wired), (None, None))
 
     def test_neither_entry_point_pins_a_digest(self):
-        for script in ("scripts/report.sh", "scripts/run_case_set.py"):
+        for script in ("judge/report.sh", "judge/run_case_set.py"):
             with self.subTest(script):
                 text = (ROOT / script).read_text()
                 self.assertNotIn("x-presentation-digest", text)
@@ -143,7 +143,7 @@ class EarlierReports(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = pathlib.Path(tmp) / "b.json"
             path.write_text(json.dumps(bundle))
-            proc = subprocess.run([sys.executable, str(ROOT / "scripts/wire_presentation.py"), "label",
+            proc = subprocess.run([sys.executable, str(ROOT / "compiler/wire_presentation.py"), "label",
                                    "--bundle", str(path)], capture_output=True, text=True)
         self.assertEqual(json.loads(proc.stdout), {"template": EARLIER_BLOCKS[0], "label": LABEL_SIGNED})
 
@@ -152,7 +152,7 @@ class ReportShOrder(unittest.TestCase):
     """report.sh checks the pack's page before anything is judged, wires the
     block after disclose, and builds the page last."""
 
-    SH = (ROOT / "scripts/report.sh").read_text()
+    SH = (ROOT / "judge/report.sh").read_text()
 
     def _at(self, pattern):
         lines = [i for i, line in enumerate(self.SH.splitlines())

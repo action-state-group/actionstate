@@ -1,5 +1,5 @@
 """The judged-instrument pin: the model identity a verdict carries on
-scripts/judge_bundle.py's Result v0 claims.
+judge/judge_bundle.py's Result v0 claims.
 
 The key set matches capsule-engine's `judge_pin` (capsule-engine PR #96,
 "judge_pin for mode: judged obligations", head commit
@@ -30,9 +30,9 @@ The key set matches capsule-engine's `judge_pin` (capsule-engine PR #96,
     `capsule_engine.packs.schema.NORMALIZED_ACTION_FIELDS`) that the judged
     clauses actually being judged this call declare their prompt reads --
     packs/everyday-rules/pack-source.yaml's own `judge_input_refs` per
-    criterion, passed through by scripts/pack_compile.py onto each compiled
+    criterion, passed through by compiler/pack_compile.py onto each compiled
     clause, unioned across the clauses in this call by
-    scripts/judge_bundle.py's `declared_input_refs()`. This is a STATIC,
+    judge/judge_bundle.py's `declared_input_refs()`. This is a STATIC,
     pack-declared fact about what a clause's prompt asks about -- never a
     record or capsule_id, and never derived from which records a particular
     bundle happened to disclose. Record/capsule ids that actually contributed
@@ -40,7 +40,7 @@ The key set matches capsule-engine's `judge_pin` (capsule-engine PR #96,
     own `evidence[]`, built from
     the same target_ids this module never sees. A call whose selected clauses
     declare no normalized field at all cannot honestly populate this list;
-    scripts/judge_bundle.py refuses to seal a pin in that case (see its own
+    judge/judge_bundle.py refuses to seal a pin in that case (see its own
     docstring) rather than inventing a field name or silently building a pin
     capsule-engine's own loader would refuse.
   - model_hosting: "hosted" | "self_hosted", #96's own closed set
@@ -49,9 +49,9 @@ The key set matches capsule-engine's `judge_pin` (capsule-engine PR #96,
 
 Every pin this module builds from a real call site is checked against
 capsule-engine's own, real `judge_pin` loader at the commit above by
-tests/test_judge_pin_capsule_engine_96.py -- not merely asserted here.
+judge/tests/test_judge_pin_capsule_engine_96.py -- not merely asserted here.
 
-This is a DIFFERENT pin from scripts/judge_pin.py's pin_input(), which stays
+This is a DIFFERENT pin from judge/judge_pin.py's pin_input(), which stays
 byte-for-byte what it always was: that one covers the airline path's transcript
 mode (model_id, a prompt file's digest, an axes file's digest, sampling_params)
 and run_daily.py/rollup_day.py still build and seal it exactly as before. The

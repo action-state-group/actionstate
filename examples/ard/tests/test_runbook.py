@@ -124,7 +124,7 @@ def test_the_leftover_check_skips_a_shell_that_only_names_the_demo_folder(tmp_pa
         "  109 /bin/bash /Users/x/ard-demo/evidencebook-skills/demo/ard/testbed.sh",
         "  110 tmux -L ard-testbed new-session -d -c /Users/x/ard-demo/evidencebook-skills",
         f"  106 {demo}",
-        "  107 /Users/x/ard-demo/evidencebook-skills/.venv/bin/python demo/ard/stage.py",
+        "  107 /Users/x/ard-demo/evidencebook-skills/.venv/bin/python examples/ard/stage.py",
         "  108 /usr/sbin/cfprefsd agent",
     ]) + "\n")
     line = _leftover_check().replace("ps -axo pid=,command=", f"cat {fake}", 1)

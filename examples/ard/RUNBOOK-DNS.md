@@ -1,6 +1,6 @@
 # The ARD demo through DNS-AID: the hosted sellers
 
-The second way to run the ARD demo; [RUNBOOK.md](RUNBOOK.md), with every role on your own Mac, stays the default. Here only the buyer, Maya, runs on your Mac. Her agent finds the two sellers by looking them up in DNS-AID records on `yzhang.io` (the `dns-aid` client reads TXT `_index._agents.yzhang.io`, then SVCB `alder.yzhang.io` and `kestrel.yzhang.io`) and deals with sellers Action State runs as Cloud Run services (`demo/ard/hosted/DESIGN.md`).
+The second way to run the ARD demo; [RUNBOOK.md](RUNBOOK.md), with every role on your own Mac, stays the default. Here only the buyer, Maya, runs on your Mac. Her agent finds the two sellers by looking them up in DNS-AID records on `yzhang.io` (the `dns-aid` client reads TXT `_index._agents.yzhang.io`, then SVCB `alder.yzhang.io` and `kestrel.yzhang.io`) and deals with sellers Action State runs as Cloud Run services (`examples/ard/hosted/DESIGN.md`).
 
 **What it can do, and what it cannot:** Maya finds Alder Print Co. and Kestrel Print, reads each seller's signed terms and History card, buys on the simulated rail (no money moves) and gets her receipt. Both hosted sellers now deliver in full, 200 of 200 badges. It cannot dispute: the hosted sellers refuse disputes ("The guest run does not include disputes: this is a demo seller."), so there is no adjudicator and no ruling. To see a short delivery and a dispute, run [RUNBOOK.md](RUNBOOK.md).
 
@@ -21,7 +21,7 @@ Do steps 1 to 3 of [RUNBOOK.md](RUNBOOK.md) (set-up, the three paths, quit Goose
 ## Open Maya's window
 
 ```
-(cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/goose/open-windows.py --rail fake --hosted)
+(cd ~/ard-demo/evidencebook-skills && .venv/bin/python examples/ard/goose/open-windows.py --rail fake --hosted)
 ```
 
 Then do steps 7 and 8 of RUNBOOK.md for Maya's window. When you are done, shut down with "Shut down and reset" in RUNBOOK.md.
@@ -48,4 +48,4 @@ To check the DNS records are live: `dig NS yzhang.io +short`, then `dig @<one of
 
 ## For whoever operates the demo
 
-The sellers are the Cloud Run services `alder` and `kestrel` (project `fluxxom`, `us-central1`); `demo/ard/hosted/DEPLOY.md` has the procedure for checking them (`/health`, `/build.json`, `signed_check.py`, `hand_guests.py`), redeploying (turns a seller off for about three minutes) and replacing a seller that reached its 100-deal limit or whose witness stamps are refused.
+The sellers are the Cloud Run services `alder` and `kestrel` (project `fluxxom`, `us-central1`); `examples/ard/hosted/DEPLOY.md` has the procedure for checking them (`/health`, `/build.json`, `signed_check.py`, `hand_guests.py`), redeploying (turns a seller off for about three minutes) and replacing a seller that reached its 100-deal limit or whose witness stamps are refused.

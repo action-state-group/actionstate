@@ -1,15 +1,15 @@
 """Cross-check: every judged-instrument pin this repo emits (scripts/
-instrument_pin.py, scripts/judge_bundle.py) is
+instrument_pin.py, judge/judge_bundle.py) is
 accepted by capsule-engine PR #96's own judge_pin rules -- for every real
-call-site pin these tests build. Two layers (tests/fixtures/capsule-engine/
+call-site pin these tests build. Two layers (vectors/skills/capsule-engine/
 README.md): `RealLoaderAccepts` runs capsule-engine's own, real,
 unmodified `_parse_judge_pin()` (pip-installed at the pinned commit,
-requirements.txt) -- the authoritative check; `RealPinsAreAccepted` and
+scripts/skills-requirements.txt) -- the authoritative check; `RealPinsAreAccepted` and
 `MalformedPinsAreRefused` run the same rules reimplemented as a portable,
-offline fast-path (tests/fixtures/capsule-engine/judge_pin_validate.py).
+offline fast-path (vectors/skills/capsule-engine/judge_pin_validate.py).
 Neither claims to cover every pin this repo could ever build (a --rule-ids
 subset whose clauses declare no judge_input_refs at all cannot build a pin;
-scripts/judge_bundle.py refuses that case before calling the judge -- see
+judge/judge_bundle.py refuses that case before calling the judge -- see
 its own run()) -- only the ones these tests actually construct, listed test
 by test.
 
@@ -22,10 +22,10 @@ import pathlib
 import sys
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "scripts" / "judges"))
-sys.path.insert(0, str(ROOT / "tests" / "fixtures" / "capsule-engine"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
+sys.path.insert(0, str(ROOT / "judge" / "judges"))
+sys.path.insert(0, str(ROOT / "vectors" / "skills" / "capsule-engine"))
 
 import jevals  # noqa: E402
 import jev_judge  # noqa: E402
@@ -157,7 +157,7 @@ class PinCoversTheQuestions(unittest.TestCase):
                  f"capsule-engine not installed ({_CAPSULE_ENGINE_IMPORT_ERROR}); "
                  "pip install \"git+https://github.com/action-state-group/"
                  "capsule-engine.git@9069cf70aa562b42c9983d7277ec1ce2e1e34ce5\" "
-                 "(requirements.txt) in a Python >= 3.11 environment")
+                 "(scripts/skills-requirements.txt) in a Python >= 3.11 environment")
 class RealLoaderAccepts(unittest.TestCase):
     """capsule-engine's own, real, unmodified `_parse_judge_pin()`
     (`capsule_engine.packs.loader`, commit 9069cf70aa562b42c9983d7277ec1ce2e1e34ce5)

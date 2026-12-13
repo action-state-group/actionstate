@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A test rater standing in for the user's designated rater: it rates the blind packets.
 
-It sees only what any rater would (the packets written by scripts/run_weekly.py, which
+It sees only what any rater would (the packets written by judge/run_weekly.py, which
 carry no verdict) and rates each by its packet_id, from a hash of its case and clause, independent of the stub
 judge's, so agreement is partial. Each rating's `rated_at` is the time the stand-in runs
 (at a -06:00 offset), which is after the packets were written and not in the future, as the run requires of

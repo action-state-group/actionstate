@@ -1,6 +1,6 @@
 """packs/catalog.json (#709): every pack listed once, with the digest the pack itself gives.
 
-The check is scripts/check_catalog.py; this runs it in the `unit` job (`python -m unittest discover`),
+The check is compiler/check_catalog.py; this runs it in the `unit` job (`python -m unittest discover`),
 which is the CI job that fails a pull request whose catalog and packs disagree.
 """
 import copy
@@ -11,12 +11,12 @@ import sys
 import tempfile
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 import check_catalog  # noqa: E402
 
 CATALOG = json.loads((ROOT / "packs" / "catalog.json").read_text())
-SUPPORTED = {"packs/inference-deals", "packs/sticker-sale", "scripts/specs/agent-activity-starter.yaml"}
+SUPPORTED = {"packs/inference-deals", "packs/sticker-sale", "compiler/specs/agent-activity-starter.yaml"}
 
 
 class CatalogMatchesThePacks(unittest.TestCase):
@@ -51,7 +51,7 @@ class CatalogMatchesThePacks(unittest.TestCase):
     def test_no_compiled_pack_is_left_under_demo(self):
         # A compiled pack is a compiled.json, a pack-definition.json or a compiler-written contract.json.
         left = [p.relative_to(ROOT).as_posix() for name in ("compiled.json", "pack-definition.json")
-                for p in (ROOT / "demo").rglob(name) if "sample" not in p.parts and "node_modules" not in p.parts]
+                for p in (ROOT / "examples").rglob(name) if "sample" not in p.parts and "node_modules" not in p.parts]
         self.assertEqual(left, [])
 
 

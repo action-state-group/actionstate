@@ -21,7 +21,7 @@ SKILL_DIRS = ("buy-with-evidence", "sell-with-evidence")
 
 
 def _scanned():
-    """Every prompt, skill, recipe, doc and source the scan covers: text under demo/ard and skills/, except the vendored
+    """Every prompt, skill, recipe, doc and source the scan covers: text under examples/ard and skills/, except the vendored
     viewer, the tests (which hold the retired words as negative cases) and the module that names them."""
     for base in (ARD, ROOT / "skills"):
         for p in sorted(base.rglob("*")):

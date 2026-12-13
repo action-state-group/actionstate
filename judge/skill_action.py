@@ -5,11 +5,11 @@ The exercise scripts (run_daily.py, run_weekly.py) seal their own steps. This is
 for the actions a skill runs by hand from its SKILL.md: install, discover, map,
 `contract validate`, `book result build`, and any other step. It runs the command,
 passes its stdout and stderr through unchanged, and seals one record of it with
-`capsulectl publish` (scripts/capsulectl_calls.py: skill_action_record).
+`capsulectl publish` (judge/capsulectl_calls.py: skill_action_record).
 
     skill_action.py --profile NAME --skill outcome-pack-author --action pack-validate \\
         --input source=pack-source.yaml \\
-        -- python3 scripts/pack_compile.py validate pack-source.yaml
+        -- python3 compiler/pack_compile.py validate pack-source.yaml
 
 The record carries digests only: of each --input file, of the command's stdout,
 and of its argv. It never carries file contents, paths, the profile or the

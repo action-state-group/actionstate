@@ -2,8 +2,8 @@
 
 A Result of type-`calibration` claims (evidence-result-v0 section 4.1) cites exactly one
 calibration-summary/v1 record and otherwise only human-rating/v1 records, one claim per
-summary. This module reads those records out of the book (scripts/rollup_day.py) and adds
-the claims to a merged window Result (scripts/merge_results.py).
+summary. This module reads those records out of the book (judge/rollup_day.py) and adds
+the claims to a merged window Result (judge/merge_results.py).
 
 Which ratings a claim cites is the reading AAC's outcome-report reader makes: a rating
 binds to the requirement claim that cites the report it rated, so a claim cites the
@@ -57,12 +57,12 @@ def _week_of(record_id):
 def calibration_records(capsule_bodies, summary_prefix, expected_pin=None):
     """JSON-ready {"summaries": [...], "ratings": [...]} from (capsule_id, body) pairs: the
     weekly calibration-summary/v1 records whose record_id starts with `summary_prefix`
-    (scripts/calibration_summary.py's URN and the contract) and, when `expected_pin` is
+    (judge/calibration_summary.py's URN and the contract) and, when `expected_pin` is
     given, calibrate that pin, and every human-rating/v1 record. Each names its week from
     its record_id; a record whose week cannot be read is left out.
 
     The newest summary of a week and judge pin stands for them: a week rated in two sittings
-    before scripts/run_weekly.py refused ratings after a sealed summary (#853) holds two
+    before judge/run_weekly.py refused ratings after a sealed summary (#853) holds two
     summaries for one week and pin, both stamped with the week's end, so their computed_at
     ties and only log order tells them apart (#852). `capsule_bodies` must therefore be in
     log order (capsulectl_calls.list_capsules), never sorted first: the last summary of each
@@ -95,7 +95,7 @@ def add_calibration_claims(document, records, first_day, last_day, cited=None):
     summary then the week's ratings of the reports the document's requirement claims cite.
     `cited` names those reports when the claims cite something else: over a case set they cite
     case_bundle records, and the clause reports they roll up are the caller's to say
-    (scripts/run_case_set.py). Updates aggregate buckets and coverage; returns the number of
+    (judge/run_case_set.py). Updates aggregate buckets and coverage; returns the number of
     claims added."""
     if cited is None:
         cited = {e["digest"] for c in document["claims"] if c.get("type") in (None, "requirement")

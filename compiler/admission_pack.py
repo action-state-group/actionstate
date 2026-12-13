@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A `scope.kind: admission` pack source: validation, and what it compiles to,
 the Evidence Contract and pack-definition.json, the pinned artifact (admission
-pack profile v0, docs/admission-pack-profile-v0.md).
+pack profile v0, docs/skills/admission-pack-profile-v0.md).
 
 An admission pack is the relying party's policy over what it has received about
 a counterparty, run before the act (#51; Steven's 2026-10-30 ruling: admission

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """evidencebook-skills#342 (carried by #340): the RUNBOOK's header is the one place for the pins a person's install uses, so
-the set-up script (setup.sh, #364) and the code's own pins must agree with it; the ard-demo CI job and scripts/check.sh pin
+the set-up script (setup.sh, #364) and the code's own pins must agree with it; the ard-demo CI job and scripts/skills-check.sh pin
 none of ours and follow main instead, recording the commits (#513, #892)."""
 from __future__ import annotations
 
@@ -17,13 +17,13 @@ SETUP = (HERE / "setup.sh").read_text()
 CI = (HERE.parents[1] / ".github" / "workflows" / "tests.yml").read_text()
 
 
-PINS = (HERE.parents[1] / "release-set.pin").read_text()
+PINS = (HERE.parents[1] / "examples/release-set.pin").read_text()
 
 
 def _pin(name: str) -> str:
-    """A version release-set.pin names (``name=value``)."""
+    """A version examples/release-set.pin names (``name=value``)."""
     m = re.search(rf"^{name}=(\S+)$", PINS, re.M)
-    assert m, f"release-set.pin names no {name}"
+    assert m, f"examples/release-set.pin names no {name}"
     return m.group(1)
 
 
@@ -35,7 +35,7 @@ def test_setup_resolves_what_is_ours_when_it_runs_and_the_header_pins_none_of_it
     for name in ("RELEASE_SET", "ENGINE_ASSET", "ENGINE_DIGEST", "EVIDENCEBOOK_COMMIT", "CAPSULE_CLI_COMMIT", "CAPSULE_ENGINE_COMMIT"):
         assert re.search(rf'^{name}=""$', SETUP, re.M), f"setup.sh fixes {name}"
     assert not re.search(r"\b[0-9a-f]{40}\b", SETUP), "setup.sh holds a commit"
-    assert "resolve_release_set" in SETUP and "demo/ard/release_set.sh" in SETUP
+    assert "resolve_release_set" in SETUP and "examples/ard/release_set.sh" in SETUP
     assert "CAPSULE_ENGINE_TAG" not in SETUP, "a release's engine is its asset, not a go/ tag"
     assert "not pinned here" in HEADER and "newest published release set" in HEADER
     assert not re.search(r"capsulectl v\d+\.\d+\.\d+, installed from", HEADER)
@@ -56,7 +56,7 @@ def test_ci_runs_main_of_the_four_dependencies():
     assert "actions/cache" not in job.split("steps:", 1)[1], "a binary cache would serve an older main"
     assert "rev-parse HEAD" in job and "GITHUB_STEP_SUMMARY" in job, "the job must record the commits it built"
     # the plugin is built against the capsule-viewer checkout and the History script comes from it, through setup.sh's own helper
-    assert "demo/ard/main_viewer.sh" in job and "viewer_modfile" in job and "viewer_history_bundle" in job
+    assert "examples/ard/main_viewer.sh" in job and "viewer_modfile" in job and "viewer_history_bundle" in job
     assert 'GOFLAGS="-modfile=$RUNNER_TEMP/modfile/go.mod"' in job and "ARD_VIEWER_MAIN=" in job and "GITHUB_ENV" in job
     assert "go version -m" in job and "$GITHUB_WORKSPACE/.deps/capsule-viewer/go" in job, "the job must check the replacement took"
 
@@ -85,13 +85,13 @@ def test_the_third_party_versions_are_written_in_release_set_pin_only():
     """evidencebook-skills#942: set-up and the window launcher read them there; neither holds a number of its own."""
     assert re.search(r'^GOOSE_VERSION=""$', SETUP, re.M) and re.search(r'^ACP_VERSION=""$', SETUP, re.M)
     launcher = (HERE / "goose" / "open-windows.py").read_text()
-    assert f'"{_pin("acp")}"' not in launcher and "release-set.pin" in launcher
+    assert f'"{_pin("acp")}"' not in launcher and "examples/release-set.pin" in launcher
     assert not re.search(r"^capsulectl=", PINS, re.M), "the release set's manifest names the capsulectl version"
 
 
 def test_ci_and_the_local_check_follow_capsule_anchor_main_and_the_testbed_keeps_its_pin():
     """evidencebook-skills#892: the local witness and the countersigner of ard-demo's end-to-end test come from capsule-anchor
-    main, resolved once per run and recorded, in CI (both legs) and in scripts/check.sh; the interactive testbed keeps its own
+    main, resolved once per run and recorded, in CI (both legs) and in scripts/skills-check.sh; the interactive testbed keeps its own
     pin, which neither follows."""
     import testbed
 
@@ -118,7 +118,7 @@ def test_ci_and_the_local_check_follow_capsule_anchor_main_and_the_testbed_keeps
         gate = re.search(r"\n\s+if: (.*)\n", job.split(step, 1)[1].split("run: |", 1)[0]).group(1)
         assert "!cancelled() && steps.build.outcome == 'success'" in gate and "countersigner" not in gate, step
 
-    check = (HERE.parents[1] / "scripts" / "check.sh").read_text()
+    check = (HERE.parents[1] / "scripts" / "skills-check.sh").read_text()
     body = check.split("\njob_ard_demo() {", 1)[1].split("\n}\n", 1)[0]
     assert "anchor_sha=$(main_sha capsule-anchor)" in body and body.count("main_sha capsule-anchor") == 1
     assert 'local_witness "$wdir" "$anchor_sha"' in body and "--no-cache" in body and "capsule-anchor@$anchor_sha" in body
@@ -154,7 +154,7 @@ def test_the_countersigner_is_the_header_capsule_anchor():
 
 def test_fast_ci_follows_the_siblings_main():
     """evidencebook-skills#513: fast.yml's jobs build or check out the siblings at main and print the commits; the pins that
-    stays is the judge pin in requirements.txt, tied to something that must not move with main."""
+    stays is the judge pin in scripts/skills-requirements.txt, tied to something that must not move with main."""
     fast = (HERE.parents[1] / ".github" / "workflows" / "fast.yml").read_text()
     assert not re.search(r"(?m)^\s+[A-Z_]+_REF: [0-9a-f]{40}", fast), "fast.yml pins a sibling"
     assert not re.search(r"CAPSULECTL_VERSION|AAC_REF|CAPSULE_CLI_REF|EVIDENCEBOOK_REF", fast)

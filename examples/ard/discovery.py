@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The demo's discovery stand-ins (design note ``docs/design/ard-buyer-seller-skills.md`` §3.6 items 4-5).
+"""The demo's discovery stand-ins (design note ``docs/skills/design/ard-buyer-seller-skills.md`` §3.6 items 4-5).
 
 Each seller's own origin serves its ``/.well-known/ard.json`` (ARD v0.91 §5.1: a manifest with an
 ``entries`` array) and its signed ``evidence-commitment/1``, on a local port of its own. A

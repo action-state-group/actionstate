@@ -5,9 +5,9 @@
 
 The evaluator is its own party with its own key and book (u534: each judge signs
 its own verdict under its own key). It reads the case's transcript and tool log,
-runs the repository's existing contract path on them (scripts/run_daily.py's
+runs the repository's existing contract path on them (judge/run_daily.py's
 case_answers over packs/tau2-outcomes/compiled/compiled.json: the judge for judged clauses,
-scripts/recompute.py's checkers where the contract asks), rolls the nine criteria
+judge/recompute.py's checkers where the contract asks), rolls the nine criteria
 up into the three checks, and publishes one signed verdict record in its own book.
 The airline's journal then cites that record: the airline holds the verdict, it does
 not restate it as its own. The citation names no record id (a digest's digit runs in
@@ -16,11 +16,11 @@ the airline's own text can read as private values to capsulectl's share gate, #9
 the citing record's, and ``evaluation.json`` is the latest evaluation.
 
 The default judge is goose_judge.py, the repository's Goose judge
-(scripts/judges/goose_judge.py) run as an experiment: the model your own Goose
+(judge/judges/goose_judge.py) run as an experiment: the model your own Goose
 configuration names reads the case, and the verdict record names it
 goose_judge.MODEL_ID, an unpinned experiment. To judge under a pin, pass
 ``--judge-cmd "python3 goose_judge.py --provider claude-acp --model M --goose-version V"``
-with ``--judge-model-id goose:claude-acp:M`` (docs/goose-judge.md; claude-acp is the one provider a
+with ``--judge-model-id goose:claude-acp:M`` (docs/skills/goose-judge.md; claude-acp is the one provider a
 pinned Goose judge accepts); ``--judge-cmd`` also runs
 the rubric's jev-1.13.0 judge, which costs money per call. ``--judge mock`` uses
 jev_judge.py's mock backend, a hash of the request with no model. The verdict
@@ -41,7 +41,7 @@ import records
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 SPEC = REPO / "packs" / "tau2-outcomes" / "compiled" / "compiled.json"
-sys.path.insert(0, str(REPO / "scripts"))
+sys.path[:0] = [str(REPO / "compiler"), str(REPO / "judge")]
 
 MOCK_JUDGE = f"{sys.executable} {REPO / 'scripts' / 'judges' / 'jev_judge.py'}"
 GOOSE_JUDGE = f"{sys.executable} {HERE / 'goose_judge.py'}"
@@ -68,7 +68,7 @@ def ensure_evaluator(store: records.Store) -> str:
 
 
 def messages(case_dir: Path) -> list[dict]:
-    """The case as tau2 messages (the shape demo/quickstart/tau2_reader.py seals): the
+    """The case as tau2 messages (the shape examples/quickstart/tau2_reader.py seals): the
     conversation turns and the airline agent's tool calls, in time order."""
     turns = json.loads((case_dir / "transcript.json").read_text())
     calls_path = case_dir / "tool_calls.jsonl"
@@ -187,7 +187,7 @@ def main() -> None:
         os.environ["JEV_JUDGE_BACKEND"] = "mock"
         judge_cmd, model_id = MOCK_JUDGE, None
     if model_id is None:
-        sys.path.insert(0, str(REPO / "scripts" / "judges"))
+        sys.path.insert(0, str(REPO / "judge" / "judges"))
         import jev_judge
         model_id = jev_judge.sealed_model_id(jev_judge.PINNED_MODEL)
     from capsulectl_calls import EvidenceUnavailable

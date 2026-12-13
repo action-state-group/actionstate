@@ -338,7 +338,7 @@ def test_an_old_stage_without_a_lock_that_names_this_home_is_stopped(mac, tmp_pa
 
 @needs_lsof
 def test_a_stage_from_an_older_commit_of_this_checkout_is_stopped(mac, tmp_path, monkeypatch):
-    # run from this checkout's demo/ard by a relative path, naming no home: its script is ours whatever commit it was
+    # run from this checkout's examples/ard by a relative path, naming no home: its script is ours whatever commit it was
     home, _, _ = mac
     folder = tmp_path / "scripts" / "checkout-demo-ard"
     monkeypatch.setattr(reset, "HERE", folder.resolve())
@@ -634,9 +634,9 @@ def test_reset_fails_when_main_cannot_be_followed_and_falls_back_to_nothing(tmp_
 def test_a_refused_reset_does_not_touch_main(mac, monkeypatch, tmp_path):
     """The refresh is the reset's last step: a reset that refuses (Goose runs) changes and rebuilds nothing."""
     home, _, _ = mac
-    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "demo"))
-    (tmp_path / "demo").mkdir()
-    (tmp_path / "demo" / "resolved.txt").write_text("mode: main\n")
+    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "examples"))
+    (tmp_path / "examples").mkdir()
+    (tmp_path / "examples" / "resolved.txt").write_text("mode: main\n")
     calls = _fake_setup(monkeypatch)
     monkeypatch.setattr(reset, "goose_running", lambda: True)
     monkeypatch.setattr(reset, "goose_pids", lambda: [4242])

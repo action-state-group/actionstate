@@ -1,4 +1,4 @@
-"""scripts/check.sh: its job selection (evidencebook-skills#425: the end-to-end jobs, ard-demo and tau2-live, run only
+"""scripts/skills-check.sh: its job selection (evidencebook-skills#425: the end-to-end jobs, ard-demo and tau2-live, run only
 with --full, asked through `--plan`, which runs no job; #682: hosted-image only for a change CI's own rule would check)
 and its runner (#419).
 
@@ -18,12 +18,12 @@ import unittest
 
 import yaml
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-CHECK = ROOT / "scripts" / "check.sh"
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+CHECK = ROOT / "scripts" / "skills-check.sh"
 FAST = ["unit", "hosted-unit", "hosted-image", "admission-engine", "live-engine", "report-grades", "obligations-report",
         "obligations-outcomes", "obligations-guide", "terms-studio-v1", "contracts", "neutrality", "release-set",
         "ard-demo-unit", "tau2-live-unit"]
-HOSTED_SKIP = "hosted-image: skipped (no change under demo/ard outside its tests, as in CI)"
+HOSTED_SKIP = "hosted-image: skipped (no change under examples/ard outside its tests, as in CI)"
 E2E = ["ard-demo", "tau2-live"]
 GIT_ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid", "GIT_CONFIG_GLOBAL": os.devnull,
@@ -41,7 +41,7 @@ class Selection(unittest.TestCase):
 
     def test_the_default_skips_the_end_to_end_jobs(self):
         self.assertEqual(self.plan(), [f"{job}: runs" for job in FAST] +
-                         [f"{job}: skipped (scripts/check.sh --full runs it)" for job in E2E])
+                         [f"{job}: skipped (scripts/skills-check.sh --full runs it)" for job in E2E])
 
     def test_full_runs_every_job(self):
         self.assertEqual(self.plan("--full"), [f"{job}: runs" for job in FAST + E2E])
@@ -108,7 +108,7 @@ class Selection(unittest.TestCase):
     def test_an_unknown_argument_is_refused(self):
         run = subprocess.run([str(CHECK), "--fast"], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
         self.assertEqual(run.returncode, 2)
-        self.assertIn("usage: scripts/check.sh [--full|--light] [--plan]", run.stderr)
+        self.assertIn("usage: scripts/skills-check.sh [--full|--light] [--plan]", run.stderr)
 
 
 class Stubbed(unittest.TestCase):
@@ -127,8 +127,8 @@ class Stubbed(unittest.TestCase):
         marker = "# Every job starts at once"
         self.assertIn(marker, text)
         # hosted-image runs whatever the repository holds, so the runner's tests see every job.
-        (repo / "scripts" / "check.sh").write_text(text.replace(marker, self.HOSTED + self.STUBS + marker, 1))
-        (repo / "scripts" / "check.sh").chmod(0o755)
+        (repo / "scripts" / "skills-check.sh").write_text(text.replace(marker, self.HOSTED + self.STUBS + marker, 1))
+        (repo / "scripts" / "skills-check.sh").chmod(0o755)
         tools = self.dir / "tools"
         tools.mkdir()
         for tool in ("gh", "go", "uv"):  # only looked up before the runner; the stubs call none of them
@@ -181,7 +181,7 @@ job_tau2_live() {
         return False
 
     def test_a_failing_job_fails_the_run_and_the_others_still_finish(self):
-        run = subprocess.run([str(self.repo / "scripts" / "check.sh"), "--full"], cwd=self.repo, env=self.env,
+        run = subprocess.run([str(self.repo / "scripts" / "skills-check.sh"), "--full"], cwd=self.repo, env=self.env,
                              capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
         self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
         self.assertIn("check.sh: FAILED: contracts", run.stderr)
@@ -193,19 +193,19 @@ job_tau2_live() {
         self.assertEqual(summary, want)
 
     def test_the_default_run_starts_no_end_to_end_job(self):
-        run = subprocess.run([str(self.repo / "scripts" / "check.sh")], cwd=self.repo, env=self.env,
+        run = subprocess.run([str(self.repo / "scripts" / "skills-check.sh")], cwd=self.repo, env=self.env,
                              capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
         self.assertEqual(run.returncode, 1, run.stdout + run.stderr)  # the contracts stub fails
         for job in FAST:
             self.assertRegex(run.stdout, rf"(?m)^=== {job}: (pass|FAIL) ")
         for job in E2E:
             self.assertNotRegex(run.stdout, rf"(?m)^(=== {job}$|ran {job}$)")
-            self.assertRegex(run.stdout, rf"(?m)^{job} +skipped \(scripts/check.sh --full runs it\)$")
+            self.assertRegex(run.stdout, rf"(?m)^{job} +skipped \(scripts/skills-check.sh --full runs it\)$")
         self.assertFalse((self.dir / "grandchild").exists(), "the tau2-live stub ran")
 
     def test_a_term_stops_every_job_and_what_it_started(self):
         env = {**self.env, "HANG": "1"}
-        proc = subprocess.Popen([str(self.repo / "scripts" / "check.sh"), "--full"], cwd=self.repo, env=env,
+        proc = subprocess.Popen([str(self.repo / "scripts" / "skills-check.sh"), "--full"], cwd=self.repo, env=env,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True)
         marker = self.dir / "grandchild"
 
@@ -243,7 +243,7 @@ job_tau2_live() {
         # SIGKILL to the runner alone, as a Python timeout sends it, skips its cleanup: the stub's grandchild must still
         # end on its own, and with it the job's process group, within LEFTOVER_LIMIT seconds (#895).
         env = {**self.env, "HANG": "1", "TMPDIR": str(self.dir)}  # where Linux's mktemp puts the runner's $tmp
-        proc = subprocess.Popen([str(self.repo / "scripts" / "check.sh"), "--full"], cwd=self.repo, env=env,
+        proc = subprocess.Popen([str(self.repo / "scripts" / "skills-check.sh"), "--full"], cwd=self.repo, env=env,
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
         marker = self.dir / "grandchild"
         group = []
@@ -304,7 +304,7 @@ done
         (real / "pages").mkdir()
         # ARD_OPEN_PAGES=1 in the caller's shell never reaches a job, so no job opens a page in the browser (#465)
         env = {**self.env, "ARD_HOME": str(real), "ARD_RAIL": "lightning", "ARD_WITNESS": "public", "ARD_OPEN_PAGES": "1"}
-        run = subprocess.run([str(self.repo / "scripts" / "check.sh"), "--full"], cwd=self.repo, env=env,
+        run = subprocess.run([str(self.repo / "scripts" / "skills-check.sh"), "--full"], cwd=self.repo, env=env,
                              capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         seen = {}
@@ -341,7 +341,7 @@ fi
     def run_check(self, **env):
         caller = self.dir / "caller-tmp"
         caller.mkdir()
-        run = subprocess.run([str(self.repo / "scripts" / "check.sh"), "--full"], cwd=self.repo,
+        run = subprocess.run([str(self.repo / "scripts" / "skills-check.sh"), "--full"], cwd=self.repo,
                              env={**self.env, "TMPDIR": f"{caller}/", **env}, capture_output=True, text=True,
                              stdin=subprocess.DEVNULL, timeout=60)
         self.assertEqual(list(caller.iterdir()), [], "the run left something in the caller's TMPDIR")
@@ -368,14 +368,14 @@ fi
 
 class HostedGate(Stubbed):
     """hosted-image runs only when CI's hosted-image job would check the change (fast.yml, "Did this change touch
-    demo/ard/hosted?"): a path under demo/ard outside demo/ard/tests, or fast.yml, differs from the merge base with
+    examples/ard/hosted?"): a path under examples/ard outside examples/ard/tests, or fast.yml, differs from the merge base with
     origin/main. Here uncommitted and untracked changes count too, and a base that cannot be found runs it (#682)."""
 
     HOSTED = ""
 
     def setUp(self):
         super().setUp()
-        for path in ("demo/ard/hosted/server.py", "demo/ard/tests/test_x.py", ".github/workflows/fast.yml", "README.md"):
+        for path in ("examples/ard/hosted/server.py", "examples/ard/tests/test_x.py", ".github/workflows/fast.yml", "README.md"):
             (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
             (self.repo / path).write_text("v1\n")
         (self.repo / ".gitignore").write_text("*.seed\n")
@@ -387,7 +387,7 @@ class HostedGate(Stubbed):
         subprocess.run(["git", *args], cwd=self.repo, env=GIT_ENV, check=True)
 
     def hosted(self):
-        run = subprocess.run([str(self.repo / "scripts" / "check.sh"), "--plan"], cwd=self.repo, env=self.env,
+        run = subprocess.run([str(self.repo / "scripts" / "skills-check.sh"), "--plan"], cwd=self.repo, env=self.env,
                              capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         line = [line for line in run.stdout.splitlines() if line.startswith("hosted-image:")]
@@ -406,13 +406,13 @@ class HostedGate(Stubbed):
 
     def test_a_change_outside_demo_ard_or_only_to_its_tests_skips_it(self):
         self.commit("README.md")
-        self.commit("demo/ard/tests/test_x.py")
-        (self.repo / "demo/ard/tests/test_new.py").write_text("x\n")
-        (self.repo / "demo/ard/hosted/signing.seed").write_text("ignored\n")
+        self.commit("examples/ard/tests/test_x.py")
+        (self.repo / "examples/ard/tests/test_new.py").write_text("x\n")
+        (self.repo / "examples/ard/hosted/signing.seed").write_text("ignored\n")
         self.assertFalse(self.hosted())
 
     def test_a_committed_change_under_demo_ard_runs_it(self):
-        self.commit("demo/ard/hosted/server.py")
+        self.commit("examples/ard/hosted/server.py")
         self.assertTrue(self.hosted())
 
     def test_a_change_to_fast_yml_runs_it(self):
@@ -420,17 +420,17 @@ class HostedGate(Stubbed):
         self.assertTrue(self.hosted())
 
     def test_an_uncommitted_change_runs_it(self):
-        (self.repo / "demo/ard/hosted/server.py").write_text("edited\n")
+        (self.repo / "examples/ard/hosted/server.py").write_text("edited\n")
         self.assertTrue(self.hosted())
 
     def test_an_untracked_file_under_demo_ard_runs_it(self):
-        (self.repo / "demo/ard/hosted/new.py").write_text("x\n")
+        (self.repo / "examples/ard/hosted/new.py").write_text("x\n")
         self.assertTrue(self.hosted())
 
     def test_a_change_merged_on_main_since_the_branch_does_not_run_it(self):
-        # main moves on (a demo/ard change of someone else's); this branch changes nothing there
+        # main moves on (a examples/ard change of someone else's); this branch changes nothing there
         self.git("checkout", "-q", "-b", "side")
-        self.commit("demo/ard/hosted/server.py", "main's\n")
+        self.commit("examples/ard/hosted/server.py", "main's\n")
         self.git("update-ref", "refs/remotes/origin/main", "HEAD")
         self.git("checkout", "-q", "main")
         self.assertFalse(self.hosted())
@@ -451,7 +451,7 @@ for j in "${jobs[@]}"; do [[ $j == hosted-image ]] || eval "job_${j//-/_}() { :;
         docker = self.dir / "tools" / "docker"
         docker.write_text("#!/bin/sh\necho \"docker $*\" >>\"$OUT/docker-calls\"\nexit 1\n")
         docker.chmod(0o755)
-        run = subprocess.run([str(self.repo / "scripts" / "check.sh")], cwd=self.repo, env=self.env,
+        run = subprocess.run([str(self.repo / "scripts" / "skills-check.sh")], cwd=self.repo, env=self.env,
                              capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
         self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
         self.assertIn("hosted-image: the Docker daemon does not answer (docker info failed)", run.stdout)
@@ -484,13 +484,13 @@ exit 0
         docker = self.dir / "tools" / "docker"
         docker.write_text(self.DOCKER)
         docker.chmod(0o755)
-        smoke = self.repo / "demo" / "ard" / "hosted" / "smoke.sh"
+        smoke = self.repo / "examples" / "ard" / "hosted" / "smoke.sh"
         smoke.parent.mkdir(parents=True)
         smoke.write_text("#!/bin/sh\necho \"SMOKE OK: $1 $2 on port $SMOKE_PORT\"\n")
         smoke.chmod(0o755)
 
     def run_check(self, **env):
-        return subprocess.run([str(self.repo / "scripts" / "check.sh")], cwd=self.repo, env={**self.env, **env},
+        return subprocess.run([str(self.repo / "scripts" / "skills-check.sh")], cwd=self.repo, env={**self.env, **env},
                               capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
 
     def calls(self):
@@ -522,10 +522,10 @@ exit 0
 class Light(Stubbed):
     """--light (evidencebook-skills#1032) in a repository of its own, asked through `--plan`: what each change selects."""
 
-    FILES = ["scripts/rollup.py", "tests/test_rollup.py", "tests/test_check_sh.py", "demo/ard/pages.py",
-             "demo/ard/goose/open-windows.py", "demo/ard/tests/test_testbed.py", "demo/ard/tests/test_e2e.py",
-             "demo/tau2-live/run.py", "demo/ard/hosted/server.py", "demo/backfill/strip_labels.py", "tests/tau2_book.sh", "requirements.txt",
-             "README.md", "demo/ard/RUNBOOK.md", "demo/ard/tests/test_runbook.py", "docs/ROLLUP.md"]
+    FILES = ["judge/rollup.py", "judge/tests/test_rollup.py", "judge/tests/test_check_sh.py", "examples/ard/pages.py",
+             "examples/ard/goose/open-windows.py", "examples/ard/tests/test_testbed.py", "examples/ard/tests/test_e2e.py",
+             "examples/tau2-live/run.py", "examples/ard/hosted/server.py", "examples/backfill/strip_labels.py", "judge/tests/tau2_book.sh", "scripts/skills-requirements.txt",
+             "README.md", "examples/ard/RUNBOOK.md", "examples/ard/tests/test_runbook.py", "docs/ROLLUP.md"]
 
     def setUp(self):
         super().setUp()
@@ -543,11 +543,11 @@ class Light(Stubbed):
     def write(self, name, text):
         (self.repo / name).parent.mkdir(parents=True, exist_ok=True)
         # check.sh itself keeps its text: the copy is the script under test.
-        if name != "scripts/check.sh":
+        if name != "scripts/skills-check.sh":
             (self.repo / name).write_text(text)
 
     def run_light(self):
-        return subprocess.run([str(self.repo / "scripts" / "check.sh"), "--light", "--plan"], capture_output=True,
+        return subprocess.run([str(self.repo / "scripts" / "skills-check.sh"), "--light", "--plan"], capture_output=True,
                               text=True, stdin=subprocess.DEVNULL, timeout=60, env=GIT_ENV)
 
     def runs(self, *changed):
@@ -564,12 +564,12 @@ class Light(Stubbed):
         self.assertEqual(self.runs("README.md"), self.ALWAYS)
 
     def test_a_script_takes_its_test(self):
-        self.assertEqual(self.runs("scripts/rollup.py"), self.ALWAYS + ["unit-touched: runs (test_rollup)"])
+        self.assertEqual(self.runs("judge/rollup.py"), self.ALWAYS + ["unit-touched: runs (test_rollup)"])
 
     def test_a_test_name_matches_case_included(self):
         # #1042: on macOS, -f accepts test_RUNBOOK.py for test_runbook.py, and pytest then collects nothing.
-        self.assertEqual(self.runs("demo/ard/RUNBOOK.md"),
-                         self.ALWAYS + ["ard-touched: runs (demo/ard/tests/test_runbook.py)"])
+        self.assertEqual(self.runs("examples/ard/RUNBOOK.md"),
+                         self.ALWAYS + ["ard-touched: runs (examples/ard/tests/test_runbook.py)"])
         self.assertEqual(self.runs("docs/ROLLUP.md"), self.ALWAYS + ["unit-touched: runs (test_rollup)"])
 
     def test_a_directory_named_like_a_test_is_not_taken(self):
@@ -580,42 +580,42 @@ class Light(Stubbed):
         self.assertIn("unit-touched: skipped", run.stdout)
 
     def test_the_goose_script_takes_the_real_goose_test(self):
-        self.assertEqual(self.runs("demo/ard/goose/open-windows.py"),
-                         self.ALWAYS + ["ard-touched: runs (demo/ard/tests/test_testbed.py)"])
+        self.assertEqual(self.runs("examples/ard/goose/open-windows.py"),
+                         self.ALWAYS + ["ard-touched: runs (examples/ard/tests/test_testbed.py)"])
 
     def test_the_end_to_end_test_is_not_taken(self):
-        self.assertEqual(self.runs("demo/ard/tests/test_e2e.py"), self.ALWAYS)
+        self.assertEqual(self.runs("examples/ard/tests/test_e2e.py"), self.ALWAYS)
 
     def test_the_small_demo_suites_run_whole(self):
-        self.assertEqual(self.runs("demo/tau2-live/run.py", "demo/ard/hosted/server.py"),
+        self.assertEqual(self.runs("examples/tau2-live/run.py", "examples/ard/hosted/server.py"),
                          self.ALWAYS + ["hosted-unit: runs", "tau2-live-unit: runs"])
 
     def test_a_backfill_change_takes_only_its_own_tests(self):
         # Not unit-touched with no module named, which would be the whole of tests/.
-        self.assertEqual(self.runs("demo/backfill/strip_labels.py"), self.ALWAYS + ["backfill-unit: runs"])
-        self.assertEqual(self.runs("demo/backfill/strip_labels.py", "scripts/rollup.py"),
+        self.assertEqual(self.runs("examples/backfill/strip_labels.py"), self.ALWAYS + ["backfill-unit: runs"])
+        self.assertEqual(self.runs("examples/backfill/strip_labels.py", "judge/rollup.py"),
                          self.ALWAYS + ["unit-touched: runs (test_rollup)", "backfill-unit: runs"])
 
     def test_the_backfill_tests_run_once(self):
-        # requirements.txt makes unit-touched run every module through job_unit, which must leave them to backfill-unit.
+        # scripts/skills-requirements.txt makes unit-touched run every module through job_unit, which must leave them to backfill-unit.
         body = CHECK.read_text().split("\njob_unit() {", 1)[1].split("\n}\n", 1)[0]
         self.assertIn("((!all || light)) ||", body)
 
     def test_shared_inputs_take_the_jobs_that_read_them(self):
-        self.assertEqual(self.runs("tests/tau2_book.sh"),
+        self.assertEqual(self.runs("judge/tests/tau2_book.sh"),
                          self.ALWAYS + ["report-grades: runs", "obligations-report: runs", "obligations-outcomes: runs"])
-        self.assertEqual(self.runs("requirements.txt"),
+        self.assertEqual(self.runs("scripts/skills-requirements.txt"),
                          self.ALWAYS + ["unit-touched: runs (every module)", "report-grades: runs",
                                         "obligations-report: runs", "obligations-outcomes: runs",
                                         "obligations-guide: runs"])
 
     def test_each_obligations_script_takes_its_own_job(self):
-        for path, jobs in (("tests/fresh_env_obligations.sh", ["obligations-report"]),
-                           ("tests/fresh_env.sh", ["obligations-report"]),
-                           ("tests/fresh_env_outcomes.sh", ["obligations-outcomes"]),
-                           ("tests/quickstart_guide.sh", ["obligations-guide"]),
-                           ("tests/stub_judge.py", ["obligations-report"]),
-                           ("tests/stub_rater.py", ["obligations-report", "obligations-guide"])):
+        for path, jobs in (("judge/tests/fresh_env_obligations.sh", ["obligations-report"]),
+                           ("judge/tests/fresh_env.sh", ["obligations-report"]),
+                           ("judge/tests/fresh_env_outcomes.sh", ["obligations-outcomes"]),
+                           ("judge/tests/quickstart_guide.sh", ["obligations-guide"]),
+                           ("judge/tests/stub_judge.py", ["obligations-report"]),
+                           ("judge/tests/stub_rater.py", ["obligations-report", "obligations-guide"])):
             with self.subTest(path=path):
                 self.setUp()
                 self.assertEqual(self.runs(path), self.ALWAYS + [f"{j}: runs" for j in jobs])
@@ -673,7 +673,7 @@ class CIStillRunsIt(unittest.TestCase):
         self.assertRegex(workflow, r"(?m)^  schedule:\n    - cron: ")
         self.assertRegex(workflow, r"(?m)^  push:\n    branches: \[main\]$")
         filters = re.findall(r'"([^"]+)"', re.search(r"^    paths: \[(.*)\]$", workflow, re.M).group(1))
-        for job, path in (("ard-demo", "demo/ard/**"), ("tau2-live", "demo/tau2-live/**")):
+        for job, path in (("ard-demo", "examples/ard/**"), ("tau2-live", "examples/tau2-live/**")):
             self.assertRegex(workflow, rf"(?m)^  {job}:$")
             self.assertIn(path, filters)
 

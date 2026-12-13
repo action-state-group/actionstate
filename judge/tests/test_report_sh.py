@@ -1,4 +1,4 @@
-"""scripts/report.sh's own wiring, run for real against stand-ins.
+"""judge/report.sh's own wiring, run for real against stand-ins.
 
 A temp copy of the repo's scripts/ has run_daily.py, rollup_day.py and run_case_set.py replaced
 by stubs (rollup_day writes one Result v0 per day in STUB_DAYS, the way the
@@ -18,7 +18,7 @@ import sys
 import tempfile
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 BASH = shutil.which("bash")
 
 
@@ -71,7 +71,7 @@ if os.environ.get("STUB_CALIBRATION"):
     (out / "calibration-records.json").write_text(os.environ["STUB_CALIBRATION"])
 if os.environ.get("STUB_CALIBRATION_BODIES"):
     # The profile book's records in log order, through the real calibration_records, as
-    # scripts/rollup_day.py writes calibration-records.json.
+    # judge/rollup_day.py writes calibration-records.json.
     from calibration_claims import calibration_records
     bodies = [tuple(pair) for pair in json.loads(os.environ["STUB_CALIBRATION_BODIES"])]
     (out / "calibration-records.json").write_text(json.dumps(calibration_records(
@@ -191,14 +191,14 @@ class ReportShJudgedPath(unittest.TestCase):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="test-report-sh-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         shutil.copytree(ROOT / "scripts", self.tmp / "scripts")
-        _exe(self.tmp / "scripts" / "run_daily.py", STUB_RUN_DAILY)
-        _exe(self.tmp / "scripts" / "rollup_day.py", STUB_ROLLUP_DAY)
-        _exe(self.tmp / "scripts" / "run_case_set.py", STUB_RUN_CASE_SET)
+        _exe(self.tmp / "judge" / "run_daily.py", STUB_RUN_DAILY)
+        _exe(self.tmp / "judge" / "rollup_day.py", STUB_ROLLUP_DAY)
+        _exe(self.tmp / "judge" / "run_case_set.py", STUB_RUN_CASE_SET)
         self.ctl = self.tmp / "capsulectl"
         _exe(self.ctl, STUB_CAPSULECTL)
         # A compiled pack contract NOT named compiled.json: no presentation
         # block, so the presentation-digest steps are skipped here (they are
-        # tested in tests/test_presentation_digest.py).
+        # tested in compiler/tests/test_presentation_digest.py).
         self.spec = self.tmp / "contract.json"
         self.spec.write_text(json.dumps({"contract": "stub-pack", "clauses": [{"id": "c1"}],
                                          "judge": {"model_id": "jev-1.13.0"}}))
@@ -216,7 +216,7 @@ class ReportShJudgedPath(unittest.TestCase):
         env.update({"STUB_LOG": str(self.log), "STUB_CAPTURE": str(self.capture), "STUB_DAYS": days,
                     "PATH": f"{pathlib.Path(sys.executable).parent}{os.pathsep}{env.get('PATH', '')}"})
         env.update(env_extra or {})
-        cmd = [self.bash, str(self.tmp / "scripts" / "report.sh"), "--spec", str(self.spec), "--profile", "p",
+        cmd = [self.bash, str(self.tmp / "judge" / "report.sh"), "--spec", str(self.spec), "--profile", "p",
                "--out", str(self.tmp / "report.html"), "--capsulectl", str(self.ctl),
                "--work", str(work or self.tmp / "work"), *args]
         return subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=120)
@@ -415,7 +415,7 @@ class ReportShJudgedPath(unittest.TestCase):
         self.assertEqual(plan["nodes"][0]["params"]["through_seq"], 4)
 
     # The pack's published contract goes to the page build (capsule-viewer#1044). The temp copy of scripts/ reads
-    # its contracts from the temp folder's contracts/ (scripts/published_contracts.py CONTRACTS_DIR).
+    # its contracts from the temp folder's compiler/contracts/ (compiler/published_contracts.py CONTRACTS_DIR).
     def publish(self, ref, tiers):
         id_, _, version = ref.partition("@")
         path = self.tmp / "contracts" / id_ / f"{version}.json"
@@ -650,7 +650,7 @@ class ReportShJudgedPath(unittest.TestCase):
 
     def test_chart_views_that_cannot_be_written_stop_the_run_before_the_page_build(self):
         self.calendar_pack()
-        rows = self.tmp / "scripts" / "calendar_rows.py"
+        rows = self.tmp / "judge" / "calendar_rows.py"
         rows.write_text(rows.read_text().replace("return 0 if write_charts(args.spec, args.out) else 3",
                                                  'sys.exit("charts: cannot write")'))
         earlier = self.earlier_page()
@@ -856,7 +856,7 @@ class ReportShJudgedPath(unittest.TestCase):
 
     def sealed_model_id_and_pin(self, env_extra):
         """What run_daily.py / rollup_day.py are handed as --judge-model-id on the live route, and
-        the judge pin input a pin over it would seal (scripts/judge_pin.py, the same function
+        the judge pin input a pin over it would seal (judge/judge_pin.py, the same function
         run_daily.py calls)."""
         proc = self.run_report("--date", "2026-10-01", "--judge-backend", "live", env_extra=env_extra)
         self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
@@ -866,7 +866,7 @@ class ReportShJudgedPath(unittest.TestCase):
             ids.add(argv[argv.index("--judge-model-id") + 1])
         self.assertEqual(len(ids), 1, ids)
         model_id = ids.pop()
-        sys.path.insert(0, str(ROOT / "scripts"))
+        sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
         try:
             from judge_pin import pin_input
         finally:
@@ -921,7 +921,7 @@ class ReportShJudgedPath(unittest.TestCase):
 # The stub capsulectl above, also serving a profile's own book of clause reports: `judge pin`
 # answers STUB_PIN, `cll list` pages through the capsule ids of STUB_RECORDS (a JSON file,
 # {capsule_id: payload}) and `get` returns one of them as its payload artifact, the shapes
-# scripts/capsulectl_calls.py reads, and `profile show` names an operator (scripts/run_daily.py reads
+# judge/capsulectl_calls.py reads, and `profile show` names an operator (judge/run_daily.py reads
 # it before it finds no case books). A capsule it does not hold (the case record a report
 # cites) is refused, which provenance_mode_of() reads as "states no mode".
 STUB_CAPSULECTL_WITH_BOOK = STUB_CAPSULECTL.replace(
@@ -944,8 +944,8 @@ elif argv[:3] == ["book", "result", "build"]:''', 1)
 
 @unittest.skipIf(BASH is None or shutil.which("jq") is None, "needs bash and jq")
 class ReportShRealRollupOnAClauseWithoutCheckId(unittest.TestCase):
-    """report.sh's judged path on a profile with no case books runs the real scripts/rollup_day.py
-    and scripts/run_daily.py (only capsulectl stands in) over packs/tau2-airline-policy/compiled/compiled.json,
+    """report.sh's judged path on a profile with no case books runs the real judge/rollup_day.py
+    and judge/run_daily.py (only capsulectl stands in) over packs/tau2-airline-policy/compiled/compiled.json,
     whose one clause carries no check_id. It stopped with KeyError: 'check_id' (evidencebook-skills#840)."""
     DAY = "2026-10-01"
     PIN = "ef" * 32
@@ -966,12 +966,12 @@ class ReportShRealRollupOnAClauseWithoutCheckId(unittest.TestCase):
         _exe(self.ctl, STUB_CAPSULECTL_WITH_BOOK)
         self.capture = self.tmp / "capture"
         self.capture.mkdir()
-        sys.path.insert(0, str(ROOT / "scripts"))
+        sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
         self.addCleanup(sys.path.remove, str(ROOT / "scripts"))
         from run_daily import build_report
         spec = json.loads(self.spec.read_text())
         clause = spec["clauses"][0]
-        # The clause report the daily skill sealed earlier, as scripts/run_daily.py builds it.
+        # The clause report the daily skill sealed earlier, as judge/run_daily.py builds it.
         report = build_report(clause, {}, {"verdict": "met", "rationale": "followed the policy"}, spec["contract"],
                               self.CASE, self.CASE_CAPSULE, None, self.DAY, judge_pin=None)
         report["judge_pin_digest"] = self.PIN
@@ -986,7 +986,7 @@ class ReportShRealRollupOnAClauseWithoutCheckId(unittest.TestCase):
                     "XDG_STATE_HOME": str(self.tmp / "state"),
                     "PATH": f"{pathlib.Path(sys.executable).parent}{os.pathsep}{env.get('PATH', '')}"})
         # The contract names no judge model id, so it is given (report.sh reads it from the pack otherwise).
-        cmd = [BASH, str(self.tmp / "scripts" / "report.sh"), "--spec", str(self.spec), "--profile", "p",
+        cmd = [BASH, str(self.tmp / "judge" / "report.sh"), "--spec", str(self.spec), "--profile", "p",
                "--out", str(self.tmp / "report.html"), "--capsulectl", str(self.ctl),
                "--work", str(self.tmp / "work"), "--date", self.DAY, "--judge-model-id", "jev-1.13.0"]
         return subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=120)

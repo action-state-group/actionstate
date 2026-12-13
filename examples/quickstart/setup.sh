@@ -32,7 +32,7 @@ case ${QUICKSTART_SETUP_MAIN:-0} in 1|true|yes) MAIN_MODE=1 ;; esac
 DIR="${QUICKSTART_DIR:-$HOME/outcome-report}"
 case $DIR in /*) ;; *) DIR="$PWD/$DIR" ;; esac  # the printed cd line must work from any folder
 SKILLS="$DIR/evidencebook-skills"
-PACKAGES=(pyyaml rfc8785 jsonschema jevals==0.1.4)  # what the runbook's scripts import (tests/quickstart_guide.sh installs the same)
+PACKAGES=(pyyaml rfc8785 jsonschema jevals==0.1.4)  # what the runbook's scripts import (judge/tests/quickstart_guide.sh installs the same)
 CONTINUED=0
 RETRY_ENV=  # QUICKSTART_REF, QUICKSTART_DIR and QUICKSTART_SETUP_MAIN as set now, each "NAME=value " to put before the command
 RETRY=  # this script's path and options as a shell reads them back: what the older-Python stop tells a person to run again
@@ -188,7 +188,7 @@ main() {
       --main) MAIN_MODE=1 ;;
       --update) UPDATE_ONLY=1 ;;  # with --main: resolve, build and record, nothing else
       --continue) CONTINUED=1 ;;  # set by this script when it hands over to the checkout's copy
-      -h|--help) say "Sets up the outcome report quickstart (demo/quickstart/RUNBOOK.md, \"1. Set up, once\"). Run it again at any time: it skips what is done."
+      -h|--help) say "Sets up the outcome report quickstart (examples/quickstart/RUNBOOK.md, \"1. Set up, once\"). Run it again at any time: it skips what is done."
                  say "  QUICKSTART_DIR=<folder>  hold the checkout there instead of ~/outcome-report"
                  say "  QUICKSTART_REF=<ref>     set up that commit or branch of evidencebook-skills instead of main"
                  say "  --main                   Action State's own runs: build capsulectl and its book plugin (with capsule-viewer's page) from the current main of each repository (needs Go, Node and npm)"

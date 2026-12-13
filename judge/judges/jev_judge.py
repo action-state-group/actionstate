@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Jev judge: speaks scripts/run_daily.py's --judge-cmd contract exactly.
+"""Jev judge: speaks judge/run_daily.py's --judge-cmd contract exactly.
 
 Two request shapes on stdin, both built by run_daily.py:
 
@@ -20,32 +20,32 @@ Two request shapes on stdin, both built by run_daily.py:
            {met, not_met, not_evaluable} (plus out_of_scope when the request's
            allow_out_of_scope is true), the conversation (agent_interaction.messages,
            OpenAI-chat-shaped, tool calls and their tool-role results, exactly as
-           demo/quickstart/tau2_reader.py emits them) and the policy text (read from the
+           examples/quickstart/tau2_reader.py emits them) and the policy text (read from the
            `policy` path). Batch mode's N ChoiceEvals share one state() -- same
            conversation, same policy, same case -- so jevals' own packing
            (jevals/_runner.py: evals whose state() dicts agree land in one group) folds
            all N into ONE request to the backend, not N; verified in
-           tests/test_jev_judge.py by counting MockBackend.calls.
+           judge/tests/test_jev_judge.py by counting MockBackend.calls.
 
   describe {"describe": true} -- prints {"instruction_template_digest", "pinned_model"}:
            the digest of the instruction template build_eval() sends AND the
            state layout it sends with it (sample builder, state() function, the
            airline_facts.py extractors that compute state fields), which
-           scripts/judge_pin.py folds into the judge pin. The pin covers what this
+           judge/judge_pin.py folds into the judge pin. The pin covers what this
            judge actually sends to its model, not only judge-prompt.md (which this
            script does not read).
 
 `booking_db` is passed through by run_daily.py but not read here: a criterion is
 judged from its wording, the conversation and the policy text only; embedding all of airline-data/db.json (6.8MB) into
-every judge call would be both unused and wasteful. (scripts/recompute.py's
+every judge call would be both unused and wasteful. (judge/recompute.py's
 deterministic checkers DO read booking_db -- they run in-process, never over the
 wire, so its size costs nothing there.)
 
 Date-aware prompt (always on -- a quality fix, not a rubric switch): every
 request's state also carries policy_current_time (the policy's own "current time"
 sentence, parsed) and reservation_timestamps (every reservation_id -> created_at this
-conversation's tool results show), via scripts/airline_facts.py -- the same facts
-scripts/recompute.py's deterministic within_fare_rules checker uses, now also given
+conversation's tool results show), via judge/airline_facts.py -- the same facts
+judge/recompute.py's deterministic within_fare_rules checker uses, now also given
 explicitly to the judge so date-dependent criteria (e.g. the 24-hour cancellation
 window) don't depend on it reading the agent's own claim about the date at face value.
 
@@ -66,7 +66,7 @@ drift from the request shape itself:
   disclosed_facts   request carries "disclosed_facts" (a JSON object, no
                     "agent_interaction" key at all) -- the judge reads ONLY that
                     object: no conversation, no transcript, no policy file. Built
-                    for scripts/judge_bundle.py's evidence-bundle rows, where the
+                    for judge/judge_bundle.py's evidence-bundle rows, where the
                     judge must never see anything beyond what the bundle discloses.
                     Each mode has its own instruction template and its own
                     instruction_template_digest(mode=...) -- the pin for one mode
@@ -109,7 +109,7 @@ never names a real model.
 Calibration: against a 15-conversation set rated by a human expert, this judge
 (jev-1.13.0, the nine-criterion rubric) returned 6 false passes -- met where the
 expert's rating was not met. Treat a judged met as the judge's reading, not ground
-truth; docs/jev-judge.md says more.
+truth; docs/skills/jev-judge.md says more.
 
 Known gap, flagged rather than papered over: jevals' ChoiceEval wire format
 (jevals/backends/_wire.py -- TypeSafe System One's /v1/systemone choice answers) is
@@ -135,6 +135,13 @@ a criterion judged deterministically from tool-result data never asks a model to
 attacker-reachable text at all. Left as a flagged, open risk rather than a false claim
 of having solved it.
 """
+import pathlib as _pl, sys as _sys
+_sibling_dirs = ('..',)  # code folders this module imports from; one flat import namespace
+for _rel in _sibling_dirs:
+    _p = str((_pl.Path(__file__).resolve().parent / _rel).resolve())
+    if _p not in _sys.path:
+        _sys.path.append(_p)
+
 import hashlib
 import inspect
 import json
@@ -225,7 +232,7 @@ def answer_schema_digest():
 # pinned: {clause_id}, {claim} and {out_of_scope_instructions} are the only substitutions.
 # This is the "transcript" mode template -- a recorded conversation plus a policy
 # text (the airline rubric's shape). See DISCLOSED_FACTS_INSTRUCTION_TEMPLATE below
-# for the transcript-blind mode scripts/judge_bundle.py uses.
+# for the transcript-blind mode judge/judge_bundle.py uses.
 INSTRUCTION_TEMPLATE = (
     "Criterion ({clause_id}): {claim}\n\n"
     "Given the conversation (including tool calls and their results) and the airline policy provided "
@@ -249,7 +256,7 @@ OUT_OF_SCOPE_INSTRUCTIONS = (
 )
 
 # The "disclosed_facts" mode template: no transcript, no conversation, no policy
-# file -- only the facts a caller explicitly disclosed (scripts/judge_bundle.py's
+# file -- only the facts a caller explicitly disclosed (judge/judge_bundle.py's
 # evidence-bundle rows). Never mentions an airline, a customer or an agent under
 # review: the rule text and the disclosed facts are the whole of what this mode's
 # judge is given.
@@ -287,7 +294,7 @@ def _disclosed_facts_state(self, s):
 # both read this table instead of each repeating its own mode-by-mode ternary, so
 # adding a mode or fixing one can never update one piece and silently miss another.
 # template/out_of_scope_instructions are looked up by MODULE-LEVEL NAME, not
-# captured by value: tests/test_jev_judge.py reassigns jev_judge.INSTRUCTION_TEMPLATE
+# captured by value: judge/tests/test_jev_judge.py reassigns jev_judge.INSTRUCTION_TEMPLATE
 # directly to prove the pin moves, and a value snapshotted here at import time would
 # never see that reassignment.
 #
@@ -338,7 +345,7 @@ def _state_layout_basis(mode):
     """What decides the state the judge is sent, besides the evidence values:
     the source of this mode's sample builder and state() function, and the
     source of the whole module each extractor feeding the sample comes from
-    (scripts/airline_facts.py for the transcript mode -- its private helpers
+    (judge/airline_facts.py for the transcript mode -- its private helpers
     and patterns included). Source, not behaviour: an edit to any of these, a
     comment included, moves the pin; a pin that over-moves costs a re-judgment,
     one that under-moves seals a verdict under a judge that no longer exists."""
@@ -398,7 +405,7 @@ def _read_policy(path):
 
 def _mock_fn(qid, q, state):
     """Deterministic, reproducible, and meaningless: a hash of what the judge was
-    shown. Mirrors tests/stub_judge.py's own honesty about what a stand-in judge is.
+    shown. Mirrors judge/tests/stub_judge.py's own honesty about what a stand-in judge is.
 
     Hashes the question's own instructions (q.instructions -- which build_eval()
     makes clause-specific) ALONGSIDE state, not state alone: state is just
@@ -416,7 +423,7 @@ def _mock_fn(qid, q, state):
     this hashed choice must be able to land on all of them -- out_of_scope
     included -- or the mock backend could never produce an out_of_scope verdict
     regardless of the switch (pinned by a statistical test over synthetic
-    clauses in tests/test_jev_judge.py)."""
+    clauses in judge/tests/test_jev_judge.py)."""
     basis = {"instructions": getattr(q, "instructions", None), "state": state}
     h = hashlib.sha256(json.dumps(basis, sort_keys=True, default=str).encode()).hexdigest()
     choices = tuple(getattr(q, "criteria", None) or VERDICTS)

@@ -3,7 +3,7 @@
 
 The pack is evidencebook-skills' ``packs/ard-demo-buyer`` (a demo pack derived from its ``admission-baseline``),
 in this repository, as the buyer skill names it (#169).
-Compiling is that repository's ``scripts/pack_compile.py`` (its ``--out`` must sit inside the
+Compiling is that repository's ``compiler/pack_compile.py`` (its ``--out`` must sit inside the
 checkout, so the work goes under ``<checkout>/demo-ard/``); deciding is ``capsule-engine admission
 evaluate`` (:func:`party.decide`). Neither is reimplemented here."""
 from __future__ import annotations
@@ -48,7 +48,7 @@ class PackError(RuntimeError):
 
 
 def skills_checkout() -> Path:
-    """This repository: the pack compiler (``scripts/pack_compile.py``) and the demo pack."""
+    """This repository: the pack compiler (``compiler/pack_compile.py``) and the demo pack."""
     import _paths
     return _paths.ROOT
 
@@ -101,7 +101,7 @@ def compile_source(text: str, version: str, work: Path | None = None) -> Pack:
     _OWN.append((os.getpid(), out_dir))
     src = out_dir / "pack-source.yaml"
     src.write_text(text)
-    run = subprocess.run([sys.executable, "scripts/pack_compile.py", "compile", str(src), "--out", str(out_dir / "compiled")],
+    run = subprocess.run([sys.executable, "compiler/pack_compile.py", "compile", str(src), "--out", str(out_dir / "compiled")],
                          cwd=root, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120)
     if run.returncode != 0:
         shutil.rmtree(out_dir, ignore_errors=True)

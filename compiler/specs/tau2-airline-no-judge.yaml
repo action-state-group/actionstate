@@ -4,11 +4,11 @@
 # records themselves (tool calls and their results) -- no rubric, no Jev, no
 # mock judge backend. Run with:
 #
-#   python3 scripts/report_spec.py --profile NAME \
-#       --spec scripts/specs/tau2-airline-no-judge.yaml \
+#   python3 judge/report_spec.py --profile NAME \
+#       --spec compiler/specs/tau2-airline-no-judge.yaml \
 #       --capsulectl capsulectl --generated-at <RFC3339> --out RUN_DIR/rollup
 #
-# See scripts/report_spec.py's own module docstring for the full spec shape.
+# See judge/report_spec.py's own module docstring for the full spec shape.
 spec_version: report-spec/v1
 id: tau2-airline-no-judge
 version: 2

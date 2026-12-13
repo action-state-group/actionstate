@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # install_capsulectl.sh -- capsulectl and its capsulectl-book plugin, from the latest release both capsule-cli and
-# evidencebook have published (scripts/latest_release.sh), into ~/.local/bin. Needs gh signed in, curl, jq, shasum.
+# evidencebook have published (examples/latest_release.sh), into ~/.local/bin. Needs gh signed in, curl, jq, shasum.
 # Stops, and installs nothing, if GitHub cannot say which release or a checksum fails; installs nothing when that release
-# is already installed. Run it with bash (demo/quickstart/setup.sh runs it for the runbook).
+# is already installed. Run it with bash (examples/quickstart/setup.sh runs it for the runbook).
 #
-#   bash demo/quickstart/install_capsulectl.sh && export PATH=~/.local/bin:$PATH
+#   bash examples/quickstart/install_capsulectl.sh && export PATH=~/.local/bin:$PATH
 #
 # --main DIR (setup.sh --main, our own runs; evidencebook-skills#1007): no release. Builds capsulectl from DIR/capsule-cli
 # and capsulectl-book from DIR/evidencebook, with every module those checkouts and DIR/capsule-viewer supply replaced by
@@ -74,7 +74,7 @@ install_main() {
   (cd "$dir/capsule-cli" && go build -trimpath -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT" \
     -o "$D/bin/capsulectl" ./cmd/capsulectl) || die "capsule-cli main ($CAPSULE_CLI_COMMIT) did not build"
   echo "  Building capsulectl-book from evidencebook ${eb:0:7} against capsule-viewer ${viewer:0:7} and capsule-cli ${CAPSULE_CLI_COMMIT:0:7} ..."
-  # shellcheck disable=SC1091  # the helper is checked on its own (demo/ard/tests/test_setup.py)
+  # shellcheck disable=SC1091  # the helper is checked on its own (examples/ard/tests/test_setup.py)
   . "$EC/demo/ard/main_viewer.sh"
   viewer_modfile "$ctl" "$VIEWER_BUILD" "$D/mods" "$org/evidencebook=$dir/evidencebook" \
       "$org/evidencebook/report=$dir/evidencebook/report" "$org/capsule-cli=$dir/capsule-cli" \

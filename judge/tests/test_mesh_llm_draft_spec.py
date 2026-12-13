@@ -1,4 +1,4 @@
-"""scripts/specs/mesh-llm-settlement-draft.yaml is a DRAFT: its record shape is
+"""compiler/specs/mesh-llm-settlement-draft.yaml is a DRAFT: its record shape is
 a placeholder, not Mesh's committed export, and it stays a DRAFT until Mesh
 range bundles verify (AAC #339; see the spec file's own header). This is as far as "the spec format
 fits mesh-llm's use case" can be demonstrated today -- the YAML loads as a
@@ -11,11 +11,11 @@ import pathlib
 import sys
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
 from report_spec import apply_field_projections, build_documents, load_spec  # noqa: E402
 
-SPEC_PATH = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "specs" / "mesh-llm-settlement-draft.yaml"
+SPEC_PATH = pathlib.Path(__file__).resolve().parents[2] / "compiler" / "specs" / "mesh-llm-settlement-draft.yaml"
 
 
 def exchange_row(capsule_id, day, peer_id, direction, amount_msat, tokens_served=None,

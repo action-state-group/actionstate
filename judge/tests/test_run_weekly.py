@@ -1,4 +1,4 @@
-"""scripts/run_weekly.py end to end on tests/fake_case_shelf.py (#841, #842): what the weekly blind sample binds.
+"""judge/run_weekly.py end to end on judge/tests/fake_case_shelf.py (#841, #842): what the weekly blind sample binds.
 
 - Each blind packet is keyed by an opaque packet id bound to one sampled report, so two reports of one case are
   two packets, two sealed ratings with distinct record ids, and two pairs in the calibration summary.
@@ -9,7 +9,7 @@
 - A run on a profile whose own book is split by window is refused before it writes anything.
 
 The judge is a fixture that answers each (task, clause, judge model) from a table the test writes, so a test
-knows every verdict it rates. tests/fresh_env.sh runs the skill on the real capsulectl.
+knows every verdict it rates. judge/tests/fresh_env.sh runs the skill on the real capsulectl.
 
     python3 -m unittest tests.test_run_weekly
 """
@@ -24,7 +24,7 @@ import sys
 import tempfile
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests"))
 from test_cron_day_rule import ticket  # noqa: E402
 
@@ -167,7 +167,7 @@ class WeeklyRun(unittest.TestCase):
     def report_of(self, run, key):
         """The report a packet stands for: the one selected report whose packet id is `key` (the test may
         know what the reviewer may not)."""
-        sys.path.insert(0, str(ROOT / "scripts"))
+        sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
         from run_weekly import packet_id
         manifest = next(r for r in self.own("sample-manifest/v1") if r["capsule_id"] == run["sample_manifest"])
         (rid,) = [rid for rid in manifest["body"]["selected"] if packet_id(run["sample_manifest"], rid) == key]
@@ -554,7 +554,7 @@ class Weekly(WeeklyRun):
         return {r["body"]["case"]["digest"]: (r["body"]["rated_at"], r["timestamp"]) for r in self.own("human-rating/v1")}
 
     def test_two_ratings_of_one_week_are_sealed_at_the_times_they_were_rated(self):
-        sys.path.insert(0, str(ROOT / "scripts"))
+        sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
         from day_record import rfc3339
         self.daily("a", OCT)
         paused = self.weekly("a")
@@ -693,8 +693,8 @@ class BlindPacketMaterials(WeeklyRun):
         self.assertNotEqual(switched["claim_switch"]["claim_when_on"], switched["claim"])
         # By content, the very files the judge was given.
         self.assertEqual(files["materials/rubric.json"], (ROOT / OUTCOMES["judge"]["axes"]).read_bytes())
-        self.assertEqual(files["materials/policy.md"], (ROOT / "airline-data" / "policy.md").read_bytes())
-        self.assertEqual(files["materials/booking_db.json"], (ROOT / "airline-data" / "db.json").read_bytes())
+        self.assertEqual(files["materials/policy.md"], (ROOT / "examples" / "airline-data" / "policy.md").read_bytes())
+        self.assertEqual(files["materials/booking_db.json"], (ROOT / "examples" / "airline-data" / "db.json").read_bytes())
         readme = files["materials/README.md"].decode()
         for said in ("no text before or after it", "no\nMarkdown code fence", "If you have no clock"):
             self.assertIn(said, readme)
@@ -867,7 +867,7 @@ class BlindPacketMaterials(WeeklyRun):
         (record,) = [r for r in self.shelf()["profile_book"]
                      if r.get("body", {}).get("record_type") == "skill-action/v1"
                      and r["body"].get("action") == "blind-packets"]
-        sys.path.insert(0, str(ROOT / "scripts"))
+        sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
         from skill_record import json_digest
         published = {name: hashlib.sha256(data).hexdigest() for name, data in self.directory().items()}
         self.assertEqual(record["body"]["output_digest"], json_digest(dict(sorted(published.items()))))

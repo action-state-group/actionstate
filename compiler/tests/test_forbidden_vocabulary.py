@@ -1,6 +1,6 @@
-"""No forbidden-vocabulary term (vocab/forbidden-vocabulary.yaml) appears in
+"""No forbidden-vocabulary term (compiler/vocab/forbidden-vocabulary.yaml) appears in
 any string packs/everyday-rules/pack-source.yaml compiles to, or
-scripts/judge_bundle.py and scripts/judges/jev_judge.py's disclosed_facts
+judge/judge_bundle.py and judge/judges/jev_judge.py's disclosed_facts
 mode can emit.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
@@ -12,15 +12,15 @@ import unittest
 
 import yaml
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "scripts" / "judges"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
+sys.path.insert(0, str(ROOT / "judge" / "judges"))
 
 import pack_compile  # noqa: E402
 import jev_judge  # noqa: E402
 import judge_bundle  # noqa: E402
 
-VOCAB_PATH = ROOT / "vocab" / "forbidden-vocabulary.yaml"
+VOCAB_PATH = ROOT / "compiler" / "vocab" / "forbidden-vocabulary.yaml"
 
 
 def load_entries():
@@ -80,7 +80,7 @@ def compiled_pack_strings():
 
 
 def judge_bundle_static_strings():
-    """Every fixed string scripts/judge_bundle.py can emit as a `rationale` or
+    """Every fixed string judge/judge_bundle.py can emit as a `rationale` or
     reason on a fail-closed row -- never the judge's own free-text answer, which
     this script does not author and cannot vocabulary-gate here."""
     return [judge_bundle.REASON_PAYLOAD_WITHHELD, judge_bundle.REASON_RECORD_DECLARED_MISSING,
@@ -93,7 +93,7 @@ def jev_judge_disclosed_facts_strings():
 
 
 class VocabularyGateSelfCheck(unittest.TestCase):
-    """Each entry's own hit/pass examples (vocab/forbidden-vocabulary.yaml's own
+    """Each entry's own hit/pass examples (compiler/vocab/forbidden-vocabulary.yaml's own
     documented self-test) -- confirms this test's regex handling (allow contexts,
     RE2-vs-Python-re compatibility) agrees with the file's own stated behaviour
     before trusting it to clear this pack's text."""

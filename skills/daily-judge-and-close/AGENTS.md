@@ -16,11 +16,11 @@ seal either succeeds or the run stops and says so; nothing here waits on a human
 Runnable with `capsulectl` built from `capsule-cli` main and its `capsulectl-book` plugin, over a book
 profile whose case shelf holds one case book per support ticket (`book backfill run --case-books`, with `--place-at-stated-time` for a dated backfill, then
 `book case publish --case` for each conversation, with `--backfilled` for a backfill so the conversation is committed at the ticket's stated day like the rest of its book). [`../../scripts/run_daily.py`](../../scripts/run_daily.py)
-performs the steps below for one day, except `book reconcile`; `tests/fresh_env.sh` and `tests/fresh_env_outcomes.sh` run it
-end to end on case books, and `tests/test_cron_day_rule.py` shows the day rule below with a ticket imported
+performs the steps below for one day, except `book reconcile`; `judge/tests/fresh_env.sh` and `judge/tests/fresh_env_outcomes.sh` run it
+end to end on case books, and `judge/tests/test_cron_day_rule.py` shows the day rule below with a ticket imported
 long after its day. Still pending: a `fold run` verb in the `capsulectl-engine` plugin (today it has only `check`). Until then, a `tier: recomputed`
 clause runs through the deterministic checker `run_daily.py` registers for its id (`RECOMPUTE_CHECKS`), as
-the airline pack's `within_fare_rules` does in `tests/fresh_env_outcomes.sh`; a recomputed clause with no
+the airline pack's `within_fare_rules` does in `judge/tests/fresh_env_outcomes.sh`; a recomputed clause with no
 registered checker stops the run.
 
 **The day rule.** A case belongs to the UTC day of its first source row, whenever it was imported. Its
@@ -102,19 +102,19 @@ self-attested, not witnessed. A Close covers what its book committed in its peri
 
 Each report and the Close are the records of the judging and closing they did. Any
 other action, such as `judge pin` run on its own or a roll-up, seals one capsule.
-Seal it with `scripts/skill_action.py`. That is one `skill-action/v1` capsule with
+Seal it with `judge/skill_action.py`. That is one `skill-action/v1` capsule with
 digests only (inputs, stdout, argv), never contents, paths, profile or environment.
 For example:
 
 ```sh
-python3 scripts/skill_action.py --profile NAME --skill daily-judge-and-close --action judge-pin \
+python3 judge/skill_action.py --profile NAME --skill daily-judge-and-close --action judge-pin \
     --at 2026-09-23T23:59:59Z --input pin_input=PIN.json -- capsulectl judge pin PIN.json
 ```
 
 `--at` fixes the capsule's timestamp, so a re-run with the same `--at` seals nothing
 new. A failed action is sealed too (`outcome: failed`). If its record cannot be sealed,
 the action reports `evidence unavailable` and the skill stops there. See
-`docs/skill-action-capsules.md`.
+`docs/skills/skill-action-capsules.md`.
 
 ## Evidence policy
 

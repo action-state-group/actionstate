@@ -9,7 +9,7 @@
 #                tree (the Go module cache); a run that really succeeds needs the network and the published releases, so
 #                the block is what this case checks, and the copies must stay identical
 # macOS's `mktemp -d` ignores TMPDIR, so the scripts name a template under it (fresh-env.XXXXXX); that is what lets this test isolate them.
-# Usage: tests/test_fresh_env_cleanup.sh   (no network, no model; needs bash, git and python3)
+# Usage: judge/tests/test_fresh_env_cleanup.sh   (no network, no model; needs bash, git and python3)
 set -uo pipefail
 unset KEEP_WORK  # an outer KEEP_WORK=1 must not turn the default cases into keep cases
 

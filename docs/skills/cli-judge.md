@@ -1,13 +1,13 @@
-# The CLI judge (`scripts/judges/cli_judge.py`)
+# The CLI judge (`judge/judges/cli_judge.py`)
 
 `cli_judge.py` is a `--judge-cmd` for the outcomes pack that judges on the model
 account a person already has: their own Claude Code (`claude -p`) or Codex
 (`codex exec`) login, with no Jev account and no API key. It speaks the contract
-`scripts/judges/jev_judge.py`'s docstring states and `scripts/run_daily.py` calls: a
+`judge/judges/jev_judge.py`'s docstring states and `judge/run_daily.py` calls: a
 single-clause request, a batch request (one call per conversation) and
 `{"describe": true}`, and answers `met`, `not_met`, `not_evaluable` or, when the
 contract allows it and the criterion may be, `out_of_scope`. It also judges the
-`disclosed_facts` rows of `scripts/judge_bundle.py`. The Jev judge page is
+`disclosed_facts` rows of `judge/judge_bundle.py`. The Jev judge page is
 [`jev-judge.md`](jev-judge.md); this page says what differs. The Goose judge
 ([`goose-judge.md`](goose-judge.md)) reuses this judge's prompt and answer checks.
 
@@ -16,10 +16,10 @@ contract allows it and the criterion may be, `out_of_scope`. It also judges the
 Name the CLI and the model in the command, and pass the matching judge id:
 
 ```console
-$ scripts/report.sh --spec packs/airline-support-outcomes/compiled/compiled.json \
+$ judge/report.sh --spec packs/airline-support-outcomes/compiled/compiled.json \
     --profile tau2 --date "$DAY" --out report.html --capsulectl capsulectl \
     --judge-backend live \
-    --judge-cmd "python3 scripts/judges/cli_judge.py --cli claude --model claude-sonnet-5-5" \
+    --judge-cmd "python3 judge/judges/cli_judge.py --cli claude --model claude-sonnet-5-5" \
     --judge-model-id "claude-cli:claude-sonnet-5-5"
 ```
 
@@ -56,11 +56,11 @@ threshold cannot be honored. The packs in this repository set none today.
 ## What the pin covers
 
 `{"describe": true}` returns `instruction_template_digest` and `pinned_model`
-(`<cli>-cli:<model>`). The digest, which `scripts/judge_pin.py` folds into the judge pin, is the
+(`<cli>-cli:<model>`). The digest, which `judge/judge_pin.py` folds into the judge pin, is the
 SHA-256 of what the judge sends and how it starts the CLI, besides the clause wording and the
 evidence values: the prompt template of the request's mode, the answer options, the system prompt,
 the answer schema, the source of the functions that build the prompt and its state, the source of
-`scripts/airline_facts.py` (transcript mode), the argv of both CLIs and the dropped variable names.
+`judge/airline_facts.py` (transcript mode), the argv of both CLIs and the dropped variable names.
 Source, not behaviour, is hashed: any edit to those, a comment included, moves the pin, and the
 test `test_the_digest_moves_with_every_piece_of_what_is_sent` fails if a piece stops counting.
 The digest does not depend on `--cli` or `--model`; those ride in the id the pin seals.

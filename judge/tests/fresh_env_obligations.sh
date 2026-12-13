@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # The eu-ai-act-obligations report path (eu-ai-act-obligations-report/v2), end to
 # end: tau2 cases imported over last month (a month that has ended), one case
-# book each, then scripts/run_case_set.py over that month with the pack's
+# book each, then judge/run_case_set.py over that month with the pack's
 # compiled contract and the mock judge. The run must cover exactly the imported
 # cases, each cited through its case_bundle, and the page's finding rows are
 # checked: each finding has its id and observed text, and at least one
 # obligation is read not met.
 #
-#   tests/fresh_env_obligations.sh [LOG_FILE]
+#   judge/tests/fresh_env_obligations.sh [LOG_FILE]
 #
 # Environment:
 #   CAPSULECTL     a capsulectl binary that loads the capsulectl-book plugin
@@ -15,7 +15,7 @@
 #                  when it is not on a default root)
 #   CASES          how many recorded tau2 airline runs to report on (default: 4)
 #
-# The judge is the mock backend (scripts/judges/jev_judge.py), so no model reads a
+# The judge is the mock backend (judge/judges/jev_judge.py), so no model reads a
 # conversation and no key or network call is used.
 set -euo pipefail
 
@@ -25,7 +25,7 @@ REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 SPEC=$REPO/packs/eu-ai-act-obligations/compiled/compiled.json
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/fresh-env.XXXXXX")
-# BEGIN work-dir cleanup (checked by tests/test_fresh_env_cleanup.sh)
+# BEGIN work-dir cleanup (checked by judge/tests/test_fresh_env_cleanup.sh)
 # This run's own folder, the default log inside it included, is removed on every exit path (success, failure, INT, TERM, HUP).
 # Signal the process group, as Ctrl-C does: bash runs a trap only when its current foreground command ends, so a signal to the shell alone waits for it.
 # KEEP_WORK=1 keeps it and prints its path; pass LOG_FILE to keep the log without the folder.
@@ -73,13 +73,13 @@ python3 -m venv "$work/venv" >/dev/null
 export PATH="$work/venv/bin:$PATH"
 
 # The cases are put one a day through last month, which has ended (wrapping at its end), one case book each (a test
-# copy of the results file, tests/tau2_retime.py); the report covers that month.
+# copy of the results file, judge/tests/tau2_retime.py); the report covers that month.
 read -r from to < <(python3 -c '
 import datetime as d
 last = d.datetime.now(d.timezone.utc).date().replace(day=1) - d.timedelta(days=1)
 print(last.replace(day=1).isoformat(), last.isoformat())')
 step "import $CASES recorded tau2 airline runs from $from, one case book each"
-# shellcheck source=tests/tau2_book.sh
+# shellcheck source=judge/tests/tau2_book.sh
 source "$REPO/tests/tau2_book.sh"
 TAU2_REPO=$REPO
 RESULTS=$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json

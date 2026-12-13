@@ -7,12 +7,12 @@ cites it by `contract_ref` (`<id>@<version>`). The output is one Evidence
 Contract v0 document (agent-action-capsule spec/interop-profile-v0.md §11.3,
 the schema pinned there as EC: capsule-engine
 `capsule_engine/schemas/evidence-contract-v0.json`, vendored by digest at
-tests/fixtures/capsule-engine/evidence-contract-v0.json). It carries only
+vectors/skills/capsule-engine/evidence-contract-v0.json). It carries only
 members EC v0 defines: `id`, `version` and one requirement per row.
 
   - `id` is the pack's `pack_id` (a report spec's `id`) and `version` its
     `pack_version` (`version`), so `contract_ref` is the value compiled.json,
-    scripts/report_spec.py and every Result v0 here already carry.
+    judge/report_spec.py and every Result v0 here already carry.
   - A requirement's `id` is the row's `requirement_ref`: `<check>.<criterion>`
     for a pack, the claim id for a report spec.
   - A pack row's `tier` is its criterion's `requirement_tier`, `must_have` or
@@ -32,16 +32,23 @@ members EC v0 defines: `id`, `version` and one requirement per row.
 Wording that only presents a row (titles, plain summaries, findings) is not in
 the contract; it belongs to the pack's wording.
 
-A published contract is immutable: `publish` writes `contracts/<id>/<version>.json`
+A published contract is immutable: `publish` writes `compiler/contracts/<id>/<version>.json`
 and refuses to replace a published file with different bytes, so a changed row
 needs a new version. Older versions stay, so a Result citing one can still find
 it. The bytes are a fixed pretty-print, and compiling is byte-stable;
 `contract_digest` is SHA-256 over the JCS form (interop profile §11.3.7).
 
-    python3 scripts/evidence_contract.py compile packs/eu-ai-act-obligations/pack-source.yaml
-    python3 scripts/evidence_contract.py compile scripts/specs/tau2-airline-no-judge.yaml
-    python3 scripts/evidence_contract.py publish packs/eu-ai-act-obligations/pack-source.yaml
+    python3 compiler/evidence_contract.py compile packs/eu-ai-act-obligations/pack-source.yaml
+    python3 compiler/evidence_contract.py compile compiler/specs/tau2-airline-no-judge.yaml
+    python3 compiler/evidence_contract.py publish packs/eu-ai-act-obligations/pack-source.yaml
 """
+import pathlib as _pl, sys as _sys
+_sibling_dirs = ('../judge',)  # code folders this module imports from; one flat import namespace
+for _rel in _sibling_dirs:
+    _p = str((_pl.Path(__file__).resolve().parent / _rel).resolve())
+    if _p not in _sys.path:
+        _sys.path.append(_p)
+
 import argparse
 import hashlib
 import json
@@ -74,7 +81,7 @@ def grants_out_of_scope(clause, switches, contract_ref=None, evaluator=None):
     evidence_rule lists out_of_scope among its answers. A contract version published
     before recomputed rows were granted (result_v0.legacy_ungranted, #798) keeps its
     judged-only grant; contract_ref may be omitted only by a caller whose rows are all judged
-    (scripts/judge_bundle.py). The one rule from_pack writes and a Result producer copies onto
+    (judge/judge_bundle.py). The one rule from_pack writes and a Result producer copies onto
     its claims (Result v0 section 4.2)."""
     switches = switches or {}
     if not switches.get("out_of_scope_verdict") or clause.get("never_out_of_scope"):
@@ -103,7 +110,7 @@ _ANSWERS_WITH_OUT_OF_SCOPE = (
     "out_of_scope when the situation this asks about did not come up, which excludes the session "
     "as not applicable and is never met or not_met.")
 
-# report-spec/v1's fail-closed reading (scripts/report_spec.py, evaluate_group).
+# report-spec/v1's fail-closed reading (judge/report_spec.py, evaluate_group).
 _REPORT_SPEC_RULES = (
     "Evaluated once per group_by value of the first source's rows. A row that cannot be read, an expression "
     "reading a field the row does not carry, or a sum over a value that is not a finite number makes the "
@@ -204,7 +211,7 @@ def from_pack(source, base_dir=None):
                 rule = [effective_claim(clause, switches), ""]
                 rule.append(f"Recomputed by fold {fold}." if fold else "Recomputed from the session's records.")
                 if evaluator is not None:
-                    # A deterministic pack's evaluator (scripts/evaluators/) answers
+                    # A deterministic pack's evaluator (compiler/evaluators/) answers
                     # every row itself, out_of_scope included when its switch is on.
                     rule.append(_answers(oos))
                 else:
@@ -333,7 +340,7 @@ def contract_digest(contract):
 
 
 def published_path(contract, root=None):
-    """contracts/<id>/<version>.json (scripts/published_contracts.py)."""
+    """compiler/contracts/<id>/<version>.json (compiler/published_contracts.py)."""
     try:
         return _published_path(contract["id"], contract["version"], root)
     except PublishedContractError as e:
@@ -341,7 +348,7 @@ def published_path(contract, root=None):
 
 
 def publish(contract, root=None):
-    """Write the contract at contracts/<id>/<version>.json. Writing the same
+    """Write the contract at compiler/contracts/<id>/<version>.json. Writing the same
     bytes again is a no-op; different bytes under a published id@version are
     refused (bump the version)."""
     path = published_path(contract, root)
@@ -373,7 +380,7 @@ def load_input(path):
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name, text in (("compile", "print the contract"), ("publish", "write contracts/<id>/<version>.json")):
+    for name, text in (("compile", "print the contract"), ("publish", "write compiler/contracts/<id>/<version>.json")):
         p = sub.add_parser(name, help=text)
         p.add_argument("source", type=pathlib.Path, help="a pack-source.yaml or a report-spec/v1 YAML")
     args = ap.parse_args(argv)

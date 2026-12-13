@@ -1,6 +1,6 @@
 # Hosting Alder and Kestrel on Cloud Run (evidencebook-skills#526)
 
-Status: plan, before code. Stacked on `claude/eskills-dnsaid-discovery` (#524). Everything here lives in `demo/ard/hosted/`;
+Status: plan, before code. Stacked on `claude/eskills-dnsaid-discovery` (#524). Everything here lives in `examples/ard/hosted/`;
 what the buyer side must change (other lane's files) is listed under "Requests to the discovery lane".
 
 ## 0. What is hosted, and what is not
@@ -152,10 +152,10 @@ seller is refused by the buyer with one plain line that says disputes are not in
 
 ## 5. Image and entrypoint
 
-`hosted/Dockerfile` (python slim, non-root) installs the Python dependencies, the release set `release-set.pin` names (capsulectl with its
+`hosted/Dockerfile` (python slim, non-root) installs the Python dependencies, the release set `examples/release-set.pin` names (capsulectl with its
 book and deal plugins and capsule-engine, each file checked against the set's digest; the set, versions and SHAs are
 printed by the build and written to `/home/ard/ard-hosted-build`), and the evidencebook Goose reference the demo's `_paths.py` needs,
-then copies `demo/ard`. `hosted/server.py` is the entrypoint: `serve <seller>` (start the ASGI app on `$PORT`), `seed <seller>`
+then copies `examples/ard`. `hosted/server.py` is the entrypoint: `serve <seller>` (start the ASGI app on `$PORT`), `seed <seller>`
 (the seed job). The ASGI app wraps `SellerEndpoint.app()` with the limits layer, `/health` (no state; not `/healthz`: Cloud Run reserves URL paths ending in `z`, so a request to `/healthz` never reaches the container and gets Google's own 404, found on the first deploy), `/build.json`, and
 `/.well-known/ard.json` and `/commitments/...` from the base. The MCP transport's host check accepts the configured public hosts (`ARD_HOSTED_ORIGIN`'s host and `ARD_HOSTED_HOSTS`: the `*.run.app`
 name and `SELLER-svc.yzhang.io`), and a request to one of them is signed and checked as `https://<Host>` (section 8 item 3, done).
@@ -169,7 +169,7 @@ by replacing `live/` with `base/`) is NOT built and must not be: a book behind w
 
 Sherlock2's ruling (same thread): guests only ever see released code, so the hosted sellers run that, and the pin moves when a
 release ships; main is for internal runs (#525). No compatibility statement is made or tested. The image is built from the release
-set `release-set.pin` names (evidencebook-skills#1150; `setup.sh` gives a guest the newest published set) and this repository at
+set `examples/release-set.pin` names (evidencebook-skills#1150; `setup.sh` gives a guest the newest published set) and this repository at
 its newest release tag. This repository has no release today (`gh release list` is empty), so until one exists the image pins one
 full commit SHA, which the guest README names as the checkout to use; the coordinator cuts a release when the whole flow passes
 (standing rule 3). A scheduled `hosted/check_skew.py` (`.github/workflows/hosted-skew.yml`, read-only, no secrets) compares the pinned set with the
@@ -233,7 +233,7 @@ guest's own deal: by the card code a /3 card counts a deal once the witness has 
 (`capsulectl/internal/deal/deal_standard_history3.go:276-289`, else it is left out as `no_witness_time`), and counts it as
 undecided, "not final yet", while its rows are `agreed_so_far` inside the contest window (`rowstatus/rowstatus.go:24`,
 `go/standardhistory/standardhistory.go:603-610` in agent-action-capsule); `held` moves only after the window (7 days from
-`party.offer`'s `window_s`, `demo/ard/party.py:340-346`). Sherlock2's ruling: the guest's deal is counted at once with the card's
+`party.offer`'s `window_s`, `examples/ard/party.py:340-346`). Sherlock2's ruling: the guest's deal is counted at once with the card's
 own words, "N deals, 0 didn't go as agreed, 1 not final yet", and the deal's own line keeps "Still open to dispute"; no hidden
 record, no shortened window, no demo-only setting. This needs the witness, so it is checked in the hosted hand run.
 
@@ -278,7 +278,7 @@ it from the first deploy; adding it would break the path where Steven grants `al
 (it refuses a service that is not deployed: the first deploy, the seed jobs and the mappings stay DEPLOY.md's, after Steven's go),
 and checks `/health` and that `/build.json` names the deployed commit, service by service in the same loop (so a later service's
 failure never leaves an earlier one's new revision unchecked). The commit is resolved by a first job before the environment approval
-and shown in its summary, and the deploy job builds exactly that commit. The same job reads the pinned set (`release-set.pin`): the capsulectl version, the
+and shown in its summary, and the deploy job builds exactly that commit. The same job reads the pinned set (`examples/release-set.pin`): the capsulectl version, the
 capsule-cli and evidencebook commits and the capsule-engine asset (its name and digest) and shows them; the build reads the same pin for
 itself, and after the push the run compares the image's `/home/ard/ard-hosted-build` with what was approved, deploying nothing on
 a difference. This catches a build that differs from what was approved; it is no check on the chosen commit, whose own

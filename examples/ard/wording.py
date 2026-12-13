@@ -182,7 +182,7 @@ SAY_SHIPPED = ("What a delivery record says is what was shipped: say shipped, ne
                "can say what arrived.")
 
 #: Phrasings the rulings retired. ``tests/test_wording.py`` scans every prompt, skill, recipe, doc and source under
-#: ``demo/ard`` and ``skills`` and fails on a match. Each is (label, regex).
+#: ``examples/ard`` and ``skills`` and fails on a match. Each is (label, regex).
 _NUM = r"(?:\d+|N|one|two|three|none)"
 RETIRED = (
     ("a count with 'still open to dispute'", re.compile(rf"\b{_NUM}\s+(?:deals?\s+)?(?:with terms\s+)?(?:still\s+)?open to dispute", re.I)),
@@ -194,7 +194,7 @@ RETIRED = (
 )
 
 #: What each doc must quote from this module, so it fails when a doc drifts (``tests/test_wording.py``): path under
-#: ``demo/ard`` -> strings that must appear in it verbatim.
+#: ``examples/ard`` -> strings that must appear in it verbatim.
 DOC_PINS = {
     "RUNBOOK.md": (f"{CAN_STILL_BE_DISPUTED}", "you fell short on"),
     "RUNBOOK-DNS.md": (f"not final for {DISPUTE_DAYS} days", NOT_FINAL_YET),

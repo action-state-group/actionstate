@@ -1,12 +1,12 @@
-"""Unit tests for scripts/evidence_contract.py: a pack source or a report spec
+"""Unit tests for compiler/evidence_contract.py: a pack source or a report spec
 compiles to an Evidence Contract v0 document, byte-stably; every published
-contract under contracts/ is what its source compiles to today (published
+contract under compiler/contracts/ is what its source compiles to today (published
 contracts are immutable); and the contract_ref and requirement ids are the
 ones the Results here cite.
 
 Schema validity is checked against the vendored EC v0 schema with jsonschema,
 and with `capsulectl contract validate` when capsulectl is available
-(CAPSULECTL, or on PATH); scripts/check.sh and CI build one.
+(CAPSULECTL, or on PATH); scripts/skills-check.sh and CI build one.
 """
 import copy
 import hashlib
@@ -19,7 +19,7 @@ import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
 import yaml  # noqa: E402
 
@@ -28,19 +28,19 @@ import pack_compile  # noqa: E402
 import report_spec  # noqa: E402
 from test_pack_compile import _criterion, minimal_source  # noqa: E402
 
-REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 EU_SOURCE = REPO_ROOT / "packs/eu-ai-act-obligations/pack-source.yaml"
 # The golden: the EU pack as it is published here first. A later version is a
 # new file beside it; this one never changes.
-EU_PUBLISHED = REPO_ROOT / "contracts/eu-ai-act-obligations/0.2.1.json"
-SCHEMA = REPO_ROOT / "tests/fixtures/capsule-engine/evidence-contract-v0.json"
+EU_PUBLISHED = REPO_ROOT / "compiler/contracts/eu-ai-act-obligations/0.2.1.json"
+SCHEMA = REPO_ROOT / "vectors/skills/capsule-engine/evidence-contract-v0.json"
 # The EC v0 schema agent-action-capsule's interop profile pins (its Dependency
 # boundary, row EC): capsule-engine's file at 773ae9e, by SHA-256.
 SCHEMA_SHA256 = "6b969610e6f120a9f5b98555aa5045644c62665f14075bb83fb9e78bab21b770"
 # A disclosure pack compiles to the policy member a holder signs, not to a contract (#949).
 NO_CONTRACT = {REPO_ROOT / "packs/ard-demo-disclosure/pack-source.yaml"}
 PACK_SOURCES = [p for p in sorted(REPO_ROOT.glob("packs/*/pack-source.yaml")) if p not in NO_CONTRACT]
-SOURCES = PACK_SOURCES + sorted(REPO_ROOT.glob("scripts/specs/*.yaml"))
+SOURCES = PACK_SOURCES + sorted(REPO_ROOT.glob("compiler/specs/*.yaml"))
 
 
 def load_pack(path):
@@ -69,7 +69,7 @@ class EUContract(unittest.TestCase):
         a = ec.to_bytes(ec.from_pack(load_pack(EU_SOURCE)))
         b = ec.to_bytes(ec.from_pack(load_pack(EU_SOURCE)))
         self.assertEqual(a, b)
-        out = subprocess.run([sys.executable, "scripts/evidence_contract.py", "compile", str(EU_SOURCE)],
+        out = subprocess.run([sys.executable, "compiler/evidence_contract.py", "compile", str(EU_SOURCE)],
                              cwd=REPO_ROOT, capture_output=True, check=True).stdout
         self.assertEqual(out, a)
 
@@ -262,7 +262,7 @@ class FromPack(unittest.TestCase):
 
 
     def test_the_result_producers_grant_is_the_contracts_member(self):
-        # #774: scripts/judge_bundle.py and scripts/rollup_day.py copy out_of_scope_allowed onto
+        # #774: judge/judge_bundle.py and judge/rollup_day.py copy out_of_scope_allowed onto
         # claims through grants_out_of_scope, the rule from_pack writes: they agree on every
         # row of every pack source here (and Published below keeps the bytes unchanged).
         for path in PACK_SOURCES:
@@ -280,7 +280,7 @@ class FromPack(unittest.TestCase):
 
 
 class FromReportSpec(unittest.TestCase):
-    SPEC = REPO_ROOT / "scripts/specs/tau2-airline-no-judge.yaml"
+    SPEC = REPO_ROOT / "compiler/specs/tau2-airline-no-judge.yaml"
 
     def test_report_spec_compiles_to_recomputed_rows_only(self):
         spec = report_spec.load_spec(self.SPEC)
@@ -340,7 +340,7 @@ class Disclosure(unittest.TestCase):
 
 class Published(unittest.TestCase):
     def test_every_published_contract_is_named_by_its_ref_and_recompiles_unchanged(self):
-        published = sorted((REPO_ROOT / "contracts").rglob("*.json"))
+        published = sorted((REPO_ROOT / "compiler" / "contracts").rglob("*.json"))
         self.assertIn(EU_PUBLISHED, published)
         by_ref = {}
         for path in SOURCES:
@@ -401,7 +401,7 @@ class Published(unittest.TestCase):
                 ec.published_path(bad, root)
 
     def test_publish_cli_on_the_eu_pack_is_a_no_op(self):
-        out = subprocess.run([sys.executable, "scripts/evidence_contract.py", "publish", str(EU_SOURCE)],
+        out = subprocess.run([sys.executable, "compiler/evidence_contract.py", "publish", str(EU_SOURCE)],
                              cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout
         result = json.loads(out)
         contract = ec.from_pack(load_pack(EU_SOURCE))
@@ -411,12 +411,12 @@ class Published(unittest.TestCase):
         self.assertEqual(result["contract_digest"], ec.contract_digest(contract))
 
     def test_cli_runs_the_report_spec_runner_s_own_checks(self):
-        spec = yaml.safe_load((REPO_ROOT / "scripts/specs/tau2-airline-no-judge.yaml").read_text())
+        spec = yaml.safe_load((REPO_ROOT / "compiler/specs/tau2-airline-no-judge.yaml").read_text())
         spec["switches"] = {"out_of_scope_verdict": "false"}
         with tempfile.NamedTemporaryFile("w", suffix=".yaml") as f:
             yaml.safe_dump(spec, f)
             f.flush()
-            proc = subprocess.run([sys.executable, "scripts/evidence_contract.py", "compile", f.name],
+            proc = subprocess.run([sys.executable, "compiler/evidence_contract.py", "compile", f.name],
                                   cwd=REPO_ROOT, capture_output=True, text=True)
         self.assertEqual(proc.returncode, 1)
         self.assertIn("out_of_scope_verdict must be a boolean", json.loads(proc.stdout)["error"])
@@ -425,7 +425,7 @@ class Published(unittest.TestCase):
         with tempfile.NamedTemporaryFile("w", suffix=".yaml") as f:
             f.write("hello: world\n")
             f.flush()
-            proc = subprocess.run([sys.executable, "scripts/evidence_contract.py", "compile", f.name],
+            proc = subprocess.run([sys.executable, "compiler/evidence_contract.py", "compile", f.name],
                                   cwd=REPO_ROOT, capture_output=True, text=True)
         self.assertEqual(proc.returncode, 1)
         self.assertIn("neither a pack source", json.loads(proc.stdout)["error"])
@@ -433,7 +433,7 @@ class Published(unittest.TestCase):
 
 try:
     import jsonschema
-except ImportError:  # requirements.txt installs it; the capsulectl check below covers a bare run
+except ImportError:  # scripts/skills-requirements.txt installs it; the capsulectl check below covers a bare run
     jsonschema = None
 
 
@@ -441,7 +441,7 @@ class SchemaValid(unittest.TestCase):
     def test_vendored_schema_is_the_pinned_one(self):
         self.assertEqual(hashlib.sha256(SCHEMA.read_bytes()).hexdigest(), SCHEMA_SHA256)
 
-    @unittest.skipUnless(jsonschema, "jsonschema not installed (requirements.txt)")
+    @unittest.skipUnless(jsonschema, "jsonschema not installed (scripts/skills-requirements.txt)")
     def test_every_compiled_contract_is_valid_against_the_pinned_schema(self):
         validator = jsonschema.Draft202012Validator(json.loads(SCHEMA.read_text()))
         for path in SOURCES:
@@ -490,7 +490,7 @@ def _grants(contract):
 
 def _published(ref):
     contract_id, _, version = ref.rpartition("@")
-    return json.loads((REPO_ROOT / "contracts" / contract_id / f"{version}.json").read_text())
+    return json.loads((REPO_ROOT / "compiler" / "contracts" / contract_id / f"{version}.json").read_text())
 
 
 class RecomputedGrant798(unittest.TestCase):
@@ -534,8 +534,8 @@ class RecomputedGrant798(unittest.TestCase):
     def test_each_new_version_is_what_its_source_compiles_to(self):
         for source, ref in ((REPO_ROOT / "packs/inference-deals/pack-source.yaml", "inference-deals@0.1.4"),
                             (EU_SOURCE, "eu-ai-act-obligations@0.5.5"),
-                            (REPO_ROOT / "scripts/specs/agent-activity-starter.yaml", "agent-activity-starter@2"),
-                            (REPO_ROOT / "scripts/specs/tau2-airline-no-judge.yaml", "tau2-airline-no-judge@2")):
+                            (REPO_ROOT / "compiler/specs/agent-activity-starter.yaml", "agent-activity-starter@2"),
+                            (REPO_ROOT / "compiler/specs/tau2-airline-no-judge.yaml", "tau2-airline-no-judge@2")):
             with self.subTest(ref=ref):
                 contract = ec.load_input(source)
                 self.assertEqual(ec.contract_ref(contract), ref)
@@ -548,7 +548,7 @@ class RecomputedGrant798(unittest.TestCase):
         after = _grants(_published("eu-ai-act-obligations@0.5.2"))
         self.assertEqual(before - after, {art50})
         self.assertEqual(after - before, set())
-        # What a Result producer copies onto its claims (scripts/rollup_day.py, judge_bundle.py).
+        # What a Result producer copies onto its claims (judge/rollup_day.py, judge_bundle.py).
         # #891: 0.5.3 grants exactly what 0.5.2 does, as do 0.5.4 and 0.5.5, the current compiled pack.
         self.assertEqual(_grants(_published("eu-ai-act-obligations@0.5.3")), after)
         self.assertEqual(_grants(_published("eu-ai-act-obligations@0.5.4")), after)
@@ -591,7 +591,7 @@ class RecomputedGrant798(unittest.TestCase):
         self.assertTrue(ec.grants_out_of_scope({"id": "x.y", "tier": "judged"}, switches, "eu-ai-act-obligations@0.5.0"))
         with self.assertRaisesRegex(ec.ContractError, "pass contract_ref"):
             ec.grants_out_of_scope(clause, switches)
-        spec = report_spec.load_spec(REPO_ROOT / "scripts/specs/tau2-airline-no-judge.yaml")
+        spec = report_spec.load_spec(REPO_ROOT / "compiler/specs/tau2-airline-no-judge.yaml")
         self.assertTrue(all(report_spec.grants_out_of_scope(spec, c) for c in spec["claims"]))
         old = dict(spec, version=1)
         self.assertFalse(any(report_spec.grants_out_of_scope(old, c) for c in old["claims"]))

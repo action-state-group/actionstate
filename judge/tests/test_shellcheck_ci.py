@@ -14,7 +14,7 @@ import unittest
 
 import yaml
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 HELPER = ROOT / ".github" / "scripts" / "use-shellcheck.sh"
 WORKFLOWS = ROOT / ".github" / "workflows"
 INSTALL = "bash .github/scripts/use-shellcheck.sh"

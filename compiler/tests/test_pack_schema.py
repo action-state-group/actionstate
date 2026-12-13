@@ -1,4 +1,4 @@
-"""The pack JSON Schema (schemas/pack-source.schema.json) and `terms lint` on every
+"""The pack JSON Schema (compiler/schemas/pack-source.schema.json) and `terms lint` on every
 kind of pack (evidencebook-skills#126; Terms Pack Studio PRD v5 section 15 item 1):
 the existing admission, live, report (after-the-fact), deal and conduct packs all
 pass, and a pack that breaks the schema is refused by the field.
@@ -19,8 +19,8 @@ import tempfile
 import unittest
 import unittest.mock
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-for sub in ("scripts", "scripts/evaluators", "scripts/judges", "scripts/studio"):
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+for sub in ("scripts", "compiler/evaluators", "judge/judges", "compiler/studio"):
     sys.path.insert(0, str(ROOT / sub))
 
 import yaml  # noqa: E402
@@ -36,13 +36,13 @@ import terms  # noqa: E402
 SAMPLES = {
     "admission": ROOT / "packs/admission-baseline/pack-source.yaml",
     "deal": ROOT / "packs/sticker-sale/pack-source.yaml",
-    "conduct": ROOT / "tests/fixtures/terms-samples/conduct/pack-source.yaml",
-    "live": ROOT / "tests/fixtures/live-pack/airline-engagement-1.0.1/pack-source.yaml",
+    "conduct": ROOT / "vectors/skills/terms-samples/conduct/pack-source.yaml",
+    "live": ROOT / "vectors/skills/live-pack/airline-engagement-1.0.1/pack-source.yaml",
     "after_the_fact": ROOT / "packs/airline-support-outcomes/pack-source.yaml",
     "disclosure": ROOT / "packs/ard-demo-disclosure/pack-source.yaml",
 }
 EVERY_PACK = sorted(glob.glob(str(ROOT / "packs/*/pack-source.yaml"))
-                    + glob.glob(str(ROOT / "tests/fixtures/**/pack-source.yaml"), recursive=True))
+                    + glob.glob(str(ROOT / "vectors/skills/**/pack-source.yaml"), recursive=True))
 
 
 def load(path):
@@ -157,7 +157,7 @@ class BreakingTheSchema(unittest.TestCase):
     def test_a_nested_choice_names_the_member_that_is_wrong(self):
         """A constraint, fold, instrument or on_fail is one of two forms; the error
         names the field of the form the member chose, never the other form's."""
-        payments = ROOT / "tests/fixtures/live-pack/payments-safety-1.0.0/pack-source.yaml"
+        payments = ROOT / "vectors/skills/live-pack/payments-safety-1.0.0/pack-source.yaml"
         SAMPLES["payments"] = payments
         self.addCleanup(SAMPLES.pop, "payments")
         want = (
@@ -260,7 +260,7 @@ def run_test(path, *flags):
     return code, json.loads(buf.getvalue())
 
 
-FUZZED = [str(p) for p in SAMPLES.values()] + sorted(glob.glob(str(ROOT / "tests/fixtures/terms-samples/*/pack-source.yaml")))
+FUZZED = [str(p) for p in SAMPLES.values()] + sorted(glob.glob(str(ROOT / "vectors/skills/terms-samples/*/pack-source.yaml")))
 
 
 def _leaves(o, path=()):
@@ -305,7 +305,7 @@ class TestOnEveryKind(unittest.TestCase):
     pack by a capsule-engine binary named with --engine, a live pack by the Python CLI named
     with --live-engine; judged packs have no runner yet. A case that cannot run is reported not evaluated, never passed."""
 
-    SAMPLES = {k: ROOT / f"tests/fixtures/terms-samples/{k}/pack-source.yaml"
+    SAMPLES = {k: ROOT / f"vectors/skills/terms-samples/{k}/pack-source.yaml"
                for k in ("admission", "live", "report", "conduct")}
 
     def test_deal_runs_both_cases_of_every_row(self):
@@ -510,7 +510,7 @@ class AdmissionEngine(unittest.TestCase):
     """`terms test` on an admission pack, with a capsule-engine named by --engine. The fake
     engine below checks the plumbing (what is run, what is read back, what is refused); the
     real binary is exercised when CAPSULE_ENGINE names one."""
-    SAMPLE = ROOT / "tests/fixtures/terms-samples/admission/pack-source.yaml"
+    SAMPLE = ROOT / "vectors/skills/terms-samples/admission/pack-source.yaml"
 
     def fake(self, body):
         d = tempfile.TemporaryDirectory()
@@ -661,7 +661,7 @@ class LiveEngine(unittest.TestCase):
     """`terms test` on a live pack, with the Python capsule-engine CLI named by --live-engine. The
     fake CLI below checks the plumbing; its interpreter answers the identity query the way a git
     install's metadata does. The real CLI runs when CAPSULE_LIVE_ENGINE names one."""
-    SAMPLE = ROOT / "tests/fixtures/terms-samples/live/pack-source.yaml"
+    SAMPLE = ROOT / "vectors/skills/terms-samples/live/pack-source.yaml"
     SHA = "05185b02f121227d1e0cd30274396f7e826ec2d4"
 
     def fake(self, body, identity=None):  # noqa: D417
@@ -806,7 +806,7 @@ class RealLiveEngine(unittest.TestCase):
 class JudgedLive(unittest.TestCase):
     """`terms test --judge live` on a judged pack: the pinned judge decides each case, over canned
     OpenRouter replies (no network). A case the judge cannot answer is not asked again."""
-    SAMPLE = ROOT / "tests/fixtures/terms-samples/report/pack-source.yaml"
+    SAMPLE = ROOT / "vectors/skills/terms-samples/report/pack-source.yaml"
     QID = "promise.kept.q"
     KEY = {"OPENROUTER_API_KEY": "unit-test-placeholder-never-sent-anywhere"}
 

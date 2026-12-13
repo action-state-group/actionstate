@@ -1,6 +1,6 @@
-"""scripts/report.sh's shared-copy path (evidencebook-skills#950): --subject-tier reaches the script that
+"""judge/report.sh's shared-copy path (evidencebook-skills#950): --subject-tier reaches the script that
 builds the Result, and a shared build that could carry a customer id, or has no salt or share id, is refused
-before the first judgment. Runs report.sh against tests/test_report_sh.py's stand-ins; the harness is reached
+before the first judgment. Runs report.sh against judge/tests/test_report_sh.py's stand-ins; the harness is reached
 through its module so `unittest discover` does not collect its tests twice.
 """
 import pathlib
@@ -105,14 +105,14 @@ class ReportShSharedCopy(unittest.TestCase):
                          ["operator", str(self.tmp / "subject-salt")])
 
     def test_a_refused_tier_on_a_report_spec_with_seal_leaves_no_earlier_page(self):
-        self.spec = harness.ROOT / "scripts" / "specs" / "tau2-airline-no-judge.yaml"
+        self.spec = harness.ROOT / "compiler" / "specs" / "tau2-airline-no-judge.yaml"
         (self.tmp / "report.html").write_text("an earlier operator page")
         proc = self.shared("--seal", keep_out=True)
         self.assertEqual(proc.returncode, 2, proc.stderr + proc.stdout)
         self.assertFalse((self.tmp / "report.html").exists())
 
     def test_a_tier_on_a_pack_with_no_row_per_conversation_is_refused(self):
-        self.spec = harness.ROOT / "scripts" / "specs" / "tau2-airline-no-judge.yaml"
+        self.spec = harness.ROOT / "compiler" / "specs" / "tau2-airline-no-judge.yaml"
         proc = self.shared()
         self.assertEqual(proc.returncode, 2, proc.stderr + proc.stdout)
         self.assertIn("applies to a judged pack", proc.stderr)

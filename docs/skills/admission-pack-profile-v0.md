@@ -10,8 +10,8 @@ The pack states thresholds only. The evaluator does the math: the value band,
 the tier, the card's freshness, distinct-controller counts and denominators.
 The evaluator is capsule-engine#265, one implementation in Go (`go/admission`)
 and Rust (`rust/capsule-engine`), so every caller decides the same way. This
-repository validates a pack (`scripts/admission_pack.py`, through
-`scripts/pack_compile.py validate`) and compiles it to an Evidence Contract and
+repository validates a pack (`compiler/admission_pack.py`, through
+`compiler/pack_compile.py validate`) and compiles it to an Evidence Contract and
 to `pack-definition.json`, the artifact the evaluator reads (§1.1). It does not
 evaluate one.
 
@@ -354,7 +354,7 @@ whether that party entered the ruling.
 Not every pack carries these rows. A Mesh node's `inference-service-history/0`
 card carries no disputes (§3.4), so `asg/admission_node_baseline` reads none,
 and node deals are covered by `card.referee_verdicts` (§3.5). The
-`demo/tau2-live` pack is deny-list-only by design. Both are exceptions to the
+`examples/tau2-live` pack is deny-list-only by design. Both are exceptions to the
 ruling that every pack reads lost disputes (#280).
 
 ### 3.4 Self-reported served periods

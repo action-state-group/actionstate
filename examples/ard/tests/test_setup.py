@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""demo/ard/setup.sh (evidencebook-skills#364): shellcheck, and the script run with a temporary HOME and stand-in
+"""examples/ard/setup.sh (evidencebook-skills#364): shellcheck, and the script run with a temporary HOME and stand-in
 commands on PATH (brew, git, go, npm, curl, Goose's tools), so each test sees what the script would install, build or
 download, and what it leaves alone when everything is already at its pin. The curl stand-in serves a stand-in capsulectl
 release (real files and a real SHA256SUMS, #435)."""
@@ -26,7 +26,7 @@ TEXT = SCRIPT.read_text()
 # What the stand-in GitHub says is the latest (setup.sh floats what is ours, #513); the third-party versions are the script's own.
 PIN = {"CAPSULECTL_VERSION": "v0.1.7", "EVIDENCEBOOK_PIN": "e" * 40, "CAPSULE_CLI_PIN": "c" * 40,
        "CAPSULE_ENGINE_PIN": "d" * 40, "CAPSULE_ENGINE_TAG": "go/v0.9.0",
-       **{k: re.search(rf"^{name}=(\S+)$", (HERE.parents[1] / "release-set.pin").read_text(), re.M).group(1)
+       **{k: re.search(rf"^{name}=(\S+)$", (HERE.parents[1] / "examples/release-set.pin").read_text(), re.M).group(1)
           for k, name in (("GOOSE_VERSION", "goose"), ("ACP_VERSION", "acp"))}}
 CORE_V = PIN["CAPSULECTL_VERSION"]
 OLD_V, OLD_CLI, OLD_EB = "v0.1.0-main.052a8a6a", "052a8a6a7de4360a9e18b1269ba558bf71d0fef2", "f" * 40  # the pins before #435
@@ -273,8 +273,8 @@ def mac(tmp_path):
     skills = demo / "evidencebook-skills"
     (skills / ".git").mkdir(parents=True)
     (skills / ".git" / "HEAD-stub").write_text(MAIN + "\n")
-    (skills / "demo").symlink_to(HERE.parent)  # the checkout's copy of the script is the one under test
-    (skills / "release-set.pin").symlink_to(HERE.parents[1] / "release-set.pin")
+    (skills / "examples").symlink_to(HERE.parent)  # the checkout's copy of the script is the one under test
+    (skills / "examples/release-set.pin").symlink_to(HERE.parents[1] / "examples/release-set.pin")
     (skills / "scripts").symlink_to(HERE.parents[1] / "scripts")  # and the helper it sources for the latest release
     (skills / ".venv" / "bin").mkdir(parents=True)
     # with $STUB_DIR/venv-cut the venv was cut short: no pip and no packages, until pip installs them
@@ -396,9 +396,9 @@ CHANGES = re.compile(r"^(brew install|git clone|git -C \S+ checkout|go build|cur
 def test_shellcheck():
     if not shutil.which("shellcheck"):
         pytest.skip("shellcheck is not installed")
-    # setup.sh sources scripts/latest_release.sh from its checkout (#515), so the helper is checked here as well, and so is main_viewer.sh (#525)
+    # setup.sh sources examples/latest_release.sh from its checkout (#515), so the helper is checked here as well, and so is main_viewer.sh (#525)
     run = subprocess.run(["shellcheck", str(SCRIPT), str(HERE / "main_viewer.sh"), str(HERE / "release_set.sh"),
-                          str(HERE.parents[1] / "scripts" / "latest_release.sh")],
+                          str(HERE.parents[1] / "examples" / "latest_release.sh")],
                          capture_output=True, text=True)
     assert run.returncode == 0, run.stdout
 
@@ -1211,7 +1211,7 @@ def test_a_release_set_that_cannot_be_read_stops_the_set_up_and_changes_nothing(
 
 
 def test_the_tau2_readme_finds_the_same_common_release(fresh):
-    """demo/tau2-live/README.md's V=$(...) block, run on the stand-in GitHub: the newest version both published."""
+    """examples/tau2-live/README.md's V=$(...) block, run on the stand-in GitHub: the newest version both published."""
     readme = (HERE.parent / "tau2-live" / "README.md").read_text()
     block = readme[readme.index("  V=$(for t in"):readme.index("    done)", readme.index("  V=$(for t in")) + len("    done)")]
     mac = fresh
@@ -1260,7 +1260,7 @@ def test_the_tau2_readme_block_has_no_comment_lines():
     """Interactive zsh, a Mac's default shell, has comments switched off: a `#` line pasted into it runs as a command
     (and a backticked word in it runs too), so the block's explanations are in the prose above it (Sherlock2, #516)."""
     readme = (HERE.parent / "tau2-live" / "README.md").read_text()
-    block = readme[readme.index("  cd demo/tau2-live\n"):readme.index("\n  ```", readme.index("  cd demo/tau2-live\n"))]
+    block = readme[readme.index("  cd examples/tau2-live\n"):readme.index("\n  ```", readme.index("  cd examples/tau2-live\n"))]
     assert not [l for l in block.splitlines() if l.lstrip().startswith("#") or re.search(r"\s#\s", l)], block
 
 
@@ -1310,13 +1310,13 @@ OLD_TESTBED_SH = r"""#!/bin/bash
 set -euo pipefail
 main() {
   local demo="${ARD_DEMO_DIR:-$HOME/ard-demo}"
-  local skills="$demo/evidencebook-skills"
+  local skills="$examples/evidencebook-skills"
   local setup_args=()
   if [ "${1:-}" = --main ]; then setup_args=(--main); shift; fi
   ARD_SETUP_WITNESS=testbed /bin/bash "$skills/demo/ard/setup.sh" ${setup_args[@]+"${setup_args[@]}"}
-  export ARD_EVIDENCEBOOK="$demo/evidencebook" \
+  export ARD_EVIDENCEBOOK="$examples/evidencebook" \
     CAPSULECTL_DEAL="$HOME/.local/lib/capsulectl/plugins/capsulectl-deal" \
-    CAPSULE_ENGINE="$demo/bin/capsule-engine"
+    CAPSULE_ENGINE="$examples/bin/capsule-engine"
   cd "$skills"
   exec "$skills/.venv/bin/python" "$skills/demo/ard/testbed.py" up "$@"
 }
@@ -1390,7 +1390,7 @@ def test_a_branch_is_tried_by_its_name_alone_as_well(tmp_path, ref):
     origin.mkdir()
     git(origin, "init", "-q", "-b", "main")
     git(origin, "commit", "-q", "--allow-empty", "-m", "one")
-    git(tmp_path, "clone", "-q", str(origin), str(tmp_path / "demo" / "repo"))
+    git(tmp_path, "clone", "-q", str(origin), str(tmp_path / "examples" / "repo"))
     branch = "deadbeef" if ref == "deadbeef" else "claude/a-branch"  # a name that looks like a commit's
     git(origin, "checkout", "-q", "-b", branch)
     git(origin, "commit", "-q", "--allow-empty", "-m", "two")
@@ -1399,10 +1399,10 @@ def test_a_branch_is_tried_by_its_name_alone_as_well(tmp_path, ref):
     at_commit = text[text.index("at_commit() {"):]
     at_commit = at_commit[:at_commit.index("\n}\n") + 3]
     script = ('set -eu\nsay() { :; }\nalready() { :; }\nstop() { echo "$*" >&2; exit 1; }\nrun() { "$@"; }\n'
-              f'DEMO={tmp_path / "demo"}\n{at_commit}\nat_commit repo "$1"\n')
+              f'DEMO={tmp_path / "examples"}\n{at_commit}\nat_commit repo "$1"\n')
     if ref == "the commit":
-        git(tmp_path / "demo" / "repo", "fetch", "-q", "origin")
+        git(tmp_path / "examples" / "repo", "fetch", "-q", "origin")
         ref = tip
     done = subprocess.run(["bash", "-c", script, "bash", ref], env=env, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
-    assert git(tmp_path / "demo" / "repo", "rev-parse", "HEAD") == tip
+    assert git(tmp_path / "examples" / "repo", "rev-parse", "HEAD") == tip

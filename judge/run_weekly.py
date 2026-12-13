@@ -30,7 +30,7 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 # The repo this script lives in. A spec's own depth no longer says where the root is: it sits at
-# packs/<pack>/compiled/compiled.json, not demo/<name>/compiled.json (#709).
+# packs/<pack>/compiled/compiled.json, not examples/<name>/compiled.json (#709).
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 from calibration_summary import URN as CALIBRATION_URN, calibration_summaries, disagreement_with_verb  # noqa: E402
 from human_rating import (STATED_BY, checked_statement, counted_cases, human_rating_record,  # noqa: E402
@@ -44,7 +44,7 @@ from case_shelf import REPORT_ACTION, bundle_of, read_shelf, seal_set, shelf_loc
 from skill_record import SKILL_ACTION, emit_skill_action, json_digest, skill_action_record  # noqa: E402
 
 SAMPLING_RULE = ("per stratum, order by hex(SHA-256(u32be(len(seed)) || seed || report_capsule_id)), "
-                 "ties by capsule id, take the first n (docs/calibration-sampling-spec.md)")
+                 "ties by capsule id, take the first n (docs/skills/calibration-sampling-spec.md)")
 
 
 # The only fields a blind packet may carry. Anything not listed here -- the verdict, rationale, axis
@@ -292,7 +292,7 @@ def week_frame(entries, load, check, week_days, pack=None):
     reports were skipped because no judge wrote them (is_judged). Skipped
     reports are not verified. `week_days` keeps only the reports whose period
     is one of those days; None keeps every report given (the caller already
-    chose the week's cases, scripts/run_weekly.py's own reading). `pack`
+    chose the week's cases, judge/run_weekly.py's own reading). `pack`
     (of_pack) keeps one pack's reports; another pack's are not counted at all."""
     reports, unjudged = [], 0
     for entry in entries:
@@ -639,7 +639,7 @@ def main(argv):
     actions = log["actions"] = []
 
     def action(name, **fields):
-        """Seal one skill action of this run (scripts/skill_record.py, skill-action/v1)."""
+        """Seal one skill action of this run (judge/skill_record.py, skill-action/v1)."""
         actions.append(emit_skill_action(ctl, profile, work, operator, stamp,
                                          skill_action_record("weekly-blind-expert", name, **fields)))
 

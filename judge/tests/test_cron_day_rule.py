@@ -1,6 +1,6 @@
 """The cron skills' day rule over a case shelf (#833), shown with a ticket imported long after its day.
 
-scripts/run_daily.py and scripts/run_weekly.py run end to end against tests/fake_case_shelf.py, a stand-in
+judge/run_daily.py and judge/run_weekly.py run end to end against judge/tests/fake_case_shelf.py, a stand-in
 capsulectl whose clock the test sets (FAKE_NOW), so one test can do what a real shelf needs days for:
 
 - a case belongs to the UTC day of its first source row: the daily run for that day judges it, and its
@@ -13,7 +13,7 @@ capsulectl whose clock the test sets (FAKE_NOW), so one test can do what a real 
   records and says how many are backfilled: evidencebook#1325, shown on the real capsulectl by tests/fresh_env.sh.)
 
 The real capsulectl's behaviour behind these rules (commit-time Close windows, `--from/--to` by the first
-source row, idempotent publish) is evidencebook's; tests/fresh_env.sh runs the skills on it.
+source row, idempotent publish) is evidencebook's; judge/tests/fresh_env.sh runs the skills on it.
 
     python3 -m unittest discover -s tests -p 'test_cron_day_rule.py'
 """
@@ -28,15 +28,15 @@ import tempfile
 import unittest
 from unittest import mock
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 from case_shelf import judge_pin_digest, read_shelf  # noqa: E402
 SPEC = ROOT / "packs" / "tau2-airline-policy" / "compiled" / "compiled.json"
 JUDGE = f"{sys.executable} {ROOT / 'tests' / 'stub_judge.py'}"
 
 # The historical ticket's conversation happened on HISTORICAL (ISO week 2026-W36) and it was imported on
 # IMPORTED (2026-W41); a contemporaneous ticket happened and was imported on IMPORTED. All three days have
-# ended by the real clock, which scripts/run_daily.py checks before judging.
+# ended by the real clock, which judge/run_daily.py checks before judging.
 HISTORICAL, IMPORTED, NEXT = "2026-09-02", "2026-10-07", "2026-10-08"
 
 
@@ -278,14 +278,14 @@ class DayRule(unittest.TestCase):
         state["books"][late] = records
         self.state.write_text(json.dumps(state))
         env = dict(os.environ, FAKE_SHELF=str(self.state), FAKE_NOW=f"{NEXT}T05:00:00Z")
-        proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "run_case_set.py"), "--profile", "p",
+        proc = subprocess.run([sys.executable, str(ROOT / "judge" / "run_case_set.py"), "--profile", "p",
                                "--spec", str(SPEC), "--capsulectl", self.ctl, "--out", str(self.tmp / "set"),
                                "--date", HISTORICAL, "--generated-at", f"{HISTORICAL}T23:59:59Z",
                                "--holder-checkpoint-key", "ab" * 32, "--from", HISTORICAL, "--to", HISTORICAL,
                                "--judge-cmd", JUDGE, "--judge-model-id", "stub-judge/0", "--reuse-only"],
                               capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL)
         self.assertNotEqual(proc.returncode, 0)
-        self.assertIn(f"--reuse-only judges nothing; run scripts/run_daily.py --date {HISTORICAL}", proc.stdout + proc.stderr)
+        self.assertIn(f"--reuse-only judges nothing; run judge/run_daily.py --date {HISTORICAL}", proc.stdout + proc.stderr)
         self.assertEqual([r for r in self.shelf()["books"][late] if "evaluation-report" in r["action_id"]], [])
 
 
@@ -318,7 +318,7 @@ class JudgePinFile(unittest.TestCase):
 
 class CloseFolders(unittest.TestCase):
     def test_two_case_ids_with_one_readable_name_get_two_folders(self):
-        sys.path.insert(0, str(ROOT / "scripts"))
+        sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
         import run_daily
         base = pathlib.Path("closes")
         self.assertNotEqual(run_daily.close_dir(base, "a:b"), run_daily.close_dir(base, "a_b"))

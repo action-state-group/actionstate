@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Fresh-environment test of both cron skills on a case shelf (evidencebook-skills#833): recorded tau2 airline
 # runs imported as case books (one per ticket, evidencebook#1209), their conversations replayed onto one ended
-# day, then daily-judge-and-close (scripts/run_daily.py) and weekly-blind-expert (scripts/run_weekly.py) end to
+# day, then daily-judge-and-close (judge/run_daily.py) and weekly-blind-expert (judge/run_weekly.py) end to
 # end with a clean HOME. It restores, on case books, what the single-book test #755 removed did; the PR for
 # #833 maps each of that test's checks to this one.
 #
-#   tests/fresh_env.sh [LOG_FILE]
+#   judge/tests/fresh_env.sh [LOG_FILE]
 #
 # Environment:
 #   CAPSULECTL     a capsulectl binary that loads the capsulectl-book plugin (required; CAPSULECTL_PLUGIN_ROOTS
@@ -13,7 +13,7 @@
 #   CASES          how many tau2 airline tickets to import (default: 12)
 #
 # Needs Go (it builds tests/aacverify, the neutral AAC bundle verifier). No model runs anywhere: the judge is
-# tests/stub_judge.py and the rater tests/stub_rater.py, both deterministic stand-ins that say so.
+# judge/tests/stub_judge.py and the rater judge/tests/stub_rater.py, both deterministic stand-ins that say so.
 #
 # The days these tests replay onto are past days, and the Close for each covers the tickets' own records: the
 # backfill (`book backfill run --case-books --place-at-stated-time`, an opt-in) commits a case's records (root, import
@@ -22,7 +22,7 @@
 # `book case publish --backfilled` places the conversation the same way (evidencebook#1325, evidencebook-skills#794).
 # The judge's reports are committed on the day the run happens, so they are in the Close for that day, not for the
 # ticket's. The daily run states how many records of each window are a backfill's (`window_backfilled`).
-# tests/test_cron_day_rule.py shows the other case, an ordinary late import, with a clock the test sets.
+# judge/tests/test_cron_day_rule.py shows the other case, an ordinary late import, with a clock the test sets.
 #
 # The profile's own book is one book with no window (`book window init --period none`, then `store init`, #842),
 # so any ended week closes. The week this test uses is the newest ended ISO week that spans two months: the
@@ -39,7 +39,7 @@ JUDGE="python3 $REPO/tests/stub_judge.py"
 JUDGE_ID="stub-judge/0 (deterministic, no model)"
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/fresh-env.XXXXXX")
-# BEGIN work-dir cleanup (checked by tests/test_fresh_env_cleanup.sh)
+# BEGIN work-dir cleanup (checked by judge/tests/test_fresh_env_cleanup.sh)
 # This run's own folder, the default log inside it included, is removed on every exit path (success, failure, INT, TERM, HUP).
 # Signal the process group, as Ctrl-C does: bash runs a trap only when its current foreground command ends, so a signal to the shell alone waits for it.
 # KEEP_WORK=1 keeps it and prints its path; pass LOG_FILE to keep the log without the folder.
@@ -106,7 +106,7 @@ print(first - d.timedelta(days=1), first)')
 printf 'tickets replayed onto %s and %s (two months, one ended week)\n' "$day" "$day2"
 
 step "import $CASES recorded tau2 airline tickets, one case book each, their conversations on $day"
-# shellcheck source=tests/tau2_book.sh
+# shellcheck source=judge/tests/tau2_book.sh
 source "$REPO/tests/tau2_book.sh"
 TAU2_REPO=$REPO
 RESULTS=$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json
@@ -117,7 +117,7 @@ listed=$("$CTL" book case list --profile tau2 | jq '.cases | length')
 [[ "$listed" -eq "$CASES" ]] || fail "capsulectl lists $listed case books, not $CASES"
 
 daily() {
-  python3 scripts/run_daily.py --profile tau2 --spec "$SPEC" --capsulectl "$CTL" --judge-cmd "$JUDGE" \
+  python3 judge/run_daily.py --profile tau2 --spec "$SPEC" --capsulectl "$CTL" --judge-cmd "$JUDGE" \
     --judge-model-id "$JUDGE_ID" --date "$1" --out "$work/runs"
 }
 # shelf_state: every case book's record count, and the profile book's record count (`book case list` and
@@ -192,7 +192,7 @@ report_days "$work/daily2.json" "$day2"
 
 step "weekly-blind-expert: sample, then pause for the designated rater"
 set +e
-python3 scripts/run_weekly.py --profile tau2 --spec "$SPEC" --capsulectl "$CTL" --date "$day" --out "$work/runs" \
+python3 judge/run_weekly.py --profile tau2 --spec "$SPEC" --capsulectl "$CTL" --date "$day" --out "$work/runs" \
   | tee "$work/weekly-paused.json"
 paused=${PIPESTATUS[0]}
 set -e
@@ -207,9 +207,9 @@ printf 'blind packets: %s in %s, outside the run directory (no verdict, rational
 
 step "duplicate ratings for one case are refused before any rating is sealed"
 shelf_state >"$work/state-before"
-python3 tests/stub_rater.py "$packets" | jq '. + [.[0]]' >"$work/ratings-duplicated.json"
+python3 judge/tests/stub_rater.py "$packets" | jq '. + [.[0]]' >"$work/ratings-duplicated.json"
 set +e
-python3 scripts/run_weekly.py --profile tau2 --spec "$SPEC" --capsulectl "$CTL" --date "$day" --out "$work/runs" \
+python3 judge/run_weekly.py --profile tau2 --spec "$SPEC" --capsulectl "$CTL" --date "$day" --out "$work/runs" \
   --ratings "$work/ratings-duplicated.json" --rater-ref "rater:stub-expert" --rater-role "test rater" --rater-qualification "a stand-in for this test" --stated-by designator >"$work/weekly-duplicated.json"
 refused=$?
 set -e
@@ -220,9 +220,9 @@ diff "$work/state-before" "$work/state-after" >/dev/null || fail "a refused rati
 printf 'refused: %s\n' "$(jq -r .evidence_unavailable "$work/weekly-duplicated.json")"
 
 step "the designated rater's ratings (stand-in), then resume: calibration per pin, then the weekly Close"
-python3 tests/stub_rater.py "$packets" >"$work/ratings.json"
+python3 judge/tests/stub_rater.py "$packets" >"$work/ratings.json"
 set +e
-python3 scripts/run_weekly.py --profile tau2 --spec "$SPEC" --capsulectl "$CTL" --date "$day" --out "$work/runs" \
+python3 judge/run_weekly.py --profile tau2 --spec "$SPEC" --capsulectl "$CTL" --date "$day" --out "$work/runs" \
   --ratings "$work/ratings.json" --rater-ref "rater:stub-expert" --rater-role "test rater" --rater-qualification "a stand-in for this test" --stated-by designator | tee "$work/weekly.json"
 resumed=${PIPESTATUS[0]}
 set -e

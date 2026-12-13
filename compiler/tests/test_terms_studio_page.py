@@ -3,7 +3,7 @@ page capsule-viewer draws from it, and `terms verify` on that page (the snapshot
 
 The input tests need no viewer. The page tests need a capsule-viewer build with the Studio page
 (capsule-viewer PR 304, `npm run build` in ts/) named by $CAPSULE_VIEWER, and skip without one; CI
-(.github/workflows/fast.yml terms-studio-v1) and scripts/check.sh build capsule-viewer's main and fail on a skip.
+(.github/workflows/fast.yml terms-studio-v1) and scripts/skills-check.sh build capsule-viewer's main and fail on a skip.
 
     CAPSULE_VIEWER=~/Github/capsule-viewer/ts python3 -m unittest tests.test_terms_studio_page
 """
@@ -16,14 +16,14 @@ import sys
 import tempfile
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts" / "studio"))
-sys.path.insert(0, str(ROOT / "scripts" / "evaluators"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "compiler" / "studio"))
+sys.path.insert(0, str(ROOT / "compiler" / "evaluators"))
 
 import studio_view  # noqa: E402
 import terms  # noqa: E402
 
-TRADES = ROOT / "tests" / "fixtures" / "sticker-sale" / "trades.json"
+TRADES = ROOT / "vectors" / "skills" / "sticker-sale" / "trades.json"
 VIEWER = os.environ.get("CAPSULE_VIEWER")
 HAVE_VIEWER = bool(VIEWER) and (pathlib.Path(VIEWER).expanduser() / "dist" / "index.js").is_file()
 GENERATED = "2026-11-05T12:00:00Z"

@@ -7,7 +7,7 @@ demo, evidencebook-skills#117; first-demo scope section 3). The source:
 
     scope: {kind: deal}
     pack_id, pack_version, title, statement
-    evaluator: transaction          scripts/evaluators/<evaluator>.py
+    evaluator: transaction          compiler/evaluators/<evaluator>.py
     rows:
       - id            the row's name in reports
         statement     the term in the seller's words
@@ -23,6 +23,13 @@ row's words or check changes the digest and a title does not. Each row also
 has a `row_digest` (JCS of the row), which `terms compare` uses to say which
 rows changed between two runs.
 """
+import pathlib as _pl, sys as _sys
+_sibling_dirs = ('evaluators',)  # code folders this module imports from; one flat import namespace
+for _rel in _sibling_dirs:
+    _p = str((_pl.Path(__file__).resolve().parent / _rel).resolve())
+    if _p not in _sys.path:
+        _sys.path.append(_p)
+
 import hashlib
 import pathlib
 import re

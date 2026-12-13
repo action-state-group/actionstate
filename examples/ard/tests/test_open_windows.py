@@ -176,7 +176,7 @@ def test_the_search_path_env_is_valid_json_with_an_expanded_absolute_path(calls,
     paths = _json.loads(value.split("=", 1)[1])
     assert isinstance(paths, list) and len(paths) == 1
     assert Path(paths[0]).is_absolute() and "$" not in paths[0] and "~" not in paths[0]
-    assert paths[0].endswith("demo/ard/goose/locked")
+    assert paths[0].endswith("examples/ard/goose/locked")
     prefix = next(arg for arg in calls[0] if arg.startswith("ARD_ACP_PREFIX="))
     assert prefix.endswith("ard-demo/acp") and "~" not in prefix and "$" not in prefix
 

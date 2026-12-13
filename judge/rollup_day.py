@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Where the all-required rollup (scripts/rollup.py) meets the book: read every
-clause-report/v1 capsule scripts/run_daily.py sealed for this --spec's clauses,
+"""Where the all-required rollup (judge/rollup.py) meets the book: read every
+clause-report/v1 capsule judge/run_daily.py sealed for this --spec's clauses,
 group by case, and for every case with every clause, compute the per-check and
-all-required verdicts plus a Result v0 document (scripts/result_v0.py) -- the input
+all-required verdicts plus a Result v0 document (judge/result_v0.py) -- the input
 `capsulectl book result build` takes.
 
 Pack-driven: the check groupings, the full criteria set, each clause's EFFECTIVE
@@ -11,7 +11,7 @@ tier (its tier_switch applied) and the never_out_of_scope set all come from
 
 Pin-scoped whenever a judge model id is available (--judge-model-id, or
 spec["judge"]["model_id"]): a judged report counts only under the CURRENT judge pin
-(scripts/judge_pin.py, recomputed here exactly as run_daily.py builds it, which
+(judge/judge_pin.py, recomputed here exactly as run_daily.py builds it, which
 needs --judge-cmd to report its instruction template), and a recomputed report
 only under the current pack_source_digest. A clause reworded but kept at the same
 id is therefore never combined with an older judgment of it. A contract with a
@@ -20,7 +20,7 @@ unscoped; only a contract whose clauses are all recomputed runs without a pin.
 Every report of this contract that scoping leaves out is counted in the
 summary's "reports_excluded", by reason; each one that no current report of
 the same case and clause replaces (what a pack bump leaves behind) is listed
-in "reports_skipped", and "rerun" gives, per day, the scripts/run_daily.py
+in "reports_skipped", and "rerun" gives, per day, the judge/run_daily.py
 command that reseals that day under the current pack.
 
 Conflicts are refused, not resolved by order: two reports under one pin for the
@@ -32,8 +32,8 @@ in that day's "cases_skipped".
 This script SEALS NOTHING: it is a read of the book plus a pure computation,
 written to --out as plain files.
 
-    python3 scripts/rollup_day.py --profile tau2 --spec packs/tau2-outcomes/compiled/compiled.json \\
-        --capsulectl CTL --judge-cmd "python3 scripts/judges/jev_judge.py" \\
+    python3 judge/rollup_day.py --profile tau2 --spec packs/tau2-outcomes/compiled/compiled.json \\
+        --capsulectl CTL --judge-cmd "python3 judge/judges/jev_judge.py" \\
         --judge-model-id MODEL_ID --generated-at 2026-09-23T23:59:59Z --out RUN_DIR/rollup
 
 --judge-model-id is required here: packs/tau2-outcomes/compiled/compiled.json (like
@@ -46,8 +46,15 @@ session reads `recomputed` for that session and `judged` for the rest.
 
 Writes one JSON file per fully-judged case (rollup + the Result v0 document), one
 Result v0 per day, and a summary.json whose per-day headline is re-derived from
-each day document and the contract's informational clauses (scripts/result_v0.py:headline_from_result).
+each day document and the contract's informational clauses (judge/result_v0.py:headline_from_result).
 """
+import pathlib as _pl, sys as _sys
+_sibling_dirs = ('../compiler',)  # code folders this module imports from; one flat import namespace
+for _rel in _sibling_dirs:
+    _p = str((_pl.Path(__file__).resolve().parent / _rel).resolve())
+    if _p not in _sys.path:
+        _sys.path.append(_p)
+
 import argparse
 import datetime
 import json
@@ -59,7 +66,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 # The repo this script lives in. A spec's own depth no longer says where the root is: it sits at
-# packs/<pack>/compiled/compiled.json, not demo/<name>/compiled.json (#709).
+# packs/<pack>/compiled/compiled.json, not examples/<name>/compiled.json (#709).
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 from capsulectl_calls import (EvidenceUnavailable, case_books, list_capsules, payload,  # noqa: E402
                               provenance_mode_of, run)
@@ -80,7 +87,7 @@ from evidence_contract import grants_out_of_scope  # noqa: E402
 
 
 def safe_filename(case_id):
-    """Same convention as the file-name rule of demo/quickstart/tau2_reader.py's seal requests: case_id is
+    """Same convention as the file-name rule of examples/quickstart/tau2_reader.py's seal requests: case_id is
     built from fixed literals and dataset fields, plus the agent model when a
     case was sealed with tau2_reader.py rows --case-model (capsulectl_calls.check_agent_model
     restricts it to [A-Za-z0-9._-]+). A report body is still book-sourced data,
@@ -171,7 +178,7 @@ def skipped_reports(capsule_bodies, contract, expected_pin, expected_pack, claus
 
 def rerun_commands(skipped, run_daily_args, env=None):
     """[{period, command}] per day a skipped report that a rerun can replace was sealed for: the
-    scripts/run_daily.py command (shell-quoted) that seals that day again under the current pack.
+    judge/run_daily.py command (shell-quoted) that seals that day again under the current pack.
     `run_daily_args` is the argument list every command shares (profile, spec, capsulectl, judge,
     out); each adds its --date. `env` (name -> value) is set in front of the command, so a judge
     backend the rollup ran under (JEV_JUDGE_BACKEND, set by report.sh) is the rerun's too. A period
@@ -192,7 +199,7 @@ def rerun_commands(skipped, run_daily_args, env=None):
             out.append({"period": period, "command": None, "reason": "not a calendar day:YYYY-MM-DD period"})
             continue
         out.append({"period": period,
-                    "command": shlex.join([*prefix, "python3", str(REPO_ROOT / "scripts" / "run_daily.py"),
+                    "command": shlex.join([*prefix, "python3", str(REPO_ROOT / "judge" / "run_daily.py"),
                                            *run_daily_args, "--date", day])})
     return out
 
@@ -276,11 +283,11 @@ def collect_reports(capsulectl, profile, contract, expected_pin=None, expected_p
     """case_id -> {clause_id: (verdict, capsule_id, source_capsule_id)}, over every clause-report/v1
     capsule the profile carries for this contract -- not scoped to one day: a
     case's clauses may have been judged and sealed across more than one run. A profile
-    with case books holds them there, one book per case (scripts/run_daily.py judges into
-    them): they are read with scripts/run_case_set.py's shelf reader (#833); any other
+    with case books holds them there, one book per case (judge/run_daily.py judges into
+    them): they are read with judge/run_case_set.py's shelf reader (#833); any other
     profile's are in its own book. Also returns every (capsule_id, body) read, and those the
     profile sealed itself (`own_capsule`) in its own book, in log order: where the weekly skill
-    seals its ratings and calibration summaries (scripts/run_weekly.py own_records)."""
+    seals its ratings and calibration summaries (judge/run_weekly.py own_records)."""
     entries = list_capsules(capsulectl, profile)
     book = [(e["capsule_id"], payload(capsulectl, profile, e["capsule_id"])) for e in entries]
     own = [pair for e, pair in zip(entries, book) if e.get("record_type") == "own_capsule"]
@@ -294,12 +301,12 @@ def collect_reports(capsulectl, profile, contract, expected_pin=None, expected_p
 
 def resolve_pin(capsulectl, spec, judge_model_id, judge_cmd, root, work, timeout=DEFAULT_JUDGE_TIMEOUT):
     """(judge_pin_digest, pin input) for the current compiled spec, built exactly as
-    scripts/run_daily.py builds them (scripts/judge_pin.py) -- or (None, None) when no
+    judge/run_daily.py builds them (judge/judge_pin.py) -- or (None, None) when no
     model id is available. None is only usable for a contract with no judged clause
     (require_pin_for_judged_clauses refuses it otherwise). Needs the judge command,
     which reports the instruction template it sends (and, for a harness such as Goose,
     its version, provider and model). The pin input is what each judged claim of the
-    day Result states as its `x-judge-pin.pin`, as scripts/run_case_set.py's do."""
+    day Result states as its `x-judge-pin.pin`, as judge/run_case_set.py's do."""
     if not judge_model_id:
         return None, None
     judge = spec.get("judge")
@@ -335,7 +342,7 @@ def clause_tiers(spec):
     return {clause["id"]: effective_tier(clause, switches) for clause in spec["clauses"]}
 
 
-# A sealed report's own epistemic_type (scripts/run_daily.py:build_report) ->
+# A sealed report's own epistemic_type (judge/run_daily.py:build_report) ->
 # the Result v0 claim tier it supports.
 _DETERMINATION_TIERS = {"semantic_judgment": "judged", "recomputed_determination": "recomputed"}
 
@@ -364,7 +371,7 @@ def report_pins(capsule_bodies, expected_pin):
 
 
 def report_gate_records(capsule_bodies, gated_clauses):
-    """capsule_id -> the `gate` member a clause report sealed (scripts/run_daily.py build_report):
+    """capsule_id -> the `gate` member a clause report sealed (judge/run_daily.py build_report):
     which of the declared-precondition gate's out_of_scope branches decided it (#798). Only a
     report the gate itself decided counts: verdict out_of_scope, a recomputed determination whose
     checker is recompute.applies_gate, on a clause the current spec gates (`gated_clauses`: the
@@ -407,7 +414,7 @@ def partition_stale(clause_verdicts, all_criteria):
     `stale` is every clause id the current contract no longer defines --
     necessarily left over from an earlier compiled version of this same
     contract id (a pack recompiled with a criterion removed or renamed,
-    scripts/pack_compile.py's `contract` id stays stable across a
+    compiler/pack_compile.py's `contract` id stays stable across a
     pack_version/rubric_version bump by design). Dropped from the rollup here,
     never silently merged into it, and never a reason to refuse the case
     forever either -- the caller records what was dropped rather than hiding
@@ -458,7 +465,7 @@ def day_document(period, day_cases, generated_at, all_criteria, contract_ref, ti
     `case_provenance` (case_id -> (mode, case record id), case_provenance_of()) gives the document a
     coverage_report when every case in it states its provenance. `out_of_scope_allowed`: the
     clauses whose contract grants out_of_scope (granted_out_of_scope()), whose out_of_scope
-    verdicts are claims (scripts/result_v0.py). `gate_records` (report_gate_records()) gives a
+    verdicts are claims (judge/result_v0.py). `gate_records` (report_gate_records()) gives a
     claim whose report a gate decided its `x-gate` member (gate_extras()). `judge_pin`, the
     (digest, pin input) pair resolve_pin() recomputed, is stated on every judged claim as its
     `x-judge-pin` (pin_digest and pin); a gated or recomputed claim states none. `pinned_reports`
@@ -620,13 +627,13 @@ def main(argv):
     ap.add_argument("--judge-model-id", default=None,
                      help="the pinned judge's model id, as given to run_daily.py --judge-model-id. "
                           "Defaults to spec['judge']['model_id'] when present (every "
-                          "scripts/pack_compile.py-compiled contract carries one). When neither is "
+                          "compiler/pack_compile.py-compiled contract carries one). When neither is "
                           "available and the contract has a judged clause, the rollup refuses "
                           "(evidence_unavailable, exit 2); a contract with no judged clause runs "
                           "scoped by pack_source_digest alone. Judged reports "
                           "under any other pin are excluded and counted in the summary's reports_excluded.")
     ap.add_argument("--subject-tier", choices=subject_history.TIERS, default=None,
-                    help="add the pack's subject-history member (scripts/subject_history.py) to every day Result: "
+                    help="add the pack's subject-history member (judge/subject_history.py) to every day Result: "
                          "request labels, USD band, halves, a salted customer handle and follow_up_of per conversation; "
                          "'operator' salts the handle per pack, 'shared' per share (--subject-share-id). Off by default.")
     ap.add_argument("--subject-salt-file", type=pathlib.Path, default=None,
@@ -640,7 +647,7 @@ def main(argv):
                     help="JSON {case_id: {follow_up_of: case_id, halves: {present, of}}}: the references[] cite and "
                          "bilateral-record counts the caller read; validated, never inferred")
     ap.add_argument("--day-record", action="store_true",
-                    help="add the pack's day_record section (scripts/day_record.py) to every day Result: per case request "
+                    help="add the pack's day_record section (judge/day_record.py) to every day Result: per case request "
                          "labels, USD band and per-term results, the run time, and the spans and lane totals. Off by default.")
     ap.add_argument("--day-spans", type=pathlib.Path, default=None,
                     help="with --day-record, JSON [{lane: routed_action|incident_flag, case_id, start, end}]: the routed "
@@ -777,7 +784,7 @@ def main(argv):
                       "--judge-model-id", judge_model_id or "<judge model id>",
                       "--judge-timeout", str(args.judge_timeout), "--out", str((args.out / "rerun").resolve())]
     rerun_env = {k: os.environ[k] for k in ("JEV_JUDGE_BACKEND",) if os.environ.get(k)}
-    # The week's calibration records, for scripts/merge_results.py to cite in the window Result: only
+    # The week's calibration records, for judge/merge_results.py to cite in the window Result: only
     # those this profile sealed itself, never a Capsule published into its book (#858).
     (args.out / "calibration-records.json").write_text(json.dumps(calibration_claims.calibration_records(
         own, f"{CALIBRATION_URN}:{contract}:", expected_pin), indent=2))

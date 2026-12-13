@@ -12,7 +12,7 @@ SHA-256 of the exact bytes; the pack is a JSON object with
 wording_pack_version "aac.wording-pack/v0", an id, a locale (a language tag such as "en"
 or "en-US") and an `entries` object of non-empty strings under lowercase keys. The page's own rules (placeholders, distinct verdict words)
 are the viewer's, and a pack failing them is dropped there and shows default
-words, so the committed pack's own test checks them (tests/test_report_wording.py).
+words, so the committed pack's own test checks them (compiler/tests/test_report_wording.py).
 """
 from __future__ import annotations
 

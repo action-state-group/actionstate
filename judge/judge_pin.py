@@ -1,5 +1,5 @@
-"""The judge pin's input, built in one place for scripts/run_daily.py (which seals
-it) and scripts/rollup_day.py (which recomputes it to scope the rollup).
+"""The judge pin's input, built in one place for judge/run_daily.py (which seals
+it) and judge/rollup_day.py (which recomputes it to scope the rollup).
 
 `capsulectl judge pin` hashes model id, prompt digest, axes digest and the flat
 sampling_params map. A pin must also move when anything that changes a verdict
@@ -7,12 +7,12 @@ moves, so two more digests and the confidence threshold ride in sampling_params
 (string and integer values are what `judge pin` accepts there):
 
   - pack_source_digest: the compiled contract's digest of its whole pack source
-    (scripts/pack_compile.py:source_digest). Every criterion edit and every switch
+    (compiler/pack_compile.py:source_digest). Every criterion edit and every switch
     flip (out_of_scope_verdict, done_in_full_refusal_aware, a claim_when_on
     rewording) changes it.
   - instruction_template_digest: the digest of what the judge command sends to
     its model besides the clause wording and the evidence values -- for
-    scripts/judges/jev_judge.py the instruction template, options and state layout
+    judge/judges/jev_judge.py the instruction template, options and state layout
     (sample builder, state() function, airline_facts extractors) -- as the judge
     command itself reports it (`{"describe": true}` on stdin ->
     `{"instruction_template_digest": ...}`).
@@ -21,7 +21,7 @@ moves, so two more digests and the confidence threshold ride in sampling_params
   - min_confidence_micros: the compiled judge.min_confidence, scaled to an integer
     (`judge pin` refuses floats), when set.
 
-A judge that runs a harness names it too: scripts/judges/goose_judge.py describes
+A judge that runs a harness names it too: judge/judges/goose_judge.py describes
 goose_version, goose_provider and goose_model, and they ride in sampling_params beside
 the instruction digest, so the pin (and the Result's `x-judge-pin.pin`, which carries
 this input) names the Goose version, provider and model that judged. All three or none,

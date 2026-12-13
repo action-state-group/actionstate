@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """CLI judge: a --judge-cmd that runs on the person's own Claude Code (`claude -p`) or
-Codex (`codex exec`) login, speaking the contract scripts/judges/jev_judge.py's docstring
-states and scripts/run_daily.py calls:
+Codex (`codex exec`) login, speaking the contract judge/judges/jev_judge.py's docstring
+states and judge/run_daily.py calls:
 
-  python3 scripts/judges/cli_judge.py --cli claude|codex --model <model> [--timeout SECONDS]
+  python3 judge/judges/cli_judge.py --cli claude|codex --model <model> [--timeout SECONDS]
 
 Three request shapes on stdin, as for the Jev judge:
 
@@ -14,7 +14,7 @@ Three request shapes on stdin, as for the Jev judge:
             "pinned_model_name", "pinned_model_version"}
 
 A request carrying "disclosed_facts" instead of "agent_interaction" is judged from those facts
-alone, as in jev_judge.py (scripts/judge_bundle.py's evidence-bundle rows).
+alone, as in jev_judge.py (judge/judge_bundle.py's evidence-bundle rows).
 
 The model id this judge answers under is "<cli>-cli:<model>" (PINNED id, built from the command
 line, never from the environment). A request whose judge_model_id is anything else is refused
@@ -39,9 +39,16 @@ refused rather than judged without the threshold it asks for.
 
 The pin: instruction_template_digest covers the prompt template, the answer options, the
 out_of_scope paragraph, the answer schema, the source of the functions that build the prompt
-and its state, the source of scripts/airline_facts.py (transcript mode), the argv each CLI is
+and its state, the source of judge/airline_facts.py (transcript mode), the argv each CLI is
 started with and the names of the environment variables dropped. An edit to any of them moves it.
 """
+import pathlib as _pl, sys as _sys
+_sibling_dirs = ('..',)  # code folders this module imports from; one flat import namespace
+for _rel in _sibling_dirs:
+    _p = str((_pl.Path(__file__).resolve().parent / _rel).resolve())
+    if _p not in _sys.path:
+        _sys.path.append(_p)
+
 import argparse
 import hashlib
 import inspect
@@ -220,7 +227,7 @@ def _source(obj):
 def shared_basis(mode):
     """What every judge built on this module sends besides the clause wording and the evidence values:
     the template, options, system prompt, answer schema, the source of the prompt and state builders and
-    (transcript mode) of scripts/airline_facts.py. scripts/judges/goose_judge.py adds its own launch to
+    (transcript mode) of judge/airline_facts.py. judge/judges/goose_judge.py adds its own launch to
     this, as instruction_template_digest() adds the CLIs' argv. Each name is looked up at call time, so a
     test that reassigns TEMPLATES (or any other piece) moves the digest exactly as an edit would."""
     if mode not in MODES:

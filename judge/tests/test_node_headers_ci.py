@@ -14,7 +14,7 @@ import unittest
 
 import yaml
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 HELPER = ROOT / ".github" / "scripts" / "use-node-headers.sh"
 WORKFLOWS = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
 RUN_HELPER = "bash .github/scripts/use-node-headers.sh"

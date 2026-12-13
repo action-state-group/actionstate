@@ -1,9 +1,9 @@
 # Sourced by tests/fresh_env*.sh: how tau2 airline runs enter a profile's case shelf, the way an agent host's logs do.
 #
-#   demo/quickstart/tau2_reader.py rows    the recorded runs -> backfill-source-record/v0 rows, one case per conversation
+#   examples/quickstart/tau2_reader.py rows    the recorded runs -> backfill-source-record/v0 rows, one case per conversation
 #   capsulectl book backfill run --case-books --place-at-stated-time   one pass over the rows: each conversation its own case book on the
 #                                          profile's shelf (evidencebook#1209), with its person and its import record
-#   demo/quickstart/tau2_reader.py cases   one seal request per conversation, provenance_mode "backfilled", naming
+#   examples/quickstart/tau2_reader.py cases   one seal request per conversation, provenance_mode "backfilled", naming
 #                                          the import record of its own ticket's book
 #   capsulectl book case publish --case --backfilled   each seal request into its ticket's book, committed at the
 #                                          ticket's stated day (tau2_publish)
@@ -17,7 +17,7 @@
 # them in), as the reader's --tasks takes them.
 tau2_tasks() { jq -r --argjson n "$2" '[.simulations[] | select(.trial == 0) | .task_id | tostring] | unique | sort | .[:$n] | join(",")' "$1"; }
 
-# tau2_retime RESULTS TASKS DAY STEP OUT [DAYS]: a test copy of RESULTS with TASKS on DAY, DAY+STEP, ... (tests/tau2_retime.py);
+# tau2_retime RESULTS TASKS DAY STEP OUT [DAYS]: a test copy of RESULTS with TASKS on DAY, DAY+STEP, ... (judge/tests/tau2_retime.py);
 # prints OUT, the results file to pass on.
 tau2_retime() { mkdir -p "$(dirname "$5")" && python3 "${TAU2_REPO:-.}/tests/tau2_retime.py" "$1" "$5" "$2" "$3" "$4" "${@:6}" && printf '%s\n' "$5"; }
 

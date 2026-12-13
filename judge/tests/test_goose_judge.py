@@ -1,4 +1,4 @@
-"""scripts/judges/goose_judge.py against a fake `goose` binary: no Goose, no model, no key.
+"""judge/judges/goose_judge.py against a fake `goose` binary: no Goose, no model, no key.
 
 The fake answers `--version` and `run`, records what it was given (argv, environment, working
 directory, config, stdin) and answers from a control file the test writes."""
@@ -14,11 +14,11 @@ import time
 import unittest
 from unittest import mock
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-JUDGE = ROOT / "scripts" / "judges" / "goose_judge.py"
-DEMO = ROOT / "demo" / "tau2-live" / "goose_judge.py"
-sys.path.insert(0, str(ROOT / "scripts" / "judges"))
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+JUDGE = ROOT / "judge" / "judges" / "goose_judge.py"
+DEMO = ROOT / "examples" / "tau2-live" / "goose_judge.py"
+sys.path.insert(0, str(ROOT / "judge" / "judges"))
+sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 import goose_judge  # noqa: E402
 import cli_judge  # noqa: E402
 import judge_pin  # noqa: E402
@@ -286,7 +286,7 @@ class Judging(FakeGoose):
     def test_a_batch_is_one_isolated_goose_call(self):
         env = dict(os.environ, ANTHROPIC_API_KEY="sk-x", OPENAI_API_KEY="sk-y", GOOSE_PROVIDER="openai",
                    GOOSE_MODEL="gpt-x", GOOSE_MODE="auto", GOOSE_ADDITIONAL_CONFIG_FILES="/x.yaml")
-        code, out, err = self.run_judge(self.batch(policy=str(ROOT / "airline-data" / "policy.md")), env=env)
+        code, out, err = self.run_judge(self.batch(policy=str(ROOT / "examples" / "airline-data" / "policy.md")), env=env)
         self.assertEqual(code, 0, err)
         self.assertEqual(set(out["answers"]), {"row.a", "row.b"})
         self.assertEqual(out["call"]["cost_usd"], 0.001)
@@ -507,13 +507,13 @@ class Experiment(FakeGoose):
         self.assertIn("experiment", out)
 
     def test_the_demo_entry_describes_from_a_clean_checkout(self):
-        """Only tracked files the entry needs: no demo/tau2-outcomes/judge-prompt.md (absent on main)."""
+        """Only tracked files the entry needs: no examples/tau2-outcomes/judge-prompt.md (absent on main)."""
         tree = self.tmp / "checkout"
-        for rel in ("demo/tau2-live/goose_judge.py", "scripts/judges/goose_judge.py", "scripts/judges/cli_judge.py",
-                    "scripts/airline_facts.py"):
+        for rel in ("examples/tau2-live/goose_judge.py", "judge/judges/goose_judge.py", "judge/judges/cli_judge.py",
+                    "judge/airline_facts.py"):
             (tree / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / rel, tree / rel)
-        code, out, err = self.run_judge({"describe": True}, script=tree / "demo/tau2-live/goose_judge.py")
+        code, out, err = self.run_judge({"describe": True}, script=tree / "examples/tau2-live/goose_judge.py")
         self.assertEqual(code, 0, err)
         self.assertEqual(out["goose_provider"], "claude-acp")
 

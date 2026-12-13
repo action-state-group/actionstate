@@ -14,24 +14,24 @@ them, with a compiled pack contract, through the whole sequence and calls only c
     case book's records are listed; each conversation and earlier judgment is then read by its own
     `get --capsule-id`, which has no size limit. Over the bundle size limit capsulectl refuses the seal;
     the run then stops, naming the narrower selection (`--cases person=ID`), and judges nothing.
- 2. Judge each case with scripts/run_daily.py's own functions and publish every judgment into
+ 2. Judge each case with judge/run_daily.py's own functions and publish every judgment into
     its own case book (`book case publish --case ID`), its period the day the case belongs to (its first
-    source row), as scripts/run_daily.py's reports say (#833). A clause is judged again only when no
+    source row), as judge/run_daily.py's reports say (#833). A clause is judged again only when no
     report of this contract, judge pin and pack digest names this conversation Capsule as its
     source, so an interrupted run resumes and a changed pin, source or pack judges afresh.
  3. `book case set seal --payloads none` (or `--payloads selected`, the caller's choice) again: the case books grew, so this seals the new case_bundle
     records and the case_set the Result cites.
- 4. Roll up with scripts/rollup_day.py's functions into one Result v0 over the whole shelf, then
+ 4. Roll up with judge/rollup_day.py's functions into one Result v0 over the whole shelf, then
     point every claim's evidence (`evidence`, `presentation.evidence`) at its case's
     `case_bundle` record and the `case_set`: a Result may not cite a case book's own record
-    (evidencebook docs/design/1210-case-set-result.md). No backfill-only coverage_report is
+    (evidencebook docs/skills/design/1210-case-set-result.md). No backfill-only coverage_report is
     written: the case books now also hold our judgments, which are not imported records, and a
     Result stating backfill-only over them is refused. The Result also states, as `x-` members (#847): the
     evaluation suite each case's conversation names (`x-evaluation-suite`), for a pack that names a companion
     report, how this Result's (case book, conversation Capsule) members compare with the newest companion
     Result's over the same selection and period (`x-case-set-comparison`), and the human re-grades of its
     judged reports, paired by report digest as calibration claims, or that there are none (`x-human-regrades`).
- 5. When the pack declares a calendar view, append the days' `daily_run` and `case` rows (scripts/calendar_rows.py's own
+ 5. When the pack declares a calendar view, append the days' `daily_run` and `case` rows (judge/calendar_rows.py's own
     functions, each case on the UTC day its conversation says it happened) and one row per paired re-grade whose label and verdict are both
     met or not_met, on the UTC day it was rated (#862), and build the Result over the dataset plan that
     selects them, so the page draws the calendar. Such a pack gets its calendar or no page (#916): a
@@ -40,15 +40,15 @@ them, with a compiled pack contract, through the whole sequence and calls only c
     capsulectl v0.1.7; run.json's `calendar` reads "drawn" once the page is built. Then `book result build`, `cll checkpoint create`, `disclose --payloads all`, `verify --bundle`
     (must read VALID), the pack's presentation block wired as report.sh does, `book report
     build --holder-checkpoint-key` and `book report coverage` (the third-party check). A pack whose contract
-    is published (contracts/<id>/<version>.json for its contract_ref) has its page built with it
+    is published (compiler/contracts/<id>/<version>.json for its contract_ref) has its page built with it
     (`--contract`, a snapshot of the checked bytes, and `--contract-digest`), so the page reads each rule's
     tier as the rollup does (capsule-viewer#1044); that contract, the pack's tiers and this capsulectl's
-    `--contract` are checked before step 1 (scripts/published_contracts.py handoff), and a refusal judges
+    `--contract` are checked before step 1 (compiler/published_contracts.py handoff), and a refusal judges
     and seals nothing.
 
-A --spec that is a report-spec/v1 YAML (scripts/report_spec.py, e.g. scripts/specs/tau2-airline-no-judge.yaml)
+A --spec that is a report-spec/v1 YAML (judge/report_spec.py, e.g. compiler/specs/tau2-airline-no-judge.yaml)
 takes the NO-JUDGE path: nothing is judged or published into a case book. Step 1 reads each case's
-conversation, scripts/report_spec.py's own functions compute every claim from those conversations as one
+conversation, judge/report_spec.py's own functions compute every claim from those conversations as one
 group (the --date, as the judged path's Result is), each claim's evidence is pointed at the case_bundle
 records of the conversations it rests on and the case_set, and step 5 runs as above with the spec's own
 card and no calendar (the calendar views belong to compiled packs). Its coverage_report stays, pointed at
@@ -61,6 +61,13 @@ limit was 8 MiB, and a capsulectl with evidencebook#1224 carries 64 MiB; about 4
 headers only). --judge-backend defaults to mock (no model reads
 the conversation, and the sealed model id says so); live needs the coordinator's go.
 """
+
+import pathlib as _pl, sys as _sys
+_sibling_dirs = ('../compiler', 'judges',)  # code folders this module imports from; one flat import namespace
+for _rel in _sibling_dirs:
+    _p = str((_pl.Path(__file__).resolve().parent / _rel).resolve())
+    if _p not in _sys.path:
+        _sys.path.append(_p)
 
 import argparse
 import atexit
@@ -110,13 +117,13 @@ from case_shelf import (REPORT_ACTION, ShelfCase, _first_source_times, _utc_day,
 def default_judge_cmd(repo_root):
     """The default judge command. Its consumers split it with shlex (run_daily.py, judge_pin.py), so the script path
     is quoted: a checkout path with a space stays one argument (#1102)."""
-    return shlex.join(["python3", str(pathlib.Path(repo_root) / "scripts" / "judges" / "jev_judge.py")])
+    return shlex.join(["python3", str(pathlib.Path(repo_root) / "judge" / "judges" / "jev_judge.py")])
 
 
 DEFAULT_JUDGE_CMD = default_judge_cmd(REPO_ROOT)
 DEVELOPER = "evidencebook-skills/run-case-set"
 # The pack whose Result over the same sessions a report of this pack is compared with (#847, E), kept here
-# beside scripts/pack_compile.py's PACK_TITLES convention, not in the pack source (a field there moves every
+# beside compiler/pack_compile.py's PACK_TITLES convention, not in the pack source (a field there moves every
 # judge pin). The EU AI Act report and the airline outcomes report read the same conversations.
 COMPANION_REPORTS = {"eu-ai-act-obligations": "airline-support-outcomes"}
 
@@ -180,7 +187,7 @@ def judge_case(ctl, profile, book_case, conv_id, conv, bodies, spec, switches, p
                judge_model_id, day, operator, work, root, timeout, developer=DEVELOPER):
     """Judge the clauses of one case no current report covers and publish each into its case book.
     Returns [(capsule id, report body)] of the new reports. `developer` names the script that seals them
-    (scripts/run_daily.py passes its skill's)."""
+    (judge/run_daily.py passes its skill's)."""
     report_case_id = case_id_of(conv["case"])
     have = current_reports(bodies, spec["contract"], pin, spec.get("pack_source_digest"), report_case_id, conv_id)
     todo = [c for c in spec["clauses"] if c["id"] not in have]
@@ -257,7 +264,7 @@ def check_spec_reads_a_case_set(spec):
 
 def build_spec_document(spec, args, final, records, conversations):
     """The no-judge path's step 4: one Result v0 over the whole selection, every claim computed by
-    scripts/report_spec.py from the conversations (one group, the --date), citing the case_bundle records
+    judge/report_spec.py from the conversations (one group, the --date), citing the case_bundle records
     of the conversations each claim rests on and the case_set. When every conversation states its
     provenance, the Result keeps report_spec's coverage_report, its evidence pointed at the case_bundles
     too: over a set whose records were all imported, `book result build` refuses a Result that does not
@@ -406,7 +413,7 @@ def collect(ctl, args, spec, work):
             if missing:
                 raise EvidenceUnavailable(
                     f"case {case.book_case} (day {case.day}) has no current report for {', '.join(missing)}: "
-                    f"--reuse-only judges nothing; run scripts/run_daily.py --date {case.day} first")
+                    f"--reuse-only judges nothing; run judge/run_daily.py --date {case.day} first")
 
     # Each report says the day its case belongs to (its first source row), never the run's --date, so the
     # daily run and this script seal the same report for a case (#833).
@@ -450,7 +457,7 @@ def collect(ctl, args, spec, work):
 
 
 def add_subject_history(document, spec, args, conversations):
-    """The pack's `x-<pack>` subject_history member (scripts/subject_history.py) for the cases the Result
+    """The pack's `x-<pack>` subject_history member (judge/subject_history.py) for the cases the Result
     states, with the handle key of the tier the build was given: the operator's own copy keys it per pack, a
     copy for someone else per share (evidencebook-skills#950).
     main() reads the salt from --subject-salt-file (subject_history.read_subject_args); nothing written holds its
@@ -533,7 +540,7 @@ def _suite_identity(suite):
 
 def suite_statement(conversations, cited_cases):
     """B (#847): the evaluation suite each cited case's sealed conversation names (`provenance.suite`, the
-    suite and its revision as the benchmark runner recorded it, demo/quickstart/tau2_reader.py), with how
+    suite and its revision as the benchmark runner recorded it, examples/quickstart/tau2_reader.py), with how
     many cases name each, and how many name none. Never one suite for a mixed or partly unstated set."""
     counts, unstated = {}, 0
     for case in sorted(cited_cases):
@@ -659,8 +666,8 @@ def companion_comparison(ctl, args, spec, members, work):
 
 def human_regrades(ctl, args, spec, document, report_of, pin, days):
     """F (#847), the producer side: the week's calibration summaries of this contract and judge pin and the
-    human ratings in the profile's own book (scripts/run_weekly.py seals them there), cited as calibration
-    claims (scripts/calibration_claims.py) where a rating's `case.digest` is a clause report a claim of this
+    human ratings in the profile's own book (judge/run_weekly.py seals them there), cited as calibration
+    claims (judge/calibration_claims.py) where a rating's `case.digest` is a clause report a claim of this
     Result rolls up, so each pairs with that claim (the judge's verdict) by report digest; ratings of other
     reports are not cited. Appends the claims to `document` and returns (the `x-human-regrades` statement: its
     state (`none`, `sampled_none_rated`, `rated`), the pairs, the summaries, and how many ratings of this
@@ -711,7 +718,7 @@ def adjudication_rows(pairs, verdict_of, first_day, last_day):
     no agreement (capsulectl works it out from the two capsules, evidencebook#1283). A pair has a row only
     when the rating's label and the judged report's verdict (`verdict_of`: judged report capsule id -> its
     verdict; a recomputed report is not a judge's output and has none) are both met or not_met, the pairs
-    scripts/human_rating.py counted_cases counts and the only ones `book record append adjudication` seals:
+    judge/human_rating.py counted_cases counts and the only ones `book record append adjudication` seals:
     any other is neither agreement nor disagreement (`left_out`). A rating whose rated_at falls on a UTC day
     outside [first_day, last_day] is not in this calendar's window and is not appended (`outside_window`)."""
     rows, counts = [], {"left_out": 0, "outside_window": 0}
@@ -736,7 +743,7 @@ def adjudication_rows(pairs, verdict_of, first_day, last_day):
 
 
 def calendar(ctl, args, spec, claims, days, work, set_id, regrades, verdict_of, decl):
-    """The calendar's rows and the dataset plan the Result is built over (scripts/calendar_rows.py's own
+    """The calendar's rows and the dataset plan the Result is built over (judge/calendar_rows.py's own
     functions): each case's rows are dated by the day its conversation says, so the calendar shows the days
     the cases happened on and "not run" between them, and each countable re-grade of a judged report in the
     window (`regrades`, from human_regrades; adjudication_rows) is a row on the day it was rated (#862).
@@ -779,7 +786,7 @@ def calendar(ctl, args, spec, claims, days, work, set_id, regrades, verdict_of, 
         raise EvidenceUnavailable(
             f"{elsewhere} of this run's {len(appended)} calendar row(s) are held in another book than the profile's "
             "current one (the window rolled during this run), and the calendar's plan reads one book; no Result "
-            "and no page were built. Rerun scripts/run_case_set.py: it seals the case set and its rows again in "
+            "and no page were built. Rerun judge/run_case_set.py: it seals the case set and its rows again in "
             "the current window")
     plan = calendar_rows.dataset_plan(book_id, through_seq, first_day, last_day, contract_ref, pack)
     path = work / "calendar-plan.json"
@@ -889,7 +896,7 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
         raise EvidenceUnavailable(
             f"the store's window rolled during this run: it was {window_before_seal} before the case set was sealed, "
             f"and {where}; the build's book does not hold the case set and the records this run read in an earlier "
-            f"window, so this run built no Result and no page. Rerun scripts/run_case_set.py: it seals the case set "
+            f"window, so this run built no Result and no page. Rerun judge/run_case_set.py: it seals the case set "
             f"again in the current window. capsulectl said: {e}") from e
     record_id = built.get("record_id")
     if not record_id:
@@ -903,7 +910,7 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
         raise EvidenceUnavailable(f"verify --bundle did not read VALID: {json.dumps(verified)[:300]}")
     if presentation is not None:
         wired = work / "bundle-wired.json"
-        done = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "wire_presentation.py"),
+        done = subprocess.run([sys.executable, str(REPO_ROOT / "compiler" / "wire_presentation.py"),
                                "--bundle", str(bundle), "--presentation", str(presentation),
                                "--out", str(wired)], capture_output=True, text=True)
         if done.returncode != 0:
@@ -958,7 +965,7 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
 
 
 def contract_handoff(args, spec, work):
-    """The pack's published contract for the page build (scripts/published_contracts.py handoff), checked
+    """The pack's published contract for the page build (compiler/published_contracts.py handoff), checked
     before anything is judged or sealed: {"args", "contract_ref", "sha256", "notice"}. A refusal is
     EvidenceUnavailable, so the run writes nothing to the book and run.json says why."""
     try:
@@ -989,7 +996,7 @@ def main(argv):
                          "report states the period and its calendar spans it")
     ap.add_argument("--reuse-only", action="store_true",
                     help="judge nothing: refuse a case with a clause no current report covers, naming the day whose "
-                         "scripts/run_daily.py run judges it (scripts/report.sh, after its daily runs)")
+                         "judge/run_daily.py run judges it (judge/report.sh, after its daily runs)")
     ap.add_argument("--seal", action="store_true",
                     help="grade 2 (sealed and checked): `book report build --seal`, then `book report check` must "
                          "say the page matches with the evidence VALID before the page reaches --out")
@@ -1014,7 +1021,7 @@ def main(argv):
                     help="what the title says the Result covers; default: the --from/--to period, else the selection "
                          "(all cases on the shelf, or one person's cases)")
     ap.add_argument("--subject-tier", choices=subject_history.TIERS, default=None,
-                    help="add the pack's subject-history member (scripts/subject_history.py): 'operator' for your own "
+                    help="add the pack's subject-history member (judge/subject_history.py): 'operator' for your own "
                          "copy, 'shared' for a copy handed to someone else (handles salted per share, so a contact's "
                          "handle never carries from one share to another). Judged packs only. Off by default")
     ap.add_argument("--subject-salt-file", type=pathlib.Path, default=None,

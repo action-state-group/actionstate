@@ -1,9 +1,9 @@
-"""Unit tests for scripts/result_v0.py's internal shape and consistency only.
+"""Unit tests for judge/result_v0.py's internal shape and consistency only.
 
 These do NOT validate against the Evidence Result v0 JSON Schema or `capsulectl
 result build`'s Go checker. They check that this module's own output is internally
 consistent with the schema's allOf rules (sufficiency <-> verdict; buckets partition
-every claim exactly once) and that it fails closed the same way scripts/rollup.py
+every claim exactly once) and that it fails closed the same way judge/rollup.py
 does.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
@@ -18,7 +18,7 @@ from unittest import mock
 
 import jsonschema
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
 import published_contracts  # noqa: E402
 import result_v0  # noqa: E402
@@ -51,7 +51,7 @@ DIGESTS = {c: "cd" * 32 for c in ALL_CRITERIA}
 CITED = [{"digest_alg": "SHA-256", "digest": "cd" * 32}]
 # The AAC Evidence Result v0 schema this repository vendors (it has the fourth verdict).
 RESULT_SCHEMA = jsonschema.Draft202012Validator(json.loads(
-    (pathlib.Path(__file__).resolve().parent / "fixtures" / "evidence-result-v0.json").read_bytes()))
+    (pathlib.Path(__file__).resolve().parents[2] / "vectors" / "skills" / "evidence-result-v0.json").read_bytes()))
 
 
 class ResolveContractRef(unittest.TestCase):
@@ -126,7 +126,7 @@ class ClaimFor(unittest.TestCase):
 
     def test_tier_is_reported_as_given_never_hardcoded_to_judged(self):
         # tier is a required parameter, never a silent "judged" default -- a
-        # criterion later flipped to tier: recomputed (scripts/pack_compile.py)
+        # criterion later flipped to tier: recomputed (compiler/pack_compile.py)
         # is reported as what it actually is.
         c = claim_for("grounded_communication.prices_from_system", "met", CONTRACT_REF, "recomputed", "ab" * 32)
         self.assertEqual(c["tier"], "recomputed")
@@ -310,7 +310,7 @@ class BuildResultV0ForDay(unittest.TestCase):
 
 class OutOfScopeSwitch(unittest.TestCase):
     """An out_of_scope verdict on a criterion whose contract does NOT grant it (no
-    out_of_scope_allowed, scripts/evidence_contract.py grants_out_of_scope): a claim
+    out_of_scope_allowed, compiler/evidence_contract.py grants_out_of_scope): a claim
     without the flag may not carry the verdict (Result v0 section 4.2). It is refused,
     except under a legacy contract version (LEGACY_REF, #798), where it stays the
     population exclusion it was before section 4.2, counted in
@@ -857,8 +857,8 @@ class MergeAppliesFrom(_Contracts):
 
 class EveryProducerCopiesTheDate(unittest.TestCase):
     """The builders read the dates themselves from the published contract the Result cites, so a
-    producer that passes no date (scripts/report_spec.py, scripts/studio/terms.py,
-    demo/terms-pack-report/evaluator.py) still dates a claim of a dated requirement (#799)."""
+    producer that passes no date (judge/report_spec.py, compiler/studio/terms.py,
+    examples/terms-pack-report/evaluator.py) still dates a claim of a dated requirement (#799)."""
 
     def test_a_claim_citing_the_eu_contract_is_dated_from_it(self):
         ids = ("art26_11.ai_decision_notice", "art26_11.eu_26_11", "art5d.eu_05d", "not.in_the_contract")
@@ -922,7 +922,7 @@ def _provenance_day(cases, modes, period="day:2026-09-23"):
 
 
 def _backfill_only(doc):
-    """capsule-viewer's reading (scripts/studio/terms.py backfill_only)."""
+    """capsule-viewer's reading (compiler/studio/terms.py backfill_only)."""
     rows = (doc.get("coverage_report") or {}).get("requirements", [])
     sources = [s for r in rows for s in r["sources"]]
     return bool(sources) and all(s["contemporaneous_count"] == 0 and s["backfilled_count"] == s["record_count"]
@@ -1009,7 +1009,7 @@ if __name__ == "__main__":
 
 def _book_capsulectl():
     """A capsulectl that loads the capsulectl-book plugin: CAPSULECTL with CAPSULECTL_PLUGIN_ROOTS, as
-    scripts/check.sh's report jobs set them."""
+    scripts/skills-check.sh's report jobs set them."""
     import os
     ctl, roots = os.environ.get("CAPSULECTL"), os.environ.get("CAPSULECTL_PLUGIN_ROOTS")
     return ctl if ctl and roots else None
