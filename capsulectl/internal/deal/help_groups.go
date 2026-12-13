@@ -66,6 +66,8 @@ var dealHelpGroup = map[string]string{
 	"audit-host":           "expert",
 	"tick":                 "expert",
 	"set-version":          "expert",
+	"pin":                  "expert", // the user's policy pins: materiality, legacy checker
+	"doctor":               "expert",
 	"rules-verdict":        "expert",
 	"rules-verdict seal":   "record",
 	"rules-verdict policy": "expert", // chooses the setting, or shows it
