@@ -72,15 +72,16 @@ type Config struct {
 }
 
 // decisions maps the engine's verdict to the contract's decision. A verdict
-// the table does not hold is refused, never allowed. not_evaluable is
-// ask_human: the person can say whether to go on (the mapping Sherlock2 ruled
-// for the deal checker in capsule-evidence#536); it is not confirmed for this
-// plugin's own callers, and this one line is where it changes.
+// the table does not hold is refused, never allowed. not_evaluable is a
+// refusal, as the contract's own rule is that a check that cannot answer
+// never lets the action run (Sherlock2's answer on evidencebook#1298; the deal
+// checker's own mapping to ask_human is a separate pin). This table is the one
+// place the mapping lives.
 var decisions = map[string]struct{ decision, code string }{
 	"allow":         {cli.DecisionAllow, CodeRulesPass},
 	"deny":          {cli.DecisionRefuse, CodeRulesDeny},
 	"escalate":      {cli.DecisionAskHuman, CodeRulesEscalate},
-	"not_evaluable": {cli.DecisionAskHuman, CodeNotEvaluable},
+	"not_evaluable": {cli.DecisionRefuse, CodeNotEvaluable},
 }
 
 // Answer runs the check on in under cfg. It never returns an error: a
@@ -186,7 +187,7 @@ func lead(decision string) string {
 	case cli.DecisionAllow:
 		return "no rule of the ruleset stands against the action"
 	case cli.DecisionRefuse:
-		return "a rule of the ruleset denies the action"
+		return "a rule of the ruleset denies the action, or the ruleset could not decide"
 	}
 	return "the action needs a person's answer"
 }

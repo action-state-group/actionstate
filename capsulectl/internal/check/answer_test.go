@@ -168,8 +168,8 @@ func TestVerdictMap(t *testing.T) {
 		{"allow", cli.DecisionAllow, CodeRulesPass},
 		{"deny", cli.DecisionRefuse, CodeRulesDeny},
 		{"escalate", cli.DecisionAskHuman, CodeRulesEscalate},
-		// The unconfirmed line: the plain not_evaluable is a question for a person.
-		{"not_evaluable", cli.DecisionAskHuman, CodeNotEvaluable},
+		// Fail closed: a ruleset that could not decide never lets the action run.
+		{"not_evaluable", cli.DecisionRefuse, CodeNotEvaluable},
 	} {
 		a := fromResult(external.Result{RulesetID: "asg/everyday/0.3.10", DefinitionDigest: strings.Repeat("c", 64), Verdict: c.verdict})
 		conforming(t, a)

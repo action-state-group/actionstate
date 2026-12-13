@@ -52,3 +52,15 @@ func TestLaunchersDoNotLinkEachOther(t *testing.T) {
 	assert.True(t, linked(deal, module+"internal/deal"), "the deal launcher links the deal commands")
 	assert.False(t, strings.Contains(deal, module+"internal/book"), "the deal launcher must not link the book package")
 }
+
+// The check launcher links neither of the other two launchers' packages: it
+// answers check-plugin/v0 and nothing else (evidencebook#1298).
+func TestActionstateLauncherLinksNeitherBookNorDeal(t *testing.T) {
+	const module = "github.com/action-state-group/evidencebook/capsulectl/"
+	out, err := exec.Command("go", "list", "-deps", module+"cmd/capsulectl-actionstate").CombinedOutput()
+	require.NoError(t, err, string(out))
+	deps := string(out)
+	assert.Contains(t, deps, module+"internal/check")
+	assert.NotContains(t, deps, module+"internal/book")
+	assert.NotContains(t, deps, module+"internal/deal")
+}
