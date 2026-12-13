@@ -104,7 +104,7 @@ has no `attestation` command). Without it, `SHA256SUMS` is the only check
 
 `capsulectl plugin install` names a plugin by its handshake, not by the file
 name, checks that it is built for the installed core, and refuses a mismatch.
-`capsulectl plugin ls` then lists the plugins. A core up to
+`capsulectl plugin ls` then lists the plugins. `capsulectl-actionstate` installs under the name `actionstate`, so it replaces any other plugin installed under that name, such as the one the actionstate.ai install page places (that plugin answers the page's own verbs, this one only `check-plugin/v0`): install it only where that is wanted. A core up to
 `v0.1.0-rc53` also lists `capsulectl-deal.d` under `refused` ("not a regular
 file"): that is the receipt modules' folder, not a plugin, and nothing is wrong
 (capsule-cli#635).
