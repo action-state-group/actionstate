@@ -67,7 +67,7 @@ This plan keeps Ethan's choice (CNAME to a domain mapping) and treats mapping la
 > What does not: forks, `fork/` objects, the 24-hour expiry, the new-book limits, the per-book caps.
 
 
-Sherlock2's rulings (the final one: Buzz message f79ad86050ff; the earlier shared-book call is the fallback, 3b): each guest gets their own seller
+Sherlock2's rulings (the final one: Buzz message f79ad86050ffd574058a7e4dedcc768f0103e0ad028d8bf1508e757ec7ded18d; the earlier shared-book call is the fallback, 3b): each guest gets their own seller
 book, seeded with the sample history and holding only that guest's deals; the card counts everything in that book (a card never
 leaves out deals in the seller's own book), so the guest sees their deal in it; nobody sees another guest's deal; the book
 expires with the guest's session. If a book per guest proves too costly the fallback is one shared book where every deal is
@@ -241,7 +241,7 @@ record, no shortened window, no demo-only setting. This needs the witness, so it
 
 0a. Guest receipt or screen, one added line (wording through the twin, then Sherlock2, with the other guest text): when the
    deal becomes final (the 7-day contest window) and that this demo book is gone 24 hours after the last write, so the guest will
-   not see it turn final. Sherlock2: Buzz message 870d3ec35caf
+   not see it turn final. Sherlock2: Buzz message 870d3ec35caf3c305e2d0632689a026d5595a7fc16b9ef28de3df0833384a4eb
 0. Sherlock2's condition: every hosted seller's listing and screen says it is a demo seller run by Action State on a demo
    domain, not an independent business (the ARD entry's description or displayName from `ard.manifest`, and the buyer's screen
    line that names the seller); and the guest screen says disputes are not in the guest run.
@@ -343,10 +343,10 @@ the service log was silent; the service now logs each `pending` entry (its check
 
 **What is built instead.** One shared book per seller (`live/<seller>.tar`; `ARD_HOSTED_BOOK=shared`, the only mode `server.py` serves), one lock,
 one chain. Every guest deal goes into it and is counted on the seller's one card, as Sherlock2's ruling asks:
-her first call, Buzz message 82d3babf03a9
+her first call, Buzz message 82d3babf03a960bb7fe85e3c66e2d8b4db1b5ab777365736e2059c89a3bc976b
 ("the seller's History card is the seller's own record, so it counts every deal, guests' included. A guest sees only counts, never another guest's
 key, deal ids or files. Write the reset policy for the hosted sellers' books into #526, because one guest's dispute or no-show will move everyone's
-counts."), and her fallback, Buzz message f79ad86050ff
+counts."), and her fallback, Buzz message f79ad86050ffd574058a7e4dedcc768f0103e0ad028d8bf1508e757ec7ded18d
 ("If engineering says a book per guest is too costly for v1, fall back to my first call (every deal counted, a stated reset), not to leaving deals out.").
 Coordinator decision (Ethan's agent), 2026-11-29: option 1, a shared book with no reset in v1.
 
