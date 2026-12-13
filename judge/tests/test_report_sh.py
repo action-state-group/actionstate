@@ -1,6 +1,6 @@
 """judge/report.sh's own wiring, run for real against stand-ins.
 
-A temp copy of the repo's scripts/ has run_daily.py, rollup_day.py and run_case_set.py replaced
+A temp copy of the repo's compiler/ and judge/ has run_daily.py, rollup_day.py and run_case_set.py replaced
 by stubs (rollup_day writes one Result v0 per day in STUB_DAYS, the way the
 real one writes every day in the book under the pin), and --capsulectl is a
 stub that records the Result handed to `book result build`. That isolates
@@ -190,7 +190,8 @@ class ReportShJudgedPath(unittest.TestCase):
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="test-report-sh-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        shutil.copytree(ROOT / "scripts", self.tmp / "scripts")
+        for _d in ("compiler", "judge"):
+            shutil.copytree(ROOT / _d, self.tmp / _d, ignore=shutil.ignore_patterns("tests", "__pycache__"))
         _exe(self.tmp / "judge" / "run_daily.py", STUB_RUN_DAILY)
         _exe(self.tmp / "judge" / "rollup_day.py", STUB_ROLLUP_DAY)
         _exe(self.tmp / "judge" / "run_case_set.py", STUB_RUN_CASE_SET)
@@ -414,11 +415,11 @@ class ReportShJudgedPath(unittest.TestCase):
         self.assertEqual((window["from"], window["to"]), ("2026-10-01", "2026-10-03"))
         self.assertEqual(plan["nodes"][0]["params"]["through_seq"], 4)
 
-    # The pack's published contract goes to the page build (capsule-viewer#1044). The temp copy of scripts/ reads
+    # The pack's published contract goes to the page build (capsule-viewer#1044). The temp copy of compiler/ and judge/ reads
     # its contracts from the temp folder's compiler/contracts/ (compiler/published_contracts.py CONTRACTS_DIR).
     def publish(self, ref, tiers):
         id_, _, version = ref.partition("@")
-        path = self.tmp / "contracts" / id_ / f"{version}.json"
+        path = self.tmp / "compiler" / "contracts" / id_ / f"{version}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"id": id_, "version": version,
                                     "requirements": [{"id": c, "tier": t} for c, t in tiers.items()]}))
@@ -957,17 +958,19 @@ class ReportShRealRollupOnAClauseWithoutCheckId(unittest.TestCase):
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="test-report-sh-airline-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        shutil.copytree(ROOT / "scripts", self.tmp / "scripts")
+        for _d in ("compiler", "judge"):
+            shutil.copytree(ROOT / _d, self.tmp / _d, ignore=shutil.ignore_patterns("tests", "__pycache__"))
         # The pack at its own repo-relative path: the real rollup reads the judge prompt and axes from
-        # the root its scripts/ sits in.
+        # the root its compiler/ and judge/ sit in.
         shutil.copytree(ROOT / self.PACK, self.tmp / self.PACK)
         self.spec = self.tmp / self.PACK / "compiled.json"
         self.ctl = self.tmp / "capsulectl"
         _exe(self.ctl, STUB_CAPSULECTL_WITH_BOOK)
         self.capture = self.tmp / "capture"
         self.capture.mkdir()
-        sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
-        self.addCleanup(sys.path.remove, str(ROOT / "scripts"))
+        for _d in ("judge", "compiler"):
+            sys.path.insert(0, str(ROOT / _d))
+            self.addCleanup(sys.path.remove, str(ROOT / _d))
         from run_daily import build_report
         spec = json.loads(self.spec.read_text())
         clause = spec["clauses"][0]

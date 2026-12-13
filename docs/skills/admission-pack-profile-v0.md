@@ -23,7 +23,7 @@ Sources:
 - The register, §13.1 items 16 and 26.
 - #51.
 
-The baseline pack is [`packs/admission-baseline/`](../packs/admission-baseline/pack-source.yaml).
+The baseline pack is [`packs/admission-baseline/`](../../packs/admission-baseline/pack-source.yaml).
 
 ## 1. The pack
 
@@ -526,7 +526,7 @@ step 4 for that deal, and only when all of these hold:
   witness, is limited by the
   rows as written, while one that serves none is lifted. A card that was refused is
   read as served none (a refusal and silence both read `not_read`; Sherlock2,
-  buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=84a0b5acffe67d368b869be55470d61a1b070c260112871373d77efbf57e362f).
+  Buzz message 84a0b5acffe6).
   The own-settled lift is for a person's agent only once its evaluator implements
   this section: an evaluator that predates it refuses a pack with `lift`, so a
   client must not fall back to GO on a refused pack.
@@ -558,7 +558,7 @@ The evaluator's input is the deal and what was received:
 - **Asks:** the asks already made (by derivation, with their state) and the
   number made in the budget window.
 
-The [baseline fixtures](../packs/admission-baseline/fixtures/cases.json) write
+The [baseline fixtures](../../packs/admission-baseline/fixtures/cases.json) write
 inputs in this shape.
 
 The decision is the `admission_decision` block the Mesh capsules plugin

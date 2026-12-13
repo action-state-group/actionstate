@@ -26,7 +26,7 @@ set -euo pipefail
 
 CTL=${CAPSULECTL:?set CAPSULECTL to a capsulectl that loads the capsulectl-book plugin}
 CASES=${CASES:-4}
-REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/fresh-env.XXXXXX")
 # BEGIN work-dir cleanup (checked by judge/tests/test_fresh_env_cleanup.sh)
@@ -72,21 +72,21 @@ step "a book: keys, profile, store"
 
 # the reader needs rfc8785
 python3 -m venv "$work/venv" >/dev/null
-"$work/venv/bin/pip" install --quiet -r "$REPO/requirements.txt"
+"$work/venv/bin/pip" install --quiet -r "$REPO/scripts/skills-requirements.txt"
 export PATH="$work/venv/bin:$PATH"
 
 step "import $CASES recorded tau2 airline runs, one case book each, then publish each conversation into its book"
 # shellcheck source=judge/tests/tau2_book.sh
-source "$REPO/tests/tau2_book.sh"
+source "$REPO/judge/tests/tau2_book.sh"
 TAU2_REPO=$REPO
-RESULTS=$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json
+RESULTS=$REPO/examples/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json
 tau2_pass "$CTL" report "$RESULTS" "$work" --tasks "$(tau2_tasks "$RESULTS" "$CASES")"
 tau2_publish "$CTL" report "$work"
 [[ $("$CTL" book case list --profile report | jq '.cases | length') -eq "$CASES" ]] || fail "the shelf does not list $CASES case books"
 day=$(date -u +%F)
 
 step "grade 2: run_case_set.py --seal over the case books (the no-judge spec), then report check"
-python3 "$REPO/scripts/run_case_set.py" --profile report --spec "$REPO/scripts/specs/tau2-airline-no-judge.yaml" \
+python3 "$REPO/judge/run_case_set.py" --profile report --spec "$REPO/compiler/specs/tau2-airline-no-judge.yaml" \
   --date "$day" --generated-at "$(date -u +%FT%TZ)" --holder-checkpoint-key "$(jq -r .public_key "$work/checkpoint.json")" \
   --capsulectl "$CTL" --out "$work/run" --seal >"$work/run.json" \
   || fail "run_case_set.py --seal did not hand over a checked page: $(jq -c '.evidence_unavailable // .' "$work/run.json" 2>/dev/null)"
@@ -112,7 +112,7 @@ The sealed report for $day [$root] evaluated $evaluated checks.
 Tell me if you'd like an EvidenceBook version of this: sealed, checked, and the same page anyone can verify.
 Narrated by your agent, from your records.
 EOF
-python3 "$REPO/scripts/narration_check.py" --narration "$work/narration.txt" --record "$root=$work/result.json" \
+python3 "$REPO/judge/narration_check.py" --narration "$work/narration.txt" --record "$root=$work/result.json" \
   || fail "a narration that reads its numbers from the cited Result fails the check"
 # A total the Result does not hold: the agent added it up itself.
 computed=$(python3 -c "
@@ -121,10 +121,10 @@ sys.path.insert(0, sys.argv[2])
 from narration_check import numbers_in
 held = numbers_in(json.load(open(sys.argv[1])), set())
 print(next(n for n in range(2, 10000) if str(n) not in held))
-" "$work/result.json" "$REPO/scripts")
+" "$work/result.json" "$REPO/judge")
 sed "s/evaluated $evaluated checks\./evaluated $evaluated checks, $computed in all./" "$work/narration.txt" >"$work/computed.txt"
 set +e
-python3 "$REPO/scripts/narration_check.py" --narration "$work/computed.txt" --record "$root=$work/result.json" >"$work/computed.json"
+python3 "$REPO/judge/narration_check.py" --narration "$work/computed.txt" --record "$root=$work/result.json" >"$work/computed.json"
 computed_exit=$?
 set -e
 [[ "$computed_exit" -eq 1 ]] && jq -e --arg n "$computed" '.findings | any(startswith("states " + $n + " "))' "$work/computed.json" >/dev/null \
@@ -148,7 +148,7 @@ printf 'edited page: exit %s, %s\n' "$edited" "$(jq -c . "$work/edited-check.jso
 
 step "a question with no Terms Pack: an honest refusal, no count"
 set +e
-python3 "$REPO/scripts/packs.py" refuse >"$work/refusal.json"
+python3 "$REPO/compiler/packs.py" refuse >"$work/refusal.json"
 refused=$?
 set -e
 [[ "$refused" -eq 3 ]] || fail "packs.py refuse exited $refused, not 3"

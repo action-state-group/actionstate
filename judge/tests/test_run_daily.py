@@ -3,7 +3,7 @@ effective_claim), the recomputed-clause dispatch (recomputed_answer), and the
 batched judge-cmd call (judge_batch), the judge-cmd failure handling, and the judge
 pin's input (judge/judge_pin.py). The capsulectl-calling parts of main() are
 not run end to end until the cron skills read case books (evidencebook-skills#755); its judge
-functions run end to end through judge/run_case_set.py in tests/fresh_env_obligations.sh.
+functions run end to end through judge/run_case_set.py in judge/tests/fresh_env_obligations.sh.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
@@ -167,7 +167,7 @@ class JudgeBatch(unittest.TestCase):
     CLAUSES = [dict(PLAIN_CLAUSE), dict(WITHIN_FARE_RULES, tier_switch=None)]
 
     def _fake_judge_cmd(self, answers):
-        script = ROOT / "tests" / "_fake_batch_judge.py"
+        script = ROOT / "judge" / "tests" / "_fake_batch_judge.py"
         script.write_text(
             "import json, sys\n"
             f"answers = {answers!r}\n"
@@ -268,7 +268,7 @@ class JudgeCallFailures(unittest.TestCase):
     CASE_PAYLOAD = {"case": {"task_id": "1"}, "agent_interaction": {"messages": [{"role": "user", "content": "hi"}]}}
 
     def _cmd(self, body):
-        script = ROOT / "tests" / "_fake_failing_judge.py"
+        script = ROOT / "judge" / "tests" / "_fake_failing_judge.py"
         script.write_text(body)
         self.addCleanup(script.unlink)
         return f"{sys.executable} {script}"
@@ -322,11 +322,11 @@ class PinInput(unittest.TestCase):
             pin_input(spec, ROOT, "jev-1.13.0", "b" * 64)
 
     def test_describe_judge_reads_the_digest_and_fails_closed_without_one(self):
-        stub = describe_judge(f"{sys.executable} {ROOT / 'tests' / 'stub_judge.py'}")
+        stub = describe_judge(f"{sys.executable} {ROOT / 'judge' / 'tests' / 'stub_judge.py'}")
         self.assertEqual(len(stub["instruction_template_digest"]), 64)
-        self.assertEqual(describe_judge(f"{sys.executable} {ROOT / 'scripts' / 'judges' / 'jev_judge.py'}")
+        self.assertEqual(describe_judge(f"{sys.executable} {ROOT / 'judge' / 'judges' / 'jev_judge.py'}")
                          ["instruction_template_digest"], __import__("jev_judge").instruction_template_digest())
-        script = ROOT / "tests" / "_fake_mute_judge.py"
+        script = ROOT / "judge" / "tests" / "_fake_mute_judge.py"
         script.write_text("print('{}')\n")
         self.addCleanup(script.unlink)
         with self.assertRaisesRegex(EvidenceUnavailable, "instruction_template_digest"):
@@ -336,7 +336,7 @@ class PinInput(unittest.TestCase):
         """#711: the one description run_daily reads before judging carries the Goose version,
         provider and model into the pin input it seals (and rollup_day recomputes)."""
         import tempfile
-        sys.path.insert(0, str(ROOT / "tests"))
+        sys.path.insert(0, str(ROOT / "judge" / "tests"))
         import test_goose_judge as tg
         with tempfile.TemporaryDirectory() as tmp:
             control, goose = pathlib.Path(tmp) / "control.json", pathlib.Path(tmp) / "goose"
@@ -368,8 +368,8 @@ class Art14ePrecheck(unittest.TestCase):
     GATED_JUDGED = {"art26_11.ai_decision_notice", "art86.explanation_on_request"}
 
     def _recording_judge_cmd(self):
-        log = ROOT / "tests" / "_art14e_judge_log.json"
-        script = ROOT / "tests" / "_art14e_fake_judge.py"
+        log = ROOT / "judge" / "tests" / "_art14e_judge_log.json"
+        script = ROOT / "judge" / "tests" / "_art14e_fake_judge.py"
         script.write_text(
             "import json, sys\n"
             "req = json.load(sys.stdin)\n"

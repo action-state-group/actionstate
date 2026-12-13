@@ -21,7 +21,7 @@ set -euo pipefail
 
 CTL=${CAPSULECTL:?set CAPSULECTL to a capsulectl that loads the capsulectl-book plugin}
 CASES=${CASES:-4}
-REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 SPEC=$REPO/packs/eu-ai-act-obligations/compiled/compiled.json
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/fresh-env.XXXXXX")
@@ -69,7 +69,7 @@ step "a book: keys, profile, store"
 
 # the reader needs rfc8785, the report pack_compile's pyyaml and the judge's jevals
 python3 -m venv "$work/venv" >/dev/null
-"$work/venv/bin/pip" install --quiet -r "$REPO/requirements.txt"
+"$work/venv/bin/pip" install --quiet -r "$REPO/scripts/skills-requirements.txt"
 export PATH="$work/venv/bin:$PATH"
 
 # The cases are put one a day through last month, which has ended (wrapping at its end), one case book each (a test
@@ -80,15 +80,15 @@ last = d.datetime.now(d.timezone.utc).date().replace(day=1) - d.timedelta(days=1
 print(last.replace(day=1).isoformat(), last.isoformat())')
 step "import $CASES recorded tau2 airline runs from $from, one case book each"
 # shellcheck source=judge/tests/tau2_book.sh
-source "$REPO/tests/tau2_book.sh"
+source "$REPO/judge/tests/tau2_book.sh"
 TAU2_REPO=$REPO
-RESULTS=$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json
+RESULTS=$REPO/examples/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json
 tasks=$(tau2_tasks "$RESULTS" "$CASES")
 tau2_pass "$CTL" eu "$(tau2_retime "$RESULTS" "$tasks" "$from" 1 "$work/retimed.json" "${to##*-}")" "$work" --tasks "$tasks"
 tau2_publish "$CTL" eu "$work"
 
 step "run_case_set.py over $from to $to: the eu-ai-act-obligations pack, mock judge"
-python3 "$REPO/scripts/run_case_set.py" --profile eu --spec "$SPEC" --from "$from" --to "$to" \
+python3 "$REPO/judge/run_case_set.py" --profile eu --spec "$SPEC" --from "$from" --to "$to" \
   --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" --holder-checkpoint-key "$(jq -r .public_key "$work/checkpoint.json")" \
   --capsulectl "$CTL" --out "$work/run" --judge-backend mock >"$work/run.json" \
   || fail "run_case_set.py did not build the report: $(jq -c '.evidence_unavailable // .' "$work/run.json" 2>/dev/null)"

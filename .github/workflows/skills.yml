@@ -368,7 +368,7 @@ jobs:
           for script in fresh_env_obligations fresh_env; do
             echo "::group::tests/$script.sh"
             started=$SECONDS
-            bash "tests/$script.sh" || failed+=("tests/$script.sh")
+            bash "judge/tests/$script.sh" || failed+=("judge/tests/$script.sh")
             echo "::endgroup::"
             echo "tests/$script.sh took $((SECONDS - started)) s"
           done

@@ -6,7 +6,7 @@ folded in. Issue: [evidencebook-skills#943](https://github.com/action-state-grou
 note's PR has no code.
 
 **The bar.** The register row `rules hold | Evidence Result via the one gate`, filed on Sherlock2's review of the epic
-plan (buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=1414d1719324a3ce7c61c79bf651c6408185f9e35f6b5035d4212e55564ebb22, thread 3a9f282d, as quoted on #943).
+plan (Buzz message 1414d1719324, thread 3a9f282d, as quoted on #943).
 Latest Steven ruling on this row: none yet. The nearest ruling, which this note follows, is ops `spec` u549 (2026-11-01):
 a referee "recomputes the pinned Terms Pack (everyday/seller, by digest) ... and seals an Evidence Result
 (met/not_met/not_evaluable per rule)". When this note is done, the path to the row is designed and split into owned
@@ -367,7 +367,7 @@ on `r05-spending-limits#per_purchase`.
    stay inside the neutrality boundary?
 
    Sherlock2: yes, on condition that item 2 carries the `PROFILE.md` amendment and the three-port read with a fixture
-   (buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=7a31bd37b6595de99f2d8177f8e569ffcdc8e8e43124f76bcaa1c04bdc3b8081).
+   (Buzz message 7a31bd37b659).
    Item 2 now carries both (section 3, the verdict; section 7, item 2). Its reason, that the verdict travels in every
    copy of the deal, is not taken: a verdict is a journal record, in no copy (`PROFILE.md:346-347`). The readers the
    condition protects are the holder's own older tools and the other ports.

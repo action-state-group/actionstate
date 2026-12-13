@@ -1,14 +1,14 @@
 # report-spec/v1 -- agent activity, the starter Terms Pack. NO JUDGE.
 #
 # Three yes/no checks answered from the messages sealed in each agent task
-# record (judge/report_spec.py task_record_checks reads only roles, order,
+# record (scripts/report_spec.py task_record_checks reads only roles, order,
 # call ids and non-empty flags). They show that each record has its request, a
 # result for every action and a final reply, not that the task went well. A record that is missing or cannot be read is "cannot
 # tell", never "no" (the claim is not_evaluable); a task that made no tool
 # call does not apply (out_of_scope).
 #
-#   python3 judge/report_spec.py --profile NAME \
-#       --spec compiler/specs/agent-activity-starter.yaml \
+#   python3 scripts/report_spec.py --profile NAME \
+#       --spec scripts/specs/agent-activity-starter.yaml \
 #       --capsulectl capsulectl --generated-at <RFC3339> --out RUN_DIR/rollup
 spec_version: report-spec/v1
 id: agent-activity-starter

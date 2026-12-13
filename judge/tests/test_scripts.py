@@ -423,9 +423,9 @@ class CitedTestsExist(unittest.TestCase):
         import re
         root = pathlib.Path(__file__).resolve().parents[2]
         cited = set()
-        for base in ("scripts", "skills", "docs"):
+        for base in ("compiler", "judge", "skills", "docs/skills"):
             for path in (root / base).rglob("*"):
-                if path.suffix in (".py", ".md", ".sh") and path.is_file():
-                    cited.update(re.findall(r"tests/[A-Za-z0-9_./-]+\.(?:py|sh)", path.read_text()))
+                if path.suffix in (".py", ".md", ".sh") and path.is_file() and "tests" not in path.parts:
+                    cited.update(m.group(0) for m in re.finditer(r"(?<![\w/.-])(?:(?:compiler|judge)/)?tests/[A-Za-z0-9_./-]+\.(?:py|sh)", path.read_text()))
         self.assertTrue(cited)
         self.assertEqual(sorted(c for c in cited if not (root / c).exists()), [])

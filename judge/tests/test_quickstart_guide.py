@@ -17,7 +17,7 @@ import textwrap
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tests"))
+sys.path.insert(0, str(ROOT / "judge" / "tests"))
 
 from test_quickstart_setup import git  # noqa: E402
 
@@ -74,7 +74,7 @@ def script_runs(script=None):
     run_case_set.py command inside run_pack (which flags it passes)."""
     script = SCRIPT if script is None else script
     body = re.search(r"^run_pack\(\) \{\n(.*?)\n\}\n", script, flags=re.S | re.M).group(1)
-    command = re.sub(r"\\\n\s*", " ", re.search(r"python3 \"\$REPO/scripts/run_case_set\.py\".*", body, flags=re.S).group(0))
+    command = re.sub(r"\\\n\s*", " ", re.search(r"python3 \"\$REPO/judge/run_case_set\.py\".*", body, flags=re.S).group(0))
     command = command.split("\n")[0]
     assigned = dict(re.findall(r"^([A-Z_]+)=\$REPO/(\S+)$", script, flags=re.M))
     assigned.update(re.findall(r"^(DAY)=(\S+)$", script, flags=re.M))
@@ -99,7 +99,7 @@ def weekly_runs(text):
     stated-by), in
     order. The spec is the compiled pack's path, written out (the guide) or as "$EU" (the script)."""
     runs = []
-    for command in re.findall(r"scripts/run_weekly\.py\"?((?:\\\n|[^\n])*)", text):
+    for command in re.findall(r"judge/run_weekly\.py\"?((?:\\\n|[^\n])*)", text):
         command = re.sub(r"\\\n\s*", " ", command)
         flag = lambda name: (re.search(rf'--{name} ("[^"]*"|\S+)', command) or [None, None])[1]  # noqa: E731
         spec = flag("spec")
@@ -265,7 +265,7 @@ class GuideAndScript(unittest.TestCase):
         for command in judged:
             self.assertTrue(command.removesuffix(" &&").endswith(' "${judge_args[@]}"'), command)
         for command in (c for c in commands if "judge/run_weekly.py" in c):
-            self.assertNotIn("judge", command)
+            self.assertNotIn("judge", command.replace("judge/run_weekly.py", ""))
 
     def test_step_5s_blocks_hand_run_case_set_the_flags_it_reads(self):
         """Step 2's empty array, each judge block, then every word a step 8 command receives, an empty one included
@@ -297,7 +297,7 @@ class GuideAndScript(unittest.TestCase):
         pack = pathlib.Path("packs") / "airline-support-outcomes"
         with tempfile.TemporaryDirectory() as t:
             tree = pathlib.Path(t)
-            for name in ("scripts", "contracts", str(pack)):
+            for name in ("compiler", "judge", str(pack)):
                 shutil.copytree(ROOT / name, tree / name)
             for argv in (["init", "-q"], ["add", "."], ["commit", "-qm", "t"]):
                 git(*argv, cwd=tree)  # the helper that leaves the developer's git config (commit signing) out

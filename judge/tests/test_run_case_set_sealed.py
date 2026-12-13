@@ -292,7 +292,8 @@ class _InformationalPack(_Shelf):
     def setUp(self):
         super().setUp()
         self.repo = self.tmp / "repo"
-        shutil.copytree(ROOT / "scripts", self.repo / "scripts")
+        for _d in ("compiler", "judge"):
+            shutil.copytree(ROOT / _d, self.repo / _d, ignore=shutil.ignore_patterns("tests", "__pycache__"))
         (self.repo / "examples" / "airline-data").mkdir()
         for name in ("policy.md", "db.json"):  # run_daily.py DEFAULT_REFERENCE_FILES
             shutil.copy(ROOT / "examples" / "airline-data" / name, self.repo / "examples" / "airline-data" / name)
@@ -357,7 +358,7 @@ class InformationalPackSealed(_InformationalPack):
         """Append this report's calendar rows as the case-set path wrote them before #1044: tagged by the contract_ref,
         the case set's id and a digest of rows that count the informational rule (so case A read not met, and case C,
         whose only applying rule is informational, met)."""
-        sys.path.insert(0, str(self.repo / "scripts"))
+        sys.path.insert(0, str(self.repo / "judge"))
         import calendar_rows
         (set_id,) = [k for k, i in self.disclosures(work).items() if i.get("record_type") == "case_set"]
         claims = json.loads((work / "result-sealed.json").read_text())["claims"]

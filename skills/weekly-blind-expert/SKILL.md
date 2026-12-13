@@ -25,7 +25,7 @@ ended week can close, including one that spans two months, and `cll list` reads 
 The quickstart judges more than one pack into the same case books: run this skill once per pack,
 each with its own `--out`, because a packets directory holds one pack's sample for one week and the
 run refuses a directory that holds another's.
-[`../../scripts/run_weekly.py`](../../scripts/run_weekly.py) performs exactly the steps
+[`../../judge/run_weekly.py`](../../judge/run_weekly.py) performs exactly the steps
 below for one week: without the designated rater's ratings it seals the sample manifest, writes the
 blind packets and stops (exit 3); given them, it seals the ratings, the calibration summary
 and the week's Close. `judge/tests/fresh_env.sh` runs it end to end on case books;
@@ -84,7 +84,7 @@ and the week's Close. `judge/tests/fresh_env.sh` runs it end to end on case book
     the reviewer what each rating means, how to send the ratings back, and that a packet's
     `clause_claim` governs where the rubric's text differs. The judge prompt is never copied (it
     restates every criterion). The run copies every reference file the pack names, and today's
-    packs' are the public tau2 `airline-data/`; the packets are a disclosure to the rater, a person or a model
+    packs' are the public tau2 `examples/airline-data/`; the packets are a disclosure to the rater, a person or a model
     the user designates, so do not run this skill on a pack whose reference file is not public (customer or personal data) until
     the maintainers set a rule for that case.
   - **What is checked, before the sample manifest is sealed.** Each file handed out is the one

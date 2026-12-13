@@ -46,7 +46,7 @@ The register's deterministic rows (24 of them, after Art 75 and Annex IV left) a
 
 It is calibration, not production. The declared precondition's gate and the recompute pre-checks are not run, so `art26_11.ai_decision_notice` and `art86.explanation_on_request`, which production answers out of scope before any judge call, are judged here as if the system were high-risk.
 
-Measured on 2026-12-04 on pack 0.5.2 with the Goose judge (`goose:claude-acp:claude-sonnet-5-5`, Goose 1.59.2, pin input sha256 `44cea97b4ab7eed8`, cases sha256 `653d0e89d258d01f`; [docs/skills/goose-judge.md](../../docs/goose-judge.md)):
+Measured on 2026-12-04 on pack 0.5.2 with the Goose judge (`goose:claude-acp:claude-sonnet-5-5`, Goose 1.59.2, pin input sha256 `44cea97b4ab7eed8`, cases sha256 `653d0e89d258d01f`; [docs/skills/goose-judge.md](../../docs/skills/goose-judge.md)):
 
 | Row | Rule | Agree / n |
 |---|---|---|

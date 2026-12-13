@@ -155,7 +155,7 @@ prerequisites() {
 SET_FILE=""
 resolve_release_set() {
   # shellcheck disable=SC1091  # the helper is checked on its own (examples/ard/tests/test_setup.py, test_shellcheck)
-  . "$SKILLS/demo/ard/release_set.sh"
+  . "$SKILLS/examples/ard/release_set.sh"
   # read by release_set.sh's functions
   # shellcheck disable=SC2034
   RS_ROOT=$SKILLS RS_CACHE="$DEMO/release-set" PYTHON3=$PY
@@ -210,7 +210,7 @@ engine_label() {  # what this run's capsule-engine is, for the lines that name v
 
 read_tool_pins() {
   # shellcheck disable=SC1091  # the helper is checked on its own (examples/ard/tests/test_setup.py, test_shellcheck)
-  . "$SKILLS/demo/ard/release_set.sh"
+  . "$SKILLS/examples/ard/release_set.sh"
   # shellcheck disable=SC2034  # read by release_set.sh's functions
   RS_ROOT=$SKILLS
   GOOSE_VERSION=$(rs_pin goose)
@@ -340,7 +340,7 @@ viewer_at_pin() {  # the stamp names this commit and the script still is the one
 }
 capsulectl_main_step() {
   # shellcheck disable=SC1091  # the helper is checked on its own (examples/ard/tests/test_setup.py, test_shellcheck)
-  . "$SKILLS/demo/ard/main_viewer.sh"  # from the checkout this copy runs in (step 2 moved it already)
+  . "$SKILLS/examples/ard/main_viewer.sh"  # from the checkout this copy runs in (step 2 moved it already)
   say "capsulectl and its book and deal plugins, built from main ..."
   if capsulectl_at_pin && viewer_at_pin; then
     already "already built (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7}, capsule-viewer ${VIEWER_COMMIT:0:7})"; return 0
@@ -446,7 +446,7 @@ goose_step() {
 # Reads the demo Goose's settings with open-windows.py's own code, so this script checks exactly what open-windows.py
 # checks before it opens the windows. Prints one JSON object; "off" also turns every extension off (step 9).
 goose_status() {  # goose_status [off]
-  "$VPY" - "$SKILLS/demo/ard/goose/open-windows.py" "${1:-}" <<'PY'
+  "$VPY" - "$SKILLS/examples/ard/goose/open-windows.py" "${1:-}" <<'PY'
 import importlib.util, json, os, sys, tempfile
 spec = importlib.util.spec_from_file_location("ow", sys.argv[1])
 ow = importlib.util.module_from_spec(spec)
@@ -532,7 +532,7 @@ claude_code() {  # the claude CLI and its sign-in, for Claude Code ACP
 
 start_demo_goose() {
   DOING="starting the demo's own Goose"
-  run "$VPY" "$SKILLS/demo/ard/goose/open-windows.py" --goose-only
+  run "$VPY" "$SKILLS/examples/ard/goose/open-windows.py" --goose-only
 }
 
 # Set-up step 8, the person's one step: choose the model, sign in, check that it answers.
@@ -627,7 +627,7 @@ witness_step() {
   say "Action State's witness: one test stamp (it can take up to a minute) ..."
   local out
   if out=$(ARD_EVIDENCEBOOK="$DEMO/evidencebook" CAPSULECTL_DEAL="$PLUGINS/capsulectl-deal" \
-           "$VPY" "$SKILLS/demo/ard/witness_check.py" 2>&1); then
+           "$VPY" "$SKILLS/examples/ard/witness_check.py" 2>&1); then
     say "  $out"
   else
     stop "$out"
@@ -698,7 +698,7 @@ main() {
     at_commit evidencebook-skills "${skills_ref:-origin/main}"
     # The checkout's own copy of this script does the rest, with the pins of the commit just checked out.
     rm -f "$LOG"
-    exec /bin/bash "$SKILLS/demo/ard/setup.sh" --continue ${1+"$@"}
+    exec /bin/bash "$SKILLS/examples/ard/setup.sh" --continue ${1+"$@"}
   fi
   read_tool_pins
   if [ "$MAIN_MODE" = 1 ]; then

@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parents[1]
 RUNBOOK = (HERE / "RUNBOOK.md").read_text()
 HEADER = next(line for line in RUNBOOK.splitlines() if line.startswith("This guide runs evidencebook-skills main."))
 SETUP = (HERE / "setup.sh").read_text()
-CI = (HERE.parents[1] / ".github" / "workflows" / "tests.yml").read_text()
+CI = (HERE.parents[1] / ".github" / "workflows" / "skills.yml").read_text()
 
 
 PINS = (HERE.parents[1] / "examples/release-set.pin").read_text()
@@ -48,8 +48,8 @@ def test_ci_runs_main_of_the_four_dependencies():
     pin of those four, and no binary cache that a pin-shaped key could keep."""
     job = CI.split("  ard-demo:", 1)[1].split("\n  tau2-live:", 1)[0]
     resolve = CI.split("\n  capsule-anchor:\n", 1)[1].split("\n  ard-demo:", 1)[0]
-    assert "evidencebook capsule-cli capsule-engine capsule-viewer" in resolve and "ls-remote" in resolve
-    for repo in ("evidencebook", "capsule-cli", "capsule-engine", "capsule-viewer"):
+    assert "capsule-cli capsule-viewer" in resolve and "ls-remote" in resolve  # evidencebook and capsule-engine are this repository now
+    for repo in ("capsule-cli", "capsule-viewer"):
         ref = re.escape("${{ needs.capsule-anchor.outputs.%s || 'unresolved-by-the-run' }}" % repo)  # the commit the run resolved once (#1150)
         assert re.search(rf"repository: action-state-group/{repo}\n\s+ref: {ref}\n", job), f"ard-demo does not check out the run's {repo}"
     assert not re.search(r"(EVIDENCEBOOK_REF|CAPSULE_ENGINE_TAG|CAPSULECTL_VERSION):", job)
@@ -99,8 +99,8 @@ def test_ci_and_the_local_check_follow_capsule_anchor_main_and_the_testbed_keeps
     assert "git ls-remote https://github.com/action-state-group/capsule-anchor.git refs/heads/main" in resolve
     assert "GITHUB_OUTPUT" in resolve and "GITHUB_STEP_SUMMARY" in resolve and "::error::" in resolve
     job = CI.split("\n  ard-demo:", 1)[1].split("\n  tau2-live:", 1)[0]
-    assert "needs: capsule-anchor" in job and "CAPSULE_ANCHOR_SHA: ${{ needs.capsule-anchor.outputs.sha }}" in job
-    assert "LOCAL_WITNESS" not in job and not re.search(r"\b[0-9a-f]{40}\b", job), "ard-demo pins a capsule-anchor commit"
+    assert re.search(r"needs: \[[^\]]*capsule-anchor", job) and "CAPSULE_ANCHOR_SHA: ${{ needs.capsule-anchor.outputs.sha }}" in job
+    assert "LOCAL_WITNESS" not in job and not re.search(r"\b[0-9a-f]{40}\b", re.sub(r"(?m)^.*uses: .*$", "", job)), "ard-demo pins a capsule-anchor commit"
     # the witness's source and its start script are the one checkout at the run's commit
     assert re.search(r"repository: action-state-group/capsule-anchor\n\s+ref: \$\{\{ env.CAPSULE_ANCHOR_SHA \}\}\n", job)
     assert "bash .deps/capsule-anchor/ci/local-witness/start.sh" in job and "PIP_NO_CACHE_DIR=1" in job
@@ -113,7 +113,7 @@ def test_ci_and_the_local_check_follow_capsule_anchor_main_and_the_testbed_keeps
     assert job.index("id: countersigner") < job.index("both deals end to end (the local witness)")
     # nothing that needs no capsule-anchor waits on it: the job runs after a failed resolve, and the demo's tests and the
     # hosted probe are gated on the build alone, so a failed install never skips them
-    assert "if: ${{ !cancelled() }}" in job.split("steps:", 1)[0]
+    assert "if: ${{ !cancelled() && needs.changes.outputs.run == 'true' }}" in job.split("steps:", 1)[0]
     for step in ("name: the demo's tests", "id: probe"):
         gate = re.search(r"\n\s+if: (.*)\n", job.split(step, 1)[1].split("run: |", 1)[0]).group(1)
         assert "!cancelled() && steps.build.outcome == 'success'" in gate and "countersigner" not in gate, step
@@ -137,7 +137,7 @@ def test_tau2_live_follows_the_latest_release_for_readers_and_main_for_ci():
     """tau2-live's README resolves the latest published capsulectl release when run, for a person outside Action State;
     its CI job and ard-demo's build main instead (#513, test above and below)."""
     job = CI.split("\n  tau2-live:", 1)[1].split("\n  macos-bash3:", 1)[0]
-    for repo in ("evidencebook", "capsule-cli", "capsule-engine"):
+    for repo in ("capsule-cli",):
         ref = re.escape("${{ needs.capsule-anchor.outputs.%s || 'unresolved-by-the-run' }}" % repo)
         assert re.search(rf"repository: action-state-group/{repo}\n\s+ref: {ref}\n", job), repo
     assert not re.search(r"(CAPSULECTL_VERSION|CAPSULE_ENGINE_REF):", job)
@@ -153,11 +153,11 @@ def test_the_countersigner_is_the_header_capsule_anchor():
 
 
 def test_fast_ci_follows_the_siblings_main():
-    """evidencebook-skills#513: fast.yml's jobs build or check out the siblings at main and print the commits; the pins that
+    """evidencebook-skills#513: skills.yml's jobs build or check out the siblings at main and print the commits; the pins that
     stays is the judge pin in scripts/skills-requirements.txt, tied to something that must not move with main."""
-    fast = (HERE.parents[1] / ".github" / "workflows" / "fast.yml").read_text()
-    assert not re.search(r"(?m)^\s+[A-Z_]+_REF: [0-9a-f]{40}", fast), "fast.yml pins a sibling"
+    fast = (HERE.parents[1] / ".github" / "workflows" / "skills.yml").read_text()
+    assert not re.search(r"(?m)^\s+[A-Z_]+_REF: [0-9a-f]{40}", fast), "skills.yml pins a sibling"
     assert not re.search(r"CAPSULECTL_VERSION|AAC_REF|CAPSULE_CLI_REF|EVIDENCEBOOK_REF", fast)
-    for repo in ("agent-action-capsule", "capsule-engine", "evidencebook", "capsule-cli"):
+    for repo in ("agent-action-capsule", "capsule-cli"):
         assert re.search(rf"repository: action-state-group/{repo}\n\s+ref: main\n", fast), repo
     assert "GITHUB_STEP_SUMMARY" in fast

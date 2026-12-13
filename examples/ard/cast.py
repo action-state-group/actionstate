@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-sys.path.append(str(Path(__file__).resolve().parents[2] / "scripts"))
+sys.path.append(str(Path(__file__).resolve().parents[2] / "compiler"))
 import disclosure_pack  # noqa: E402  the pack compiler's disclosure kind
 
 #: What Maya asks for (her words, sealed as each deal's intent).

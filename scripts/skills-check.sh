@@ -3,26 +3,26 @@
 # The local check before a push (asg-agent-team-ethan#409): every job of the
 # two CI workflows, with the commands and flags CI runs, on this machine.
 #
-#   scripts/skills-check.sh          every job but the three tests.yml runs after merge
+#   scripts/skills-check.sh          every job but the three skills.yml runs after merge
 #                             (ard-demo, tau2-live): the pull
-#                             request set (fast.yml, all but its `report`
+#                             request set (skills.yml, all but its `report`
 #                             job; hosted-image only for a change CI's own
 #                             rule would check, hosted_changed below), the
-#                             checks of contracts.yml and neutrality.yml, and
-#                             the unit tests tests.yml's ard-demo and tau2-live
+#                             checks of skills.yml and neutrality-skills.yml, and
+#                             the unit tests skills.yml's ard-demo and tau2-live
 #                             jobs run (ard-demo-unit, tau2-live-unit)
 #   scripts/skills-check.sh --light  the documented check before a push (.asg-local-check; evidencebook-skills#1032): syntax of
 #                             the changed .py and .sh files, contracts, neutrality, and the tests the change touches
 #                             (light_select below). The rest of the default set is the pull request's CI.
 #   scripts/skills-check.sh --full   every job, ard-demo and tau2-live
-#                             (tests.yml) included
+#                             (skills.yml) included
 #   scripts/skills-check.sh --plan   print which jobs a run would take and run none
 #                             (with --full or --light: that set)
 #
 # ard-demo and tau2-live, the
-# end-to-end runs of tests.yml's two jobs, do: ard-demo takes about 8 minutes on its own (tau2-live under
+# end-to-end runs of skills.yml's two jobs, do: ard-demo takes about 8 minutes on its own (tau2-live under
 # a minute since #431), and the check before every push stays well under 10
-# (evidencebook-skills#425). CI's tests.yml runs both nightly and on every push
+# (evidencebook-skills#425). CI's skills.yml runs both nightly and on every push
 # to main that changes their inputs. The exit status is non-zero when any job
 # that ran failed.
 #
@@ -77,6 +77,8 @@ done
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
+# the unittest ids name test modules by their file name: both test folders are on the import path
+export PYTHONPATH="$root/compiler/tests:$root/judge/tests${PYTHONPATH:+:$PYTHONPATH}"
 
 # The demo's settings come from the jobs alone, as on CI's clean runner (evidencebook-skills#357): a variable this
 # shell exported (ARD_HOME, ARD_RAIL, ARD_WITNESS ...) is dropped, and each job gets fresh, empty demo folders of its own
@@ -87,15 +89,15 @@ jobs=(unit hosted-unit hosted-image admission-engine live-engine report-grades o
   obligations-guide terms-studio-v1 contracts neutrality release-set
   ard-demo-unit tau2-live-unit ard-demo tau2-live)
 
-# The jobs tests.yml runs after merge (the two end-to-end runs, #500), run only with --full.
+# The jobs skills.yml runs after merge (the two end-to-end runs, #500), run only with --full.
 e2e=(ard-demo tau2-live)
 
-# hosted_changed: whether this tree changes what fast.yml's hosted-image job checks, by CI's own rule (its "Did this
-# change touch examples/ard/hosted?" step): a path under examples/ard outside examples/ard/tests, examples/release-set.pin or fast.yml differs from
+# hosted_changed: whether this tree changes what skills.yml's hosted-image job checks, by CI's own rule (its "Did this
+# change touch examples/ard/hosted?" step): a path under examples/ard outside examples/ard/tests, examples/release-set.pin or skills.yml differs from
 # the merge base with origin/main. Committed, uncommitted and untracked (not ignored) changes all count, so an edit
 # not yet committed is checked too. A base or diff that cannot be read counts as a change, as in CI.
 hosted_changed() {
-  local base changed paths=(examples/ard ':!examples/ard/tests' examples/release-set.pin .github/workflows/fast.yml)
+  local base changed paths=(examples/ard ':!examples/ard/tests' examples/release-set.pin .github/workflows/skills.yml)
   base=$(git merge-base HEAD origin/main 2>/dev/null) || return 0
   changed=$(git diff --name-only "$base" -- "${paths[@]}" 2>/dev/null) || return 0
   [[ -z "$changed" ]] || return 0
@@ -122,7 +124,7 @@ light_select() {
   # The test files by the names their directories hold: -f on a candidate would accept test_RUNBOOK.py for
   # test_runbook.py on macOS, and pytest would then collect nothing.
   local -A on_disk=()
-  for t in tests/test_*.py "$d"/test_*.py; do
+  for t in compiler/tests/test_*.py judge/tests/test_*.py "$d"/test_*.py; do
     [[ ! -f "$t" ]] || on_disk[$t]=1
   done
   for f in "${changed[@]}"; do
@@ -140,7 +142,7 @@ light_select() {
           [[ -z "${on_disk[$t]-}" ]] || ard_tests[$t]=1
         done ;;
       *)
-        for t in "tests/$name" "tests/test_$stem.py" "tests/test_${stem,,}.py" "tests/test_${stem}_${name##*.}.py"; do
+        for t in {compiler,judge}/tests/{"$name","test_$stem.py","test_${stem,,}.py","test_${stem}_${name##*.}.py"}; do
           [[ -z "${on_disk[$t]-}" ]] || { t=${t##*/}; unit_tests[${t%.py}]=1; }
         done ;;
     esac
@@ -334,8 +336,10 @@ PY
   ) || echo "check.sh: the cache was not pruned" >&2
 }
 
-# checkout REPO REF: a checkout of action-state-group/REPO at REF under .deps; prints its path.
+# checkout REPO REF: a checkout of action-state-group/REPO at REF under .deps; prints its path. evidencebook and
+# capsule-engine are this repository now (capsulectl/ and engine/ at the commit under test), so they are not fetched.
 checkout() {
+  case "$1" in evidencebook | capsule-engine) printf '%s\n' "$root"; return 0 ;; esac
   local dir="$deps/src/$1@${2//\//_}"
   use_entry "src/${dir##*/}"
   if [[ "$(cat "$dir/.pinned" 2>/dev/null)" != "$2" ]]; then
@@ -379,9 +383,9 @@ req_venv() {
   printf 'requirements-%s\n' "$h"
 }
 
-# engine REF: capsule-engine (Go) built from REF; prints the binary's path.
+# engine REF: the in-tree engine/go built for commit REF; prints the binary's path.
 engine() {
-  gobuild "$(checkout capsule-engine "$1")/go" capsule-engine "$1" ./cmd/capsule-engine
+  gobuild "$root/engine/go" capsule-engine "$1" ./cmd/capsule-engine
 }
 
 # gobuild DIR NAME REF PKG: NAME built from package PKG in DIR, a checkout at REF, kept in the cache by NAME and REF;
@@ -438,14 +442,14 @@ job_unit() {
   req=$(req_venv)
   aac=$(checkout agent-action-capsule "$(main_sha agent-action-capsule)")
   # tests/ on the path, as discover has it: modules import each other by bare name (--light names them so too).
-  if ((all)); then # the whole suite on four processes, as fast.yml's unit job runs it (#1072)
+  if ((all)); then # the whole suite on four processes, as skills.yml's unit job runs it (#1072)
     py=$(venv "$req" -r scripts/skills-requirements.txt pytest pytest-xdist)
-    AAC_CHECKOUT=$aac PYTHONPATH=tests PATH="$py/bin:$PATH" env -u PYTEST_ADDOPTS python -m pytest -q -rs -p no:cacheprovider -n 4 --dist loadscope tests
+    AAC_CHECKOUT=$aac PYTHONPATH=compiler/tests:judge/tests PATH="$py/bin:$PATH" env -u PYTEST_ADDOPTS python -m pytest -q -rs -p no:cacheprovider -n 4 --dist loadscope compiler/tests judge/tests
   else
     py=$(venv "$req" -r scripts/skills-requirements.txt)
-    AAC_CHECKOUT=$aac PYTHONPATH=tests PATH="$py/bin:$PATH" python -m unittest "$@"
+    AAC_CHECKOUT=$aac PYTHONPATH=compiler/tests:judge/tests PATH="$py/bin:$PATH" python -m unittest "$@"
   fi
-  # The full run also takes the backfill demo's tests, as fast.yml's unit job does; --light has backfill-unit for them.
+  # The full run also takes the backfill demo's tests, as skills.yml's unit job does; --light has backfill-unit for them.
   ((!all || light)) || PATH="$py/bin:$PATH" job_backfill_unit
 }
 
@@ -478,7 +482,7 @@ job_syntax() {
   done
 }
 
-# fast.yml's hosted-unit: the hosted sellers' own tests, with ARD_EVIDENCEBOOK at evidencebook's current main.
+# skills.yml's hosted-unit: the hosted sellers' own tests, with ARD_EVIDENCEBOOK at evidencebook's current main.
 job_hosted_unit() {
   local eb py
   eb=$(checkout evidencebook "$(main_sha evidencebook)")
@@ -486,7 +490,7 @@ job_hosted_unit() {
   ARD_EVIDENCEBOOK="$eb" PATH="$py/bin:$PATH" python -m pytest -q examples/ard/hosted/tests
 }
 
-# fast.yml's hosted-image: the hosted sellers' image built with --no-cache (it resolves the latest releases) and
+# skills.yml's hosted-image: the hosted sellers' image built with --no-cache (it resolves the latest releases) and
 # smoke-checked by examples/ard/hosted/smoke.sh, on a free port. It builds for this machine's architecture (arm64 on a
 # Mac; install_release.sh takes either), where CI builds amd64. Taken only when hosted_changed says CI would (skip).
 # Its image, the containers smoke.sh ran from it and smoke.sh's volume are removed when the job ends, a stopped run's
@@ -595,6 +599,7 @@ local_witness() {
 # caches below, keyed by this commit, never serve an older main), printed to stderr as well.
 main_sha() {
   local sha
+  case "$1" in evidencebook | capsule-engine) git -C "$root" rev-parse HEAD; return 0 ;; esac
   # One run resolves each main once (evidencebook-skills#1150): the first job to ask keeps its answer ($tmp/main-sha)
   # while every other job asking for it waits on the folder lock, then reads it.
   mkdir -p "$tmp/main-sha"
@@ -633,7 +638,7 @@ ard_setup() {
   ce=$(engine "$ce_sha")
   vw=$(checkout capsule-viewer "$viewer_sha")
   # capsulectl-deal and capsulectl itself (the countersign upgrade's `countersign request`, #383), built from main as
-  # tests.yml's ard-demo job builds them: the deal plugin with capsule-viewer/go replaced by the capsule-viewer checkout,
+  # skills.yml's ard-demo job builds them: the deal plugin with capsule-viewer/go replaced by the capsule-viewer checkout,
   # and the History script built from it, through the helper setup.sh --main uses too (examples/ard/main_viewer.sh).
   # keyed by the helper too: a modfile a different helper wrote (before it resolved the viewer's requirements, #1120) is never reused
   helper=$(shasum -a 256 examples/ard/main_viewer.sh | cut -c1-12)
@@ -653,7 +658,7 @@ ard_setup() {
   py=$(venv ard cryptography pyyaml rfc8785 "mcp==2.3.0" "dns-aid==0.28.1" pytest pytest-xdist)
 }
 
-# ard-demo's tests but the end-to-end one, as tests.yml's ard-demo job runs them first.
+# ard-demo's tests but the end-to-end one, as skills.yml's ard-demo job runs them first.
 job_ard_demo_unit() {
   # The tests' directory as a variable, for the same reason as in job_tau2_live.
   local eb ce deal core py vm t=examples/ard/tests
@@ -705,7 +710,7 @@ print(json.loads(m.distribution("capsule-anchor").read_text("direct_url.json"))[
   echo "ard-demo: the local witness answered $(grep -cE '"POST /checkpoints HTTP/' "$log") POST /checkpoints"
 }
 
-# contracts.yml's add-only rule on what a push sends: the commits since the merge base with origin/main (a pull
+# skills.yml's add-only rule on what a push sends: the commits since the merge base with origin/main (a pull
 # request's base), as CI compares its base with the pull request's head. A published contract
 # (compiler/contracts/<id>/<version>.json) is never modified, deleted or renamed.
 job_contracts() {
@@ -721,7 +726,7 @@ job_contracts() {
   echo "compiler/contracts/: additions only"
 }
 
-# neutrality.yml: the scan with the scanner origin/main holds (CI runs the base branch's scanner on a pull request's
+# neutrality-skills.yml: the scan with the scanner origin/main holds (CI runs the base branch's scanner on a pull request's
 # files as data, so a branch's own edit to the scanner never judges itself), after that scanner's self-test. The term
 # list is the repository secret NEUTRALITY_TERMS, which this public repository does not hold: it is read from the
 # file $NEUTRALITY_TERMS_FILE (default ~/.config/evidencebook-skills/neutrality-terms.json, the secret's JSON) and
@@ -729,8 +734,8 @@ job_contracts() {
 job_neutrality() {
   local py scanner terms=${NEUTRALITY_TERMS_FILE:-$HOME/.config/evidencebook-skills/neutrality-terms.json}
   py=$(venv bare)
-  scanner=$tmp/neutrality_scan.py
-  git show origin/main:.github/neutrality_scan.py >"$scanner"
+  scanner=$tmp/neutrality_scan_skills.py
+  git show origin/main:.github/neutrality_scan_skills.py >"$scanner"
   "$py/bin/python" "$scanner" --self-test
   if [[ ! -f "$terms" ]]; then
     # The summary line carries it too (a job's note file), so the run's last lines say the scan did not run.
@@ -740,7 +745,7 @@ job_neutrality() {
   NEUTRALITY_TERMS=$(<"$terms") NEUTRALITY_REVEAL=true "$py/bin/python" "$scanner" .
 }
 
-job_release_set() {  # fast.yml's release-set job: this repository against the release set it pins (evidencebook-skills#1150)
+job_release_set() {  # skills.yml's release-set job: this repository against the release set it pins (evidencebook-skills#1150)
   bash examples/ard/release_set.sh pins
 }
 
@@ -750,16 +755,16 @@ job_admission_engine() {
   ce=$(engine "$ref")
   req=$(req_venv)
   py=$(venv "$req" -r scripts/skills-requirements.txt)
-  CAPSULE_ENGINE="$ce" CAPSULE_ENGINE_REF="$ref" PATH="$py/bin:$PATH" python -m unittest tests.test_pack_schema.RealAdmissionEngine -v
+  CAPSULE_ENGINE="$ce" CAPSULE_ENGINE_REF="$ref" PATH="$py/bin:$PATH" python -m unittest test_pack_schema.RealAdmissionEngine -v
 }
 
 job_live_engine() {
   local ref eng py req
   ref=$(main_sha capsule-engine)
-  eng=$(venv "engine-py-${ref:0:12}" "git+https://github.com/action-state-group/capsule-engine@${ref}#subdirectory=python")
+  eng=$(venv "engine-py-${ref:0:12}" "$root/engine/python")
   req=$(req_venv)
   py=$(venv "$req" -r scripts/skills-requirements.txt)
-  CAPSULE_LIVE_ENGINE="$eng/bin/capsule-engine" CAPSULE_ENGINE_PY_REF="$ref" PATH="$py/bin:$PATH" python -m unittest tests.test_pack_schema.RealLiveEngine -v
+  CAPSULE_LIVE_ENGINE="$eng/bin/capsule-engine" CAPSULE_ENGINE_PY_REF="$ref" PATH="$py/bin:$PATH" python -m unittest test_pack_schema.RealLiveEngine -v
 }
 
 job_report_grades() {
@@ -777,15 +782,15 @@ job_report_grades() {
   # the sealed Result tests and the contract-validate tests (the unit job has no capsulectl, #1032), a skip failing the job (#851), in a scripts/skills-requirements.txt environment (the full unit job's adds pytest)
   py=$(venv "$(req_venv)" -r scripts/skills-requirements.txt)
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" \
-    python judge/tests/run_no_skip.py tests.test_result_v0.SealedByCapsulectl tests.test_run_case_set_sealed.RegradesSealed \
-    tests.test_run_case_set_sealed.InformationalPackSealed tests.test_run_case_set_sealed.InformationalPageStepB \
-    tests.test_skill_action.AgainstCapsulectl \
-    tests.test_evidence_contract.SchemaValid.test_capsulectl_contract_validate_accepts_every_compiled_contract \
-    tests.test_evidence_contract.SchemaValid.test_capsulectl_refuses_a_contract_with_a_status \
-    tests.test_live_pack.LiveFixtures.test_capsulectl_contract_validate_accepts_the_compiled_contracts
+    python judge/tests/run_no_skip.py test_result_v0.SealedByCapsulectl test_run_case_set_sealed.RegradesSealed \
+    test_run_case_set_sealed.InformationalPackSealed test_run_case_set_sealed.InformationalPageStepB \
+    test_skill_action.AgainstCapsulectl \
+    test_evidence_contract.SchemaValid.test_capsulectl_contract_validate_accepts_every_compiled_contract \
+    test_evidence_contract.SchemaValid.test_capsulectl_refuses_a_contract_with_a_status \
+    test_live_pack.LiveFixtures.test_capsulectl_contract_validate_accepts_the_compiled_contracts
 }
 
-# The obligations report's three jobs, one per part of fast.yml's obligations-report-part (#817, #830): their four
+# The obligations report's three jobs, one per part of skills.yml's obligations-report-part (#817, #830): their four
 # scripts in series took longer than 10 minutes. Each script's own time is printed, so a slow job names it (#817).
 timed() { local from=$SECONDS rc=0; "$@" || rc=$?; echo "$2 took $((SECONDS - from)) s"; return "$rc"; }
 
@@ -833,10 +838,10 @@ job_terms_studio_v1() {
   py=$(venv "$(req_venv)" -r scripts/skills-requirements.txt)
   # the Studio on a real x-deal-v1 replay store (#958); a skip fails the job
   STUDIO_V1_EVIDENCEBOOK="$eb" CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" \
-    python judge/tests/run_no_skip.py tests.test_terms_studio.V1ReplayStore
+    python judge/tests/run_no_skip.py test_terms_studio.V1ReplayStore
   # the Studio page drawn by capsule-viewer's main, as CI builds it (#1038)
   CAPSULE_VIEWER="$(viewer_build "$(main_sha capsule-viewer)")" PATH="$py/bin:$PATH" \
-    python judge/tests/run_no_skip.py tests.test_terms_studio_page.Page
+    python judge/tests/run_no_skip.py test_terms_studio_page.Page
 }
 
 # tau2_setup: the binaries tau2-live's two jobs use, built from capsule-cli's, evidencebook's and capsule-engine's main
@@ -857,7 +862,7 @@ tau2_setup() {
   PATH="$bin:$PATH"
 }
 
-# tau2-live's unit tests, as tests.yml's tau2-live job runs them first.
+# tau2-live's unit tests, as skills.yml's tau2-live job runs them first.
 job_tau2_live_unit() {
   local roots
   tau2_setup

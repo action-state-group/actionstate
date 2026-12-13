@@ -274,7 +274,6 @@ def mac(tmp_path):
     (skills / ".git").mkdir(parents=True)
     (skills / ".git" / "HEAD-stub").write_text(MAIN + "\n")
     (skills / "examples").symlink_to(HERE.parent)  # the checkout's copy of the script is the one under test
-    (skills / "examples/release-set.pin").symlink_to(HERE.parents[1] / "examples/release-set.pin")
     (skills / "scripts").symlink_to(HERE.parents[1] / "scripts")  # and the helper it sources for the latest release
     (skills / ".venv" / "bin").mkdir(parents=True)
     # with $STUB_DIR/venv-cut the venv was cut short: no pip and no packages, until pip installs them
@@ -1310,15 +1309,15 @@ OLD_TESTBED_SH = r"""#!/bin/bash
 set -euo pipefail
 main() {
   local demo="${ARD_DEMO_DIR:-$HOME/ard-demo}"
-  local skills="$examples/evidencebook-skills"
+  local skills="$demo/evidencebook-skills"
   local setup_args=()
   if [ "${1:-}" = --main ]; then setup_args=(--main); shift; fi
-  ARD_SETUP_WITNESS=testbed /bin/bash "$skills/demo/ard/setup.sh" ${setup_args[@]+"${setup_args[@]}"}
-  export ARD_EVIDENCEBOOK="$examples/evidencebook" \
+  ARD_SETUP_WITNESS=testbed /bin/bash "$skills/examples/ard/setup.sh" ${setup_args[@]+"${setup_args[@]}"}
+  export ARD_EVIDENCEBOOK="$demo/evidencebook" \
     CAPSULECTL_DEAL="$HOME/.local/lib/capsulectl/plugins/capsulectl-deal" \
-    CAPSULE_ENGINE="$examples/bin/capsule-engine"
+    CAPSULE_ENGINE="$demo/bin/capsule-engine"
   cd "$skills"
-  exec "$skills/.venv/bin/python" "$skills/demo/ard/testbed.py" up "$@"
+  exec "$skills/.venv/bin/python" "$skills/examples/ard/testbed.py" up "$@"
 }
 main "$@"
 """

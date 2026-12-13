@@ -135,7 +135,7 @@ reports `run_daily.py` sealed) or `run_case_set.py` (a case-set Result).
 `packs/eu-ai-act-obligations/fixtures/cases.json` holds labelled cases for the pack's ten judged
 rows, and `judge/judge_agreement.py` measures a judge against them (resumable, one checkpoint
 per case; see its docstring). The measured run and its numbers are in
-[the pack README](../packs/eu-ai-act-obligations/README.md#judge-agreement).
+[the pack README](../../packs/eu-ai-act-obligations/README.md#judge-agreement).
 
 ## What the Goose judge does not promise
 

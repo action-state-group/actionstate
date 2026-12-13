@@ -25,7 +25,7 @@ import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tests"))
+sys.path.insert(0, str(ROOT / "judge" / "tests"))
 from test_cron_day_rule import ticket  # noqa: E402
 
 BASE = json.loads((ROOT / "packs" / "tau2-airline-policy" / "compiled" / "compiled.json").read_text())
@@ -87,7 +87,7 @@ class WeeklyRun(unittest.TestCase):
         self.state = self.tmp / "shelf.json"
         self.state.write_text(json.dumps({"books": books, "profile_book": [], "bundles": {}, "closes": {}, "seals": 0}))
         ctl = self.tmp / "capsulectl"
-        ctl.write_text(f"#!/bin/sh\nexec {sys.executable} {ROOT / 'tests' / 'fake_case_shelf.py'} \"$@\"\n")
+        ctl.write_text(f"#!/bin/sh\nexec {sys.executable} {ROOT / 'judge' / 'tests' / 'fake_case_shelf.py'} \"$@\"\n")
         ctl.chmod(0o755)
         self.ctl = str(ctl)
         (self.tmp / "judge.py").write_text(JUDGE_FIXTURE)
@@ -106,7 +106,7 @@ class WeeklyRun(unittest.TestCase):
                     XDG_STATE_HOME=str(self.tmp / "state"), **extra)
 
     def run_script(self, script, spec, *args, code=0, **env):
-        proc = subprocess.run([sys.executable, str(ROOT / "scripts" / script), "--profile", "p",
+        proc = subprocess.run([sys.executable, str(ROOT / "judge" / script), "--profile", "p",
                                "--spec", str(self.specs[spec]), "--capsulectl", self.ctl, *args],
                               capture_output=True, text=True, env=self.env(**env), stdin=subprocess.DEVNULL)
         self.assertEqual(proc.returncode, code, proc.stdout + proc.stderr)

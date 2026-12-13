@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Thin CLI wrapper over scripts/result_v0.merge_result_v0_documents: `capsulectl
+"""Thin CLI wrapper over judge/result_v0.merge_result_v0_documents: `capsulectl
 book report build` takes exactly one sealed Result as its bundle's root, so a --date/--to
 range that produced one result-v0-<day>.json per day (either path --
 judge/rollup_day.py or judge/report_spec.py) needs them combined into one

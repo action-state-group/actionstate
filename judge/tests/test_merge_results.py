@@ -1,5 +1,5 @@
 """main() orchestration test for judge/merge_results.py -- the CLI wrapper
-around scripts/result_v0.merge_result_v0_documents (already unit-tested in
+around judge/result_v0.merge_result_v0_documents (already unit-tested in
 judge/tests/test_result_v0.py's own MergeResultV0Documents), exercised here through
 its actual command-line entry point (argument parsing, file reading, exit
 code, and the error path), same split tests/test_pack_edit.py's

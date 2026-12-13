@@ -47,9 +47,9 @@ class Selection(unittest.TestCase):
         self.assertEqual(self.plan("--full"), [f"{job}: runs" for job in FAST + E2E])
 
     def test_every_pull_request_job_is_a_job_here(self):
-        # fast.yml's jobs, all but `report` (it opens the ci-red issue for a red run on main), are the pull request's
+        # skills.yml's jobs, all but `report` (it opens the ci-red issue for a red run on main), are the pull request's
         # checks: a recorded local pass must cover each (#682).
-        workflow = (ROOT / ".github" / "workflows" / "fast.yml").read_text()
+        workflow = (ROOT / ".github" / "workflows" / "skills.yml").read_text()
         jobs = re.findall(r"(?m)^  ([a-z0-9-]+):$", workflow.split("\njobs:\n", 1)[1])
         self.assertIn("hosted-image", jobs)
         # obligations-report-part is checked here as one job per part of its matrix; obligations-report in the workflow
@@ -57,14 +57,15 @@ class Selection(unittest.TestCase):
         parts = yaml.safe_load(workflow)["jobs"]["obligations-report-part"]["strategy"]["matrix"]["part"]
         jobs = [p for j in jobs if j != "obligations-report" for p in (parts if j == "obligations-report-part" else [j])]
         planned = [line.split(":", 1)[0] for line in self.plan()]
-        self.assertEqual([j for j in jobs if j != "report"], [j for j in planned if j in jobs])
+        self.assertEqual([j for j in jobs if j not in ("report-failure", "changes", "result", "capsule-anchor", "macos-bash3", "add-only")], [j for j in planned if j in jobs])
 
     def test_the_required_check_gathers_every_part(self):
         # obligations-report is required on main: it must run even when a part fails or is skipped, and fail then.
-        jobs = yaml.safe_load((ROOT / ".github" / "workflows" / "fast.yml").read_text())["jobs"]
+        jobs = yaml.safe_load((ROOT / ".github" / "workflows" / "skills.yml").read_text())["jobs"]
         gate = jobs["obligations-report"]
-        self.assertEqual((gate["needs"], gate["if"]), (["obligations-report-part"], "always()"))
-        self.assertIn("obligations-report", jobs["report"]["needs"])
+        self.assertEqual((gate["needs"], gate["if"]), (["changes", "obligations-report-part"],
+                                                       "${{ always() && needs.changes.outputs.run == 'true' }}"))
+        self.assertIn("obligations-report", jobs["result"]["needs"])
         self.assertFalse(jobs["obligations-report-part"]["strategy"]["fail-fast"])
         [step] = gate["steps"]
         self.assertEqual(step["env"], {"PARTS": "${{ needs.obligations-report-part.result }}"})
@@ -73,22 +74,22 @@ class Selection(unittest.TestCase):
                                  capture_output=True, text=True, timeout=60)
             self.assertEqual(run.returncode, 0 if result == "success" else 1, result)
 
-    # which part of fast.yml's obligations-report-part, and so which check.sh job, runs each script
+    # which part of skills.yml's obligations-report-part, and so which check.sh job, runs each script
     SCRIPTS = {"obligations-report": ["fresh_env_obligations", "fresh_env"],
                "obligations-outcomes": ["fresh_env_outcomes"], "obligations-guide": ["quickstart_guide"]}
 
     def test_each_script_runs_in_one_part_and_one_job(self):
         # Each part's step is run with stand-in scripts: it runs its own scripts, and fails when any one of them does.
-        job = yaml.safe_load((ROOT / ".github" / "workflows" / "fast.yml").read_text())["jobs"]["obligations-report-part"]
-        self.assertNotIn("if", job)
+        job = yaml.safe_load((ROOT / ".github" / "workflows" / "skills.yml").read_text())["jobs"]["obligations-report-part"]
+        self.assertEqual(job["if"], "needs.changes.outputs.run == 'true'")  # skipped only when no path of the tree changed
         self.assertNotIn("continue-on-error", job)
         self.assertEqual(job["strategy"]["matrix"], {"part": list(self.SCRIPTS)})
-        steps = [s for s in job["steps"] if "tests/" in s.get("run", "")]
+        steps = [s for s in job["steps"] if "judge/tests/" in s.get("run", "")]
         self.assertEqual([s["if"] for s in steps], [f"matrix.part == '{part}'" for part in self.SCRIPTS])
         check = CHECK.read_text()
         with tempfile.TemporaryDirectory() as d:
-            tests = pathlib.Path(d) / "tests"
-            tests.mkdir()
+            tests = pathlib.Path(d) / "judge" / "tests"
+            tests.mkdir(parents=True)
             for script in (s for scripts in self.SCRIPTS.values() for s in scripts):
                 (tests / f"{script}.sh").write_text(f'echo {script} >>ran\n[[ "${{FAIL:-}}" != {script} ]]\n')
             for step, (part, scripts) in zip(steps, self.SCRIPTS.items()):
@@ -103,7 +104,7 @@ class Selection(unittest.TestCase):
                     self.assertEqual(run.returncode == 0, fail is None, (part, fail, run.stdout + run.stderr))
                     self.assertEqual(ran.read_text().split(), scripts, part)
                 for script in scripts:
-                    self.assertIn(f"bash tests/{script}.sh", body)
+                    self.assertIn(f"bash judge/tests/{script}.sh", body)
 
     def test_an_unknown_argument_is_refused(self):
         run = subprocess.run([str(CHECK), "--fast"], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
@@ -367,15 +368,15 @@ fi
 
 
 class HostedGate(Stubbed):
-    """hosted-image runs only when CI's hosted-image job would check the change (fast.yml, "Did this change touch
-    examples/ard/hosted?"): a path under examples/ard outside examples/ard/tests, or fast.yml, differs from the merge base with
+    """hosted-image runs only when CI's hosted-image job would check the change (skills.yml, "Did this change touch
+    examples/ard/hosted?"): a path under examples/ard outside examples/ard/tests, or skills.yml, differs from the merge base with
     origin/main. Here uncommitted and untracked changes count too, and a base that cannot be found runs it (#682)."""
 
     HOSTED = ""
 
     def setUp(self):
         super().setUp()
-        for path in ("examples/ard/hosted/server.py", "examples/ard/tests/test_x.py", ".github/workflows/fast.yml", "README.md"):
+        for path in ("examples/ard/hosted/server.py", "examples/ard/tests/test_x.py", ".github/workflows/skills.yml", "README.md"):
             (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
             (self.repo / path).write_text("v1\n")
         (self.repo / ".gitignore").write_text("*.seed\n")
@@ -416,7 +417,7 @@ class HostedGate(Stubbed):
         self.assertTrue(self.hosted())
 
     def test_a_change_to_fast_yml_runs_it(self):
-        self.commit(".github/workflows/fast.yml")
+        self.commit(".github/workflows/skills.yml")
         self.assertTrue(self.hosted())
 
     def test_an_uncommitted_change_runs_it(self):
@@ -573,7 +574,7 @@ class Light(Stubbed):
         self.assertEqual(self.runs("docs/ROLLUP.md"), self.ALWAYS + ["unit-touched: runs (test_rollup)"])
 
     def test_a_directory_named_like_a_test_is_not_taken(self):
-        self.write("tests/test_readme.py/keep", "b\n")
+        self.write("judge/tests/test_readme.py/keep", "b\n")
         self.write("README.md", "b\n")
         run = self.run_light()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
@@ -621,16 +622,16 @@ class Light(Stubbed):
                 self.assertEqual(self.runs(path), self.ALWAYS + [f"{j}: runs" for j in jobs])
 
     def test_a_non_ascii_name_is_read(self):
-        self.write("tests/test_\u00e9.py", "b\n")
+        self.write("judge/tests/test_\u00e9.py", "b\n")
         self.assertIn("unit-touched: runs (test_\u00e9)", self.run_light().stdout)
 
     def test_the_job_imports_modules_as_discover_does(self):
         # tests import each other by bare name (test_rollup_day imports test_result_v0).
         body = CHECK.read_text().split("\njob_unit() {", 1)[1].split("\n}\n", 1)[0]
-        self.assertIn('PYTHONPATH=tests PATH="$py/bin:$PATH" python -m unittest "$@"', body)
+        self.assertIn('PYTHONPATH=compiler/tests:judge/tests PATH="$py/bin:$PATH" python -m unittest "$@"', body)
 
     def test_an_untracked_test_is_taken(self):
-        self.write("tests/test_new.py", "b\n")
+        self.write("judge/tests/test_new.py", "b\n")
         self.assertIn("unit-touched: runs (test_new)", self.run_light().stdout)
 
     def test_without_a_base_it_stops(self):
@@ -641,11 +642,11 @@ class Light(Stubbed):
 
 
 class PullRequestCoverage(unittest.TestCase):
-    """What --light drops from tests.yml's two unit suites runs on every pull request, and nothing end to end does."""
+    """What --light drops from skills.yml's two unit suites runs on every pull request, and nothing end to end does."""
 
     def test_tests_yml_runs_the_unit_suites_on_pull_requests(self):
-        workflow = (ROOT / ".github" / "workflows" / "tests.yml").read_text()
-        self.assertRegex(workflow, r"(?m)^on:\n  pull_request:\n")
+        workflow = (ROOT / ".github" / "workflows" / "skills.yml").read_text()
+        self.assertRegex(workflow, r"(?m)^  pull_request:\n")
         jobs = yaml.safe_load(workflow)["jobs"]
         for job in ("ard-demo", "tau2-live", "macos-bash3"):
             # the whole condition, however it is folded: a job that names the event may leave pull requests out
@@ -659,21 +660,21 @@ class PullRequestCoverage(unittest.TestCase):
             self.assertIn("github.event_name != 'pull_request'", steps[name], name)
         # tau2-live builds nothing a pull request then skips (#1072): only its own checkout and uv are unconditional.
         tau2 = yaml.safe_load(workflow)["jobs"]["tau2-live"]["steps"]
-        self.assertEqual([s.get("uses", s.get("name")) for s in tau2 if "if" not in s],
-                         ["actions/checkout@v4", "astral-sh/setup-uv@v6", "unit tests"])
+        self.assertEqual([s.get("uses", s.get("name")).split("@")[0] for s in tau2 if "if" not in s],
+                         ["actions/checkout", "astral-sh/setup-uv", "unit tests"])
         self.assertEqual({s["if"] for s in tau2 if "if" in s}, {"github.event_name != 'pull_request'"})
 
 
 class CIStillRunsIt(unittest.TestCase):
-    """What the local check runs only with --full, CI still runs: tests.yml holds both end-to-end jobs, runs nightly,
+    """What the local check runs only with --full, CI still runs: skills.yml holds both end-to-end jobs, runs nightly,
     and runs on a push to main that changes either demo."""
 
     def test_tests_yml_runs_both_nightly_and_on_main(self):
-        workflow = (ROOT / ".github" / "workflows" / "tests.yml").read_text()
+        workflow = (ROOT / ".github" / "workflows" / "skills.yml").read_text()
         self.assertRegex(workflow, r"(?m)^  schedule:\n    - cron: ")
         self.assertRegex(workflow, r"(?m)^  push:\n    branches: \[main\]$")
         filters = re.findall(r'"([^"]+)"', re.search(r"^    paths: \[(.*)\]$", workflow, re.M).group(1))
-        for job, path in (("ard-demo", "examples/ard/**"), ("tau2-live", "examples/tau2-live/**")):
+        for job, path in (("ard-demo", "examples/**"), ("tau2-live", "examples/**")):
             self.assertRegex(workflow, rf"(?m)^  {job}:$")
             self.assertIn(path, filters)
 

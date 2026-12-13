@@ -29,9 +29,9 @@ CTL=${CAPSULECTL:?set CAPSULECTL to a capsulectl that loads the capsulectl-book 
 CASES=${CASES:-50}
 AIRLINE_CASES=${AIRLINE_CASES:-12}
 CRITERIA=9
-REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 export JEV_JUDGE_BACKEND=mock
-JUDGE="python3 $REPO/scripts/judges/jev_judge.py"
+JUDGE="python3 $REPO/judge/judges/jev_judge.py"
 MODEL="jev-1.13.0 (mock backend, no model read the conversation)"
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/fresh-env.XXXXXX")
@@ -69,12 +69,12 @@ export HOME=$work/home XDG_CONFIG_HOME=$work/home/.config XDG_STATE_HOME=$work/h
 mkdir -p "$XDG_CONFIG_HOME" "$work/bin"
 "$CTL" book case list --help >/dev/null 2>&1 || fail "$CTL has no \`book case list\` (capsulectl-book plugin missing or too old)"
 "$CTL" --version
-(cd "$REPO/tests/aacverify" && go build -o "$work/bin/aacverify" .)
+(cd "$REPO/judge/tests/aacverify" && go build -o "$work/bin/aacverify" .)
 printf 'work dir: %s\nclean HOME: %s\nstarted: %s\ncases: %s\n' "$work" "$HOME" "$(date -u +%FT%TZ)" "$CASES"
 
 step "a venv with the scripts' requirements (jevals for jev_judge.py, pyyaml for pack_compile.py, rfc8785)"
 python3 -m venv "$work/venv" >/dev/null
-"$work/venv/bin/pip" install --quiet -r "$REPO/requirements.txt"
+"$work/venv/bin/pip" install --quiet -r "$REPO/scripts/skills-requirements.txt"
 export PATH="$work/venv/bin:$PATH"
 python3 -c "import jevals; print('jevals', __import__('importlib.metadata', fromlist=['version']).version('jevals'))"
 cd "$REPO"
@@ -106,9 +106,9 @@ shelf_state() {
 day=$(python3 -c 'import datetime as d; t=d.datetime.now(d.timezone.utc).date(); print(t - d.timedelta(days=t.weekday() + 5))')
 printf 'tickets replayed onto %s (an ended day)\n' "$day"
 # shellcheck source=judge/tests/tau2_book.sh
-source "$REPO/tests/tau2_book.sh"
+source "$REPO/judge/tests/tau2_book.sh"
 TAU2_REPO=$REPO
-RESULTS=$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json
+RESULTS=$REPO/examples/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json
 
 step "a tau2 profile: all $CASES trial-0 claude-3-7-sonnet airline tickets, one case book each, on $day"
 profile tau2
@@ -156,7 +156,7 @@ step "every capsule verifies offline: each case book's conversation and reports,
 mkdir -p "$work/case-bundles"
 python3 - "$CTL" "$work/case-bundles" <<'PYEOF' >"$work/record-ids.txt"
 import json, pathlib, sys
-sys.path.insert(0, "scripts")
+sys.path[:0] = ["judge", "compiler"]
 from case_shelf import bundle_of, seal_set
 ctl, out = sys.argv[1], pathlib.Path(sys.argv[2])
 for i, c in enumerate(seal_set(ctl, "tau2", "all", "none")["cases"]):

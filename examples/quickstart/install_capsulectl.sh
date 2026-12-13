@@ -75,7 +75,7 @@ install_main() {
     -o "$D/bin/capsulectl" ./cmd/capsulectl) || die "capsule-cli main ($CAPSULE_CLI_COMMIT) did not build"
   echo "  Building capsulectl-book from evidencebook ${eb:0:7} against capsule-viewer ${viewer:0:7} and capsule-cli ${CAPSULE_CLI_COMMIT:0:7} ..."
   # shellcheck disable=SC1091  # the helper is checked on its own (examples/ard/tests/test_setup.py)
-  . "$EC/demo/ard/main_viewer.sh"
+  . "$EC/examples/ard/main_viewer.sh"
   viewer_modfile "$ctl" "$VIEWER_BUILD" "$D/mods" "$org/evidencebook=$dir/evidencebook" \
       "$org/evidencebook/report=$dir/evidencebook/report" "$org/capsule-cli=$dir/capsule-cli" \
     && (cd "$ctl" && go build -modfile="$D/mods/go.mod" -mod=mod -trimpath -buildvcs=false \
@@ -106,7 +106,7 @@ fi
 [ $# -eq 0 ] || die "unknown option $1 (the only one is --main DIR)"
 
 # ---- The latest release --------------------------------------------------------------------------------------------
-. "$EC/scripts/latest_release.sh"; resolve_latest_capsulectl     # sets CAPSULECTL_VERSION
+. "$EC/examples/latest_release.sh"; resolve_latest_capsulectl     # sets CAPSULECTL_VERSION
 V=$CAPSULECTL_VERSION
 case "$(uname -s)-$(uname -m)" in
   Darwin-arm64) P=darwin-arm64 ;; Linux-x86_64) P=linux-amd64 ;; Linux-aarch64|Linux-arm64) P=linux-arm64 ;;

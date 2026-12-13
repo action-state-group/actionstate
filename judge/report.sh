@@ -242,7 +242,7 @@ if [[ "$RECEIPTS_GIVEN" -eq 1 ]]; then
     || { echo "report.sh: --receipts needs a capsulectl whose 'book report build' takes --receipts (this one, $CAPSULECTL, does not)" >&2; exit 2; }
 fi
 if [[ -n "$WORDING" ]]; then
-  python3 "$(dirname "${BASH_SOURCE[0]}")/wording_pack.py" check --pack "$WORDING" --digest "$WORDING_DIGEST" >/dev/null \
+  python3 "$(dirname "${BASH_SOURCE[0]}")/../compiler/wording_pack.py" check --pack "$WORDING" --digest "$WORDING_DIGEST" >/dev/null \
     || exit 2
 fi
 if [[ "$JUDGE_BACKEND" == "live" && -z "$JUDGE_CMD" ]]; then
@@ -385,18 +385,18 @@ mkdir -p "$WORK/rollup"
 PRESENTATION_JSON= PACK_CARD=
 if [[ "$MODE" == "no-judge" ]]; then
   step "report_spec.py: deterministic claims from the sealed records, no judge"
-  python3 "$REPO/scripts/report_spec.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
+  python3 "$REPO/judge/report_spec.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
     --generated-at "$GENERATED_AT" --out "$WORK/rollup" --date-from "${DATES[0]}" --date-to "$LAST_DATE"
   DEFAULT_CARD=$(python3 -c "import yaml,sys; print((yaml.safe_load(open(sys.argv[1])).get('presentation') or {}).get('card', 'outcome'))" "$SPEC")
 elif [[ "$MODE" == "evaluator" ]]; then
   # This path draws no calendar: a deterministic pack that declared one would lose it, so it is refused (#916).
   python3 -c "import sys; sys.path.insert(0, sys.argv[1]); import calendar_rows; sys.exit(calendar_rows.calendar_decl(sys.argv[2]) is not None)" \
-    "$REPO/scripts" "$SPEC" \
+    "$REPO/judge" "$SPEC" \
     || fail "the pack declares a calendar view, which the deterministic (evaluator) path does not draw; nothing was evaluated"
   [[ -z "$TO" ]] || fail "--to does not apply to a deterministic pack: its window is whole closed periods ending at --date"
   [[ -z "$PERIOD" ]] || fail "--period does not apply to a deterministic pack: its window is set by its own period policy"
   EVALUATOR=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['evaluator'])" "$SPEC")
-  [[ "$EVALUATOR" =~ ^[a-z_]+$ && -f "$REPO/scripts/evaluators/$EVALUATOR.py" ]] \
+  [[ "$EVALUATOR" =~ ^[a-z_]+$ && -f "$REPO/compiler/evaluators/$EVALUATOR.py" ]] \
     || fail "the pack names evaluator '$EVALUATOR', which compiler/evaluators/ does not have"
   step "evaluators/$EVALUATOR.py: every row from the sealed records, no model"
   POLICY_ARGS=()
@@ -405,7 +405,7 @@ elif [[ "$MODE" == "evaluator" ]]; then
   # The same receipts the page will carry: the evaluator names each deal's as
   # its claims' subject_bundle before the Result is sealed (capsule-viewer#353).
   if [[ "$RECEIPTS_GIVEN" -eq 1 ]]; then POLICY_ARGS+=(--receipts "$RECEIPTS"); fi
-  python3 "$REPO/scripts/evaluators/$EVALUATOR.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
+  python3 "$REPO/compiler/evaluators/$EVALUATOR.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
     --date "$LAST_DATE" --generated-at "$GENERATED_AT" --out "$WORK/rollup" ${POLICY_ARGS[@]+"${POLICY_ARGS[@]}"} \
     || fail "evaluators/$EVALUATOR.py wrote no Result (its output above says why)"
   DEFAULT_CARD=$(python3 -c "import json,sys; print((json.load(open(sys.argv[1])).get('presentation') or {}).get('card', 'outcome'))" "$SPEC")
@@ -424,7 +424,7 @@ if open_days:
     [[ -n "$JUDGE_MODEL_ID" ]] \
       || fail "$SPEC carries no judge.model_id; pass --judge-model-id ID to name the judge model (jev-1.13.0 for the default judge command); nothing was judged"
   fi
-  JUDGE_CMD=${JUDGE_CMD:-"python3 $REPO/scripts/judges/jev_judge.py"}
+  JUDGE_CMD=${JUDGE_CMD:-"python3 $REPO/judge/judges/jev_judge.py"}
   # Set in BOTH branches, never inherited: a caller's JEV_JUDGE_BACKEND=mock
   # must not run the mock while the report records a live model id.
   if [[ "$JUDGE_BACKEND" == "mock" ]]; then
@@ -436,7 +436,7 @@ if open_days:
     # The default judge command answers on the route its keys select; on OpenRouter the
     # pin must name that route (a patch build nothing pins), so seal the backend-stamped id
     # jev_judge.sealed_model_id() returns, which jev_judge.py's pin check accepts.
-    if [[ "$JUDGE_CMD" == "python3 $REPO/scripts/judges/jev_judge.py" ]]; then
+    if [[ "$JUDGE_CMD" == "python3 $REPO/judge/judges/jev_judge.py" ]]; then
       EFFECTIVE_MODEL_ID=$(python3 -c "
 import sys
 sys.path.insert(0, sys.argv[1])
@@ -444,7 +444,7 @@ import jev_judge
 try:
     print(jev_judge.sealed_model_id(sys.argv[2], jev_judge.resolve_backend()))
 except jev_judge.JudgeError as e:
-    sys.exit(f\"report.sh: {e}\")" "$REPO/scripts/judges" "$JUDGE_MODEL_ID") \
+    sys.exit(f\"report.sh: {e}\")" "$REPO/judge/judges" "$JUDGE_MODEL_ID") \
         || fail "could not resolve the judge route for the sealed model id (its output above says why)"
     fi
   fi
@@ -455,7 +455,7 @@ except jev_judge.JudgeError as e:
   # contract published, or a capsulectl whose build has no --contract when the pack marks one, is refused. A
   # pack with none published (tau2-outcomes, tau2-airline-policy, everyday-rules) builds untiered, as before. A case shelf's
   # page is built by run_case_set.py, which checks the same again before it reads the shelf.
-  CONTRACT_JSON=$(python3 "$REPO/scripts/published_contracts.py" handoff --spec "$SPEC" --capsulectl "$CAPSULECTL" \
+  CONTRACT_JSON=$(python3 "$REPO/compiler/published_contracts.py" handoff --spec "$SPEC" --capsulectl "$CAPSULECTL" \
     --snapshot-dir "$WORK") \
     || { echo "report.sh: the page cannot be built with the pack's contract (above); nothing was judged" >&2; exit 2; }
   # Each value read on its own, as a whole (a path may hold any character), and a failed read stops the run.
@@ -475,7 +475,7 @@ except jev_judge.JudgeError as e:
     PRESENTATION_JSON="$candidate"
     WORDING_CHECK_ARGS=()
     if [[ -n "$WORDING" ]]; then WORDING_CHECK_ARGS=(--wording "$WORDING" --wording-digest "$WORDING_DIGEST"); fi
-    PAGE_JSON=$(python3 "$REPO/scripts/wire_presentation.py" check --presentation "$PRESENTATION_JSON" \
+    PAGE_JSON=$(python3 "$REPO/compiler/wire_presentation.py" check --presentation "$PRESENTATION_JSON" \
       ${WORDING_CHECK_ARGS[@]+"${WORDING_CHECK_ARGS[@]}"}) \
       || { echo "report.sh: the pack's page cannot be built (above); nothing was judged" >&2; exit 2; }
     PACK_CARD=$(jq -er '.card' <<<"$PAGE_JSON") || fail "could not read the page check; nothing was judged"
@@ -486,7 +486,7 @@ except jev_judge.JudgeError as e:
   # capsulectl that cannot append its rows or pass the views to the build is refused here, before a judge is
   # paid or anything is sealed. Its record says which way the page went (write_calendar_record).
   set +e
-  CALENDAR_JSON=$(python3 "$REPO/scripts/calendar_rows.py" preflight --spec "$SPEC" --capsulectl "$CAPSULECTL")
+  CALENDAR_JSON=$(python3 "$REPO/judge/calendar_rows.py" preflight --spec "$SPEC" --capsulectl "$CAPSULECTL")
   calendar_rc=$?
   set -e
   if [[ "$calendar_rc" -eq 4 ]]; then
@@ -521,7 +521,7 @@ except jev_judge.JudgeError as e:
   fi
   for day in "${DATES[@]}"; do
     step "daily-judge-and-close: $day (JEV_JUDGE_BACKEND=$JEV_JUDGE_BACKEND)"
-    python3 "$REPO/scripts/run_daily.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
+    python3 "$REPO/judge/run_daily.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
       --judge-cmd "$JUDGE_CMD" --judge-model-id "$EFFECTIVE_MODEL_ID" --date "$day" --out "$WORK/runs" \
       || fail "daily judge-and-close failed for $day (its output above says why); nothing was reported"
   done
@@ -540,7 +540,7 @@ except jev_judge.JudgeError as e:
     if [[ "$SEAL" -eq 1 ]]; then CASE_SET_ARGS+=(--seal); fi
     CASE_SET_ARGS+=(${SUBJECT_ARGS[@]+"${SUBJECT_ARGS[@]}"})
     step "run_case_set.py: the case books of ${DATES[0]} to $LAST_DATE, one Result citing each case_bundle"
-    python3 "$REPO/scripts/run_case_set.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
+    python3 "$REPO/judge/run_case_set.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
       --from "${DATES[0]}" --to "$LAST_DATE" --date "$LAST_DATE" --generated-at "$GENERATED_AT" \
       --holder-checkpoint-key "$HOLDER_KEY" --reuse-only --out "$WORK/case-set" "${CASE_SET_ARGS[@]}" >"$WORK/case-set.json" \
       || { cat "$WORK/case-set.json" >&2
@@ -568,7 +568,7 @@ except jev_judge.JudgeError as e:
   # rollup_day.py recomputes the judge pin to scope the rollup to it, and the pin
   # covers the instruction template the judge command reports: it needs the same
   # --judge-cmd run_daily.py was given (without it, it stops with evidence unavailable).
-  python3 "$REPO/scripts/rollup_day.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
+  python3 "$REPO/judge/rollup_day.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
     --generated-at "$GENERATED_AT" --judge-cmd "$JUDGE_CMD" --judge-model-id "$EFFECTIVE_MODEL_ID" \
     ${SUBJECT_ARGS[@]+"${SUBJECT_ARGS[@]}"} --out "$WORK/rollup"
   DEFAULT_CARD=${PACK_CARD:-outcome}
@@ -619,7 +619,7 @@ else
   RESULT_V0="$WORK/result-v0-merged.json"
   # merge_results.py composes the title from the spec's own name (result_v0.report_title),
   # so only ASCII crosses the shell here.
-  python3 "$REPO/scripts/merge_results.py" --spec "$SPEC" --period "$PERIOD_LABEL" \
+  python3 "$REPO/judge/merge_results.py" --spec "$SPEC" --period "$PERIOD_LABEL" \
     --generated-at "$GENERATED_AT" --out "$RESULT_V0" ${CALIBRATION_ARGS[@]+"${CALIBRATION_ARGS[@]}"} "${DAY_RESULTS[@]}"
 fi
 
@@ -651,7 +651,7 @@ if [[ "$MODE" == "judged" && "$CALENDAR_PACK" == "true" ]]; then
   done
   step "calendar rows: append the days' daily_run and case rows, plan the dataset"
   set +e
-  python3 "$REPO/scripts/calendar_rows.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
+  python3 "$REPO/judge/calendar_rows.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
     --first "${DATES[0]}" --last "$LAST_DATE" --plan-out "$WORK/calendar-plan.json" "${DAY_ARGS[@]}"
   rows_rc=$?
   set -e
@@ -682,7 +682,7 @@ BUNDLE="$WORK/bundle.json"
 
 if [[ -n "$WORDING" && "$MODE" == "evaluator" ]]; then
   step "select the contract-report view: the wording pack's row words are read by it"
-  python3 "$REPO/scripts/wire_presentation.py" opt-in --bundle "$BUNDLE" --out "$WORK/bundle-contract-report.json" \
+  python3 "$REPO/compiler/wire_presentation.py" opt-in --bundle "$BUNDLE" --out "$WORK/bundle-contract-report.json" \
     || fail "could not add the contract-report/v1 opt-in to the bundle"
   BUNDLE="$WORK/bundle-contract-report.json"
 fi
@@ -690,7 +690,7 @@ fi
 if [[ -n "$PRESENTATION_JSON" ]]; then
   step "wire the pack's presentation block into the bundle"
   BUNDLE="$WORK/bundle-wired.json"
-  python3 "$REPO/scripts/wire_presentation.py" --bundle "$WORK/bundle.json" \
+  python3 "$REPO/compiler/wire_presentation.py" --bundle "$WORK/bundle.json" \
     --presentation "$PRESENTATION_JSON" --out "$BUNDLE" \
     || fail "could not wire $PRESENTATION_JSON into the bundle"
 fi
@@ -714,7 +714,7 @@ if [[ "$SEAL" -eq 1 ]]; then REPORT_EXTRA+=(--seal); fi
 # drawn only when the build is given them with --charts, over the sealed dataset the calendar rows' plan
 # selected (evidencebook-skills#747); a pack with a calendar view always has that plan here (#916).
 if [[ ${#PLAN_ARGS[@]} -gt 0 ]]; then
-  python3 "$REPO/scripts/calendar_rows.py" charts --spec "$SPEC" --out "$WORK/charts.json" || {
+  python3 "$REPO/judge/calendar_rows.py" charts --spec "$SPEC" --out "$WORK/charts.json" || {
     write_calendar_record "none: the pack's chart views could not be written; no page was written"
     fail "could not write the pack's chart views (above); no page was written"; }
   CHARTS_ARGS=(--charts "$WORK/charts.json")
@@ -747,7 +747,7 @@ if ! build_page ${CHARTS_ARGS[@]+"${CHARTS_ARGS[@]}"} 2>"$WORK/report-build.err"
   # A viewer older than capsule-viewer#819 refuses a week or an open month, and a capsulectl from before
   # evidencebook#1226 refuses a calendar lane with no rows: the run stops (calendar_rows.py refusal names the
   # release that draws it), and is never rebuilt without the calendar (#916). Any other refusal stops it too.
-  if [[ ${#CHARTS_ARGS[@]} -gt 0 ]] && ! python3 "$REPO/scripts/calendar_rows.py" refusal <"$WORK/report-build.err"; then
+  if [[ ${#CHARTS_ARGS[@]} -gt 0 ]] && ! python3 "$REPO/judge/calendar_rows.py" refusal <"$WORK/report-build.err"; then
     write_calendar_record "none: this capsulectl's viewer refused to draw the calendar over ${DATES[0]} to $LAST_DATE; $NOT_HANDED"
     fail "the calendar over ${DATES[0]} to $LAST_DATE was refused (above); $NOT_HANDED"
   fi

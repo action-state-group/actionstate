@@ -115,7 +115,7 @@ checkout_step() {
 # ---- capsulectl, its book plugin, and the Python environment -------------------------------------------------------
 capsulectl_step() {
   say "capsulectl and its book plugin ..."
-  bash "$SKILLS/demo/quickstart/install_capsulectl.sh" </dev/null \
+  bash "$SKILLS/examples/quickstart/install_capsulectl.sh" </dev/null \
     || stop "capsulectl was not installed (the lines above say why). Fix that, then run this again."
 }
 # ---- --main: our own runs ------------------------------------------------------------------------------------------
@@ -136,7 +136,7 @@ main_step() {
   say "Resolving evidencebook, capsule-cli and capsule-viewer at main ..."
   for name in "${MAIN_REPOS[@]}"; do main_checkout "$name"; done
   say "capsulectl and its book plugin, built from main ..."
-  bash "$SKILLS/demo/quickstart/install_capsulectl.sh" --main "$DIR" </dev/null \
+  bash "$SKILLS/examples/quickstart/install_capsulectl.sh" --main "$DIR" </dev/null \
     || stop "capsulectl was not built from main (the lines above say why). No release or older main was installed instead. Fix that, then run this again."
 }
 record_resolved() {
@@ -205,7 +205,7 @@ main() {
     # --main is passed as an option even when the variable asked for it: a checkout whose copy does not know the mode
     # then stops, instead of installing a release
     [ "$MAIN_MODE" = 0 ] || set -- --main ${1+"$@"}
-    exec /bin/bash "$SKILLS/demo/quickstart/setup.sh" --continue ${1+"$@"}
+    exec /bin/bash "$SKILLS/examples/quickstart/setup.sh" --continue ${1+"$@"}
   fi
   rm -f "$DIR/resolved.txt"  # it says what is installed, so it goes before anything changes that
   if [ "$MAIN_MODE" = 1 ]; then

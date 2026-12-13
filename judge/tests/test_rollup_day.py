@@ -5,7 +5,7 @@ by the report's own `period`, for the day-level Result v0), clause_tiers()
 combination) and day_document() (one day's Result v0 plus every case it left out). collect_reports()/collect_reports_by_day() are thin capsulectl-I/O
 wrappers around the group_reports* functions; no end-to-end run exercises them until
 the cron skills read case books (evidencebook-skills#755). group_reports() and
-day_document() run end to end through judge/run_case_set.py in tests/fresh_env_obligations.sh.
+day_document() run end to end through judge/run_case_set.py in judge/tests/fresh_env_obligations.sh.
 
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
@@ -757,7 +757,7 @@ class ConflictingCasesAreNeverDroppedSilently(unittest.TestCase):
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 AIRLINE_SPEC = REPO / "packs" / "airline-support-outcomes" / "compiled" / "compiled.json"
-STUB_JUDGE = f"{sys.executable} {REPO / 'tests' / 'stub_judge.py'}"
+STUB_JUDGE = f"{sys.executable} {REPO / 'judge' / 'tests' / 'stub_judge.py'}"
 
 
 class CountExcludedWithoutAPin(unittest.TestCase):
@@ -776,7 +776,7 @@ class ScopingExclusionsAreCounted(unittest.TestCase):
     """Reports left out by pin or pack scoping are counted in the summary, so a
     rollup under a model id the reports were not sealed under never reports
     cases_judged 0 with nothing to say why. Runs main() against
-    tests/fake_capsulectl.py."""
+    judge/tests/fake_capsulectl.py."""
     SEALED_UNDER = "stub-judge/0 (no model)"
 
     def setUp(self):
@@ -803,7 +803,7 @@ class ScopingExclusionsAreCounted(unittest.TestCase):
                                  "pack_source_digest": "0" * 64}})
         (self.tmp / "book.json").write_text(json.dumps(book))
         ctl = self.tmp / "capsulectl"
-        ctl.write_text(f"#!/bin/sh\nexec {sys.executable} {REPO / 'tests' / 'fake_capsulectl.py'} \"$@\"\n")
+        ctl.write_text(f"#!/bin/sh\nexec {sys.executable} {REPO / 'judge' / 'tests' / 'fake_capsulectl.py'} \"$@\"\n")
         ctl.chmod(0o755)
         self.ctl = str(ctl)
         self._env = mock_env = dict(os.environ, FAKE_CAPSULECTL_BOOK=str(self.tmp / "book.json"))
@@ -1111,7 +1111,7 @@ class RecoveryAfterThePackBump(unittest.TestCase):
         self.book_case = book_case
         ctl = self.tmp / "capsulectl"
         ctl.write_text(f"#!/bin/sh\nexec {shlex.quote(sys.executable)} "
-                       f"{shlex.quote(str(REPO / 'tests' / 'fake_case_shelf.py'))} \"$@\"\n")
+                       f"{shlex.quote(str(REPO / 'judge' / 'tests' / 'fake_case_shelf.py'))} \"$@\"\n")
         ctl.chmod(0o755)
         self.ctl = str(ctl)
         self.env = dict(os.environ, FAKE_SHELF=str(self.book), FAKE_NOW=f"{self.DAY[:8]}24T01:00:00Z")
@@ -1398,7 +1398,7 @@ class GoosePinInTheDayResult(unittest.TestCase):
     MODEL = "goose:claude-acp:claude-sonnet-5-5"
 
     def setUp(self):
-        sys.path.insert(0, str(REPO / "tests"))
+        sys.path.insert(0, str(REPO / "judge" / "tests"))
         import test_goose_judge as tg
         from judge_pin import describe_judge, pin_input
         self.tg = tg
@@ -1421,7 +1421,7 @@ class GoosePinInTheDayResult(unittest.TestCase):
                 for i, c in enumerate(self.spec["clauses"])]
         (self.tmp / "book.json").write_text(json.dumps(book))
         ctl = self.tmp / "capsulectl"
-        ctl.write_text(f"#!/bin/sh\nexec {sys.executable} {REPO / 'tests' / 'fake_capsulectl.py'} \"$@\"\n")
+        ctl.write_text(f"#!/bin/sh\nexec {sys.executable} {REPO / 'judge' / 'tests' / 'fake_capsulectl.py'} \"$@\"\n")
         ctl.chmod(0o755)
         self.ctl = str(ctl)
         old = os.environ.copy()

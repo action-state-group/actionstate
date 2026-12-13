@@ -27,8 +27,8 @@ MAIN=0
 if [[ "${1:-}" == --main ]]; then MAIN=1; shift; fi
 CTL=${CAPSULECTL:-}
 [[ "$MAIN" == 1 || -n "$CTL" ]] || { echo "set CAPSULECTL to a capsulectl that loads the capsulectl-book plugin" >&2; exit 1; }
-REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-RESULTS=$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json
+REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+RESULTS=$REPO/examples/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json
 PERSON=sophia_silva_7557
 
 t=${TMPDIR:-/tmp}
@@ -75,12 +75,12 @@ if [[ "$MAIN" == 1 ]]; then
   step "step 1: setup.sh --main"
   unset CAPSULECTL CAPSULECTL_PLUGIN_ROOTS
   QUICKSTART_DIR=$HOME/outcome-report QUICKSTART_REPO_URL=${QUICKSTART_REPO_URL:-$REPO} QUICKSTART_REF=${QUICKSTART_REF:-$(git -C "$REPO" rev-parse HEAD)} \
-    /bin/bash "${QUICKSTART_SETUP:-$REPO/demo/quickstart/setup.sh}" --main </dev/null || fail "setup.sh --main stopped"
+    /bin/bash "${QUICKSTART_SETUP:-$REPO/examples/quickstart/setup.sh}" --main </dev/null || fail "setup.sh --main stopped"
   unset GH_TOKEN
   cat "$HOME/outcome-report/resolved.txt" || fail "setup.sh --main recorded no commits"
   # the rest of the guide runs from the checkout the set-up made, as a person's does
   REPO=$HOME/outcome-report/evidencebook-skills
-  RESULTS=$REPO/airline-data/$(basename "$RESULTS")
+  RESULTS=$REPO/examples/airline-data/$(basename "$RESULTS")
   CTL=$HOME/.local/bin/capsulectl
 fi
 "$CTL" book case --help >/dev/null 2>&1 || fail "$CTL has no \`book case\` (capsulectl-book plugin missing or without case books)"
@@ -101,7 +101,7 @@ cd "$work/w"
 
 step "step 3: compile the airline pack; the committed compiled/ files must not change"
 # --out must be inside the repo, so this compiles in place, as the guide does, and git says whether anything changed
-python3 "$REPO/scripts/pack_compile.py" compile "$REPO/packs/airline-support-outcomes/pack-source.yaml" \
+python3 "$REPO/compiler/pack_compile.py" compile "$REPO/packs/airline-support-outcomes/pack-source.yaml" \
   --out "$REPO/packs/airline-support-outcomes/compiled" >/dev/null
 git -C "$REPO" diff --exit-code --stat -- packs/airline-support-outcomes/compiled \
   || fail "compiling the unmodified airline pack source changed its committed compiled/ files"
@@ -120,12 +120,12 @@ jq -e '.period == "none"' "$work/window-init.json" >/dev/null || fail "book wind
 if grep -q "window:" "$work/store-init.err"; then fail "store init split the store into windows: $(cat "$work/store-init.err")"; fi
 
 step "step 7: backfill the 50 conversations at their recorded day, one case book each"
-python3 "$REPO/demo/quickstart/tau2_reader.py" rows --results "$RESULTS" \
+python3 "$REPO/examples/quickstart/tau2_reader.py" rows --results "$RESULTS" \
   --no-handoff --out ./tau2 >/dev/null
 "$CTL" book backfill run --profile tau2 --case-books --source ./tau2/rows.jsonl >./tau2/pass.json
 n=$("$CTL" book case list --profile tau2 | jq '.cases | length')
 [[ "$n" -eq 50 ]] || fail "book case list shows $n case books, not 50"
-python3 "$REPO/demo/quickstart/tau2_reader.py" cases --plan ./tau2 --pass ./tau2/pass.json >/dev/null
+python3 "$REPO/examples/quickstart/tau2_reader.py" cases --plan ./tau2 --pass ./tau2/pass.json >/dev/null
 jq -r '.conversations[] | "\(.task_id) \(.book_id)"' ./tau2/plan.json | while read -r task case; do
   "$CTL" book case publish --profile tau2 --case "$case" --request "./tau2/requests/task-$task.json" >/dev/null
 done
@@ -149,7 +149,7 @@ run_pack() {
   # run here. The job's time is mostly one `capsulectl book case publish`
   # process per clause report (#1080, #817, #830).
   local jobs=1; [[ "$name" == *-report ]] && jobs=8
-  RUN_CASE_SET_JOBS=$jobs python3 "$REPO/scripts/run_case_set.py" --profile tau2 --spec "$spec" \
+  RUN_CASE_SET_JOBS=$jobs python3 "$REPO/judge/run_case_set.py" --profile tau2 --spec "$spec" \
     --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
     --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" --from "$from" --to "$to" --payloads "$payloads" --seal --capsulectl "$CTL" --out "./$name" \
     >"$work/$name.out" || { tail -n 20 "$work/$name.out"; fail "$name: run_case_set.py did not build the report"; }
@@ -401,7 +401,7 @@ regrades() { jq -r '."x-human-regrades" | "\(.state) \(.pairs | length)"' "$1/wo
 
 step "step 9: the weekly blind check on the EU report's week: the sample, then the pause for the person"
 rc=0
-python3 "$REPO/scripts/run_weekly.py" --profile tau2 --spec "$EU" --capsulectl "$CTL" \
+python3 "$REPO/judge/run_weekly.py" --profile tau2 --spec "$EU" --capsulectl "$CTL" \
   --date 2025-06-05 --out ./eu-weekly >"$work/weekly-sample.json" || rc=$?
 [[ "$rc" -eq 3 ]] || { cat "$work/weekly-sample.json"; fail "the weekly sample exited $rc, not 3 (awaiting the person's ratings)"; }
 PACKETS=./eu-weekly/week-2025-W23-blind-packets
@@ -410,7 +410,7 @@ n=$(find "$PACKETS" -maxdepth 1 -name '*.json' | wc -l | tr -d ' ')
 [[ "$drawn" -gt 0 && "$n" -eq "$drawn" ]] || fail "the sample drew $drawn reports, and $PACKETS holds $n packets"
 # Each packet: exactly the fields a reviewer is given (no verdict, rationale, report id or judge pin), each material
 # it names a non-empty file inside the packets folder.
-python3 - "$PACKETS" "$REPO/scripts" <<'PYEOF2' || fail "the blind packets are not what the reviewer is to be given"
+python3 - "$PACKETS" "$REPO/judge" <<'PYEOF2' || fail "the blind packets are not what the reviewer is to be given"
 import json, pathlib, sys
 sys.path.insert(0, sys.argv[2])
 from run_weekly import PACKET_FIELDS
@@ -429,16 +429,16 @@ PYEOF2
 # The same command again draws nothing: it reads the sealed sample and writes the same packets (the guide says so).
 before=$(cd "$PACKETS" && find . -type f | sort | xargs shasum -a 256)
 rc=0
-python3 "$REPO/scripts/run_weekly.py" --profile tau2 --spec "$EU" --capsulectl "$CTL" \
+python3 "$REPO/judge/run_weekly.py" --profile tau2 --spec "$EU" --capsulectl "$CTL" \
   --date 2025-06-05 --out ./eu-weekly >"$work/weekly-again.json" || rc=$?
 [[ "$rc" -eq 3 ]] || { cat "$work/weekly-again.json"; fail "the weekly sample run again exited $rc, not 3"; }
 jq -e --slurpfile a "$work/weekly-sample.json" '.sample_manifest == $a[0].sample_manifest and .sample_manifest_reused' \
   "$work/weekly-again.json" >/dev/null || fail "the weekly sample run again did not reuse the sealed sample"
 [[ "$(cd "$PACKETS" && find . -type f | sort | xargs shasum -a 256)" == "$before" ]] || fail "the weekly sample run again changed the packets"
 # The person's ratings: judge/tests/stub_rater.py stands in for them here, as in judge/tests/fresh_env.sh; the guide has a person rate.
-python3 "$REPO/tests/stub_rater.py" "$PACKETS" >./eu-ratings.json
+python3 "$REPO/judge/tests/stub_rater.py" "$PACKETS" >./eu-ratings.json
 [[ "$(jq length ./eu-ratings.json)" -eq "$drawn" ]] || fail "the ratings file rates $(jq length ./eu-ratings.json) packets, not $drawn"
-python3 "$REPO/scripts/run_weekly.py" --profile tau2 --spec "$EU" --capsulectl "$CTL" \
+python3 "$REPO/judge/run_weekly.py" --profile tau2 --spec "$EU" --capsulectl "$CTL" \
   --date 2025-06-05 --out ./eu-weekly --ratings ./eu-ratings.json --rater-ref demo-model-session \
   --rater-role "demo rater (a model session)" \
   --rater-qualification "none: a model session given the blind packets alone" --stated-by designator >"$work/weekly-rated.json" \
@@ -453,7 +453,7 @@ run_pack eu-rated "$EU" "$DAY" "$DAY" 50 none
 jq -e --argjson n "$rated" '."x-human-regrades" | .unpaired_ratings == 0
   and ([.pairs[].rating] | unique | length) == $n and ([.pairs[].report] | unique | length) == $n' \
   ./eu-rated/work/result-sealed.json >/dev/null || fail "eu rated report: the pairs are not one per sealed rating and sampled report"
-python3 - "$CTL" "$(jq -r .sample_manifest "$work/weekly-sample.json")" "$REPO/scripts" <<'PYEOF2' \
+python3 - "$CTL" "$(jq -r .sample_manifest "$work/weekly-sample.json")" "$REPO/judge" <<'PYEOF2' \
   || fail "eu rated report: the pairs are not the sealed sample's reports, each with its own sealed rating"
 import json, sys
 sys.path.insert(0, sys.argv[3])

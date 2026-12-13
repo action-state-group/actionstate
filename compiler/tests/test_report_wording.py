@@ -31,7 +31,7 @@ COMPILED = ROOT / "packs" / "inference-deals" / "compiled" / "compiled.json"
 
 STUB_EVALUATOR = r'''#!/usr/bin/env python3
 import json, pathlib, sys
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "judge"))
 from result_v0 import build_result_v0_for_day
 argv = sys.argv[1:]
 out = pathlib.Path(argv[argv.index("--out") + 1])
@@ -266,7 +266,8 @@ class ReportShWording(unittest.TestCase):
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="test-report-wording-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        shutil.copytree(ROOT / "scripts", self.tmp / "scripts")
+        for _d in ("compiler", "judge"):
+            shutil.copytree(ROOT / _d, self.tmp / _d, ignore=shutil.ignore_patterns("tests", "__pycache__"))
         _exe(self.tmp / "compiler" / "evaluators" / "stub_eval.py", STUB_EVALUATOR)
         self.ctl = self.tmp / "capsulectl"
         _exe(self.ctl, STUB_CAPSULECTL)

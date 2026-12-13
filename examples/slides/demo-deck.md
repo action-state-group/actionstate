@@ -222,9 +222,9 @@ RES="$TAU2/data/tau2/results/final/claude-3-7-sonnet-20250219_airline_default_gp
 set -euo pipefail
 # import the recorded runs the way an agent host's logs go in: reader → one backfill pass, one case book
 # per conversation (each at the time tau2 recorded) → seal requests
-python3 "$EC/demo/quickstart/tau2_reader.py" rows --results "$RES" --no-handoff --out "$DEMO/tau2"
+python3 "$EC/examples/quickstart/tau2_reader.py" rows --results "$RES" --no-handoff --out "$DEMO/tau2"
 capsulectl book backfill run --profile airlinedemo --case-books --source "$DEMO/tau2/rows.jsonl" > "$DEMO/tau2/pass.json"
-python3 "$EC/demo/quickstart/tau2_reader.py" cases --plan "$DEMO/tau2" --pass "$DEMO/tau2/pass.json"
+python3 "$EC/examples/quickstart/tau2_reader.py" cases --plan "$DEMO/tau2" --pass "$DEMO/tau2/pass.json"
 
 # publish each conversation into its own ticket's book (one per task — 50 for airline)
 mkdir -p "$DEMO/tau2/published"
@@ -274,12 +274,12 @@ Everything after that is a command:
 
 ```sh
 PACK=...   # the pack_id the skill printed
-python3 "$EC/scripts/pack_compile.py" validate "packs/$PACK/pack-source.yaml"
-python3 "$EC/scripts/pack_compile.py" compile "packs/$PACK/pack-source.yaml" \
+python3 "$EC/compiler/pack_compile.py" validate "packs/$PACK/pack-source.yaml"
+python3 "$EC/compiler/pack_compile.py" compile "packs/$PACK/pack-source.yaml" \
     --out "packs/$PACK/compiled"
-python3 "$EC/scripts/evidence_contract.py" compile "packs/$PACK/pack-source.yaml"
+python3 "$EC/compiler/evidence_contract.py" compile "packs/$PACK/pack-source.yaml"
 # every case book on the shelf, judged and reported as one Result; --seal hands over a checked page
-python3 "$EC/scripts/run_case_set.py" --profile airlinedemo --spec "packs/$PACK/compiled/compiled.json" \
+python3 "$EC/judge/run_case_set.py" --profile airlinedemo --spec "packs/$PACK/compiled/compiled.json" \
     --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
     --holder-checkpoint-key "$(jq -r .public_key "$DEMO/keys/airline-checkpoint.json")" \
     --out "$DEMO/run" --seal > "$DEMO/run.json"

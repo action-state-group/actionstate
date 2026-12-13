@@ -1,7 +1,7 @@
 """A copy handed to someone else carries per-share contact handles and no raw customer id
 (evidencebook-skills#950): judge/run_case_set.py and judge/report.sh take --subject-tier.
 
-Over the stand-in shelf of tests/test_run_case_set.py. Three conversations: two for one contact, one for
+Over the stand-in shelf of judge/tests/test_run_case_set.py. Three conversations: two for one contact, one for
 another. The tau2 user ids are synthetic and recognisable, so a byte grep of every output finds them.
 
     python3 -m unittest discover -s tests -p 'test_shared_copy.py'
@@ -15,7 +15,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
-sys.path.insert(0, str(ROOT / "tests"))
+sys.path.insert(0, str(ROOT / "judge" / "tests"))
 
 import test_run_case_set as base  # noqa: E402
 from result_v0 import CASE_SEPARATOR  # noqa: E402

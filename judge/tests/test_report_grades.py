@@ -19,7 +19,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
-sys.path.insert(0, str(ROOT / "tests"))
+sys.path.insert(0, str(ROOT / "judge" / "tests"))
 import narration_check  # noqa: E402
 import packs  # noqa: E402
 from test_report_sh import BASH, STUB_ROLLUP_DAY, STUB_RUN_DAILY, _exe  # noqa: E402
@@ -223,7 +223,8 @@ class SealedAndChecked(unittest.TestCase):
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="test-report-grades-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        shutil.copytree(ROOT / "scripts", self.tmp / "scripts")
+        for _d in ("compiler", "judge"):
+            shutil.copytree(ROOT / _d, self.tmp / _d, ignore=shutil.ignore_patterns("tests", "__pycache__"))
         _exe(self.tmp / "judge" / "run_daily.py", STUB_RUN_DAILY)
         _exe(self.tmp / "judge" / "rollup_day.py", STUB_ROLLUP_DAY)
         self.ctl = self.tmp / "capsulectl"

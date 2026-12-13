@@ -13,7 +13,7 @@
 set -uo pipefail
 unset KEEP_WORK  # an outer KEEP_WORK=1 must not turn the default cases into keep cases
 
-repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 scripts=(fresh_env fresh_env_report fresh_env_deals fresh_env_obligations fresh_env_outcomes quickstart_guide)
 base=$(mktemp -d)
 trap 'chmod -R u+w "$base" 2>/dev/null; rm -rf "$base"' EXIT
@@ -54,7 +54,7 @@ run_case() {
   local name=$1 script=$2 mode=$3
   shift 3
   mkdir -p "$base/$name/tmp"
-  python3 -I - "$base/$name" "$repo/tests/$script.sh" "$mode" "$@" <<'PY'
+  python3 -I - "$base/$name" "$repo/judge/tests/$script.sh" "$mode" "$@" <<'PY'
 import os, signal, subprocess, sys, time
 case, script, mode, *extra = sys.argv[1:]
 sys.path.insert(0, os.path.dirname(case))
@@ -147,7 +147,7 @@ for s in "${scripts[@]}"; do
 
   # the log file is the script's first argument, run directly (the python harness passes none)
   mkdir -p "$base/$s-ext/tmp"
-  (cd "$repo" && TMPDIR="$base/$s-ext/tmp" GH_TOKEN=x env "${stop[@]}" bash "tests/$s.sh" "$base/$s-ext/kept.log" >/dev/null 2>&1 </dev/null)
+  (cd "$repo" && TMPDIR="$base/$s-ext/tmp" GH_TOKEN=x env "${stop[@]}" bash "judge/tests/$s.sh" "$base/$s-ext/kept.log" >/dev/null 2>&1 </dev/null)
   if [[ -s "$base/$s-ext/kept.log" && -z "$(ls -A "$base/$s-ext/tmp")" ]]; then ok "$s: the log named on the command line survives, the folder is gone"
   else fail "$s: external log missing or folder left"; fi
 
@@ -170,7 +170,7 @@ for s in "${scripts[@]}"; do
   else fail "$s: SIGINT during cleanup: '$out', TMPDIR: $(ls -A "$base/$s-late/tmp" | tr '\n' ' ')"; fi
 
   # the cleanup block, extracted
-  sed -n '/^# BEGIN work-dir cleanup/,/^# END work-dir cleanup/p' "$repo/tests/$s.sh" >"$base/$s.block"
+  sed -n '/^# BEGIN work-dir cleanup/,/^# END work-dir cleanup/p' "$repo/judge/tests/$s.sh" >"$base/$s.block"
   if [[ $(wc -l <"$base/$s.block") -lt 10 ]]; then fail "$s: no cleanup block between its BEGIN and END markers"; continue; fi
   if ! grep -q "^trap cleanup_work EXIT" "$base/$s.block" || ! grep -q "^trap 'cleanup_work 130' INT" "$base/$s.block" || ! grep -q "^trap 'cleanup_work 143' TERM" "$base/$s.block" || ! grep -q "^trap 'cleanup_work 129' HUP" "$base/$s.block"; then
     fail "$s: the cleanup block lacks an EXIT, INT or TERM trap"

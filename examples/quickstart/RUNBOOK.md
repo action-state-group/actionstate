@@ -221,7 +221,7 @@ judge_args=(--judge-backend live --judge-cmd "python3 judge/judges/cli_judge.py 
 ```
 
 The calls run on your account's quota, not a Jev bill;
-[`cli-judge.md`](../../docs/cli-judge.md) says how each CLI is called and what
+[`cli-judge.md`](../../docs/skills/cli-judge.md) says how each CLI is called and what
 the judge pin covers.
 
 **Jev.** For a real run against Jev (the hosted judge model service this pack's
@@ -843,7 +843,7 @@ Verdicts and counts always come from the signed claims.
   conversations. Set up a judge per step 5 for real verdicts.
 - **Judge accuracy.** Against a 15-conversation expert-rated set, the judge
   (`jev-1.13.0`, this rubric) returned 6 false passes; see
-  [`jev-judge.md`](../../docs/jev-judge.md). A judged `met` is the judge's reading, not
+  [`jev-judge.md`](../../docs/skills/jev-judge.md). A judged `met` is the judge's reading, not
   ground truth.
 - **A tagged `evidencebook-skills`.** This repository has no tags or release
   process, so step 1 takes `main`. Someone who must hold a fixed version of it

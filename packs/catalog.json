@@ -2,6 +2,16 @@
   "catalog": "terms-pack-catalog/v1",
   "packs": [
     {
+      "path": "compiler/specs/agent-activity-starter.yaml",
+      "id": "agent-activity-starter",
+      "version": "2",
+      "scope": "report-spec",
+      "definition_digest": "9e9f680c6668c42f5a7f4cc11539f3e4acbd3a02f27e9cec1f2cfca66a56dc05",
+      "source": "compiler/specs/agent-activity-starter.yaml",
+      "compiled": null,
+      "label": "supported"
+    },
+    {
       "path": "packs/admission-baseline",
       "id": "asg/admission_baseline/1.2.0",
       "version": "1.2.0",
@@ -170,16 +180,6 @@
       "source": null,
       "compiled": "packs/tau2-outcomes/compiled",
       "label": "example"
-    },
-    {
-      "path": "scripts/specs/agent-activity-starter.yaml",
-      "id": "agent-activity-starter",
-      "version": "2",
-      "scope": "report-spec",
-      "definition_digest": "9e9f680c6668c42f5a7f4cc11539f3e4acbd3a02f27e9cec1f2cfca66a56dc05",
-      "source": "scripts/specs/agent-activity-starter.yaml",
-      "compiled": null,
-      "label": "supported"
     }
   ]
 }

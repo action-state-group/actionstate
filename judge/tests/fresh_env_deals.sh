@@ -22,7 +22,7 @@
 set -euo pipefail
 
 CTL=${CAPSULECTL:?set CAPSULECTL to a capsulectl that loads the capsulectl-book plugin}
-REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 DATE=2026-11-01
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/fresh-env.XXXXXX")
@@ -172,14 +172,14 @@ export HOME=$work/home XDG_CONFIG_HOME=$work/home/.config
 mkdir -p "$XDG_CONFIG_HOME"
 "$CTL" book report check --help >/dev/null 2>&1 || fail "$CTL has no \`book report check\` (capsulectl-book plugin missing or too old)"
 "$CTL" book report build --help 2>&1 | grep -q -- '--wording-digest' || fail "$CTL has no \`book report build --wording\` (capsulectl-book too old)"
-PACK=$REPO/wording/inference-deals-settlement-en.json
-PACK_DIGEST=$(tr -d '[:space:]' < "$REPO/wording/inference-deals-settlement-en.sha256")
+PACK=$REPO/compiler/wording/inference-deals-settlement-en.json
+PACK_DIGEST=$(tr -d '[:space:]' < "$REPO/compiler/wording/inference-deals-settlement-en.sha256")
 
 # provider-legs: the provider's book also holds the payer's terms legs its payee legs name. Those legs
 # are signed by the payer's own key, which this reader does not trust, so every settled row stays
 # self-attested and its claim carries the registered `reason` counterparty_leg_signer_not_trusted
 # (AAC evidence-result-v0 section 4.4); the page must show the pack's sentence for it (#209).
-python3 - "$REPO/tests/fixtures/inference-deals" "$work/provider-legs.jsonl" <<'EOF'
+python3 - "$REPO/vectors/skills/inference-deals" "$work/provider-legs.jsonl" <<'EOF'
 import json, pathlib, sys
 src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 provider = [json.loads(l) for l in (src / "provider.jsonl").read_text().splitlines()]
@@ -191,7 +191,7 @@ EOF
 
 for node in payer provider provider-legs; do
   base=${node%-legs}
-  if [[ $node == provider-legs ]]; then records=$work/provider-legs.jsonl; else records=$REPO/tests/fixtures/inference-deals/$node.jsonl; fi
+  if [[ $node == provider-legs ]]; then records=$work/provider-legs.jsonl; else records=$REPO/vectors/skills/inference-deals/$node.jsonl; fi
   step "$node: a book with the $base node's records"
   "$CTL" key generate --output "$work/$node.seed" >"$work/$node.json"
   "$CTL" key generate --output "$work/$node-cp.seed" >"$work/$node-cp.json"
@@ -219,7 +219,7 @@ EOF
   done
 
   step "$node: report.sh --seal over packs/inference-deals, then report check"
-  bash "$REPO/scripts/report.sh" --spec "$REPO/packs/inference-deals/compiled/compiled.json" --profile "$node" \
+  bash "$REPO/judge/report.sh" --spec "$REPO/packs/inference-deals/compiled/compiled.json" --profile "$node" \
     --date "$DATE" --now 2026-11-02T00:00:00Z --out "$work/$node.html" --capsulectl "$CTL" \
     --work "$work/$node-run" --seal --wording "$PACK" --wording-digest "$PACK_DIGEST" \
     || fail "$node: report.sh --seal did not hand over a checked page"

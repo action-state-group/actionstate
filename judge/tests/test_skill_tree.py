@@ -17,6 +17,9 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SKILLS = ROOT / "skills"
+# The folders of the imported skills tree: the repository around them holds other products (engine/, capsulectl/,
+# spec/ ...) whose Markdown and agent files this test does not own.
+IMPORTED = ("compiler", "judge", "packs", "skills", "docs/skills", "examples", "vectors/skills")
 
 # CommonMark inline links (bare or <angle-bracketed> destination, with an optional
 # "double", 'single' or (paren) title) and reference definitions, not footnotes.
@@ -37,9 +40,10 @@ _NAME = re.compile(r"^name:\s*(\S+)\s*$", re.M)
 
 
 def _repo_files(pattern):
-    """Files matching pattern, outside dot-directories (.git, a local .venv)."""
+    """Files matching pattern in the imported folders, outside dot-directories (.git, a local .venv)."""
     return sorted(p for p in ROOT.glob(pattern)
-                  if p.is_file() and not any(part.startswith(".") for part in p.relative_to(ROOT).parts))
+                  if p.is_file() and not any(part.startswith(".") for part in p.relative_to(ROOT).parts)
+                  and p.relative_to(ROOT).as_posix().startswith(tuple(f"{d}/" for d in IMPORTED)))
 
 
 def skill_dirs():

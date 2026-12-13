@@ -10,7 +10,7 @@ capsulectl whose clock the test sets (FAKE_NOW), so one test can do what a real 
   day covers none of its records, the Close for its import day covers its root, import record and
   conversation, and the Close for the day its reports were sealed covers those reports. (That is an
   ordinary late import. A backfill commits at the ticket's stated day, so that day's Close does cover its
-  records and says how many are backfilled: evidencebook#1325, shown on the real capsulectl by tests/fresh_env.sh.)
+  records and says how many are backfilled: evidencebook#1325, shown on the real capsulectl by judge/tests/fresh_env.sh.)
 
 The real capsulectl's behaviour behind these rules (commit-time Close windows, `--from/--to` by the first
 source row, idempotent publish) is evidencebook's; judge/tests/fresh_env.sh runs the skills on it.
@@ -32,7 +32,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 from case_shelf import judge_pin_digest, read_shelf  # noqa: E402
 SPEC = ROOT / "packs" / "tau2-airline-policy" / "compiled" / "compiled.json"
-JUDGE = f"{sys.executable} {ROOT / 'tests' / 'stub_judge.py'}"
+JUDGE = f"{sys.executable} {ROOT / 'judge' / 'tests' / 'stub_judge.py'}"
 
 # The historical ticket's conversation happened on HISTORICAL (ISO week 2026-W36) and it was imported on
 # IMPORTED (2026-W41); a contemporaneous ticket happened and was imported on IMPORTED. All three days have
@@ -71,7 +71,7 @@ class DayRule(unittest.TestCase):
         self.state.write_text(json.dumps({"books": books, "profile_book": [], "bundles": {}, "closes": {},
                                           "seals": 0}))
         ctl = self.tmp / "capsulectl"
-        ctl.write_text(f"#!/bin/sh\nexec {sys.executable} {ROOT / 'tests' / 'fake_case_shelf.py'} \"$@\"\n")
+        ctl.write_text(f"#!/bin/sh\nexec {sys.executable} {ROOT / 'judge' / 'tests' / 'fake_case_shelf.py'} \"$@\"\n")
         ctl.chmod(0o755)
         self.ctl = str(ctl)
 
@@ -80,7 +80,7 @@ class DayRule(unittest.TestCase):
 
     def run_script(self, script, now, *args, code=0, fail=""):
         env = dict(os.environ, FAKE_SHELF=str(self.state), FAKE_NOW=now, FAKE_FAIL=fail)
-        proc = subprocess.run([sys.executable, str(ROOT / "scripts" / script), "--profile", "p", "--spec", str(SPEC),
+        proc = subprocess.run([sys.executable, str(ROOT / "judge" / script), "--profile", "p", "--spec", str(SPEC),
                                "--capsulectl", self.ctl, "--out", str(self.tmp / "runs"), *args],
                               capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL)
         self.assertEqual(proc.returncode, code, proc.stdout + proc.stderr)
@@ -331,7 +331,7 @@ class ShelfLock(unittest.TestCase):
         env = dict(os.environ, XDG_STATE_HOME=str(tmp))
         hold = ("import sys, time; sys.path.insert(0, sys.argv[1]); import case_shelf\n"
                 "with case_shelf.shelf_lock('p'):\n    print('held', flush=True); time.sleep(1.5)")
-        first = subprocess.Popen([sys.executable, "-c", hold, str(ROOT / "scripts")], env=env,
+        first = subprocess.Popen([sys.executable, "-c", hold, str(ROOT / "judge")], env=env,
                                  stdout=subprocess.PIPE, text=True)
         self.addCleanup(first.wait)
         self.assertEqual(first.stdout.readline().strip(), "held")

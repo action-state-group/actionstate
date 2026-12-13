@@ -20,12 +20,12 @@ gpt-6.2-sol), not a person", and its qualification as "A language model the main
 designated; not a person, not a legal expert, not tested on EU AI Act reading. The sample comes
 from 5 conversations." Both are stated by the designator and not verified. Its record type and
 epistemic type are `human-rating/v1` and `human_report`, the fixed names of the format
-([`skills/weekly-blind-expert`](../../skills/weekly-blind-expert/SKILL.md)); here they do not
+([`skills/weekly-blind-expert`](../../../skills/weekly-blind-expert/SKILL.md)); here they do not
 mean a human rated. The skill's name says "expert"; no expert took part.
 
 ## What was run
 
-- Run on 2026-12-11 (UTC) by [the weekly skill](../../skills/weekly-blind-expert/SKILL.md), on
+- Run on 2026-12-11 (UTC) by [the weekly skill](../../../skills/weekly-blind-expert/SKILL.md), on
   this repository at `f521e341aa2ff3afe75c75ad31a8444170920de8`, with `capsulectl` built from
   capsule-cli `a40a4cd415657909f81f0d19845edc252cfaa184`, its book plugin from evidencebook
   `a65668867b5a00cfd25ec99057f437f82a234571` and capsule-viewer

@@ -1,7 +1,7 @@
 # A plain list of terms this pack's and this script's own output strings must
 # never contain: text a user of a personal-agent purchase skill and its CLI
 # plugin reads (skill specs, plugin output, generated reports). Checked by
-# tests/test_forbidden_vocabulary.py. Original to this repo, not a copy of any
+# compiler/tests/test_forbidden_vocabulary.py. Original to this repo, not a copy of any
 # other repo's list: this pack's own output surfaces (rationale strings,
 # report reasons) are a different vocabulary than any other project's queue
 # or workflow terms, so there is nothing to vendor from elsewhere.

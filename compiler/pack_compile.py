@@ -36,7 +36,7 @@ segments inside the repo):
                            the bundle.
 
 Deterministic: the same pack source compiles to byte-identical output every time
-(no wall-clock, no randomness) -- see tests/test_pack_compile.py. Refuses an
+(no wall-clock, no randomness) -- see compiler/tests/test_pack_compile.py. Refuses an
 invalid pack source before writing anything, reporting every issue found, in the
 `{"valid": bool, "issues": [...]}` shape `capsulectl contract validate --json`
 uses.

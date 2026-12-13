@@ -2,7 +2,7 @@
 """The airline's x-deal-v1 records for one support case, through capsulectl.
 
 One support case is one x-deal-v1 deal (Sherlock2's what confirmation on #219,
-buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=aa77b7d21f027f70cc1555f451b3acf98da6e74b7f37a361479f0063702607ae):
+Buzz message aa77b7d21f02):
 
 - the airline offers to a customer who keeps no signed records of its own (``to: null``)
   and agrees alone; the rows are the three checks of the tau2 airline rubric,

@@ -33,9 +33,9 @@ set -euo pipefail
 
 CTL=${CAPSULECTL:?set CAPSULECTL to a capsulectl that loads the capsulectl-book plugin}
 CASES=${CASES:-12}
-REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 SPEC=$REPO/packs/tau2-airline-policy/compiled/compiled.json
-JUDGE="python3 $REPO/tests/stub_judge.py"
+JUDGE="python3 $REPO/judge/tests/stub_judge.py"
 JUDGE_ID="stub-judge/0 (deterministic, no model)"
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/fresh-env.XXXXXX")
@@ -74,12 +74,12 @@ export HOME=$work/home XDG_CONFIG_HOME=$work/home/.config XDG_STATE_HOME=$work/h
 mkdir -p "$XDG_CONFIG_HOME" "$work/bin"
 "$CTL" book case list --help >/dev/null 2>&1 || fail "$CTL has no \`book case list\` (capsulectl-book plugin missing or too old)"
 "$CTL" --version
-(cd "$REPO/tests/aacverify" && go build -o "$work/bin/aacverify" .)
+(cd "$REPO/judge/tests/aacverify" && go build -o "$work/bin/aacverify" .)
 printf 'work dir: %s\nclean HOME: %s\nstarted: %s\n' "$work" "$HOME" "$(date -u +%FT%TZ)"
 
 step "a venv with the scripts' requirements (rfc8785 for JSON-DIGESTs)"
 python3 -m venv "$work/venv" >/dev/null
-"$work/venv/bin/pip" install --quiet -r "$REPO/requirements.txt"
+"$work/venv/bin/pip" install --quiet -r "$REPO/scripts/skills-requirements.txt"
 export PATH="$work/venv/bin:$PATH"
 cd "$REPO"
 
@@ -107,9 +107,9 @@ printf 'tickets replayed onto %s and %s (two months, one ended week)\n' "$day" "
 
 step "import $CASES recorded tau2 airline tickets, one case book each, their conversations on $day"
 # shellcheck source=judge/tests/tau2_book.sh
-source "$REPO/tests/tau2_book.sh"
+source "$REPO/judge/tests/tau2_book.sh"
 TAU2_REPO=$REPO
-RESULTS=$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json
+RESULTS=$REPO/examples/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json
 tasks=$(tau2_tasks "$RESULTS" "$CASES")
 tau2_pass "$CTL" tau2 "$(tau2_retime "$RESULTS" "$tasks" "$day" 0 "$work/retimed.json")" "$work" --tasks "$tasks"
 tau2_publish "$CTL" tau2 "$work"
@@ -173,7 +173,7 @@ shelf_state >"$work/state-today"
 diff "$work/state-after" "$work/state-today" >/dev/null || fail "the refused run wrote records"
 
 CASES2=${CASES2:-3}
-RESULTS2=$REPO/airline-data/gpt-4.1-2025-04-14_airline_default_gpt-4.1-2025-04-14_4trials.json
+RESULTS2=$REPO/examples/airline-data/gpt-4.1-2025-04-14_airline_default_gpt-4.1-2025-04-14_4trials.json
 step "import $CASES2 more tickets (other tasks, another agent's results file) onto $day2, then judge $day2"
 tasks2=$(jq -r --argjson n "$CASES" --argjson m "$CASES2" '[.simulations[] | select(.trial == 0) | .task_id | tostring] | unique | sort | .[$n:$n + $m] | join(",")' "$RESULTS2")
 mkdir -p "$work/second"
@@ -240,7 +240,7 @@ import datetime, json, sys
 ctl, given = sys.argv[1], {r["rated_at"] for r in json.load(open(sys.argv[2]))}
 (rated_at,) = given  # the stand-in rates every packet at one time, at a -06:00 offset
 utc = datetime.datetime.fromisoformat(rated_at).astimezone(datetime.timezone.utc)
-sys.path.insert(0, "scripts")
+sys.path[:0] = ["judge", "compiler"]
 from capsulectl_calls import list_capsules, run
 sealed = []
 for e in list_capsules(ctl, "tau2"):
@@ -264,7 +264,7 @@ step "every capsule verifies offline: each case book's published capsules, the p
 mkdir -p "$work/case-bundles"
 python3 - "$CTL" "$work/case-bundles" <<'PYEOF' >"$work/record-ids.txt"
 import json, pathlib, sys
-sys.path.insert(0, "scripts")
+sys.path[:0] = ["judge", "compiler"]
 from case_shelf import bundle_of, seal_set
 ctl, out = sys.argv[1], pathlib.Path(sys.argv[2])
 sealed = seal_set(ctl, "tau2", "all", "none")

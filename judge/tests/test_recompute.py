@@ -102,7 +102,7 @@ class CancellationOutsideFareRules(unittest.TestCase):
 
     def test_malformed_tool_result_fails_closed_instead_of_crashing(self):
         # a non-string flight_number (e.g. a list) breaks the flights[flight_number]
-        # dict lookup in scripts/airline_facts.flight_status() with a TypeError --
+        # dict lookup in judge/airline_facts.flight_status() with a TypeError --
         # the conversation is attacker-influenceable content, so this must come back
         # not_evaluable, never an uncaught exception that would take down the whole run.
         messages = [

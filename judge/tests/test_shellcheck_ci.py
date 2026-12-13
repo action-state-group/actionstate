@@ -20,9 +20,9 @@ WORKFLOWS = ROOT / ".github" / "workflows"
 INSTALL = "bash .github/scripts/use-shellcheck.sh"
 CHECK = INSTALL + " --check"
 # job -> the first step that runs its shellcheck tests
-JOBS = {("fast.yml", "unit"): "python -m pytest -q -rs -n 4 --dist loadscope tests",
-        ("tests.yml", "ard-demo"): "the demo's tests",
-        ("tests.yml", "macos-bash3"): "the two Bash 3 classes, a skip failing the job"}
+JOBS = {("skills.yml", "unit"): "python -m pytest -q -rs -n 4 --dist loadscope compiler/tests judge/tests",
+        ("skills.yml", "ard-demo"): "the demo's tests",
+        ("skills.yml", "macos-bash3"): "the two Bash 3 classes, a skip failing the job"}
 
 
 def load(name):
@@ -40,7 +40,7 @@ class WorkflowsUseThePinnedShellcheck(unittest.TestCase):
                 self.assertTrue(install < check < first, (install, check, first))
 
     def test_ard_demo_tests_need_the_check_to_pass(self):
-        steps = {s.get("name"): s for s in load("tests.yml")["jobs"]["ard-demo"]["steps"]}
+        steps = {s.get("name"): s for s in load("skills.yml")["jobs"]["ard-demo"]["steps"]}
         install, check = steps["install the pinned shellcheck"], steps["the shellcheck the tests call"]
         for step in (install, check):  # the local leg only, even after a failed countersigner install
             self.assertIn("matrix.witness == 'local' && !cancelled()", step["if"])
@@ -53,7 +53,7 @@ class WorkflowsUseThePinnedShellcheck(unittest.TestCase):
             self.assertNotIn("koalaman/shellcheck", path.read_text(), path.name)
 
     def test_tests_yml_main_push_filter_names_the_helper(self):
-        doc = load("tests.yml")
+        doc = load("skills.yml")
         paths = (doc.get(True) or doc.get("on"))["push"]["paths"]
         self.assertIn(".github/scripts/use-shellcheck.sh", paths)
 

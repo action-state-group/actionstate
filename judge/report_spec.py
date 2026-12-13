@@ -973,7 +973,7 @@ def build_documents(spec, rows_by_name, generated_at):
     """Pure: rows_by_name (already built, no I/O) -> {group_key: Result v0
     document}, plus the per-group metric values -- groups them by
     spec['group_by'] (default "day"), evaluates every claim per group
-    (evaluate_group), and calls the SAME scripts/result_v0.build_result_v0_for_day
+    (evaluate_group), and calls the SAME judge/result_v0.build_result_v0_for_day
     function judge/rollup_day.py calls for the judged path, one group at a
     time. Separated from build_report_from_records's file-writing/capsulectl-I/O
     so this half -- the actual contract-building logic -- has a direct unit

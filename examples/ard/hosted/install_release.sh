@@ -10,7 +10,7 @@ set -euo pipefail
 RS_ROOT=$1
 ORG=${ORG:-https://github.com/action-state-group}
 # shellcheck source=/dev/null
-. "$RS_ROOT/demo/ard/release_set.sh"
+. "$RS_ROOT/examples/ard/release_set.sh"
 D=$(mktemp -d)
 rs_pinned "$D/release-set.json"
 TAG=$(rs_get "$D/release-set.json" components.capsulectl.tag)

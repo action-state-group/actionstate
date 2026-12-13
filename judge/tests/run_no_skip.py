@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Run the named unittest tests and fail when any of them did not really run.
 
-    python judge/tests/run_no_skip.py tests.test_result_v0.SealedByCapsulectl tests.test_run_case_set_sealed.RegradesSealed
+    python judge/tests/run_no_skip.py test_result_v0.SealedByCapsulectl test_run_case_set_sealed.RegradesSealed
 
 The sealed Result tests skip themselves without a real capsulectl (CAPSULECTL, CAPSULECTL_PLUGIN_ROOTS) or
 jevals, and unittest counts a skip as a pass. CI and scripts/skills-check.sh run them through this, so a missing
@@ -20,7 +20,9 @@ def main(names):
     if not names:
         print("usage: run_no_skip.py TEST_NAME...", file=sys.stderr)
         return 2
-    sys.path.insert(0, str(ROOT))
+    # the test modules import each other by bare name: both test folders are on the path, as pytest's rootdir has them
+    for folder in (ROOT / "judge" / "tests", ROOT / "compiler" / "tests"):
+        sys.path.insert(0, str(folder))
     loader = unittest.defaultTestLoader
     suites = {name: loader.loadTestsFromName(name) for name in names}
     # Each name must hold a test of its own: a class emptied or renamed is not covered by the others passing.

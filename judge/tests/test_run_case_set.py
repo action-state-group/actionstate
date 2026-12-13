@@ -452,7 +452,7 @@ class GoosePinnedCaseSet(ShelfFixture):
 
     def setUp(self):
         super().setUp()
-        sys.path.insert(0, str(ROOT / "tests"))
+        sys.path.insert(0, str(ROOT / "judge" / "tests"))
         import test_goose_judge as tg
         self.tg = tg
         control = self.dir / "goose-control.json"

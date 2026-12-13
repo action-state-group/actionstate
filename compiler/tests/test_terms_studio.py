@@ -94,7 +94,7 @@ class StickerDeal(unittest.TestCase):
         self.assertTrue(result["x-rehearsal"])
 
     def test_the_result_validates_against_the_evidence_result_schema(self):
-        sys.path.insert(0, str(ROOT / "tests"))
+        sys.path.insert(0, str(ROOT / "judge" / "tests"))
         import test_result_v0_schema as t  # noqa: E402
         validator = jsonschema.Draft202012Validator(json.loads(t.SCHEMA_PATH.read_bytes()))
         result = json.loads(pathlib.Path(self.rehearse(SOURCE)["result"]).read_bytes())
@@ -964,7 +964,7 @@ class CoverageReport(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.t = pathlib.Path(self.tmp.name)
-        sys.path.insert(0, str(ROOT / "tests"))
+        sys.path.insert(0, str(ROOT / "judge" / "tests"))
         import test_result_v0_schema as schema  # noqa: E402
         self.validator = jsonschema.Draft202012Validator(json.loads(schema.SCHEMA_PATH.read_bytes()))
 

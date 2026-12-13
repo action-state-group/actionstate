@@ -21,9 +21,9 @@ DEPLOY = yaml.safe_load((WORKFLOWS / "hosted-sellers-deploy.yml").read_text())
 
 def test_it_is_scheduled_through_the_day_and_never_runs_on_a_pull_request():
     on = FLOW[True]  # YAML reads the key `on` as true
-    assert set(on) == {"schedule", "workflow_dispatch"} and on["schedule"] == [{"cron": "17 * * * *"}]
+    assert set(on) == {"workflow_dispatch"}  # the hourly cron is added at cutover, when the old repository's is removed
     assert "check_skew.py https://alder-svc.yzhang.io https://kestrel-svc.yzhang.io" in FLOW["jobs"]["hosted-skew"]["steps"][-1]["run"]
-    assert "hosted-skew" not in yaml.safe_load((WORKFLOWS / "tests.yml").read_text())["jobs"]
+    assert "hosted-skew" not in yaml.safe_load((WORKFLOWS / "skills.yml").read_text())["jobs"]
 
 
 def test_only_a_red_run_on_main_or_the_schedule_reports_with_what_the_script_needs():
@@ -33,7 +33,7 @@ def test_only_a_red_run_on_main_or_the_schedule_reports_with_what_the_script_nee
 
 
 def test_its_issue_is_its_own_while_the_heavy_tests_one_is_open(tmp_path):
-    heavy = yaml.safe_load((WORKFLOWS / "tests.yml").read_text())["jobs"]["report"]["steps"][-1]["env"]["TITLE"]
+    heavy = yaml.safe_load((WORKFLOWS / "skills.yml").read_text())["jobs"]["report-failure"]["steps"][-1]["env"]["TITLE"]
     log, issues, gh = tmp_path / "gh.log", tmp_path / "open", tmp_path / "gh"
     issues.write_text(f"3\t{heavy}\n")  # the open issues, one "number<tab>title" a line
     # `issue list` runs the script's own --jq over every open issue, as GitHub would hand them to it (a search matches loosely)

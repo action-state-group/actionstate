@@ -19,7 +19,7 @@ set -euo pipefail
 
 main() {
   local demo="${ARD_DEMO_DIR:-$HOME/ard-demo}"
-  local skills="$examples/evidencebook-skills"
+  local skills="$demo/evidencebook-skills"
   local args=("$@")
   if [ "${ARD_TESTBED_SET_UP_DONE:-}" = 1 ]; then
     unset ARD_TESTBED_SET_UP_DONE  # the hand-over below is once, and nothing started later inherits it
@@ -28,15 +28,15 @@ main() {
     # the set-up leaves the witness to testbed.py up, which measures it and offers the local one when it is slow
     local setup_args=()
     if [ "${1:-}" = --main ]; then setup_args=(--main); shift; fi
-    ARD_SETUP_WITNESS=testbed /bin/bash "$skills/demo/ard/setup.sh" ${setup_args[@]+"${setup_args[@]}"}
-    ARD_TESTBED_SET_UP_DONE=1 exec /bin/bash "$skills/demo/ard/testbed.sh" ${args[@]+"${args[@]}"}
+    ARD_SETUP_WITNESS=testbed /bin/bash "$skills/examples/ard/setup.sh" ${setup_args[@]+"${setup_args[@]}"}
+    ARD_TESTBED_SET_UP_DONE=1 exec /bin/bash "$skills/examples/ard/testbed.sh" ${args[@]+"${args[@]}"}
   fi
   # The three paths every demo command needs (RUNBOOK.md, "In every terminal"): the set-up just put them there.
-  export ARD_EVIDENCEBOOK="$examples/evidencebook" \
+  export ARD_EVIDENCEBOOK="$demo/evidencebook" \
     CAPSULECTL_DEAL="$HOME/.local/lib/capsulectl/plugins/capsulectl-deal" \
-    CAPSULE_ENGINE="$examples/bin/capsule-engine"
+    CAPSULE_ENGINE="$demo/bin/capsule-engine"
   cd "$skills"
-  exec "$skills/.venv/bin/python" "$skills/demo/ard/testbed.py" up "$@"
+  exec "$skills/.venv/bin/python" "$skills/examples/ard/testbed.py" up "$@"
 }
 
 main "$@"

@@ -71,7 +71,7 @@ def test_the_credential_file_is_kept_out_of_the_image_context():
 
 
 def test_the_ci_image_job_builds_and_smokes_but_never_pushes_or_authenticates():
-    d = yaml.safe_load((WF.parent / "fast.yml").read_text())
+    d = yaml.safe_load((WF.parent / "skills.yml").read_text())
     job = d["jobs"]["hosted-image"]
     text = " ".join(str(s.get("run", "")) + str(s.get("uses", "")) for s in job["steps"])
     assert "smoke.sh" in text and "docker build" in text

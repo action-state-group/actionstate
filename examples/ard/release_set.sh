@@ -15,7 +15,7 @@
 RS_ROOT=${RS_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}
 RS_RAW=${RS_RAW:-https://raw.githubusercontent.com}
 
-rs_pin() { sed -n "s/^$1=\\(.*\\)\$/\\1/p" "$RS_ROOT/release-set.pin" | head -n 1; }
+rs_pin() { sed -n "s/^$1=\\(.*\\)\$/\\1/p" "$RS_ROOT/examples/release-set.pin" | head -n 1; }
 
 # rs_tool: the folder holding evidencebook's drift script and its schema at the pinned commit; fetched once per commit.
 # RS_TOOL names a folder to use instead (tests).
@@ -114,7 +114,7 @@ rs_pins() {
   local tool dir rc
   tool=$(rs_tool) && dir=$(mktemp -d) || return 2
   rs_pinned "$dir/release-set.json" || { rm -rf "$dir"; return 1; }
-  "${PYTHON3:-python3}" "$tool/scripts/release_set_drift.py" pins "$dir/release-set.json" "$RS_ROOT/release-set-pins.json" --root "$RS_ROOT"
+  "${PYTHON3:-python3}" "$tool/scripts/release_set_drift.py" pins "$dir/release-set.json" "$RS_ROOT/examples/release-set-pins.json" --root "$RS_ROOT"
   rc=$?
   rm -rf "$dir"
   return $rc

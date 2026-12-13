@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generalise the tau2 reader's per-run mechanics into a domain-agnostic
-provenance-mode builder ([batch3-backfill-builder-provenance-mode]).
+provenance-mode builder.
 
     provenance_builder.py --source <export.jsonl|export.csv> --out <dir>
         [--format jsonl|csv] [--source-type <label>] [--import-batch <id>]
@@ -39,7 +39,7 @@ they describe the same real-world event. The digest is instead computed
 over the event's minimal identity tuple, `{source_type, external_id}}` --
 see `compute_source_ref`.
 
-Known gap, same class as the one `[batch3-aac-05-backfill-provenance-mode]`
+Known gap, same class as the one the AAC provenance-mode backfill
 flagged (the retired evaluation-compiler skill, 2026-09-22): `capsule-emit-go`'s
 `emit.Input` has no `ProvenanceMode`/`Chain`-at-seal-request-level field
 today and `capsulectl`'s seal-request decoder rejects unknown fields

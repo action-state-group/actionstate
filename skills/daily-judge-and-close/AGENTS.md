@@ -15,7 +15,7 @@ seal either succeeds or the run stops and says so; nothing here waits on a human
 
 Runnable with `capsulectl` built from `capsule-cli` main and its `capsulectl-book` plugin, over a book
 profile whose case shelf holds one case book per support ticket (`book backfill run --case-books`, with `--place-at-stated-time` for a dated backfill, then
-`book case publish --case` for each conversation, with `--backfilled` for a backfill so the conversation is committed at the ticket's stated day like the rest of its book). [`../../scripts/run_daily.py`](../../scripts/run_daily.py)
+`book case publish --case` for each conversation, with `--backfilled` for a backfill so the conversation is committed at the ticket's stated day like the rest of its book). [`../../judge/run_daily.py`](../../judge/run_daily.py)
 performs the steps below for one day, except `book reconcile`; `judge/tests/fresh_env.sh` and `judge/tests/fresh_env_outcomes.sh` run it
 end to end on case books, and `judge/tests/test_cron_day_rule.py` shows the day rule below with a ticket imported
 long after its day. Still pending: a `fold run` verb in the `capsulectl-engine` plugin (today it has only `check`). Until then, a `tier: recomputed`

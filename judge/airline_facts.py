@@ -1,9 +1,9 @@
 """Facts read out of a tau2 airline conversation and the policy text, shared by
-judge/judges/jev_judge.py (the date-aware prompt, always on) and judge/recompute.py
+scripts/judges/jev_judge.py (the date-aware prompt, always on) and scripts/recompute.py
 (the deterministic within_fare_rules checker, switch-gated). No model calls, no I/O
 beyond what the caller already has in hand (policy text, parsed booking_db, messages).
 
-Pure functions only, same discipline as judge/rollup.py: given the same inputs,
+Pure functions only, same discipline as scripts/rollup.py: given the same inputs,
 always the same answer, and a missing fact comes back as None, never guessed.
 """
 import json
