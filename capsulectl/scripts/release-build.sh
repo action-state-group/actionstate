@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # release-build.sh VERSION COMMIT OUTDIR -- the one build command for the
-# release assets of both launchers, capsulectl-book and capsulectl-deal, and of
+# release assets of the three launchers, capsulectl-book, capsulectl-deal and
+# capsulectl-actionstate, and of
 # capsule-engine, used
 # by release.yml, CI's dry run and local rebuilds. VERSION is the module
 # version (v1.2.3), the tag without its capsulectl/ prefix.
@@ -12,11 +13,12 @@
 # section 4.2): cli.CLIVersion and cli.CLICommit are that core's release and
 # commit, read from go.mod, and cli.PluginVersion and cli.PluginCommit are
 # this release's. The handshake reports the first as core_version and the
-# second as version. Both launchers carry the same version: one tag, one
+# second as version. The launchers carry the same version: one tag, one
 # release (evidencebook#610).
 #
 # Assets:
-#   capsulectl-book-VERSION-OS-ARCH, capsulectl-deal-VERSION-OS-ARCH, one per target;
+#   capsulectl-book-VERSION-OS-ARCH, capsulectl-deal-VERSION-OS-ARCH,
+#     capsulectl-actionstate-VERSION-OS-ARCH, one per target;
 #   capsule-engine-VERSION-OS-ARCH, one per target: capsule-engine's command at
 #     the module version go.mod's tool line resolves to, named with this
 #     release's VERSION (evidencebook-skills#939);
@@ -39,7 +41,7 @@ OUT="${3:?output directory}"
 CORE=github.com/action-state-group/capsule-cli
 PKG=$CORE/cli
 TARGETS=(linux/amd64 linux/arm64 darwin/arm64)
-LAUNCHERS=(capsulectl-book capsulectl-deal)
+LAUNCHERS=(capsulectl-book capsulectl-deal capsulectl-actionstate)
 ENGINE=github.com/action-state-group/capsule-engine/go/cmd/capsule-engine
 
 # The archives need GNU tar's --format=gnu, --mode and --mtime options; macOS's
@@ -122,7 +124,7 @@ go run ./scripts/dealviewfiles "$tmp/capsulectl-deal.d"
   gzip -n -9 >"$OUT/deal-view-$VERSION.tar.gz"
 
 cd "$OUT"
-assets=(capsulectl-book-"$VERSION"-* capsulectl-deal-"$VERSION"-* "${engines[@]}" standard-history-"$VERSION".tar.gz deal-skill-"$VERSION".tar.gz deal-view-"$VERSION".tar.gz)
+assets=(capsulectl-book-"$VERSION"-* capsulectl-deal-"$VERSION"-* capsulectl-actionstate-"$VERSION"-* "${engines[@]}" standard-history-"$VERSION".tar.gz deal-skill-"$VERSION".tar.gz deal-view-"$VERSION".tar.gz)
 if command -v sha256sum >/dev/null; then
   sha256sum "${assets[@]}" > SHA256SUMS
 else

@@ -1,10 +1,10 @@
 name: Release · capsulectl
 
-# The one capsulectl release (evidencebook#895 item 4): the core and both
-# launchers of the nested module capsulectl/, capsulectl-book and
-# capsulectl-deal, at one version, from one capsulectl/v* tag. It builds the
-# launchers and capsule-engine for linux/amd64, linux/arm64 and darwin/arm64, adds the core's
-# published binaries unchanged (scripts/release-core-assets.sh), and attaches
+# The one capsulectl release (evidencebook#895 item 4): the core and the
+# launchers of the nested module capsulectl/, capsulectl-book,
+# capsulectl-deal and capsulectl-actionstate, at one version, from one
+# capsulectl/v* tag. It builds the launchers and capsule-engine for linux/amd64,
+# linux/arm64 and darwin/arm64, adds the core's published binaries unchanged (scripts/release-core-assets.sh), and attaches
 # them, the archives the plugins unpack beside their launchers (History card,
 # deal view, deal skill) and one SHA256SUMS to the GitHub release for that tag.
 # The launchers stay a plugin: nothing is compiled into the core.
@@ -14,10 +14,11 @@ name: Release · capsulectl
 # GitHub build provenance attestation, verifiable with
 #   gh attestation verify FILE --repo action-state-group/evidencebook \
 #     --signer-workflow action-state-group/evidencebook/.github/workflows/release.yml
-# and the attestation bundle, which covers both launchers, capsule-engine and every archive, is
+# and the attestation bundle, which covers the launchers, capsule-engine and every archive, is
 # published as capsulectl-book-<version>.sigstore.json, and as a copy named
 # capsulectl-deal-<version>.sigstore.json, the name evidencebook-deal's releases
-# used (its verify commands name this repository now: RELEASING.md). The core's
+# used (its verify commands name this repository now: RELEASING.md), and as a
+# copy named capsulectl-actionstate-<version>.sigstore.json. The core's
 # binaries keep capsule-cli's own attestation, carried as
 # capsulectl-<version>.sigstore.json and verified with --repo
 # action-state-group/capsule-cli; this workflow's attestation never names them.
@@ -137,7 +138,7 @@ jobs:
         run: scripts/check-engine-assets.sh "$VERSION" dist
       - name: Check the versions the plugins report
         run: |
-          for launcher in capsulectl-book capsulectl-deal; do
+          for launcher in capsulectl-book capsulectl-deal capsulectl-actionstate; do
             meta="$(dist/"$launcher-$VERSION"-linux-amd64 cli-plugin-metadata)"
             test "$(jq -r .name <<<"$meta")" = "${launcher#capsulectl-}" || { echo "unexpected name: $meta"; exit 1; }
             test "$(jq -r .version <<<"$meta")" = "$VERSION" || { echo "unexpected version: $meta"; exit 1; }
@@ -150,6 +151,7 @@ jobs:
           subject-path: |
             capsulectl/dist/capsulectl-book-*
             capsulectl/dist/capsulectl-deal-*
+            capsulectl/dist/capsulectl-actionstate-*
             capsulectl/dist/capsule-engine-*
             capsulectl/dist/standard-history-*
             capsulectl/dist/deal-view-*
@@ -160,12 +162,13 @@ jobs:
         run: |
           cp "$BUNDLE" "dist/capsulectl-book-$VERSION.sigstore.json"
           cp "$BUNDLE" "dist/capsulectl-deal-$VERSION.sigstore.json"
-          (cd dist && sha256sum "capsulectl-book-$VERSION.sigstore.json" "capsulectl-deal-$VERSION.sigstore.json" >> SHA256SUMS)
+          cp "$BUNDLE" "dist/capsulectl-actionstate-$VERSION.sigstore.json"
+          (cd dist && sha256sum "capsulectl-book-$VERSION.sigstore.json" "capsulectl-deal-$VERSION.sigstore.json" "capsulectl-actionstate-$VERSION.sigstore.json" >> SHA256SUMS)
       - name: Add the core's published binaries
         # After the attestation above, whose subjects are only the plugins'
         # assets: the core keeps capsule-cli's own attestation. The script
         # checks the core against its SHA256SUMS and its attestation (tag and
-        # commit), runs it, installs both launchers with it, then copies it and
+        # commit), runs it, installs the launchers with it, then copies it and
         # its bundle into dist/ and adds them to SHA256SUMS.
         env:
           GH_TOKEN: ${{ github.token }}
@@ -174,7 +177,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_TOKEN: ${{ github.token }}
-        run: ../scripts/check-release-set.sh --artifacts dist/{capsulectl,capsulectl-book,capsulectl-deal,capsule-engine}-"$VERSION"-{linux-amd64,linux-arm64,darwin-arm64}
+        run: ../scripts/check-release-set.sh --artifacts dist/{capsulectl,capsulectl-book,capsulectl-deal,capsulectl-actionstate,capsule-engine}-"$VERSION"-{linux-amd64,linux-arm64,darwin-arm64}
       - name: Check SHA256SUMS lists every asset
         run: |
           (cd dist && sha256sum -c SHA256SUMS)
@@ -190,7 +193,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           title="capsulectl $VERSION"
-          notes="capsulectl $VERSION: the core and the book and deal plugins, one release (linux/amd64, linux/arm64, darwin/arm64). Install the core capsulectl-$VERSION-OS-ARCH, then the plugins with capsulectl plugin install: capsulectl-book-$VERSION-OS-ARCH and capsulectl-deal-$VERSION-OS-ARCH. Unpack deal-view-$VERSION.tar.gz into the plugin directory beside capsulectl-deal, and standard-history-$VERSION.tar.gz beside capsulectl-book; deal-skill-$VERSION.tar.gz is the deal skill; capsule-engine-$VERSION-OS-ARCH is capsule-engine's command, built from the capsule-engine version capsulectl pins; the name carries this release's version, not the engine's (go version -m FILE prints the engine's). Install steps: capsulectl/README.md, Install a release. Verify with: sha256sum --ignore-missing -c SHA256SUMS (the list names every platform's files). Check the build attestations with no GitHub account. The core, built by capsule-cli: gh attestation verify capsulectl-$VERSION-OS-ARCH --bundle capsulectl-$VERSION.sigstore.json --repo action-state-group/capsule-cli --signer-workflow action-state-group/capsule-cli/.github/workflows/release.yml. The plugins, capsule-engine and the archives (capsulectl-deal-$VERSION.sigstore.json is the same bundle): gh attestation verify FILE --bundle capsulectl-book-$VERSION.sigstore.json --repo $GITHUB_REPOSITORY --signer-workflow $GITHUB_REPOSITORY/.github/workflows/release.yml"
+          notes="capsulectl $VERSION: the core and the book, deal and actionstate plugins, one release (linux/amd64, linux/arm64, darwin/arm64). Install the core capsulectl-$VERSION-OS-ARCH, then the plugins with capsulectl plugin install: capsulectl-book-$VERSION-OS-ARCH, capsulectl-deal-$VERSION-OS-ARCH and capsulectl-actionstate-$VERSION-OS-ARCH (the rules check a profile's rules_checker pin runs). Unpack deal-view-$VERSION.tar.gz into the plugin directory beside capsulectl-deal, and standard-history-$VERSION.tar.gz beside capsulectl-book; deal-skill-$VERSION.tar.gz is the deal skill; capsule-engine-$VERSION-OS-ARCH is capsule-engine's command, built from the capsule-engine version capsulectl pins; the name carries this release's version, not the engine's (go version -m FILE prints the engine's). Install steps: capsulectl/README.md, Install a release. Verify with: sha256sum --ignore-missing -c SHA256SUMS (the list names every platform's files). Check the build attestations with no GitHub account. The core, built by capsule-cli: gh attestation verify capsulectl-$VERSION-OS-ARCH --bundle capsulectl-$VERSION.sigstore.json --repo action-state-group/capsule-cli --signer-workflow action-state-group/capsule-cli/.github/workflows/release.yml. The plugins, capsule-engine and the archives (capsulectl-deal-$VERSION.sigstore.json and capsulectl-actionstate-$VERSION.sigstore.json are the same bundle): gh attestation verify FILE --bundle capsulectl-book-$VERSION.sigstore.json --repo $GITHUB_REPOSITORY --signer-workflow $GITHUB_REPOSITORY/.github/workflows/release.yml"
           flags=()
           case "$VERSION" in
             *-*) flags=(--prerelease --latest=false) ;;

@@ -1,0 +1,3 @@
+### Changed: the capsulectl release builds, attests and lists `capsulectl-actionstate` (#1298)
+
+- The next `capsulectl/v*` release carries `capsulectl-actionstate-<version>-<os>-<arch>` for linux/amd64, linux/arm64 and darwin/arm64 beside the book and deal launchers, built by `release-build.sh`, covered by the one attestation bundle (published also as `capsulectl-actionstate-<version>.sigstore.json`), listed in `SHA256SUMS`, and installed by `capsulectl plugin install` like the others. No release is cut by this change. The release set's list of required assets is unchanged until a release set carries a release built with it; the actionstate.ai install page does not install the launcher yet.
