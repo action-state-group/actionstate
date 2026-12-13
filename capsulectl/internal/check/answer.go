@@ -145,7 +145,9 @@ func fromResult(res external.Result) cli.CheckAnswer {
 		// A rule left unevaluated is a reason only when nothing else decided:
 		// the engine reports a rule no check measures as not_evaluable with
 		// no effect on the decision.
-		notEvaluated := f.Verdict == "not_evaluable" && res.Verdict == "not_evaluable"
+		// A finding with no check is a rule the pack declares and nothing
+		// measures: never a reason.
+		notEvaluated := f.Verdict == "not_evaluable" && res.Verdict == "not_evaluable" && f.Check != ""
 		if f.Verdict != "fail" && !notEvaluated && f.Disposition == "" {
 			continue
 		}

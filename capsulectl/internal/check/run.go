@@ -130,6 +130,14 @@ func exactMembers(raw []byte) error {
 				return errors.New("a required member is missing")
 			}
 		}
+		if c.member == "identity" {
+			// Empty strings are accepted (see validInput); null or any other type is not.
+			for _, k := range c.need {
+				if v := bytes.TrimSpace(m[k]); len(v) == 0 || v[0] != '"' {
+					return errors.New("an identity member is not a string")
+				}
+			}
+		}
 	}
 	return nil
 }

@@ -208,9 +208,11 @@ func TestOneReasonPerRuleAndDispositionCounts(t *testing.T) {
 
 	// When nothing else decided, the rule left unevaluated is the reason.
 	a = fromResult(external.Result{Verdict: "not_evaluable", RulesetID: "r", DefinitionDigest: "d", Findings: []external.Finding{
-		{ID: "r08-non-refundable-or-hard-to-undo", Verdict: "not_evaluable"},
+		{ID: "r08-non-refundable-or-hard-to-undo", Check: "recourse/1.0.0", Verdict: "not_evaluable"},
+		{ID: "r14-message-that-commits-the-user", Verdict: "not_evaluable"}, // declared, measured by nothing
 	}})
 	conforming(t, a)
+	assert.Equal(t, []string{CodeNotEvaluable, "r08-non-refundable-or-hard-to-undo", CodeRuleset}, codes(a))
 	assert.Equal(t, "rule r08-non-refundable-or-hard-to-undo could not be evaluated", a.Reasons[1].Text)
 }
 
@@ -303,6 +305,8 @@ func TestRunCrashesOnWhatIsNotTheContract(t *testing.T) {
 		"relative limits":   {[]string{"--limits", filepath.Join("testdata", "limits-per-order.json")}, string(good)},
 		"trailing bracket":  {nil, string(good) + "]"},
 		"no identity":       {nil, strings.Replace(string(good), `"identity":{"operator":"alice","developer":"acme-agent-team"}`, `"identity":{}`, 1)},
+		"null operator":     {nil, strings.Replace(string(good), `"operator":"alice"`, `"operator":null`, 1)},
+		"number developer":  {nil, strings.Replace(string(good), `"developer":"acme-agent-team"`, `"developer":7`, 1)},
 		"member in caps":    {nil, strings.Replace(string(good), `"identity"`, `"Identity"`, 1)},
 		"bad digest":        {nil, strings.Replace(string(good), "sha256:"+strings.Repeat("a", 64), "sha256:zz", 1)},
 		"context an array":  {nil, strings.Replace(string(good), `{"schema"`, `{"context":[1],"schema"`, 1)},
