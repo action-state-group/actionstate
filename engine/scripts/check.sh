@@ -6,13 +6,16 @@
 # scripts/pre-push.sh runs it with --light when a change touches engine/ or
 # vectors/engine/.
 #
-#   engine/scripts/check.sh --light   before a push
+#   engine/scripts/check.sh --light   before a push (races the Go packages the change touches,
+#                                     as a pull request does)
 #   engine/scripts/check.sh           the full check
 #
 # --light runs lint, vet and format, plus the tests the commits
 # since the base branch touch (light_plan below names them); pull requests run
 # the rest. --plan prints what --light would add for the changed paths read
-# from stdin, and runs nothing. When a job you expect on a pull request is
+# from stdin, and runs nothing; those paths are relative to engine/ (go/..., python/...),
+# with conformance-vectors/ for vectors/engine/. The full check runs plain `go test ./...`;
+# CI's nightly and manual runs race every package. When a job you expect on a pull request is
 # missing or skipped on its head, run the full check.
 #
 # The full check runs what the engine workflow runs: its python, wheel, go,

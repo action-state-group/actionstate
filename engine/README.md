@@ -165,8 +165,8 @@ Never an overall pass/fail, never "coverage". `capsule-engine packs preflight --
 Go implementation of the guard for the everyday, seller and inference packs. The Python
 guard above is the reference, and CI decides the shared vectors in
 `vectors/engine/guard/v0` with both, in the repository's `.github/workflows/engine.yml`
-(jobs `go` and `vectors`), on every push to `main`, on pull requests that touch its inputs,
-nightly and on manual runs. See
+(jobs `go` and `vectors`), on pushes to `main` that touch its inputs, on pull requests (jobs are skipped when no input
+changed), nightly and on manual runs. See
 [go/README.md](go/README.md).
 
 ### The admission evaluator (`go/admission`, `rust/`)

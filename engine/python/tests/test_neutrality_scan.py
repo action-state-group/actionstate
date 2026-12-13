@@ -119,3 +119,12 @@ def test_a_link_is_not_followed(tmp_path: Path) -> None:
     root.mkdir()
     (root / "link.md").symlink_to(outside / "x.md")
     assert _run(root, json.dumps({"substring": [TERM]}), "false")[0] == 0
+
+
+def test_phrase_spans_survive_case_folding_and_overlap(tmp_path: Path) -> None:
+    terms = json.dumps({"substring": [TERM], "allow_phrases": [f"ok {TERM}", f"{TERM} fine"]})
+    # U+0130 lowers to two characters, which would shift a lowered copy's offsets.
+    (tmp_path / "a.md").write_text(f"\u0130\u0130\u0130 ok {TERM} and {TERM}\n", encoding="utf-8")
+    assert _run(tmp_path, terms, "false")[0] == 1
+    (tmp_path / "a.md").write_text(f"ok {TERM} fine\n", encoding="utf-8")
+    assert _run(tmp_path, terms, "false")[0] == 0

@@ -7,7 +7,7 @@ Before adding a new component, page, pack, format or pin, name the existing one 
 ## Check before you push
 
 Before every push: `engine/scripts/check.sh --light` (the repository's `scripts/pre-push.sh` runs it)
-(asg-agent-team-ethan#844). It runs lint, vet, format and the DCO sign-off check, plus the tests the
+(asg-agent-team-ethan#844). It runs lint, vet and format, plus the tests the
 commits since `origin/main` touch (`light_plan` in the script; `--plan` prints the selection for a
 list of paths): almost any change outside `rust/` and `.github/` runs the whole of pytest
 (`test_generate_go_packs.py` only when its inputs change), a changed Go package also runs

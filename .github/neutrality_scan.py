@@ -80,10 +80,13 @@ def _load_config() -> tuple[re.Pattern[str], tuple[str, ...]]:
 
 
 def _line_offenders(line: str, pattern: re.Pattern[str], allow: tuple[str, ...]) -> list[str]:
-    lowered = line.lower()
-    # The character spans of every permitted phrase carried on this line.
+    # The character spans of every permitted phrase carried on this line, found on the
+    # original string (a lowered copy can change length) and overlapping ones included.
     spans = [
-        (m.start(), m.end()) for p in allow if p for m in re.finditer(re.escape(p), lowered)
+        (m.start(), m.start() + len(m.group(1)))
+        for p in allow
+        if p
+        for m in re.finditer("(?=(" + re.escape(p) + "))", line, re.IGNORECASE)
     ]
     hits: list[str] = []
     for m in pattern.finditer(line):
