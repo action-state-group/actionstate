@@ -335,3 +335,21 @@ func TestContractInputVectors(t *testing.T) {
 		assert.Equal(t, cli.DecisionRefuse, a.Decision, name)
 	}
 }
+
+// A rule that could not be evaluated and also carries a disposition says both.
+func TestRuleTextSaysBothWhenUnevaluableAndDisposed(t *testing.T) {
+	for name, tc := range map[string]struct {
+		f    external.Finding
+		want string
+	}{
+		"unevaluable and deny": {external.Finding{Verdict: "not_evaluable", Disposition: "deny"}, "rule r1 could not be evaluated and denies the action"},
+		"unevaluable and ask":  {external.Finding{Verdict: "not_evaluable", Disposition: "ask"}, "rule r1 could not be evaluated and asks for a person"},
+		"deny":                 {external.Finding{Verdict: "pass", Disposition: "deny"}, "rule r1 denies the action"},
+		"unevaluable":          {external.Finding{Verdict: "not_evaluable"}, "rule r1 could not be evaluated"},
+		"ask":                  {external.Finding{Verdict: "fail", Disposition: "ask"}, "rule r1 asks for a person"},
+	} {
+		t.Run(name, func(t *testing.T) { assert.Equal(t, tc.want, ruleText("r1", tc.f)) })
+	}
+	assert.Equal(t, "the ruleset could not decide, so the action is refused", lead(cli.DecisionRefuse, "not_evaluable"))
+	assert.Equal(t, "a rule of the ruleset denies the action", lead(cli.DecisionRefuse, "deny"))
+}

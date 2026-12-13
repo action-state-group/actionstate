@@ -64,3 +64,18 @@ func TestActionstateLauncherLinksNeitherBookNorDeal(t *testing.T) {
 	assert.NotContains(t, deps, module+"internal/book")
 	assert.NotContains(t, deps, module+"internal/deal")
 }
+
+// A pin that breaks the contract (here a relative limits path) makes the
+// launcher exit non-zero, which the core records as a crash and refuses; it
+// never prints an answer.
+func TestActionstateLauncherExitsNonZeroOnABadPin(t *testing.T) {
+	bin := t.TempDir() + "/capsulectl-actionstate"
+	out, err := exec.Command("go", "build", "-o", bin, "github.com/action-state-group/evidencebook/capsulectl/cmd/capsulectl-actionstate").CombinedOutput()
+	require.NoError(t, err, string(out))
+	cmd := exec.Command(bin, "check-plugin", "--limits", "relative.json")
+	cmd.Stdin = strings.NewReader(`{"schema":"check-plugin-input/v0"}`)
+	got, err := cmd.Output()
+	var exit *exec.ExitError
+	require.ErrorAs(t, err, &exit)
+	assert.NotContains(t, string(got), `"decision"`)
+}

@@ -136,7 +136,7 @@ func fromResult(res external.Result) cli.CheckAnswer {
 		return refuse(CodeCheckFailed, "the check gave a verdict this plugin does not know; nothing was allowed")
 	}
 	ans := cli.CheckAnswer{Schema: cli.CheckResultSchema, Decision: d.decision, Plugin: cli.CheckPluginID{Name: Name, Version: Version}}
-	ans.Reasons = append(ans.Reasons, cli.CheckReason{Code: d.code, Text: lead(d.decision)})
+	ans.Reasons = append(ans.Reasons, cli.CheckReason{Code: d.code, Text: lead(d.decision, res.Verdict)})
 	ids := packRuleIDs()
 	seen := map[string]bool{}
 	for _, f := range res.Findings {
@@ -174,6 +174,10 @@ func fromResult(res external.Result) cli.CheckAnswer {
 // for a person, or could not be evaluated.
 func ruleText(id string, f external.Finding) string {
 	switch {
+	case f.Verdict == "not_evaluable" && f.Disposition == "deny":
+		return "rule " + id + " could not be evaluated and denies the action"
+	case f.Verdict == "not_evaluable" && f.Disposition != "":
+		return "rule " + id + " could not be evaluated and asks for a person"
 	case f.Disposition == "deny":
 		return "rule " + id + " denies the action"
 	case f.Verdict == "not_evaluable":
@@ -182,12 +186,14 @@ func ruleText(id string, f external.Finding) string {
 	return "rule " + id + " asks for a person"
 }
 
-func lead(decision string) string {
-	switch decision {
-	case cli.DecisionAllow:
+func lead(decision, verdict string) string {
+	switch {
+	case decision == cli.DecisionAllow:
 		return "no rule of the ruleset stands against the action"
-	case cli.DecisionRefuse:
-		return "a rule of the ruleset denies the action, or the ruleset could not decide"
+	case verdict == "not_evaluable":
+		return "the ruleset could not decide, so the action is refused"
+	case decision == cli.DecisionRefuse:
+		return "a rule of the ruleset denies the action"
 	}
 	return "the action needs a person's answer"
 }
