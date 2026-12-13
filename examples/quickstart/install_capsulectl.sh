@@ -44,6 +44,9 @@ install_set() {
     && cp -R "$D/standard-history-module" "$HOME/.local/lib/capsulectl/plugins/" \
     && install -m 755 "$D/bin/capsulectl" "$HOME/.local/bin/capsulectl" \
     && "$HOME/.local/bin/capsulectl" plugin install "$D/bin/capsulectl-book" | jq -r .version_check \
+    && for p in "$D"/bin/capsulectl-*; do
+      [ "${p##*/}" = capsulectl-book ] || "$HOME/.local/bin/capsulectl" plugin install "$p" >/dev/null || return 1
+    done \
     && "$HOME/.local/bin/capsulectl" --version | grep -qF "capsulectl $CORE_V (commit $CAPSULE_CLI_COMMIT" \
     && book_ok
 }
@@ -73,6 +76,13 @@ install_main() {
   echo "  Building capsulectl from capsule-cli ${CAPSULE_CLI_COMMIT:0:7} ..."
   (cd "$dir/capsule-cli" && go build -trimpath -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT" \
     -o "$D/bin/capsulectl" ./cmd/capsulectl) || die "capsule-cli main ($CAPSULE_CLI_COMMIT) did not build"
+  # capsule-cli's base capsulectl no longer carries contract, judge, calibration, result and settlement: they are plugins
+  # built from the same checkout (capsule-cli#837), where it has them
+  for n in contract judge calibration result settlement; do
+    [ -d "$dir/capsule-cli/cmd/capsulectl-$n" ] || continue
+    (cd "$dir/capsule-cli" && go build -trimpath -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT" \
+      -o "$D/bin/capsulectl-$n" "./cmd/capsulectl-$n") || die "capsule-cli main ($CAPSULE_CLI_COMMIT) did not build its $n plugin"
+  done
   echo "  Building capsulectl-book from evidencebook ${eb:0:7} against capsule-viewer ${viewer:0:7} and capsule-cli ${CAPSULE_CLI_COMMIT:0:7} ..."
   # shellcheck disable=SC1091  # the helper is checked on its own (examples/ard/tests/test_setup.py)
   . "$EC/examples/ard/main_viewer.sh"
