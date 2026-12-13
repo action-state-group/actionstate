@@ -491,6 +491,9 @@ func parityChecks(t *testing.T) []parityCheck {
 	for _, c := range hexDigestCases() {
 		add(c.name, c.record(), c.local)
 	}
+	for _, c := range modelRefCases() {
+		add(c.name, c.record(), c.local)
+	}
 	for _, s := range checkTexts {
 		add("text "+fmt.Sprintf("%q", s), parityRecordText(s), nil)
 	}
@@ -498,6 +501,66 @@ func parityChecks(t *testing.T) []parityCheck {
 		add(fmt.Sprintf("local values %q", local), parityRecordText("Alice Example is in the STRASSE, ǅ İx"), local)
 	}
 	return out
+}
+
+// modelRefCases are the cases of the model reference the email scan skips
+// (PROFILE.md section 8). The names start "a model ref: ", which is how
+// check_profile.py selects them. A hexDigestCase carries the text, the reason
+// the scan refuses it with ("" for a string it passes) and whether it is a
+// member name.
+func modelRefCases() []hexDigestCase {
+	const phone, email = "raw phone number", "raw email address"
+	const qwen = "Qwen/Qwen2.5-0.5B-Instruct-GGUF@9217f5db/qwen2.5-0.5b-instruct-q4_k_m.gguf"
+	cases := []hexDigestCase{
+		{name: "the issue's reference", text: qwen},
+		{name: "a member name", text: qwen, member: true},
+		{name: "a nested path", text: "org/m@main/sub/dir/model.gguf"},
+		{name: "a revision with _ and -", text: "m@v_1-rc/model.bin"},
+		{name: "two references", text: qwen + " and " + qwen},
+		{name: "a control separator after it", text: "m@rev/f.ext\x1cx"},
+		{name: "a U+001C separator before a path", text: "m@rev/f.ext\x1c/sub"},
+		{name: "a U+00A0 separator before a path", text: "m@rev/f.ext\u00a0/sub"},
+		{name: "a U+2028 separator before a path", text: "m@rev/f.ext\u2028/sub"},
+		{name: "an email after it", text: qwen + " a@b.co", reason: email},
+		{name: "an email before it", text: "a@b.co " + qwen, reason: email},
+		{name: "an email after it past U+00A0", text: "m@rev/f.ext\u00a0a@b.co", reason: email},
+		{name: "an email before it past U+2028", text: "a@b.co\u2028m@rev/f.ext", reason: email},
+		{name: "an email joined to it", text: "m@rev/f.ext@c.com", reason: email},
+		{name: "an email after a second at sign", text: "x@abc/y.z@c.com", reason: email},
+		{name: "a dotted revision", text: "a@gmail.com/x.y", reason: email},
+		{name: "no dot before the slash is no address", text: "john@example/x.y"},
+		{name: "a plain email", text: "a@b.co", reason: email},
+		{name: "an email with a trailing slash", text: "a@b.co/", reason: email},
+		{name: "a trailing slash", text: "m@rev/f.ext/", reason: email},
+		{name: "a path below the file", text: "m@rev/f.ext/sub", reason: email},
+		{name: "an empty segment", text: "m@rev//f.ext", reason: email},
+		{name: "no text before the dot", text: "m@rev/.gguf", reason: email},
+		{name: "an empty revision", text: "m@/f.ext", reason: email},
+		{name: "an all-digit revision stays a phone", text: "m@12345678/f.ext", reason: phone},
+		{name: "digits in the revision stay a phone", text: "m@rev12345678/f.ext", reason: phone},
+		{name: "digits in the file stay a phone", text: "m@rev/12345678.gguf", reason: phone},
+	}
+	for i := range cases {
+		cases[i].name = "a model ref: " + cases[i].name
+	}
+	return cases
+}
+
+// TestModelRefScan states the answers the parity vectors hold for the model
+// reference cases, so regenerating them cannot bless a wrong scan.
+func TestModelRefScan(t *testing.T) {
+	for _, c := range modelRefCases() {
+		_, _, err := Encode([]byte(c.record()), c.local)
+		var se *StageError
+		require.ErrorAs(t, err, &se, c.name)
+		if c.reason == "" {
+			// Past the scans: the bare record is then refused by the schema.
+			assert.Equal(t, StageSchema, se.Stage, "%s: %v", c.name, err)
+			continue
+		}
+		assert.Equal(t, StagePersonalData, se.Stage, "%s: %v", c.name, err)
+		assert.Contains(t, se.Detail, c.reason, c.name)
+	}
 }
 
 // TestHexDigestScan states the answers the parity vectors hold for the digest

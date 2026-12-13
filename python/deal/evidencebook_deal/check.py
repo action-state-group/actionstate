@@ -282,6 +282,9 @@ _SCAN_DIGEST_LEN = len("sha256:") + 64
 _SCAN_DATE_TOKEN = re.compile(r"\(?\d{4}-\d{2}-\d{2}")
 _SCAN_NON_DIGIT = re.compile(r"\D")
 _SCAN_EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
+#: The run after an "@" up to white space, the next "@" or the end, and the shape of one that is a model reference.
+_SCAN_AT_TOKEN = re.compile(r"@[^\s@]+")
+_SCAN_REVISION = re.compile(r"[A-Za-z0-9_-]+")
 _SCAN_WORDS = re.compile(r"[^a-z]+")
 #: Words that label or grade a counterparty; a record never carries them.
 _BANNED_WORDS = frozenset({
@@ -298,6 +301,25 @@ def _hide_digests(s: str) -> str:
     upper case digit, is left as it is."""
     return _SCAN_DIGEST.sub(
         lambda m: "_" if len(m.group()) == _SCAN_DIGEST_LEN and m.group() == m.group().lower() else m.group(), s)
+
+
+def _hide_model_refs(s: str) -> str:
+    """The "@revision/path/file.ext" of each model reference in s, as in
+    "Qwen/Qwen2.5-0.5B-Instruct-GGUF@9217f5db/qwen2.5-0.5b-q4.gguf", replaced
+    with "_" so the email scan does not read it as an address. The whole run
+    after the "@" must have the shape: a revision of letters, digits, "_" and
+    "-" (no dot, so "a@gmail.com/x.y" stays an address), then "/" and non-empty
+    path segments, the last with a dot between text. The phone scan is unchanged."""
+    return _SCAN_AT_TOKEN.sub(lambda m: "_" if _is_model_ref(m.group()) else m.group(), s)
+
+
+def _is_model_ref(token: str) -> bool:
+    """Whether token, "@" and the run after it, is a revision, then "/" and
+    non-empty path segments, the last with a dot between text. Split by "/"
+    rather than one pattern, which backtracks quadratically on long segments."""
+    parts = token[1:].split("/")
+    return (len(parts) >= 2 and _SCAN_REVISION.fullmatch(parts[0]) is not None
+            and all(parts[1:]) and "." in parts[-1][1:-1])
 
 
 def _only_dates(m: str) -> bool:
@@ -321,7 +343,7 @@ def _stage_personal_data(doc: Any, local_values: list[str]) -> None:
                 continue
             if len(_SCAN_NON_DIGIT.sub("", m.group())) >= 7:
                 raise StageError(STAGE_PERSONAL_DATA, f"raw phone number at {path}")
-        if _SCAN_EMAIL.search(s):
+        if _SCAN_EMAIL.search(_hide_model_refs(s)):
             raise StageError(STAGE_PERSONAL_DATA, f"raw email address at {path}")
         low = fold(s)
         for raw in local_values:

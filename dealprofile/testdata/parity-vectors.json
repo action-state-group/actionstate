@@ -1228,6 +1228,141 @@
       "stage": "personal_data"
     },
     {
+      "name": "a model ref: the issue's reference",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"Qwen/Qwen2.5-0.5B-Instruct-GGUF@9217f5db/qwen2.5-0.5b-instruct-q4_k_m.gguf\"}}",
+      "stage": "schema"
+    },
+    {
+      "name": "a model ref: a member name",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"Qwen/Qwen2.5-0.5B-Instruct-GGUF@9217f5db/qwen2.5-0.5b-instruct-q4_k_m.gguf\":1}}",
+      "stage": "schema"
+    },
+    {
+      "name": "a model ref: a nested path",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"org/m@main/sub/dir/model.gguf\"}}",
+      "stage": "schema"
+    },
+    {
+      "name": "a model ref: a revision with _ and -",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@v_1-rc/model.bin\"}}",
+      "stage": "schema"
+    },
+    {
+      "name": "a model ref: two references",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"Qwen/Qwen2.5-0.5B-Instruct-GGUF@9217f5db/qwen2.5-0.5b-instruct-q4_k_m.gguf and Qwen/Qwen2.5-0.5B-Instruct-GGUF@9217f5db/qwen2.5-0.5b-instruct-q4_k_m.gguf\"}}",
+      "stage": "schema"
+    },
+    {
+      "name": "a model ref: a control separator after it",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/f.ext\\u001cx\"}}",
+      "stage": "schema"
+    },
+    {
+      "name": "a model ref: a U+001C separator before a path",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/f.ext\\u001c/sub\"}}",
+      "stage": "schema"
+    },
+    {
+      "name": "a model ref: a U+00A0 separator before a path",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/f.ext /sub\"}}",
+      "stage": "schema"
+    },
+    {
+      "name": "a model ref: a U+2028 separator before a path",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/f.ext\\u2028/sub\"}}",
+      "stage": "schema"
+    },
+    {
+      "name": "a model ref: an email after it",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"Qwen/Qwen2.5-0.5B-Instruct-GGUF@9217f5db/qwen2.5-0.5b-instruct-q4_k_m.gguf a@b.co\"}}",
+      "stage": "personal_data"
+    },
+    {
+      "name": "a model ref: an email before it",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"a@b.co Qwen/Qwen2.5-0.5B-Instruct-GGUF@9217f5db/qwen2.5-0.5b-instruct-q4_k_m.gguf\"}}",
+      "stage": "personal_data"
+    },
+    {
+      "name": "a model ref: an email after it past U+00A0",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/f.ext a@b.co\"}}",
+      "stage": "personal_data"
+    },
+    {
+      "name": "a model ref: an email before it past U+2028",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"a@b.co\\u2028m@rev/f.ext\"}}",
+      "stage": "personal_data"
+    },
+    {
+      "name": "a model ref: an email joined to it",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/f.ext@c.com\"}}",
+      "stage": "personal_data"
+    },
+    {
+      "name": "a model ref: an email after a second at sign",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"x@abc/y.z@c.com\"}}",
+      "stage": "personal_data"
+    },
+    {
+      "name": "a model ref: a dotted revision",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"a@gmail.com/x.y\"}}",
+      "stage": "personal_data"
+    },
+    {
+      "name": "a model ref: no dot before the slash is no address",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"john@example/x.y\"}}",
+      "stage": "schema"
+    },
+    {
+      "name": "a model ref: a plain email",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"a@b.co\"}}",
+      "stage": "personal_data"
+    },
+    {
+      "name": "a model ref: an email with a trailing slash",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"a@b.co/\"}}",
+      "stage": "personal_data"
+    },
+    {
+      "name": "a model ref: a trailing slash",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/f.ext/\"}}",
+      "stage": "personal_data"
+    },
+    {
+      "name": "a model ref: a path below the file",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/f.ext/sub\"}}",
+      "stage": "personal_data"
+    },
+    {
+      "name": "a model ref: an empty segment",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev//f.ext\"}}",
+      "stage": "personal_data"
+    },
+    {
+      "name": "a model ref: no text before the dot",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/.gguf\"}}",
+      "stage": "personal_data"
+    },
+    {
+      "name": "a model ref: an empty revision",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@/f.ext\"}}",
+      "stage": "personal_data"
+    },
+    {
+      "name": "a model ref: an all-digit revision stays a phone",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@12345678/f.ext\"}}",
+      "stage": "personal_data"
+    },
+    {
+      "name": "a model ref: digits in the revision stay a phone",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev12345678/f.ext\"}}",
+      "stage": "personal_data"
+    },
+    {
+      "name": "a model ref: digits in the file stay a phone",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/12345678.gguf\"}}",
+      "stage": "personal_data"
+    },
+    {
       "name": "text \"hello\"",
       "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"hello\"}}",
       "stage": "schema"

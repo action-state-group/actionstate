@@ -182,6 +182,24 @@ func TestSealJournalScansTheCallersLocalValues(t *testing.T) {
 	require.NoError(t, err)
 }
 
+// SealJournal scans a v1 record with dealprofile.CheckText, whose email rule
+// skips a model reference's "@revision/file.ext" (evidencebook#1674).
+func TestSealJournalReadsAModelReferenceAsNoEmail(t *testing.T) {
+	ctx := t.Context()
+	_, seller, dealID := agreedFull(t)
+	item := func(text string) JournalStep {
+		return JournalStep{Kind: xdealv1.TypeDetailChange, Build: func(StepFacts) (StepParts, error) {
+			return StepParts{Local: json.RawMessage(`{}`), Record: &JournalRecord{RecordType: xdealv1.TypeDetailChange,
+				Body: map[string]any{"source": "user", "changed": []any{"item"}, "terms": map[string]any{"item": text}}}}, nil
+		}}
+	}
+	const qwen = "Qwen/Qwen2.5-0.5B-Instruct-GGUF@9217f5db/qwen2.5-0.5b-instruct-q4_k_m.gguf"
+	_, err := seller.store.SealJournal(ctx, dealID, item(qwen+" a@b.co"))
+	assert.Contains(t, inputReason(t, err), "raw email address")
+	_, err = seller.store.SealJournal(ctx, dealID, item(qwen))
+	require.NoError(t, err)
+}
+
 func TestSealJournalLocalOnlySteps(t *testing.T) {
 	ctx := t.Context()
 	_, seller, dealID := agreedFull(t)

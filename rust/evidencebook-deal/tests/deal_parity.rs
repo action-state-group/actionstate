@@ -37,7 +37,7 @@ fn corpus_sizes() {
             list(&v, "check").len(),
             list(&v, "history").len()
         ),
-        (135, 137, 81)
+        (135, 164, 81)
     );
 }
 
@@ -227,4 +227,49 @@ fn a_null_record_is_no_step_and_invalid_utf8_is_replaced() {
         .unwrap()
         .is_none());
     assert!(deal::standard_history_deal(&input(b"[]")).is_err());
+}
+
+/// A model reference's "@revision/path/file.ext" is not an email address, and
+/// the vectors hold only the stage, so this names the reason each string is
+/// refused for ("" for one the scan passes), as Go's `TestModelRefScan` does.
+#[test]
+fn a_model_reference_is_not_an_email_address() {
+    const QWEN: &str = "Qwen/Qwen2.5-0.5B-Instruct-GGUF@9217f5db/qwen2.5-0.5b-instruct-q4_k_m.gguf";
+    let cases: Vec<(String, &str)> = vec![
+        (QWEN.into(), ""),
+        ("org/m@main/sub/dir/model.gguf".into(), ""),
+        (format!("{QWEN} and {QWEN}"), ""),
+        ("m@rev/f.ext\x1cx".into(), ""),
+        ("john@example/x.y".into(), ""),
+        ("m@rev/f.ext\x1c/sub".into(), ""),
+        ("m@rev/f.ext\u{a0}/sub".into(), ""),
+        ("m@rev/f.ext\u{2028}/sub".into(), ""),
+        (format!("{QWEN} a@b.co"), "raw email address"),
+        ("m@rev/f.ext\u{a0}a@b.co".into(), "raw email address"),
+        ("a@b.co\u{2028}m@rev/f.ext".into(), "raw email address"),
+        ("m@rev/f.ext@c.com".into(), "raw email address"),
+        ("x@abc/y.z@c.com".into(), "raw email address"),
+        ("a@gmail.com/x.y".into(), "raw email address"),
+        ("m@rev/f.ext/".into(), "raw email address"),
+        ("m@rev/f.ext/sub".into(), "raw email address"),
+        ("m@rev//f.ext".into(), "raw email address"),
+        ("m@rev/.gguf".into(), "raw email address"),
+        ("m@/f.ext".into(), "raw email address"),
+        ("m@12345678/f.ext".into(), "raw phone number"),
+        ("m@rev/12345678.gguf".into(), "raw phone number"),
+    ];
+    for (text, reason) in cases {
+        let record = format!(
+            r#"{{"x-deal-v0":{{"canonicalization":"jcs"}},"body":{{"text":{}}}}}"#,
+            serde_json::to_string(&text).unwrap()
+        );
+        let err = deal::encode(record.as_bytes(), &[]).unwrap_err();
+        let se = err.stage().unwrap_or_else(|| panic!("{text:?}: {err}"));
+        if reason.is_empty() {
+            assert_eq!(se.stage, "schema", "{text:?}: {err}");
+        } else {
+            assert_eq!(se.stage, "personal_data", "{text:?}: {err}");
+            assert!(se.detail.contains(reason), "{text:?}: {err}");
+        }
+    }
 }

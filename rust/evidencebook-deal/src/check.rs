@@ -401,6 +401,8 @@ struct Scans {
     date_token: Regex,
     space: Regex,
     email: Regex,
+    at_token: Regex,
+    model_ref: Regex,
 }
 
 // The scans read digits and white space as the reference checker's Python
@@ -420,6 +422,8 @@ fn scans() -> &'static Scans {
         date_token: Regex::new(&format!(r"^\(?{D}{{4}}-{D}{{2}}-{D}{{2}}$")).expect("pattern"),
         space: Regex::new(&format!(r"[{S}]+")).expect("pattern"),
         email: Regex::new(&format!(r"[^{S}@]+@[^{S}@]+\.[^{S}@]+")).expect("pattern"),
+        at_token: Regex::new(&format!(r"@[^{S}@]+")).expect("pattern"),
+        model_ref: Regex::new(r"^@[A-Za-z0-9_-]+/(?:[^/]+/)*[^/]+\.[^/]+$").expect("pattern"),
     })
 }
 
@@ -450,6 +454,25 @@ const BANNED_WORDS: &[&str] = &[
 
 /// The length of `sha256-` or `sha256:` and 64 hex digits.
 const SCAN_DIGEST_LEN: usize = "sha256:".len() + 64;
+
+/// The "@revision/path/file.ext" of each model reference in `s`, as in
+/// `Qwen/Qwen2.5-0.5B-Instruct-GGUF@9217f5db/qwen2.5-0.5b-q4.gguf`, replaced
+/// with "_" so the email scan does not read it as an address. The whole run
+/// after the "@" must have the shape: a revision of letters, digits, "_" and
+/// "-" (no dot, so `a@gmail.com/x.y` stays an address), then "/" and non-empty
+/// path segments, the last with a dot between text. The phone scan is unchanged.
+fn hide_model_refs<'a>(p: &Scans, s: &'a str) -> std::borrow::Cow<'a, str> {
+    if !s.contains('@') {
+        return std::borrow::Cow::Borrowed(s);
+    }
+    p.at_token.replace_all(s, |c: &regex::Captures| {
+        if p.model_ref.is_match(&c[0]) {
+            "_".to_string()
+        } else {
+            c[0].to_string()
+        }
+    })
+}
 
 /// Each sha256 digest in `s`, written `sha256-` or `sha256:` and 64 lowercase
 /// hex digits, replaced with "_", which no phone match crosses: digits inside
@@ -500,7 +523,7 @@ fn stage_personal_data(doc: &Value, local_values: &[&str]) -> Result<(), Error> 
                 ));
             }
         }
-        if p.email.is_match(s) {
+        if p.email.is_match(&hide_model_refs(p, s)) {
             return Err(stage_err(
                 STAGE_PERSONAL_DATA,
                 format!("raw email address at {path}"),

@@ -307,7 +307,11 @@ var (
 	scanSpace     = regexp.MustCompile(`[` + pySpace + `]+`)
 	scanNonDigit  = regexp.MustCompile(`\P{Nd}`)
 	scanEmail     = regexp.MustCompile(`[^` + pySpace + `@]+@[^` + pySpace + `@]+\.[^` + pySpace + `@]+`)
-	scanWords     = regexp.MustCompile(`[^a-z]+`)
+	// scanAtToken is the run after an "@" up to white space, the next "@" or
+	// the end; scanModelRef is the shape of one that is a model reference.
+	scanAtToken  = regexp.MustCompile(`@[^` + pySpace + `@]+`)
+	scanModelRef = regexp.MustCompile(`^@[A-Za-z0-9_-]+/(?:[^/]+/)*[^/]+\.[^/]+$`)
+	scanWords    = regexp.MustCompile(`[^a-z]+`)
 	// bannedWords label or grade a counterparty; a record never carries them.
 	bannedWords = map[string]bool{
 		"scam": true, "scams": true, "scammer": true, "scammers": true, "scammy": true, "fraud": true, "frauds": true,
@@ -335,7 +339,7 @@ func stagePersonalData(doc any, localValues []string) error {
 				return stageErr(StagePersonalData, "raw phone number at %s", rs.path)
 			}
 		}
-		if scanEmail.MatchString(s) {
+		if scanEmail.MatchString(hideModelRefs(s)) {
 			return stageErr(StagePersonalData, "raw email address at %s", rs.path)
 		}
 		low := foldCase.String(s)
@@ -361,6 +365,24 @@ func hideDigests(s string) string {
 			return m
 		}
 		return "_"
+	})
+}
+
+// hideModelRefs replaces the "@revision/path/file.ext" of each model reference
+// in s, as in "Qwen/Qwen2.5-0.5B-Instruct-GGUF@9217f5db/qwen2.5-0.5b-q4.gguf",
+// with "_", so the email scan does not read it as an address. The whole run
+// after the "@" must have the shape: a revision of letters, digits, "_" and
+// "-" (no dot, so "a@gmail.com/x.y" stays an address), then "/" and non-empty
+// path segments, the last with a dot between text. The phone scan is unchanged.
+func hideModelRefs(s string) string {
+	if !strings.Contains(s, "@") {
+		return s
+	}
+	return scanAtToken.ReplaceAllStringFunc(s, func(m string) string {
+		if scanModelRef.MatchString(m) {
+			return "_"
+		}
+		return m
 	})
 }
 
