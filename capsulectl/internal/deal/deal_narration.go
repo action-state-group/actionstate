@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/action-state-group/evidencebook/dealprofile"
+	"math/big"
 	"regexp"
 	"strings"
 	"time"
@@ -578,6 +579,28 @@ func receivedAmount(leg json.RawMessage) string {
 	}
 	text, _ := m.Received.text(v)
 	return text
+}
+
+// receivedMoney is receivedAmount said as the card says money: a USDC amount
+// of whole cents reads "$0.50", on both sides of a payment (evidencebook#1686,
+// "state money in USD"); any other amount reads as receivedAmount does.
+func receivedMoney(leg json.RawMessage) string {
+	var m struct {
+		Received settlementAmount `json:"received"`
+	}
+	if json.Unmarshal(leg, &m) == nil {
+		if v, ok := m.Received.units(); ok {
+			if name, _ := m.Received.name(); name == "USDC" {
+				if scale, ok := m.Received.scale(); ok && scale >= 2 {
+					unit := new(big.Int).Exp(big.NewInt(10), big.NewInt(scale-2), nil)
+					if cents, rem := new(big.Int).QuoRem(v, unit, new(big.Int)); rem.Sign() == 0 && cents.IsInt64() {
+						return spokenMoney(cents.Int64(), "USD")
+					}
+				}
+			}
+		}
+	}
+	return receivedAmount(leg)
 }
 
 // capitalize starts a sentence with a capital letter.
