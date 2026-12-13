@@ -657,7 +657,7 @@ func declaredRulesLine(ids []string) string {
 var numberedRule = regexp.MustCompile(`^[a-z]{0,3}[0-9]{1,4}$`)
 
 // rePinHint ends a sealed not-checked reason that a re-pin fixes.
-const rePinHint = "; re-pin it with deal pin --rules-checker FILE"
+const rePinHint = "; re-pin it with deal pin --rules-checker FILE (profile update --rules-checker FILE for a check plugin)"
 
 // rulesDifferences are the differences the rules add to a check: a deny, an
 // escalation, a rule left unevaluated, or a checker that could not answer.

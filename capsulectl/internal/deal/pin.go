@@ -6,6 +6,13 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// isDealProfile reports a profile this plugin keeps: a SQLite profile whose log
+// owner is the deal plugin, or a history one that names the deal namespace and
+// no owner (deal init wrote the namespace before the log field existed).
+func isDealProfile(p cli.Profile) bool {
+	return p.Type == "sqlite" && (p.LogOwner() == Name || (p.Namespace == "deal" && p.Log == ""))
+}
+
 // dealPinCommand replaces or clears the deal-only pins of an existing profile:
 // its materiality predicate and its legacy rules checker. The core's
 // `profile update` no longer takes either (capsule-cli#838): they are
@@ -31,7 +38,7 @@ A check-plugin/v0 rules checker is pinned or cleared with the core's
 			if err != nil {
 				return err
 			}
-			if p.Type != "sqlite" {
+			if !isDealProfile(p) {
 				return cli.InputError("this is not a deal profile: deal pin changes the pins of a deal profile")
 			}
 			if c.Flags().Changed("materiality") {
@@ -42,8 +49,10 @@ A check-plugin/v0 rules checker is pinned or cleared with the core's
 			}
 			if c.Flags().Changed("rules-checker") {
 				path, _ := c.Flags().GetString("rules-checker")
-				if p.RulesChecker.Protocol == cli.CheckProtocol && path != "" {
-					return cli.InputError("this profile pins a check plugin: change it with `profile update --rules-checker`")
+				// A check-plugin pin is the core's, to replace or to clear: clearing it
+				// here would let `record action` run with no check.
+				if p.RulesChecker.Protocol == cli.CheckProtocol {
+					return cli.InputError("this profile pins a check plugin: change or remove it with `profile update --rules-checker`")
 				}
 				if err = dealcheck.PinRulesChecker(&p, path); err != nil {
 					return err
@@ -73,6 +82,9 @@ func dealDoctorCommand() *cobra.Command {
 			p, err := cli.Selected(c)
 			if err != nil {
 				return err
+			}
+			if !isDealProfile(p) {
+				return cli.InputError("this is not a deal profile: deal doctor checks a deal profile's pins")
 			}
 			report := map[string]any{"profile": p.Name}
 			unreadable := false

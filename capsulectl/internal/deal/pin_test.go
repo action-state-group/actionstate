@@ -88,3 +88,31 @@ func TestDealDoctorReportsTheMaterialityPinAndExitsThreeOnACorruptOne(t *testing
 	require.ErrorIs(t, err, cli.ErrPartial, "a corrupt pin exits 3")
 	assert.Contains(t, out, `"ok":false`)
 }
+
+// A check-plugin pin is the core's to change or remove: deal pin refuses to
+// replace it and refuses to clear it (clearing would let record action run
+// with no check). Another plugin's SQLite profile is not a deal profile, for
+// pin and for doctor alike.
+func TestDealPinLeavesACheckPluginPinAndAnotherPluginsProfileAlone(t *testing.T) {
+	materialityFixture(t)
+	stub := homeStub(t, "check-own", `echo ok`)
+	trustRoots(t, stub)
+	pinChecker(t, map[string]any{"command": []string{stub}, "protocol": cli.CheckProtocol})
+	for _, value := range []string{"", writePin(t, map[string]any{"command": []string{stub}})} {
+		_, err := invoke(t, "", "--profile", "deal", "deal", "pin", "--rules-checker", value)
+		require.ErrorIs(t, err, cli.ErrInput)
+		assert.Contains(t, err.Error(), "pins a check plugin")
+	}
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	assert.Equal(t, cli.CheckProtocol, p.RulesChecker.Protocol, "the check-plugin pin is unchanged")
+
+	p.Name, p.Log, p.Namespace = "other", "book", "book"
+	require.NoError(t, cli.SaveProfile(p, false))
+	_, err = invoke(t, "", "--profile", "other", "deal", "pin", "--materiality", "")
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.Contains(t, err.Error(), "not a deal profile")
+	_, err = invoke(t, "", "--profile", "other", "deal", "doctor")
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.Contains(t, err.Error(), "not a deal profile")
+}

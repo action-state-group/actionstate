@@ -176,7 +176,7 @@ v014 deal init --profile deal --dir ./deal --no-witness --materiality "$neutral"
 # x-deal-v1 is the default; this script walks an x-deal-v0 deal (evidencebook#626, #656).
 v014 --profile deal deal set-version x-deal-v0 >/dev/null
 jq -n --arg c "$plugins/example-rules" '{command: [$c]}' >pin.json
-capsulectl --profile deal profile update --rules-checker pin.json >/dev/null
+capsulectl --profile deal deal pin --rules-checker pin.json >/dev/null
 id=$(v014 --profile deal deal open --input "$demo/open.json" | jq -r .deal_id)
 capsulectl --profile deal deal check --deal "$id" --input "$demo/check-pay.json" >/dev/null
 capsulectl --profile deal deal note --deal "$id" --kind act --input "$demo/act-pay.json" >/dev/null
