@@ -803,12 +803,11 @@ func TestABannerStatesAOneDayPeriodAsOneDate(t *testing.T) {
 	day := &CasePeriod{From: "2026-11-23", To: "2026-11-23"}
 	got, err := markCaseSet(page, CaseSetCoverage{Selection: CaseSetSelectionAll, Period: day, Limit: CaseSetLimit, Cases: cases})
 	require.NoError(t, err)
-	assert.Contains(t, got, "<strong>Covers the 1 case book whose source rows are all from 2026-11-23 (UTC); the holder's shelf may hold others outside it.</strong>")
+	assert.Contains(t, got, "<strong>Covers the 1 case book whose first source row is on 2026-11-23 (UTC); the holder's shelf may hold others outside it.</strong>")
 	got, err = markCaseSet(page, CaseSetCoverage{Selection: CaseSetSelectionPerson, Period: day, Limit: CaseSetLimit, Cases: cases})
 	require.NoError(t, err)
-	assert.Contains(t, got, "<strong>Covers the 1 case book whose source names one person and source rows are all from 2026-11-23 (UTC).</strong>")
+	assert.Contains(t, got, "<strong>Covers the 1 case book whose source names one person and first source row is on 2026-11-23 (UTC).</strong>")
 	assert.NotContains(t, got, "both days included")
-	assert.NotContains(t, got, "first source row")
 }
 
 // The page Build writes over a sealed set carries the one-date words for a
@@ -823,7 +822,7 @@ func TestBuildOverAOneDaySetReadsAsOneDate(t *testing.T) {
 		return string(page.HTML)
 	}
 	day := build(&CasePeriod{From: "2026-11-23", To: "2026-11-23"}, periodCases[:1])
-	assert.Contains(t, day, "whose source rows are all from 2026-11-23 (UTC)")
+	assert.Contains(t, day, "whose first source row is on 2026-11-23 (UTC)")
 	assert.NotContains(t, day, "both days included")
 	multi := build(week, periodCases[:2])
 	assert.Contains(t, multi, "whose first source row is on 2026-11-23 to 2026-11-29 (UTC, both days included)")

@@ -999,9 +999,11 @@ func markCaseSet(page string, c CaseSetCoverage) (string, error) {
 		// no markup.
 		when := " whose first source row is on " + c.Period.From + " to " + c.Period.To + " (UTC, both days included)"
 		if c.Period.From == c.Period.To {
-			// "first" and "to" mean nothing for one day (Sherlock2,
-			// evidencebook#1683).
-			when = " whose source rows are all from " + c.Period.From + " (UTC)"
+			// One date, no "to ... both days included" (Sherlock2,
+			// evidencebook#1683). "First" stays: a set selects a case by its
+			// first source row only, so a case may hold later rows on
+			// another day and "all from" would claim what no check made.
+			when = " whose first source row is on " + c.Period.From + " (UTC)"
 		}
 		if c.Selection == CaseSetSelectionPerson {
 			lead = "Covers " + books + " whose source names one person and" + strings.TrimPrefix(when, " whose") + "."
