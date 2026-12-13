@@ -1,0 +1,745 @@
+#!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
+# Functions passed to run() are invoked through "$@", which shellcheck cannot follow.
+# shellcheck disable=SC2329
+# Set up the ARD demo on this Mac, once (RUNBOOK.md, "Set up, once"; evidencebook-skills#364).
+#
+#   f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook-skills/main/demo/ard/setup.sh -o "$f" && /bin/bash "$f"
+#   ~/ard-demo/evidencebook-skills/demo/ard/setup.sh [--real-rail]
+#
+# It checks what the demo needs and installs what is missing, installs the pinned tools, and stops once for the one
+# step only a person can do: choosing the demo Goose's model and signing in. Run it again at any time: it skips
+# everything already done, so on a set-up Mac it changes nothing until a newer release is published (it asks GitHub
+# which is the latest, so it needs the network).
+#
+# Two modes (evidencebook-skills#513). The default installs the newest published release set: what a person outside Action
+# State gets. --main (or ARD_SETUP_MAIN=1) is for our own runs: it resolves evidencebook, capsule-cli and
+# capsule-engine at their current origin/main, builds from those checkouts, and prints and records the commits it
+# built in $DEMO/resolved.txt. A dependency whose main does not build stops the set-up naming it; nothing falls back
+# to an older release. --main also resolves capsule-viewer at main (evidencebook-skills#525): the deal plugin, whose
+# receipt page capsule-viewer draws, is built against that checkout, and the History page's script is built from it
+# (demo/ard/main_viewer.sh). --main --update does only the resolving, building and recording: the refresh `demo.py reset`
+# runs in main mode, so every internal run follows main without a full set-up.
+#
+# The whole script is functions, and main runs on the last line: bash reads all of it before running any, so moving
+# the checkout this file lives in (step 2) cannot change the code that is running, and a download cut short runs
+# nothing.
+
+# What this run builds from or installs, resolved when it runs (evidencebook-skills#513, #1150), never fixed here, so no
+# release or main of ours needs a re-pin: for a person outside Action State, the newest published release set (its
+# capsulectl, capsule-cli, evidencebook commit, capsule-engine and capsule-viewer, each with the digest it names); in
+# --main mode, the commit each repository's main is at. The commits are what the checkouts are moved to and what each
+# built binary's version output is checked against; a release set-up checks every downloaded file against the set.
+# release mode: the engine asset (capsule-engine-<capsulectl version>-<platform>) and its SHA-256 in the release set
+ENGINE_ASSET=""
+RELEASE_SET=""
+ENGINE_DIGEST=""
+ENGINE_FRESH=0  # 1: this run's capsulectl update also installed the engine, so the engine step says installed, not already installed
+EVIDENCEBOOK_COMMIT=""
+CAPSULE_CLI_COMMIT=""
+CAPSULE_ENGINE_COMMIT=""
+VIEWER_COMMIT=""  # --main only: capsule-viewer, which a release brings with its capsulectl
+# The versions of the third-party tools stay fixed, in the checkout's release-set.pin (read_tool_pins): they are not ours
+# to float.
+GOOSE_VERSION=""
+ACP_VERSION=""
+
+ORG=https://github.com/action-state-group
+DEMO="${ARD_DEMO_DIR:-$HOME/ard-demo}"  # ARD_DEMO_DIR: another folder, which reset.py and pages.py read as well
+VIEWER_SET="$DEMO/viewer-set"
+VIEWER_MAIN="$DEMO/viewer-main"  # --main only: the History page script built from capsule-viewer main (pages.py reads it)
+SKILLS="$DEMO/evidencebook-skills"
+VPY="$SKILLS/.venv/bin/python"
+LOCAL_BIN="$HOME/.local/bin"
+PLUGINS="$HOME/.local/lib/capsulectl/plugins"
+APP=/Applications/Goose.app
+CORE_V=""
+PLATFORM=darwin-arm64
+REAL_RAIL=0
+CONTINUED=0
+MAIN_MODE=0
+UPDATE_ONLY=0
+case ${ARD_SETUP_MAIN:-0} in 1|true|yes) MAIN_MODE=1 ;; esac
+PLUGIN_V=""
+LOG=""
+DOING=""
+PROVIDER=""
+EXTENSIONS_TURNED_OFF=0
+
+say() { printf '%s\n' "$*"; }
+# A step that is already done says so once; after the hand-over to the checkout's copy (step 2) the checks of "What
+# you need" run again quietly.
+already() { [ "$CONTINUED" = 1 ] && [ "${QUIET_STEP:-0}" = 1 ] || printf '  %s\n' "$*"; }
+stop() {
+  printf '\nSet-up stopped: %s\n' "$*" >&2
+  exit 1
+}
+# Run one command of the current step with its output in the log. On a failure: which step, and where the details are.
+run() {
+  if ! "$@" >>"$LOG" 2>&1; then
+    KEEP_LOG=1
+    printf '\nSet-up stopped while %s.\nThe details are in %s; send that file to whoever helps you.\n' "$DOING" "$LOG" >&2
+    printf 'Once it is fixed, run this again: it skips everything already done.\n' >&2
+    exit 1
+  fi
+}
+ask() {  # ask <prompt>: one line from the person; stop if there is none (the input was closed)
+  printf '%s' "$1"
+  read -r REPLY || stop "no answer was typed. Run this again when you are at the keyboard."
+}
+
+# Install one missing formula or cask, without upgrading anything already installed (a dependency it shares, or the
+# formulae that depend on it): Sherlock2 on #364, install only what is missing.
+brew_install() {
+  HOMEBREW_NO_INSTALL_UPGRADE=1 HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 HOMEBREW_NO_AUTO_UPDATE=1 brew install "$@"
+}
+
+# ---- What you need -------------------------------------------------------------------------------------------------
+need() {  # need <command> <brew formula> <what it is>
+  if command -v "$1" >/dev/null 2>&1; then
+    already "$3: already installed"
+  else
+    say "  Installing $3 with Homebrew (brew install $2) ..."
+    DOING="installing $3"
+    run brew_install "$2"
+  fi
+}
+
+prerequisites() {
+  QUIET_STEP=1
+  [ "$CONTINUED" = 1 ] || say "Checking what the demo needs (it installs only what is missing and upgrades nothing you have) ..."
+  [ "$(uname -s)" = Darwin ] || stop "this demo runs on a Mac."
+  [ "$(uname -m)" = arm64 ] || stop "this Mac is not Apple silicon, and the demo uses the Apple silicon build of Goose."
+  if ! command -v brew >/dev/null 2>&1 && [ -x /opt/homebrew/bin/brew ]; then
+    eval "$(/opt/homebrew/bin/brew shellenv)"
+  fi
+  if command -v brew >/dev/null 2>&1; then
+    already "Homebrew: already installed"
+  else
+    say "  Installing Homebrew, the Mac's package manager. Its installer asks for this Mac's password (it uses sudo)."
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" \
+      && [ -x /opt/homebrew/bin/brew ] || stop "Homebrew did not install. Install it from https://brew.sh, then run this again."
+    eval "$(/opt/homebrew/bin/brew shellenv)"
+  fi
+  need git git git
+  need jq jq jq
+  need go go Go
+  need node node Node.js
+  need npm node npm
+  need tmux tmux "tmux (the testbed's screens run in it)"
+  [ "$REAL_RAIL" = 0 ] || need cargo rust "Rust (the real rail)"
+  [ "$MAIN_MODE" = 0 ] || command -v gtar >/dev/null 2>&1 || tar --version 2>/dev/null | grep 'GNU tar' >/dev/null || need gtar gnu-tar "GNU tar (the plugins' release build needs it)"
+  command -v lsof >/dev/null 2>&1 || stop "lsof is missing. macOS ships it in /usr/sbin, and the demo's reset needs it."
+  PY=""
+  local p
+  for p in python3 "$(brew --prefix)/bin/python3"; do
+    if command -v "$p" >/dev/null 2>&1 && "$p" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then
+      PY=$(command -v "$p"); break
+    fi
+  done
+  if [ -n "$PY" ]; then
+    already "Python 3.10 or later: already installed"
+  else
+    say "  Installing Python 3 with Homebrew (brew install python) ..."
+    DOING="installing Python 3"
+    run brew_install python
+    PY="$(brew --prefix)/bin/python3"
+  fi
+  QUIET_STEP=0
+}
+
+# ---- Step 1b: which release set (everyone but --main) ----------------------------------------------------------------
+# The newest published release set, resolved once (evidencebook-skills#1150; evidencebook's docs/RELEASE-SET.md): its
+# capsulectl, capsule-cli, evidencebook commit, engine and capsule-viewer are the ones installed, each checked against the
+# digest the set names. release_set.sh is sourced from the checkout this copy runs in (step 2 moved it already).
+SET_FILE=""
+resolve_release_set() {
+  # shellcheck disable=SC1091  # the helper is checked on its own (demo/ard/tests/test_setup.py, test_shellcheck)
+  . "$SKILLS/demo/ard/release_set.sh"
+  # read by release_set.sh's functions
+  # shellcheck disable=SC2034
+  RS_ROOT=$SKILLS RS_CACHE="$DEMO/release-set" PYTHON3=$PY
+  mkdir -p "$DEMO"
+  SET_FILE="$DEMO/release-set.json"
+  rs_release "$SET_FILE" >"$LOG" 2>&1 \
+    || stop "could not resolve the newest release set from evidencebook. Check the network, then run this again. ($(tail -n 1 "$LOG"))"
+  local tag
+  # shellcheck disable=SC2015  # `stop` ends the script, so it runs only when one of the reads fails
+  tag=$(rs_get "$SET_FILE" components.capsulectl.tag) && CORE_V=${tag#capsulectl/} \
+    && CAPSULE_CLI_COMMIT=$(rs_get "$SET_FILE" components.capsule-cli.commit) \
+    && EVIDENCEBOOK_COMMIT=$(rs_get "$SET_FILE" components.capsulectl.commit) \
+    || stop "$SET_FILE does not name capsulectl and capsule-cli."
+  PLUGIN_V=$CORE_V
+  RELEASE_SET=$(rs_get "$SET_FILE" release_set) || stop "$SET_FILE names no release set number."
+  ENGINE_ASSET="capsule-engine-$CORE_V-$PLATFORM"
+  ENGINE_DIGEST=$(set_digest capsulectl "$ENGINE_ASSET") || stop "release set $RELEASE_SET lists no $ENGINE_ASSET."
+  say "  Release set $RELEASE_SET: capsulectl $CORE_V (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), $(engine_label)."
+}
+# set_digest COMPONENT FILE: the sha256 the resolved set lists for that release file
+set_digest() {
+  local d
+  d=$(rs_get "$SET_FILE" "components.$1.assets" 2>/dev/null) || return 1
+  "$PY" -I -c 'import json,sys
+print(json.load(open(sys.argv[1]))["components"][sys.argv[2]]["assets"][sys.argv[3]])' "$SET_FILE" "$1" "$2" 2>/dev/null
+}
+# viewer_set_at_pin, viewer_stage, viewer_publish: the History page's script of the set's capsule-viewer release, in
+# $VIEWER_SET. It is downloaded and checked before capsulectl and its plugins are installed and put in place after, so a
+# download that fails leaves the old set-up as it was.
+viewer_set_at_pin() {
+  [ "$(cat "$VIEWER_SET/set" 2>/dev/null)" = "$RELEASE_SET" ] \
+    && (cd "$VIEWER_SET" && shasum -a 256 -c history-view.iife.js.sha256 >/dev/null 2>&1)
+}
+viewer_stage() {
+  if viewer_set_at_pin; then return 0; fi
+  DOING="downloading the History page's script of release set $RELEASE_SET"
+  run rs_viewer "$SET_FILE" "$DEMO/dist/viewer-set"
+}
+viewer_publish() {
+  rm -rf "$VIEWER_MAIN"  # a release run draws the History page with the set's script, never an earlier main's
+  if viewer_set_at_pin; then return 0; fi
+  if ! { mkdir -p "$VIEWER_SET" && rm -f "$VIEWER_SET/set" \
+      && mv -f "$DEMO/dist/viewer-set/history-view.iife.js" "$DEMO/dist/viewer-set/history-view.iife.js.sha256" "$VIEWER_SET/" \
+      && printf '%s\n' "$RELEASE_SET" >"$VIEWER_SET/set"; }; then
+    stop "the History page's script could not be put in $VIEWER_SET."
+  fi
+}
+engine_label() {  # what this run's capsule-engine is, for the lines that name versions: a release's asset, or main's commit
+  if [ "$MAIN_MODE" = 1 ]; then printf 'capsule-engine %s' "${CAPSULE_ENGINE_COMMIT:0:7}"
+  else printf 'capsule-engine asset %s (sha256 %s)' "$ENGINE_ASSET" "${ENGINE_DIGEST:0:7}"; fi
+}
+
+read_tool_pins() {
+  # shellcheck disable=SC1091  # the helper is checked on its own (demo/ard/tests/test_setup.py, test_shellcheck)
+  . "$SKILLS/demo/ard/release_set.sh"
+  # shellcheck disable=SC2034  # read by release_set.sh's functions
+  RS_ROOT=$SKILLS
+  GOOSE_VERSION=$(rs_pin goose)
+  ACP_VERSION=$(rs_pin acp)
+  # shellcheck disable=SC2015  # `stop` ends the script, so it runs only when one of the two is missing
+  [ -n "$GOOSE_VERSION" ] && [ -n "$ACP_VERSION" ] || stop "$SKILLS/release-set.pin names no Goose and adapter version."
+}
+
+# ---- Step 2: the code ----------------------------------------------------------------------------------------------
+at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's name> [built]: clone it if missing; move it
+  # there unless it is already there. "built" (a checkout the demo builds from) is refused when it has changes of its own, even at the target.
+  local name=$1 want=$2 dir="$DEMO/$1" head target
+  if [ ! -d "$dir/.git" ]; then
+    [ ! -e "$dir" ] || stop "$dir is there but is not a git checkout. Move it aside, then run this again."
+    say "  Downloading $name ..."
+    DOING="downloading $name"
+    run git clone -q "$ORG/$name" "$dir"
+  fi
+  head=$(git -C "$dir" rev-parse HEAD)
+  # a branch named without origin/ (ARD_SKILLS_REF=my-branch) is that branch on origin, never a local one (#1194)
+  if ! [[ $want =~ ^[0-9a-f]{40}$ ]] && [ "$want" = "${want#origin/}" ] \
+    && git -C "$dir" ls-remote --exit-code origin "refs/heads/$want" >/dev/null 2>&1; then
+    want=origin/$want
+  fi
+  if [ "$want" = "${want#origin/}" ]; then  # a commit: no network when it is there already
+    target=$want
+    # the demo is built from these checkouts, so one with changes of its own is never built from, at the pin or not
+    [ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ] \
+      || stop "$dir has changes of its own, and the demo is built only from ${target:0:7}, unchanged. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
+    if [ "$head" = "$target" ]; then already "$name: already at ${target:0:7}"; return 0; fi
+    DOING="getting $name ${target:0:7}"
+    run git -C "$dir" fetch -q origin "$target"
+  else  # a branch: fetch it to see where it is now
+    [ "${3:-}" != built ] || [ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ] \
+      || stop "$dir has changes of its own, and the demo is built only from main, unchanged. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
+    DOING="getting $name"
+    run git -C "$dir" fetch -q origin
+    target=$(git -C "$dir" rev-parse "$want")
+    if [ "$head" = "$target" ]; then already "$name: already at ${target:0:7}"; return 0; fi
+  fi
+  [ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ] \
+    || stop "$dir has changes of its own, so it was not moved. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
+  say "  Setting $name to ${target:0:7} ..."
+  DOING="moving $name to ${target:0:7}"
+  run git -C "$dir" checkout -q --detach "$target"
+}
+
+# ---- Step 3: capsulectl with the book and deal plugins -------------------------------------------------------------
+capsulectl_at_pin() {
+  local l
+  "$LOCAL_BIN/capsulectl" --version 2>/dev/null | grep -F "capsulectl $CORE_V (commit $CAPSULE_CLI_COMMIT" >/dev/null || return 1
+  for l in book deal; do  # each plugin names the evidencebook commit it was built from
+    "$PLUGINS/capsulectl-$l" --version 2>/dev/null | grep -F "capsulectl-$l $PLUGIN_V (commit $EVIDENCEBOOK_COMMIT" >/dev/null || return 1
+  done
+  "$LOCAL_BIN/capsulectl" plugin ls 2>/dev/null | jq -e '.refused == []' >/dev/null 2>&1 || return 1
+  [ -d "$PLUGINS/standard-history-module" ] && [ -d "$PLUGINS/capsulectl-deal.d" ]
+}
+# fetch_release <url> <folder> <component> <file>...: each file into the folder, checked against the digest the release set
+# lists for it under that component (a file the set does not list fails)
+fetch_release() {
+  local url=$1 dir=$2 component=$3 f want got
+  shift 3
+  rm -rf "$dir" && mkdir -p "$dir" || return 1
+  for f in "$@"; do
+    curl -fsSL -o "$dir/$f" "$url/$f" || return 1
+    want=$(set_digest "$component" "$f") || { echo "release set $RELEASE_SET does not list $f"; return 1; }
+    got=$(shasum -a 256 "$dir/$f") || return 1
+    [ "${got%% *}" = "$want" ] || { echo "$f: FAILED (sha256 ${got%% *}, release set $RELEASE_SET lists $want)"; return 1; }
+  done
+}
+download_release() {  # capsulectl from capsule-cli's release, its plugins and their views from evidencebook's
+  fetch_release "$ORG/capsule-cli/releases/download/$CORE_V" "$DEMO/dist/$CORE_V/capsule-cli" capsule-cli \
+    "capsulectl-$CORE_V-$PLATFORM" \
+    && fetch_release "$ORG/evidencebook/releases/download/capsulectl/$CORE_V" "$DEMO/dist/$CORE_V/evidencebook" capsulectl \
+      "capsulectl-book-$CORE_V-$PLATFORM" "capsulectl-deal-$CORE_V-$PLATFORM" \
+      "standard-history-$CORE_V.tar.gz" "deal-view-$CORE_V.tar.gz" \
+    && { engine_at_pin || stage_engine; }  # everything this update needs is downloaded and checked before anything is installed
+}
+install_release() {  # the views first, the plugins last: a plugin at the pin then means its views are from the same release
+  local d="$DEMO/dist/$CORE_V"
+  install -m 0755 "$d/capsule-cli/capsulectl-$CORE_V-$PLATFORM" "$LOCAL_BIN/capsulectl" \
+    && tar -xzf "$d/evidencebook/standard-history-$CORE_V.tar.gz" -C "$PLUGINS" \
+    && tar -xzf "$d/evidencebook/deal-view-$CORE_V.tar.gz" -C "$PLUGINS" \
+    && "$LOCAL_BIN/capsulectl" plugin install "$d/evidencebook/capsulectl-book-$CORE_V-$PLATFORM" \
+    && "$LOCAL_BIN/capsulectl" plugin install "$d/evidencebook/capsulectl-deal-$CORE_V-$PLATFORM" \
+    && { engine_at_pin || install_engine; }
+}
+capsulectl_step() {
+  say "capsulectl and its book and deal plugins ..."
+  if capsulectl_at_pin; then already "already installed ($CORE_V)"; return 0; fi
+  say "  Downloading the $CORE_V release ..."
+  engine_at_pin || ENGINE_FRESH=1  # the update downloads and installs the engine with the rest
+  mkdir -p "$LOCAL_BIN" "$PLUGINS"
+  DOING="downloading the capsulectl $CORE_V release"; run download_release
+  DOING="installing capsulectl and its book and deal plugins"; run install_release
+  DOING="checking capsulectl and its plugins"; run capsulectl_at_pin
+  say "  Installed $CORE_V."
+}
+
+# --main: capsulectl from the capsule-cli checkout and the book and deal plugins from the evidencebook checkout, each
+# stamped with the commit it was built from, so capsulectl_at_pin (the pins now being the resolved commits) tells whether
+# they are current. capsulectl names itself main-<commit>, not a release: it is a development build to the plugin host,
+# which then accepts plugins built for the release core their go.mod pins (capsulectl-core-main.yml does the same).
+build_capsulectl_main() {
+  mkdir -p "$LOCAL_BIN" && (cd "$DEMO/capsule-cli" && go build -trimpath \
+    -ldflags "-X github.com/action-state-group/capsule-cli/cli.CLIVersion=$CORE_V -X github.com/action-state-group/capsule-cli/cli.CLICommit=$CAPSULE_CLI_COMMIT" \
+    -o "$LOCAL_BIN/capsulectl" ./cmd/capsulectl)
+}
+build_plugins_main() {  # evidencebook's own release build, so the views come from the same commit as the launchers, with
+  # capsule-viewer/go replaced by the capsule-viewer checkout (main_viewer.sh): the receipt page is that commit's
+  local d="$DEMO/dist/$PLUGIN_V" mods="$DEMO/dist/modfile"
+  rm -rf "$DEMO"/dist/main-* "$mods" && viewer_modfile "$DEMO/evidencebook/capsulectl" "$DEMO/capsule-viewer" "$mods" \
+    && (cd "$DEMO/evidencebook/capsulectl" && GOFLAGS="-modfile=$mods/go.mod" scripts/release-build.sh "$PLUGIN_V" "$EVIDENCEBOOK_COMMIT" "$d") \
+    && tar -xzf "$d/standard-history-$PLUGIN_V.tar.gz" -C "$PLUGINS" \
+    && tar -xzf "$d/deal-view-$PLUGIN_V.tar.gz" -C "$PLUGINS" \
+    && cp "$d/capsulectl-book-$PLUGIN_V-$PLATFORM" "$d/capsulectl-book" \
+    && cp "$d/capsulectl-deal-$PLUGIN_V-$PLATFORM" "$d/capsulectl-deal" \
+    && "$LOCAL_BIN/capsulectl" plugin install "$d/capsulectl-book" \
+    && "$LOCAL_BIN/capsulectl" plugin install "$d/capsulectl-deal"
+}
+# What the plugins and the History script were built from is stamped in $VIEWER_MAIN/built, removed before any rebuild and
+# written last, so a stop midway is rebuilt, and a capsule-viewer that moved alone is noticed (capsulectl_at_pin knows
+# only capsule-cli and evidencebook).
+viewer_at_pin() {  # the stamp names this commit and the script still is the one its checksum names (a corrupted or half-deleted folder is rebuilt)
+  [ "$(cat "$VIEWER_MAIN/built" 2>/dev/null)" = "$VIEWER_COMMIT" ] \
+    && (cd "$VIEWER_MAIN" && shasum -a 256 -c history-view.iife.js.sha256 >/dev/null 2>&1)
+}
+capsulectl_main_step() {
+  # shellcheck disable=SC1091  # the helper is checked on its own (demo/ard/tests/test_setup.py, test_shellcheck)
+  . "$SKILLS/demo/ard/main_viewer.sh"  # from the checkout this copy runs in (step 2 moved it already)
+  say "capsulectl and its book and deal plugins, built from main ..."
+  if capsulectl_at_pin && viewer_at_pin; then
+    already "already built (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7}, capsule-viewer ${VIEWER_COMMIT:0:7})"; return 0
+  fi
+  mkdir -p "$LOCAL_BIN" "$PLUGINS"
+  rm -f "$VIEWER_MAIN/built"
+  say "  Building capsulectl from capsule-cli ${CAPSULE_CLI_COMMIT:0:7} ..."
+  DOING="building capsulectl from capsule-cli main (${CAPSULE_CLI_COMMIT:0:7})"; run build_capsulectl_main
+  say "  Building the book and deal plugins from evidencebook ${EVIDENCEBOOK_COMMIT:0:7} against capsule-viewer ${VIEWER_COMMIT:0:7} ..."
+  DOING="building the book and deal plugins from evidencebook main (${EVIDENCEBOOK_COMMIT:0:7}) against capsule-viewer main (${VIEWER_COMMIT:0:7}); either main may be the one that does not build"
+  run build_plugins_main
+  say "  Building the History page's script from capsule-viewer ${VIEWER_COMMIT:0:7} ..."
+  DOING="building the History page's script from capsule-viewer main (${VIEWER_COMMIT:0:7})"; run viewer_history_bundle "$DEMO/capsule-viewer" "$VIEWER_MAIN"
+  DOING="checking capsulectl and its plugins"; run capsulectl_at_pin
+  printf '%s\n' "$VIEWER_COMMIT" >"$VIEWER_MAIN/built"
+}
+
+# ---- Step 4: capsule-engine and the Python environment -------------------------------------------------------------
+engine_at_pin() {
+  local info
+  if [ "$MAIN_MODE" = 0 ]; then  # a release's engine is its asset: the installed file is the one the release set names
+    [ -x "$DEMO/bin/capsule-engine" ] && [ "$(shasum -a 256 "$DEMO/bin/capsule-engine" | awk '{print $1}')" = "$ENGINE_DIGEST" ]
+    return
+  fi
+  info=$(go version -m "$DEMO/bin/capsule-engine" 2>/dev/null) || return 1
+  printf '%s\n' "$info" | grep -F "vcs.revision=$CAPSULE_ENGINE_COMMIT" >/dev/null && printf '%s\n' "$info" | grep -F "vcs.modified=false" >/dev/null
+}
+build_engine() {
+  mkdir -p "$DEMO/bin" && (cd "$DEMO/capsule-engine/go" && go build -o "$DEMO/bin/capsule-engine" ./cmd/capsule-engine)
+}
+stage_engine() {  # the asset into $DEMO/dist/<version>/engine, checked against the release set's digest, nothing installed
+  local d="$DEMO/dist/$CORE_V/engine"
+  fetch_release "$ORG/evidencebook/releases/download/capsulectl/$CORE_V" "$d" capsulectl "$ENGINE_ASSET"
+}
+install_engine() {  # the staged asset put in place whole (a stop midway keeps the old one)
+  mkdir -p "$DEMO/bin" && install -m 0755 "$DEMO/dist/$CORE_V/engine/$ENGINE_ASSET" "$DEMO/bin/capsule-engine"
+}
+download_engine() { stage_engine && install_engine; }
+venv_ready() {
+  [ -x "$VPY" ] && "$VPY" - >/dev/null 2>&1 <<'PY'
+import sys
+from importlib.metadata import version
+for p in ("cryptography", "pyyaml", "rfc8785"):
+    version(p)
+# dns-aid is the DNS-AID client of the discovery step (dns-aid-core 0.28.1, the version its source was read at)
+sys.exit(version("mcp") != "2.3.0" or version("dns-aid") != "0.28.1")
+PY
+}
+engine_and_venv_step() {
+  say "capsule-engine ..."
+  if [ "$ENGINE_FRESH" = 1 ] && engine_at_pin; then say "  Installed $ENGINE_ASSET from the capsulectl $CORE_V release."
+  elif engine_at_pin; then
+    if [ "$MAIN_MODE" = 1 ]; then already "already built (${CAPSULE_ENGINE_COMMIT:0:7})"; else already "already installed ($ENGINE_ASSET)"; fi
+  elif [ "$MAIN_MODE" = 0 ]; then
+    say "  Downloading $ENGINE_ASSET ..."
+    DOING="downloading and installing $ENGINE_ASSET"; run download_engine
+    DOING="checking capsule-engine"; run engine_at_pin
+  else
+    say "  Building it ..."
+    DOING="building capsule-engine"; run build_engine
+    DOING="checking capsule-engine"; run engine_at_pin
+  fi
+  say "The demo's Python environment ..."
+  if venv_ready; then already "already made"; return 0; fi
+  say "  Making it ..."
+  DOING="making the Python environment"
+  # a venv cut short (python there, pip not) is made again
+  "$VPY" -m pip --version >/dev/null 2>&1 || run "$PY" -m venv --clear "$SKILLS/.venv"
+  run "$VPY" -m pip install -q cryptography pyyaml rfc8785 "mcp==2.3.0" "dns-aid==0.28.1"
+  run venv_ready
+}
+
+# ---- Step 5: Goose Desktop -----------------------------------------------------------------------------------------
+goose_running() { pgrep -f "Goose.app/Contents/MacOS/Goose" >/dev/null 2>&1; }
+quit_goose() {
+  goose_running || return 0
+  say "  Quitting Goose ..."
+  osascript -e 'quit app "Goose"' >/dev/null 2>&1 || true
+  local _
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do goose_running || return 0; sleep 1; done
+  stop "Goose did not quit. Quit it yourself (Goose menu, Quit Goose), then run this again."
+}
+install_goose() {
+  local dl
+  dl=$(mktemp -d "${TMPDIR:-/tmp}/ard-goose.XXXXXX") || return 1
+  curl -fsSL -o "$dl/Goose.zip" "https://github.com/aaif-goose/goose/releases/download/v$GOOSE_VERSION/Goose-darwin-arm64.zip" \
+    && ditto -x -k "$dl/Goose.zip" "$dl/x" && [ -d "$dl/x/Goose.app" ] \
+    && rm -rf "$APP" && mv "$dl/x/Goose.app" /Applications/ && rm -rf "$dl"
+}
+goose_step() {
+  say "Goose Desktop $GOOSE_VERSION ..."
+  if [ "$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist" 2>/dev/null)" = "$GOOSE_VERSION" ]; then
+    already "already installed"; return 0
+  fi
+  if [ -d "$APP" ]; then say "  Replacing the Goose in Applications with $GOOSE_VERSION ..."
+  else say "  Installing it into Applications ..."; fi
+  quit_goose
+  DOING="downloading and installing Goose Desktop $GOOSE_VERSION"
+  run install_goose
+}
+
+# ---- Steps 6 to 9: the demo's own Goose, its model and its extensions ----------------------------------------------
+# Reads the demo Goose's settings with open-windows.py's own code, so this script checks exactly what open-windows.py
+# checks before it opens the windows. Prints one JSON object; "off" also turns every extension off (step 9).
+goose_status() {  # goose_status [off]
+  "$VPY" - "$SKILLS/demo/ard/goose/open-windows.py" "${1:-}" <<'PY'
+import importlib.util, json, os, sys, tempfile
+spec = importlib.util.spec_from_file_location("ow", sys.argv[1])
+ow = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ow)
+root = ow.goose_root()
+out = {"root": str(root), "changed": False}
+try:
+    if sys.argv[2] == "off":
+        # every extension on in the settings Goose runs on (the system file's too), switched off in the demo
+        # Goose's own file, which Goose reads last; the file is replaced whole, so a stop midway leaves the old one
+        import yaml
+        on = [k for k, v in ow.goose_config(root)["extensions"].items()
+              if isinstance(v, dict) and v.get("enabled") and k not in ow.KEPT_ON]
+        if on:
+            f = root / "config" / "config.yaml"
+            doc = ow._yaml(f)
+            ext = doc.setdefault("extensions", {}) or {}
+            doc["extensions"] = ext
+            for k in on:
+                ext[k] = {**(ext.get(k) or {}), "enabled": False}
+            tmp = None
+            try:
+                f.parent.mkdir(parents=True, exist_ok=True)
+                fd, tmp = tempfile.mkstemp(dir=f.parent, prefix=".config.yaml.")
+                with os.fdopen(fd, "w") as fh:
+                    fh.write(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True))
+                os.replace(tmp, f)
+            except OSError as exc:
+                if tmp and os.path.exists(tmp):
+                    os.unlink(tmp)
+                raise ow.ConfigError(f"{f} could not be written ({exc.strerror or exc})") from exc
+            out["changed"] = True
+    cfg = ow.goose_config(root)
+    out["on"] = sorted(str(v.get("display_name") or k) for k, v in cfg["extensions"].items()
+                       if isinstance(v, dict) and v.get("enabled") and k not in ow.KEPT_ON)
+except ow.ConfigError as exc:
+    out["error"] = str(exc)
+problem, provider = ow.check_provider(root)
+out["problem"], out["provider"] = problem, provider
+# the person's step is needed when no provider is chosen yet or the one chosen runs its own agent; any other problem
+# is the script's to fix (the adapter, the extensions) or a message to show
+extra = ow.launchd_env("GOOSE_ADDITIONAL_CONFIG_FILES")
+chosen = ow.launchd_env("GOOSE_PROVIDER") or ow.provider_of(cfg) if "error" not in out else None
+out["needs_choice"] = not extra and "error" not in out and (not chosen or chosen in ow.AGENT_PROVIDERS)
+out["provider"] = provider or chosen
+print(json.dumps(out))
+PY
+}
+field() { printf '%s' "$1" | jq -r "$2"; }
+
+install_acp() {  # step 6: the demo's own Claude Code adapter, pinned, under ~/ard-demo (never npm install -g)
+  local pkg="$DEMO/acp/node_modules/@agentclientprotocol/claude-agent-acp/package.json"
+  if [ "$(jq -r .version "$pkg" 2>/dev/null)" = "$ACP_VERSION" ] && [ -x "$DEMO/acp/node_modules/.bin/claude-agent-acp" ]; then
+    already "the demo's Claude Code adapter: already installed ($ACP_VERSION)"
+  else
+    say "  Installing the demo's own Claude Code adapter $ACP_VERSION into $DEMO/acp (only the demo uses it) ..."
+    DOING="installing the Claude Code adapter"
+    run npm install --prefix "$DEMO/acp" "@agentclientprotocol/claude-agent-acp@$ACP_VERSION"
+  fi
+}
+claude_signed_in() { claude auth status 2>/dev/null | jq -e '.loggedIn == true' >/dev/null 2>&1; }
+need_login_keychain() {  # $1: what did not happen. A sign-in cannot be saved on a HOME with no login keychain (#1126)
+  security login-keychain >/dev/null 2>&1 \
+    || stop "$1 This macOS session cannot read a login keychain, where Claude Code saves the sign-in (HOME is $HOME). Run the set-up from your own macOS account, with HOME set to your user folder, then run it again."
+}
+claude_sign_in_failed() {  # with no keychain another try cannot help
+  need_login_keychain "$1"
+  stop "$1 Run this again to try once more."
+}
+claude_code() {  # the claude CLI and its sign-in, for Claude Code ACP
+  if command -v claude >/dev/null 2>&1; then already "Claude Code: already installed"
+  else
+    say "  Installing Claude Code with Homebrew (brew install --cask claude-code) ..."
+    DOING="installing Claude Code"
+    run brew_install --cask claude-code
+  fi
+  if claude_signed_in; then already "Claude Code: already signed in"; return 0; fi
+  need_login_keychain "Claude Code is not signed in."  # before the sign-in opens a browser page and macOS a keychain dialog
+  say "  Sign in to Claude Code: a browser page opens; sign in there with your Claude account, then come back here."
+  claude auth login || claude_sign_in_failed "the Claude Code sign-in did not finish."
+  claude_signed_in || claude_sign_in_failed "Claude Code is still not signed in."
+}
+
+start_demo_goose() {
+  DOING="starting the demo's own Goose"
+  run "$VPY" "$SKILLS/demo/ard/goose/open-windows.py" --goose-only
+}
+
+# Set-up step 8, the person's one step: choose the model, sign in, check that it answers.
+choose_model() {
+  local choice status
+  say ""
+  say "One step is yours: choose the model the demo's Goose windows use."
+  say "  1  Claude Code (your Claude subscription)"
+  say "  2  Another provider: ChatGPT Codex (a ChatGPT sign-in) or an API key (Google, OpenAI, Anthropic and others)"
+  while :; do
+    ask "Type 1 or 2, then press Return: "
+    choice=$REPLY
+    case "$choice" in 1|2) break ;; esac
+  done
+  if [ "$choice" = 1 ]; then install_acp; claude_code; QUIET_STEP=1; fi
+  quit_goose
+  say "  Starting the demo's own Goose ..."
+  start_demo_goose
+  say ""
+  say "In the Goose window that just opened (maximize it if it is small):"
+  say "  1. Click Connect to a Provider."
+  if [ "$choice" = 1 ]; then
+    say "  2. Type claude in the search box, pick Claude Code ACP, wait for \"ACP adapter found\", then click Continue."
+  else
+    say "  2. Pick your provider and follow its screens: ChatGPT Codex, then sign in; or Google, OpenAI or Anthropic,"
+    say "     then paste your API key. Only the demo's Goose keeps it."
+  fi
+  say "  3. On the privacy screen, untick \"Share anonymous usage data\" if you like, then click Get Started."
+  say "  4. Type hello in the chat and check that it answers."
+  while :; do
+    ask "When it has answered, press Return here: "
+    quit_goose
+    status=$(goose_status off) || stop "the demo Goose's settings could not be read."
+    [ "$(field "$status" '.error // ""')" = "" ] || stop "$(field "$status" .error)"
+    [ "$(field "$status" .changed)" = false ] || EXTENSIONS_TURNED_OFF=1
+    if [ "$(field "$status" .needs_choice)" = false ]; then break; fi
+    say ""
+    # with no model chosen yet, open-windows.py's message points at a command; this step is where the person is
+    if [ "$(field "$status" '.provider // ""')" = "" ]; then say "  Not yet: no model is chosen in the demo's Goose."
+    else say "  Not yet: $(field "$status" .problem)."; fi
+    say "  Starting the demo's Goose again: choose the model as above."
+    start_demo_goose
+  done
+}
+
+goose_settings_step() {
+  local status provider
+  status=$(goose_status) || stop "the demo Goose's settings could not be read."
+  say "The demo's own Goose (its settings: $(field "$status" .root); your own Goose is never changed) ..."
+  [ "$(field "$status" '.error // ""')" = "" ] || stop "$(field "$status" .error)"
+  if [ "$(field "$status" .needs_choice)" = true ]; then
+    choose_model
+  else
+    already "model: already chosen ($(field "$status" .provider))"
+  fi
+  status=$(goose_status) || stop "the demo Goose's settings could not be read."
+  provider=$(field "$status" '.provider // ""')
+  if [ "$provider" = claude-acp ]; then install_acp; claude_code; fi
+  QUIET_STEP=0
+  # step 9: every extension off, so each window's agent has only its own demo tools and cannot click the payment dialog
+  if [ "$(field "$status" '.on | length')" != 0 ]; then
+    quit_goose
+    status=$(goose_status off) || stop "the demo Goose's settings could not be read."
+    [ "$(field "$status" '.error // ""')" = "" ] || stop "$(field "$status" .error)"
+    EXTENSIONS_TURNED_OFF=1
+  fi
+  if [ "$EXTENSIONS_TURNED_OFF" = 1 ]; then say "  Turned off every Goose extension in the demo's Goose."
+  else already "Goose extensions: already all off"; fi
+  [ "$(field "$status" '.on | length')" = 0 ] \
+    || stop "these Goose extensions are still on: $(field "$status" '.on | join(", ")'). One switched on in /etc/goose/config.yaml cannot be switched off here; ask whoever looks after this Mac."
+  status=$(goose_status) || stop "the demo Goose's settings could not be read."
+  [ "$(field "$status" '.problem // ""')" = "" ] || stop "$(field "$status" .problem)"
+  PROVIDER=$(field "$status" .provider)
+  case "$PROVIDER" in  # Sherlock2 on #365: the summary names the provider, by the name its screen shows
+    claude-acp) PROVIDER="Claude Code (adapter $ACP_VERSION)" ;;
+    chatgpt_codex) PROVIDER="ChatGPT Codex" ;;
+    google) PROVIDER=Google ;;
+    openai) PROVIDER=OpenAI ;;
+    anthropic) PROVIDER=Anthropic ;;
+  esac
+}
+
+# Last: a real stamp on a throwaway log, so a witness whose home page answers but that takes no stamps stops the set-up
+# here and not in the middle of a run (evidencebook-skills#359; demo/ard/witness_check.py).
+witness_step() {
+  # testbed.sh hands this check to the testbed, which measures the hosted witness and offers the local one when it is
+  # slow (evidencebook-skills#382): a slow or refusing hosted witness must not stop the set-up before that offer
+  if [ "${ARD_SETUP_WITNESS:-}" = testbed ]; then
+    say "Action State's witness: the testbed measures it next."
+    return 0
+  fi
+  say "Action State's witness: one test stamp (it can take up to a minute) ..."
+  local out
+  if out=$(ARD_EVIDENCEBOOK="$DEMO/evidencebook" CAPSULECTL_DEAL="$PLUGINS/capsulectl-deal" \
+           "$VPY" "$SKILLS/demo/ard/witness_check.py" 2>&1); then
+    say "  $out"
+  else
+    stop "$out"
+  fi
+}
+
+# The commits this set-up built from, printed and kept in $DEMO/resolved.txt (a hand run's or CI's record of what "main"
+# meant that day). It is written whole and only after every build passed, so a stop midway leaves the last good record.
+record_resolved() {
+  local mode=release tmp built digest=""
+  [ "$MAIN_MODE" = 0 ] || mode=main
+  if [ "$MAIN_MODE" = 1 ]; then
+    digest=$(awk '{print $1}' "$VIEWER_MAIN/history-view.iife.js.sha256")
+    [ "${#digest}" = 64 ] || stop "the History script's checksum in $VIEWER_MAIN is missing or unreadable; run this again."
+  fi
+  tmp=$(mktemp "$DEMO/resolved.XXXXXX") || stop "$DEMO/resolved.txt could not be written."
+  {
+    printf 'mode: %s\n' "$mode"
+    [ "$MAIN_MODE" = 1 ] || printf 'release-set: %s\ncapsulectl: %s\ncapsule-engine-asset: %s\ncapsule-engine-sha256: %s\n' "$RELEASE_SET" "$CORE_V" "$ENGINE_ASSET" "$ENGINE_DIGEST"
+    # the full commit of a tried evidencebook-skills ref (ARD_SKILLS_REF), so a later --update stays on it even if the branch moves
+    [ "$MAIN_MODE" = 0 ] || [ -z "${ARD_SKILLS_REF:-}" ] || printf 'evidencebook-skills-ref: %s\n' "$(git -C "$SKILLS" rev-parse HEAD)"
+    printf 'evidencebook: %s\ncapsule-cli: %s\n' "$EVIDENCEBOOK_COMMIT" "$CAPSULE_CLI_COMMIT"
+    [ "$MAIN_MODE" = 0 ] || printf 'capsule-engine: %s\n' "$CAPSULE_ENGINE_COMMIT"
+    if [ "$MAIN_MODE" = 1 ]; then  # the repository's name is the key, as for the others; the script's digest is what pages.py reads
+      printf 'capsule-viewer: %s\ncapsule-viewer-history-sha256: %s\n' "$VIEWER_COMMIT" "$digest"
+    fi
+  } >"$tmp" || stop "$DEMO/resolved.txt could not be written."
+  mv -f "$tmp" "$DEMO/resolved.txt" || stop "$DEMO/resolved.txt could not be written."
+  built="evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), evidencebook $EVIDENCEBOOK_COMMIT, capsule-cli $CAPSULE_CLI_COMMIT, $([ "$MAIN_MODE" = 0 ] && engine_label || echo "capsule-engine $CAPSULE_ENGINE_COMMIT")"
+  [ "$MAIN_MODE" = 0 ] || built="$built, capsule-viewer $VIEWER_COMMIT"
+  say "Built from ($mode, recorded in $DEMO/resolved.txt): $built."
+}
+
+main() {
+  set -euo pipefail
+  local arg
+  for arg in ${1+"$@"}; do
+    case "$arg" in
+      --real-rail) REAL_RAIL=1 ;;
+      --main) MAIN_MODE=1 ;;
+      --update) UPDATE_ONLY=1 ;;  # with --main: resolve, build what moved and record, nothing else (demo.py reset)
+      --continue) CONTINUED=1 ;;  # set by this script when it hands over to the checkout's copy (step 2)
+      -h|--help) say "Sets up the ARD demo on this Mac (RUNBOOK.md, \"Set up, once\"). Run it again at any time: it skips what is done."
+                 say "  --real-rail  also check for Rust, which the real rail needs"
+                 say "  --main       Action State's own runs: build evidencebook, capsule-cli, capsule-engine and capsule-viewer from their main"
+                 say "  --update     with --main: only resolve main again, rebuild what moved and record it (no Goose or witness step)"; return 0 ;;
+      *) stop "unknown option $arg (the options are --real-rail, --main and --update)." ;;
+    esac
+  done
+  [ "$UPDATE_ONLY" = 0 ] || [ "$MAIN_MODE" = 1 ] || stop "--update is for --main only: a release set-up has nothing to follow."
+  # A set-up that fails or is stopped leaves no marker (see the end of this function); --update is the reset's own call.
+  [ "$UPDATE_ONLY" = 1 ] || rm -f "$DEMO/.main-resolved"
+  LOG=$(mktemp "${TMPDIR:-/tmp}/ard-setup.XXXXXX")
+  KEEP_LOG=0
+  trap '[ "$KEEP_LOG" = 1 ] || rm -f "$LOG"' EXIT
+  prerequisites
+  if [ "$CONTINUED" = 0 ]; then
+    say "Getting the code into $DEMO ..."
+    mkdir -p "$DEMO"
+    # evidencebook-skills runs at main; ARD_SKILLS_REF names another ref, only to try a branch before it merges. The ref tried
+    # is recorded in resolved.txt (record_resolved), and --update (the reset's call, in a terminal without the variable) keeps
+    # it unless ARD_SKILLS_REF names another (#669). Exported so the checkout's own copy, which writes the record, sees it.
+    local skills_ref=${ARD_SKILLS_REF:-}
+    if [ -z "$skills_ref" ] && [ "$UPDATE_ONLY" = 1 ] && [ -f "$DEMO/resolved.txt" ]; then
+      skills_ref=$(awk -F': ' '$1 == "evidencebook-skills-ref" {print $2}' "$DEMO/resolved.txt")
+    fi
+    if [ -n "$skills_ref" ]; then export ARD_SKILLS_REF="$skills_ref"; else unset ARD_SKILLS_REF; fi
+    at_commit evidencebook-skills "${skills_ref:-origin/main}"
+    # The checkout's own copy of this script does the rest, with the pins of the commit just checked out.
+    rm -f "$LOG"
+    exec /bin/bash "$SKILLS/demo/ard/setup.sh" --continue ${1+"$@"}
+  fi
+  read_tool_pins
+  if [ "$MAIN_MODE" = 1 ]; then
+    say "Resolving evidencebook, capsule-cli, capsule-engine and capsule-viewer at main ..."
+    at_commit evidencebook origin/main built
+    at_commit capsule-cli origin/main built
+    at_commit capsule-engine origin/main built
+    at_commit capsule-viewer origin/main built
+    VIEWER_COMMIT=$(git -C "$DEMO/capsule-viewer" rev-parse HEAD)
+    EVIDENCEBOOK_COMMIT=$(git -C "$DEMO/evidencebook" rev-parse HEAD)
+    CAPSULE_CLI_COMMIT=$(git -C "$DEMO/capsule-cli" rev-parse HEAD)
+    CAPSULE_ENGINE_COMMIT=$(git -C "$DEMO/capsule-engine" rev-parse HEAD)
+    CORE_V="main-${CAPSULE_CLI_COMMIT:0:7}"
+    PLUGIN_V="main-${EVIDENCEBOOK_COMMIT:0:7}"
+  else
+    say "Finding the newest release set ..."
+    resolve_release_set
+    viewer_stage  # before the checkout moves, so a download that fails leaves the old set-up as it was
+    at_commit evidencebook "$EVIDENCEBOOK_COMMIT"
+  fi
+  export GOTOOLCHAIN=auto PATH="$LOCAL_BIN:$PATH"
+  if [ "$MAIN_MODE" = 1 ]; then capsulectl_main_step; else capsulectl_step; viewer_publish; fi
+  engine_and_venv_step
+  record_resolved  # before Goose and the witness, which need a person: the commits are on record whatever stops later
+  if [ "$UPDATE_ONLY" = 1 ]; then say "Main is followed: the demo is built from the commits above."; return 0; fi
+  goose_step
+  goose_settings_step
+  witness_step
+  say ""
+  say "Set-up is done at evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), capsulectl $CORE_V (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), $(engine_label)$([ "$MAIN_MODE" = 0 ] || printf ', capsule-viewer %s' "${VIEWER_COMMIT:0:7}"), Goose Desktop $GOOSE_VERSION, provider $PROVIDER."
+  # testbed.sh runs the set-up and then brings everything up itself: no page to go to next
+  [ "${ARD_SETUP_WITNESS:-}" = testbed ] || say "Next: \"In every terminal\" in the RUNBOOK."
+  # Tell the run's reset that this set-up has just resolved and built main, so it does not print it all again (#542). A child
+  # cannot set its parent's environment, so it is a file, and only this path reaches a testbed.sh that started before the
+  # fix (the running file is the old text, which sets no flag; it still runs this copy of the set-up and the new testbed.py).
+  # It names the checkout commit, the time and the testbed.sh process (our parent, which becomes testbed.py by exec).
+  if [ "${ARD_SETUP_WITNESS:-}" = testbed ] && [ "$MAIN_MODE" = 1 ]; then
+    printf '%s %s %s\n' "$(git -C "$SKILLS" rev-parse HEAD)" "$(date +%s)" "$PPID" > "$DEMO/.main-resolved.tmp" &&
+      mv -f "$DEMO/.main-resolved.tmp" "$DEMO/.main-resolved"
+  fi
+}
+
+main ${1+"$@"}
+exit

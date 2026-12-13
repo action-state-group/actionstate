@@ -1,0 +1,196 @@
+# ard-demo-buyer -- the ARD two-seller demo's admission pack, in admission pack
+# profile v0 (docs/admission-pack-profile-v0.md). A DEMO pack: derived from
+# admission-baseline@1 with msat-scale tiers, the demo's own trust roots (its
+# witness and controller), no claims-held row, a band-history row and the
+# baseline 1.1.0's dispute rows (#280). Every number is a placeholder for the
+# demo only, never a recommendation.
+#
+# The buyer skill (skills/buy-with-evidence) points at it on the demo host.
+# 2.0.0 (#285): the card is a standard_history/3 card, whose dispute tally the
+# disputes-against row reads with no on_unread interim (profile section 3.3: a
+# card that carries the tally is read, and a missing tally limits); the
+# selection rows are gone, since no verb serves a selection/1 answer; the
+# witness trust root is Action State's hosted witness key.
+# 2.1.0 (#401): the band-history row reads from T1, the same row as the
+# baseline and Muse buyer packs (Steven, 2026-11-26), with no ask.
+#
+# Outcomes are quoted: YAML 1.1 reads a plain NO as false.
+pack_id: demo/ard_admission/2.1.0
+pack_version: 2.1.0
+scope:
+  kind: admission
+source: "demo copy of evidencebook-skills admission-baseline@1; placeholder thresholds, for this demo only, except the band row, which is the baseline's"
+
+outcomes: ["GO", "ASK", "LIMIT", "NO"]
+# A missing input limits to T0; it is never a silent GO.
+missing: "LIMIT"
+
+# The mapping table: what each accepted currency's band is counted in. No
+# conversion across units: a sat band and a USD band are never compared.
+accept:
+  msat: {band: sat, scale: -3}
+  BTC: {band: sat, scale: 8}
+  sat: {band: sat, scale: 0}
+  USD: {band: USD, scale: 0}
+  USDC: {band: USD, scale: 0}
+  USDT: {band: USD, scale: 0}
+
+# A deal sits in the first tier whose ceiling for its band unit holds the
+# band's decade. Above the highest tier that names its unit nothing is
+# offered: a deal above T2, in sat or USD, is LIMIT at that tier
+# with source above_tier, unless a NO row or a missing input decides first or
+# a row lowers the tier.
+tiers:
+  - id: T0
+    max_decade: {sat: -3, USD: -1}  # under 10 msat
+  - id: T1
+    max_decade: {sat: -1, USD: 0}   # under 1,000 msat
+  - id: T2
+    max_decade: {sat: 0, USD: 2}    # under 10,000 msat
+
+budget:
+  max_asks: 3                   # placeholder
+  deadline_s: 86400             # placeholder: an unanswered ask is absence after a day
+
+# Whose word counts: placeholders until the operator names its own.
+trust_roots:
+  controllers: [demo-controller]
+  witnesses: ["39bb654c9dc0afe1c0edef0deffaa69099b8518836c9ba26e0491535840f96b5"]  # Action State's hosted witness
+  judges: [placeholder-judge]
+
+rows:
+  # T0: platform facts, the operator's lists and our own adjudicated history.
+  # These are the only rows that decide NO. A micro deal needs no card.
+  - id: attestation
+    statement: The platform does not report the counterparty's release attestation as invalid.
+    source: platform
+    check: platform.attestation_not_invalid
+    from: T0
+    on_fail: "NO"
+  - id: owner-signed
+    statement: The platform reports the counterparty's release as owner-signed.
+    source: platform
+    check: platform.owner_signed
+    from: T0
+    on_fail: "record"
+  - id: deny-list
+    statement: The counterparty is not on the operator's deny list.
+    source: operator
+    check: operator.not_deny_listed
+    from: T0
+    on_fail: "NO"
+  - id: allow-list
+    statement: When the operator keeps an allow list, the counterparty is on it.
+    source: operator
+    check: operator.allow_listed
+    from: T0
+    on_fail: "NO"
+  - id: adverse-adjudication
+    statement: No adjudication this party holds went against the counterparty in the last 180 days.
+    source: own_history
+    check: own.no_adverse_adjudication
+    params: {window_days: 180}  # placeholder
+    from: T0
+    on_fail: "NO"
+  # Our own book, recorded at every tier and gating none.
+  - id: own-settled
+    statement: This party's own book holds a settled deal with the counterparty.
+    source: own_history
+    check: own.settled
+    params: {min: 1}            # placeholder
+    from: T0
+    on_fail: "record"
+  - id: own-corroboration
+    statement: This party holds the counterparty's half of an exchange.
+    source: own_history
+    check: own.held_halves
+    params: {min: 1}            # placeholder
+    from: T0
+    on_fail: "record"
+
+  # T1: the card is required, fresh and witnessed, with a track record in the
+  # deal's band or one above it and a controller declared. A missing or stale
+  # card limits to T0; the pack asks for no card (Steven, 2026-11-25, Q6:
+  # buzz 5c625586). The band row is the baseline's and the Muse buyer pack's
+  # (Steven, 2026-11-26, #401), read one decade at a time: bands are not
+  # added across decades.
+  - id: card-verified
+    statement: The counterparty's card verifies under the key that presents it.
+    source: card
+    check: card.verified
+    from: T1
+    on_fail: "LIMIT"
+  - id: card-fresh
+    statement: The card's latest checkpoint is at most 7 days old.
+    source: card
+    check: card.fresh
+    params: {max_age_s: 604800}  # placeholder
+    from: T1
+    on_fail: "LIMIT"
+  - id: card-witnessed
+    statement: A witness in this pack's trust roots receipted the card's latest checkpoint.
+    source: card
+    check: card.witnessed
+    from: T1
+    on_fail: "LIMIT"
+  - id: band-history
+    statement: In one band at or above the deal's, the card shows at least 10 decided deals, of which at most 100 per thousand did not hold.
+    source: card
+    check: card.band_history_or_stake
+    params: {k: 10, step_decades: 0, max_adverse_permille: 100}  # Steven's numbers (#385, #401)
+    from: T1
+    on_fail: "LIMIT"
+  - id: controller-declared
+    statement: The card's key declares the controller it is bound to.
+    source: card
+    check: card.controller_declared
+    from: T1
+    on_fail: "LIMIT"
+  - id: disputes-against
+    statement: The counterparty's card shows no dispute about it decided against it, out of the disputes decided.
+    source: card
+    check: card.disputes_against
+    params: {max: 0}              # placeholder; LIMIT on any loss (Steven, #280)
+    from: T1
+    on_fail: "LIMIT"
+  - id: open-disputes
+    statement: The counterparty's card shows how many disputes about it are still open, out of all it received.
+    source: card
+    check: card.open_disputes
+    params: {max: 0}              # placeholder
+    from: T1
+    on_fail: "record"             # recorded only: anyone can open one (as the baseline)
+  - id: no-conflicting-deal
+    statement: No deal with the counterparty is CONFLICTING in this party's own book.
+    source: own_history
+    check: own.no_conflicting
+    from: T1
+    on_fail: "LIMIT"
+
+  # T2: the controller in our trust roots.
+  - id: controller-trusted
+    statement: The controller the card declares is in this pack's trust roots.
+    source: card
+    check: card.controller_trusted
+    from: T2
+    on_fail: "LIMIT"
+  - id: independence
+    statement: Vouches from distinct controllers, not the counterparty's own, are counted.
+    source: vouch
+    check: vouch.distinct_controllers
+    params: {min: 3}            # placeholder
+    from: T2
+    on_fail: "record"
+  - id: adjacent-domain
+    statement: The disclosed history is from the same kind of work as the proposed deal.
+    source: judged
+    check: judged
+    from: T2
+    on_fail: {cap: T1}
+  # Stake is a row source only: recorded, deciding nothing, with no bond terms.
+  - id: stake
+    statement: Collateral posted on this deal covers its amount in the deal's band unit.
+    source: stake
+    check: stake.covers_deal
+    from: T2
+    on_fail: "record"

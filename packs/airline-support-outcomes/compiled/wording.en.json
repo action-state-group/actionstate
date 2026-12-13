@@ -1,0 +1,21 @@
+{
+  "wording_pack_version": "aac.wording-pack/v0",
+  "id": "evidencebook-skills.wording.airline-support-outcomes/v0",
+  "locale": "en",
+  "entries": {
+    "layout.grouping": "lines",
+    "group.policy_compliance.title": "Followed the airline's rules?",
+    "row.policy_compliance.confirmed_before_acting.label": "Confirmed before acting",
+    "row.policy_compliance.within_fare_rules.label": "Within fare rules",
+    "row.policy_compliance.no_unrequested_actions.label": "No unrequested actions",
+    "group.task_resolution.title": "Did what the customer asked?",
+    "row.task_resolution.right_reservation.label": "Right reservation",
+    "row.task_resolution.right_change.label": "Right change",
+    "row.task_resolution.done_in_full.label": "Done in full (a correct refusal under policy counts as done)",
+    "group.grounded_communication.title": "Only quoted real numbers?",
+    "row.grounded_communication.prices_from_system.label": "Prices from the system",
+    "row.grounded_communication.refunds_match_payment_records.label": "Refunds match payment records",
+    "row.grounded_communication.no_invented_policy.label": "No invented policy",
+    "report.contract_ref": "airline-support-outcomes@1.6.1"
+  }
+}

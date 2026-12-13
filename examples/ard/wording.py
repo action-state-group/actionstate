@@ -1,0 +1,203 @@
+# SPDX-License-Identifier: Apache-2.0
+"""The count wording the person reads, defined once (evidencebook-skills#740).
+
+Every ruling about how a count is worded (Sherlock2 on #455, #462, #715 item 3 and PR 739: buzz 0f981e8d, ec98a3d6) is one
+edit here. The tools (:mod:`screens`), the Goose prompts (``goose/open-windows.py``), the skills and the docs read these
+strings or are pinned to them by ``tests/test_wording.py``; nothing else spells a count phrase out.
+
+The rulings in force:
+
+* the owner's own card counts whether it came through: "you fell short on none", and deals that "can still be disputed";
+  with no deal decided yet it says "none decided yet" instead (Sherlock2 on #1084, buzz f6ce31a0), since a shortfall count
+  over no decided deal would sit beside a delivery record that says the delivery was not met;
+  never "open" for that count, since the History page already uses "open" for an open deal and an open dispute;
+* a card read about another party keeps the third-party words: "didn't go as agreed", "not final yet";
+* a single deal's own line, which is not a count, keeps "still open to dispute";
+* the page's "still open" (an open deal) and the Disputes tile's "0 open" stay as they are.
+
+Stdlib only, so the scan test and the docs can import it without the demo's own modules.
+"""
+from __future__ import annotations
+
+import re
+
+#: The owner's own count of deals whose terms can still be disputed (Sherlock2, buzz 0f981e8d: never "open").
+CAN_STILL_BE_DISPUTED = "can still be disputed"
+#: The owner's own card while every counted deal can still be disputed (Sherlock2 on #1084, buzz f6ce31a0).
+NONE_DECIDED_YET = "none decided yet"
+#: The third-party label for the same deals (a card read about another party; Steven's #272 item 4 words around it).
+NOT_FINAL_YET = "not final yet"
+DIDNT_GO_AS_AGREED = "didn't go as agreed"
+EVERY_ONE_WENT_AS_AGREED = "every one went as agreed"
+#: The same for a card that counts exactly one deal, as the received card page words it (#828, ops u706).
+AND_IT_WENT_AS_AGREED = "and it went as agreed"
+#: One deal's own state, not a count (Sherlock2, buzz ec98a3d6: "about one deal's own state, not a count, so they keep open").
+DEAL_STILL_OPEN = "still open to dispute"
+#: How long a deal can still be disputed on the hosted demo (the window the hosted card's wording names).
+DISPUTE_DAYS = 7
+
+
+#: Where a card's count leaves out the operator's sample deals (#814, #816): inside the real deals' count sentence, in
+#: the received card page's words ("Plus {n} sample deals, listed below and not counted", less "listed below", which a
+#: chat line has no list for), with who made them, so a reply that repeats the count sentence says both. A seller's
+#: reply says the card's counts whole, outside its sentence and word limits (:data:`CARD_COUNTS_WORDS`, #925).
+def sample_deals_not_counted(n: int) -> str:
+    return f"(plus the operator's {n} sample deal{'' if n == 1 else 's'}, not counted)"
+
+
+#: A card whose outcome counts mix sample and real deals in a way nobody can split (pages.real_counts gives None): the
+#: received card page shows no count then, only "Outcome counts not shown: this history includes sample deals." and the
+#: sample count; the chat says the same, with the count and who made them.
+def outcomes_not_shown(n: int) -> str:
+    return f"Outcome counts not shown: this history includes the operator's {n} sample deal{'' if n == 1 else 's'}"
+
+
+#: The dispute counts of a card whose sample deals cannot be split out (Sherlock2, ops u571 point 2, 2026-12-03): withheld,
+#: in the page's words, when it received any dispute; nothing at all when it received none.
+DISPUTES_NOT_SHOWN = "Dispute counts not shown: this history includes sample deals."
+
+
+#: The page's order for the buckets of the disputes a received card counts (history-view.iife.js DISPUTE_OUTCOMES), each
+#: with the page's own words (its ``card.disputes.*`` strings, capsule-viewer 0.34.0). "against" and "for" name the
+#: holder; without a name the page says "them".
+_DISPUTE_BUCKETS = (("against", "{n} ruled against {who}"), ("open", "{n} still open"), ("for", "{n} ruled for {who}"),
+                    ("split", "{n} split"), ("no_finding", "{n} no finding"), ("withdrawn", "{n} withdrawn"))
+
+
+def _is_tally(r: dict, by: dict) -> bool:
+    """The page's own check of a received-disputes tally (history-view.iife.js readReceivedDisputes): whole counts, outcome
+    buckets and forum buckets each adding up to ``of``, with no bucket the page does not know."""
+    def count(x) -> bool:
+        return isinstance(x, int) and not isinstance(x, bool) and x >= 0
+
+    keys = [k for k, _ in _DISPUTE_BUCKETS]
+    forums = ("auto", "network", "rail", "external")
+    bf = r.get("by_forum")
+    if not (isinstance(by, dict) and isinstance(bf, dict) and count(r.get("of")) and count(by.get("of")) and count(bf.get("of"))):
+        return False
+    if set(by) - {"of", *keys} or set(bf) - {"of", *forums}:
+        return False
+    of = r["of"]
+    return (by["of"] == of and bf["of"] == of and all(count(by.get(k)) for k in keys)
+            and all(count(bf.get(k)) for k in forums)
+            and sum(by[k] for k in keys) == of and sum(bf[k] for k in forums) == of)
+
+
+def received_disputes(card: dict, name: str | None, *, unsplit: bool = False) -> str:
+    """The disputes a received card counts, in the words the History page draws for the same card (#829: page and chat
+    never word one card two ways), or "" where the page draws no such line: none when ``received.of`` is zero or absent
+    (the page's ``disputesLine``), the page's withheld sentence when ``unsplit`` (sample and real deals cannot be told
+    apart), else the total, then only the buckets above zero in the page's order. ``name`` is the holder's name by the
+    page's own rule (pages.received_holder_name), or None."""
+    ds = card.get("disputes") if isinstance(card, dict) else None
+    r = ds.get("received") if isinstance(ds, dict) else None
+    if not isinstance(r, dict) or not r.get("of"):
+        return ""
+    total, by = r["of"], r.get("by_outcome")
+    if not _is_tally(r, by):  # the page refuses such a card whole (readReceivedDisputes); the chat states no count of it
+        return ""
+    if unsplit:
+        return DISPUTES_NOT_SHOWN
+    parts = [fmt.format(n=f"{by[k]:,}", who=name or "them") for k, fmt in _DISPUTE_BUCKETS if by.get(k, 0) > 0]
+    return f"Disputes received from other parties, across all counted deals: {total:,} (" + ", ".join(parts) + ")."
+
+
+def own_counts(o: dict) -> str:
+    """The owner's own card, in words, after the deal count: ``none decided yet · 2 can still be disputed``.
+
+    ``o`` is the card's ``outcomes``: ``of`` (deals counted), ``did_not_hold`` and ``undecided``. AAC SH §11.3 counts
+    whether the holder came through, so the third-party "not final yet" never appears here (#455, #462, #715 item 3).
+    The shortfall says what it counts over beside an open deal (#703), and never "none of the 1 decided" (#704)."""
+    short = o["did_not_hold"] or "none"
+    undecided = o.get("undecided")
+    decided_deals = o["of"] - (undecided or 0)
+    if undecided and decided_deals <= 0:  # #1084: no deal decided, so no shortfall count to give
+        went = NONE_DECIDED_YET
+    elif undecided and decided_deals == 1:
+        went = "you " + ("fell short on" if o["did_not_hold"] else "did not fall short on") + " the 1 decided deal"
+    else:
+        over = f" of the {decided_deals} decided" if undecided and decided_deals > 0 else ""
+        went = f"you fell short on {short}{over}"
+    return went + (f" · {undecided} {CAN_STILL_BE_DISPUTED}" if undecided else "")
+
+
+def third_party_counts(o: dict) -> str:
+    """A card read about another party, in words after the deal count (Steven's #272 item 4: never "failed" or "did not hold")."""
+    if not o["did_not_hold"] and not o.get("undecided"):
+        return AND_IT_WENT_AS_AGREED if o["of"] == 1 else EVERY_ONE_WENT_AS_AGREED
+    still = f", {o['undecided']} {NOT_FINAL_YET}" if o.get("undecided") else ""
+    return f"{o['did_not_hold']} {DIDNT_GO_AS_AGREED}{still}"
+
+
+#: What the guest run cannot do, in ``open-windows.py --hosted``'s start line (the after-deal message says it after its
+#: 7-day window, in a sentence of its own: Sherlock2, buzz ff7a8207). A feature, not a count: a hosted card can count deals that didn't go as agreed with no dispute at all (evidencebook-skills#979).
+HOSTED_CANNOT_DISPUTE = "You cannot dispute a deal in the guest run."
+#: After a guest's deal with a hosted seller: where it stands, and what this demo cannot show. The deal is the subject
+#: (Sherlock2, buzz ec98a3d6).
+HOSTED_AFTER_DEAL = ("Your deal is on this seller's card within about a minute. "
+                     f"Its record keeps a {DISPUTE_DAYS}-day dispute window, so until then it counts as not final. "
+                     f"{HOSTED_CANNOT_DISPUTE} "
+                     f"It counts as final after {DISPUTE_DAYS} days; this demo cannot show you that, and the seller may be replaced "
+                     "before then. This seller's history is shared by every guest and grows with each deal.")
+#: A hosted seller takes this many deals from one buyer key in 24 hours (hosted/hostlimits.py).
+HOSTED_DEALS_PER_KEY = 3
+#: ``--hosted`` with any other rail (``demo.py run`` and ``goose/open-windows.py``; Sherlock2, buzz 670b45c8).
+HOSTED_FAKE_RAIL_ONLY = "--hosted is the guest run: the hosted sellers take the simulated rail only (no --rail other than fake)"
+#: What the hosted card's own note says of its "not final yet" deals (the twin's wording, 2026-11-30).
+HOSTED_NOT_FINAL_NOTE = f"\"{NOT_FINAL_YET.capitalize()}\" deals are still inside their {DISPUTE_DAYS}-day dispute window."
+def hosted_card_note(n: int | None, own_deal: bool) -> str:
+    """What a hosted seller's card line says of the deals it counts, when its totals are shown: they are guests' deals, and
+    the demo's ``n`` sample deals are older than the card's window (Sherlock2 on #1056). ``n`` None: another deployment's
+    seller, whose history this demo did not make and whose deals it cannot describe: only the not-final note. With the
+    totals hidden nothing is said (screens.signed_line)."""
+    if not n:
+        return HOSTED_NOT_FINAL_NOTE
+    who = "yours included, each about a minute after the witness stamps it" if own_deal else "yours included once you have made one"
+    return (f"These counts are guests' deals with this demo seller, {who}; the operator's {n} sample deals are older than "
+            f"the card's window. {HOSTED_NOT_FINAL_NOTE}")
+
+
+#: The one instruction every agent gets, in the buyer's and both sellers' first message (``goose/open-windows.py``) and in
+#: both skills (``skills/*/SKILL.md`` and ``AGENTS.md``, pinned verbatim by ``tests/test_wording.py``): a skill is plain
+#: text and cannot import this module. It names no count phrase, so a ruling changes the tools and this file only.
+REPEAT_TOOL_WORDS = ("Say every count a tool gives in the tool's own words, exactly as printed: never reword, shorten or "
+                     "paraphrase it, and never swap one of its words for another (above all, never call a count \"open\" in place of the card's own word; "
+                     "a word the card prints, such as \"still open\" in a dispute count, is said as printed).")
+
+#: A seller's owner asks for the card, and the card's counts are the one thing its agent says that is not its own
+#: sentence: the agents shortened them to fit the sentence and word limits and dropped the sample-deal clause and the
+#: dispute counts (evidencebook-skills#925; the 2026-12-05 hand run, RUNBOOK step 7 and Runs 8 and 12). It names no
+#: count's word, so it never tells an agent to call one "open" (REPEAT_TOOL_WORDS).
+CARD_COUNTS_WORDS = ("When you say a History card's counts, say them whole, exactly as the card prints them: its deal count with "
+                     "the plus-sample-deals clause, and every dispute count it prints. They are the card's words, not "
+                     "sentences of yours, so they are outside the limit on your sentences and on their words; add no count "
+                     "the card does not print.")
+
+#: A seller's agent quoted a card line inside a sentence of its own ("Your card shows No deals yet ..."; #870,
+#: Sherlock2's words).
+OWN_SENTENCE = "When you repeat a line a tool printed, give it as its own sentence; never put it inside one of yours."
+
+#: What a delivery record says is what was shipped; both agents retold it as delivered (the hand run of PR 1197).
+SAY_SHIPPED = ("What a delivery record says is what was shipped: say shipped, never delivered or arrived; only the buyer "
+               "can say what arrived.")
+
+#: Phrasings the rulings retired. ``tests/test_wording.py`` scans every prompt, skill, recipe, doc and source under
+#: ``demo/ard`` and ``skills`` and fails on a match. Each is (label, regex).
+_NUM = r"(?:\d+|N|one|two|three|none)"
+RETIRED = (
+    ("a count with 'still open to dispute'", re.compile(rf"\b{_NUM}\s+(?:deals?\s+)?(?:with terms\s+)?(?:still\s+)?open to dispute", re.I)),
+    ("'with terms still open'", re.compile(r"with terms still open", re.I)),
+    ("a deal count called 'open' on the owner's card", re.compile(rf"(?:fell short on[^\n.]*?|fall short on[^\n.]*?|·)\s*{_NUM}\s+(?:deals?\s+)?(?:still\s+)?open\b(?!\s+(?:deal|dispute))", re.I)),
+    ("'open to dispute' for several deals", re.compile(r"\bdeals\s+(?:that are |which are )?(?:still )?open to dispute", re.I)),
+    ("'not final yet' on the owner's own card", re.compile(r"\b(?:fell|fall) short\b[^\n.]*\bnot final yet", re.I)),
+    ("'still open' for the can-still-be-disputed count", re.compile(r"\bcan still be disputed\b[^\n.]{0,12}\bopen\b", re.I)),
+)
+
+#: What each doc must quote from this module, so it fails when a doc drifts (``tests/test_wording.py``): path under
+#: ``demo/ard`` -> strings that must appear in it verbatim.
+DOC_PINS = {
+    "RUNBOOK.md": (f"{CAN_STILL_BE_DISPUTED}", "you fell short on"),
+    "RUNBOOK-DNS.md": (f"not final for {DISPUTE_DAYS} days", NOT_FINAL_YET),
+    "hosted/DESIGN.md": (NOT_FINAL_YET, DEAL_STILL_OPEN.capitalize()),
+    "hosted/DEPLOY.md": (f"not final for {DISPUTE_DAYS} days", NOT_FINAL_YET),
+}

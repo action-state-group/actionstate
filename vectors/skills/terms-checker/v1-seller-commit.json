@@ -1,0 +1,141 @@
+{
+  "commercial_bounds_opening": {
+    "bounds_commitment": "cce657f1fed26bb9fd20622cc6f3d6e8d5d986ff14d691052d1e9e6e13722987",
+    "document": {
+      "min_total_minor": 10,
+      "type": "commercial-bounds/v0"
+    },
+    "nonce": "5319549db2a224de6768be0c58a2dd03e921fc7ab6086b0856fb736fef6913b8"
+  },
+  "history": [],
+  "history_scope": {
+    "complete": true,
+    "days": 31,
+    "max_records": 1000
+  },
+  "offer": {
+    "digest": "2f90be93bbcab1709544b0b889c574bc5ca4fc113bdbd324068524b09ec84cad",
+    "record": {
+      "x-deal-v1": {
+        "profile": "x-deal-v1",
+        "canonicalization": "jcs",
+        "deal_id": "deal-a2254fec92dde636",
+        "record_type": "propose",
+        "at": "2026-12-07T11:48:12Z"
+      },
+      "body": {
+        "role": "buyer",
+        "to": "6add7b06a3b2e1adef3c06f3c59a5298e7295186f56d47c4f22ad8621f38c56e",
+        "terms": {
+          "item": "fox sticker",
+          "quantity": 1,
+          "price_minor": 50,
+          "currency": "USD"
+        },
+        "pack_digest": "3bac868541cc4b78906ae3d714375a31ff38156c570a6b01e361587a0d9467e4",
+        "stated_at": "2026-12-07T11:48:12Z",
+        "agree_by": "2099-11-30T00:00:00Z",
+        "terms_rows": {
+          "rows": [
+            {
+              "id": "paid_as_agreed",
+              "owed_by": "buyer",
+              "owed": {
+                "amount_minor": 50,
+                "currency": "USD"
+              },
+              "due": {
+                "at": "2099-11-20T00:00:00Z"
+              },
+              "window_end": {
+                "at": "2099-12-01T00:00:00Z"
+              },
+              "recomputed": true
+            }
+          ],
+          "named": {}
+        },
+        "adjudicator": null,
+        "forums": [],
+        "witnesses": []
+      }
+    }
+  },
+  "party_role": "seller",
+  "record": {
+    "action_id": "deal-a2254fec92dde636/3",
+    "action_type": "fyi",
+    "agent_input": {
+      "body": {
+        "action": "commit",
+        "action_class": "agreement.accept",
+        "amount_minor": 75,
+        "channel": "other",
+        "currency": "USD",
+        "first_contact_channel": "other",
+        "material_fields_basis": "effa16bb95192a3208f24daa127a4f0ac387095e139856b7ce390ebd96b772c3",
+        "material_fields_changed": 1,
+        "offer_fields_basis": "52ddf74622010caba9ef3baf4d9600365e8670169fb4a56a3c5a5a1cea93739d",
+        "offer_fields_changed": 0,
+        "rule_inputs_version": 4,
+        "spend_minor": 0,
+        "taxonomy_version": "6",
+        "terms": {
+          "currency": "USD",
+          "handover": "shipped",
+          "item": "fox sticker",
+          "price_minor": 75,
+          "quantity": 1
+        }
+      },
+      "x-deal-v0": {
+        "at": "2026-12-07T11:48:13Z",
+        "baseline_ref": {
+          "digest": "7fb7f66693071adeb394e1c78312bd3a4927ce1379184eeaca801a948a625e2f",
+          "digest_alg": "SHA-256",
+          "type": "deal-record"
+        },
+        "canonicalization": "jcs",
+        "commit_alg": "sha256-jcs-nonce256",
+        "deal_id": "deal-a2254fec92dde636",
+        "prev": {
+          "digest": "a28e223006f1060d34c894d6f38a580af5ae7c28a5dd44c9e591007da5ad2035",
+          "digest_alg": "SHA-256",
+          "type": "deal-record"
+        },
+        "producer": {
+          "commit": "unknown",
+          "name": "capsulectl",
+          "version": "0.1.0-dev"
+        },
+        "profile": "x-deal-v0",
+        "record_type": "check",
+        "seq": 3
+      }
+    },
+    "assurance": {
+      "attestation_mode": "self_attested",
+      "effect_mode": "not_applicable",
+      "ledger_mode": "chained"
+    },
+    "canonicalization_id": "jcs",
+    "capsule_id": "5426bef6bb1ac377cbec9ea57203298b1fbb5016cd7f278f20a00dcd03db9472",
+    "chain": {
+      "parent_capsule_id": "50f937d5734a347905bef9aac54c2b4eaec84449d8dda38da603fffd271beb1e",
+      "relation": "follows"
+    },
+    "deal_id": "deal-a2254fec92dde636",
+    "developer": "capsulectl-deal",
+    "format_version": "4",
+    "model_attestation": {
+      "compute_attestation": {
+        "agent_input_digest": "7891e332dd62ff943385d218203d7db790ef15fbfe18233b03e716f0e72cce22"
+      }
+    },
+    "operator": "deal",
+    "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d69640458206add7b06a3b2e1adef3c06f3c59a5298e7295186f56d47c4f22ad8621f38c56e0127a058205426bef6bb1ac377cbec9ea57203298b1fbb5016cd7f278f20a00dcd03db947258400d9d8a0d5d32dec2b00920a2a40f7920e8129702575391082a5b67b8b1371042feac8b0d508ac12c4daf8a8259d5a6e00d940e849e6bbdcdc7ed78a6b071210b",
+    "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+    "timestamp": "2026-12-07T11:48:13Z"
+  },
+  "schema": "external-check-input/v0"
+}

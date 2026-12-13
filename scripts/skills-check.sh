@@ -1,0 +1,986 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# The local check before a push (asg-agent-team-ethan#409): every job of the
+# two CI workflows, with the commands and flags CI runs, on this machine.
+#
+#   scripts/check.sh          every job but the three tests.yml runs after merge
+#                             (ard-demo, tau2-live): the pull
+#                             request set (fast.yml, all but its `report`
+#                             job; hosted-image only for a change CI's own
+#                             rule would check, hosted_changed below), the
+#                             checks of contracts.yml and neutrality.yml, and
+#                             the unit tests tests.yml's ard-demo and tau2-live
+#                             jobs run (ard-demo-unit, tau2-live-unit)
+#   scripts/check.sh --light  the documented check before a push (.asg-local-check; evidencebook-skills#1032): syntax of
+#                             the changed .py and .sh files, contracts, neutrality, and the tests the change touches
+#                             (light_select below). The rest of the default set is the pull request's CI.
+#   scripts/check.sh --full   every job, ard-demo and tau2-live
+#                             (tests.yml) included
+#   scripts/check.sh --plan   print which jobs a run would take and run none
+#                             (with --full or --light: that set)
+#
+# ard-demo and tau2-live, the
+# end-to-end runs of tests.yml's two jobs, do: ard-demo takes about 8 minutes on its own (tau2-live under
+# a minute since #431), and the check before every push stays well under 10
+# (evidencebook-skills#425). CI's tests.yml runs both nightly and on every push
+# to main that changes their inputs. The exit status is non-zero when any job
+# that ran failed.
+#
+# The jobs see none of this shell's ARD_* variables, and each runs with fresh,
+# empty demo folders of its own (ARD_HOME and the rest, demo_homes below),
+# removed when the run ends: a laptop's seeded ~/.config/ard-commerce-demo is
+# never read or written, so the check tests what CI's clean runner tests
+# (evidencebook-skills#357).
+#
+# The run leaves nothing in the caller's TMPDIR (evidencebook-skills#610): its own steps write temporary files under
+# $tmp/tmp and each job under $tmp/jobtmp/JOB, all removed when the run ends. A job that leaves anything in its own
+# TMPDIR, other than what tools keep there by design (leaks below), fails, naming what it left.
+#
+# evidencebook, capsule-cli, capsule-engine, capsule-viewer, agent-action-capsule and capsule-anchor are taken at their current
+# main, resolved by each job when it starts (main_sha, which prints each commit) and cached by that commit (evidencebook-skills#513,
+# #892); the judge pin in requirements.txt stays. ard-demo's end-to-end test stamps on a witness started on
+# this machine, as CI's local leg does (local_witness below, evidencebook-skills#371,
+# #378); CI's hosted leg, nightly only, is not run here. Pinned checkouts,
+# built binaries and Python environments are kept in
+# ~/.cache/evidencebook-skills-check (CHECK_DEPS) and reused. A short path: pip and uv write a console script's
+# shebang only when its interpreter path is short, and the live-engine test
+# reads that shebang.
+#
+# At its end a run removes the cache's src/ checkouts and bin/ binaries that no run has used for 3 days
+# (cache_days, prune_cache below; evidencebook-skills#988). venv/, modfile/ and viewer-main/ stay.
+#
+# Needs: git, gh (signed in: the checkouts are action-state-group's), Go, uv (it provides Python 3.12), python3 and Google
+# Chrome (the report pages' check), openssl, Docker with its daemon running when hosted-image runs (a change under
+# demo/ard; without it the job fails), and network: ard-demo's end-to-end
+# test stamps on a capsule-anchor witness it starts on this machine (never the
+# hosted one, evidencebook-skills#371); release-set reads the pinned release
+# set's manifest. No secret: nothing here calls a model.
+set -euo pipefail
+if ((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] < 404)); then
+  echo "check.sh: needs bash 4.4 or later (macOS: brew install bash)" >&2
+  exit 2
+fi
+# A failure inside $(...) fails the job too.
+shopt -s inherit_errexit
+
+full=0 plan=0 light=0
+usage="usage: scripts/check.sh [--full|--light] [--plan]"
+for arg in "$@"; do
+  case "$arg" in
+    --full) full=1 ;;
+    --light) light=1 ;;
+    --plan) plan=1 ;;
+    *) echo "$usage" >&2; exit 2 ;;
+  esac
+done
+((!full || !light)) || { echo "$usage" >&2; exit 2; }
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+cd "$root"
+
+# The demo's settings come from the jobs alone, as on CI's clean runner (evidencebook-skills#357): a variable this
+# shell exported (ARD_HOME, ARD_RAIL, ARD_WITNESS ...) is dropped, and each job gets fresh, empty demo folders of its own
+# (demo_homes below).
+while read -r var; do unset "$var"; done < <(compgen -e | grep '^ARD_' || true)
+
+jobs=(unit hosted-unit hosted-image admission-engine live-engine report-grades obligations-report obligations-outcomes
+  obligations-guide terms-studio-v1 contracts neutrality release-set
+  ard-demo-unit tau2-live-unit ard-demo tau2-live)
+
+# The jobs tests.yml runs after merge (the two end-to-end runs, #500), run only with --full.
+e2e=(ard-demo tau2-live)
+
+# hosted_changed: whether this tree changes what fast.yml's hosted-image job checks, by CI's own rule (its "Did this
+# change touch demo/ard/hosted?" step): a path under demo/ard outside demo/ard/tests, release-set.pin or fast.yml differs from
+# the merge base with origin/main. Committed, uncommitted and untracked (not ignored) changes all count, so an edit
+# not yet committed is checked too. A base or diff that cannot be read counts as a change, as in CI.
+hosted_changed() {
+  local base changed paths=(demo/ard ':!demo/ard/tests' release-set.pin .github/workflows/fast.yml)
+  base=$(git merge-base HEAD origin/main 2>/dev/null) || return 0
+  changed=$(git diff --name-only "$base" -- "${paths[@]}" 2>/dev/null) || return 0
+  [[ -z "$changed" ]] || return 0
+  changed=$(git ls-files --others --exclude-standard -- "${paths[@]}" 2>/dev/null) || return 0
+  [[ -n "$changed" ]]
+}
+
+# light_select: for --light, what the change touches. The changed files are those that differ from the merge base with
+# origin/main, uncommitted and untracked (not ignored) ones included; without a base nothing can be selected, so the run
+# stops. A test is touched when it changed, or, for a changed <name>.<ext> ('-' read as '_'), when it is test_<name>.py
+# (<name> as written or lowercased) or test_<name>_<ext>.py (as written only). A test's name matches case included,
+# also on a file system that ignores case (#1042). The hosted, tau2-live and backfill suites are small and run
+# whole for any change under them.
+light_select() {
+  # The demo's tests' directory as a variable, for the same reason as in job_tau2_live.
+  local base list f name stem t d=demo/ard/tests
+  base=$(git merge-base HEAD origin/main 2>/dev/null) ||
+    { echo "check.sh: --light needs a merge base with origin/main (git fetch origin)" >&2; exit 2; }
+  # quotepath off: a non-ASCII name is read as it is, not quoted and then taken for a deleted file.
+  list=$(git -c core.quotepath=off diff --name-only --no-renames "$base" -- &&
+    git -c core.quotepath=off ls-files --others --exclude-standard) ||
+    { echo "check.sh: --light could not read the changed files" >&2; exit 2; }
+  mapfile -t changed < <(printf '%s' "$list" | sort -u)
+  # The test files by the names their directories hold: -f on a candidate would accept test_RUNBOOK.py for
+  # test_runbook.py on macOS, and pytest would then collect nothing.
+  local -A on_disk=()
+  for t in tests/test_*.py "$d"/test_*.py; do
+    [[ ! -f "$t" ]] || on_disk[$t]=1
+  done
+  for f in "${changed[@]}"; do
+    name=${f##*/}
+    stem=${name%.*}
+    stem=${stem//-/_}
+    case $f in
+      demo/ard/hosted/*) hosted_touched=1 ;;
+      demo/tau2-live/*) tau2_touched=1 ;;
+      demo/backfill/*) backfill_touched=1 ;;
+      "$d/test_e2e.py") ;;
+      demo/ard/*)
+        for t in "demo/ard/tests/$name" "demo/ard/tests/test_$stem.py" "demo/ard/tests/test_${stem,,}.py" \
+          "demo/ard/tests/test_${stem}_${name##*.}.py"; do
+          [[ -z "${on_disk[$t]-}" ]] || ard_tests[$t]=1
+        done ;;
+      *)
+        for t in "tests/$name" "tests/test_$stem.py" "tests/test_${stem,,}.py" "tests/test_${stem}_${name##*.}.py"; do
+          [[ -z "${on_disk[$t]-}" ]] || { t=${t##*/}; unit_tests[${t%.py}]=1; }
+        done ;;
+    esac
+    case $f in
+      # No CI runner has Goose.app, so its four-process test (test_testbed.py) stays here.
+      demo/ard/goose/open-windows.py | "$d/test_testbed.py") ard_tests[$d/test_testbed.py]=1 need_goose=1 ;;
+      requirements.txt) all_unit=1 report_touched=1 obligations_touched=1 outcomes_touched=1 guide_touched=1 ;;
+      tests/fresh_env_report.sh | tests/fresh_env_deals.sh) report_touched=1 ;;
+      tests/fresh_env_obligations.sh | tests/fresh_env.sh) obligations_touched=1 ;;
+      tests/fresh_env_outcomes.sh) outcomes_touched=1 ;;
+      tests/quickstart_guide.sh) guide_touched=1 ;;
+      tests/stub_judge.py) obligations_touched=1 ;;
+      tests/stub_rater.py) obligations_touched=1 guide_touched=1 ;;
+      tests/tau2_book.sh) report_touched=1 obligations_touched=1 outcomes_touched=1 ;;
+    esac
+  done
+}
+
+changed=()
+declare -A unit_tests=() ard_tests=()
+all_unit=0 hosted_touched=0 backfill_touched=0 tau2_touched=0 report_touched=0 obligations_touched=0 outcomes_touched=0 guide_touched=0 need_goose=0
+if ((light)); then
+  jobs=(syntax contracts neutrality unit-touched backfill-unit hosted-unit ard-touched tau2-live-unit report-grades obligations-report
+    obligations-outcomes obligations-guide)
+  light_select
+fi
+
+# touched JOB: whether --light takes JOB.
+touched() {
+  case $1 in
+    unit-touched) ((all_unit || ${#unit_tests[@]})) ;;
+    backfill-unit) ((backfill_touched)) ;;
+    hosted-unit) ((hosted_touched)) ;;
+    ard-touched) ((${#ard_tests[@]})) ;;
+    tau2-live-unit) ((tau2_touched)) ;;
+    report-grades) ((report_touched)) ;;
+    obligations-report) ((obligations_touched)) ;;
+    obligations-outcomes) ((outcomes_touched)) ;;
+    obligations-guide) ((guide_touched)) ;;
+  esac
+}
+
+# selected JOB: the tests --light gives JOB, for --plan.
+selected() {
+  case $1 in
+    unit-touched) if ((all_unit)); then echo "every module"; else printf '%s\n' "${!unit_tests[@]}" | sort | paste -sd ' ' -; fi ;;
+    ard-touched) printf '%s\n' "${!ard_tests[@]}" | sort | paste -sd ' ' - ;;
+  esac
+}
+
+# skip JOB: why this run does not take JOB; prints nothing when it does.
+skip() {
+  if ((light)); then
+    touched "$1" || echo "no test the change touches; the pull request's CI runs it"
+  elif ((!full)) && [[ " ${e2e[*]} " == *" $1 "* ]]; then
+    echo "scripts/check.sh --full runs it"
+  elif [[ "$1" == hosted-image ]] && ! hosted_changed; then
+    echo "no change under demo/ard outside its tests, as in CI"
+  fi
+}
+
+if ((plan)); then
+  for job in "${jobs[@]}"; do
+    why=$(skip "$job")
+    if [[ -z "$why" ]]; then
+      list=""
+      ((!light)) || list=$(selected "$job")
+      printf '%s: runs%s\n' "$job" "${list:+ ($list)}"
+    else printf '%s: skipped (%s)\n' "$job" "$why"; fi
+  done
+  exit 0
+fi
+deps=${CHECK_DEPS:-${XDG_CACHE_HOME:-$HOME/.cache}/evidencebook-skills-check}
+# Without a trailing / or /., so that a symlinked root is seen as the symlink it is (prune_cache).
+while [[ "$deps" == */ || "$deps" == */. ]]; do deps=${deps%/*}; done
+[[ -z "$deps" ]] || mkdir -p "$deps"
+# By what it names, not by its spelling (/.. is / too): the prune would take /bin for its own.
+[[ -n "$deps" && ! "$deps" -ef / ]] || { echo "check.sh: the cache cannot be / (CHECK_DEPS)" >&2; exit 2; }
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir "$tmp/tmp" "$tmp/jobtmp"
+export TMPDIR=$tmp/tmp/
+for tool in git gh go uv python3; do
+  command -v "$tool" >/dev/null || { echo "check.sh: $tool is not on PATH" >&2; exit 2; }
+done
+
+# deps_lock / deps_unlock: hold the cache's lock while filling an entry, so two runs at the same time (two lanes'
+# checks under asg-gate's --heavy class, say) never build or delete the same entry at once. Each entry is keyed by
+# what it holds and marked complete last, so a complete entry is never rebuilt and is read without the lock. The
+# lock is an flock held by a python3 child that exits when its stdin closes: when this shell ends, crashed or not,
+# the lock goes with it. Nested calls (engine's checkout) take it once.
+deps_lock_depth=0
+deps_lock() {
+  if ((deps_lock_depth++ == 0)); then
+    coproc DEPS_LOCK { python3 -c 'import fcntl, sys
+f = open(sys.argv[1], "a")
+fcntl.flock(f, fcntl.LOCK_EX)
+print("locked", flush=True)
+sys.stdin.read()' "$deps/.lock"; }
+    local ack
+    read -r ack <&"${DEPS_LOCK[0]}"
+    [[ "$ack" == locked ]] || { echo "check.sh: could not lock $deps" >&2; return 1; }
+  fi
+}
+deps_unlock() {
+  if ((--deps_lock_depth == 0)); then
+    local pid=$DEPS_LOCK_PID
+    exec {DEPS_LOCK[1]}>&-
+    wait "$pid"
+  fi
+}
+
+# The cache's pruning (evidencebook-skills#988). Each run holds an flock on a lease file of its own under runs/ for as
+# long as it, or any process it started, lives, and writes there each src/ and bin/ entry it takes, before it looks
+# whether the entry is there (use_entry). An entry's mtime is its last use. prune_cache removes nothing a live lease
+# names. The lock .use (shared to record an entry, exclusive to prune) keeps a prune from running between a run's
+# record and its look; deps_lock keeps it from running while an entry is filled. A lease file is never removed by its
+# own run, whose processes may outlive it: a later prune removes it, once unlocked and cache_days old.
+cache_days=3
+mkdir -p "$deps/runs"
+lease=$(mktemp "$deps/runs/run.XXXXXXXX")
+exec {lease_fd}<"$lease"
+python3 -c 'import fcntl, sys; fcntl.flock(int(sys.argv[1]), fcntl.LOCK_EX)' "$lease_fd"
+
+# use_entry ENTRY: record that this run takes ENTRY (src/NAME or bin/NAME), and set its last use to now.
+use_entry() {
+  python3 - "$deps" "$1" "$lease" <<'PY'
+import fcntl, os, sys
+deps, entry, lease = sys.argv[1:]
+with open(os.path.join(deps, ".use"), "a") as lock:
+    fcntl.flock(lock, fcntl.LOCK_SH)
+    with open(lease, "a") as f:
+        f.write(entry + "\n")
+    path = os.path.join(deps, entry)
+    if not any(map(os.path.islink, (deps, os.path.dirname(path), path))):
+        try:
+            os.utime(path)
+        except FileNotFoundError:
+            pass  # filled next, with a new mtime
+PY
+}
+
+# prune_cache: remove each src/ directory and bin/ file unused for cache_days that no live run has taken, naming it.
+# A symlink is never followed or removed, nor anything under a symlinked cache root, runs/, src/ or bin/. A lease that
+# cannot be read stops the whole prune; an entry that cannot be removed is named and the rest go on. Never fails the
+# check: the subshell takes a failure to lock too, and its end releases the lock.
+prune_cache() {
+  local p
+  for p in "$deps" "$deps/runs" "$deps/.lock" "$deps/.use"; do [[ ! -L "$p" ]] || return 0; done
+  (deps_lock && python3 - "$deps" "$cache_days" <<'PY'
+import fcntl, os, shutil, stat, sys, time
+deps, days = sys.argv[1], int(sys.argv[2])
+cutoff = time.time() - days * 86400
+with open(os.path.join(deps, ".use"), "a") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    used = set()
+    runs = os.path.join(deps, "runs")
+    for name in os.listdir(runs):
+        path = os.path.join(runs, name)
+        if not stat.S_ISREG(os.lstat(path).st_mode):
+            raise OSError(f"{path} is no lease file")
+        with open(path) as f:
+            try:
+                fcntl.flock(f, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            except BlockingIOError:  # its run is live
+                used.update(f.read().splitlines())
+                continue
+            if os.fstat(f.fileno()).st_mtime < cutoff:
+                os.unlink(path)
+    for sub, is_kind in (("src", stat.S_ISDIR), ("bin", stat.S_ISREG)):
+        base = os.path.join(deps, sub)
+        if os.path.islink(base) or not os.path.isdir(base):
+            continue
+        for name in sorted(os.listdir(base)):
+            path = os.path.join(base, name)
+            try:
+                st = os.lstat(path)
+                if not is_kind(st.st_mode) or f"{sub}/{name}" in used or st.st_mtime >= cutoff:
+                    continue
+                if sub == "src":
+                    # First, so that a checkout half removed is fetched again, never reused.
+                    if os.path.lexists(os.path.join(path, ".pinned")):
+                        os.unlink(os.path.join(path, ".pinned"))
+                    shutil.rmtree(path)
+                else:
+                    os.unlink(path)
+                print(f"check.sh: pruned {path} (unused for {days} days)", flush=True)
+            except OSError as e:
+                print(f"check.sh: could not prune {path}: {e}", file=sys.stderr)
+PY
+  ) || echo "check.sh: the cache was not pruned" >&2
+}
+
+# checkout REPO REF: a checkout of action-state-group/REPO at REF under .deps; prints its path.
+checkout() {
+  local dir="$deps/src/$1@${2//\//_}"
+  use_entry "src/${dir##*/}"
+  if [[ "$(cat "$dir/.pinned" 2>/dev/null)" != "$2" ]]; then
+    deps_lock
+    if [[ "$(cat "$dir/.pinned" 2>/dev/null)" != "$2" ]]; then
+      rm -rf "$dir"
+      git init -q "$dir"
+      git -C "$dir" fetch -q --depth 1 "https://github.com/action-state-group/$1.git" "$2"
+      git -C "$dir" checkout -q --detach FETCH_HEAD
+      printf '%s\n' "$2" >"$dir/.pinned"
+    fi
+    deps_unlock
+  fi
+  printf '%s\n' "$dir"
+}
+
+# venv NAME PIP-ARGS...: a Python 3.12 environment with PIP-ARGS installed; prints its path. Its directory is keyed
+# by PIP-ARGS too, so a branch that changes them builds its own and never replaces one another run is using.
+venv() {
+  local name=$1 dir want
+  shift
+  want="pip: $*"
+  dir="$deps/venv/$name-$(printf '%s' "$want" | shasum -a 256 | cut -c1-8)"
+  if [[ "$(cat "$dir/.installed" 2>/dev/null)" != "$want" ]]; then
+    deps_lock
+    if [[ "$(cat "$dir/.installed" 2>/dev/null)" != "$want" ]]; then
+      rm -rf "$dir"
+      uv venv -q --python 3.12 "$dir" >&2
+      (($# == 0)) || uv pip install -q --python "$dir/bin/python" "$@" >&2
+      printf '%s\n' "$want" >"$dir/.installed"
+    fi
+    deps_unlock
+  fi
+  printf '%s\n' "$dir"
+}
+
+# req_venv: the name of the requirements.txt environment, keyed by the file's content so an edit rebuilds it.
+req_venv() {
+  local h
+  h=$(shasum -a 256 requirements.txt | cut -c1-12)
+  printf 'requirements-%s\n' "$h"
+}
+
+# engine REF: capsule-engine (Go) built from REF; prints the binary's path.
+engine() {
+  gobuild "$(checkout capsule-engine "$1")/go" capsule-engine "$1" ./cmd/capsule-engine
+}
+
+# gobuild DIR NAME REF PKG: NAME built from package PKG in DIR, a checkout at REF, kept in the cache by NAME and REF;
+# prints the binary's path.
+gobuild() {
+  local out="$deps/bin/$2@${3//\//_}"
+  use_entry "bin/${out##*/}"
+  if [[ ! -x "$out" ]]; then
+    deps_lock
+    if [[ ! -x "$out" ]]; then
+      mkdir -p "$deps/bin"
+      (cd "$1" && go build -o "$out.partial" "$4")
+      mv "$out.partial" "$out"
+    fi
+    deps_unlock
+  fi
+  printf '%s\n' "$out"
+}
+
+# viewer_build REF: capsule-viewer's ts/ built at REF; prints its path. A copy of the checkout under src/, so that no
+# other job's `npm ci` in the checkout (ard_setup) changes it under a running test. It is built beside its final path
+# and moved in with its .pinned, so a copy or build stopped midway is never taken for a build. `npm ci` runs the build
+# (the package's prepare script).
+viewer_build() {
+  local src dir="$deps/src/capsule-viewer-built@$1"
+  src=$(checkout capsule-viewer "$1")
+  use_entry "src/${dir##*/}"
+  if [[ "$(cat "$dir/.pinned" 2>/dev/null)" != "$1" ]]; then
+    deps_lock
+    if [[ "$(cat "$dir/.pinned" 2>/dev/null)" != "$1" ]]; then
+      rm -rf "$dir" "$dir.partial"
+      cp -R "$src" "$dir.partial"
+      rm -f "$dir.partial/.pinned"
+      (cd "$dir.partial/ts" && npm ci --no-audit --no-fund && test -f dist/index.js) >&2
+      printf '%s\n' "$1" >"$dir.partial/.pinned"
+      mv "$dir.partial" "$dir"
+    fi
+    deps_unlock
+  fi
+  printf '%s\n' "$dir/ts"
+}
+
+# plugins NAME=PATH...: a plugin root holding a copy of each PATH as NAME, as CI installs them; prints its path.
+plugins() {
+  local d
+  d=$(mktemp -d "$tmp/plugins.XXXX")
+  chmod 755 "$d"
+  for p in "$@"; do install -m 755 "${p#*=}" "$d/${p%%=*}"; done
+  printf '%s\n' "$d"
+}
+
+job_unit() {
+  local aac py req all=$((!$#))
+  req=$(req_venv)
+  aac=$(checkout agent-action-capsule "$(main_sha agent-action-capsule)")
+  # tests/ on the path, as discover has it: modules import each other by bare name (--light names them so too).
+  if ((all)); then # the whole suite on four processes, as fast.yml's unit job runs it (#1072)
+    py=$(venv "$req" -r requirements.txt pytest pytest-xdist)
+    AAC_CHECKOUT=$aac PYTHONPATH=tests PATH="$py/bin:$PATH" env -u PYTEST_ADDOPTS python -m pytest -q -rs -p no:cacheprovider -n 4 --dist loadscope tests
+  else
+    py=$(venv "$req" -r requirements.txt)
+    AAC_CHECKOUT=$aac PYTHONPATH=tests PATH="$py/bin:$PATH" python -m unittest "$@"
+  fi
+  # The full run also takes the backfill demo's tests, as fast.yml's unit job does; --light has backfill-unit for them.
+  ((!all || light)) || PATH="$py/bin:$PATH" job_backfill_unit
+}
+
+# The backfill demo's tests: standard library only, outside tests/, so discover does not reach them.
+job_backfill_unit() {
+  python3 demo/backfill/test_provenance_builder.py
+}
+
+# --light's jobs (light_select).
+job_unit_touched() {
+  if ((all_unit)); then job_unit; else job_unit "${!unit_tests[@]}"; fi
+}
+
+job_ard_touched() {
+  if ((need_goose)) && [[ ! -x /Applications/Goose.app/Contents/Resources/bin/goose ]]; then
+    echo "ard-touched: this change needs the real Goose test, which no CI runs: install Goose.app" >&2
+    return 1
+  fi
+  job_ard_demo_unit "${!ard_tests[@]}"
+}
+
+job_syntax() {
+  local f
+  for f in "${changed[@]}"; do
+    [[ -f "$f" ]] || continue
+    case $f in
+      *.py) python3 -c 'import sys; compile(open(sys.argv[1], "rb").read(), sys.argv[1], "exec")' "$f" ;;
+      *.sh) bash -n "$f" ;;
+    esac
+  done
+}
+
+# fast.yml's hosted-unit: the hosted sellers' own tests, with ARD_EVIDENCEBOOK at evidencebook's current main.
+job_hosted_unit() {
+  local eb py
+  eb=$(checkout evidencebook "$(main_sha evidencebook)")
+  py=$(venv hosted pytest cryptography pyyaml rfc8785 "mcp==2.3.0")
+  ARD_EVIDENCEBOOK="$eb" PATH="$py/bin:$PATH" python -m pytest -q demo/ard/hosted/tests
+}
+
+# fast.yml's hosted-image: the hosted sellers' image built with --no-cache (it resolves the latest releases) and
+# smoke-checked by demo/ard/hosted/smoke.sh, on a free port. It builds for this machine's architecture (arm64 on a
+# Mac; install_release.sh takes either), where CI builds amd64. Taken only when hosted_changed says CI would (skip).
+# Its image, the containers smoke.sh ran from it and smoke.sh's volume are removed when the job ends, a stopped run's
+# too; nothing else in Docker is touched.
+job_hosted_image() {
+  local sha tag py port
+  command -v docker >/dev/null || { echo "hosted-image: docker is not on PATH; this change touches demo/ard, so the image must be checked" >&2; return 1; }
+  docker info >/dev/null 2>&1 || { echo "hosted-image: the Docker daemon does not answer (docker info failed)" >&2; return 1; }
+  sha=$(git rev-parse HEAD)
+  tag=ard-hosted-check-$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')
+  py=$(venv hosted-smoke cryptography "mcp==2.3.0")
+  port=$(stage_port)
+  # The job runs in its own subshell, so this trap fires when the job ends, a TERM from the runner included; the
+  # names are written into it now. A cleanup that leaves any of it fails the job.
+  trap "hosted_image_cleanup '$tag' '$TMPDIR' || exit 1" EXIT
+  # The build's log is kept for the cleanup: it names the image of each step, the first stage's last one included.
+  # --force-rm: a failed step's container goes too, which no image tag would lead the cleanup to.
+  docker build --no-cache --force-rm --build-arg "DEMO_SHA=$sha" -f demo/ard/hosted/Dockerfile -t "$tag" . | tee "$TMPDIR/build.log"
+  # smoke.sh names its volume after its own process id: kept for the cleanup.
+  PATH="$py/bin:$PATH" SMOKE_PORT="$port" demo/ard/hosted/smoke.sh "$tag" "$sha" &
+  echo $! >"$TMPDIR/smoke.pid"
+  wait $!
+}
+
+# hosted_image_cleanup TAG DIR: remove what job_hosted_image made, by what it left in DIR: the containers run from image
+# TAG, smoke.sh's volume (named by the process id in DIR/smoke.pid), the image, and the untagged image the build's first
+# stage left (Docker's classic builder keeps it; it is any image DIR/build.log names that is untagged now, so a base
+# image such as golang:1.27 stays). Then the two files, so the job leaves its TMPDIR empty. Fails, naming it, when any
+# of these is still there.
+hosted_image_cleanup() {
+  local c pid vol="" id dangling stage=() left=()
+  c=$(docker container ls -aq --filter "ancestor=$1" 2>/dev/null || true)
+  [[ -z "$c" ]] || docker rm -f $c >/dev/null 2>&1 || true
+  [[ -z "$(docker container ls -aq --filter "ancestor=$1" 2>/dev/null)" ]] || left+=("the containers of $1")
+  if pid=$(cat "$2/smoke.pid" 2>/dev/null); then
+    vol=ard-hosted-smoke-vol-$pid
+    docker volume rm "$vol" >/dev/null 2>&1 || true
+    ! docker volume inspect "$vol" >/dev/null 2>&1 || left+=("volume $vol")
+  fi
+  docker image rm -f "$1" >/dev/null 2>&1 || true
+  ! docker image inspect "$1" >/dev/null 2>&1 || left+=("image $1")
+  dangling=" $(docker images -q --filter dangling=true 2>/dev/null | tr '\n' ' ') "
+  for id in $(sed -n 's/^ ---> \([0-9a-f]\{12\}\)$/\1/p' "$2/build.log" 2>/dev/null | sort -u); do
+    [[ "$dangling" == *" $id "* ]] || continue
+    docker image rm "$id" >/dev/null 2>&1 || true
+    ! docker image inspect "$id" >/dev/null 2>&1 || left+=("image $id")
+  done
+  rm -f "$2/smoke.pid" "$2/build.log"
+  ((${#left[@]} == 0)) || { echo "hosted-image: could not remove ${left[*]}" >&2; return 1; }
+}
+
+# stage_port: a free ARD_STAGE_PORT for the demo's end-to-end test. It serves the registry on that port and the
+# two sellers on port+10 and port+11; its default (47681) is shared by every checkout on this machine, so a second
+# run at the same time (another clone's check, a lane's own run) would fail with "Address already in use".
+stage_port() {
+  python3 - <<'PY'
+import random, socket
+for _ in range(200):
+    base = random.randrange(20000, 60000)
+    socks = []
+    try:
+        for port in (base, base + 10, base + 11):
+            s = socket.socket()
+            socks.append(s)
+            s.bind(("127.0.0.1", port))
+    except OSError:
+        continue
+    finally:
+        for s in socks:
+            s.close()
+    print(base)
+    break
+else:
+    raise SystemExit("no free ARD_STAGE_PORT")
+PY
+}
+
+# The witness ard-demo's end-to-end test stamps on, here as in CI's local leg (evidencebook-skills#371, #378):
+# capsule-anchor at the run's commit of its main (#892), started by that commit's own ci/local-witness/start.sh (#118)
+# on https://localhost:<free port> with a throwaway key, an in-memory store and a self-signed certificate that
+# capsulectl trusts through SSL_CERT_FILE. CI's hosted leg (nightly and by hand) keeps the hosted witness's path
+# covered; the local check never loads it.
+
+# local_witness DIR SHA: start that witness from capsule-anchor at SHA with its files under DIR; prints the url=,
+# public-key=, ca-bundle= and log= lines start.sh writes, and leaves its process id in DIR/local-witness/pid.
+local_witness() {
+  local src out="$1/outputs"
+  src=$(checkout capsule-anchor "$2")
+  # start.sh pip-installs SRC, and setuptools writes build/ into the source it builds: a copy of this run's own, so two
+  # runs never write into the shared cached checkout at once (evidencebook-skills#372).
+  cp -R "$src" "$1/capsule-anchor"
+  src=$1/capsule-anchor
+  : >"$out"
+  # BLOCK=false: blocking the hosted witness's names in /etc/hosts needs sudo; the end-to-end step routes every
+  # other host to a closed port instead (job_ard_demo). start.sh installs into a new venv under DIR, and
+  # PIP_NO_CACHE_DIR keeps pip's cache from standing in for what the index serves today (#892).
+  # start.sh checks the witness on localhost with curl and urllib: an inherited proxy must not take those calls, while
+  # it may still be what pip needs to install capsule-anchor.
+  NO_PROXY="localhost,127.0.0.1${NO_PROXY:+,$NO_PROXY}" no_proxy="localhost,127.0.0.1${no_proxy:+,$no_proxy}" \
+    RUNNER_TEMP="$1" SRC="$src" BLOCK=false GITHUB_OUTPUT="$out" PYTHON="$(uv python find 3.12)" PIP_NO_CACHE_DIR=1 \
+    bash "$src/ci/local-witness/start.sh" >&2
+  cat "$out"
+}
+
+# main_sha REPO: the commit action-state-group/REPO's main was at when this run first asked (so the checkout and build
+# caches below, keyed by this commit, never serve an older main), printed to stderr as well.
+main_sha() {
+  local sha
+  # One run resolves each main once (evidencebook-skills#1150): the first job to ask keeps its answer ($tmp/main-sha)
+  # while every other job asking for it waits on the folder lock, then reads it.
+  mkdir -p "$tmp/main-sha"
+  local waited=0
+  until mkdir "$tmp/main-sha/$1.lock" 2>/dev/null; do
+    sleep 0.1
+    ((++waited < 1200)) || { echo "check.sh: waited 120 s for another job to resolve $1's main" >&2; return 1; }
+  done
+  # released however this call ends (it runs in a command substitution, so the trap is its own)
+  # shellcheck disable=SC2064  # the folder is the one just taken
+  trap "rmdir '$tmp/main-sha/$1.lock' 2>/dev/null" EXIT
+  if [[ ! -f "$tmp/main-sha/$1" ]]; then
+    # `|| sha=`: a failed ls-remote reaches the message below instead of ending the job at once (errexit, pipefail).
+    sha=$(git -c http.lowSpeedLimit=1 -c http.lowSpeedTime=30 ls-remote "https://github.com/action-state-group/$1.git" refs/heads/main | cut -f1) || sha=
+    if [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then printf '%s\n' "$sha" >"$tmp/main-sha/$1"; fi
+  fi
+  sha=
+  [[ ! -f "$tmp/main-sha/$1" ]] || sha=$(<"$tmp/main-sha/$1")
+  [[ -n "$sha" ]] || { echo "check.sh: could not resolve $1's main (git ls-remote)" >&2; return 1; }
+  echo "check.sh: $1 main at $sha" >&2
+  printf '%s\n' "$sha"
+}
+
+# ard_setup: evidencebook, capsule-cli, capsule-engine and capsule-viewer at their current main (evidencebook-skills#513,
+# #525: the commits are printed), and the binaries and Python environments ard-demo's two jobs use, in the caller's locals
+# eb, ce, deal, core, py and vm (each is fetched or built once per commit and kept in the cache; vm is the folder
+# of capsule-viewer main's History script, which the demo's tests read as ARD_VIEWER_MAIN). A main that does not build
+# fails the job; there is no pin to fall back to.
+ard_setup() {
+  local eb_sha cli_sha ce_sha viewer_sha vw mods helper
+  eb_sha=$(main_sha evidencebook)
+  cli_sha=$(main_sha capsule-cli)
+  ce_sha=$(main_sha capsule-engine)
+  viewer_sha=$(main_sha capsule-viewer)
+  eb=$(checkout evidencebook "$eb_sha")
+  ce=$(engine "$ce_sha")
+  vw=$(checkout capsule-viewer "$viewer_sha")
+  # capsulectl-deal and capsulectl itself (the countersign upgrade's `countersign request`, #383), built from main as
+  # tests.yml's ard-demo job builds them: the deal plugin with capsule-viewer/go replaced by the capsule-viewer checkout,
+  # and the History script built from it, through the helper setup.sh --main uses too (demo/ard/main_viewer.sh).
+  # keyed by the helper too: a modfile a different helper wrote (before it resolved the viewer's requirements, #1120) is never reused
+  helper=$(shasum -a 256 demo/ard/main_viewer.sh | cut -c1-12)
+  mods="$deps/modfile/${eb_sha:0:12}-${viewer_sha:0:12}-$helper"
+  deal=$(. demo/ard/main_viewer.sh
+    if [[ ! -f "$mods/go.mod" ]]; then deps_lock; [[ -f "$mods/go.mod" ]] || viewer_modfile "$eb/capsulectl" "$vw" "$mods" >&2; deps_unlock; fi
+    GOFLAGS="-modfile=$mods/go.mod" gobuild "$eb/capsulectl" capsulectl-deal "$eb_sha-$viewer_sha-$helper" ./cmd/capsulectl-deal)
+  vm="$deps/viewer-main/$viewer_sha"
+  if [[ ! -f "$vm/history-view.iife.js.sha256" ]]; then
+    deps_lock
+    if [[ ! -f "$vm/history-view.iife.js.sha256" ]]; then
+      (. demo/ard/main_viewer.sh && rm -rf "$vm.partial" && viewer_history_bundle "$vw" "$vm.partial" >&2 && rm -rf "$vm" && mv "$vm.partial" "$vm")
+    fi
+    deps_unlock
+  fi
+  core=$(gobuild "$(checkout capsule-cli "$cli_sha")" capsulectl "$cli_sha" ./cmd/capsulectl)
+  py=$(venv ard cryptography pyyaml rfc8785 "mcp==2.3.0" "dns-aid==0.28.1" pytest pytest-xdist)
+}
+
+# ard-demo's tests but the end-to-end one, as tests.yml's ard-demo job runs them first.
+job_ard_demo_unit() {
+  # The tests' directory as a variable, for the same reason as in job_tau2_live.
+  local eb ce deal core py vm t=demo/ard/tests
+  ard_setup
+  (($#)) || set -- "$t" --ignore "$t/test_e2e.py"
+  ARD_VIEWER_MAIN="$vm" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_DEAL="$deal" PATH="$py/bin:$PATH" \
+    python -m pytest -q --durations=20 -n 4 --dist loadfile "$@"
+}
+
+job_ard_demo() {
+  local eb ce deal core cpy py vm port t=demo/ard/tests wdir outs url key ca log anchor_sha got
+  ard_setup
+  # capsule-anchor main, resolved once for this run (#892): the witness and the countersigner both run this commit.
+  anchor_sha=$(main_sha capsule-anchor)
+  # Both deals end to end, on a witness this run starts (local_witness), as CI's local leg does. Every
+  # host but this machine goes through a proxy on a closed port, so a call that still reaches for the hosted
+  # witness fails the run instead of loading it.
+  wdir=$(mktemp -d "$tmp/witness.XXXX")
+  # The job runs in its own subshell, so this trap fires when the job ends, after its locals are gone: the path is
+  # written into it now.
+  trap "kill \"\$(cat '$wdir/local-witness/pid' 2>/dev/null)\" 2>/dev/null || true" EXIT
+  outs=$(local_witness "$wdir" "$anchor_sha")
+  echo "ard-demo: local witness at capsule-anchor $anchor_sha answered /health" >&2
+  # The demo's countersigner (demo/ard/countersigner.py), installed here because the end-to-end step below reaches no
+  # host but this machine: a new environment in this run's folder, from the same commit and with no uv cache, so
+  # nothing an earlier run built or resolved stands in for today's install.
+  cpy=$wdir/countersigner
+  uv venv -q --python 3.12 "$cpy" >&2
+  uv pip install -q --no-cache --python "$cpy/bin/python" \
+    "capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@$anchor_sha" >&2
+  got=$("$cpy/bin/python" -c 'import json, importlib.metadata as m
+print(json.loads(m.distribution("capsule-anchor").read_text("direct_url.json"))["vcs_info"]["commit_id"])')
+  [[ "$got" == "$anchor_sha" ]] || { echo "ard-demo: the countersigner installed capsule-anchor $got, not $anchor_sha" >&2; return 1; }
+  echo "ard-demo: countersigner at capsule-anchor $got" >&2
+  url=$(sed -n 's/^url=//p' <<<"$outs")
+  key=$(sed -n 's/^public-key=//p' <<<"$outs")
+  ca=$(sed -n 's/^ca-bundle=//p' <<<"$outs")
+  log=$(sed -n 's/^log=//p' <<<"$outs")
+  port=$(stage_port)
+  ARD_E2E=1 ARD_STAGE_PORT="$port" ARD_VIEWER_MAIN="$vm" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_DEAL="$deal" PATH="$py/bin:$PATH" \
+    CAPSULECTL="$core" ARD_COUNTERSIGN_PYTHON="$cpy/bin/python" \
+    ARD_E2E_WITNESS_URL="$url" ARD_E2E_WITNESS_KEY="$key" SSL_CERT_FILE="$ca" \
+    HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9 http_proxy=http://127.0.0.1:9 \
+    NO_PROXY=localhost,127.0.0.1 no_proxy=localhost,127.0.0.1 \
+    python -m pytest -v "$t/test_e2e.py"
+  # The run stamped on this witness, not on none (capsule-anchor's ci/local-witness/check does the same in CI).
+  grep -qE '"POST /checkpoints HTTP/[0-9.]+" 2[0-9][0-9]' "$log" || { cat "$log" >&2; echo "ard-demo: the local witness took no stamp" >&2; return 1; }
+  # How many checkpoints the run sent, all to this witness (evidencebook-skills#453): the hosted one gets none.
+  echo "ard-demo: the local witness answered $(grep -cE '"POST /checkpoints HTTP/' "$log") POST /checkpoints"
+}
+
+# contracts.yml's add-only rule on what a push sends: the commits since the merge base with origin/main (a pull
+# request's base), as CI compares its base with the pull request's head. A published contract
+# (contracts/<id>/<version>.json) is never modified, deleted or renamed.
+job_contracts() {
+  local base diff changed
+  base=$(git merge-base HEAD origin/main) || { echo "contracts: no merge base with origin/main" >&2; return 1; }
+  diff=$(git diff --name-status --no-renames "$base" HEAD -- contracts/)
+  changed=$(grep -v '^A' <<<"$diff" || true)
+  if [[ -n "$changed" ]]; then
+    echo "A published contract is immutable; publish a new version instead:"
+    echo "$changed"
+    return 1
+  fi
+  echo "contracts/: additions only"
+}
+
+# neutrality.yml: the scan with the scanner origin/main holds (CI runs the base branch's scanner on a pull request's
+# files as data, so a branch's own edit to the scanner never judges itself), after that scanner's self-test. The term
+# list is the repository secret NEUTRALITY_TERMS, which this public repository does not hold: it is read from the
+# file $NEUTRALITY_TERMS_FILE (default ~/.config/evidencebook-skills/neutrality-terms.json, the secret's JSON) and
+# given to the scanner process alone. Without that file the scan is reported NOT RUN in the summary, never a pass.
+job_neutrality() {
+  local py scanner terms=${NEUTRALITY_TERMS_FILE:-$HOME/.config/evidencebook-skills/neutrality-terms.json}
+  py=$(venv bare)
+  scanner=$tmp/neutrality_scan.py
+  git show origin/main:.github/neutrality_scan.py >"$scanner"
+  "$py/bin/python" "$scanner" --self-test
+  if [[ ! -f "$terms" ]]; then
+    # The summary line carries it too (a job's note file), so the run's last lines say the scan did not run.
+    echo "the scan NOT RUN: no term list at $terms" | tee "$tmp/neutrality.note"
+    return 0
+  fi
+  NEUTRALITY_TERMS=$(<"$terms") NEUTRALITY_REVEAL=true "$py/bin/python" "$scanner" .
+}
+
+job_release_set() {  # fast.yml's release-set job: this repository against the release set it pins (evidencebook-skills#1150)
+  bash demo/ard/release_set.sh pins
+}
+
+job_admission_engine() {
+  local ref ce py req
+  ref=$(main_sha capsule-engine)
+  ce=$(engine "$ref")
+  req=$(req_venv)
+  py=$(venv "$req" -r requirements.txt)
+  CAPSULE_ENGINE="$ce" CAPSULE_ENGINE_REF="$ref" PATH="$py/bin:$PATH" python -m unittest tests.test_pack_schema.RealAdmissionEngine -v
+}
+
+job_live_engine() {
+  local ref eng py req
+  ref=$(main_sha capsule-engine)
+  eng=$(venv "engine-py-${ref:0:12}" "git+https://github.com/action-state-group/capsule-engine@${ref}#subdirectory=python")
+  req=$(req_venv)
+  py=$(venv "$req" -r requirements.txt)
+  CAPSULE_LIVE_ENGINE="$eng/bin/capsule-engine" CAPSULE_ENGINE_PY_REF="$ref" PATH="$py/bin:$PATH" python -m unittest tests.test_pack_schema.RealLiveEngine -v
+}
+
+job_report_grades() {
+  local eb_ref cli_ref eb cli ctl book roots py
+  eb_ref=$(main_sha evidencebook)
+  cli_ref=$(main_sha capsule-cli)
+  eb=$(checkout evidencebook "$eb_ref")
+  cli=$(checkout capsule-cli "$cli_ref")
+  ctl=$(gobuild "$cli" capsulectl "$cli_ref" ./cmd/capsulectl)
+  book=$(gobuild "$eb/capsulectl" capsulectl-book "$eb_ref" ./cmd/capsulectl-book)
+  roots=$(plugins "capsulectl-book=$book")
+  py=$(venv report pyyaml rfc8785)
+  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/fresh_env_report.sh
+  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/fresh_env_deals.sh
+  # the sealed Result tests and the contract-validate tests (the unit job has no capsulectl, #1032), a skip failing the job (#851), in a requirements.txt environment (the full unit job's adds pytest)
+  py=$(venv "$(req_venv)" -r requirements.txt)
+  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" \
+    python tests/run_no_skip.py tests.test_result_v0.SealedByCapsulectl tests.test_run_case_set_sealed.RegradesSealed \
+    tests.test_run_case_set_sealed.InformationalPackSealed tests.test_run_case_set_sealed.InformationalPageStepB \
+    tests.test_skill_action.AgainstCapsulectl \
+    tests.test_evidence_contract.SchemaValid.test_capsulectl_contract_validate_accepts_every_compiled_contract \
+    tests.test_evidence_contract.SchemaValid.test_capsulectl_refuses_a_contract_with_a_status \
+    tests.test_live_pack.LiveFixtures.test_capsulectl_contract_validate_accepts_the_compiled_contracts
+}
+
+# The obligations report's three jobs, one per part of fast.yml's obligations-report-part (#817, #830): their four
+# scripts in series took longer than 10 minutes. Each script's own time is printed, so a slow job names it (#817).
+timed() { local from=$SECONDS rc=0; "$@" || rc=$?; echo "$2 took $((SECONDS - from)) s"; return "$rc"; }
+
+# book_tools: sets ctl, roots and py, the capsulectl and book plugin built from current main and a bare venv.
+book_tools() {
+  local eb_ref cli_ref book
+  eb_ref=$(main_sha evidencebook)
+  cli_ref=$(main_sha capsule-cli)
+  ctl=$(gobuild "$(checkout capsule-cli "$cli_ref")" capsulectl "$cli_ref" ./cmd/capsulectl)
+  book=$(gobuild "$(checkout evidencebook "$eb_ref")/capsulectl" capsulectl-book "$eb_ref" ./cmd/capsulectl-book)
+  roots=$(plugins "capsulectl-book=$book")
+  py=$(venv bare)
+}
+
+job_obligations_report() {
+  local ctl roots py
+  book_tools
+  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" timed bash tests/fresh_env_obligations.sh
+  # both cron skills end to end on case books, and report.sh's judged path over what they sealed (#833)
+  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" timed bash tests/fresh_env.sh
+}
+
+job_obligations_outcomes() {
+  local ctl roots py
+  book_tools
+  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" timed bash tests/fresh_env_outcomes.sh
+}
+
+job_obligations_guide() {
+  local py
+  py=$(venv bare)
+  # demo/quickstart/RUNBOOK.md as written, both packs (#748), on a setup.sh --main set-up of its own (#1007): it
+  # resolves and prints the mains itself, and takes the commit of this checkout's HEAD, so uncommitted files do not count
+  PATH="$py/bin:$PATH" timed bash tests/quickstart_guide.sh --main
+}
+
+job_terms_studio_v1() {
+  local eb_ref cli_ref eb ctl deal roots py
+  eb_ref=$(main_sha evidencebook)
+  cli_ref=$(main_sha capsule-cli)
+  eb=$(checkout evidencebook "$eb_ref")
+  ctl=$(gobuild "$(checkout capsule-cli "$cli_ref")" capsulectl "$cli_ref" ./cmd/capsulectl)
+  deal=$(gobuild "$eb/capsulectl" capsulectl-deal "$eb_ref" ./cmd/capsulectl-deal)
+  roots=$(plugins "capsulectl-deal=$deal")
+  py=$(venv "$(req_venv)" -r requirements.txt)
+  # the Studio on a real x-deal-v1 replay store (#958); a skip fails the job
+  STUDIO_V1_EVIDENCEBOOK="$eb" CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" \
+    python tests/run_no_skip.py tests.test_terms_studio.V1ReplayStore
+  # the Studio page drawn by capsule-viewer's main, as CI builds it (#1038)
+  CAPSULE_VIEWER="$(viewer_build "$(main_sha capsule-viewer)")" PATH="$py/bin:$PATH" \
+    python tests/run_no_skip.py tests.test_terms_studio_page.Page
+}
+
+# tau2_setup: the binaries tau2-live's two jobs use, built from capsule-cli's, evidencebook's and capsule-engine's main
+# (evidencebook-skills#513; the commits are printed), capsulectl and capsule-engine on PATH and the plugin root in the
+# caller's local roots.
+tau2_setup() {
+  local ce ctl deal book bin cli_sha eb_sha
+  cli_sha=$(main_sha capsule-cli)
+  eb_sha=$(main_sha evidencebook)
+  ce=$(engine "$(main_sha capsule-engine)")
+  ctl=$(gobuild "$(checkout capsule-cli "$cli_sha")" capsulectl "$cli_sha" ./cmd/capsulectl)
+  deal=$(gobuild "$(checkout evidencebook "$eb_sha")/capsulectl" capsulectl-deal "$eb_sha" ./cmd/capsulectl-deal)
+  book=$(gobuild "$(checkout evidencebook "$eb_sha")/capsulectl" capsulectl-book "$eb_sha" ./cmd/capsulectl-book)
+  roots=$(plugins "capsulectl-deal=$deal" "capsulectl-book=$book")
+  bin=$(mktemp -d "$tmp/tau2-bin.XXXX")
+  ln -sf "$ctl" "$bin/capsulectl"
+  ln -sf "$ce" "$bin/capsule-engine"
+  PATH="$bin:$PATH"
+}
+
+# tau2-live's unit tests, as tests.yml's tau2-live job runs them first.
+job_tau2_live_unit() {
+  local roots
+  tau2_setup
+  (cd demo/tau2-live && uv run --group dev pytest -q tests)
+}
+
+job_tau2_live() {
+  # The tests' directory as a variable: tests/test_scripts.py takes a literal
+  # path under tests/ in scripts/ for a citation of this repository's tests/.
+  local roots t=demo/tau2-live/tests
+  tau2_setup
+  (
+    cd demo/tau2-live
+    CAPSULECTL_PLUGIN_ROOTS="$roots" uv run python "$root/$t/e2e_scripted.py" "$tmp/tau2-live"
+    CAPSULECTL_PLUGIN_ROOTS="$roots" python3 "$root/$t/e2e_range.py" "$tmp/tau2-range"
+  )
+}
+
+# demo_homes JOB: export the demo's folders (DEMO_HOMES in the demo tests' conftest), each a fresh, empty one under
+# $tmp/homes/JOB, which the EXIT trap removes with the rest of $tmp. The person's own (~/.config/ard-commerce-demo, a
+# seeded one on a laptop, never on CI; ~/ard-demo) are never read or written by a job (evidencebook-skills#357).
+demo_homes() {
+  local var d
+  for var in ARD_HOME ARD_GOOSE_ROOT ARD_TESTBED ARD_ACP_PREFIX ARD_CAPSULE_ANCHOR ARD_DEMO_DIR ARD_GOOSE_USERDATA; do
+    d=$tmp/homes/$1/$var
+    mkdir -p "$d"
+    export "$var=$d"
+  done
+}
+
+# leaks DIR: the names a job left in its own TMPDIR (evidencebook-skills#610), on one line, but what tools keep there by
+# design and the removal of $tmp takes with the rest: pytest's base temp folder (pytest-of-USER, its last 3 runs), uv's
+# lock (uv-HASH.lock) and Node's compile cache (node-compile-cache).
+leaks() {
+  local e names=()
+  for e in "$1"/* "$1"/.[!.]* "$1"/..?*; do
+    [[ -e "$e" || -L "$e" ]] || continue
+    case ${e##*/} in
+      pytest-of-* | uv-*.lock | node-compile-cache) ;;
+      *) names+=("${e##*/}") ;;
+    esac
+  done
+  ((${#names[@]} == 0)) || echo "${names[*]}"
+}
+
+# Every job starts at once, so the check takes as long as its slowest job, not the sum of all
+# (evidencebook-skills#419). Each runs in its own process group (set -m), writing its own log; a job's log is
+# printed whole when it ends, with its pass or FAIL line, so two jobs' output never interleave. Ending the script
+# (a failure of its own, Ctrl-C, a kill) stops every job's group, the processes a job started included.
+failed=()
+declare -A pid_of=() start_of=() result=()
+# stop_jobs: TERM to each running job's process group (ard-demo's witness, started with nohup, is in its group too),
+# up to 10 seconds for the groups to go, then KILL to what is left; only then is $tmp, which the jobs read, removed.
+stop_jobs() {
+  local p i alive
+  ((${#pid_of[@]})) || return 0
+  for p in "${pid_of[@]}"; do kill -TERM -- "-$p" 2>/dev/null || true; done
+  for ((i = 0; i < 100; i++)); do
+    alive=0
+    for p in "${pid_of[@]}"; do kill -0 -- "-$p" 2>/dev/null && alive=1; done
+    ((alive)) || return 0
+    sleep 0.1
+  done
+  for p in "${pid_of[@]}"; do kill -KILL -- "-$p" 2>/dev/null || true; done
+}
+trap 'stop_jobs; rm -rf "$tmp"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+set -m
+for job in "${jobs[@]}"; do
+  why=$(skip "$job")
+  if [[ -n "$why" ]]; then
+    result[$job]="skipped ($why)"
+    continue
+  fi
+  start_of[$job]=$SECONDS
+  # errexit inside the job: a job is a function run with `set -e`, as when the jobs ran one by one.
+  mkdir "$tmp/jobtmp/$job"
+  (set -e; demo_homes "$job"; export TMPDIR="$tmp/jobtmp/$job/"; "job_${job//-/_}") </dev/null >"$tmp/$job.log" 2>&1 &
+  pid_of[$job]=$!
+done
+set +m
+printf 'check.sh: running %s at once\n' "${!pid_of[*]}"
+while ((${#pid_of[@]})); do
+  ended=()
+  for job in "${!pid_of[@]}"; do
+    kill -0 "${pid_of[$job]}" 2>/dev/null || ended+=("$job")
+  done
+  if ((${#ended[@]} == 0)); then
+    # The next job to end, whichever it is (bash 4.4's wait -n takes no job list; this script starts no others).
+    wait -n || true
+    continue
+  fi
+  for job in "${ended[@]}"; do
+    set +e
+    wait "${pid_of[$job]}"
+    rc=$?
+    set -e
+    unset "pid_of[$job]"
+    left=$(leaks "$tmp/jobtmp/$job")
+    if ((rc == 0)) && [[ -z "$left" ]]; then status=pass; else status=FAIL; failed+=("$job"); fi
+    result[$job]=$(printf '%s  %ds' "$status" $((SECONDS - start_of[$job])))
+    [[ ! -s "$tmp/$job.note" ]] || result[$job]+=" ($(<"$tmp/$job.note"))"
+    [[ -z "$left" ]] || result[$job]+=" (left in its TMPDIR: $left)"
+    printf '\n=== %s\n' "$job"
+    cat "$tmp/$job.log"
+    printf '=== %s: %s\n' "$job" "${result[$job]}"
+  done
+done
+prune_cache
+printf '\n'
+for job in "${jobs[@]}"; do printf '%-22s %s\n' "$job" "${result[$job]}"; done
+left=$(leaks "$tmp/tmp")
+if [[ -n "$left" ]]; then
+  printf 'check.sh: its steps outside the jobs left in TMPDIR: %s\n' "$left" >&2
+  failed+=("(outside the jobs)")
+fi
+if ((${#failed[@]})); then
+  printf 'check.sh: FAILED: %s\n' "${failed[*]}" >&2
+  exit 1
+fi
+if [[ -s "$tmp/neutrality.note" ]]; then
+  echo "check.sh: all jobs passed; NOT RUN: neutrality's scan ($(<"$tmp/neutrality.note"))"
+else
+  echo "check.sh: all jobs passed"
+fi
