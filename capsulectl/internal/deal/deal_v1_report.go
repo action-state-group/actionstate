@@ -304,10 +304,11 @@ func runV1Report(c *cobra.Command) (err error) {
 			}
 			file, kind = append(bundle, '\n'), "bundle"
 			if asPage {
-				proof, dirPath, err := s.v1PageWitness(ctx, c, d, bundle)
+				proof, dirPath, cleanupWitness, err := s.v1PageWitness(ctx, c, d, bundle)
 				if err != nil {
 					return err
 				}
+				defer cleanupWitness()
 				// Only your own copy carries the countersigned copy: it holds
 				// your book's place, checkpoint and payment legs, which no
 				// shared copy shows (--html refuses --share today).

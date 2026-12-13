@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -617,22 +618,31 @@ func (s *dealSession) witnessNativeTicks(ctx context.Context, c *evidencebook.Ca
 // so a member's proofs, History and entry checks see it too. The profile's own
 // pin stays beside it, for receipts held from before it joined.
 func pinnedWitnessDirectory(p cli.Profile) (witness.Directory, error) {
+	pins, err := pinnedWitnessPins(p)
+	if err != nil {
+		return witness.Directory{}, err
+	}
+	return directoryOf(pins)
+}
+
+// pinnedWitnessPins is the endpoint and key rows pinnedWitnessDirectory reads.
+func pinnedWitnessPins(p cli.Profile) ([][2]string, error) {
 	var rows [][2]string
 	if p.Checkpoint.Endpoint != "" && p.Checkpoint.PublicKey != "" {
 		rows = append(rows, [2]string{p.Checkpoint.Endpoint, p.Checkpoint.PublicKey})
 	}
 	hostDir, err := joinedHost(p)
 	if err != nil {
-		return witness.Directory{}, err
+		return nil, err
 	}
 	if hostDir != "" {
 		hs, _, err := readHost(hostDir)
 		if err != nil {
-			return witness.Directory{}, err
+			return nil, err
 		}
 		rows = append(rows, [2]string{hs.Endpoint, hs.PublicKey})
 	}
-	return directoryOf(rows)
+	return rows, nil
 }
 
 // directoryOf is a witness directory of pinned rows, each an endpoint and a
@@ -640,8 +650,27 @@ func pinnedWitnessDirectory(p cli.Profile) (witness.Directory, error) {
 // shadows a newer one at the same URL (a directory finds a row by its
 // endpoint).
 func directoryOf(pins [][2]string) (witness.Directory, error) {
+	row, err := directoryJSONOf(pins)
+	if err != nil || row == nil {
+		return witness.Directory{}, err
+	}
+	return witness.ParseDirectory(row)
+}
+
+// pinnedWitnessName is what a pinned row is called where a page or report names
+// the witness that vouched: its endpoint's host, which the user pinned and can
+// check. A pin carries no name of its own.
+func pinnedWitnessName(endpoint string) string {
+	if u, err := url.Parse(endpoint); err == nil && u.Host != "" {
+		return u.Host
+	}
+	return endpoint
+}
+
+// directoryJSONOf is directoryOf's witnesses.json text, nil for no pins.
+func directoryJSONOf(pins [][2]string) ([]byte, error) {
 	if len(pins) == 0 {
-		return witness.Directory{}, nil
+		return nil, nil
 	}
 	type site struct{ endpoint, binding string }
 	var order []site
@@ -658,15 +687,11 @@ func directoryOf(pins [][2]string) (witness.Directory, error) {
 	rows := make([]map[string]any, 0, len(order))
 	for _, s := range order {
 		rows = append(rows, map[string]any{
-			"name": "profile-pinned witness", "endpoint": s.endpoint, "binding": s.binding,
+			"name": pinnedWitnessName(s.endpoint), "endpoint": s.endpoint, "binding": s.binding,
 			"key_ids": keys[s], "public_keys": []string{},
 		})
 	}
-	row, err := json.Marshal(map[string]any{"witnesses": rows})
-	if err != nil {
-		return witness.Directory{}, err
-	}
-	return witness.ParseDirectory(row)
+	return json.Marshal(map[string]any{"witnesses": rows})
 }
 
 // verifiedReceipt is the cadence checkpoint at size's witness receipt, when
