@@ -12,6 +12,7 @@ import (
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/dealcheck"
 	"github.com/action-state-group/evidencebook/dealprofile"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"golang.org/x/text/cases"
@@ -138,7 +139,7 @@ func dealTexts(ev dealEvent) map[string]string {
 	}
 	// A materiality predicate's name and version describe the user's own
 	// policy: committed, never recorded; the digest alone says which applied.
-	var m cli.DealMateriality
+	var m dealcheck.DealMateriality
 	if ev.Open != nil {
 		m = ev.Open.Materiality
 	} else if ev.Check != nil {
@@ -597,7 +598,7 @@ func rulesBody(r dealRules) (map[string]interface{}, error) {
 // digest, and a commitment to its name and version when there is one. A
 // verdict sealed before the name and version were committed (with no nonce
 // for them) carries them in the clear, and re-derives so.
-func materialityBody(m cli.DealMateriality, nonces map[string]string, commit func(string) (string, error)) (map[string]interface{}, error) {
+func materialityBody(m dealcheck.DealMateriality, nonces map[string]string, commit func(string) (string, error)) (map[string]interface{}, error) {
 	mb := map[string]interface{}{"digest": m.Digest}
 	switch {
 	case m.Name == "":
@@ -615,7 +616,7 @@ func materialityBody(m cli.DealMateriality, nonces map[string]string, commit fun
 
 // materialityLabelText is the text a materiality label commitment binds: the
 // JCS bytes of the predicate's name and version.
-func materialityLabelText(m cli.DealMateriality) string {
+func materialityLabelText(m dealcheck.DealMateriality) string {
 	b, err := canonical.JCS(map[string]interface{}{"name": m.Name, "version": m.Version})
 	if err != nil {
 		return ""

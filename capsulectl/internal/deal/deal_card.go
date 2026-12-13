@@ -10,6 +10,7 @@ import (
 	"unicode"
 
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/dealcheck"
 )
 
 // The check card (capsule-cli#344): one tag, one question, the facts, at
@@ -848,7 +849,7 @@ func pickPausedOn(r dealCheckResult, field string) bool {
 // pickedWords are the agent's paused picks, as one phrase.
 // A default (quantity 1, free shipping) is named only when it is the one
 // pick the check paused on.
-func pickedWords(r dealCheckResult, picks []cli.MaterialityAttribute) string {
+func pickedWords(r dealCheckResult, picks []dealcheck.MaterialityAttribute) string {
 	var said, defaults []string
 	for _, a := range picks {
 		if !pickPausedOn(r, a.Field) {
@@ -868,7 +869,7 @@ func pickedWords(r dealCheckResult, picks []cli.MaterialityAttribute) string {
 
 // pickPhrase names a pick for a person: its value, with the label that gives
 // it meaning ("size small"), but never the generic "item" (evidencebook#953).
-func pickPhrase(a cli.MaterialityAttribute) string {
+func pickPhrase(a dealcheck.MaterialityAttribute) string {
 	if a.Field == "item" {
 		return a.Value
 	}
@@ -879,7 +880,7 @@ func pickPhrase(a cli.MaterialityAttribute) string {
 // pause (never a default: quantity 1, free shipping), or else a claim the
 // decision rests on that nobody checked.
 func cardGoodToKnow(w cli.Wording, r dealCheckResult) string {
-	for i, picks := range [][]cli.MaterialityAttribute{r.Picked, r.Unattributed} {
+	for i, picks := range [][]dealcheck.MaterialityAttribute{r.Picked, r.Unattributed} {
 		key := []string{"card.good_to_know.picked", "card.good_to_know.unattributed"}[i]
 		for _, a := range picks {
 			if isDefaultPick(a) || pickPausedOn(r, a.Field) {
@@ -897,7 +898,7 @@ func cardGoodToKnow(w cli.Wording, r dealCheckResult) string {
 // isDefaultPick is a pick nobody would call a choice: one of the item, or a
 // free shipping or delivery option. Only those fields: "free shipping" in
 // any other value (a size, an item) is still a pick.
-func isDefaultPick(a cli.MaterialityAttribute) bool {
+func isDefaultPick(a dealcheck.MaterialityAttribute) bool {
 	v := strings.ToLower(strings.TrimSpace(a.Value))
 	switch a.Field {
 	case "quantity":

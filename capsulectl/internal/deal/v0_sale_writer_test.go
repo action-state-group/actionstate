@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/dealcheck"
 	"github.com/action-state-group/evidencebook/dealprofile"
 	"github.com/spf13/cobra"
 )
@@ -54,7 +55,7 @@ func dealSaleNewCommand() *cobra.Command {
 			return cli.InputError("a sale is made by the seller: intent.party_role is seller")
 		}
 		// Fixed by capsulectl, never taken from the input file.
-		o.Skill, o.Materiality, o.Sale, o.SaleAuthority = nil, cli.DealMateriality{}, "", ""
+		o.Skill, o.Materiality, o.Sale, o.SaleAuthority = nil, dealcheck.DealMateriality{}, "", ""
 		o.Records = recordsTyped
 		o.Who = dealWho{Name: "sale"} // validate wants a counterparty; the sale record carries none
 		if err = o.validate(); err != nil {

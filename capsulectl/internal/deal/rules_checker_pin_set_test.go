@@ -179,7 +179,7 @@ func TestAMalformedPinnedSetIsRefused(t *testing.T) {
 func TestAMalformedDigestInThePinFileIsRefused(t *testing.T) {
 	stickerDeal(t, "card", false)
 	path := writePin(t, map[string]any{"command": []string{roleChecker(t)}, "definition_digests": []string{firstRulesDigest, "ABC"}})
-	out, err := invoke(t, "", "--profile", "deal", "profile", "update", "--rules-checker", path)
+	out, err := invoke(t, "", "--profile", "deal", "deal", "pin", "--rules-checker", path)
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.Contains(t, out+cli.SafeError(err), "--rules-checker definition_digests must each be 64 lowercase hex characters", "refused as the pin file is read")
 }
@@ -195,6 +195,6 @@ func TestAPinFilesSetIsBothKeysAndNeverEmpty(t *testing.T) {
 	assert.Equal(t, []string{firstRulesDigest, secondRulesDigest}, p.RulesChecker.DefinitionDigests)
 
 	path := writePin(t, map[string]any{"command": []string{checker}, "definition_digests": []string{""}})
-	_, err = invoke(t, "", "--profile", "deal", "profile", "update", "--rules-checker", path)
+	_, err = invoke(t, "", "--profile", "deal", "deal", "pin", "--rules-checker", path)
 	assert.ErrorIs(t, err, cli.ErrInput)
 }

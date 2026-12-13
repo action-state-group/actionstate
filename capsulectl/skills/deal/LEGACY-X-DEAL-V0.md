@@ -780,7 +780,7 @@ labels as they are, as buttons.
   rules checker off: they are the user's own, set outside the errand.
 
 **Your rules.** A deal profile may pin a rules checker (the user's policy,
-set with `profile update --rules-checker FILE`; never yours to change). Every
+set with `deal pin --rules-checker FILE`; never yours to change). Every
 check runs it on the record of what is about to happen and seals its answer:
 the ruleset it ran, by id and digest, its verdict and every finding. If no
 checker is configured, the check does not pause for it, and its text says

@@ -13,6 +13,7 @@ import (
 
 	"github.com/action-state-group/capsule-cli/cli"
 	"github.com/action-state-group/capsule-cli/settlement"
+	"github.com/action-state-group/capsule-cli/settlementplugin"
 	"github.com/action-state-group/evidencebook/dealprofile"
 	"github.com/spf13/cobra"
 )
@@ -183,7 +184,7 @@ func settlementNoteEvent(c *cobra.Command, kind string) (dealEvent, error) {
 // termsLegID reads the buyer's terms leg and returns its Capsule ID, after the
 // verifier's own checks: a terms leg that would not verify is not answered.
 func termsLegID(path string) (string, error) {
-	leg, err := cli.ReadSettlementLeg(path)
+	leg, err := settlementplugin.ReadSettlementLeg(path)
 	if err != nil {
 		return "", err
 	}
@@ -279,7 +280,7 @@ func (s *dealSession) dealSettlementLegs(ctx context.Context, events []sealedEve
 		if err != nil {
 			return nil, nil, err
 		}
-		capsule, err := cli.DecodeLegCapsule("step "+fmt.Sprint(se.Event.N), record.Capsule)
+		capsule, err := settlementplugin.DecodeLegCapsule("step "+fmt.Sprint(se.Event.N), record.Capsule)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -305,14 +306,14 @@ func dealSettlementCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			in, err := cli.SettlementInput(c, own, objects)
+			in, err := settlementplugin.SettlementInput(c, own, objects)
 			if err != nil {
 				return err
 			}
-			return cli.WriteSettlementResult(c, settlement.Verify(in))
+			return settlementplugin.WriteSettlementResult(c, settlement.Verify(in))
 		})
 	}}
-	cli.AddSettlementStatusFlags(cmd)
+	settlementplugin.AddSettlementStatusFlags(cmd)
 	cmd.Flags().String("deal", "", dealFlagHelp)
 	return cmd
 }

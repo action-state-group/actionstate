@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/dealcheck"
 	"github.com/spf13/cobra"
 )
 
@@ -132,7 +133,7 @@ func testV0OpenCommand() *cobra.Command {
 			// The pinned materiality predicate, sealed into the baseline from
 			// the profile (never the input): a check under another one later
 			// is flagged. One that cannot be read refuses the open.
-			predicate, err := cli.PinnedMateriality(s.p)
+			predicate, err := dealcheck.PinnedMateriality(s.p)
 			if err != nil {
 				return err
 			}

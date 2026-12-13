@@ -21,7 +21,7 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/agent-action-capsule/go/disclosure"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
-	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/dealcheck"
 )
 
 // dealSaleExtension carries a sale's threads in the user's own sale bundle:
@@ -102,7 +102,7 @@ func saleBundleEntry(value map[string]interface{}, result aacbundle.Verification
 			continue
 		}
 		digest := JCSDigest(in)
-		if in["type"] == cli.TypeTaskAuthority {
+		if in["type"] == dealcheck.TypeTaskAuthority {
 			if _, sold := in["chain_id"].(string); sold && saleIDPattern.MatchString(in["chain_id"].(string)) {
 				saleKey = digest
 			}
@@ -295,7 +295,7 @@ func threadBinding(tb map[string]interface{}, threadID, regDigest, saleKey strin
 	taDigest := ""
 	for _, d := range disclosures {
 		in, _ := d.(map[string]interface{})["agent_input"].(map[string]interface{})
-		if in["type"] == cli.TypeTaskAuthority && in["chain_id"] == threadID {
+		if in["type"] == dealcheck.TypeTaskAuthority && in["chain_id"] == threadID {
 			if body, _ := in["body"].(map[string]interface{}); body["sale_authority_commitment"] != nil {
 				ta, taDigest = in, JCSDigest(in)
 			}

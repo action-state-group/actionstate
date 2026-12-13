@@ -12,6 +12,7 @@ import (
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/dealcheck"
 	"github.com/action-state-group/evidencebook/dealprofile"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -55,7 +56,7 @@ func pausedOn(check map[string]any) []string {
 // pin sets the deal profile's materiality predicate, as the user does.
 func pin(t *testing.T, path string) {
 	t.Helper()
-	out, err := invoke(t, "", "--profile", "deal", "profile", "update", "--materiality", path)
+	out, err := invoke(t, "", "--profile", "deal", "deal", "pin", "--materiality", path)
 	require.NoError(t, err, out)
 }
 
@@ -134,7 +135,7 @@ func TestAMalformedPredicateCannotBePinned(t *testing.T) {
 		"an empty word":             `{"type":"materiality-predicate/v0","name":"x","version":"1","material":[{"field_prefix":"conditions.","name_contains_any":[" "]}]}`,
 		"two documents":             `{"type":"materiality-predicate/v0","name":"x","version":"1","material":[]} {}`,
 	} {
-		_, err := invoke(t, "", "--profile", "deal", "profile", "update", "--materiality", writePredicate(t, body))
+		_, err := invoke(t, "", "--profile", "deal", "deal", "pin", "--materiality", writePredicate(t, body))
 		assert.ErrorIs(t, err, cli.ErrInput, name)
 	}
 	assert.Equal(t, "pause", flightCheck(t)["verdict"], "the profile still pins none: every pick pauses")
@@ -175,7 +176,7 @@ func TestAChangedOrUnpinnedPredicateRefusesTheCheck(t *testing.T) {
 	_, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", id, "--input", filepath.Join(otterFixture, "check-pay.json"))
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.Contains(t, err.Error(), "materiality predicate changed since it was pinned")
-	assert.Contains(t, err.Error(), "profile update --materiality")
+	assert.Contains(t, err.Error(), "the deal plugin's materiality pin")
 	assert.Equal(t, before, trail(), "a refused check seals nothing")
 
 	pin(t, path)
@@ -200,7 +201,7 @@ func TestTheSealedCheckCarriesThePredicate(t *testing.T) {
 	materialityFixture(t, "--materiality", neutralMateriality)
 	raw, err := os.ReadFile(neutralMateriality)
 	require.NoError(t, err)
-	example, err := cli.ParseMaterialityPredicate("", raw)
+	example, err := dealcheck.ParseMaterialityPredicate("", raw)
 	require.NoError(t, err)
 
 	id := dealRun(t, "open", "--input", filepath.Join(otterFixture, "open.json"))["deal_id"].(string)
@@ -228,9 +229,9 @@ func TestTheSealedCheckCarriesThePredicate(t *testing.T) {
 func TestThePredicateDigestIsItsJCSDigest(t *testing.T) {
 	a := `{"type":"materiality-predicate/v0","name":"x","version":"1","material":[{"field":"when"}]}`
 	b := "{\n  \"material\": [ {\"field\": \"when\"} ],\n  \"version\": \"1\", \"name\": \"x\",\n  \"type\": \"materiality-predicate/v0\"\n}"
-	pa, err := cli.ParseMaterialityPredicate("a", []byte(a))
+	pa, err := dealcheck.ParseMaterialityPredicate("a", []byte(a))
 	require.NoError(t, err)
-	pb, err := cli.ParseMaterialityPredicate("b", []byte(b))
+	pb, err := dealcheck.ParseMaterialityPredicate("b", []byte(b))
 	require.NoError(t, err)
 	var generic any
 	require.NoError(t, json.Unmarshal([]byte(a), &generic))
@@ -238,7 +239,7 @@ func TestThePredicateDigestIsItsJCSDigest(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, want, pa.Digest)
 	assert.Equal(t, pa.Digest, pb.Digest)
-	pc, err := cli.ParseMaterialityPredicate("c", []byte(strings.Replace(a, "when", "place", 1)))
+	pc, err := dealcheck.ParseMaterialityPredicate("c", []byte(strings.Replace(a, "when", "place", 1)))
 	require.NoError(t, err)
 	assert.NotEqual(t, pa.Digest, pc.Digest)
 }
@@ -254,7 +255,7 @@ func TestNoMaterialityPolicyInTheCheck(t *testing.T) {
 	example, err := os.ReadFile(neutralMateriality)
 	require.NoError(t, err)
 	assert.Contains(t, string(example), "example, not policy")
-	_, err = cli.ParseMaterialityPredicate("the example", example)
+	_, err = dealcheck.ParseMaterialityPredicate("the example", example)
 	require.NoError(t, err)
 }
 
@@ -266,17 +267,29 @@ func TestDoctorReportsTheMaterialityPredicate(t *testing.T) {
 		path := writePredicate(t, `{"type":"materiality-predicate/v0","name":"x","version":"1","material":[]}`)
 		pin(t, path)
 		require.NoError(t, os.WriteFile(path, []byte(`{"type":"materiality-predicate/v0","name":"x","version":"2","material":[]}`), 0o600))
-		out, err := invoke(t, "", "doctor", "--profile", "deal")
+		out, err := invoke(t, "", "--profile", "deal", "deal", "doctor")
 		require.ErrorIs(t, err, cli.ErrPartial)
 		assert.Contains(t, out, "changed since it was pinned")
+		assert.Contains(t, out, `"ok":false`)
+	})
+	t.Run("a pin that is not complete", func(t *testing.T) {
+		materialityFixture(t)
+		p, err := cli.LoadProfile("deal")
+		require.NoError(t, err)
+		p.Materiality.Digest = ""
+		p.Materiality.Predicate = neutralMateriality
+		require.NoError(t, cli.SaveProfile(p, true))
+		out, err := invoke(t, "", "--profile", "deal", "deal", "doctor")
+		require.ErrorIs(t, err, cli.ErrPartial)
+		assert.Contains(t, out, "not pinned")
 	})
 	materialityFixture(t)
 	report := func() map[string]any {
-		out, err := invoke(t, "", "doctor", "--profile", "deal")
+		out, err := invoke(t, "", "--profile", "deal", "deal", "doctor")
 		require.NoError(t, err, out)
 		var r map[string]any
 		require.NoError(t, json.Unmarshal([]byte(out), &r))
-		return r["profile"].(map[string]any)["materiality"].(map[string]any)
+		return r["materiality"].(map[string]any)
 	}
 	none := report()
 	assert.Equal(t, false, none["configured"])
@@ -287,7 +300,7 @@ func TestDoctorReportsTheMaterialityPredicate(t *testing.T) {
 	assert.Equal(t, true, set["ok"])
 	example, err := os.ReadFile(neutralMateriality)
 	require.NoError(t, err)
-	p, err := cli.ParseMaterialityPredicate("", example)
+	p, err := dealcheck.ParseMaterialityPredicate("", example)
 	require.NoError(t, err)
 	assert.Equal(t, p.Digest, set["digest"])
 }
@@ -308,7 +321,7 @@ func TestARepinMidDealIsFlagged(t *testing.T) {
 
 	example, err := os.ReadFile(neutralMateriality)
 	require.NoError(t, err)
-	p, err := cli.ParseMaterialityPredicate("", example)
+	p, err := dealcheck.ParseMaterialityPredicate("", example)
 	require.NoError(t, err)
 	records, _ := exportRecords(t, id)
 	assert.Equal(t, p.Digest, records[0]["body"].(map[string]any)["materiality"].(map[string]any)["digest"], "the profile's predicate, not the input's claim")
@@ -344,7 +357,7 @@ func TestAMissingPredicateFileRefusesWithItsOwnMessage(t *testing.T) {
 	_, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", id, "--input", filepath.Join(otterFixture, "check-pay.json"))
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.Contains(t, err.Error(), "materiality predicate file missing")
-	assert.Contains(t, err.Error(), "profile update --materiality")
+	assert.Contains(t, err.Error(), "the deal plugin's materiality pin")
 	_, err = invoke(t, "", "--profile", "deal", "deal", "open", "--input", filepath.Join(otterFixture, "open.json"))
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.Contains(t, err.Error(), "materiality predicate file missing")
@@ -359,7 +372,7 @@ func TestTheMaterialityLabelIsTheUsersOwnCopyOnly(t *testing.T) {
 	materialityFixture(t, "--materiality", neutralMateriality)
 	raw, err := os.ReadFile(neutralMateriality)
 	require.NoError(t, err)
-	example, err := cli.ParseMaterialityPredicate("", raw)
+	example, err := dealcheck.ParseMaterialityPredicate("", raw)
 	require.NoError(t, err)
 	id := openCeilingDeal(t, false)
 
@@ -401,7 +414,7 @@ func TestTheMaterialityLabelIsTheUsersOwnCopyOnly(t *testing.T) {
 		o := o.(map[string]any)
 		assert.Equal(t, example.Name, o["name"])
 		assert.Equal(t, example.Version, o["version"])
-		c, err := dealprofile.CommitText(o["nonce"].(string), materialityLabelText(cli.DealMateriality{Name: example.Name, Version: example.Version}))
+		c, err := dealprofile.CommitText(o["nonce"].(string), materialityLabelText(dealcheck.DealMateriality{Name: example.Name, Version: example.Version}))
 		require.NoError(t, err)
 		assert.Equal(t, committed[seqOf[o["step"].(string)]], c, "the user's copy opens the sealed commitment")
 	}
@@ -410,7 +423,7 @@ func TestTheMaterialityLabelIsTheUsersOwnCopyOnly(t *testing.T) {
 // A verdict sealed in the clear (by a build before the label was committed)
 // still re-derives in the clear, and a shared copy withholds it whole.
 func TestAMaterialityLabelInTheClearIsWithheldFromSharedCopies(t *testing.T) {
-	m := cli.DealMateriality{Name: "x", Version: "1", Digest: strings.Repeat("a", 64)}
+	m := dealcheck.DealMateriality{Name: "x", Version: "1", Digest: strings.Repeat("a", 64)}
 	commit := func(string) (string, error) { return strings.Repeat("b", 64), nil }
 	legacy, err := materialityBody(m, map[string]string{}, commit)
 	require.NoError(t, err)
@@ -438,7 +451,7 @@ func TestARepinMidDealIsNamedOnlyInTheUsersOwnCopy(t *testing.T) {
 	materialityFixture(t, "--materiality", neutralMateriality)
 	raw, err := os.ReadFile(neutralMateriality)
 	require.NoError(t, err)
-	example, err := cli.ParseMaterialityPredicate("", raw)
+	example, err := dealcheck.ParseMaterialityPredicate("", raw)
 	require.NoError(t, err)
 	id := dealRun(t, "open", "--input", filepath.Join(otterFixture, "open.json"))["deal_id"].(string)
 	pin(t, writePredicate(t, `{"type":"materiality-predicate/v0","name":"nothing at all","version":"2.7","material":[]}`))
@@ -555,7 +568,7 @@ func TestABuiltinPredicateIsHeldToItsPinnedDigest(t *testing.T) {
 	assert.Contains(t, err.Error(), "materiality predicate changed since it was pinned (builtin:neutral)")
 
 	for _, name := range []string{"builtin:other", "builtin:", "builtin:x/../neutral"} {
-		out, err := invoke(t, "", "--profile", "deal", "profile", "update", "--materiality", name)
+		out, err := invoke(t, "", "--profile", "deal", "deal", "pin", "--materiality", name)
 		require.ErrorIs(t, err, cli.ErrInput, out)
 		assert.Contains(t, err.Error(), "no built-in materiality predicate", name)
 		assert.Contains(t, err.Error(), "builtin:neutral", "the refusal names what ships")
@@ -565,10 +578,10 @@ func TestABuiltinPredicateIsHeldToItsPinnedDigest(t *testing.T) {
 // The built-in's bytes are fixed under its name, and it says nothing of being
 // an example: it is what an install pins.
 func TestTheBuiltinNeutralPredicateIsFixed(t *testing.T) {
-	predicate, err := cli.LoadMaterialityPredicate("builtin:neutral")
+	predicate, err := dealcheck.LoadMaterialityPredicate("builtin:neutral")
 	require.NoError(t, err)
 	assert.Equal(t, builtinNeutralDigest, predicate.Digest)
 	assert.Equal(t, "1.0.0", predicate.Version)
 	assert.NotContains(t, predicate.Name, "example")
-	assert.Equal(t, []string{"neutral"}, cli.BuiltinMaterialityNames())
+	assert.Equal(t, []string{"neutral"}, dealcheck.BuiltinMaterialityNames())
 }

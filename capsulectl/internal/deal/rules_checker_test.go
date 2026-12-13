@@ -58,7 +58,13 @@ func writePin(t *testing.T, pin map[string]any) string {
 func pinChecker(t *testing.T, pin map[string]any) {
 	t.Helper()
 	path := writePin(t, pin)
-	out, err := invoke(t, "", "--profile", "deal", "profile", "update", "--rules-checker", path)
+	// A check-plugin pin is the core's to set; a legacy deal checker's is the
+	// deal plugin's (capsule-cli#838).
+	args := []string{"--profile", "deal", "deal", "pin", "--rules-checker", path}
+	if pin["protocol"] == cli.CheckProtocol {
+		args = []string{"--profile", "deal", "profile", "update", "--rules-checker", path}
+	}
+	out, err := invoke(t, "", args...)
 	require.NoError(t, err, out)
 }
 
@@ -341,7 +347,7 @@ func TestARulesCheckerMustBePinnedFromATrustedRoot(t *testing.T) {
 	require.NoError(t, os.WriteFile(elsewhere, []byte("#!/bin/sh\n"), 0o700))
 	for name, command := range map[string][]string{"a relative path": {"rules"}, "outside the trusted roots": {elsewhere}, "no command": {}} {
 		path := writePin(t, map[string]any{"command": command})
-		_, err := invoke(t, "", "--profile", "deal", "profile", "update", "--rules-checker", path)
+		_, err := invoke(t, "", "--profile", "deal", "deal", "pin", "--rules-checker", path)
 		assert.ErrorIs(t, err, cli.ErrInput, name)
 	}
 }

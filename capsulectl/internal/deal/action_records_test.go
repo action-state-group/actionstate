@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/dealcheck"
 	"github.com/action-state-group/evidencebook/dealprofile"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"github.com/stretchr/testify/assert"
@@ -636,7 +637,7 @@ func TestTypedOnePromptForSeveralFindings(t *testing.T) {
 const neutralMaterialityDigest = "53af8695f236e1351c36c7996efadcc8665c7185862f95d9ac8acf070ad6b6d1"
 
 func TestNeutralMaterialityDigestIsTheExampleFile(t *testing.T) {
-	p, err := cli.LoadMaterialityPredicate(neutralMateriality)
+	p, err := dealcheck.LoadMaterialityPredicate(neutralMateriality)
 	require.NoError(t, err)
 	assert.Equal(t, neutralMaterialityDigest, p.Digest)
 }
@@ -660,9 +661,9 @@ func TestTypedEvaluationNamesThePredicateEvaluated(t *testing.T) {
 	sameMateriality(t, c, evaluation)
 
 	other := writePredicate(t, `{"type":"materiality-predicate/v0","name":"another example","version":"0.0.1","material":[{"field":"quantity"}]}`)
-	pinned, err := cli.LoadMaterialityPredicate(other)
+	pinned, err := dealcheck.LoadMaterialityPredicate(other)
 	require.NoError(t, err)
-	out, err := invoke(t, "", "--profile", "deal", "profile", "update", "--materiality", other)
+	out, err := invoke(t, "", "--profile", "deal", "deal", "pin", "--materiality", other)
 	require.NoError(t, err, out)
 	c = checkPay(t, id, 600)
 	evaluation = bodyOf(chainRecords(t, id)[c["check_id"].(string)])
@@ -701,7 +702,7 @@ func sameMateriality(t *testing.T, check, evaluation map[string]any) {
 func TestTypedImmaterialChangeDoesNotExtendAnApproval(t *testing.T) {
 	materialityFixture(t)
 	predicate := writePredicate(t, `{"type":"materiality-predicate/v0","name":"only quantity","version":"0.0.1","material":[{"field":"quantity"}]}`)
-	out, err := invoke(t, "", "--profile", "deal", "profile", "update", "--materiality", predicate)
+	out, err := invoke(t, "", "--profile", "deal", "deal", "pin", "--materiality", predicate)
 	require.NoError(t, err, out)
 	id := openTypedFlight(t)
 	seat := func(s string) string {

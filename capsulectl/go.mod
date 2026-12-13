@@ -4,13 +4,13 @@ go 1.27.0
 
 require (
 	github.com/action-state-group/agent-action-capsule/go v0.28.0
-	github.com/action-state-group/capsule-cli v0.1.14
+	github.com/action-state-group/capsule-cli v0.1.15-0.20261213084936-f34d7ab3e3e4
 	github.com/action-state-group/capsule-emit/go v0.7.1-0.20261211140545-a5112f014c33
 	github.com/action-state-group/capsule-engine/go v0.9.1-0.20261208021541-11c53a5988ec
 	github.com/action-state-group/capsule-viewer/go v0.36.0
 	github.com/action-state-group/checkpointed-local-log/go v0.6.0
 	github.com/action-state-group/evidencebook v0.27.0
-	github.com/action-state-group/evidencebook/report v0.9.1-0.20261207083732-b6fdd59d7cb8
+	github.com/action-state-group/evidencebook/report v0.9.1-0.20261213091159-5a57818bd3d6
 	github.com/emersion/go-msgauth v0.7.0
 	github.com/fxamacker/cbor/v2 v2.9.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3

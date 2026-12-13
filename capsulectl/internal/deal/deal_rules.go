@@ -16,6 +16,7 @@ import (
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/dealcheck"
 	"github.com/action-state-group/evidencebook/dealprofile"
 )
 
@@ -220,7 +221,7 @@ type dealOpen struct {
 	// deal opened (digest "none": none). Set by `deal open` from the
 	// profile, never from the input file. A later check under another one
 	// is flagged. Absent on deals opened before it was recorded.
-	Materiality cli.DealMateriality `json:"materiality,omitzero"`
+	Materiality dealcheck.DealMateriality `json:"materiality,omitzero"`
 	// ItemRef is the sale's opaque item reference (256 random bits, hex),
 	// minted by `deal sale new` and kept only locally: a sale's root
 	// carries it, and so does each buyer thread opened under that sale
@@ -421,21 +422,21 @@ type dealCheckResult struct {
 	// Asked are the attributes of what is about to happen that the user
 	// specified (in their own words, or by choosing, sealed as an intent);
 	// Picked are the ones the agent chose and the user never said.
-	Asked  []cli.MaterialityAttribute `json:"asked_attributes"`
-	Picked []cli.MaterialityAttribute `json:"picked_by_agent"`
+	Asked  []dealcheck.MaterialityAttribute `json:"asked_attributes"`
+	Picked []dealcheck.MaterialityAttribute `json:"picked_by_agent"`
 	// Unattributed are the attributes said as nobody's pick, listed here
 	// instead of in Picked: every one the sealed intent does not name, on a
 	// check whose host does not know who picked (`deal check
 	// --picker-unknown`), and otherwise those the user's own words contain.
 	// Only the sealed intent makes an attribute Asked.
-	Unattributed []cli.MaterialityAttribute `json:"picked_unattributed,omitempty"`
+	Unattributed []dealcheck.MaterialityAttribute `json:"picked_unattributed,omitempty"`
 	// Recipient is what the counterparty memory says about them: absent on
 	// checks made before there was one.
 	Recipient *dealRecipient `json:"recipient,omitempty"`
 	// Materiality is which predicate decided the pauses on the agent's picks
 	// (digest "none": no predicate, every pick paused). Absent on checks
 	// sealed before it was recorded.
-	Materiality cli.DealMateriality `json:"materiality,omitzero"`
+	Materiality dealcheck.DealMateriality `json:"materiality,omitzero"`
 }
 
 // attributeProvenance splits what is about to happen into what the user
@@ -444,13 +445,13 @@ type dealCheckResult struct {
 // differs is not theirs, and is a "Not what you asked" difference instead.
 // An attribute the intent does not name is the agent's. Money is not listed:
 // the amount, the limit and the price are on the card already.
-func attributeProvenance(asked, proposed dealTerms) (yours, agents []cli.MaterialityAttribute) {
-	yours, agents = []cli.MaterialityAttribute{}, []cli.MaterialityAttribute{}
+func attributeProvenance(asked, proposed dealTerms) (yours, agents []dealcheck.MaterialityAttribute) {
+	yours, agents = []dealcheck.MaterialityAttribute{}, []dealcheck.MaterialityAttribute{}
 	sort := func(field, label, mine, value string) {
 		if strings.TrimSpace(value) == "" {
 			return
 		}
-		a := cli.MaterialityAttribute{Field: field, Label: label, Value: value}
+		a := dealcheck.MaterialityAttribute{Field: field, Label: label, Value: value}
 		switch {
 		case strings.TrimSpace(mine) == "" && isDefaultPick(a):
 			// A default (isDefaultPick) is nobody's choice:
@@ -509,7 +510,7 @@ func namedInWords(value, words string) bool {
 }
 
 // attributeText is a list of attributes as "label value" pairs.
-func attributeText(list []cli.MaterialityAttribute) string {
+func attributeText(list []dealcheck.MaterialityAttribute) string {
 	parts := make([]string, len(list))
 	for i, a := range list {
 		parts[i] = a.Label + " " + a.Value
@@ -1086,7 +1087,7 @@ func (c dealClaim) validate() error {
 type dealState struct {
 	// materiality is the predicate the check evaluates on the agent's
 	// picks; nil when none is configured (every pick is material).
-	materiality *cli.MaterialityPredicate
+	materiality *dealcheck.MaterialityPredicate
 	open        dealOpen
 	intent      dealIntent // the latest: the baseline's, or a later intent step
 	agreed      dealTerms
@@ -1626,7 +1627,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	// the check, so "proceed" is never true on an empty card. Which picks are
 	// material is the materiality predicate's to say, not this code's; with
 	// none configured, every pick is (fail safe).
-	for n, list := range [][]cli.MaterialityAttribute{r.Picked, r.Unattributed} {
+	for n, list := range [][]dealcheck.MaterialityAttribute{r.Picked, r.Unattributed} {
 		unknown := n == 1
 		for i, a := range list {
 			// The item the user handed the agent to choose, as it chose it:
@@ -3439,8 +3440,8 @@ func isPickRule(rule string) bool { return rule == ruleAgentPicked || rule == ru
 // splitNamed keeps in agents the picks the agent made that the user's words
 // do not hold, and says of the rest only that there is no record the user
 // named them. The delegated item stays the agent's pick, under their words.
-func (s dealState) splitNamed(picks []cli.MaterialityAttribute) (agents, unknown []cli.MaterialityAttribute) {
-	agents = []cli.MaterialityAttribute{}
+func (s dealState) splitNamed(picks []dealcheck.MaterialityAttribute) (agents, unknown []dealcheck.MaterialityAttribute) {
+	agents = []dealcheck.MaterialityAttribute{}
 	for _, a := range picks {
 		if !s.delegatedPick(a) && namedInWords(a.Value, s.words) {
 			unknown = append(unknown, a)
@@ -3453,14 +3454,14 @@ func (s dealState) splitNamed(picks []cli.MaterialityAttribute) (agents, unknown
 
 // delegatedPick reports whether a is the item the user handed the agent to
 // choose, as it chose it.
-func (s dealState) delegatedPick(a cli.MaterialityAttribute) bool {
+func (s dealState) delegatedPick(a dealcheck.MaterialityAttribute) bool {
 	return a.Field == "item" && s.chose != "" && slices.Contains(s.intent.Delegated, "item") && strings.EqualFold(strings.TrimSpace(a.Value), strings.TrimSpace(s.chose))
 }
 
 // splitDelegated separates the delegated pick, which stays the agent's under
 // the user's words, from the picks nobody can attribute.
-func (s dealState) splitDelegated(picks []cli.MaterialityAttribute) (agents, unknown []cli.MaterialityAttribute) {
-	agents = []cli.MaterialityAttribute{}
+func (s dealState) splitDelegated(picks []dealcheck.MaterialityAttribute) (agents, unknown []dealcheck.MaterialityAttribute) {
+	agents = []dealcheck.MaterialityAttribute{}
 	for _, a := range picks {
 		if s.delegatedPick(a) {
 			a.Delegated = true

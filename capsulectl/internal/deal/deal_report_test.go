@@ -16,6 +16,7 @@ import (
 
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/contractplugin"
 	"github.com/action-state-group/capsule-viewer/go/emitter"
 	"github.com/action-state-group/capsule-viewer/go/pageruntime"
 	"github.com/action-state-group/evidencebook/dealprofile"
@@ -269,7 +270,7 @@ func TestDealReportAskedIsCheckable(t *testing.T) {
 //   - the contract grades (assuranceLadder, the Evidence Result v0 grade) are
 //     the ladder.
 func TestGradeStringsNameOnlyLadderRungs(t *testing.T) {
-	assert.Equal(t, cli.GradeLadder, cli.AssuranceLadder, "the contract grades are the grade ladder")
+	assert.Equal(t, cli.GradeLadder, contractplugin.AssuranceLadder, "the contract grades are the grade ladder")
 	rungField := func(name string) bool {
 		switch strings.ToLower(name) {
 		case "rung", "time_rung", "timerung", "grade":
