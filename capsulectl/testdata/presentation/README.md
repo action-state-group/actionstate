@@ -32,8 +32,26 @@ viewer to it:
   logged, not compared.
 
 Every fixture is synthetic: example operators, example cases, example criteria,
-generated keys. `scripts/presentation-goldens/build-fixtures.sh` rebuilds them all
-through the real CLI. Run it only to change a fixture on purpose.
+generated keys. `scripts/presentation-goldens/build-fixtures.sh` rebuilds them
+through the real CLI, except the hand-kept fixtures below. Run it only to change a
+fixture on purpose.
+
+Two fixtures are hand-kept: a default run of the script does not write them.
+
+- `4-monthly-outcome` is built by the route of evidencebook#375: `capsulectl book result
+  build` seals a book-form Result root with the calibration roll-up of
+  evidencebook-skills (`scripts/calibration_claims.py`), so its bundle holds 45 records
+  (two of them withheld) and 4 calibration claims for the weeks 2026-W36 to W39. The
+  script's own route seals the Result as a SQLite record, which writes none of that
+  form; `EB_REGENERATE_HANDKEPT=1` writes fixture 4 from the script, with the same weeks,
+  rated cases and agreements, as a variant to compare with the committed one
+  (`TestOutcomeGeneratorWritesTheCalibrationClaims`), not to commit over it. It needs
+  `PRESENTATION_OUT` set to a scratch directory, because the script clears a fixture's
+  directory before writing it: `EB_REGENERATE_HANDKEPT=1 PRESENTATION_OUT=$(mktemp -d)
+  scripts/presentation-goldens/build-fixtures.sh`.
+- `4b-monthly-outcome-informational` (kept in `report/testdata/presentation`, not here) is a month with one informational rule not met,
+  whose Result is the root itself: 33 records, all disclosed, and no calibration claims.
+  The script never writes it.
 
 | Fixture | What it is | How the page is emitted | Page |
 | --- | --- | --- | --- |
@@ -63,7 +81,8 @@ through the real CLI. Run it only to change a fixture on purpose.
   composed/v1 check reads "withheld", and each member's interval coverage and membership
   read `pass (checkpoint_unverified)`: the browser verifier checks neither the members'
   response signatures nor their checkpoints, which `verify --bundle` does.
-- **Fixtures 4 and 5 seal their Result v0 as the payload of a SQLite record.**
+- **Fixtures 4 and 5 were first taken sealing their Result v0 as the payload of a SQLite
+  record (fixture 4 has since been rebuilt, see the hand-kept fixtures above).**
   `result build` seals only into a jsonl evidence book, and when these fixtures were
   taken that book's bundles left out producer signatures, so `verify --bundle` called
   them INCOMPLETE and `report build` wrote no page for them (capsule-cli#148). Since
