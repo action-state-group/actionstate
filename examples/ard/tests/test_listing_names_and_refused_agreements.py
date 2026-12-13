@@ -208,7 +208,7 @@ def test_a_seller_taking_an_offer_seals_an_admit_under_the_demo_seller_pack(book
     """#947: through the seller's own offer handling, its sealed admit record cites ``packs/ard-demo-seller``."""
     _, maya, seller, named = books
     digest = hashlib.sha256(flow.SELLER_PACK.read_bytes()).hexdigest()
-    assert flow.seller_decision(price)["pack"] == {"id": "examples/ard_seller_admission/1.0.0", "digest": digest}
+    assert flow.seller_decision(price)["pack"] == {"id": "demo/ard_seller_admission/1.0.0", "digest": digest}
     agent, handed = _seller_agent(seller, monkeypatch)
     offer = maya.offer(seller.key_id, "200 badges", price, "1" * 64, named, SELLERS["kestrel"]["terms_pack"])
     agent._take_offer(offer["deal_id"], Path(offer["file"]), seller, price)

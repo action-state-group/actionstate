@@ -294,7 +294,7 @@ class _InformationalPack(_Shelf):
         self.repo = self.tmp / "repo"
         for _d in ("compiler", "judge"):
             shutil.copytree(ROOT / _d, self.repo / _d, ignore=shutil.ignore_patterns("tests", "__pycache__"))
-        (self.repo / "examples" / "airline-data").mkdir()
+        (self.repo / "examples" / "airline-data").mkdir(parents=True)
         for name in ("policy.md", "db.json"):  # run_daily.py DEFAULT_REFERENCE_FILES
             shutil.copy(ROOT / "examples" / "airline-data" / name, self.repo / "examples" / "airline-data" / name)
         source = (FIXTURE / "pack-source.yaml").read_text()
