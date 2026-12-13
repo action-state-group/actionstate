@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: Apache-2.0
+
+// Package check answers capsule-cli's check-plugin/v0 contract (capsule-cli
+// docs/CHECK-PLUGIN.md; capsule-emit#536) with the rules check that
+// capsule-engine already publishes: the Go guard's external check
+// (capsule-engine go/guard/external, the evaluation of `capsule-engine guard
+// check`).
+//
+// The action's payload is one external-check-input/v0 document: the record
+// being checked and the history the caller read for it. The package reads no
+// store and no profile, so it can only judge what the caller sent; which
+// profile's history a pin allows is the caller's pin, not this package's.
+// The result is one check-plugin-result/v0 answer: the engine's verdict mapped
+// to allow, refuse or ask_human, with the ruleset identity and one reason per
+// rule that stands against the action.
+//
+// Every reason is a fixed public string or a pack rule id of an embedded
+// pack: the core seals reasons verbatim, so nothing of the record, its
+// history, an item reference or an error text from the check may reach one.
+package check
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+
+	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-engine/go/guard/external"
+	"github.com/action-state-group/capsule-engine/go/pack"
+)
+
+// Name and Version identify the plugin in every answer (the contract seals
+// them with it).
+const (
+	Name    = "actionstate-check"
+	Version = "v0"
+)
+
+// MaxInput bounds the check-plugin input that Run reads.
+const MaxInput = 64 << 20
+
+// Reason codes the plugin gives. A code for a rule is the rule's pack id.
+const (
+	CodePayloadRequired = "payload_required"
+	CodeInputInvalid    = "input_invalid"
+	CodeCheckFailed     = "check_failed"
+	CodeLimitsInvalid   = "limits_invalid"
+	CodeRulesDeny       = "rules_deny"
+	CodeRulesEscalate   = "rules_escalate"
+	CodeNotEvaluable    = "not_evaluable"
+	CodeRulesPass       = "rules_pass"
+	CodeRuleset         = "ruleset"
+)
+
+// Config is what the user's pin fixes. The caller's input cannot change it.
+type Config struct {
+	// PackID names an embedded pack; empty lets the input's rules_pin or
+	// party_role choose, as `capsule-engine guard check` does.
+	PackID string
+	// Limits is a policy-profile/v0 document of limits the person set, or nil.
+	Limits []byte
+	// UncheckedCaps are the caps periods the person set no limit for
+	// (external.PeriodPerAction, external.PeriodWindow).
+	UncheckedCaps []string
+}
+
+// decisions maps the engine's verdict to the contract's decision. A verdict
+// the table does not hold is refused, never allowed. not_evaluable is
+// ask_human: the person can say whether to go on (the mapping Sherlock2 ruled
+// for the deal checker in capsule-evidence#536); it is not confirmed for this
+// plugin's own callers, and this one line is where it changes.
+var decisions = map[string]struct{ decision, code string }{
+	"allow":         {cli.DecisionAllow, CodeRulesPass},
+	"deny":          {cli.DecisionRefuse, CodeRulesDeny},
+	"escalate":      {cli.DecisionAskHuman, CodeRulesEscalate},
+	"not_evaluable": {cli.DecisionAskHuman, CodeNotEvaluable},
+}
+
+// Answer runs the check on in under cfg. It never returns an error: a
+// check that cannot be made is a refusal, and its reason says which step.
+func Answer(in cli.CheckInput, cfg Config) cli.CheckAnswer {
+	if len(bytes.TrimSpace(in.Action.Payload)) == 0 {
+		return refuse(CodePayloadRequired, "the check reads the record and its history from the action's payload, so the pin needs send_payload: true; nothing was checked")
+	}
+	res, err := external.Check(in.Action.Payload, cfg.PackID, cfg.Limits, cfg.UncheckedCaps)
+	switch {
+	case errors.Is(err, external.ErrLimitsProfile):
+		return refuse(CodeLimitsInvalid, "the limits the pin names are not a valid policy-profile/v0 document; nothing was checked")
+	case err != nil:
+		// The error names the step that refused and never a value, but its
+		// text is the engine's, not ours: it is not sealed.
+		return refuse(CodeInputInvalid, "the payload is not a valid external-check-input/v0 document, or the pin names a pack or period the check does not accept; nothing was checked")
+	}
+	return fromResult(res)
+}
+
+func fromResult(res external.Result) cli.CheckAnswer {
+	d, ok := decisions[res.Verdict]
+	if !ok {
+		return refuse(CodeCheckFailed, "the check gave a verdict this plugin does not know; nothing was allowed")
+	}
+	ans := cli.CheckAnswer{Schema: cli.CheckResultSchema, Decision: d.decision, Plugin: cli.CheckPluginID{Name: Name, Version: Version}}
+	ans.Reasons = append(ans.Reasons, cli.CheckReason{Code: d.code, Text: lead(d.decision)})
+	ids := packRuleIDs()
+	for _, f := range res.Findings {
+		if f.Verdict != "fail" && f.Verdict != "not_evaluable" {
+			continue
+		}
+		id, _, _ := strings.Cut(f.ID, "#")
+		if !ids[id] {
+			// A finding id that is not a rule of an embedded pack is never
+			// sealed: it could be an item reference.
+			continue
+		}
+		ans.Reasons = append(ans.Reasons, cli.CheckReason{Code: id, Text: fmt.Sprintf("rule %s: %s", id, strings.ReplaceAll(f.Verdict, "_", " "))})
+	}
+	// The ruleset's identity is public: which rules were applied, and the
+	// digest that pins them.
+	{
+		ans.Reasons = append(ans.Reasons, cli.CheckReason{Code: CodeRuleset, Text: fmt.Sprintf("ruleset %s, definition digest %s", res.RulesetID, res.DefinitionDigest)})
+	}
+	return ans
+}
+
+func lead(decision string) string {
+	switch decision {
+	case cli.DecisionAllow:
+		return "no rule of the ruleset stands against the action"
+	case cli.DecisionRefuse:
+		return "a rule of the ruleset denies the action"
+	}
+	return "the action needs a person's answer"
+}
+
+func refuse(code, text string) cli.CheckAnswer {
+	return cli.CheckAnswer{
+		Schema:   cli.CheckResultSchema,
+		Decision: cli.DecisionRefuse,
+		Reasons:  []cli.CheckReason{{Code: code, Text: text}},
+		Plugin:   cli.CheckPluginID{Name: Name, Version: Version},
+	}
+}
+
+var (
+	idsOnce sync.Once
+	idsSet  map[string]bool
+)
+
+// packRuleIDs is the rule ids of every embedded pack, which are public.
+func packRuleIDs() map[string]bool {
+	idsOnce.Do(func() {
+		idsSet = map[string]bool{}
+		for _, e := range pack.Embedded() {
+			p, err := e.Load()
+			if err != nil {
+				continue
+			}
+			for _, r := range p.Rules {
+				idsSet[r.ID] = true
+			}
+		}
+	})
+	return idsSet
+}
+
+// Encode is the one JSON object the plugin prints, and its newline.
+func Encode(a cli.CheckAnswer) ([]byte, error) {
+	b, err := json.Marshal(a)
+	if err != nil {
+		return nil, err
+	}
+	return append(b, '\n'), nil
+}
