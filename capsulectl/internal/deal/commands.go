@@ -36,7 +36,7 @@ func dealEvidenceCommands() []*cobra.Command {
 		}
 		return nil
 	}
-	return []*cobra.Command{onProfiles(requestCommand(), notDeal), onProfiles(respondCommand(), notDeal), dealHeldCommand(), dealDeclineCommand(), dealRefuseCommand(), composeCommand()}
+	return []*cobra.Command{onProfiles(requestCommand(), notDeal), onProfiles(respondCommand(), notDeal), dealHeldCommand(), dealDeclineCommand(), onProfiles(dealRefuseCommand(), notDeal), composeCommand()}
 }
 
 // onProfiles runs check on the selected profile before cmd's own RunE.

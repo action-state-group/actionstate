@@ -161,3 +161,16 @@ func TestRefuseRefusesBadInput(t *testing.T) {
 		})
 	}
 }
+
+// A book profile's key is not the seller's: `deal refuse` signs for a deal
+// profile only, as `deal request` and `deal respond` do.
+func TestRefuseIsForADealProfile(t *testing.T) {
+	dealFixture(t)
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	p.Name, p.Type, p.Log, p.Namespace = "other", "jsonl", "book", "book"
+	require.NoError(t, cli.SaveProfile(p, false))
+	out, err := invoke(t, "", "--profile", "other", "deal", "refuse", "--request-digest", strings.Repeat("ab", 32), "--reason", "policy_declined")
+	require.ErrorIs(t, err, cli.ErrInput, out)
+	assert.Contains(t, err.Error(), "not a deal profile")
+}
