@@ -130,7 +130,7 @@ func monthScript(t *testing.T, args ...string) []byte {
 // monthRun writes a kind's requests and calibration records, gives each key a
 // digest of its own (the digest of the key), and returns the Result request.
 // The records' files are in dir.
-func monthRun(t *testing.T, kind, dir string) (result map[string]any, ids map[string]string, out []byte) {
+func monthRun(t *testing.T, kind, dir string) (result map[string]any, references []string, ids map[string]string, out []byte) {
 	t.Helper()
 	monthScript(t, "requests", kind, filepath.Join(dir, "req"))
 	type entry struct{ Key, File string }
@@ -161,10 +161,16 @@ func monthRun(t *testing.T, kind, dir string) (result map[string]any, ids map[st
 	write()
 	out = monthScript(t, "result", kind, idsFile)
 	var request struct {
+		Capsule struct {
+			References []struct{ Digest string } `json:"References"`
+		} `json:"capsule"`
 		Payload map[string]any `json:"payload"`
 	}
 	require.NoError(t, json.Unmarshal(out, &request))
-	return request.Payload, ids, append(out, calibration...)
+	for _, r := range request.Capsule.References {
+		references = append(references, r.Digest)
+	}
+	return request.Payload, references, ids, append(out, calibration...)
 }
 
 // What the outcome generator writes for the calibration claims (evidencebook#1621):
@@ -174,7 +180,7 @@ func monthRun(t *testing.T, kind, dir string) (result map[string]any, ids map[st
 // those of the hand-kept fixture 4.
 func TestOutcomeGeneratorWritesTheCalibrationClaims(t *testing.T) {
 	dir := t.TempDir()
-	result, ids, _ := monthRun(t, "outcome", dir)
+	result, references, ids, _ := monthRun(t, "outcome", dir)
 
 	type rated struct {
 		caseN int
@@ -233,6 +239,10 @@ func TestOutcomeGeneratorWritesTheCalibrationClaims(t *testing.T) {
 		require.Equal(t, "example-support-outcomes/v1-calibration@1", claim["contract_ref"])
 		evidence := claim["evidence"].([]any)
 		require.Len(t, evidence, 1+len(w.rated), w.week)
+		// The Result's capsule cites each of them, so the bundle carries the records.
+		for _, e := range evidence {
+			require.Contains(t, references, e.(map[string]any)["digest"], w.week)
+		}
 		cited := func(i int) string { return byDigest[evidence[i].(map[string]any)["digest"].(string)] }
 
 		require.Equal(t, "summary:"+w.week, cited(0), "the summary is cited first")
@@ -264,7 +274,7 @@ func TestOutcomeGeneratorWritesTheCalibrationClaims(t *testing.T) {
 // request and its calibration records) is what it was before the outcome kind
 // got calibration claims, so the compliance fixture's generator is unchanged.
 func TestComplianceGeneratorOutputIsUnchanged(t *testing.T) {
-	_, _, out := monthRun(t, "compliance", t.TempDir())
+	_, _, _, out := monthRun(t, "compliance", t.TempDir())
 	sum := sha256.Sum256(out)
 	require.Equal(t, "c15eec49a3e6ec69ec54ed0ec23466a4cbc574897275a556ebea5b6020216f20", hex.EncodeToString(sum[:]))
 }

@@ -26,6 +26,12 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 neutral="$(cd "$root" && go mod download -json github.com/action-state-group/evidencebook | jq -er .Dir)/dealprofile/x-deal-v0/materiality-predicate/neutral.json"
 here="$root/scripts/presentation-goldens"
 out="${PRESENTATION_OUT:-$root/testdata/presentation}"
+# fixture() clears a fixture's directory before writing it, so the committed
+# fixture 4 must never be the target: its opt-in needs a scratch output.
+if [[ "${EB_REGENERATE_HANDKEPT:-}" == 1 && -z "${PRESENTATION_OUT:-}" ]]; then
+  echo "EB_REGENERATE_HANDKEPT=1 needs PRESENTATION_OUT set to a scratch directory" >&2
+  exit 1
+fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 

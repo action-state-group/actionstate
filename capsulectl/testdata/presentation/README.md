@@ -45,8 +45,11 @@ Two fixtures are hand-kept: a default run of the script does not write them.
   script's own route seals the Result as a SQLite record, which writes none of that
   form; `EB_REGENERATE_HANDKEPT=1` writes fixture 4 from the script, with the same weeks,
   rated cases and agreements, as a variant to compare with the committed one
-  (`TestOutcomeGeneratorWritesTheCalibrationClaims`), not to commit over it.
-- `4b-monthly-outcome-informational` is a month with one informational rule not met,
+  (`TestOutcomeGeneratorWritesTheCalibrationClaims`), not to commit over it. It needs
+  `PRESENTATION_OUT` set to a scratch directory, because the script clears a fixture's
+  directory before writing it: `EB_REGENERATE_HANDKEPT=1 PRESENTATION_OUT=$(mktemp -d)
+  scripts/presentation-goldens/build-fixtures.sh`.
+- `4b-monthly-outcome-informational` (kept in `report/testdata/presentation`, not here) is a month with one informational rule not met,
   whose Result is the root itself: 33 records, all disclosed, and no calibration claims.
   The script never writes it.
 
@@ -78,7 +81,8 @@ Two fixtures are hand-kept: a default run of the script does not write them.
   composed/v1 check reads "withheld", and each member's interval coverage and membership
   read `pass (checkpoint_unverified)`: the browser verifier checks neither the members'
   response signatures nor their checkpoints, which `verify --bundle` does.
-- **Fixtures 4 and 5 seal their Result v0 as the payload of a SQLite record.**
+- **Fixtures 4 and 5 were first taken sealing their Result v0 as the payload of a SQLite
+  record (fixture 4 has since been rebuilt, see the hand-kept fixtures above).**
   `result build` seals only into a jsonl evidence book, and when these fixtures were
   taken that book's bundles left out producer signatures, so `verify --bundle` called
   them INCOMPLETE and `report build` wrote no page for them (capsule-cli#148). Since
