@@ -223,8 +223,11 @@ jobs:
       - name: install the in-tree capsule-engine (engine/python)
         run: |
           python -m venv "$RUNNER_TEMP/engine"
-          "$RUNNER_TEMP/engine/bin/pip" install ./engine/python
-          echo "capsule-engine from this commit, $(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+          # from a git commit, not a directory: the engine names the commit it was installed from, and a directory has none
+          sha=$(git rev-parse HEAD)
+          "$RUNNER_TEMP/engine/bin/pip" install "git+file://$PWD@$sha#subdirectory=engine/python"
+          echo "CAPSULE_ENGINE_PY_REF=$sha" >> "$GITHUB_ENV"
+          echo "capsule-engine from this commit, $sha" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: the live sample, decided by the engine
         run: |
           CAPSULE_LIVE_ENGINE="$RUNNER_TEMP/engine/bin/capsule-engine" \

@@ -768,7 +768,7 @@ job_admission_engine() {
 job_live_engine() {
   local ref eng py req
   ref=$(main_sha capsule-engine)
-  eng=$(venv "engine-py-${ref:0:12}" "$root/engine/python")
+  eng=$(venv "engine-py-${ref:0:12}" "git+file://$root@${ref}#subdirectory=engine/python")
   req=$(req_venv)
   py=$(venv "$req" -r scripts/skills-requirements.txt)
   CAPSULE_LIVE_ENGINE="$eng/bin/capsule-engine" CAPSULE_ENGINE_PY_REF="$ref" PATH="$py/bin:$PATH" python -m unittest test_pack_schema.RealLiveEngine -v
