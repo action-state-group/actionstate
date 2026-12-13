@@ -28,14 +28,14 @@ here="$root/scripts/presentation-goldens"
 out="${PRESENTATION_OUT:-$root/testdata/presentation}"
 # fixture() clears a fixture's directory before writing it, so the committed
 # fixture 4 must never be the target: its opt-in needs a scratch output that
-# is not the checkout's testdata (compared by resolved path, links followed).
+# is not the checkout's testdata (compared by identity, -ef: links and letter case followed).
 if [[ "${EB_REGENERATE_HANDKEPT:-}" == 1 ]]; then
   if [[ -z "${PRESENTATION_OUT:-}" ]]; then
     echo "EB_REGENERATE_HANDKEPT=1 needs PRESENTATION_OUT set to a scratch directory" >&2
     exit 1
   fi
   mkdir -p "$out"
-  if [[ "$(cd "$out" && pwd -P)" == "$(cd "$root/testdata/presentation" && pwd -P)" ]]; then
+  if [[ "$out" -ef "$root/testdata/presentation" ]]; then
     echo "EB_REGENERATE_HANDKEPT=1 would clear the committed fixture 4: PRESENTATION_OUT is the checkout's testdata/presentation" >&2
     exit 1
   fi
