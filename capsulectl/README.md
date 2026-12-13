@@ -91,7 +91,7 @@ capsulectl --version                    # capsulectl $V (commit <40-hex commit>)
 chmod +x "capsulectl-book-$V-$P" "capsulectl-deal-$V-$P" "capsulectl-actionstate-$V-$P"
 capsulectl plugin install "./capsulectl-book-$V-$P"
 capsulectl plugin install "./capsulectl-deal-$V-$P"
-capsulectl plugin install "./capsulectl-actionstate-$V-$P"   # optional
+capsulectl plugin install "./capsulectl-actionstate-$V-$P"   # optional; skip it if you installed through actionstate.ai: it replaces that plugin
 # After the installs, which create the plugin folder, the archives unpack into it
 # beside the launchers (standard-history-module/ and capsulectl-deal.d/):
 tar -xzf "standard-history-$V.tar.gz" -C ~/.local/lib/capsulectl/plugins
@@ -104,7 +104,7 @@ has no `attestation` command). Without it, `SHA256SUMS` is the only check
 
 `capsulectl plugin install` names a plugin by its handshake, not by the file
 name, checks that it is built for the installed core, and refuses a mismatch.
-`capsulectl plugin ls` then lists the plugins. A core up to
+`capsulectl plugin ls` then lists the plugins. `capsulectl-actionstate` installs under the name `actionstate`, so it replaces a plugin of that name in the same plugin folder, such as the one the actionstate.ai install page places (that plugin answers the page's own verbs, this one only `check-plugin/v0`): install it only where that is wanted. A core up to
 `v0.1.0-rc53` also lists `capsulectl-deal.d` under `refused` ("not a regular
 file"): that is the receipt modules' folder, not a plugin, and nothing is wrong
 (capsule-cli#635).
