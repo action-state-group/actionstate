@@ -582,8 +582,9 @@ func receivedAmount(leg json.RawMessage) string {
 }
 
 // receivedMoney is receivedAmount said as the card says money: a USDC amount
-// of whole cents reads "$0.50", on both sides of a payment (evidencebook#1686,
-// "state money in USD"); any other amount reads as receivedAmount does.
+// reads "$0.50", rounded half up to whole cents, on both sides of a payment
+// (evidencebook#1686, "state money in USD"); any other amount reads as
+// receivedAmount does.
 func receivedMoney(leg json.RawMessage) string {
 	var m struct {
 		Received settlementAmount `json:"received"`
@@ -591,10 +592,11 @@ func receivedMoney(leg json.RawMessage) string {
 	if json.Unmarshal(leg, &m) == nil {
 		if v, ok := m.Received.units(); ok {
 			if name, _ := m.Received.name(); name == "USDC" {
-				if scale, ok := m.Received.scale(); ok && scale >= 2 {
-					unit := new(big.Int).Exp(big.NewInt(10), big.NewInt(scale-2), nil)
-					if cents, rem := new(big.Int).QuoRem(v, unit, new(big.Int)); rem.Sign() == 0 && cents.IsInt64() {
-						return spokenMoney(cents.Int64(), "USD")
+				if scale, ok := m.Received.scale(); ok {
+					cents := new(big.Rat).SetFrac(new(big.Int).Mul(v, big.NewInt(100)), new(big.Int).Exp(big.NewInt(10), big.NewInt(scale), nil))
+					cents.Add(cents, big.NewRat(1, 2))
+					if c := new(big.Int).Div(cents.Num(), cents.Denom()); c.IsInt64() {
+						return spokenMoney(c.Int64(), "USD")
 					}
 				}
 			}

@@ -266,7 +266,9 @@ func TestPaymentAndDeliveryNotesSayOneLine(t *testing.T) {
 	}
 	assert.Equal(t, "$0.50", receivedMoney(usdc("500000", 6)), "the card's form, as the buyer reads it")
 	assert.Equal(t, "$1,900", receivedMoney(usdc("1900000000", 6)))
-	assert.Equal(t, "1.50 USDC", receivedMoney(usdc("1500001", 6)), "an amount of part of a cent keeps its precision")
+	assert.Equal(t, "$1.50", receivedMoney(usdc("1500001", 6)), "part of a cent rounds to the cent, as the other sides' amounts do")
+	assert.Equal(t, "$1.51", receivedMoney(usdc("1505000", 6)), "half a cent rounds up")
+	assert.Equal(t, "$1.50", receivedMoney(usdc("1504999", 6)))
 	assert.Equal(t, "250 msat", receivedMoney([]byte(`{"received":{"value":"250","assetCode":"`+lightningBTC+`","assetScale":`+fmt.Sprint(lightningBTCScale)+`}}`)), "another asset is read as before")
 	assert.Equal(t, "", receivedMoney([]byte(`{}`)))
 	delivered := dealRun(t, "note", "--deal", id, "--kind", "delivered", "--terms", terms,
