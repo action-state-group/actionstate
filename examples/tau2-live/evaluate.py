@@ -43,7 +43,7 @@ REPO = HERE.parent.parent
 SPEC = REPO / "packs" / "tau2-outcomes" / "compiled" / "compiled.json"
 sys.path[:0] = [str(REPO / "compiler"), str(REPO / "judge")]
 
-MOCK_JUDGE = f"{sys.executable} {REPO / 'scripts' / 'judges' / 'jev_judge.py'}"
+MOCK_JUDGE = f"{sys.executable} {REPO / 'judge' / 'judges' / 'jev_judge.py'}"
 GOOSE_JUDGE = f"{sys.executable} {HERE / 'goose_judge.py'}"
 EVALUATOR = "tau2-evaluator"
 

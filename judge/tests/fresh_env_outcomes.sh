@@ -281,7 +281,7 @@ printf 'report.sh over %s to %s: a wrong key refused by capsulectl, the rerun re
 # The compiled airline-support-outcomes pack, on a second profile.
 # ---------------------------------------------------------------------------
 AIRLINE_SPEC=packs/airline-support-outcomes/compiled/compiled.json
-VARIANT_SPEC=$work/skills/demo/airline-support-outcomes-variant/compiled.json
+VARIANT_SPEC=$work/skills/examples/airline-support-outcomes-variant/compiled.json
 NEVER_OOS='["grounded_communication.no_invented_policy","task_resolution.done_in_full"]'
 [[ $(jq -c '[.clauses[] | select(.never_out_of_scope) | .id] | sort' "$AIRLINE_SPEC") == "$NEVER_OOS" ]] \
   || fail "$AIRLINE_SPEC's never_out_of_scope clauses are not $NEVER_OOS"

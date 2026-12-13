@@ -735,7 +735,8 @@ job_neutrality() {
   local py scanner terms=${NEUTRALITY_TERMS_FILE:-$HOME/.config/evidencebook-skills/neutrality-terms.json}
   py=$(venv bare)
   scanner=$tmp/neutrality_scan_skills.py
-  git show origin/main:.github/neutrality_scan_skills.py >"$scanner"
+  # the base's scanner, or this tree's own until the first change that adds it is on main
+  git show origin/main:.github/neutrality_scan_skills.py >"$scanner" 2>/dev/null || cp .github/neutrality_scan_skills.py "$scanner"
   "$py/bin/python" "$scanner" --self-test
   if [[ ! -f "$terms" ]]; then
     # The summary line carries it too (a job's note file), so the run's last lines say the scan did not run.
