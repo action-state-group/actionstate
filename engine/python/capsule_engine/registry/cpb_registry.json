@@ -1,0 +1,78 @@
+{
+  "_vendored_from": "action-state-group/scitt-payload-binding",
+  "_vendored_source": "registry.json",
+  "_vendored_commit": "fa57e7cb890c9021f34e7b8cc8e6e203ee0be184",
+  "_vendored_note": "Vendored verbatim by scripts/vendor_cpb_registry.py. Do not hand-edit; re-run against a scitt-payload-binding checkout.",
+  "registry": {
+    "schema_version": "1",
+    "canonicalization_algorithms": {
+      "jcs-n": {
+        "description": "Withdrawn — never carried to IANA (2026-08-18). RFC 8785 JCS over a normalized JSON object (null, empty-array, and empty-object members removed bottom-up); SHA-256; bare-hex — the construction this entry named. See docs/audits/jcsn-withdrawal-audit-2026-08-18.md for the withdrawal rationale.",
+        "reference": "draft-mih-sokolov-scitt-payload-binding",
+        "status": "withdrawn"
+      },
+      "jcs": {
+        "description": "RFC 8785 JCS over a JSON object (no normalization pass; null, empty-array, and empty-object members are retained as-is); SHA-256; bare-hex",
+        "reference": "RFC 8785 §3",
+        "status": "standards-referenced"
+      },
+      "cde-n": {
+        "description": "Withdrawn — the token was reserved for a deterministic CBOR canonicalization profile and never assigned a definition",
+        "reference": "draft-mih-sokolov-scitt-payload-binding",
+        "status": "withdrawn"
+      },
+      "as-transmitted": {
+        "description": "No canonicalization: the pre-image is the exact octet sequence identified by a cited named production in the container format (e.g., a signature's signing input); a profile-owned artifact-type declaration using this algorithm states a byte-boundary selector in place of a field set; SHA-256; bare-hex",
+        "reference": "draft-mih-sokolov-scitt-payload-binding",
+        "status": "Registered"
+      }
+    },
+    "artifact_types": {
+      "agent-action-capsule": {
+        "reference": "draft-mih-scitt-agent-action-capsule, §2 (the format-4 declaration rule) and §5.1 \"Identity and parties\" (the canonicalization_id/capsule_id field table) — normative there.",
+        "status": "provisional",
+        "digest_contexts": [
+          {
+            "purpose": "identifier",
+            "profile_version": "any profile version whose §2 and §5.1 state this construction; the only such version published at the time of this entry is draft-mih-scitt-agent-action-capsule-04",
+            "algorithm": "jcs",
+            "field_set": "all capsule fields",
+            "exclusion_set": "{capsule_id}",
+            "domain_separation": "none",
+            "pre_image_encoding": "JCS UTF-8 octets (per jcs)",
+            "representation": "bare-hex"
+          }
+        ]
+      },
+      "machine-mandate": {
+        "reference": "tyche-institute/machine-mandate @ 524e6a3129b7f1ab850dd9471967458d3cb6f4cd",
+        "status": "owner-confirmed",
+        "digest_contexts": [
+          {
+            "purpose": "identifier",
+            "profile_version": "N/A",
+            "algorithm": "as-transmitted",
+            "field_set": "byte-boundary selector — the issuer-signed JWS component of the SD-JWT (RFC 7515 §7.1 compact serialization; the first ~-separated component exactly as transmitted); everything after the first ~ is outside the pre-image",
+            "exclusion_set": "N/A (as-transmitted has no field set)",
+            "domain_separation": "none",
+            "pre_image_encoding": "N/A (no separate encoding step)",
+            "representation": "bare-hex"
+          },
+          {
+            "purpose": "equivalence",
+            "profile_version": "N/A",
+            "algorithm": "jcs",
+            "field_set": "{action_id, outcome}, closed — every member is a string; a floating-point value is rejected rather than digested, and an integer whose magnitude exceeds 2^53−1 (the ECMAScript safe-integer bound) is rejected as a typed error rather than serialized. Member mapping: the source is the action object that the mandate's action_hash claim commits to, and the pre-image is a top-level object whose only members are action_id and outcome, each copied unchanged from the source's same-named top-level member (/action_id, /outcome), as in src/scope_enforce.py action_hash_of and vector mm-kat-02-action-object-digest. How a deployment builds the action object, for example src/mock_verifier.py taking outcome from an Action Evidence Package's /measurements/outcome_sha256, is outside this context",
+            "exclusion_set": "none",
+            "domain_separation": "none",
+            "pre_image_encoding": "JCS UTF-8 octets (per jcs)",
+            "representation": "sha256-prefixed"
+          }
+        ],
+        "discriminating_vector": "mm-fail-04-representation-confusion — pins that this type's two representations are not interchangeable (the derived identifier is bare-hex; the in-document action_hash is sha256-prefixed). agent-action-capsule, the only other registered artifact type, declares a single bare-hex context, so a verifier that accepted either form for either context would pass its cases and fail these. Cited at the commit-pinned URL below, not committed here — this entry's vectors are the owner's own published set.",
+        "consuming_profile": "action-state-group/scitt-cose @ 04cf97a8d143459b7dd4193ba4d8c065c3783071 — the hosted verification surface at verify.agentactioncapsule.org. It parses and renders this type under the name machine-mandate (hosted_profiles/machine_mandate.py, PROFILE_PARSERS[\"machine-mandate\"]), against fixtures copied byte-verbatim from tyche-institute/machine-mandate@524e6a3 — the same commit this entry's Reference pins. What it does not do, stated plainly so the Designated Expert can weigh it: it detects the profile by the owner-controlled VCT URI and by pinned fixture digests, not by resolving the type through this registry, and its own module text disclaims endorsement. Whether a deployment that consumes the vocabulary without resolving the artifact type satisfies Gate B is the DE's call, not the registrant's — and the registrant is the owner, which is why it is put this way rather than asserted."
+      }
+    },
+    "snapshot_sha256": "696292bc83d3cb9e065553061066cb622261043c543a1baf2dc5c5e2ebcdcc19"
+  }
+}

@@ -1,0 +1,100 @@
+# Neutrality gate: fail the build if reserved vocabulary appears anywhere in this
+# repository's tree (imported from capsule-engine's neutrality workflow,
+# evidencebook#1291). The reserved-term list is NOT in this repository (a gate
+# listing the terms would itself disclose them); it is supplied at run time by the
+# NEUTRALITY_TERMS secret. .github/neutrality_scan.py is pure matching logic
+# parameterized by that secret and is fail-closed: a missing secret fails the job
+# rather than passing silently.
+#
+# The scanner comes from the BASE commit and the pull request's head is checked out
+# into ./pr as inert data the base copy reads as text; nothing from ./pr is built or
+# run (the pattern of leak-lint.yml). A pull request from a fork or Dependabot
+# receives no secret and fails closed. Until main has a scanner (the pull request
+# that adds it), the head's copy is used; once main has one, it never is.
+#
+# TRUST MODEL (the same as leak-lint.yml's). Under pull_request this workflow file runs
+# from the pull request's merge commit, so a same-repository pull request that edits this
+# file or the scanner decides what runs with the secret. Pull requests from forks and
+# Dependabot receive no secret and fail closed. A change to this file or the scanner needs
+# the reviewer's own look; the green check does not vouch for it. The bootstrap copy of the
+# scanner (the pull request that first adds it) is reviewed as code like any other change.
+name: neutrality
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ startsWith(github.event_name, 'pull_request') }}
+
+jobs:
+  neutrality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Require the term list
+        env:
+          NEUTRALITY_TERMS: ${{ secrets.NEUTRALITY_TERMS }}
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -z "$NEUTRALITY_TERMS" ]; then
+            echo "::error::neutrality cannot run without the term list: NEUTRALITY_TERMS is not available to pull requests from forks or Dependabot, so re-create the change on a branch of this repository."
+            exit 1
+          fi
+          if [ "$EVENT" = pull_request ] && { [ -z "$BASE_SHA" ] || [ -z "$HEAD_SHA" ]; }; then
+            echo "::error::neutrality: the pull request event carries no base or head SHA."
+            exit 1
+          fi
+
+      # Base commit (trusted): supplies the scanner.
+      - name: Checkout base (trusted, provides the scanner)
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Checkout (push, schedule or manual run)
+        if: github.event_name != 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Pull request head (untrusted), pinned to the event's head SHA and read as data only.
+      - name: Checkout pull request head into ./pr (inert data, never executed)
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          persist-credentials: false
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+
+      - name: Bootstrap (main has no scanner yet)
+        if: github.event_name == 'pull_request'
+        run: |
+          if [ ! -f .github/neutrality_scan.py ]; then
+            echo "main has no scanner: using the pull request's copy, this once"
+            cp pr/.github/neutrality_scan.py .github/neutrality_scan.py
+          fi
+
+      - name: Reserved-vocabulary neutrality scan (term list from secret)
+        env:
+          NEUTRALITY_TERMS: ${{ secrets.NEUTRALITY_TERMS }}
+          # Never print a matched term in CI: these logs are public, so on every
+          # event a hit prints one constant verdict. For the details, run the
+          # scanner locally (engine/AGENTS.md).
+          NEUTRALITY_REVEAL: "false"
+          SCAN_ROOT: ${{ github.event_name == 'pull_request' && 'pr' || '.' }}
+        run: python .github/neutrality_scan.py "$SCAN_ROOT"

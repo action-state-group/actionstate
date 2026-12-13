@@ -15,7 +15,8 @@
 #   full    a path matching it (a shared input: the module files, this script,
 #           the workflow, a fixture tree tests read from outside their package)
 #           races every package
-#   ignore  a path matching it changes nothing here (nested modules, prose)
+#   ignore  a path matching it changes nothing here (nested modules, the engine
+#           tree and its vectors, prose)
 #   also    GLOB=PKG: a path matching it also marks PKG changed (a package
 #           whose tests read another package's files)
 #   exclude left out of a pull request's one race job: internal/deal, whose
@@ -34,7 +35,7 @@ case "${1:-}" in
   root)
     module_dir=.
     full_globs=(go.mod go.sum .github/scripts/race-packages.sh .github/scripts/go-test-queue.sh .github/workflows/ci.yml 'testdata/*')
-    ignore_globs=('capsulectl/*' 'report/*' '.github/*' 'changelog.d/*' '*.md' LICENSE)
+    ignore_globs=('capsulectl/*' 'report/*' 'engine/*' 'vectors/engine/*' '.github/*' 'changelog.d/*' '*.md' LICENSE)
     ;;
   capsulectl)
     module_dir=capsulectl

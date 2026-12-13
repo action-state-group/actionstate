@@ -22,6 +22,9 @@
 #   - python/ (not the Goose loop, which CI's goose job owns): the touched
 #     distribution's tests, in a throwaway clone of HEAD so nothing is written
 #     into the checkout;
+#   - engine/ and vectors/engine/ (the engine imported from capsule-engine,
+#     evidencebook#1291): engine/scripts/check.sh --light, which runs the engine
+#     workflow's lint, vet and format and the tests of what the change touches;
 #   - test/interop's parallel runner, on macOS: its pipe memory pressure test;
 #   - CI scripts and workflows: .github/scripts/ci-scripts_test.sh;
 #   - changelog.d/: the fragment check.
@@ -149,7 +152,7 @@ root_pkgs=$(touched root) || { echo "race-packages.sh root failed" >&2; exit 2; 
 capsulectl_pkgs=$(touched capsulectl) || { echo "race-packages.sh capsulectl failed" >&2; exit 2; }
 gomod='(\.go|(^|/)go\.(mod|sum))$'
 # A module's checks also run for a change that only selects its tests (a fixture).
-if touches "$gomod" '^(capsulectl|report)/' || [[ -n "$root_pkgs" ]]; then go_checks .; fi
+if touches "$gomod" '^(capsulectl|report|engine)/' || [[ -n "$root_pkgs" ]]; then go_checks .; fi
 if touches '^capsulectl/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$capsulectl_pkgs" ]]; then go_checks capsulectl; fi
 if touches '^report/' '\.md$'; then go_checks report; fi
 if [[ -n "$root_pkgs" ]]; then
@@ -207,6 +210,11 @@ if [[ -n "$python_changed" ]]; then
   grep -qvE '^python/deal/' <<<"$python_changed" && tests+=' && "$t/venv/bin/python" -m pytest -q python/tests --ignore-glob="*_vectors.py"'
   tests+=' && cd python/deal && "$t/venv/bin/python" -m pytest -q'
   step "python tests" "t=\$(mktemp -d) && trap 'rm -rf \"\$t\"' EXIT && git clone -q --shared . \"\$t/repo\" && cd \"\$t/repo\" && uv venv -q -p 3.12 \"\$t/venv\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q -e './python[test]' -e './python/deal[test]' 'jsonschema==4.23.0'$tests"
+fi
+# The engine's own light check, which reads the changed paths itself against the
+# same base.
+if touches '^(engine|vectors/engine)/'; then
+  step "engine check" "CHECK_BASE=${base:-origin/main} bash engine/scripts/check.sh --light"
 fi
 # The interop runner's macOS-only class, which CI (Linux) skips
 # (evidencebook#1431).

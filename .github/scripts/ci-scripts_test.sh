@@ -94,6 +94,8 @@ expect "capsulectl: the shared test queue alone races everything but internal/de
 root_all=$(pkgs_of .)
 expect "root: capsulectl, report, prose and workflow changes race nothing" "" root \
   capsulectl/internal/book/x.go report/report.go docs/GUIDE.md changelog.d/x.md .github/workflows/rust.yml
+expect "root: engine and engine vector changes race nothing" "" root \
+  engine/go/guard/x.go engine/python/capsule_engine/x.py vectors/engine/guard/v0/a.json
 expect_has "root: an xdealv1 change races xdealv1" ./dealprofile/xdealv1 root dealprofile/xdealv1/types.go
 expect_lacks "root: an xdealv1 change does not race adapter/acp" ./adapter/acp root dealprofile/xdealv1/types.go
 expect_has "root: a Python file the root tests read races the root package" . root python/deal/evidencebook_deal/_data/x-deal-v1-types.json
@@ -724,7 +726,7 @@ rm -rf "$lp"
 
 # Every job of a gated workflow is in its aggregate's and its reporter's needs,
 # so a job added later is neither ungated nor unreported on main.
-for wf in ci capsulectl rust report; do
+for wf in ci capsulectl rust report engine; do
   file="$here/../workflows/$wf.yml"
   jobs=$(awk '/^jobs:/{j=1; next} j && /^  [a-z0-9-]+:$/{sub(/:$/,""); sub(/^  /,""); print}' "$file" |
     grep -vxE 'result|report-failure' | sort)

@@ -56,6 +56,9 @@ go test -race ./...
 # crates.io (rust.yml's DEPS_ON_CRATES_IO)
 (cd rust && cargo build --locked -p evidencebook-interop)   # the runs the rust.yml interop job checks
 
+# The engine (engine/, vectors/engine/; CI: engine.yml): its own check script, as the workflow runs it
+engine/scripts/check.sh            # the full check; --light before a push (scripts/pre-push.sh runs it)
+
 # Python (python/, the package capsule-evidencebook, imported as evidencebook;
 # CI: the python job in ci.yml)
 (cd python && python -m venv .venv && .venv/bin/pip install -e ".[test]" && .venv/bin/python -m pytest -q)
@@ -169,6 +172,7 @@ text.
 | `adapter/` | re-exports of the Go adapters for foreign evidence (`acp`, `ucp`, `x402`) |
 | `report/` | the nested module `github.com/action-state-group/evidencebook/report`: package `report`, which renders a verified Result-rooted bundle into an offline page and seals the page's digest (what `capsulectl book report` runs); its own module so the root's graph gains no CLI (`report/v*` tags) |
 | `cmd/evidencebook/` | the `evidencebook` command, which runs the adapters |
+| `engine/`, `vectors/engine/` | the engine imported from capsule-engine with its history (evidencebook#1291): `engine/go`, `engine/python`, `engine/rust`, with its own README, AGENTS.md and RELEASING.md (not yet reconciled with this repository's); its conformance vectors are `vectors/engine/`; its checks are `.github/workflows/engine.yml` (`engine result`) and `engine/scripts/check.sh`, which `scripts/pre-push.sh` runs with `--light` |
 | `capsulectl/` | the nested module `github.com/action-state-group/evidencebook/capsulectl`: two capsulectl plugins, the launchers `capsulectl-book` (`cmd/capsulectl-book`, `internal/book`, over books) and `capsulectl-deal` (`cmd/capsulectl-deal`, `internal/deal`, over deals; moved from evidencebook-deal with its history, evidencebook#610); neither links the other's package; `skills/deal` is the one agent skill for both (evidencebook#995); its own CI workflow and one `capsulectl/v*` release for both |
 | `rust/evidencebook/` | crate `evidencebook`: a re-export of capsule-evidence's Rust store (`rust/capsule-emit-store`), where store changes are made, plus `row_status`; move the pin in the three `Cargo.toml` files together (capsule-emit-artifact comes from the same commit) |
 | `rust/evidencebook-deal/` | crate `evidencebook-deal` (lib `evidencebook_deal`): the x-deal-v0 and x-deal-v1 deal record profiles over the core crate, feature `shelf` for the holder (evidencebook#1282) |
