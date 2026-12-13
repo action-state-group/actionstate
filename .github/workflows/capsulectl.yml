@@ -2,7 +2,7 @@ name: capsulectl
 
 # The nested module capsulectl/ (github.com/action-state-group/evidencebook/capsulectl):
 # the capsulectl plugins over evidence books and deals, one module and one
-# release (capsulectl/v*), two launchers. capsulectl-book moved here from
+# release (capsulectl/v*), three launchers. capsulectl-book moved here from
 # capsule-cli (capsule-cli#326); capsulectl-deal, with its history, from
 # evidencebook-deal (evidencebook#610). It requires this repository's library
 # at a version, never the working tree, so it runs on its own. Its tests do

@@ -19,7 +19,7 @@
 #      bound to capsule-cli's release workflow, the tag and the commit go.mod
 #      resolves;
 #   3. runs the binary for this machine: it must report that version and commit,
-#      and install both launchers in DIST with no version mismatch;
+#      and install the launchers in DIST with no version mismatch;
 #   4. copies the three binaries and the core's bundle into DIST and adds their
 #      lines to DIST/SHA256SUMS.
 # Run it after the plugins' own attestation, whose subjects name only the
