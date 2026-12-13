@@ -1,7 +1,10 @@
 package book
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -109,4 +112,159 @@ func TestOutcomeGeneratorMatchesTheFixture(t *testing.T) {
 	}
 	require.JSONEq(t, `{"contract-report/v1": {}}`, string(run("extension")))
 	require.Equal(t, string(mustRead(t, filepath.Join(presentationDir, "4-monthly-outcome", "wording.json"))), string(run("wording")))
+}
+
+// monthScript runs month.py with python3 -I (the test skips without python3).
+func monthScript(t *testing.T, args ...string) []byte {
+	t.Helper()
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Skip("python3 is not installed")
+	}
+	script := filepath.Join("..", "..", "scripts", "presentation-goldens", "month.py")
+	out, err := exec.Command(python, append([]string{"-I", script}, args...)...).Output()
+	require.NoError(t, err, "month.py %v", args)
+	return out
+}
+
+// monthRun writes a kind's requests and calibration records, gives each key a
+// digest of its own (the digest of the key), and returns the Result request.
+// The records' files are in dir.
+func monthRun(t *testing.T, kind, dir string) (result map[string]any, ids map[string]string, out []byte) {
+	t.Helper()
+	monthScript(t, "requests", kind, filepath.Join(dir, "req"))
+	type entry struct{ Key, File string }
+	readManifest := func(sub string) []entry {
+		var m []entry
+		require.NoError(t, json.Unmarshal(mustRead(t, filepath.Join(dir, sub, "manifest.json")), &m))
+		return m
+	}
+	ids = map[string]string{}
+	for _, e := range readManifest("req") {
+		sum := sha256.Sum256([]byte(e.Key))
+		ids[e.Key] = hex.EncodeToString(sum[:])
+	}
+	idsFile := filepath.Join(dir, "ids.json")
+	write := func() {
+		raw, err := json.Marshal(ids)
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(idsFile, raw, 0o600))
+	}
+	write()
+	monthScript(t, "calibration", kind, idsFile, filepath.Join(dir, "cal"))
+	var calibration []byte
+	for _, e := range readManifest("cal") {
+		sum := sha256.Sum256([]byte(e.Key))
+		ids[e.Key] = hex.EncodeToString(sum[:])
+		calibration = append(calibration, mustRead(t, filepath.Join(dir, "cal", e.File))...)
+	}
+	write()
+	out = monthScript(t, "result", kind, idsFile)
+	var request struct {
+		Payload map[string]any `json:"payload"`
+	}
+	require.NoError(t, json.Unmarshal(out, &request))
+	return request.Payload, ids, append(out, calibration...)
+}
+
+// What the outcome generator writes for the calibration claims (evidencebook#1621):
+// per week the claim cites one summary then that week's ratings, the summary's
+// n is the number of ratings and its k the number whose label equals the
+// judge's verdict on the rated case, and the weeks, cases and agreements are
+// those of the hand-kept fixture 4.
+func TestOutcomeGeneratorWritesTheCalibrationClaims(t *testing.T) {
+	dir := t.TempDir()
+	result, ids, _ := monthRun(t, "outcome", dir)
+
+	type rated struct {
+		caseN int
+		label string
+	}
+	want := []struct {
+		week  string
+		rated []rated
+		k, n  int
+	}{
+		{"2026-W36", []rated{{1, "met"}, {2, "met"}}, 2, 2},
+		{"2026-W37", []rated{{3, "not_met"}, {4, "met"}}, 1, 2},
+		{"2026-W38", []rated{{5, "not_met"}}, 1, 1},
+		{"2026-W39", []rated{{7, "met"}}, 1, 1},
+	}
+	// The digest of each key's record, to find a record by what a claim cites.
+	byDigest := map[string]string{}
+	for key, digest := range ids {
+		byDigest[digest] = key
+	}
+	recordOf := func(key string) map[string]any {
+		for _, sub := range []string{"cal", "req"} {
+			raw, err := os.ReadFile(filepath.Join(dir, sub, "manifest.json"))
+			require.NoError(t, err)
+			var m []struct{ Key, File string }
+			require.NoError(t, json.Unmarshal(raw, &m))
+			for _, e := range m {
+				if e.Key == key {
+					var seal struct {
+						Payload map[string]any `json:"payload"`
+					}
+					require.NoError(t, json.Unmarshal(mustRead(t, filepath.Join(dir, sub, e.File)), &seal))
+					return seal.Payload
+				}
+			}
+		}
+		t.Fatalf("no record for key %q", key)
+		return nil
+	}
+
+	claims, _ := result["claims"].([]any)
+	require.Len(t, claims, 36, "32 requirement claims and 4 calibration claims")
+	calibration := map[string]map[string]any{}
+	for _, c := range claims {
+		claim := c.(map[string]any)
+		if claim["type"] == "calibration" {
+			calibration[claim["id"].(string)] = claim
+		}
+	}
+	require.Len(t, calibration, len(want))
+
+	const clause = "communication.no_invented_terms"
+	for _, w := range want {
+		claim := calibration["calibration-"+w.week]
+		require.NotNil(t, claim, w.week)
+		require.Equal(t, "example-support-outcomes/v1-calibration@1", claim["contract_ref"])
+		evidence := claim["evidence"].([]any)
+		require.Len(t, evidence, 1+len(w.rated), w.week)
+		cited := func(i int) string { return byDigest[evidence[i].(map[string]any)["digest"].(string)] }
+
+		require.Equal(t, "summary:"+w.week, cited(0), "the summary is cited first")
+		summary := recordOf(cited(0))
+		agreement := summary["clauses"].([]any)[0].(map[string]any)["agreement"].(map[string]any)
+		require.Equal(t, clause, summary["clauses"].([]any)[0].(map[string]any)["clause_ref"])
+		require.EqualValues(t, w.k, agreement["k"], w.week)
+		require.EqualValues(t, w.n, agreement["n"], w.week)
+
+		agreed := 0
+		for i, r := range w.rated {
+			key := cited(i + 1)
+			require.Contains(t, key, "rating:"+w.week)
+			rating := recordOf(key)
+			require.Equal(t, r.label, rating["label"])
+			// The rating cites the judge's report on the case, for the clause.
+			caseKey := byDigest[rating["case"].(map[string]any)["digest"].(string)]
+			require.Equal(t, fmt.Sprintf("example:support:case-%d:trial-0::%s", r.caseN, clause), caseKey)
+			if recordOf(caseKey)["verdict"] == r.label {
+				agreed++
+			}
+		}
+		require.Equal(t, w.k, agreed, "k is the count of ratings that equal the judge's verdict (%s)", w.week)
+		require.Equal(t, w.n, len(w.rated))
+	}
+}
+
+// The calibration table is per kind: the compliance output (its Result
+// request and its calibration records) is what it was before the outcome kind
+// got calibration claims, so the compliance fixture's generator is unchanged.
+func TestComplianceGeneratorOutputIsUnchanged(t *testing.T) {
+	_, _, out := monthRun(t, "compliance", t.TempDir())
+	sum := sha256.Sum256(out)
+	require.Equal(t, "c15eec49a3e6ec69ec54ed0ec23466a4cbc574897275a556ebea5b6020216f20", hex.EncodeToString(sum[:]))
 }

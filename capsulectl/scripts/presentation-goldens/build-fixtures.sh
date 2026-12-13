@@ -11,7 +11,7 @@
 # Each page is emitted by the real CLI, so the page gate
 # (capsule-cli's cli/page_gate.go) applies, and every fixture's page must pass it.
 # Keys and capsule ids are fresh on every run, so a rebuild rewrites every
-# fixture.
+# fixture it writes; it leaves the hand-kept 4 and 4b alone (see month 4 below).
 #
 # Needs bash, go, jq, perl and python3. Writes only the fixtures' directory and its own
 # temp directory.
@@ -340,13 +340,11 @@ month() { # fixture dir, kind, card
     jq -n --arg k "$key" --arg v "$(publish "requests/$file")" '{($k): $v}' >>ids.jsonl
   done < <(jq -r '.[] | [.key, .file] | @tsv' requests/manifest.json)
   jq -s 'add' ids.jsonl >ids.json
-  if [[ "$2" == compliance ]]; then
-    python3 "$here/month.py" calibration "$2" ids.json calibration
-    while IFS=$'\t' read -r key file; do
-      jq -n --arg k "$key" --arg v "$(publish "calibration/$file")" '{($k): $v}' >>ids.jsonl
-    done < <(jq -r '.[] | [.key, .file] | @tsv' calibration/manifest.json)
-    jq -s 'add' ids.jsonl >ids.json
-  fi
+  python3 "$here/month.py" calibration "$2" ids.json calibration
+  while IFS=$'\t' read -r key file; do
+    jq -n --arg k "$key" --arg v "$(publish "calibration/$file")" '{($k): $v}' >>ids.jsonl
+  done < <(jq -r '.[] | [.key, .file] | @tsv' calibration/manifest.json)
+  jq -s 'add' ids.jsonl >ids.json
   python3 "$here/month.py" result "$2" ids.json >result-request.json
   root_id=$(publish result-request.json)
   capsulectl cll checkpoint create --profile example >/dev/null
@@ -359,7 +357,18 @@ month() { # fixture dir, kind, card
   cp bundle.json page.html wording.json "$out/$1/"
   meta "$1" "$(jq -n --arg k "$2" --arg card "$3" --arg d "$digest" --arg v "$(verdict bundle.json)" '{kind: ("monthly-" + $k), emitted_by: ("capsulectl book report build --bundle bundle.json --card " + $card + " --wording wording.json --wording-digest " + $d + " --out page.html"), rerender: "report-build", card: $card, wording: "wording.json", wording_sha256: $d, page: "written", verify: $v}')"
 }
-month 4-monthly-outcome outcome outcome
+# Fixtures 4 and 4b are hand-kept (capsulectl/testdata/presentation/README.md):
+# their Result root is the book form `capsulectl book result build` seals with
+# evidencebook-skills' calibration roll-up (evidencebook#375), which this SQLite
+# route does not write, and tests assert what it holds (its records, two of them
+# withheld). A default run leaves them alone; EB_REGENERATE_HANDKEPT=1 writes
+# fixture 4 from this generator, as a variant to compare, never to commit over
+# the hand-kept one. 4b this script never writes.
+if [[ "${EB_REGENERATE_HANDKEPT:-}" == 1 ]]; then
+  month 4-monthly-outcome outcome outcome
+else
+  printf 'skipped the hand-kept fixtures 4-monthly-outcome and 4b-monthly-outcome-informational (EB_REGENERATE_HANDKEPT=1 writes 4 from the generator)\n'
+fi
 month 5-monthly-compliance compliance obligation
 
 # --- 6. a generic bundle, and the same bundle with an unknown extension ----
