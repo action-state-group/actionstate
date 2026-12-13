@@ -18,6 +18,15 @@
 #     `capsulectl test (race i/8)` jobs (evidencebook#1404);
 #     PRE_PUSH_DEAL_SHARDS splits it into that many steps run one after another
 #     (default 1, evidencebook#1079);
+#   - capsulectl/internal/deal's browser assertions (evidencebook#1636), when the
+#     change touches that package, capsulectl/testdata/presentation or the
+#     module's go.mod or go.sum (the viewer pin): the tests CI runs in headless
+#     Chrome without the pinned fonts (the deal-pages job's drawn-text list,
+#     TestPresentation*, TestOverflowBaselineCheck) with CAPSULECTL_CHROME set to
+#     $CAPSULECTL_CHROME or a Chrome for Testing in the cache
+#     .github/act/chrome.sh fills, so a stale DOM snapshot fails here and not only
+#     in CI. No Chrome found fails the step and says how to get one. The pinned
+#     fonts run (Chrome version, overflow widths) stays CI-only;
 #   - rust/: the vocabulary gate, rustfmt, Clippy, the touched crates' tests;
 #   - python/ (not the Goose loop, which CI's goose job owns): the touched
 #     distribution's tests, in a throwaway clone of HEAD so nothing is written
@@ -56,6 +65,10 @@ fi
 if [ "$(ulimit -n)" != unlimited ] && [ "$(ulimit -n)" -lt 1024 ]; then ulimit -n 1024 2>/dev/null || true; fi
 # The checkout has no .gitignore for Python's caches.
 export PYTHONDONTWRITEBYTECODE=1
+# A caller's environment must not pin the fonts or let a test rewrite a snapshot or
+# page instead of comparing it (the update variables write the committed file, so
+# a stale one would pass); both belong to a deliberate run, not this check.
+for v in $(compgen -e | grep -E '^CAPSULECTL_(PRESENTATION_PINNED$|UPDATE_)' || true); do unset "$v"; done
 
 root=$(git rev-parse --show-toplevel) || exit 2
 cd "$root" || exit 2
@@ -179,6 +192,12 @@ if ((deal)); then
   for ((i = 1; i <= deal_shards; i++)); do
     step "internal/deal $i/$deal_shards" "$deal_env$(capsulectl_test ./internal/deal "$i/$deal_shards" plain)"
   done
+fi
+# The tests the deal-pages job runs without the pinned fonts. Keep it equal to
+# the names in .github/workflows/capsulectl.yml (ci-scripts_test.sh checks).
+deal_browser_tests='^(TestV1ReportPage|TestSentCopyPagePrintsTheSendersTimes|TestDealHistoryHtmlHasForCheckers|TestDrawnPagesNameTheReCheckCommand|TestTheJourneyWordsAnOtherReasonByItsDetail|TestTheUsersAnswerIsTheirMove|TestV0PageAdjudicatorCopyNamesTheReferee|TestV0PageDrawsCapsulectlsCountersignatures|TestV0PageDrawsTheHoldersLines|TestV0PageDrawsTheHoldersWitnessTime|TestV0PageOfAChainedCopyDrawsNoWitnessTimeOfItsOwn|TestV0PageStatesALightningSettlementAndItsBand|TestV0PageWithNoActDrawsNoAfterYesLine|TestPresentation.*|TestOverflowBaselineCheck)$'
+if touches '^capsulectl/(internal/deal/|testdata/presentation/|go\.(mod|sum)$)'; then
+  step "deal browser tests" "CAPSULECTL_CHROME=\$(bash scripts/find-chrome.sh) || exit 1; export CAPSULECTL_CHROME; echo \"Chrome: \$CAPSULECTL_CHROME (\$(\"\$CAPSULECTL_CHROME\" --version 2> /dev/null))\" && cd capsulectl && go test -count=1 -p 1 -run '$deal_browser_tests' ./internal/deal"
 fi
 if touches '^report/' '\.md$'; then
   step "report go test" "cd report && go test -count=1 ./..."
