@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/dealcheck"
 	"github.com/action-state-group/evidencebook/dealprofile"
 	"github.com/action-state-group/evidencebook/dealprofile/xdealv1"
 )
@@ -71,7 +72,7 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	if state.memory, err = s.counterpartyMemory(ctx, dealID); err != nil {
 		return err
 	}
-	if state.materiality, err = cli.PinnedMateriality(s.p); err != nil {
+	if state.materiality, err = dealcheck.PinnedMateriality(s.p); err != nil {
 		return err
 	}
 	snap := *events[si].Event.Snapshot

@@ -9,6 +9,7 @@ import (
 
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/resultplugin"
 	"github.com/action-state-group/evidencebook"
 	"github.com/action-state-group/evidencebook/dealprofile"
 	"github.com/spf13/cobra"
@@ -231,7 +232,7 @@ func checkTermsFiles(c *cobra.Command, checkPath string, copies, partyKeyFlags [
 	if err != nil {
 		return err
 	}
-	doc, err := cli.DecodeResult(raw)
+	doc, err := resultplugin.DecodeResult(raw)
 	if err != nil {
 		return err
 	}

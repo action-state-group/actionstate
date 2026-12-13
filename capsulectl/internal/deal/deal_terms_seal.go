@@ -14,6 +14,7 @@ import (
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/resultplugin"
 	emit "github.com/action-state-group/capsule-emit/go"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
@@ -183,11 +184,11 @@ func (s *dealSession) sealTermsResult(ctx context.Context, dealID string, result
 			}
 		}
 	}
-	checked, err := cli.CheckResult(doc, evidencebook.DealReconcileContractRef, nil)
+	checked, err := resultplugin.CheckResult(doc, evidencebook.DealReconcileContractRef, nil)
 	if err != nil {
 		return termsSeal{}, err
 	}
-	encoded, digest, err := cli.ResultStatement(doc)
+	encoded, digest, err := resultplugin.ResultStatement(doc)
 	if err != nil {
 		return termsSeal{}, err
 	}
@@ -195,7 +196,7 @@ func (s *dealSession) sealTermsResult(ctx context.Context, dealID string, result
 		if !retry {
 			return evidencebook.Record{}, false, nil
 		}
-		_, prior, err := cli.ResultStatement(newestDoc)
+		_, prior, err := resultplugin.ResultStatement(newestDoc)
 		return newest, err == nil && prior == digest, err
 	}, func(entry evidencebook.Entry) (evidencebook.Record, error) {
 		// The record is the profile's own Capsule, its payload the Result's

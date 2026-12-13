@@ -11,7 +11,7 @@ import (
 	"github.com/action-state-group/evidencebook"
 )
 
-// The core's gate (cli.CheckResult, capsule-cli#473) checks a Result's close
+// The core's gate (capsule-cli resultplugin.CheckResult, capsule-cli#473) checks a Result's close
 // and calibration claims against the records they cite, and the caller
 // supplies them: here, the book's. A record is keyed by the digest the claim
 // cites it by. Its payload is what a bundle over the book discloses of it

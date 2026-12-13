@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/resultplugin"
 	"github.com/action-state-group/evidencebook"
 	"github.com/action-state-group/evidencebook/agentact"
 	"github.com/action-state-group/evidencebook/dealprofile/xdealv1"
@@ -311,7 +312,7 @@ func checkRulesResult(result []byte, contract string) error {
 	if err := dec.Decode(&doc); err != nil {
 		return err
 	}
-	_, err := cli.CheckResult(doc, contract, nil)
+	_, err := resultplugin.CheckResult(doc, contract, nil)
 	return err
 }
 

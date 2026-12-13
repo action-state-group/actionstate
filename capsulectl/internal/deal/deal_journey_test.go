@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/dealcheck"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -483,7 +484,7 @@ func TestATypedDealRefusesADelegation(t *testing.T) {
 // "free shipping" is a default only as a shipping or delivery option: in a
 // size it is still the agent's pick.
 func TestOnlyAShippingOptionIsADefault(t *testing.T) {
-	for a, want := range map[cli.MaterialityAttribute]bool{
+	for a, want := range map[dealcheck.MaterialityAttribute]bool{
 		{Field: "quantity", Value: "1"}:                        true,
 		{Field: "quantity", Value: "2"}:                        false,
 		{Field: "conditions.shipping", Value: "Free shipping"}: true,

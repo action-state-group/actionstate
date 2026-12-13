@@ -14,6 +14,7 @@ import (
 	"strconv"
 
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/dealcheck"
 	"github.com/action-state-group/evidencebook"
 	dealapi "github.com/action-state-group/evidencebook/deal"
 	"github.com/action-state-group/evidencebook/dealprofile"
@@ -421,7 +422,7 @@ func (s *dealSession) openV1(ctx context.Context, dealID string, raw, opening []
 	if err := open.validate(); err != nil {
 		return nil, err
 	}
-	predicate, err := cli.PinnedMateriality(s.p)
+	predicate, err := dealcheck.PinnedMateriality(s.p)
 	if err != nil {
 		return nil, err
 	}

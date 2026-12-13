@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/dealcheck"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -116,7 +116,7 @@ func TestAnUnknownPickInASharedAnomaly(t *testing.T) {
 // flag does not undo what the user's own words delegated.
 func TestADelegatedPickStaysTheAgentsWithAnUnknownPicker(t *testing.T) {
 	st := dealState{pickerUnknown: true, chose: "Fawn Sticker", intent: dealIntent{Delegated: []string{"item"}}}
-	agents, unknown := st.splitDelegated([]cli.MaterialityAttribute{
+	agents, unknown := st.splitDelegated([]dealcheck.MaterialityAttribute{
 		{Field: "item", Label: "item", Value: "Fawn Sticker"},
 		{Field: "place", Label: "place", Value: "HOU"},
 	})
