@@ -632,6 +632,15 @@ func dealRespond(c *cobra.Command, p cli.Profile, raw []byte, requester, path st
 		return e
 	}
 	digest := cli.BytesDigest(raw)
+	// This requester asking again for what was held and is now decided is a
+	// retry: the same refusal, before anything that may have changed since.
+	answer, e := s.decidedHold(c, requester, digest)
+	if e != nil {
+		return e
+	}
+	if answer != nil {
+		return s.writeRecordedRefusal(c, *answer, path)
+	}
 	answered := map[string]interface{}{"request_digest": digest, "requester": requester}
 	dealID := ""
 	refuse := func(reason string) error {
@@ -873,7 +882,8 @@ func marshalDealRefusal(r evidencebook.Refusal) ([]byte, error) {
 // holdRequest records a request above the standard as pending for the
 // holder and writes no reply: no wire change, so the requester sees pending
 // until its window closes and then a recorded absence (RecordAbsence). The
-// same request held twice is one item.
+// same request held twice by one requester is one item. A decided one never
+// gets here (dealRespond).
 func (s *dealSession) holdRequest(c *cobra.Command, dealID string, held map[string]interface{}, derivation string) error {
 	ctx := c.Context()
 	digest, _ := held["request_digest"].(string)
@@ -882,14 +892,7 @@ func (s *dealSession) holdRequest(c *cobra.Command, dealID string, held map[stri
 		return err
 	}
 	for _, r := range prior {
-		if r.record["request_digest"] == digest {
-			_, decided, e := s.heldRows(c)
-			if e != nil {
-				return e
-			}
-			if decided[digest] {
-				return cli.InputError("this request was declined: `deal decline --request-digest " + digest + " --output FILE` writes the refusal again")
-			}
+		if r.record["request_digest"] == digest && r.record["requester"] == held["requester"] {
 			return cli.Output(c, cli.EvidenceRespondResult{RecordID: r.digest, RequestDigest: digest, Outcome: dealOutcomeHeld, Relationship: evidencebook.RelationshipIdentified})
 		}
 	}
@@ -902,8 +905,12 @@ func (s *dealSession) holdRequest(c *cobra.Command, dealID string, held map[stri
 }
 
 // writeAnswerBytes records the answer and writes its octets: a deal answer's
-// JSON, or an evidence-interop reply's.
+// JSON, or an evidence-interop reply's. A refusal's octets are kept in the
+// record itself, so the decision and what was signed persist in one write.
 func (s *dealSession) writeAnswerBytes(c *cobra.Command, dealID string, answered map[string]interface{}, encoded []byte, path string) error {
+	if answered["outcome"] == evidencebook.OutcomeRefusal {
+		answered["reply"] = string(encoded)
+	}
 	id, err := s.recordExchange(c.Context(), dealID, dealExchangeAnswered, "", answered)
 	if err != nil {
 		return err
@@ -913,7 +920,13 @@ func (s *dealSession) writeAnswerBytes(c *cobra.Command, dealID string, answered
 	// The requester is named by the caller and checked against nothing, so
 	// it is identified, never a counterparty.
 	result := cli.EvidenceRespondResult{RecordID: id, RequestDigest: answered["request_digest"].(string), Outcome: answered["outcome"].(string), Reason: reason, Relationship: evidencebook.RelationshipIdentified, Output: path}
-	if err = cli.AtomicFile(path, encoded, false); err != nil {
+	return writeReply(c, result, note, encoded, path)
+}
+
+// writeReply writes the signed reply to path and reports it; a file that
+// cannot be written is reported with the reply inline.
+func writeReply(c *cobra.Command, result cli.EvidenceRespondResult, note string, encoded []byte, path string) error {
+	if err := cli.AtomicFile(path, encoded, false); err != nil {
 		result.Output, result.Response = "", encoded
 		return errors.Join(err, cli.Output(c, respondOutput{result, note}))
 	}
