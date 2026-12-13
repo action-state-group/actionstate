@@ -11,6 +11,13 @@
 # run (the pattern of leak-lint.yml). A pull request from a fork or Dependabot
 # receives no secret and fails closed. Until main has a scanner (the pull request
 # that adds it), the head's copy is used; once main has one, it never is.
+#
+# TRUST MODEL (the same as leak-lint.yml's). Under pull_request this workflow file runs
+# from the pull request's merge commit, so a same-repository pull request that edits this
+# file or the scanner decides what runs with the secret. Pull requests from forks and
+# Dependabot receive no secret and fail closed. A change to this file or the scanner needs
+# the reviewer's own look; the green check does not vouch for it. The bootstrap copy of the
+# scanner (the pull request that first adds it) is reviewed as code like any other change.
 name: neutrality
 
 on:

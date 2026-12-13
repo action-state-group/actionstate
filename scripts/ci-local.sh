@@ -295,7 +295,7 @@ EOF
   # removes it; this run's copies live in its work directory and go with it.
   # In the background, with an interruptible wait, so a signal's trap runs at
   # once; exec makes the recorded pid timeout's own.
-  (cd "$work/repo" && exec env -u LEAK_LINT_TERMS XDG_CACHE_HOME="$work/xdg" timeout --kill-after=30 "${CI_LOCAL_TIMEOUT:-40m}" \
+  (cd "$work/repo" && exec env -u LEAK_LINT_TERMS -u NEUTRALITY_TERMS XDG_CACHE_HOME="$work/xdg" timeout --kill-after=30 "${CI_LOCAL_TIMEOUT:-40m}" \
     act pull_request -W "$work/workflows" -e "$work/event.json" \
     -P ubuntu-latest=-self-hosted -P ubuntu-24.04=-self-hosted --concurrent-jobs "$n" \
     "${locals[@]}" --env EB_CI_CHROME_SH="$work/repo/.github/act/chrome.sh" \

@@ -95,3 +95,27 @@ def test_a_misshapen_list_is_a_config_error_that_echoes_nothing(
         "",
         "error: NEUTRALITY_TERMS must be a JSON object of string lists.\n",
     )
+
+
+def test_a_phrase_exempts_only_its_own_span_and_rust_and_shell_are_scanned(tmp_path: Path) -> None:
+    terms = json.dumps({"substring": [TERM], "allow_phrases": [f"approved {TERM} phrase"]})
+    (tmp_path / "a.md").write_text(f"approved {TERM} phrase\n", encoding="utf-8")
+    assert _run(tmp_path, terms, "false")[0] == 0
+    (tmp_path / "b.md").write_text(f"approved {TERM} phrase, then {TERM}\n", encoding="utf-8")
+    assert _run(tmp_path, terms, "false")[0] == 1
+    (tmp_path / "b.md").unlink()
+    (tmp_path / "c.rs").write_text(f"// {TERM}\n", encoding="utf-8")
+    assert _run(tmp_path, terms, "false")[0] == 1
+    (tmp_path / "c.rs").unlink()
+    (tmp_path / "d.sh").write_text(f"# {TERM}\n", encoding="utf-8")
+    assert _run(tmp_path, terms, "false")[0] == 1
+
+
+def test_a_link_is_not_followed(tmp_path: Path) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "x.md").write_text(f"{TERM}\n", encoding="utf-8")
+    root = tmp_path / "root"
+    root.mkdir()
+    (root / "link.md").symlink_to(outside / "x.md")
+    assert _run(root, json.dumps({"substring": [TERM]}), "false")[0] == 0

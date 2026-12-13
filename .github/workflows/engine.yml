@@ -12,7 +12,7 @@ name: engine
 on:
   push:
     branches: [main]
-    paths: ["engine/**", "vectors/engine/**", ".github/workflows/engine.yml", ".github/scripts/report-failure.sh"]
+    paths: ["engine/**", "vectors/engine/**", ".github/workflows/engine.yml", ".github/workflows/neutrality.yml", ".github/neutrality_scan.py", ".github/scripts/report-failure.sh", ".github/scripts/paths-changed.sh"]
   pull_request:
   schedule:
     - cron: "0 8 * * *"
@@ -166,7 +166,7 @@ jobs:
             base=""
           fi
           if [[ -n "$base" ]]; then
-            changed=$(git -c core.quotepath=off diff --name-only --no-renames "$base" HEAD -- . ../vectors/engine)
+            changed=$(git -c core.quotepath=off diff --no-relative --name-only --no-renames "$base" HEAD -- . ../vectors/engine)
             # The plan's rules name the engine tree's own root and conformance-vectors/.
             changed=$(sed -n -e 's#^engine/##p' -e 's#^vectors/engine/#conformance-vectors/#p' <<<"$changed")
             plan=$(scripts/check.sh --plan <<<"$changed")

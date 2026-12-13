@@ -152,7 +152,7 @@ root_pkgs=$(touched root) || { echo "race-packages.sh root failed" >&2; exit 2; 
 capsulectl_pkgs=$(touched capsulectl) || { echo "race-packages.sh capsulectl failed" >&2; exit 2; }
 gomod='(\.go|(^|/)go\.(mod|sum))$'
 # A module's checks also run for a change that only selects its tests (a fixture).
-if touches "$gomod" '^(capsulectl|report)/' || [[ -n "$root_pkgs" ]]; then go_checks .; fi
+if touches "$gomod" '^(capsulectl|report|engine)/' || [[ -n "$root_pkgs" ]]; then go_checks .; fi
 if touches '^capsulectl/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$capsulectl_pkgs" ]]; then go_checks capsulectl; fi
 if touches '^report/' '\.md$'; then go_checks report; fi
 if [[ -n "$root_pkgs" ]]; then

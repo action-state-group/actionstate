@@ -36,7 +36,7 @@ import sys
 from pathlib import Path
 
 SCAN_SUFFIXES = (
-    ".py", ".go", ".md", ".rst", ".txt", ".xml", ".toml", ".cfg",
+    ".py", ".go", ".rs", ".sh", ".md", ".rst", ".txt", ".xml", ".toml", ".cfg",
     ".yml", ".yaml", ".json",
 )
 
@@ -80,22 +80,27 @@ def _load_config() -> tuple[re.Pattern[str], tuple[str, ...]]:
 
 
 def _line_offenders(line: str, pattern: re.Pattern[str], allow: tuple[str, ...]) -> list[str]:
-    carried = [p for p in allow if p in line.lower()]
+    lowered = line.lower()
+    # The character spans of every permitted phrase carried on this line.
+    spans = [
+        (m.start(), m.end()) for p in allow if p for m in re.finditer(re.escape(p), lowered)
+    ]
     hits: list[str] = []
     for m in pattern.finditer(line):
-        token = m.group(0)
-        # Exempt only when the matched token is part of a permitted phrase carried
-        # on this same line; any other match still fails.
-        if any(token.lower() in p for p in carried):
+        # Exempt only a match that lies inside one occurrence of a permitted phrase;
+        # any other match on the line still fails.
+        if any(a <= m.start() and m.end() <= b for a, b in spans):
             continue
-        hits.append(token)
+        hits.append(m.group(0))
     return hits
 
 
 def scan(root: Path, pattern: re.Pattern[str], allow: tuple[str, ...]) -> list[str]:
     offenders: list[str] = []
     for path in sorted(root.rglob("*")):
-        if not path.is_file() or path.suffix.lower() not in SCAN_SUFFIXES:
+        # A link is never followed: the checkout is untrusted data and a link could
+        # point the read outside the scan root.
+        if path.is_symlink() or not path.is_file() or path.suffix.lower() not in SCAN_SUFFIXES:
             continue
         if ".git/" in str(path):
             continue

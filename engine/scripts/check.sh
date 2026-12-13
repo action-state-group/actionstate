@@ -134,7 +134,7 @@ if [[ "$mode" == light ]]; then
   # instead of selecting nothing.
   base="$(git merge-base HEAD "$check_base")"
   # Assigned first, so a failing diff fails the run instead of selecting nothing.
-  changed="$(git -c core.quotepath=off diff --name-only --no-renames "$base" HEAD -- . ../vectors/engine)"
+  changed="$(git -c core.quotepath=off diff --no-relative --name-only --no-renames "$base" HEAD -- . ../vectors/engine)"
   changed="$(sed -n -e 's#^engine/##p' -e 's#^vectors/engine/#conformance-vectors/#p' <<<"$changed")"
   plan="$(light_plan <<<"$changed")"
   step "light: tests selected for $check_base..HEAD"
