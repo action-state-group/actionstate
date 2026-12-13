@@ -232,7 +232,7 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
   fi
   if [ "$name" = evidencebook-skills ]; then  # a checkout from before the move: the same history, a new address
     case $(git -C "$dir" config --get remote.origin.url 2>/dev/null) in
-      */evidencebook-skills | */evidencebook-skills.git | *:action-state-group/evidencebook-skills.git)
+      */evidencebook-skills | */evidencebook-skills.git)
         say "  Moving $name to $ORG/evidencebook (it is part of evidencebook now) ..."
         git -C "$dir" remote set-url origin "$ORG/evidencebook" || stop "could not change origin of $dir. Move it aside, then run this again." ;;
     esac
