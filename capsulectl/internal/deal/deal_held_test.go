@@ -279,3 +279,28 @@ func TestDealHeldOlderRecords(t *testing.T) {
 	assert.Empty(t, got["record_id"])
 	assert.Contains(t, string(readBytes(t, filepath.Join(scratch, "old.json"))), digest)
 }
+
+// Only a recorded refusal is written again as one: a hold completed by any
+// other answer is neither declined nor refused on a retry.
+func TestDealHeldAnsweredIsNeverRefused(t *testing.T) {
+	dealFixture(t)
+	scratch := t.TempDir()
+	request := writeFile(t, "interop.json", []byte(`{"subject":{"full_history":null},"coverage":{"min_freshness":1},"derivation":"outcome/1","profile":"evidence-interop/0"}`))
+	out := filepath.Join(scratch, "out.json")
+	digest := runJSON(t, "deal", "respond", "--request", request, "--requester", "a", "--output", filepath.Join(scratch, "held.json"))["request_digest"].(string)
+	withSession(t, func(s *dealSession) {
+		_, err := s.recordExchange(t.Context(), "", dealExchangeAnswered, "", map[string]interface{}{"request_digest": digest, "requester": "a", "outcome": "artifact"})
+		require.NoError(t, err)
+	})
+	require.ErrorContains(t, dealRunErr(t, "decline", "--request-digest", digest, "--output", out), "from requester a was answered, not declined")
+	require.ErrorContains(t, dealRunErr(t, "respond", "--request", request, "--requester", "a", "--output", out), "from requester a was answered, not declined")
+	assert.NoFileExists(t, out)
+}
+
+// A backquoted phrase in a usage string becomes the flag's value placeholder,
+// so the request digest's line names no other command that way.
+func TestDealDeclineHelpPlaceholder(t *testing.T) {
+	help, err := invoke(t, "", "--profile", "deal", "deal", "decline", "--help")
+	require.NoError(t, err, help)
+	assert.Regexp(t, `--request-digest string +The held request's digest, as deal held lists it`, help)
+}

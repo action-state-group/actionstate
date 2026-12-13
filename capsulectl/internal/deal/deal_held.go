@@ -143,15 +143,15 @@ func dealDeclineCommand() *cobra.Command {
 		defer func() { err = errors.Join(err, s.close()) }()
 		return s.declineHeld(c, digest, requester, out)
 	}}
-	cmd.Flags().String("request-digest", "", "The held request's digest, as `deal held` lists it")
+	cmd.Flags().String("request-digest", "", "The held request's digest, as deal held lists it")
 	cmd.Flags().String("requester", "", "The requester `KEY` whose held request to decline, as deal held lists it; needed only when more than one requester has held these bytes")
 	cmd.Flags().String("output", "", "Where to write the signed refusal, to send to the requester")
 	return cmd
 }
 
 // declineHeld signs and writes the refusal for one requester's held request,
-// and records it once: declining a decided request writes its refusal again
-// and records nothing more.
+// and records it once: declining a refused request writes its refusal again
+// and records nothing more, and one answered any other way is an error.
 func (s *dealSession) declineHeld(c *cobra.Command, digest, requester, path string) error {
 	held, decided, err := s.heldRows(c)
 	if err != nil {
@@ -232,9 +232,14 @@ func (s *dealSession) signRefusal(ctx context.Context, dealID, digest, reason st
 
 // writeRecordedRefusal writes the refusal of a request already decided, a
 // retry: the octets the decision recorded, byte for byte, and nothing more on
-// record. A decision recorded before the octets were kept is signed again.
+// record. A decision recorded before the octets were kept is signed again. An
+// answer that was not a refusal is never turned into one.
 func (s *dealSession) writeRecordedRefusal(c *cobra.Command, answer dealExchangeRow, path string) error {
 	digest, _ := answer.record["request_digest"].(string)
+	if answer.record["outcome"] != evidencebook.OutcomeRefusal {
+		requester, _ := answer.record["requester"].(string)
+		return cli.InputError("the held request " + digest + " from requester " + requester + " was answered, not declined")
+	}
 	reason, _ := answer.record["reason"].(string)
 	note, _ := answer.record["note"].(string)
 	reply, kept := answer.record["reply"].(string)
