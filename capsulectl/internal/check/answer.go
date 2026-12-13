@@ -73,10 +73,12 @@ type Config struct {
 
 // decisions maps the engine's verdict to the contract's decision. A verdict
 // the table does not hold is refused, never allowed. not_evaluable is a
-// refusal, as the contract's own rule is that a check that cannot answer
-// never lets the action run (Sherlock2's answer on evidencebook#1298; the deal
-// checker's own mapping to ask_human is a separate pin). This table is the one
-// place the mapping lives.
+// refusal, not a question for a person: that is a product choice (Sherlock2's
+// recommendation, Buzz message 25102ef2c6c2 in evidencebook's channel; Steven's
+// to confirm), not something the contract decides, since ask_human would also
+// keep the action from running until a person answers. The deal checker's
+// adapter maps it to ask_human; the reason code not_evaluable keeps a refusal
+// from reading as a denial. This table is the one place the mapping lives.
 var decisions = map[string]struct{ decision, code string }{
 	"allow":         {cli.DecisionAllow, CodeRulesPass},
 	"deny":          {cli.DecisionRefuse, CodeRulesDeny},
@@ -175,9 +177,9 @@ func fromResult(res external.Result) cli.CheckAnswer {
 func ruleText(id string, f external.Finding) string {
 	switch {
 	case f.Verdict == "not_evaluable" && f.Disposition == "deny":
-		return "rule " + id + " could not be evaluated and denies the action"
+		return "rule " + id + " could not be evaluated, so its fallback applies: it denies the action"
 	case f.Verdict == "not_evaluable" && f.Disposition != "":
-		return "rule " + id + " could not be evaluated and asks for a person"
+		return "rule " + id + " could not be evaluated, so its fallback applies: it asks for a person"
 	case f.Disposition == "deny":
 		return "rule " + id + " denies the action"
 	case f.Verdict == "not_evaluable":

@@ -342,8 +342,8 @@ func TestRuleTextSaysBothWhenUnevaluableAndDisposed(t *testing.T) {
 		f    external.Finding
 		want string
 	}{
-		"unevaluable and deny": {external.Finding{Verdict: "not_evaluable", Disposition: "deny"}, "rule r1 could not be evaluated and denies the action"},
-		"unevaluable and ask":  {external.Finding{Verdict: "not_evaluable", Disposition: "ask"}, "rule r1 could not be evaluated and asks for a person"},
+		"unevaluable and deny": {external.Finding{Verdict: "not_evaluable", Disposition: "deny"}, "rule r1 could not be evaluated, so its fallback applies: it denies the action"},
+		"unevaluable and ask":  {external.Finding{Verdict: "not_evaluable", Disposition: "ask"}, "rule r1 could not be evaluated, so its fallback applies: it asks for a person"},
 		"deny":                 {external.Finding{Verdict: "pass", Disposition: "deny"}, "rule r1 denies the action"},
 		"unevaluable":          {external.Finding{Verdict: "not_evaluable"}, "rule r1 could not be evaluated"},
 		"ask":                  {external.Finding{Verdict: "fail", Disposition: "ask"}, "rule r1 asks for a person"},
