@@ -176,6 +176,14 @@ def test_a_stop_marker_is_sealed_and_stops_the_run_but_is_not_printed(tmp_path, 
     assert records.sha256_file(tmp_path / "case" / "rubric.json") == records.sha256_file(records.RUBRIC)
 
 
+def test_roleplay_reads_the_shipped_scenarios():
+    """The real scenario file and database sit where roleplay looks for them (no monkeypatched AIRLINE or scenario)."""
+    import roleplay
+    assert roleplay.SCENARIOS.is_file() and (roleplay.AIRLINE / "db.json").is_file()
+    task, guidelines = roleplay.scenario(json.loads(roleplay.SCENARIOS.read_text())["tasks"][0]["id"])
+    assert task["id"] is not None and guidelines
+
+
 def run_roleplay(tmp_path, monkeypatch, customer):
     """roleplay.run on canned Goose replies and a store that only seals messages; returns the store
     and what the airline's agent was told."""

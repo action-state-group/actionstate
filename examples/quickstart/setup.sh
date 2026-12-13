@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Set up the outcome report quickstart on this machine, once (RUNBOOK.md, "1. Set up, once"; evidencebook-skills#837).
 #
-#   f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook-skills/main/demo/quickstart/setup.sh -o "$f" && /bin/bash "$f"
-#   ~/outcome-report/evidencebook-skills/demo/quickstart/setup.sh
+#   f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook/main/examples/quickstart/setup.sh -o "$f" && /bin/bash "$f"
+#   ~/outcome-report/evidencebook-skills/examples/quickstart/setup.sh
 #
 # It checks the tools the runbook needs, clones this repository into ~/outcome-report/evidencebook-skills (or moves an
 # unchanged checkout there to the current main), installs the latest capsulectl release and its book plugin with
@@ -23,7 +23,7 @@
 # The whole script is functions, and main runs on the last line: bash reads all of it before running any, so moving the
 # checkout this file lives in cannot change the code that is running, and a download cut short runs nothing.
 
-REPO_URL=${QUICKSTART_REPO_URL:-https://github.com/action-state-group/evidencebook-skills}  # another URL: tests only
+REPO_URL=${QUICKSTART_REPO_URL:-https://github.com/action-state-group/evidencebook}  # another URL: tests only
 ORG_URL=${QUICKSTART_ORG_URL:-https://github.com/action-state-group}  # --main's repositories; another URL: tests only
 MAIN_REPOS=(evidencebook capsule-cli capsule-viewer)
 MAIN_MODE=0

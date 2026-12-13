@@ -15,7 +15,7 @@ name: skills
 on:
   push:
     branches: [main]
-    paths: [".github/workflows/skills.yml", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/paths-changed.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "vectors/skills/**", "docs/skills/**", "scripts/skills-check.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "capsulectl/**"]
+    paths: [".github/workflows/skills.yml", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/paths-changed.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "vectors/skills/**", "docs/skills/**", "scripts/skills-check.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "capsulectl/**", "python/examples/goose/**", ".github/workflows/hosted-sellers-deploy.yml", ".github/workflows/hosted-skew.yml"]
   pull_request:
   schedule:
     - cron: "30 7 * * *"
@@ -155,13 +155,13 @@ jobs:
             *) echo "run=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
           esac
           # A base that cannot be resolved (a rewritten history) runs the check: a failed diff is never "no change".
-          if ! changed=$(git diff --name-only "$from" HEAD -- examples/ard ':!examples/ard/tests' examples/release-set.pin .github/workflows/skills.yml 2>/dev/null); then
+          if ! changed=$(git diff --name-only "$from" HEAD -- examples/ard ':!examples/ard/tests' examples/release-set.pin compiler packs .github/workflows/skills.yml 2>/dev/null); then
             echo "the base $from cannot be compared: running the image check"
             echo "run=true" >> "$GITHUB_OUTPUT"
           elif [ -n "$changed" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
-            echo "run=false" >> "$GITHUB_OUTPUT"; echo "no change under examples/ard (outside its tests): skipped"
+            echo "run=false" >> "$GITHUB_OUTPUT"; echo "no change under examples/ard (outside its tests), compiler or packs: skipped"
           fi
       - name: "Build the image (no layer cache, from the pinned release set)"
         if: steps.changed.outputs.run == 'true'
@@ -389,7 +389,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           QUICKSTART_REF: ${{ github.sha }}
-          QUICKSTART_REPO_URL: https://github.com/${{ github.repository }}
+          # under act (scripts/ci-local.sh) the commit under test is a temporary merge GitHub does not have: the script's own checkout serves it
+          QUICKSTART_REPO_URL: ${{ !env.ACT && format('https://github.com/{0}', github.repository) || '' }}
         run: |
           bash judge/tests/quickstart_guide.sh --main
           echo "judge/tests/quickstart_guide.sh --main took $SECONDS s"
@@ -839,7 +840,9 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          changed=$(git diff --name-status --no-renames "$BASE_SHA"...HEAD -- compiler/contracts/ | grep -v '^A' || true)
+          # the diff on its own, so a failed comparison fails the job instead of reading as "additions only"
+          status=$(git diff --name-status --no-renames "$BASE_SHA"...HEAD -- compiler/contracts/)
+          changed=$(printf '%s\n' "$status" | grep -v '^A' || true)
           if [ -n "$changed" ]; then
             echo "A published contract is immutable; publish a new version instead:"
             echo "$changed"

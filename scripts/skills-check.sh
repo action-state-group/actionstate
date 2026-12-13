@@ -93,12 +93,12 @@ jobs=(unit hosted-unit hosted-image admission-engine live-engine report-grades o
 e2e=(ard-demo tau2-live)
 
 # hosted_changed: whether this tree changes what skills.yml's hosted-image job checks, by CI's own rule (its "Did this
-# change touch examples/ard/hosted?" step): a path under examples/ard outside examples/ard/tests, examples/release-set.pin or skills.yml differs from
+# change touch examples/ard/hosted?" step): a path under examples/ard outside examples/ard/tests, compiler, packs, examples/release-set.pin or skills.yml differs from
 # the merge base with origin/main. Committed, uncommitted and untracked (not ignored) changes all count, so an edit
 # not yet committed is checked too. A base or diff that cannot be read counts as a change, as in CI.
 hosted_changed() {
-  local base changed paths=(examples/ard ':!examples/ard/tests' examples/release-set.pin .github/workflows/skills.yml)
-  base=$(git merge-base HEAD origin/main 2>/dev/null) || return 0
+  local base changed paths=(examples/ard ':!examples/ard/tests' examples/release-set.pin compiler packs .github/workflows/skills.yml)
+  base=$(git merge-base HEAD "${CHECK_BASE:-origin/main}" 2>/dev/null) || return 0
   changed=$(git diff --name-only "$base" -- "${paths[@]}" 2>/dev/null) || return 0
   [[ -z "$changed" ]] || return 0
   changed=$(git ls-files --others --exclude-standard -- "${paths[@]}" 2>/dev/null) || return 0
@@ -114,8 +114,9 @@ hosted_changed() {
 light_select() {
   # The demo's tests' directory as a variable, for the same reason as in job_tau2_live.
   local base list f name stem t d=examples/ard/tests
-  base=$(git merge-base HEAD origin/main 2>/dev/null) ||
-    { echo "check.sh: --light needs a merge base with origin/main (git fetch origin)" >&2; exit 2; }
+  # CHECK_BASE (pre-push.sh passes the last passing commit) narrows the diff; alone it is origin/main
+  base=$(git merge-base HEAD "${CHECK_BASE:-origin/main}" 2>/dev/null) ||
+    { echo "check.sh: --light needs a merge base with ${CHECK_BASE:-origin/main} (git fetch origin)" >&2; exit 2; }
   # quotepath off: a non-ASCII name is read as it is, not quoted and then taken for a deleted file.
   list=$(git -c core.quotepath=off diff --name-only --no-renames "$base" -- &&
     git -c core.quotepath=off ls-files --others --exclude-standard) ||
@@ -605,7 +606,14 @@ local_witness() {
 # caches below, keyed by this commit, never serve an older main), printed to stderr as well.
 main_sha() {
   local sha
-  case "$1" in evidencebook | capsule-engine) git -C "$root" rev-parse HEAD; return 0 ;; esac
+  case "$1" in evidencebook | capsule-engine)
+    # built and cached by HEAD, so changes of engine/ or capsulectl/ not yet committed would be neither built nor keyed
+    if [[ -n "$(git -C "$root" status --porcelain --untracked-files=all -- engine capsulectl)" ]]; then
+      echo "check.sh: engine/ or capsulectl/ has uncommitted changes; the check builds them from HEAD, so commit them first" >&2
+      return 1
+    fi
+    git -C "$root" rev-parse HEAD; return 0 ;;
+  esac
   # One run resolves each main once (evidencebook-skills#1150): the first job to ask keeps its answer ($tmp/main-sha)
   # while every other job asking for it waits on the folder lock, then reads it.
   mkdir -p "$tmp/main-sha"

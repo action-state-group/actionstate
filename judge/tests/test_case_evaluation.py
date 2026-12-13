@@ -11,7 +11,7 @@ import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-FILES = ([ROOT / "README.md", ROOT / "docs" / "skills" / "calibration-sampling-spec.md", ROOT / "examples" / "quickstart" / "RUNBOOK.md",
+FILES = ([ROOT / "README.md", ROOT / "docs" / "skills" / "README.md", ROOT / "docs" / "skills" / "calibration-sampling-spec.md", ROOT / "examples" / "quickstart" / "RUNBOOK.md",
           ROOT / "examples" / "slides" / "demo-deck.md", ROOT / "docs" / "skills" / "retired-evaluation-records.md"]
          + sorted((ROOT / "skills" / "outcome-pack-author").rglob("*.md")))
 LEGACY = "evaluation-report/v1"

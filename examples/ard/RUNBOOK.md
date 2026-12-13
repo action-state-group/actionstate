@@ -15,22 +15,22 @@ To run it: open the Terminal app (press Command-Space, type `Terminal` and press
 Anyone outside Action State:
 
 ```
-f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook-skills/main/demo/ard/setup.sh -o "$f" && /bin/bash "$f"
+f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook/main/examples/ard/setup.sh -o "$f" && /bin/bash "$f"
 ```
 
 Action State's own runs, on a new Mac:
 
 ```
-f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook-skills/main/demo/ard/setup.sh -o "$f" && /bin/bash "$f" --main
+f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook/main/examples/ard/setup.sh -o "$f" && /bin/bash "$f" --main
 ```
 
 Action State's own runs, on a Mac that already has `~/ard-demo/evidencebook-skills` (run this one instead of the two above):
 
 ```
-~/ard-demo/evidencebook-skills/demo/ard/setup.sh --main
+~/ard-demo/evidencebook-skills/examples/ard/setup.sh --main
 ```
 
-Action State's own runs add `--main` to resolve evidencebook, capsule-cli, capsule-engine and capsule-viewer at their current `origin/main`, build from them and record the commits in `~/ard-demo/resolved.txt`; a main that does not build stops the set-up and names the repository, and it never falls back to a release or an older main. `--main` also moves the `evidencebook-skills` checkout to `origin/main`, even if you checked out another ref by hand. To try a commit or a branch on `origin` before it merges, put `ARD_SKILLS_REF=<commit or branch>` directly before the command that runs `setup.sh` (before `/bin/bash "$f"` on a new Mac, before `~/ard-demo/evidencebook-skills/demo/ard/setup.sh` on the other). The set-up records that ref's commit, and the reset keeps that commit, even if the branch moves, until a set-up runs with another `ARD_SKILLS_REF` or without one.
+Action State's own runs add `--main` to resolve evidencebook, capsule-cli, capsule-engine and capsule-viewer at their current `origin/main`, build from them and record the commits in `~/ard-demo/resolved.txt`; a main that does not build stops the set-up and names the repository, and it never falls back to a release or an older main. `--main` also moves the `evidencebook-skills` checkout to `origin/main`, even if you checked out another ref by hand. To try a commit or a branch on `origin` before it merges, put `ARD_SKILLS_REF=<commit or branch>` directly before the command that runs `setup.sh` (before `/bin/bash "$f"` on a new Mac, before `~/ard-demo/evidencebook-skills/examples/ard/setup.sh` on the other). The set-up records that ref's commit, and the reset keeps that commit, even if the branch moves, until a set-up runs with another `ARD_SKILLS_REF` or without one.
 
 The script asks `Type 1 or 2, then press Return:`: **1** with a Claude Code subscription (if Claude Code is not signed in yet, a browser page opens: sign in there, and if the terminal shows `Paste code here if prompted >`, paste the code the page gives); **2** for a ChatGPT account or an API key. The demo's own Goose then opens (on its own settings, never yours): click Connect to a Provider, pick Claude Code ACP (search `claude`; wait for "ACP adapter found"), ChatGPT Codex (sign in) or your provider (paste the key), then Get Started (with ChatGPT Codex, then choose the model gpt-5.6-sol in Settings, Models: Goose presets gpt-5.5, which a ChatGPT account refuses), type `hello` in the chat, wait for an answer and press Return in the terminal. If it prints `Not yet: <reason>.`, do what it says and press Return again.
 
@@ -49,7 +49,7 @@ export ARD_EVIDENCEBOOK=$HOME/ard-demo/evidencebook CAPSULECTL_DEAL=$HOME/.local
 ### 3. Quit Goose and reset
 
 ```
-osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/demo/ard && ../../.venv/bin/python demo.py reset)
+osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py reset)
 ```
 
 **Expect:** it says it removed the demo's folder and, when there was any, that it cleared Goose's trust in the demo's recipes (the first time it may say nothing more), and after a set-up with `--main` the same command then prints about 30 lines of dependency re-resolution; if it refuses it names what to stop ([Troubleshooting 1](#troubleshooting)). Goose asks Trust and Execute again after every reset.
@@ -59,7 +59,7 @@ osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/demo/ard && 
 Takes under a minute. Step 6 has you wait a little after it ends.
 
 ```
-(cd ~/ard-demo/evidencebook-skills/demo/ard && ../../.venv/bin/python demo.py seed)
+(cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed)
 ```
 
 **Expect:** "Sample history made in … s", and the time from which each seller's card counts it. If it says a seller's sample deals were not stamped in time: [Troubleshooting 2](#troubleshooting).
@@ -67,7 +67,7 @@ Takes under a minute. Step 6 has you wait a little after it ends.
 ### 5. Start the countersigner
 
 ```
-(cd ~/ard-demo/evidencebook-skills/demo/ard && ../../.venv/bin/python countersigner.py up)
+(cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python countersigner.py up)
 ```
 
 The countersigner is a program that adds its own signature to a deal record someone shows it, to say it saw that record (Run 16 uses it).
@@ -293,7 +293,7 @@ Show your receipt.
 Do this even when you stop for now: each open seller window sends Action State's witness a routine time-stamp about once a minute.
 
 ```
-osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/demo/ard && ../../.venv/bin/python demo.py reset --end-of-run)
+osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py reset --end-of-run)
 ```
 
 **Expect:** it says it removed the demo's folder and, when there was any, that it cleared Goose's trust in the demo's recipes; it needs no network.
@@ -343,7 +343,7 @@ Shows that a seller cannot stall a dispute by going silent: the buyer already ho
 8. **Goose or the model misbehaves and you still need to show the deal.** Run both deals and the countersign upgrade in one terminal, without Goose (start the countersigner first, step 5; Enter moves on, each dialog is a yes or no at the prompt, Ctrl-C ends it):
 
    ```
-   (cd ~/ard-demo/evidencebook-skills/demo/ard && ../../.venv/bin/python demo.py run --rail fake)
+   (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py run --rail fake)
    ```
 9. **You used this guide before 2026-11-19.** Its set-up changed your own Goose: the provider became Claude Code ACP and the extensions were switched off in `~/.config/goose/config.yaml`, and it replaced your global `claude-agent-acp` adapter. In your normal Goose set your provider back in Settings, Models and switch your extensions back on; if you know which adapter version you had, `npm install -g @agentclientprotocol/claude-agent-acp@<that version>` (one ACP client stopped working above 0.94.0). The demo now uses its own Goose settings folder and its own adapter under `~/ard-demo/acp`.
 
@@ -401,7 +401,7 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
 1. Bring it up. It runs the set-up script first, quits Goose if it runs (it asks), then does steps 3 to 6 (reset, the sample history, the countersigner, the four windows):
 
    ```
-   ~/ard-demo/evidencebook-skills/demo/ard/testbed.sh
+   ~/ard-demo/evidencebook-skills/examples/ard/testbed.sh
    ```
 
    **Expect:** the terminal says the sample history was made and how to reach the tmux screens, and the four Goose windows open. Carry on from step 7 and wait until the time the sample history line printed ("counts it from …") before your first message. To show a screen: `tmux -L ard-testbed attach -t ard-testbed` (Ctrl-b n moves to the next screen, Ctrl-b d detaches).
@@ -409,14 +409,14 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
    **Without Goose Desktop** (an agent with no screen, or a Mac nobody sits at): add `--agents cli` (or set `agents: cli` in `testbed.yaml`). The four agents then run as goose command line sessions, one window each of the same tmux session, and no window opens on the Mac:
 
    ```
-   ~/ard-demo/evidencebook-skills/demo/ard/testbed.sh --agents cli
+   ~/ard-demo/evidencebook-skills/examples/ard/testbed.sh --agents cli
    ```
 
    **Expect:** the terminal says the sample history was made and prints "the agents are goose sessions in tmux, one window each (tmux -L ard-testbed attach -t ard-testbed; Ctrl-b n moves to the next); press Ctrl-C in a window until it prints 'session closed' to end that session". Attach, go to an agent's window (Alder, Kestrel, Adjudicator or Maya, each marked "(agent)") and type your message there as you would in a Goose window; steps 7 and 8 (Trust and Execute, the Extensions icon) do not apply. No page opens in a browser by itself: open the path an agent prints. Wait until the time the sample history line printed ("counts it from …"), then follow "The run" in each agent's window. Goose's command line draws no dialog forms with Claude Code ACP: Maya prints each dialog's words with the exact reply, and you type it as your next message. The one-time set-up (step 1) still opens Goose Desktop once, to choose the model.
 2. The witness. By default it is Action State's hosted witness; `up` first measures it with one test stamp from each of four throwaway profiles and asks whether to use the local test witness instead if one is slow (`--no-probe` skips this). `--witness local` starts a witness on this Mac (needs Python 3.11 or later), for test runs and as the fallback when the hosted one is slow:
 
    ```
-   ~/ard-demo/evidencebook-skills/demo/ard/testbed.sh --witness local
+   ~/ard-demo/evidencebook-skills/examples/ard/testbed.sh --witness local
    ```
 3. Quit and re-entry. Quit Goose (Cmd+Q), then open the windows again on the same home and witness, without reset (needs the three paths of step 2 exported; with the local witness it refuses once that witness has stopped, after a restart of the Mac say: bring the testbed up again). Each window opens on its own records, as a new chat:
 

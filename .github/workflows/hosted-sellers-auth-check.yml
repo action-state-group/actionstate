@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 permissions: {}
 concurrency:
-  group: hosted-sellers-deploy
+  group: hosted-sellers-auth-check
   cancel-in-progress: false
 jobs:
   auth:

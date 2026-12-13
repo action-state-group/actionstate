@@ -32,7 +32,7 @@ import records
 import telemetry
 
 HERE = Path(__file__).resolve().parent
-AIRLINE = HERE.parent.parent / "airline-data"
+AIRLINE = HERE.parent / "airline-data"
 SCENARIOS = AIRLINE / "claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json"
 GOOSE_APP = "/Applications/Goose.app/Contents/Resources/bin/goose"
 STOP_TOKENS = ("###STOP###", "###TRANSFER###", "###OUT-OF-SCOPE###")

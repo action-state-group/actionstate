@@ -47,13 +47,13 @@ out, so run `gh auth login` there first, or the set-up stops with
 Latest release (default):
 
 ```bash
-f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook-skills/main/demo/quickstart/setup.sh -o "$f" && /bin/bash "$f"
+f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook/main/examples/quickstart/setup.sh -o "$f" && /bin/bash "$f"
 ```
 
 Built from main (`--main`, needs Go, Node and npm):
 
 ```bash
-f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook-skills/main/demo/quickstart/setup.sh -o "$f" && /bin/bash "$f" --main
+f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook/main/examples/quickstart/setup.sh -o "$f" && /bin/bash "$f" --main
 ```
 
 On a machine that already has `~/outcome-report/evidencebook-skills`, run one
@@ -62,18 +62,18 @@ of these two instead:
 Latest release (default):
 
 ```bash
-~/outcome-report/evidencebook-skills/demo/quickstart/setup.sh
+~/outcome-report/evidencebook-skills/examples/quickstart/setup.sh
 ```
 
 Built from main (`--main`, needs Go, Node and npm):
 
 ```bash
-~/outcome-report/evidencebook-skills/demo/quickstart/setup.sh --main
+~/outcome-report/evidencebook-skills/examples/quickstart/setup.sh --main
 ```
 
 The first two blocks run a script from the `main` branch of this repository;
 read it first at
-<https://github.com/action-state-group/evidencebook-skills/blob/main/demo/quickstart/setup.sh>
+<https://github.com/action-state-group/evidencebook/blob/main/examples/quickstart/setup.sh>
 if you want to.
 
 The script checks the tools above, clones this repository into
@@ -106,13 +106,13 @@ than what you read.
 Latest release (default):
 
 ```bash
-printf 'commit: ' && read -r commit && f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook-skills/main/demo/quickstart/setup.sh -o "$f" && QUICKSTART_REF="$commit" /bin/bash "$f"
+printf 'commit: ' && read -r commit && f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook/main/examples/quickstart/setup.sh -o "$f" && QUICKSTART_REF="$commit" /bin/bash "$f"
 ```
 
 Built from main (`--main`, needs Go, Node and npm):
 
 ```bash
-printf 'commit: ' && read -r commit && f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook-skills/main/demo/quickstart/setup.sh -o "$f" && QUICKSTART_REF="$commit" /bin/bash "$f" --main
+printf 'commit: ' && read -r commit && f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook/main/examples/quickstart/setup.sh -o "$f" && QUICKSTART_REF="$commit" /bin/bash "$f" --main
 ```
 
 Give the same commit on every later run of the set-up too: a run without it
@@ -325,7 +325,7 @@ book.
 
 ```bash
 python3 examples/quickstart/tau2_reader.py rows \
-  --results airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json \
+  --results examples/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json \
   --no-handoff --out ./tau2 &&
 capsulectl book backfill run --profile tau2 --case-books --source ./tau2/rows.jsonl > ./tau2/pass.json &&
 python3 examples/quickstart/tau2_reader.py cases --plan ./tau2 --pass ./tau2/pass.json &&

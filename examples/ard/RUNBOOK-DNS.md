@@ -13,7 +13,7 @@ You choose this path with `--hosted` on the command that opens Maya's window. Wi
 Do steps 1 to 3 of [RUNBOOK.md](RUNBOOK.md) (set-up, the three paths, quit Goose and reset), with the release set-up in step 1: its first command, without `--main`, on every Mac, Action State's included. The hosted sellers run the released deal software, and they refuse a payment made by another build, such as a `--main` set-up's. Then, instead of RUNBOOK.md step 4, make Maya's profile:
 
 ```
-(cd ~/ard-demo/evidencebook-skills/demo/ard && ../../.venv/bin/python demo.py seed --hosted)
+(cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed --hosted)
 ```
 
 **Expect:** "Maya's profile is made", in a few seconds. Before it makes anything it looks the hosted sellers up and compares their build of the deal software with this computer's; on a difference it says so ("The hosted demo sellers run the deal software built from evidencebook …"), makes nothing and stops. Run the release set-up again, then this command. If it still stops on the latest release, the demo sellers are behind it: nothing you do changes that, and there is no set time for the update. Report it at https://github.com/action-state-group/evidencebook-skills/issues/new and try again once you are told it is done. `open-windows.py --hosted` and `demo.py run --hosted` make the same check before they start. It makes only Maya's profile: the hosted sellers bring their own sample history, so no local seller, sample deal or witness stamp is made, and there is nothing to wait for before opening her window. Skip step 5 of RUNBOOK.md (the countersigner).

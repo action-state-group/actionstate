@@ -296,7 +296,7 @@ appears in a `run:` line; no secret and no key (`credentials_json`) anywhere: au
 
 | Where | Setting |
 |---|---|
-| GitHub `action-state-group/evidencebook-skills` | An environment named `hosted-sellers` with required reviewers (Steven and Ethan) and a deployment-branch policy of `main` only (so the workflow definition that runs is main's, whatever `ref` is built) |
+| GitHub `action-state-group/evidencebook` (was `evidencebook-skills`) | An environment named `hosted-sellers` with required reviewers (Steven and Ethan) and a deployment-branch policy of `main` only (so the workflow definition that runs is main's, whatever `ref` is built) |
 | GitHub, repository (or environment) variables, not secrets | `HOSTED_WIF_PROVIDER` = `projects/<fluxxom project number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`; `HOSTED_DEPLOY_SA` = the service account's email |
 | GCP `fluxxom`: an OIDC provider (`evidencebook-skills-hosted`) in the existing Workload Identity pool `github` (done, verified) | Issuer `https://token.actions.githubusercontent.com`; attribute mapping `google.subject=assertion.sub`, `attribute.repository=assertion.repository`, `attribute.environment=assertion.environment`; attribute condition `assertion.repository == "action-state-group/evidencebook-skills" && assertion.environment == "hosted-sellers"` |
 | GCP `fluxxom`: a deploy service account (for example `hosted-sellers-deploy`) | `roles/iam.workloadIdentityUser` on it for the principal set of that pool's `attribute.repository/action-state-group/evidencebook-skills` |
@@ -305,6 +305,8 @@ appears in a `run:` line; no secret and no key (`credentials_json`) anywhere: au
 
 The pool, provider, service account and every binding are IAM changes: Steven's (Owner). Until they exist the workflow fails at the
 auth step and changes nothing.
+
+**Move to evidencebook (evidencebook#1292):** the workflows now run in `action-state-group/evidencebook`. The provider rows above still describe the old repository (`evidencebook-skills`): the environment, the two variables, the provider's attribute condition and the service account's principal must also name `action-state-group/evidencebook` before a run there can authenticate. The old binding stays until the workflow `hosted-sellers-auth-check` (it authenticates only: no build, push or deploy) has passed from evidencebook, and is removed after that. `hosted-skew` has no hourly schedule yet; until the old repository's schedule is removed, run it by hand.
 
 **State of the settings (Steven's go and Owner steps done 2026-11-29; read back by this lane with `gcloud` and `gh api`, none created by it):**
 the `hosted-sellers` environment (reviewers StevenMih and ethanyzhang, branch policy `main`), the two repository variables, the provider

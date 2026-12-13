@@ -3,7 +3,7 @@
 # The multi-role testbed in one step (evidencebook-skills#382): set-up (setup.sh, which skips what is already done),
 # then every role on its own screen (testbed.py up). Arguments go to testbed.py up, such as --witness local.
 #
-#   ~/ard-demo/evidencebook-skills/demo/ard/testbed.sh [--main] [--witness public|local|off]
+#   ~/ard-demo/evidencebook-skills/examples/ard/testbed.sh [--main] [--witness public|local|off]
 #
 # --main, first, is setup.sh's: our own runs build evidencebook, capsule-cli, capsule-engine and capsule-viewer from their
 # main (evidencebook-skills#513, #525), resolved again on every run; ARD_SETUP_MAIN=1 does the same. Without it the set-up

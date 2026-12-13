@@ -113,15 +113,15 @@ def test_the_leftover_check_skips_a_shell_that_only_names_the_demo_folder(tmp_pa
         "  104 sh -c ls /Users/x/ard-demo/",
         "  105 tmux new -s demo cd /Users/x/ard-demo/",
         "  111 tmux new -s ard -c /Users/x/ard-demo/evidencebook-skills",
-        "  112 tmux new -s ard /Users/x/ard-demo/evidencebook-skills/demo/ard/testbed.sh",
+        "  112 tmux new -s ard /Users/x/ard-demo/evidencebook-skills/examples/ard/testbed.sh",
         "  113 tmux new -s ardent cd /Users/x/ard-demo/",
         # Steven's 12-01c run: the real set-up terminal, whose command line carries the set-up script (#674)
         "  114 tmux new -s ard bash /Users/x/ard-demo/setup.sh 2>&1 | tee /Users/x/ard-demo/setup.log; exec $SHELL",
-        "  115 tmux new -s ard bash /Users/x/ard-demo/evidencebook-skills/demo/ard/testbed.sh",
-        "  116 tmux new -s ard /Users/x/ard-demo/evidencebook-skills/demo/ard/setup.sh --main",  # no bash, with an argument
-        "  117 tmux new -s ard bash /Users/x/ard-demo/evidencebook-skills/demo/ard/setup.sh",  # bash, no argument
-        "  118 tmux new -s ard /Users/x/ard-demo/evidencebook-skills/demo/ard/setup.sh2",  # not the set-up script
-        "  109 /bin/bash /Users/x/ard-demo/evidencebook-skills/demo/ard/testbed.sh",
+        "  115 tmux new -s ard bash /Users/x/ard-demo/evidencebook-skills/examples/ard/testbed.sh",
+        "  116 tmux new -s ard /Users/x/ard-demo/evidencebook-skills/examples/ard/setup.sh --main",  # no bash, with an argument
+        "  117 tmux new -s ard bash /Users/x/ard-demo/evidencebook-skills/examples/ard/setup.sh",  # bash, no argument
+        "  118 tmux new -s ard /Users/x/ard-demo/evidencebook-skills/examples/ard/setup.sh2",  # not the set-up script
+        "  109 /bin/bash /Users/x/ard-demo/evidencebook-skills/examples/ard/testbed.sh",
         "  110 tmux -L ard-testbed new-session -d -c /Users/x/ard-demo/evidencebook-skills",
         f"  106 {demo}",
         "  107 /Users/x/ard-demo/evidencebook-skills/.venv/bin/python examples/ard/stage.py",

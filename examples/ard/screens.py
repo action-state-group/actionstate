@@ -322,7 +322,7 @@ def hosted_demo_note(seller: str) -> str:
 #: What a guest can do when it is the hosted sellers that are behind (evidencebook-skills#1037). It promises no update and gives no
 #: time: the redeploy is manual (hosted/DEPLOY.md section 6).
 HOSTED_SELLER_BEHIND = ("Only Action State Group can update them, and there is no set time. Report it at "
-                        "https://github.com/action-state-group/evidencebook-skills/issues/new and try again once you are told it is done.")
+                        "https://github.com/action-state-group/evidencebook/issues/new and try again once you are told it is done.")
 
 
 def hosted_build_mismatch(mine: str, theirs: str) -> str:

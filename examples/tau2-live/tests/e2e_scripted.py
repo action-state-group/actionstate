@@ -33,7 +33,7 @@ import records  # noqa: E402
 import report  # noqa: E402
 import telemetry  # noqa: E402
 
-AIRLINE = HERE.parent.parent / "airline-data"
+AIRLINE = HERE.parent / "airline-data"
 SCENARIOS = AIRLINE / "claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json"
 
 

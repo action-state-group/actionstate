@@ -4,8 +4,8 @@
 # shellcheck disable=SC2329
 # Set up the ARD demo on this Mac, once (RUNBOOK.md, "Set up, once"; evidencebook-skills#364).
 #
-#   f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook-skills/main/demo/ard/setup.sh -o "$f" && /bin/bash "$f"
-#   ~/ard-demo/evidencebook-skills/demo/ard/setup.sh [--real-rail]
+#   f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook/main/examples/ard/setup.sh -o "$f" && /bin/bash "$f"
+#   ~/ard-demo/evidencebook-skills/examples/ard/setup.sh [--real-rail]
 #
 # It checks what the demo needs and installs what is missing, installs the pinned tools, and stops once for the one
 # step only a person can do: choosing the demo Goose's model and signing in. Run it again at any time: it skips
@@ -227,7 +227,8 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
     [ ! -e "$dir" ] || stop "$dir is there but is not a git checkout. Move it aside, then run this again."
     say "  Downloading $name ..."
     DOING="downloading $name"
-    run git clone -q "$ORG/$name" "$dir"
+    # evidencebook-skills now lives in evidencebook (its examples/ folder); the checkout keeps its folder name
+    run git clone -q "$ORG/$([ "$name" = evidencebook-skills ] && echo evidencebook || echo "$name")" "$dir"
   fi
   head=$(git -C "$dir" rev-parse HEAD)
   # a branch named without origin/ (ARD_SKILLS_REF=my-branch) is that branch on origin, never a local one (#1194)

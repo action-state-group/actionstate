@@ -117,7 +117,7 @@ A CAA record, if the zone has one, must allow `pki.goog` and `letsencrypt.org`. 
   Before approving, read the `resolve` job's summary: the commit, the capsulectl version, the capsule-cli and evidencebook
   commits and the capsule-engine asset (name and digest) the image must contain. The run deploys nothing if the built image's record differs from them. A run that
   fails after deploying switches the seller off, or says in its log that it could not: section 8, step 6, says what to do.
-- The workflow **hosted sellers version** (`.github/workflows/hosted-skew.yml`, scheduled each hour, GitHub may start it
+- The workflow **hosted sellers version** (`.github/workflows/hosted-skew.yml`; it is started by hand until the hourly schedule is added at the cutover from the old repository, and GitHub may then start it
   late or drop a run) runs that check and, when it fails, opens or comments on the `ci-red` issue "hosted ARD sellers lag the
   release set or cannot be checked". A guest may be refused while the sellers are behind. When the check confirms a
   difference (its exit 1; an unreachable seller or a crash is exit 2 and dispatches nothing) the workflow itself starts
