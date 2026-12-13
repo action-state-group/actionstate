@@ -270,14 +270,22 @@ if bash "$here/../../scripts/pre-push.sh" --bogus > /dev/null 2>&1; then
   fails=$((fails + 1))
 else printf 'ok   pre-push: an unknown flag fails\n'; fi
 
-# The deal browser tests' names equal the unpinned-font runs of capsulectl.yml's
-# deal-pages job (evidencebook#1636): every name pre-push.sh lists is in that job.
-list=$(sed -n "s/^deal_browser_tests='^(\(.*\))\$'\$/\1/p" "$here/../../scripts/pre-push.sh" | tr '|' '\n' | grep -v '\.\*$' | sort)
-missing=$(for n in $list; do grep -qF "$n" "$here/../workflows/capsulectl.yml" || echo "$n"; done)
-if [[ -n "$list" && -z "$missing" ]]; then printf 'ok   pre-push: the deal browser test names are capsulectl.yml'"'"'s\n'; else
-  printf 'FAIL pre-push: names missing from capsulectl.yml (or no list read): %s\n' "${missing:-the list}"
+# The deal browser tests' selector is capsulectl.yml's deal-pages "drawn text" one,
+# anchored the same way, and matches real tests (evidencebook#1636).
+sel=$(sed -n "s/^deal_browser_tests='\(.*\)'\$/\1/p" "$here/../../scripts/pre-push.sh")
+ci_sel=$(grep -o "'^(TestV1ReportPage[^']*'" "$here/../workflows/capsulectl.yml" | tr -d "'")
+if [[ -n "$sel" && "$sel" == "$ci_sel|^(TestPresentation|TestOverflowBaselineCheck)" ]]; then printf 'ok   pre-push: the deal browser selector is capsulectl.yml'"'"'s plus the presentation tests\n'; else
+  printf 'FAIL pre-push: the deal browser selector differs from capsulectl.yml'"'"'s:\n  local: %s\n  ci:    %s\n' "$sel" "$ci_sel"
   fails=$((fails + 1))
 fi
+# Every name the selector lists selects at least one real test, so a rename cannot drop one silently.
+real=$(grep -hoE '^func Test[A-Za-z0-9_]+' "$here/../../capsulectl/internal/deal/"*_test.go | sed 's/^func //')
+dead=""
+for n in $(grep -oE 'Test[A-Za-z0-9]+' <<<"${sel%|^(TestPresentation*}" | sort -u); do
+  grep -qE "$sel" <<<"$(grep -E "^$n" <<<"$real")" || dead+=" $n"
+done
+if [[ -z "$dead" && -n "$real" ]]; then printf 'ok   pre-push: every deal browser test name selects a real test\n'; else
+  printf 'FAIL pre-push: names selecting no test:%s\n' "${dead:- (no tests read)}"; fails=$((fails + 1)); fi
 # scripts/find-chrome.sh: the browser the deal browser tests use.
 fc=$(mktemp -d)
 mkdir -p "$fc/bin"
@@ -292,8 +300,16 @@ for u in Darwin/arm64:mac-arm64 Darwin/x86_64:mac-x64; do
 done
 printf '#!/bin/sh\nif [ "$1" = -s ]; then echo Darwin; else echo "$FAKE_ARCH"; fi\n' > "$fc/bin/uname"
 chmod +x "$fc/bin/uname"
+# A newer half-installed build (not executable) must not hide an older good one.
+d="$fc/cache/chrome/199.0.0.0-mac-arm64/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS"
+mkdir -p "$d"
+: > "$d/Google Chrome for Testing"
 find_chrome() { env -u CAPSULECTL_CHROME PATH="$fc/bin:$PATH" EB_CI_CACHE="$fc/cache" "$@" bash "$here/../../scripts/find-chrome.sh" 2> "$fc/err"; }
 got=$(find_chrome FAKE_ARCH=arm64)
+rm -rf "$fc/cache/chrome/199.0.0.0-mac-arm64"
+got2=$(find_chrome FAKE_ARCH=arm64)
+if [[ "$got" == "$got2" ]]; then printf 'ok   find-chrome: a newer build that is not executable is skipped\n'; else
+  printf 'FAIL find-chrome: a non-executable build hid the good one: %s vs %s\n' "$got" "$got2"; fails=$((fails + 1)); fi
 if [[ "$got" == "$fc/cache/chrome/155.0.8059.39-mac-arm64/"* ]]; then printf 'ok   find-chrome: the newest cached build for this platform\n'; else
   printf 'FAIL find-chrome: arm64 picked %s\n' "$got"; fails=$((fails + 1)); fi
 got=$(find_chrome FAKE_ARCH=x86_64)
@@ -302,10 +318,17 @@ if [[ "$got" == "$fc/cache/chrome/155.0.8059.39-mac-x64/"* ]]; then printf 'ok  
 got=$(find_chrome FAKE_ARCH=arm64 CAPSULECTL_CHROME=/bin/sh)
 if [[ "$got" == /bin/sh ]]; then printf 'ok   find-chrome: CAPSULECTL_CHROME wins\n'; else
   printf 'FAIL find-chrome: CAPSULECTL_CHROME gave %s\n' "$got"; fails=$((fails + 1)); fi
+got=$(cd "$fc/bin" && find_chrome FAKE_ARCH=arm64 CAPSULECTL_CHROME=./uname)
+if [[ "$got" == "$fc/bin/uname" ]]; then printf 'ok   find-chrome: a relative CAPSULECTL_CHROME comes back absolute\n'; else
+  printf 'FAIL find-chrome: a relative CAPSULECTL_CHROME gave %s\n' "$got"; fails=$((fails + 1)); fi
+got=$(cd "$fc" && find_chrome FAKE_ARCH=arm64 EB_CI_CACHE=cache)
+if [[ "$got" == "$fc/cache/chrome/155.0.8059.39-mac-arm64/"* ]]; then printf 'ok   find-chrome: a relative EB_CI_CACHE comes back absolute\n'; else
+  printf 'FAIL find-chrome: a relative EB_CI_CACHE gave %s\n' "$got"; fails=$((fails + 1)); fi
 if ! find_chrome FAKE_ARCH=arm64 CAPSULECTL_CHROME="$fc/nope" > /dev/null && grep -q 'is not an executable' "$fc/err"; then
   printf 'ok   find-chrome: a CAPSULECTL_CHROME that is no executable fails\n'; else
   printf 'FAIL find-chrome: a bad CAPSULECTL_CHROME\n'; fails=$((fails + 1)); fi
-if ! find_chrome FAKE_ARCH=arm64 EB_CI_CACHE="$fc/empty" > /dev/null && grep -q 'chrome.sh 155\.' "$fc/err" && grep -q 'npx @puppeteer/browsers install chrome@155\.' "$fc/err"; then
+pin=$(awk '/chrome-version:/ { print $2; exit }' "$here/../workflows/capsulectl.yml")
+if ! find_chrome FAKE_ARCH=arm64 EB_CI_CACHE="$fc/empty" > /dev/null && grep -qF "chrome.sh $pin," "$fc/err" && grep -qF "npx @puppeteer/browsers install chrome@$pin" "$fc/err"; then
   printf 'ok   find-chrome: nothing found fails and says how to get one\n'; else
   printf 'FAIL find-chrome: empty cache:\n%s\n' "$(cat "$fc/err")"; fails=$((fails + 1)); fi
 rm -rf "$fc"
@@ -375,7 +398,7 @@ pp_commit() { # file, content: HEAD becomes origin/main plus this one change
 printf '#!/bin/sh\necho "Fake Chrome for Testing 1.0"\n' > "$pp/chrome"
 chmod +x "$pp/chrome"
 mkdir -p "$pp/chromego"
-printf '#!/bin/sh\ncase "$*" in *TestPresentation*) echo "CHROME=$CAPSULECTL_CHROME PINNED=$CAPSULECTL_PRESENTATION_PINNED UPDATE=$CAPSULECTL_UPDATE_PRESENTATION_SNAPSHOTS$CAPSULECTL_UPDATE_PRESENTATION_PAGES$CAPSULECTL_UPDATE_PRESENTATION_PASS" >> "$RAN.chrome" ;; esac\nexec "%s" "$@"\n' "$(command -v go)" > "$pp/chromego/go"
+printf '#!/bin/sh\ncase "$1" in test) k=other; case "$*" in *TestPresentation*) k=browser ;; esac; echo "$k CHROME=$CAPSULECTL_CHROME PINNED=$CAPSULECTL_PRESENTATION_PINNED UPDATE=$CAPSULECTL_UPDATE_PRESENTATION_SNAPSHOTS$CAPSULECTL_UPDATE_PRESENTATION_PAGES$CAPSULECTL_UPDATE_PRESENTATION_PASS" >> "$RAN.chrome" ;; esac\nexec "%s" "$@"\n' "$(command -v go)" > "$pp/chromego/go"
 chmod +x "$pp/chromego/go"
 pp_run() { # env...: runs the fixture's check; output in $pp/out, test log in $pp/ran
   : > "$pp/ran"
@@ -408,10 +431,10 @@ pp_check "pre-push run: outside GitHub Actions the queue prints no result list" 
 pp_env() { [[ "$(sort -u "$pp/ran.env")" == "$1" ]]; }
 # The deal browser tests (evidencebook#1636): the browser is set and no caller variable
 # pins the fonts or lets a test rewrite a snapshot or page, for every step.
-pp_check "pre-push run: a deal change runs the browser tests with the caller's Chrome" bash -c 'grep -qF "CHROME=$1 " "$2/ran.chrome"' _ "$pp/chrome" "$pp"
+pp_check "pre-push run: a deal change runs the browser tests with the caller's Chrome" bash -c 'grep -qF "browser CHROME=$1 " "$2/ran.chrome"' _ "$pp/chrome" "$pp"
 pp_check "pre-push run: a caller's pin and update variables are dropped" pp_run CAPSULECTL_PRESENTATION_PINNED=1 CAPSULECTL_UPDATE_PRESENTATION_SNAPSHOTS=1 CAPSULECTL_UPDATE_PRESENTATION_PAGES=1 CAPSULECTL_UPDATE_PRESENTATION_PASS=1
-pp_check "pre-push run: ... the browser step saw none of them" grep -qxF "CHROME=$pp/chrome PINNED= UPDATE=" "$pp/ran.chrome"
-pp_check "pre-push run: ... and the go test steps saw none either" bash -c '! grep -E "PINNED=1|UPDATE=1" "$1/ran.chrome"' _ "$pp"
+pp_check "pre-push run: ... the browser step saw none of them" grep -qxF "browser CHROME=$pp/chrome PINNED= UPDATE=" "$pp/ran.chrome"
+pp_check "pre-push run: ... nor did the other go test steps, which did run" bash -c 'grep -q "^other " "$1/ran.chrome" && ! grep -E "PINNED=1|UPDATE=1" "$1/ran.chrome"' _ "$pp"
 pp_check "pre-push run: no Chrome found fails the browser step and says how to get one" failed_with 'no Chrome for Testing found' CAPSULECTL_CHROME= EB_CI_CACHE="$pp/nocache"
 pp_check "pre-push run: ... the summary names the step" grep -qE '^deal browser tests +FAIL' "$pp/out"
 pp_check "pre-push run: ... the other steps still ran" grep -q '^TestDealA ' "$pp/ran"

@@ -10,7 +10,8 @@ pin=$(awk '/chrome-version:/ { print $2; exit }' "$root/.github/workflows/capsul
 pin=${pin:-155.0.8059.39}
 if [[ -n "${CAPSULECTL_CHROME:-}" ]]; then
   [[ -x "$CAPSULECTL_CHROME" ]] || { echo "CAPSULECTL_CHROME=$CAPSULECTL_CHROME is not an executable" >&2; exit 1; }
-  printf '%s\n' "$CAPSULECTL_CHROME"
+  # Absolute: the tests run from capsulectl/, not from where this was called.
+  printf '%s/%s\n' "$(cd "$(dirname "$CAPSULECTL_CHROME")" && pwd)" "$(basename "$CAPSULECTL_CHROME")"
   exit 0
 fi
 case "$(uname -s)/$(uname -m)" in
@@ -19,8 +20,13 @@ case "$(uname -s)/$(uname -m)" in
   *) plat="" ;;
 esac
 if [[ -n "$plat" ]]; then
-  c=$(ls -d "${EB_CI_CACHE:-$HOME/Library/Caches/evidencebook-ci}"/chrome/*-"$plat"/chrome-"$plat"/"Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" 2> /dev/null | sort -V | tail -1)
-  if [[ -n "$c" && -x "$c" ]]; then printf '%s\n' "$c"; exit 0; fi
+  cache=${EB_CI_CACHE:-$HOME/Library/Caches/evidencebook-ci}
+  [[ -d "$cache" ]] && cache=$(cd "$cache" && pwd)
+  # The newest build that runs: a half-installed one must not hide an older good one.
+  c=$(for f in "$cache"/chrome/*-"$plat"/chrome-"$plat"/"Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"; do
+    [[ -f "$f" && -x "$f" ]] && printf '%s\n' "$f"
+  done | sort -V | tail -1)
+  if [[ -n "$c" ]]; then printf '%s\n' "$c"; exit 0; fi
 fi
 {
   echo "no Chrome for Testing found for the deal browser tests (evidencebook#1636)."

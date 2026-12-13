@@ -194,8 +194,10 @@ if ((deal)); then
   done
 fi
 # The tests the deal-pages job runs without the pinned fonts. Keep it equal to
-# the names in .github/workflows/capsulectl.yml (ci-scripts_test.sh checks).
-deal_browser_tests='^(TestV1ReportPage|TestSentCopyPagePrintsTheSendersTimes|TestDealHistoryHtmlHasForCheckers|TestDrawnPagesNameTheReCheckCommand|TestTheJourneyWordsAnOtherReasonByItsDetail|TestTheUsersAnswerIsTheirMove|TestV0PageAdjudicatorCopyNamesTheReferee|TestV0PageDrawsCapsulectlsCountersignatures|TestV0PageDrawsTheHoldersLines|TestV0PageDrawsTheHoldersWitnessTime|TestV0PageOfAChainedCopyDrawsNoWitnessTimeOfItsOwn|TestV0PageStatesALightningSettlementAndItsBand|TestV0PageWithNoActDrawsNoAfterYesLine|TestPresentation.*|TestOverflowBaselineCheck)$'
+# the names in .github/workflows/capsulectl.yml, with the same anchoring: the
+# first two are prefixes (TestV1ReportPage names three tests), the rest exact
+# (ci-scripts_test.sh checks both).
+deal_browser_tests='^(TestV1ReportPage|TestSentCopyPagePrintsTheSendersTimes|(TestDealHistoryHtmlHasForCheckers|TestDrawnPagesNameTheReCheckCommand|TestTheJourneyWordsAnOtherReasonByItsDetail|TestTheUsersAnswerIsTheirMove|TestV0PageAdjudicatorCopyNamesTheReferee|TestV0PageDrawsCapsulectlsCountersignatures|TestV0PageDrawsTheHoldersLines|TestV0PageDrawsTheHoldersWitnessTime|TestV0PageOfAChainedCopyDrawsNoWitnessTimeOfItsOwn|TestV0PageStatesALightningSettlementAndItsBand|TestV0PageWithNoActDrawsNoAfterYesLine)$)|^(TestPresentation|TestOverflowBaselineCheck)'
 if touches '^capsulectl/(internal/deal/|testdata/presentation/|go\.(mod|sum)$)'; then
   step "deal browser tests" "CAPSULECTL_CHROME=\$(bash scripts/find-chrome.sh) || exit 1; export CAPSULECTL_CHROME; echo \"Chrome: \$CAPSULECTL_CHROME (\$(\"\$CAPSULECTL_CHROME\" --version 2> /dev/null))\" && cd capsulectl && go test -count=1 -p 1 -run '$deal_browser_tests' ./internal/deal"
 fi
