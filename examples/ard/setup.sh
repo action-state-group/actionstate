@@ -232,7 +232,10 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
   fi
   if [ "$name" = evidencebook-skills ]; then  # a checkout from before the move: the same history, a new address
     case $(git -C "$dir" config --get remote.origin.url 2>/dev/null) in
-      */evidencebook-skills | */evidencebook-skills.git)
+      */action-state-group/evidencebook-skills | */action-state-group/evidencebook-skills.git | *:action-state-group/evidencebook-skills | *:action-state-group/evidencebook-skills.git)
+        # only the organization's own old repository: a fork keeps its address; and nothing is changed in a checkout with changes of its own
+        [ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ] \
+          || stop "$dir has changes of its own, so it was not moved. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
         say "  Moving $name to $ORG/evidencebook (it is part of evidencebook now) ..."
         git -C "$dir" remote set-url origin "$ORG/evidencebook" || stop "could not change origin of $dir. Move it aside, then run this again." ;;
     esac

@@ -303,6 +303,19 @@ class SetUp(unittest.TestCase):
         self.assertIn("Moving", run.stdout)
         self.assertEqual(git("config", "remote.origin.url", cwd=self.checkout), url)
 
+    def test_an_old_checkout_with_changes_of_its_own_keeps_its_origin(self):
+        """The address is changed only in a clean checkout: changes of its own stop set-up before anything is touched."""
+        url = "https://github.com/action-state-group/evidencebook"
+        old = "https://github.com/action-state-group/evidencebook-skills"
+        git("clone", "-q", str(self.origin), str(self.checkout))
+        git("remote", "set-url", "origin", old, cwd=self.checkout)
+        tracked = next(iter(git("ls-files", cwd=self.checkout).splitlines()))
+        with open(self.checkout / tracked, "a") as f:
+            f.write("mine\n")
+        run = self.run_setup(QUICKSTART_REPO_URL=url)
+        self.assert_stopped(run, "has changes of its own")
+        self.assertEqual(git("config", "remote.origin.url", cwd=self.checkout), old)
+
     def test_a_missing_tool_stops(self):
         for tool in ("jq", "gh"):
             with self.subTest(tool=tool):

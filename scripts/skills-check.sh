@@ -756,7 +756,7 @@ job_neutrality() {
   # given a term list: a scanner nobody has reviewed does not read the real terms)
   trusted=1
   git show origin/main:.github/neutrality_scan_skills.py >"$scanner" 2>/dev/null || { trusted=0; cp .github/neutrality_scan_skills.py "$scanner"; }
-  "$py/bin/python" "$scanner" --self-test
+  env -u NEUTRALITY_TERMS "$py/bin/python" "$scanner" --self-test  # never with a term list from the caller's environment
   if [[ "$trusted" = 0 ]]; then
     echo "the scan NOT RUN: origin/main holds no scanner yet (only the self-test ran)" | tee "$tmp/neutrality.note"
     return 0

@@ -87,6 +87,8 @@ move_origin() {
   [ -e "$dir/.git" ] || return 0
   origin=$(git -C "$dir" config --get-all remote.origin.url 2>/dev/null) || return 0
   [ "$(repo_id "$origin")" = "github:action-state-group/evidencebook-skills" ] || return 0
+  [ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ] \
+    || stop "$dir has changes of its own, so it was not moved. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
   say "Moving $dir to $url (evidencebook-skills is part of evidencebook now) ..."
   git -C "$dir" remote set-url origin "$url" || stop "could not change origin of $dir. Move it aside, then run this again."
 }
