@@ -1,4 +1,4 @@
-package cli
+package judge
 
 import (
 	"encoding/json"
@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
+	"github.com/action-state-group/capsule-cli/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -156,7 +157,7 @@ func TestJudgePinRequiresModelID(t *testing.T) {
 	delete(input, "model_id")
 	path := writeJSONFile(t, "pin.json", input)
 	_, e := invoke(t, "", "judge", "pin", path)
-	require.ErrorIs(t, e, ErrInput)
+	require.ErrorIs(t, e, cli.ErrInput)
 }
 
 func TestJudgePinRequiresPromptDigest(t *testing.T) {
@@ -164,7 +165,7 @@ func TestJudgePinRequiresPromptDigest(t *testing.T) {
 	delete(input, "prompt_digest")
 	path := writeJSONFile(t, "pin.json", input)
 	_, e := invoke(t, "", "judge", "pin", path)
-	require.ErrorIs(t, e, ErrInput)
+	require.ErrorIs(t, e, cli.ErrInput)
 }
 
 func TestJudgePinRequiresAxesDigest(t *testing.T) {
@@ -172,7 +173,7 @@ func TestJudgePinRequiresAxesDigest(t *testing.T) {
 	delete(input, "axes_digest")
 	path := writeJSONFile(t, "pin.json", input)
 	_, e := invoke(t, "", "judge", "pin", path)
-	require.ErrorIs(t, e, ErrInput)
+	require.ErrorIs(t, e, cli.ErrInput)
 }
 
 // TestJudgePinRejectsFloatSamplingParam: the float rejection here is
@@ -186,7 +187,7 @@ func TestJudgePinRejectsFloatSamplingParam(t *testing.T) {
 	input["sampling_params"] = map[string]any{"temperature": 0.7}
 	path := writeJSONFile(t, "pin.json", input)
 	_, e := invoke(t, "", "judge", "pin", path)
-	require.ErrorIs(t, e, ErrInput)
+	require.ErrorIs(t, e, cli.ErrInput)
 }
 
 // TestJudgePinRejectsNestedSamplingParam proves validateSamplingParams's
@@ -202,7 +203,7 @@ func TestJudgePinRejectsNestedSamplingParam(t *testing.T) {
 	input["sampling_params"] = map[string]any{"nested": map[string]any{"bar": "baz"}}
 	path := writeJSONFile(t, "pin.json", input)
 	_, e := invoke(t, "", "judge", "pin", path)
-	require.ErrorIs(t, e, ErrInput)
+	require.ErrorIs(t, e, cli.ErrInput)
 }
 
 func TestJudgePinAcceptsIntegerSamplingParam(t *testing.T) {
@@ -366,7 +367,7 @@ func TestJudgeDriftReportsRejectsDuplicateCaseID(t *testing.T) {
 	pathA := writeJSONFile(t, "a.json", a)
 	pathB := writeJSONFile(t, "b.json", b)
 	_, e := invoke(t, "", "judge", "drift", "reports", pathA, pathB)
-	require.ErrorIs(t, e, ErrInput)
+	require.ErrorIs(t, e, cli.ErrInput)
 }
 
 // TestJudgeDriftReportsRejectsMissingJudgePinDigest: an empty
@@ -379,7 +380,7 @@ func TestJudgeDriftReportsRejectsMissingJudgePinDigest(t *testing.T) {
 	pathA := writeJSONFile(t, "a.json", a)
 	pathB := writeJSONFile(t, "b.json", b)
 	_, e := invoke(t, "", "judge", "drift", "reports", pathA, pathB)
-	require.ErrorIs(t, e, ErrInput)
+	require.ErrorIs(t, e, cli.ErrInput)
 }
 
 func TestJudgeDriftReportsRejectsMissingVerdict(t *testing.T) {
@@ -388,7 +389,7 @@ func TestJudgeDriftReportsRejectsMissingVerdict(t *testing.T) {
 	pathA := writeJSONFile(t, "a.json", a)
 	pathB := writeJSONFile(t, "b.json", b)
 	_, e := invoke(t, "", "judge", "drift", "reports", pathA, pathB)
-	require.ErrorIs(t, e, ErrInput)
+	require.ErrorIs(t, e, cli.ErrInput)
 }
 
 // -- calibration summarize -------------------------------------------------
@@ -514,7 +515,7 @@ func TestCalibrationSummarizeRejectsRatingWithNeitherField(t *testing.T) {
 	reportsPath := writeJSONFile(t, "reports.json", reports)
 	ratingsPath := writeJSONFile(t, "ratings.json", ratings)
 	_, e := invoke(t, "", "calibration", "summarize", reportsPath, ratingsPath)
-	require.ErrorIs(t, e, ErrInput)
+	require.ErrorIs(t, e, cli.ErrInput)
 }
 
 // TestCalibrationSummarizeRejectsDuplicateCaseIDInRatings mirrors
@@ -531,5 +532,36 @@ func TestCalibrationSummarizeRejectsDuplicateCaseIDInRatings(t *testing.T) {
 	reportsPath := writeJSONFile(t, "reports.json", reports)
 	ratingsPath := writeJSONFile(t, "ratings.json", ratings)
 	_, e := invoke(t, "", "calibration", "summarize", reportsPath, ratingsPath)
-	require.ErrorIs(t, e, ErrInput)
+	require.ErrorIs(t, e, cli.ErrInput)
+}
+
+func TestJudgeDriftPinNeedsTwoFiles(t *testing.T) {
+	_, e := invoke(t, "", "judge", "drift", "pin", "only-one.json")
+	require.Error(t, e)
+	assert.Equal(t, 2, cli.ExitCode(e))
+	assert.Contains(t, cli.SafeError(e), "takes exactly two positional arguments")
+}
+
+// A judge file that does not fit names the field and its type and never
+// repeats a value from the input.
+func TestJudgePinInputErrorsNameTheFieldAndNeverRepeatTheValue(t *testing.T) {
+	const secret = "SECRET-VALUE-0123"
+	file := func(body string) string {
+		path := filepath.Join(t.TempDir(), "in.json")
+		require.NoError(t, os.WriteFile(path, []byte(body), 0o600))
+		return path
+	}
+	for name, tc := range map[string]struct{ body, want string }{
+		"card-like number into a string field": {`{"model_id":"m","model_version":4111111111111111}`, "field model_version must be a string, not number"},
+		"wrong type":                           {`{"model_id":{"x":"` + secret + `"}}`, "field model_id must be a string, not object"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			out, err := invoke(t, "", "judge", "pin", file(tc.body))
+			require.ErrorIs(t, err, cli.ErrInput)
+			msg := cli.SafeError(err)
+			assert.Contains(t, msg, tc.want)
+			assert.NotContains(t, msg+out, secret)
+			assert.NotContains(t, msg+out, "4111111111111111")
+		})
+	}
 }

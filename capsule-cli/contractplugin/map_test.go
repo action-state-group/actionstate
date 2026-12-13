@@ -1,7 +1,8 @@
-package cli
+package contractplugin
 
 import (
 	"encoding/json"
+	"github.com/action-state-group/capsule-cli/cli"
 	"os"
 	"path/filepath"
 	"testing"
@@ -62,17 +63,17 @@ func TestMapRejectsAnInvalidContract(t *testing.T) {
 	discoverPath := writeDiscoverEffects(t, []effectBoundary{})
 	_, e := invoke(t, "", "map", "testdata/contract/negative/malformed-clause.json", "--schema", testSchema, "--discover", discoverPath)
 	require.ErrorIs(t, e, ErrSchemaInvalid)
-	assert.Equal(t, 1, ExitCode(e))
+	assert.Equal(t, 1, cli.ExitCode(e))
 }
 
 func TestMapRequiresSchemaAndDiscoverFlags(t *testing.T) {
 	discoverPath := writeDiscoverEffects(t, []effectBoundary{})
 	_, e := invoke(t, "", "map", dogfoodChangeControlFixture, "--discover", discoverPath)
 	require.Error(t, e)
-	assert.Equal(t, 2, ExitCode(e))
+	assert.Equal(t, 2, cli.ExitCode(e))
 	_, e = invoke(t, "", "map", dogfoodChangeControlFixture, "--schema", testSchema)
 	require.Error(t, e)
-	assert.Equal(t, 2, ExitCode(e))
+	assert.Equal(t, 2, cli.ExitCode(e))
 }
 
 func TestMapRequiresDiscoverEffectsShape(t *testing.T) {
@@ -80,7 +81,7 @@ func TestMapRequiresDiscoverEffectsShape(t *testing.T) {
 	require.NoError(t, os.WriteFile(notEffects, []byte(`{"files":[],"spec_version":"capsule-cli-result/v1"}`), 0o600))
 	_, e := invoke(t, "", "map", dogfoodChangeControlFixture, "--schema", testSchema, "--discover", notEffects)
 	require.Error(t, e)
-	assert.Equal(t, 2, ExitCode(e))
+	assert.Equal(t, 2, cli.ExitCode(e))
 }
 
 func TestMapJSONFormat(t *testing.T) {

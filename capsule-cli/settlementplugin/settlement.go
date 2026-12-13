@@ -1,4 +1,4 @@
-package cli
+package settlementplugin
 
 import (
 	"bytes"
@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/action-state-group/capsule-cli/cli"
 	"regexp"
 
 	"github.com/action-state-group/capsule-cli/settlement"
@@ -27,7 +28,7 @@ func settlementCommands() *cobra.Command {
 			"and derives, per terms leg, the payment state and the delivery state from the legs present. " +
 			"No state is read from a record. A one-sided state is a stated claim, not an agreement; a delivery " +
 			"backed by the seller's own leg alone is the seller's statement of a handoff, not proof of receipt.",
-		Args: NoArgs,
+		Args: cli.NoArgs,
 		RunE: runSettlementStatus,
 	}
 	AddSettlementStatusFlags(status)
@@ -38,7 +39,7 @@ func settlementCommands() *cobra.Command {
 func runSettlementStatus(c *cobra.Command, _ []string) error {
 	paths, _ := c.Flags().GetStringArray("leg")
 	if len(paths) == 0 {
-		return InputError("settlement status needs at least one --leg file")
+		return cli.InputError("settlement status needs at least one --leg file")
 	}
 	in, err := SettlementInput(c, nil, nil)
 	if err != nil {
@@ -71,7 +72,7 @@ func SettlementInput(c *cobra.Command, legs []settlement.Leg, held map[string][]
 	}
 	objects, _ := c.Flags().GetStringArray("object")
 	for _, path := range objects {
-		octets, err := ReadInput(path)
+		octets, err := cli.ReadInput(path)
 		if err != nil {
 			return settlement.Input{}, err
 		}
@@ -83,7 +84,7 @@ func SettlementInput(c *cobra.Command, legs []settlement.Leg, held map[string][]
 	for flag, keys := range map[string][]string{"--payer-key": payerKeys, "--payee-key": payeeKeys} {
 		for _, key := range keys {
 			if !publicKeyHexPattern.MatchString(key) {
-				return settlement.Input{}, InputError(flag + " must be a 32-byte Ed25519 public key in lowercase hex (64 characters)")
+				return settlement.Input{}, cli.InputError(flag + " must be a 32-byte Ed25519 public key in lowercase hex (64 characters)")
 			}
 		}
 	}
@@ -101,10 +102,10 @@ func WriteSettlementResult(c *cobra.Command, result settlement.Result) error {
 		readings = append(readings, map[string]any{"terms": s.Terms, "payment": paymentReading(s), "delivery": deliveryReading(s)})
 	}
 	out := map[string]any{"settlement": result, "readings": readings}
-	Narrate(out, NarrateWith(c, func(w Wording) Narration {
-		return Narration{Voice: VoiceReport, Say: w.Line(settlementKey(result), nil)}
+	cli.Narrate(out, cli.NarrateWith(c, func(w cli.Wording) cli.Narration {
+		return cli.Narration{Voice: cli.VoiceReport, Say: w.Line(settlementKey(result), nil)}
 	}))
-	if err := Output(c, out); err != nil {
+	if err := cli.Output(c, out); err != nil {
 		return err
 	}
 	if !result.Conforming {
@@ -172,21 +173,21 @@ func deliveryReading(s settlement.Settlement) string {
 
 // readSettlementLeg reads a leg in either capsule file shape `verify` accepts.
 func ReadSettlementLeg(path string) (settlement.Leg, error) {
-	raw, err := ReadInput(path)
+	raw, err := cli.ReadInput(path)
 	if err != nil {
 		return settlement.Leg{}, err
 	}
-	shape, err := capsuleFileShape(path, raw)
+	shape, err := cli.CapsuleFileShape(path, raw)
 	if err != nil {
 		return settlement.Leg{}, err
 	}
-	if shape == capsuleShapeSent {
-		return settlement.Leg{}, InputError("--leg " + path + " is a sent pair {record, agent_input}, which a profile's plugin writes and checks; a leg is " + capsuleShapesAccepted)
+	if shape == cli.CapsuleShapeSent {
+		return settlement.Leg{}, cli.InputError("--leg " + path + " is a sent pair {record, agent_input}, which a profile's plugin writes and checks; a leg is " + cli.CapsuleShapesAccepted)
 	}
 	l := settlement.Leg{Label: path}
-	if shape == capsuleShapeRecord {
+	if shape == cli.CapsuleShapeRecord {
 		var r artifact.Record
-		if err := DecodeJSONAs("--leg "+path, raw, &r); err != nil {
+		if err := cli.DecodeJSONAs("--leg "+path, raw, &r); err != nil {
 			return settlement.Leg{}, err
 		}
 		if l.Capsule, err = DecodeLegCapsule(path, r.Capsule); err != nil {
@@ -203,7 +204,7 @@ func ReadSettlementLeg(path string) (settlement.Leg, error) {
 	delete(l.Capsule, "key_id")
 	if hasSignature {
 		if l.Envelope, err = hex.DecodeString(signature); err != nil {
-			return settlement.Leg{}, InputError("--leg " + path + ": signature must be the hex Producer Envelope")
+			return settlement.Leg{}, cli.InputError("--leg " + path + ": signature must be the hex Producer Envelope")
 		}
 	}
 	return l, nil
@@ -214,7 +215,7 @@ func DecodeLegCapsule(path string, raw []byte) (map[string]any, error) {
 	decoder.UseNumber()
 	var capsule map[string]any
 	if err := decoder.Decode(&capsule); err != nil || capsule == nil {
-		return nil, InputError("--leg " + path + ": the capsule is not a JSON object")
+		return nil, cli.InputError("--leg " + path + ": the capsule is not a JSON object")
 	}
 	return capsule, nil
 }

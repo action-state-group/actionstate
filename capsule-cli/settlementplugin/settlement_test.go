@@ -1,4 +1,4 @@
-package cli
+package settlementplugin
 
 import (
 	"encoding/base64"

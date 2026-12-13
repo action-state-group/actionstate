@@ -1,4 +1,4 @@
-package cli
+package resultplugin
 
 import (
 	"crypto/rand"
@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/action-state-group/capsule-cli/cli"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -178,7 +179,7 @@ func TestResultBuildCoreOnlyFlowRendersAResultPage(t *testing.T) {
 
 	// The page commands run in the presentation plugin.
 	installPresentationPlugin(t)
-	listed, err := invoke(t, "", "presentation", "list", "--bundle", bundlePath)
+	listed, err := invokeHost(t, "", "presentation", "list", "--bundle", bundlePath)
 	require.NoError(t, err, listed)
 	var l struct {
 		Resolution string         `json:"resolution"`
@@ -190,7 +191,7 @@ func TestResultBuildCoreOnlyFlowRendersAResultPage(t *testing.T) {
 	assert.Equal(t, "aac.builtin.result/v0", l.Selected["id"], "the Result module renders the root, not the generic fallback")
 
 	page := filepath.Join(d.dir, "page.html")
-	stdout, err = invoke(t, "", "presentation", "build", "--bundle", bundlePath, "--out", page)
+	stdout, err = invokeHost(t, "", "presentation", "build", "--bundle", bundlePath, "--out", page)
 	require.NoError(t, err, stdout)
 	var b struct {
 		Page string `json:"page"`
@@ -234,9 +235,9 @@ func TestResultBuildRefusesWhatItCannotSeal(t *testing.T) {
 	_, err = rand.Read(unknown)
 	require.NoError(t, err)
 	logOnly := hex.EncodeToString(unknown)
-	p, err := LoadProfile("rep")
+	p, err := cli.LoadProfile("rep")
 	require.NoError(t, err)
-	target, err := OpenTarget(t.Context(), p, UseCLL)
+	target, err := cli.OpenTarget(t.Context(), p, cli.UseCLL)
 	require.NoError(t, err)
 	_, err = appendRecord(t.Context(), target.Log, logOnly)
 	require.NoError(t, errorsJoinClose(err, target))
@@ -267,15 +268,15 @@ func TestResultBuildRefusesWhatItCannotSeal(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, out, err := d.buildResult(c.doc, c.args...)
-			require.ErrorIs(t, err, ErrInput, out)
-			assert.Contains(t, SafeError(err), c.want)
+			require.ErrorIs(t, err, cli.ErrInput, out)
+			assert.Contains(t, cli.SafeError(err), c.want)
 		})
 	}
 	assert.Equal(t, before, d.logIDs(), "nothing is sealed when a check fails")
 
 	_, err = invoke(t, "", "result", "build", "--profile", "rep")
-	require.ErrorIs(t, err, ErrInput)
-	assert.Contains(t, SafeError(err), "--result is required")
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.Contains(t, cli.SafeError(err), "--result is required")
 }
 
 // Every claim cites at least one record (Result v0 section 1, aac #353): a
@@ -290,8 +291,8 @@ func TestResultBuildRefusesAClaimThatCitesNoRecord(t *testing.T) {
 	uncited := resultTestClaim("claim-2", "not_evaluable")
 	uncited["presentation"] = story
 	_, stdout, err := d.buildResult(resultTestDoc(resultTestClaim("claim-1", "met", day1), uncited))
-	require.ErrorIs(t, err, ErrInput, stdout)
-	assert.Contains(t, SafeError(err), "does not satisfy evidence-result-v0")
+	require.ErrorIs(t, err, cli.ErrInput, stdout)
+	assert.Contains(t, cli.SafeError(err), "does not satisfy evidence-result-v0")
 	assert.Equal(t, before, d.logIDs(), "nothing is sealed when a claim cites no record")
 
 	absence := d.publish("absence", `{"outcome":"recorded_absence","request_digest":"`+strings.Repeat("ab", 32)+`","window":{"opened":"2026-10-12T00:00:05Z","closed":"2026-10-12T00:01:05Z"},"recorded_at":"2026-10-12T00:01:05Z"}`)
@@ -311,9 +312,9 @@ func TestResultBuildReportsTheCapsuleWhenAnOutputIsRefused(t *testing.T) {
 	out := filepath.Join(d.dir, "taken.json")
 	require.NoError(t, os.WriteFile(out, []byte("something else"), 0o600))
 	built, stdout, err := d.buildResult(resultTestDoc(resultTestClaim("claim-1", "met", day1)), "--out", out)
-	require.ErrorIs(t, err, ErrInput, stdout)
-	assert.Contains(t, SafeError(err), "does not hold these bytes")
-	assert.Contains(t, SafeError(err), "see capsule_id")
+	require.ErrorIs(t, err, cli.ErrInput, stdout)
+	assert.Contains(t, cli.SafeError(err), "does not hold these bytes")
+	assert.Contains(t, cli.SafeError(err), "see capsule_id")
 	require.NotEmpty(t, built.CapsuleID)
 	assert.Equal(t, []string{day1, built.CapsuleID}, d.logIDs())
 	kept, err := os.ReadFile(out)
@@ -324,8 +325,8 @@ func TestResultBuildReportsTheCapsuleWhenAnOutputIsRefused(t *testing.T) {
 	capsuleOut := filepath.Join(d.dir, "taken-record.json")
 	require.NoError(t, os.WriteFile(capsuleOut, []byte("something else"), 0o600))
 	again, stdout, err := d.buildResult(resultTestDoc(resultTestClaim("claim-1", "met", day1)), "--capsule-out", capsuleOut)
-	require.ErrorIs(t, err, ErrInput, stdout)
-	assert.Contains(t, SafeError(err), "--capsule-out "+capsuleOut+" already exists and does not hold these bytes")
+	require.ErrorIs(t, err, cli.ErrInput, stdout)
+	assert.Contains(t, cli.SafeError(err), "--capsule-out "+capsuleOut+" already exists and does not hold these bytes")
 	assert.Equal(t, built.CapsuleID, again.CapsuleID)
 	assert.True(t, again.AlreadyBuilt)
 	assert.Equal(t, []string{day1, built.CapsuleID}, d.logIDs())
@@ -336,7 +337,7 @@ func TestResultBuildRefusesAReadOnlyProfile(t *testing.T) {
 	day1 := d.publish("day-1", `{"report":"day one"}`)
 	d.run("profile", "update", "--profile", "rep", "--read-only")
 	_, out, err := d.buildResult(resultTestDoc(resultTestClaim("claim-1", "met", day1)))
-	require.ErrorIs(t, err, ErrReadOnlyCLL, out)
+	require.ErrorIs(t, err, cli.ErrReadOnlyCLL, out)
 }
 
 // plan_ref and dataset_ref (aac spec section 7.3) pass together, as digest
@@ -373,13 +374,13 @@ func TestResultGateAdmitsPlanAndDatasetRefs(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			err := check(mutate)
-			require.ErrorIs(t, err, ErrInput)
-			assert.Contains(t, SafeError(err), "does not satisfy evidence-result-v0")
+			require.ErrorIs(t, err, cli.ErrInput)
+			assert.Contains(t, cli.SafeError(err), "does not satisfy evidence-result-v0")
 		})
 	}
 }
 
-func errorsJoinClose(err error, t *Target) error {
+func errorsJoinClose(err error, t *cli.Target) error {
 	if closeErr := t.Close(); err == nil {
 		return closeErr
 	}
@@ -420,8 +421,8 @@ func TestResultBuildSealsAClaimWithAndWithoutReason(t *testing.T) {
 	for name, claim := range map[string]map[string]any{"a countersigned claim": countersigned, "a capsule_* reason on a satisfied claim": capsuleOnSatisfied} {
 		t.Run(name, func(t *testing.T) {
 			_, stdout, err := d.buildResult(resultTestDoc(claim))
-			require.ErrorIs(t, err, ErrInput, stdout)
-			assert.Contains(t, stdout+SafeError(err), "does not satisfy evidence-result-v0")
+			require.ErrorIs(t, err, cli.ErrInput, stdout)
+			assert.Contains(t, stdout+cli.SafeError(err), "does not satisfy evidence-result-v0")
 		})
 	}
 }
@@ -544,8 +545,8 @@ func TestCheckResultForwardsRecords(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := checkResultJSON(t, c.doc, c.records)
-			require.ErrorIs(t, err, ErrInput)
-			assert.Contains(t, SafeError(err), c.want)
+			require.ErrorIs(t, err, cli.ErrInput)
+			assert.Contains(t, cli.SafeError(err), c.want)
 		})
 	}
 }
@@ -575,9 +576,9 @@ func (d *disclosureProfile) publishRequest(name, body string) string {
 func TestResultBuildChecksCloseAndCalibrationClaimsAgainstTheLog(t *testing.T) {
 	d := newDisclosureProfile(t)
 	// One page per entry, so the records come from many scans.
-	old := storeScanPage
-	storeScanPage = 1
-	t.Cleanup(func() { storeScanPage = old })
+	old := scanPage
+	scanPage = 1
+	t.Cleanup(func() { scanPage = old })
 	summary := d.publish("summary", `{"record_version":"calibration-summary/v1","record_id":"cal-1"}`)
 	rating := d.publish("rating", `{"record_version":"human-rating/v1","record_id":"rating-1"}`)
 	closeID := d.publish("close", `{"book_id":"example-org","record_type":"close","links":[]}`)
@@ -609,22 +610,22 @@ func TestResultBuildChecksCloseAndCalibrationClaimsAgainstTheLog(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, out, err := d.buildResult(c.doc)
-			require.ErrorIs(t, err, ErrInput, out)
-			assert.Contains(t, SafeError(err), c.want)
+			require.ErrorIs(t, err, cli.ErrInput, out)
+			assert.Contains(t, cli.SafeError(err), c.want)
 		})
 	}
 	assert.Equal(t, before, d.logIDs(), "nothing is sealed when a check fails")
 
 	// A summary whose payload original was purged is withheld: it is not
 	// the claim's one summary.
-	p, err := LoadProfile("rep")
+	p, err := cli.LoadProfile("rep")
 	require.NoError(t, err)
-	target, err := OpenTarget(t.Context(), p, UseArtifacts)
+	target, err := cli.OpenTarget(t.Context(), p, cli.UseArtifacts)
 	require.NoError(t, err)
 	require.NoError(t, errorsJoinClose(target.Artifacts.Purge(t.Context(), summary), target))
 	_, out, err = d.buildResult(resultTestDoc(resultTestCalibration(summary, rating)))
-	require.ErrorIs(t, err, ErrInput, out)
-	assert.Contains(t, SafeError(err), "cites 0 calibration-summary/v1 record(s)")
+	require.ErrorIs(t, err, cli.ErrInput, out)
+	assert.Contains(t, cli.SafeError(err), "cites 0 calibration-summary/v1 record(s)")
 }
 
 // A summary sealed as a disclosure capsule is withheld by every bundle over
@@ -634,11 +635,11 @@ func TestResultBuildChecksCloseAndCalibrationClaimsAgainstTheLog(t *testing.T) {
 func TestResultBuildWithholdsWhatABundleWithholds(t *testing.T) {
 	d := newDisclosureProfile(t)
 	rating := d.publish("rating", `{"record_version":"human-rating/v1","record_id":"rating-1"}`)
-	summary := d.publish(disclosureActionID, `{"record_version":"calibration-summary/v1","record_id":"cal-1"}`)
+	summary := d.publish("capsulectl-disclosure", `{"record_version":"calibration-summary/v1","record_id":"cal-1"}`)
 	before := d.logIDs()
 	_, out, err := d.buildResult(resultTestDoc(resultTestCalibration(summary, rating)))
-	require.ErrorIs(t, err, ErrInput, out)
-	assert.Contains(t, SafeError(err), "cites 0 calibration-summary/v1 record(s)")
+	require.ErrorIs(t, err, cli.ErrInput, out)
+	assert.Contains(t, cli.SafeError(err), "cites 0 calibration-summary/v1 record(s)")
 	assert.Equal(t, before, d.logIDs(), "nothing is sealed")
 }
 
@@ -650,7 +651,7 @@ func TestResultBuildFailsClosedOnACorruptRecord(t *testing.T) {
 	rating := d.publish("rating", `{"record_version":"human-rating/v1","record_id":"rating-1"}`)
 	uncited := d.publish("uncited", `{"note":"not cited"}`)
 	before := d.logIDs()
-	p, err := LoadProfile("rep")
+	p, err := cli.LoadProfile("rep")
 	require.NoError(t, err)
 	db, err := sql.Open("sqlite", (&url.URL{Scheme: "file", Path: p.Connection.Database}).String())
 	require.NoError(t, err)
@@ -659,7 +660,7 @@ func TestResultBuildFailsClosedOnACorruptRecord(t *testing.T) {
 
 	_, out, err := d.buildResult(resultTestDoc(resultTestCalibration(summary, rating)))
 	require.ErrorIs(t, err, artifact.ErrCorrupt, out)
-	assert.NotErrorIs(t, err, ErrInput)
+	assert.NotErrorIs(t, err, cli.ErrInput)
 	assert.Equal(t, before, d.logIDs(), "nothing is sealed")
 }
 
@@ -719,8 +720,8 @@ func TestResultBuildSealsWhatTheCurrentSpecAllows(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, stdout, err := d.buildResult(c.doc)
-			require.ErrorIs(t, err, ErrInput, stdout)
-			assert.Contains(t, SafeError(err), c.want)
+			require.ErrorIs(t, err, cli.ErrInput, stdout)
+			assert.Contains(t, cli.SafeError(err), c.want)
 		})
 	}
 	assert.Equal(t, before, d.logIDs(), "nothing is sealed when a check fails")
@@ -730,14 +731,14 @@ func TestResultBuildSealsWhatTheCurrentSpecAllows(t *testing.T) {
 // oversize input, invalid UTF-8 and trailing data are input errors.
 func TestDecodeResultRefusesWhatTheGateCannotRead(t *testing.T) {
 	for name, raw := range map[string][]byte{
-		"oversize":      append([]byte(`{"a":"`), append(make([]byte, MaxInput), '"', '}')...),
+		"oversize":      append([]byte(`{"a":"`), append(make([]byte, cli.MaxInput), '"', '}')...),
 		"invalid UTF-8": []byte("{\"a\":\"\xff\"}"),
 		"trailing data": []byte(`{} {}`),
 		"an array":      []byte(`[]`),
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := DecodeResult(raw)
-			require.ErrorIs(t, err, ErrInput)
+			require.ErrorIs(t, err, cli.ErrInput)
 		})
 	}
 }

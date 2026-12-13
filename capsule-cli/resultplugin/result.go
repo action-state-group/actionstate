@@ -1,4 +1,4 @@
-package cli
+package resultplugin
 
 import (
 	"bytes"
@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/action-state-group/capsule-cli/cli"
 	"os"
 	"sort"
 	"strings"
@@ -45,12 +46,12 @@ const (
 // surrogate escapes and trailing data refused), after the input size limit
 // every capsule-cli input has. A refusal is an input error.
 func DecodeResult(raw []byte) (map[string]interface{}, error) {
-	if len(raw) > MaxInput {
-		return nil, InputError("the input exceeds the 12 MiB size limit")
+	if len(raw) > cli.MaxInput {
+		return nil, cli.InputError("the input exceeds the 12 MiB size limit")
 	}
 	doc, err := evidenceresult.Decode(raw)
 	if err != nil {
-		return nil, InputError("Result v0 document must be one JSON object: " + err.Error())
+		return nil, cli.InputError("Result v0 document must be one JSON object: " + err.Error())
 	}
 	return doc, nil
 }
@@ -77,7 +78,7 @@ func CheckResult(doc map[string]interface{}, contract string, records []evidence
 	claims, err := evidenceresult.CheckRecords(doc, records)
 	var refused *evidenceresult.Error
 	if errors.As(err, &refused) {
-		return CheckedResult{}, Hint(ErrInput, refused.Error())
+		return CheckedResult{}, cli.Hint(cli.ErrInput, refused.Error())
 	}
 	if err != nil {
 		return CheckedResult{}, err
@@ -99,7 +100,7 @@ func CheckResult(doc map[string]interface{}, contract string, records []evidence
 		result.ContractRef = result.Contracts[0]
 	}
 	if len(findings) > 0 {
-		return CheckedResult{}, Hint(ErrInput, "the Result does not match --contract: "+strings.Join(findings, "; "))
+		return CheckedResult{}, cli.Hint(cli.ErrInput, "the Result does not match --contract: "+strings.Join(findings, "; "))
 	}
 	return result, nil
 }
@@ -126,10 +127,14 @@ func needsRecords(doc map[string]interface{}) bool {
 // Close's state is read from the links of every record, cited or not, so
 // none is left out (section 4.1). An entry the store does not hold is
 // refused, as a bundle over the log refuses it.
-func logRecords(ctx context.Context, t *Target) ([]evidenceresult.Record, error) {
+// scanPage is the CLL page size logRecords reads with; tests lower it to
+// force many scans.
+var scanPage = cll.MaxScanLimit
+
+func logRecords(ctx context.Context, t *cli.Target) ([]evidenceresult.Record, error) {
 	var leaves [][]byte
 	for after := uint64(0); ; {
-		page, err := t.Log.ScanEntries(ctx, after, storeScanPage)
+		page, err := t.Log.ScanEntries(ctx, after, scanPage)
 		if err != nil {
 			return nil, err
 		}
@@ -140,11 +145,11 @@ func logRecords(ctx context.Context, t *Target) ([]evidenceresult.Record, error)
 			after, leaves = entry.Seq, append(leaves, entry.Value)
 		}
 	}
-	_, cose, err := profileTrust(t.Profile)
+	_, cose, err := cli.ProfileTrust(t.Profile)
 	if err != nil {
 		return nil, err
 	}
-	_, overlay, err := disclosures(ctx, t.Artifacts, leaves, "selected", BundleOptions{CandidateKeys: cose})
+	_, overlay, err := cli.Disclosures(ctx, t.Artifacts, leaves, "selected", cli.BundleOptions{CandidateKeys: cose})
 	if err != nil {
 		return nil, err
 	}
@@ -178,8 +183,8 @@ func WriteOutput(flag, path string, data []byte, sealed string) error {
 	info, err := os.Lstat(path)
 	switch {
 	case errors.Is(err, os.ErrNotExist):
-		if err := AtomicFile(path, data, false); errors.Is(err, os.ErrExist) {
-			return Hint(ErrInput, fmt.Sprintf("%s %s was created by another process while this one ran; nothing was overwritten (%s); repeat to compare it, or pass another path", flag, path, sealed))
+		if err := cli.AtomicFile(path, data, false); errors.Is(err, os.ErrExist) {
+			return cli.Hint(cli.ErrInput, fmt.Sprintf("%s %s was created by another process while this one ran; nothing was overwritten (%s); repeat to compare it, or pass another path", flag, path, sealed))
 		} else if err != nil {
 			return err
 		}
@@ -187,14 +192,14 @@ func WriteOutput(flag, path string, data []byte, sealed string) error {
 	case err != nil:
 		return err
 	case !info.Mode().IsRegular():
-		return Hint(ErrInput, fmt.Sprintf("%s %s exists and is not a regular file; nothing was written there (%s); pass another path", flag, path, sealed))
+		return cli.Hint(cli.ErrInput, fmt.Sprintf("%s %s exists and is not a regular file; nothing was written there (%s); pass another path", flag, path, sealed))
 	}
 	existing, err := os.ReadFile(path)
 	if err != nil {
 		return err
 	}
 	if !bytes.Equal(existing, data) {
-		return Hint(ErrInput, fmt.Sprintf("%s %s already exists and does not hold these bytes; nothing was overwritten (%s); pass another path, or move that file, and repeat", flag, path, sealed))
+		return cli.Hint(cli.ErrInput, fmt.Sprintf("%s %s already exists and does not hold these bytes; nothing was overwritten (%s); pass another path, or move that file, and repeat", flag, path, sealed))
 	}
 	return nil
 }
@@ -253,17 +258,17 @@ func resultCites(checked CheckedResult) []string {
 // the same Capsule. digest_alg is "SHA-256", the spelling a bundle's
 // closure follows (citedIDs; aac bundle.go): any other spelling would seal
 // references no bundle walks.
-func resultRequest(p Profile, doc map[string]interface{}, encoded []byte, cites []string) (Request, error) {
+func resultRequest(p cli.Profile, doc map[string]interface{}, encoded []byte, cites []string) (cli.Request, error) {
 	at, _ := doc["generated_at"].(string)
 	generated, err := time.Parse(time.RFC3339, at)
 	if err != nil {
-		return Request{}, InputError("generated_at must be an RFC 3339 date-time: " + err.Error())
+		return cli.Request{}, cli.InputError("generated_at must be an RFC 3339 date-time: " + err.Error())
 	}
 	references := make([]emit.Reference, 0, len(cites))
 	for _, digest := range cites {
 		references = append(references, emit.Reference{Type: "agent-action-capsule", DigestAlg: "SHA-256", Digest: digest, CitationPurpose: "acted_on"})
 	}
-	return Request{
+	return cli.Request{
 		Version: "capsule-seal-request/v1",
 		Capsule: emit.Input{ActionID: resultActionID, ActionType: emit.ActionTypeFYI, Operator: p.Operator, Developer: resultDeveloper, Timestamp: generated.UTC().Truncate(time.Second), References: references},
 		Payload: json.RawMessage(encoded),
@@ -283,7 +288,7 @@ func inLog(c *cobra.Command, log cll.Backend, capsuleID string) (cll.Entry, bool
 	return entry, err == nil, err
 }
 
-const resultBuildLong = `Seal a caller-supplied Evidence Result v0 into the profile's log as one
+const resultBuildLong = `cli.Seal a caller-supplied Evidence Result v0 into the profile's log as one
 Capsule whose payload is the Result, after checking it. Nothing is sealed when
 a check fails.
 
@@ -315,25 +320,25 @@ bytes, and refused when they hold anything else; the Result is still sealed
 and its Capsule reported.`
 
 func resultBuildCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "build", Short: "Seal a checked Evidence Result v0 into the profile's log as the Capsule a Result page is built on", Long: resultBuildLong, Args: NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
-		p, e := Selected(c)
+	cmd := &cobra.Command{Use: "build", Short: "Seal a checked Evidence Result v0 into the profile's log as the Capsule a Result page is built on", Long: resultBuildLong, Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
+		p, e := cli.Selected(c)
 		if e != nil {
 			return e
 		}
-		if done, e := delegateLog(c, p, nil); done {
+		if done, e := cli.DelegateLog(c, p, nil); done {
 			return e
 		}
 		if p.ReadOnly {
-			return ErrReadOnlyCLL
+			return cli.ErrReadOnlyCLL
 		}
 		resultPath, _ := c.Flags().GetString("result")
 		contract, _ := c.Flags().GetString("contract")
 		out, _ := c.Flags().GetString("out")
 		capsuleOut, _ := c.Flags().GetString("capsule-out")
 		if resultPath == "" {
-			return InputError("--result is required")
+			return cli.InputError("--result is required")
 		}
-		raw, e := ReadInput(resultPath)
+		raw, e := cli.ReadInput(resultPath)
 		if e != nil {
 			return e
 		}
@@ -341,7 +346,7 @@ func resultBuildCommand() *cobra.Command {
 		if e != nil {
 			return e
 		}
-		t, e := OpenTarget(c.Context(), p, UsePublication)
+		t, e := cli.OpenTarget(c.Context(), p, cli.UsePublication)
 		if e != nil {
 			return e
 		}
@@ -358,21 +363,21 @@ func resultBuildCommand() *cobra.Command {
 		}
 		encoded, digest, e := ResultStatement(doc)
 		if e != nil {
-			return Hint(ErrInput, "the Result cannot be put in canonical (JCS) form: "+e.Error())
+			return cli.Hint(cli.ErrInput, "the Result cannot be put in canonical (JCS) form: "+e.Error())
 		}
 		cites := resultCites(checked)
 		request, e := resultRequest(p, doc, encoded, cites)
 		if e != nil {
 			return e
 		}
-		private, e := PrivateKey(p.Signing)
+		private, e := cli.PrivateKey(p.Signing)
 		if e != nil {
 			return e
 		}
-		if e = RequirePublisherKey(p, private); e != nil {
+		if e = cli.RequirePublisherKey(p, private); e != nil {
 			return e
 		}
-		record, e := Seal(request, private)
+		record, e := cli.Seal(request, private)
 		if e != nil {
 			return e
 		}
@@ -385,13 +390,13 @@ func resultBuildCommand() *cobra.Command {
 			}
 			if ok {
 				if _, e = t.Artifacts.Get(c.Context(), digest); errors.Is(e, artifact.ErrNotFound) {
-					return Hint(ErrInput, fmt.Sprintf("the Result cites %s, which this profile's log lists but whose Capsule its artifact store does not hold; a bundle could not carry it", digest))
+					return cli.Hint(cli.ErrInput, fmt.Sprintf("the Result cites %s, which this profile's log lists but whose Capsule its artifact store does not hold; a bundle could not carry it", digest))
 				} else if e != nil {
 					return e
 				}
 				continue
 			}
-			return Hint(ErrInput, fmt.Sprintf("the Result cites %s, which is not a record in this profile's log; a Result is sealed only over records its bundle can carry (publish them here first)", digest))
+			return cli.Hint(cli.ErrInput, fmt.Sprintf("the Result cites %s, which is not a record in this profile's log; a Result is sealed only over records its bundle can carry (publish them here first)", digest))
 		}
 		result := resultBuildResult{ContractRef: checked.ContractRef, ContractRefs: checked.Contracts, Claims: len(checked.Claims), Cites: cites, StatementDigest: digest, CapsuleID: record.CapsuleID}
 		entry, already, e := inLog(c, t.Log, record.CapsuleID)
@@ -407,7 +412,7 @@ func resultBuildCommand() *cobra.Command {
 			}
 			result.Seq = published.Sequence
 			if e != nil {
-				return errors.Join(e, Output(c, result))
+				return errors.Join(e, cli.Output(c, result))
 			}
 		}
 		// The Capsule is in the log from here on: a failure writing either
@@ -415,7 +420,7 @@ func resultBuildCommand() *cobra.Command {
 		const sealed = "the Result is sealed: see capsule_id"
 		if out != "" {
 			if e = WriteOutput("--out", out, encoded, sealed); e != nil {
-				return errors.Join(e, Output(c, result))
+				return errors.Join(e, cli.Output(c, result))
 			}
 			result.Result = out
 		}
@@ -431,11 +436,11 @@ func resultBuildCommand() *cobra.Command {
 				e = WriteOutput("--capsule-out", capsuleOut, stored, sealed)
 			}
 			if e != nil {
-				return errors.Join(e, Output(c, result))
+				return errors.Join(e, cli.Output(c, result))
 			}
 			result.Capsule = capsuleOut
 		}
-		return Output(c, result)
+		return cli.Output(c, result)
 	}}
 	cmd.Flags().String("result", "", "Evidence Result v0 document to seal (JSON)")
 	cmd.Flags().String("contract", "", "The <contract_id>@<version> every claim must name; default: the one contract the claims name, if they name one")

@@ -1,4 +1,4 @@
-package cli
+package contractplugin
 
 import (
 	"crypto/rand"
@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/action-state-group/capsule-cli/cli"
 	"io"
 	"io/fs"
 	"os"
@@ -33,20 +34,20 @@ type discoverScope struct {
 
 func loadScope(path string) (discoverScope, error) {
 	if path == "" {
-		return discoverScope{}, InputError(
+		return discoverScope{}, cli.InputError(
 			"--scope is required: discover refuses to guess which directories it may read; " +
 				"pass a YAML file with a roots: [] list an operator wrote")
 	}
-	raw, err := ReadInput(path)
+	raw, err := cli.ReadInput(path)
 	if err != nil {
 		return discoverScope{}, err
 	}
 	var scope discoverScope
 	if err := yaml.Unmarshal(raw, &scope); err != nil {
-		return discoverScope{}, InputError("--scope is not valid YAML")
+		return discoverScope{}, cli.InputError("--scope is not valid YAML")
 	}
 	if len(scope.Roots) == 0 {
-		return discoverScope{}, InputError("--scope roots: [] must name at least one directory")
+		return discoverScope{}, cli.InputError("--scope roots: [] must name at least one directory")
 	}
 	return scope, nil
 }
@@ -342,8 +343,8 @@ func randomActionSuffix() (string, error) {
 // never a whole file's contents" -- the boundary discover exists to hold is
 // about payloads/secrets/credentials, not about every string this command
 // ever seals.
-func sealScanManifest(p Profile, kind string, manifest any, outputPath string) (map[string]string, error) {
-	key, err := PrivateKey(p.Signing)
+func sealScanManifest(p cli.Profile, kind string, manifest any, outputPath string) (map[string]string, error) {
+	key, err := cli.PrivateKey(p.Signing)
 	if err != nil {
 		return nil, err
 	}
@@ -355,7 +356,7 @@ func sealScanManifest(p Profile, kind string, manifest any, outputPath string) (
 	if err != nil {
 		return nil, err
 	}
-	r := Request{
+	r := cli.Request{
 		Version: "capsule-seal-request/v1",
 		Capsule: emit.Input{
 			ActionID:   kind + "/" + suffix,
@@ -368,7 +369,7 @@ func sealScanManifest(p Profile, kind string, manifest any, outputPath string) (
 		},
 		Payload: payload,
 	}
-	record, err := Seal(r, key)
+	record, err := cli.Seal(r, key)
 	if err != nil {
 		return nil, err
 	}
@@ -376,7 +377,7 @@ func sealScanManifest(p Profile, kind string, manifest any, outputPath string) (
 	if err != nil {
 		return nil, err
 	}
-	if err := AtomicFile(outputPath, b, false); err != nil {
+	if err := cli.AtomicFile(outputPath, b, false); err != nil {
 		return nil, err
 	}
 	return map[string]string{"capsule_id": record.CapsuleID, "artifact": outputPath}, nil
@@ -386,7 +387,7 @@ func discoverCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "discover",
 		Short: "Read-only inventory of OTel/MCP/gateway/CI/repo config -- never payloads, secrets or credentials",
-		Args:  NoArgs,
+		Args:  cli.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			scopePath, _ := c.Flags().GetString("scope")
 			scope, err := loadScope(scopePath)
@@ -396,13 +397,13 @@ func discoverCommand() *cobra.Command {
 			effectsMode, _ := c.Flags().GetBool("effects")
 			format, _ := c.Flags().GetString("format")
 			if format != "table" && format != "json" {
-				return InputError("--format must be table or json")
+				return cli.InputError("--format must be table or json")
 			}
 			sealOutput, _ := c.Flags().GetString("seal-output")
 			if sealOutput == "" {
-				return InputError("--seal-output is required: every scan seals a capsule of what it scanned")
+				return cli.InputError("--seal-output is required: every scan seals a capsule of what it scanned")
 			}
-			p, err := Selected(c)
+			p, err := cli.Selected(c)
 			if err != nil {
 				return err
 			}
@@ -411,7 +412,7 @@ func discoverCommand() *cobra.Command {
 			for _, root := range scope.Roots {
 				files, err := scanRoot(root, scope.Deny)
 				if err != nil {
-					return InputError(fmt.Sprintf("cannot scan root %s: %s", root, err.Error()))
+					return cli.InputError(fmt.Sprintf("cannot scan root %s: %s", root, err.Error()))
 				}
 				allFiles = append(allFiles, files...)
 			}
@@ -426,7 +427,7 @@ func discoverCommand() *cobra.Command {
 					fmt.Fprintf(c.OutOrStdout(), "\nsealed: capsule_id=%s artifact=%s\n", result["capsule_id"], result["artifact"])
 					return nil
 				}
-				return Output(c, map[string]any{"files": allFiles, "sealed": result})
+				return cli.Output(c, map[string]any{"files": allFiles, "sealed": result})
 			}
 
 			var boundaries []effectBoundary
@@ -449,7 +450,7 @@ func discoverCommand() *cobra.Command {
 				fmt.Fprintf(c.OutOrStdout(), "\nsealed: capsule_id=%s artifact=%s\n", result["capsule_id"], result["artifact"])
 				return nil
 			}
-			return Output(c, map[string]any{"effects": boundaries, "sealed": result})
+			return cli.Output(c, map[string]any{"effects": boundaries, "sealed": result})
 		},
 	}
 	cmd.Flags().String("scope", "", "YAML file naming the roots discover may read (required, operator-authored)")

@@ -1,4 +1,4 @@
-package cli
+package dealcheck
 
 // The typed action records carry the check contract: one record per step of a
 // consequential action, each naming its own type, in the same hash-linked

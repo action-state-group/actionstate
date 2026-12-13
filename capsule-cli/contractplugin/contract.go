@@ -1,10 +1,11 @@
-package cli
+package contractplugin
 
 import (
 	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/action-state-group/capsule-cli/cli"
 	"io"
 	"net/http"
 	"net/url"
@@ -17,8 +18,6 @@ import (
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"github.com/santhosh-tekuri/jsonschema/v6/kind"
 	"github.com/spf13/cobra"
-	"golang.org/x/text/language"
-	"golang.org/x/text/message"
 )
 
 // ErrSchemaInvalid reports that a document was well-formed JSON but did not
@@ -31,45 +30,29 @@ var ErrSchemaInvalid = errors.New("document does not satisfy the schema")
 // stalling on an unbounded body.
 const maxSchemaFetch = 4 << 20
 
-var printer = message.NewPrinter(language.English)
-
-// schemaLoadError reports a --schema value (path or URL) that could not be
-// loaded or compiled. Like inputFileError, --schema is caller-typed on the
-// command line, so naming it in full discloses nothing SafeError needs to
-// suppress.
-type schemaLoadError struct {
-	loc string
-	err error
-}
-
-func (e *schemaLoadError) Error() string {
-	return "cannot load --schema " + e.loc + ": " + e.err.Error()
-}
-func (e *schemaLoadError) Unwrap() error { return e.err }
-
 func contractCommands() *cobra.Command {
 	contract := &cobra.Command{Use: "contract", Short: "Validate documents against a JSON Schema the caller supplies, and diff two Evidence Contract versions"}
 	validate := &cobra.Command{
 		Use:   "validate FILE",
 		Short: "Validate FILE against --schema (a path or URL); validate uses no built-in schema",
-		Args:  OneArg,
+		Args:  cli.OneArg,
 		RunE: func(c *cobra.Command, args []string) error {
 			schemaLoc, _ := c.Flags().GetString("schema")
 			if schemaLoc == "" {
-				return InputError("--schema is required (a path or URL to a JSON Schema)")
+				return cli.InputError("--schema is required (a path or URL to a JSON Schema)")
 			}
 			asJSON, _ := c.Flags().GetBool("json")
-			raw, e := ReadInput(args[0])
+			raw, e := cli.ReadInput(args[0])
 			if e != nil {
 				return e
 			}
 			doc, e := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
 			if e != nil {
-				return InputError("malformed JSON in " + args[0])
+				return cli.InputError("malformed JSON in " + args[0])
 			}
 			schema, schemaRaw, e := loadSchema(schemaLoc)
 			if e != nil {
-				return errors.Join(ErrInput, &schemaLoadError{loc: schemaLoc, err: e})
+				return schemaLoadFailure(schemaLoc, e)
 			}
 			report := ValidateContract(schema, schemaRaw, doc)
 			if asJSON {
@@ -77,14 +60,14 @@ func contractCommands() *cobra.Command {
 				for i, issue := range report.Issues {
 					issues[i] = map[string]any{"path": issue.Path, "message": issue.Message}
 				}
-				if oe := Output(c, map[string]any{"file": args[0], "schema": schemaLoc, "valid": report.Valid, "issues": issues}); oe != nil {
+				if oe := cli.Output(c, map[string]any{"file": args[0], "schema": schemaLoc, "valid": report.Valid, "issues": issues}); oe != nil {
 					return oe
 				}
 			} else {
 				printReport(c, args[0], report)
 			}
 			if !report.Valid {
-				return ErrSchemaInvalid
+				return cli.Summary(ErrSchemaInvalid)
 			}
 			return nil
 		},
@@ -151,7 +134,7 @@ func explainNode(e *jsonschema.ValidationError, doc any, discriminator []string,
 		}
 	}
 	if len(e.Causes) == 0 {
-		*issues = append(*issues, contractIssue{Path: pathString(e.InstanceLocation), Message: describeLeaf(e.ErrorKind)})
+		*issues = append(*issues, contractIssue{Path: pathString(e.InstanceLocation), Message: cli.DescribeSchemaLeaf(e.ErrorKind)})
 		return
 	}
 	for _, cause := range e.Causes {
@@ -206,15 +189,15 @@ func explainProfileOneOf(e *jsonschema.ValidationError, doc any, discriminator [
 // describeBranch explains the candidate branch with the fewest leaf failures,
 // prefixed with the profile it was selected by when there is one.
 func describeBranch(candidates []*jsonschema.ValidationError, profile string) string {
-	best := leaves(candidates[0])
+	best := cli.SchemaLeaves(candidates[0])
 	for _, c := range candidates[1:] {
-		if l := leaves(c); len(l) < len(best) {
+		if l := cli.SchemaLeaves(c); len(l) < len(best) {
 			best = l
 		}
 	}
 	parts := make([]string, len(best))
 	for i, leaf := range best {
-		parts[i] = fmt.Sprintf("at %s: %s", pathString(leaf.InstanceLocation), describeLeaf(leaf.ErrorKind))
+		parts[i] = fmt.Sprintf("at %s: %s", pathString(leaf.InstanceLocation), cli.DescribeSchemaLeaf(leaf.ErrorKind))
 	}
 	if profile == "" {
 		return strings.Join(parts, "; ")
@@ -254,73 +237,6 @@ func profileMismatch(e *jsonschema.ValidationError) bool {
 		}
 	}
 	return false
-}
-
-func leaves(e *jsonschema.ValidationError) []*jsonschema.ValidationError {
-	if len(e.Causes) == 0 {
-		return []*jsonschema.ValidationError{e}
-	}
-	var out []*jsonschema.ValidationError
-	for _, cause := range e.Causes {
-		out = append(out, leaves(cause)...)
-	}
-	return out
-}
-
-func describeLeaf(k jsonschema.ErrorKind) string {
-	switch v := k.(type) {
-	case *kind.Required:
-		if len(v.Missing) == 1 {
-			return fmt.Sprintf("missing required property %q", v.Missing[0])
-		}
-		return "missing required properties " + joinQuoted(v.Missing)
-	case *kind.Const:
-		return fmt.Sprintf("expected %s, got %s", jsonDisplay(v.Want), jsonDisplay(v.Got))
-	case *kind.Enum:
-		wants := make([]string, len(v.Want))
-		for i, w := range v.Want {
-			wants[i] = jsonDisplay(w)
-		}
-		return fmt.Sprintf("expected one of [%s], got %s", strings.Join(wants, ", "), jsonDisplay(v.Got))
-	case *kind.Type:
-		return fmt.Sprintf("expected type %s, got %s", strings.Join(v.Want, " or "), v.Got)
-	case *kind.Pattern:
-		return fmt.Sprintf("value %q does not match pattern %q", v.Got, v.Want)
-	case *kind.FalseSchema:
-		return "field is not permitted here"
-	case *kind.AdditionalProperties:
-		return "additional properties not allowed: " + joinQuoted(v.Properties)
-	case *kind.MinItems:
-		return fmt.Sprintf("expected at least %d item(s), got %d", v.Want, v.Got)
-	case *kind.MaxItems:
-		return fmt.Sprintf("expected at most %d item(s), got %d", v.Want, v.Got)
-	case *kind.MinLength:
-		return fmt.Sprintf("expected length at least %d, got %d", v.Want, v.Got)
-	case *kind.MaxLength:
-		return fmt.Sprintf("expected length at most %d, got %d", v.Want, v.Got)
-	case *kind.MinProperties:
-		return fmt.Sprintf("expected at least %d propertie(s), got %d", v.Want, v.Got)
-	case *kind.MaxProperties:
-		return fmt.Sprintf("expected at most %d propertie(s), got %d", v.Want, v.Got)
-	default:
-		return k.LocalizedString(printer)
-	}
-}
-
-func joinQuoted(values []string) string {
-	quoted := make([]string, len(values))
-	for i, v := range values {
-		quoted[i] = strconv.Quote(v)
-	}
-	return strings.Join(quoted, ", ")
-}
-
-func jsonDisplay(v any) string {
-	b, e := json.Marshal(v)
-	if e != nil {
-		return fmt.Sprint(v)
-	}
-	return string(b)
 }
 
 // pathString renders an instance location as a readable JSON Pointer,
@@ -466,4 +382,11 @@ func (l boundedHTTPLoader) Load(u string) (any, error) {
 		return nil, fmt.Errorf("%s returned status %d", u, resp.StatusCode)
 	}
 	return jsonschema.UnmarshalJSON(io.LimitReader(resp.Body, maxSchemaFetch+1))
+}
+
+// schemaLoadFailure is the refusal for a --schema value (path or URL) that
+// could not be loaded or compiled. --schema is caller-typed on the command
+// line, so naming it in full discloses nothing.
+func schemaLoadFailure(loc string, err error) error {
+	return cli.InputError("cannot load --schema " + loc + ": " + err.Error())
 }

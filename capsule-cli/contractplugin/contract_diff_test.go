@@ -1,10 +1,11 @@
-package cli
+package contractplugin
 
 import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"github.com/action-state-group/capsule-cli/cli"
 	"os"
 	"path/filepath"
 	"strings"
@@ -217,8 +218,8 @@ func runDiffCase(t *testing.T, tc contractCase) {
 	b := writeTemp(t, "b.json", tc.B)
 	out, e := invoke(t, "", "contract", "diff", a, b, "--schema", testSchema, "--json")
 	if code, isErr := tc.Expect.Error.(string); isErr {
-		require.ErrorIs(t, e, ErrInput)
-		assert.Equal(t, 2, ExitCode(e))
+		require.ErrorIs(t, e, cli.ErrInput)
+		assert.Equal(t, 2, cli.ExitCode(e))
 		if code == "duplicate_requirement_id" {
 			assert.ErrorIs(t, e, errDuplicateRequirementID)
 		}
@@ -240,7 +241,7 @@ func runDiffCase(t *testing.T, tc contractCase) {
 	require.NotNil(t, tc.Expect.Breaking)
 	if *tc.Expect.Breaking {
 		require.ErrorIs(t, e, ErrBreaking)
-		assert.Equal(t, 1, ExitCode(e))
+		assert.Equal(t, 1, cli.ExitCode(e))
 	} else {
 		require.NoError(t, e)
 	}
@@ -273,7 +274,7 @@ func TestContractDiffHumanReadableOutput(t *testing.T) {
 	tc := caseFile(t, "diff-source-changed")
 	out, e := invoke(t, "", "contract", "diff", writeTemp(t, "a.json", tc.A), writeTemp(t, "b.json", tc.B))
 	require.ErrorIs(t, e, ErrBreaking)
-	assert.Equal(t, ErrBreaking.Error(), SafeError(e))
+	assert.Equal(t, ErrBreaking.Error(), cli.SafeError(e))
 	assert.Contains(t, out, "A: ec:example-fixture:2026-09-30@1 sha256:")
 	assert.Contains(t, out, "B: ec:example-fixture:2026-09-30@2 sha256:")
 	assert.Contains(t, out, "requirements[req-a]/evidence_requirements/required_sources: required sources: source-one replaced by source-two; evidence for the old members may not count")
@@ -306,7 +307,7 @@ func TestEmbeddedContractSchemaMatchesTestdata(t *testing.T) {
 	testdata, e := os.ReadFile(testSchema)
 	require.NoError(t, e)
 	assert.Equal(t, string(testdata), string(embeddedContractSchema),
-		"cli/schemas/evidence-contract-v0.json and the testdata copy must stay byte-identical")
+		"contractplugin/schemas/evidence-contract-v0.json and the testdata copy must stay byte-identical")
 	_, _, e = loadEmbeddedContractSchema()
 	require.NoError(t, e)
 }
@@ -316,35 +317,35 @@ func TestContractDiffUsageErrors(t *testing.T) {
 	a := writeTemp(t, "a.json", tc.A)
 	t.Run("one argument", func(t *testing.T) {
 		_, e := invoke(t, "", "contract", "diff", a)
-		assert.Equal(t, 2, ExitCode(e))
+		assert.Equal(t, 2, cli.ExitCode(e))
 	})
 	t.Run("file does not exist", func(t *testing.T) {
 		_, e := invoke(t, "", "contract", "diff", a, "testdata/contract/does-not-exist.json")
-		assert.Equal(t, 2, ExitCode(e))
+		assert.Equal(t, 2, cli.ExitCode(e))
 	})
 	t.Run("not JSON", func(t *testing.T) {
 		bad := writeTemp(t, "bad.json", json.RawMessage("{not json"))
 		_, e := invoke(t, "", "contract", "diff", a, bad)
-		assert.Equal(t, 2, ExitCode(e))
-		assert.Contains(t, SafeError(e), "malformed JSON")
+		assert.Equal(t, 2, cli.ExitCode(e))
+		assert.Contains(t, cli.SafeError(e), "malformed JSON")
 	})
 	t.Run("invalid without --schema is refused by the embedded schema", func(t *testing.T) {
 		noReqs := writeTemp(t, "b.json", json.RawMessage(`{"id":"x","version":"1"}`))
 		_, e := invoke(t, "", "contract", "diff", a, noReqs)
-		assert.Equal(t, 2, ExitCode(e))
-		assert.Contains(t, SafeError(e), "is not a valid contract under the embedded Evidence Contract v0 schema")
+		assert.Equal(t, 2, cli.ExitCode(e))
+		assert.Contains(t, cli.SafeError(e), "is not a valid contract under the embedded Evidence Contract v0 schema")
 	})
 	t.Run("a type change without --schema is refused, not loosened", func(t *testing.T) {
 		bad := caseFile(t, "diff-bad-approvals-not-a-list")
 		out, e := invoke(t, "", "contract", "diff", writeTemp(t, "a.json", bad.A), writeTemp(t, "b.json", bad.B))
-		assert.Equal(t, 2, ExitCode(e))
+		assert.Equal(t, 2, cli.ExitCode(e))
 		assert.Contains(t, out, "INVALID")
 	})
 	t.Run("invalid under --schema names the file", func(t *testing.T) {
 		bad := caseFile(t, "diff-bad-b-invalid")
 		b := writeTemp(t, "b.json", bad.B)
 		_, e := invoke(t, "", "contract", "diff", a, b, "--schema", testSchema)
-		assert.Equal(t, 2, ExitCode(e))
-		assert.Contains(t, SafeError(e), "is not a valid contract under --schema")
+		assert.Equal(t, 2, cli.ExitCode(e))
+		assert.Contains(t, cli.SafeError(e), "is not a valid contract under --schema")
 	})
 }

@@ -1,4 +1,4 @@
-package cli
+package dealcheck
 
 import (
 	"bytes"
@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/action-state-group/capsule-cli/cli"
 	"io/fs"
 	"os"
 	"path"
@@ -56,7 +57,7 @@ type materialityMatcher struct {
 // falls back to anything.
 func ParseMaterialityPredicate(where string, raw []byte) (*MaterialityPredicate, error) {
 	refuse := func(why string) error {
-		return InputError("materiality predicate " + where + ": " + why)
+		return cli.InputError("materiality predicate " + where + ": " + why)
 	}
 	var p MaterialityPredicate
 	decoder := json.NewDecoder(bytes.NewReader(raw))
@@ -90,7 +91,7 @@ func ParseMaterialityPredicate(where string, raw []byte) (*MaterialityPredicate,
 		}
 	}
 	var generic any
-	if err := DecodeJSONPreserveNumbers("the materiality predicate", raw, &generic); err != nil {
+	if err := cli.DecodeJSONPreserveNumbers("the materiality predicate", raw, &generic); err != nil {
 		return nil, refuse(err.Error())
 	}
 	digest, err := canonical.JSONDigest(generic)
@@ -135,11 +136,11 @@ func LoadMaterialityPredicate(ref string) (*MaterialityPredicate, error) {
 			raw, err = builtinMaterialityFS.ReadFile(path.Join("assets/materiality", name+".json"))
 		}
 		if err != nil {
-			return nil, InputError(fmt.Sprintf("no built-in materiality predicate %q; built-in: %s%s", name, builtinMaterialityPrefix, strings.Join(BuiltinMaterialityNames(), ", "+builtinMaterialityPrefix)))
+			return nil, cli.InputError(fmt.Sprintf("no built-in materiality predicate %q; built-in: %s%s", name, builtinMaterialityPrefix, strings.Join(BuiltinMaterialityNames(), ", "+builtinMaterialityPrefix)))
 		}
 		return ParseMaterialityPredicate(ref, raw)
 	}
-	raw, err := ReadInput(ref)
+	raw, err := cli.ReadInput(ref)
 	if err != nil {
 		return nil, err
 	}
@@ -150,7 +151,7 @@ func LoadMaterialityPredicate(ref string) (*MaterialityPredicate, error) {
 // built-in, kept by its name, or a file, kept by its absolute path), pinned
 // by its digest, or removes it when ref is empty. Only the user does this
 // (deal init, profile update): which picks pause is policy.
-func PinMateriality(p *Profile, ref string) error {
+func PinMateriality(p *cli.Profile, ref string) error {
 	if ref == "" {
 		p.Materiality.Predicate, p.Materiality.Digest = "", ""
 		return nil
@@ -173,19 +174,19 @@ func PinMateriality(p *Profile, ref string) error {
 // pinnedMateriality is the predicate a check of p evaluates: the one p
 // pins, refused unless it still has the pinned digest; nil when p pins none
 // (the check fails safe). Nothing about the check run can choose another.
-func PinnedMateriality(p Profile) (*MaterialityPredicate, error) {
+func PinnedMateriality(p cli.Profile) (*MaterialityPredicate, error) {
 	m := p.Materiality
 	switch {
 	case m.Predicate == "" && m.Digest == "":
 		return nil, nil
 	case m.Predicate == "" || m.Digest == "":
-		return nil, InputError("the profile's materiality predicate is not pinned: set it with `capsulectl --profile " + p.Name + " profile update --materiality FILE` (the user's to run)")
+		return nil, cli.InputError("the profile's materiality predicate is not pinned: set it with `capsulectl --profile " + p.Name + " profile update --materiality FILE` (the user's to run)")
 	}
 	// A built-in has no file to go missing: one this capsulectl does not
 	// ship, or ships with other bytes, refuses below.
 	if !strings.HasPrefix(m.Predicate, builtinMaterialityPrefix) {
 		if _, err := os.Stat(m.Predicate); errors.Is(err, fs.ErrNotExist) {
-			return nil, InputError("materiality predicate file missing (" + m.Predicate + "): re-pin it with `capsulectl --profile " + p.Name + " profile update --materiality FILE`, which is the user's to run")
+			return nil, cli.InputError("materiality predicate file missing (" + m.Predicate + "): re-pin it with `capsulectl --profile " + p.Name + " profile update --materiality FILE`, which is the user's to run")
 		}
 	}
 	predicate, err := LoadMaterialityPredicate(m.Predicate)
@@ -193,7 +194,7 @@ func PinnedMateriality(p Profile) (*MaterialityPredicate, error) {
 		return nil, err
 	}
 	if predicate.Digest != m.Digest {
-		return nil, InputError("materiality predicate changed since it was pinned (" + m.Predicate + "): re-pin it with `capsulectl --profile " + p.Name + " profile update --materiality FILE`, which is the user's to run")
+		return nil, cli.InputError("materiality predicate changed since it was pinned (" + m.Predicate + "): re-pin it with `capsulectl --profile " + p.Name + " profile update --materiality FILE`, which is the user's to run")
 	}
 	return predicate, nil
 }

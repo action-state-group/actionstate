@@ -1,10 +1,10 @@
-package cli
+package contractplugin
 
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
+	"github.com/action-state-group/capsule-cli/cli"
 	"strings"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
@@ -48,7 +48,7 @@ func declaredEvidenceClass(req map[string]any) []string {
 // ever needs the effects[] array, and tolerating the rest lets a hand-built
 // fixture omit them.
 func loadDiscoverEffects(path string) ([]effectBoundary, error) {
-	raw, err := ReadInput(path)
+	raw, err := cli.ReadInput(path)
 	if err != nil {
 		return nil, err
 	}
@@ -56,10 +56,10 @@ func loadDiscoverEffects(path string) ([]effectBoundary, error) {
 		Effects []effectBoundary `json:"effects"`
 	}
 	if err := json.Unmarshal(raw, &inventory); err != nil {
-		return nil, InputError("--discover must be discover --effects --format json output (invalid JSON)")
+		return nil, cli.InputError("--discover must be discover --effects --format json output (invalid JSON)")
 	}
 	if inventory.Effects == nil {
-		return nil, InputError("--discover must be discover --effects --format json output (no effects[] array found)")
+		return nil, cli.InputError("--discover must be discover --effects --format json output (no effects[] array found)")
 	}
 	return inventory.Effects, nil
 }
@@ -94,17 +94,17 @@ type mapRequirementResult struct {
 func mapRequirements(doc any, effects []effectBoundary) ([]mapRequirementResult, error) {
 	root, ok := doc.(map[string]any)
 	if !ok {
-		return nil, InputError("validated document is not a JSON object")
+		return nil, cli.InputError("validated document is not a JSON object")
 	}
 	reqsRaw, ok := root["requirements"].([]any)
 	if !ok {
-		return nil, InputError("validated document has no top-level requirements[] array; map expects an Evidence Contract shape (id, version, requirements[])")
+		return nil, cli.InputError("validated document has no top-level requirements[] array; map expects an Evidence Contract shape (id, version, requirements[])")
 	}
 	results := make([]mapRequirementResult, 0, len(reqsRaw))
 	for _, raw := range reqsRaw {
 		req, ok := raw.(map[string]any)
 		if !ok {
-			return nil, InputError("a requirements[] entry is not a JSON object")
+			return nil, cli.InputError("a requirements[] entry is not a JSON object")
 		}
 		id, _ := req["id"].(string)
 		names := declaredEvidenceClass(req)
@@ -154,37 +154,37 @@ func mapCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "map CONTRACT",
 		Short: "Read-only join: for each requirement, discovered systems whose declared evidence class matches (never infers equivalence; \"no source found\" otherwise)",
-		Args:  OneArg,
+		Args:  cli.OneArg,
 		RunE: func(c *cobra.Command, args []string) error {
 			schemaLoc, _ := c.Flags().GetString("schema")
 			if schemaLoc == "" {
-				return InputError("--schema is required (a path or URL to a JSON Schema, like contract validate)")
+				return cli.InputError("--schema is required (a path or URL to a JSON Schema, like contract validate)")
 			}
 			discoverPath, _ := c.Flags().GetString("discover")
 			if discoverPath == "" {
-				return InputError("--discover is required (a discover --effects --format json output file)")
+				return cli.InputError("--discover is required (a discover --effects --format json output file)")
 			}
 			format, _ := c.Flags().GetString("format")
 			if format != "text" && format != "json" {
-				return InputError("--format must be text or json")
+				return cli.InputError("--format must be text or json")
 			}
 
-			raw, e := ReadInput(args[0])
+			raw, e := cli.ReadInput(args[0])
 			if e != nil {
 				return e
 			}
 			doc, e := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
 			if e != nil {
-				return InputError("malformed JSON in " + args[0])
+				return cli.InputError("malformed JSON in " + args[0])
 			}
 			schema, schemaRaw, e := loadSchema(schemaLoc)
 			if e != nil {
-				return errors.Join(ErrInput, &schemaLoadError{loc: schemaLoc, err: e})
+				return schemaLoadFailure(schemaLoc, e)
 			}
 			report := ValidateContract(schema, schemaRaw, doc)
 			if !report.Valid {
 				printReport(c, args[0], report)
-				return ErrSchemaInvalid
+				return cli.Summary(ErrSchemaInvalid)
 			}
 
 			effects, e := loadDiscoverEffects(discoverPath)
@@ -197,7 +197,7 @@ func mapCommand() *cobra.Command {
 			}
 
 			if format == "json" {
-				return Output(c, map[string]any{"requirements": mapResultRows(results)})
+				return cli.Output(c, map[string]any{"requirements": mapResultRows(results)})
 			}
 			_, e = fmt.Fprint(c.OutOrStdout(), renderMapText(results))
 			return e

@@ -1,4 +1,4 @@
-// Package cli: the deterministic half of the retired capsule-judge harness,
+// Package judge: the deterministic half of the retired capsule-judge harness,
 // ported as three verbs -- `judge pin`, `judge drift`, `calibration
 // summarize` -- per the book-verbs design. These need no evidence book library:
 // each reads plain JSON files the caller supplies and prints a result: no
@@ -12,17 +12,16 @@
 // equivalent yet) -- same discipline as capsule_judge.capsules.judge_pin_digest:
 // two runs of the SAME judge configuration must produce the SAME pin even as
 // its measured stats move, which is what makes `judge drift` meaningful.
-package cli
+package judge
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"sort"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
+	"github.com/action-state-group/capsule-cli/cli"
 	"github.com/spf13/cobra"
 )
 
@@ -38,33 +37,9 @@ func calibrationCommands() *cobra.Command {
 	return calibration
 }
 
-// decodeJSONPreserveNumbers is decodeJSON (seal.go) plus UseNumber: sampling
-// params must distinguish an integer literal (digest-safe) from a float
-// literal (rejected, same rule canonical.JSONDigest already enforces) by the
-// exact text that was written, which plain float64 decoding cannot do --
-// 700000 and 700000.0 are indistinguishable as a Go float64 but not as JSON
-// text. Same convention as decodeBundleJSON/getCapsule elsewhere in this
-// package.
-func DecodeJSONPreserveNumbers(label string, raw []byte, v any) error {
-	if len(raw) > MaxInput {
-		return InputError("the input exceeds the 12 MiB size limit")
-	}
-	d := json.NewDecoder(bytes.NewReader(raw))
-	d.UseNumber()
-	d.DisallowUnknownFields()
-	if e := d.Decode(v); e != nil {
-		return InputError(jsonDecodeReason(label, e))
-	}
-	var extra any
-	if d.Decode(&extra) != io.EOF {
-		return InputError(label + " must hold exactly one JSON value; more follows it")
-	}
-	return nil
-}
-
 func twoArgs(c *cobra.Command, args []string) error {
 	if len(args) != 2 {
-		return InputError(fmt.Sprintf("%s takes exactly two positional arguments (got %d): %s", refusedCommand(c), len(args), c.Use))
+		return cli.InputError(fmt.Sprintf("%s takes exactly two positional arguments (got %d): %s", cli.RefusedCommand(c), len(args), c.Use))
 	}
 	return nil
 }
@@ -98,13 +73,13 @@ func validateSamplingParams(params map[string]any) error {
 			continue
 		case json.Number:
 			if canonical.IsFloat(v) {
-				return InputError("sampling_params[" + key + "] is not digest-safe: floats are forbidden (pre-scale to an integer, e.g. temperature_micros)")
+				return cli.InputError("sampling_params[" + key + "] is not digest-safe: floats are forbidden (pre-scale to an integer, e.g. temperature_micros)")
 			}
 			if canonical.IsUnsafeInt(v) {
-				return InputError("sampling_params[" + key + "] is not digest-safe: integer exceeds the safe range")
+				return cli.InputError("sampling_params[" + key + "] is not digest-safe: integer exceeds the safe range")
 			}
 		default:
-			return InputError("sampling_params[" + key + "] is not digest-safe: only string, bool, or integer values are allowed")
+			return cli.InputError("sampling_params[" + key + "] is not digest-safe: only string, bool, or integer values are allowed")
 		}
 	}
 	return nil
@@ -116,13 +91,13 @@ func validateSamplingParams(params map[string]any) error {
 // for capsule_id and BundleDigest -- this is not a second digest scheme.
 func judgePinDigest(input judgePinInput) (string, error) {
 	if input.ModelID == "" {
-		return "", InputError("model_id is required in the judge pin input: the judging model's id")
+		return "", cli.InputError("model_id is required in the judge pin input: the judging model's id")
 	}
 	if input.PromptDigest == "" {
-		return "", InputError("prompt_digest is required in the judge pin input: the SHA-256 digest of the judge prompt")
+		return "", cli.InputError("prompt_digest is required in the judge pin input: the SHA-256 digest of the judge prompt")
 	}
 	if input.AxesDigest == "" {
-		return "", InputError("axes_digest is required in the judge pin input: the SHA-256 digest of the scoring axes")
+		return "", cli.InputError("axes_digest is required in the judge pin input: the SHA-256 digest of the scoring axes")
 	}
 	if err := validateSamplingParams(input.SamplingParams); err != nil {
 		return "", err
@@ -140,7 +115,7 @@ func judgePinDigest(input judgePinInput) (string, error) {
 	}
 	digest, e := canonical.JSONDigest(canonicalDict)
 	if e != nil {
-		return "", errors.Join(InputError("the judge pin cannot be canonicalized (JCS): it holds a float or an integer outside the safe range"), e)
+		return "", errors.Join(cli.InputError("the judge pin cannot be canonicalized (JCS): it holds a float or an integer outside the safe range"), e)
 	}
 	return digest, nil
 }
@@ -153,21 +128,21 @@ func judgePinCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:   "pin FILE",
 		Short: "Compute a judge_pin_digest: JSON-DIGEST over model id, model version, sampling params, prompt digest, axes digest",
-		Args:  OneArg,
+		Args:  cli.OneArg,
 		RunE: func(c *cobra.Command, args []string) error {
-			raw, e := ReadInput(args[0])
+			raw, e := cli.ReadInput(args[0])
 			if e != nil {
 				return e
 			}
 			var input judgePinInput
-			if e := DecodeJSONPreserveNumbers(args[0], raw, &input); e != nil {
+			if e := cli.DecodeJSONPreserveNumbers(args[0], raw, &input); e != nil {
 				return e
 			}
 			digest, e := judgePinDigest(input)
 			if e != nil {
 				return e
 			}
-			return Output(c, judgePinResult{JudgePinDigest: digest})
+			return cli.Output(c, judgePinResult{JudgePinDigest: digest})
 		},
 	}
 }
@@ -192,19 +167,19 @@ func judgeDriftPinCommand() *cobra.Command {
 		Short: "Compare two judge-pin inputs: same reproducible judge, or a silent config change",
 		Args:  twoArgs,
 		RunE: func(c *cobra.Command, args []string) error {
-			rawA, e := ReadInput(args[0])
+			rawA, e := cli.ReadInput(args[0])
 			if e != nil {
 				return e
 			}
-			rawB, e := ReadInput(args[1])
+			rawB, e := cli.ReadInput(args[1])
 			if e != nil {
 				return e
 			}
 			var a, b judgePinInput
-			if e := DecodeJSONPreserveNumbers(args[0], rawA, &a); e != nil {
+			if e := cli.DecodeJSONPreserveNumbers(args[0], rawA, &a); e != nil {
 				return e
 			}
-			if e := DecodeJSONPreserveNumbers(args[1], rawB, &b); e != nil {
+			if e := cli.DecodeJSONPreserveNumbers(args[1], rawB, &b); e != nil {
 				return e
 			}
 			digestA, e := judgePinDigest(a)
@@ -215,7 +190,7 @@ func judgeDriftPinCommand() *cobra.Command {
 			if e != nil {
 				return e
 			}
-			return Output(c, judgeDriftPinResult{
+			return cli.Output(c, judgeDriftPinResult{
 				AJudgePinDigest: digestA, BJudgePinDigest: digestB, PinMatches: digestA == digestB,
 			})
 		},
@@ -235,27 +210,27 @@ type evaluationReportRecord struct {
 }
 
 func readReportSet(path string) ([]evaluationReportRecord, error) {
-	raw, e := ReadInput(path)
+	raw, e := cli.ReadInput(path)
 	if e != nil {
 		return nil, e
 	}
 	var records []evaluationReportRecord
-	if e := DecodeJSONPreserveNumbers(path, raw, &records); e != nil {
+	if e := cli.DecodeJSONPreserveNumbers(path, raw, &records); e != nil {
 		return nil, e
 	}
 	seen := make(map[string]bool, len(records))
 	for _, r := range records {
 		if r.CaseID == "" {
-			return nil, InputError("every report record requires a non-empty case_id")
+			return nil, cli.InputError("every report record requires a non-empty case_id")
 		}
 		if r.JudgePinDigest == "" {
-			return nil, InputError("report record " + r.CaseID + " requires a non-empty judge_pin_digest")
+			return nil, cli.InputError("report record " + r.CaseID + " requires a non-empty judge_pin_digest")
 		}
 		if r.Verdict == "" {
-			return nil, InputError("report record " + r.CaseID + " requires a non-empty verdict")
+			return nil, cli.InputError("report record " + r.CaseID + " requires a non-empty verdict")
 		}
 		if seen[r.CaseID] {
-			return nil, InputError("duplicate case_id in report set: " + r.CaseID)
+			return nil, cli.InputError("duplicate case_id in report set: " + r.CaseID)
 		}
 		seen[r.CaseID] = true
 	}
@@ -351,7 +326,7 @@ func judgeDriftReportsCommand() *cobra.Command {
 				rate := rateMicros(drifted, len(cases))
 				result.DriftRateMicros = &rate
 			}
-			return Output(c, result)
+			return cli.Output(c, result)
 		},
 	}
 }
@@ -382,28 +357,28 @@ type humanRatingRecord struct {
 }
 
 func readHumanRatings(path string) ([]humanRatingRecord, error) {
-	raw, e := ReadInput(path)
+	raw, e := cli.ReadInput(path)
 	if e != nil {
 		return nil, e
 	}
 	var records []humanRatingRecord
-	if e := DecodeJSONPreserveNumbers(path, raw, &records); e != nil {
+	if e := cli.DecodeJSONPreserveNumbers(path, raw, &records); e != nil {
 		return nil, e
 	}
 	seen := make(map[string]bool, len(records))
 	for _, r := range records {
 		if r.CaseID == "" {
-			return nil, InputError("every human-rating record requires a non-empty case_id")
+			return nil, cli.InputError("every human-rating record requires a non-empty case_id")
 		}
 		if r.AgreesWithJudge == nil && r.Rating == "" {
-			return nil, InputError("human-rating record " + r.CaseID + " needs either agrees_with_judge or rating")
+			return nil, cli.InputError("human-rating record " + r.CaseID + " needs either agrees_with_judge or rating")
 		}
 		// One canonical rating per case_id: a second, silently-overwriting
 		// rating for the same case is exactly the kind of dropped-without-a-
 		// trace input this codebase never accepts (same discipline as
 		// readReportSet's duplicate-case_id rejection).
 		if seen[r.CaseID] {
-			return nil, InputError("duplicate case_id in human-rating set: " + r.CaseID)
+			return nil, cli.InputError("duplicate case_id in human-rating set: " + r.CaseID)
 		}
 		seen[r.CaseID] = true
 	}
@@ -495,7 +470,7 @@ func calibrationSummarizeCommand() *cobra.Command {
 			if e != nil {
 				return e
 			}
-			return Output(c, calibrationSummarizeResult{Pins: summarizeCalibration(reports, ratings)})
+			return cli.Output(c, calibrationSummarizeResult{Pins: summarizeCalibration(reports, ratings)})
 		},
 	}
 }

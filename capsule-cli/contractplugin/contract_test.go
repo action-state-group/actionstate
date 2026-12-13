@@ -1,7 +1,9 @@
-package cli
+package contractplugin
 
 import (
 	"encoding/json"
+	"errors"
+	"github.com/action-state-group/capsule-cli/cli"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -54,7 +56,7 @@ func TestContractValidateNegativeFixtures(t *testing.T) {
 		t.Run(path, func(t *testing.T) {
 			out, e := invoke(t, "", "contract", "validate", path, "--schema", testSchema, "--json")
 			require.ErrorIs(t, e, ErrSchemaInvalid)
-			require.Equal(t, 1, ExitCode(e))
+			require.Equal(t, 1, cli.ExitCode(e))
 			var report map[string]any
 			require.NoError(t, json.Unmarshal([]byte(out), &report))
 			assert.Equal(t, false, report["valid"])
@@ -120,32 +122,32 @@ func TestContractValidateUsageErrors(t *testing.T) {
 	valid := filepath.Join("testdata", "contract", "positive", "outcome-claims-adjudication.json")
 	t.Run("missing --schema", func(t *testing.T) {
 		_, e := invoke(t, "", "contract", "validate", valid)
-		require.ErrorIs(t, e, ErrInput)
-		assert.Equal(t, 2, ExitCode(e))
+		require.ErrorIs(t, e, cli.ErrInput)
+		assert.Equal(t, 2, cli.ExitCode(e))
 	})
 	t.Run("document file does not exist", func(t *testing.T) {
 		_, e := invoke(t, "", "contract", "validate", "testdata/contract/does-not-exist.json", "--schema", testSchema)
-		require.ErrorIs(t, e, ErrInput)
-		assert.Equal(t, 2, ExitCode(e))
+		require.ErrorIs(t, e, cli.ErrInput)
+		assert.Equal(t, 2, cli.ExitCode(e))
 	})
 	t.Run("schema does not exist", func(t *testing.T) {
 		_, e := invoke(t, "", "contract", "validate", valid, "--schema", "testdata/contract/does-not-exist-schema.json")
-		require.ErrorIs(t, e, ErrInput)
-		assert.Equal(t, 2, ExitCode(e))
-		assert.Contains(t, SafeError(e), "does-not-exist-schema.json")
+		require.ErrorIs(t, e, cli.ErrInput)
+		assert.Equal(t, 2, cli.ExitCode(e))
+		assert.Contains(t, cli.SafeError(e), "does-not-exist-schema.json")
 	})
 	t.Run("document is not valid JSON", func(t *testing.T) {
 		dir := t.TempDir()
 		bad := filepath.Join(dir, "bad.json")
 		require.NoError(t, os.WriteFile(bad, []byte("{not json"), 0o600))
 		_, e := invoke(t, "", "contract", "validate", bad, "--schema", testSchema)
-		require.ErrorIs(t, e, ErrInput)
-		assert.Equal(t, 2, ExitCode(e))
+		require.ErrorIs(t, e, cli.ErrInput)
+		assert.Equal(t, 2, cli.ExitCode(e))
 	})
 	t.Run("no positional file argument", func(t *testing.T) {
 		_, e := invoke(t, "", "contract", "validate", "--schema", testSchema)
-		require.ErrorIs(t, e, ErrInput)
-		assert.Equal(t, 2, ExitCode(e))
+		require.ErrorIs(t, e, cli.ErrInput)
+		assert.Equal(t, 2, cli.ExitCode(e))
 	})
 }
 
@@ -182,4 +184,21 @@ func TestContractValidateNativeShapeWithoutProfile(t *testing.T) {
 	require.ErrorIs(t, e, ErrSchemaInvalid)
 	assert.Contains(t, out, "at requirements/0: at requirements/0/status: field is not permitted here")
 	assert.NotContains(t, out, `missing required property "profile"`)
+}
+
+// A refusal names the problem and exits 2, as it did in the core.
+func TestContractDiffNeedsTwoFiles(t *testing.T) {
+	_, err := invoke(t, "", "contract", "diff", "only-one.json")
+	require.Error(t, err)
+	assert.Equal(t, 2, cli.ExitCode(err))
+	assert.Contains(t, cli.SafeError(err), "takes exactly two contract files")
+}
+
+// An outcome the command already printed keeps its one-line summary and exit
+// code 1 through the plugin's own binary.
+func TestInvalidAndBreakingOutcomesKeepTheirSummaryAndExitCode(t *testing.T) {
+	for _, err := range []error{cli.Summary(ErrSchemaInvalid), cli.Summary(ErrBreaking)} {
+		assert.Equal(t, 1, cli.ExitCode(err))
+		assert.Equal(t, errors.Unwrap(err).Error(), cli.SafeError(err))
+	}
 }
