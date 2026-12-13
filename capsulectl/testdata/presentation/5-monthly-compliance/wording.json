@@ -5,6 +5,7 @@
  "entries": {
   "layout.grouping": "groups",
   "report.contract_ref": "eu-ai-act-obligations@0.4.0",
+  "report.rubric_version": "1 (synthetic)",
   "report.regulation": "Regulation (EU) 2024/1689 (the EU AI Act)",
   "report.quality_protocol": "Example double-judging protocol",
   "report.quality_cadence": "Monthly",

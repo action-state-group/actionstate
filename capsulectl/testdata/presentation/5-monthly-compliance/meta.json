@@ -1,10 +1,10 @@
 {
   "card": "obligation",
-  "emitted_by": "capsulectl book report build --bundle bundle.json --card obligation --wording wording.json --wording-digest f1abda8bc79a7d0039679ead0f09f1752a270b4c4cd9a289c71f6390a0fc3f6b --out page.html",
+  "emitted_by": "capsulectl book report build --bundle bundle.json --card obligation --wording wording.json --wording-digest dbe11677197c0acd378aa7da7944e34c4caeaa792b1120730406587f1bbd1273 --out page.html",
   "kind": "monthly-compliance",
   "page": "written",
   "rerender": "report-build",
   "verify": "VALID",
   "wording": "wording.json",
-  "wording_sha256": "f1abda8bc79a7d0039679ead0f09f1752a270b4c4cd9a289c71f6390a0fc3f6b"
+  "wording_sha256": "dbe11677197c0acd378aa7da7944e34c4caeaa792b1120730406587f1bbd1273"
 }
