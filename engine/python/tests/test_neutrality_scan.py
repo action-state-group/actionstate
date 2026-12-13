@@ -15,12 +15,12 @@ from pathlib import Path
 import pytest
 import yaml
 
-GITHUB = Path(__file__).resolve().parents[2] / ".github"
+GITHUB = Path(__file__).resolve().parents[3] / ".github"
 SCANNER = GITHUB / "neutrality_scan.py"
 TERM = "zzmadeupterm"
 VERDICT = (
     "neutrality: content check failed. Details are withheld from CI logs; "
-    "AGENTS.md says how a maintainer sees them.\n"
+    "engine/AGENTS.md says how a maintainer sees them.\n"
 )
 
 
@@ -30,9 +30,9 @@ def _scan_step_env() -> dict:
         step
         for job in workflow["jobs"].values()
         for step in job["steps"]
-        if "neutrality_scan.py" in step.get("run", "")
+        if "python .github/neutrality_scan.py" in step.get("run", "")
     ]
-    assert [s["run"] for s in steps] == ["python .github/neutrality_scan.py ."]
+    assert [s["run"] for s in steps] == ['python .github/neutrality_scan.py "$SCAN_ROOT"']
     return steps[0]["env"]
 
 

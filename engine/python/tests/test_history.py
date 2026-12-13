@@ -34,7 +34,7 @@ from capsule_engine.report.live_check import _wired
 
 REPO = Path(__file__).resolve().parents[2]
 EVERYDAY = REPO / "python" / "capsule_engine" / "packs" / "catalog" / "everyday"
-STEPS = REPO / "conformance-vectors" / "guard" / "v0" / "inputs" / "everyday-actions"
+STEPS = REPO.parent / "vectors" / "engine" / "guard" / "v0" / "inputs" / "everyday-actions"
 SIGNER = LocalSigner(key_id="history-test", secret=b"history-test-secret")
 
 

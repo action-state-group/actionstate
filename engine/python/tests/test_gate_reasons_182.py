@@ -106,7 +106,7 @@ def test_an_unrecorded_role_or_class_reads_as_details_to_this_recipient():
     assert first_share_reason("somebody_new", ["phone"]) == "Asks: first time sharing your phone with this recipient."
 
 
-TABLE = json.loads((Path(__file__).parents[2] / "conformance-vectors" / "guard" / "reasons" / "gate-reasons.json").read_text())
+TABLE = json.loads((Path(__file__).parents[3] / "vectors" / "engine" / "guard" / "reasons" / "gate-reasons.json").read_text())
 
 
 def test_the_sentences_are_the_shared_tables():

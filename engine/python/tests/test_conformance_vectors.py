@@ -129,9 +129,9 @@ def test_a_case_frozen_on_a_pack_that_is_not_embedded_is_found(tool_copy, capsys
 
 
 def test_seeding_with_a_pack_freezes_every_case_on_it(tool_copy):
-    out = tool_copy.seed(ROOT / "conformance-vectors" / "guard" / "v0" / "inputs" / "caps-held", "everyday-0.3.5")
+    out = tool_copy.seed(ROOT.parent / "vectors" / "engine" / "guard" / "v0" / "inputs" / "caps-held", "everyday-0.3.5")
     assert out.name == "caps-held-everyday-0.3.5.json"
     cases = json.loads(out.read_text())["cases"]
     assert cases and all(c["pack"] == "everyday-0.3.5" and c["frozen"] is True for c in cases)
     with pytest.raises(ValueError):
-        tool_copy.seed(ROOT / "conformance-vectors" / "guard" / "v0" / "inputs" / "caps-held", "everyday-0.0.1")
+        tool_copy.seed(ROOT.parent / "vectors" / "engine" / "guard" / "v0" / "inputs" / "caps-held", "everyday-0.0.1")

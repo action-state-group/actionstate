@@ -52,7 +52,7 @@ capsule-engine admission evaluate --pack pack-definition.json [--pack-id ID --di
 
 `--pack` is a compiled admission `pack-definition.json`; with `--pack-id` and `--digest` it must be
 exactly that pack. The input is JSON read from `--input` or stdin, in the form of a vector's `input`
-(`conformance-vectors/admission/v0/cases.json`, `admission.DecodeInputs`): unknown members and
+(`vectors/engine/admission/v0/cases.json`, `admission.DecodeInputs`): unknown members and
 times that are not RFC 3339 are refused. Stdout is one JSON object: `verdict`, `source`, `tier`
 (null when none), `band`, `rows`, `asks`, `pack` (`id`, `digest`), `block` (the admission_decision
 block as JCS text) and `block_sha256`. Exit status 0 means a decision was made, whatever its verdict;
@@ -71,7 +71,7 @@ its result (a row not read included), as the pack names them, and its `nonce` is
 without a tier (a NO), which is not sealed. `admits_deal` says whether an agreement may cite the
 admit: true for GO and for LIMIT at a tier that holds the deal's band, false otherwise. The library
 call is `Decision.Admit(AdmitRefs)` (Rust `Decision::admit`), decided the same in both languages over
-`conformance-vectors/admission/v0/admit.json`.
+`vectors/engine/admission/v0/admit.json`.
 
 `capsule-engine admission validate --pack pack-definition.json [--pack-id ID --digest SHA256]`
 loads the pack exactly as `admission evaluate` does (`admission.Load`, or `admission.LoadPinned`
@@ -79,7 +79,7 @@ with the pin) and decides nothing. A `--pack-id` or `--digest` given empty is re
 ..., "definition_digest": ...}` (the SHA-256 of the pack file's bytes, the value `--digest` pins); exit 2 prints nothing on stdout
 and the loader's refusal as one line on stderr, so a pack author or tool learns whether the
 evaluator accepts a pack without a copy of the loader. Its tests run the loader's whole refusal
-corpus (`conformance-vectors/admission/v0/refusals.json`) through it. It reads only the compiled
+corpus (`vectors/engine/admission/v0/refusals.json`) through it. It reads only the compiled
 pack: compiling a `pack-source.yaml` stays with evidencebook-skills' `pack_compile.py`. A live
 (guard) pack is validated by the Python package's `capsule-engine packs validate --pack DIR` (pip
 `capsule-engine`), because the live loader is Python's; its `definition_digest` is the SHA-256 over

@@ -1,26 +1,32 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Local checks (asg-agent-team-ethan#409, #844). Runs the commands CI runs,
-# with the same flags, and exits non-zero if any of them fails.
+# Local checks of the engine (asg-agent-team-ethan#409, #844). Runs the commands
+# CI's engine workflow (.github/workflows/engine.yml) runs, with the same flags,
+# and exits non-zero if any of them fails. Run it from engine/; the repository's
+# scripts/pre-push.sh runs it with --light when a change touches engine/ or
+# vectors/engine/.
 #
-#   scripts/check.sh --light   before a push (.asg-local-check)
-#   scripts/check.sh           the full check
+#   engine/scripts/check.sh --light   before a push
+#   engine/scripts/check.sh           the full check
 #
-# --light runs lint, vet, format and the DCO check, plus the tests the commits
+# --light runs lint, vet and format, plus the tests the commits
 # since the base branch touch (light_plan below names them); pull requests run
 # the rest. --plan prints what --light would add for the changed paths read
 # from stdin, and runs nothing. When a job you expect on a pull request is
 # missing or skipped on its head, run the full check.
 #
-# The full check runs what the pull request and main workflows run: ci.yml,
-# conformance.yml, slow-suites.yml, the vendor-drift.yml checks, the
-# publish-python.yml build, and dco.yml's sign-off check on the commits since
-# the base branch (CHECK_DCO_BASE, default origin/main). In both modes the
+# The full check runs what the engine workflow runs: its python, wheel, go,
+# rust, packs, pack-sources, vectors and vendor-drift jobs, and the package
+# build. In both modes the
 # groups run at the same time after one shared install, so the wall time is
 # the longest group's; pytest runs in parallel too, the same tests as a serial
 # `pytest -q`. The full check's vendor-drift clones scitt-payload-binding and
 # tau2-bench (shallow, about 450 MB) at their default branches' heads. Not run
 # locally: neutrality.yml (its term list is a CI-only secret).
+# The base the light selection compares with is CHECK_BASE (a ref or commit,
+# default origin/main). Changed paths are read as engine/ and vectors/engine/
+# paths and translated to the layout this script's rules name (the engine tree's
+# own root, and conformance-vectors/ for vectors/engine/).
 #
 # Needs Python 3.12, and 3.11 for the full check (with uv on PATH, `uv python install` fetches
 # them when missing; without uv, python3.12 and python3.11 on PATH), Go at
@@ -36,7 +42,7 @@ case "$#:${1-}" in
   1:--light) mode=light ;;
   1:--plan) mode=plan ;;
   *)
-    echo "usage: scripts/check.sh [--light | --plan]" >&2
+    echo "usage: engine/scripts/check.sh [--light | --plan]" >&2
     exit 2
     ;;
 esac
@@ -49,12 +55,12 @@ cache="${XDG_CACHE_HOME:-$HOME/.cache}/capsule-engine-check"
 step() { printf '\n== %s\n' "$*"; }
 
 # light_plan: reads changed paths, one per line, and prints the test steps the
-# light run adds to lint, vet, format and dco. The groups are not narrowed to
+# light run adds to lint, vet, format. The groups are not narrowed to
 # single tests: tests reach files through imports, other test modules and
 # scans of the docs. A shared input selects every language that reads it, and
 # a path no rule names runs every test group.
 light_plan() {
-  local path dir pytest="" gen="" release="" gotest="" race="" cargo="" vectors="" packs="" sources=""
+  local path dir pytest="" gen="" gotest="" race="" cargo="" vectors="" packs="" sources=""
   while IFS= read -r path; do
     [[ -n "$path" ]] || continue
     case "$path" in
@@ -73,8 +79,8 @@ light_plan() {
       *pack-source.yaml | scripts/check_pack_sources.py) sources=1 ;;
     esac
     case "$path" in
-      python/capsule_engine/*) pytest=1 release=1 vectors=1 packs=1 ;;
-      python/*) pytest=1 release=1 ;;
+      python/capsule_engine/*) pytest=1 vectors=1 packs=1 ;;
+      python/*) pytest=1 ;;
       go/README.md | go/CHANGELOG.md) pytest=1 ;;
       go/*)
         gotest=1 pytest=1 packs=1
@@ -94,15 +100,13 @@ light_plan() {
       conformance-vectors/*) gotest=1 pytest=1 ;;
       rust/*) cargo=1 ;;
       scripts/*vectors*.py) pytest=1 vectors=1 ;;
-      .github/*) release=1 ;;
       LICENSE | .gitignore | .asg-local-check) ;;
       scripts/* | docs/* | examples/* | *.md) pytest=1 ;;
-      *) pytest=1 release=1 gotest=1 cargo=1 vectors=1 packs=1 gen=1 ;;
+      *) pytest=1 gotest=1 cargo=1 vectors=1 packs=1 gen=1 ;;
     esac
   done
   [[ -z "$pytest" ]] || echo "pytest"
   [[ -z "$gen" ]] || echo "gen-packs-tests"
-  [[ -z "$release" ]] || echo "release-tests"
   [[ -z "$gotest" ]] || echo "go-test"
   [[ -z "$race" ]] || echo "go-race$race"
   [[ -z "$cargo" ]] || echo "cargo-test"
@@ -117,22 +121,24 @@ if [[ "$mode" == plan ]]; then
 fi
 mkdir -p "$cache"
 
-# The base branch the light selection and the DCO check compare with.
-dco_base="${CHECK_DCO_BASE:-origin/main}"
-if [[ "$dco_base" == origin/* ]]; then
-  step "fetch $dco_base"
-  git fetch -q origin "${dco_base#origin/}"
+# The base the light selection compares with.
+check_base="${CHECK_BASE:-origin/main}"
+if [[ "$check_base" == origin/* ]]; then
+  step "fetch $check_base"
+  git fetch -q origin "${check_base#origin/}"
 fi
 
 plan=""
 if [[ "$mode" == light ]]; then
   # Each assigned alone, so a missing base or a failing diff fails the run
   # instead of selecting nothing.
-  base="$(git merge-base HEAD "$dco_base")"
-  changed="$(git -c core.quotepath=off diff --name-only --no-renames "$base" HEAD)"
+  base="$(git merge-base HEAD "$check_base")"
+  # Assigned first, so a failing diff fails the run instead of selecting nothing.
+  changed="$(git -c core.quotepath=off diff --name-only --no-renames "$base" HEAD -- . ../vectors/engine)"
+  changed="$(sed -n -e 's#^engine/##p' -e 's#^vectors/engine/#conformance-vectors/#p' <<<"$changed")"
   plan="$(light_plan <<<"$changed")"
-  step "light: tests selected for $dco_base..HEAD"
-  echo "${plan:-none (lint, vet, format and dco only)}"
+  step "light: tests selected for $check_base..HEAD"
+  echo "${plan:-none (lint, vet and format only)}"
 fi
 # planned STEP: the step's arguments, or fails when the plan does not name it.
 planned() {
@@ -157,9 +163,9 @@ python_for() { # python_for 3.12 -> path of an interpreter of that version
 }
 
 # The pins CI checks out, read from the workflows so there is one source.
-anchor_pin=$(grep -o 'capsule-anchor @ git+[^"]*' .github/workflows/ci.yml)
+anchor_pin=$(grep -o 'capsule-anchor @ git+[^"]*' ../.github/workflows/engine.yml)
 skills_ref=$(awk '/repository: action-state-group\/evidencebook-skills/{getline; print $2; exit}' \
-  .github/workflows/conformance.yml)
+  ../.github/workflows/engine.yml)
 [[ -n "$anchor_pin" && -n "$skills_ref" ]] || { echo "could not read the pins from the workflows" >&2; exit 1; }
 
 # clone_at DIR URL [REF]: a cached checkout at REF, or a fresh shallow clone
@@ -189,7 +195,7 @@ elif [[ "$(venv_version)" != 3.12 ]]; then
   exit 1
 fi
 py="$venv/bin/python"
-step "install (ci.yml test; conformance packs, pack-sources; publish-python build)"
+step "install (engine.yml python, packs, pack-sources; package build)"
 "$py" -m pip install -q -e "./python[dev]" "$anchor_pin" pyyaml rfc8785 build twine
 
 # Every group below reads the checkout and writes only under its own temporary
@@ -212,22 +218,20 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 group_python() {
-  step "ruff (ci.yml test)"
+  step "ruff (engine.yml python)"
   "$venv/bin/ruff" check --config python/pyproject.toml .
-  step "pytest, all of it (ci.yml test; slow-suites.yml generate-go-packs-tests)"
+  step "pytest, all of it (engine.yml python, generate-go-packs-tests)"
   (cd python && "$py" -m pytest -q -n auto)
-  step "release helper tests (ci.yml test)"
-  (cd python && "$py" -m pytest -q ../.github/test_release.py)
 }
 
 group_wheel() {
   for v in 3.11 3.12; do
-    step "clean-room wheel, Python $v (ci.yml clean-room-wheel)"
+    step "clean-room wheel, Python $v (engine.yml clean-room-wheel)"
     (cd python && PYTHON="$(python_for "$v")" bash scripts/clean_room_wheel.sh)
   done
   # From a clean export of the tree, as clean_room_wheel.sh builds: a build in
   # python/ writes build/ and *.egg-info there while pytest imports from it.
-  step "build and twine check (publish-python.yml build)"
+  step "build and twine check (the package build)"
   # Under $logs, which the EXIT trap removes, so a failed build leaves nothing.
   local work
   work="$(mktemp -d "$logs/build.XXXXXX")"
@@ -237,7 +241,7 @@ group_wheel() {
 }
 
 group_go() {
-  step "go (conformance.yml go)"
+  step "go (engine.yml go)"
   cd go
   export GOWORK=off
   test -z "$(gofmt -l .)" || { gofmt -l .; return 1; }
@@ -246,7 +250,7 @@ group_go() {
 }
 
 group_rust() {
-  step "rust (conformance.yml rust)"
+  step "rust (engine.yml rust)"
   cd rust
   rustup toolchain install
   cargo fmt --check
@@ -255,42 +259,23 @@ group_rust() {
 }
 
 group_packs() {
-  step "packs (conformance.yml packs)"
+  step "packs (engine.yml packs)"
   "$py" scripts/generate_go_packs.py --check
-  step "pack-sources (conformance.yml pack-sources), evidencebook-skills at $skills_ref"
+  step "pack-sources (engine.yml pack-sources), evidencebook-skills at $skills_ref"
   clone_at "$cache/evidencebook-skills" https://github.com/action-state-group/evidencebook-skills.git "$skills_ref"
   "$py" scripts/check_pack_sources.py "$cache/evidencebook-skills"
-  step "vectors (slow-suites.yml vectors)"
+  step "vectors (engine.yml vectors)"
   "$py" scripts/conformance_vectors.py --check
   "$py" scripts/referee_vectors.py --check
 }
 
 group_vendor_drift() {
-  step "vendor-drift (vendor-drift.yml), upstream default branches"
+  step "vendor-drift (engine.yml vendor-drift), upstream default branches"
   clone_at "$cache/scitt-payload-binding" https://github.com/action-state-group/scitt-payload-binding.git
   "$py" python/scripts/vendor_cpb_registry.py --check "$cache/scitt-payload-binding"
   clone_at "$cache/tau2-bench" https://github.com/sierra-research/tau2-bench.git
   "$py" python/scripts/vendor_tau2_airline_conversations.py --check \
     --tau2-results-dir "$cache/tau2-bench/data/tau2/results/final"
-}
-
-# dco.yml: every commit the pull request adds carries a sign-off, matched as
-# dco.yml matches it. The base is the branch the pull request targets,
-# origin/main unless CHECK_DCO_BASE names another ref.
-group_dco() {
-  step "dco (dco.yml), commits in $dco_base..HEAD"
-  local base shas missing=0 sha
-  base="$(git merge-base HEAD "$dco_base")"
-  # Assigned first, so a failing rev-list fails the group instead of
-  # checking nothing.
-  shas="$(git rev-list "$base..HEAD")"
-  for sha in $shas; do
-    if ! git log --format=%B -n 1 "$sha" | grep -qiE "^Signed-off-by: .+ <.+@.+>"; then
-      echo "missing Signed-off-by: $(git log --format='%h %s' -n 1 "$sha")"
-      missing=1
-    fi
-  done
-  return "$missing"
 }
 
 # The light groups: lint, vet and format always, tests as the plan names them.
@@ -304,10 +289,6 @@ group_light_python() {
   if planned gen-packs-tests >/dev/null; then
     step "pytest tests/test_generate_go_packs.py"
     (cd python && "$py" -m pytest -q -n auto tests/test_generate_go_packs.py)
-  fi
-  if planned release-tests >/dev/null; then
-    step "release helper tests"
-    (cd python && "$py" -m pytest -q ../.github/test_release.py)
   fi
 }
 
@@ -359,9 +340,9 @@ group_light_packs() {
 }
 
 if [[ "$mode" == light ]]; then
-  groups=(light_python light_go light_rust light_packs dco)
+  groups=(light_python light_go light_rust light_packs)
 else
-  groups=(python wheel go rust packs vendor_drift dco)
+  groups=(python wheel go rust packs vendor_drift)
 fi
 set -m
 for g in "${groups[@]}"; do

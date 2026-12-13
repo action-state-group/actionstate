@@ -1,11 +1,11 @@
 {
- "source": "conformance-vectors/guard/v0/inputs/inference",
+ "source": "../vectors/engine/guard/v0/inputs/inference",
  "cases": [
   {
    "case": "allow-list-listed",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/allow-list-listed.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/allow-list-listed.json",
    "input_sha256": "bf9a74931a1f15a6585afee71b1075d231c31f6731138c26abce33a778a35546",
    "expected": {
     "steps": [
@@ -60,7 +60,7 @@
    "case": "allow-list-unlisted-asks",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/allow-list-unlisted-asks.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/allow-list-unlisted-asks.json",
    "input_sha256": "facf5ed5357cbc4788237de6e4e50bcf178589c5243ddc39c1c01d83ec58e791",
    "expected": {
     "steps": [
@@ -115,7 +115,7 @@
    "case": "allow-list-unlisted",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/allow-list-unlisted.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/allow-list-unlisted.json",
    "input_sha256": "0a819553aae3c2ad4c99db80dc32fb1aed88636c7094030f2eabe148484c1d06",
    "expected": {
     "steps": [
@@ -170,7 +170,7 @@
    "case": "at-both-caps",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/at-both-caps.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/at-both-caps.json",
    "input_sha256": "ea61e2cd8989ede828c21cb404669e8c0f59f480157387301604bc997e55cf34",
    "expected": {
     "steps": [
@@ -225,7 +225,7 @@
    "case": "deny-list-listed",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/deny-list-listed.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/deny-list-listed.json",
    "input_sha256": "85a7aa752716a25c1526ea791091044b70a292c4222753a35b0bd44262aa40a5",
    "expected": {
     "steps": [
@@ -280,7 +280,7 @@
    "case": "deny-list-payee-fingerprint-kind-missing",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/deny-list-payee-fingerprint-kind-missing.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/deny-list-payee-fingerprint-kind-missing.json",
    "input_sha256": "b1554a9201907b4b25073b2ba9c89da056bc8dcb309dd522b8c3b92529ccaee4",
    "expected": {
     "steps": [
@@ -336,7 +336,7 @@
    "case": "deny-list-payee-fingerprint-listed",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/deny-list-payee-fingerprint-listed.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/deny-list-payee-fingerprint-listed.json",
    "input_sha256": "a0a6efabf42c673633c2f83bce685db4f010465a23b76a9f7d6c5d7ad45f020d",
    "expected": {
     "steps": [
@@ -391,7 +391,7 @@
    "case": "deny-list-payee-fingerprint-none-sealed",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/deny-list-payee-fingerprint-none-sealed.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/deny-list-payee-fingerprint-none-sealed.json",
    "input_sha256": "2f12d6b5e9f1cde4dcdfa895d696e896e8b8ffa3650d5e9109a548cafb083363",
    "expected": {
     "steps": [
@@ -447,7 +447,7 @@
    "case": "deny-list-payee-fingerprint-other-alg",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/deny-list-payee-fingerprint-other-alg.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/deny-list-payee-fingerprint-other-alg.json",
    "input_sha256": "ef4bf2a77d1a3cffc5faa27636cca7e3c91ba677ac18c356f44cedd8a10e9535",
    "expected": {
     "steps": [
@@ -503,7 +503,7 @@
    "case": "deny-list-payee-fingerprint-unlisted",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/deny-list-payee-fingerprint-unlisted.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/deny-list-payee-fingerprint-unlisted.json",
    "input_sha256": "e35112b9c1dc5389b965f32b530ffce0a0abb14719ca52e56fe80ca5d7adaf53",
    "expected": {
     "steps": [
@@ -558,7 +558,7 @@
    "case": "deny-list-unlisted",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/deny-list-unlisted.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/deny-list-unlisted.json",
    "input_sha256": "7abf812d63d215cfcd1fa00b8c324b68065dee63894d9e57edb3b318fc8c55e1",
    "expected": {
     "steps": [
@@ -613,7 +613,7 @@
    "case": "exchange-id-and-digest-both",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/exchange-id-and-digest-both.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/exchange-id-and-digest-both.json",
    "input_sha256": "cd5a2f0ad22bac59f15cb9492e98ad5c0e7bf0e56784772b254627374ab46dfb",
    "expected": {
     "error": "ValueError"
@@ -623,7 +623,7 @@
    "case": "free-peer",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/free-peer.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/free-peer.json",
    "input_sha256": "62e713dfbc6aebda6057156a0514170fe3a9b510ded82bed9a332f5c065b0182",
    "expected": {
     "steps": [
@@ -678,7 +678,7 @@
    "case": "missing-exchange-id",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/missing-exchange-id.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/missing-exchange-id.json",
    "input_sha256": "e824498c2b03527a0e389c7ee63bcf34f373b1972263274091148d927eb1d9a3",
    "expected": {
     "steps": [
@@ -734,7 +734,7 @@
    "case": "missing-output-rate",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/missing-output-rate.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/missing-output-rate.json",
    "input_sha256": "386fa65d4f911eaf3c126f61f173bb7fe092d93603048d6f2073f483b091d6ab",
    "expected": {
     "steps": [
@@ -790,7 +790,7 @@
    "case": "missing-price-no-profile",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/missing-price-no-profile.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/missing-price-no-profile.json",
    "input_sha256": "c053abc843660ec3f669809e47b1fbb181572b72555f3e73ef9638e2d67e2ced",
    "expected": {
     "steps": [
@@ -846,7 +846,7 @@
    "case": "missing-price",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/missing-price.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/missing-price.json",
    "input_sha256": "e55bd16ee6c4d6298c397883dc554c6d2279e7df6ad97ba33c79d2b81391852b",
    "expected": {
     "steps": [
@@ -902,7 +902,7 @@
    "case": "over-both-caps",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/over-both-caps.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/over-both-caps.json",
    "input_sha256": "7ed79bd1cdccf89be877f4cfbd226cea04f0f1718a4474213d74c53b1d83aea7",
    "expected": {
     "steps": [
@@ -957,7 +957,7 @@
    "case": "over-the-input-cap",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/over-the-input-cap.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/over-the-input-cap.json",
    "input_sha256": "a0470933627874ce99f436032da6b3ba42b773641c7c0ce2839fb9428839ce23",
    "expected": {
     "steps": [
@@ -1012,7 +1012,7 @@
    "case": "over-the-output-cap",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/over-the-output-cap.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/over-the-output-cap.json",
    "input_sha256": "efac1d27f5703e9353501975966c2986799990e2eca66bea55d93c929d9c5a7d",
    "expected": {
     "steps": [
@@ -1067,7 +1067,7 @@
    "case": "priced-no-profile",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/priced-no-profile.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/priced-no-profile.json",
    "input_sha256": "7d3e8a651d7ae96ea7bcf079f58e58c2816e1b2b31e714babdd2cba4e121c31e",
    "expected": {
     "steps": [
@@ -1122,7 +1122,7 @@
    "case": "same-exchange-twice",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/same-exchange-twice.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/same-exchange-twice.json",
    "input_sha256": "6b3d753f4cc1d523353ecdb077700f7c43fea7f0b95e32c31a79e520b9d51dde",
    "expected": {
     "steps": [
@@ -1221,7 +1221,7 @@
    "case": "sealed-exchange-id-digest",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/sealed-exchange-id-digest.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/sealed-exchange-id-digest.json",
    "input_sha256": "e97dd6d77e70b6a1a2a471aa9b577217dceaad9b8f79a8ab7d232af08be5c7f7",
    "expected": {
     "steps": [
@@ -1276,7 +1276,7 @@
    "case": "two-exchanges-same-peer",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/two-exchanges-same-peer.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/two-exchanges-same-peer.json",
    "input_sha256": "2aaadae78c79506b07d42d550a7ec9671f1295d8fc89aa66aaf4d39879b9aca6",
    "expected": {
     "steps": [
@@ -1375,7 +1375,7 @@
    "case": "under-both-caps",
    "kind": "action-ledger",
    "pack": "inference-0.1.0",
-   "input": "conformance-vectors/guard/v0/inputs/inference/under-both-caps.json",
+   "input": "../vectors/engine/guard/v0/inputs/inference/under-both-caps.json",
    "input_sha256": "1c4b5c3853b93bdf065ca395840abb207db248c4e5ba7fff8e37a1bf3c1885d7",
    "expected": {
     "steps": [

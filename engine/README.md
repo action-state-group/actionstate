@@ -164,7 +164,7 @@ Never an overall pass/fail, never "coverage". `capsule-engine packs preflight --
 `go/` is the Go module `github.com/action-state-group/capsule-engine/go`, the
 Go implementation of the guard for the everyday, seller and inference packs. The Python
 guard above is the reference, and CI decides the shared vectors in
-`conformance-vectors/guard/v0` with both: the Go side in
+`vectors/engine/guard/v0` with both: the Go side in
 `.github/workflows/conformance.yml`, on every push to `main` and on pull requests that
 touch its inputs, and the Python side in `.github/workflows/slow-suites.yml`, on pushes
 to `main` and pull requests that touch its inputs, nightly, and on manual runs. See
@@ -181,7 +181,7 @@ that decided it, as the `admission_decision` block a caller seals. The pack stat
 thresholds; the evaluator does the band, tier, freshness and count math. One
 evaluator in two languages: the Go package `go/admission` and the Rust crate
 `rust/capsule-engine` (module `admission`, beside `guard`, the Rust port of the
-guard for the inference pack). Both decide `conformance-vectors/admission/v0` (the
+guard for the inference pack). Both decide `vectors/engine/admission/v0` (the
 shared cases, the loader's refusals and `admission-baseline@1`'s fixtures) the
 same in CI. Neither reads YAML. The Rust crate is not published; a consumer pins it by git
 commit.

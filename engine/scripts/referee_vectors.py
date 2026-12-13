@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Write, or check, the shared referee vectors the Python referee and the Go
-``go/referee`` package both decide (``conformance-vectors/referee/v0/cases.json``).
+``go/referee`` package both decide (``vectors/engine/referee/v0/cases.json``).
 
 A case is the inputs of one check and its ``expected`` outcome:
 
@@ -44,7 +44,7 @@ from capsule_engine import referee
 from capsule_engine.referee import RefereeError
 
 ROOT = Path(__file__).resolve().parent.parent
-CASES = ROOT / "conformance-vectors" / "referee" / "v0" / "cases.json"
+CASES = ROOT.parent / "vectors" / "engine" / "referee" / "v0" / "cases.json"
 #: The Results the frozen Python judge seals for the lab faults of ``tests/test_referee.py``: real judge
 #: output, one per scenario, that ``go/referee``'s check (AAC's Evidence Result gate) must accept
 #: (capsule-engine#318). Written once by ``--generate-judge-results``; ``--check`` holds Python to them.

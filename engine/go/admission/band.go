@@ -4,7 +4,7 @@
 // evaluator does the math (the value band, the tier, the card's freshness,
 // counts and denominators); a pack states thresholds only. The Rust crate
 // (rust/capsule-engine, module admission) is the same evaluator, and both
-// decide conformance-vectors/admission/v0 the same.
+// decide vectors/engine/admission/v0 the same.
 //
 // Like the guard, the evaluator decides and its caller seals.
 package admission

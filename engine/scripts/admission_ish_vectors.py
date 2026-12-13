@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write conformance-vectors/admission/v0/inference-service-history.json, the
+"""Write vectors/engine/admission/v0/inference-service-history.json, the
 shared vectors for InferenceServiceHistoryCounts (go/admission) and
 inference_service_history_counts (rust/capsule-engine admission),
 capsule-engine#273.
@@ -35,7 +35,7 @@ AAC_COMMIT = "883fcd1b"
 MESH_COMMIT = "2120323927d2177f8085eb86c3c50918aa2fb70d"
 # The cell card.referee_verdicts reads (capsule-engine#276, vector-only: ISH SH-12).
 CORROBORATED = {"verdict": "corroborated"}
-OUT = "conformance-vectors/admission/v0/inference-service-history.json"
+OUT = "../vectors/engine/admission/v0/inference-service-history.json"
 
 
 def jcs(v):

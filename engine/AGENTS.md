@@ -11,7 +11,7 @@ Before every push: `scripts/check.sh --light`, the command in `.asg-local-check`
 commits since `origin/main` touch (`light_plan` in the script; `--plan` prints the selection for a
 list of paths): almost any change outside `rust/` and `.github/` runs the whole of pytest
 (`test_generate_go_packs.py` only when its inputs change), a changed Go package also runs
-`go test -race`, and a shared input (`conformance-vectors/`, `go/packs/`) selects every language
+`go test -race`, and a shared input (`vectors/engine/`, `go/packs/`) selects every language
 that reads it. It needs Python 3.12, Go, rustup and network access.
 
 Pull request CI runs the full suite, and a merge waits for it: `ci` (pytest, release helper tests,
@@ -80,7 +80,7 @@ are authored in this repository's catalog, from which `scripts/generate_go_packs
 `go/` is the Go implementation of this repo's guard, and today the Python package writes the
 expected decisions. A wicket or fold change lands in one PR with both implementations. CI (`conformance`) checks the
 embedded packs and the ported definitions against the catalog, and decides the shared vectors
-(`conformance-vectors/guard/v0`) with both: Python at the PR's head must write every expected
+(`vectors/engine/guard/v0`) with both: Python at the PR's head must write every expected
 decision as committed, and Go must decide each the same, apart from the cases pinned in
 `KNOWN-DIFFERENCES.json`. On a pull request the Python side is `slow-suites` (job `vectors`) and the
 Go side is `conformance`. A behavior change re-writes the vectors
@@ -102,7 +102,7 @@ byte, and `generate_go_packs.py --check` fails CI on any drift. The design is
 The guard and the replay read an `x-deal-v1` record beside `x-deal-v0` (#301): one profile block per
 record, read by `profileBlockOf` in Go and `_block` in Python, the version rule restated from
 evidencebook's `dealprofile.Version` because evidencebook requires this module (an import would be
-a cycle). `conformance-vectors/guard/v0/x-deal-v1-vectors.json` pairs one purchase sealed both ways,
+a cycle). `vectors/engine/guard/v0/x-deal-v1-vectors.json` pairs one purchase sealed both ways,
 and `go/guard/testdata/x-deal-v1-fixtures` holds evidencebook's released Appendix A records, both
 readers decoding every one. A change to what evidencebook's profile calls a block or a record type
 moves both readers in one PR.
@@ -111,7 +111,7 @@ moves both readers in one PR.
 
 `go/admission` and the `admission` module of `rust/capsule-engine` are one evaluator
 (capsule-engine#265). A change to either lands in the same PR with the other, and both decide
-`conformance-vectors/admission/v0` the same: `cases.json` (verdict, source, tier and the
+`vectors/engine/admission/v0` the same: `cases.json` (verdict, source, tier and the
 SHA-256 of the decision block's JCS bytes, written by `go test ./admission -update`),
 `refusals.json` (what the loader refuses, by edit or by bytes) and
 the `admission-*-<version>/` pack copies (each pack version's `pack-definition.json`, with its
@@ -131,5 +131,5 @@ does not meet it as `anchor_match`. The decision block is about one counterparty
 the first section says, and no path here exports it.
 
 The Rust crate also holds `guard`, the Rust port of the guard for the inference pack, which
-decides `conformance-vectors/guard/v0/inference.json` (CI job `rust`). It reads the pack from
+decides `vectors/engine/guard/v0/inference.json` (CI job `rust`). It reads the pack from
 `go/packs`, so a new inference pack version moves Rust too.

@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-const vectorDir = "../../../conformance-vectors/admission/v0"
+const vectorDir = "../../../../vectors/engine/admission/v0"
 
 // TestVectors runs the command over every shared admission vector and
 // requires the verdict, source, tier and block SHA-256 the vectors pin, so

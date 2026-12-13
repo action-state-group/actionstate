@@ -25,7 +25,7 @@ def plan(*paths: str) -> list[str]:
     return out.stdout.splitlines()
 
 
-EVERY_TEST_GROUP = {"pytest", "gen-packs-tests", "release-tests", "go-test", "cargo-test", "packs-check", "vectors"}
+EVERY_TEST_GROUP = {"pytest", "gen-packs-tests", "go-test", "cargo-test", "packs-check", "vectors"}
 
 
 @pytest.mark.parametrize(
@@ -41,19 +41,19 @@ EVERY_TEST_GROUP = {"pytest", "gen-packs-tests", "release-tests", "go-test", "ca
         # generate_go_packs.py --check compares these copies with go/packs.
         (
             ["python/tests/fixtures/packs/everyday/pack-source.yaml"],
-            {"pytest", "gen-packs-tests", "release-tests", "packs-check", "pack-sources"},
+            {"pytest", "gen-packs-tests", "packs-check", "pack-sources"},
         ),
-        (["python/capsule_engine/cli/format.py"], {"pytest", "release-tests", "packs-check", "vectors"}),
+        (["python/capsule_engine/cli/format.py"], {"pytest", "packs-check", "vectors"}),
         # A file the generator copies, outside any packs directory.
         (
             ["python/capsule_engine/guards/action_taxonomy.json"],
-            {"pytest", "gen-packs-tests", "release-tests", "packs-check", "vectors"},
+            {"pytest", "gen-packs-tests", "packs-check", "vectors"},
         ),
         # A test module may be imported by another, so none is run on its own.
-        (["python/tests/test_countersign_modules.py"], {"pytest", "release-tests"}),
+        (["python/tests/test_countersign_modules.py"], {"pytest"}),
         # The generator's tests are installed by one and collected through the other.
-        (["python/pyproject.toml"], {"pytest", "gen-packs-tests", "release-tests", "packs-check"}),
-        (["python/tests/conftest.py"], {"pytest", "gen-packs-tests", "release-tests", "packs-check"}),
+        (["python/pyproject.toml"], {"pytest", "gen-packs-tests", "packs-check"}),
+        (["python/tests/conftest.py"], {"pytest", "gen-packs-tests", "packs-check"}),
         (["go/guard/engine.go", "go/guard/history.go"], {"pytest", "go-test", "go-race ./guard", "packs-check"}),
         (["go/go.sum"], {"pytest", "go-test", "go-race ./...", "packs-check"}),
         (["rust/capsule-engine/src/lib.rs"], {"cargo-test"}),
@@ -61,7 +61,6 @@ EVERY_TEST_GROUP = {"pytest", "gen-packs-tests", "release-tests", "go-test", "ca
         (["README.md"], {"pytest"}),
         (["docs/design/go-guard-module.md"], {"pytest"}),
         (["LICENSE", ".asg-local-check"], set()),
-        ([".github/release.py"], {"release-tests"}),
         # A path no rule names runs every test group.
         (["Makefile"], EVERY_TEST_GROUP),
     ],
@@ -89,7 +88,7 @@ def test_a_missing_base_fails_instead_of_selecting_nothing() -> None:
     out = subprocess.run(
         ["bash", str(CHECK), "--light"],
         cwd=ROOT,
-        env={**os.environ, "CHECK_DCO_BASE": "no-such-ref"},
+        env={**os.environ, "CHECK_BASE": "no-such-ref"},
         capture_output=True,
         text=True,
         timeout=60,

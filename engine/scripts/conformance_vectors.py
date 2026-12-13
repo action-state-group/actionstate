@@ -2,7 +2,7 @@
 """Write, or check, the shared conformance vectors the Python and Go guards
 both decide (docs/design/go-guard-module.md §5).
 
-A vector set is ``conformance-vectors/guard/v0/<set>.json``: a list of cases,
+A vector set is ``vectors/engine/guard/v0/<set>.json``: a list of cases,
 each naming its ``kind``, the embedded pack it is decided under (a directory
 of ``go/packs``), its input (a file in this repository, pinned by sha256) and
 the ``expected`` decision. Only this script writes ``expected``, from the
@@ -81,6 +81,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import sys
 from functools import cache
 from pathlib import Path
@@ -93,7 +94,7 @@ from capsule_engine.policy.profile import parse_profile
 from capsule_engine.report.live_check import decide_check_input, decide_sale_bundle, decide_steps
 
 ROOT = Path(__file__).resolve().parent.parent
-VECTORS = ROOT / "conformance-vectors" / "guard" / "v0"
+VECTORS = ROOT.parent / "vectors" / "engine" / "guard" / "v0"
 PACKS = ROOT / "go" / "packs"
 DEFINITIONS = ROOT / "go" / "guard" / "testdata" / "engine-definitions.json"
 ENVELOPE_SCHEMA = "external-check-input/v0"
@@ -273,7 +274,7 @@ def seed(directory: Path, pack: str | None = None) -> Path:
         if found is None:
             continue
         kind, current = found
-        rel = path.relative_to(ROOT).as_posix()
+        rel = Path(os.path.relpath(path, ROOT)).as_posix()
         case = {
             "case": path.relative_to(directory).with_suffix("").as_posix(),
             "kind": kind,
@@ -287,7 +288,7 @@ def seed(directory: Path, pack: str | None = None) -> Path:
         cases.append(case)
     out = VECTORS / (f"{directory.name}-{pack}.json" if pack is not None else f"{directory.name}.json")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"source": directory.relative_to(ROOT).as_posix(), "cases": cases}, indent=1) + "\n")
+    out.write_text(json.dumps({"source": Path(os.path.relpath(directory, ROOT)).as_posix(), "cases": cases}, indent=1) + "\n")
     return out
 
 
@@ -302,7 +303,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.pack and not args.seed:
         parser.error("--pack goes with --seed")
     if args.seed:
-        print(seed(args.seed.resolve(), args.pack).relative_to(ROOT))
+        print(Path(os.path.relpath(seed(args.seed.resolve(), args.pack), ROOT)))
         return 0
     problems: list[str] = []
     sets = []

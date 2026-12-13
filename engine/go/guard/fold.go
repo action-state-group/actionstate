@@ -492,7 +492,7 @@ func (f fold) passes(vals map[string]value) bool {
 // past the sixth. RFC 3339 allows more, though no capsulectl or capsule-emit
 // release writes them; read to the nanosecond, an act in the same
 // microsecond as either end could fall outside the window here and inside
-// it there (conformance-vectors/guard/v0/window-edge.json).
+// it there (vectors/engine/guard/v0/window-edge.json).
 func (f fold) within(vals map[string]value, anchor time.Time) bool {
 	if f.window == 0 {
 		return true

@@ -1,11 +1,11 @@
 {
- "source": "conformance-vectors/guard/v0/inputs/sale-bundles",
+ "source": "../vectors/engine/guard/v0/inputs/sale-bundles",
  "cases": [
   {
    "case": "promise-11-vectors",
    "kind": "sale-bundle",
    "pack": "seller-0.1.6",
-   "input": "conformance-vectors/guard/v0/inputs/sale-bundles/promise-11-vectors.json",
+   "input": "../vectors/engine/guard/v0/inputs/sale-bundles/promise-11-vectors.json",
    "input_sha256": "85592767d0469fa6dd6f5a3817343c8ce4e37b4509ddd239cabed6b71faca7bf",
    "expected": {
     "sale": {
@@ -686,7 +686,7 @@
    "case": "rc20-pickup-area-vectors",
    "kind": "sale-bundle",
    "pack": "seller-0.1.6",
-   "input": "conformance-vectors/guard/v0/inputs/sale-bundles/rc20-pickup-area-vectors.json",
+   "input": "../vectors/engine/guard/v0/inputs/sale-bundles/rc20-pickup-area-vectors.json",
    "input_sha256": "0686eea322ab5a6c14878677b04cda0ed133261760e5e5cb6bce45ffadc6fc39",
    "expected": {
     "sale": {
@@ -1266,7 +1266,7 @@
    "case": "represent-check-vectors",
    "kind": "sale-bundle",
    "pack": "seller-0.1.6",
-   "input": "conformance-vectors/guard/v0/inputs/sale-bundles/represent-check-vectors.json",
+   "input": "../vectors/engine/guard/v0/inputs/sale-bundles/represent-check-vectors.json",
    "input_sha256": "dc36eb3e3d524d0d420525a631ae5bac7d318eb8266e732a375a27c8844a30ed",
    "expected": {
     "sale": {
@@ -1756,7 +1756,7 @@
    "case": "sale-replay-b-withheld",
    "kind": "sale-bundle",
    "pack": "seller-0.1.6",
-   "input": "conformance-vectors/guard/v0/inputs/sale-bundles/sale-replay-b-withheld.json",
+   "input": "../vectors/engine/guard/v0/inputs/sale-bundles/sale-replay-b-withheld.json",
    "input_sha256": "c68b9bead0a194c00971abf3fa7c1d82c888500dbb2a44fc95a19ae881785b61",
    "expected": {
     "sale": {
@@ -2053,7 +2053,7 @@
    "case": "sale-replay-tamper-00",
    "kind": "sale-bundle",
    "pack": "seller-0.1.6",
-   "input": "conformance-vectors/guard/v0/inputs/sale-bundles/sale-replay-tamper-00.json",
+   "input": "../vectors/engine/guard/v0/inputs/sale-bundles/sale-replay-tamper-00.json",
    "input_sha256": "c1ba8d81eedc109cddd578c02eb233e2b5cb1cf19e71231cbb5e6602815ae4bf",
    "expected": {
     "sale": {
@@ -2537,7 +2537,7 @@
    "case": "sale-replay-tamper-01",
    "kind": "sale-bundle",
    "pack": "seller-0.1.6",
-   "input": "conformance-vectors/guard/v0/inputs/sale-bundles/sale-replay-tamper-01.json",
+   "input": "../vectors/engine/guard/v0/inputs/sale-bundles/sale-replay-tamper-01.json",
    "input_sha256": "463c6896ee849588545371b5619fff853d0291a0c8cc4c94100d930a5fc79589",
    "expected": {
     "sale": {
@@ -3021,7 +3021,7 @@
    "case": "sale-replay-tamper-02",
    "kind": "sale-bundle",
    "pack": "seller-0.1.6",
-   "input": "conformance-vectors/guard/v0/inputs/sale-bundles/sale-replay-tamper-02.json",
+   "input": "../vectors/engine/guard/v0/inputs/sale-bundles/sale-replay-tamper-02.json",
    "input_sha256": "8a47f671fb72e3357e659387566e8c9cc3ffb61fa01c8a0ddebfba00d71d52f6",
    "expected": {
     "sale": {
@@ -3505,7 +3505,7 @@
    "case": "sale-replay-tamper-03",
    "kind": "sale-bundle",
    "pack": "seller-0.1.6",
-   "input": "conformance-vectors/guard/v0/inputs/sale-bundles/sale-replay-tamper-03.json",
+   "input": "../vectors/engine/guard/v0/inputs/sale-bundles/sale-replay-tamper-03.json",
    "input_sha256": "2744319a1ec36227890ba9c5dbe66e1d12915855f5fe98a1618a0a9417fbc843",
    "expected": {
     "sale": {
@@ -3991,7 +3991,7 @@
    "case": "sale-replay-tamper-04",
    "kind": "sale-bundle",
    "pack": "seller-0.1.6",
-   "input": "conformance-vectors/guard/v0/inputs/sale-bundles/sale-replay-tamper-04.json",
+   "input": "../vectors/engine/guard/v0/inputs/sale-bundles/sale-replay-tamper-04.json",
    "input_sha256": "ed7725396f821bd6b1fe0b5949225fc66475d82c0e4fddedf139c2a9d5f0ae78",
    "expected": {
     "sale": {
@@ -4475,7 +4475,7 @@
    "case": "sale-replay-tamper-05",
    "kind": "sale-bundle",
    "pack": "seller-0.1.6",
-   "input": "conformance-vectors/guard/v0/inputs/sale-bundles/sale-replay-tamper-05.json",
+   "input": "../vectors/engine/guard/v0/inputs/sale-bundles/sale-replay-tamper-05.json",
    "input_sha256": "034545c26a285788f3bb20932220734f6efe9e18247a804581f58c4e97025970",
    "expected": {
     "sale": {
@@ -4959,7 +4959,7 @@
    "case": "sale-replay-tamper-06",
    "kind": "sale-bundle",
    "pack": "seller-0.1.6",
-   "input": "conformance-vectors/guard/v0/inputs/sale-bundles/sale-replay-tamper-06.json",
+   "input": "../vectors/engine/guard/v0/inputs/sale-bundles/sale-replay-tamper-06.json",
    "input_sha256": "a70eac60543195d28ad5c003486f8b154bcfa0cc3c3c77ba4a3bf805f3dd53e8",
    "expected": {
     "sale": {
@@ -5443,7 +5443,7 @@
    "case": "sale-replay-tamper-07",
    "kind": "sale-bundle",
    "pack": "seller-0.1.6",
-   "input": "conformance-vectors/guard/v0/inputs/sale-bundles/sale-replay-tamper-07.json",
+   "input": "../vectors/engine/guard/v0/inputs/sale-bundles/sale-replay-tamper-07.json",
    "input_sha256": "6a66d2d0378d5ef8207291f16d1ce36b8f988f09b35adbd6b6976dc825b83ca2",
    "expected": {
     "sale": {
@@ -5929,7 +5929,7 @@
    "case": "sale-replay-tamper-08",
    "kind": "sale-bundle",
    "pack": "seller-0.1.6",
-   "input": "conformance-vectors/guard/v0/inputs/sale-bundles/sale-replay-tamper-08.json",
+   "input": "../vectors/engine/guard/v0/inputs/sale-bundles/sale-replay-tamper-08.json",
    "input_sha256": "07c3b38625d65e110e303c0199ea9f03e6d546bbae50936182303df56968925f",
    "expected": {
     "sale": {
@@ -6415,7 +6415,7 @@
    "case": "sale-replay-tamper-09",
    "kind": "sale-bundle",
    "pack": "seller-0.1.6",
-   "input": "conformance-vectors/guard/v0/inputs/sale-bundles/sale-replay-tamper-09.json",
+   "input": "../vectors/engine/guard/v0/inputs/sale-bundles/sale-replay-tamper-09.json",
    "input_sha256": "46ef36e5e88dad561313366f68c33bf401b00fcb67991c3e5beb3b24802679e8",
    "expected": {
     "sale": {
@@ -6901,7 +6901,7 @@
    "case": "sale-replay-tamper-10",
    "kind": "sale-bundle",
    "pack": "seller-0.1.6",
-   "input": "conformance-vectors/guard/v0/inputs/sale-bundles/sale-replay-tamper-10.json",
+   "input": "../vectors/engine/guard/v0/inputs/sale-bundles/sale-replay-tamper-10.json",
    "input_sha256": "b953e003e9d9609d114345df27e7f9d6e35476ef65a05e25b8c716aa597e3fa1",
    "expected": {
     "sale": {
@@ -7387,7 +7387,7 @@
    "case": "sale-replay-tamper-11",
    "kind": "sale-bundle",
    "pack": "seller-0.1.6",
-   "input": "conformance-vectors/guard/v0/inputs/sale-bundles/sale-replay-tamper-11.json",
+   "input": "../vectors/engine/guard/v0/inputs/sale-bundles/sale-replay-tamper-11.json",
    "input_sha256": "dab95e56826f5b2d9504393f548b49fc8477210161c9681e5e56e6d8575efbb8",
    "expected": {
     "sale": {
@@ -7684,7 +7684,7 @@
    "case": "sale-replay-vectors",
    "kind": "sale-bundle",
    "pack": "seller-0.1.6",
-   "input": "conformance-vectors/guard/v0/inputs/sale-bundles/sale-replay-vectors.json",
+   "input": "../vectors/engine/guard/v0/inputs/sale-bundles/sale-replay-vectors.json",
    "input_sha256": "712397a02e0a57fef1d88766a4ace817fffe7fc6a8d774fb0d9ff6445aa3eb42",
    "expected": {
     "sale": {
@@ -8164,7 +8164,7 @@
    "case": "sale-standalone-report-vectors",
    "kind": "sale-bundle",
    "pack": "seller-0.1.6",
-   "input": "conformance-vectors/guard/v0/inputs/sale-bundles/sale-standalone-report-vectors.json",
+   "input": "../vectors/engine/guard/v0/inputs/sale-bundles/sale-standalone-report-vectors.json",
    "input_sha256": "472a9146cbf404d59b26319963b4ecd62cc0b4578b19bdc4611daafb19e01093",
    "expected": {
     "sale": {

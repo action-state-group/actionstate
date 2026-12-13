@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-const vectors = "../../conformance-vectors/referee/v0/cases.json"
+const vectors = "../../../vectors/engine/referee/v0/cases.json"
 
 type party struct {
 	Half   json.RawMessage `json:"half"`

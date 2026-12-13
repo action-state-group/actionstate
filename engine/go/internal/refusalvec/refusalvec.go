@@ -1,5 +1,5 @@
 // Package refusalvec builds the admission loader's refusal vectors,
-// conformance-vectors/admission/v0/refusals.json, into the bytes each case
+// vectors/engine/admission/v0/refusals.json, into the bytes each case
 // gives the loader. go/admission's loader test and the capsule-engine
 // command's `admission validate` test read the same cases through it, so
 // the case builder exists once.

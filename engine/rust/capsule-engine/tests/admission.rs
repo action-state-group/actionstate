@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-//! The shared admission vectors (conformance-vectors/admission/v0), decided
+//! The shared admission vectors (vectors/engine/admission/v0), decided
 //! as go/admission/conformance_test.go decides them: each case's verdict,
 //! source and tier, and the SHA-256 of its decision block's JCS bytes; the
 //! loader's shared refusals (pack_test.go TestRefusalVectors, TestLoadPinned);
@@ -20,7 +20,7 @@ use capsule_engine::canon;
 use serde_json::{Map, Value};
 
 fn vector_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance-vectors/admission/v0")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../vectors/engine/admission/v0")
 }
 
 /// conformance_test.go's DisallowUnknownFields, for one object of a vector.
@@ -409,7 +409,7 @@ fn apply_op(doc: &mut Value, path: &[Value], value: Option<&Value>) {
     }
 }
 
-// pack_test.go TestRefusalVectors: conformance-vectors/admission/v0/
+// pack_test.go TestRefusalVectors: vectors/engine/admission/v0/
 // refusals.json, the admission design rules (capsule-engine#265) as the
 // loader holds them, and the exact-JCS rule. Each case applies its ops to
 // the parsed base pack and re-encodes it as JCS, or gives its bytes outright;
@@ -701,7 +701,7 @@ fn inference_service_history_vectors() {
     }
 }
 
-/// The shared admit vectors (conformance-vectors/admission/v0/admit.json,
+/// The shared admit vectors (vectors/engine/admission/v0/admit.json,
 /// capsule-engine#303): each names a case of cases.json and the caller's
 /// refs, and gives the x-deal-v1 admit body as JCS text (null for a decision
 /// without a tier) and whether an agreement may cite it.

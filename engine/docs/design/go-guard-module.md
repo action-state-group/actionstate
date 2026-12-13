@@ -244,7 +244,7 @@ go/
   packs/                generated pack tree, embed.go and registry (§3)
   guard/                from internal/guard
   guard/testdata/       the moved vector sets that pass §12
-conformance-vectors/
+vectors/engine/
   guard/v0/             shared vectors (§5), read by python/tests/ and by go/guard's conformance_test.go
 .github/workflows/conformance.yml
 ```
@@ -260,7 +260,7 @@ plugin's (`../plugin/testdata/seller-bundle/bundle.json`, a byte copy of capsule
 fixture). PR A copies that fixture to `go/guard/testdata/seller-bundle/` and points the test at
 it. Besides the §12 rewrites, the removal of the kept-back tests (v4), and the tests the caller-side
 parameters needed, those are the only test edits PR A makes. The Python package and its wheel do not change: nothing under `go/` or
-`conformance-vectors/` ships in the wheel.
+`vectors/engine/` ships in the wheel.
 
 ## 3. Packs inside the module
 
@@ -346,7 +346,7 @@ records it, rather than either side changing in a port-only PR. For example, Go'
 record as not evaluable (`party_role.go`), while Python's `action_for_check_input` does not read
 it. Such cases go under the known-differences rule below.
 
-**Case format (`conformance-vectors/guard/v0/<set>/<case>.json`).**
+**Case format (`vectors/engine/guard/v0/<set>/<case>.json`).**
 
 ```json
 {
@@ -402,7 +402,7 @@ possible failures:
    digests, scalar ports, `canon`). Those tests keep guarding Go's behavior on old pinned packs,
    as they do in Muse today. A set joins v0 when a change touches its behavior, not before.
 
-**Known differences.** `conformance-vectors/guard/v0/KNOWN-DIFFERENCES.json` lists every v0 case
+**Known differences.** `vectors/engine/guard/v0/KNOWN-DIFFERENCES.json` lists every v0 case
 where Go and Python differ today, for example the incomplete-history window that
 `g3_engine_test.go`'s `TestKnownDifferenceTheEngineCountsAnIncompleteHistory` pins, and the
 adapter differences above. Each entry gives the case id, the issue that tracks it, the fields
@@ -427,7 +427,7 @@ code implements, and a pack citing anything else is refused. That stays. CI (`pa
 ## 7. Cross-language CI
 
 One new workflow, `conformance.yml`, runs on every push to main and on every pull request that
-touches `python/`, `go/`, `rust/`, `conformance-vectors/`, `scripts/` or the workflow. The Python
+touches `python/`, `go/`, `rust/`, `vectors/engine/`, `scripts/` or the workflow. The Python
 half of `vectors` takes about 3 minutes and is its own job in `slow-suites.yml`, which runs nightly,
 on manual runs, and on a push to main or a pull request that touches its inputs
 (asg-agent-team-ethan#409, #844). So a pull request that makes Python diverge from Go fails its
@@ -442,7 +442,7 @@ pull request checks.
    - check `KNOWN-DIFFERENCES.json` pin by pin;
    - run the coverage gate. For each current pack, every wicket (id, digest) it cites has at
      least one v0 case whose result for it is not n/a, and every fold it cites is read by at
-     least one case. The exceptions are listed in `conformance-vectors/guard/v0/COVERAGE-EXEMPT.json`,
+     least one case. The exceptions are listed in `vectors/engine/guard/v0/COVERAGE-EXEMPT.json`,
      each with a reason and an issue. The first entry is `verify_before_dispatch/1.0.0`: Go has
      no capsule verifier, so `checkVerifyBeforeDispatch` always returns n/a and a cited mandate
      is refused with `ErrCitedMandate`. Its cases pin exactly that. An exemption is never
@@ -460,7 +460,7 @@ The coverage gate is what turns "a wicket lands once" into a rule. A PR that cha
 leave a v0 case that exercises it, or `vectors` fails. `ci` and `vendor-drift` changed in
 asg-agent-team-ethan#409 and #844 (`ci` leaves `tests/test_generate_go_packs.py` to
 `slow-suites.yml`, and `vendor-drift` runs on pull requests only when they touch its inputs); `dco`
-and `neutrality` are unchanged, and `neutrality` covers `go/` and `conformance-vectors/`
+and `neutrality` are unchanged, and `neutrality` covers `go/` and `vectors/engine/`
 automatically.
 
 ## 8. Versioning
@@ -553,7 +553,7 @@ one-line pin bump in Muse.
      §12 sweep passes.
    - Review: Codex, the `claude -p` stand-in and Sherlock2, because PR A adds a public README and
      public testdata.
-3. **PR B, shared vectors** (here): the three Python entry points, `conformance-vectors/guard/v0`,
+3. **PR B, shared vectors** (here): the three Python entry points, `vectors/engine/guard/v0`,
    the writer and checker, the Go runners, `KNOWN-DIFFERENCES.json`, the coverage gate and the
    `vectors` job.
 4. **Catch-up.** Muse guard commits between PR A's source commit and the rc21 cut are ported here
@@ -602,7 +602,7 @@ therefore gates each moved set, and lists the result set by set in the PR:
    handoff file names and ruling ids. Commits and hashes stay. These files are listed apart from
    the byte-identical fixtures.
 3. **The ASG security sweep** with the reserved-terms list, run over `go/`,
-   `conformance-vectors/` and `docs/design/`, plus the repo's `neutrality` job.
+   `vectors/engine/` and `docs/design/`, plus the repo's `neutrality` job.
 
 A sealed fixture byte (one a decision reads, such as a capsule's `developer` member) cannot be
 rewritten without changing digests and expected decisions. A set that fails 1 or 3 inside sealed

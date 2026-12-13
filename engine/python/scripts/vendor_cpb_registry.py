@@ -35,8 +35,8 @@ in the CPB entry's Reference (``action-state-group/capsule-emit-mesh``) and is
 NOT fabricated into the CPB registry itself — the CPB markdown stays normative.
 
 Usage:
-    python scripts/vendor_cpb_registry.py [path-to-scitt-payload-binding-checkout]
-    python scripts/vendor_cpb_registry.py --check [path-to-scitt-payload-binding-checkout]
+    python scripts/vendor_cpb_registry.py <path-to-scitt-payload-binding-checkout>
+    python scripts/vendor_cpb_registry.py --check <path-to-scitt-payload-binding-checkout>
 
 If no path is given, tries ``$SCITT_PAYLOAD_BINDING_PATH``, else a sibling
 checkout at ``../scitt-payload-binding`` next to this repo.

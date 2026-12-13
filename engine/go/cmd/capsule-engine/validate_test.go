@@ -85,7 +85,7 @@ func TestValidateAcceptsEveryVectorPack(t *testing.T) {
 	}
 }
 
-// The loader's whole refusal corpus (conformance-vectors/admission/v0/
+// The loader's whole refusal corpus (vectors/engine/admission/v0/
 // refusals.json) is refused through the command, each with its own reason on
 // one stderr line.
 func TestValidateRefusesTheRefusalVectors(t *testing.T) {

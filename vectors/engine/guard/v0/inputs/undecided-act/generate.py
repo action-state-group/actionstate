@@ -18,7 +18,7 @@ the attestation. The ``transfer-*`` inputs also class the checked record
 ``money.transfer``, the one class seller 0.1.0 and 0.1.1's caps/1.0.0
 limits. Run from the repository root:
 
-    python conformance-vectors/guard/v0/inputs/undecided-act/generate.py
+    python vectors/engine/guard/v0/inputs/undecided-act/generate.py
 """
 import copy
 import json
@@ -26,7 +26,7 @@ from pathlib import Path
 
 from agent_action_capsule import json_digest
 
-ROOT = Path(__file__).resolve().parents[5]
+ROOT = Path(__file__).resolve().parents[6] / "engine"
 HERE = Path(__file__).resolve().parent
 BASE = json.loads((ROOT / "go" / "guard" / "testdata" / "emit" / "pay-history-under.json").read_text())
 CLAIM = json.loads((ROOT / "go" / "guard" / "testdata" / "statement-window-vectors" / "inputs"

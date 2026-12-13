@@ -1,11 +1,11 @@
 {
- "source": "conformance-vectors/guard/v0/inputs/undecided-act",
+ "source": "../vectors/engine/guard/v0/inputs/undecided-act",
  "cases": [
   {
    "case": "decided",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/decided.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/decided.json",
    "input_sha256": "9209793678add977529feb6d41232fcd7ce2c345042862080405e2c0b3e9d9a3",
    "frozen": true,
    "expected": {
@@ -108,7 +108,7 @@
    "case": "held-before-taxonomy",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/held-before-taxonomy.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/held-before-taxonomy.json",
    "input_sha256": "967cce97081428a527987b77c99d7a6babb903a0e5d973f7c30f0166261c7a5a",
    "frozen": true,
    "expected": {
@@ -211,7 +211,7 @@
    "case": "held-no-check-time",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/held-no-check-time.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/held-no-check-time.json",
    "input_sha256": "58865a0f50eae6f23454c4f93aff33e5e79b5157cbe71278d68780748672235d",
    "frozen": true,
    "expected": {
@@ -314,7 +314,7 @@
    "case": "held-spend-a-string",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/held-spend-a-string.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/held-spend-a-string.json",
    "input_sha256": "1e06c9858eff57457c8347123fb27c1e79ac65a982075e437f001d9c72e91afa",
    "frozen": true,
    "expected": {
@@ -417,7 +417,7 @@
    "case": "held-spend-an-object",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/held-spend-an-object.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/held-spend-an-object.json",
    "input_sha256": "36c7f2a4581f28a0ee67f5342f86af789368a677b78711b36242202eabd4bcbc",
    "frozen": true,
    "expected": {
@@ -520,7 +520,7 @@
    "case": "held-spend-negative",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/held-spend-negative.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/held-spend-negative.json",
    "input_sha256": "1913e07f2219a38f3cada35c7c4597f3030fcfdb9c4dd7a0f46076b858238032",
    "frozen": true,
    "expected": {
@@ -623,7 +623,7 @@
    "case": "held-spend-true",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/held-spend-true.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/held-spend-true.json",
    "input_sha256": "59e0ea4ec04c7cc022f9813ade1588d393b244d7a909829b06b310cd69c3c45e",
    "frozen": true,
    "expected": {
@@ -726,7 +726,7 @@
    "case": "held-two",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/held-two.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/held-two.json",
    "input_sha256": "ae0572d0352a30c3d5fb711d6aa4b5ebb35e11ceda13ec3538c5cd237c397e30",
    "frozen": true,
    "expected": {
@@ -829,7 +829,7 @@
    "case": "held-unbound",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/held-unbound.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/held-unbound.json",
    "input_sha256": "46daf9672ce4f81a36e7e7a6d95d250e4a67c6243c38c1d12e725f7e5a9f4396",
    "frozen": true,
    "expected": {
@@ -932,7 +932,7 @@
    "case": "held",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/held.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/held.json",
    "input_sha256": "61ac18859df5aaa0ec44103de542977b7acaff0c058352612c4c8ecc85f219fa",
    "frozen": true,
    "expected": {
@@ -1035,7 +1035,7 @@
    "case": "money-in",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/money-in.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/money-in.json",
    "input_sha256": "67215d6c19777e594dbcd200122f6f4dc80aeb3fa7fda7e0f0e515069069c954",
    "frozen": true,
    "expected": {
@@ -1138,7 +1138,7 @@
    "case": "names-two-deals",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/names-two-deals.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/names-two-deals.json",
    "input_sha256": "46f1cecf98d6b240a775a85327660a40d9270dfcc833da8441f0ca64871ddb97",
    "frozen": true,
    "expected": {
@@ -1241,7 +1241,7 @@
    "case": "other-operator",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/other-operator.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/other-operator.json",
    "input_sha256": "c307816e3695242c74fa8fb81d995bd972041ef40debe2f59e7939e33d5ebdd6",
    "frozen": true,
    "expected": {
@@ -1344,7 +1344,7 @@
    "case": "outcome-attempted",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/outcome-attempted.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/outcome-attempted.json",
    "input_sha256": "c66d19262853c36822a97c8988b7a20a99257c317b9a2eb1a028d34eecced518",
    "frozen": true,
    "expected": {
@@ -1447,7 +1447,7 @@
    "case": "outside-the-window",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/outside-the-window.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/outside-the-window.json",
    "input_sha256": "217a72522aa249af8375e0f3db26a2ac8301530613acd50375894e68260a270e",
    "frozen": true,
    "expected": {
@@ -1550,7 +1550,7 @@
    "case": "short-before-undecided",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/short-before-undecided.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/short-before-undecided.json",
    "input_sha256": "1d28a43b8822656fa539e0ff512a685980607412b7edc3569bd819afe58cf9b1",
    "frozen": true,
    "expected": {
@@ -1653,7 +1653,7 @@
    "case": "spend-0",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/spend-0.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/spend-0.json",
    "input_sha256": "ef3a94c35c5d86f3803870c566e0c6b022591f36f46e07f0ac779233daf7cc9b",
    "frozen": true,
    "expected": {
@@ -1756,7 +1756,7 @@
    "case": "spend-readable",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/spend-readable.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/spend-readable.json",
    "input_sha256": "531ce44c5538fd5cd027fb15c410a1f874432258a58c470979580e18b819a983",
    "frozen": true,
    "expected": {
@@ -1859,7 +1859,7 @@
    "case": "statement",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/statement.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/statement.json",
    "input_sha256": "75964761a5e6b6482b853b24f1bf5457f8c3e8c1aff668cbb20c1586de900757",
    "frozen": true,
    "expected": {
@@ -1962,7 +1962,7 @@
    "case": "transfer-decided",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/transfer-decided.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/transfer-decided.json",
    "input_sha256": "b62fec93cf9a5a75eb285a0c3018567c9678ca7f736176878f9ba0ce1ecc9aeb",
    "frozen": true,
    "expected": {
@@ -2064,7 +2064,7 @@
    "case": "transfer-held",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/transfer-held.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/transfer-held.json",
    "input_sha256": "2e4a4e57593e40a75730ac4f13abcaea442c5e47afa11dee8128971aa01cde17",
    "frozen": true,
    "expected": {
@@ -2167,7 +2167,7 @@
    "case": "transfer-other-developer",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/transfer-other-developer.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/transfer-other-developer.json",
    "input_sha256": "2fba506cda9587dc19be671cd0da45531dbb4a61da7b5853917e89be9fe0e89f",
    "frozen": true,
    "expected": {
@@ -2269,7 +2269,7 @@
    "case": "unchecked",
    "kind": "check-input",
    "pack": "seller-0.1.1",
-   "input": "conformance-vectors/guard/v0/inputs/undecided-act/unchecked.json",
+   "input": "../vectors/engine/guard/v0/inputs/undecided-act/unchecked.json",
    "input_sha256": "bc53be912da11c6487860c4bfb77bf8f932b1a9f0eea22282b3e000f2bffaf14",
    "frozen": true,
    "expected": {

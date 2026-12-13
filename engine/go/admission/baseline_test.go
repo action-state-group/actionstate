@@ -10,7 +10,7 @@ import (
 )
 
 // admission-baseline@1 and its fixtures (evidencebook-skills#51), copied
-// byte for byte into conformance-vectors/admission/v0/admission-baseline-1.0.0
+// byte for byte into vectors/engine/admission/v0/admission-baseline-1.0.0
 // with the commit they came from in PROVENANCE.json. The fixtures' verdict,
 // source and tier are written by hand in evidencebook-skills; this evaluator
 // and the Rust one decide each the same.

@@ -108,7 +108,7 @@ func TestCheckResultRefusesANonObject(t *testing.T) {
 // The Results the frozen Python judge seals for its lab faults are accepted:
 // moving to AAC's check changes no verdict on anything the judge emits.
 func TestJudgeResultsAreAccepted(t *testing.T) {
-	f, err := os.Open("../../conformance-vectors/referee/v0/judge-results.json")
+	f, err := os.Open("../../../vectors/engine/referee/v0/judge-results.json")
 	if err != nil {
 		t.Fatal(err)
 	}

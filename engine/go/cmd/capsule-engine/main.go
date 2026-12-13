@@ -10,7 +10,7 @@
 // pack loader is Python's.)
 //
 // It loads an admission pack (pack-definition.json), reads Inputs as JSON
-// (the "input" of a conformance vector: conformance-vectors/admission/v0)
+// (the "input" of a conformance vector: vectors/engine/admission/v0)
 // from --input or stdin, and prints the decision as one JSON object.
 //
 // With --admit, the output also holds "admit": the decision as the body of

@@ -48,7 +48,7 @@ Each is ``go/guard/testdata/emit/pay-history-under.json`` (accepted acts on
 10-07) with its newest act's body edited and bound again by its digest in the
 attestation. Run from the repository root:
 
-    python conformance-vectors/guard/v0/inputs/history-spend/generate.py
+    python vectors/engine/guard/v0/inputs/history-spend/generate.py
 """
 import copy
 import json
@@ -56,7 +56,7 @@ from pathlib import Path
 
 from agent_action_capsule import json_digest
 
-ROOT = Path(__file__).resolve().parents[5]
+ROOT = Path(__file__).resolve().parents[6] / "engine"
 HERE = Path(__file__).resolve().parent
 BASE = json.loads((ROOT / "go" / "guard" / "testdata" / "emit" / "pay-history-under.json").read_text())
 

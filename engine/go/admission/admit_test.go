@@ -11,7 +11,7 @@ import (
 	"github.com/action-state-group/capsule-engine/go/canon"
 )
 
-// The shared admit vectors (conformance-vectors/admission/v0/admit.json):
+// The shared admit vectors (vectors/engine/admission/v0/admit.json):
 // each names a case of cases.json and the caller's refs, and expects the
 // x-deal-v1 admit body as JCS text, or null for a decision without a tier.
 // This test writes "admit" with -update; the Rust port checks it byte for

@@ -11,7 +11,7 @@ Steven's ruling A):
    the accepted-only replay ruling (u567) stands there apart from (1).
 
 The Go guard counts the same (go/guard/fold.go ``summed``), and the shared
-vectors (conformance-vectors/guard/v0 history-spend*) hold both to it."""
+vectors (vectors/engine/guard/v0 history-spend*) hold both to it."""
 from __future__ import annotations
 
 import json
@@ -28,7 +28,7 @@ from capsule_engine.report.live_history import history_ledger
 from capsule_engine.report.replay import _executed_spend, action_for_history_entry
 
 ROOT = Path(__file__).resolve().parent.parent
-INPUTS = ROOT.parent / "conformance-vectors" / "guard" / "v0" / "inputs" / "history-spend"
+INPUTS = ROOT.parent.parent / "vectors" / "engine" / "guard" / "v0" / "inputs" / "history-spend"
 CURRENT = load_pack_dir(ROOT / "capsule_engine" / "packs" / "catalog" / "everyday")  # spend.weekly/3.1.0
 ACCEPTED_ONLY = load_pack_dir(ROOT / "tests" / "fixtures" / "packs" / "everyday-0.3.5")  # spend.weekly/3.0.0
 SELLER_011 = load_pack_dir(ROOT / "tests" / "fixtures" / "packs" / "seller-0.1.1")  # spend.weekly/1.0.0

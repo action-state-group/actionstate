@@ -78,7 +78,7 @@ type knownDifference struct {
 }
 
 func conformanceDir() string {
-	return filepath.Join(conformanceRoot, "conformance-vectors", "guard", "v0")
+	return filepath.Join(conformanceRoot, "..", "vectors", "engine", "guard", "v0")
 }
 
 func readConformanceSets(t *testing.T) map[string]conformanceSet {

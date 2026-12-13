@@ -1,11 +1,11 @@
 {
- "source": "conformance-vectors/guard/v0/inputs/history-spend",
+ "source": "../vectors/engine/guard/v0/inputs/history-spend",
  "cases": [
   {
    "case": "chained-refund",
    "kind": "check-input",
    "pack": "everyday-0.3.5",
-   "input": "conformance-vectors/guard/v0/inputs/history-spend/chained-refund.json",
+   "input": "../vectors/engine/guard/v0/inputs/history-spend/chained-refund.json",
    "input_sha256": "cf46f874e93ed10b35196e2330d907be146be20767dbc8b0cc8c1aadcc3c173e",
    "frozen": true,
    "expected": {
@@ -133,7 +133,7 @@
    "case": "no-spend-negative-transfer",
    "kind": "check-input",
    "pack": "everyday-0.3.5",
-   "input": "conformance-vectors/guard/v0/inputs/history-spend/no-spend-negative-transfer.json",
+   "input": "../vectors/engine/guard/v0/inputs/history-spend/no-spend-negative-transfer.json",
    "input_sha256": "80cb848ed322a37871c99b9d9534d996d024db4535bd2e269fd822560bd5f0ac",
    "frozen": true,
    "expected": {
@@ -261,7 +261,7 @@
    "case": "no-spend",
    "kind": "check-input",
    "pack": "everyday-0.3.5",
-   "input": "conformance-vectors/guard/v0/inputs/history-spend/no-spend.json",
+   "input": "../vectors/engine/guard/v0/inputs/history-spend/no-spend.json",
    "input_sha256": "8df70f18f8214fbfe802bbe9e4ee098ea379894b1191b2202c8b07d4011fa9c8",
    "frozen": true,
    "expected": {
@@ -389,7 +389,7 @@
    "case": "spend-above-amount",
    "kind": "check-input",
    "pack": "everyday-0.3.5",
-   "input": "conformance-vectors/guard/v0/inputs/history-spend/spend-above-amount.json",
+   "input": "../vectors/engine/guard/v0/inputs/history-spend/spend-above-amount.json",
    "input_sha256": "7780b88128c6c7d631bbe187c0a9cc303c0b81371590973a771373b1f6830457",
    "frozen": true,
    "expected": {
@@ -517,7 +517,7 @@
    "case": "spend-below-amount",
    "kind": "check-input",
    "pack": "everyday-0.3.5",
-   "input": "conformance-vectors/guard/v0/inputs/history-spend/spend-below-amount.json",
+   "input": "../vectors/engine/guard/v0/inputs/history-spend/spend-below-amount.json",
    "input_sha256": "0d4cd53760ad1910f6ca61da1686990a7f0fea1ff5c2a4c327a48610b65c6bf6",
    "frozen": true,
    "expected": {

@@ -9,7 +9,7 @@ import (
 )
 
 // The shared standard_history/1 mapping vectors
-// (conformance-vectors/admission/v0/standard-history.json), which the Rust
+// (vectors/engine/admission/v0/standard-history.json), which the Rust
 // port reads too.
 func TestStandardHistoryVectors(t *testing.T) {
 	runStandardHistoryVectors(t, "standard-history.json", StandardHistoryCounts)

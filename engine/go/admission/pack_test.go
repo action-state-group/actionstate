@@ -36,7 +36,7 @@ func TestLoadPinned(t *testing.T) {
 	}
 }
 
-// TestRefusalVectors decides conformance-vectors/admission/v0/refusals.json:
+// TestRefusalVectors decides vectors/engine/admission/v0/refusals.json:
 // the admission design rules (capsule-engine#265) as the loader holds them,
 // and the exact-JCS rule. The Rust loader decides the same file, and the
 // command's `admission validate` runs it too (internal/refusalvec builds the

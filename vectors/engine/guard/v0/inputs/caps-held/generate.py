@@ -13,14 +13,14 @@ Each is an existing check input with the checked purchase's amount raised:
 the record's ``agent_input`` body and its digest in the attestation are
 rewritten together, nothing else. Run from the repository root:
 
-    python conformance-vectors/guard/v0/inputs/caps-held/generate.py
+    python vectors/engine/guard/v0/inputs/caps-held/generate.py
 """
 import json
 from pathlib import Path
 
 from agent_action_capsule import json_digest
 
-ROOT = Path(__file__).resolve().parents[5]
+ROOT = Path(__file__).resolve().parents[6] / "engine"
 HERE = Path(__file__).resolve().parent
 EMIT = ROOT / "go" / "guard" / "testdata" / "emit"
 

@@ -52,7 +52,7 @@ GATES = {
         "Tranche 1 of the brief, held for rc6 per u66 and P2.",
     ),
     "role_abbreviations": (re.compile(r"\b(EM|PM)\b"), "The EM asked the PM."),
-    "bracketed_ids": (re.compile(r"\[[a-z0-9]+(?:-[a-z0-9]+)+\]", re.IGNORECASE), "see [everyday-ask-decision-token]"),
+    "bracketed_ids": (re.compile(r"\[[a-z0-9]+(?:-[a-z0-9]+)+\]", re.IGNORECASE), "see [" + "everyday-ask-decision-token" + "]"),
 }
 
 

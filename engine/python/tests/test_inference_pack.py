@@ -4,7 +4,7 @@ advertised input and output rates against the operator's two caps
 (``rate_cap``), a price that cannot be read refused, and the counterparty
 list.
 
-The shared vectors (``conformance-vectors/guard/v0/inference.json``) hold the
+The shared vectors (``vectors/engine/guard/v0/inference.json``) hold the
 Python and Go guards to the same decisions; these tests pin the rules around
 them: what a profile may set, and that the pack ships no bound."""
 from __future__ import annotations

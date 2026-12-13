@@ -2,7 +2,7 @@
 
 // Package referee is a receiving party's check of a referee's sealed Result:
 // the Go port of Python capsule_engine.referee.verify_referee_result, deciding
-// the shared vectors in conformance-vectors/referee/v0 as Python does, except
+// the shared vectors in vectors/engine/referee/v0 as Python does, except
 // that the Result document is held to AAC's Evidence Result schema
 // (agent-action-capsule/go/evidenceresult), not the older revision Python
 // vendors (capsule-engine#318; the differing vectors carry a go_expected).

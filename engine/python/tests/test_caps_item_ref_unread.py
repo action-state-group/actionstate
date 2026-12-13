@@ -5,7 +5,7 @@
 not evaluable and the pay is never allowed (capsule-engine #328, ops u503). A
 per-action limit that fails still fails first; an empty history and a
 readable ``item_ref`` stay complete. The Go guard decides the same inputs
-(``conformance-vectors/guard/v0/item-ref-unread-vectors.json``,
+(``vectors/engine/guard/v0/item-ref-unread-vectors.json``,
 ``go/guard/caps_item_ref_unread_test.go``)."""
 from __future__ import annotations
 

@@ -235,7 +235,7 @@ func TestExecutedRecordsOnALedgerMatchTheEngine(t *testing.T) {
 // the history may hold fewer acts than were carried out. The engine reads it
 // now, and at HEAD both sides hold caps n/a on those envelopes; what still
 // differs is the outcome one of them maps it to, pinned in the shared vectors
-// (conformance-vectors/guard/v0/KNOWN-DIFFERENCES.json, capsule-engine #214
+// (vectors/engine/guard/v0/KNOWN-DIFFERENCES.json, capsule-engine #214
 // group 4). This test keeps the frozen a710636c results as they were.
 func TestKnownDifferenceTheEngineCountsAnIncompleteHistory(t *testing.T) {
 	var py struct {

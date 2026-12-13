@@ -104,7 +104,7 @@ def test_mutant_removing_a_grc_entry_flips_it_back_to_unregistered():
     assert real.registered is True
 
 
-# ---- [grc-facets-upstream-registry-proposals]: vendored copy labelled
+# ---- (grc-facets-upstream-registry-proposals): vendored copy labelled
 # provisional pending upstream registration at scitt-payload-binding ----
 def test_grc_tables_are_labelled_provisional_pending_upstream_registration():
     raw = json.loads((REPO_ROOT / "capsule_engine" / "registry" / "conventions.json").read_text())

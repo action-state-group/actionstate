@@ -50,7 +50,7 @@ func toVectorServed(s *Served) *vectorServed {
 }
 
 // The shared inference-service-history/0 vectors
-// (conformance-vectors/admission/v0/inference-service-history.json), which
+// (vectors/engine/admission/v0/inference-service-history.json), which
 // the Rust port reads too.
 func TestInferenceServiceHistoryVectors(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join(vectorDir, "inference-service-history.json"))

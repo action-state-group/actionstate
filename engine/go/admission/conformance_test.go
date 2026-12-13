@@ -12,14 +12,14 @@ import (
 	"github.com/action-state-group/capsule-engine/go/canon"
 )
 
-// The shared admission vectors (conformance-vectors/admission/v0): each
+// The shared admission vectors (vectors/engine/admission/v0): each
 // case's verdict, source and tier are written by hand; block_sha256, the
 // SHA-256 of the decision block's JCS bytes, is written by this test with
 // -update and checked by the Rust port byte for byte.
 
 var update = flag.Bool("update", false, "rewrite block_sha256 in the admission vectors")
 
-const vectorDir = "../../conformance-vectors/admission/v0"
+const vectorDir = "../../../vectors/engine/admission/v0"
 
 type vectorSet struct {
 	Source string       `json:"source"`

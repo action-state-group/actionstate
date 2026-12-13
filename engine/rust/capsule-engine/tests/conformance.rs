@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! The shared conformance vectors for the inference pack
-//! (conformance-vectors/guard/v0/inference.json), decided by this port as
+//! (vectors/engine/guard/v0/inference.json), decided by this port as
 //! the Go runner decides an action-ledger case (go/guard/conformance_test.go
 //! ledgerSteps): each step's record enters the history before the next,
 //! under the capsule id the Python engine sealed for it, since the caller
@@ -145,7 +145,7 @@ fn difference(got: &Decided, expected: &Value) -> Option<String> {
 #[test]
 fn inference_conformance_vectors() {
     let root = repo_root();
-    let raw = std::fs::read(root.join("conformance-vectors/guard/v0/inference.json")).unwrap();
+    let raw = std::fs::read(root.join("../vectors/engine/guard/v0/inference.json")).unwrap();
     let set: Value = serde_json::from_slice(&raw).unwrap();
     let cases = set["cases"].as_array().unwrap();
     assert_eq!(cases.len(), 25, "the inference set's cases");
@@ -172,7 +172,7 @@ fn inference_conformance_vectors() {
 /// to the expected decision above.
 #[test]
 fn no_inference_case_is_a_known_difference() {
-    let raw = std::fs::read(repo_root().join("conformance-vectors/guard/v0/KNOWN-DIFFERENCES.json")).unwrap();
+    let raw = std::fs::read(repo_root().join("../vectors/engine/guard/v0/KNOWN-DIFFERENCES.json")).unwrap();
     let known: Value = serde_json::from_slice(&raw).unwrap();
     for k in known["cases"].as_array().unwrap() {
         let id = k["case"].as_str().unwrap();
