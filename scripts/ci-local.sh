@@ -60,7 +60,7 @@ choose() {
   # scanner, whether the workflow was chosen by name or by default.
   local keep=()
   # neutrality.yml needs its CI-only term list too and is not run here.
-  for f in "${wfs[@]}"; do [[ "$(basename "$f" | tr A-Z a-z)" == leak-lint.yml || "$(basename "$f" | tr A-Z a-z)" == neutrality.yml ]] || keep+=("$f"); done
+  for f in "${wfs[@]}"; do [[ "$(basename "$f" | tr A-Z a-z)" == leak-lint.yml || "$(basename "$f" | tr A-Z a-z)" == neutrality.yml || "$(basename "$f" | tr A-Z a-z)" == neutrality-skills.yml ]] || keep+=("$f"); done
   wfs=(${keep[@]+"${keep[@]}"})
   for f in "${wfs[@]}"; do [[ -f "$wfdir/$f" ]] || { echo "no workflow $wfdir/$f" >&2; exit 2; }; done
 }

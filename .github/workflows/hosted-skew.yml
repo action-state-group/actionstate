@@ -1,0 +1,90 @@
+# Whether the hosted ARD sellers run the release set examples/release-set.pin names (examples/ard/hosted/DESIGN.md 3c). While they lag it,
+# a guest on the hosted path may be refused. On a confirmed difference (check_skew.py exit 1; an unreachable seller or a
+# crash exits 2) the `redeploy` job dispatches `hosted sellers deploy` on main (evidencebook-skills#1115), which still waits for
+# the `hosted-sellers` environment approval: that approval is the only manual step (DEPLOY.md section 6).
+# Its own workflow so that its red run has its own ci-red issue (evidencebook-skills#1037: as a job of tests.yml it only added a
+# comment to the heavy-tests issue, already open for other failures). Never on a pull request: a release is no PR's fault.
+# GitHub may start a scheduled run hours late.
+name: hosted sellers version
+on:
+  # The hourly schedule (cron "17 * * * *") is added at cutover, after the same schedule in evidencebook-skills is removed, so two
+  # copies never dispatch a redeploy for one release set (evidencebook#1292); until then this runs by hand only.
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  hosted-skew:
+    if: github.repository == 'action-state-group/evidencebook'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.probe.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # A hung probe must end as a failure: a job stopped by its own time limit is "cancelled", which `report` does not catch
+      - id: probe
+        run: |
+          code=0
+          out=$(timeout 120 python3 examples/ard/hosted/check_skew.py https://alder-svc.yzhang.io https://kestrel-svc.yzhang.io) || code=$?
+          printf '%s\n' "$out"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit "$code"
+
+  # Only a confirmed difference (exit 1) dispatches; a probe that could not run, hung (124) or crashed (2) only goes red.
+  # One automatic run per release set: a run already titled for it, or any deploy run still active, stops the dispatch.
+  redeploy:
+    needs: [hosted-skew]
+    if: ${{ !cancelled() && needs.hosted-skew.outputs.code == '1' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: dispatch the redeploy unless one is active or was already started for this release set
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Probe again first: a manual deploy may have fixed the lag since the first probe (approving another run would take both
+          # sellers off for minutes) and the pin may have moved. The set is this probe's, and the run lookups come
+          # after it so that the time between them and the dispatch stays short.
+          code=0
+          out=$(timeout 120 python3 examples/ard/hosted/check_skew.py https://alder-svc.yzhang.io https://kestrel-svc.yzhang.io) || code=$?
+          printf '%s\n' "$out"
+          if [ "$code" != 1 ]; then echo "the sellers no longer lag the release set (check exit $code); nothing dispatched"; exit 0; fi
+          SET=$(sed -n 's/.*pinned release set \([0-9][0-9]*\): .*/\1/p' <<<"$out" | head -1)
+          [[ "$SET" =~ ^[0-9]+$ ]] || { echo "no release set in the probe output; nothing dispatched"; exit 1; }
+          url="repos/$GITHUB_REPOSITORY/actions/workflows/hosted-sellers-deploy.yml/runs?per_page=100"
+          active=$(gh api "$url" --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+          if [ "$active" != 0 ]; then echo "a deploy run is active ($active); nothing dispatched"; exit 0; fi
+          export TRIGGER="skew release-set/v$SET"
+          started=$(gh api "$url" --jq '[.workflow_runs[] | select(.display_title | contains("[" + env.TRIGGER + "]"))] | length')
+          if [ "$started" != 0 ]; then echo "a deploy run was already dispatched for release set $SET; a person decides the next one"; exit 0; fi
+          gh workflow run hosted-sellers-deploy.yml --repo "$GITHUB_REPOSITORY" --ref main -f "trigger=$TRIGGER"
+          echo "dispatched hosted sellers deploy for release set $SET; it waits for approval in the hosted-sellers environment"
+
+  report:
+    needs: [hosted-skew]
+    # Not a dispatch on a branch: only main and the schedule open a ci-red issue.
+    if: failure() && (github.event_name == 'schedule' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: open or comment on the ci-red issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "hosted ARD sellers lag the release set or cannot be checked"
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ASSIGNEE: ${{ vars.CI_FAILURE_ASSIGNEE }}
+        run: bash .github/scripts/report-failure.sh

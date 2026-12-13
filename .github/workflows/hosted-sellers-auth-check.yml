@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: Apache-2.0
+# Shows that this repository's `hosted-sellers` environment and its two repository variables authenticate to the hosted sellers' cloud
+# identity (Workload Identity Federation, keyless), and does nothing else: no image build, no push, no deploy, no write of any kind.
+# The cutover of evidencebook#1292 runs it once after the move, before the grant for evidencebook-skills is removed. Started by hand
+# only; a run waits for approval in the `hosted-sellers` environment like the deploy does. It reads no secret. Its one check is that
+# the keyless token exchange succeeds and names the deploy account; the exchanged token is never printed.
+name: hosted sellers auth check
+run-name: hosted sellers auth check (no deploy)
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: hosted-sellers-deploy
+  cancel-in-progress: false
+jobs:
+  auth:
+    if: github.repository == 'action-state-group/evidencebook'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: hosted-sellers
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: The two repository variables are set
+        env:
+          WIF_PROVIDER: ${{ vars.HOSTED_WIF_PROVIDER }}
+          DEPLOY_SA: ${{ vars.HOSTED_DEPLOY_SA }}
+        run: |
+          set -euo pipefail
+          [ -n "$WIF_PROVIDER" ] && [ -n "$DEPLOY_SA" ] || { echo "HOSTED_WIF_PROVIDER and HOSTED_DEPLOY_SA must both be set on this repository"; exit 1; }
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
+        with:
+          workload_identity_provider: ${{ vars.HOSTED_WIF_PROVIDER }}
+          service_account: ${{ vars.HOSTED_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2
+      - name: Authenticated as the deploy account (read-only; nothing is built, pushed or deployed)
+        env:
+          DEPLOY_SA: ${{ vars.HOSTED_DEPLOY_SA }}
+        run: |
+          set -euo pipefail
+          active=$(gcloud auth list --filter=status:ACTIVE --format='value(account)')
+          [ "$active" = "$DEPLOY_SA" ] || { echo "the active account is not the deploy account"; exit 1; }
+          # a token is minted (the exchange this workflow proves) and discarded
+          gcloud auth print-access-token > /dev/null
+          echo "authenticated as $active; no cloud resource was read or written" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,881 @@
+# SPDX-License-Identifier: Apache-2.0
+name: skills
+
+# The imported evidencebook-skills tree (compiler/, judge/, packs/, skills/, examples/,
+# vectors/skills/; evidencebook#1292): its fast.yml, tests.yml and contracts.yml jobs
+# in this repository's pattern (evidencebook#925): every pull request runs this
+# workflow, the changes job skips the jobs when the pull request touches none of the
+# push paths, and `skills result` is the one check to require (an admin adds it to
+# branch protection). Push to main and the nightly run everything. The end-to-end legs
+# of ard-demo and tau2-live that the source ran only on main and nightly still do.
+# The jobs that built capsule-engine or evidencebook from their main now build this
+# repository's engine/ and capsulectl/ from the commit under test. scripts/skills-check.sh
+# runs the same commands locally.
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/skills.yml", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/paths-changed.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "vectors/skills/**", "docs/skills/**", "scripts/skills-check.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "capsulectl/**"]
+  pull_request:
+  schedule:
+    - cron: "30 7 * * *"
+  workflow_dispatch:
+    inputs:
+      report-hosted:
+        description: "Report a failed hosted-witness end-to-end test to its ci-red issue, as a nightly does (to test the report)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# A newer push cancels a pull request's run; main's and the nightly runs queue
+# instead, so a started run always finishes and reports.
+concurrency:
+  group: skills-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    # Whether a pull request touches this workflow's push paths
+    # (.github/scripts/paths-changed.sh); every other event runs everything.
+    # `contracts` is whether it touches the published contracts (add-only job).
+    name: skills changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.changes.outputs.run }}
+      contracts: ${{ steps.changes.outputs.contracts }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request's merge commit and its first parent, the base.
+          fetch-depth: 2
+      - name: Changes
+        id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [[ "$EVENT" != pull_request ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "contracts=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # -z: git would otherwise quote a non-ASCII path, and no pattern would
+          # match it. The matchers read one path per line.
+          git diff --no-renames --name-only -z HEAD^1 HEAD > "$RUNNER_TEMP/changed.z"
+          newlines=$(set -o pipefail; LC_ALL=C tr -cd '\n' < "$RUNNER_TEMP/changed.z" | wc -c)
+          if ((newlines != 0)); then echo "a changed path holds a newline; rename it" >&2; exit 1; fi
+          LC_ALL=C tr '\0' '\n' < "$RUNNER_TEMP/changed.z" > "$RUNNER_TEMP/changed.txt"
+          run=$(bash .github/scripts/paths-changed.sh .github/workflows/skills.yml < "$RUNNER_TEMP/changed.txt")
+          [[ "$run" == true || "$run" == false ]]
+          contracts=false
+          if grep -qE '^compiler/contracts/' "$RUNNER_TEMP/changed.txt"; then contracts=true; fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "contracts=$contracts" >> "$GITHUB_OUTPUT"
+          echo "skills push paths changed: $run; contracts changed: $contracts" >> "$GITHUB_STEP_SUMMARY"
+
+  unit:
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    env:
+      # compiler/tests/test_terms_studio.py checks the dataset `terms run` cites against AAC's own checker, at AAC's current main
+      # (evidencebook-skills#513: our own runs follow the siblings' main and print the commits they used).
+      AAC_CHECKOUT: ${{ github.workspace }}/.deps/agent-action-capsule
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: action-state-group/agent-action-capsule
+          ref: main
+          path: .deps/agent-action-capsule
+          persist-credentials: false
+      - name: the commit of agent-action-capsule main this run uses
+        run: |
+          echo "agent-action-capsule main at $(git -C .deps/agent-action-capsule rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - run: pip install -r scripts/skills-requirements.txt pytest pytest-xdist
+      - name: install the pinned shellcheck
+        run: bash .github/scripts/use-shellcheck.sh
+      - name: the shellcheck the tests call
+        run: bash .github/scripts/use-shellcheck.sh --check
+      # The unittest suite on four processes (evidencebook-skills#1072): pytest collects, runs and skips the same tests
+      # `unittest discover` does, compared test by test. loadscope keeps a class's tests on one worker.
+      - run: python -m pytest -q -rs -n 4 --dist loadscope compiler/tests judge/tests
+      - run: python examples/backfill/test_provenance_builder.py
+
+  hosted-unit:
+    # The hosted sellers' own tests (examples/ard/hosted, evidencebook-skills#526): no binaries, no network, no bucket.
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    env:
+      ARD_EVIDENCEBOOK: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - run: pip install pytest cryptography pyyaml rfc8785 "mcp==2.3.0"
+      - run: python -m pytest -q examples/ard/hosted/tests
+
+  hosted-image:
+    # The hosted sellers' image (examples/ard/hosted, evidencebook-skills#526) built on the amd64 runner Cloud Run's platform shares,
+    # seeded and served in a container, and smoke-checked; no registry, no credentials, no deploy. Runs only for a change under
+    # examples/ard (outside its tests): the image seeds with the demo's own code against the RELEASE capsulectl, so a change anywhere in the
+    # demo can break it (a `deal settle --rail` the release lacks did, unseen, until a hosted change came along); the build fetches the
+    # latest published releases, which is slow.
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Did this change touch examples/ard/hosted?
+        id: changed
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          case "$EVENT" in
+            pull_request) from=$BASE ;;
+            push) from=$BEFORE ;;
+            *) echo "run=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
+          esac
+          # A base that cannot be resolved (a rewritten history) runs the check: a failed diff is never "no change".
+          if ! changed=$(git diff --name-only "$from" HEAD -- examples/ard ':!examples/ard/tests' examples/release-set.pin .github/workflows/skills.yml 2>/dev/null); then
+            echo "the base $from cannot be compared: running the image check"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif [ -n "$changed" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"; echo "no change under examples/ard (outside its tests): skipped"
+          fi
+      - name: "Build the image (no layer cache, from the pinned release set)"
+        if: steps.changed.outputs.run == 'true'
+        run: docker build --no-cache --build-arg "DEMO_SHA=$(git rev-parse HEAD)" -f examples/ard/hosted/Dockerfile -t ard-hosted-ci .
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        if: steps.changed.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+      - name: Python for the signed check
+        if: steps.changed.outputs.run == 'true'
+        run: pip install cryptography "mcp==2.3.0"
+      - name: Seed, serve and smoke-check the container
+        if: steps.changed.outputs.run == 'true'
+        run: examples/ard/hosted/smoke.sh ard-hosted-ci "$(git rev-parse HEAD)"
+
+  admission-engine:
+    # `terms test` on an admission pack, decided by a real capsule-engine built from this repository's engine/.
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v6
+        with:
+          go-version-file: engine/go/go.mod
+          cache: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - run: pip install -r scripts/skills-requirements.txt
+      - name: build capsule-engine
+        run: |
+          # the test checks that every decision names this commit
+          sha=$(git rev-parse HEAD)
+          echo "CAPSULE_ENGINE_REF=$sha" >> "$GITHUB_ENV"
+          echo "capsule-engine main at $sha" | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p "$RUNNER_TEMP/bin"
+          (cd engine/go && go build -o "$RUNNER_TEMP/bin/capsule-engine" ./cmd/capsule-engine)
+      - name: the admission sample, decided by the engine
+        run: |
+          CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" \
+            PYTHONPATH=compiler/tests:judge/tests python -m unittest test_pack_schema.RealAdmissionEngine -v
+
+  live-engine:
+    # `terms test` on a live pack, decided by the Python capsule-engine installed from this repository's engine/python.
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - run: pip install -r scripts/skills-requirements.txt
+      - name: install the in-tree capsule-engine (engine/python)
+        run: |
+          python -m venv "$RUNNER_TEMP/engine"
+          "$RUNNER_TEMP/engine/bin/pip" install ./engine/python
+          echo "capsule-engine from this commit, $(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: the live sample, decided by the engine
+        run: |
+          CAPSULE_LIVE_ENGINE="$RUNNER_TEMP/engine/bin/capsule-engine" \
+            PYTHONPATH=compiler/tests:judge/tests python -m unittest test_pack_schema.RealLiveEngine -v
+
+  report-grades:
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    # evidencebook's capsulectl-book and capsule-cli's capsulectl, both built from their current main (evidencebook-skills#513);
+    # the commits are in the job summary. A main that does not build fails the job; there is no pin to fall back to.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: action-state-group/capsule-cli
+          ref: main
+          path: .deps/capsule-cli
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v6
+        with:
+          go-version-file: capsulectl/go.mod
+          cache: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml rfc8785
+      - name: build capsulectl and the capsulectl-book plugin
+        run: |
+          for repo in capsule-cli; do
+            echo "$repo main at $(git -C ".deps/$repo" rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/plugins"
+          chmod 755 "$RUNNER_TEMP/plugins"
+          (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
+          (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
+      - name: the three grades, end to end
+        run: |
+          CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" CAPSULECTL_PLUGIN_ROOTS="$RUNNER_TEMP/plugins" \
+            bash judge/tests/fresh_env_report.sh
+      - name: the inference-deals pack, sealed and checked on a payer and a provider book
+        run: |
+          CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" CAPSULECTL_PLUGIN_ROOTS="$RUNNER_TEMP/plugins" \
+            bash judge/tests/fresh_env_deals.sh
+      # Last, so the two scripts above keep proving a fresh environment with only pyyaml and rfc8785 installed here.
+      - name: scripts/skills-requirements.txt for the sealed Result tests (jevals for the mock judge)
+        run: pip install -r scripts/skills-requirements.txt
+      - name: the sealed Result and contract-validate tests on this capsulectl, a skip failing the job (evidencebook-skills#851, #1032)
+        run: |
+          CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" CAPSULECTL_PLUGIN_ROOTS="$RUNNER_TEMP/plugins" \
+            python judge/tests/run_no_skip.py test_result_v0.SealedByCapsulectl test_run_case_set_sealed.RegradesSealed \
+              test_run_case_set_sealed.InformationalPackSealed test_run_case_set_sealed.InformationalPageStepB \
+              test_skill_action.AgainstCapsulectl \
+              test_evidence_contract.SchemaValid.test_capsulectl_contract_validate_accepts_every_compiled_contract \
+              test_evidence_contract.SchemaValid.test_capsulectl_refuses_a_contract_with_a_status \
+              test_live_pack.LiveFixtures.test_capsulectl_contract_validate_accepts_the_compiled_contracts
+
+  obligations-report-part:
+    # The eu-ai-act-obligations report path end to end, in three parts on runners of their own (evidencebook-skills#817,
+    # #830: on one runner they took longer than 10 minutes). Each part is the scripts/skills-check.sh job of its name.
+    # obligations-report: judge/tests/fresh_env_obligations.sh (tau2 conversations spread over the last ended month go into
+    # case books, run_case_set.py judges that month's cases with the mock judge into one Result and page, and headless
+    # Chrome shows its finding rows) and judge/tests/fresh_env.sh (both cron skills on case books: daily judge and Close,
+    # weekly blind sample and calibration, #833). obligations-outcomes: judge/tests/fresh_env_outcomes.sh (rubric v3.2 at 50
+    # cases, the airline pack's paths and report.sh's judged path). obligations-guide: examples/quickstart/RUNBOOK.md as
+    # written (judge/tests/quickstart_guide.sh --main). capsulectl and capsulectl-book are built from capsule-cli's and
+    # evidencebook's current main (evidencebook-skills#513), so a change to the case-book format shows here first; the
+    # guide's own build also takes capsule-viewer's main (#1007).
+    # The guide is on the runbook's own set-up with --main (evidencebook-skills#1007), which builds capsulectl and the
+    # book plugin from current main, capsule-viewer's included, in the guide's own HOME; the commits are in the log. The
+    # pages must carry the current design. The set-up takes the commit this job checked out (on a pull request its merge
+    # with main, so a branch older than --main is not failed), fetched from GitHub as a person's set-up fetches it.
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [obligations-report, obligations-outcomes, obligations-guide]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: action-state-group/capsule-cli
+          ref: main
+          path: .deps/capsule-cli
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: matrix.part == 'obligations-guide'  # only for its go.sum, in the cache key: the guide's set-up fetches its own
+        with:
+          repository: action-state-group/capsule-viewer
+          ref: main
+          path: .deps/capsule-viewer
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v6
+        id: go
+        with:
+          go-version-file: capsulectl/go.mod
+          cache: false
+      # The guide's set-up builds with this job's Go caches, so they are restored for it (#817); the sibling mains are
+      # still resolved and printed by the set-up itself. restore-keys: when a sibling's go.sum moves, the last cache
+      # still holds what did not change (setup-go restores an exact key only).
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v5
+        if: matrix.part == 'obligations-guide'
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: guide-go-${{ runner.os }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('capsulectl/go.sum', '.deps/capsule-cli/go.sum', '.deps/capsule-viewer/go/go.sum') }}
+          restore-keys: guide-go-${{ runner.os }}-
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: build capsulectl and the capsulectl-book plugin from main
+        if: matrix.part != 'obligations-guide'  # the guide's own set-up builds its own
+        run: |
+          for repo in capsule-cli; do
+            echo "$repo main at $(git -C ".deps/$repo" rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/plugins"
+          chmod 755 "$RUNNER_TEMP/plugins"
+          (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
+          (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        if: matrix.part == 'obligations-guide'
+        with:
+          node-version: "22"  # capsule-viewer's ts/ needs Node 20 or later, when its page runtime is behind
+      - name: node-gyp builds against the headers in the Node install (evidencebook-skills#1078)
+        if: matrix.part == 'obligations-guide'
+        run: bash .github/scripts/use-node-headers.sh
+      - name: the obligations report and the cron skills
+        if: matrix.part == 'obligations-report'
+        run: |
+          export CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" CAPSULECTL_PLUGIN_ROOTS="$RUNNER_TEMP/plugins"
+          failed=()
+          for script in fresh_env_obligations fresh_env; do
+            echo "::group::tests/$script.sh"
+            started=$SECONDS
+            bash "tests/$script.sh" || failed+=("tests/$script.sh")
+            echo "::endgroup::"
+            echo "tests/$script.sh took $((SECONDS - started)) s"
+          done
+          ((${#failed[@]} == 0)) || { echo "failed: ${failed[*]}"; exit 1; }
+      - name: rubric v3.2 and the airline pack on case books
+        if: matrix.part == 'obligations-outcomes'
+        run: |
+          export CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" CAPSULECTL_PLUGIN_ROOTS="$RUNNER_TEMP/plugins"
+          bash judge/tests/fresh_env_outcomes.sh
+          echo "judge/tests/fresh_env_outcomes.sh took $SECONDS s"
+      - name: the outcome report guide as written
+        if: matrix.part == 'obligations-guide'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QUICKSTART_REF: ${{ github.sha }}
+          QUICKSTART_REPO_URL: https://github.com/${{ github.repository }}
+        run: |
+          bash judge/tests/quickstart_guide.sh --main
+          echo "judge/tests/quickstart_guide.sh --main took $SECONDS s"
+
+  obligations-report:
+    # The required check of this name: it passes only when every part of obligations-report-part passed. always() so
+    # that a failed, cancelled or skipped part turns it red rather than skipped, which would count as passing.
+    needs: [changes, obligations-report-part]
+    if: ${{ always() && needs.changes.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: every part passed
+        env:
+          PARTS: ${{ needs.obligations-report-part.result }}
+        run: |
+          [[ "$PARTS" == success ]] || { echo "obligations-report-part: $PARTS"; exit 1; }
+
+  terms-studio-v1:
+    # The Terms Pack Studio on a real x-deal-v1 store (#958): evidencebook's studio-replay-v1.sh seeds ten trades, then the
+    # test reads the source store's report, runs `terms init --store` and `terms run --dry-run` over it and compares two
+    # runs (compiler/tests/test_terms_studio.py V1ReplayStore). capsulectl is built from capsule-cli's and capsulectl-deal from
+    # evidencebook's current main (evidencebook-skills#513); the script and its fixtures come from that same evidencebook
+    # checkout, and the commits are printed. The Studio page tests (compiler/tests/test_terms_studio_page.py Page, #1038) draw the
+    # page with capsule-viewer's current main, built here.
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: action-state-group/capsule-cli
+          ref: main
+          path: .deps/capsule-cli
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: action-state-group/capsule-viewer
+          ref: main
+          path: .deps/capsule-viewer
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        with:
+          node-version: "22"
+      - name: node-gyp builds against the headers in the Node install (evidencebook-skills#1078)
+        run: bash .github/scripts/use-node-headers.sh
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v6
+        with:
+          go-version-file: capsulectl/go.mod
+          cache: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - run: pip install -r scripts/skills-requirements.txt
+      - name: build capsulectl and the capsulectl-deal plugin from main
+        run: |
+          for repo in capsule-cli; do
+            echo "$repo main at $(git -C ".deps/$repo" rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/plugins"
+          chmod 755 "$RUNNER_TEMP/plugins"
+          (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
+          (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-deal" ./cmd/capsulectl-deal)
+      - name: the Studio over the x-deal-v1 replay store, a skip failing the job
+        run: |
+          STUDIO_V1_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
+            CAPSULECTL_PLUGIN_ROOTS="$RUNNER_TEMP/plugins" python judge/tests/run_no_skip.py test_terms_studio.V1ReplayStore
+      - name: build capsule-viewer from main
+        run: |
+          sha=$(git -C .deps/capsule-viewer rev-parse HEAD)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "capsule-viewer main at $sha" | tee -a "$GITHUB_STEP_SUMMARY"
+          cd .deps/capsule-viewer/ts
+          npm ci --no-audit --no-fund  # its prepare script runs the build
+          test -f dist/index.js
+          # the build used the headers in the Node install: a fresh runner has no node-gyp cache unless it downloaded headers
+          if [[ -e "$HOME/.cache/node-gyp/$(node -p 'process.versions.node')" ]]; then
+            echo "::error::node-gyp downloaded Node headers despite npm_config_nodedir=$npm_config_nodedir" >&2
+            exit 1
+          fi
+      - name: the Studio page drawn by that build, a skip failing the job
+        run: CAPSULE_VIEWER="$GITHUB_WORKSPACE/.deps/capsule-viewer/ts" python judge/tests/run_no_skip.py test_terms_studio_page.Page
+
+  release-set:
+    # This repository against the release set it pins (evidencebook-skills#1150; evidencebook's docs/RELEASE-SET.md):
+    # examples/release-set.pin names the set and its manifest digest, examples/release-set-pins.json the places that repeat it. A pin or digest
+    # that differs from the published manifest fails here.
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - run: bash examples/ard/release_set.sh pins
+
+  capsule-anchor:
+    # capsule-anchor's main, resolved once per run (evidencebook-skills#892: our CI test runs follow each dependency's
+    # main and record the commit): both ard-demo legs check out and install this one commit, so a main
+    # that moves while the hosted leg queues never splits the run across two versions. A checkout whose output is empty asks for 'unresolved-by-the-run',
+        # which no repository has, so a failed resolve never builds whatever main is by then.
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+      capsule-cli: ${{ steps.siblings.outputs.capsule-cli }}
+      capsule-viewer: ${{ steps.siblings.outputs.capsule-viewer }}
+    steps:
+      - name: capsule-anchor main, resolved once for the run
+        id: resolve
+        run: |
+          sha=$(git ls-remote https://github.com/action-state-group/capsule-anchor.git refs/heads/main | cut -f1) || sha=
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::capsule-anchor main, resolved once for the run: git ls-remote gave no commit for action-state-group/capsule-anchor main"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "- capsule-anchor main at \`$sha\` (both ard-demo legs: the local witness and the countersigner)" >> "$GITHUB_STEP_SUMMARY"
+      - name: the dependencies' main, resolved once for the run
+        id: siblings
+        # evidencebook-skills#1150: every job that builds from main checks out these commits, so a main that moves while a job
+        # queues never splits the run across two versions. A checkout whose output is empty asks for 'unresolved-by-the-run',
+        # which no repository has, so a failed resolve never builds whatever main is by then.
+        if: ${{ !cancelled() }}
+        run: |
+          for repo in capsule-cli capsule-viewer; do
+            sha=$(git ls-remote "https://github.com/action-state-group/$repo.git" refs/heads/main | cut -f1) || sha=
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::git ls-remote gave no commit for action-state-group/$repo main"; exit 1; }
+            echo "$repo=$sha" >> "$GITHUB_OUTPUT"
+            echo "- $repo main at \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+  ard-demo:
+    # The ARD two-seller demo (examples/ard): its tests, against the current main of the four repositories it depends on
+    # (evidencebook-skills#513, #525): an evidencebook checkout (the Goose reference's Ctl and Node) and the capsulectl-deal
+    # built from it with capsule-viewer/go replaced by a capsule-viewer main checkout (the receipt page is capsulectl's own,
+    # drawn by that commit), which every party and the adjudicator run, capsulectl built from capsule-cli, a capsule-engine,
+    # and the History page's script built from the same capsule-viewer checkout (ARD_VIEWER_MAIN, which pages.py reads, as
+    # setup.sh --main does on a Mac). The commits each run resolved are in its job summary. A main that does
+    # not build fails the run naming the repository: there is no pin to fall back to. People outside Action State
+    # still install the RUNBOOK's pinned releases (tests/test_pins.py).
+    # capsule-anchor, the local witness's source and its start script and the demo's countersigner in both legs, is the
+    # one commit the capsule-anchor job resolved from main for this run (#892).
+    # Two legs (evidencebook-skills#378). `local`, on every trigger: the end-to-end test stamps on a witness this job
+    # starts (capsule-anchor's ci/local-witness/start.sh), as scripts/skills-check.sh does, so a
+    # push to main does not wait on a shared service: on 2026-11-26 the hosted witness took 8-9 s a stamp for one
+    # profile and up to 59 s, or none within 120 s, for six at once, and the test runs several parties at once.
+    # `hosted`, nightly and by hand only, one run at a time: the path a person's run takes, on Action State's hosted
+    # witness (network); a probe times its stamps against the receipt page's own wait (receipt.PAGE_WAIT_S) and gates
+    # the leg, and the end-to-end test then runs on it, reported but not gating (see its step).
+    name: ard-demo (${{ matrix.witness }} witness)
+    needs: [changes, capsule-anchor]
+    # Runs even when capsule-anchor could not be resolved (that job is red then): the build, the demo's tests and the
+    # hosted probe need no capsule-anchor; only the steps that install it fail.
+    if: ${{ !cancelled() && needs.changes.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false  # each leg reports on its own: a slow hosted witness never cancels the local leg
+      matrix:
+        witness: ${{ fromJSON((github.event_name == 'push' || github.event_name == 'pull_request') && '["local"]' || '["local", "hosted"]') }}
+    permissions:
+      contents: read
+      issues: write  # the hosted leg reports a failed end-to-end test to its ci-red issue
+    concurrency:
+      # Hosted legs queue behind each other, so two runs never load the hosted witness at once; a local leg never waits.
+      group: ${{ matrix.witness == 'hosted' && 'ard-demo-hosted-witness' || format('ard-demo-{0}', github.run_id) }}
+      cancel-in-progress: false
+    env:
+      CAPSULE_ANCHOR_SHA: ${{ needs.capsule-anchor.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: action-state-group/capsule-cli
+          ref: ${{ needs.capsule-anchor.outputs.capsule-cli || 'unresolved-by-the-run' }}
+          path: .deps/capsule-cli
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: action-state-group/capsule-viewer
+          ref: ${{ needs.capsule-anchor.outputs.capsule-viewer || 'unresolved-by-the-run' }}
+          path: .deps/capsule-viewer
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v6
+        with:
+          go-version-file: capsulectl/go.mod
+          cache: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        with:
+          node-version: "22"  # capsule-viewer's ts/ needs Node 20 or later
+      - name: node-gyp builds against the headers in the Node install (evidencebook-skills#1078)
+        run: bash .github/scripts/use-node-headers.sh
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - run: pip install cryptography pyyaml rfc8785 "mcp==2.3.0" "dns-aid==0.28.1" pytest pytest-xdist
+      - name: capsulectl, capsulectl-deal and capsule-engine, built from main with capsule-viewer main; the commits are recorded
+        id: build
+        # No binary cache: a cache key could only name main, and a hit would build nothing from today's main. The
+        # deal plugin and the History script come from examples/ard/main_viewer.sh, the helper setup.sh --main uses.
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          for repo in capsule-cli capsule-viewer; do
+            sha=$(git -C ".deps/$repo" rev-parse HEAD)
+            echo "- $repo main at \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+          . examples/ard/main_viewer.sh
+          (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
+          viewer_modfile "$GITHUB_WORKSPACE/capsulectl" "$GITHUB_WORKSPACE/.deps/capsule-viewer" "$RUNNER_TEMP/modfile"
+          (cd capsulectl && GOFLAGS="-modfile=$RUNNER_TEMP/modfile/go.mod" go build -o "$RUNNER_TEMP/bin/capsulectl-deal" ./cmd/capsulectl-deal)
+          # the plugin really carries capsule-viewer main (go lists the replacement's folder), not evidencebook's pin of it, and evidencebook's own go.mod is unchanged
+          go version -m "$RUNNER_TEMP/bin/capsulectl-deal" | grep -F "$GITHUB_WORKSPACE/.deps/capsule-viewer/go"
+          git diff --exit-code -- capsulectl/go.mod capsulectl/go.sum
+          (cd engine/go && go build -o "$RUNNER_TEMP/bin/capsule-engine" ./cmd/capsule-engine)
+          viewer_history_bundle "$GITHUB_WORKSPACE/.deps/capsule-viewer" "$RUNNER_TEMP/viewer-main"
+          echo "ARD_VIEWER_MAIN=$RUNNER_TEMP/viewer-main" >> "$GITHUB_ENV"
+      - name: the demo's countersigner, installed fresh from the run's capsule-anchor commit
+        id: countersigner
+        # Both legs run the countersign case (test_e2e.py), which starts countersigner.py with this Python
+        # (ARD_COUNTERSIGN_PYTHON) instead of installing its interactive pin (#892). The hosted leg's probe does not
+        # depend on it; its end-to-end test does.
+        run: |
+          [[ "$CAPSULE_ANCHOR_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::no capsule-anchor commit for this run (see the capsule-anchor job)"; exit 1; }
+          python -m venv "$RUNNER_TEMP/countersigner"
+          "$RUNNER_TEMP/countersigner/bin/python" -m pip install --quiet --no-cache-dir --disable-pip-version-check \
+            "capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@$CAPSULE_ANCHOR_SHA"
+          # The commit pip installed, from its own record of the install (PEP 610), is the one the run resolved.
+          got=$("$RUNNER_TEMP/countersigner/bin/python" -c 'import json, importlib.metadata as m
+          print(json.loads(m.distribution("capsule-anchor").read_text("direct_url.json"))["vcs_info"]["commit_id"])')
+          test "$got" = "$CAPSULE_ANCHOR_SHA" || { echo "::error::the countersigner installed capsule-anchor $got, not $CAPSULE_ANCHOR_SHA"; exit 1; }
+          echo "ARD_COUNTERSIGN_PYTHON=$RUNNER_TEMP/countersigner/bin/python" >> "$GITHUB_ENV"
+          echo "- countersigner (${{ matrix.witness }} leg): capsule-anchor \`$got\`" >> "$GITHUB_STEP_SUMMARY"
+      # !cancelled(): like the demo's tests, whatever the countersigner did; a failed install or check skips them
+      - name: install the pinned shellcheck
+        id: shellcheck-install
+        if: ${{ matrix.witness == 'local' && !cancelled() }}
+        run: bash .github/scripts/use-shellcheck.sh
+      - name: the shellcheck the tests call
+        id: shellcheck
+        if: ${{ matrix.witness == 'local' && !cancelled() && steps.shellcheck-install.outcome == 'success' }}
+        run: bash .github/scripts/use-shellcheck.sh --check
+      - name: the demo's tests
+        # the same in both legs: run once; gated on the build and the pinned shellcheck, as they need no capsule-anchor
+        if: ${{ matrix.witness == 'local' && !cancelled() && steps.build.outcome == 'success' && steps.shellcheck.outcome == 'success' }}
+        run: |
+          ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" \
+            CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" \
+            python -m pytest -q -rs --durations=20 -n 4 --dist loadfile examples/ard/tests --ignore examples/ard/tests/test_e2e.py
+      - name: the local witness's source and start script, the run's capsule-anchor commit (local leg)
+        if: matrix.witness == 'local' && github.event_name != 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: action-state-group/capsule-anchor
+          ref: ${{ env.CAPSULE_ANCHOR_SHA }}
+          path: .deps/capsule-anchor
+          persist-credentials: false
+      - name: the witness this job starts (local leg)
+        id: witness
+        if: matrix.witness == 'local' && github.event_name != 'pull_request'
+        # BLOCK=true: the hosted witness's names resolve to this host for the rest of the job, so a call that still
+        # reaches for it fails the run instead of loading it. start.sh installs SRC into a new venv of its own and checks
+        # /health; PIP_NO_CACHE_DIR: nothing a cache holds stands in for what the index serves today (#892).
+        run: |
+          test "$(git -C .deps/capsule-anchor rev-parse HEAD)" = "$CAPSULE_ANCHOR_SHA"
+          SRC="$GITHUB_WORKSPACE/.deps/capsule-anchor" BLOCK=true PYTHON="$(command -v python)" PIP_NO_CACHE_DIR=1 \
+            bash .deps/capsule-anchor/ci/local-witness/start.sh
+          echo "- local witness: capsule-anchor \`$CAPSULE_ANCHOR_SHA\`, answered /health" >> "$GITHUB_STEP_SUMMARY"
+      - name: both deals end to end (the local witness)
+        if: matrix.witness == 'local' && github.event_name != 'pull_request'
+        env:
+          ARD_E2E_WITNESS_URL: ${{ steps.witness.outputs.url }}
+          ARD_E2E_WITNESS_KEY: ${{ steps.witness.outputs.public-key }}
+          SSL_CERT_FILE: ${{ steps.witness.outputs.ca-bundle }}
+        run: |
+          ARD_E2E=1 ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" \
+            CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
+            python -m pytest -v examples/ard/tests/test_e2e.py
+      - name: the local witness took the run's stamps
+        if: always() && steps.witness.outputs.log != ''
+        env:
+          LOG: ${{ steps.witness.outputs.log }}
+        run: |
+          echo "::group::local witness log"; cat "$LOG"; echo "::endgroup::"
+          grep -qE '"POST /checkpoints HTTP/[0-9.]+" 2[0-9][0-9]' "$LOG" || { echo "::error::the local witness took no stamp"; exit 1; }
+      - name: how long Action State's hosted witness takes a stamp (hosted leg)
+        id: probe
+        # Gated on the build alone: a failed countersigner install never skips the probe.
+        if: ${{ matrix.witness == 'hosted' && !cancelled() && steps.build.outcome == 'success' }}
+        shell: bash  # -o pipefail: the probe's own exit status, through tee
+        run: |
+          ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" \
+            python examples/ard/tests/witness_probe.py --stamps 3 | tee "$RUNNER_TEMP/probe.txt"
+      - name: both deals end to end (Action State's hosted witness)
+        id: hosted-e2e
+        # After a slow probe too, so the run shows both. Not gating: the test runs several parties stamping at once and
+        # waits on its own bounds (CARD_STAMPED_WAIT_S, stamp_wait), which the hosted witness under that load can miss
+        # (#378: run 45895441345 took every probe stamp in 8-10 s, then missed a 120 s card wait); the local leg gates
+        # the demo's logic and the probe above gates the witness against the page's own wait. A failure here still
+        # reaches a person: the next step reports it to its own ci-red issue.
+        if: matrix.witness == 'hosted' && (success() || steps.probe.outcome == 'failure') && steps.countersigner.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: |
+          # ARD_E2E_WITNESS=hosted: the one automated run that stamps on Action State's witness (capsule-anchor#109, #453)
+          ARD_E2E=1 ARD_E2E_WITNESS=hosted ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" \
+            CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" \
+            CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
+            python -m pytest -v -rf examples/ard/tests/test_e2e.py | tee "$RUNNER_TEMP/hosted-e2e.txt"
+      - name: report a failed hosted end-to-end test to its ci-red issue
+        # Nightly, or a dispatch that asks for it (report-hosted), as the report job reports a red run.
+        # !cancelled(): also after a failed probe, which would otherwise skip this step (an implied success()).
+        if: >-
+          !cancelled() && steps.hosted-e2e.outcome == 'failure' &&
+          (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.report-hosted))
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "heavy tests: ard-demo's end-to-end test failed on Action State's hosted witness"
+          ASSIGNEE: ${{ vars.CI_FAILURE_ASSIGNEE }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # report-failure.sh puts $RUN in the issue's body or comment: the run, the failing tests and the probe's numbers.
+          failed=$(grep -E '^FAILED ' "$RUNNER_TEMP/hosted-e2e.txt" | cut -c1-400 || true)
+          probe=$(grep -E 'stamps (taken|not taken) within' "$RUNNER_TEMP/probe.txt" || true)
+          RUN=$(printf '%s (head %s)\n\nFailing tests:\n~~~\n%s\n~~~\nProbe (receipt.PAGE_WAIT_S):\n~~~\n%s\n~~~\n' \
+            "$RUN_URL" "${GITHUB_SHA:0:12}" "${failed:-none listed}" "${probe:-no summary}") \
+            bash .github/scripts/report-failure.sh
+
+  tau2-live:
+    needs: [changes, capsule-anchor]
+    if: ${{ !cancelled() && needs.changes.outputs.run == 'true' }}
+    # The live tau2 airline demo (examples/tau2-live): its unit tests, and a scripted case (no Goose,
+    # no model: a canned two-party script and the mock judge) through the real records, tool
+    # server, evaluator and report, ending in two bundles capsulectl verifies. capsulectl and its
+    # deal and book plugins, and capsule-engine, are built from capsule-cli's, evidencebook's and capsule-engine's
+    # current main (evidencebook-skills#513; the commits are in the job summary); the demo's README still installs the
+    # pinned release for a person outside Action State. The report stamps the store with `deal tick --now`
+    # (evidencebook#933). A pull request runs only the unit tests, which need none of those binaries, so it checks out
+    # and builds none (#1072).
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name != 'pull_request'
+        with:
+          repository: action-state-group/capsule-cli
+          ref: ${{ needs.capsule-anchor.outputs.capsule-cli || 'unresolved-by-the-run' }}
+          path: .deps/capsule-cli
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v6
+        if: github.event_name != 'pull_request'
+        with:
+          go-version-file: engine/go/go.mod
+          cache: false
+      - uses: astral-sh/setup-uv@d0d8abe699bfb85fec6de9f7adb5ae17292296ff # v6
+      - name: capsulectl, its deal and book plugins and capsule-engine, built from main
+        if: github.event_name != 'pull_request'
+        run: |
+          for repo in capsule-cli; do
+            echo "$repo main at $(git -C ".deps/$repo" rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/plugins"
+          chmod 755 "$RUNNER_TEMP/plugins"
+          (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
+          (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-deal" ./cmd/capsulectl-deal \
+            && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
+          (cd engine/go && go build -o "$RUNNER_TEMP/bin/capsule-engine" ./cmd/capsule-engine)
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: unit tests
+        working-directory: examples/tau2-live
+        run: uv run --group dev pytest -q -rs tests
+      - name: a scripted case, end to end
+        if: github.event_name != 'pull_request'
+        working-directory: examples/tau2-live
+        run: CAPSULECTL_PLUGIN_ROOTS="$RUNNER_TEMP/plugins" uv run python tests/e2e_scripted.py "$RUNNER_TEMP/tau2-live"
+      - name: the range report on the ended-window fixture
+        if: github.event_name != 'pull_request'
+        working-directory: examples/tau2-live
+        run: CAPSULECTL_PLUGIN_ROOTS="$RUNNER_TEMP/plugins" python3 tests/e2e_range.py "$RUNNER_TEMP/tau2-range"
+
+  macos-bash3:
+    needs: [changes, capsule-anchor]
+    if: ${{ !cancelled() && needs.changes.outputs.run == 'true' }}
+    # The tests that start the repository's shell scripts with /bin/bash, on the one runner where that is bash 3.2, as on
+    # a person's Mac (evidencebook-skills#1032: the light local check runs them only when their own file changes). The
+    # two Bash 3 classes must run: a skip fails the job.
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      ARD_EVIDENCEBOOK: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: the commit of evidencebook main this run uses
+        run: echo "evidencebook main at $(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+      # a runner's cached Go is not on PATH, and the main_viewer.sh test skips without go
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v6
+        with:
+          go-version-file: capsulectl/go.mod
+          cache: false
+      - name: install the pinned shellcheck
+        run: bash .github/scripts/use-shellcheck.sh
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - run: pip install -r scripts/skills-requirements.txt cryptography "mcp==2.3.0" "dns-aid==0.28.1" pytest pytest-xdist
+      - name: the shellcheck the tests call
+        run: bash .github/scripts/use-shellcheck.sh --check
+      - name: the two Bash 3 classes, a skip failing the job
+        run: |
+          PYTHONPATH=compiler/tests:judge/tests python judge/tests/run_no_skip.py test_report_sh.ReportShJudgedPathBash3 \
+            test_report_sh_judge_model_id.ReportShJudgeModelIdBash3
+      - name: the other script tests that use /bin/bash
+        run: |
+          PYTHONPATH=compiler/tests:judge/tests python -m unittest -v test_quickstart_setup test_report_receipts test_report_wording test_latest_release
+      - name: the demo's script tests, a skip failing the job
+        shell: bash  # -o pipefail: pytest's own exit status, through tee
+        run: |
+          python -m pytest -q -rs -n 4 --dist loadfile examples/ard/tests/test_setup.py examples/ard/tests/test_reset.py \
+            examples/ard/tests/test_runbook.py | tee "$RUNNER_TEMP/demo.txt"
+          ! grep '^SKIPPED' "$RUNNER_TEMP/demo.txt"
+
+  add-only:
+    needs: [changes]
+    if: github.event_name == 'pull_request' && needs.changes.outputs.contracts == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: existing contracts are unchanged
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed=$(git diff --name-status --no-renames "$BASE_SHA"...HEAD -- compiler/contracts/ | grep -v '^A' || true)
+          if [ -n "$changed" ]; then
+            echo "A published contract is immutable; publish a new version instead:"
+            echo "$changed"
+            exit 1
+          fi
+          echo "compiler/contracts/: additions only"
+
+  result:
+    # One result to require in branch protection: the changes job succeeded and
+    # no job failed or was cancelled (a job it skipped counts as passed). Every
+    # job above is in `needs`, so a new job joins the result by being added here.
+    name: skills result
+    if: always()
+    needs: [changes, unit, hosted-unit, hosted-image, admission-engine, live-engine, report-grades, obligations-report, terms-studio-v1, release-set, capsule-anchor, ard-demo, tau2-live, macos-bash3, add-only]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "changes: $CHANGES; jobs: $RESULTS"
+          test "$CHANGES" = success
+          for r in $RESULTS; do [[ "$r" == success || "$r" == skipped ]]; done
+
+  report-failure:
+    # A red run on main or the nightly reaches a person the same day: it opens
+    # or comments on one issue. A cancelled run is not reported.
+    name: skills report a red main run
+    if: failure() && (github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    needs: [changes, unit, hosted-unit, hosted-image, admission-engine, live-engine, report-grades, obligations-report, terms-studio-v1, release-set, capsule-anchor, ard-demo, tau2-live, macos-bash3, add-only]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Report on the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: skills CI failed on main or nightly
+          ASSIGNEE: ${{ vars.CI_FAILURE_ASSIGNEE }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash .github/scripts/report-failure.sh
