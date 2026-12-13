@@ -15,6 +15,3 @@
 \# Capsule evidence-result schema [recomputed-tier-code-identity]; renamed onto
 Action Capsule evidence-result schema [recomputed-tier-code-identity]. When
 DECLARATION = "[recomputed-tier-code-identity]"
-# compiler/vocab/forbidden-vocabulary.yaml: the example text of the bracketed-id rule (evidencebook#1292)
-why: a bracketed queue item id ([some-internal-id]). Markdown link text followed by a link target passes.
-hit: ["see [some-internal-id]", "per [other-queue-item]"]

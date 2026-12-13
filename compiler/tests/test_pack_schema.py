@@ -20,7 +20,7 @@ import unittest
 import unittest.mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-for sub in ("scripts", "compiler/evaluators", "judge/judges", "compiler/studio"):
+for sub in ("compiler", "judge", "compiler/evaluators", "judge/judges", "compiler/studio"):
     sys.path.insert(0, str(ROOT / sub))
 
 import yaml  # noqa: E402

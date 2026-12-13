@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-for sub in ("scripts", "compiler/studio"):
+for sub in ("compiler", "judge", "compiler/studio"):
     sys.path.insert(0, str(ROOT / sub))
 
 import rfc8785  # noqa: E402

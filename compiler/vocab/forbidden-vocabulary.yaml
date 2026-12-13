@@ -68,10 +68,10 @@ entries:
     pass: ["capsulectl v0.1.0-rc6", "release 0.2.0-rc1", "src2"]
   - id: queue-id
     category: queue
-    why: a bracketed queue item id ([some-internal-id]). Markdown link text followed by a link target passes.
+    why: a queue item id in square brackets (a hyphenated name between them). Markdown link text followed by a link target passes.
     pattern: '\[[a-z0-9]+(?:-[a-z0-9]+)+\]'
     allow: ['\[[a-z0-9]+(?:-[a-z0-9]+)+\]\(']
-    hit: ["see [some-internal-id]", "per [other-queue-item]"]
+    hit: ["see \x5Bsome-internal-id]", "per \x5Bother-queue-item]"]
     pass: ["[clean-machine-test](scripts/clean-machine-test.sh)", "[x]", "[]string"]
   - id: item-process
     category: queue
