@@ -88,3 +88,32 @@ func TestV1ReportPageDefaultsToThePinnedWitness(t *testing.T) {
 	assert.Nil(t, witnessedStatusOf(t, page()), "no pin, no directory")
 
 }
+
+// The pinned witness is an addition to the page, not a condition of it: when
+// the pins cannot be read (here a profile whose host directory is gone, the
+// same lookup that needs a joined host's seed), the report still writes its
+// page as before and says on stderr that the witness check was skipped; an
+// explicit --witness-directory still fails loudly.
+func TestV1ReportPageKeepsItsAnswerWhenThePinnedWitnessCannotBeRead(t *testing.T) {
+	usePluginVerify(t)
+	dealFixture(t)
+	h := agreedBoth(t, offerTo)
+	h.buyer.act(t)
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	dir, err := shDir(p)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, hostMemberFile), []byte(`{"host_dir":"`+filepath.Join(t.TempDir(), "gone")+`"}`), 0o600))
+
+	file := filepath.Join(t.TempDir(), "page.html")
+	out, err := invoke(t, "", "--profile", "deal", "deal", "report", "--deal", h.dealID, "--html", file)
+	require.NoError(t, err, out)
+	assert.Contains(t, out, "the page's witness check was skipped")
+	raw, err := os.ReadFile(file)
+	require.NoError(t, err)
+	assert.Nil(t, witnessedStatusOf(t, raw), "the page keeps its answer from before the default")
+
+	w := filepath.Join(witnessedVectors, "witnesses.json")
+	_, err = invoke(t, "", "--profile", "deal", "deal", "report", "--deal", h.dealID, "--html", filepath.Join(t.TempDir(), "p2.html"), "--witness-directory", w)
+	assert.Error(t, err, "an explicit directory is still checked, and its failure still stops the report")
+}
