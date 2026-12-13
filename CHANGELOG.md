@@ -13,6 +13,58 @@
 - The three commands that change the History card's settings now take the lock `tick`, `respond` and `card` hold, so a tick or a card build can no longer land between the policy's change time and its window, and one command can no longer write back settings it read before another's change (#1602). A command waiting on the lock gives up when its context ends.
 - `capsulectl --help` and `capsulectl plugin ls` no longer list `reconcile` under `deal`: the old name of `deal audit-host` stays hidden, as `deal --help` already shows it (#1606).
 
+### Added: `capsulectl-actionstate`, a check plugin that answers check-plugin/v0 with the published rules check (#1298)
+
+- A third launcher in the `capsulectl` module. A profile's `rules_checker` pin runs `<absolute path of capsulectl-actionstate> check-plugin --pack <id> [--limits <absolute path>] [--unchecked-caps per_action,window]` with `"protocol": "check-plugin/v0"` and `"send_payload": true`; the action's payload is an `external-check-input/v0` document. The plugin runs capsule-engine's guard check and answers `allow`, `refuse` or `ask_human` (a ruleset that could not decide is a `refuse`), with one reason per rule that stands against the action and, when the check ran, the ruleset id and definition digest in the last reason. A payload that is not a valid `external-check-input/v0` document is a refusal with code `input_invalid`; a pin that breaks the contract (for example a relative `--limits` path) makes the plugin fail, which the core records as a refusal. A ruleset that could not decide is a refusal with code `not_evaluable`, not a question for a person (the deal checker's adapter asks a person instead). The pin, not the payload, chooses the pack and the limits. It reads no store and no profile.
+- This is the check-plugin answer only: the `capsulectl actionstate check` verb, limits commands and the admission step come later.
+
+### Changed: the capsulectl release notes and README say not to install `capsulectl-actionstate` over the actionstate.ai plugin (#1298)
+
+- The launcher's handshake name `actionstate` is the name of the plugin the actionstate.ai install page places, so installing one into the same plugin folder replaces the other, and the public launcher answers only `check-plugin/v0`. The release notes and `capsulectl/README.md` now say so.
+
+### Changed: the capsulectl release builds, attests and lists `capsulectl-actionstate` (#1298)
+
+- The next `capsulectl/v*` release carries `capsulectl-actionstate-<version>-<os>-<arch>` for linux/amd64, linux/arm64 and darwin/arm64 beside the book and deal launchers, built by `release-build.sh`, covered by the one attestation bundle (published also as `capsulectl-actionstate-<version>.sigstore.json`), listed in `SHA256SUMS`, and installed by `capsulectl plugin install` like the others. No release is cut by this change. The release set's list of required assets is unchanged until a release set carries a release built with it; the actionstate.ai install page does not install the launcher yet.
+
+- `capsulectl deal report --html` on an x-deal-v1 deal now checks your book's witness time, offline, against the witnesses your profile pins (its checkpoint witness, and a joined host's) when you pass no `--witness-directory`, so a page for a book a witness has receipted says the witness vouched instead of "not checked here" (evidencebook#1622). The page names the witness by its endpoint host. An explicit `--witness-directory` still wins. A profile with no pin reads as before. For a book whose stamp no witness receipt covers yet, the verify report now reads `withheld` ("no witness receipt is held for this checkpoint yet"), never verified; the page still shows "not checked here" until the viewer says so. A shared copy never carries it.
+
+### Changed: capsulectl requires capsule-cli v0.1.14
+
+- The plugins build against capsule-cli v0.1.14, the core released with them. The core adds History checkers: a plugin can declare a checker for the card of a served History answer, and `verify --history` takes the card's decision from it. A card whose checker cannot decide is not accepted, with nothing failed (exit 3). `record action` and `record answer` now refuse to run, before any check plugin starts, when neither `--operator` nor the profile gives an operator, and an unknown command of an installed plugin lists that plugin's commands. Read the [v0.1.14](https://github.com/action-state-group/capsule-cli/releases/tag/v0.1.14) notes.
+- The book plugin's report page embeds capsule-viewer 0.36.0 (#1633).
+
+### Changed: the synthetic monthly compliance report seals its deployer and agent under test (evidencebook#1681)
+
+- The synthetic monthly compliance report (the generator behind the presentation fixture `5-monthly-compliance`) seals who the deployer and the agent under test are, as the Result member `x-deployment` (`{"deployer": "Example Deployer (synthetic)", "agent_under_test": "example-agent (synthetic)"}`), display-only. This seals the field only: the viewer's spec list and the page's Deployer and Agent under test lines read it once capsule-viewer#1464 lands, so the lines still read "not stated" until the module that reads it is pinned here.
+
+### Changed: `deal pin` and `deal doctor` take over what the core's `profile update` and `doctor` did for a deal profile (capsule-cli#837, #838)
+
+- `capsulectl deal pin --materiality FILE|builtin:neutral|""` and `deal pin --rules-checker FILE|""` replace or clear an existing deal profile's materiality predicate and legacy rules checker. The core's `profile update` no longer takes `--materiality` or a legacy `--rules-checker` file (a check-plugin/v0 checker is still pinned, changed and removed by `profile update --rules-checker`, which `deal pin` refuses to touch); `deal init --materiality` is unchanged. The sealed not-checked reason for a changed checker now names `deal pin --rules-checker`.
+- `capsulectl deal doctor` reports the profile's materiality pin: a notice when none is set, the predicate's name, version and digest when it is good, and exit 3 with the reason when it cannot be read or no longer matches its pin. The core's `doctor` no longer reports it.
+- capsulectl builds against capsule-cli's trimmed base package: `CheckResult`, `DiscriminatorValues` and the deal check code are read from `resultplugin`, `contractplugin` and `dealcheck`.
+
+### Changed: your own x-deal-v1 report page carries the checker of each check capsulectl ran (#1617)
+
+- `capsulectl deal report --html` on an x-deal-v1 deal now adds `by` (`capsulectl`) and `at` (the UTC time of that run) to each of the embedded verify report's record checks that ran (`producer_signatures`, `interval_coverage`, `graph_closure`, `per_record_membership`, `checkpoint`, status pass or fail). A page runtime that reads them (capsule-viewer#790, after PR 1437) says "Checked by your capsulectl at <time>"; an older runtime ignores them. A check that did not run, the witnesses entry, a copy for the other side or an adjudicator, the History page and the x-deal-v0 pages carry neither field.
+
+### Fixed: `deal` refuses a second database in a directory whose History card settings another database owns
+
+- The History card's settings (`standard-history.json`, its policy and cut files) sit beside the deal database while the writer lock is per database file, so two profiles whose databases shared a directory shared the settings under different locks (#1608). The first settings write now records the owning database's file name in `standard-history-owner` (so moving the directory keeps its owner), and any other database is refused, with a message naming the directory and the owner, on every command that reads or writes them and on opening the store; `deal init` refuses such a directory before it writes anything. If the owning database no longer exists, the next database that writes takes the directory over. A store made before this change has no owner file and keeps working until its first settings write claims the directory. No shipped flow puts two databases in one directory (`deal init` makes `<dir>/deal.db`); only a hand-made profile did.
+
+### Changed: the synthetic monthly compliance golden states the facts its page header asks for (#1625)
+
+- The synthetic monthly compliance report (presentation golden 5) now states the facts its page header asks for: an evaluation suite (`x-evaluation-suite`), a judge pin whose components sit on every judged report and recompute to its digest, and a rubric version in the wording pack, each labelled synthetic. The page's Evaluation, Judge and Rubric lines read those values instead of "not stated" ([#1625](https://github.com/action-state-group/evidencebook/issues/1625)). Deployer and Agent under test are sealed by a separate member (`x-deployment`, [#1681](https://github.com/action-state-group/evidencebook/issues/1681)).
+
+- The Outcomes monthly report fixtures and the presentation-goldens generator now write the empty `contract-report/v1` block with an outcome wording pack (`layout.grouping` "lines") instead of the older `outcome-report/v1` block (evidencebook#1619, capsule-viewer#97).
+
+### Changed: the report module reads `CheckResult` and `DiscriminatorValues` from capsule-cli's plugin packages (capsule-cli#837)
+
+- The report module builds against capsule-cli's trimmed base package: `CheckResult` now comes from `capsule-cli/resultplugin` and `DiscriminatorValues` from `capsule-cli/contractplugin`. No behaviour change.
+
+- `capsulectl deal report --html` on an x-deal-v1 deal gives your own receipt page the array of what you chose, as the page input `you_chose` (one full phrase for each answer, such as "you chose Buy anyway"; empty when there is no choice to show). A copy for someone else carries neither the input nor the words (evidencebook#1682).
+- A case-set report whose period is one day reads "whose first source row is on <date> (UTC)" instead of "whose first source row is on <date> to <date> (UTC, both days included)"; a longer period is unchanged (evidencebook#1683).
+- The payment line of a card says "a simulated payment: no money moves" when the sealed rail is `simulated`, and names x402 as "on the x402 rail (an online payment standard)"; a missing rail adds no rail words. The seller's "Payment received" line says a USDC amount as the card does, "$0.50", instead of "0.50 USDC" (evidencebook#1686, capsulectl's part: the workshop still has to set `recourse.rail` to `simulated` in the pay check's input, which the card reads, and pass `deal settle --rail simulated`).
+
 ## v0.27.0 (2026-12-12)
 
 Every pull request merged since v0.26.0:

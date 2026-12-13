@@ -1,3 +1,0 @@
-### Changed: your own x-deal-v1 report page carries the checker of each check capsulectl ran (#1617)
-
-- `capsulectl deal report --html` on an x-deal-v1 deal now adds `by` (`capsulectl`) and `at` (the UTC time of that run) to each of the embedded verify report's record checks that ran (`producer_signatures`, `interval_coverage`, `graph_closure`, `per_record_membership`, `checkpoint`, status pass or fail). A page runtime that reads them (capsule-viewer#790, after PR 1437) says "Checked by your capsulectl at <time>"; an older runtime ignores them. A check that did not run, the witnesses entry, a copy for the other side or an adjudicator, the History page and the x-deal-v0 pages carry neither field.
