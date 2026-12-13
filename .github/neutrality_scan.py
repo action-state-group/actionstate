@@ -70,7 +70,7 @@ def _load_config() -> tuple[re.Pattern[str], tuple[str, ...]]:
         raise SystemExit(2)
     substring = tuple(cfg.get("substring", ()))
     word = tuple(cfg.get("word", ()))
-    allow = tuple(p.lower() for p in cfg.get("allow_phrases", ()))
+    allow = tuple(cfg.get("allow_phrases", ()))  # kept verbatim: matching is case-insensitive
     if not substring and not word:
         print("error: NEUTRALITY_TERMS carries no terms.", file=sys.stderr)
         raise SystemExit(2)

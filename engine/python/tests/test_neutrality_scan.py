@@ -122,9 +122,15 @@ def test_a_link_is_not_followed(tmp_path: Path) -> None:
 
 
 def test_phrase_spans_survive_case_folding_and_overlap(tmp_path: Path) -> None:
-    terms = json.dumps({"substring": [TERM], "allow_phrases": [f"ok {TERM}", f"{TERM} fine"]})
-    # U+0130 lowers to two characters, which would shift a lowered copy's offsets.
-    (tmp_path / "a.md").write_text(f"\u0130\u0130\u0130 ok {TERM} and {TERM}\n", encoding="utf-8")
+    # U+0130 lowers to two characters, which shifted a lowered copy's offsets.
+    terms = json.dumps({"substring": [TERM], "allow_phrases": [f"ok {TERM}"]})
+    (tmp_path / "a.md").write_text(f"\u0130\u0130\u0130\u0130\u0130\u0130\u0130 ok {TERM} {TERM}\n", encoding="utf-8")
     assert _run(tmp_path, terms, "false")[0] == 1
-    (tmp_path / "a.md").write_text(f"ok {TERM} fine\n", encoding="utf-8")
+    # One phrase that overlaps itself exempts all three occurrences of its word.
+    terms = json.dumps({"substring": [TERM], "allow_phrases": [f"{TERM} {TERM}"]})
+    (tmp_path / "a.md").write_text(f"{TERM} {TERM} {TERM}\n", encoding="utf-8")
+    assert _run(tmp_path, terms, "false")[0] == 0
+    # An approved phrase that itself holds U+0130 matches its own text.
+    terms = json.dumps({"substring": [TERM], "allow_phrases": [f"approved \u0130stanbul {TERM}"]})
+    (tmp_path / "a.md").write_text(f"approved \u0130stanbul {TERM}\n", encoding="utf-8")
     assert _run(tmp_path, terms, "false")[0] == 0
