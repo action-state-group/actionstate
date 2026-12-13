@@ -21,6 +21,11 @@ import (
 // a made-up item, no earlier payments) and a policy-profile/v0 with one
 // per-order limit.
 
+const (
+	everyday = "asg/everyday/0.3.10"
+	seller   = "asg/seller/0.1.5"
+)
+
 func readFile(t *testing.T, name string) []byte {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join("testdata", name))
@@ -71,7 +76,7 @@ func codes(a cli.CheckAnswer) []string {
 }
 
 func TestAnswerEscalateAsksAPerson(t *testing.T) {
-	a := Answer(input(readFile(t, "escalate-input.json")), Config{Limits: readFile(t, "limits-per-order.json"), UncheckedCaps: []string{external.PeriodWindow}})
+	a := Answer(input(readFile(t, "escalate-input.json")), Config{PackID: everyday, Limits: readFile(t, "limits-per-order.json"), UncheckedCaps: []string{external.PeriodWindow}})
 	conforming(t, a)
 	assert.Equal(t, cli.DecisionAskHuman, a.Decision)
 	assert.Equal(t, cli.CheckPluginID{Name: Name, Version: Version}, a.Plugin)
@@ -85,7 +90,7 @@ func TestAnswerEscalateAsksAPerson(t *testing.T) {
 }
 
 func TestAnswerSealsNothingOfTheRecord(t *testing.T) {
-	a := Answer(input(readFile(t, "escalate-input.json")), Config{})
+	a := Answer(input(readFile(t, "escalate-input.json")), Config{PackID: everyday})
 	raw, err := Encode(a)
 	require.NoError(t, err)
 	// Neither the item, a deal id, an amount nor a counterparty id reaches a reason.
@@ -95,7 +100,7 @@ func TestAnswerSealsNothingOfTheRecord(t *testing.T) {
 }
 
 func TestAnswerAllowWhenNothingStands(t *testing.T) {
-	a := Answer(input(payloadAs(t, "seller")), Config{})
+	a := Answer(input(payloadAs(t, "seller")), Config{PackID: seller})
 	conforming(t, a)
 	assert.Equal(t, cli.DecisionAllow, a.Decision)
 	assert.Equal(t, []string{CodeRulesPass, CodeRuleset}, codes(a))
@@ -108,12 +113,13 @@ func TestAnswerRefusesWhatItCannotCheck(t *testing.T) {
 		cfg     Config
 		code    string
 	}{
-		"no payload":           {nil, Config{}, CodePayloadRequired},
-		"blank payload":        {json.RawMessage(" \n"), Config{}, CodePayloadRequired},
-		"not a check input":    {json.RawMessage(`{"note":"` + canary + `"}`), Config{}, CodeInputInvalid},
+		"no payload":           {nil, Config{PackID: everyday}, CodePayloadRequired},
+		"no pack in the pin":   {readFile(t, "escalate-input.json"), Config{}, CodePackRequired},
+		"blank payload":        {json.RawMessage(" \n"), Config{PackID: everyday}, CodePayloadRequired},
+		"not a check input":    {json.RawMessage(`{"note":"` + canary + `"}`), Config{PackID: everyday}, CodeInputInvalid},
 		"unknown pack":         {readFile(t, "escalate-input.json"), Config{PackID: "asg/nothing/9.9.9"}, CodeInputInvalid},
-		"unknown period":       {readFile(t, "escalate-input.json"), Config{UncheckedCaps: []string{"hourly"}}, CodeInputInvalid},
-		"limits not a profile": {readFile(t, "escalate-input.json"), Config{Limits: []byte("not json")}, CodeLimitsInvalid},
+		"unknown period":       {readFile(t, "escalate-input.json"), Config{PackID: everyday, UncheckedCaps: []string{"hourly"}}, CodeInputInvalid},
+		"limits not a profile": {readFile(t, "escalate-input.json"), Config{PackID: everyday, Limits: []byte("not json")}, CodeLimitsInvalid},
 	} {
 		t.Run(name, func(t *testing.T) {
 			a := Answer(input(c.payload), c.cfg)
@@ -124,6 +130,34 @@ func TestAnswerRefusesWhatItCannotCheck(t *testing.T) {
 			assert.NotContains(t, string(raw), canary, "a value of the payload reached a sealed reason")
 		})
 	}
+}
+
+// The payload cannot choose the policy: a seller's record under the pin's
+// everyday pack is checked by the everyday pack.
+func TestPayloadCannotChoosePack(t *testing.T) {
+	for _, role := range []string{"buyer", "seller"} {
+		a := Answer(input(payloadAs(t, role)), Config{PackID: everyday})
+		conforming(t, a)
+		assert.Contains(t, a.Reasons[len(a.Reasons)-1].Text, everyday, role)
+	}
+}
+
+// The engine documents that a schema error can name where it failed and that
+// the path can hold member names the caller chose. Whether it does for a given
+// input is the engine's; this pins that none of it is sealed, at the top level
+// and nested where a path would reach.
+func TestEngineErrorTextIsNotSealed(t *testing.T) {
+	canary := "CALLER-CHOSEN-KEY"
+	var m map[string]any
+	require.NoError(t, json.Unmarshal(readFile(t, "escalate-input.json"), &m))
+	m[canary] = 1
+	m["record"].(map[string]any)["counterparty_profile"] = map[string]any{"fp_alg": "hmac-sha256-profile-key", "ids": map[string]any{canary: "x"}}
+	payload, err := json.Marshal(m)
+	require.NoError(t, err)
+	a := Answer(input(payload), Config{PackID: everyday})
+	raw, _ := Encode(a)
+	assert.NotContains(t, string(raw), canary)
+	assert.Equal(t, []string{CodeInputInvalid}, codes(a))
 }
 
 func TestVerdictMap(t *testing.T) {
@@ -159,11 +193,27 @@ func TestFindingsThatAreNotPackRulesAreNotSealed(t *testing.T) {
 	assert.Equal(t, []string{CodeRulesDeny, "r02-ordinary-purchase", "r05-spending-limits", CodeRuleset}, codes(a))
 }
 
+func TestOneReasonPerRuleAndDispositionCounts(t *testing.T) {
+	a := fromResult(external.Result{Verdict: "deny", RulesetID: "r", DefinitionDigest: "d", Findings: []external.Finding{
+		{ID: "r05-spending-limits#per_purchase", Verdict: "fail", Disposition: "ask"},
+		{ID: "r05-spending-limits#7d", Verdict: "fail", Disposition: "ask"},
+		{ID: "r06-new-merchant", Verdict: "not_applicable", Disposition: "deny"},
+		{ID: "r08-non-refundable-or-hard-to-undo", Verdict: "not_evaluable"},
+		{ID: "r02-ordinary-purchase", Verdict: "pass"},
+	}})
+	conforming(t, a)
+	assert.Equal(t, []string{CodeRulesDeny, "r05-spending-limits", "r06-new-merchant", "r08-non-refundable-or-hard-to-undo", CodeRuleset}, codes(a))
+	assert.Equal(t, "rule r06-new-merchant denies the action", a.Reasons[2].Text)
+	assert.Equal(t, "rule r08-non-refundable-or-hard-to-undo could not be evaluated", a.Reasons[3].Text)
+}
+
 func TestRunAnswersThePinnedWay(t *testing.T) {
 	in, err := json.Marshal(input(readFile(t, "escalate-input.json")))
 	require.NoError(t, err)
 	var out bytes.Buffer
-	require.NoError(t, Run([]string{"--limits", filepath.Join("testdata", "limits-per-order.json"), "--unchecked-caps", "window"}, bytes.NewReader(in), &out))
+	lim, err := filepath.Abs(filepath.Join("testdata", "limits-per-order.json"))
+	require.NoError(t, err)
+	require.NoError(t, Run([]string{"--pack", everyday, "--limits", lim, "--unchecked-caps", "window"}, bytes.NewReader(in), &out))
 	a, err := cli.ParseCheckAnswer(bytes.TrimSpace(out.Bytes()))
 	require.NoError(t, err)
 	assert.Equal(t, cli.DecisionAskHuman, a.Decision)
@@ -171,7 +221,7 @@ func TestRunAnswersThePinnedWay(t *testing.T) {
 
 	// The same input without the pin's limits has no per-order finding.
 	out.Reset()
-	require.NoError(t, Run([]string{"--unchecked-caps", "window"}, bytes.NewReader(in), &out))
+	require.NoError(t, Run([]string{"--pack", everyday, "--unchecked-caps", "window"}, bytes.NewReader(in), &out))
 	a, err = cli.ParseCheckAnswer(bytes.TrimSpace(out.Bytes()))
 	require.NoError(t, err)
 	assert.NotContains(t, codes(a), "r05-spending-limits")
@@ -191,7 +241,12 @@ func TestRunCrashesOnWhatIsNotTheContract(t *testing.T) {
 		"second value":      {nil, string(good) + string(good)},
 		"unknown flag":      {[]string{"--nope"}, string(good)},
 		"stray argument":    {[]string{"x"}, string(good)},
-		"unreadable limits": {[]string{"--limits", filepath.Join("testdata", "absent.json")}, string(good)},
+		"unreadable limits": {[]string{"--limits", filepath.Join(os.TempDir(), "absent-limits.json")}, string(good)},
+		"relative limits":   {[]string{"--limits", filepath.Join("testdata", "limits-per-order.json")}, string(good)},
+		"trailing bracket":  {nil, string(good) + "]"},
+		"no identity":       {nil, strings.Replace(string(good), `"identity":{"operator":"alice","developer":"acme-agent-team"}`, `"identity":{}`, 1)},
+		"bad digest":        {nil, strings.Replace(string(good), "sha256:"+strings.Repeat("a", 64), "sha256:zz", 1)},
+		"context an array":  {nil, strings.Replace(string(good), `}`, `,"context":[1]}`, -1)},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var out bytes.Buffer

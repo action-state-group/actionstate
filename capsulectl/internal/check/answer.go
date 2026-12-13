@@ -48,6 +48,7 @@ const (
 	CodeInputInvalid    = "input_invalid"
 	CodeCheckFailed     = "check_failed"
 	CodeLimitsInvalid   = "limits_invalid"
+	CodePackRequired    = "pack_required"
 	CodeRulesDeny       = "rules_deny"
 	CodeRulesEscalate   = "rules_escalate"
 	CodeNotEvaluable    = "not_evaluable"
@@ -57,8 +58,9 @@ const (
 
 // Config is what the user's pin fixes. The caller's input cannot change it.
 type Config struct {
-	// PackID names an embedded pack; empty lets the input's rules_pin or
-	// party_role choose, as `capsule-engine guard check` does.
+	// PackID names the embedded pack that is run. It is required: left empty
+	// the engine would choose the pack from the caller's rules_pin or
+	// party_role, which would let the input pick the policy.
 	PackID string
 	// Limits is a policy-profile/v0 document of limits the person set, or nil.
 	Limits []byte
@@ -85,14 +87,18 @@ func Answer(in cli.CheckInput, cfg Config) cli.CheckAnswer {
 	if len(bytes.TrimSpace(in.Action.Payload)) == 0 {
 		return refuse(CodePayloadRequired, "the check reads the record and its history from the action's payload, so the pin needs send_payload: true; nothing was checked")
 	}
+	if cfg.PackID == "" {
+		return refuse(CodePackRequired, "the pin names no rules pack; the check does not let the payload choose one, so nothing was checked")
+	}
 	res, err := external.Check(in.Action.Payload, cfg.PackID, cfg.Limits, cfg.UncheckedCaps)
 	switch {
 	case errors.Is(err, external.ErrLimitsProfile):
 		return refuse(CodeLimitsInvalid, "the limits the pin names are not a valid policy-profile/v0 document; nothing was checked")
 	case err != nil:
-		// The error names the step that refused and never a value, but its
-		// text is the engine's, not ours: it is not sealed.
-		return refuse(CodeInputInvalid, "the payload is not a valid external-check-input/v0 document, or the pin names a pack or period the check does not accept; nothing was checked")
+		// The engine's error names the step and, for a schema failure, a path
+		// that can hold member names the caller chose, so its text is never
+		// sealed; the reason names the possible causes instead.
+		return refuse(CodeInputInvalid, "the payload is not a valid external-check-input/v0 document, or the pin names a pack, period or limits the check does not accept for it; nothing was checked")
 	}
 	return fromResult(res)
 }
@@ -105,17 +111,23 @@ func fromResult(res external.Result) cli.CheckAnswer {
 	ans := cli.CheckAnswer{Schema: cli.CheckResultSchema, Decision: d.decision, Plugin: cli.CheckPluginID{Name: Name, Version: Version}}
 	ans.Reasons = append(ans.Reasons, cli.CheckReason{Code: d.code, Text: lead(d.decision)})
 	ids := packRuleIDs()
+	seen := map[string]bool{}
 	for _, f := range res.Findings {
-		if f.Verdict != "fail" && f.Verdict != "not_evaluable" {
+		// A rule counts when it fails or cannot be evaluated, or when the
+		// engine's own disposition says it moved the decision (a rule can be
+		// not_applicable and still deny).
+		if f.Verdict != "fail" && f.Verdict != "not_evaluable" && f.Disposition == "" {
 			continue
 		}
 		id, _, _ := strings.Cut(f.ID, "#")
-		if !ids[id] {
-			// A finding id that is not a rule of an embedded pack is never
-			// sealed: it could be an item reference.
+		if !ids[id] || seen[id] {
+			// An id that is not a rule of an embedded pack is never sealed (it
+			// could be an item reference); a rule with two findings (the
+			// spending limits) is one reason.
 			continue
 		}
-		ans.Reasons = append(ans.Reasons, cli.CheckReason{Code: id, Text: fmt.Sprintf("rule %s: %s", id, strings.ReplaceAll(f.Verdict, "_", " "))})
+		seen[id] = true
+		ans.Reasons = append(ans.Reasons, cli.CheckReason{Code: id, Text: ruleText(id, f)})
 	}
 	// The ruleset's identity is public: which rules were applied, and the
 	// digest that pins them.
@@ -123,6 +135,18 @@ func fromResult(res external.Result) cli.CheckAnswer {
 		ans.Reasons = append(ans.Reasons, cli.CheckReason{Code: CodeRuleset, Text: fmt.Sprintf("ruleset %s, definition digest %s", res.RulesetID, res.DefinitionDigest)})
 	}
 	return ans
+}
+
+// ruleText says in fixed words what the rule did: it denied the action, asked
+// for a person, or could not be evaluated.
+func ruleText(id string, f external.Finding) string {
+	switch {
+	case f.Disposition == "deny":
+		return "rule " + id + " denies the action"
+	case f.Verdict == "not_evaluable":
+		return "rule " + id + " could not be evaluated"
+	}
+	return "rule " + id + " asks for a person"
 }
 
 func lead(decision string) string {

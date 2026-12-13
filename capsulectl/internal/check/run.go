@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/action-state-group/capsule-cli/cli"
@@ -37,6 +39,11 @@ func Run(args []string, stdin io.Reader, stdout io.Writer) error {
 	}
 	cfg := Config{PackID: *packID}
 	if *limitsFile != "" {
+		// The core runs the plugin in the caller's directory, so a relative
+		// path would read whichever file of that name is there.
+		if !filepath.IsAbs(*limitsFile) {
+			return errors.New("--limits needs an absolute path")
+		}
 		b, err := os.ReadFile(*limitsFile)
 		if err != nil {
 			return errors.New("the limits file cannot be read")
@@ -56,7 +63,7 @@ func Run(args []string, stdin io.Reader, stdout io.Writer) error {
 	var in cli.CheckInput
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&in); err != nil || dec.More() || in.Schema != cli.CheckInputSchema {
+	if err := dec.Decode(&in); err != nil || dec.Decode(&struct{}{}) != io.EOF || validInput(in) != nil {
 		return errors.New("the input is not one check-plugin-input/v0 object")
 	}
 	out, err := Encode(Answer(in, cfg))
@@ -65,4 +72,25 @@ func Run(args []string, stdin io.Reader, stdout io.Writer) error {
 	}
 	_, err = stdout.Write(out)
 	return err
+}
+
+var digest = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+
+// validInput holds the contract's required members and types (capsule-cli
+// schemas/check-plugin-input-v0.json); unknown members are refused by the
+// decoder.
+func validInput(in cli.CheckInput) error {
+	switch {
+	case in.Schema != cli.CheckInputSchema,
+		in.Action.Name == "",
+		!digest.MatchString(in.Action.PayloadDigest),
+		!digest.MatchString(in.Action.ArgvDigest),
+		in.Identity.Operator == "",
+		in.Identity.Developer == "":
+		return errors.New("a required member is missing or malformed")
+	}
+	if c := bytes.TrimSpace(in.Context); len(c) > 0 && c[0] != '{' {
+		return errors.New("context is not an object")
+	}
+	return nil
 }
