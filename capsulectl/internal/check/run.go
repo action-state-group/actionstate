@@ -25,10 +25,11 @@ const Usage = "usage: <plugin> [--pack ID] [--limits PROFILE.json] [--unchecked-
 
 // Run reads one check-plugin-input/v0 object from stdin and writes one
 // check-plugin-result/v0 object to stdout. It returns an error, and writes
-// nothing, when the input is not a check-plugin-input/v0 object or the flags
-// are wrong: the contract's runner records a non-zero exit as a plugin that
-// crashed, and refuses the action. Any other outcome, a refusal included, is
-// an answer.
+// no answer, when the input is not a check-plugin-input/v0 object or the flags
+// are wrong: the launcher then exits non-zero (the plugin host adds an error object
+// of its own, which the core does not read as an answer), which the contract's
+// runner records as a plugin that crashed, and refuses the action. Any other
+// outcome, a refusal included, is an answer.
 func Run(args []string, stdin io.Reader, stdout io.Writer) error {
 	fs := flag.NewFlagSet("check", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)

@@ -168,8 +168,8 @@ func TestVerdictMap(t *testing.T) {
 		{"allow", cli.DecisionAllow, CodeRulesPass},
 		{"deny", cli.DecisionRefuse, CodeRulesDeny},
 		{"escalate", cli.DecisionAskHuman, CodeRulesEscalate},
-		// The unconfirmed line: the plain not_evaluable is a question for a person.
-		{"not_evaluable", cli.DecisionAskHuman, CodeNotEvaluable},
+		// Fail closed: a ruleset that could not decide never lets the action run.
+		{"not_evaluable", cli.DecisionRefuse, CodeNotEvaluable},
 	} {
 		a := fromResult(external.Result{RulesetID: "asg/everyday/0.3.10", DefinitionDigest: strings.Repeat("c", 64), Verdict: c.verdict})
 		conforming(t, a)
@@ -334,4 +334,22 @@ func TestContractInputVectors(t *testing.T) {
 		// Neither vector carries an external-check-input: refused, with the reason a person can act on.
 		assert.Equal(t, cli.DecisionRefuse, a.Decision, name)
 	}
+}
+
+// A rule that could not be evaluated and also carries a disposition says both.
+func TestRuleTextSaysBothWhenUnevaluableAndDisposed(t *testing.T) {
+	for name, tc := range map[string]struct {
+		f    external.Finding
+		want string
+	}{
+		"unevaluable and deny": {external.Finding{Verdict: "not_evaluable", Disposition: "deny"}, "rule r1 could not be evaluated, so its fallback applies: it denies the action"},
+		"unevaluable and ask":  {external.Finding{Verdict: "not_evaluable", Disposition: "ask"}, "rule r1 could not be evaluated, so its fallback applies: it asks for a person"},
+		"deny":                 {external.Finding{Verdict: "pass", Disposition: "deny"}, "rule r1 denies the action"},
+		"unevaluable":          {external.Finding{Verdict: "not_evaluable"}, "rule r1 could not be evaluated"},
+		"ask":                  {external.Finding{Verdict: "fail", Disposition: "ask"}, "rule r1 asks for a person"},
+	} {
+		t.Run(name, func(t *testing.T) { assert.Equal(t, tc.want, ruleText("r1", tc.f)) })
+	}
+	assert.Equal(t, "the ruleset could not decide, so the action is refused", lead(cli.DecisionRefuse, "not_evaluable"))
+	assert.Equal(t, "a rule of the ruleset denies the action", lead(cli.DecisionRefuse, "deny"))
 }
