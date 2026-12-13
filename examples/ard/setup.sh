@@ -230,6 +230,13 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
     # evidencebook-skills now lives in evidencebook (its examples/ folder); the checkout keeps its folder name
     run git clone -q "$ORG/$([ "$name" = evidencebook-skills ] && echo evidencebook || echo "$name")" "$dir"
   fi
+  if [ "$name" = evidencebook-skills ]; then  # a checkout from before the move: the same history, a new address
+    case $(git -C "$dir" config --get remote.origin.url 2>/dev/null) in
+      */evidencebook-skills | */evidencebook-skills.git | *:action-state-group/evidencebook-skills.git)
+        say "  Moving $name to $ORG/evidencebook (it is part of evidencebook now) ..."
+        git -C "$dir" remote set-url origin "$ORG/evidencebook" || stop "could not change origin of $dir. Move it aside, then run this again." ;;
+    esac
+  fi
   head=$(git -C "$dir" rev-parse HEAD)
   # a branch named without origin/ (ARD_SKILLS_REF=my-branch) is that branch on origin, never a local one (#1194)
   if ! [[ $want =~ ^[0-9a-f]{40}$ ]] && [ "$want" = "${want#origin/}" ] \

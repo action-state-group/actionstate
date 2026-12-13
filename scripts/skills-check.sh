@@ -608,7 +608,10 @@ main_sha() {
   local sha
   case "$1" in evidencebook | capsule-engine)
     # built and cached by HEAD, so changes of engine/ or capsulectl/ not yet committed would be neither built nor keyed
-    if [[ -n "$(git -C "$root" status --porcelain --untracked-files=all -- engine capsulectl)" ]]; then
+    local dirty
+    dirty=$(git -C "$root" status --porcelain --untracked-files=all -- engine capsulectl) \
+      || { echo "check.sh: git status failed in $root" >&2; return 1; }
+    if [[ -n "$dirty" ]]; then
       echo "check.sh: engine/ or capsulectl/ has uncommitted changes; the check builds them from HEAD, so commit them first" >&2
       return 1
     fi
@@ -746,12 +749,18 @@ job_contracts() {
 # file $NEUTRALITY_TERMS_FILE (default ~/.config/evidencebook-skills/neutrality-terms.json, the secret's JSON) and
 # given to the scanner process alone. Without that file the scan is reported NOT RUN in the summary, never a pass.
 job_neutrality() {
-  local py scanner terms=${NEUTRALITY_TERMS_FILE:-$HOME/.config/evidencebook-skills/neutrality-terms.json}
+  local py scanner trusted terms=${NEUTRALITY_TERMS_FILE:-$HOME/.config/evidencebook-skills/neutrality-terms.json}
   py=$(venv bare)
   scanner=$tmp/neutrality_scan_skills.py
-  # the base's scanner, or this tree's own until the first change that adds it is on main
-  git show origin/main:.github/neutrality_scan_skills.py >"$scanner" 2>/dev/null || cp .github/neutrality_scan_skills.py "$scanner"
+  # the base's scanner; until the first change that adds it is on main, this tree's own runs its self-test only (it is never
+  # given a term list: a scanner nobody has reviewed does not read the real terms)
+  trusted=1
+  git show origin/main:.github/neutrality_scan_skills.py >"$scanner" 2>/dev/null || { trusted=0; cp .github/neutrality_scan_skills.py "$scanner"; }
   "$py/bin/python" "$scanner" --self-test
+  if [[ "$trusted" = 0 ]]; then
+    echo "the scan NOT RUN: origin/main holds no scanner yet (only the self-test ran)" | tee "$tmp/neutrality.note"
+    return 0
+  fi
   if [[ ! -f "$terms" ]]; then
     # The summary line carries it too (a job's note file), so the run's last lines say the scan did not run.
     echo "the scan NOT RUN: no term list at $terms" | tee "$tmp/neutrality.note"

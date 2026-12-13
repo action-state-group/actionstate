@@ -16,6 +16,7 @@ READ_BY_JOBS = [
     "python/examples/goose/ctl.py",  # examples/ard/_paths.py: the demo imports the Goose reference
     "compiler/pack_compile.py",  # the hosted image copies the repository and imports the compiler
     "packs/catalog.json",
+    "README.md",  # judge/tests/test_case_evaluation.py
     "scripts/skills-check.sh",
     "scripts/skills-requirements.txt",
     "engine/python/pyproject.toml",

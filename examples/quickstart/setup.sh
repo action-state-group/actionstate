@@ -80,6 +80,16 @@ own_checkout() {
   [ -z "$(git -C "$dir" status --porcelain --untracked-files="$untracked")" ] \
     || stop "$dir has changes of its own, so it was not moved. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
 }
+# move_origin <folder> <url>: a checkout made when this code lived in evidencebook-skills has that repository as origin;
+# evidencebook holds the same history, so only the address changes (the move is said, then own_checkout checks as usual)
+move_origin() {
+  local dir=$1 url=$2 origin
+  [ -e "$dir/.git" ] || return 0
+  origin=$(git -C "$dir" config --get-all remote.origin.url 2>/dev/null) || return 0
+  [ "$(repo_id "$origin")" = "github:action-state-group/evidencebook-skills" ] || return 0
+  say "Moving $dir to $url (evidencebook-skills is part of evidencebook now) ..."
+  git -C "$dir" remote set-url origin "$url" || stop "could not change origin of $dir. Move it aside, then run this again."
+}
 checkout_step() {
   local want head target
   if [ ! -e "$SKILLS" ]; then
@@ -87,6 +97,7 @@ checkout_step() {
     mkdir -p "$DIR" || stop "$DIR could not be made."
     git clone -q "$REPO_URL" "$SKILLS" || stop "could not download $REPO_URL. Check the network, then run this again."
   fi
+  move_origin "$SKILLS" "$REPO_URL"
   own_checkout "$SKILLS" "$REPO_URL"
   want=${QUICKSTART_REF:-main}
   # the ref is asked of origin now (a branch where it is today, or a commit such as a PR head), never taken from what an

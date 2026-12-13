@@ -71,6 +71,8 @@ Built from main (`--main`, needs Go, Node and npm):
 ~/outcome-report/evidencebook-skills/examples/quickstart/setup.sh --main
 ```
 
+A checkout made before evidencebook-skills moved into evidencebook still points at the old repository, which holds no `examples/` folder: run one of the two download commands above once first. It moves the checkout's `origin` to `evidencebook` (the history is the same) and updates it; the two commands here work after that.
+
 The first two blocks run a script from the `main` branch of this repository;
 read it first at
 <https://github.com/action-state-group/evidencebook/blob/main/examples/quickstart/setup.sh>
@@ -476,7 +478,7 @@ you want judged.
 ```text
 Follow skills/outcome-pack-author/SKILL.md in ~/outcome-report/evidencebook-skills and draft a new outcome pack.
 What should improve: when a customer asks to cancel or change a booking, the agent tells them clearly what it can and cannot do, and does only what they agreed to.
-The recorded runs: the 50 airline conversations, one case book each, on the capsulectl profile tau2. The policy file is airline-data/policy.md.
+The recorded runs: the 50 airline conversations, one case book each, on the capsulectl profile tau2. The policy file is examples/airline-data/policy.md.
 Use pack_id my-airline-outcomes and write packs/my-airline-outcomes/pack-source.yaml.
 Do not mark any criterion requirement_tier: informational.
 Set judge_batch: true, as the airline pack does, so each conversation takes one judge request.
