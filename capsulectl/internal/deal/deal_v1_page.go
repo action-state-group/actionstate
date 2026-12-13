@@ -114,6 +114,11 @@ func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proo
 	if err != nil {
 		return nil, err
 	}
+	// The emitter refuses a bootstrap that holds one of its placeholders
+	// (__TITLE_SLOT__ and the rest), and a host's label for an option is free
+	// text. Underscores occur only inside JSON strings, so escaping every "__"
+	// keeps the decoded value and breaks every placeholder.
+	data = bytes.ReplaceAll(data, []byte("__"), []byte(`\u005f\u005f`))
 	bootstrap := `globalThis.capsulectlDealPage = Object.freeze(` + string(data) + `);
 renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, { verifierReport: capsulectlDealPage.verifier_report, verifyCommand: capsulectlDealPage.verify_command, verifierHint: capsulectlDealPage.verify_command, countersignedCopy: capsulectlDealPage.countersigned_copy` + youChoseOption + guestOption + ` });`
 	page, err := emitter.EmitEvidenceGraphHTMLWithOptions(b, pageruntime.IIFE, emitter.Options{

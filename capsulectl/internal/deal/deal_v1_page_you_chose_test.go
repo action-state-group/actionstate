@@ -18,12 +18,14 @@ const youChoseOption = "youChose: capsulectlDealPage.you_chose"
 // person chose, one full phrase for each answer, as the page input
 // (evidencebook#1682, capsule-viewer#1438).
 func TestV1ReportPageCarriesWhatYouChose(t *testing.T) {
+	// The label holds an emitter placeholder: free text must not break the page.
+	const label = "Buy __TITLE_SLOT__ anyway"
 	usePluginVerify(t)
 	pay := `{"action":"pay","amount_minor":6000,"authorized_max_minor":6000,"terms":{"item":"lamp","price_minor":6000,"currency":"USD"},"payment_ref":"` + strings.Repeat("ab", 32) + `"}`
 	dealID := noLayerAgreed(t)
 	check, card := pausedV1Check(t, dealID, pay)
 	out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", dealID, "--kind", "approval", "--check", check,
-		"--choice", "proceed", "--said", "yes", "--shown-card", card, "--shown-options", `{"hold":"Don't buy","proceed":"Buy anyway"}`)
+		"--choice", "proceed", "--said", "yes", "--shown-card", card, "--shown-options", `{"hold":"Don't buy","proceed":"`+label+`"}`)
 	require.NoError(t, err, out)
 	require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"])
 
@@ -32,7 +34,7 @@ func TestV1ReportPageCarriesWhatYouChose(t *testing.T) {
 	page, err := os.ReadFile(file)
 	require.NoError(t, err)
 	assert.Contains(t, string(page), youChoseOption)
-	assert.JSONEq(t, `["you chose Buy anyway"]`, string(pageBootstrapField(t, page, "you_chose")))
+	assert.JSONEq(t, `["you chose `+label+`"]`, string(pageBootstrapField(t, page, "you_chose")))
 }
 
 // An own copy with no human choice to show still carries the array, empty:
@@ -76,4 +78,31 @@ func TestV1ReportPageForASharedCopyCarriesNoYouChose(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotContains(t, string(written), "you_chose")
 	assert.NotContains(t, string(written), words)
+}
+
+// The shared bundle of a deal where the person did choose carries neither the
+// line nor the host's label, while the holder's own page does.
+func TestASharedBundleOfADealWithAChoiceCarriesNoLabel(t *testing.T) {
+	usePluginVerify(t)
+	const label = "Buy it right now"
+	pay := `{"action":"pay","amount_minor":6000,"authorized_max_minor":6000,"terms":{"item":"lamp","price_minor":6000,"currency":"USD"},"payment_ref":"` + strings.Repeat("ab", 32) + `"}`
+	dealID := noLayerAgreed(t)
+	check, card := pausedV1Check(t, dealID, pay)
+	out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", dealID, "--kind", "approval", "--check", check,
+		"--choice", "proceed", "--said", "yes", "--shown-card", card, "--shown-options", `{"hold":"Don't buy","proceed":"`+label+`"}`)
+	require.NoError(t, err, out)
+	require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"])
+
+	own := filepath.Join(t.TempDir(), "own.html")
+	dealRun(t, "report", "--deal", dealID, "--html", own)
+	ownPage, err := os.ReadFile(own)
+	require.NoError(t, err)
+	assert.Contains(t, string(ownPage), label, "the holder's own page has the label")
+
+	shared := filepath.Join(t.TempDir(), "shared.json")
+	dealRun(t, "report", "--deal", dealID, "--share", "counterparty", "--to", "the other side", "--bundle", shared)
+	written, err := os.ReadFile(shared)
+	require.NoError(t, err)
+	assert.NotContains(t, string(written), label)
+	assert.NotContains(t, string(written), "you_chose")
 }
