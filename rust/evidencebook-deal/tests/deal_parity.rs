@@ -37,7 +37,7 @@ fn corpus_sizes() {
             list(&v, "check").len(),
             list(&v, "history").len()
         ),
-        (135, 164, 81)
+        (135, 176, 81)
     );
 }
 
@@ -255,8 +255,27 @@ fn a_model_reference_is_not_an_email_address() {
         ("m@rev//f.ext".into(), "raw email address"),
         ("m@rev/.gguf".into(), "raw email address"),
         ("m@/f.ext".into(), "raw email address"),
-        ("m@12345678/f.ext".into(), "raw phone number"),
-        ("m@rev/12345678.gguf".into(), "raw phone number"),
+        ("m@12345678/f.ext".into(), ""),
+        ("m@rev12345678/f.ext".into(), ""),
+        ("m@rev/12345678.gguf".into(), ""),
+        (
+            "m@5550102044aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/f.gguf".into(),
+            "",
+        ),
+        ("call 555-0100 m@rev/f.ext".into(), "raw phone number"),
+        ("m@rev/f.ext call 555-0100".into(), "raw phone number"),
+        ("m12345678@rev/f.ext".into(), "raw phone number"),
+        ("m@rev/f.ext/555-0100".into(), "raw phone number"),
+        ("m@5550102044/f".into(), "raw phone number"),
+        ("m@rev/model.gguf+1(202)555-0147".into(), "raw phone number"),
+        (
+            format!("m@sha256:{}/202-555-0147.gguf", "a".repeat(64)),
+            "raw phone number",
+        ),
+        ("m@rev/model.gguf202-555 0147".into(), "raw phone number"),
+        ("m@rev/café.gguf".into(), "raw email address"),
+        ("m@rev/f.ext,".into(), "raw email address"),
+        ("m@rev/f.ext?x=1".into(), "raw email address"),
     ];
     for (text, reason) in cases {
         let record = format!(

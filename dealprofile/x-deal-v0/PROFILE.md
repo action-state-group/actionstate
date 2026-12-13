@@ -978,17 +978,21 @@ personal_data stage flags phone and email shapes, and any raw value from the loc
 phone number, and the rest of the string is scanned on either side of it. A digest that is longer,
 shorter, upper case or of another algorithm is scanned like any other text. The shape check does not
 establish that the value is a hash. The email and local-store scans read the digest like any other
-text. The email scan does not read a model reference's `@revision/path/file.ext` as an address, as in
+text. The email and phone scans do not read a model reference's `@revision/path/file.ext`, as in
 `Qwen/Qwen2.5-0.5B-Instruct-GGUF@9217f5db/qwen2.5-0.5b-instruct-q4_k_m.gguf`: the token that holds the
-`@` (the run after it, up to white space or the next `@`) is a revision of letters, digits, `_` and `-`
-(no dot), then `/` and one or more non-empty path segments, the last with a dot and non-empty text on
-both sides of it. The shape check does not establish that the value is a model reference: a value such
-as `john@example/x.y`, whose part before the first `/` has no dot, is not an address either and is not
-refused by the email scan. The email scan still reads everything else in the string, and any other run
-after an `@`, a dotted revision (`a@gmail.com/x.y`) or a path whose last segment has no dot between text (`m@rev/f.ext/sub`)
-included, is scanned as before. The phone and local-store scans read the reference like any other
-text. The producers of both profiles apply this scan (x-deal-v1 sealing included), so a v1 record
-gets the same relaxation. A producer SHOULD run the same scan against its own store before sealing.
+`@` (the run after it, up to white space or the next `@`) is a revision of ASCII letters, digits, `_`
+and `-` (no dot), then `/` and one or more non-empty path segments of ASCII letters, digits, `.`, `_`
+and `-`, the last with a dot and non-empty text on both sides of it. The token is not an address, and
+a phone-shaped run wholly inside it (digits of a commit hash or file name) is not a phone number; a
+run that starts before the `@` or goes past the token is scanned as a phone number like any other
+text. The shape check does not establish that the value is a model reference: a value such as
+`john@example/x.y`, whose part before the first `/` has no dot, is not an address either and is not
+refused by the email scan. The scans still read everything else in the string, a phone number or an
+address beside the token included. Any other run after an `@` is scanned as before, a dotted revision
+(`a@gmail.com/x.y`), a path continuing past the file name (`m@rev/f.ext/sub`) and a character outside
+the sets above (`m@rev/f.ext,`, `m@rev/café.gguf`) included. The local-store scan reads the reference like
+any other text. The producers of both profiles apply this scan (x-deal-v1 sealing included), so a v1
+record gets the same relaxation. A producer SHOULD run the same scan against its own store before sealing.
 `python3 check_profile.py deal.json` checks a JSON array of one deal's records. `--regen` rewrites
 the fixtures deterministically.
 

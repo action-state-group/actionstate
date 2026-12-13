@@ -1275,37 +1275,44 @@
     {
       "name": "a model ref: an email after it",
       "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"Qwen/Qwen2.5-0.5B-Instruct-GGUF@9217f5db/qwen2.5-0.5b-instruct-q4_k_m.gguf a@b.co\"}}",
-      "stage": "personal_data"
+      "stage": "personal_data",
+      "reason": "raw email address"
     },
     {
       "name": "a model ref: an email before it",
       "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"a@b.co Qwen/Qwen2.5-0.5B-Instruct-GGUF@9217f5db/qwen2.5-0.5b-instruct-q4_k_m.gguf\"}}",
-      "stage": "personal_data"
+      "stage": "personal_data",
+      "reason": "raw email address"
     },
     {
       "name": "a model ref: an email after it past U+00A0",
       "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/f.ext a@b.co\"}}",
-      "stage": "personal_data"
+      "stage": "personal_data",
+      "reason": "raw email address"
     },
     {
       "name": "a model ref: an email before it past U+2028",
       "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"a@b.co\\u2028m@rev/f.ext\"}}",
-      "stage": "personal_data"
+      "stage": "personal_data",
+      "reason": "raw email address"
     },
     {
       "name": "a model ref: an email joined to it",
       "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/f.ext@c.com\"}}",
-      "stage": "personal_data"
+      "stage": "personal_data",
+      "reason": "raw email address"
     },
     {
       "name": "a model ref: an email after a second at sign",
       "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"x@abc/y.z@c.com\"}}",
-      "stage": "personal_data"
+      "stage": "personal_data",
+      "reason": "raw email address"
     },
     {
       "name": "a model ref: a dotted revision",
       "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"a@gmail.com/x.y\"}}",
-      "stage": "personal_data"
+      "stage": "personal_data",
+      "reason": "raw email address"
     },
     {
       "name": "a model ref: no dot before the slash is no address",
@@ -1315,52 +1322,130 @@
     {
       "name": "a model ref: a plain email",
       "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"a@b.co\"}}",
-      "stage": "personal_data"
+      "stage": "personal_data",
+      "reason": "raw email address"
     },
     {
       "name": "a model ref: an email with a trailing slash",
       "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"a@b.co/\"}}",
-      "stage": "personal_data"
+      "stage": "personal_data",
+      "reason": "raw email address"
     },
     {
       "name": "a model ref: a trailing slash",
       "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/f.ext/\"}}",
-      "stage": "personal_data"
+      "stage": "personal_data",
+      "reason": "raw email address"
     },
     {
       "name": "a model ref: a path below the file",
       "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/f.ext/sub\"}}",
-      "stage": "personal_data"
+      "stage": "personal_data",
+      "reason": "raw email address"
     },
     {
       "name": "a model ref: an empty segment",
       "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev//f.ext\"}}",
-      "stage": "personal_data"
+      "stage": "personal_data",
+      "reason": "raw email address"
     },
     {
       "name": "a model ref: no text before the dot",
       "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/.gguf\"}}",
-      "stage": "personal_data"
+      "stage": "personal_data",
+      "reason": "raw email address"
+    },
+    {
+      "name": "a model ref: an all-digit revision is no phone",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@12345678/f.ext\"}}",
+      "stage": "schema"
+    },
+    {
+      "name": "a model ref: digits in the revision are no phone",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev12345678/f.ext\"}}",
+      "stage": "schema"
+    },
+    {
+      "name": "a model ref: digits in the file are no phone",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/12345678.gguf\"}}",
+      "stage": "schema"
+    },
+    {
+      "name": "a model ref: a 40 hex revision with a digit run",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@5550102044aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/f.gguf\"}}",
+      "stage": "schema"
+    },
+    {
+      "name": "a model ref: a phone before it",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"call 555-0100 m@rev/f.ext\"}}",
+      "stage": "personal_data",
+      "reason": "raw phone number"
+    },
+    {
+      "name": "a model ref: a phone after it",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/f.ext call 555-0100\"}}",
+      "stage": "personal_data",
+      "reason": "raw phone number"
+    },
+    {
+      "name": "a model ref: a phone glued to the file by plus and brackets",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/model.gguf+1(202)555-0147\"}}",
+      "stage": "personal_data",
+      "reason": "raw phone number"
+    },
+    {
+      "name": "a model ref: a phone starting inside the file and running past it",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/model.gguf202-555 0147\"}}",
+      "stage": "personal_data",
+      "reason": "raw phone number"
+    },
+    {
+      "name": "a model ref: a non-ASCII file name is no model reference",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/café.gguf\"}}",
+      "stage": "personal_data",
+      "reason": "raw email address"
+    },
+    {
+      "name": "a model ref: an invalid revision that a digest hides",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/202-555-0147.gguf\"}}",
+      "stage": "personal_data",
+      "reason": "raw phone number"
+    },
+    {
+      "name": "a model ref: a trailing comma is no model reference",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/f.ext,\"}}",
+      "stage": "personal_data",
+      "reason": "raw email address"
+    },
+    {
+      "name": "a model ref: a query is no model reference",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/f.ext?x=1\"}}",
+      "stage": "personal_data",
+      "reason": "raw email address"
+    },
+    {
+      "name": "a model ref: a phone in the part before the at sign",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m12345678@rev/f.ext\"}}",
+      "stage": "personal_data",
+      "reason": "raw phone number"
+    },
+    {
+      "name": "a model ref: a phone joined after the path",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/f.ext/555-0100\"}}",
+      "stage": "personal_data",
+      "reason": "raw phone number"
+    },
+    {
+      "name": "a model ref: digits in a path that is no model reference",
+      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@5550102044/f\"}}",
+      "stage": "personal_data",
+      "reason": "raw phone number"
     },
     {
       "name": "a model ref: an empty revision",
       "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@/f.ext\"}}",
-      "stage": "personal_data"
-    },
-    {
-      "name": "a model ref: an all-digit revision stays a phone",
-      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@12345678/f.ext\"}}",
-      "stage": "personal_data"
-    },
-    {
-      "name": "a model ref: digits in the revision stay a phone",
-      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev12345678/f.ext\"}}",
-      "stage": "personal_data"
-    },
-    {
-      "name": "a model ref: digits in the file stay a phone",
-      "record": "{\"x-deal-v0\":{\"canonicalization\":\"jcs\"},\"body\":{\"text\":\"m@rev/12345678.gguf\"}}",
-      "stage": "personal_data"
+      "stage": "personal_data",
+      "reason": "raw email address"
     },
     {
       "name": "text \"hello\"",

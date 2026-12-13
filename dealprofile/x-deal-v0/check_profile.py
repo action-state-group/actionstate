@@ -564,13 +564,14 @@ _EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
 # A model reference's "@revision/path/file.ext" is hidden from the email scan (PROFILE.md section 8).
 _AT_TOKEN = re.compile(r"@[^\s@]+")
 _REVISION = re.compile(r"[A-Za-z0-9_-]+")
+_SEGMENT = re.compile(r"[A-Za-z0-9._-]+")
 
 
 def _is_model_ref(token):
     """token is "@" and a run: a revision, then "/" and non-empty segments, the last with a dot between
     text. Split by "/" rather than one pattern, which backtracks quadratically on long segments."""
     parts = token[1:].split("/")
-    return len(parts) >= 2 and _REVISION.fullmatch(parts[0]) is not None and all(parts[1:]) and "." in parts[-1][1:-1]
+    return len(parts) >= 2 and _REVISION.fullmatch(parts[0]) is not None and all(_SEGMENT.fullmatch(p) for p in parts[1:]) and "." in parts[-1][1:-1]
 
 
 
@@ -586,21 +587,33 @@ def _strings(v, path="$"):
             yield from _strings(x, f"{path}[{i}]")
 
 
+def _hide_model_refs(s):
+    return _AT_TOKEN.sub(lambda m: "_" if _is_model_ref(m.group()) else m.group(), s)
+
+
 def stage_personal_data(rec, local_store_values=()):
     for path, s in _strings(rec):
         if _EXEMPT.match(s):
             continue
         # Digits inside a sha256 digest are not a phone number: each one becomes "_".
-        unhashed = _DIGEST.sub(lambda m: "_" if len(m.group()) == len("sha256:") + 64
+        unhashed = _DIGEST.sub(lambda m: "_" * len(m.group()) if len(m.group()) == len("sha256:") + 64
                                and m.group() == m.group().lower() else m.group(), s)
+        # A phone match wholly inside a model reference's "@revision/path/file.ext" is digits of a revision
+        # or file name (PROFILE.md section 8); one that starts before the "@" or runs past it is not.
+        refs = [m.span() for m in _AT_TOKEN.finditer(s) if _is_model_ref(m.group())]
+        nxt = 0
         for m in _PHONE.finditer(unhashed):
+            while nxt < len(refs) and refs[nxt][1] < m.end():
+                nxt += 1
+            if nxt < len(refs) and refs[nxt][0] <= m.start() and m.end() <= refs[nxt][1]:
+                continue
             # A match that is only ISO dates set apart by white space ("2 nights from 2026-12-10")
             # is not a phone number; a digit run, sign or bracket glued to a date keeps it one.
             if all(re.fullmatch(r"\(?\d{4}-\d{2}-\d{2}", t) for t in m.group().split()):
                 continue
             if len(re.sub(r"\D", "", m.group())) >= 7:
                 raise StageError("personal_data", f"raw phone number at {path}")
-        if _EMAIL.search(_AT_TOKEN.sub(lambda m: "_" if _is_model_ref(m.group()) else m.group(), s)):
+        if _EMAIL.search(_hide_model_refs(s)):
             raise StageError("personal_data", f"raw email address at {path}")
         low = s.casefold()
         for raw in local_store_values:
@@ -3843,7 +3856,7 @@ def model_ref_selftest():
         except StageError as e:
             reason = str(e)
         want = c["stage"] == "personal_data"
-        if bool(reason) != want or (reason and ("phone" in reason) != ("12345678" in c["record"])):
+        if bool(reason) != want or (want and c["reason"] not in reason):
             fails.append(c["name"])
             print("FAIL model ref", c["name"], "go:", c["stage"] or "passes", "checker:", reason or "passes")
     print(f"{'ok  ' if not fails else 'FAIL'} model ref self-test ({len(cases)} cases)")

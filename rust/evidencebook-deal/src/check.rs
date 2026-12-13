@@ -423,7 +423,7 @@ fn scans() -> &'static Scans {
         space: Regex::new(&format!(r"[{S}]+")).expect("pattern"),
         email: Regex::new(&format!(r"[^{S}@]+@[^{S}@]+\.[^{S}@]+")).expect("pattern"),
         at_token: Regex::new(&format!(r"@[^{S}@]+")).expect("pattern"),
-        model_ref: Regex::new(r"^@[A-Za-z0-9_-]+/(?:[^/]+/)*[^/]+\.[^/]+$").expect("pattern"),
+        model_ref: Regex::new(r"^@[A-Za-z0-9_-]+/(?:[A-Za-z0-9._-]+/)*[A-Za-z0-9._-]+\.[A-Za-z0-9._-]+$").expect("pattern"),
     })
 }
 
@@ -457,10 +457,13 @@ const SCAN_DIGEST_LEN: usize = "sha256:".len() + 64;
 
 /// The "@revision/path/file.ext" of each model reference in `s`, as in
 /// `Qwen/Qwen2.5-0.5B-Instruct-GGUF@9217f5db/qwen2.5-0.5b-q4.gguf`, replaced
-/// with "_" so the email scan does not read it as an address. The whole run
+/// with "_" so the email scan does not read it as an address (the phone scan
+/// uses `model_ref_spans`). The whole run
 /// after the "@" must have the shape: a revision of letters, digits, "_" and
 /// "-" (no dot, so `a@gmail.com/x.y` stays an address), then "/" and non-empty
-/// path segments, the last with a dot between text. The phone scan is unchanged.
+/// path segments of letters, digits, ".", "_" and "-" (so no "+", bracket or
+/// space joins a phone number to the file name), the last with a dot between text. Text outside the token, a phone number
+/// before the "@" included, is scanned as before.
 fn hide_model_refs<'a>(p: &Scans, s: &'a str) -> std::borrow::Cow<'a, str> {
     if !s.contains('@') {
         return std::borrow::Cow::Borrowed(s);
@@ -474,14 +477,28 @@ fn hide_model_refs<'a>(p: &Scans, s: &'a str) -> std::borrow::Cow<'a, str> {
     })
 }
 
+/// The byte spans in `s` of each model reference (see `hide_model_refs`). A
+/// phone match wholly inside one is digits of a revision or file name; a match
+/// that starts before the "@" or runs past the token is scanned like any other.
+fn model_ref_spans(p: &Scans, s: &str) -> Vec<(usize, usize)> {
+    if !s.contains('@') {
+        return Vec::new();
+    }
+    p.at_token
+        .find_iter(s)
+        .filter(|m| p.model_ref.is_match(m.as_str()))
+        .map(|m| (m.start(), m.end()))
+        .collect()
+}
+
 /// Each sha256 digest in `s`, written `sha256-` or `sha256:` and 64 lowercase
-/// hex digits, replaced with "_", which no phone match crosses: digits inside
-/// a digest are not a phone number. A longer or shorter hex run, or one with an
-/// upper case digit, is left as it is.
+/// hex digits, replaced with as many "_" (so offsets in `s` still hold), which
+/// no phone match crosses: digits inside a digest are not a phone number. A
+/// longer or shorter hex run, or one with an upper case digit, is left as it is.
 fn hide_digests<'a>(p: &Scans, s: &'a str) -> std::borrow::Cow<'a, str> {
     p.digest.replace_all(s, |c: &regex::Captures| {
         if c[0].len() == SCAN_DIGEST_LEN && !c[0].bytes().any(|b| b.is_ascii_uppercase()) {
-            "_".to_owned()
+            "_".repeat(c[0].len())
         } else {
             c[0].to_owned()
         }
@@ -512,7 +529,16 @@ fn stage_personal_data(doc: &Value, local_values: &[&str]) -> Result<(), Error> 
             continue;
         }
         let unhashed = hide_digests(p, s);
+        let refs = model_ref_spans(p, s);
+        let mut next = 0;
         for m in p.phone.find_iter(&unhashed) {
+            // Matches and spans both run in order, so the cursor only moves forward.
+            while next < refs.len() && refs[next].1 < m.end() {
+                next += 1;
+            }
+            if next < refs.len() && refs[next].0 <= m.start() && m.end() <= refs[next].1 {
+                continue;
+            }
             if only_dates(p, m.as_str()) {
                 continue;
             }
