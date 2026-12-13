@@ -39,7 +39,7 @@ Which of your own picks (a size, a delivery option the user never named)
 pause a check is set by a materiality predicate the profile pins:
 `deal init --materiality builtin:neutral` (the predicate built into
 capsulectl: a quantity of 1 does not pause, a size, variant, delivery or other
-quantity does) or a FILE of the user's own, or later `profile update
+quantity does) or a FILE of the user's own, or later `deal pin
 --materiality` (see EvidenceBook's
 [`dealprofile/x-deal-v0/materiality-predicate/`](https://github.com/action-state-group/evidencebook/tree/v0.10.0/dealprofile/x-deal-v0/materiality-predicate)). With none configured, every attribute you
 picked pauses the check and the user is asked about it. **Setting or changing
