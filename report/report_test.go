@@ -44,8 +44,10 @@ func TestBuildWritesTheCommittedPages(t *testing.T) {
 			continue
 		}
 		var meta struct {
-			Rerender string `json:"rerender"`
-			Card     string `json:"card"`
+			Rerender      string `json:"rerender"`
+			Card          string `json:"card"`
+			Wording       string `json:"wording"`
+			WordingSHA256 string `json:"wording_sha256"`
 		}
 		require.NoError(t, json.Unmarshal(raw, &meta))
 		if meta.Rerender != "report-build" {
@@ -53,7 +55,11 @@ func TestBuildWritesTheCommittedPages(t *testing.T) {
 		}
 		seen++
 		t.Run(entry.Name(), func(t *testing.T) {
-			page, err := Build(mustRead(t, filepath.Join(dir, "bundle.json")), View{Card: meta.Card})
+			view := View{Card: meta.Card}
+			if meta.Wording != "" {
+				view.Wording = &Wording{Pack: string(mustRead(t, filepath.Join(dir, meta.Wording))), SHA256: meta.WordingSHA256}
+			}
+			page, err := Build(mustRead(t, filepath.Join(dir, "bundle.json")), view)
 			require.NoError(t, err, "the page gate must let this fixture's page through")
 			assert.Equal(t, "VALID", page.Verdict)
 			assert.Empty(t, page.UnmetClaims)
@@ -575,17 +581,19 @@ func TestBuildCarriesAWordingPackAndTheContractReport(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, map[string]interface{}{}, embedded["extensions"].(map[string]interface{})[contractReportExtension])
 
-	// Neither is required, and each changes the page on its own.
+	// The fixture's bundle already carries the empty block, so the selection
+	// is recorded in it and View.ContractReport adds nothing; the wording
+	// pack changes the page, not the bundle it embeds.
 	plain, err := Build(raw, View{Card: "outcome"})
 	require.NoError(t, err)
-	assert.Equal(t, string(mustRead(t, filepath.Join(presentationDir, "4-monthly-outcome", "page.html"))), string(plain.HTML))
 	worded, err := Build(raw, View{Card: "outcome", Wording: wording})
 	require.NoError(t, err)
 	assert.NotEqual(t, plain.HTML, worded.HTML)
 	assert.Equal(t, plain.BundleDigest, worded.BundleDigest, "a wording pack changes the page, not the bundle it embeds")
 	contract, err := Build(raw, View{Card: "outcome", ContractReport: true})
 	require.NoError(t, err)
-	assert.NotEqual(t, plain.BundleDigest, contract.BundleDigest, "the contract report is recorded in the bundle")
+	assert.Equal(t, plain.BundleDigest, contract.BundleDigest, "the bundle already records the contract report")
+	assert.Equal(t, string(plain.HTML), string(contract.HTML))
 
 	// A permalink would carry the bundle without the layer, so the worded
 	// page gets none; the contract-report selection is in the bundle, so

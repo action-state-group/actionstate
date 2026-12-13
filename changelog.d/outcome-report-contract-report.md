@@ -1,0 +1,1 @@
+- The Outcomes monthly report fixtures and the presentation-goldens generator now write the empty `contract-report/v1` block with an outcome wording pack (`layout.grouping` "lines") instead of the older `outcome-report/v1` block (evidencebook#1619, capsule-viewer#97).

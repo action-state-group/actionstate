@@ -1,8 +1,10 @@
 {
   "card": "outcome",
-  "emitted_by": "capsulectl book report build --bundle bundle.json --card outcome --out page.html",
+  "emitted_by": "capsulectl book report build --bundle bundle.json --card outcome --wording wording.json --wording-digest 441803cb2a59d36bddff16a4277eac2badfb6083e4ed0d5db0ba82662634f727 --out page.html",
   "kind": "monthly-outcome-informational",
   "page": "written",
   "rerender": "report-build",
-  "verify": "VALID"
+  "verify": "VALID",
+  "wording": "wording.json",
+  "wording_sha256": "441803cb2a59d36bddff16a4277eac2badfb6083e4ed0d5db0ba82662634f727"
 }

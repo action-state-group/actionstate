@@ -4,20 +4,14 @@ import (
 	"crypto/ed25519"
 	"encoding/hex"
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
-	"sort"
-	"strconv"
 	"strings"
 	"testing"
 
-	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/capsule-cli/cli"
 	"github.com/action-state-group/capsule-viewer/go/emitter"
 	"github.com/action-state-group/capsule-viewer/go/pageruntime"
-	"github.com/action-state-group/capsule-viewer/go/presentation"
 	"github.com/fxamacker/cbor/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -107,9 +101,6 @@ func TestPresentationPass(t *testing.T) {
 				}
 				readJSONFile(t, golden, &want)
 				passSameSnapshot(t, want, got)
-				if f.differs == passCardDiffers {
-					passSameSnapshot(t, passWithoutCard(t, dir, value, meta), got)
-				}
 			}
 			if f.dir == "6-generic-fallback-unknown-extension" && seen != nil {
 				// An extension is a row of Technical details' "About this file"
@@ -118,59 +109,6 @@ func TestPresentationPass(t *testing.T) {
 			}
 		})
 	}
-}
-
-// passWithoutCard is the golden's snapshot (a report build page) as it reads
-// without what report build adds: the card's extension row, the digest of
-// the bundle with the card block in place of the bundle's own, and the
-// re-check command it passes the viewer as verifierHint (capsule-viewer#532;
-// `presentation build` passes none). Build's page must show exactly this.
-func passWithoutCard(t *testing.T, dir string, value map[string]interface{}, meta presentationMeta) presentationSnapshot {
-	t.Helper()
-	var golden presentationSnapshot
-	readJSONFile(t, filepath.Join(dir, "snapshot.json"), &golden)
-	own, err := aacbundle.BundleDigest(value)
-	require.NoError(t, err)
-	carded, err := cli.DecodeBundleJSON([]byte(passMarshal(t, value)))
-	require.NoError(t, err)
-	extensions, _ := carded["extensions"].(map[string]interface{})
-	if extensions == nil {
-		extensions = map[string]interface{}{}
-	}
-	extensions[presentation.CardExtension] = map[string]interface{}{"card": meta.Card}
-	carded["extensions"] = extensions
-	withCard, err := aacbundle.BundleDigest(carded)
-	require.NoError(t, err)
-	words := strings.Join(strings.Fields(strings.Join(golden.Text, " ")), " ")
-	require.Equal(t, 1, strings.Count(words, passCardRow), "the golden shows the card's extension row once")
-	require.Contains(t, words, withCard, "the golden shows the carded bundle's digest")
-	require.Equal(t, 1, strings.Count(words, passVerifierHint), "the golden shows the re-check command once")
-	words = strings.Replace(words, passVerifierHint+" ", "", 1)
-	words = strings.ReplaceAll(strings.Replace(words, passCardRow+" ", "", 1), withCard, own)
-	// What report build says of a sent copy, and the 24-hour named-UTC time
-	// it prints (the report module since #1170; `presentation build` runs
-	// the viewer's own offline packaging, which does neither).
-	words = strings.Replace(words, " "+passSentCopyLine, "", 1)
-	words = namedUTCTime.ReplaceAllStringFunc(words, func(m string) string {
-		sub := namedUTCTime.FindStringSubmatch(m)
-		h, _ := strconv.Atoi(sub[1])
-		suffix := "AM"
-		if h >= 12 {
-			suffix = "PM"
-		}
-		if h = h % 12; h == 0 {
-			h = 12
-		}
-		return fmt.Sprintf(", %d:%s %s UTC", h, sub[2], suffix)
-	})
-	golden.Text = []string{words}
-	for i, id := range golden.EvidenceIDs {
-		if id == withCard {
-			golden.EvidenceIDs[i] = own
-		}
-	}
-	sort.Strings(golden.EvidenceIDs)
-	return golden
 }
 
 // The presentation pass: the presentation goldens' bundles
@@ -225,14 +163,13 @@ const (
 	// build takes (--wording); presentation build is given none, so its page
 	// has no obligation texts.
 	passPackDiffers = "report build draws the golden with the wording pack; presentation build is given none"
-	passCardDiffers = "report build stamps the card extension into the bundle; presentation build packages the bundle as given, so the bundle digest differs"
 )
 
 var passFixtures = []passFixture{
 	{dir: "1-rules-comparison", list: "aac.builtin.report-rows/v0", view: "report-rows"},
 	{dir: "2-unilateral-receipt", list: passNoAggregate, view: "no-aggregate", differs: passDealDiffers},
 	{dir: "3-bilateral-composed", list: passNoAggregate, view: "no-aggregate"},
-	{dir: "4-monthly-outcome", list: "aac.builtin.result-outcome-report/v0", view: "outcome-report", differs: passCardDiffers},
+	{dir: "4-monthly-outcome", list: "capsuleviewer.contract-report/v0", view: "contract-report", differs: passPackDiffers},
 	{dir: "5-monthly-compliance", list: "capsuleviewer.contract-report/v0", view: "contract-report", differs: passPackDiffers},
 	{dir: "6-generic-fallback", list: passNoAggregate, view: "no-aggregate"},
 	{dir: "6-generic-fallback-unknown-extension", list: passNoAggregate, view: "no-aggregate"},
@@ -358,22 +295,6 @@ func passChrome(t *testing.T) *headlessChrome {
 	t.Log("CAPSULECTL_CHROME is not set: the pages are checked as bytes only, and no page is opened")
 	return nil
 }
-
-// passVerifierHint is the line `report build` adds for a page written to
-// page.html (the goldens' file name): the re-check command it passes the
-// viewer. A page built with no hint has no such line.
-const passVerifierHint = "Re-check this file: capsulectl verify --bundle page.html"
-
-// passSentCopyLine is the sentence a report build page adds to its checked
-// line for a copy shared with another reader (#1170), and namedUTCTime the
-// 24-hour time it prints.
-const passSentCopyLine = "This copy leaves out names, payees and contact."
-
-var namedUTCTime = regexp.MustCompile(`, (\d{2}):(\d{2}) UTC`)
-
-// passCardRow is the extension row the card block adds to a report build
-// page: an extension the viewer does not interpret.
-const passCardRow = presentation.CardExtension + " · Covered by the file's fingerprint; not interpreted by this page's checks"
 
 // With no plugin module installed, a deal bundle resolves through the
 // generic path: list selects the fallback and build's page carries no module.

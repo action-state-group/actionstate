@@ -11,7 +11,7 @@ bytes.
   month.py result    outcome|compliance IDS.json   # seal request for the Result root
   month.py calibration compliance IDS.json DIR     # the blind re-grades and their summaries
   month.py extension outcome|compliance            # the card's extension block
-  month.py wording   compliance                    # the card's wording pack
+  month.py wording   outcome|compliance            # the card's wording pack
 """
 
 from __future__ import annotations
@@ -236,8 +236,6 @@ def result_request(kind: str, ids: dict[str, str]) -> dict:
 
 def extension(kind: str) -> dict:
     """The block that opts the root into its card."""
-    if kind == "outcome":
-        return {"outcome-report/v1": {"enabled": True, "percentages": False}}
     # The contract report carries no data and no words in the block
     # (contract-report/v1 section 5): it reads the sealed Result and the
     # wording pack.
@@ -267,9 +265,10 @@ ROW_NAMES = {
 }
 
 
-def wording() -> dict:
-    """The compliance card's wording pack: the layout and the contract's own
-    words."""
+def wording(kind: str) -> dict:
+    """A card's wording pack: the layout and the contract's own words."""
+    if kind == "outcome":
+        return pack(kind, {"layout.grouping": "lines", "report.contract_ref": f"{OUTCOME_CONTRACT}@{OUTCOME_VERSION}"})
     entries = {
         "layout.grouping": "groups",
         "report.contract_ref": f"{COMPLIANCE_CONTRACT}@{COMPLIANCE_VERSION}",
@@ -296,7 +295,11 @@ def wording() -> dict:
         f"row.{CALIBRATED}.finding_owner": "Example Org \u00b7 31 Oct 2026",
         "row.art50.disclosure_before_first_turn.not_evaluable": "Not evaluable on sessions whose first turn is a scripted greeting (synthetic).",
     })
-    return {"wording_pack_version": "aac.wording-pack/v0", "id": "org.example.compliance.wording/v0", "locale": "en", "entries": entries}
+    return pack(kind, entries)
+
+
+def pack(kind: str, entries: dict) -> dict:
+    return {"wording_pack_version": "aac.wording-pack/v0", "id": f"org.example.{kind}.wording/v0", "locale": "en", "entries": entries}
 
 
 def main() -> None:
@@ -313,7 +316,7 @@ def main() -> None:
     elif verb == "extension":
         print(json.dumps(extension(kind)))
     elif verb == "wording":
-        print(json.dumps(wording(), indent=1))
+        print(json.dumps(wording(kind), indent=1))
     else:
         sys.exit(f"unknown verb {verb}")
 
