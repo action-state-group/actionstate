@@ -26,6 +26,7 @@
     "✗ This bundle did not verify: do not rely on it",
     "3 of 10 checks failed · 2 checks on this page failed · 1 top-level record",
     "How this page was checked",
+    "What failed: each record's identity (record_identity_invalid); the record's producer signature does not verify (producer_signature_invalid); the graph closure (record_identity_invalid, root_not_supplied_with_matching_identity); per-record membership (membership_record_unknown, membership_record_missing); the disclosed values (disclosure_mismatch).",
     "This bundle did not verify. Its records, rows and payloads are not shown; the verification page below lists which checks failed.",
     "How this page was checked",
     "· 3 of 10 checks failed · 2 checks on this page failed · 1 top-level record",

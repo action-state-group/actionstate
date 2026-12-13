@@ -19,6 +19,7 @@
     "section": []
   },
   "evidence_ids": [
+    "04e001abbf7244f9306cb7d8430d4ba273952cfba6bf71c2b87d104187e1134c",
     "0fdddeecf4b29aad518de9a745f942b49cdbe744ddc5b8c80a04a1169790403e",
     "13949086c69cd830ffd5a3b0ad5d2d512937af5668b2da1307dc036223f9bc40",
     "1f24b8c8cb03c86c237a54052ff70a783046b375066b24941a7305ad60e159ee",
@@ -47,7 +48,6 @@
     "d46d94766e842d902b2911b15943ff88eda0a417e6f38e9a0c23c37fb6a8c8fc",
     "e7267775ee4bc38aebd4e93c7ab3c6f10cf3e6a4bab9ab8775006c3ebcfb5e6b",
     "f04c686291ff714937c92590e840cd989007198395156c894fd3a066536d3e3f",
-    "f1ad8ab0b1df6d06b0374a4f7aa6a888052e5a50c725e58113f30bd0a6b5b487",
     "f3c1584dd6543020a8292feb83b458a59b825b2f0a2c2b5a913fdb26fe34870d"
   ],
   "text": [
@@ -751,7 +751,7 @@
     "Witness",
     "self-witnessed: no transparency-service receipt",
     "Verified by",
-    "this page's code: @action-state-group/capsule-viewer 0.35.0 at a27f50aab245, verifier @action-state-group/agent-action-capsule 0.18.0 with cll 0.4.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
+    "this page's code: @action-state-group/capsule-viewer 0.36.0 at cb7681d75e42, verifier @action-state-group/agent-action-capsule 0.19.0 with cll 0.6.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
     "Who sealed these records",
     "Produced by",
     "capsulectl 0.1.0-dev (unknown)",
@@ -759,7 +759,7 @@
     "This page's words: wording pack",
     "capsuleviewer.receipt.wording.en/v1",
     ", sha256",
-    "f1ad8ab0b1df6d06b0374a4f7aa6a888052e5a50c725e58113f30bd0a6b5b487",
+    "04e001abbf7244f9306cb7d8430d4ba273952cfba6bf71c2b87d104187e1134c",
     ".",
     "Offers and what they replaced",
     "Step",
