@@ -617,22 +617,31 @@ func (s *dealSession) witnessNativeTicks(ctx context.Context, c *evidencebook.Ca
 // so a member's proofs, History and entry checks see it too. The profile's own
 // pin stays beside it, for receipts held from before it joined.
 func pinnedWitnessDirectory(p cli.Profile) (witness.Directory, error) {
+	pins, err := pinnedWitnessPins(p)
+	if err != nil {
+		return witness.Directory{}, err
+	}
+	return directoryOf(pins)
+}
+
+// pinnedWitnessPins is the endpoint and key rows pinnedWitnessDirectory reads.
+func pinnedWitnessPins(p cli.Profile) ([][2]string, error) {
 	var rows [][2]string
 	if p.Checkpoint.Endpoint != "" && p.Checkpoint.PublicKey != "" {
 		rows = append(rows, [2]string{p.Checkpoint.Endpoint, p.Checkpoint.PublicKey})
 	}
 	hostDir, err := joinedHost(p)
 	if err != nil {
-		return witness.Directory{}, err
+		return nil, err
 	}
 	if hostDir != "" {
 		hs, _, err := readHost(hostDir)
 		if err != nil {
-			return witness.Directory{}, err
+			return nil, err
 		}
 		rows = append(rows, [2]string{hs.Endpoint, hs.PublicKey})
 	}
-	return directoryOf(rows)
+	return rows, nil
 }
 
 // directoryOf is a witness directory of pinned rows, each an endpoint and a
@@ -640,8 +649,17 @@ func pinnedWitnessDirectory(p cli.Profile) (witness.Directory, error) {
 // shadows a newer one at the same URL (a directory finds a row by its
 // endpoint).
 func directoryOf(pins [][2]string) (witness.Directory, error) {
+	row, err := directoryJSONOf(pins)
+	if err != nil || row == nil {
+		return witness.Directory{}, err
+	}
+	return witness.ParseDirectory(row)
+}
+
+// directoryJSONOf is directoryOf's witnesses.json text, nil for no pins.
+func directoryJSONOf(pins [][2]string) ([]byte, error) {
 	if len(pins) == 0 {
-		return witness.Directory{}, nil
+		return nil, nil
 	}
 	type site struct{ endpoint, binding string }
 	var order []site
@@ -662,11 +680,7 @@ func directoryOf(pins [][2]string) (witness.Directory, error) {
 			"key_ids": keys[s], "public_keys": []string{},
 		})
 	}
-	row, err := json.Marshal(map[string]any{"witnesses": rows})
-	if err != nil {
-		return witness.Directory{}, err
-	}
-	return witness.ParseDirectory(row)
+	return json.Marshal(map[string]any{"witnesses": rows})
 }
 
 // verifiedReceipt is the cadence checkpoint at size's witness receipt, when

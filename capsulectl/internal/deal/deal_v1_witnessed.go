@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -124,23 +125,62 @@ func v1Witnessed(value map[string]interface{}, proof *entryProof, dir *witness.D
 	return rows.withRow(withheld("no receipt verifies under the witness directory"), dir, listed)
 }
 
-// v1PageWitness is what `deal report --html --witness-directory W` gives the
-// page's verify run: the stamp proof `checkpoint proof` would write for this
-// copy and W's path. Without W, or with no stamp covering the copy's
-// checkpoint yet, nil: the page draws no witness time.
-func (s *dealSession) v1PageWitness(ctx context.Context, c *cobra.Command, d *v1Deal, bundle []byte) (*entryProof, string, error) {
+// v1PageWitness is what `deal report --html` gives the page's verify run: the
+// stamp proof `checkpoint proof` would write for this copy and the witness
+// directory's path. The directory is --witness-directory W when given, else the
+// profile's own pinned witness (pinnedWitnessDirectory), so a book the pinned
+// witness stamped reads as witnessed without a flag (evidencebook#1622,
+// Sherlock2). A profile with no pin has no directory, and with no stamp
+// covering the copy's checkpoint yet there is no proof: nil, and the page draws
+// no witness time. The returned cleanup removes a directory file written for the
+// pin; the caller defers it past the verify run.
+func (s *dealSession) v1PageWitness(ctx context.Context, c *cobra.Command, d *v1Deal, bundle []byte) (*entryProof, string, func(), error) {
+	noop := func() {}
 	dirPath, _ := c.Flags().GetString("witness-directory")
-	if dirPath == "" {
-		return nil, "", nil
+	var dir witness.Directory
+	if dirPath != "" {
+		raw, err := os.ReadFile(dirPath)
+		if err != nil {
+			return nil, "", noop, cli.InputError("cannot read --witness-directory " + dirPath)
+		}
+		if dir, err = witness.ParseDirectory(raw); err != nil {
+			return nil, "", noop, cli.InputError("--witness-directory " + dirPath + " is not a witness directory: " + err.Error())
+		}
+	} else {
+		pins, err := pinnedWitnessPins(s.p)
+		if err != nil {
+			return nil, "", noop, err
+		}
+		raw, err := directoryJSONOf(pins)
+		if err != nil || raw == nil {
+			return nil, "", noop, err // no pin: this profile trusts no witness
+		}
+		if dir, err = witness.ParseDirectory(raw); err != nil {
+			return nil, "", noop, err
+		}
+		tmp, err := os.MkdirTemp("", "capsulectl-deal-witness-")
+		if err != nil {
+			return nil, "", noop, err
+		}
+		cleanup := func() { _ = os.RemoveAll(tmp) }
+		dirPath = filepath.Join(tmp, "witnesses.json")
+		if err := os.WriteFile(dirPath, raw, 0o600); err != nil {
+			cleanup()
+			return nil, "", noop, err
+		}
+		proof, path, err := s.v1PageProof(ctx, d, bundle, dir, dirPath)
+		if err != nil {
+			cleanup()
+			return nil, "", noop, err
+		}
+		return proof, path, cleanup, nil
 	}
-	raw, err := os.ReadFile(dirPath)
-	if err != nil {
-		return nil, "", cli.InputError("cannot read --witness-directory " + dirPath)
-	}
-	dir, err := witness.ParseDirectory(raw)
-	if err != nil {
-		return nil, "", cli.InputError("--witness-directory " + dirPath + " is not a witness directory: " + err.Error())
-	}
+	proof, path, err := s.v1PageProof(ctx, d, bundle, dir, dirPath)
+	return proof, path, noop, err
+}
+
+// v1PageProof is the best stamp proof of the copy under dir, with dirPath.
+func (s *dealSession) v1PageProof(ctx context.Context, d *v1Deal, bundle []byte, dir witness.Directory, dirPath string) (*entryProof, string, error) {
 	cad, err := s.requireMigrated(ctx)
 	if err != nil {
 		return nil, "", err
