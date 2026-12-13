@@ -1,3 +1,3 @@
 - `capsulectl deal decline --help` shows `--request-digest string` as the flag's
-  placeholder, and a held request completed by an answer other than a refusal is
-  never signed again as one (#1703).
+  placeholder, and retrying a held request that was answered with something other
+  than a refusal gets an error instead of being signed again as a refusal (#1703).

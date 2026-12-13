@@ -150,8 +150,8 @@ func dealDeclineCommand() *cobra.Command {
 }
 
 // declineHeld signs and writes the refusal for one requester's held request,
-// and records it once: declining a decided request writes its refusal again
-// and records nothing more.
+// and records it once: declining a refused request writes its refusal again
+// and records nothing more, and one answered any other way is an error.
 func (s *dealSession) declineHeld(c *cobra.Command, digest, requester, path string) error {
 	held, decided, err := s.heldRows(c)
 	if err != nil {
@@ -237,7 +237,8 @@ func (s *dealSession) signRefusal(ctx context.Context, dealID, digest, reason st
 func (s *dealSession) writeRecordedRefusal(c *cobra.Command, answer dealExchangeRow, path string) error {
 	digest, _ := answer.record["request_digest"].(string)
 	if answer.record["outcome"] != evidencebook.OutcomeRefusal {
-		return cli.InputError("the held request " + digest + " was answered, not declined")
+		requester, _ := answer.record["requester"].(string)
+		return cli.InputError("the held request " + digest + " from requester " + requester + " was answered, not declined")
 	}
 	reason, _ := answer.record["reason"].(string)
 	note, _ := answer.record["note"].(string)

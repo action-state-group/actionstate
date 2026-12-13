@@ -292,8 +292,8 @@ func TestDealHeldAnsweredIsNeverRefused(t *testing.T) {
 		_, err := s.recordExchange(t.Context(), "", dealExchangeAnswered, "", map[string]interface{}{"request_digest": digest, "requester": "a", "outcome": "artifact"})
 		require.NoError(t, err)
 	})
-	require.ErrorContains(t, dealRunErr(t, "decline", "--request-digest", digest, "--output", out), "answered, not declined")
-	require.ErrorContains(t, dealRunErr(t, "respond", "--request", request, "--requester", "a", "--output", out), "answered, not declined")
+	require.ErrorContains(t, dealRunErr(t, "decline", "--request-digest", digest, "--output", out), "from requester a was answered, not declined")
+	require.ErrorContains(t, dealRunErr(t, "respond", "--request", request, "--requester", "a", "--output", out), "from requester a was answered, not declined")
 	assert.NoFileExists(t, out)
 }
 
