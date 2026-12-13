@@ -5,8 +5,8 @@
 # runtime inserts as <style> elements at render time, one
 # "sha256-<base64> <constant>" per line, in the order of
 # CORE_RUNTIME_STYLE_ENTRIES in ts/src/core-runtime-styles.ts.
-sha256-cqB6N0e9Y4hMgcQ0K7qcXyPWH6NxBHGQ7HJx/vJrvEE= OUTCOME_REPORT_CSS
-sha256-1XXrAKOmSa8gTDqdeC/VFfEDj8kXM6L3OxWli6UJxVE= COMPLIANCE_CSS
+sha256-uvGvkJQEUCovH/Ad0OwhYvqv5jl37kB5gZPZwtHH48E= OUTCOME_REPORT_CSS
+sha256-TErIq53heH+A6h0gFb3hJeu+0L3YxRpoSmtADDk/qv4= COMPLIANCE_CSS
 sha256-AZvXbrRr/NVAnHawN9eTlo7zhRhDzw74O+uHLnYFkc0= RECORD_CONTENT_CSS
 sha256-gWGfYAEx3ii+OVHYiyDuK04E5fcPtid8ZGoBebBtxMM= RECORD_PAGE_CSS
 sha256-RuO4TmjSxyTX5mOP1pm1P82iXcTuhv9kumWRUpFDekY= COMPOSED_CSS
