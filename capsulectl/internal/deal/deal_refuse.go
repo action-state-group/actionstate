@@ -23,9 +23,9 @@ var refuseReasons = []string{
 	evidencebook.ReasonPolicyDeclined,
 }
 
-// dealRefuseCommand is `deal refuse`: the signed refusal `deal respond`
-// writes for a request in evidence-interop's shape, for a request the
-// responder never ran. It reads the profile and its signing key only: no deal
+// dealRefuseCommand is `deal refuse`: the signed evidence-interop refusal
+// `deal respond` writes for a request in that shape (not the nested reply of a
+// deal-local request), for a request the responder never ran. It reads the profile and its signing key only: no deal
 // store is opened, so it works while the store is locked or missing and
 // records nothing.
 func dealRefuseCommand() *cobra.Command {
@@ -33,8 +33,9 @@ func dealRefuseCommand() *cobra.Command {
 		Use:   "refuse",
 		Short: "Sign a refusal for a request you did not run (records nothing in the book)",
 		Long: `Sign the refusal of an evidence request you did not run, with your profile's
-key, in the form 'deal respond' writes: issued_at, key_id, reason,
-request_digest and sig. It records nothing in the book: no deal store is
+key, as the flat evidence-interop JSON reply 'deal respond' writes for an
+evidence-interop request: issued_at, key_id, reason, request_digest and sig.
+It records nothing in the book: no deal store is
 opened. To decline a request 'deal respond' held, use 'deal decline'.
 
 --reason is one of: ` + strings.Join(refuseReasons, ", ") + `.`,

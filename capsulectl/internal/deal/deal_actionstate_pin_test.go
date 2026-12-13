@@ -132,7 +132,8 @@ func TestAnActionstatePinChecksAsTheEnginePinDoes(t *testing.T) {
 	}
 }
 
-// The send runs the pinned checker again, on the original arguments.
+// The send runs the pinned checker again, on the original arguments: limits
+// lowered after the check refuse it, and nothing is sent.
 func TestAnActionstatePinIsRunAgainAtSend(t *testing.T) {
 	h := everydayBuyer(t)
 	_, launcher := checkerPins(t)
@@ -142,6 +143,12 @@ func TestAnActionstatePinIsRunAgainAtSend(t *testing.T) {
 	pinChecker(t, map[string]any{"command": []string{launcher, "guard", "check", "--limits", "limits.json"}})
 	out := everydayPayCheck(t, h.dealID, 6000, v1LnHash)
 	assertCaps(t, out, "per_purchase", "pass", 7000, 6000)
+
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "limits.json"), []byte(everydayLimits(5000, 10000)), 0o600))
+	err := dealRunErr(t, "settle", "--deal", h.dealID, "--check", out["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
+	assert.ErrorContains(t, err, "its verdict has no sealed approval")
+
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "limits.json"), []byte(everydayLimits(7000, 10000)), 0o600))
 	payOn(t, h.dealID, out)
 }
 
@@ -189,27 +196,46 @@ func TestAnActionstatePinReplaysAndReportsAsTheEnginePinDoes(t *testing.T) {
 }
 
 // A failing run is one stderr line, nothing on stdout and a nonzero exit,
-// as capsule-engine's is. A deal check reads only stderr's first line, so
-// only a direct run shows the rest.
+// with capsule-engine's words under the launcher's name. A deal check reads
+// only stderr's first line, so only a direct run shows the rest.
 func TestTheActionstateGuardCheckFailsAsTheEngineDoes(t *testing.T) {
-	_, launcher := checkerPins(t)
-	for name, args := range map[string][]string{
-		"a limits file that is no profile": {"guard", "check", "--limits", writeJSON(t, `{}`)},
-		"a limits file that is not there":  {"guard", "check", "--limits", "nowhere.json"},
-		"an unknown flag":                  {"guard", "check", "--nope"},
-		"an argument":                      {"guard", "check", "extra"},
+	engine, launcher := checkerPins(t)
+	out, err := testtmp.Exec("go", "list", "-m", "-f", "{{.Dir}}", "github.com/action-state-group/capsule-engine/go")
+	require.NoError(t, err, string(out))
+	valid, err := os.ReadFile(filepath.Join(strings.TrimSpace(string(out)), "guard", "external", "testdata", "ard-hold", "input.json"))
+	require.NoError(t, err)
+	run := func(t *testing.T, binary string, stdin []byte, args []string) string {
+		var stdout, stderr bytes.Buffer
+		cmd := exec.CommandContext(t.Context(), binary, args...)
+		cmd.Stdin = bytes.NewReader(stdin)
+		cmd.Stdout, cmd.Stderr = &stdout, &stderr
+		err := cmd.Run()
+		var exit *exec.ExitError
+		require.True(t, errors.As(err, &exit), "%v", err)
+		assert.Equal(t, 2, exit.ExitCode())
+		assert.Empty(t, stdout.String())
+		assert.Equal(t, 1, strings.Count(stderr.String(), "\n"), stderr.String())
+		return stderr.String()
+	}
+	for name, tc := range map[string]struct {
+		stdin []byte
+		args  []string
+	}{
+		"a limits file that is no profile": {valid, []string{"--limits", writeJSON(t, `{}`)}},
+		"a limits file that is not there":  {valid, []string{"--limits", "nowhere.json"}},
+		"an input that does not validate":  {[]byte(`{}`), nil},
+		"an unknown flag":                  {valid, []string{"--nope"}},
+		"an argument":                      {valid, []string{"extra"}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			var stdout, stderr bytes.Buffer
-			cmd := exec.CommandContext(t.Context(), launcher, args...)
-			cmd.Stdin = strings.NewReader(`{}`)
-			cmd.Stdout, cmd.Stderr = &stdout, &stderr
-			err := cmd.Run()
-			var exit *exec.ExitError
-			require.True(t, errors.As(err, &exit), "%v", err)
-			assert.Equal(t, 2, exit.ExitCode())
-			assert.Empty(t, stdout.String())
-			assert.Equal(t, 1, strings.Count(stderr.String(), "\n"), stderr.String())
+			args := slices.Concat([]string{"guard", "check"}, tc.args)
+			want, got := run(t, engine, tc.stdin, args), run(t, launcher, tc.stdin, args)
+			// Each names itself and its own flags in its usage line.
+			if strings.Contains(want, "usage: ") {
+				assert.Contains(t, got, "usage: capsulectl-actionstate guard check")
+			} else {
+				assert.Equal(t, want, strings.Replace(got, "capsulectl-actionstate: ", "capsule-engine: ", 1))
+			}
 		})
 	}
 }

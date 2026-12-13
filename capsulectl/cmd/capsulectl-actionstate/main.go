@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 
 	"github.com/action-state-group/capsule-cli/cli"
@@ -22,7 +21,7 @@ func main() {
 	// cli.Run, which prints an error object there.
 	if len(os.Args) > 2 && os.Args[1] == "guard" && os.Args[2] == "check" {
 		if err := check.GuardCheck(os.Args[3:], os.Stdin, os.Stdout); err != nil {
-			fmt.Fprintln(os.Stderr, "capsulectl-actionstate:", strings.ReplaceAll(err.Error(), "\n", " "))
+			fmt.Fprintln(os.Stderr, "capsulectl-actionstate:", check.OneLine(err.Error()))
 			os.Exit(2)
 		}
 		return

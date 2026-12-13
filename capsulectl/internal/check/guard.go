@@ -15,7 +15,7 @@ import (
 )
 
 // GuardUsage is the line a refused command line prints.
-const GuardUsage = "usage: <plugin> guard check [--pack ID] [--limits PROFILE.json] [--unchecked-caps per_action,window] [--matched-capsule-id] < external-check-input.json"
+const GuardUsage = "usage: capsulectl-actionstate guard check [--pack ID] [--limits PROFILE.json] [--unchecked-caps per_action,window] [--matched-capsule-id] < external-check-input.json"
 
 // GuardCheck is capsule-engine's `guard check` as the launcher answers it: one
 // external-check-input/v0 on stdin, one external-check-result/v0 on stdout,
@@ -39,12 +39,11 @@ func GuardCheck(args []string, stdin io.Reader, stdout io.Writer) error {
 	if err := fs.Parse(args); err != nil || fs.NArg() > 0 {
 		return errors.New(GuardUsage)
 	}
-	raw, err := io.ReadAll(io.LimitReader(stdin, MaxInput+1))
+	// Unbounded, as the engine reads it: the caller is the deal check, which
+	// sends the input it built.
+	raw, err := io.ReadAll(stdin)
 	if err != nil {
 		return fmt.Errorf("read stdin: %w", err)
-	}
-	if len(raw) > MaxInput {
-		return errors.New("the input is over the size limit")
 	}
 	var limits []byte
 	if *limitsFile != "" {
@@ -71,4 +70,24 @@ func GuardCheck(args []string, stdin io.Reader, stdout io.Writer) error {
 	}
 	_, err = fmt.Fprintln(stdout, string(out))
 	return err
+}
+
+// OneLine is msg as capsule-engine's command writes a refusal: a line break
+// (with a carriage return before it, if any) reads "; ", and any other control
+// character, C0, DEL, C1 or a Unicode line or paragraph separator, is escaped
+// as \uXXXX. An error can carry member names the input chose.
+func OneLine(msg string) string {
+	msg = strings.ReplaceAll(msg, "\r\n", "\n")
+	var b strings.Builder
+	for _, r := range msg {
+		switch {
+		case r == '\n':
+			b.WriteString("; ")
+		case r < 0x20 || (r >= 0x7f && r <= 0x9f) || r == '\u2028' || r == '\u2029':
+			fmt.Fprintf(&b, "\\u%04x", r)
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }
