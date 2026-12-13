@@ -1,0 +1,2 @@
+- `capsulectl deal report --html` on an x-deal-v1 deal gives your own receipt page the array of what you chose, as the page input `you_chose` (one full phrase for each answer, such as "you chose Buy anyway"; empty when there is no choice to show). A copy for someone else carries neither the input nor the words (evidencebook#1682).
+- A case-set report whose period is one day reads "whose source rows are all from <date> (UTC)" instead of "first source row is on <date> to <date> (UTC, both days included)"; a longer period is unchanged (evidencebook#1683).

@@ -50,10 +50,18 @@ const v1PageVerifyTimeout = 2 * time.Minute
 // run, which takes no dispute, so the receipt offers and announces none
 // (capsule-viewer#1110, evidencebook-skills#990). The bundle is the same.
 //
+// With own (your own copy), the page also carries youChose, one "you chose
+// <label>" line for each answer the person gave (v1YouChose), as the array
+// `you_chose` and the option `youChose` (capsule-viewer#1438, evidencebook#1682).
+// The array is present, and empty when there is no human choice to show, only
+// for an own copy: a shared copy carries neither the key nor the option
+// (Sherlock2). An empty array does not say no act is sealed (a standing
+// intent seals an act with no choice); the page reads that from the bundle.
+//
 // With own (your own copy), each check this run made carries by and at in the
 // embedded report (stampOwnChecks), so the page can say "checked by your
 // capsulectl at <time>"; a copy for someone else carries neither.
-func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proof *entryProof, dirPath string, countersigned *v1PageCountersignedCopy, guestRun, own bool) ([]byte, error) {
+func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proof *entryProof, dirPath string, countersigned *v1PageCountersignedCopy, guestRun, own bool, youChose []string) ([]byte, error) {
 	decoded, err := cli.DecodeBundleJSON(bundle)
 	if err != nil {
 		return nil, err
@@ -88,6 +96,14 @@ func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proo
 	if countersigned != nil {
 		boot["countersigned_copy"] = countersigned
 	}
+	// Added only for your own copy, so a shared page never names the choice.
+	youChoseOption := ""
+	if own {
+		if youChose == nil {
+			youChose = []string{}
+		}
+		boot["you_chose"], youChoseOption = youChose, ", youChose: capsulectlDealPage.you_chose"
+	}
 	// Added only for a guest run, so every other page is written as before.
 	guestOption := ""
 	if guestRun {
@@ -99,7 +115,7 @@ func v1ReportPage(ctx context.Context, bundle []byte, verifyCommand string, proo
 		return nil, err
 	}
 	bootstrap := `globalThis.capsulectlDealPage = Object.freeze(` + string(data) + `);
-renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, { verifierReport: capsulectlDealPage.verifier_report, verifyCommand: capsulectlDealPage.verify_command, verifierHint: capsulectlDealPage.verify_command, countersignedCopy: capsulectlDealPage.countersigned_copy` + guestOption + ` });`
+renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, { verifierReport: capsulectlDealPage.verifier_report, verifyCommand: capsulectlDealPage.verify_command, verifierHint: capsulectlDealPage.verify_command, countersignedCopy: capsulectlDealPage.countersigned_copy` + youChoseOption + guestOption + ` });`
 	page, err := emitter.EmitEvidenceGraphHTMLWithOptions(b, pageruntime.IIFE, emitter.Options{
 		Title:             "Deal report",
 		CoreRuntimeSHA256: pageruntime.SHA256,
