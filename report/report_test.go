@@ -21,6 +21,7 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/contractplugin"
 	emit "github.com/action-state-group/capsule-emit/go"
 	"github.com/action-state-group/capsule-emit/go/artifact"
 	"github.com/action-state-group/capsule-viewer/go/presentation"
@@ -277,10 +278,10 @@ func TestDecodePresentation(t *testing.T) {
 func TestCardsAreTheContractProfiles(t *testing.T) {
 	out, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/action-state-group/capsule-cli").Output()
 	require.NoError(t, err)
-	raw := mustRead(t, filepath.Join(strings.TrimSpace(string(out)), "cli", "testdata", "contract", "evidence-contract-v0.json"))
+	raw := mustRead(t, filepath.Join(strings.TrimSpace(string(out)), "contractplugin", "testdata", "contract", "evidence-contract-v0.json"))
 	var schema any
 	require.NoError(t, json.Unmarshal(raw, &schema))
-	assert.Equal(t, cli.DiscriminatorValues(schema, "profile"), Cards())
+	assert.Equal(t, contractplugin.DiscriminatorValues(schema, "profile"), Cards())
 	got := Cards()
 	got[0] = "changed"
 	assert.Equal(t, "attribution", Cards()[0], "Cards returns a copy")

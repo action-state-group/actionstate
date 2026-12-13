@@ -34,6 +34,7 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/disclosure"
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/resultplugin"
 	"github.com/action-state-group/capsule-viewer/go/chartspec"
 	"github.com/action-state-group/capsule-viewer/go/emitter"
 	"github.com/action-state-group/capsule-viewer/go/pageruntime"
@@ -430,7 +431,7 @@ func Build(bundle []byte, view View) (*Page, error) {
 	if err != nil {
 		return nil, err
 	}
-	checked, err := cli.CheckResult(root.document, "", resultRecords(value, verified.Disclosures))
+	checked, err := resultplugin.CheckResult(root.document, "", resultRecords(value, verified.Disclosures))
 	if err != nil {
 		return nil, refusef("root %s carries a Result that cannot be rendered: %s", root.id, cli.SafeError(err))
 	}

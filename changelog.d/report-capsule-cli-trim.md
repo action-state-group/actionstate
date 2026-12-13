@@ -1,0 +1,1 @@
+- **Changed:** the report module builds against capsule-cli's trimmed base package: `CheckResult` and `DiscriminatorValues` are read from `capsule-cli/resultplugin` and `capsule-cli/contractplugin` (capsule-cli#837). No behaviour change.
