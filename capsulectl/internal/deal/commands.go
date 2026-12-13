@@ -15,7 +15,7 @@ const Vendor = "action-state-group"
 const Name = "deal"
 
 // DealMetadata is capsulectl-deal's cli-plugin-metadata answer.
-var DealMetadata = cli.PluginMetadata{Name: Name, Vendor: Vendor, Subcommands: []string{"init", "check", "note", "close", "report", "export", "list", "history", "deadlines", "disclosures", "settlement", "terms-leg", "audit-host", "countersign", "verify-email", "verify-object", "verifier-statement", "verify-statement", "tick", "checkpoint", "compose", "request", "respond", "held", "decline", "terms-result", "rules-result", "canary", "standard-history", "rules-verdict", "set-version", "pin", "doctor", "offer", "admit", "agree", "receive", "dispute", "ruling", "perform", "statement", "settle", "node", "window", "host"}, Presentations: dealViewPresentations()}
+var DealMetadata = cli.PluginMetadata{Name: Name, Vendor: Vendor, Subcommands: []string{"init", "check", "note", "close", "report", "export", "list", "history", "deadlines", "disclosures", "settlement", "terms-leg", "audit-host", "countersign", "verify-email", "verify-object", "verifier-statement", "verify-statement", "tick", "checkpoint", "compose", "request", "respond", "held", "decline", "refuse", "terms-result", "rules-result", "canary", "standard-history", "rules-verdict", "set-version", "pin", "doctor", "offer", "admit", "agree", "receive", "dispute", "ruling", "perform", "statement", "settle", "node", "window", "host"}, Presentations: dealViewPresentations()}
 
 // DealCommands are capsulectl-deal's own commands: `capsulectl deal ...`.
 func DealCommands() []*cobra.Command {
@@ -36,7 +36,7 @@ func dealEvidenceCommands() []*cobra.Command {
 		}
 		return nil
 	}
-	return []*cobra.Command{onProfiles(requestCommand(), notDeal), onProfiles(respondCommand(), notDeal), dealHeldCommand(), dealDeclineCommand(), composeCommand()}
+	return []*cobra.Command{onProfiles(requestCommand(), notDeal), onProfiles(respondCommand(), notDeal), dealHeldCommand(), dealDeclineCommand(), onProfiles(dealRefuseCommand(), notDeal), composeCommand()}
 }
 
 // onProfiles runs check on the selected profile before cmd's own RunE.

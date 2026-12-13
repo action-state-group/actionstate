@@ -42,7 +42,8 @@ Each release has, for linux/amd64, linux/arm64 and darwin/arm64:
 - `capsulectl-book-$V-$OS-$ARCH`, `capsulectl-deal-$V-$OS-$ARCH` and
   `capsulectl-actionstate-$V-$OS-$ARCH`, the three launchers (the last answers
   capsule-cli's check-plugin/v0 contract with the published rules check, run by a
-  profile's `rules_checker` pin; it installs like the others,
+  profile's `rules_checker` pin, and capsule-engine's `guard check` for a pin with
+  no `protocol`, which `deal check` reads; it installs like the others,
   `capsulectl plugin install ./capsulectl-actionstate-$V-$P`);
 - `standard-history-$V.tar.gz`, the History card's files, which `book card`
   pages read;
@@ -104,7 +105,7 @@ has no `attestation` command). Without it, `SHA256SUMS` is the only check
 
 `capsulectl plugin install` names a plugin by its handshake, not by the file
 name, checks that it is built for the installed core, and refuses a mismatch.
-`capsulectl plugin ls` then lists the plugins. `capsulectl-actionstate` installs under the name `actionstate`, so it replaces a plugin of that name in the same plugin folder, such as the one the actionstate.ai install page places (that plugin answers the page's own verbs, this one only `check-plugin/v0`): install it only where that is wanted. A core up to
+`capsulectl plugin ls` then lists the plugins. `capsulectl-actionstate` installs under the name `actionstate`, so it replaces a plugin of that name in the same plugin folder, such as the one the actionstate.ai install page places (that plugin answers the page's own verbs, this one only `check-plugin/v0` and the hidden `guard check` a rules_checker pin with no `protocol` runs): install it only where that is wanted. A core up to
 `v0.1.0-rc53` also lists `capsulectl-deal.d` under `refused` ("not a regular
 file"): that is the receipt modules' folder, not a plugin, and nothing is wrong
 (capsule-cli#635).
