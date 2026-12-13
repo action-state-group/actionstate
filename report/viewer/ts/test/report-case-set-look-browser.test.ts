@@ -22,7 +22,7 @@ import { gunzipSync } from "node:zlib";
 import { build } from "esbuild";
 import { chromium, type Browser, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { emitEvidenceGraphHtml } from "../src/emitter.js";
+import { emitEvidenceGraphHtml } from "./helpers/eu-build.js";
 import { packifyEuPage } from "./helpers/eu-pack.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
 import { calibrationBundle, SUMMARY } from "./helpers/calibration-bundle.js";
@@ -1794,41 +1794,44 @@ describe.skipIf(executablePath === undefined)(
     it("at 393 px a report drawn again into a page whose body keeps its size gets its cue before the reader does anything (#994)", async () => {
       const { page, close } = await open(true, 393);
       try {
-        const cue = await page.evaluate(async (opts) => {
-          const frames = (): Promise<void> =>
-            new Promise((r) =>
-              requestAnimationFrame(() => requestAnimationFrame(() => r())),
+        const cue = await page.evaluate(
+          async (opts) => {
+            const frames = (): Promise<void> =>
+              new Promise((r) =>
+                requestAnimationFrame(() => requestAnimationFrame(() => r())),
+              );
+            // a fixed-size host: the body's own box does not change
+            document.body.style.height = "900px";
+            document.body.style.overflow = "auto";
+            await frames();
+            const fresh = document.createElement("div");
+            fresh.id = "app";
+            document.getElementById("app")!.replaceWith(fresh);
+            await frames();
+            const host = window as unknown as {
+              __BUNDLE__: unknown;
+              renderEvidenceGraph: (
+                b: unknown,
+                e: Element,
+                v: undefined,
+                o: unknown,
+              ) => Promise<unknown>;
+            };
+            await host.renderEvidenceGraph(
+              host.__BUNDLE__,
+              fresh,
+              undefined,
+              opts,
             );
-          // a fixed-size host: the body's own box does not change
-          document.body.style.height = "900px";
-          document.body.style.overflow = "auto";
-          await frames();
-          const fresh = document.createElement("div");
-          fresh.id = "app";
-          document.getElementById("app")!.replaceWith(fresh);
-          await frames();
-          const host = window as unknown as {
-            __BUNDLE__: unknown;
-            renderEvidenceGraph: (
-              b: unknown,
-              e: Element,
-              v: undefined,
-              o: unknown,
-            ) => Promise<unknown>;
-          };
-          await host.renderEvidenceGraph(
-            host.__BUNDLE__,
-            fresh,
-            undefined,
-            opts,
-          );
-          await frames();
-          return (
-            document.querySelector<HTMLElement>(
-              "div.tscroll:has(> table.rules)",
-            )?.dataset.scrollCue ?? null
-          );
-        }, options);
+            await frames();
+            return (
+              document.querySelector<HTMLElement>(
+                "div.tscroll:has(> table.rules)",
+              )?.dataset.scrollCue ?? null
+            );
+          },
+          packifyEuPage(bundle, options as Obj).options,
+        );
         expect(cue).toBe("right");
       } finally {
         await close();

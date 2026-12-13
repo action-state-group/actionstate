@@ -4,6 +4,7 @@
 // (bundle, audience) acceptance table, which is split across files
 // (capsule-viewer#466). Each test file calls usePresentationHarness() once,
 // at its top level, so its own hooks build the runtime and close its pages.
+import { packifyEuPage } from "./eu-pack.js";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -484,7 +485,8 @@ export function acceptanceMatrix(part: MatrixPart): void {
           audience,
           ...(disclose === undefined ? {} : { disclose }),
         };
-        const outcome = await showAll(bundle, settings);
+        const packed = packifyEuPage(bundle, settings);
+        const outcome = await showAll(packed.bundle, packed.options);
         const shown = Object.entries(outcome).filter(
           (e): e is [string, Extract<Outcome, { kind: "shown" }>] =>
             e[1].kind === "shown",
@@ -503,8 +505,8 @@ export function acceptanceMatrix(part: MatrixPart): void {
             );
           // Not a packaging question: availablePackagings throws the same.
           await expect(
-            availablePackagings(bundle, {
-              ...settings,
+            availablePackagings(packed.bundle, {
+              ...packed.options,
               runtime: { code: runtime },
             }),
           ).rejects.toThrow(/refusing to scope a bundle that did not verify/u);
@@ -514,8 +516,8 @@ export function acceptanceMatrix(part: MatrixPart): void {
           return;
         }
         // The availability report agrees with what was built, target by target.
-        const report = await availablePackagings(bundle, {
-          ...settings,
+        const report = await availablePackagings(packed.bundle, {
+          ...packed.options,
           runtime: { code: runtime },
         });
         expect(report.map((a) => a.target)).toEqual([...PACKAGING_TARGETS]);
@@ -554,6 +556,12 @@ export function acceptanceMatrix(part: MatrixPart): void {
         if (statik.kind === "shown" && statik.built.format === "static") {
           expect(statik.built.verification).toBe(snap.verify[0]);
           expectStaticPage(statik.page!, snap.verify[0]!);
+          // The outcome fixture's report is drawn as the Outcomes page, not
+          // the generic Result page its old alias block now leaves.
+          if (label === OUTCOME_REPORT && disclose === undefined)
+            expect(
+              statik.page!.querySelector('[data-page="outcome-report"]'),
+            ).not.toBeNull();
         }
 
         // The hand-back: the fragment rebuilds the exact offline file.

@@ -46,12 +46,11 @@ type Descriptor struct {
 
 // extensionReaders are the extension kinds whose core reader can decline a
 // present block (section 4.2). A kind not listed is engaged when present.
-// outcome-report/v1 is a deprecated alias of contract-report/v1 (section
-// 4.2's deprecation table), read unchanged until its removal; the
-// eu-ai-act-compliance/v1 alias is gone and its block is engaged whenever present.
+// The outcome-report/v1 and eu-ai-act-compliance/v1 aliases of
+// contract-report/v1 are gone: a block of either is engaged whenever present
+// and selects nothing.
 var extensionReaders = map[string]func(block interface{}) bool{
 	ContractReportExtension: contractReportEngaged,
-	"outcome-report/v1":     outcomeReportEngaged,
 }
 
 // contractReportEngaged: the contract-report/v1 reader accepts a closed
@@ -59,13 +58,6 @@ var extensionReaders = map[string]func(block interface{}) bool{
 func contractReportEngaged(block interface{}) bool {
 	value, ok := object(block)
 	return ok && len(value) == 0
-}
-
-// outcomeReportEngaged: the outcome-report/v1 reader accepts a block whose
-// enabled is true.
-func outcomeReportEngaged(block interface{}) bool {
-	value, ok := object(block)
-	return ok && value["enabled"] == true
 }
 
 // verifiedContext is the part of the TypeScript VerifiedBundleContext the
@@ -145,7 +137,7 @@ func (c verifiedContext) carriesResult(root string) bool {
 //     carries a string spec_version; result_version:evidence-result-v0 when
 //     the root carries an Evidence Result v0 in a disclosed member.
 //   - Extensions: every member of the bundle's extensions object the core's
-//     reader accepts (outcome-report/v1 can
+//     reader accepts (contract-report/v1 can
 //     decline; every other kind is engaged when present).
 //
 // Nothing in an unverified bundle is read beyond its bundle_kind.

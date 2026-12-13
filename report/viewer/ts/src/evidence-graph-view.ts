@@ -69,7 +69,6 @@ import {
   BUILTIN_MANIFEST_REPORT_ROWS,
   BUILTIN_MANIFEST_RESULT,
   BUILTIN_MANIFEST_RESULT_CONTRACT_REPORT,
-  BUILTIN_MANIFEST_RESULT_OUTCOME_REPORT,
 } from "./builtin-manifests.js";
 import {
   type CountersignatureStamp,
@@ -85,6 +84,7 @@ import {
   type CaseNode,
   type DisclosureState,
   type EvidenceGraph,
+  type ExtensionInterpreterId,
   type RecordTimes,
   type ReportNode,
   zoneStatement,
@@ -135,10 +135,6 @@ import {
   presentationFromPack,
   type PackChoice,
 } from "./contract-pack-text.js";
-import {
-  readOutcomeReportPresentation,
-  type OutcomeReportPresentation,
-} from "./outcome-report-presentation.js";
 import { composedSectionModule } from "./composed-view.js";
 import {
   DEFAULT_PACKS,
@@ -240,11 +236,6 @@ import {
   type PresentationExtensionRow,
   type PresentationRefusalNotice,
 } from "./presentation-registry.js";
-import {
-  aacInterpreters,
-  aliasExtensionRows,
-  type PageInterpreterId,
-} from "./alias-interpreters.js";
 import {
   buildReportRows,
   type ReportRow,
@@ -1933,7 +1924,7 @@ async function memberRecords(
     const model = buildVerificationPageModel(
       bundle,
       member.verification,
-      aacInterpreters(new Set()),
+      new Set(),
       { stamps: [], citedSigners: false },
     );
     const read = await recordEntries(member, undefined);
@@ -2733,7 +2724,7 @@ async function renderVerificationPage(
   root: HTMLElement,
   context: VerifiedBundleContext,
   styled: boolean,
-  applied: ReadonlySet<PageInterpreterId>,
+  applied: ReadonlySet<ExtensionInterpreterId>,
   refused: readonly PresentationRefusal[],
   citedSigners: boolean,
   verifierHint: string | undefined,
@@ -2760,9 +2751,7 @@ async function renderVerificationPage(
   moduleRefused = false,
   noScript = false,
   /** The report's layout, when a host pack selected it. */
-  reportGrouping: ContractReportInput["grouping"] = contractReportGroupingOf(
-    context.bundle,
-  ),
+  reportGrouping: ContractReportInput["grouping"] = "generic",
   /** The page's own notice, outside the section, names the command that checks the file. */
   noticeNamesCommand = false,
 ): Promise<{
@@ -2825,26 +2814,17 @@ async function renderVerificationPage(
   }
   // The strict result too, so these lists are the ones the banner's line
   // points at (verificationBanner reads the same lists).
-  const model = buildVerificationPageModel(
-    bundle,
-    verified,
-    aacInterpreters(applied),
-    {
-      stamps,
-      citedSigners,
-      ...(context.strict === undefined ? {} : { strict: context.strict }),
-    },
-  );
+  const model = buildVerificationPageModel(bundle, verified, applied, {
+    stamps,
+    citedSigners,
+    ...(context.strict === undefined ? {} : { strict: context.strict }),
+  });
 
   // AAC's page model carries no presentation refusals: this registry lays
   // its refusal rows over AAC's extension rows (the integrity words from
   // each row's own integrity) and adds a notice for each refused module
-  // with no row (presentation contract section 3.2). The deprecated cards'
-  // interpreters, which AAC 0.8.0 no longer reports, are applied first.
-  const extensions = presentationExtensionRows(
-    aliasExtensionRows(bundle, model.extensions, applied),
-    refused,
-  );
+  // with no row (presentation contract section 3.2).
+  const extensions = presentationExtensionRows(model.extensions, refused);
   const summary = element("dl");
   // On a report page each identifier says what it identifies, without
   // JSON's quote marks (#756); a value that is not there says so plainly.
@@ -5182,57 +5162,6 @@ function withStrict(context: VerifiedBundleContext): BundleVerificationResult {
     : { ...context.verification, strict: context.strict };
 }
 
-interface ResultCardModel<Card> {
-  readonly result: ResultRoot;
-  readonly card: Card;
-  readonly bundle: unknown;
-  readonly verification: BundleVerificationResult;
-  /** The verified Result document (`resultDocument`), for its own `x-` statements (#943). */
-  readonly document?: unknown;
-}
-
-const resultOutcomeReportModule: PresentationModule<
-  ResultCardModel<OutcomeReportPresentation>
-> = {
-  manifest: BUILTIN_MANIFEST_RESULT_OUTCOME_REPORT,
-  canRender: async (context) =>
-    readOutcomeReportPresentation(context.bundle) !== undefined &&
-    (await isResultRoot(context)),
-  buildModel: async (context) => ({
-    result: defined(
-      await resultRootOf(context),
-      BUILTIN_MANIFEST_RESULT_OUTCOME_REPORT.id,
-    ),
-    card: defined(
-      readOutcomeReportPresentation(context.bundle),
-      BUILTIN_MANIFEST_RESULT_OUTCOME_REPORT.id,
-    ),
-    bundle: context.bundle,
-    verification: withStrict(context),
-  }),
-  render: async (model, host) => {
-    // The banner and the verification page take the card's look.
-    host.setChromeClass("oi");
-    await renderContractReport(
-      model.result,
-      { grouping: "lines", options: model.card },
-      model.bundle,
-      model.verification,
-      { L0: host.L0, L1: host.L1, L2: host.L2, depth: host.depth },
-      (host as WordedHost).wording,
-      (host as WordedHost).contract,
-      undefined,
-      (host as WordedHost).trust,
-      (host as WordedHost).caseDays,
-      (host as WordedHost).coreCalendar === true,
-      (host as WordedHost).coreDating,
-      undefined,
-      (host as WordedHost).coreWeek === true,
-      (host as WordedHost).views,
-    );
-  },
-};
-
 /**
  * The contract-report module's manifest (agent-action-capsule
  * spec/contract-report-v1.md section 4): the same match as
@@ -5256,19 +5185,6 @@ interface ContractReportModel {
   readonly unfit?: true;
   readonly bundle: unknown;
   readonly verification: BundleVerificationResult;
-}
-
-/**
- * The data a contract report draws from, beside the empty
- * `contract-report/v1` block: the earlier outcome block, read by its own
- * reader (section 5) until that reader goes with the Outcomes producer's
- * move (#97). The EU alias is gone: its page comes from the pack.
- */
-/** The grouping the contract-report module draws for `bundle`: the card its data supports, else `generic`. */
-export function contractReportGroupingOf(
-  bundle: unknown,
-): ContractReportInput["grouping"] {
-  return contractReportInput(bundle)?.grouping ?? "generic";
 }
 
 /** The card data of a render whose host pack selects the layout (contract-pack-text.ts): no earlier block is read. */
@@ -5295,12 +5211,6 @@ function packInput(
     fromPack: true,
     ...(hasText ? {} : { noText: true }),
   };
-}
-
-function contractReportInput(bundle: unknown): ContractReportInput | undefined {
-  const options = readOutcomeReportPresentation(bundle);
-  if (options !== undefined) return { grouping: "lines", options };
-  return undefined;
 }
 
 /**
@@ -5359,9 +5269,6 @@ function claimsFitCard(
   return true;
 }
 
-/** Which interpreters a contract-report render ran, by the bundle it drew: set when its model is built. */
-const contractReportDrawn = new WeakMap<object, ContractReportInput | null>();
-
 const contractReportModule: PresentationModule<ContractReportModel> = {
   manifest: CONTRACT_REPORT_MANIFEST,
   canRender: (context) => isResultRoot(context),
@@ -5370,29 +5277,15 @@ const contractReportModule: PresentationModule<ContractReportModel> = {
       await resultRootOf(context),
       CONTRACT_REPORT_MANIFEST.id,
     );
-    const supported = contractReportInput(context.bundle);
-    const input: ContractReportInput | undefined =
-      supported === undefined
-        ? {
-            grouping: "generic",
-            reasons: claimReasons(result.claims),
-          }
-        : claimsFitCard(result, supported.grouping)
-          ? supported
-          : undefined;
-    // The interpreters run are those of the card's data; the generic
-    // grouping reads the Result alone.
-    if (typeof context.bundle === "object" && context.bundle !== null)
-      contractReportDrawn.set(
-        context.bundle,
-        input === undefined || input.grouping === "generic" ? null : input,
-      );
+    // With no host pack, the report is the generic grouping, which reads the
+    // Result alone; a pack selects any other layout at render time.
+    const input: ContractReportInput = {
+      grouping: "generic",
+      reasons: claimReasons(result.claims),
+    };
     return {
       result,
-      ...(input === undefined ? {} : { input }),
-      ...(supported !== undefined && input === undefined
-        ? { unfit: true as const }
-        : {}),
+      input,
       bundle: context.bundle,
       verification: withStrict(context),
       document: resultDocument(context, result),
@@ -5602,12 +5495,8 @@ const noAggregateModule: PresentationModule<readonly ListedRecord[]> = {
 // Result page reads the book payload extensions, and each card reads its own
 // block. The rows table, the graph and the no-aggregate note read none.
 const BUILTIN_MODULE_INTERPRETERS: Readonly<
-  Record<string, readonly PageInterpreterId[]>
+  Record<string, readonly ExtensionInterpreterId[]>
 > = Object.freeze({
-  [BUILTIN_MANIFEST_RESULT_OUTCOME_REPORT.id]: [
-    "result-root",
-    "outcome-report-card",
-  ],
   [BUILTIN_MANIFEST_RESULT.id]: ["result-root"],
   [BUILTIN_MANIFEST_COMPOSED.id]: ["aac.builtin.composed/v0"],
 });
@@ -5615,34 +5504,11 @@ const BUILTIN_MODULE_INTERPRETERS: Readonly<
 /**
  * The extension interpreters a module ran on `bundle`. The contract-report
  * module applies the `contract-report/v1` block it resolved on
- * (contract-report/v1 section 4) and runs the Result reader, plus the one
- * earlier kind's reader whose data it drew (contractReportInput), never both:
- * until their removal, earlier blocks are read by their own readers (section 5).
+ * (contract-report/v1 section 4) and runs the Result reader.
  */
-function moduleInterpreters(
-  id: string,
-  bundle: unknown,
-  /** This render's pack selects the layout, so no earlier kind's reader ran. */
-  packed = false,
-): readonly PageInterpreterId[] {
-  if (id === CONTRACT_REPORT_MANIFEST.id) {
-    if (packed) return ["contract-report", "result-root"];
-    const drawn =
-      typeof bundle === "object" && bundle !== null
-        ? contractReportDrawn.get(bundle)
-        : undefined;
-    const input =
-      drawn === undefined ? contractReportInput(bundle) : (drawn ?? undefined);
-    return input === undefined
-      ? ["contract-report", "result-root"]
-      : [
-          "contract-report",
-          "result-root",
-          ...(input.grouping === "lines"
-            ? (["outcome-report-card"] as const)
-            : []),
-        ];
-  }
+function moduleInterpreters(id: string): readonly ExtensionInterpreterId[] {
+  if (id === CONTRACT_REPORT_MANIFEST.id)
+    return ["contract-report", "result-root"];
   return BUILTIN_MODULE_INTERPRETERS[id] ?? [];
 }
 
@@ -5655,7 +5521,6 @@ export const BUILTIN_PRESENTATIONS: readonly PresentationModule[] =
   Object.freeze([
     reportRowsModule,
     contractReportModule,
-    resultOutcomeReportModule,
     resultModule,
     evaluationSummaryGraphModule,
     noAggregateModule,
@@ -5962,7 +5827,6 @@ function drawnGrouping(
   choice: PackChoice | undefined,
 ): ContractReportInput["grouping"] | undefined {
   if (selected === undefined) return undefined;
-  if (selected.module === resultOutcomeReportModule) return "lines";
   if (selected.module !== contractReportModule) return undefined;
   const model = selected.model as ContractReportModel;
   if (choice === undefined) return model.input?.grouping;
@@ -7312,10 +7176,10 @@ export async function renderReceiptTechnicalDetails(
     host,
     context,
     false,
-    new Set<PageInterpreterId>([
+    new Set<ExtensionInterpreterId>([
       "presentation-header",
       "countersignature-stamp",
-      ...moduleInterpreters(module.manifest.id, context.bundle),
+      ...moduleInterpreters(module.manifest.id),
     ]),
     [],
     false,
@@ -7325,7 +7189,7 @@ export async function renderReceiptTechnicalDetails(
     [],
     {},
     {
-      words: receiptRecordWords(contractReportGroupingOf(context.bundle), root),
+      words: receiptRecordWords("generic", root),
       voice: "shared",
     },
     CHECKED_SECTION_ID,
@@ -7384,7 +7248,7 @@ async function drawVerifiedContext(
   // The host pack that selects a contract report's layout, when there is one.
   const choice = await packChoice(options.wording, context.bundle);
   const groupingOf = (bundle: unknown): ContractReportInput["grouping"] =>
-    choice?.grouping ?? contractReportGroupingOf(bundle);
+    choice?.grouping ?? "generic";
   // The countersignatures as this page classifies them, for its banner and,
   // on an x-deal-v1 copy capsulectl passed, the receipt's COUNTERSIGNED stamp.
   const stamps = await pageCountersignatureStamps(context);
@@ -8378,7 +8242,7 @@ async function drawVerifiedContext(
     const checks = buildVerificationPageModel(
       bundle,
       context.verification,
-      aacInterpreters(new Set()),
+      new Set(),
       {
         stamps,
         citedSigners: false,
@@ -8419,18 +8283,14 @@ async function drawVerifiedContext(
   // The interpreters this rendering actually ran (see extension-interpreters.ts):
   // the presentation header and the countersignature stamp always run; a
   // module's own interpreters only when that module rendered.
-  const applied = new Set<PageInterpreterId>([
+  const applied = new Set<ExtensionInterpreterId>([
     "presentation-header",
     "countersignature-stamp",
   ]);
   if (refusal === undefined)
     for (const ran of [selected, section])
       if (ran !== undefined)
-        for (const id of moduleInterpreters(
-          ran.module.manifest.id,
-          context.bundle,
-          choice !== undefined,
-        ))
+        for (const id of moduleInterpreters(ran.module.manifest.id))
           applied.add(id);
   // A receipt module that leaves a slot in its Technical details (`data-core-slot`, after "For checkers") takes the
   // core's check card into it: the card is checker detail, so it sits under that disclosure and opens and closes with

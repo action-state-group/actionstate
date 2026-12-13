@@ -16,7 +16,6 @@ import {
   readContractReport,
 } from "@action-state-group/agent-action-capsule";
 import type { DisclosureState } from "@action-state-group/agent-action-capsule";
-import { readOutcomeReportPresentation } from "./outcome-report-presentation.js";
 import {
   carriesResultDocument,
   RESULT_VERSION,
@@ -381,16 +380,14 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 
 /**
  * Extension kinds whose core reader can decline a present block. A kind not
- * listed here is engaged whenever it is present. The two older display kinds
- * are deprecated aliases of `contract-report/v1` (spec section 4.2's
- * deprecation table): read unchanged until their removal.
+ * listed here is engaged whenever it is present. The removed display kinds
+ * (`outcome-report/v1`, `eu-ai-act-compliance/v1`) are no longer read: a
+ * block of either is engaged whenever present and listed as not interpreted.
  */
 const EXTENSION_READERS: Readonly<
   Record<string, (bundle: unknown) => boolean>
 > = {
   [CONTRACT_REPORT_KIND]: readContractReport,
-  "outcome-report/v1": (bundle) =>
-    readOutcomeReportPresentation(bundle) !== undefined,
 };
 
 /**

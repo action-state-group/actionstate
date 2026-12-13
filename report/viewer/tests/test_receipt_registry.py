@@ -94,7 +94,7 @@ SPECIFIC = [m for m in (*BUILTINS.values(), RULES) if not m["fallback"]]
 
 
 def test_every_specific_manifest_is_compared():
-    assert len(SPECIFIC) == 5  # four built-ins and the rules module
+    assert len(SPECIFIC) == 4  # three built-ins and the rules module
 
 
 @pytest.mark.parametrize("other", SPECIFIC, ids=lambda m: m["id"])
@@ -315,10 +315,10 @@ def test_contract_report_is_engaged_as_the_shared_vectors_say(case):
     assert ("contract-report/v1" in descriptor(_context_with(blocks)).extensions) is expected
 
 
-@pytest.mark.parametrize(("enabled", "engaged"), [(True, True), (False, False), ("true", False)])
-def test_the_outcome_extension_is_engaged_only_when_enabled(enabled, engaged):
-    context = _context_with({"outcome-report/v1": {"enabled": enabled}})
-    assert ("outcome-report/v1" in descriptor(context).extensions) is engaged
+@pytest.mark.parametrize("block", [{"enabled": True}, {"enabled": False}, {}])
+def test_the_removed_outcome_alias_is_engaged_whenever_present(block):
+    context = _context_with({"outcome-report/v1": block})
+    assert "outcome-report/v1" in descriptor(context).extensions
 
 
 @pytest.mark.parametrize("member", ["presentation_api", "runtime_min", "audiences", "formats", "fallback"])

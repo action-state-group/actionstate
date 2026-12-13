@@ -18,7 +18,6 @@ import {
   EvidenceGraphError,
   type EvidenceGraph,
 } from "@action-state-group/agent-action-capsule";
-import { readOutcomeReportPresentation } from "../../src/outcome-report-presentation.js";
 import { buildReportRows } from "@action-state-group/agent-action-capsule";
 import {
   buildResultRoot,
@@ -28,7 +27,6 @@ import { unboundRecordIds } from "@action-state-group/agent-action-capsule";
 
 export const ID_ROWS = "aac.builtin.report-rows/v0";
 export const ID_CONTRACT_REPORT = "aac.builtin.result-contract-report/v0";
-export const ID_OUTCOME = "aac.builtin.result-outcome-report/v0";
 export const ID_RESULT = "aac.builtin.result/v0";
 export const ID_GRAPH = "aac.builtin.evaluation-summary-graph/v0";
 export const ID_NO_AGGREGATE = "aac.builtin.no-aggregate/v0";
@@ -89,11 +87,8 @@ export async function legacyDispatch(
     }
   }
   const contractReport = result !== undefined && readContractReport(bundle);
-  const outcomeReport =
-    result !== undefined ? readOutcomeReportPresentation(bundle) : undefined;
   if (reportRows !== undefined) return ID_ROWS;
   if (contractReport) return ID_CONTRACT_REPORT;
-  if (result !== undefined && outcomeReport !== undefined) return ID_OUTCOME;
   if (result !== undefined) return ID_RESULT;
   if (graph !== undefined) return ID_GRAPH;
   if (noAggregate) return ID_NO_AGGREGATE;
@@ -105,7 +100,7 @@ export async function legacyDispatch(
  * it (appendix A.3). `graphBuilds` stands for "buildEvidenceGraph did not
  * throw an EvidenceGraphError". The oracle test proves this transcription
  * equals legacyDispatch on every real fixture, which is what lets the
- * 1,536-case table speak for the real code.
+ * 768-case table speak for the real code.
  */
 export function legacyOverDescriptor(
   d: {
@@ -119,7 +114,6 @@ export function legacyOverDescriptor(
   if (d.profiles.has("spec_version:report/v1")) return ID_ROWS;
   if (d.profiles.has("result_version:evidence-result-v0")) {
     if (d.extensions.has("contract-report/v1")) return ID_CONTRACT_REPORT;
-    if (d.extensions.has("outcome-report/v1")) return ID_OUTCOME;
     return ID_RESULT;
   }
   if (d.profiles.has("spec_version:evaluation-summary/v1") && graphBuilds)

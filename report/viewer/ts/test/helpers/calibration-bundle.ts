@@ -34,7 +34,8 @@ export async function calibrationBundle(
   summary: Obj | undefined,
   citedFor: (source: Obj) => Record<string, Obj> = () => ({}),
   /** The calibration claim's contract, from the requirement claims'. */
-  calibrationRef: (contractRef: string) => string = (ref) => ref,
+  calibrationRef: (contractRef: string) => string = (ref) =>
+    `${ref.slice(0, ref.lastIndexOf("@"))}-calibration@1`,
   /** Change the unsealed source before it is sealed. */
   edit: (source: Obj) => void = () => {},
 ): Promise<Obj> {

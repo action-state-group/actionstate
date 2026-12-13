@@ -10,7 +10,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildPresentation } from "../src/presentation-builder.js";
+import { buildPresentation } from "./helpers/eu-build.js";
 import {
   openDom,
   runtime,

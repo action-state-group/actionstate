@@ -14,7 +14,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { renderEvidenceGraph } from "../src/browser.js";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import {
   caseBundleId,
   conversationsOf,
@@ -116,11 +116,8 @@ describe("one calendar on a report page (#942)", () => {
 });
 
 describe("the case-set tiles and the Result table state each count once (#942)", () => {
-  async function caseSet(percentages = false): Promise<HTMLElement> {
+  async function caseSet(): Promise<HTMLElement> {
     const source = testdata("outcome-report-bundle.json");
-    if (percentages)
-      ((source.extensions as Obj)["outcome-report/v1"] as Obj).percentages =
-        true;
     const conversations = conversationsOf(source);
     makeCaseSet(source);
     const { bundle, ids } = await sealEvidenceBundle(source);
@@ -146,15 +143,6 @@ describe("the case-set tiles and the Result table state each count once (#942)",
     }
     expect(table.querySelector("th.n")).toBeNull();
     expect(table.querySelector('[data-line="missed"] details')).not.toBeNull();
-  });
-
-  it("with the percentage flag the tiles say a share, as the table's column did", async () => {
-    const root = await caseSet(true);
-    const shown = [...root.querySelectorAll<HTMLElement>(".case-tile b")].map(
-      (b) => b.textContent,
-    );
-    expect(shown.length).toBeGreaterThan(0);
-    for (const s of shown) expect(s).toMatch(/^\d+%$/u);
   });
 
   it("a single Result has no tiles and its table keeps every count", async () => {

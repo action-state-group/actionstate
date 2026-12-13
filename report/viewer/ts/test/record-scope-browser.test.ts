@@ -3,6 +3,7 @@
 // render's record links open that render's own record row. A real browser,
 // since what is under test is where a fragment link lands.
 
+import { packifyEu } from "./helpers/eu-pack.js";
 import {
   existsSync,
   mkdtempSync,
@@ -492,26 +493,40 @@ describe.skipIf(executablePath === undefined)(
 
     it("keeps a redrawn second report's Cited by lines", async () => {
       const page = await draw(0);
-      const counts = await page.evaluate(async (text) => {
-        const w = globalThis as unknown as {
-          Receipt: {
-            renderEvidenceGraph(b: unknown, h: HTMLElement): Promise<void>;
+      const packed = packifyEu(JSON.parse(numbered));
+      const counts = await page.evaluate(
+        async ({ text, wording }) => {
+          const w = globalThis as unknown as {
+            Receipt: {
+              renderEvidenceGraph(
+                b: unknown,
+                h: HTMLElement,
+                v: undefined,
+                o: unknown,
+              ): Promise<void>;
+            };
           };
-        };
-        const count = (id: string): number =>
-          document.querySelectorAll(`#${id} .cv-cited-by`).length;
-        // The first, the second, then the second again.
-        for (const id of ["host-0", "host-1", "host-1"]) {
-          let host = document.getElementById(id);
-          if (host === null) {
-            host = document.createElement("section");
-            host.id = id;
-            document.body.append(host);
+          const count = (id: string): number =>
+            document.querySelectorAll(`#${id} .cv-cited-by`).length;
+          // The first, the second, then the second again.
+          for (const id of ["host-0", "host-1", "host-1"]) {
+            let host = document.getElementById(id);
+            if (host === null) {
+              host = document.createElement("section");
+              host.id = id;
+              document.body.append(host);
+            }
+            await w.Receipt.renderEvidenceGraph(
+              JSON.parse(text),
+              host,
+              undefined,
+              { wording },
+            );
           }
-          await w.Receipt.renderEvidenceGraph(JSON.parse(text), host);
-        }
-        return [count("host-0"), count("host-1")];
-      }, numbered);
+          return [count("host-0"), count("host-1")];
+        },
+        { text: JSON.stringify(packed.bundle), wording: packed.wording },
+      );
       expect(counts[0]).toBeGreaterThan(0);
       expect(counts[1]).toBe(counts[0]);
       await page.close();

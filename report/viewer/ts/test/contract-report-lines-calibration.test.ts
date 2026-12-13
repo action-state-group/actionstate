@@ -5,7 +5,7 @@
 // (capsule-viewer#1417).
 import { expect, it } from "vitest";
 import { sha256Hex } from "@action-state-group/agent-action-capsule";
-import { renderEvidenceGraph } from "../src/browser.js";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { calibrationBundle, SUMMARY } from "./helpers/calibration-bundle.js";
 
 type Obj = Record<string, unknown>;

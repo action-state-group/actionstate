@@ -297,13 +297,13 @@ force is read from the sealed claims (§2), never from a pack.
 
 **Layout and the earlier kinds.** A host pack names its layout in `layout.grouping`; the built-in
 default packs name theirs the same way. A pack takes over the page, selecting the layout and
-supplying every word with no earlier kind's block read, when it declares `report.contract_ref` or
-the bundle carries no earlier block. Otherwise (no pack, a pack with no `layout.grouping`, or a pack
-of page words only over a bundle that still carries an `outcome-report/v1` block) the page is drawn
-as before, from that block, until its reader is removed. The EU blocks (`eu-ai-act-compliance/v1`
-and `eu-ai-act-obligations-report/v2`) are no longer read: such a block never selects a layout and
-the verification page lists it as not interpreted. A Result that carries one and neither a
-pack-laid-out `contract-report/v1` block nor a valid `outcome-report/v1` block draws the generic report.
+supplying every word. The earlier kinds' blocks (`outcome-report/v1`, `eu-ai-act-compliance/v1` and
+`eu-ai-act-obligations-report/v2`) are no longer read: such a block never selects a layout and the
+verification page lists it as not interpreted. A Result that carries one and no pack-laid-out
+`contract-report/v1` block draws the generic report. A pack that names `lines` or `groups` over a
+Result whose claims do not all fit one card (they cite several contracts, other than the paired
+calibration claims of the one contract, or a claim is not a requirement claim the card can place) draws the built-in Result page, which lists every claim by
+verdict, instead: a card never merges a claim into another or leaves one out.
 
 **Missing words.** Each layer is checked on its own (PC §7.4), and a refused layer contributes no
 words. When every layer is refused, the core's own fallback labels are shown, and a word with none
@@ -331,7 +331,7 @@ pack for this kind; `schemas/check_contract_report_examples.py` checks it.
 **In the core runtime.** The built-in manifest `aac.builtin.result-contract-report/v0` (PC appendix
 A) requires `result_version:evidence-result-v0` and `contract-report/v1` and forbids
 `spec_version:report/v1`. It draws the generic Result page: the core runtime has no
-contract-report module. The built-in Result page and the earlier outcome card forbid
+contract-report module. The built-in Result page forbids
 `contract-report/v1`, so a Result root that opts in resolves to this manifest, whether or not it
 also carries an earlier kind (agent-action-capsule's `spec/REGISTRY.md` §14). The verification page lists the
 engaged block as not interpreted, because the core applies no report view.

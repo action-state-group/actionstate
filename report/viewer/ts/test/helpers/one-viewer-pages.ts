@@ -11,6 +11,7 @@
  * come from `historyViewDocument`, and `historyViewHtml` inside a static
  * shell, as loop's copy embeds it.
  */
+import { packifyEuPage } from "./eu-pack.js";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -643,19 +644,14 @@ async function outcomePages(): Promise<PageCase[]> {
       "utf8",
     ),
   ) as Obj;
-  const { bundle } = await sealEvidenceBundle(source);
+  const sealed = await sealEvidenceBundle(source);
+  // The old block's words go in as the host's pack (see packifyEuPage).
+  const { bundle, options } = packifyEuPage(sealed.bundle, {});
   return [
-    modulePage(
-      "contract report",
-      "outcome",
-      bundle as Obj,
-      null,
-      {},
-      {
-        core,
-        region,
-      },
-    ),
+    modulePage("contract report", "outcome", bundle as Obj, null, options, {
+      core,
+      region,
+    }),
   ];
 }
 

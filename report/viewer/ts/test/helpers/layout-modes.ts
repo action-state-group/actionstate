@@ -12,6 +12,7 @@
  * and the module script, depth L0: the page a reader first lands on); History
  * pages are `historyViewDocument` of the vectors' cases.
  */
+import { packifyEuPage } from "./eu-pack.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { historyViewDocument } from "../../src/history-view.js";
@@ -262,10 +263,17 @@ function outcomeModes(): Mode[] {
             "utf8",
           ),
         ) as Obj;
-        const { bundle } = await sealEvidenceBundle(source);
-        return modulePage("contract report", "outcome", bundle, null, {
+        const sealed = await sealEvidenceBundle(source);
+        const { bundle, options } = packifyEuPage(sealed.bundle, {
           depth: "L0",
-        }).html();
+        });
+        return modulePage(
+          "contract report",
+          "outcome",
+          bundle,
+          null,
+          options,
+        ).html();
       },
     },
   ];

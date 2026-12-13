@@ -47,7 +47,6 @@ import {
   bundleDigest,
 } from "@action-state-group/agent-action-capsule";
 import { conversationStatus } from "../src/outcome-report-view.js";
-import { readOutcomeReportPresentation } from "../src/outcome-report-presentation.js";
 import {
   deriveReport,
   reportAdapter,
@@ -224,7 +223,8 @@ async function drawn(c: Case): Promise<Drawn> {
         caseDays === undefined ? undefined : new Map(Object.entries(caseDays)),
       );
       const presentation = readCompliancePresentation(source);
-      const outcomeOptions = readOutcomeReportPresentation(bundle);
+      const outcomeOptions =
+        c.page === "outcome-report" ? { percentages: false } : undefined;
       const inputs: ReportInputs = {
         bundle,
         words,

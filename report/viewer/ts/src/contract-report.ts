@@ -106,13 +106,12 @@ import {
  * module.
  *
  * The block itself is empty (section 1): the data a grouping reads still
- * comes from the sealed records the bundle carries beside it, the earlier
- * kind's block (`outcome-report/v1` for `lines`), read by its own reader,
- * unchanged (section 5), and the producer's wording pack for `groups`: the
+ * comes from the sealed records the bundle carries beside it and from the
+ * producer's wording pack. The `outcome-report/v1`,
  * `eu-ai-act-compliance/v1` and `eu-ai-act-obligations-report/v2` blocks
- * that once carried it are no longer read (#97). A Result that opts in and
- * carries neither draws
- * the `generic` grouping (generic-report-view.ts): rows from its claims.
+ * that once carried a layout are no longer read (#97, #55). A Result that
+ * opts in without a pack that names a layout draws the `generic` grouping
+ * (generic-report-view.ts): rows from its claims.
  *
  * Words (section 3). The module reads the keys `contract-report/v1`
  * defines, layered over its default pack entry by entry, each layer bound

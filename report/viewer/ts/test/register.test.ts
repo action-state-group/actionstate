@@ -7,6 +7,7 @@
 // this file checks what it does to the two real cards' bundles once that
 // block is added to them.
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
@@ -21,44 +22,66 @@ function fixture(name: string): Obj {
   ) as Obj;
 }
 
-async function render(bundle: unknown): Promise<HTMLElement> {
+/** A host pack that names the Outcomes layout, as a producer's does. */
+const LINES_PACK = JSON.stringify({
+  wording_pack_version: "aac.wording-pack/v0",
+  id: "test/lines@1",
+  locale: "en",
+  entries: { "layout.grouping": "lines" },
+});
+const LINES = {
+  pack: LINES_PACK,
+  sha256: createHash("sha256").update(LINES_PACK).digest("hex"),
+};
+
+async function render(
+  bundle: unknown,
+  wording?: typeof LINES,
+): Promise<HTMLElement> {
   const root = document.createElement("main");
-  await renderEvidenceGraph(bundle, root);
+  await renderEvidenceGraph(
+    bundle,
+    root,
+    undefined,
+    wording === undefined ? {} : { wording },
+  );
   return root;
 }
 
+// capsule-viewer#97, #55: the outcome-report/v1 alias is gone. A fixture that
+// still carries its block draws the generic Result page; the Outcomes page
+// needs an empty contract-report/v1 block and a pack that names `lines`.
 const CARDS = [
   { file: "outcome-report-bundle.json", page: "outcome-report" },
 ] as const;
 
 for (const { file, page } of CARDS) {
-  it(`${page}: adding "contract-report/v1": {} resolves to the contract-report module and draws the same card`, async () => {
+  it(`${page}: the old block alone draws the generic Result page; "contract-report/v1": {} with a lines pack draws the card`, async () => {
     const before = await render(
       (await sealEvidenceBundle(fixture(file))).bundle,
+      LINES,
     );
-    const beforeCard = before.querySelector(`[data-page="${page}"]`)!;
-    expect(beforeCard).not.toBeNull();
+    expect(before.querySelector(`[data-page="${page}"]`)).toBeNull();
+    expect(before.querySelector('[data-page="result"]')).not.toBeNull();
 
     const source = fixture(file);
     (source.extensions as Obj)["contract-report/v1"] = {};
-    const after = await render((await sealEvidenceBundle(source)).bundle);
-    const afterCard = after.querySelector(`[data-page="${page}"]`)!;
-    expect(afterCard).not.toBeNull();
-    expect(afterCard.outerHTML).toBe(beforeCard.outerHTML);
+    const after = await render(
+      (await sealEvidenceBundle(source)).bundle,
+      LINES,
+    );
+    expect(after.querySelector(`[data-page="${page}"]`)).not.toBeNull();
   });
 
-  it(`${page}: a malformed contract-report/v1 block ({"x":1}) is declined, and the old card draws, byte for byte the same`, async () => {
-    const before = await render(
-      (await sealEvidenceBundle(fixture(file))).bundle,
-    );
-    const beforeCard = before.querySelector(`[data-page="${page}"]`)!;
-
+  it(`${page}: a malformed contract-report/v1 block ({"x":1}) is declined, and the generic Result page draws`, async () => {
     const source = fixture(file);
     (source.extensions as Obj)["contract-report/v1"] = { x: 1 };
-    const after = await render((await sealEvidenceBundle(source)).bundle);
-    const afterCard = after.querySelector(`[data-page="${page}"]`)!;
-    expect(afterCard).not.toBeNull();
-    expect(afterCard.outerHTML).toBe(beforeCard.outerHTML);
+    const after = await render(
+      (await sealEvidenceBundle(source)).bundle,
+      LINES,
+    );
+    expect(after.querySelector(`[data-page="${page}"]`)).toBeNull();
+    expect(after.querySelector('[data-page="result"]')).not.toBeNull();
     // present and malformed still means engaged for the verification page:
     // the block is listed, not silently dropped.
     const row = after.querySelector<HTMLElement>(
@@ -82,11 +105,11 @@ it("a Result carrying only the contract-report/v1 block (neither outcome-report/
 for (const { file, kind } of [
   { file: "outcome-report-bundle.json", kind: "outcome-report/v1" },
 ] as const)
-  it(`the verification page lists contract-report/v1 as interpreted by the contract-report module, beside the ${kind} block it drew its card from`, async () => {
+  it(`the verification page lists contract-report/v1 as interpreted by the contract-report module, and the removed ${kind} block beside it as not interpreted`, async () => {
     const source = fixture(file);
     (source.extensions as Obj)["contract-report/v1"] = {};
     const { bundle } = await sealEvidenceBundle(source);
-    const root = await render(bundle);
+    const root = await render(bundle, LINES);
     const table = root.querySelector<HTMLElement>("[data-extensions]")!;
     expect(table).not.toBeNull();
     const contractReportRow = table.querySelector<HTMLElement>(
@@ -97,13 +120,11 @@ for (const { file, kind } of [
     expect(contractReportRow.textContent).toContain(
       "Shown by the page's module",
     );
-    // The earlier block is still read by its own reader (contract-report/v1
-    // section 5), and the card drew its data from it.
+    // The removed block is still sealed and listed, and no card reads it.
     const earlierRow = table.querySelector<HTMLElement>(
       `[data-extension-id="${kind}"]`,
     )!;
-    expect(earlierRow.dataset.semantics).toBe("interpreted");
-    expect(earlierRow.textContent).toContain("Shown by the page's module");
+    expect(earlierRow.dataset.semantics).toBe("uninterpreted");
   });
 
 it("a Result carrying only contract-report/v1 lists it as interpreted: the contract-report module drew the generic view", async () => {

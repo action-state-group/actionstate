@@ -240,7 +240,7 @@ export function runtimeRefusal(
 }
 
 // ---------------------------------------------------------------------------
-// table.json: appendix A.3's 1,536 cases
+// table.json: appendix A.3's 768 cases
 // ---------------------------------------------------------------------------
 
 const SPEC_TOKENS = [
@@ -249,11 +249,7 @@ const SPEC_TOKENS = [
   "evaluation-summary/v1",
   "org.example.other/v1",
 ];
-const READ_EXTENSIONS = [
-  "contract-report/v1",
-  "outcome-report/v1",
-  "composed/v1",
-];
+const READ_EXTENSIONS = ["contract-report/v1", "composed/v1"];
 
 async function table(): Promise<Obj> {
   const modules = BUILTIN_MANIFESTS.map(stub);
@@ -295,7 +291,7 @@ async function table(): Promise<Obj> {
           }
   return {
     description:
-      "Appendix A.3 of spec/presentation-contract-v0.md: every (descriptor, audience, format) the built-in page shapes distinguish -- verified or not; four spec_version states; a Result carrier or not; every subset of contract-report/v1, outcome-report/v1 and composed/v1; whether the evaluation-summary graph renders (declines); two audiences; three formats -- resolved over the six built-in manifests registered under the reference runtime.",
+      "Appendix A.3 of spec/presentation-contract-v0.md: every (descriptor, audience, format) the built-in page shapes distinguish -- verified or not; four spec_version states; a Result carrier or not; every subset of contract-report/v1 and composed/v1; whether the evaluation-summary graph renders (declines); two audiences; three formats -- resolved over the five built-in manifests registered under the reference runtime.",
     registry: "builtin",
     runtime: REFERENCE_WIRE_RUNTIME,
     count: cases.length,
@@ -473,7 +469,7 @@ function registrationCases(): RegistrationCase[] {
     {
       id: "builtin",
       description:
-        "The seven built-in page manifests under the reference runtime: all registered; one probe per page shape.",
+        "The five built-in page manifests under the reference runtime: all registered; one probe per page shape.",
       manifests: BUILTIN_MANIFESTS,
       probes: builtinProbes,
     },
@@ -852,22 +848,11 @@ function registrationCases(): RegistrationCase[] {
   for (const [id, field, token] of [
     ["aac.builtin.result/v0", "extensions", "contract-report/v1"],
     [
-      "aac.builtin.result-outcome-report/v0",
-      "extensions",
-      "contract-report/v1",
-    ],
-    [
       "aac.builtin.result-contract-report/v0",
       "profiles",
       "spec_version:report/v1",
     ],
-    ["aac.builtin.result/v0", "extensions", "outcome-report/v1"],
     [ID_GRAPH, "profiles", "result_version:evidence-result-v0"],
-    [
-      "aac.builtin.result-outcome-report/v0",
-      "profiles",
-      "spec_version:report/v1",
-    ],
   ] as const) {
     const mutated = dropForbid(id, field, token);
     const slug = `${id.replace(/^aac\.builtin\.|\/v0$/gu, "")}-${token.replace(/[^a-z0-9]+/gu, "-")}`;
@@ -1109,10 +1094,10 @@ async function descriptors(): Promise<Obj> {
   const OUTCOME: Array<[string, unknown]> = [
     ["outcome:absent", null],
     ["outcome:enabled", { enabled: true }],
-    ["outcome:declined", { enabled: false }],
+    ["outcome:disabled", { enabled: false }],
   ];
-  // contract-report/v1 overlays, each beside the deprecated aliases absent
-  // and engaged: an engaged block, and three blocks its reader declines.
+  // contract-report/v1 overlays, each beside the removed outcome alias
+  // absent and present (it selects nothing either way): an engaged block, and three blocks its reader declines.
   const CONTRACT_REPORT: Array<[string, unknown]> = [
     ["contract-report:engaged", {}],
     ["contract-report:declined-member", { enabled: true }],

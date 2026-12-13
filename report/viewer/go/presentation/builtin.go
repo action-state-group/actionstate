@@ -22,7 +22,6 @@ var builtinFiles embed.FS
 var builtinPageFiles = []string{
 	"builtin-report-rows.json",
 	"builtin-result-contract-report.json",
-	"builtin-result-outcome-report.json",
 	"builtin-result.json",
 	"builtin-evaluation-summary-graph.json",
 	"builtin-no-aggregate.json",

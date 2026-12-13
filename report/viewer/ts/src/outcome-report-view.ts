@@ -112,8 +112,8 @@ import { ROW_TIERS, type RowTier, type TierOf } from "./evidence-contract.js";
  * report read as result lines, results rule by rule, day by day and human
  * spot checks, rendered from a verified `ResultRoot`. The Outcomes report is
  * this grouping with the Outcomes wording pack. Drawn by the module in place
- * of `renderResultPage` when the bundle's `outcome-report/v1` extension opts
- * in (see `readOutcomeReportPresentation`) -- after the same verify-first
+ * of `renderResultPage` when the bundle opts in to `contract-report/v1` and
+ * the pack names the `lines` layout -- after the same verify-first
  * gate every other root family goes through: nothing here ever runs on a
  * bundle that did not verify.
  *

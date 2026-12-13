@@ -12,7 +12,7 @@ rejection is load-bearing rather than a check that can never fire.
 What this enforces (spec/presentation-contract-v0.md is normative; this is the
 mechanical half):
 
-  1. POSITIVE: the seven built-in manifests (appendix A) and the five example
+  1. POSITIVE: the five built-in manifests (appendix A) and the five example
      manifests (appendix B: a unilateral module that forbids composed/v1, a
      module that declares it understands a composition, a generic fallback,
      a declarative rules module reading agent_input, a declarative module
@@ -50,7 +50,7 @@ mechanical half):
      Each pack carries both reserved keys (spec section 7.4), `page.title`
      and `module.title`, with different strings. A one-character edit of a
      pack (in memory) MUST change the digest.
-  4. STATIC RESOLUTION TEST (section 4.5): within each registry (the seven
+  4. STATIC RESOLUTION TEST (section 4.5): within each registry (the five
      built-ins; the five examples), no two manifests of the same tier
      (specific or fallback) can match one descriptor. A manifest whose
      requires and forbids intersect, or which requires two tokens of one
@@ -65,17 +65,16 @@ mechanical half):
      finite universe (verified or not; every root profile combination the
      current viewer distinguishes; every subset of the extensions it reads
      plus composed/v1; whether the evaluation-summary model builds; two
-     audiences; three formats), resolving over the seven built-ins gives
+     audiences; three formats), resolving over the five built-ins gives
      exactly what renderEvidenceGraph's if-chain gave before the registry
      (ts/src/evidence-graph-view.ts, now drawn in capsule-viewer),
      transcribed below as `legacy`, with
      the one branch spec/contract-report-v1.md added: a Result root that
      opts into contract-report/v1 takes the contract-report manifest ahead
-     of the deprecated outcome card.
-     MUTANT: six forbids are each removed in turn (the contract-report
-     manifest's report/v1; contract-report/v1 on result and outcome-report;
-     result's outcome-report/v1, graph's result_version, outcome-report's
-     report/v1). Each removal MUST make the static test
+     of the generic Result page.
+     MUTANT: four forbids are each removed in turn (the contract-report
+     manifest's report/v1; contract-report/v1 on result; graph's
+     result_version). Each removal MUST make the static test
      report a pair and the enumeration raise an ambiguity error.
   7. PRESENTATION ABI (spec section 3.2): every built-in and example
      manifest declares a presentation_api the reference runtime implements
@@ -147,7 +146,6 @@ CORE_KEY_CASES = EXAMPLES_DIR / "wording-pack-core-key-cases.json"
 BUILTINS = [
     "builtin-report-rows",
     "builtin-result-contract-report",
-    "builtin-result-outcome-report",
     "builtin-result",
     "builtin-evaluation-summary-graph",
     "builtin-no-aggregate",
@@ -175,7 +173,6 @@ RESERVED_WORDING_KEYS = ("page.title", "module.title")
 
 ID_ROWS = "aac.builtin.report-rows/v0"
 ID_CONTRACT_REPORT = "aac.builtin.result-contract-report/v0"
-ID_OUTCOME = "aac.builtin.result-outcome-report/v0"
 ID_RESULT = "aac.builtin.result/v0"
 ID_GRAPH = "aac.builtin.evaluation-summary-graph/v0"
 ID_NO_AGGREGATE = "aac.builtin.no-aggregate/v0"
@@ -409,7 +406,7 @@ def static_findings(registry: list[dict]) -> list[str]:
 # --- the pre-registry dispatch, transcribed from renderEvidenceGraph ---------
 SPEC_TOKENS = [None, "report/v1", "evaluation-summary/v1", "org.example.other/v1"]
 READ_EXTENSIONS = [
-    "contract-report/v1", "outcome-report/v1", "composed/v1",
+    "contract-report/v1", "composed/v1",
 ]
 
 
@@ -424,8 +421,6 @@ def legacy(d: Descriptor, graph_builds: bool) -> str:
     if "result_version:evidence-result-v0" in d.profiles:
         if "contract-report/v1" in d.extensions:
             return ID_CONTRACT_REPORT
-        if "outcome-report/v1" in d.extensions:
-            return ID_OUTCOME
         return ID_RESULT
     if "spec_version:evaluation-summary/v1" in d.profiles and graph_builds:
         return ID_GRAPH
@@ -736,10 +731,7 @@ def main() -> int:
     for module_id, field, token in (
         (ID_CONTRACT_REPORT, "profiles", "spec_version:report/v1"),
         (ID_RESULT, "extensions", "contract-report/v1"),
-        (ID_OUTCOME, "extensions", "contract-report/v1"),
-        (ID_RESULT, "extensions", "outcome-report/v1"),
         (ID_GRAPH, "profiles", "result_version:evidence-result-v0"),
-        (ID_OUTCOME, "profiles", "spec_version:report/v1"),
     ):
         mutated = _drop_forbid(builtins, module_id, field, token)
         static = static_findings(mutated)

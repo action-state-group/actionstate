@@ -297,9 +297,9 @@ describe("the composition section's layout", () => {
 });
 
 describe("precedence (contract sections 4.3 to 4.5)", () => {
-  it("as a page module the composition manifest is ambiguous with the five specific built-ins, so registration refuses it", () => {
+  it("as a page module the composition manifest is ambiguous with the four specific built-ins, so registration refuses it", () => {
     const specific = BUILTIN_MANIFESTS.filter((m) => !m.fallback);
-    expect(specific).toHaveLength(5);
+    expect(specific).toHaveLength(4);
     for (const other of specific) {
       const pair = new PresentationRegistry();
       pair.register(stub(other));
@@ -310,7 +310,7 @@ describe("precedence (contract sections 4.3 to 4.5)", () => {
     // The same against this viewer's own modules, the contract-report
     // module in place of the AAC built-in among them.
     const modules = BUILTIN_PRESENTATIONS.filter((m) => !m.manifest.fallback);
-    expect(modules).toHaveLength(5);
+    expect(modules).toHaveLength(4);
     for (const other of modules) {
       const pair = new PresentationRegistry();
       pair.register(other);
@@ -359,9 +359,9 @@ describe("precedence (contract sections 4.3 to 4.5)", () => {
     ).toEqual([BUILTIN_MANIFEST_COMPOSED.id]);
   });
 
-  it("the page manifests are unchanged: the six built-ins, nothing else", () => {
-    expect(BUILTIN_MANIFESTS).toHaveLength(6);
-    expect(BUILTIN_PRESENTATIONS).toHaveLength(6);
+  it("the page manifests are unchanged: the five built-ins, nothing else", () => {
+    expect(BUILTIN_MANIFESTS).toHaveLength(5);
+    expect(BUILTIN_PRESENTATIONS).toHaveLength(5);
     expect(createPresentationRegistry().list()).toEqual(BUILTIN_PRESENTATIONS);
     expect(BUILTIN_MANIFESTS.map((m) => m.id)).not.toContain(
       BUILTIN_MANIFEST_COMPOSED.id,

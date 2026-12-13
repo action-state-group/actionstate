@@ -21,7 +21,6 @@ import {
 const FILES = [
   "builtin-report-rows",
   "builtin-result-contract-report",
-  "builtin-result-outcome-report",
   "builtin-result",
   "builtin-evaluation-summary-graph",
   "builtin-no-aggregate",

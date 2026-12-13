@@ -145,40 +145,6 @@ describe("the pack path equals the alias path, minus what is dropped", () => {
       } else expect(after).toEqual(before);
     });
 
-  for (const { name, file, key } of CASES)
-    it(`${name}: both blocks and the pack draw no text of the block`, async () => {
-      const marked = await sealed(file, (extensions) => {
-        const block = structuredClone(extensions[key]) as Obj;
-        if (key === "outcome-report/v1") {
-          block.percentages = true;
-          block.producer_note = { lines: [NOTE] };
-          block.edited_criteria = [
-            { criterion: "task_resolution.right_change", badge: BADGE },
-          ];
-        } else
-          for (const o of block.obligations as Obj[]) {
-            o.plain = NOTE;
-            o.method = NOTE;
-          }
-        extensions[key] = block;
-      });
-      const alias = await draw(marked);
-      expect(alias.textContent).toContain(NOTE);
-      if (key === "outcome-report/v1") {
-        expect(alias.textContent).toContain(BADGE);
-        expect(alias.textContent).toContain("%");
-      }
-      const packed = await draw(marked, pack(name));
-      expect(packed.textContent).not.toContain(NOTE);
-      expect(packed.textContent).not.toContain(BADGE);
-      if (key === "outcome-report/v1")
-        expect(
-          [...packed.querySelectorAll("b, td, span")].filter((e) =>
-            /^\d+(\.\d+)?%$/u.test(e.textContent ?? ""),
-          ),
-        ).toEqual([]);
-    });
-
   it("a pack cannot reword the sealed state's badge", async () => {
     const root = await draw(
       await sealed("compliance-bundle.json", without),
@@ -187,23 +153,6 @@ describe("the pack path equals the alias path, minus what is dropped", () => {
     expect(root.querySelector('[data-wording="refused"]')).not.toBeNull();
     expect(root.textContent).not.toContain("Not in force");
   });
-
-  for (const [how, optIn] of [
-    ["no opt-in", undefined],
-    ["a malformed opt-in", { unexpected: true }],
-  ] as const)
-    it(`a contract pack of another layout leaves an earlier card with ${how} drawing`, async () => {
-      const source = JSON.parse(read("outcome-report-bundle.json")) as Obj;
-      if (optIn !== undefined)
-        source.extensions = {
-          ...(source.extensions as Obj),
-          "contract-report/v1": optIn,
-        };
-      const { bundle } = await sealEvidenceBundle(source);
-      const root = await draw(bundle, pack("eu-v1"));
-      expect(root.querySelector('[data-wording="refused"]')).not.toBeNull();
-      expect(root.querySelector('tr[data-line="resolved"]')).not.toBeNull();
-    });
 
   it("another contract's pack over a bundle with the earlier block draws neither's text, and says so", async () => {
     const root = await draw(

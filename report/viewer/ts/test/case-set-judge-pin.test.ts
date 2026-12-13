@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { jsonDigest } from "@action-state-group/agent-action-capsule";
-import { renderEvidenceGraph } from "../src/browser.js";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { fillForNoScript } from "../src/report-levels.js";
 import { CASE_BUNDLE_ID } from "./helpers/case-bundle.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";

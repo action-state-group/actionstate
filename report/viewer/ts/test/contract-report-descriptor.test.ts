@@ -79,7 +79,7 @@ describe("a Result root that opts into contract-report/v1", () => {
     },
   );
 
-  it("takes precedence over a deprecated alias: the outcome card is not selected", async () => {
+  it("is selected whether or not a removed alias block is also present", async () => {
     const { bundle } = await sealEvidenceBundle(
       fixture("result-root-bundle.json"),
     );
@@ -93,8 +93,8 @@ describe("a Result root that opts into contract-report/v1", () => {
       withExtensions(bundle as Obj, { "outcome-report/v1": { enabled: true } }),
     );
     expect(both.selected).toBe("aac.builtin.result-contract-report/v0");
-    // Without the new kind, the deprecated alias still selects its card.
-    expect(alias.selected).toBe("aac.builtin.result-outcome-report/v0");
+    // Without the new kind, the removed alias block selects nothing.
+    expect(alias.selected).toBe("aac.builtin.result/v0");
   });
 
   it("a declined block is not engaged: the generic Result page is selected, and the block is listed as present", async () => {

@@ -71,6 +71,39 @@ export function packFor(
   return { pack, sha256: createHash("sha256").update(pack).digest("hex") };
 }
 
+const isObj = (v: unknown): v is Obj =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/**
+ * An alias-era Outcomes fixture: the `outcome-report/v1` block is dropped for
+ * an empty `contract-report/v1`, and a pack of the layout alone selects the
+ * lines page, as a producer's pack does (the card's counts, wording and
+ * dating come from the sealed Result; the block's `percentages`,
+ * `producer_note` and `edited_criteria` are display options no page reads
+ * now).
+ */
+function packifyOutcome(source: Obj): {
+  bundle: unknown;
+  wording: PackedWording | undefined;
+} {
+  const copy = structuredClone(source);
+  const next = copy.extensions as Obj;
+  const enabled = (next["outcome-report/v1"] as Obj).enabled === true;
+  delete next["outcome-report/v1"];
+  if (!enabled) return { bundle: copy, wording: undefined };
+  next["contract-report/v1"] = {};
+  const pack = JSON.stringify({
+    wording_pack_version: "aac.wording-pack/v0",
+    id: "test/outcome-alias-era@1",
+    locale: "en",
+    entries: { "layout.grouping": "lines" },
+  });
+  return {
+    bundle: copy,
+    wording: { pack, sha256: createHash("sha256").update(pack).digest("hex") },
+  };
+}
+
 /**
  * The bundle with its EU alias block replaced by an empty `contract-report/v1`
  * and the wording pack that carries the block's words; a bundle with no such
@@ -82,6 +115,7 @@ export function packifyEu(bundle: unknown): {
 } {
   const source = bundle as Obj | null;
   const extensions = source?.extensions as Obj | undefined;
+  if (isObj(extensions?.["outcome-report/v1"])) return packifyOutcome(source!);
   if (
     extensions === undefined ||
     (extensions[COMPLIANCE_KEY_V1] === undefined &&
@@ -121,6 +155,16 @@ export function packifyEuWith(
   const base = JSON.parse(packed.wording.pack) as {
     entries: Record<string, string>;
   };
+  // A pack whose bytes do not hash to its digest stays as given, to be
+  // refused; so does a pack that names its own layout over a fixture whose
+  // block carried no words of its own (the Outcomes page).
+  const names = (JSON.parse(given.pack) as { entries?: Record<string, string> })
+    .entries?.["layout.grouping"];
+  if (
+    createHash("sha256").update(given.pack).digest("hex") !== given.sha256 ||
+    (names !== undefined && Object.keys(base.entries).length === 1)
+  )
+    return { bundle: packed.bundle, wording: given };
   const over = JSON.parse(given.pack) as { entries: Record<string, string> };
   const text = JSON.stringify({
     ...base,

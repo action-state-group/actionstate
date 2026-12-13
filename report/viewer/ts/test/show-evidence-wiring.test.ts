@@ -26,7 +26,7 @@ import {
   buildResultRoot,
   type ResultClaim,
 } from "@action-state-group/agent-action-capsule";
-import { renderEvidenceGraph } from "./helpers/eu-pack.js";
+import { packifyEuPage, renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { buildPresentation } from "../src/presentation-builder.js";
 import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
 import { evidenceAction } from "../src/report-levels.js";
@@ -52,11 +52,12 @@ const VALID = [{ name: "monthly-outcome", page: "outcome-report" }] as const;
 
 /** The page built as the static package: rendered at build time, no script. */
 async function staticPage(bundle: unknown): Promise<string> {
-  const built = await buildPresentation(bundle, {
-    presentation: "auto",
+  const packed = packifyEuPage(bundle, {
+    presentation: "auto" as const,
     audience: "*",
-    format: "static",
+    format: "static" as const,
   });
+  const built = await buildPresentation(packed.bundle, packed.options);
   if (built.format !== "static") throw new Error("not a static page");
   return built.html;
 }

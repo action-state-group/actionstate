@@ -243,11 +243,10 @@ const CASE_SET_GAPS: readonly GapPair[] = [
     }),
   ),
 ];
-/** What only the airline week page draws: the contract note under the tiles and the producer's note. */
+/** What only the airline week page draws: the contract note under the tiles. */
 const AIRLINE_CASE_SET_GAPS: readonly GapPair[] = [
   pair(".cv-strip .agg-buckets", ".cv-strip .agg-fact", "group"),
-  pair('section.trust.front-card[data-section="trust"]', "aside.pnote"),
-  pair("aside.pnote", "section.sec.rp"),
+  pair('section.trust.front-card[data-section="trust"]', "section.sec.rp"),
 ];
 /** A page with evidencebook's case-set notice after #app: the report, then the notice. */
 const NOTICE_AFTER: readonly GapPair[] = [

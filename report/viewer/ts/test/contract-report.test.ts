@@ -69,9 +69,12 @@ function openAll(root: HTMLElement): void {
 async function distributed(
   pack: WordingPack,
 ): Promise<{ pack: string; sha256: string }> {
+  // A pack names its own layout (contract-report/v1 section 3); these tests
+  // draw the Outcomes page, so a pack that names none names `lines`.
   const text = JSON.stringify({
     wording_pack_version: "aac.wording-pack/v0",
     ...pack,
+    entries: { "layout.grouping": "lines", ...pack.entries },
   });
   return {
     pack: text,
@@ -409,14 +412,14 @@ for (const { file, page } of PACK_LAYER_PAGES())
         entries: { "prov.witness.stated": "{witnesses}: checked." },
       }),
     );
-    const card = root.querySelector(`[data-page="${page}"]`);
-    expect(card).not.toBeNull();
-    const notice = card!.querySelector('[data-wording="refused"]');
+    // A refused pack names no layout: the page is the generic report, with
+    // the notice.
+    const notice = root.querySelector('[data-wording="refused"]');
     expect(notice).not.toBeNull();
     expect(notice!.getAttribute("data-refusal")).toBe("fit");
     expect(root.textContent).not.toContain("{witnesses}: checked.");
     openAll(root);
-    expect(root.textContent).toMatch(/was refused.*does not fit this card/u);
+    expect(root.textContent).toMatch(/was refused/u);
   });
 
 // ---------------------------------------------------------------------------
@@ -441,7 +444,12 @@ for (const { grouping, file, page } of PACK_LAYER_PAGES()) {
     ["every entry rewritten", () => scrambled(DEFAULT_PACKS[grouping])],
   ] as const)
     it(`${page}: a pack (${name}) changes the words and nothing else`, async () => {
-      const plain = await render(file);
+      const plainWording = await distributed({
+        id: "test/plain@1",
+        locale: "en",
+        entries: {},
+      });
+      const plain = await render(file, plainWording);
       const wording = await distributed(make());
       const swapped = await render(file, wording);
       for (const root of [plain, swapped]) {
@@ -461,7 +469,7 @@ for (const { grouping, file, page } of PACK_LAYER_PAGES()) {
       // both -- every layer applied, even a default-only page's one layer)
       const baseSha256 = DEFAULT_PACK_SHA256[grouping];
       expect(digests(b).filter((d) => d !== wording.sha256)).toEqual(
-        digests(a),
+        digests(a).filter((d) => d !== plainWording.sha256),
       );
       expect(digests(b)).toContain(wording.sha256);
       expect(digests(a)).toContain(baseSha256);
@@ -1315,19 +1323,13 @@ for (const { grouping, file, page } of PACK_LAYER_PAGES()) {
       entries: { [`${grouping}.verdict.not_met`]: "met" },
     });
     const root = await render(file, bad);
-    const card = root.querySelector(`[data-page="${page}"]`);
-    expect(card).not.toBeNull();
-    const notice = card!.querySelector('[data-wording="refused"]');
+    const notice = root.querySelector('[data-wording="refused"]');
     expect(notice).not.toBeNull();
     expect(notice!.getAttribute("data-refusal")).toBe("fit");
     // bytes that do not hash to the pack's wording_sha256: refused the same way
     const good = await distributed(ladderPack("lines"));
     const tampered = await render(file, { ...good, sha256: "0".repeat(64) });
-    const tamperedCard = tampered.querySelector(`[data-page="${page}"]`);
-    expect(tamperedCard).not.toBeNull();
-    const tamperedNotice = tamperedCard!.querySelector(
-      '[data-wording="refused"]',
-    );
+    const tamperedNotice = tampered.querySelector('[data-wording="refused"]');
     expect(tamperedNotice).not.toBeNull();
     expect(tamperedNotice!.getAttribute("data-refusal")).toBe("digest");
   });
@@ -1347,9 +1349,7 @@ for (const { grouping, file, page } of PACK_LAYER_PAGES()) {
       },
     });
     const root = await render(file, withCore);
-    const card = root.querySelector(`[data-page="${page}"]`);
-    expect(card).not.toBeNull();
-    const notice = card!.querySelector('[data-wording="refused"]');
+    const notice = root.querySelector('[data-wording="refused"]');
     expect(notice).not.toBeNull();
     expect(notice!.getAttribute("data-refusal")).toBe("shape");
     expect(root.textContent).not.toContain("All good");

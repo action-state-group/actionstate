@@ -13,9 +13,6 @@
   "forbids": {
     "profiles": [
       "spec_version:report/v1"
-    ],
-    "extensions": [
-      "outcome-report/v1"
     ]
   },
   "audiences": [

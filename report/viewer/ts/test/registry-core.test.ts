@@ -161,7 +161,7 @@ async function render(
 }
 
 describe("registration (spec section 4.5)", () => {
-  it("registers the six built-ins without a co-matchable pair", () => {
+  it("registers the five built-ins without a co-matchable pair", () => {
     const registry = createPresentationRegistry();
     expect(registry.list().map((m) => m.manifest.id)).toEqual(
       BUILTIN_MANIFESTS.map((m) => m.id),
@@ -228,7 +228,7 @@ describe("registration (spec section 4.5)", () => {
   it("accepts a specific module whose forbids exclude every built-in specific", () => {
     const registry = createPresentationRegistry();
     registry.register(spyModule(manifest()).module);
-    expect(registry.list()).toHaveLength(7);
+    expect(registry.list()).toHaveLength(6);
   });
 
   it("does not call disjoint audiences or formats ambiguous", () => {
@@ -411,14 +411,18 @@ describe("resolution (spec section 4.3)", () => {
     expect([...descriptor.profiles]).toEqual([
       "result_version:evidence-result-v0",
     ]);
+    // The removed alias has no reader: its block is engaged whenever present.
     expect([...descriptor.extensions]).toEqual(["outcome-report/v1"]);
 
     // A present block its reader declines counts as absent.
     const declined = structuredClone(bundle) as Obj;
-    (declined.extensions as Obj)["outcome-report/v1"] = { enabled: false };
+    (declined.extensions as Obj)["contract-report/v1"] = { enabled: true };
     (declined.extensions as Obj)["x-example-unknown/v1"] = {};
     const d2 = describeContext(await buildVerifiedBundleContext(declined));
-    expect([...d2.extensions]).toEqual(["x-example-unknown/v1"]);
+    expect([...d2.extensions].sort()).toEqual([
+      "outcome-report/v1",
+      "x-example-unknown/v1",
+    ]);
   });
 
   it("an unverified context is described without reading its payloads or extensions", async () => {

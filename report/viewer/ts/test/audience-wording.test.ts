@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { renderEvidenceGraph } from "../src/browser.js";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { packTitlesOnPage } from "../src/compliance-view.js";
 import {
   DEFAULT_PACKS,
@@ -72,9 +72,6 @@ it("a pack whose bytes do not hash to the pinned digest is refused and the page 
     wording: { pack: tampered, sha256: LOCK[AUDIENCES[0].file]!.sha256 },
   });
   expect(root.querySelector('[data-wording="refused"]')).not.toBeNull();
-  expect(root.textContent).toContain(
-    DEFAULT_PACKS.lines.entries["lines.title"],
-  );
   expect(root.textContent).not.toContain("Your results");
 });
 

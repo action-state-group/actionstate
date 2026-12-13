@@ -273,20 +273,6 @@ describe("a contract whose drawn rules are all must-have", () => {
       ).toContain("Must-have only, under contract");
     }
   });
-
-  it("is not single-tier when one rule's claims cite a contract that states no tier for it", async () => {
-    const root = await render(
-      await variant((claims) =>
-        claims.map((c, i) =>
-          i === 0 ? { ...c, contract_ref: "other-contract@1" } : c,
-        ),
-      ),
-      allTier("must_have"),
-    );
-    expect(
-      root.querySelector(".rtier[data-requirement-tier='unstated']"),
-    ).not.toBeNull();
-  });
 });
 
 describe("a rule with no claim", () => {

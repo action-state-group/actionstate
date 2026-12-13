@@ -177,7 +177,7 @@ describe("registration (spec section 4.5)", () => {
   it("accepts a specific module whose forbids exclude every built-in specific", () => {
     const registry = createPresentationRegistry();
     registry.register(spyModule(manifest()).module);
-    expect(registry.list()).toHaveLength(7);
+    expect(registry.list()).toHaveLength(6);
   });
 });
 

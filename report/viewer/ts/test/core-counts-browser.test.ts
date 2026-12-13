@@ -175,16 +175,24 @@ describe.skipIf(executablePath === undefined)(
         '<!doctype html><html><body style="margin:0"><main id="app"></main></body></html>',
       );
       await page.addScriptTag({ content: runtime });
-      await page.evaluate(async (b) => {
-        await (
-          globalThis as unknown as {
-            renderEvidenceGraph: (
-              bundle: unknown,
-              root: HTMLElement,
-            ) => Promise<void>;
-          }
-        ).renderEvidenceGraph(b, document.getElementById("app")!);
-      }, bundle);
+      const packed = packifyEu(bundle);
+      await page.evaluate(
+        async ([b, wording]) => {
+          await (
+            globalThis as unknown as {
+              renderEvidenceGraph: (
+                bundle: unknown,
+                root: HTMLElement,
+                countersigners: undefined,
+                options: unknown,
+              ) => Promise<void>;
+            }
+          ).renderEvidenceGraph(b, document.getElementById("app")!, undefined, {
+            wording,
+          });
+        },
+        [packed.bundle, packed.wording] as const,
+      );
       const result = await page.evaluate(async (rule) => {
         type Mark = { id: string; caseId?: string };
         // Shown: drawn, no closed toggle around it, and a box on screen.

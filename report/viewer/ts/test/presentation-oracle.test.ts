@@ -5,7 +5,7 @@
 // fixture page the render-diff covers, plus each verified one re-dressed with
 // every combination of the extension blocks the old dispatch read (and
 // composed/v1, which it ignored). For each, the registry's verification gate
-// agrees with the old one, and the descriptor transcription the 1,536-case
+// agrees with the old one, and the descriptor transcription the 768-case
 // table (presentation-resolution-table.test.ts) resolves over picks the
 // module the old if-chain picked. The built-in modules themselves, and
 // resolve() over them, are capsule-viewer's (action-state-group/capsule-viewer).
@@ -31,7 +31,6 @@ import {
 import {
   ID_GRAPH,
   ID_NO_AGGREGATE,
-  ID_OUTCOME,
   ID_RESULT,
   ID_ROWS,
   legacyBundleVerified,
@@ -181,7 +180,6 @@ it("the descriptor picks the old control flow's module for every fixture and eve
   // Every page shape, the floor, the refusal and the pre-draw throw occur.
   for (const id of [
     ID_ROWS,
-    ID_OUTCOME,
     ID_RESULT,
     ID_GRAPH,
     ID_NO_AGGREGATE,

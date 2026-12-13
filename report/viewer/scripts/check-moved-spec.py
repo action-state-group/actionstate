@@ -107,8 +107,9 @@ CONTRACT = Move(
         (
             325,
             333,
-            "  The deprecated aliases `outcome-report/v1` and `eu-ai-act-compliance/v1`, and the releases\n"
-            f"  that deprecate and remove them, are in {DEPRECATION}.",
+            "  The aliases `outcome-report/v1` and `eu-ai-act-compliance/v1` have no reader and no manifest\n"
+            "  (capsule-viewer#97): a block of either is engaged whenever present and selects nothing. The releases\n"
+            f"  that deprecated and removed them are in {DEPRECATION}.",
         ),
         # Section 6.1: the check lists, their words and the word rules.
         (
@@ -599,6 +600,96 @@ CONTRACT = Move(
             '`outcome-report/v1` and `composed/v1`; graph model builds or not; two audiences; three',
             'capsule-viewer#97, #55 (the EU compliance blocks are no longer read)',
         ),
+        (
+            'object with no members;\n  - `outcome-report/v1`: engaged only when `enabled` is `true`.',
+            'object with no members.',
+            'capsule-viewer#97, #55 (the outcome-report/v1 alias is no longer read)',
+        ),
+        (
+            "control flow: `report/v1` rows, then a Result root with `outcome-report/v1`, then (until capsule-viewer#97) a Result root\nwith `eu-ai-act-compliance/v1`, whose reader and manifest are gone, then the generic\nResult page, then the `evaluation-summary/v1` graph, then the no-aggregate note. That gave\nfive page shapes and one floor; four page shapes and one floor remain. agent-action-capsule's `spec/contract-report-v1.md` added one manifest after the\nregistry: a Result root that opts into `contract-report/v1` takes it ahead of the outcome card, and\nit draws the generic Result page. They are expressed here as six manifests, five specific and",
+            "control flow: `report/v1` rows, then a Result root with `outcome-report/v1`, then a Result root\nwith `eu-ai-act-compliance/v1` (both readers and manifests are gone, capsule-viewer#97), then the generic\nResult page, then the `evaluation-summary/v1` graph, then the no-aggregate note. That gave\nfive page shapes and one floor; three page shapes and one floor remain. agent-action-capsule's `spec/contract-report-v1.md` added one manifest after the\nregistry: a Result root that opts into `contract-report/v1` takes it ahead of the generic Result page, and\nit draws a contract report. They are expressed here as five manifests, four specific and",
+            'capsule-viewer#97, #55 (the outcome-report/v1 alias is no longer read)',
+        ),
+        (
+            'All six have',
+            'All five have',
+            'capsule-viewer#97, #55 (the outcome-report/v1 alias is no longer read)',
+        ),
+        (
+            '| `aac.builtin.result-outcome-report/v0` (deprecated) | false / 1 | profile `result_version:evidence-result-v0`; extension `outcome-report/v1` | profile `spec_version:report/v1`; extension `contract-report/v1` |\n',
+            '',
+            'capsule-viewer#97, #55 (the outcome-report/v1 alias is no longer read)',
+        ),
+        (
+            'profile `spec_version:report/v1`; extensions `contract-report/v1`, `outcome-report/v1` |',
+            'profile `spec_version:report/v1`; extension `contract-report/v1` |',
+            'capsule-viewer#97, #55 (the outcome-report/v1 alias is no longer read)',
+        ),
+        (
+            '"The contract report ahead of the outcome card and the Result page"',
+            '"The contract report ahead of the Result page"',
+            'capsule-viewer#97, #55 (the outcome-report/v1 alias is no longer read)',
+        ),
+        (
+            'The ten pairs of the specific tier',
+            'The six pairs of the specific tier',
+            'capsule-viewer#97, #55 (the outcome-report/v1 alias is no longer read)',
+        ),
+        (
+            '| contract-report / outcome-report | outcome-report forbids `contract-report/v1`, which contract-report requires. |\n',
+            '',
+            'capsule-viewer#97, #55 (the outcome-report/v1 alias is no longer read)',
+        ),
+        (
+            '| rows / outcome-report | outcome-report forbids `spec_version:report/v1`, which rows requires. |\n',
+            '',
+            'capsule-viewer#97, #55 (the outcome-report/v1 alias is no longer read)',
+        ),
+        (
+            '| outcome-report / result | result forbids `outcome-report/v1`. |\n',
+            '',
+            'capsule-viewer#97, #55 (the outcome-report/v1 alias is no longer read)',
+        ),
+        (
+            '| outcome-report / graph | graph forbids `result_version:evidence-result-v0`, which outcome-report requires. |\n',
+            '',
+            'capsule-viewer#97, #55 (the outcome-report/v1 alias is no longer read)',
+        ),
+        (
+            '| outcome-report card | Result root, `outcome-report/v1` enabled, no `contract-report/v1` | outcome-report: result forbids the extension; rows is not matched; graph forbids the Result profile. |\n',
+            '',
+            'capsule-viewer#97, #55 (the outcome-report/v1 alias is no longer read)',
+        ),
+        (
+            "with or without the outcome card's block | contract-report: the outcome card and result forbid the extension. |",
+            'with or without an `outcome-report/v1` block | contract-report: result forbids the extension. |',
+            'capsule-viewer#97, #55 (the outcome-report/v1 alias is no longer read)',
+        ),
+        (
+            '| Result page | Result root, no card or contract report engaged |',
+            '| Result page | Result root, no contract report engaged (an `outcome-report/v1` block counts for nothing) |',
+            'capsule-viewer#97, #55 (the outcome-report/v1 alias is no longer read)',
+        ),
+        (
+            'The checker enumerates 1,536',
+            'The checker enumerates 768',
+            'capsule-viewer#97, #55 (the outcome-report/v1 alias is no longer read)',
+        ),
+        (
+            '`outcome-report/v1` and `composed/v1`; graph model builds',
+            '`composed/v1`; graph model builds',
+            'capsule-viewer#97, #55 (the outcome-report/v1 alias is no longer read)',
+        ),
+        (
+            'every subset of `contract-report/v1`,\n',
+            'every subset of `contract-report/v1` and\n',
+            'capsule-viewer#97, #55 (the outcome-report/v1 alias is no longer read)',
+        ),
+        (
+            "setting inside a presentation extension such as `outcome-report/v1`'s `percentages`, and any\nother",
+            'setting inside a presentation extension, and any\nother',
+            'capsule-viewer#97, #55 (the outcome-report/v1 alias is no longer read)',
+        ),
     ],
 )
 
@@ -937,6 +1028,21 @@ CONTRACT_REPORT_MODULE = Move(
             'contract-report module. The built-in Result page and the two earlier display cards forbid',
             'contract-report module. The built-in Result page and the earlier outcome card forbid',
             'capsule-viewer#97, #55 and #1322',
+        ),
+        (
+            "supplying every word with no earlier kind's block read, when it declares `report.contract_ref` or\nthe bundle carries no earlier block. Otherwise (no pack, a pack with no `layout.grouping`, or a pack\nof page words only over a bundle that still carries an `outcome-report/v1` block) the page is drawn\nas before, from that block, until its reader is removed. The EU blocks (`eu-ai-act-compliance/v1`\nand `eu-ai-act-obligations-report/v2`) are no longer read: such a block never selects a layout and\nthe verification page lists it as not interpreted. A Result that carries one and neither a\npack-laid-out `contract-report/v1` block nor a valid `outcome-report/v1` block draws the generic report.",
+            "supplying every word. The earlier kinds' blocks (`outcome-report/v1`, `eu-ai-act-compliance/v1` and\n`eu-ai-act-obligations-report/v2`) are no longer read: such a block never selects a layout and the\nverification page lists it as not interpreted. A Result that carries one and no pack-laid-out\n`contract-report/v1` block draws the generic report.",
+            'capsule-viewer#97, #55 (the outcome-report/v1 alias is no longer read)',
+        ),
+        (
+            'contract-report module. The built-in Result page and the earlier outcome card forbid\n`contract-report/v1`',
+            'contract-report module. The built-in Result page forbids\n`contract-report/v1`',
+            'capsule-viewer#97, #55 (the outcome-report/v1 alias is no longer read)',
+        ),
+        (
+            '`contract-report/v1` block draws the generic report.',
+            '`contract-report/v1` block draws the generic report. A pack that names `lines` or `groups` over a\nResult whose claims do not all fit one card (they cite several contracts, other than the paired\ncalibration claims of the one contract, or a claim is not a requirement claim the card can place) draws the built-in Result page, which lists every claim by\nverdict, instead: a card never merges a claim into another or leaves one out.',
+            'capsule-viewer#97, #55 (a card never drops a claim)',
         ),
     ],
     rewrites=[
