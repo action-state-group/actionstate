@@ -552,8 +552,13 @@
     // The domain the host's directory gives that witness (own_witness_domain, a plain host name), said beside the name
     // and only with the mark; none given, none said (capsule-viewer#782).
     var ownDomain = ownMark && typeof got.own_witness_domain === "string" && /^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/.test(got.own_witness_domain) ? got.own_witness_domain : null;
-    if (got.status !== "verified") return { status: got.status, witness: named, independent: independent, own: ownMark, ownDomain: ownDomain };
-    return { status: got.status, witness: named, at: got.at, independent: independent, own: ownMark, ownDomain: ownDomain };
+    // The x-deal-v1 entry's own words about the answer, strings only (capsulectl deal_v1_witnessed.go): why a check was
+    // withheld (reason), and for a time-stamp that went through the host's log, how (via), what fork check there was
+    // (fork_detection) and what a prefix-only receipt covers (at_bounds). The frozen x-deal-v0 pages carry none (#1462, #1463).
+    var told = function (k) { return extension !== EXTENSION && typeof got[k] === "string" && got[k] !== "" ? got[k] : null; };
+    var more = extension === EXTENSION ? {} : { reason: told("reason"), via: told("via"), forkDetection: told("fork_detection"), atBounds: told("at_bounds"), reported: true };
+    if (got.status !== "verified") return Object.assign({ status: got.status, witness: named, independent: independent, own: ownMark, ownDomain: ownDomain }, more);
+    return Object.assign({ status: got.status, witness: named, at: got.at, independent: independent, own: ownMark, ownDomain: ownDomain }, more);
   }
 
   // capsulectl's report of an x-deal-v0 copy, as the page's runtime hands it
@@ -4218,7 +4223,16 @@
       // Only the x-deal-v1 drawer (marked) names the witness through a mention; the frozen x-deal-v0 pages keep the
       // reported name as a plain value, as their Python twin does.
       var named = tagging !== null && model.sources && model.sources.book_witness && book.witness !== null ? this.witnessMention(book, at(model.sources.book_witness, "/witness")) : book.witness;
+      // A time-stamp the witness gave for the host's log says so, with the report's own fork and bounds words (#1462).
+      if (book.status === "verified" && book.reported === true && book.via !== null) {
+        var src = model.sources.book_witness, told = [this.timed(book.independent === false ? "rung.book_witnessed_not_listed.deal_v1.host" : "rung.book_witnessed.deal_v1.host", book.at, { witness: named, utc: utcClock(book.at), via: this.val(book.via, at(src, "/via"), "text") })];
+        if (book.forkDetection !== null) told.push(w("rung.book_witness.fork", { fork: this.val(book.forkDetection, at(src, "/fork_detection"), "text") }));
+        if (book.atBounds !== null) told.push(w("rung.book_witness.bounds", { bounds: this.val(book.atBounds, at(src, "/at_bounds"), "text") }));
+        return this.d.el("span", {}, told.reduce(function (out, t, i) { return i === 0 ? [t] : out.concat([" ", t]); }, []));
+      }
       if (book.status === "verified") return this.timed(book.independent === false ? "rung.book_witnessed_not_listed" : "rung.book_witnessed", book.at, { witness: named, utc: utcClock(book.at) });
+      // An x-deal-v1 report's withheld answer says the check was made, with the report's reason (#1463).
+      if (book.status === "withheld" && book.reported === true) return w("rung.book_witness_withheld.deal_v1" + (book.reason !== null ? ".reason" : ""), book.reason !== null ? { reason: this.val(book.reason, at(model.sources.book_witness, "/reason"), "text") } : {});
       var bookKey = book.status === "failed" ? "rung.book_witness_failed" : "rung.book_witness_withheld";
       return book.witness !== null ? w(bookKey + (book.independent === false ? "_named_not_listed" : "_named"), { witness: named }) : w(bookKey);
     }
@@ -5081,7 +5095,7 @@
   P.localKey = function (model) {
     if (model.audience === "audit") return "deal.local.audit";
     var book = this.ownPage(model) ? model.book_witnessed : null;
-    return book !== null && book !== undefined && book.status === "verified" ? "deal.local.stamped" : "deal.local";
+    return book !== null && book !== undefined && book.status === "verified" ? (book.reported === true && book.via !== null ? "deal.local.stamped.host" : "deal.local.stamped") : "deal.local";
   };
   P.rowDetail = function (row, model) {
     var bits = [];
@@ -5780,8 +5794,16 @@
     if (book.status === "verified") {
       // Unless the witness's directory entry, as the page read it, lists it as independent of both parties, the
       // line says it does not (#508, as the countersigned copy's does under u650); with no entry read, nothing.
-      return { state: "filled", words: book.independent === false ? "filled_checked_not_listed" : "filled_checked", at: book.at, at_src: at(S.book_witness, "/at"), witness: this.witnessMention(book, at(S.book_witness, "/witness")) };
+      // Through the host's log (#1462): the witness registered the host's log, not this book, and no witness checked the
+      // holder's log for forks; capsulectl's own words for how, the fork check and what a prefix-only receipt covers follow.
+      var host = book.via !== null && book.via !== undefined ? "_host" : "";
+      return { state: "filled", words: "filled_checked" + host + (book.independent === false ? "_not_listed" : ""), at: book.at, at_src: at(S.book_witness, "/at"), witness: this.witnessMention(book, at(S.book_witness, "/witness")),
+        via: host !== "" ? book.via : null, via_src: at(S.book_witness, "/via"), fork: book.forkDetection || null, fork_src: at(S.book_witness, "/fork_detection"), bounds: book.atBounds || null, bounds_src: at(S.book_witness, "/at_bounds") };
     }
+    // A withheld answer on the x-deal-v1 page: capsulectl made the check and says it was withheld, with its reason where it
+    // gives one (#1463); the page did not check it. Said apart from a report with no witnessed member ("not checked here").
+    if (book.status === "withheld" && book.reported === true)
+      return { state: "open", words: "open_checked" + (book.witness !== null ? "_named" + (book.independent === false ? "_not_listed" : "") : "") + (book.reason !== null ? "" : "_no_reason"), witness: book.witness !== null ? this.witnessMention(book, at(S.book_witness, "/witness")) : undefined, reason: book.reason, reason_src: at(S.book_witness, "/reason") };
     var state = book.status === "failed" ? "failed" : "open";
     // A failed or withheld time stamp names its witness where capsulectl names it, and says the same of its
     // directory entry.
@@ -6377,22 +6399,29 @@
     // a stamp is filled only on the holder's own page, so it is never another party's relayed answer).
     var stampState = stamp.state === "filled" ? "passed" : stamp.state === "failed" ? "failed" : "not_checked";
     var stampKey = "deal.proof.witness." + (stamp.words || stamp.state);
-    var witnessText = stamp.state === "filled" ? this.timed(stampKey, stamp.at, { witness: stamp.witness }, stamp.at_src) : w(stampKey, stamp.witness !== undefined ? { witness: stamp.witness } : {});
+    var witnessText = stamp.state === "filled" ? this.timed(stampKey, stamp.at, stamp.via ? { witness: stamp.witness, via: this.val(stamp.via, stamp.via_src, "text") } : { witness: stamp.witness }, stamp.at_src) : w(stampKey, Object.assign(stamp.witness !== undefined ? { witness: stamp.witness } : {}, stamp.reason ? { reason: this.val(stamp.reason, stamp.reason_src, "text") } : {}));
+    // A check capsulectl made and reported withheld (#1463) has its row and says why; "not checked here" is only for none.
+    var checkedWithheld = String(stamp.words).indexOf("open_checked") === 0;
     // Beside the page core the one witness line is the core's, and this row cites it (#489).
     if (this.core && stamp.state !== "not_checked") witnessText = this.d.el("a", { href: "#" + this.core, "data-cites-core": "witness" }, [witnessText]);
     // A stamped witness row says who checked it and when, in one line (Sherlock2 on #790: "Public time-stamp · checked by your
     // capsulectl at {time}"); the witness is named once, on the ladder's rung 7 (#693 step 5).
     var witnessTitle = null, witnessSub = null;
     if (stamp.state === "filled") {
-      witnessTitle = this.timed("deal.proof.witness.checked" + (String(stamp.words).indexOf("not_listed") >= 0 ? ".not_listed" : ""), stamp.at, {}, stamp.at_src);
+      witnessTitle = this.timed("deal.proof.witness.checked" + (stamp.via ? ".host" : "") + (String(stamp.words).indexOf("not_listed") >= 0 ? ".not_listed" : ""), stamp.at, {}, stamp.at_src);
+      // The report's own words, said as its: no witness checked this log for forks, and what a prefix-only receipt covers (#1462).
+      var told = [];
+      if (stamp.fork) told.push(w("deal.proof.witness.fork", { fork: this.val(stamp.fork, stamp.fork_src, "text") }));
+      if (stamp.bounds) told.push(w("deal.proof.witness.bounds", { bounds: this.val(stamp.bounds, stamp.bounds_src, "text") }));
+      if (told.length) witnessSub = this.joined(told, "dot");
       if (this.core) witnessTitle = this.d.el("a", { href: "#" + this.core, "data-cites-core": "witness" }, [witnessTitle]);
     }
     out.push({ key: "witnesses", by: "capsulectl", stamp: "time_stamped", detail: stamp.state, badge: "witnessed", state: stampState, text: witnessText, title: witnessTitle, sub: witnessSub,
       // An unchecked witness has no Checks row (trustSection): what the row's drawer said, what a stamp shows and that this copy carries
       // none, is the strip's circle tip's second line, so nothing it said is lost (hand run 0.36.0, F1).
-      quiet: stampState === "not_checked" && stamp.witness === undefined && stamp.words !== "audit",
-      note: stampState === "not_checked" && stamp.witness === undefined && stamp.words !== "audit" ? w(stamp.state === "open" ? "deal.row.witnesses.what" : "deal.row.witnesses.none.more") : null,
-      stated: stamp.state === "open" });
+      quiet: stampState === "not_checked" && stamp.witness === undefined && stamp.words !== "audit" && !checkedWithheld,
+      note: stampState === "not_checked" && stamp.witness === undefined && stamp.words !== "audit" && !checkedWithheld ? w(stamp.state === "open" ? "deal.row.witnesses.what" : "deal.row.witnesses.none.more") : null,
+      stated: stamp.state === "open", checkedWithheld: checkedWithheld, viaHost: stamp.state === "filled" && !!stamp.via });
     var counter = this.countersigned(model);
     // The page checks a countersignature itself (its runtime classifies it, #456), so Countersigned is the one stamp that
     // fills as a disc (#481); a copy that covers only some of the records is a ring, never a fill: reported.
@@ -6459,10 +6488,10 @@
     var applyExtras = function (c) {
       var x = own(extras, c.key) ? extras[c.key] : null;
       // A row that was not checked opens to what the check would be and why it is not here, not to its state again.
-      if (c.key === "witnesses" && c.state === "not_checked") x = { detail: null, more: ["deal.row.witnesses.none.more"], cmd: null };
+      if (c.key === "witnesses" && c.state === "not_checked") x = { detail: null, more: [c.checkedWithheld ? "deal.row.witnesses.what" : "deal.row.witnesses.none.more"], cmd: null };
       // A stamp the holder's own verifier checked on the holder's own book opens to who checked it and what someone sent the file
       // can't do, the sense of rung.book_witnessed.deal_v1 (#823); "this page can't check it" is only for a row not checked.
-      if (c.key === "witnesses" && c.state === "passed") x = { detail: null, more: ["deal.row.witnesses.more.checked"], cmd: x === null ? null : x.cmd };
+      if (c.key === "witnesses" && c.state === "passed") x = { detail: null, more: [c.viaHost ? "deal.row.witnesses.more.checked.host" : "deal.row.witnesses.more.checked"], cmd: x === null ? null : x.cmd };
       // What a countersignature is, said for the state this copy is in: present and checked, partial, present but not checked here, or none ("has none" only for the detailed state open).
       if (c.key === "countersigned") x = { detail: null, more: [c.state === "passed" ? "deal.row.countersigned.more.passed" : c.state === "reported" ? "deal.row.countersigned.more.partial" : c.detail === "open" ? "deal.row.countersigned.more" : "deal.row.countersigned.more.unchecked"], cmd: "deal.row.countersigned.cmd", always: true };
       // A check the verifier gave no answer for opens to why it is not here, not to its state again.
@@ -6543,7 +6572,7 @@
           d.el("span", { class: "cv-rcpt-circle__label" }, [w("deal.badge." + c.badge)]),
         ]),
         // Under the label, where a check's circle says its state: the fact line's own words, read by a screen reader too.
-        isFact ? self.factWord(c, "cv-rcpt-sr") : srWord("deal.trust.state." + state),
+        isFact ? self.factWord(c, "cv-rcpt-sr") : srWord(c.checkedWithheld ? "deal.trust.state.witness_withheld" : "deal.trust.state." + state),
         // The hint names what opening the button shows; a fact's does not call it a check (Sherlock2 on #1034, part 3).
         srWord(isFact ? "deal.badge.tip.fact" : "deal.badge.tip"),
       ]);
@@ -6592,7 +6621,7 @@
           d.el("span", { class: "cv-rcpt-proof__label" + (c.stamp ? " cv-rcpt-stamp__text" : "") }, [c.title ? c.title : c.text]),
         ].concat(onFace ? inSummary : [])),
       ];
-      var more = (onFace ? [] : inSummary).concat(c.explain || [], c.command ? [d.el("pre", { class: "cv-rcpt-command" }, [d.el("code", { "data-command": "row" }, [w(c.command)])])] : [], [(!inSummary.length || c.line) && c.note ? d.el("span", { class: "cv-rcpt-proof__note" }, [c.note]) : d.el("span", { class: "cv-rcpt-proof__note" }, [w("deal.trust.state." + c.state)])]);
+      var more = (onFace ? [] : inSummary).concat(c.explain || [], c.command ? [d.el("pre", { class: "cv-rcpt-command" }, [d.el("code", { "data-command": "row" }, [w(c.command)])])] : [], [(!inSummary.length || c.line) && c.note ? d.el("span", { class: "cv-rcpt-proof__note" }, [c.note]) : d.el("span", { class: "cv-rcpt-proof__note" }, [w(c.checkedWithheld ? "deal.trust.state.witness_withheld" : "deal.trust.state." + c.state)])]);
       var parts = flat
         ? [d.el("div", { class: "cv-rcpt-proof__flat" }, [d.el("div", { class: "cv-rcpt-proof__head" }, head), d.el("div", { class: "cv-rcpt-proof__more" }, more)])]
         : [d.el("details", { class: "cv-rcpt-proof__details" }, [d.el("summary", { class: "cv-rcpt-proof__summary" }, head), d.el("div", { class: "cv-rcpt-proof__more" }, more)])];

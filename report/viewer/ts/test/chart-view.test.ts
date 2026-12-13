@@ -98,3 +98,42 @@ it("a negative sum draws from the zero line, with no negative size or opacity", 
       Number(bars[1]!.getAttribute("height")),
   ).toBeCloseTo(zero);
 });
+
+it("a one-day window reads as one date, a longer one as from to (#1460)", () => {
+  const w = DEFAULT_WORDS.lines;
+  expect(
+    w.t("chart.window.day", { from: "2025-06-05", to: "2025-06-05" }),
+  ).toBe("2025-06-05 (UTC)");
+  expect(w.t("chart.window", { from: "2025-06-05", to: "2025-06-06" })).toBe(
+    "2025-06-05 to 2025-06-06 (UTC)",
+  );
+});
+
+it("renderChart's caption uses the one-date form for a one-day window (#1460)", () => {
+  const chart = (to: string) =>
+    renderChart(
+      {
+        mark: "bar",
+        channels: {
+          x: { field: "statement.kind", type: "nominal" },
+          y: {
+            field: "statement.amount",
+            type: "quantitative",
+            aggregate: "sum",
+          },
+        },
+        aggregate: "y",
+        keys: ["x"],
+        population: 1,
+        runs: false,
+        window: { from: "2025-06-05", to },
+        groups: [],
+      } as never,
+      0,
+      "0".repeat(64),
+      DEFAULT_WORDS.lines,
+    ).querySelector("figcaption")!.textContent;
+  expect(chart("2025-06-05")).toContain("2025-06-05 (UTC)");
+  expect(chart("2025-06-05")).not.toContain(" to ");
+  expect(chart("2025-06-06")).toContain("2025-06-05 to 2025-06-06 (UTC)");
+});

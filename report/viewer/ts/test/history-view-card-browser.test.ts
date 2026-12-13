@@ -465,6 +465,33 @@ describe.skipIf(executablePath === undefined)(
         await context.close();
       });
 
+    // #1445 N3: the "No countersignature" fact has no chevron, and its value ends where the other rows' values do.
+    it("the countersignature fact's value ends in line with the other check rows' values at 1280", async () => {
+      const url = write(
+        "owner-deals-facts.html",
+        scriptedPage(iife, cases["owner-deals-run"]),
+      );
+      const context = await browser.newContext({
+        viewport: { width: 1280, height: 900 },
+      });
+      const page = await context.newPage();
+      await page.goto(url);
+      await page.waitForSelector('[data-history="rows"]');
+      const rights = await page.evaluate(() => {
+        const right = (sel: string): number | undefined =>
+          document.querySelector(sel)?.getBoundingClientRect().right;
+        return {
+          fact: right('[data-fact="none"] .cvh-trust-sub'),
+          row: right(
+            '.cvh-check-row[data-trust-row="signed"] summary .cvh-trust-sub',
+          ),
+        };
+      });
+      expect(rights.fact).toBeDefined();
+      expect(rights.fact).toBeCloseTo(rights.row as number, 0);
+      await context.close();
+    });
+
     it("the plain list's stamp names break only at spaces (no 'Countersign ed')", async () => {
       const url = write(
         "plain-stamps.html",

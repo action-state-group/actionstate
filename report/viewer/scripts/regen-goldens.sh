@@ -27,6 +27,9 @@
 #                                      redrawing the PNGs beside it, so a conflict in
 #                                      receipt-deal-v1-*.html or both-sides-checked.html needs --pages)
 #                                      (needs Google Chrome or Chromium, CHROME_PATH)
+#                                      The review PNGs under ts/test/goldens/evidence-graph/ (checked for width only, and
+#                                      redrawn a few pixels differently by each Chrome) are drawn only when missing;
+#                                      UPDATE_REVIEW_PNGS=1 redraws the ones that exist (#1445).
 #
 # The pixel goldens in tests/goldens are not redrawn here: they come from
 # ci/visual/run.sh inside the pinned render environment (docs/visual-goldens.md).

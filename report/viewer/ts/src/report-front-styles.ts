@@ -137,9 +137,6 @@ ${S} :is(.oi, .cc) .trust-state.passed{color: var(--rpt-ok);}
 ${S} :is(.oi, .cc) .trust-state:is(.reported, .not-checked){color: var(--rpt-open);}
 ${S} :is(.oi, .cc) .anchor{border-radius: 8px; background: var(--rpt-sunken);}
 ${S} :is(.oi, .cc) details.lv2 > summary{font-weight: 650; color: var(--rpt-brand);}
-${S} :is(.oi, .cc) .pnote .pn-k{color: var(--rpt-accent-ink);}
-${S} :is(.oi, .cc) .pnote .pn-t{font-size: var(--rpt-fs-md);}
-${S} :is(.oi, .cc) .pnote .pn-l{font-size: var(--rpt-fs-sm); color: var(--rpt-ink-2);}
 ${S} :is(.oi, .cc) .footnotes p{margin: 0;}
 ${S} :is(.oi, .cc) .trust-rows details.trust-row{border-radius: 0;}
 ${S} :is(.oi, .cc) .cv-legend{padding: 0 4px; margin-bottom: var(--rpt-gap); font-size: var(--rpt-fs-2xs); color: var(--rpt-muted);}

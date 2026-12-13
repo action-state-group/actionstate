@@ -16,7 +16,10 @@ import {
 } from "../src/evidence-graph-view.js";
 import { receiptModules, renderReceipt } from "../src/receipt.js";
 import { VERIFICATION_BANNER_LINES } from "@action-state-group/agent-action-capsule";
-import { WITNESS_NOT_CHECKED_LINE } from "../src/evidence-graph-view.js";
+import {
+  drawYouChose,
+  WITNESS_NOT_CHECKED_LINE,
+} from "../src/evidence-graph-view.js";
 import {
   DEFAULT_PACKS,
   readWordingPack,
@@ -32,6 +35,9 @@ const data = (name: string): string =>
 const json = (name: string): Obj => JSON.parse(data(name)) as Obj;
 const v1Entry = (report: Obj): Obj =>
   (report["extensions"] as Obj[]).find((e) => e["kind"] === "x-deal-v1")!;
+const WITHHELD_BANNER =
+  "The witness check was made; this page has no witness receipt to show for it.";
+const WITHHELD_LINE = "Witness check made, no receipt shown.";
 const withWitness = (report: Obj, witnessed: unknown): Obj => {
   v1Entry(report)["witnessed"] = witnessed;
   return report;
@@ -49,6 +55,8 @@ async function page(
     depth?: "L0" | "L2";
     carrier?: "page" | "report";
     guestRun?: boolean;
+    youChose?: readonly string[];
+    trust?: { copy: "shared" };
   } = {},
 ): Promise<HTMLElement> {
   const registry = createPresentationRegistry();
@@ -65,6 +73,8 @@ async function page(
     registry,
     ...(report === undefined ? {} : { verifierReport: report }),
     ...(options.guestRun === true ? { guestRun: true } : {}),
+    ...(options.youChose === undefined ? {} : { youChose: options.youChose }),
+    ...(options.trust === undefined ? {} : { trust: options.trust }),
   });
   return root;
 }
@@ -228,12 +238,7 @@ describe("the one witness line is the core's", () => {
         "fail",
         "Your verifier could not confirm the time-stamp on your own book.",
       ],
-      [
-        { status: "withheld" },
-        "open",
-        "withheld",
-        "No time-stamp was reported for your book.",
-      ],
+      [{ status: "withheld" }, "open", "withheld", WITHHELD_LINE],
     ] as const) {
       const root = await page(
         "keep-copy",
@@ -323,9 +328,106 @@ describe("the one witness line is the core's", () => {
       withWitness(json("keep-copy.verify.json"), { status: "withheld" }),
     );
     const top = own.querySelector("[data-verify]")!.textContent;
-    expect(top).toBe(WITNESS_NOT_CHECKED_LINE);
+    // The verifier did make the check, so the banner says that; "not checked here" is for a report with no answer (#1463).
+    expect(top).toBe(WITHHELD_BANNER);
     expect(own.textContent).not.toContain("No outside witness has vouched");
     expect(own.textContent).not.toContain("only its producer vouches");
+  });
+
+  // #1463: a withheld answer names its reason, on the banner, rung 7 and the Witnessed row, as the verifier's own words.
+  it("a withheld answer with a reason says the check was made and why, everywhere the witness is said", async () => {
+    const reason = "no witness receipt is held for this checkpoint yet";
+    const own = await page(
+      "keep-copy",
+      withWitness(json("keep-copy.verify.json"), {
+        status: "withheld",
+        reason,
+      }),
+      { depth: "L2" },
+    );
+    // The banner and rung 7 say the check was made, then the report's reason word for word (Sherlock2, Buzz b5a2e2fe).
+    expect(own.querySelector("[data-verify]")!.textContent).toBe(
+      `${WITHHELD_BANNER} Reason: ${reason}`,
+    );
+    expect(own.querySelector('[data-rung="7"]')!.textContent).toContain(
+      `Witness check made, no receipt shown (see reason): ${reason}`,
+    );
+    const row = own.querySelector('[data-trust-row="witnesses"]')!;
+    expect(row.textContent).toContain(
+      `witness check made, no receipt shown (see reason): ${reason}`,
+    );
+    expect(row.textContent).not.toContain("this copy carries no witness");
+    // Neither the row's state word nor the badge's say "not checked here" of a check that was made (review round 1).
+    expect(row.textContent).not.toContain("not checked here");
+    expect(row.textContent).toContain("witness check made, no receipt shown");
+    expect(
+      own.querySelector('[data-badge="witnesses"]')!.textContent,
+    ).not.toContain("not checked here");
+    // The reason is the report's own value, drawn from its source.
+    expect(row.querySelector("[data-src]")).not.toBeNull();
+  });
+
+  // #1462: a time-stamp that went through the host's log says so, with the report's own fork and bounds words.
+  it("a time-stamp through the host's log says it was the host's log, and what the report says of forks and coverage", async () => {
+    const via = "host log";
+    const fork = "none: the host's own check, which is not independent";
+    const bounds =
+      "the log entries up to this checkpoint, not the checkpoint itself";
+    for (const prefix of [false, true]) {
+      const own = await page(
+        "keep-copy",
+        withWitness(json("keep-copy.verify.json"), {
+          ...VERIFIED,
+          via,
+          fork_detection: fork,
+          ...(prefix ? { at_bounds: bounds } : {}),
+        }),
+        { depth: "L2" },
+      );
+      const rung = own.querySelector('[data-rung="7"]')!.textContent ?? "";
+      expect(rung).toContain(
+        "The witness registered the host's log (via host log), not your own book directly.",
+      );
+      expect(rung.includes("on your own book")).toBe(false);
+      expect(rung).toContain(
+        `Fork check, as your verifier reported it: ${fork}.`,
+      );
+      expect(
+        rung.includes(
+          `This receipt covers your book only up to ${bounds}; later entries are not covered.`,
+        ),
+      ).toBe(prefix);
+      const row =
+        own.querySelector('[data-trust-row="witnesses"]')!.textContent ?? "";
+      expect(row).toContain("host's log");
+      // The banner says the same, in Sherlock2's words (Buzz 08e5e680), with or without bounds.
+      expect(own.querySelector("[data-verify]")!.textContent).toBe(
+        "A witness registered the host's log, not your own book directly.",
+      );
+      expect(own.querySelector("[data-banner-detail]")!.textContent).toContain(
+        "Witnessed below is the host log's time-stamp, as your verifier checked it; what it covers is stated there.",
+      );
+      // The line at the bottom says the host log's time-stamp too, not the book's (hand run H1).
+      expect(own.textContent).toContain(
+        "The host log's time-stamp shows it existed by then",
+      );
+      expect(own.textContent).not.toContain("Your book's time-stamp shows");
+      // The drawer does not say the witness stamped the own book directly (review round 1).
+      expect(row).toContain("not for your own book directly");
+      expect(row).not.toContain("on your own book");
+      expect(row).toContain(fork);
+      expect(row.includes(bounds)).toBe(prefix);
+    }
+    // No via: the plain own-book wording stays, with none of the host's.
+    const plain = await page(
+      "keep-copy",
+      withWitness(json("keep-copy.verify.json"), VERIFIED),
+      { depth: "L2" },
+    );
+    expect(plain.textContent).not.toContain("host's log");
+    expect(plain.querySelector("[data-verify]")!.textContent).not.toContain(
+      "registered the host's log",
+    );
   });
 
   // `deal report --html` with no --witness-directory leaves the field out of the verifier's report altogether.
@@ -362,9 +464,7 @@ describe("the one witness line is the core's", () => {
       expect(rung.getAttribute("data-rung-status")).toBe("NOT_CHECKED");
       // No answer at all says the page did not check; a withheld one is said in capsulectl's voice (#693 step 5).
       expect(rung.textContent).toContain(
-        witnessed === undefined
-          ? WITNESS_NOT_CHECKED_LINE
-          : "No time-stamp was reported for your book.",
+        witnessed === undefined ? WITNESS_NOT_CHECKED_LINE : WITHHELD_LINE,
       );
       expect(rung.textContent).not.toContain("carries no witness receipt");
     }
@@ -760,5 +860,79 @@ describe("the record words on a mesh payment receipt (#1372)", () => {
       d.dispatchEvent(new Event("toggle"));
     }
     expect(deal.textContent).not.toContain("this payment's own records");
+  });
+});
+
+// capsule-viewer#1438: the holder's own receipt says what they chose, from evidencebook's you_chose array.
+describe("what the holder chose, on their own receipt (#1438)", () => {
+  const CHOSE = "you chose Buy <b>anyway</b>";
+  const lines = (root: HTMLElement): string[] =>
+    [...root.querySelectorAll("[data-you-chose-line]")].map(
+      (l) => l.textContent ?? "",
+    );
+  it("draws one line for each answer under the headline, as text, on the holder's own page", async () => {
+    const own = await page("keep-copy", json("keep-copy.verify.json"), {
+      youChose: [CHOSE, "you chose Hold"],
+    });
+    expect(lines(own).map((l) => l.split(" (no act")[0])).toEqual([
+      CHOSE,
+      "you chose Hold",
+    ]);
+    expect(own.querySelector("[data-you-chose] b")).toBeNull();
+    const headline = own.querySelector("[data-headline]")!;
+    expect(headline.nextElementSibling).toBe(
+      own.querySelector("[data-you-chose]"),
+    );
+  });
+  it("says no act or payment is sealed only from the page's own state, never from the list", async () => {
+    const own = await page("keep-copy", json("keep-copy.verify.json"), {
+      youChose: [CHOSE],
+    });
+    const notStarted =
+      own.querySelector<HTMLElement>("[data-headline]")!.dataset["topLine"] ===
+      "state.not_started";
+    expect(lines(own)[0]!.endsWith("(no act or payment sealed yet)")).toBe(
+      notStarted,
+    );
+  });
+  it("draws nothing for an empty list, a missing one or a copy shown to others", async () => {
+    for (const youChose of [undefined, [] as string[]]) {
+      const own = await page("keep-copy", json("keep-copy.verify.json"), {
+        ...(youChose === undefined ? {} : { youChose }),
+      });
+      expect(own.querySelector("[data-you-chose]")).toBeNull();
+    }
+    for (const carrier of ["page", "report"] as const) {
+      const shown = await page("keep-copy", json("keep-copy.verify.json"), {
+        carrier,
+        youChose: [CHOSE],
+      });
+      expect(shown.querySelector("[data-you-chose]")).toBeNull();
+      expect(shown.textContent).not.toContain("you chose");
+    }
+  });
+  it("a page still on Not started says no act or payment is sealed yet beside the choice, and a page past it does not", () => {
+    const own = { dealV1: true, ownPage: true, shared: false } as never;
+    for (const [line, said] of [
+      ["state.not_started", true],
+      ["settled", false],
+    ] as const) {
+      const root = document.createElement("main");
+      const headline = document.createElement("h2");
+      headline.dataset["headline"] = "";
+      headline.dataset["topLine"] = line;
+      root.append(headline);
+      drawYouChose(root, own, [CHOSE]);
+      expect(lines(root)).toEqual([
+        said ? `${CHOSE} (no act or payment sealed yet)` : CHOSE,
+      ]);
+    }
+  });
+  it("draws nothing for an explicitly shared copy, whatever list it is given", async () => {
+    const shared = await page("keep-copy", json("keep-copy.verify.json"), {
+      youChose: [CHOSE],
+      trust: { copy: "shared" },
+    });
+    expect(shared.querySelector("[data-you-chose]")).toBeNull();
   });
 });

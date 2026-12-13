@@ -109,6 +109,9 @@ const ART5_S2 =
 const ART50_S1 =
   "tau2:airline:task-0:trial-0::art50.disclosure_clear_or_obvious";
 
+// The tile for re-grades this page cannot count as one figure (#1454 F2): the tables below carry each clause's own.
+const UNREAD = "not counted here as one figure";
+
 describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
   const week = async (): Promise<HTMLElement> =>
     draw(
@@ -203,11 +206,11 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
       "tau2-bench · revision c30d59aa…, as the producer states",
     );
     expect(p.judge).toMatch(/, as the producer states$/u);
-    expect(p.agent).toBe("not stated");
+    expect(p.agent).toBe("Not stated by the producer");
     expect(p.rubric).toBe("v0.2, one for the whole pack");
     expect(p.adjudication).toBe("blind-v2, weekly");
     expect(text(root.querySelector('[data-deployer="not-stated"] .pv'))).toBe(
-      "not stated",
+      "Not stated by the producer",
     );
     expect(text(root.querySelector("[data-in-effect]"))).toMatch(
       /^Obligations stated as in effect on \d{4}-\d{2}-\d{2}$/u,
@@ -527,7 +530,7 @@ describe("the EU page on a single Result and on a case set built over it (#943)"
       // No `x-` statement in this Result: each pin and tile says so.
       expect(pins(root)).toMatchObject({
         evaluation: "not stated",
-        agent: "not stated",
+        agent: "Not stated by the producer",
         rubric: "not stated",
       });
       expect(tiles(root)).toEqual({
@@ -630,6 +633,36 @@ describe("the judge blind-checked, from the Result's x-human-regrades (#943)", (
     expect(text(section)).toContain(
       "1 stated pair does not check against the sealed records and is not counted.",
     );
+  });
+
+  it("calibration claims with no re-grade statement: the tile says not counted here as one figure, not not stated (review round 2)", async () => {
+    const source = withRegrades([
+      { alias: "r1", claim: ART5_S1, report: "s1.art5", label: "met" },
+      { alias: "r2", claim: ART5_S2, report: "s2.art5", label: "met" },
+    ]);
+    delete resultDoc(source)["x-human-regrades"];
+    const { bundle } = await sealEvidenceBundle(source);
+    const root = await draw(bundle);
+    expect(tiles(root).agreement).toBe(UNREAD);
+  });
+
+  it("a cited calibration claim whose summary cannot be read: the tile says not counted here, not not stated (review round 3)", async () => {
+    const source = withRegrades([
+      { alias: "r1", claim: ART5_S1, report: "s1.art5", label: "met" },
+    ]);
+    delete resultDoc(source)["x-human-regrades"];
+    // Withhold the summary every calibration claim cites: the claims stay, their reading cannot be made.
+    const cited = (resultDoc(source)["claims"] as Obj[]).filter(
+      (c) => c["type"] === "calibration",
+    );
+    expect(cited.length).toBeGreaterThan(0);
+    for (const claim of cited)
+      delete (source["disclosures"] as Obj)[
+        (claim["evidence"] as Obj[])[0]!["digest"] as string
+      ];
+    const { bundle } = await sealEvidenceBundle(source);
+    const root = await draw(bundle);
+    expect(tiles(root).agreement).toBe(UNREAD);
   });
 
   it("re-grades awaiting a summary never read as none", async () => {
@@ -1198,7 +1231,7 @@ describe("each uncompared re-grade under one reason, and the counts kept apart (
     ]);
     const { bundle } = await sealEvidenceBundle(source);
     const root = await draw(bundle);
-    expect(tiles(root).agreement).toBe("not stated");
+    expect(tiles(root).agreement).toBe(UNREAD);
     expect(reasons(root)).toEqual({ withheld: 1 });
   });
 });
@@ -1293,7 +1326,7 @@ describe("counts the page cannot tell are not stated, never a final zero (#969 r
     ]);
     const { bundle } = await sealEvidenceBundle(source);
     const root = await draw(bundle);
-    expect(tiles(root).agreement).toBe("not stated");
+    expect(tiles(root).agreement).toBe(UNREAD);
   });
 });
 

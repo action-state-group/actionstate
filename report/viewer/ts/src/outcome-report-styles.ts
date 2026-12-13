@@ -161,13 +161,6 @@ export const OUTCOME_REPORT_CSS =
 .oi table.crit td.cn b{display:block;color:var(--navy);font-size:13px}
 .oi table.crit td.cn small{display:block;color:var(--slate);font-size:11.5px}
 .oi small.wsrc{display:block;font-style:italic;color:var(--slate);font-size:11px;margin-top:2px}
-.oi .pnote{max-width:1080px;margin:26px auto 0;box-sizing:border-box;background:var(--gold-l);border:1px solid var(--gold);border-left:6px solid var(--gold);border-radius:6px;padding:18px 26px}
-.oi .pnote .pn-k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);font-weight:700}
-.oi .pnote .pn-t{font-size:20px;color:var(--navy);margin:4px 0 8px}
-.oi .pnote .pn-l{margin:0;padding-left:20px;font-size:14.5px;line-height:1.55}
-.oi .pnote .pn-l li{margin:4px 0}
-.oi .pnote .pn-src{font-size:12px;color:var(--slate);margin:10px 0 0;font-style:italic}
-.oi span.edited{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;background:var(--gold-l);border:1px solid var(--gold);color:var(--navy);font-size:10.5px;font-weight:700;letter-spacing:.03em;vertical-align:1px;white-space:nowrap}
 .oi p[data-wording-note]{font-size:12.5px;color:var(--slate);margin:10px 0}
 .oi table.crit td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .oi table.crit td.rat code{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--slate);word-break:break-word;white-space:normal}
@@ -242,7 +235,6 @@ export const OUTCOME_REPORT_CSS =
 .oi .sheet .pad{padding:40px var(--inset)}
 .oi .sec{margin:0 auto 16px;padding:32px var(--inset);border:1px solid var(--line);border-radius:var(--r);box-shadow:none}
 .oi .sec.rp{padding:0}.oi .sec.rp>details.lv2{border:0;background:transparent;margin:0}.oi .sec.rp>details.lv2>summary{padding:16px var(--inset)}.oi .sec.rp>details.lv2>summary~*{margin:0 var(--inset) var(--inset)}
-.oi .pnote{margin:0 auto 16px;padding:24px calc(var(--inset) - 5px);border-radius:var(--r)}
 @media (min-width:821px){.oi table.rules th{white-space:nowrap}}
 @media screen and (max-width:600px){
 .oi .tscroll > table.crit.pft{display:block}
@@ -291,7 +283,6 @@ ${S} .oi table.lines .desc small{color: var(--rpt-muted); font-size: var(--rpt-f
 ${S} .oi table.lines td.n{font-family: var(--rpt-font); font-size: 22px;}
 ${S} .oi .sec{margin: 0 0 var(--rpt-gap); padding: var(--rpt-pad);}
 ${S} .oi .sec.rp{padding: 0;}
-${S} .oi .pnote{margin: 0 0 var(--rpt-gap); padding: 22px var(--rpt-pad); border: 1px solid var(--rpt-note-line); border-left: 4px solid var(--rpt-accent); border-radius: var(--rpt-radius-card); background: var(--rpt-note-bg);}
 ${S} .oi table.rules tr.tier b{font-family: var(--rpt-font); font-size: var(--rpt-fs-md); font-weight: 700;}
 ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
 `;

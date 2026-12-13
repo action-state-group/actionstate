@@ -545,7 +545,8 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
       // capsulectl's book witness is its row in the core's check list.
       const row = root.querySelector("[data-witness-line]");
       return row?.textContent?.includes("your own book") ||
-        row?.textContent?.includes("your book")
+        row?.textContent?.includes("your book") ||
+        row?.textContent?.includes("Witness check made")
         ? row.textContent
         : undefined;
     };
@@ -564,7 +565,7 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
       "Your verifier could not confirm the time-stamp on your own book.",
     );
     expect(await rung({ status: "withheld" })).toBe(
-      "No time-stamp was reported for your book.",
+      "Witness check made, no receipt shown.",
     );
     // Nothing reported, or not a result: no line, never "Time-stamped".
     for (const w of [
@@ -661,7 +662,7 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
       expect(root.querySelector("[data-witness-notice]")).toBeNull();
       expect(
         root.querySelector('[data-tip-for="witnesses"]')?.textContent,
-      ).toMatch(/not checked here|didn't verify/u);
+      ).toMatch(/not checked here|didn't verify|no receipt shown/u);
     }
   });
 

@@ -127,6 +127,8 @@
 .cvh-check-row>details>summary>.cvh-trust-sub{grid-column:3;text-align:right;font:0.75rem ui-monospace,SFMono-Regular,Menlo,monospace;max-width:16rem}
 .cvh-check-row[data-state=passed]>details>summary>.cvh-trust-sub{color:var(--cvh-ok)}
 .cvh-check-row[data-state=failed]>details>summary>.cvh-trust-sub{color:var(--cvh-bad)}
+/* The "No countersignature" fact is no disclosure and has no chevron: its value ends where the other rows' do, before the chevron's column (#1445 N3). */
+.cv-history .cvh-trust-rows>li[data-fact=none]>.cvh-trust-sub{margin-right:calc(1rem + 10px)}
 .cvh-check-line,.cvh-check-note{margin:0;padding:0 0 12px calc(1.25rem + 10px);font-size:0.75rem;line-height:1.5;color:var(--cvh-slate)}
 @media (max-width:480px){.cvh-check-row>details>summary>.cvh-trust-sub{grid-column:2;grid-row:2;text-align:left;max-width:none}}
 .cvh-badge-item:has(>.cvh-tile-button){cursor:pointer}

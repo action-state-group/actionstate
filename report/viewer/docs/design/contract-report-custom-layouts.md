@@ -313,7 +313,6 @@ the spec.
 | `canvas-notes` | both cards (near copies) | |
 | `human-checks` | `renderHumanChecks` (`report-calibration.ts:69`), all three | |
 | `judge-checked` | `renderJudgeChecked` (EU) | reads `x-human-regrades` today: waits on #1193 |
-| `producer-note` | Outcomes `renderProducerNote` (`outcome-report-view.ts:306`), generic `:789` | producer text, labelled as the producer's ([cr] §2); reads alias-block options today: waits on #97 |
 | `totals.caveats` | EU only (`contract-report.ts:518-601`) | |
 | `trust` | `renderTrustSection` (`report-trust.ts:245`), all three | today's `provenanceLines` scope becomes a parameter |
 | `proofs.cases`, `proofs.terms`, `proofs.what-ran`, `proofs.quality`, `proofs.obligations` | `renderReportProofs` in both cards (near copies) | |

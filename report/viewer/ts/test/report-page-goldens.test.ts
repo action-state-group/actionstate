@@ -199,7 +199,13 @@ describe.skipIf(executablePath === undefined)(
             }
             const shot = await tab.screenshot({ fullPage: true });
             const path = join(GOLDENS, `${name}-${width}.png`);
-            if (UPDATE) writeFileSync(path, shot);
+            // These PNGs are for review: the test checks only their width, and a local Chrome redraws a few pixels
+            // with no source change (#1445 N6). An existing one is redrawn only when asked for (UPDATE_REVIEW_PNGS=1).
+            if (
+              UPDATE &&
+              (!existsSync(path) || process.env["UPDATE_REVIEW_PNGS"] === "1")
+            )
+              writeFileSync(path, shot);
             expect(
               existsSync(path),
               `golden ${path} is not committed; run 'npm run goldens:pages' in ts/`,

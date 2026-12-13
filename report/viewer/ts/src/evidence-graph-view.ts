@@ -676,6 +676,21 @@ function witnessCheckWithheld(receipt: ReceiptCore | undefined): boolean {
   );
 }
 
+/**
+ * The line for a witness check capsulectl made and reported withheld (#1463): said as its answer, with its reason where
+ * it gives one, and that this page did not check it. A report with no witnessed member keeps WITNESS_NOT_CHECKED_LINE.
+ */
+function withheldWitnessLine(
+  book: BookWitness,
+  where: "banner" | "rung",
+): string {
+  const reason = book.status === "verified" ? undefined : book.reason;
+  return receiptWord(
+    `${where === "banner" ? "rung.book_witness_banner_withheld" : "rung.book_witness_withheld"}.deal_v1${reason === undefined ? "" : ".reason"}`,
+    reason === undefined ? {} : { reason },
+  );
+}
+
 /** AAC's banner sentence for a log with no witness receipt (verification-page `witnessSentence`); a test holds it to AAC's own words. */
 export const AAC_NO_WITNESS_SENTENCE =
   "No witness receipt covers this log's checkpoint, so only its producer vouches for it.";
@@ -2360,7 +2375,10 @@ function selfWitnessedLine(receipt: ReceiptCore | undefined): HTMLElement {
   const line = element(
     "p",
     unchecked
-      ? WITNESS_NOT_CHECKED_LINE
+      ? receipt?.bookWitness?.status === "withheld" &&
+        receipt.bookWitness.r1 === true
+        ? withheldWitnessLine(receipt.bookWitness, "rung")
+        : WITNESS_NOT_CHECKED_LINE
       : "self-witnessed: no transparency-service receipt",
   );
   line.dataset.witness = unchecked ? "not-checked" : "self";
@@ -5674,6 +5692,13 @@ export interface RenderEvidenceGraphOptions {
    */
   readonly verifierReport?: unknown;
   /**
+   * What the holder chose, one full phrase for each answer ("you chose Buy anyway"), as `deal report --html` hands it
+   * over (evidencebook `capsulectlDealPage.you_chose`, capsule-viewer#1438). Drawn on the holder's own x-deal-v1 receipt
+   * only: a shared copy, a carried copy or any other page draws none of it. An empty list draws nothing, and does not
+   * say that no act is sealed (a standing intent seals an act with no choice).
+   */
+  readonly youChose?: readonly string[];
+  /**
    * A countersigned copy of the holder's own deal book and the countersigner
    * rows to resolve its signer under (`{bundle, countersigners}`), for an
    * x-deal-v1 copy capsulectl passed (#456). The page checks it itself
@@ -6722,6 +6747,44 @@ function receiptCoreOf(
   };
 }
 
+/**
+ * The holder's choices on their own x-deal-v1 receipt, one line each, straight under the headline (#1438). Each phrase is
+ * the producer's own words and is set as text. The bundle says whether an act or payment is sealed: a page still on
+ * "Not started" says none is, and the line says so beside the choice.
+ */
+export function drawYouChose(
+  root: HTMLElement,
+  receipt: ReceiptCore | undefined,
+  youChose: readonly string[] | undefined,
+): void {
+  if (
+    receipt?.dealV1 !== true ||
+    receipt.ownPage !== true ||
+    receipt.shared ||
+    youChose === undefined
+  )
+    return;
+  const phrases = youChose.filter(
+    (phrase): phrase is string => typeof phrase === "string" && phrase !== "",
+  );
+  const headline = root.querySelector<HTMLElement>("[data-headline]");
+  if (phrases.length === 0 || headline === null) return;
+  const notStarted = headline.dataset["topLine"] === "state.not_started";
+  const box = element("div");
+  box.dataset["youChose"] = "";
+  for (const phrase of phrases) {
+    const line = element(
+      "p",
+      notStarted
+        ? `${phrase} ${receiptWord("receipt_page.you_chose.none_sealed")}`
+        : phrase,
+    );
+    line.dataset["youChoseLine"] = "";
+    box.append(line);
+  }
+  headline.after(box);
+}
+
 /** A receipt pack line the core draws, its `{placeholders}` filled. */
 function receiptWord(
   key: string,
@@ -6820,7 +6883,9 @@ function bookWitnessLine(book: BookWitness, shared = false): HTMLElement {
         : "rung.book_witness_withheld";
     // The x-deal-v1 receipt says it in the holder's own capsulectl's voice (#693 step 5, Sherlock2 on #790).
     const v1 = book.r1 === true ? ".deal_v1" : "";
-    if (book.witness === undefined)
+    if (book.status === "withheld" && book.r1 === true)
+      line.textContent = withheldWitnessLine(book, "rung");
+    else if (book.witness === undefined)
       line.textContent = receiptWord(`${key}${v1}`);
     else
       fillNodes(
@@ -6841,12 +6906,32 @@ function bookWitnessLine(book: BookWitness, shared = false): HTMLElement {
       book.independent === false
         ? "rung.book_witnessed_not_listed"
         : "rung.book_witnessed"
-    }${book.r1 === true ? ".deal_v1" : ""}`,
-    { witness: "\u0001", utc: utcClock(book.at), at: "\u0000" },
+    }${book.r1 === true ? ".deal_v1" : ""}${book.r1 === true && book.via !== undefined ? ".host" : ""}`,
+    {
+      witness: "\u0001",
+      utc: utcClock(book.at),
+      at: "\u0000",
+      via: book.via ?? "",
+    },
     (mark) => (mark === "\u0000" ? time : mention()),
   );
   line.dataset.bookWitness = "verified";
   if (book.independent === false) line.dataset.witnessListed = "not";
+  // The report's own words on the fork check and on what a prefix-only receipt covers, said as its (#1462).
+  if (book.r1 === true && book.via !== undefined) {
+    line.dataset.bookWitnessVia = "host";
+    for (const [key, name, value] of [
+      ["rung.book_witness.fork", "fork", book.forkDetection],
+      ["rung.book_witness.bounds", "bounds", book.atBounds],
+    ] as const) {
+      if (value === undefined) continue;
+      // Its own line: the fork check is not part of the time-stamp claim (Sherlock2, Buzz b5a2e2fe).
+      const own = element("span", receiptWord(key, { [name]: value }));
+      own.style.display = "block";
+      own.dataset.bookWitnessDetail = name;
+      line.append(own);
+    }
+  }
   return line;
 }
 
@@ -7572,8 +7657,18 @@ async function drawVerifiedContext(
       (witnessSaid === "not-witnessed" || witnessSaid === "file-no-receipt")
     )
       detail = detail.replace(AAC_NO_WITNESS_SENTENCE, "").trim();
+    // A time-stamp the witness gave for the host's log says so in the banner too (Sherlock2, Buzz 08e5e680, host-log-witness-v0 4.3).
+    const viaHost =
+      bannerBook?.status === "verified" &&
+      bannerBook.r1 === true &&
+      bannerBook.via !== undefined;
     if (receipt !== undefined && bannerBook?.status === "verified")
-      detail = scopedWitnessDetail(detail);
+      detail = viaHost
+        ? detail.replace(
+            AAC_NO_WITNESS_SENTENCE,
+            receiptWord("rung.book_witness_banner_host_detail"),
+          )
+        : scopedWitnessDetail(detail);
     // The verifier was not given the witness's directory (or found no stamp it could accept), so the page cannot say none
     // vouched, and "only its producer vouches" would be a claim it did not check (hand run 0.36.0, N1).
     const bookWitnessWithheld = witnessCheckWithheld(receipt);
@@ -7592,9 +7687,14 @@ async function drawVerifiedContext(
       said.line === VERIFICATION_BANNER_LINES.noWitness &&
       bannerBook !== undefined &&
       copyOf(options) !== "shared"
-        ? VERIFICATION_BANNER_LINES.witnessCheckedByVerifier
+        ? viaHost
+          ? receiptWord("rung.book_witness_banner_host")
+          : VERIFICATION_BANNER_LINES.witnessCheckedByVerifier
         : witnessUnchecked
-          ? WITNESS_NOT_CHECKED_LINE
+          ? receipt?.bookWitness?.status === "withheld" &&
+            receipt.bookWitness.r1 === true
+            ? withheldWitnessLine(receipt.bookWitness, "banner")
+            : WITNESS_NOT_CHECKED_LINE
           : said.line;
     bar = renderVerificationBanner(
       root,
@@ -8300,6 +8400,11 @@ async function drawVerifiedContext(
     receipt === undefined || receipt.dealV1 === true
       ? null
       : v0TechnicalSlot(root, depth === "L2");
+  drawYouChose(
+    root,
+    receipt,
+    copyOf(options) === "shared" ? undefined : options.youChose,
+  );
   const coreSlot =
     receipt === undefined
       ? null

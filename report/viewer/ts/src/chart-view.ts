@@ -454,7 +454,7 @@ export function renderChart(
   caption.textContent =
     chart.window === undefined
       ? population
-      : `${population} · ${w.t("chart.window", { from: chart.window.from, to: chart.window.to })}`;
+      : `${population} · ${w.t(chart.window.from === chart.window.to ? "chart.window.day" : "chart.window", { from: chart.window.from, to: chart.window.to })}`;
   figure.append(caption);
   figure.append(el("p", "cv-chart-derived", w.t("chart.derived")));
   // A time axis that cannot say "not run" says so: a unit without rows reads

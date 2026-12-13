@@ -2410,11 +2410,17 @@ function renderWhatRan(
 // ---------------------------------------------------------------------------
 
 /** A header pin: its label and its value, the value "not stated" when absent. */
-function pin(w: Words, key: string, value: string | undefined): HTMLElement {
+function pin(
+  w: Words,
+  key: string,
+  value: string | undefined,
+  /** The entry the empty value reads from: the producer-worded one for a fact the producer is the only source of. */
+  empty = "groups.eu.not-stated",
+): HTMLElement {
   const chip = el("span", "pin");
   chip.dataset.pin = key;
   chip.append(el("span", "pk", w.t(`groups.eu.pin.${key}`)));
-  const v = el("span", "pv", value ?? w.t("groups.eu.not-stated"));
+  const v = el("span", "pv", value ?? w.t(empty));
   if (value === undefined) v.dataset.notStated = "";
   chip.append(v);
   return chip;
@@ -2440,7 +2446,7 @@ function renderPins(host: HTMLElement, model: ComplianceModel, w: Words): void {
   deployer.append(
     el("span", "pk", w.t("groups.eu.deployer")),
     " ",
-    el("span", "pv", w.t("groups.eu.not-stated")),
+    el("span", "pv", w.t("groups.eu.not-stated-producer")),
   );
   meta.append(deployer, effect);
   host.append(meta);
@@ -2474,7 +2480,7 @@ function renderPins(host: HTMLElement, model: ComplianceModel, w: Words): void {
     // The agent's name is only inside each case's own bundle, which a page
     // never opens for a case sealed with its payloads withheld
     // (case-nested.ts): not stated here.
-    pin(w, "agent", undefined),
+    pin(w, "agent", undefined, "groups.eu.not-stated-producer"),
     pin(
       w,
       "judge",
@@ -2608,6 +2614,7 @@ function renderEuTiles(
   host: HTMLElement,
   model: ComplianceModel,
   w: Words,
+  hasCalibration = false,
 ): void {
   const tiles = el("div", "eu-tiles");
   tiles.dataset.section = "tiles";
@@ -2623,7 +2630,7 @@ function renderEuTiles(
     w.t("groups.eu.tile.sessions"),
   );
   const r = model.statements.regrades;
-  const agreement = agreementTile(r, w);
+  const agreement = agreementTile(r, w, hasCalibration);
   tile("agreement", agreement.value, agreement.label);
   const n = model.statements.bundleRecords;
   tile(
@@ -2648,6 +2655,7 @@ function renderEuTiles(
 function agreementTile(
   r: ComplianceRegrades | undefined,
   w: Words,
+  hasCalibration = false,
 ): { value: string; label: string } {
   const label = w.t("groups.eu.tile.agreement");
   // Who rated, and against what: a mock judge's verdicts are placeholders (#1353).
@@ -2686,7 +2694,16 @@ function agreementTile(
     value,
     label: named(label),
   });
-  if (r === undefined) return plain(w.t("groups.eu.not-stated"));
+  // No re-grade statement, but the blind-check tables below carry per-clause counts: the page cannot add them into one
+  // figure, which is not the same as the report saying nothing (review round 2).
+  if (r === undefined)
+    return plain(
+      w.t(
+        hasCalibration
+          ? "groups.eu.tile.agreement.unread"
+          : "groups.eu.not-stated",
+      ),
+    );
   if (r.compared > 0) {
     const vars = {
       k: modelText(w, r, "agreed", fmt(r.agreed), "number"),
@@ -2713,7 +2730,10 @@ function agreementTile(
     )
   )
     return plain(w.t("groups.eu.tile.agreement.uncompared"));
-  return plain(w.t("groups.eu.not-stated"));
+  // Re-grades are present but this page cannot count them as one figure (one is withheld or unreadable here, a stated
+  // pair is refused, or the state is unknown): the blind-check tables below still give each clause's own count, so the
+  // tile says it is not counted here, never that the page states nothing (#1454 F2).
+  return plain(w.t("groups.eu.tile.agreement.unread"));
 }
 
 /** The id of an obligation's first heading in the tests table, where its card's drill lands. */
@@ -3654,7 +3674,7 @@ export async function drawGroups(
   renderPins(sheet, model, w);
   levels.L0.append(sheet);
   renderReports(levels.L0, model, w);
-  renderEuTiles(levels.L0, model, w);
+  renderEuTiles(levels.L0, model, w, calibrationClaimsOf(result) > 0);
 
   // L1, why: one card per decided obligation, the tests behind them, the
   // judge blind-checked, then the month day by day (#943). With views

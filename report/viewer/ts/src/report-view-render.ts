@@ -96,7 +96,10 @@ function frame(
   const caption = el(
     "figcaption",
     undefined,
-    w.t("chart.window", { from: view.window.from, to: view.window.to }),
+    w.t(
+      view.window.from === view.window.to ? "chart.window.day" : "chart.window",
+      { from: view.window.from, to: view.window.to },
+    ),
   );
   figure.append(caption);
   figure.append(el("p", "cv-chart-derived", w.t("chart.derived")));

@@ -122,6 +122,21 @@ const WINDOWS: [string, { from: string; to: string }, string[]][] = [
 ];
 
 describe.each(WINDOWS)("%s", (_name, window, months) => {
+  it("the figure's caption reads one date for one day, from to otherwise (#1460)", async () => {
+    const dataset = await datasetFor(window);
+    const checked = checkView(viewsOver(window).plain, dataset);
+    const caption = renderView(
+      checked,
+      0,
+      "0".repeat(64),
+      DEFAULT_WORDS.lines,
+    ).querySelector("figcaption")!.textContent;
+    expect(caption).toBe(
+      window.from === window.to
+        ? `${window.from} (UTC)`
+        : `${window.from} to ${window.to} (UTC)`,
+    );
+  });
   for (const kind of ["plain", "cells"] as const) {
     it(`the ${kind} calendar draws only the window's days, the rest of the grid outside the report`, async () => {
       const dataset = await datasetFor(window);

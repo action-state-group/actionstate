@@ -710,9 +710,15 @@ export type BookWitness =
       readonly own?: boolean;
       /** The domain the host's directory gives that own witness, said beside its name; none given, none said (#782). */
       readonly own_witness_domain?: string;
+      /** The x-deal-v1 entry's own words, strings only: how a time-stamp through the host's log reached the book (`via`), what fork check there was and what a prefix-only receipt covers (#1462). */
+      readonly via?: string;
+      readonly forkDetection?: string;
+      readonly atBounds?: string;
     }
   | {
       readonly status: "failed" | "withheld";
+      /** Why capsulectl withheld or failed the check, in its words, where it says (#1463). */
+      readonly reason?: string;
       /** The witness capsulectl names, when it names one. */
       readonly witness?: string;
       /** For a named witness, the page's reading of its directory row, when it has one. */
@@ -757,10 +763,22 @@ export function bookWitnessOf(
             : {}),
         }
       : {};
-  if (got["status"] === "failed" || got["status"] === "withheld")
+  const told = (key: string): string | undefined =>
+    typeof got[key] === "string" && got[key] !== ""
+      ? (got[key] as string)
+      : undefined;
+  if (got["status"] === "failed" || got["status"] === "withheld") {
+    const reason = told("reason");
     return named === undefined
-      ? { status: got["status"] }
-      : { status: got["status"], witness: named, ...independent, ...ours };
+      ? { status: got["status"], ...(reason === undefined ? {} : { reason }) }
+      : {
+          status: got["status"],
+          witness: named,
+          ...independent,
+          ...ours,
+          ...(reason === undefined ? {} : { reason }),
+        };
+  }
   if (
     got["status"] !== "verified" ||
     named === undefined ||
@@ -773,6 +791,13 @@ export function bookWitnessOf(
     at: got["at"] as string,
     ...independent,
     ...ours,
+    ...(told("via") === undefined ? {} : { via: told("via") as string }),
+    ...(told("fork_detection") === undefined
+      ? {}
+      : { forkDetection: told("fork_detection") as string }),
+    ...(told("at_bounds") === undefined
+      ? {}
+      : { atBounds: told("at_bounds") as string }),
   };
 }
 

@@ -300,38 +300,6 @@ function wordingNote(model: LinesModel, w: Words): string {
   return w.t("lines.wording-note.partly", {}, when);
 }
 
-/** The producer's "edited" badge for a criterion, when its presentation
- * extension marks one -- presentation text, titled as such, never evidence. */
-function editedBadge(
-  model: LinesModel,
-  ref: string,
-  w: Words,
-): HTMLElement | undefined {
-  const edited = model.options.editedCriteria?.find((e) => e.criterion === ref);
-  if (edited === undefined) return undefined;
-  const badge = el("span", "edited", edited.badge);
-  badge.dataset.edited = ref;
-  badge.title = w.t("lines.edited.title");
-  return badge;
-}
-function renderProducerNote(
-  host: HTMLElement,
-  model: LinesModel,
-  w: Words,
-): void {
-  const note = model.options.producerNote;
-  if (note === undefined) return;
-  const box = el("aside", "pnote");
-  box.dataset.producerNote = "true";
-  box.append(el("div", "pn-k", w.t("lines.producer-note.kicker")));
-  box.append(el("h2", "pn-t", note.title));
-  const list = tagSource(el("ul", "pn-l"), "producer");
-  for (const line of note.lines) list.append(element("li", line));
-  box.append(list);
-  box.append(el("p", "pn-src", w.t("lines.producer-note.source")));
-  host.append(box);
-}
-
 const fmtP = (p: number): string => p.toFixed(2);
 
 /** The probability the judge gave the verdict it returned, from the sealed rationale text; undefined when the text carries none. */
@@ -920,8 +888,6 @@ function conversationBody(
     );
     const nameCell = el("td", "cn");
     nameCell.append(el("b", "", label.label));
-    const rowBadge = editedBadge(model, ref, w);
-    if (rowBadge !== undefined) nameCell.append(rowBadge);
     // The rule's tier, so a conversation resolved over an informational
     // rule not met says why that rule did not count.
     const tier = model.singleTier
@@ -2825,8 +2791,6 @@ function renderRules(
         const nameCell = el("td", "cn");
         const ruleName = el("b", "", label.label);
         nameCell.append(ruleName);
-        const badge = editedBadge(model, ref, w);
-        if (badge !== undefined) nameCell.append(badge);
         if (tier !== undefined) {
           tr.dataset.requirementTier = tier;
           nameCell.append(tierChip(tier, w));
@@ -3110,8 +3074,6 @@ function renderTerms(host: HTMLElement, model: LinesModel, w: Words): void {
         w.row(ref, "label") ??
           modelText(w, criterion, "label", criterion.label),
       );
-      const termsBadge = editedBadge(model, ref, w);
-      if (termsBadge !== undefined) label.append(termsBadge);
       item.append(label);
       // A wording the withheld reports would state is said once, by the
       // withheld line below: the rule keeps its tier, never "not stated"
@@ -3743,7 +3705,6 @@ export async function drawLines(
   levels.L1.append(renderTrustSection(checks, bundle, w, trust, claims));
 
   // L2, module detail after the core's verification section.
-  renderProducerNote(levels.L2, model, w);
   renderReportProofs(levels.L2, model, runInfo, bundle, verified, w);
   // The page's last text (#593): after the core's section and the detail.
   return linesViewSource(model, runInfo, w, slice, recorded, subject, caseSet);

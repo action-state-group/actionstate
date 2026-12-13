@@ -892,6 +892,8 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   // state (#943): a pack cannot make an absent value read as present, or the
   // two tiers read as one.
   "groups.eu.not-stated",
+  "groups.eu.not-stated-producer",
+  "groups.eu.tile.agreement.unread",
   "groups.eu.reports.absent",
   "groups.eu.reports.lede",
   // The producer's own x- statements no sealed record checks (module spec
@@ -1106,6 +1108,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "chart.population.one",
   "chart.population.other",
   "chart.window",
+  "chart.window.day",
   "chart.derived",
   "chart.not_run",
   "chart.no_cases",
@@ -1162,9 +1165,6 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "lines.wording-note.sealed",
   "lines.wording-note.unstated",
   "lines.wording-note.partly",
-  "lines.edited.title",
-  "lines.producer-note.kicker",
-  "lines.producer-note.source",
   "lines.no-note.withheld",
   "lines.no-note.mismatch",
   "lines.no-note.unreadable",
@@ -1744,9 +1744,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "577f533d1c05a644c5908cae7290799326187fdafeff398f34141aec625e78d0",
-  groups: "86ba64e3e187ff42a079de0e87c31a78d744111459ef7641caef4dfa74131c13",
-  generic: "bf26e7b245bf96ccc7e92b145dbb424110c7e81ee4cab923b1097eb9c76f837a",
+  lines: "3eb6e852fc3b33fb3eda8a18a63199b052f89e10af0b756e687988b2383e3732",
+  groups: "45e5e43495a859632d1325cc25f11c295a4decd24d0904ea98404c5f23c83819",
+  generic: "21bb37b16552c93587845e4e3720a4e68bc45c50c9dc00405d6c314b5b917d11",
 });
 
 export interface Words {
