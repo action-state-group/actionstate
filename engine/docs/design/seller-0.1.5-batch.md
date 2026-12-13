@@ -9,7 +9,7 @@ Code read: capsule-engine 8e2f887, capsule-cli 3acdeee (rc19), actionstate-muse 
 
 **v2.** Takes Codex's round 1 (3 blockers, 6 should-fix) and Sherlock2's answers to the six
 what-points
-(buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=0ca2b984901fe877198f925af89d7401ea232b080e4404f225a3834a6a5ad86c).
+(Buzz message 0ca2b984901f).
 Changed: §1 binds the deal and the recipient, keeps `home_address`, reads the sale history on
 replay, and guards `pickup_area` against an address; §2 makes every attributed claim ask, with a
 fixed "(unverified)" ending, and binds the task authority on replay; §3 seals `no_proposal`
@@ -25,7 +25,7 @@ cases and the typed `source` ref (§3); no rules checker on a sale-level post (�
 under the new gate (§6); and the Muse ports as release blockers (§0).
 
 **v4.** Takes Codex's round 2 and Sherlock2's round-2 answers
-(buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=89ccdbd2370d9885e5edd15f6b7a247f31218d27168a62a966bd4407d8894992).
+(Buzz message 89ccdbd2370d).
 #190 no longer seals listing claims in each thread: each offer or commit on a sale's thread
 carries the sealed rule input `listing_classes`, the classes the listing in force states at that
 step, so a re-post replaces by construction and replay reads what was sealed (§5). A listing
@@ -39,7 +39,7 @@ Also from the `claude -p` round 2: the area guard sits where values exist, the d
 r01 and r04 move gates too (§6); the rule-input sealing rationale (§0).
 
 **v5.** Takes Codex's round 3 and Sherlock2's round 3
-(buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=6a0a8f63eca213d2cabcb558839c74a9d8d043ab1a4d43cf6042d8e6a7019813):
+(Buzz message 6a0a8f63eca2):
 the buyer fingerprint's path through the history and the 31-day window on replay (§1); #380's
 change to what "agreed" means is a door, D9 (§7, §8); the listing's cross-log ordering (§5); D2
 covers offers only, and a buyer message may carry the platform's own send time (§3, D2); the
@@ -75,7 +75,7 @@ the post card copy, `plan_action` and the skeleton wording (§5); the share ques
 
 Items: capsule-engine #179, #180, #181, #186, #187, #188, #189, #190, #191, #192, #193 and
 capsule-cli#364, plus capsule-cli#379 (#191's test) and capsule-cli#380 (its consent fix). Each has a How ack, and Sherlock2 confirmed the what
-(buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=5b7d03a0409cbea1240a832db50b82976f68207840c54db00caf75f75809362d).
+(Buzz message 5b7d03a0409c).
 Steven ruled #186-#192 (2026-10-22 03:27 UTC) and #181 (2026-10-22).
 
 ## 0. Shape of the batch
@@ -766,16 +766,16 @@ check that states `rule_inputs_version` without both `material_fields_changed` a
 ## 7a. What-questions, answered
 
 Sherlock2 round 1 (six points) and round 2 (Q7-Q11) are all answered and taken above:
-buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=0ca2b984901fe877198f925af89d7401ea232b080e4404f225a3834a6a5ad86c
-and buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=89ccdbd2370d9885e5edd15f6b7a247f31218d27168a62a966bd4407d8894992.
+Buzz message 0ca2b984901f
+and Buzz message 89ccdbd2370d.
 Round 3 (Q12-Q15) is answered and taken too:
-buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=6a0a8f63eca213d2cabcb558839c74a9d8d043ab1a4d43cf6042d8e6a7019813.
+Buzz message 6a0a8f63eca2.
 Q12 yes, the refusal quotes the template; Q13 yes, the post card shows the labels and "post it"
 covers only those; Q14 yes, failing closed with a reason that says what to do; Q15 a stated limit,
 fixed with `sent_at` where the platform shows the time.
 
 Q16 is answered too:
-buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=35045a9a987130ccfca447232d3e79ee16911d5b4a1cb0864aaf98f96c3a050b.
+Buzz message 35045a9a9871.
 The intersection is right; a listing taken down keeps counting until replaced, which fails closed
 (a stale listing can only remove classes). Recording a takedown (an `unpost` act) is a follow-up
 item, not in this batch (future work: capsule-cli#384); if a thread later records its platform, that platform's latest post

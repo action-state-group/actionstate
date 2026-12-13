@@ -11761,7 +11761,7 @@
   {
    "case": "emit-everyday-0.3.4.json:pay-history-unchecked",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -12251,7 +12251,7 @@
   {
    "case": "emit-everyday-0.3.5.json:pay-history-unchecked",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -13023,7 +13023,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/accepted-and-fyi-same-act/step-4.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -13253,7 +13253,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/accepted-and-fyi-same-act/step-5.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -13483,7 +13483,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/accepted-and-fyi-same-act/step-6.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -13713,7 +13713,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/fyi-commit-typed/step-1.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -13943,7 +13943,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/fyi-commit-typed/step-2.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -14173,7 +14173,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/fyi-commit-typed/step-3.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -14403,7 +14403,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/fyi-commit-typed/step-4.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -14633,7 +14633,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/fyi-commit-typed/step-5.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -14863,7 +14863,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/fyi-commit/step-1.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -15093,7 +15093,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/fyi-commit/step-2.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -15323,7 +15323,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/fyi-commit/step-3.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -15553,7 +15553,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/fyi-commit/step-4.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -15783,7 +15783,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/fyi-commit/step-5.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -16013,7 +16013,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/fyi-sign/step-1.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -16243,7 +16243,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/fyi-sign/step-2.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -16473,7 +16473,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/fyi-sign/step-3.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -16703,7 +16703,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/fyi-sign/step-4.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -16933,7 +16933,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/fyi-sign/step-5.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -17163,7 +17163,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/mixed-to-the-limit/step-2.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -17393,7 +17393,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/mixed-to-the-limit/step-3.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -17623,7 +17623,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/mixed-to-the-limit/step-4.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -17853,7 +17853,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/mixed-to-the-limit/step-5.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -18083,7 +18083,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/mixed-to-the-limit/step-6.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -18313,7 +18313,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/money-in-fyi/step-4.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -18543,7 +18543,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/spend-read-no-amount-minor/step-1.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -18773,7 +18773,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/unchecked/step-1.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -19003,7 +19003,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/unchecked/step-2.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -19233,7 +19233,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/unchecked/step-3.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -19463,7 +19463,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/unchecked/step-4.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -19693,7 +19693,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/unchecked/step-5.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -19923,7 +19923,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/unreadable-outside-the-window/step-2.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -20153,7 +20153,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/window-edge/step-2.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -20383,7 +20383,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.4.json:inputs/window-edge/step-3.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -20613,7 +20613,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/accepted-and-fyi-same-act/step-4.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -20842,7 +20842,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/accepted-and-fyi-same-act/step-5.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -21071,7 +21071,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/accepted-and-fyi-same-act/step-6.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -21300,7 +21300,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/fyi-commit-typed/step-1.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -21529,7 +21529,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/fyi-commit-typed/step-2.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -21758,7 +21758,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/fyi-commit-typed/step-3.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -21987,7 +21987,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/fyi-commit-typed/step-4.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -22216,7 +22216,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/fyi-commit-typed/step-5.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -22445,7 +22445,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/fyi-commit/step-1.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -22674,7 +22674,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/fyi-commit/step-2.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -22903,7 +22903,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/fyi-commit/step-3.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -23132,7 +23132,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/fyi-commit/step-4.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -23361,7 +23361,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/fyi-commit/step-5.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -23590,7 +23590,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/fyi-sign/step-1.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -23819,7 +23819,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/fyi-sign/step-2.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -24048,7 +24048,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/fyi-sign/step-3.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -24277,7 +24277,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/fyi-sign/step-4.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -24506,7 +24506,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/fyi-sign/step-5.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -24735,7 +24735,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/mixed-to-the-limit/step-2.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -24964,7 +24964,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/mixed-to-the-limit/step-3.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -25193,7 +25193,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/mixed-to-the-limit/step-4.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -25422,7 +25422,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/mixed-to-the-limit/step-5.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -25651,7 +25651,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/mixed-to-the-limit/step-6.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -25880,7 +25880,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/money-in-fyi/step-4.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -26109,7 +26109,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/spend-read-no-amount-minor/step-1.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -26338,7 +26338,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/unchecked/step-1.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -26567,7 +26567,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/unchecked/step-2.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -26796,7 +26796,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/unchecked/step-3.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -27025,7 +27025,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/unchecked/step-4.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -27254,7 +27254,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/unchecked/step-5.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -27483,7 +27483,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/unreadable-outside-the-window/step-2.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -27712,7 +27712,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/window-edge/step-2.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -27941,7 +27941,7 @@
   {
    "case": "g3-executed-acts-vectors-everyday-0.3.5.json:inputs/window-edge/step-3.input",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "escalate",
     "constraints": [
@@ -28532,7 +28532,7 @@
   {
    "case": "undecided-act-everyday-0.3.4.json:outcome-attempted",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -28764,7 +28764,7 @@
   {
    "case": "undecided-act-everyday-0.3.4.json:spend-readable",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -28996,7 +28996,7 @@
   {
    "case": "undecided-act-everyday-0.3.4.json:unchecked",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -29590,7 +29590,7 @@
   {
    "case": "undecided-act-everyday-0.3.5.json:outcome-attempted",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -29822,7 +29822,7 @@
   {
    "case": "undecided-act-everyday-0.3.5.json:spend-readable",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
@@ -30054,7 +30054,7 @@
   {
    "case": "undecided-act-everyday-0.3.5.json:unchecked",
    "issue": "https://github.com/action-state-group/capsule-engine/issues/214",
-   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=8adc3dfecbe67cb5cc031633ff369f05b402e1dc2528e89674e0d1bfa9aecb2b). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
+   "why": "group 7: under the frozen spend.weekly/3.0.0, Go's live guard also counts readable undecided acts and unchecked acts (EM rulings (a) and G3, 2026-10-09, which 3.1.0 later wrote into the definition); the engine follows the frozen text, accepted acts only, so the live guard is stricter than the rule it pinned. Sherlock2 ruled (A), no change to Go (ops 3febd921, Buzz message 8adc3dfecbe6). Go's caps evidence carries the higher weekly_spend_minor and projected_minor; where that crosses the window limit Go fails caps where the engine passes it. The outcome then differs only under 0.3.4, where the engine allows and Go escalates; under 0.3.5 another rule already escalates both",
    "python": {
     "outcome": "allow",
     "constraints": [
