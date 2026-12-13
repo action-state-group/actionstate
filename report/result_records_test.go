@@ -13,6 +13,7 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/disclosure"
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/resultplugin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -56,11 +57,11 @@ func TestTheFixturesCalibrationClaimsCheckAgainstTheBundlesRecords(t *testing.T)
 	}
 	assert.Equal(t, 43, disclosed, "the two records the bundle discloses nothing of are withheld")
 
-	checked, err := cli.CheckResult(root.document, "", records)
+	checked, err := resultplugin.CheckResult(root.document, "", records)
 	require.NoError(t, err)
 	assert.Len(t, checked.Claims, 36)
 	assert.Equal(t, 4, calibrationClaims(checked.Claims))
-	_, err = cli.CheckResult(root.document, "", nil)
+	_, err = resultplugin.CheckResult(root.document, "", nil)
 	assert.ErrorContains(t, err, "which names no record among the records supplied")
 
 	page, err := Build(mustRead(t, outcomeBundle), View{Card: "outcome"})
@@ -192,7 +193,7 @@ func TestACloseClaimIsCheckedAgainstEveryRecordTheBundleCarries(t *testing.T) {
 	}
 
 	value, checked := bundleOf([]string{closeID, peerID}, headers)
-	result, err := cli.CheckResult(doc, "", resultRecords(value, checked))
+	result, err := resultplugin.CheckResult(doc, "", resultRecords(value, checked))
 	require.NoError(t, err)
 	var state string
 	for _, claim := range result.Claims {
@@ -208,6 +209,6 @@ func TestACloseClaimIsCheckedAgainstEveryRecordTheBundleCarries(t *testing.T) {
 		"links":       []interface{}{map[string]interface{}{"target": closeID, "type": "rebuts"}},
 	}
 	value, checked = bundleOf([]string{closeID, peerID, strings.Repeat("d", 64)}, append(append([]interface{}{}, headers...), rebuttal))
-	_, err = cli.CheckResult(doc, "", resultRecords(value, checked))
+	_, err = resultplugin.CheckResult(doc, "", resultRecords(value, checked))
 	assert.ErrorContains(t, err, "asserted AGREED but the cited Close's counterparty links read CONTESTED")
 }

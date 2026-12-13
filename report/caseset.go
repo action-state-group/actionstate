@@ -18,6 +18,7 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/resultplugin"
 	"github.com/action-state-group/checkpointed-local-log/go/mmr"
 	"github.com/action-state-group/evidencebook"
 )
@@ -311,7 +312,7 @@ func CitesCaseRecords(result []byte, recordTypes map[string]string) bool {
 // resultEvidence is every digest any claim of result cites, with the number
 // of claims citing it. It reads the document's shape (evidenceresult.Decode)
 // but not its record-dependent rules: a close or calibration claim needs the
-// records it cites, which the caller's own Result gate (cli.CheckResult)
+// records it cites, which the caller's own Result gate (resultplugin.CheckResult)
 // supplies, so a Result that passed that gate is never read here as citing
 // nothing.
 func resultEvidence(result []byte) (map[string]int, error) {
@@ -342,7 +343,7 @@ func resultEvidence(result []byte) (map[string]int, error) {
 }
 
 // CheckCaseSet checks a Result over a case set; the Result gate itself
-// (cli.CheckResult) is the caller's, run over its own records before this.
+// (resultplugin.CheckResult) is the caller's, run over its own records before this.
 // It checks that the Result cites exactly one
 // case_set, every case_bundle it cites is listed there, and every listed
 // case is cited; each listed case's bundle is checked by CheckCaseBundle
@@ -879,7 +880,7 @@ func VerifyCaseSet(bundle []byte, opts CaseSetOptions) (CaseSetCoverage, error) 
 	if err != nil {
 		return CaseSetCoverage{}, err
 	}
-	if _, err := cli.CheckResult(root.document, "", resultRecords(value, aacbundle.VerifyBundle(value).Disclosures)); err != nil {
+	if _, err := resultplugin.CheckResult(root.document, "", resultRecords(value, aacbundle.VerifyBundle(value).Disclosures)); err != nil {
 		return CaseSetCoverage{}, fmt.Errorf("the Result does not pass the Result gate: %s", cli.SafeError(err))
 	}
 	types := make(map[string]string, len(in.Sets)+len(in.Bundles))

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/resultplugin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -19,7 +20,7 @@ func TestTheRequiredCapsuleCLITakesASubjectBundle(t *testing.T) {
 	raw := mustRead(t, filepath.Join("testdata", "result", "pos-example-org-subject-bundle-result.json"))
 	doc, err := cli.DecodeBundleJSON(raw)
 	require.NoError(t, err)
-	checked, err := cli.CheckResult(doc, "", nil)
+	checked, err := resultplugin.CheckResult(doc, "", nil)
 	require.NoError(t, err)
 	assert.NotEmpty(t, checked.Claims)
 }
