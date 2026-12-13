@@ -5,13 +5,15 @@
 # downloads: a check that fetched a browser would be a surprise. With none, it
 # says how to get one and exits 1.
 set -uo pipefail
+# A CDPATH would make `cd` print the directory too.
+unset CDPATH
 root=$(cd "$(dirname "$0")/.." && pwd)
 pin=$(awk '/chrome-version:/ { print $2; exit }' "$root/.github/workflows/capsulectl.yml" 2> /dev/null)
 pin=${pin:-155.0.8059.39}
 if [[ -n "${CAPSULECTL_CHROME:-}" ]]; then
   [[ -x "$CAPSULECTL_CHROME" ]] || { echo "CAPSULECTL_CHROME=$CAPSULECTL_CHROME is not an executable" >&2; exit 1; }
   # Absolute: the tests run from capsulectl/, not from where this was called.
-  printf '%s/%s\n' "$(cd "$(dirname "$CAPSULECTL_CHROME")" && pwd)" "$(basename "$CAPSULECTL_CHROME")"
+  case $CAPSULECTL_CHROME in /*) printf '%s\n' "$CAPSULECTL_CHROME" ;; *) printf '%s/%s\n' "$PWD" "${CAPSULECTL_CHROME#./}" ;; esac
   exit 0
 fi
 case "$(uname -s)/$(uname -m)" in
@@ -21,7 +23,7 @@ case "$(uname -s)/$(uname -m)" in
 esac
 if [[ -n "$plat" ]]; then
   cache=${EB_CI_CACHE:-$HOME/Library/Caches/evidencebook-ci}
-  [[ -d "$cache" ]] && cache=$(cd "$cache" && pwd)
+  case $cache in /*) ;; *) cache=$PWD/${cache#./} ;; esac
   # The newest build that runs: a half-installed one must not hide an older good one.
   c=$(for f in "$cache"/chrome/*-"$plat"/chrome-"$plat"/"Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"; do
     [[ -f "$f" && -x "$f" ]] && printf '%s\n' "$f"

@@ -318,10 +318,10 @@ if [[ "$got" == "$fc/cache/chrome/155.0.8059.39-mac-x64/"* ]]; then printf 'ok  
 got=$(find_chrome FAKE_ARCH=arm64 CAPSULECTL_CHROME=/bin/sh)
 if [[ "$got" == /bin/sh ]]; then printf 'ok   find-chrome: CAPSULECTL_CHROME wins\n'; else
   printf 'FAIL find-chrome: CAPSULECTL_CHROME gave %s\n' "$got"; fails=$((fails + 1)); fi
-got=$(cd "$fc/bin" && find_chrome FAKE_ARCH=arm64 CAPSULECTL_CHROME=./uname)
+got=$(cd "$fc/bin" && find_chrome FAKE_ARCH=arm64 CAPSULECTL_CHROME=./uname CDPATH="$fc")
 if [[ "$got" == "$fc/bin/uname" ]]; then printf 'ok   find-chrome: a relative CAPSULECTL_CHROME comes back absolute\n'; else
   printf 'FAIL find-chrome: a relative CAPSULECTL_CHROME gave %s\n' "$got"; fails=$((fails + 1)); fi
-got=$(cd "$fc" && find_chrome FAKE_ARCH=arm64 EB_CI_CACHE=cache)
+got=$(cd "$fc" && find_chrome FAKE_ARCH=arm64 EB_CI_CACHE=cache CDPATH="$fc/bin:$fc")
 if [[ "$got" == "$fc/cache/chrome/155.0.8059.39-mac-arm64/"* ]]; then printf 'ok   find-chrome: a relative EB_CI_CACHE comes back absolute\n'; else
   printf 'FAIL find-chrome: a relative EB_CI_CACHE gave %s\n' "$got"; fails=$((fails + 1)); fi
 if ! find_chrome FAKE_ARCH=arm64 CAPSULECTL_CHROME="$fc/nope" > /dev/null && grep -q 'is not an executable' "$fc/err"; then
