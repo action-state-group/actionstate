@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -656,6 +657,16 @@ func directoryOf(pins [][2]string) (witness.Directory, error) {
 	return witness.ParseDirectory(row)
 }
 
+// pinnedWitnessName is what a pinned row is called where a page or report names
+// the witness that vouched: its endpoint's host, which the user pinned and can
+// check. A pin carries no name of its own.
+func pinnedWitnessName(endpoint string) string {
+	if u, err := url.Parse(endpoint); err == nil && u.Host != "" {
+		return u.Host
+	}
+	return endpoint
+}
+
 // directoryJSONOf is directoryOf's witnesses.json text, nil for no pins.
 func directoryJSONOf(pins [][2]string) ([]byte, error) {
 	if len(pins) == 0 {
@@ -676,7 +687,7 @@ func directoryJSONOf(pins [][2]string) ([]byte, error) {
 	rows := make([]map[string]any, 0, len(order))
 	for _, s := range order {
 		rows = append(rows, map[string]any{
-			"name": "profile-pinned witness", "endpoint": s.endpoint, "binding": s.binding,
+			"name": pinnedWitnessName(s.endpoint), "endpoint": s.endpoint, "binding": s.binding,
 			"key_ids": keys[s], "public_keys": []string{},
 		})
 	}

@@ -66,6 +66,7 @@ func TestV1ReportPageDefaultsToThePinnedWitness(t *testing.T) {
 	require.NotNil(t, got, "the default page carries the witness answer")
 	assert.Equal(t, "verified", got["status"], "%v", got)
 	assert.NotEmpty(t, got["at"])
+	assert.Equal(t, strings.TrimPrefix(endpoint, "https://"), got["witness"], "the witness is named by the endpoint host the profile pins")
 
 	// An explicit directory wins over the pin: another witness's reads failed.
 	other := writeJSON(t, `{"witnesses":[{"name":"Someone else","endpoint":"`+endpoint+`","key_ids":["`+strings.Repeat("ab", 32)+`"]}]}`)
