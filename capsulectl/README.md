@@ -39,8 +39,11 @@ Each release has, for linux/amd64, linux/arm64 and darwin/arm64:
 
 - `capsulectl-$V-$OS-$ARCH`, the core, with its own attestation bundle
   `capsulectl-$V.sigstore.json` (built by capsule-cli);
-- `capsulectl-book-$V-$OS-$ARCH` and `capsulectl-deal-$V-$OS-$ARCH`, the two
-  launchers;
+- `capsulectl-book-$V-$OS-$ARCH`, `capsulectl-deal-$V-$OS-$ARCH` and
+  `capsulectl-actionstate-$V-$OS-$ARCH`, the three launchers (the last answers
+  capsule-cli's check-plugin/v0 contract with the published rules check, run by a
+  profile's `rules_checker` pin; it installs like the others,
+  `capsulectl plugin install ./capsulectl-actionstate-$V-$P`);
 - `standard-history-$V.tar.gz`, the History card's files, which `book card`
   pages read;
 - `deal-view-$V.tar.gz`, the files of the receipt modules `capsulectl-deal`
@@ -54,8 +57,9 @@ Each release has, for linux/amd64, linux/arm64 and darwin/arm64:
   skill for both plugins' commands that an agent's host reads. The commands below do not need it, and
   [actionstate.ai/install](https://actionstate.ai/install) places it for an agent;
 - one `SHA256SUMS` over every file;
-- the plugins' attestation bundle, published under two names,
-  `capsulectl-book-$V.sigstore.json` and `capsulectl-deal-$V.sigstore.json`.
+- the plugins' attestation bundle, published under three names,
+  `capsulectl-book-$V.sigstore.json`, `capsulectl-deal-$V.sigstore.json` and
+  `capsulectl-actionstate-$V.sigstore.json`.
 
 Download the files, check them, then install:
 

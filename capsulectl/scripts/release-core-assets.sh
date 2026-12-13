@@ -81,7 +81,7 @@ if [ -f "$core_bin" ]; then
   want="capsulectl $core_version (commit $core_commit)"
   test "$got" = "$want" || { echo "the core reports \"$got\", not \"$want\"" >&2; exit 1; }
   home=$(mktemp -d)
-  for launcher in capsulectl-book capsulectl-deal; do
+  for launcher in capsulectl-book capsulectl-deal capsulectl-actionstate; do
     HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_DATA_HOME="$home/.local/share" \
       CAPSULECTL_PLUGIN_ROOTS="$home/.local/lib/capsulectl/plugins" \
       "$core_bin" plugin install "$DIST/$launcher-$VERSION-$host" > /dev/null \
