@@ -296,3 +296,11 @@ func TestDealHeldAnsweredIsNeverRefused(t *testing.T) {
 	require.ErrorContains(t, dealRunErr(t, "respond", "--request", request, "--requester", "a", "--output", out), "answered, not declined")
 	assert.NoFileExists(t, out)
 }
+
+// A backquoted phrase in a usage string becomes the flag's value placeholder,
+// so the request digest's line names no other command that way.
+func TestDealDeclineHelpPlaceholder(t *testing.T) {
+	help, err := invoke(t, "", "--profile", "deal", "deal", "decline", "--help")
+	require.NoError(t, err, help)
+	assert.Regexp(t, `--request-digest string +The held request's digest, as deal held lists it`, help)
+}
