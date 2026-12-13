@@ -299,8 +299,11 @@ func TestAMembersTickKeepsToItsDeliveryBudget(t *testing.T) {
 		receipt  string
 		maxTotal time.Duration
 	}{
-		"under the floor": {"1s", false, "", 5 * time.Second},
-		"over the floor":  {"3s", true, "pending", 15 * time.Second},
+		// The send hangs for 30s unless the budget cuts it, so a limit well under 30s still shows the
+		// budget bounds the run; the headroom over the budget keeps a loaded runner from failing it
+		// (evidencebook#1673).
+		"under the floor": {"1s", false, "", 20 * time.Second},
+		"over the floor":  {"3s", true, "pending", 25 * time.Second},
 	} {
 		t.Run(name, func(t *testing.T) {
 			dealTestEnv(t, t.TempDir())

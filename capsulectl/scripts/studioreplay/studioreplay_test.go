@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -33,14 +34,33 @@ func bins(t *testing.T) string {
 	plugins := filepath.Join(dir, "plugins")
 	require.NoError(t, os.Mkdir(plugins, 0o700))
 	for path, pkg := range map[string]string{
-		filepath.Join(dir, "capsulectl"):          "github.com/action-state-group/capsule-cli/cmd/capsulectl",
+		filepath.Join(dir, "capsulectl.real"):     "github.com/action-state-group/capsule-cli/cmd/capsulectl",
 		filepath.Join(plugins, "capsulectl-deal"): "github.com/action-state-group/evidencebook/capsulectl/cmd/capsulectl-deal",
 	} {
 		out, err := testtmp.Exec("go", "build", "-o", path, pkg)
 		require.NoError(t, err, string(out))
 	}
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "capsulectl"), []byte(retryingLauncher), 0o700))
 	return dir
 }
+
+// retryingLauncher stands in for capsulectl on the replay's PATH. capsule-cli kills a plugin that has
+// not answered its metadata handshake within a hard-coded 3 seconds, which a loaded machine can
+// exceed (evidencebook#1673). That failure comes before the command runs and writes nothing to
+// stdout, so running the command again is safe; any other failure, and a failure that persists
+// through every attempt, passes through unchanged.
+const retryingLauncher = `#!/bin/bash
+real="$(dirname "$0")/capsulectl.real"
+err=$(mktemp) || exit 1
+trap 'rm -f "$err"' EXIT
+for attempt in 1 2 3 4 5; do
+  "$real" "$@" 2>"$err"; rc=$?
+  if [ "$rc" -eq 0 ] || ! grep -q 'could not complete its start-up check (cli-plugin-metadata' "$err" || [ "$attempt" -eq 5 ]; then
+    cat "$err" >&2
+    exit "$rc"
+  fi
+done
+`
 
 // replay runs scripts/studio-replay-v1.sh with the built capsulectl on PATH.
 type replay struct {
@@ -344,4 +364,39 @@ func TestTheStudioReplayRefusesBadArguments(t *testing.T) {
 	}
 	_, err := os.Stat(filepath.Join(r.seller, "deal-store"))
 	assert.True(t, os.IsNotExist(err), "no store was made")
+}
+
+// The launcher retries only the killed start-up handshake, and passes every other outcome through.
+func TestTheRetryingLauncherRetriesOnlyTheKilledHandshake(t *testing.T) {
+	const killed = "x could not complete its start-up check (cli-plugin-metadata, signal: killed)"
+	for name, c := range map[string]struct {
+		failures int    // runs that fail with stderr before one succeeds
+		stderr   string // the failure's stderr
+		wantRC   int
+		wantRuns int
+	}{
+		"handshake killed twice then ok": {2, killed, 0, 3},
+		"handshake killed every time":    {99, killed, 1, 5},
+		"another failure is not retried": {99, "boom", 1, 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			counter := filepath.Join(dir, "n")
+			fake := "#!/bin/bash\nn=$(cat " + counter + " 2>/dev/null || echo 0); echo $((n+1)) > " + counter + "\n" +
+				"if [ \"$n\" -lt " + strconv.Itoa(c.failures) + " ]; then echo '" + c.stderr + "' >&2; exit 1; fi\necho ok\n"
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "capsulectl.real"), []byte(fake), 0o700))
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "capsulectl"), []byte(retryingLauncher), 0o700))
+			out, err := exec.Command(filepath.Join(dir, "capsulectl")).CombinedOutput()
+			rc := 0
+			if ee, ok := err.(*exec.ExitError); ok {
+				rc = ee.ExitCode()
+			} else {
+				require.NoError(t, err)
+			}
+			assert.Equal(t, c.wantRC, rc, string(out))
+			runs, rerr := os.ReadFile(counter)
+			require.NoError(t, rerr)
+			assert.Equal(t, strconv.Itoa(c.wantRuns), strings.TrimSpace(string(runs)))
+		})
+	}
 }
