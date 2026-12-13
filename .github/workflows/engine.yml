@@ -1,0 +1,359 @@
+name: engine
+
+# The engine (engine/: Go, Python and Rust) and its conformance vectors
+# (vectors/engine/), imported from capsule-engine with its history
+# (evidencebook#1291). Its jobs are the source repository's ci, conformance,
+# slow-suites and vendor-drift workflows, in this repository's pattern
+# (evidencebook#925): every pull request runs this workflow, the changes job
+# skips the rest when the pull request touches none of the push paths, and
+# `engine result` is the one check to require. Push to main and the nightly run
+# everything. engine/scripts/check.sh runs the same commands locally.
+
+on:
+  push:
+    branches: [main]
+    paths: ["engine/**", "vectors/engine/**", ".github/workflows/engine.yml", ".github/scripts/report-failure.sh"]
+  pull_request:
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push cancels a pull request's run; main's and the nightly runs queue
+# instead, so a started run always finishes and reports.
+concurrency:
+  group: engine-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: engine
+
+jobs:
+  changes:
+    # Whether a pull request touches this workflow's push paths
+    # (.github/scripts/paths-changed.sh); every other event runs everything.
+    # `drift` is whether a pull request touches a vendored copy or its script,
+    # the files that alter the vendor-drift result; push and schedule always
+    # run it, where upstream drift shows.
+    name: engine changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.changes.outputs.run }}
+      drift: ${{ steps.changes.outputs.drift }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request's merge commit and its first parent, the base.
+          fetch-depth: 2
+      - name: Changes
+        id: changes
+        working-directory: ${{ github.workspace }}
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [[ "$EVENT" != pull_request ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "drift=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # -z: git would otherwise quote a non-ASCII path, and no pattern would
+          # match it. The matchers read one path per line.
+          git diff --no-renames --name-only -z HEAD^1 HEAD > "$RUNNER_TEMP/changed.z"
+          newlines=$(set -o pipefail; LC_ALL=C tr -cd '\n' < "$RUNNER_TEMP/changed.z" | wc -c)
+          if ((newlines != 0)); then echo "a changed path holds a newline; rename it" >&2; exit 1; fi
+          LC_ALL=C tr '\0' '\n' < "$RUNNER_TEMP/changed.z" > "$RUNNER_TEMP/changed.txt"
+          run=$(bash .github/scripts/paths-changed.sh .github/workflows/engine.yml < "$RUNNER_TEMP/changed.txt")
+          [[ "$run" == true || "$run" == false ]]
+          drift=false
+          if grep -qE '^(\.github/workflows/engine\.yml|engine/python/scripts/vendor_(cpb_registry|tau2_airline_conversations)\.py|engine/python/capsule_engine/registry/|engine/python/capsule_engine/examples/data/tau2_airline/)' "$RUNNER_TEMP/changed.txt"; then drift=true; fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "drift=$drift" >> "$GITHUB_OUTPUT"
+          echo "engine push paths changed: $run; vendored copies changed: $drift" >> "$GITHUB_STEP_SUMMARY"
+
+  python:
+    name: engine python
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: install
+        run: pip install -e "./python[dev]"
+      # test_countersign_anchor.py runs the countersign module through the real
+      # recompute_statement of capsule-anchor main at #100 (capsule-engine#294, #296).
+      - name: capsule-anchor (countersign compat test)
+        run: pip install "capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@78a69853bc83c9c65b9fe79a8270b83727c55304"
+      - name: ruff
+        run: ruff check --config python/pyproject.toml .
+      # Parallel (pytest-xdist). tests/test_generate_go_packs.py (about 4
+      # minutes alone) runs in the generate-go-packs-tests job, beside this one.
+      - name: pytest
+        working-directory: engine/python
+        run: pytest -q -n auto --ignore=tests/test_generate_go_packs.py
+
+  # Every job above tests the editable install, where the checkout is on disk
+  # whatever the wheel ships. This one builds the wheel, installs it into a
+  # fresh venv with its declared dependencies, and runs the schema-backed
+  # calls from outside the checkout.
+  clean-room-wheel:
+    name: engine clean-room wheel (${{ matrix.python-version }})
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        # The lowest Python pyproject's requires-python allows, and the one the
+        # other jobs use.
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: build, install into a fresh venv, run the clean-room check
+        working-directory: engine/python
+        run: bash scripts/clean_room_wheel.sh
+
+  # The Go guard against the shared vectors (go/guard/conformance_test.go).
+  go:
+    name: engine go
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GOWORK: "off"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the race step diffs against the base
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: engine/go/go.mod
+          cache-dependency-path: engine/go/go.sum
+      - name: gofmt
+        working-directory: engine/go
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - name: vet
+        working-directory: engine/go
+        run: go vet ./...
+      - name: test
+        working-directory: engine/go
+        run: go test ./...
+      # The packages `scripts/check.sh --light` races, for this pull request's
+      # or push's changed paths. A push is compared with the commit it
+      # replaced; if that commit cannot be read, every package is raced.
+      - name: race the touched packages
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$PR_BASE" ]]; then
+            base=$(git merge-base HEAD "$PR_BASE")
+          elif git cat-file -e "$PUSH_BEFORE^{commit}"; then
+            base=$PUSH_BEFORE
+          else
+            base=""
+          fi
+          if [[ -n "$base" ]]; then
+            changed=$(git -c core.quotepath=off diff --name-only --no-renames "$base" HEAD -- . ../vectors/engine)
+            # The plan's rules name the engine tree's own root and conformance-vectors/.
+            changed=$(sed -n -e 's#^engine/##p' -e 's#^vectors/engine/#conformance-vectors/#p' <<<"$changed")
+            plan=$(scripts/check.sh --plan <<<"$changed")
+            pkgs=$(sed -n 's/^go-race //p' <<<"$plan")
+          else
+            echo "no commit to compare with: racing every package"
+            pkgs=./...
+          fi
+          if [[ -z "$pkgs" ]]; then
+            echo "no Go package to race"
+            exit 0
+          fi
+          cd go
+          echo "go test -race $pkgs"
+          # shellcheck disable=SC2086  # one word per package
+          go test -race $pkgs
+
+  # The Rust crate against the same vectors: its guard port of the inference
+  # pack to inference.json (reading the pack from go/packs) and its admission
+  # evaluator to vectors/engine/admission/v0.
+  rust:
+    name: engine rust
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The runner's rustup installs the toolchain rust/rust-toolchain.toml
+      # pins, with rustfmt and clippy.
+      - name: toolchain
+        working-directory: engine/rust
+        run: rustup toolchain install
+      - name: rustfmt
+        working-directory: engine/rust
+        run: cargo fmt --check
+      - name: clippy
+        working-directory: engine/rust
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: test
+        working-directory: engine/rust
+        run: cargo test --locked
+
+  packs:
+    name: engine packs
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: install
+        run: pip install -e "./python[dev]"
+      - name: the embedded pack tree is what the catalog generates
+        run: python scripts/generate_go_packs.py --check
+
+  # Every pack-source.yaml compiles with evidencebook-skills' pack_compile.py
+  # (pinned below) to an Evidence Contract this engine's contract validate
+  # accepts, at the definition_digest this engine computes (capsule-engine#252).
+  pack-sources:
+    name: engine pack-sources
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: action-state-group/evidencebook-skills
+          ref: e35ada800b868fba8faaec430ad2319471f8b978
+          path: evidencebook-skills
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: install
+        run: pip install -e "./python[dev]" pyyaml rfc8785
+      - name: every live pack source compiles to the pack the engine runs
+        run: python scripts/check_pack_sources.py ../evidencebook-skills
+
+  # Holds the Python engine at this commit to every expected decision in the
+  # shared vectors and runs the coverage gate (engine/docs/design/go-guard-module.md
+  # §5, §7); the Go and Rust sides of the same vectors are the go and rust jobs.
+  vectors:
+    name: engine vectors
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: install
+        run: pip install -e "./python[dev]"
+      - name: the Python engine decides every shared vector as written, and the coverage gate holds
+        run: python scripts/conformance_vectors.py --check
+      - name: the Python referee decides every shared referee vector as written
+        run: python scripts/referee_vectors.py --check
+
+  generate-go-packs-tests:
+    name: engine generate-go-packs tests
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: install
+        working-directory: engine/python
+        run: pip install -e ".[dev]"
+      - name: pytest (the module the python job leaves out)
+        working-directory: engine/python
+        run: pytest -q -n auto tests/test_generate_go_packs.py
+
+  # Checks the vendored copies against their upstreams.
+  vendor-drift:
+    name: engine vendor-drift
+    needs: [changes]
+    if: needs.changes.outputs.drift == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: action-state-group/scitt-payload-binding
+          path: scitt-payload-binding
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: sierra-research/tau2-bench
+          path: tau2-bench
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: check vendored CPB registry matches scitt-payload-binding
+        run: python python/scripts/vendor_cpb_registry.py --check ../scitt-payload-binding
+      - name: check vendored tau2-airline conversations match tau2-bench
+        run: >
+          python python/scripts/vendor_tau2_airline_conversations.py --check
+          --tau2-results-dir ../tau2-bench/data/tau2/results/final
+
+  result:
+    # One result to require in branch protection: the changes job succeeded and
+    # no job failed or was cancelled (a job it skipped counts as passed). Every
+    # job above is in `needs`, so a new job joins the result by being added here.
+    name: engine result
+    if: always()
+    needs: [changes, python, clean-room-wheel, go, rust, packs, pack-sources, vectors, generate-go-packs-tests, vendor-drift]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed or was skipped
+        working-directory: ${{ github.workspace }}
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "changes: $CHANGES; jobs: $RESULTS"
+          test "$CHANGES" = success
+          for r in $RESULTS; do [[ "$r" == success || "$r" == skipped ]]; done
+
+  report-failure:
+    # A red run on main or the nightly reaches a person the same day: it opens
+    # or comments on one issue. A cancelled run is not reported.
+    name: engine report a red main run
+    if: failure() && (github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    needs: [changes, python, clean-room-wheel, go, rust, packs, pack-sources, vectors, generate-go-packs-tests, vendor-drift]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Report on the issue
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: engine CI failed on main or nightly
+          ASSIGNEE: ${{ vars.CI_FAILURE_ASSIGNEE }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash .github/scripts/report-failure.sh

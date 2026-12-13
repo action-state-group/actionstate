@@ -25,7 +25,8 @@
 # has no term list (LEAK_LINT_TERMS, a repository secret; decided on evidencebook#1038
 # 2026-11-27: CI-only until a local list exists). With LEAK_LINT_TERMS set, the
 # base revision's scanner and allowlist read the merged tree; act never sees
-# the variable.
+# the variable. neutrality.yml likewise needs its own CI-only term list
+# (NEUTRALITY_TERMS) and is never run here (evidencebook#1291).
 #
 # Workflows: the arguments (file names under .github/workflows), else every
 # workflow with a pull_request trigger. CI_LOCAL_JOBS caps concurrent jobs
@@ -58,7 +59,8 @@ choose() {
   # leak-lint.yml needs the term list, which act never gets: the dedicated block below runs its
   # scanner, whether the workflow was chosen by name or by default.
   local keep=()
-  for f in "${wfs[@]}"; do [[ "$(basename "$f" | tr A-Z a-z)" == leak-lint.yml ]] || keep+=("$f"); done
+  # neutrality.yml needs its CI-only term list too and is not run here.
+  for f in "${wfs[@]}"; do [[ "$(basename "$f" | tr A-Z a-z)" == leak-lint.yml || "$(basename "$f" | tr A-Z a-z)" == neutrality.yml ]] || keep+=("$f"); done
   wfs=(${keep[@]+"${keep[@]}"})
   for f in "${wfs[@]}"; do [[ -f "$wfdir/$f" ]] || { echo "no workflow $wfdir/$f" >&2; exit 2; }; done
 }
@@ -83,6 +85,7 @@ if ((list)); then
   printf 'not run here:\n'
   exclusions | sed 's/^/  /'
   printf '  leak-lint (%s)\n' "$([[ -n "${LEAK_LINT_TERMS:-}" ]] && echo 'runs: LEAK_LINT_TERMS is set' || echo 'no local term list')"
+  printf '  neutrality (no local term list)\n'
   exit 0
 fi
 command -v act > /dev/null || { echo "act is not installed (brew install act)" >&2; exit 2; }

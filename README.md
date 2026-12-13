@@ -208,6 +208,12 @@ corpus's own test. It does the same for a run that files each step under
   and the evidence request interaction on both sides of it: asking,
   receiving and responding, with the same records, checkpoints and reply
   octets as this module. It is on PyPI: `pip install capsule-evidencebook`.
+- **The engine:** [`engine/`](engine/) (Go, Python and Rust) evaluates a pack
+  against records, live as a guard and after the fact as admission. It was
+  capsule-engine, imported here with its history (evidencebook#1291); its
+  [README](engine/README.md) describes it, and its conformance vectors are in
+  [`vectors/engine/`](vectors/engine/). The `engine` workflow runs its suites
+  and `engine result` is the check to require.
 - **Parity vectors** shared across implementations, all checked in CI:
   - `schemas/vendor/epistemic-types.json`: the epistemic type value set
     (`TestEpistemicTypeThreeWayParity`);
