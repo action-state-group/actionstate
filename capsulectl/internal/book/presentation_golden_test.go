@@ -3,6 +3,7 @@ package book
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 
@@ -89,4 +90,23 @@ func TestOutcomeFixtureCarriesTheContractReportBlockOnly(t *testing.T) {
 	require.Contains(t, bundle.Extensions, "contract-report/v1")
 	require.JSONEq(t, "{}", string(bundle.Extensions["contract-report/v1"]))
 	require.NotContains(t, bundle.Extensions, "outcome-report/v1")
+}
+
+// The generator writes what the fixture holds: month.py's extension for the
+// outcome kind is the empty contract-report/v1 block, and its wording pack is
+// the fixture's wording.json byte for byte, so a regenerate cannot bring the
+// older block back or drop the lines layout (evidencebook#1619).
+func TestOutcomeGeneratorMatchesTheFixture(t *testing.T) {
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Skip("python3 is not installed")
+	}
+	script := filepath.Join("..", "..", "scripts", "presentation-goldens", "month.py")
+	run := func(verb string) []byte {
+		out, err := exec.Command(python, "-I", script, verb, "outcome").Output()
+		require.NoError(t, err, "month.py %s outcome", verb)
+		return out
+	}
+	require.JSONEq(t, `{"contract-report/v1": {}}`, string(run("extension")))
+	require.Equal(t, string(mustRead(t, filepath.Join(presentationDir, "4-monthly-outcome", "wording.json"))), string(run("wording")))
 }
