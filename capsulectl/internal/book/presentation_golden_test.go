@@ -273,12 +273,27 @@ func TestOutcomeGeneratorWritesTheCalibrationClaims(t *testing.T) {
 
 // The compliance output (its Result request and its calibration records) moves
 // only when the compliance month does on purpose: it last changed when the
-// month began to state its evaluation suite, its judge pin components and its
-// rubric (evidencebook#1625). The outcome kind keeps its own output.
+// month began to seal its deployer and agent under test (x-deployment,
+// evidencebook#1681); before that, its evaluation suite, its judge pin components
+// and its rubric (evidencebook#1625). The outcome kind keeps its own output.
 func TestComplianceGeneratorOutputIsUnchanged(t *testing.T) {
 	_, _, _, out := monthRun(t, "compliance", t.TempDir())
 	sum := sha256.Sum256(out)
-	require.Equal(t, "9ca0ad18d84f1a083f6edbddc9b81e009c3aabd49c4c497e4f522aa4b1d6f49d", hex.EncodeToString(sum[:]))
+	require.Equal(t, "381be1ba0579f23ba98291e6761ac82c6554ed0b30621a9fd4cf1fa2baf8e937", hex.EncodeToString(sum[:]))
+}
+
+// The compliance Result seals who deployed the agent and which agent was
+// evaluated, as one document member (x-deployment, capsule-viewer
+// spec/contract-report-module-v1.md; evidencebook#1681), both marked synthetic.
+// The outcome Result states neither.
+func TestComplianceResultSealsDeploymentMember(t *testing.T) {
+	result, _, _, _ := monthRun(t, "compliance", t.TempDir())
+	require.Equal(t, map[string]any{
+		"deployer":         "Example Deployer (synthetic)",
+		"agent_under_test": "example-agent (synthetic)",
+	}, result["x-deployment"])
+	outcome, _, _, _ := monthRun(t, "outcome", t.TempDir())
+	require.NotContains(t, outcome, "x-deployment")
 }
 
 // The compliance month states one judge pin the way a report does: every

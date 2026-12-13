@@ -88,6 +88,11 @@ COMPLIANCE_CRITERIA = [
     ("art26.allowed_action_rules", "Every action taken is one the instructions for use allow.", "recomputed_determination"),
 ]
 EVALUATION_SUITE = "example evaluation suite (synthetic)"
+# The deployer and the agent under test the compliance Result states (x-deployment,
+# capsule-viewer spec/contract-report-module-v1.md; evidencebook#1681). The values stay
+# marked synthetic so a screenshot cannot pass for a real run.
+DEPLOYER = "Example Deployer (synthetic)"
+AGENT_UNDER_TEST = "example-agent (synthetic)"
 # The page words it "v{version}, one for the whole pack", so the version
 # carries no "v" of its own.
 RUBRIC_VERSION = "1 (synthetic)"
@@ -275,6 +280,9 @@ def result_request(kind: str, ids: dict[str, str]) -> dict:
             "suites": [{"name": EVALUATION_SUITE, "cases": len(cases(kind))}],
             "cases_not_stating": 0,
         }
+        # The producer's statement of who deployed the agent and which agent was
+        # evaluated, one document member; display-only, no sealed record checks it.
+        result["x-deployment"] = {"deployer": DEPLOYER, "agent_under_test": AGENT_UNDER_TEST}
     references = [{"Type": "agent-action-capsule", "DigestAlg": "SHA-256", "Digest": ids[key], "CitationPurpose": "acted_on"} for key in cited]
     return {
         "spec_version": "capsule-seal-request/v1",
