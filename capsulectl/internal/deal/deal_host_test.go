@@ -311,15 +311,19 @@ func TestAMembersTickKeepsToItsDeliveryBudget(t *testing.T) {
 			hostDir, _, _ := hostWith(t)
 			joinedProfile(t, "member", hostDir)
 			old := dealSendToHostWitness
+			runStart := time.Now()
+			oldNow := dealDeliverNow
+			dealDeliverNow = func() time.Time { return runStart }
+			t.Cleanup(func() { dealDeliverNow = oldNow })
 			var sent atomic.Int32
 			dealSendToHostWitness = func(ctx context.Context, _ hostSettings, _ []byte) (evidencebook.WitnessReceipt, error) {
 				sent.Add(1)
-				// The request's deadline is the budget at most, whatever the load: a send given a longer
-				// one would pass the loose wall-clock limit below.
+				// The request's deadline is exactly the budget past the run's start, whatever the load: a
+				// send given a longer one would pass the loose wall-clock limit below.
 				budget, _ := time.ParseDuration(c.budget)
 				dl, ok := ctx.Deadline()
 				assert.True(t, ok, "the request has a deadline")
-				assert.LessOrEqual(t, time.Until(dl), budget, "the deadline is the delivery budget")
+				assert.True(t, dl.Equal(runStart.Add(budget)), "the deadline is the delivery budget: %v", dl)
 				select {
 				case <-ctx.Done():
 					return evidencebook.WitnessReceipt{}, ctx.Err()
