@@ -262,6 +262,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/plugins"
           chmod 755 "$RUNNER_TEMP/plugins"
           (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
+          (cd .deps/capsule-cli && for n in contract judge calibration result settlement; do go build -o "$RUNNER_TEMP/plugins/capsulectl-$n" "./cmd/capsulectl-$n"; done)  # the base verbs moved to plugins (capsule-cli#837)
           (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
       - name: the three grades, end to end
         run: |
@@ -352,6 +353,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/plugins"
           chmod 755 "$RUNNER_TEMP/plugins"
           (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
+          (cd .deps/capsule-cli && for n in contract judge calibration result settlement; do go build -o "$RUNNER_TEMP/plugins/capsulectl-$n" "./cmd/capsulectl-$n"; done)  # the base verbs moved to plugins (capsule-cli#837)
           (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
         if: matrix.part == 'obligations-guide'
@@ -451,6 +453,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/plugins"
           chmod 755 "$RUNNER_TEMP/plugins"
           (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
+          (cd .deps/capsule-cli && for n in contract judge calibration result settlement; do go build -o "$RUNNER_TEMP/plugins/capsulectl-$n" "./cmd/capsulectl-$n"; done)  # the base verbs moved to plugins (capsule-cli#837)
           (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-deal" ./cmd/capsulectl-deal)
       - name: the Studio over the x-deal-v1 replay store, a skip failing the job
         run: |
@@ -761,6 +764,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/plugins"
           chmod 755 "$RUNNER_TEMP/plugins"
           (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
+          (cd .deps/capsule-cli && for n in contract judge calibration result settlement; do go build -o "$RUNNER_TEMP/plugins/capsulectl-$n" "./cmd/capsulectl-$n"; done)  # the base verbs moved to plugins (capsule-cli#837)
           (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-deal" ./cmd/capsulectl-deal \
             && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
           (cd engine/go && go build -o "$RUNNER_TEMP/bin/capsule-engine" ./cmd/capsule-engine)

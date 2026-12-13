@@ -434,6 +434,12 @@ plugins() {
   d=$(mktemp -d "$tmp/plugins.XXXX")
   chmod 755 "$d"
   for p in "$@"; do install -m 755 "${p#*=}" "$d/${p%%=*}"; done
+  # capsule-cli's base capsulectl no longer carries these verbs: they are plugins built from the same main (capsule-cli#837)
+  local cli n
+  cli=$(main_sha capsule-cli)
+  for n in contract judge calibration result settlement; do
+    install -m 755 "$(gobuild "$(checkout capsule-cli "$cli")" "capsulectl-$n" "$cli" "./cmd/capsulectl-$n")" "$d/capsulectl-$n"
+  done
   printf '%s\n' "$d"
 }
 
