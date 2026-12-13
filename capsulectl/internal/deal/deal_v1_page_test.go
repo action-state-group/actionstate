@@ -188,9 +188,11 @@ func TestPresentationV1ReceiptPage(t *testing.T) {
 	// Rung 7 of the ladder says it once (capsule-viewer#796, 145aadc5, which
 	// removed the file-scoped witness line).
 	require.Len(t, got.Rung7, 1, "the ladder's witness rung is drawn once")
-	assert.Equal(t, "NOT_PRESENT", got.Rung7[0].Status, "rung 7 is not passed: no witness receipt is carried")
-	assert.Contains(t, got.Rung7[0].Text, "this bundle carries no witness receipt")
-	assert.Contains(t, got.Text, "No outside witness has vouched for this log")
+	// capsule-viewer 0.36.0 (#1443, #1444): the verifier's report gives no
+	// answer for the witness check, so the page says it did not check.
+	assert.Equal(t, "NOT_CHECKED", got.Rung7[0].Status, "rung 7 is not passed: the page did not check the witness")
+	assert.Contains(t, got.Rung7[0].Text, "This page did not check whether a witness vouched for this log")
+	assert.Contains(t, got.Text, "This page did not check whether a witness vouched for this log")
 	// "About this file" names both wording packs in one Words row
 	// (evidencebook#956, capsule-viewer#1311).
 	require.Len(t, got.Words, 1, "About this file has one Words row")

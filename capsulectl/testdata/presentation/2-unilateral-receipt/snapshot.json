@@ -20,6 +20,7 @@
   },
   "evidence_ids": [
     "01dc5045cc2b7d27d795bcfb4fcecceed65baef161f01d0c2f1ae9d7f92b3b7b",
+    "04e001abbf7244f9306cb7d8430d4ba273952cfba6bf71c2b87d104187e1134c",
     "217152bdb0dfc88058e4942d2f013df3ee762ae5588eb1898fe08c09718b916e",
     "2807de5bc0825a329a765af96abf62541ebe482acc63d7fc46d4bf5603d3e3ef",
     "3e2b19649d184b6100e91fbb1d252a0387f6248c66502b9df94acd4f164c92c1",
@@ -27,15 +28,13 @@
     "a0f735f22e1da6d61950e242dfc06c0e32e82d957dd2c1593f29e2ebca349aa3",
     "a3b2cb290725bf09ada6a8d1d2aaa97834ad9a24745a7c096d62ba7242c62ef6",
     "b9fe9c2c55817b165602542d25a17fd3a498868a9d81b07adac297835d7013f1",
-    "dc195aaac9aabda686682bfb6d4f2a84c1544e48698721ede16d25d88c51d9e8",
-    "f1ad8ab0b1df6d06b0374a4f7aa6a888052e5a50c725e58113f30bd0a6b5b487"
+    "dc195aaac9aabda686682bfb6d4f2a84c1544e48698721ede16d25d88c51d9e8"
   ],
   "text": [
     "Incomplete",
-    "No outside witness has vouched for this log",
+    "This page did not check whether a witness vouched for this log",
     "10 of 10 checks passed · 6 top-level records",
     "How this page was checked",
-    "No witness this verifier trusts has vouched for this log: this file checks only against its holder's own signatures. Without such a receipt for its checkpoint, it could be a private copy of the log.",
     "How much to show",
     "Summary",
     "Review",
@@ -385,9 +384,9 @@
     "7",
     "Witness receipt · registration",
     "SCITT Signed Statement + Receipt",
-    "NOT_PRESENT",
-    "NOT_PRESENT",
-    "this bundle carries no witness receipt",
+    "NOT_CHECKED",
+    "NOT_CHECKED",
+    "This page did not check whether a witness vouched for this log",
     "A third party saw this checkpoint and the id was registered on a transparency log. Together they make attestation_mode: anchored. Not: that the witness read the contents.",
     "agent-action-capsule verify --transparent STATEMENT --issuer-key PEM --log-key PEM",
     "8",
@@ -491,9 +490,9 @@
     "·",
     "Covered by the file's fingerprint; not interpreted by this page's checks",
     "Witness",
-    "self-witnessed: no transparency-service receipt",
+    "This page did not check whether a witness vouched for this log",
     "Verified by",
-    "this page's code: @action-state-group/capsule-viewer 0.35.0 at a27f50aab245, verifier @action-state-group/agent-action-capsule 0.18.0 with cll 0.4.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
+    "this page's code: @action-state-group/capsule-viewer 0.36.0 at cb7681d75e42, verifier @action-state-group/agent-action-capsule 0.19.0 with cll 0.6.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
     "Who sealed these records",
     "Produced by",
     "capsulectl 0.1.0-dev (unknown)",
@@ -502,7 +501,7 @@
     "This page's words: wording pack",
     "capsuleviewer.receipt.wording.en/v1",
     ", sha256",
-    "f1ad8ab0b1df6d06b0374a4f7aa6a888052e5a50c725e58113f30bd0a6b5b487",
+    "04e001abbf7244f9306cb7d8430d4ba273952cfba6bf71c2b87d104187e1134c",
     "."
   ]
 }
