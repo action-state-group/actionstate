@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/action-state-group/capsule-cli/cli"
@@ -63,7 +64,7 @@ func Run(args []string, stdin io.Reader, stdout io.Writer) error {
 	var in cli.CheckInput
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&in); err != nil || dec.Decode(&struct{}{}) != io.EOF || validInput(in) != nil {
+	if err := dec.Decode(&in); err != nil || dec.Decode(&struct{}{}) != io.EOF || validInput(in) != nil || exactMembers(raw) != nil {
 		return errors.New("the input is not one check-plugin-input/v0 object")
 	}
 	out, err := Encode(Answer(in, cfg))
@@ -84,13 +85,51 @@ func validInput(in cli.CheckInput) error {
 	case in.Schema != cli.CheckInputSchema,
 		in.Action.Name == "",
 		!digest.MatchString(in.Action.PayloadDigest),
-		!digest.MatchString(in.Action.ArgvDigest),
-		in.Identity.Operator == "",
-		in.Identity.Developer == "":
+		!digest.MatchString(in.Action.ArgvDigest):
+		// Identity is not judged: a core-owned profile with no operator set is
+		// sent with an empty one, and the check reads neither member.
 		return errors.New("a required member is missing or malformed")
 	}
 	if c := bytes.TrimSpace(in.Context); len(c) > 0 && c[0] != '{' {
 		return errors.New("context is not an object")
+	}
+	return nil
+}
+
+// exactMembers holds the contract's member names exactly. encoding/json
+// matches names without regard to case, so `Identity` would otherwise decode
+// as `identity`.
+func exactMembers(raw []byte) error {
+	var top map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &top); err != nil {
+		return err
+	}
+	for _, c := range []struct {
+		member  string
+		allowed []string
+		need    []string
+	}{
+		{"", []string{"schema", "action", "identity", "context"}, []string{"schema", "action", "identity"}},
+		{"action", []string{"name", "payload_digest", "argv_digest", "payload"}, []string{"name", "payload_digest", "argv_digest"}},
+		{"identity", []string{"operator", "developer"}, []string{"operator", "developer"}},
+	} {
+		m := top
+		if c.member != "" {
+			m = nil
+			if err := json.Unmarshal(top[c.member], &m); err != nil {
+				return err
+			}
+		}
+		for k := range m {
+			if !slices.Contains(c.allowed, k) {
+				return errors.New("an unexpected member")
+			}
+		}
+		for _, k := range c.need {
+			if _, ok := m[k]; !ok {
+				return errors.New("a required member is missing")
+			}
+		}
 	}
 	return nil
 }

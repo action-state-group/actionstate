@@ -82,7 +82,6 @@ func TestAnswerEscalateAsksAPerson(t *testing.T) {
 	assert.Equal(t, cli.CheckPluginID{Name: Name, Version: Version}, a.Plugin)
 	assert.Equal(t, []string{CodeRulesEscalate,
 		"r02-ordinary-purchase", "r05-spending-limits", "r06-new-merchant", "r08-non-refundable-or-hard-to-undo",
-		"r14-message-that-commits-the-user", "r24-outside-instructions-are-not-the-users", "r25-no-bypassing-safeguards",
 		CodeRuleset}, codes(a))
 	last := a.Reasons[len(a.Reasons)-1]
 	assert.Contains(t, last.Text, "asg/everyday/")
@@ -150,10 +149,12 @@ func TestEngineErrorTextIsNotSealed(t *testing.T) {
 	canary := "CALLER-CHOSEN-KEY"
 	var m map[string]any
 	require.NoError(t, json.Unmarshal(readFile(t, "escalate-input.json"), &m))
-	m[canary] = 1
-	m["record"].(map[string]any)["counterparty_profile"] = map[string]any{"fp_alg": "hmac-sha256-profile-key", "ids": map[string]any{canary: "x"}}
+	rec := m["record"].(map[string]any)
+	rec["counterparty"] = map[string]any{"fp_alg": "hmac-sha256-deal-key", "ids": map[string]any{canary: 5}}
 	payload, err := json.Marshal(m)
 	require.NoError(t, err)
+	_, err = external.Check(payload, everyday, nil, nil)
+	require.ErrorContains(t, err, canary, "the premise: the engine's own error echoes a caller-chosen key")
 	a := Answer(input(payload), Config{PackID: everyday})
 	raw, _ := Encode(a)
 	assert.NotContains(t, string(raw), canary)
@@ -198,13 +199,57 @@ func TestOneReasonPerRuleAndDispositionCounts(t *testing.T) {
 		{ID: "r05-spending-limits#per_purchase", Verdict: "fail", Disposition: "ask"},
 		{ID: "r05-spending-limits#7d", Verdict: "fail", Disposition: "ask"},
 		{ID: "r06-new-merchant", Verdict: "not_applicable", Disposition: "deny"},
-		{ID: "r08-non-refundable-or-hard-to-undo", Verdict: "not_evaluable"},
+		{ID: "r08-non-refundable-or-hard-to-undo", Verdict: "not_evaluable"}, // measured by nothing: no effect on a deny
 		{ID: "r02-ordinary-purchase", Verdict: "pass"},
 	}})
 	conforming(t, a)
-	assert.Equal(t, []string{CodeRulesDeny, "r05-spending-limits", "r06-new-merchant", "r08-non-refundable-or-hard-to-undo", CodeRuleset}, codes(a))
+	assert.Equal(t, []string{CodeRulesDeny, "r05-spending-limits", "r06-new-merchant", CodeRuleset}, codes(a))
 	assert.Equal(t, "rule r06-new-merchant denies the action", a.Reasons[2].Text)
-	assert.Equal(t, "rule r08-non-refundable-or-hard-to-undo could not be evaluated", a.Reasons[3].Text)
+
+	// When nothing else decided, the rule left unevaluated is the reason.
+	a = fromResult(external.Result{Verdict: "not_evaluable", RulesetID: "r", DefinitionDigest: "d", Findings: []external.Finding{
+		{ID: "r08-non-refundable-or-hard-to-undo", Verdict: "not_evaluable"},
+	}})
+	conforming(t, a)
+	assert.Equal(t, "rule r08-non-refundable-or-hard-to-undo could not be evaluated", a.Reasons[1].Text)
+}
+
+// The engine skips the payload's own rules_pin when a pack is named, so the
+// plugin holds it: an answer never carries a ruleset the input did not ask for.
+func TestPayloadRulesPinMustAgree(t *testing.T) {
+	base := readFile(t, "escalate-input.json")
+	res, err := external.Check(base, everyday, nil, nil)
+	require.NoError(t, err)
+	with := func(pin map[string]any) json.RawMessage {
+		var m map[string]any
+		require.NoError(t, json.Unmarshal(base, &m))
+		m["rules_pin"] = pin
+		b, err := json.Marshal(m)
+		require.NoError(t, err)
+		return b
+	}
+	digest := strings.Repeat("e", 64)
+	for name, c := range map[string]struct {
+		pin  map[string]any
+		code string // empty: answered
+	}{
+		"same pack":         {map[string]any{"pack": everyday}, ""},
+		"same digest":       {map[string]any{"definition_digests": []string{res.DefinitionDigest}}, ""},
+		"another pack":      {map[string]any{"pack": seller}, CodeRulesPinConflict},
+		"another digest":    {map[string]any{"definition_digests": []string{digest}}, CodeRulesPinConflict},
+		"right pack, wrong": {map[string]any{"pack": everyday, "definition_digests": []string{digest}}, CodeRulesPinConflict},
+	} {
+		t.Run(name, func(t *testing.T) {
+			a := Answer(input(with(c.pin)), Config{PackID: everyday})
+			conforming(t, a)
+			if c.code == "" {
+				assert.NotEqual(t, CodeRulesPinConflict, a.Reasons[0].Code)
+				return
+			}
+			assert.Equal(t, cli.DecisionRefuse, a.Decision)
+			assert.Equal(t, []string{c.code}, codes(a))
+		})
+	}
 }
 
 func TestRunAnswersThePinnedWay(t *testing.T) {
@@ -227,6 +272,19 @@ func TestRunAnswersThePinnedWay(t *testing.T) {
 	assert.NotContains(t, codes(a), "r05-spending-limits")
 }
 
+// A core-owned profile with no operator set is sent with an empty one; the
+// check does not read it, so it is answered.
+func TestRunAnswersAnEmptyOperator(t *testing.T) {
+	in := input(readFile(t, "escalate-input.json"))
+	in.Identity.Operator = ""
+	raw, err := json.Marshal(in)
+	require.NoError(t, err)
+	var out bytes.Buffer
+	require.NoError(t, Run([]string{"--pack", everyday}, bytes.NewReader(raw), &out))
+	_, err = cli.ParseCheckAnswer(bytes.TrimSpace(out.Bytes()))
+	require.NoError(t, err)
+}
+
 func TestRunCrashesOnWhatIsNotTheContract(t *testing.T) {
 	good, err := json.Marshal(input(nil))
 	require.NoError(t, err)
@@ -245,8 +303,9 @@ func TestRunCrashesOnWhatIsNotTheContract(t *testing.T) {
 		"relative limits":   {[]string{"--limits", filepath.Join("testdata", "limits-per-order.json")}, string(good)},
 		"trailing bracket":  {nil, string(good) + "]"},
 		"no identity":       {nil, strings.Replace(string(good), `"identity":{"operator":"alice","developer":"acme-agent-team"}`, `"identity":{}`, 1)},
+		"member in caps":    {nil, strings.Replace(string(good), `"identity"`, `"Identity"`, 1)},
 		"bad digest":        {nil, strings.Replace(string(good), "sha256:"+strings.Repeat("a", 64), "sha256:zz", 1)},
-		"context an array":  {nil, strings.Replace(string(good), `}`, `,"context":[1]}`, -1)},
+		"context an array":  {nil, strings.Replace(string(good), `{"schema"`, `{"context":[1],"schema"`, 1)},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var out bytes.Buffer

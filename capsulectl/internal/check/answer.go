@@ -24,6 +24,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 
@@ -44,16 +45,17 @@ const MaxInput = 64 << 20
 
 // Reason codes the plugin gives. A code for a rule is the rule's pack id.
 const (
-	CodePayloadRequired = "payload_required"
-	CodeInputInvalid    = "input_invalid"
-	CodeCheckFailed     = "check_failed"
-	CodeLimitsInvalid   = "limits_invalid"
-	CodePackRequired    = "pack_required"
-	CodeRulesDeny       = "rules_deny"
-	CodeRulesEscalate   = "rules_escalate"
-	CodeNotEvaluable    = "not_evaluable"
-	CodeRulesPass       = "rules_pass"
-	CodeRuleset         = "ruleset"
+	CodePayloadRequired  = "payload_required"
+	CodeInputInvalid     = "input_invalid"
+	CodeCheckFailed      = "check_failed"
+	CodeLimitsInvalid    = "limits_invalid"
+	CodePackRequired     = "pack_required"
+	CodeRulesPinConflict = "rules_pin_conflict"
+	CodeRulesDeny        = "rules_deny"
+	CodeRulesEscalate    = "rules_escalate"
+	CodeNotEvaluable     = "not_evaluable"
+	CodeRulesPass        = "rules_pass"
+	CodeRuleset          = "ruleset"
 )
 
 // Config is what the user's pin fixes. The caller's input cannot change it.
@@ -100,7 +102,31 @@ func Answer(in cli.CheckInput, cfg Config) cli.CheckAnswer {
 		// sealed; the reason names the possible causes instead.
 		return refuse(CodeInputInvalid, "the payload is not a valid external-check-input/v0 document, or the pin names a pack, period or limits the check does not accept for it; nothing was checked")
 	}
+	if !pinHolds(in.Action.Payload, res) {
+		return refuse(CodeRulesPinConflict, "the payload's rules_pin names a pack or definition digest other than the pack the pin runs; nothing was allowed")
+	}
 	return fromResult(res)
+}
+
+// pinHolds says whether the payload's own rules_pin, when it has one, agrees
+// with the ruleset that ran. The engine skips that pin when a pack is named,
+// so an answer could otherwise carry a digest the input did not ask for. The
+// payload was accepted by the engine's schema, so a malformed pin cannot be
+// here.
+func pinHolds(payload []byte, res external.Result) bool {
+	var p struct {
+		Pin *struct {
+			Pack    string   `json:"pack"`
+			Digests []string `json:"definition_digests"`
+		} `json:"rules_pin"`
+	}
+	if json.Unmarshal(payload, &p) != nil || p.Pin == nil {
+		return true
+	}
+	if p.Pin.Pack != "" && p.Pin.Pack != res.RulesetID {
+		return false
+	}
+	return len(p.Pin.Digests) == 0 || slices.Contains(p.Pin.Digests, res.DefinitionDigest)
 }
 
 func fromResult(res external.Result) cli.CheckAnswer {
@@ -116,7 +142,11 @@ func fromResult(res external.Result) cli.CheckAnswer {
 		// A rule counts when it fails or cannot be evaluated, or when the
 		// engine's own disposition says it moved the decision (a rule can be
 		// not_applicable and still deny).
-		if f.Verdict != "fail" && f.Verdict != "not_evaluable" && f.Disposition == "" {
+		// A rule left unevaluated is a reason only when nothing else decided:
+		// the engine reports a rule no check measures as not_evaluable with
+		// no effect on the decision.
+		notEvaluated := f.Verdict == "not_evaluable" && res.Verdict == "not_evaluable"
+		if f.Verdict != "fail" && !notEvaluated && f.Disposition == "" {
 			continue
 		}
 		id, _, _ := strings.Cut(f.ID, "#")
