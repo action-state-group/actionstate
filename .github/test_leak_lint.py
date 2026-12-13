@@ -368,6 +368,27 @@ def test_allowlist_accepts_a_markdown_heading_line(tmp_path):
     assert result.returncode == 0, result.stdout
 
 
+def test_allowlist_accepts_a_line_that_starts_with_a_comment_mark(tmp_path):
+    # A YAML comment ("# note [an-old-fixed-task-id]") would be dropped as an allowlist
+    # comment, so the entry is written with a leading backslash, `\\# note ...`.
+    repo = _init_repo(tmp_path)
+    _write(repo, "fixture.yaml", "# note [an-old-fixed-task-id] kept\nkey: [an-old-fixed-task-id]\n")
+    _write(repo, ".github/leak_lint_allowlist.txt", "\\# note [an-old-fixed-task-id] kept\n")
+    _commit_all(repo)
+    result = _run(repo, trusted_allowlist=True)
+    assert result.returncode == 1, result.stdout  # the second line is still a hit
+    assert "fixture.yaml:1:" not in result.stdout and "fixture.yaml:2:" in result.stdout, result.stdout
+
+
+def test_a_comment_line_in_the_allowlist_is_not_an_entry(tmp_path):
+    repo = _init_repo(tmp_path)
+    _write(repo, "fixture.yaml", "# note [an-old-fixed-task-id] kept\n")
+    _write(repo, ".github/leak_lint_allowlist.txt", "# note [an-old-fixed-task-id] kept\n")
+    _commit_all(repo)
+    result = _run(repo, trusted_allowlist=True)
+    assert result.returncode == 1 and "fixture.yaml:1:" in result.stdout, result.stdout
+
+
 def test_untrusted_allowlist_cannot_suppress_a_term_hit(tmp_path):
     repo = _init_repo(tmp_path)
     text = "Historical record: SYNTHETIC_QUEUE_WORD\n"
