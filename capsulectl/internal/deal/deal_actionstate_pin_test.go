@@ -133,7 +133,7 @@ func TestAnActionstatePinChecksAsTheEnginePinDoes(t *testing.T) {
 }
 
 // The send runs the pinned checker again, on the original arguments: limits
-// lowered after the check refuse it, and nothing is sent.
+// lowered after the person approved the check refuse it, and nothing is sent.
 func TestAnActionstatePinIsRunAgainAtSend(t *testing.T) {
 	h := everydayBuyer(t)
 	_, launcher := checkerPins(t)
@@ -143,13 +143,19 @@ func TestAnActionstatePinIsRunAgainAtSend(t *testing.T) {
 	pinChecker(t, map[string]any{"command": []string{launcher, "guard", "check", "--limits", "limits.json"}})
 	out := everydayPayCheck(t, h.dealID, 6000, v1LnHash)
 	assertCaps(t, out, "per_purchase", "pass", 7000, 6000)
+	check := out["check_id"].(string)
+	require.Equal(t, "pause", out["verdict"], "a first payment asks")
+	_, err := answer(t, h.dealID, check, "Buy anyway", shownCard(t, out["card"].(string)))
+	require.NoError(t, err)
+	send := []string{"settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash"}
 
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "limits.json"), []byte(everydayLimits(5000, 10000)), 0o600))
-	err := dealRunErr(t, "settle", "--deal", h.dealID, "--check", out["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
-	assert.ErrorContains(t, err, "its verdict has no sealed approval")
+	err = dealRunErr(t, send...)
+	assert.ErrorContains(t, err, "r05-spending-limits")
+	noSideEffect(t, h, check)
 
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "limits.json"), []byte(everydayLimits(7000, 10000)), 0o600))
-	payOn(t, h.dealID, out)
+	dealRun(t, send...)
 }
 
 // A caps finding carries the pinned file's figure, so a host that expects
