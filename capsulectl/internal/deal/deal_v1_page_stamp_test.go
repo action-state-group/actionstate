@@ -108,7 +108,7 @@ func TestAV1ReportPageStampsOnlyYourOwnCopy(t *testing.T) {
 			assert.NotContains(t, checkOf(t, plainReport, name), "by", share[0]+" "+name)
 			assert.NotContains(t, checkOf(t, plainReport, name), "at", share[0]+" "+name)
 		}
-		shared, err := v1ReportPage(t.Context(), bundle, "capsulectl deal verify --bundle copy.json", nil, "", nil, false, false)
+		shared, err := v1ReportPage(t.Context(), bundle, "capsulectl deal verify --bundle copy.json", nil, "", nil, false, false, nil)
 		require.NoError(t, err, share[0])
 		report := pageVerifyReport(t, shared)
 		for _, name := range append([]string{"witnesses"}, pageChecks...) {

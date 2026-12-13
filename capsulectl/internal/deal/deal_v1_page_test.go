@@ -40,6 +40,16 @@ func pageVerifyReport(t *testing.T, page []byte) map[string]any {
 }
 
 // pageBootstrapData is the one JSON value after the page bootstrap's prefix.
+// pageBootstrapField is one field of the page's bootstrap data, as written.
+func pageBootstrapField(t *testing.T, page []byte, name string) json.RawMessage {
+	t.Helper()
+	var fields map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(pageBootstrapData(t, page), &fields))
+	field, ok := fields[name]
+	require.True(t, ok, "the bootstrap data has %q", name)
+	return field
+}
+
 func pageBootstrapData(t *testing.T, page []byte) json.RawMessage {
 	t.Helper()
 	_, rest, ok := bytes.Cut(page, []byte("globalThis.capsulectlDealPage = Object.freeze("))
@@ -300,7 +310,7 @@ func TestV1ReportPageCarriesTheWitnessedResultOnly(t *testing.T) {
 	require.NoError(t, err)
 	dir, err := filepath.Abs(filepath.Join(witnessedVectors, "witnesses.json"))
 	require.NoError(t, err)
-	page, err := v1ReportPage(t.Context(), keep, "capsulectl deal verify --bundle receipt.html", proof, dir, nil, false, true)
+	page, err := v1ReportPage(t.Context(), keep, "capsulectl deal verify --bundle receipt.html", proof, dir, nil, false, true, nil)
 	require.NoError(t, err)
 	report := pageVerifyReport(t, page)
 	var entry map[string]any
@@ -315,7 +325,7 @@ func TestV1ReportPageCarriesTheWitnessedResultOnly(t *testing.T) {
 	// (evidencebook#1073).
 	listed := filepath.Join(t.TempDir(), "witnesses.json")
 	require.NoError(t, os.WriteFile(listed, []byte(`{"witnesses":[{"name":"Action State's witness","endpoint":"https://witness.agentactioncapsule.org","key_ids":["39bb654c9dc0afe1c0edef0deffaa69099b8518836c9ba26e0491535840f96b5"],"independent_of":["`+strings.Repeat("a1", 32)+`"]}]}`), 0o600))
-	listedPage, err := v1ReportPage(t.Context(), keep, "capsulectl deal verify --bundle receipt.html", proof, listed, nil, false, true)
+	listedPage, err := v1ReportPage(t.Context(), keep, "capsulectl deal verify --bundle receipt.html", proof, listed, nil, false, true, nil)
 	require.NoError(t, err)
 	assert.Equal(t, []any{strings.Repeat("a1", 32)}, v1EntryOf(t, pageVerifyReport(t, listedPage))["witnessed"].(map[string]any)["independent_of"])
 	m := regexp.MustCompile(`<script type="application/json">([\s\S]*?)</script>`).FindSubmatch(page)
@@ -368,7 +378,7 @@ func TestV1ReportPageSaysAnUnmarkedWitnessIsNotListed(t *testing.T) {
 	require.NoError(t, err)
 	unmarked := filepath.Join(t.TempDir(), "witnesses.json")
 	require.NoError(t, os.WriteFile(unmarked, []byte(`{"witnesses":[{"name":"Action State's witness","endpoint":"https://witness.agentactioncapsule.org","key_ids":["39bb654c9dc0afe1c0edef0deffaa69099b8518836c9ba26e0491535840f96b5"]}]}`), 0o600))
-	page, err := v1ReportPage(t.Context(), keep, "capsulectl deal verify --bundle receipt.html", proof, unmarked, nil, false, true)
+	page, err := v1ReportPage(t.Context(), keep, "capsulectl deal verify --bundle receipt.html", proof, unmarked, nil, false, true, nil)
 	require.NoError(t, err)
 	assert.Equal(t, map[string]any{"status": "verified", "witness": "Action State's witness", "at": "2026-11-25T14:41:19Z", "independent_of": []any{}},
 		v1EntryOf(t, pageVerifyReport(t, page))["witnessed"], "no own_witness without the mark")

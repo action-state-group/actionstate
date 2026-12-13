@@ -2044,7 +2044,7 @@ func dealNoteCommand() *cobra.Command {
 				switch {
 				case settlementKind == noteKindPaymentReceived:
 					cli.Speak(out, s.p, func(w cli.Wording) cli.Narration {
-						if amount := receivedAmount(ev.Evidence.Settlement); amount != "" {
+						if amount := receivedMoney(ev.Evidence.Settlement); amount != "" {
 							return line(w.Line("say.payment_received.amount", cli.V{"amount": amount}))
 						}
 						return line(w.Line("say.payment_received", nil))
