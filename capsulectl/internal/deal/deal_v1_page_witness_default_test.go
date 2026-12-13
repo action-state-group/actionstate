@@ -34,7 +34,7 @@ func TestV1ReportPageDefaultsToThePinnedWitness(t *testing.T) {
 	public, key, err := ed25519.GenerateKey(rand.Reader)
 	require.NoError(t, err)
 	keyID := hex.EncodeToString(public)
-	endpoint, _ := countingWitness(t)
+	endpoint, connections := countingWitness(t)
 	dealFixture(t)
 	h := agreedBoth(t, func(k string) string {
 		return strings.Replace(disputeOffer(k, "auto:twin"), `"witnesses": []`, `"witnesses": [{"key_id": "`+keyID+`"}]`, 1)
@@ -60,7 +60,9 @@ func TestV1ReportPageDefaultsToThePinnedWitness(t *testing.T) {
 	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
 	witnessLastStamp(t, endpoint, key, cli.Clock().UTC().Truncate(time.Second))
 
+	before := connections.Load()
 	got := witnessedStatusOf(t, page())
+	assert.Equal(t, before, connections.Load(), "the check is offline: the witness is not contacted")
 	require.NotNil(t, got, "the default page carries the witness answer")
 	assert.Equal(t, "verified", got["status"], "%v", got)
 	assert.NotEmpty(t, got["at"])

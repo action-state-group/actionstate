@@ -158,6 +158,8 @@ func (s *dealSession) v1PageWitness(ctx context.Context, c *cobra.Command, d *v1
 		if dir, err = witness.ParseDirectory(raw); err != nil {
 			return nil, "", noop, err
 		}
+		// The directory holds only the pinned witnesses' endpoints and public
+		// keys; the verify run reads it offline.
 		tmp, err := os.MkdirTemp("", "capsulectl-deal-witness-")
 		if err != nil {
 			return nil, "", noop, err
