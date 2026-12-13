@@ -74,9 +74,9 @@ type Config struct {
 // decisions maps the engine's verdict to the contract's decision. A verdict
 // the table does not hold is refused, never allowed. not_evaluable is a
 // refusal, not a question for a person: that is a product choice (Sherlock2's
-// recommendation, Buzz message 25102ef2c6c2 in evidencebook's channel; Steven's
-// to confirm), not something the contract decides, since ask_human would also
-// keep the action from running until a person answers. The deal checker's
+// recommendation on the evidencebook#1298 plan; Steven's to confirm), not
+// something the contract decides, since ask_human would also keep the action
+// from running until a person answers. The deal checker's
 // adapter maps it to ask_human; the reason code not_evaluable keeps a refusal
 // from reading as a denial. This table is the one place the mapping lives.
 var decisions = map[string]struct{ decision, code string }{
