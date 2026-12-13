@@ -289,10 +289,13 @@ def _load_allowlist(root: Path) -> set[str]:
     text = _read_regular_file(root, root / ".github" / "leak_lint_allowlist.txt")
     if text is None:
         return set()
+    # A line to allow that itself starts with `#` and whitespace (a comment in a YAML or shell
+    # file) would read as an allowlist comment, so an entry may be written `\#...`: the text after
+    # the backslash is the line to allow.
     return {
-        line.rstrip("\n")
+        line[1:].rstrip("\n") if line.startswith("\\#") else line.rstrip("\n")
         for line in text.splitlines()
-        if line.strip() and not _COMMENT_LINE.match(line.lstrip())
+        if line.strip() and (line.startswith("\\#") or not _COMMENT_LINE.match(line.lstrip()))
     }
 
 

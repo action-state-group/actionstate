@@ -5,3 +5,13 @@
 # surrounding file is edited. Add an entry only for a genuine historical record (e.g. a
 # completed changelog entry documenting a fix by name), never to silence a live leak -- an
 # allowlist seeded with real drift teaches the next person the lint is advisory.
+# An entry that itself starts with `#` and a space (a YAML comment) is written `\#`, the backslash
+# not part of the line: `\# the comment text`.
+
+# The engine imported from capsule-engine (evidencebook#1291) carries one declared identity,
+# `[recomputed-tier-code-identity]`, in hash-pinned gold-label fixtures and in the test that
+# requires every file naming the interim `code_identity` field to carry it. Rewording a fixture
+# changes its pinned digest and the frozen packs built from it, so these exact lines stay.
+\# Capsule evidence-result schema [recomputed-tier-code-identity]; renamed onto
+Action Capsule evidence-result schema [recomputed-tier-code-identity]. When
+DECLARATION = "[recomputed-tier-code-identity]"
