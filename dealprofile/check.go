@@ -307,7 +307,11 @@ var (
 	scanSpace     = regexp.MustCompile(`[` + pySpace + `]+`)
 	scanNonDigit  = regexp.MustCompile(`\P{Nd}`)
 	scanEmail     = regexp.MustCompile(`[^` + pySpace + `@]+@[^` + pySpace + `@]+\.[^` + pySpace + `@]+`)
-	scanWords     = regexp.MustCompile(`[^a-z]+`)
+	// scanAtToken is the run after an "@" up to white space, the next "@" or
+	// the end; scanModelRef is the shape of one that is a model reference.
+	scanAtToken  = regexp.MustCompile(`@[^` + pySpace + `@]+`)
+	scanModelRef = regexp.MustCompile(`^@[A-Za-z0-9_-]+/(?:[A-Za-z0-9._-]+/)*[A-Za-z0-9._-]+\.[A-Za-z0-9._-]+$`)
+	scanWords    = regexp.MustCompile(`[^a-z]+`)
 	// bannedWords label or grade a counterparty; a record never carries them.
 	bannedWords = map[string]bool{
 		"scam": true, "scams": true, "scammer": true, "scammers": true, "scammy": true, "fraud": true, "frauds": true,
@@ -327,7 +331,12 @@ func stagePersonalData(doc any, localValues []string) error {
 		if scanExempt.MatchString(s) {
 			continue
 		}
-		for _, m := range scanPhone.FindAllString(hideDigests(s), -1) {
+		hidden, refs := hideDigests(s), refCursor{spans: modelRefSpans(s)}
+		for _, loc := range scanPhone.FindAllStringIndex(hidden, -1) {
+			if refs.inside(loc) {
+				continue
+			}
+			m := hidden[loc[0]:loc[1]]
 			if onlyDates(m) {
 				continue
 			}
@@ -335,7 +344,7 @@ func stagePersonalData(doc any, localValues []string) error {
 				return stageErr(StagePersonalData, "raw phone number at %s", rs.path)
 			}
 		}
-		if scanEmail.MatchString(s) {
+		if scanEmail.MatchString(hideModelRefs(s)) {
 			return stageErr(StagePersonalData, "raw email address at %s", rs.path)
 		}
 		low := foldCase.String(s)
@@ -349,7 +358,7 @@ func stagePersonalData(doc any, localValues []string) error {
 }
 
 // hideDigests replaces each sha256 digest in s, written sha256- or sha256:
-// and 64 lowercase hex digits, with "_", which no phone match crosses: digits
+// and 64 lowercase hex digits, with as many "_" (so offsets in s still hold), which no phone match crosses: digits
 // inside a digest are not a phone number. A longer or shorter hex run, or one
 // with an upper case digit, is left as it is.
 func hideDigests(s string) string {
@@ -360,7 +369,60 @@ func hideDigests(s string) string {
 		if len(m) != scanDigestLen || m != strings.ToLower(m) {
 			return m
 		}
-		return "_"
+		return strings.Repeat("_", len(m))
+	})
+}
+
+// modelRefSpans returns the byte spans in s of each model reference (the
+// "@revision/path/file.ext" token, see hideModelRefs). A phone match wholly
+// inside one is digits of a revision or file name; a match that starts before
+// the "@" or runs past the token is scanned like any other.
+func modelRefSpans(s string) [][]int {
+	if !strings.Contains(s, "@") {
+		return nil
+	}
+	var out [][]int
+	for _, loc := range scanAtToken.FindAllStringIndex(s, -1) {
+		if scanModelRef.MatchString(s[loc[0]:loc[1]]) {
+			out = append(out, loc)
+		}
+	}
+	return out
+}
+
+// refCursor answers, for phone matches taken in order of position, whether
+// each lies wholly inside one of the (ordered, disjoint) model reference
+// spans, moving forward only so the whole scan is linear.
+type refCursor struct {
+	spans [][]int
+	i     int
+}
+
+func (c *refCursor) inside(loc []int) bool {
+	for c.i < len(c.spans) && c.spans[c.i][1] < loc[1] {
+		c.i++
+	}
+	return c.i < len(c.spans) && c.spans[c.i][0] <= loc[0] && loc[1] <= c.spans[c.i][1]
+}
+
+// hideModelRefs replaces the "@revision/path/file.ext" of each model reference
+// in s, as in "Qwen/Qwen2.5-0.5B-Instruct-GGUF@9217f5db/qwen2.5-0.5b-q4.gguf",
+// with "_", so the email scan does not read it as an address (the phone scan uses
+// modelRefSpans). The whole run
+// after the "@" must have the shape: a revision of letters, digits, "_" and
+// "-" (no dot, so "a@gmail.com/x.y" stays an address), then "/" and non-empty
+// path segments of letters, digits, ".", "_" and "-" (so no "+", bracket or
+// space joins a phone number to the file name), the last with a dot between text. Text outside the token, a phone number
+// before the "@" included, is scanned as before.
+func hideModelRefs(s string) string {
+	if !strings.Contains(s, "@") {
+		return s
+	}
+	return scanAtToken.ReplaceAllStringFunc(s, func(m string) string {
+		if scanModelRef.MatchString(m) {
+			return "_"
+		}
+		return m
 	})
 }
 
