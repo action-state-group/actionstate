@@ -221,8 +221,8 @@ func TestV0PageDrawsTheHoldersWitnessTime(t *testing.T) {
 	bundleData, err := json.Marshal(embeddedBundle(t, string(mustRead(t, page))))
 	require.NoError(t, err)
 	assert.NotContains(t, string(bundleData), DealParentWitnessExtension)
-	assert.NotContains(t, string(pageBootstrapData(t, mustRead(t, page))), DealParentWitnessExtension)
-	assert.NotContains(t, string(pageBootstrapData(t, mustRead(t, page))), "inclusion_proof")
+	assert.NotContains(t, string(pageData(t, mustRead(t, page))), DealParentWitnessExtension)
+	assert.NotContains(t, string(pageData(t, mustRead(t, page))), "inclusion_proof")
 	with := readV0Page(t, chrome, page)
 	require.Empty(t, with.Errors)
 	// The page's core draws capsulectl's witness line under the banner
