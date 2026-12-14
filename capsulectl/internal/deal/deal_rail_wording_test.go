@@ -34,7 +34,7 @@ func TestTheCardFactsLineSaysASimulatedPaymentMovesNoMoney(t *testing.T) {
 	line := func(rail string) string {
 		amount := int64(50)
 		snap := dealSnapshot{Action: "pay", AmountMinor: &amount, Recourse: &dealRecourse{Rail: rail, Refundable: &no}}
-		return cardFactsLine(w, dealState{}, snap, dealCheckResult{}, dealTerms{}, money, false, nil)
+		return cardFactsLine(w, dealState{}, snap, dealCheckResult{}, dealTerms{}, money, money, true, false, nil)
 	}
 	assert.Equal(t, "$0.50 · a simulated payment: no money moves · not refundable", line("simulated"))
 	assert.Equal(t, "$0.50 · on the x402 rail (an online payment standard) · not refundable", line("x402"))

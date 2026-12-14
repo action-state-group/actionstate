@@ -624,6 +624,13 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	}
 	currency := terms.Currency
 	money := func(v int64) string { return spokenMoney(v, currency) }
+	// The user's limit and floor are in their intent's currency (the one they
+	// asked in, else the deal's opening one), not the snapshot's: a proposal in
+	// another currency is said in its own and never compared by its integer
+	// (#1865).
+	limitCur := cli.FirstNonEmpty(state.intent.Asked.Currency, state.open.Terms.Currency, currency)
+	limitMoney := func(v int64) string { return spokenMoney(v, limitCur) }
+	sameCur := strings.EqualFold(limitCur, currency)
 	payee, where := cardWho(state, snap)
 	item := shortTitle(terms.Item)
 	amount := ""
@@ -641,10 +648,10 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 		state.intent.MaxTotalMinor, limit.mine = &bound, mine
 	}
 	if m := state.intent.MaxTotalMinor; m != nil {
-		limit.phrase = limitPhrase(money(*m), perOrderKind)
+		limit.phrase = limitPhrase(limitMoney(*m), perOrderKind)
 	}
 	if m := state.intent.MinTotalMinor; m != nil {
-		floor = money(*m)
+		floor = limitMoney(*m)
 	}
 
 	ask := cli.Ask{Tag: cardTag(w, r, state.open.Demo)}
@@ -667,8 +674,8 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 		// stopped (u245: "will not do it and will not ask").
 		ask.Question, ask.WhyKey = cardDenial(w, snap, vals), "card.why.label_stopped"
 	}
-	broken, _ := brokenLimit(r.Rules, money, overCap)
-	ask.Facts = cardFactsLine(w, state, snap, r, terms, money, limit.mine, broken)
+	broken, _ := brokenLimit(r.Rules, limitMoney, overCap)
+	ask.Facts = cardFactsLine(w, state, snap, r, terms, money, limitMoney, sameCur, limit.mine, broken)
 	ask.Terms = cardTermsLine(w, state, snap, r)
 	askedOver := false
 	if total, field := limitBound(terms, snap); total != nil {
@@ -787,7 +794,7 @@ func disclosureWords(w cli.Wording, classes []string) string {
 
 // cardFactsLine is the money line: the amount (with what it adds to the price),
 // the rail, whether it comes back, and whether it is within the limit.
-func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckResult, terms dealTerms, money func(int64) string, capMine bool, broken []limitSaid) string {
+func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckResult, terms dealTerms, money, limitMoney func(int64) string, sameCur, capMine bool, broken []limitSaid) string {
 	amount := snap.AmountMinor
 	if amount == nil && (snap.Action == "commit" || snap.Action == "pay") {
 		// A commitment says its price.
@@ -803,7 +810,7 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 		parts = append(parts, money(*amount))
 	}
 	// What may be taken, when more than the charge: it is what a limit binds.
-	if m := snap.AuthorizedMaxMinor; m != nil && *m > *amount && (state.intent.MaxTotalMinor == nil || *m != *state.intent.MaxTotalMinor) {
+	if m := snap.AuthorizedMaxMinor; m != nil && *m > *amount && (state.intent.MaxTotalMinor == nil || !sameCur || *m != *state.intent.MaxTotalMinor) {
 		// Said only when it is not the limit itself, said next.
 		parts[0] = w.Line("card.facts.up_to", cli.V{"amount": parts[0], "max": money(*m)})
 	}
@@ -837,12 +844,14 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 		// own cap is not the limit that asked.
 		switch {
 		case hasRule(r, "over_limit"):
-			over := append([]limitSaid{{limitPhrase(money(*m), perOrderKind), capMine}}, broken...)
+			over := append([]limitSaid{{limitPhrase(limitMoney(*m), perOrderKind), capMine}}, broken...)
 			parts = append(parts, w.Line("card.facts.over", limitValues(over)))
 		case len(broken) > 0:
 			parts = append(parts, w.Line("card.facts.over", limitValues(broken)))
+		case !sameCur:
+			// Not comparable by integer: neither within nor over is said.
 		default:
-			parts = append(parts, w.Line("card.facts.within", cli.V{"limit": limitPhrase(money(*m), perOrderKind)}))
+			parts = append(parts, w.Line("card.facts.within", cli.V{"limit": limitPhrase(limitMoney(*m), perOrderKind)}))
 		}
 	} else if len(broken) > 0 {
 		parts = append(parts, w.Line("card.facts.over", limitValues(broken)))
