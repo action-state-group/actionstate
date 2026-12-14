@@ -11,6 +11,19 @@ here. The format follows
 
 ## Unreleased
 
+## ts 0.37.0 and go 0.37.0 (2026-12-13)
+
+Both state viewer 0.37.0: `ts/v0.37.0`, then `go/v0.37.0` on the commit that ships its page runtime. Everything merged to main after ts 0.36.0. The pull requests in this release:
+
+- #1448 build(pageruntime): ship the page runtime built at ts/v0.36.0
+- #1451 fix(pageruntime-refresh): stop when the pull request is no longer open
+- #1453 feat: the viewer reads one report format: EU alias removed; decision lines on the record page (#1322, #1449, #97, #55)
+- #1458 refactor: the viewer reads one report format: outcome-report/v1 alias removed (#97, #55)
+- #1461 build(pageruntime): refresh the shipped runtime at 666223b2
+- #1465 fix: receipt and report page fixes from the 2026-12-12/13 hand runs (#1442, #1445, #1454, #1459, #1460, #1462, #1463, #1464)
+- #1467 build(pageruntime): refresh the shipped runtime at a93f61b7
+- #1470 fix: batch after the PR 1465 runtime refresh (x-deployment, payer receipt wording, EU and Outcomes findings, browser-test stalls)
+
 ## ts 0.36.0 and go 0.36.0 (2026-12-12)
 
 Both state viewer 0.36.0: `ts/v0.36.0`, then `go/v0.36.0` on the commit that ships its page runtime. Everything merged to main after ts 0.35.0. The pull requests in this release:
