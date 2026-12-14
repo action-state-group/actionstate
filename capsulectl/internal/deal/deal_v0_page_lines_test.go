@@ -174,16 +174,17 @@ func TestV0PageOfAChainedCopyDrawsNoWitnessTimeOfItsOwn(t *testing.T) {
 // be: the bundle is untouched.
 func editBootstrapReport(t *testing.T, page []byte, edit func(report map[string]any)) []byte {
 	t.Helper()
-	const prefix = "globalThis.capsulectlDealPage = Object.freeze("
+	const prefix = renderCall
 	start := bytes.Index(page, []byte(prefix))
 	require.GreaterOrEqual(t, start, 0)
 	end := start + bytes.Index(page[start:], []byte("</script>"))
 	old := string(page[start:end])
 	var boot map[string]any
 	dec := json.NewDecoder(strings.NewReader(old[len(prefix):]))
+	dec.UseNumber()
 	require.NoError(t, dec.Decode(&boot))
 	rest := old[len(prefix)+int(dec.InputOffset()):]
-	edit(boot["verifier_report"].(map[string]any))
+	edit(boot["verifierReport"].(map[string]any))
 	data, err := json.Marshal(boot)
 	require.NoError(t, err)
 	updated := prefix + string(data) + rest

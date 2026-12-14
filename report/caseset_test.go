@@ -16,6 +16,7 @@ import (
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	emit "github.com/action-state-group/capsule-emit/go"
+	"github.com/action-state-group/capsule-viewer/go/emitter"
 	"github.com/action-state-group/evidencebook"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -414,14 +415,6 @@ func TestAMigratedCapsuleCountsAsImported(t *testing.T) {
 	assert.True(t, got.BackfillOnly)
 }
 
-func TestResultBackfillOnlyReadsAsTheViewerDoes(t *testing.T) {
-	assert.True(t, ResultBackfillOnly(caseResult(t, "s", []string{"a", "b"}, true)))
-	assert.False(t, ResultBackfillOnly(caseResult(t, "s", []string{"a"}, false)))
-	assert.False(t, ResultBackfillOnly([]byte(`{"claims":[]}`)), "no coverage_report")
-	assert.False(t, ResultBackfillOnly([]byte(`{"coverage_report":{"requirements":[{"sources":[]}]}}`)), "no record")
-	assert.False(t, ResultBackfillOnly([]byte(`{"coverage_report":{"requirements":[{"sources":[{"record_count":1.5,"backfilled_count":1.5,"contemporaneous_count":0}]}]}}`)), "not a whole number")
-}
-
 func TestAReportOverCaseBooksStatesItsCasesOrRendersNothing(t *testing.T) {
 	f := newCaseFixture(t)
 	s := f.sealSet(threeCases, CasePayloadsNone, CaseSetSelection{Kind: CaseSetSelectionAll}, nil, nil)
@@ -475,6 +468,23 @@ func TestASealedCaseSetPageIsNamedByItsTitle(t *testing.T) {
 // c4de0c80, before the notice moved: the move changes its place, not its
 // markup. It is kept here rather than under testdata/, which capsulectl's CI
 // reads, so a change to it does not run capsulectl's jobs.
+// appElement is the shell's mount point, which the case-set notice follows.
+const appElement = `<div id="app"></div>`
+
+// The viewer words the notices; this package passes the facts.
+func TestCaseSetNoticeCarriesTheSetsFacts(t *testing.T) {
+	c := CaseSetCoverage{Selection: CaseSetSelectionPerson, Period: week, Limit: CaseSetLimit, SourceBackfillOnly: true, Own: 1800, Cases: []CaseLine{
+		{Case: "a", Payloads: CasePayloadsNone, Line: "case a"}, {Case: "b", Payloads: CasePayloadsSelected, Line: "case b"}}}
+	assert.Equal(t, &emitter.CaseSetNotice{Selection: "person", PeriodFrom: week.From, PeriodTo: week.To, SourceBackfillOnly: true, Own: 1800, Limit: CaseSetLimit,
+		Cases: []emitter.CaseSetNoticeCase{{Line: "case a", TextWithheld: true}, {Line: "case b"}}}, caseSetNotice(c))
+
+	whole := CaseSetCoverage{Selection: CaseSetSelectionAll, Limit: CaseSetLimit, BackfillOnly: true, Cases: c.Cases[1:]}
+	got := caseSetNotice(whole)
+	assert.Empty(t, got.Selection, "a set of the whole shelf")
+	assert.Empty(t, got.PeriodFrom+got.PeriodTo)
+	assert.True(t, got.BackfillOnly)
+}
+
 const caseSetNoticeGolden = `<div class="aac-banner" data-state="verified" data-case-set="3" role="status"><strong>Covers the 3 case books the holder's shelf held when the set was sealed.</strong> Each case carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it. The conversation text the cases were judged on is not in this copy: each case carries its records' Capsules and headers, with their payloads withheld by digest. The holder marks every published Capsule of every case as added later from older logs, not recorded as it happened. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. Each case is the holder&#39;s signed snapshot of its book at the tree listed: it does not show that the holder never signed another tree for the same case, nor that this is the case&#39;s latest state. The records&#39; field values are the holder&#39;s word. The &#34;added later&#34; mark is the holder&#39;s own word; this page does not check it. The set lists the case books the shelf held when it was sealed; no proof shows that none was left out. <details><summary>The 3 cases and what each carries</summary><ul><li>case urn:tau2:airline:m:task-1:trial-0: 7 records at its signed checkpoint, 2 published Capsules, all marked as added later from older logs; its conversation text is not in this copy</li><li>case urn:tau2:airline:m:task-2:trial-0: 6 records at its signed checkpoint, 1 published Capsules, all marked as added later from older logs; its conversation text is not in this copy</li><li>case urn:tau2:airline:m:task-3:trial-0: 6 records at its signed checkpoint, 1 published Capsules, all marked as added later from older logs; its conversation text is not in this copy</li></ul></details></div>`
 
 // assertNoticeAfterReport checks that the page carries exactly one case-set
@@ -637,16 +647,6 @@ func TestAWithheldCitedHeaderIsNeverReadAsAnOrdinaryReport(t *testing.T) {
 	require.ErrorContains(t, err, "headers this bundle withholds")
 }
 
-func TestTheBannerNamesHowManyCasesWithholdTheirText(t *testing.T) {
-	page := `<html>` + appElement + `</html>`
-	c := CaseSetCoverage{Selection: CaseSetSelectionAll, Limit: CaseSetLimit, Cases: []CaseLine{
-		{Case: "a", Payloads: CasePayloadsNone, Line: "case a"}, {Case: "b", Payloads: CasePayloadsSelected, Line: "case b"}}}
-	got, err := markCaseSet(page, c)
-	require.NoError(t, err)
-	assert.Contains(t, got, "The conversation text 1 of the 2 cases were judged on is not in this copy")
-	assert.NotContains(t, got, "each case carries")
-}
-
 func TestACaseBookUnderAnotherKeyIsAFinding(t *testing.T) {
 	f := newCaseFixtureKeyed(t, 2, 9)
 	s := f.sealSet(threeCases, CasePayloadsSelected, CaseSetSelection{Kind: CaseSetSelectionAll}, nil, nil)
@@ -689,15 +689,6 @@ func TestAnInvalidResultIsNotReadAsACaseSet(t *testing.T) {
 	require.NoError(t, err)
 	_, err = VerifyCaseSet(f.resultBundle(raw, s.links()), CaseSetOptions{CheckpointKey: holderKeyID()})
 	require.ErrorContains(t, err, "Result gate")
-}
-
-func TestAPersonsBannerKeepsThePersonTheHolders(t *testing.T) {
-	page := `<html>` + appElement + `</html>`
-	c := CaseSetCoverage{Selection: CaseSetSelectionPerson, Limit: CaseSetLimit, Cases: []CaseLine{{Case: "a", Payloads: CasePayloadsSelected, Line: "case a"}}}
-	got, err := markCaseSet(page, c)
-	require.NoError(t, err)
-	assert.NotContains(t, got, "<strong></strong>")
-	assert.Contains(t, got, "<strong>Covers the 1 case book whose source names one person.</strong> The holder keeps who that person is; that each case is theirs is the holder's word.")
 }
 
 var periodCases = []caseSpec{
@@ -784,32 +775,6 @@ func TestACaseSourceStartIsTheEarliestTimedRow(t *testing.T) {
 	assert.Error(t, err)
 }
 
-func TestABannerStatesTheSetsPeriod(t *testing.T) {
-	page := `<html>` + appElement + `</html>`
-	cases := []CaseLine{{Case: "a", Payloads: CasePayloadsSelected, Line: "case a"}}
-	got, err := markCaseSet(page, CaseSetCoverage{Selection: CaseSetSelectionAll, Period: week, Limit: CaseSetLimit, Cases: cases})
-	require.NoError(t, err)
-	assert.Contains(t, got, "<strong>Covers the 1 case book whose first source row is on 2026-11-23 to 2026-11-29 (UTC, both days included); the holder's shelf may hold others outside it.</strong>")
-	got, err = markCaseSet(page, CaseSetCoverage{Selection: CaseSetSelectionPerson, Period: week, Limit: CaseSetLimit, Cases: cases})
-	require.NoError(t, err)
-	assert.Contains(t, got, "<strong>Covers the 1 case book whose source names one person and first source row is on 2026-11-23 to 2026-11-29 (UTC, both days included).</strong>")
-}
-
-// One day reads as one date; "first" and "to" mean nothing for it
-// (evidencebook#1683). A longer period is checked above, unchanged.
-func TestABannerStatesAOneDayPeriodAsOneDate(t *testing.T) {
-	page := `<html>` + appElement + `</html>`
-	cases := []CaseLine{{Case: "a", Payloads: CasePayloadsSelected, Line: "case a"}}
-	day := &CasePeriod{From: "2026-11-23", To: "2026-11-23"}
-	got, err := markCaseSet(page, CaseSetCoverage{Selection: CaseSetSelectionAll, Period: day, Limit: CaseSetLimit, Cases: cases})
-	require.NoError(t, err)
-	assert.Contains(t, got, "<strong>Covers the 1 case book whose first source row is on 2026-11-23 (UTC); the holder's shelf may hold others outside it.</strong>")
-	got, err = markCaseSet(page, CaseSetCoverage{Selection: CaseSetSelectionPerson, Period: day, Limit: CaseSetLimit, Cases: cases})
-	require.NoError(t, err)
-	assert.Contains(t, got, "<strong>Covers the 1 case book whose source names one person and first source row is on 2026-11-23 (UTC).</strong>")
-	assert.NotContains(t, got, "both days included")
-}
-
 // The page Build writes over a sealed set carries the one-date words for a
 // one-day period and the from-to words for a week.
 func TestBuildOverAOneDaySetReadsAsOneDate(t *testing.T) {
@@ -877,23 +842,6 @@ func TestACaseWithNoImportedRecordIsNotCoveredByABackfillOnlyResult(t *testing.T
 	assert.Empty(t, got.Findings, "a Result that does not read backfill-only is not contradicted")
 	assert.False(t, got.SourceBackfillOnly)
 	assert.Contains(t, got.Cases[1].Line, "none marked as added later from older logs")
-}
-
-func TestTheBannerSeparatesImportedRecordsFromTheHoldersOwn(t *testing.T) {
-	page := `<html>` + appElement + `</html>`
-	c := CaseSetCoverage{Selection: CaseSetSelectionAll, Limit: CaseSetLimit, SourceBackfillOnly: true, Own: 4, Cases: []CaseLine{{Case: "a", Payloads: CasePayloadsNone, Line: "case a"}}}
-	got, err := markCaseSet(page, c)
-	require.NoError(t, err)
-	assert.Contains(t, got, "Every case holds records the holder marks as added later from older logs, not recorded as they happened. The 4 other published Capsules are not marked that way; this page does not check what they are.")
-	assert.NotContains(t, got, "Every published Capsule of every case")
-	c.Own = 1
-	got, err = markCaseSet(page, c)
-	require.NoError(t, err)
-	assert.Contains(t, got, "The 1 other published Capsule is not marked that way; this page does not check what it is.")
-	c.BackfillOnly, c.Own = true, 0
-	got, err = markCaseSet(page, c)
-	require.NoError(t, err)
-	assert.Contains(t, got, "The holder marks every published Capsule of every case as added later from older logs, not recorded as it happened.")
 }
 
 // A page over a 2-day, 3-case set carries each case's UTC day as its page

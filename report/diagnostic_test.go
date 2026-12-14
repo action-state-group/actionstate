@@ -30,6 +30,9 @@ func tamperedSignature(t *testing.T) []byte {
 // with it, an INVALID or INCOMPLETE bundle gets a page that cannot be taken
 // for a verified one: its title, a banner ahead of the viewer's own callout,
 // and the card block all say so, and it has no permalink and no seal.
+// diagnosticTitle is the tab title the viewer gives a diagnostic page.
+const diagnosticTitle = "DIAGNOSTIC PAGE: not a verified report"
+
 func TestBuildWritesAMarkedDiagnosticPageForABundleThatDoesNotVerify(t *testing.T) {
 	cases := map[string]struct {
 		bundle  []byte
@@ -51,7 +54,8 @@ func TestBuildWritesAMarkedDiagnosticPageForABundleThatDoesNotVerify(t *testing.
 			assert.NotEmpty(t, page.UnmetClaims)
 			assert.NotEmpty(t, page.DiagnosticReasons)
 			html := string(page.HTML)
-			assert.Contains(t, html, "<title>"+DiagnosticTitle+"</title>")
+			assert.Contains(t, html, "<title>"+diagnosticTitle+"</title>")
+			assert.NotContains(t, html, `data-state="verified" role="status"`, "a diagnostic page carries no verified banner")
 			assert.Contains(t, html, `data-state="failed" role="alert"><strong>Diagnostic page.</strong>`)
 			assert.Less(t, strings.Index(html, "Diagnostic page."), strings.Index(html, `<div id="app">`), "the notice comes before the viewer's mount point")
 			embedded, err := embeddedBundle(page.HTML)
@@ -87,7 +91,7 @@ func TestBuildWritesADiagnosticPageForATamperedBundle(t *testing.T) {
 	assert.True(t, page.Diagnostic)
 	assert.Equal(t, VerificationFailed, page.Verification)
 	assert.Contains(t, strings.Join(page.DiagnosticReasons, "\n"), "does not verify")
-	assert.Contains(t, string(page.HTML), DiagnosticTitle)
+	assert.Contains(t, string(page.HTML), diagnosticTitle)
 }
 
 // A bundle that verifies gets a report page, never a diagnostic one: the

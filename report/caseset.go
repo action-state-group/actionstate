@@ -7,9 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	htmlstd "html"
 	"io"
-	"math"
 	"sort"
 	"strings"
 	"time"
@@ -19,6 +17,7 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-cli/cli"
 	"github.com/action-state-group/capsule-cli/resultplugin"
+	"github.com/action-state-group/capsule-viewer/go/presentation"
 	"github.com/action-state-group/checkpointed-local-log/go/mmr"
 	"github.com/action-state-group/evidencebook"
 )
@@ -472,7 +471,7 @@ func CheckCaseSet(in CaseSetInput, key string) (CaseSetCoverage, error) {
 	// sit beside the imported ones: a Result reads backfill-only for the
 	// conversations the cases hold, so only a case with no imported record
 	// contradicts it (evidencebook#1227).
-	switch stated := ResultBackfillOnly(in.Result); {
+	switch stated := presentation.BackfillOnly(in.Result); {
 	case stated && !out.SourceBackfillOnly:
 		finding("the Result's coverage_report reads backfill-only, but a case of the set holds no record marked as imported")
 	case !stated && out.BackfillOnly:
@@ -761,53 +760,6 @@ type bundleCapsule struct {
 	} `json:"provenance_mode"`
 }
 
-// ResultBackfillOnly is capsule-viewer's reading of a Result as based only
-// on backfill (ts/src/core-strip.ts, backfillOnly; capsule-viewer#303): every
-// source of every requirement of coverage_report has contemporaneous_count
-// 0 and backfilled_count equal to its record_count, a whole number, and the
-// sources hold at least one record. The viewer draws the Imported line from
-// it, so a case set checks it against the records.
-func ResultBackfillOnly(result []byte) bool {
-	var doc struct {
-		CoverageReport *struct {
-			Requirements []map[string]json.RawMessage `json:"requirements"`
-		} `json:"coverage_report"`
-	}
-	if json.Unmarshal(result, &doc) != nil || doc.CoverageReport == nil || doc.CoverageReport.Requirements == nil {
-		return false
-	}
-	records := 0.0
-	for _, requirement := range doc.CoverageReport.Requirements {
-		raw, ok := requirement["sources"]
-		if !ok {
-			continue
-		}
-		var sources []map[string]any
-		if json.Unmarshal(raw, &sources) != nil || sources == nil {
-			return false
-		}
-		for _, source := range sources {
-			if source == nil {
-				return false
-			}
-			count, ok := source["record_count"].(float64)
-			if !ok || count < 0 || count != math.Trunc(count) || count > 1<<53-1 {
-				return false
-			}
-			contemporaneous, ok := source["contemporaneous_count"].(float64)
-			if !ok || contemporaneous != 0 {
-				return false
-			}
-			backfilled, ok := source["backfilled_count"].(float64)
-			if !ok || backfilled != count {
-				return false
-			}
-			records += count
-		}
-	}
-	return records > 0
-}
-
 // checkpointKeyID is a given holder key in the form an anchor's key id is
 // written, lower-case hex: capsulectl trusts a key in any letter case
 // (evidencebook#1278).
@@ -971,75 +923,6 @@ func checkCaseSetView(bundle []byte, view View, page *Page) error {
 	page.CaseSet = &coverage
 	page.CaseDays = CaseDays(coverage)
 	return nil
-}
-
-// markCaseSet states a checked case set in a notice after the report: how
-// many cases, that each is carried whole at its signed tree and cited, that
-// the conversation text is not in this copy when it is withheld (Sherlock2
-// on evidencebook#1210), the limit, and each case's line. The notice is the
-// element directly after the viewer's mount point, so the page opens with
-// the report's title band (capsule-viewer#963, B-lite) and the runtime's
-// frame guard, which checks only what is inside the mount point, is not
-// touched.
-func markCaseSet(page string, c CaseSetCoverage) (string, error) {
-	if strings.Count(page, appElement) != 1 {
-		return "", fmt.Errorf("the page shell has no single %s to mark with its case set", appElement)
-	}
-	n := len(c.Cases)
-	// The lead and the sentence after it are fixed text and a number,
-	// nothing from the bundle.
-	books := plural(n, "the 1 case book", fmt.Sprintf("the %d case books", n))
-	lead, after := "Covers "+books+" the holder's shelf held when the set was sealed.", ""
-	if c.Selection == CaseSetSelectionPerson {
-		lead = "Covers " + books + " whose source names one person."
-		after = " The holder keeps who that person is; that each case is theirs is the holder's word."
-	}
-	if c.Period != nil {
-		// Both dates were read as dates by the set's check, so they carry
-		// no markup.
-		when := " whose first source row is on " + c.Period.From + " to " + c.Period.To + " (UTC, both days included)"
-		if c.Period.From == c.Period.To {
-			// One date, no "to ... both days included" (Sherlock2,
-			// evidencebook#1683). "First" stays: a set selects a case by its
-			// first source row only, so a case may hold later rows on
-			// another day and "all from" would claim what no check made.
-			when = " whose first source row is on " + c.Period.From + " (UTC)"
-		}
-		if c.Selection == CaseSetSelectionPerson {
-			lead = "Covers " + books + " whose source names one person and" + strings.TrimPrefix(when, " whose") + "."
-		} else {
-			lead = "Covers " + books + when + "; the holder's shelf may hold others outside it."
-		}
-	}
-	withheld := 0
-	for _, line := range c.Cases {
-		if line.Payloads != CasePayloadsSelected {
-			withheld++
-		}
-	}
-	text := ""
-	switch {
-	case withheld == len(c.Cases) && withheld > 0:
-		text = " The conversation text the cases were judged on is not in this copy: each case carries its records' Capsules and headers, with their payloads withheld by digest."
-	case withheld > 0:
-		text = fmt.Sprintf(" The conversation text %d of the %d cases were judged on is not in this copy: those cases carry their records' Capsules and headers, with their payloads withheld by digest; their lines below say so.", withheld, len(c.Cases))
-	}
-	imported := ""
-	switch {
-	case c.BackfillOnly:
-		imported = " The holder marks every published Capsule of every case as added later from older logs, not recorded as it happened."
-	case c.SourceBackfillOnly:
-		imported = fmt.Sprintf(" Every case holds records the holder marks as added later from older logs, not recorded as they happened. The %d other published %s that way; this page does not check what %s.", c.Own,
-			plural(c.Own, "Capsule is not marked", "Capsules are not marked"), plural(c.Own, "it is", "they are"))
-	}
-	var items strings.Builder
-	for _, line := range c.Cases {
-		items.WriteString("<li>" + htmlstd.EscapeString(line.Line) + "</li>")
-	}
-	list := fmt.Sprintf(`<details><summary>%s</summary><ul>%s</ul></details>`, plural(len(c.Cases), "The case and what it carries", fmt.Sprintf("The %d cases and what each carries", len(c.Cases))), items.String())
-	banner := fmt.Sprintf(`<div class="aac-banner" data-state="verified" data-case-set="%d" role="status"><strong>%s</strong>%s Each case carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it.%s%s The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. %s %s</div>`,
-		n, lead, after, text, imported, htmlstd.EscapeString(c.Limit), list)
-	return strings.Replace(page, appElement, appElement+banner, 1), nil
 }
 
 // CaseDays is the page setting that gives the viewer each case's day

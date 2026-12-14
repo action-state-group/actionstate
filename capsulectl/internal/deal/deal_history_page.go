@@ -40,22 +40,17 @@ func historyPageHTML(ctx context.Context, b map[string]interface{}, verifyComman
 	if err != nil {
 		return "", err
 	}
-	boot := map[string]any{"verifier_report": json.RawMessage(report), "verify_command": verifyCommand}
-	// json.Marshal escapes <, > and &, so the data cannot close its element.
-	data, err := json.Marshal(boot)
-	if err != nil {
-		return "", err
-	}
 	// A History is sent to someone else, so the page says it is a shared copy
 	// (`trust.copy`): times print in UTC, as the sender saw them (evidencebook#1156).
-	bootstrap := `globalThis.capsulectlHistoryPage = Object.freeze(` + string(data) + `);
-renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, { verifierReport: capsulectlHistoryPage.verifier_report, verifierHint: capsulectlHistoryPage.verify_command, trust: { copy: "shared" } });`
-	page, err := emitter.EmitEvidenceGraphHTMLWithOptions(value, pageruntime.IIFE, emitter.Options{
+	page, err := emitter.BuildOfflineHTML(value, pageruntime.IIFE, emitter.OfflineOptions{
+		Audience:          "*",
 		Title:             "History sent to someone deciding whether to deal",
 		ThemeCSS:          dealThemeCSS,
 		CoreRuntimeSHA256: pageruntime.SHA256,
 		Modules:           []emitter.Module{module},
-		Bootstrap:         bootstrap,
+		VerifierReport:    string(report),
+		VerifierHint:      verifyCommand,
+		TrustCopy:         "shared",
 	})
 	if err != nil {
 		return "", fmt.Errorf("drawing the History page: %w", err)

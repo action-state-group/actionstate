@@ -619,30 +619,24 @@ func Build(bundle []byte, view View) (*Page, error) {
 			options.ReceiptsWithheld = []string{}
 		}
 	}
+	// The viewer draws every notice it is given, so only one is set: a
+	// diagnostic page carries no verified banner.
 	switch {
 	case diagnostic:
-		options.Title = DiagnosticTitle
-	case !wordedTitle:
-		// The emitter's Title wins over the pack's page.title, so it is set
-		// only when the pack names none.
+		options.Notices = &emitter.Notices{Diagnostic: true}
+	case page.Coverage != nil:
+		options.Notices = &emitter.Notices{Coverage: coverageNotice(*page.Coverage, len(view.Coverage.Witnesses) > 0)}
+	case page.CaseSet != nil:
+		options.Notices = &emitter.Notices{CaseSet: caseSetNotice(*page.CaseSet)}
+	}
+	// The emitter's Title wins over the pack's page.title, so it is set only
+	// when the pack names none; a diagnostic notice's title wins over both.
+	if !diagnostic && !wordedTitle {
 		options.Title = headerTitle(value)
 	}
 	html, err := emitter.BuildOfflineHTML(value, pageruntime.IIFE, options)
 	if err != nil {
 		return nil, err
-	}
-	if diagnostic {
-		if html, err = markDiagnostic(html); err != nil {
-			return nil, err
-		}
-	} else if page.Coverage != nil {
-		if html, err = markCoverage(html, *page.Coverage, len(view.Coverage.Witnesses) > 0); err != nil {
-			return nil, err
-		}
-	} else if page.CaseSet != nil {
-		if html, err = markCaseSet(html, *page.CaseSet); err != nil {
-			return nil, err
-		}
 	}
 	// Nothing is published that fails the checks every page must pass.
 	if err := checkPage(html, charts); err != nil {

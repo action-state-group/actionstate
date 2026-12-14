@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/action-state-group/capsule-viewer/go/emitter"
 	"github.com/action-state-group/evidencebook"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -211,41 +212,11 @@ func TestBuildRendersNoPageOverAGapOrUnderAnotherKey(t *testing.T) {
 
 func sha256Sum(b []byte) [32]byte { return sha256.Sum256(b) }
 
-// The range comes from the bundle's window chain statement, so the banner
-// escapes it.
-func TestTheCoverageBannerEscapesItsRange(t *testing.T) {
-	out, err := markCoverage(`<div id="app"></div>`, evidencebook.ReportCoverage{From: "<b>", To: "x", Windows: make([]evidencebook.VerifiedWindow, 1)}, false)
-	require.NoError(t, err)
-	assert.Contains(t, out, "Covers &lt;b&gt; to x.")
-	assert.NotContains(t, out, "Covers <b>")
-	assert.Contains(t, out, "Each of the 1 window has its answer")
-	witnessed, err := markCoverage(`<div id="app"></div>`, evidencebook.ReportCoverage{From: "a", To: "b", Windows: make([]evidencebook.VerifiedWindow, 2)}, true)
-	require.NoError(t, err)
-	assert.Contains(t, witnessed, "carries a receipt from a witness the page's builder named")
-	assert.NotContains(t, witnessed, "Without witness receipts")
-}
-
-// A deal store's report (evidencebook#797): the banner counts the deals
-// placed in the windows and states the report's limit once, beside the
-// coverage; each deal's line follows in a list.
-func TestTheCoverageBannerNamesEachPlacedDeal(t *testing.T) {
-	line := func(id string) evidencebook.DealCoverage {
-		// The line as evidencebook's coverage check writes it (window_report.go).
-		return evidencebook.DealCoverage{LogID: id, Window: "2026-09", Line: id + ", placed in window 2026-09, is answered over its whole book, through its checkpoint of 4 records issued 2026-10-02T09:00:00Z, records after the window included <&>"}
-	}
-	one, err := markCoverage(appElement, evidencebook.ReportCoverage{From: "2026-09", To: "2026-09", Windows: make([]evidencebook.VerifiedWindow, 1),
-		Deals: []evidencebook.DealCoverage{line("deal/a")}, Limit: evidencebook.ReportLimit}, false)
-	require.NoError(t, err)
-	assert.Contains(t, one, "The one deal placed in these windows has its answer too, over its whole book.")
-	assert.Contains(t, one, "<details><summary>The deal and what its answer covers</summary><ul><li>"+htmlstd.EscapeString(line("deal/a").Line)+"</li></ul></details>")
-	assert.Equal(t, 1, strings.Count(one, htmlstd.EscapeString(evidencebook.ReportLimit)), "the limit once")
-	assert.Less(t, strings.Index(one, htmlstd.EscapeString(evidencebook.ReportLimit)), strings.Index(one, "<details>"), "the limit before the list")
-
-	two, err := markCoverage(appElement, evidencebook.ReportCoverage{From: "2026-09", To: "2026-09", Windows: make([]evidencebook.VerifiedWindow, 1),
-		Deals: []evidencebook.DealCoverage{line("deal/a"), line("deal/b")}, Limit: evidencebook.ReportLimit}, false)
-	require.NoError(t, err)
-	assert.Contains(t, two, "Each of the 2 deals placed in these windows has its answer too, over its whole book.")
-	assert.Contains(t, two, "<summary>The 2 deals and what each answer covers</summary>")
-	assert.Equal(t, 2, strings.Count(two, "<li>"))
-	assert.NotContains(t, two, "<&>", "each line is escaped")
+// The viewer words and escapes the banner; this package passes the facts.
+func TestCoverageNoticeCarriesTheReportsCoverage(t *testing.T) {
+	deals := []evidencebook.DealCoverage{{Line: "deal/a, placed in window 2026-09 <&>"}, {Line: "deal/b"}}
+	got := coverageNotice(evidencebook.ReportCoverage{From: "2026-09", To: "2026-10", Windows: make([]evidencebook.VerifiedWindow, 2), Deals: deals, Limit: "a limit"}, true)
+	assert.Equal(t, &emitter.CoverageNotice{From: "2026-09", To: "2026-10", Windows: 2, Witnessed: true, Limit: "a limit",
+		Deals: []string{deals[0].Line, deals[1].Line}}, got)
+	assert.Equal(t, evidencebook.ReportLimit, coverageNotice(evidencebook.ReportCoverage{}, false).Limit)
 }

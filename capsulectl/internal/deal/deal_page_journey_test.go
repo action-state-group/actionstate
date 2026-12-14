@@ -47,10 +47,11 @@ vm.runInContext(bundleScript, context);
 vm.runInContext(runtime, context);
 for (const source of modules) vm.runInContext(source, context);
 // The bootstrap's first statement sets the page's data; the rest renders.
-vm.runInContext(bootstrap.slice(0, bootstrap.indexOf("\nrenderEvidenceGraph(")), context);
+const dataEnd = bootstrap.indexOf("\nrenderEvidenceGraph(");
+if (dataEnd >= 0) vm.runInContext(bootstrap.slice(0, dataEnd), context);
 const EG = vm.runInContext("EvidenceGraph", context);
 ` + verifiedContextJS + `const bundle = vm.runInContext("window.__BUNDLE__", context);
-const words = vm.runInContext("globalThis.capsulectlDealPage.words", context) || {};
+const words = vm.runInContext("(globalThis.capsulectlDealPage || {}).words", context) || {};
 // "v1:<edit>": the bundle carries a parent-log-witness/v1 block (a stand-in:
 // the page reads only its presence, the runtime's answer is the check), then
 // <edit> as below (evidencebook#737).

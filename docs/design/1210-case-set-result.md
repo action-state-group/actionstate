@@ -208,8 +208,8 @@ Readers:
   it. `report.Build` refuses a Result that cites a `case_set` or `case_bundle` without it ("a
   report over case books needs the holder's checkpoint key"), and a book-form Result citing a
   record whose header the bundle withholds (it could be one), refuses it on any other Result, and
-  with it runs `VerifyCaseSet`: a banner above the page (as `markCoverage` places the window
-  coverage, `report/check.go:46`) states the case count, each case's line and the limit, or no
+  with it runs `VerifyCaseSet`: the viewer's case-set notice (`emitter.Notices`, after the
+  report) states the case count, each case's line and the limit, or no
   page is written and every finding is named. When any case was sealed with `payloads: none`, the
   banner and that case's line say that the conversation text the cases were judged on is not in
   this copy, naming how many cases when only some withhold it (Sherlock2's condition on the headers-only default, rule R13, same answer as above).

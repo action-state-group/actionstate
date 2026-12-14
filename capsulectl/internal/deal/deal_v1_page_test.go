@@ -34,8 +34,13 @@ func pageVerifyReport(t *testing.T, page []byte) map[string]any {
 	t.Helper()
 	var boot struct {
 		Report map[string]any `json:"verifier_report"`
+		// An x-deal-v0 page passes it as renderEvidenceGraph's options.
+		Options map[string]any `json:"verifierReport"`
 	}
-	require.NoError(t, json.Unmarshal(pageBootstrapData(t, page), &boot))
+	require.NoError(t, json.Unmarshal(pageData(t, page), &boot))
+	if boot.Options != nil {
+		return boot.Options
+	}
 	return boot.Report
 }
 

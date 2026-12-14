@@ -263,7 +263,9 @@ func TestInspectPageReadsAPageSealedBeforeTheJSONElement(t *testing.T) {
 	m := jsonStartTag.FindStringIndex(html)
 	require.NotNil(t, m)
 	end := m[1] + strings.Index(html[m[1]:], "</script>")
-	rest := bundleLoader.ReplaceAllString(html[end+len("</script>"):], "")
+	const loader = `<script>window.__BUNDLE__ = JSON.parse(document.currentScript.previousElementSibling.textContent);</script>`
+	require.Contains(t, html[end:], loader)
+	rest := strings.Replace(html[end+len("</script>"):], loader, "", 1)
 	old := html[:m[0]] + "<script>window.__BUNDLE__ = " + strings.TrimSpace(html[m[1]:end]) + ";</script>" + rest
 	require.Nil(t, jsonStartTag.FindStringIndex(old), "the old form carries no JSON element")
 	want, err := InspectPage([]byte(html))
@@ -296,12 +298,16 @@ func TestEmbeddedBundleIsTheElementTheLoaderReads(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "shown", value["root"])
 	for name, parts := range map[string]string{
+		"no loader":                             `<script type="application/json">{"root":"x"}</script>`,
 		"a loader with no element before it":    loader,
 		"a non-JSON element before the loader":  `<script type="application/json-seq">{"root":"x"}</script>` + loader,
 		"a data-type attribute is not the type": `<script data-type="application/json">{"root":"x"}</script>` + loader,
 		"a script, not data, before the loader": `<script>var x = 1;</script>` + loader,
+		"a bundle that is not JSON":             `<script type="application/json">{"root":</script>` + loader,
+		"an unterminated pre-0.4.0 form":        `<script>window.__BUNDLE__ = {"root":"x"}</script>`,
 	} {
 		_, err := embeddedBundle(page(parts))
 		require.ErrorIs(t, err, ErrRefused, name)
+		assert.ErrorContains(t, err, "not a report page", name)
 	}
 }

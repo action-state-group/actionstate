@@ -85,12 +85,17 @@ func removeAllowed(data []byte, allowed []string) []byte {
 // bundle in a page built by capsule-viewer 0.4.0 or later.
 var gateJSONElement = regexp.MustCompile(`(?is)^<script\b[^>]*\btype\s*=\s*["']?application/json["']?[^>]*>$`)
 
-// gateDataPrefixes start the page's two data scripts: the emitter's bundle,
-// and the deal page's bootstrap data (dealReportHTML). Each is followed by
-// one JSON value.
+// gateDataPrefixes start the page's data scripts: the emitter's bundle, the
+// deal page's bootstrap data (v1ReportPage), and the render options
+// emitter.BuildOfflineHTML writes (dealReportHTML, historyPageHTML), which
+// carry the verifier report and command. Each is followed by one JSON value.
 // A page built before 0.4.0 carries the bundle after window.__BUNDLE__ = and
 // is still read.
-var gateDataPrefixes = []string{"window.__BUNDLE__ =", "globalThis.capsulectlDealPage = Object.freeze("}
+var gateDataPrefixes = []string{
+	"window.__BUNDLE__ =",
+	"globalThis.capsulectlDealPage = Object.freeze(",
+	`renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, `,
+}
 
 // dealGateText is what the gates read of a shared copy (capsule-cli#247).
 // For a page, that is what a reader can be shown: the markup outside every

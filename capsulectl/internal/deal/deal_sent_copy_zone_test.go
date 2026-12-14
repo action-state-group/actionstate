@@ -55,5 +55,5 @@ func TestSentHistoryPageIsToldItIsShared(t *testing.T) {
 	_, h := historyStoreWithFiles(t)
 	page, err := historyPageHTML(t.Context(), readHistory(t, h.picked), "capsulectl deal verify --bundle history.html")
 	require.NoError(t, err)
-	assert.Contains(t, page, `trust: { copy: "shared" }`)
+	assert.Contains(t, page, `"trust":{"copy":"shared"}`)
 }
