@@ -813,3 +813,80 @@ func sealedBundle(t *testing.T, records ...sealedRecord) map[string]interface{} 
 	require.NoError(t, err)
 	return decode(t, raw)
 }
+
+// wordingOfEntries is a pinned wording pack of the given entries.
+func wordingOfEntries(t *testing.T, entries map[string]string) *Wording {
+	t.Helper()
+	pack, err := json.Marshal(map[string]any{"wording_pack_version": "aac.wording-pack/v0", "id": "example.host/v0", "locale": "en", "entries": entries})
+	require.NoError(t, err)
+	return &Wording{Pack: string(pack), SHA256: hostWordingDigest(string(pack))}
+}
+
+// A calendar.* or lane.* key the report views do not read is refused and
+// named; the keys they read, and other namespaces, are not (evidencebook#1821).
+func TestBuildRefusesAViewKeyTheViewsDoNotRead(t *testing.T) {
+	raw := mustRead(t, bookFormBundle)
+	build := func(t *testing.T, keys ...string) error {
+		entries := map[string]string{}
+		for _, key := range keys {
+			entries[key] = "{n} sessions"
+		}
+		_, err := Build(raw, View{Card: "outcome", Wording: wordingOfEntries(t, entries)})
+		return err
+	}
+	longest := "lane." + strings.Repeat("a", 32) + ".title"
+	for _, key := range []string{
+		"calendar.activty.other", "calendar.month.13", "lane..title", "lane.routed.titel",
+		"lane.1bad.title", "lane." + strings.Repeat("a", 33) + ".title",
+	} {
+		t.Run("refused "+key, func(t *testing.T) {
+			err := build(t, key, "calendar.activity.other")
+			require.ErrorIs(t, err, ErrRefused)
+			assert.EqualError(t, err, `wording: wording pack carries keys the report views do not read: "`+key+`"`)
+		})
+	}
+	t.Run("every refused key is named, sorted", func(t *testing.T) {
+		err := build(t, "lane.routed.titel", "calendar.activty.other")
+		assert.EqualError(t, err, `wording: wording pack carries keys the report views do not read: "calendar.activty.other", "lane.routed.titel"`)
+	})
+	t.Run("accepted", func(t *testing.T) {
+		require.NoError(t, build(t, "calendar.activity.one", "calendar.activity.other", "calendar.month.12",
+			"lane.routed.title", longest, "page.title"))
+	})
+}
+
+// Every calendar.* and lane.* key the committed packs declare is one the report
+// views read.
+func TestBuildAcceptsTheCommittedPacksViewKeys(t *testing.T) {
+	entries := map[string]string{}
+	var walk func(any)
+	walk = func(value any) {
+		switch v := value.(type) {
+		case map[string]any:
+			for key, member := range v {
+				if strings.HasPrefix(key, "calendar.") || strings.HasPrefix(key, "lane.") {
+					entries[key] = "{n}"
+				}
+				walk(member)
+			}
+		case []any:
+			for _, member := range v {
+				walk(member)
+			}
+		}
+	}
+	files, err := filepath.Glob("../packs/*/compiled/*.json")
+	require.NoError(t, err)
+	for _, file := range files {
+		if name := filepath.Base(file); name != "presentation.json" && name != "wording.en.json" {
+			continue
+		}
+		var value any
+		require.NoError(t, json.Unmarshal(mustRead(t, file), &value), file)
+		walk(value)
+	}
+	require.Contains(t, entries, "calendar.activity.other")
+	require.Contains(t, entries, "lane.routed.title")
+	_, err = Build(mustRead(t, bookFormBundle), View{Card: "outcome", Wording: wordingOfEntries(t, entries)})
+	require.NoError(t, err)
+}
