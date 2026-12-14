@@ -11,6 +11,15 @@ here. The format follows
 
 ## Unreleased
 
+## ts 0.38.0 and go 0.38.0 (2026-12-14)
+
+Both state viewer 0.38.0: `ts/v0.38.0`, then `go/v0.38.0` on the commit that ships its page runtime. Everything merged to main after ts 0.37.0. The pull requests in this release:
+
+- #1480 build(pageruntime): refresh the shipped runtime at aecb1247
+- #1479 feat: OfflineOptions notices, verify command and report, and the TS builder's host options (#846)
+- #1483 feat(ts): the Studio switch names an unsealed rehearsal's hash as the result's SHA-256 (#852)
+- #1481 build(pageruntime): ship the page runtime built at ts/v0.37.0
+
 ## ts 0.37.0 and go 0.37.0 (2026-12-13)
 
 Both state viewer 0.37.0: `ts/v0.37.0`, then `go/v0.37.0` on the commit that ships its page runtime. Everything merged to main after ts 0.36.0. The pull requests in this release:
