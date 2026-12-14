@@ -234,6 +234,9 @@ func TestAWrittenNumberHasOnlyItsReadings(t *testing.T) {
 		{0, "KRW 1.5", nil},
 		{0, "KRW 500.0000", []int64{500}},
 		{2, "7,000 000 USD", []int64{700000000}},
+		{2, "7,000 000,000 USD", []int64{700000000000}},
+		{2, "7,000.000.000 USD", []int64{700000000000}},
+		{2, "7,000.000,000 USD", []int64{700000000000}},
 	} {
 		assert.ElementsMatch(t, c.want, moneyAmounts(c.text, c.decimals), "%d %q", c.decimals, c.text)
 	}

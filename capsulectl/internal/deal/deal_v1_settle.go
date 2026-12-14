@@ -577,7 +577,7 @@ func refuseRealMoneyOnSimulated(events []sealedEvent, check, refType string) err
 	if normRail(recourse.Rail) != xdealv1.RailSimulated {
 		return nil
 	}
-	return cli.InputError("check " + check + " is for a simulated payment (no money moves), and a " + refType + " reference is a Lightning payment, which moves real money. Nothing was sent: run deal check again with the rail the payment will run on")
+	return cli.InputError("check " + check + " is for a simulated payment (no money moves), and a " + refType + " reference is a Lightning payment. Nothing was sent: run deal check again with the rail the payment will run on")
 }
 
 // statusHint is the command that seals a sent payment's leg when the rail

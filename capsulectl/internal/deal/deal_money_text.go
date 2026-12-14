@@ -243,7 +243,9 @@ func moneyReadings(num string, decimals, exp int) []int64 {
 	}
 	// A thousands reading needs a first group of at most three digits, groups
 	// of three after it, and one separator: not "1700.500", "1,234.500" or
-	// "1 700.500". Groups that go on past the mark ("7,000 000") may differ.
+	// "1 700.500". Separators may differ where the mark cannot be a decimal
+	// one: groups go on past it ("7,000 000") or it is repeated
+	// ("7,000 000,000").
 	nonDigit := func(r rune) bool { return r < '0' || r > '9' }
 	before := strings.FieldsFunc(num[:mark], nonDigit)
 	separators := strings.Map(func(r rune) rune {
@@ -252,10 +254,9 @@ func moneyReadings(num string, decimals, exp int) []int64 {
 		}
 		return -1
 	}, num[:mark])
-	grouped := len(before[0]) <= 3 && thousandsGroups.MatchString(tail) &&
-		(!strings.Contains(num, ".") || !strings.Contains(num, ",")) &&
-		(strings.ContainsFunc(tail, nonDigit) || strings.Trim(separators, num[mark:mark+1]) == "")
 	once := strings.Count(num, num[mark:mark+1]) == 1
+	grouped := len(before[0]) <= 3 && thousandsGroups.MatchString(tail) &&
+		(!once || strings.ContainsFunc(tail, nonDigit) || strings.Trim(separators, num[mark:mark+1]) == "")
 	// A currency without decimals reads "1,000" as a thousand, not as one.
 	if once && exact && !(scale == 0 && grouped) {
 		add(num[:mark], tail) // 1.500 KWD, 1.234k, $1,234.500
