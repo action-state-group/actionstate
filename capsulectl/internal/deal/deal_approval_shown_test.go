@@ -87,7 +87,18 @@ func TestTheSkillShowsTheCardFirstAndDiscardsAnEarlyAnswer(t *testing.T) {
 	require.NoError(t, err)
 	for name, text := range map[string]string{"SKILL.md": string(skill), "purchase.md": string(purchase)} {
 		assert.Contains(t, text, "--summary", name)
-		assert.Contains(t, text, "did not count", name)
+		assert.Contains(t, text, "An answer belongs to the card it was given to", name)
 	}
+	assert.Contains(t, string(skill), "it didn't count. Nothing has been paid for it.")
 	assert.Contains(t, string(skill), "after the current card was shown")
+}
+
+// On a typed deal the check response carries a finding per difference; the
+// summary leaves it out and the default output keeps it.
+func TestCheckSummaryOmitsTheTypedCheckResponse(t *testing.T) {
+	id := stickerDeal(t, "card", true)
+	pinChecker(t, map[string]any{"command": []string{stubChecker(t, "rules-deny", checkerPrints("deny", denyFinding))}})
+	input := writeJSON(t, payCheck("card", 454, 480))
+	assert.Contains(t, dealRun(t, "check", "--deal", id, "--input", input), "check_response")
+	assert.NotContains(t, dealRun(t, "check", "--deal", id, "--input", input, "--summary"), "check_response")
 }

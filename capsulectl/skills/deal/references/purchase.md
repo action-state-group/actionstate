@@ -120,8 +120,8 @@ A retail checkout is almost always the second shape.
    ```
 
 8. **The user's answer.** On a `pause`, show the card as the Rules say (alone, first,
-   once); an answer typed before it was shown did not count ("An answer
-   belongs to the card it was given to" in the Rules). Any request to the user to go ahead uses the
+   once; after an early answer, the Rules' one lead-in line comes before it:
+   "An answer belongs to the card it was given to"). Any request to the user to go ahead uses the
    check's `approval_text`, exactly as returned. On `"proceed": true`, go on. On
    `pause`, show the card exactly as the [Rules](../SKILL.md#rules-never-break-these) say, then seal what the user
    answered, with the card they saw:
