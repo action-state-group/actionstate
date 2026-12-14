@@ -935,7 +935,7 @@ def main(argv):
     p.add_argument("src")
     p = sub.add_parser("studio")
     p.add_argument("src", help="the pack the page shows (its readiness and history); every pack with a run is in the switch")
-    p.add_argument("--viewer", help="a capsule-viewer build with the Studio page (a directory holding dist/index.js; default: $CAPSULE_VIEWER)")
+    p.add_argument("--viewer", help="a capsule-viewer build, 0.38.0 or later (its ts/ directory, holding dist/index.js and package.json; default: $CAPSULE_VIEWER)")
     p.add_argument("--workspace")
     p = sub.add_parser("verify")
     p.add_argument("page")

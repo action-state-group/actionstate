@@ -5,7 +5,7 @@ section 2) from files `terms` verbs already wrote, and from nothing else (the pa
 
     packs/<id>/workspace.json   the dataset digest, the latest run (`last_run`)
     runs/<id>/<n>/result.json   `x-pack.definition_digest` (the pack digest of that run), `dataset_ref`, `plan_ref`
-                                (Result spec 7.3), and its own bytes, whose SHA-256 is the page's bundle digest
+                                (Result spec 7.3), and its own bytes, whose SHA-256 is the page's `result_sha256`
     runs/<id>/<n>/report.html   the pack's report page, linked from the switch
     packs/<id>/readiness.json   the active pack's readiness table
     packs/<id>/history.jsonl    the active pack's lines, one per pack digest
@@ -13,8 +13,9 @@ section 2) from files `terms` verbs already wrote, and from nothing else (the pa
 One Result per bundle (Steven's ruling): each pack's page carries its own Result, and the pages
 cite the same `shared = {dataset_ref, plan_ref}` when their Results name the same ones, both read
 from the run's Result (`terms run` sets them, evidencebook-skills#146). A `terms run` report page
-has no sealed bundle: it embeds result.json and prints that file's SHA-256, so `bundle_digest` is
-the SHA-256 of result.json, the one digest of "the page's own bundle" that page states itself.
+has no sealed bundle: it embeds result.json and prints that file's SHA-256, so the entry carries
+`result_sha256`, that digest, and no `bundle_digest` (capsule-viewer 0.38.0 draws it as "result SHA-256";
+an older viewer refuses the member, so `render` refuses a build below `MIN_VIEWER`, evidencebook-skills#1237).
 A deal Result names no judge, so `judge` is left out. `render` hands the input to capsule-viewer's
 `studioViewDocument` through studio_page.mjs; the renderer is not reimplemented here.
 
@@ -34,6 +35,7 @@ import workspace as wsm
 
 SCHEMA = "studio-view/v0"
 BRIDGE = pathlib.Path(__file__).with_name("studio_page.mjs")
+MIN_VIEWER = "0.38.0"  # the first capsule-viewer that accepts `result_sha256` in a pack entry (capsule-viewer PR 1483)
 
 
 class StudioError(ValueError):
@@ -85,7 +87,7 @@ def _entry(ws, folder):
         raise StudioError(f"{run / 'result.json'} is not a terms Result that names its dataset and plan: {e}; "
                           f"`terms run` the pack {folder.name} again")
     entry = {"pack_id": folder.name, "pack_digest": digest, "page": (run / "report.html").relative_to(ws).as_posix(),
-             "bundle_digest": hashlib.sha256(raw).hexdigest(), "shared": refs}
+             "result_sha256": hashlib.sha256(raw).hexdigest(), "shared": refs}
     title = _title(ws, folder)
     if title:
         entry["title"] = title
@@ -120,13 +122,50 @@ def build(ws, folder, current_digest=None):
             "history": wsm.history(folder)}
 
 
+# SemVer 2.0.0's grammar (no leading zeros in numbers, no empty identifiers), ASCII only and anchored at \Z, so a
+# trailing newline fails. Numbers are compared as (length, digits), which is exact without leading zeros and
+# needs no integer conversion, so an arbitrarily long one is valid and cannot raise.
+_NUM = r"(?:0|[1-9][0-9]*)"
+_PRE_ID = r"(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)"
+_SEMVER = re.compile(rf"({_NUM})\.({_NUM})\.({_NUM})(?:-({_PRE_ID}(?:\.{_PRE_ID})*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?\Z",
+                     re.ASCII)
+
+
+def _precedence(version):
+    """SemVer 2.0.0 section 11 precedence key of `version`, or None when it is not a SemVer string."""
+    m = _SEMVER.match(version) if isinstance(version, str) else None
+    if not m:
+        return None
+    pre = m.group(4)
+    # a release outranks any of its pre-releases; numeric identifiers rank below alphanumeric ones
+    ids = ((0, len(i), i) if i.isdecimal() else (1, 0, i) for i in pre.split(".")) if pre else ()
+    return tuple((len(m.group(n)), m.group(n)) for n in (1, 2, 3)), (1,) if not pre else (0, tuple(ids))
+
+
+def _check_viewer_version(viewer):
+    """Refuse a capsule-viewer build older than MIN_VIEWER, read from the package.json beside dist/."""
+    where = pathlib.Path(viewer) / "package.json"
+    try:
+        version = json.loads(where.read_text()).get("version")
+    except (OSError, ValueError, AttributeError):
+        version = None
+    have = _precedence(version)
+    if have is None:
+        raise StudioError(f"{viewer} has no readable version in {where.name}; the Studio page needs capsule-viewer "
+                          f"{MIN_VIEWER} or later (`--viewer` takes the ts/ directory of a build)")
+    if have < _precedence(MIN_VIEWER):
+        raise StudioError(f"capsule-viewer {version} at {viewer} is too old: older builds refuse the result_sha256 member; "
+                          f"the Studio page needs {MIN_VIEWER} or later. Build a newer capsule-viewer and name it with --viewer")
+
+
 def render(view, viewer):
     """The page for `view`, drawn by the capsule-viewer build at `viewer`."""
     if not viewer:
-        raise StudioError("name a capsule-viewer build that has the Studio page: --viewer DIR or $CAPSULE_VIEWER "
-                          "(a directory holding dist/index.js; `npm run build` in capsule-viewer/ts makes one)")
+        raise StudioError(f"name a capsule-viewer build that has the Studio page: --viewer DIR or $CAPSULE_VIEWER "
+                          f"(capsule-viewer {MIN_VIEWER} or later: the ts/ directory of a capsule-viewer checkout, after `npm run build` there)")
     if not (pathlib.Path(viewer) / "dist" / "index.js").is_file():
         raise StudioError(f"{viewer} holds no dist/index.js: build capsule-viewer first")
+    _check_viewer_version(viewer)
     node = shutil.which("node")
     if not node:
         raise StudioError("node is not installed; the Studio page is drawn by capsule-viewer (Node 20 or later)")
@@ -137,7 +176,9 @@ def render(view, viewer):
         raise StudioError(f"capsule-viewer at {viewer} did not draw the page: {e}")
     err = done.stderr.decode(errors="replace").strip()
     if done.returncode == 2:  # the bridge's own: StudioViewRefused, said in words
-        raise StudioError("capsule-viewer refused the studio input: " + err)
+        hint = (f"; the build at {viewer} predates result_sha256: rebuild capsule-viewer (`npm run build`), {MIN_VIEWER} or later"
+                if re.search(r"(?<![\w.\]])input\.packs\[\d+\]\.result_sha256\b", err) else "")
+        raise StudioError("capsule-viewer refused the studio input: " + err + hint)
     if done.returncode != 0:
         raise StudioError(f"capsule-viewer at {viewer} could not draw the page: {err[:500]}")
     page = done.stdout.decode()
