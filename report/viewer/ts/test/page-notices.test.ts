@@ -241,6 +241,18 @@ it("counts of 1,000 or more carry thousands separators, as the tiles' do", () =>
   expect(after.replace(/<li>.*?<\/li>/g, "")).not.toMatch(/1200|1800 /);
 });
 
+it("a negative-zero count is written 0, as Go writes it", () => {
+  const { after } = renderPageNotices({
+    caseSet: {
+      cases: [{ line: "c" }],
+      limit: "L.",
+      sourceBackfillOnly: true,
+      own: -0,
+    },
+  });
+  expect(after).not.toContain("-0");
+});
+
 it("the notices' bytes match the shared vectors Go replays", () => {
   const computed: Vector[] = cases.map((c) => {
     const { before, after } = renderPageNotices(c.notices);
