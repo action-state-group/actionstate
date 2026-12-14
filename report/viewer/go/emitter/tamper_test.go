@@ -2,10 +2,10 @@
 package emitter
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -13,12 +13,6 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/stretchr/testify/require"
 )
-
-// bundleMarker matches the same <script type="application/json"> element the
-// TypeScript tamper test (ts/test/report-tamper.test.ts) parses -- both
-// languages tamper the same shared fixture and expect the same class of
-// verifier disagreement, in each language's own bundle verifier.
-var bundleMarker = regexp.MustCompile(`(?s)<script type="application/json">(.*?)</script>`)
 
 func loadWeekBundle(t *testing.T) map[string]interface{} {
 	t.Helper()
@@ -33,9 +27,9 @@ func loadWeekBundle(t *testing.T) map[string]interface{} {
 
 func extractBundle(t *testing.T, html string) map[string]interface{} {
 	t.Helper()
-	match := bundleMarker.FindStringSubmatch(html)
-	require.Len(t, match, 2, "embedded bundle not found in report.html")
-	decoder := json.NewDecoder(strings.NewReader(match[1]))
+	raw, err := ExtractBundle([]byte(html))
+	require.NoError(t, err, "embedded bundle not found in report.html")
+	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.UseNumber()
 	var value map[string]interface{}
 	require.NoError(t, decoder.Decode(&value))

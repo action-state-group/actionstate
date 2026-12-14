@@ -12,7 +12,10 @@ import type {
   ComplianceRow,
 } from "./compliance-presentation.js";
 import {
+  buildDating,
+  caseRecord,
   claimsCitedCase,
+  conversationDate,
   findTranscript,
   NOT_STATED,
   readableId,
@@ -29,7 +32,6 @@ import { withheldCaseOf, withheldSealedDay } from "./case-text-withheld.js";
 import { isNestedRecord, shownRecordId } from "./case-nested.js";
 import { calibrationOf } from "./report-calibration.js";
 import { claimJudgePin } from "./report-provenance.js";
-import { buildDating, caseRecord, conversationDate } from "./record-dating.js";
 import { utcDateOf } from "@action-state-group/agent-action-capsule";
 import {
   REQUIREMENT_CLAIM,

@@ -5,6 +5,7 @@ go 1.27.0
 require (
 	github.com/action-state-group/agent-action-capsule/go v0.28.0
 	github.com/stretchr/testify v1.12.1
+	golang.org/x/net v0.65.0
 )
 
 require (
