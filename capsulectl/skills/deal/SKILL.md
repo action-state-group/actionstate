@@ -314,6 +314,21 @@ capsulectl. Follow them; never make up your own narration of a step.
   lead-in. Nothing else of your own goes with it but the one question
   below, when the host has no buttons. What the card leaves out (rule ids,
   which checks ran) stays in the check's record; never add it.
+- **Run the check with `--summary`, and show the card first.** Run every
+  `deal check` you may show the user with `--summary`: it prints the card,
+  its options and the ids, and leaves the long `rules`, `materiality` and
+  `differences` blocks in the sealed record, so the question is not buried.
+  On a `pause` or a `deny`, the first thing you write after the check is the
+  card alone, before you read out or restate anything else of the result.
+- **An answer belongs to the card it was given to.** Seal an answer only when
+  it was given after the current card was shown (words typed in chat, or a
+  button tapped on that card). Words the user typed before the card was shown
+  are not an answer to it: do not seal them, do not reuse them against a
+  newer check, say in one line that the earlier yes did not count, and show
+  the card and ask again. When a re-check replaces a card, an answer to the
+  old card is never submitted to the new one; ask the user again. Say that
+  an answer did not count only when you know it did not, and never say that
+  nothing was paid unless no payment step has run.
 - **A pass the user acts on shows its text.** When `deal check` passes and
   the final button ("Place order", "Cancel order" or any other) is the
   user's to press, ask them to press it with the check's `approval_text` (on

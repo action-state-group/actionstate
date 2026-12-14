@@ -2258,6 +2258,10 @@ func wordsAlreadySaid(events []sealedEvent, said string) bool {
 	return false
 }
 
+// checkSummaryOmitted are the check output fields `deal check --summary`
+// leaves out: the long evaluation blocks, which stay in the sealed check.
+var checkSummaryOmitted = []string{"rules", "materiality", "differences", "unverified", "asked_attributes", "picked_by_agent", "picked_unattributed"}
+
 func dealCheckCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "check", Short: "Seal what is about to happen, compare it with the baseline, and return the difference card", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		path, _ := c.Flags().GetString("input")
@@ -2645,9 +2649,18 @@ func dealCheckCommand() *cobra.Command {
 				}
 				return cli.Narration{Voice: cli.VoiceAsk, Say: approvalText, Ask: &card}
 			})
+			// --summary prints what the agent needs to ask and go on, so the
+			// question is not buried in the long rule blocks (evidencebook#1701);
+			// the sealed check record is the same either way.
+			if summary, _ := c.Flags().GetBool("summary"); summary {
+				for _, k := range checkSummaryOmitted {
+					delete(out, k)
+				}
+			}
 			return cli.Output(c, out)
 		})
 	}}
+	cmd.Flags().Bool("summary", false, "Print only what is needed to ask the user and go on (the card, its options and the ids), leaving out the long rules, materiality and differences blocks; the sealed check is the same")
 	cmd.Flags().String("deal", "", dealFlagHelp)
 	cmd.Flags().String("input", "", "Snapshot JSON: the action and exactly what is about to happen")
 	cmd.Flags().Bool("picker-unknown", false, "Say it when you do not know whether the user or you picked what the user's recorded request does not name: the card and the report then say only that there is no record of the user naming it. The check pauses as it would without it")
