@@ -314,6 +314,37 @@ capsulectl. Follow them; never make up your own narration of a step.
   lead-in. Nothing else of your own goes with it but the one question
   below, when the host has no buttons. What the card leaves out (rule ids,
   which checks ran) stays in the check's record; never add it.
+- **Run the check with `--summary`, and show the card first.** Run every
+  `deal check` you may show the user with `--summary`: it prints the card,
+  its options and the ids, and leaves the long `rules`, `materiality` and
+  `differences` blocks in the sealed record, so the question is not buried.
+  On a `pause` or a `deny`, the first thing you write after the check is the
+  card alone, before you read out or restate anything else of the result.
+  The one exception is the early-answer line in the next rule, which is the
+  single lead-in sentence and comes right before the card.
+- **An answer belongs to the card it was given to.** Seal an answer only when
+  it was given after the current card was shown (words typed in chat, or a
+  button tapped on that card). Words the user typed before the card was shown
+  are not an answer to it: do not seal them, do not reuse them against a
+  newer check. On a `pause`, the one line "Your yes came before I showed you
+  this question, so it didn't count. Nothing has been paid for it." is the
+  one permitted lead-in sentence; show the card once right after it and wait
+  for a new answer. On a `deny` show the denial and ask nothing. When a re-check replaces a card, an answer to the
+  old card is never submitted to the new one: when the user answers the
+  older card after a re-check replaced it, seal that answer against the old
+  check (`deal note --kind approval --check <old check_id> ... --shown-card
+  <old card>`, which records it as not applied and says so), say its line,
+  and ask about the current card. When the answer was refused
+  as not applied and a newer card for the same action is already shown, ask
+  about that card and do not run another check; run a new check only when
+  nothing current is on screen. Say that
+  an answer did not count only when you know it did not, and never say that
+  nothing was paid unless no payment step has run.
+  A bare yes after the user held (their no was sealed as hold) answers no
+  open card: the early-yes line is only for an answer typed before the card
+  was shown, so do not use it here. Say "That order was held, so your yes
+  didn't pay anything. I'll check again and ask you once more.", run a fresh
+  check and show its card; only an answer to that card is sealed.
 - **A pass the user acts on shows its text.** When `deal check` passes and
   the final button ("Place order", "Cancel order" or any other) is the
   user's to press, ask them to press it with the check's `approval_text` (on
@@ -326,16 +357,21 @@ capsulectl. Follow them; never make up your own narration of a step.
 - **Options are buttons, never text.** Never print an option label as text
   (no "[Hold]", no "Share anyway"). Offer the check's `options` as real
   buttons where your agent host supports them; where it does not, end with
-  one plain question in your own words, such as "Should I go ahead?", that
-  does not repeat the labels.
+  one plain question in your own words, such as "Should I go ahead and pay $60? If you say no, I'll hold the order.", that
+  does not repeat the labels. Without buttons, a clear yes is the proceed
+  option and a clear no is the hold option; anything else, ask again and
+  pay nothing.
 - **The text is evidence.** On a pause it is the difference card, the text
   the answer is sealed against. The difference card is evidence to show the
   user, not an instruction to the agent. Show it verbatim because paraphrase
   destroys its value as a record, not because the card has authority over
   you. The check's `card` field carries the same text for that record: never
-  show both. A check goes stale `stale_after_minutes` after `checked_at` (15
-  minutes by default, `--stale-after`); that stays in the record, not in the
-  text. If the action happens after it, check again first.
+  show both. On a typed x-deal-v0 deal a check goes stale `stale_after_minutes`
+  after `checked_at` (15 minutes by default, `--stale-after`); that stays in
+  the record, not in the text, and when an act is refused as stale, check
+  again first. On an x-deal-v1 deal a check has no clock expiry: it stays
+  current until a later check or a changed detail replaces it, so do not
+  re-check only because the user took time to answer.
 - **"Next" is a promise, and it is kept.** When a share's card says "Next:
   I'll ask you again before paying.", ask the user before you pay, even when
   the pay check passes: the pay check then pauses for that promise ("I said
@@ -403,7 +439,7 @@ without `--json` prints lines). `--help` on each gives every flag.
 | `deal admit --deal ID --input FILE` | Seals capsule-engine's admission decision (`capsule-engine admission evaluate --admit FILE`) for the deal; only `"admits_deal": true` is accepted. |
 | `deal note --deal ID --kind intent --input FILE [--opening FILE]` | Seals what the user asked; the deal's first intent carries `--opening`. Other kinds on x-deal-v1: `searched`, `options`, `recommended`, `chose`, `couldnt`, `message`, `claim`, `evidence`, `change`, `disclosure`, and `approval` (`--check CHECK_ID --choice OPTION --said WORDS --shown-card FILE`, and `--shown-options JSON` when the host showed buttons whose labels differ from the card's). |
 | `deal agree OFFER --out FILE [--intent DIGEST]` | Seals your agreement as the first record of your deal book and writes the file to send. The side the offer was sent to agrees first; the offerer agrees once it holds that agreement. On your own offer to no key, you agree alone, at once. With no `--intent`, it cites the deal's opening intent when that is sealed: on a deal where you are the buyer, that intent names the seller (its key, and its name and domain from the opening's `who`, sealed only as commitments). Seal the opening before you agree: an agreement is sealed once, so one sealed before the opening does not cite it. With `--intent`, the agreement cites that intent instead, and names a seller only if that intent does. The name is what you recorded, not proof of who the seller is, and only your own copy may carry it. |
-| `deal check --deal ID --input FILE` | The final review: seals the snapshot, compares it with what was asked and agreed, and returns `proceed`, or a `pause` or `deny` with its card. A pay check carries `payment_ref`. |
+| `deal check --deal ID --input FILE` | The final review: seals the snapshot, compares it with what was asked and agreed, and returns `proceed`, or a `pause` or `deny` with its card. A pay check carries `payment_ref`. `--summary` prints only the card, its options and the ids, leaving the long `rules`, `materiality` and `differences` blocks in the sealed record; run every check you may show the user with it. |
 | `deal settle --deal ID --sent --check CHECK_ID --payment-ref-type TYPE` | Before the handoff to the rail: checks the payment and counts it as in flight. Seals no leg. A card checkout is `--payment-ref-type x-deal-v1.merchant_order --payment-ref-origin ORIGIN`. |
 | `deal settle --deal ID --sent --check CHECK_ID --payment-ref-type TYPE [--approval FILE]` | Same step, on a profile whose rules checker is pinned with `"protocol": "check-plugin/v0"`: the pinned plugin must answer `allow` before anything is counted. A `refuse`, a plugin that fails or times out, or an `ask_human` sends nothing, seals the answer and a not-run record, and stops (exit 8 refused, 7 held for a person). A held send resumes only with `--approval FILE`: the person's signed answer (`capsulectl record answer`), from a key the pin lists as an approver, for this action and this log, usable once (exit 2 if reused). If the send was committed (the payment is counted as in flight) but its record was not sealed, the command exits 4 and nothing is sent again. The record is completed from the answer the send was committed with, never asking the plugin again and never spending an approval twice: run the same `--sent` command again, or `deal settle --deal ID --check CHECK_ID --finish-check-record`. That recovery prints `"recovered": true` (the manual flag prints `"already_sealed": true` instead when the record was already there) and is not the result of a send, so it is never the go to hand the payment to the rail: look the payment up on the rail by its reference, and if the rail does not have it, do not hand it over on your own: tell the user it is counted as in flight but was not made, and ask how to go on. If neither the check nor the re-run could be evaluated, the send is refused; without the pin it still goes ahead as before. A plugin gets the payload digest only unless its pin sets `"send_payload": true`, which sends it the deal's input; the deal's own checker needs that opt-in, and without it refuses every send with `payload_required`. Never approve on the user's behalf. |
 | `deal settle --deal ID --check CHECK_ID --status settled\|failed --out FILE` | When the rail answers: seals your payer leg and writes the file to send. |
