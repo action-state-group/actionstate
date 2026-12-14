@@ -108,9 +108,13 @@ authentication, never from what the requester declares.
   and the document is `exchange_corroboration/1`, `settlement-disclosure/mesh-v1`
   or a Service History definition it serves. A checker that cannot resolve a
   digest reads every question about it as `NOT_CHECKED`.
-- `settlement-disclosure/mesh-v1` is the responder's signed count of its own
-  settlements on one rail: the count and the log position it covers, never an
-  amount, a payment reference or a counterparty. Its ceiling is `identified`, so
+- `settlement-disclosure/mesh-v1` is the responder's signed count of the
+  settlements its wallet reported final on one rail, on either side, as its
+  definition counts them (distinct by payment hash), and the number of records
+  in its own log under the checkpoint the answer is served at, which is not a
+  rail ledger position. It holds nothing its definition excludes: no amount,
+  payment reference, preimage, exchange id, counterparty, record body, count
+  across rails or member naming the requester. Its ceiling is `identified`, so
   only a requester whose signed request the transport authenticated is answered
   it, and a member lists it only while the responder answers it.
 - A token outside its tier's ceiling is refused. Each tier also answers what the
