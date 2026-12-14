@@ -400,8 +400,9 @@ func Build(bundle []byte, view View) (*Page, error) {
 		if err != nil {
 			return nil, refusal("wording: " + err.Error())
 		}
-		// A calendar.* or lane.* key the views do not read is a misspelling
-		// the page would answer with its own word (evidencebook#1821).
+		// The page ignores a calendar.* or lane.* key its views do not read,
+		// with no sign that it did, so such a pack is refused
+		// (evidencebook#1821).
 		if unread := emitter.UnreadReportViewKeys(entries); len(unread) > 0 {
 			return nil, refusef("wording: wording pack carries keys the report views do not read: %s", quotedList(unread))
 		}
