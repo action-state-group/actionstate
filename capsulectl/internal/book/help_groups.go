@@ -55,6 +55,7 @@ var bookHelpGroup = map[string]string{
 	"report check-wording": "verify",
 	"report coverage":      "verify",
 	"report build":         "show",
+	"report cards":         "expert",
 
 	"card":          "expert",
 	"card check":    "verify",
