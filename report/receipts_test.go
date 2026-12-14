@@ -11,10 +11,10 @@ import (
 	"strings"
 	"testing"
 
-	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-cli/cli"
 	"github.com/action-state-group/capsule-viewer/go/emitter"
+	"github.com/action-state-group/capsule-viewer/go/presentation"
 	"github.com/action-state-group/capsule-viewer/go/receipt"
 	"github.com/action-state-group/evidencebook"
 	"github.com/stretchr/testify/assert"
@@ -32,7 +32,7 @@ const (
 
 // receiptModule is a stand-in for a receipt module: a script with a manifest
 // that names a receipt module and pins the script and one stylesheet, as the
-// real ones do (capsule-viewer go/receipt owns them). It requires nothing, so
+// real ones do (capsule-viewer go/receipt owns them). It requires only the bundle kind, so
 // any receipt bundle passes its match; the real manifests' requires are
 // checked in TestAReceiptTheModuleDoesNotTakeIsRefused.
 func receiptModule(t *testing.T, id string) emitter.Module {
@@ -42,6 +42,9 @@ func receiptModule(t *testing.T, id string) emitter.Module {
 	style := sha256.Sum256([]byte(`.rcpt{}`))
 	manifest, err := json.Marshal(map[string]any{
 		"spec_version": "aac.presentation-manifest/v0", "id": id,
+		"presentation_api": "aac.presentation-api/v0", "runtime_min": "0.1.0", "trust_class": "trusted-executable",
+		"requires":  map[string]any{"bundle_kind": "evidence-bundle/v2"},
+		"audiences": []string{"*"}, "formats": []string{"html"}, "fallback": false, "priority": 1,
 		"executable": map[string]any{"carrier": "module-slot", "script_sha256": hex.EncodeToString(script[:]), "style_sha256": []string{hex.EncodeToString(style[:])}},
 	})
 	require.NoError(t, err)
@@ -191,19 +194,19 @@ func TestAReceiptTheModuleDoesNotTakeIsRefused(t *testing.T) {
 	// A VALID bundle the module's manifest does not take could not be opened.
 	// The real receipt modules (capsule-viewer go/receipt) require x-deal-v0,
 	// which this fixture's receipt does not carry.
-	var real []moduleManifest
+	var real []presentation.Manifest
 	for _, kind := range []string{receipt.Unilateral, receipt.Seller} {
 		module, err := receipt.Module(kind)
 		require.NoError(t, err)
-		var m moduleManifest
-		require.NoError(t, json.Unmarshal(module.Manifest, &m))
+		m, err := presentation.ParseManifest(module.Manifest)
+		require.NoError(t, err)
 		assert.Contains(t, ReceiptModuleIDs(), m.ID)
 		real = append(real, m)
 	}
 	err := checkReceiptBundle("d1", carried(t), real)
 	assert.ErrorContains(t, err, "is not one the page's receipt modules (capsuleviewer.receipt.unilateral/v0, capsuleviewer.receipt.seller/v0) draw")
 	// One module of the page taking it is enough.
-	require.NoError(t, checkReceiptBundle("d1", carried(t), append(real, moduleManifest{ID: receiptModuleIDs[0]})))
+	require.NoError(t, checkReceiptBundle("d1", carried(t), append(real, takesAny(receiptModuleIDs[0]))))
 }
 
 // A keep copy carries the buyer's opening, with the buyer's own limits in the
@@ -228,7 +231,7 @@ func TestAReceiptCarryingAnOpeningIsRefused(t *testing.T) {
 		require.NoError(t, err)
 		return Receipt{Exchange: exchange(t), Bundle: string(raw)}
 	}
-	modules := []moduleManifest{{ID: receiptModuleIDs[0]}}
+	modules := []presentation.Manifest{takesAny(receiptModuleIDs[0])}
 	err := checkReceiptBundle("d1", with(map[string]any{"intent": map[string]any{}, "seller": map[string]any{}}), modules)
 	require.Error(t, err)
 	assert.ErrorContains(t, err, "carries the buyer's opening")
@@ -346,61 +349,19 @@ func optionsOf(t *testing.T, html string) map[string]any {
 	return options
 }
 
-func TestAModuleManifestTakesABundleByItsExtensions(t *testing.T) {
-	var m moduleManifest
-	require.NoError(t, json.Unmarshal([]byte(`{"id":"x","requires":{"extensions":{"required":["x-deal-v0"]}},"forbids":{"extensions":["composed/v1"]}}`), &m))
-	assert.True(t, m.accepts("", map[string]interface{}{"x-deal-v0": 1}, nil))
-	assert.False(t, m.accepts("", nil, nil), "a required extension is missing")
-	assert.False(t, m.accepts("", map[string]interface{}{"x-deal-v0": 1, "composed/v1": 1}, nil), "a forbidden extension is present")
-	assert.True(t, moduleManifest{}.accepts("", nil, nil), "a manifest with no requires takes any bundle")
-}
-
-func TestAModuleManifestForbidsTheProfilesOfAResultRoot(t *testing.T) {
-	var m moduleManifest
-	require.NoError(t, json.Unmarshal([]byte(`{"id":"x","forbids":{"profiles":["spec_version:report/v1","result_version:evidence-result-v0"]}}`), &m))
-	bundleWith := func(input map[string]any) map[string]any { return sealedBundle(t, sealedRecord{input: input}) }
-	assert.True(t, m.accepts("", nil, profilesOfOwn(bundleWith(map[string]any{"deal": "x"}))))
-	assert.False(t, m.accepts("", nil, profilesOfOwn(bundleWith(map[string]any{"spec_version": "report/v1"}))))
-	assert.False(t, m.accepts("", nil, profilesOfOwn(bundleWith(map[string]any{"result_version": "evidence-result-v0"}))))
-	assert.False(t, m.accepts("", nil, profilesOfOwn(bundleWith(map[string]any{"record_type": "evidence_result", "statement": map[string]any{}}))), "a book-form Result root, whatever its statement holds")
-	assert.False(t, m.accepts("", nil, profilesOfOwn(bundleWith(map[string]any{"record_type": "evidence_result"}))), "a book-form Result root with no statement")
-	assert.False(t, m.accepts("", nil, profilesOfOwn(sealedBundle(t, sealedRecord{output: map[string]any{"result_version": "evidence-result-v0"}}))), "a Result in agent_output")
-	assert.Empty(t, profilesOfOwn(map[string]any{}), "a bundle with no disclosed root declares no profile")
-	// Only a matched disclosure carries a Result, as the report's own root
-	// gate reads it (evidenceresult.CarriesResult).
-	mismatched := bundleWith(map[string]any{"deal": "x"})
-	mismatched["disclosures"].(map[string]any)[mismatched["root"].(string)].(map[string]any)["agent_input"] = map[string]any{"result_version": "evidence-result-v0"}
-	assert.True(t, m.accepts("", nil, profilesOfOwn(mismatched)), "a mismatched member declares no Result profile")
-}
-
-func TestProfilesOfReadsAResultRootAsTheBuilderGetsIt(t *testing.T) {
-	bundle := decode(t, mustRead(t, settlementBundle))
-	assert.Equal(t, map[string]bool{"result_version:evidence-result-v0": true}, profilesOfOwn(bundle), "the settlement Result's root, in book form, declares its result version")
-	receipt := decode(t, mustRead(t, settlementReceipt))
-	assert.Empty(t, profilesOfOwn(receipt), "a receipt rooted at a response record declares no profile")
-}
-
 // A carried receipt's root profile is read under the verification its page
 // gate ran (checkReceiptBundle): a Result-rooted bundle that passes the gate
 // is taken by a module that allows its profile and refused by one that
 // forbids it.
 func TestACarriedReceiptsRootProfileIsReadUnderItsVerification(t *testing.T) {
-	var allows, forbids moduleManifest
-	require.NoError(t, json.Unmarshal([]byte(`{"id":"allows"}`), &allows))
-	require.NoError(t, json.Unmarshal([]byte(`{"id":"forbids","forbids":{"profiles":["result_version:evidence-result-v0"]}}`), &forbids))
+	allows := takesAny("allows")
+	forbids := takesAny("forbids")
+	forbids.Forbids = &presentation.Forbids{Profiles: []string{"result_version:evidence-result-v0"}}
 	r := Receipt{Bundle: string(mustRead(t, settlementBundle))}
-	require.NoError(t, checkReceiptBundle("d1", r, []moduleManifest{allows}), "the bundle passes the page gate")
-	err := checkReceiptBundle("d1", r, []moduleManifest{forbids})
+	require.NoError(t, checkReceiptBundle("d1", r, []presentation.Manifest{allows}), "the bundle passes the page gate")
+	err := checkReceiptBundle("d1", r, []presentation.Manifest{forbids})
 	require.ErrorIs(t, err, ErrRefused)
 	assert.Contains(t, err.Error(), "is not one the page's receipt modules (forbids) draw")
-}
-
-func TestAModuleManifestRequiresItsBundleKind(t *testing.T) {
-	var m moduleManifest
-	require.NoError(t, json.Unmarshal([]byte(`{"id":"x","requires":{"bundle_kind":"evidence-bundle/v2"}}`), &m))
-	assert.True(t, m.accepts("evidence-bundle/v2", nil, nil))
-	assert.False(t, m.accepts("evidence-bundle/v1", nil, nil))
-	assert.False(t, m.accepts("", nil, nil))
 }
 
 // subjectRecords are verified bundle records of two books, each rooting one
@@ -513,6 +474,63 @@ func TestBuildFilesAClaimUnderTheSubjectOfTheMemberItCites(t *testing.T) {
 }
 
 // profilesOfOwn is profilesOf under the bundle's own page verification.
-func profilesOfOwn(bundle map[string]any) map[string]bool {
-	return profilesOf(bundle, aacbundle.VerifyBundleForPage(bundle))
+// takesAny is a manifest that draws any evidence-bundle/v2 for every audience
+// in html: what the tests add a requirement or a prohibition to.
+func takesAny(id string) presentation.Manifest {
+	return presentation.Manifest{ID: id, PresentationAPI: "aac.presentation-api/v0", RuntimeMin: "0.1.0", TrustClass: "trusted-executable", Requires: presentation.Requires{BundleKind: "evidence-bundle/v2"}, Audiences: []string{"*"}, Formats: []presentation.Format{presentation.FormatHTML}}
+}
+
+// A module that matches only another audience or another format is not one the
+// page opens the receipt with: the page resolves for every audience (`*`) in
+// html (capsule-viewer's evidence-graph-view), so a bundle only such a module
+// draws would be carried and then not open.
+func TestAReceiptOnlyAModuleForAnotherAudienceOrFormatDrawsIsRefused(t *testing.T) {
+	r := Receipt{Bundle: string(mustRead(t, settlementBundle))}
+	require.NoError(t, checkReceiptBundle("d1", r, []presentation.Manifest{takesAny("m")}))
+	audience := takesAny("m")
+	audience.Audiences = []string{"auditor"}
+	err := checkReceiptBundle("d1", r, []presentation.Manifest{audience})
+	require.ErrorIs(t, err, ErrRefused)
+	assert.Contains(t, err.Error(), "no module is for every audience in html")
+	format := takesAny("m")
+	format.Formats = []presentation.Format{presentation.FormatFragment}
+	require.ErrorIs(t, checkReceiptBundle("d1", r, []presentation.Manifest{format}), ErrRefused)
+}
+
+// Two modules that both draw a bundle in the same tier leave the page no one
+// module to open it with (spec section 4.3 refuses the ambiguity), so the
+// report refuses it: one module drawing it is enough, two are not.
+func TestAReceiptTwoModulesBothDrawIsRefused(t *testing.T) {
+	r := Receipt{Bundle: string(mustRead(t, settlementBundle))}
+	err := checkReceiptBundle("d1", r, []presentation.Manifest{takesAny("a"), takesAny("b")})
+	require.ErrorIs(t, err, ErrRefused)
+	assert.Contains(t, err.Error(), "two of them draw it")
+}
+
+// The two modules the report admits still resolve under the page's own
+// audience and format when a receipt they draw is carried (Sherlock2's
+// acceptance note on evidencebook#1236: the swap must refuse nothing the old
+// matcher admitted).
+func TestTheAdmittedReceiptModulesStillTakeTheirReceiptsUnderThePagesAudienceAndFormat(t *testing.T) {
+	for _, kind := range []string{receipt.Unilateral, receipt.Seller} {
+		module, err := receipt.Module(kind)
+		require.NoError(t, err)
+		m, err := presentation.ParseManifest(module.Manifest)
+		require.NoError(t, err)
+		assert.Contains(t, m.Audiences, "*", kind)
+		assert.Contains(t, m.Formats, presentation.FormatHTML, kind)
+	}
+}
+
+// The page refuses a module its runtime cannot run (a runtime_min past the
+// reference runtime) at registration, so a bundle only such a module draws
+// is not carried: the report resolves with the same refusal.
+func TestAReceiptOnlyAModuleTheRuntimeRefusesDrawsIsRefused(t *testing.T) {
+	r := Receipt{Bundle: string(mustRead(t, settlementBundle))}
+	require.NoError(t, checkReceiptBundle("d1", r, []presentation.Manifest{takesAny("m")}))
+	future := takesAny("m")
+	future.RuntimeMin = "99.0.0"
+	err := checkReceiptBundle("d1", r, []presentation.Manifest{future})
+	require.ErrorIs(t, err, ErrRefused)
+	assert.Contains(t, err.Error(), "the page's runtime refuses a module that would draw it (m: ")
 }

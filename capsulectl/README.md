@@ -138,6 +138,7 @@ maps each to the existing `deal` or `book` command; the book commands (`request`
 [references/book.md](skills/deal/references/book.md) in full, with `close`,
 `result derived-inputs` and the window commands as expert commands there.
 `holder-page` writes the holder's own sharing pages, and `card register` and `card check` register a History card on a service the holder names and check `card_registered`; neither is in the skill yet.
+`deal witness` prints the default witness this build uses (its endpoint and public key) and `book report cards` the cards a report may name, both as JSON and with no profile; they are expert commands for hosts that would otherwise keep a copy of these values, and are in no skill or install page.
 It extends capsule-cli's `capsulectl` skill, which keeps the core verbs. It is
 written by hand: capsule-cli's `skillgen` has `capsulectl`'s own sections built
 in, so `skills/deal/scripts/check-book-verbs.sh` keeps the book commands it

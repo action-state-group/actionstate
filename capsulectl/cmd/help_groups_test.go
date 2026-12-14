@@ -138,6 +138,7 @@ func TestBookHelpGroups(t *testing.T) {
 		{"Record", []string{"derive"}},
 		{"Verify", []string{"check", "check-wording", "coverage"}},
 		{"Show", []string{"build"}},
+		{"Expert", []string{"cards"}},
 	})
 	checkHelp(t, bin, []string{"card"}, []helpSection{
 		{"Verify", []string{"check"}},
@@ -171,7 +172,7 @@ func TestDealHelpGroups(t *testing.T) {
 		{"Ask", []string{"decline", "held", "refuse", "request", "respond"}},
 		{"Verify", []string{"countersign", "settlement", "verify-email", "verify-object", "verify-statement"}},
 		{"Show", []string{"compose", "deadlines", "disclosures", "export", "history", "list", "report"}},
-		{"Expert", []string{"audit-host", "canary", "checkpoint", "doctor", "help", "host", "init", "node", "pin", "rules-verdict", "set-version", "standard-history", "tick", "window"}},
+		{"Expert", []string{"audit-host", "canary", "checkpoint", "doctor", "help", "host", "init", "node", "pin", "rules-verdict", "set-version", "standard-history", "tick", "window", "witness"}},
 	})
 	checkHelp(t, bin, []string{"checkpoint"}, []helpSection{
 		{"Verify", []string{"proof"}},

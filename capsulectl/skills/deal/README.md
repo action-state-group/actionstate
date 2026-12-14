@@ -325,7 +325,12 @@ cadence** (`cll checkpoint cadence`, scheduled) publishes on time alone:
   it did not send is listed in `pending` with `not_tried_this_run: true`
   and its stored reason, for a later tick. Each `pending` row names the
   stamp that holds its checkpoint as `tick` (absent for a checkpoint no
-  tick holds), and `delivered_ticks` lists each delivered checkpoint as
+  tick holds), and carries `http_status`, the HTTP status the witness
+  answered the delivery with (`0` means no HTTP answer was recorded: not
+  tried, not reached, timed out, or a receipt that came back and failed the
+  cadence check), and `permanent`, whether the delivery is never sent
+  again (capsule-cli's `WitnessNotRetried`), so a host does not read
+  the pending text. `delivered_ticks` lists each delivered checkpoint as
   `{"checkpoint", "tick"}` in `delivered`'s order, so a stamp `deal agree`
   or `deal ruling` cut and a later tick delivered keeps its number. With
   `--wait-up-to`, these describe the last poll only.
