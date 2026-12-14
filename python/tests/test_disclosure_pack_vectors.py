@@ -124,3 +124,21 @@ def test_the_oversize_case_is_oversize():
 def test_check_case_names_are_distinct():
     names = [c["name"] for c in CHECKS["cases"]]
     assert len(names) == len(set(names))
+
+
+SETTLEMENT = "4bb371d34b195831017aff7da15cec952f0dbdb053da323b762fe44a839103db"  # settlement-disclosure/mesh-v1
+
+
+def test_the_settlement_count_is_an_identified_tier_answer():
+    # Profile section 3: a member may list settlement-disclosure/mesh-v1 in identified (and so counterparty), by its
+    # definition digest, and never for strangers or under contract.
+    known = [d["digest"] for d in CHECKS["known_definitions"]]
+    assert SETTLEMENT in known and known[0] != SETTLEMENT  # exchange_corroboration/1 stays first
+    (listed,) = [c for c in MEMBERS["valid"] if SETTLEMENT in c["member"]["tiers"]["identified"]["answers"]]
+    assert listed["adoptable"]
+    VALIDATOR.validate(listed["member"])
+    refused = {c["at"] for c in MEMBERS["refused"] if "settlement" in c["name"]}
+    assert refused == {"tiers/stranger/answers", "tiers/under_contract/answers"}
+    for case in MEMBERS["refused"]:
+        if "settlement" in case["name"]:
+            assert list(VALIDATOR.iter_errors(case["member"]))

@@ -93,20 +93,30 @@ authentication, never from what the requester declares.
 | Tier | Ceiling: what a member may list | Default |
 |---|---|---|
 | `stranger` | `checkpoints`, `checkpoint_range`, `history_card/1`, `history_card/2` | all four |
-| `identified` | the stranger ceiling, `standard_history/5`, Service History derivations and `exchange_corroboration/1` | a person: `standard_history/5`; a node: `exchange_corroboration/1` |
+| `identified` | the stranger ceiling, `standard_history/5`, Service History derivations, `exchange_corroboration/1` and `settlement-disclosure/mesh-v1` | a person: `standard_history/5`; a node: `exchange_corroboration/1` |
 | `counterparty` | the identified ceiling, `record`, `exchange`, `correlation`, `deal_half`, `adjudication` | all of it |
 | `under_contract` | `range`, `full_history`, only when a signed contract's `evidence_obligations` names them | empty |
 
 - `answers` lists each derivation by its name on the wire: a registered token, or
   the SHA-256 of the JCS form of the derivation's definition document for those
   named that way
-  (`exchange_corroboration/1` and Service History).
+  (`exchange_corroboration/1`, `settlement-disclosure/mesh-v1` and Service
+  History).
 - The schema admits any 64-character hex digest in `identified` and
   `counterparty`, because it cannot hold the definitions. A signer or adopter
   MUST refuse a digest unless it holds the definition document with that digest
-  and the document is `exchange_corroboration/1` or a Service History definition
-  it serves. A checker that cannot resolve a digest reads every question about it
-  as `NOT_CHECKED`.
+  and the document is `exchange_corroboration/1`, `settlement-disclosure/mesh-v1`
+  or a Service History definition it serves. A checker that cannot resolve a
+  digest reads every question about it as `NOT_CHECKED`.
+- `settlement-disclosure/mesh-v1` is the responder's signed count of the
+  settlements its wallet reported terminal on one rail, on either side, as its
+  definition counts them (distinct by payment hash), and the number of records
+  in its own log under the checkpoint the answer is served at, which is not a
+  rail ledger position. It holds nothing its definition excludes: no amount,
+  payment reference, preimage, exchange id, counterparty, record body, count
+  across rails or member naming the requester. Its ceiling is `identified`, so
+  only a requester whose signed request the transport authenticated is answered
+  it, and a member lists it only while the responder answers it.
 - A token outside its tier's ceiling is refused. Each tier also answers what the
   tiers below it list, so dropping `history_card/1` from `stranger` drops it for
   `identified` and `counterparty` too, unless they list it themselves.
@@ -218,7 +228,8 @@ A derivation that does not apply to the subject asked is promised by no policy, 
 a refusal of it withholds nothing: where it would otherwise be `MISMATCH`, it is
 `MATCH`. `history_card/1` and `history_card/2` apply to `full_history` and
 `checkpoints`; `standard_history` and a Service History to `full_history`;
-`exchange_corroboration/1` to `correlation`. The name of a subject form or of
+`exchange_corroboration/1` to `correlation`; `settlement-disclosure/mesh-v1` to
+`full_history`. The name of a subject form or of
 another answer, sent as a derivation, applies to nothing.
 
 `policy_declined` does not say why, whatever the shape of the retained member:
