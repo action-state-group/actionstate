@@ -393,7 +393,7 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
     assert "Never add up prices or payments against the limit yourself" in ds.ard_assess.__doc__
     assert assessed.splitlines()[-1].endswith("Needs your OK: this seller's history supports the order, but 5,000 msat is over "
                                               "your limit of 4,500 msat for one order, so the order would wait for your OK at "
-                                              "payment.")  # not "Good to buy" for an order the payment step holds (#1229)
+                                              "payment.")  # not "Good to buy" for an order the payment step holds (action-state-group/evidencebook#1843)
 
     # the payment: the Everyday Rules pinned with both, her intent sealed with the per-order one and her own ask
     pinned, intents = [], []

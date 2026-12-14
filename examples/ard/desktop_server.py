@@ -1222,7 +1222,7 @@ def ard_assess() -> None:
             s.picked.pop(e["id"], None)  # a pick cites the assessment it was made on, not its replacement
         ceiling = p.ceiling_msat(a.tier) if a.tier else None
         # the limit words only for a seller that can be paid: a pick that is not GO pays nothing (ard_pick)
-        # a GO over her own per-order limit is not "Good to buy": the line says the order needs her OK (#1229)
+        # a GO over her own per-order limit is not "Good to buy": the line says the order needs her OK (action-state-group/evidencebook#1843)
         line = screens.over_limit_line(a, limit)
         if not line:
             fits = screens.within_limit(a.price_msat, limit) if a.verdict == "GO" else ""

@@ -1718,8 +1718,8 @@ def test_the_limits_checker_is_pinned_by_the_verb_the_build_takes_1221(tmp_path,
         limits.pin(maya, limits.Limits(per_order=2000))
     assert [a[0] for a in ran] == verbs
     assert all(a[-2:] == ("--rules-checker", str(tmp_path / "rules-checker.json")) for a in ran)
-    # agent.log names the verb that pinned the checker (#1229); nothing is logged when the pin was refused
-    assert logged == ([f"rules checker pinned with `{logged_verb}` (evidencebook-skills#1229)"] if logged_verb else [])
+    # agent.log names the verb that pinned the checker (action-state-group/evidencebook#1843); nothing is logged when the pin was refused
+    assert logged == ([f"rules checker pinned with `{logged_verb}` (evidencebook#1843)"] if logged_verb else [])
 
 
 def test_the_engine_text_names_the_flag_not_a_release(monkeypatch):
