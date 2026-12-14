@@ -209,6 +209,41 @@
     return { id: parts[0], version: parts[1] };
   }
 
+  // Spec 4.4 (evidence-result-v0.md): the grammar, where a reason may appear,
+  // and the "Only on" row of each registered token. The out_of_scope case has
+  // its own refusal in claimIssues, so it is not repeated here.
+  var REASON_TOKEN = /^[a-z][a-z0-9_]{0,63}$/;
+  var REASON_ONLY_WHERE_NOT_SATISFIED = ["capsule_signature_did_not_verify", "capsule_signer_not_trusted"];
+  var REASON_ONLY_BELOW_COUNTERSIGNED = ["counterparty_leg_signature_did_not_verify", "counterparty_leg_signer_not_trusted"];
+
+  // These refusal rows are read by a Result's producer or a technical reader,
+  // so they use the spec's own words (token, sufficiency, grade).
+  function reasonIssues(claim) {
+    var issues = [];
+    var reason = claim.reason;
+    var type = claimType(claim);
+    if (typeof reason !== "string") {
+      issues.push("reason must be one string token, not a list or another value (spec 4.4)");
+    } else if (!REASON_TOKEN.test(reason)) {
+      issues.push("reason " + JSON.stringify(reason) + " is not a valid reason token (lowercase letters, digits and underscores, starting with a letter, at most 64 characters: ^[a-z][a-z0-9_]{0,63}$, spec 4.4)");
+    }
+    if (type !== "requirement") {
+      issues.push("a claim of type " + JSON.stringify(claim.type) + " must not carry a reason (only a requirement claim may, spec 4.4)");
+      return issues;
+    }
+    if (claim.verdict === "out_of_scope") return issues;
+    var unavailable = claim.sufficiency !== "SATISFIED";
+    var gradeStoppedShort = (claim.verdict === "met" || claim.verdict === "not_met") && claim.grade !== "countersigned";
+    if (!unavailable && !gradeStoppedShort) {
+      issues.push("reason is allowed only where sufficiency is not SATISFIED, or the verdict is met or not_met and the grade is not countersigned (spec 4.4)");
+    } else if (REASON_ONLY_WHERE_NOT_SATISFIED.indexOf(reason) !== -1 && !unavailable) {
+      issues.push("reason " + JSON.stringify(reason) + " is allowed only where sufficiency is not SATISFIED (spec 4.4)");
+    } else if (REASON_ONLY_BELOW_COUNTERSIGNED.indexOf(reason) !== -1 && !gradeStoppedShort) {
+      issues.push("reason " + JSON.stringify(reason) + " is allowed only on a met or not_met claim whose grade is not countersigned (spec 4.4)");
+    }
+    return issues;
+  }
+
   // Every reason a claim fails to render as a normal row. Never silently
   // fixed up, defaulted, or dropped -- a claim that fails ANY of these
   // becomes a visible refusal row instead (see renderClaimRefusal).
@@ -254,7 +289,7 @@
     }
     if (claim.verdict === "out_of_scope") {
       if (claim.reason !== undefined) {
-        issues.push("an out_of_scope claim carries no reason (spec 4.4)");
+        issues.push("an out_of_scope claim must not carry a reason (spec 4.4)");
       }
       if (claim.out_of_scope_allowed !== true) {
         issues.push("verdict is out_of_scope but the claim does not carry out_of_scope_allowed: true");
@@ -266,6 +301,13 @@
         issues.push("verdict is out_of_scope but the claim's status is NOT_APPLICABLE (an exclusion, not a judged outcome)");
       }
     }
+    // Spec 4.4: one lowercase token, and only where a reason can explain
+    // something. An out_of_scope claim is refused above; a registered token
+    // also keeps to the claims its row of the registry names. An unregistered
+    // token that fits the grammar is valid (forward compatibility), so there
+    // is no registry lookup. Display-only: nothing here reads the value
+    // beyond refusing a claim the spec says fails validation.
+    if (claim.reason !== undefined) issues = issues.concat(reasonIssues(claim));
     var presentation = claim.presentation;
     if (!presentation || typeof presentation !== "object") {
       issues.push("presentation missing");

@@ -279,3 +279,10 @@ test compares them, so redraw them by hand when the page changes.
 `ledger/<case>/` holds the Ledger page's own goldens, written by
 `ledger/freeze.py` with this package over agent-action-capsule's unproven
 bundle of each ledger.
+
+## Reason fixtures (#1505)
+
+Vendored byte-for-byte from `agent-action-capsule`'s `vectors/evidence-result/` on 2026-12-14
+(spec 4.4): `neg-reason-*.json` (with `neg-reason-on-close-claim.records.json`) and
+`pos-example-org-reason-result.json`, `pos-example-org-reason-unregistered-result.json`. The card
+refuses each negative with its reason (`js-tests/result_v0_card.test.js`).
