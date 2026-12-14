@@ -243,3 +243,29 @@ func TestFragmentRefusesNoticesAndVerifierReportRefusesProto(t *testing.T) {
 	_, err = BuildOfflineHTML(bundle, []byte(marker), OfflineOptions{Audience: "*", VerifierReport: `{"a":{"proto":1}}`})
 	require.NoError(t, err)
 }
+
+// Counts are written as the report tiles write them (capsule-viewer#1492).
+func TestFormatCount(t *testing.T) {
+	for n, want := range map[int]string{
+		0: "0", 7: "7", 999: "999", 1000: "1,000", 1800: "1,800",
+		12345: "12,345", 1234567: "1,234,567", -1800: "-1,800",
+	} {
+		require.Equal(t, want, formatCount(n))
+	}
+}
+
+func TestRenderNoticesCountsOfAThousandOrMoreHaveSeparators(t *testing.T) {
+	cases := make([]CaseSetNoticeCase, 1800)
+	for i := range cases {
+		cases[i] = CaseSetNoticeCase{Line: "c", TextWithheld: i < 1200}
+	}
+	before, after := renderNotices(&Notices{
+		Coverage: &CoverageNotice{From: "a", To: "b", Windows: 1800, Limit: "L."},
+		CaseSet:  &CaseSetNotice{Cases: cases, Limit: "L.", SourceBackfillOnly: true, Own: 1800},
+	})
+	require.Contains(t, before, "1,800")
+	require.NotContains(t, before, "1800")
+	require.Contains(t, after, "1,800")
+	require.Contains(t, after, "1,200")
+	require.Contains(t, after, `data-case-set="1800"`)
+}

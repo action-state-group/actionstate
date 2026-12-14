@@ -241,6 +241,42 @@
    "after": ""
   },
   {
+   "name": "coverage with 1,800 windows",
+   "notices": {
+    "coverage": {
+     "from": "a",
+     "to": "b",
+     "windows": 1800,
+     "limit": "L.",
+     "deals": [
+      "d"
+     ]
+    }
+   },
+   "before": "<div class=\"aac-banner\" data-state=\"verified\" role=\"status\"><strong>Covers a to b.</strong> Each of the 1,800 windows has its answer from the holder's book for that window, and the windows link with no gap. The one deal placed in these windows has its answer too, over its whole book. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. Without witness receipts the windows' continuity is as the holder signed it. L.<details><summary>The deal and what its answer covers</summary><ul><li>d</li></ul></details></div>",
+   "after": ""
+  },
+  {
+   "name": "case set with 1,800 own records",
+   "notices": {
+    "caseSet": {
+     "cases": [
+      {
+       "line": "c1"
+      },
+      {
+       "line": "c2"
+      }
+     ],
+     "limit": "L.",
+     "sourceBackfillOnly": true,
+     "own": 1800
+    }
+   },
+   "before": "",
+   "after": "<div class=\"aac-banner\" data-state=\"verified\" data-case-set=\"2\" role=\"status\"><strong>Covers the 2 case books the holder's shelf held when the set was sealed.</strong> Each case carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it. Every case holds records the holder marks as added later from older logs, not recorded as they happened. The 1,800 other published Capsules are not marked that way; this page does not check what they are. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. L. <details><summary>The 2 cases and what each carries</summary><ul><li>c1</li><li>c2</li></ul></details></div>"
+  },
+  {
    "name": "all three",
    "notices": {
     "diagnostic": true,

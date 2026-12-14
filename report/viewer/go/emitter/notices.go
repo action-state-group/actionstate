@@ -109,9 +109,28 @@ func noticeWord(key string, slots ...string) string {
 	return strings.NewReplacer(pairs...).Replace(text)
 }
 
+// formatCount writes n with comma thousands separators, as the report tiles
+// do (ts/src/core-strip.ts fmt, toLocaleString("en-US")); the shared vectors
+// pin the two together.
+func formatCount(n int) string {
+	digits := strconv.Itoa(n)
+	sign := ""
+	if n < 0 {
+		sign, digits = "-", digits[1:]
+	}
+	var b strings.Builder
+	for i, d := range digits {
+		if i > 0 && (len(digits)-i)%3 == 0 {
+			b.WriteByte(',')
+		}
+		b.WriteRune(d)
+	}
+	return sign + b.String()
+}
+
 // noticePlural picks key.one for 1 and key.other for any other number.
 func noticePlural(key string, n int, slots ...string) string {
-	slots = append(slots, "n", strconv.Itoa(n))
+	slots = append(slots, "n", formatCount(n))
 	if n == 1 {
 		return noticeWord(key+".one", slots...)
 	}
@@ -227,14 +246,14 @@ func renderNotices(n *Notices) (before, after string) {
 		case withheld == len(c.Cases):
 			text = noticeWord("notice.case-set.text.all")
 		case withheld > 0:
-			text = noticeWord("notice.case-set.text.some", "withheld", strconv.Itoa(withheld), "n", strconv.Itoa(len(c.Cases)))
+			text = noticeWord("notice.case-set.text.some", "withheld", formatCount(withheld), "n", formatCount(len(c.Cases)))
 		}
 		imported := ""
 		switch {
 		case c.BackfillOnly:
 			imported = noticeWord("notice.case-set.imported.all")
 		case c.SourceBackfillOnly:
-			imported = noticePlural("notice.case-set.imported.source", c.Own, "own", strconv.Itoa(c.Own))
+			imported = noticePlural("notice.case-set.imported.source", c.Own, "own", formatCount(c.Own))
 		}
 		var items strings.Builder
 		for _, line := range c.Cases {

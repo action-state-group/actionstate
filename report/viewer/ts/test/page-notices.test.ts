@@ -173,6 +173,29 @@ const cases: { name: string; notices: PageNotices }[] = [
     },
   },
   {
+    name: "coverage with 1,800 windows",
+    notices: {
+      coverage: {
+        from: "a",
+        to: "b",
+        windows: 1800,
+        limit: "L.",
+        deals: ["d"],
+      },
+    },
+  },
+  {
+    name: "case set with 1,800 own records",
+    notices: {
+      caseSet: {
+        cases: [{ line: "c1" }, { line: "c2" }],
+        limit: "L.",
+        sourceBackfillOnly: true,
+        own: 1800,
+      },
+    },
+  },
+  {
     name: "all three",
     notices: {
       diagnostic: true,
@@ -189,6 +212,46 @@ interface Vector {
   before: string;
   after: string;
 }
+
+it("counts of 1,000 or more carry thousands separators, as the tiles' do", () => {
+  const { before, after } = renderPageNotices({
+    coverage: {
+      from: "a",
+      to: "b",
+      windows: 1800,
+      limit: "L.",
+      deals: Array.from({ length: 1234 }, (_, i) => `d${i}`),
+    },
+    caseSet: {
+      cases: Array.from({ length: 1800 }, (_, i) => ({
+        line: `c${i}`,
+        ...(i < 1200 ? { textWithheld: true } : {}),
+      })),
+      limit: "L.",
+      sourceBackfillOnly: true,
+      own: 1800,
+    },
+  });
+  expect(before).toContain("1,800");
+  expect(before).toContain("1,234");
+  expect(before).not.toContain("1800");
+  expect(after).toContain("1,800");
+  expect(after).toContain("1,200");
+  expect(after).toContain('data-case-set="1800"');
+  expect(after.replace(/<li>.*?<\/li>/g, "")).not.toMatch(/1200|1800 /);
+});
+
+it("a negative-zero count is written 0, as Go writes it", () => {
+  const { after } = renderPageNotices({
+    caseSet: {
+      cases: [{ line: "c" }],
+      limit: "L.",
+      sourceBackfillOnly: true,
+      own: -0,
+    },
+  });
+  expect(after).not.toContain("-0");
+});
 
 it("the notices' bytes match the shared vectors Go replays", () => {
   const computed: Vector[] = cases.map((c) => {
