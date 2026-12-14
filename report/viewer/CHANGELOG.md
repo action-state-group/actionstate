@@ -28,6 +28,7 @@ Both state viewer 0.39.0: `ts/v0.39.0`, then `go/v0.39.0` on the commit that shi
 - #1509 build(pageruntime): refresh the shipped runtime at ea295428
 - #1508 fix(card): refuse a Result v0 claim whose reason breaks spec 4.4 (#1505)
 - #1511 fix(report): one meaning for "not applicable", "both conversations", countersign stamp wording, chip and tile layout (#1468)
+- #1512 fix(leak-lint): report a malformed registry URL as a text-free finding
 
 ## ts 0.38.0 and go 0.38.0 (2026-12-14)
 
