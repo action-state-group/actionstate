@@ -358,14 +358,16 @@ type dealPrivate struct {
 }
 
 // dealPublicAmounts are the amounts a deal seals in the clear, as a
-// number reads in text: whole units ("1900") and with cents ("1900.00").
+// number reads in text: whole units ("1900") and with the deal currency's
+// decimals ("1900.00").
 func dealPublicAmounts(events []sealedEvent) map[string]bool {
 	out := map[string]bool{}
+	decimals := currencyDecimals(dealCurrency(events))
 	add := func(m *int64) {
 		if m != nil && *m >= 0 {
-			out[fmt.Sprintf("%d.%02d", *m/100, *m%100)] = true
-			if *m%100 == 0 {
-				out[fmt.Sprintf("%d", *m/100)] = true
+			out[bareMinor(*m, decimals)] = true
+			if *m%pow10(decimals) == 0 {
+				out[strconv.FormatInt(*m/pow10(decimals), 10)] = true
 			}
 		}
 	}
@@ -764,11 +766,16 @@ func codeLocs(s string) [][]int {
 	return out
 }
 
+// scaledAmount is an amount in a currency without two decimals, written
+// before its code ("1500 KRW", "1,234.500 KWD"), as formatMoney and
+// spokenMoney write it.
+var scaledAmount = `\b\d+(?:,\d{3})*(?:\.\d{3,4})? (?:` + strings.Join(nonTwoDecimalCodes, "|") + `)\b`
+
 // shareKept are dates, times and money amounts: numbers a shared copy keeps
 // ("09/27/2026", "October 3, 2026", "18:00", "$1,200.00"). Only the generic
 // code detector spares them; a known private value is withheld wherever it
 // stands, a date-shaped one included.
-var shareKept = regexp.MustCompile(`(?i)\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?:[T ]\d{1,2}:\d{2}(?::\d{2})?Z?)?\b` +
+var shareKept = regexp.MustCompile(`(?i)` + scaledAmount + `|\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?:[T ]\d{1,2}:\d{2}(?::\d{2})?Z?)?\b` +
 	`|\b\d{1,2}[-/.]\d{1,2}[-/.](?:\d{4}|\d{2})\b` +
 	`|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b` +
 	`|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?,?\s+\d{4}\b` +

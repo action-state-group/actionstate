@@ -693,7 +693,7 @@ var (
 	// A booking, confirmation, reservation or PNR code works like a password
 	// with a surname: it is kept, never shared. Only an order number may be.
 	shareableIDLabel = map[string]bool{"order": true}
-	totalLine        = regexp.MustCompile(`(?i)\b(grand total|order total|total charged|amount charged|total paid|amount paid|you paid|total)\b[^0-9\n]{0,24}?(?:([A-Z]{3})\s*)?([$€£¥])?\s*([0-9]{1,3}(?:,[0-9]{3})*|[0-9]+)(?:\.([0-9]{2}))?(?:\s*([A-Z]{3}))?`)
+	totalLine        = regexp.MustCompile(`(?i)\b(grand total|order total|total charged|amount charged|total paid|amount paid|you paid|total)\b[^0-9\n]{0,24}?(?:([A-Z]{3})\s*)?([$€£¥])?\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.([0-9]+))?(?:\s*([A-Z]{3}))?`)
 	subtotal         = regexp.MustCompile(`(?i)sub\s*-?\s*total|total\s+(?:items?|savings|discount|tax|before)`)
 	cancelLine       = regexp.MustCompile(`(?i)\bcancel(?:l?ation)?\b[^\n.]{0,40}?\b(?:by|before|until|no later than|deadline:?)\s+([^\n]{6,40})`)
 	cancelledMail    = regexp.MustCompile(`(?i)\b(?:has been|have been|was|is now|successfully|you(?:'ve| have))\s+cancell?ed\b|\bcancell?ation (?:is )?(?:confirmed|confirmation|complete)|\byour (?:\w+ )?(?:subscription|membership|plan|order|booking|reservation) (?:has been |was |is )?(?:cancell?ed|ended)\b`)
@@ -709,6 +709,18 @@ var (
 )
 
 var symbolCurrency = map[string]string{"$": "USD", "€": "EUR", "£": "GBP", "¥": "JPY"}
+
+// total is the total the email states and its currency, read from the raw
+// bytes the entry keeps, so an entry recorded by an earlier reading is read the
+// same; the stored reading is used only for an entry with no raw bytes. A total
+// this reading refuses is none. The record keeps what it stored.
+func (m *merchantEmail) total() (*int64, string) {
+	if len(m.Raw) == 0 {
+		return m.Parsed.TotalMinor, m.Parsed.Currency
+	}
+	p := parseMerchantEmail(m.Raw)
+	return p.TotalMinor, p.Currency
+}
 
 // parseMerchantEmail reads the order id, total, cancel-by date, items and
 // sent time. It guesses; everything it returns is shown as "parsed".
@@ -763,21 +775,16 @@ func parseMerchantEmail(raw []byte) merchantEmailParsed {
 			if r < best {
 				continue
 			}
-			whole, err := strconv.ParseInt(strings.ReplaceAll(m[4], ",", ""), 10, 64)
-			if err != nil || (m[2] == "" && m[3] == "" && m[6] == "" && m[5] == "") {
+			if m[2] == "" && m[3] == "" && m[6] == "" && m[5] == "" {
 				continue
-			}
-			cents := int64(0)
-			if m[5] != "" {
-				cents, _ = strconv.ParseInt(m[5], 10, 64)
 			}
 			best = r
 			p.Currency = strings.ToUpper(cli.FirstNonEmpty(m[2], m[6], symbolCurrency[m[3]]))
-			minor := whole*100 + cents
-			if p.Currency == "JPY" {
-				minor = whole
+			// A total that cannot be read as written is no total.
+			p.TotalMinor = nil
+			if minor, ok := readMinor(strings.ReplaceAll(m[4], ",", ""), m[5], p.Currency); ok {
+				p.TotalMinor = &minor
 			}
-			p.TotalMinor = &minor
 		}
 	}
 	if m := cancelLine.FindStringSubmatch(text); m != nil {
@@ -1233,6 +1240,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 		}
 		m := se.Event.Evidence.Email
 		p := m.Parsed
+		p.TotalMinor, p.Currency = m.total()
 		row := dealMerchantRow{
 			Steps: []string{se.CapsuleID}, OrderID: p.OrderID, Verified: m.DKIM.Result == "pass" && m.DKIM.Merchant,
 			MerchantSays: emailVerdictWords(m.DKIM), WeSay: ourSealWords, CancelBy: p.CancelBy, KeySource: m.KeySource,

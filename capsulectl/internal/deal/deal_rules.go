@@ -1525,10 +1525,7 @@ func formatMoney(minor int64, currency string) string {
 	if cur == msatCurrency {
 		return fmt.Sprintf("%s%d msat", sign, minor)
 	}
-	if cur == "JPY" {
-		return fmt.Sprintf("%s¥%d", sign, minor)
-	}
-	amount := fmt.Sprintf("%d.%02d", minor/100, minor%100)
+	amount := bareMinor(minor, currencyDecimals(cur))
 	if sym, ok := currencySymbols[cur]; ok {
 		return sign + sym + amount
 	}

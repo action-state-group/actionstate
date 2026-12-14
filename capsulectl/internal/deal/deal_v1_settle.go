@@ -737,7 +737,7 @@ func (s *dealSession) settlePayee(ctx context.Context, c *cobra.Command, in sett
 	}
 	result := map[string]any{"deal_id": in.dealID, "record": xdealv1.TypeSettle, "leg": xdealv1.LegPayee, "status": in.status, "digest": res.Digest, "seq": res.Seq}
 	if in.status == legSettled {
-		amount, err := received.words()
+		minor, err := strconv.ParseInt(received.Value, 10, 64)
 		if err != nil {
 			return fmt.Errorf("%w: the settlement member of record %d: %v", evidencebook.ErrCorrupt, res.Seq, err)
 		}
@@ -746,40 +746,17 @@ func (s *dealSession) settlePayee(ctx context.Context, c *cobra.Command, in sett
 		if b, ok := settleOf(res.Record); ok && b.Rail == xdealv1.RailSimulated {
 			key = "say.payment_received.amount.simulated"
 		}
+		amount := spokenMoney(minor, received.AssetCode)
 		cli.Speak(result, s.p, func(w cli.Wording) cli.Narration { return line(w.Line(key, cli.V{"amount": amount})) })
 	}
 	return writePush(c, res.Pair, in.out, result)
 }
 
-// legAmount is a leg's amount as its settlement member seals it: atomic units
-// of the asset, at the asset's own scale.
+// legAmount is what a leg's settlement member seals: atomic units of the
+// asset, at the currency's minor units.
 type legAmount struct {
-	Value      string `json:"value"`
-	AssetCode  string `json:"assetCode"`
-	AssetScale int    `json:"assetScale"`
-}
-
-// words is the amount as the card says money ("$0.50"). The card's formatter
-// reads two decimals, so a currency with another number of them (but JPY, and
-// BTC counted in msat) is said at its own scale ("1.500 KWD").
-func (a legAmount) words() (string, error) {
-	minor, err := strconv.ParseInt(a.Value, 10, 64)
-	if err != nil || minor < 0 || a.AssetScale < 0 || a.AssetScale > 18 {
-		return "", fmt.Errorf("received amount %q at scale %d", a.Value, a.AssetScale)
-	}
-	if a.AssetScale == 2 || a.AssetCode == "JPY" || a.AssetCode == msatCurrency {
-		return spokenMoney(minor, a.AssetCode), nil
-	}
-	unit := int64(1)
-	for range a.AssetScale {
-		unit *= 10
-	}
-	// The whole units, grouped as spokenMoney groups them.
-	text := strings.TrimPrefix(spokenMoney(minor/unit, "JPY"), "¥")
-	if frac := minor % unit; frac != 0 {
-		text += fmt.Sprintf(".%0*d", a.AssetScale, frac)
-	}
-	return text + " " + a.AssetCode, nil
+	Value     string `json:"value"`
+	AssetCode string `json:"assetCode"`
 }
 
 // legReceived is what the leg at seq of the holder's book received: its

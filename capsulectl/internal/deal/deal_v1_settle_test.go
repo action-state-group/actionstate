@@ -1016,32 +1016,3 @@ func TestASettledPayeeLegSaysWhatWasReceived(t *testing.T) {
 		})
 	}
 }
-
-// The amount is said as the card says it where the card's two decimals are
-// right, and at the currency's own scale where they are not.
-func TestAReceivedAmountIsSaidAtItsScale(t *testing.T) {
-	for _, c := range []struct {
-		value, asset string
-		scale        int
-		want         string
-	}{
-		{"50", "USD", 2, "$0.50"},
-		{"170000", "USD", 2, "$1,700"},
-		{"4470", "EUR", 2, "€44.70"},
-		{"4470", "CHF", 2, "44.70 CHF"},
-		{"1500", "JPY", 0, "¥1,500"},
-		{"1500", "KRW", 0, "1,500 KRW"},
-		{"1500", "KWD", 3, "1.500 KWD"},
-		{"1234000", "KWD", 3, "1,234 KWD"},
-		{"15005", "CLF", 4, "1.5005 CLF"},
-		{"4470", "BTC", 11, "4,470 msat"},
-	} {
-		got, err := legAmount{Value: c.value, AssetCode: c.asset, AssetScale: c.scale}.words()
-		require.NoError(t, err)
-		assert.Equal(t, c.want, got, "%s %s", c.value, c.asset)
-	}
-	for _, bad := range []legAmount{{Value: "", AssetCode: "USD", AssetScale: 2}, {Value: "-1", AssetCode: "USD", AssetScale: 2}, {Value: "1", AssetCode: "USD", AssetScale: 19}} {
-		_, err := bad.words()
-		assert.Error(t, err, "%+v", bad)
-	}
-}

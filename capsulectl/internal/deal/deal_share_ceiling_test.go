@@ -1,13 +1,14 @@
 package deal
 
 import (
-	"github.com/action-state-group/evidencebook/dealprofile"
 	"math/rand"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/evidencebook/dealprofile"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -169,6 +170,53 @@ func ceilingEvents(limit int64) []sealedEvent {
 	return []sealedEvent{{Event: dealEvent{Kind: "open", Open: &dealOpen{
 		Intent: dealIntent{PartyRole: dealRoleBuyer, MaxTotalMinor: &limit},
 		Terms:  dealTerms{Currency: "USD"}}}}}
+}
+
+// A bound of a currency without two decimals is refused in the form it is
+// said in, grouped or not, and a different amount that ends in the same digits
+// passes (evidencebook#1862).
+func TestTheCeilingGateRefusesASpokenBound(t *testing.T) {
+	gate := func(currency string, limit int64, text string) error {
+		events := ceilingEvents(limit)
+		events[0].Event.Open.Terms.Currency = currency
+		return dealCeilingGate([]byte(text), events, dealprofile.AudienceCounterparty)
+	}
+	for _, c := range []struct {
+		currency string
+		limit    int64
+		refused  []string
+		passes   []string
+	}{
+		{"KRW", 1500, []string{"1,500 KRW", "1500 KRW", "up to 1,500 KRW."}, []string{"11,500 KRW", "1,500,000 KRW", "1.1500 KRW"}},
+		{"KRW", 500, []string{"500 KRW"}, []string{"1,500 KRW", "2.500 KRW"}},
+		{"KWD", 1500, []string{"1.500 KWD"}, []string{"11.500 KWD"}},
+		{"USD", 500, []string{"$5"}, []string{"$5.50", "$15"}},
+		{"KRW", 1500, []string{"lowest I'll take is 1500", "KRW 1500"}, []string{"lowest I'll take is 1600"}},
+		{"KWD", 1500, []string{"max KWD 1.5", "1.500 KWD"}, []string{"max KWD 1.6"}},
+		{"BTC", 1500, []string{"1500 msat"}, []string{"1600 msat"}},
+		{"CLF", 1500, []string{"CLF 0.1500"}, []string{"CLF 0.1600"}},
+	} {
+		for _, text := range c.refused {
+			assert.ErrorContains(t, gate(c.currency, c.limit, text), "your spending limit", "%s %d %q", c.currency, c.limit, text)
+		}
+		for _, text := range c.passes {
+			assert.NoError(t, gate(c.currency, c.limit, text), "%s %d %q", c.currency, c.limit, text)
+		}
+	}
+}
+
+// An amount in another currency exempts no bound of the deal's: a $15.00
+// payment does not make a 1,500 KRW floor public (evidencebook#1863).
+func TestAnAmountInAnotherCurrencyExemptsNoBound(t *testing.T) {
+	limit, paid := int64(1500), int64(1500)
+	events := ceilingEvents(limit)
+	events[0].Event.Open.Terms.Currency = "KRW"
+	act := func(currency string) []sealedEvent {
+		return append(slices.Clone(events), sealedEvent{Event: dealEvent{Kind: "act", Act: &dealAct{Action: "pay", AmountMinor: &paid, Currency: currency}}})
+	}
+	assert.True(t, dealShownAmounts(act("KRW"))[1500])
+	assert.False(t, dealShownAmounts(act("USD"))[1500])
+	assert.ErrorContains(t, dealCeilingGate([]byte("max 1500 KRW"), act("USD"), dealprofile.AudienceCounterparty), "your spending limit")
 }
 
 // A random id in base64url (the COSE checkpoint, a witness) is not prose:

@@ -25,7 +25,7 @@ var floorForms = []string{
 
 func TestMoneyAmountsReadsEveryForm(t *testing.T) {
 	for _, form := range floorForms {
-		assert.Contains(t, moneyAmounts("Ok: "+form+", final."), int64(170000), form)
+		assert.Contains(t, moneyAmounts("Ok: "+form+", final.", 2), int64(170000), form)
 	}
 }
 
@@ -40,7 +40,7 @@ func TestMoneyAmountsLeavesOtherNumbersAlone(t *testing.T) {
 		// A currency code inside a run of hex is part of a digest, not money.
 		"1700aed04c2", "\"1700cad9f\"", "f01700bbd2", "4cad1700",
 	} {
-		assert.NotContains(t, moneyAmounts(text), int64(170000), text)
+		assert.NotContains(t, moneyAmounts(text, 2), int64(170000), text)
 	}
 }
 
@@ -52,12 +52,12 @@ func TestADigestIsNeverMoney(t *testing.T) {
 		`"witness":["8aed04c28dc0b81b61966fc58565d2bbad26412fc9294e6f9d5ef4cb26f12885"]`,
 		"e3d8aed0", "0x8cad00", "8aed1", "1aed8", "7a3cad8e1f", "e1cad800f", "0b3cad8000", "deal-3cad800000000000",
 	} {
-		assert.Empty(t, moneyAmounts(text), text)
+		assert.Empty(t, moneyAmounts(text, 2), text)
 	}
 	// A whole word still reads as money, glued or spaced.
-	assert.Contains(t, moneyAmounts("8aed"), int64(800))
-	assert.Contains(t, moneyAmounts("aed8"), int64(800))
-	assert.Contains(t, moneyAmounts("pay 8 aed"), int64(800))
+	assert.Contains(t, moneyAmounts("8aed", 2), int64(800))
+	assert.Contains(t, moneyAmounts("aed8", 2), int64(800))
+	assert.Contains(t, moneyAmounts("pay 8 aed", 2), int64(800))
 }
 
 func agentSays(t *testing.T, dealID, text string) error {
@@ -153,7 +153,31 @@ func TestTheCeilingGateBlanksHexTokens(t *testing.T) {
 	events := []sealedEvent{{Event: dealEvent{Kind: "open", DealID: "deal-0123456789abcdef", Open: &dealOpen{
 		Intent: dealIntent{MaxTotalMinor: &limit}, Terms: dealTerms{Currency: "USD"}}}}}
 	copyText := `{"pay":"0000000000000800","for":"0000000000000800"}`
-	require.Contains(t, moneyAmounts(copyText), limit, "the matcher alone reads the digest as the limit")
+	require.Contains(t, moneyAmounts(copyText, 2), limit, "the matcher alone reads the digest as the limit")
 	assert.NoError(t, dealCeilingGate([]byte(copyText), events, dealprofile.AudienceCounterparty))
 	assert.ErrorContains(t, dealCeilingGate([]byte(copyText+" I will pay 800 for it"), events, dealprofile.AudienceCounterparty), "your spending limit")
+}
+
+// Amounts are read at the deal currency's decimals (evidencebook#1863): a
+// two-decimal reading is unchanged, and prose states a KRW, KWD, CLF or msat
+// amount at that currency's own.
+func TestMoneyAmountsReadsAtTheCurrencysDecimals(t *testing.T) {
+	for _, c := range []struct {
+		decimals int
+		text     string
+		want     int64
+	}{
+		{0, "lowest I'll take is 1500", 1500},
+		{0, "KRW 1,500", 1500},
+		{0, "1500 msat", 1500},
+		{3, "KWD 1.5", 1500},
+		{3, "1.500 KWD", 1500},
+		{3, "lowest I'll take is 1,500.000", 1500000},
+		{4, "CLF 0.1500", 1500},
+		{4, "floor 1.2345", 12345},
+		{2, "USD 15.00", 1500},
+	} {
+		assert.Contains(t, moneyAmounts(c.text, c.decimals), c.want, "%d %q", c.decimals, c.text)
+	}
+	assert.NotContains(t, moneyAmounts("lowest I'll take is 1500", 0), int64(150000))
 }

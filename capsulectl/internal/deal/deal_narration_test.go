@@ -6,10 +6,12 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/evidencebook/dealprofile"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -478,4 +480,43 @@ func TestAmountsAreSaidAsPeopleSayThem(t *testing.T) {
 	assert.Equal(t, "-$5", spokenMoney(-500, "USD"))
 	assert.Equal(t, "¥1,500", spokenMoney(1500, "JPY"))
 	assert.Equal(t, "12.50 CHF", spokenMoney(1250, "CHF"))
+	// Minor units are the currency's own (evidencebook#1862).
+	assert.Equal(t, "1,500 KRW", spokenMoney(1500, "KRW"))
+	assert.Equal(t, "1.500 KWD", spokenMoney(1500, "KWD"))
+	assert.Equal(t, "1,234.005 KWD", spokenMoney(1234005, "kwd"))
+	assert.Equal(t, "1,234 KWD", spokenMoney(1234000, "KWD"))
+	assert.Equal(t, "1.5005 CLF", spokenMoney(15005, "CLF"))
+	assert.Equal(t, "-1.500 KWD", spokenMoney(-1500, "KWD"))
+	assert.Equal(t, "4,470 msat", spokenMoney(4470, "BTC"))
+	assert.Equal(t, "15 XTS", spokenMoney(1500, "XTS"), "a code with no known minor units is read as two decimals")
+}
+
+// The currencies without two decimals are exactly the ISO 4217 codes
+// dealprofile says are not two (evidencebook#1862).
+func TestTheNonTwoDecimalCodesAreTheProfiles(t *testing.T) {
+	var want []string
+	for a := 'A'; a <= 'Z'; a++ {
+		for b := 'A'; b <= 'Z'; b++ {
+			for c := 'A'; c <= 'Z'; c++ {
+				code := string([]rune{a, b, c})
+				if d, ok := dealprofile.MinorUnits(code); ok && d != 2 {
+					want = append(want, code)
+				}
+			}
+		}
+	}
+	got := slices.Clone(nonTwoDecimalCodes)
+	slices.Sort(got)
+	assert.Equal(t, want, got)
+}
+
+// formatMoney writes a currency's own decimals; a two-decimal currency and
+// JPY read as before.
+func TestFormatMoneyWritesTheCurrencysDecimals(t *testing.T) {
+	for currency, want := range map[string]string{
+		"USD": "$15.00", "CHF": "15.00 CHF", "": "15.00", "XTS": "15.00 XTS", "JPY": "¥1500",
+		"KRW": "1500 KRW", "KWD": "1.500 KWD", "CLF": "0.1500 CLF", "BTC": "1500 msat",
+	} {
+		assert.Equal(t, want, formatMoney(1500, currency), currency)
+	}
 }

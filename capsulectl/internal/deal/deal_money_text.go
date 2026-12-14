@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"math"
 	"regexp"
 	"strconv"
 	"strings"
@@ -19,6 +20,14 @@ import (
 // comma; then an optional k.
 var moneyNumber = regexp.MustCompile(`\d{1,3}(?:[,. '’\x{00a0}\x{202f}]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?`)
 
+// moneyNumberFine is moneyNumber for a currency of three or four decimals: up
+// to four decimal digits, longest match first.
+var moneyNumberFine = func() *regexp.Regexp {
+	r := regexp.MustCompile(`\d{1,3}(?:[,. '’\x{00a0}\x{202f}]\d{3})+(?:[.,]\d{1,4})?|\d+(?:[.,]\d{1,4})?`)
+	r.Longest()
+	return r
+}()
+
 // moneySymbols are written right before or right after an amount.
 var moneySymbols = []string{"$", "€", "£", "¥", "₹", "₩", "₽", "₺", "₪", "₫", "฿", "₱", "₦", "₴", "₸", "₡", "₲", "₵", "₭", "₮", "₼", "₾", "fr", "kr", "zł", "chf"}
 
@@ -30,6 +39,13 @@ var moneyCodes = map[string]bool{
 	"sgd": true, "krw": true, "mxn": true, "brl": true, "zar": true, "try": true, "ils": true, "aed": true, "sar": true,
 	"dollar": true, "dollars": true, "buck": true, "bucks": true, "euro": true, "euros": true, "pound": true, "pounds": true,
 	"quid": true, "yen": true, "franc": true, "francs": true, "rupee": true, "rupees": true, "cents": true,
+	"msat": true, "msats": true,
+}
+
+func init() {
+	for _, c := range nonTwoDecimalCodes {
+		moneyCodes[strings.ToLower(c)] = true
+	}
 }
 
 // moneyContext are words that make a bare number money when one stands
@@ -46,10 +62,14 @@ var moneyWord = regexp.MustCompile(`[\p{L}]+`)
 
 // moneyAmounts are the amounts text states as money, each as every value
 // in minor units it can be read as (a lone "1.700" is 1700.00 or 1.70).
-func moneyAmounts(text string) []int64 {
+func moneyAmounts(text string, decimals int) []int64 {
 	low := strings.ToLower(foldText(text))
 	var out []int64
-	for _, loc := range moneyNumber.FindAllStringIndex(low, -1) {
+	number := moneyNumber
+	if decimals > 2 {
+		number = moneyNumberFine
+	}
+	for _, loc := range number.FindAllStringIndex(low, -1) {
 		start, end := loc[0], loc[1]
 		// Part of a longer run of letters or digits (an id, a digest, a
 		// date or a time) is not an amount; a currency code or word written
@@ -68,7 +88,7 @@ func moneyAmounts(text string) []int64 {
 		if !isMoney(low, start, after) {
 			continue
 		}
-		for _, v := range moneyReadings(num) {
+		for _, v := range moneyReadings(num, decimals) {
 			if thousands {
 				v *= 1000
 			}
@@ -174,11 +194,12 @@ func firstRunes(s string, n int) string {
 
 func utf8Start(b byte) bool { return b&0xC0 != 0x80 }
 
-// moneyReadings are the values in minor units a written number can mean:
-// the last comma or dot is the decimal mark when one or two digits follow
-// it; a single mark with three digits after it is read both as a thousands
+// moneyReadings are the values in minor units a written number can mean, for
+// a currency of decimals decimals: the last comma or dot is the decimal mark
+// when one or two digits follow it (or, for three or four decimals, up to that
+// many); a single mark with three digits after it is read both as a thousands
 // separator and as a decimal mark.
-func moneyReadings(num string) []int64 {
+func moneyReadings(num string, decimals int) []int64 {
 	digitsOnly := func(s string) string {
 		var b strings.Builder
 		for _, r := range s {
@@ -188,19 +209,20 @@ func moneyReadings(num string) []int64 {
 		}
 		return b.String()
 	}
+	unit := pow10(decimals)
 	parse := func(whole, frac string) (int64, bool) {
 		w, err := strconv.ParseInt(digitsOnly(whole), 10, 64)
-		if err != nil || w > 1<<50 {
+		if err != nil || w > 1<<50 || w > (math.MaxInt64-unit)/unit {
 			return 0, false
 		}
 		f := int64(0)
-		switch len(frac) {
-		case 1:
-			f = int64(frac[0]-'0') * 10
-		case 2:
-			f = int64(frac[0]-'0')*10 + int64(frac[1]-'0')
+		if frac = (frac + strings.Repeat("0", decimals))[:decimals]; frac != "" {
+			f, err = strconv.ParseInt(frac, 10, 64)
+			if err != nil {
+				return 0, false
+			}
 		}
-		return w*100 + f, true
+		return w*unit + f, true
 	}
 	var out []int64
 	add := func(whole, frac string) {
@@ -217,6 +239,11 @@ func moneyReadings(num string) []int64 {
 	switch {
 	case len(tail) <= 2:
 		add(num[:mark], tail)
+	case decimals > 2 && len(tail) <= decimals:
+		add(num[:mark], tail)
+		if len(tail) == 3 {
+			add(num, "")
+		}
 	case len(tail) == 3 && strings.Count(num, ".")+strings.Count(num, ",") == 1:
 		add(num, "")              // 1,700 / 1.700: a thousands separator
 		add(num[:mark], tail[:2]) // or a decimal mark: 1.70
@@ -231,7 +258,7 @@ func moneyReadings(num string) []int64 {
 // party is shown anyway (the price asked, an offer, a payment) is not
 // protected.
 func statesBound(text string, events []sealedEvent, limitToo bool) string {
-	amounts := moneyAmounts(text)
+	amounts := moneyAmounts(text, currencyDecimals(dealCurrency(events)))
 	if len(amounts) == 0 {
 		return ""
 	}

@@ -4,13 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/action-state-group/evidencebook/dealprofile"
+	"math"
 	"math/big"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/evidencebook/dealprofile"
 	"github.com/spf13/cobra"
 )
 
@@ -641,31 +643,95 @@ func verifyEmailLine(w cli.Wording, sender, fromDomain string, ok bool, signedBy
 	return line(w.Line("say.verify_email.failed", cli.V{"sender": sender}))
 }
 
+// A deal's amount_minor is in its currency's ISO 4217 minor units, so how
+// many decimals it has is the currency's: none for KRW, three for KWD, four
+// for CLF (evidencebook#1862, #1863).
+
+// nonTwoDecimalCodes are the currencies whose amounts do not have two
+// decimals. A test holds it to dealprofile.MinorUnits.
+var nonTwoDecimalCodes = []string{
+	"BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW", "PYG", "RWF", "UGX", "UYI", "VND", "VUV", "XAF", "XOF", "XPF",
+	"BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND",
+	"CLF", "UYW",
+}
+
+// currencyDecimals is how many decimals an amount_minor of currency has: ISO
+// 4217's, none for BTC (counted in millisatoshi), and two for a code with none
+// known or no code.
+func currencyDecimals(currency string) int {
+	cur := strings.ToUpper(currency)
+	if cur == msatCurrency {
+		return 0
+	}
+	if d, ok := dealprofile.MinorUnits(cur); ok {
+		return d
+	}
+	return 2
+}
+
+func pow10(n int) int64 {
+	u := int64(1)
+	for range n {
+		u *= 10
+	}
+	return u
+}
+
+// bareMinor is a non-negative minor amount written with decimals decimals and
+// no separators ("1.500").
+func bareMinor(minor int64, decimals int) string {
+	if decimals == 0 {
+		return strconv.FormatInt(minor, 10)
+	}
+	u := pow10(decimals)
+	return fmt.Sprintf("%d.%0*d", minor/u, decimals, minor%u)
+}
+
+// readMinor is whole and frac, the digits before and after a decimal mark, as
+// minor units of currency. ok is false when they do not fit, or when frac has a
+// nonzero digit past the currency's decimals: a stated amount is never changed.
+func readMinor(whole, frac, currency string) (int64, bool) {
+	d := currencyDecimals(currency)
+	if len(frac) > d && strings.Trim(frac[d:], "0") != "" {
+		return 0, false
+	}
+	frac = (frac + strings.Repeat("0", d))[:d]
+	w, err := strconv.ParseInt(whole, 10, 64)
+	if err != nil || w < 0 {
+		return 0, false
+	}
+	var f int64
+	if frac != "" {
+		if f, err = strconv.ParseInt(frac, 10, 64); err != nil {
+			return 0, false
+		}
+	}
+	u := pow10(d)
+	if w > (math.MaxInt64-f)/u {
+		return 0, false
+	}
+	return w*u + f, true
+}
+
 // spokenMoney is an amount as a person hears it: thousands separated and
-// no cents on a whole amount ("$1,700", "$1.90"). Sealed text keeps
-// formatMoney's form.
+// no cents on a whole amount ("$1,700", "$1.90"). minor is in the
+// currency's ISO 4217 minor units, two for a code with none known, and
+// millisatoshi for BTC. Sealed text keeps formatMoney's form.
 func spokenMoney(minor int64, currency string) string {
 	cur := strings.ToUpper(currency)
 	sign := ""
 	if minor < 0 {
 		sign, minor = "-", -minor
 	}
-	whole, cents := minor/100, minor%100
-	if cur == msatCurrency {
-		whole, cents = minor, 0
-	}
-	if cur == "JPY" {
-		whole, cents = minor, 0
-	}
+	scale := currencyDecimals(cur)
+	unit := pow10(scale)
+	whole, frac := minor/unit, minor%unit
 	digits := fmt.Sprint(whole)
 	for i := len(digits) - 3; i > 0; i -= 3 {
 		digits = digits[:i] + "," + digits[i:]
 	}
-	if cents != 0 {
-		digits += fmt.Sprintf(".%02d", cents)
-	}
-	if cur == "JPY" {
-		return sign + "¥" + digits
+	if frac != 0 {
+		digits += fmt.Sprintf(".%0*d", scale, frac)
 	}
 	if cur == msatCurrency {
 		return sign + digits + " msat"

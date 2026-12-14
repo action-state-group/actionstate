@@ -3,7 +3,6 @@ package deal
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"regexp"
 	"strings"
 
@@ -65,12 +64,17 @@ type dealCeiling struct {
 // audience, carries them.
 var dealFloorKeys = []string{"min_total_minor", "bounds_openings", "commercial_bounds_opening"}
 
+// dealCurrency is the currency the deal opened in, "" when it names none.
+func dealCurrency(events []sealedEvent) string {
+	if len(events) > 0 && events[0].Event.Open != nil {
+		return events[0].Event.Open.Terms.Currency
+	}
+	return ""
+}
+
 func dealCeilings(events []sealedEvent) []dealCeiling {
 	var out []dealCeiling
-	currency := ""
-	if len(events) > 0 && events[0].Event.Open != nil {
-		currency = events[0].Event.Open.Terms.Currency
-	}
+	currency := dealCurrency(events)
 	for _, se := range events {
 		e := se.Event
 		var intents []dealIntent
@@ -97,8 +101,15 @@ func dealCeilings(events []sealedEvent) []dealCeiling {
 // the total the merchant's own email says it charged.
 func dealShownAmounts(events []sealedEvent) map[int64]bool {
 	shown := map[int64]bool{}
+	currency := dealCurrency(events)
+	// An amount in another currency shows a different amount, whatever its
+	// minor units: ¥6,400 is not $64.00. An amount that names no currency,
+	// or a deal with none, is read in the deal's.
+	inDeal := func(c string) bool {
+		return c == "" || currency == "" || strings.EqualFold(c, currency)
+	}
 	terms := func(t *dealTerms) {
-		if t == nil {
+		if t == nil || !inDeal(t.Currency) {
 			return
 		}
 		for _, v := range []*int64{t.PriceMinor, t.DepositMinor} {
@@ -106,10 +117,6 @@ func dealShownAmounts(events []sealedEvent) map[int64]bool {
 				shown[*v] = true
 			}
 		}
-	}
-	currency := ""
-	if len(events) > 0 && events[0].Event.Open != nil {
-		currency = events[0].Event.Open.Terms.Currency
 	}
 	for _, se := range events {
 		e := se.Event
@@ -121,20 +128,20 @@ func dealShownAmounts(events []sealedEvent) map[int64]bool {
 		}
 		if e.Snapshot != nil {
 			terms(e.Snapshot.Terms)
-			if e.Snapshot.AmountMinor != nil {
+			snapCurrency := ""
+			if e.Snapshot.Terms != nil {
+				snapCurrency = e.Snapshot.Terms.Currency
+			}
+			if e.Snapshot.AmountMinor != nil && inDeal(snapCurrency) {
 				shown[*e.Snapshot.AmountMinor] = true
 			}
 		}
-		if e.Act != nil && e.Act.AmountMinor != nil {
+		if e.Act != nil && e.Act.AmountMinor != nil && inDeal(e.Act.Currency) {
 			shown[*e.Act.AmountMinor] = true
 		}
-		// A charge in another currency shows a different amount, whatever
-		// its minor units: ¥6,400 is not $64.00. A receipt that names no
-		// currency, or a deal with none, is read in the deal's: the charge
-		// is still an amount paid that the copy shows.
-		if e.Evidence != nil && e.Evidence.Email != nil && e.Evidence.Email.Parsed.TotalMinor != nil {
-			if p := e.Evidence.Email.Parsed; p.Currency == "" || currency == "" || strings.EqualFold(p.Currency, currency) {
-				shown[*p.TotalMinor] = true
+		if e.Evidence != nil && e.Evidence.Email != nil {
+			if total, cur := e.Evidence.Email.total(); total != nil && inDeal(cur) {
+				shown[*total] = true
 			}
 		}
 	}
@@ -319,16 +326,50 @@ func dealCeilingGate(data []byte, events []sealedEvent, audience string, own ...
 		if shown[c.minor] || (!c.floor && !counterparty) {
 			continue
 		}
-		for _, form := range []string{formatMoney(c.minor, c.currency), fmt.Sprintf("%d.%02d", c.minor/100, c.minor%100)} {
-			if regexp.MustCompile(`(^|[^0-9.])` + regexp.QuoteMeta(strings.ToLower(form)) + `([^0-9]|$)`).MatchString(strings.ToLower(money)) {
-				if c.floor {
-					return refuseFloor
-				}
-				return refuseLimit
+		if statesForm(money, c) {
+			if c.floor {
+				return refuseFloor
 			}
+			return refuseLimit
 		}
 	}
 	return nil
+}
+
+// statesForm is whether text writes the bound in a form this command says it
+// in: formatMoney's, its bare decimal number, or spokenMoney's, grouped or
+// not. A spoken form, and any form of a currency without two decimals, is
+// matched as a whole number only, so a bound of 500 KRW is not found inside
+// "1,500 KRW" nor one of $5 inside "$5.50".
+func statesForm(text string, c dealCeiling) bool {
+	text = strings.ToLower(text)
+	match := func(before, form, after string) bool {
+		return regexp.MustCompile(before + regexp.QuoteMeta(strings.ToLower(form)) + after).MatchString(text)
+	}
+	const wholeBefore, wholeAfter = `(^|[^0-9.,]|(^|[^0-9])[.,])`, `($|[^0-9.,]|[.,]($|[^0-9]))`
+	d := currencyDecimals(c.currency)
+	before, after := `(^|[^0-9.])`, `([^0-9]|$)`
+	if d != 2 {
+		before, after = wholeBefore, wholeAfter
+	}
+	forms := []string{formatMoney(c.minor, c.currency)}
+	// The bare number, only where it has decimals: a bare integer would be
+	// found in any id.
+	if d > 0 && c.minor >= 0 {
+		forms = append(forms, bareMinor(c.minor, d))
+	}
+	for _, form := range forms {
+		if match(before, form, after) {
+			return true
+		}
+	}
+	spoken := spokenMoney(c.minor, c.currency)
+	for _, form := range []string{spoken, strings.ReplaceAll(spoken, ",", "")} {
+		if match(wholeBefore, form, wholeAfter) {
+			return true
+		}
+	}
+	return false
 }
 
 // dealOwnIDs are the deal's own identifiers, which every shared copy carries (the
