@@ -19,8 +19,8 @@
     "section": []
   },
   "evidence_ids": [
-    "04e001abbf7244f9306cb7d8430d4ba273952cfba6bf71c2b87d104187e1134c",
     "16f66dc8298b950e04eaa45f4dcb16f80c0320c1112918a09a0af60f51a80625",
+    "261e1d834283e29f62d0dad208ad60198fff9f65f972bc48ba8bff7a5a02f2bb",
     "275aa76b0710dc593d5cbb774e9759d129c21e6a46d13d0f2192b13df01b9103",
     "5743bc4e9ec214398fe36d544117279944caefd4a5e8ab59dfa34b6d0f4b7a4e",
     "71ed5fef137ba0605f3e75be840ccb96b636ac8249b575f80c878c7a0764e0a8",
@@ -492,7 +492,7 @@
     "Witness",
     "This page did not check whether a witness vouched for this log",
     "Verified by",
-    "this page's code: @action-state-group/capsule-viewer 0.36.0 at cb7681d75e42, verifier @action-state-group/agent-action-capsule 0.19.0 with cll 0.6.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
+    "this page's code: @action-state-group/capsule-viewer 0.37.0 at aecb1247afe0, verifier @action-state-group/agent-action-capsule 0.19.0 with cll 0.6.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
     "Who sealed these records",
     "Produced by",
     "capsulectl 0.1.0-dev (unknown)",
@@ -501,7 +501,7 @@
     "This page's words: wording pack",
     "capsuleviewer.receipt.wording.en/v1",
     ", sha256",
-    "04e001abbf7244f9306cb7d8430d4ba273952cfba6bf71c2b87d104187e1134c",
+    "261e1d834283e29f62d0dad208ad60198fff9f65f972bc48ba8bff7a5a02f2bb",
     "."
   ]
 }
