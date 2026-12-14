@@ -1,7 +1,8 @@
 """The calendar, timeline and co-failure views a pack declares for its report
 page, and the wording that goes with them (evidencebook-skills#94).
 
-    chart_views.build_block(pack_id) -> the "chart-views/v1" block, or None
+    chart_views.build_block(pack_id) -> the "chart-views/v1" block ({"charts": [...]}), or None
+    chart_views.declared_wording(pack_id) -> the wording-pack entries for those views (#1233)
 
 Format: capsule-viewer docs/design/report-views.md, "Calendar cells, timeline and
 co-failure", over the closed Vega-Lite subset of capsule-viewer docs/design/chart-spec.md. The
@@ -16,7 +17,8 @@ before the viewer checks the chart. A spec emitted here is otherwise complete.
 The views live here, keyed by pack_id, and not in pack-source.yaml: the judge pin
 carries pack_source_digest, so a presentation-only field in a pack source would
 move the pin of work already judged. Adding a pack's views changes
-presentation.json only.
+presentation.json, and its wording changes wording.en.json and its digest (the
+viewer reads those words from the page's wording pack, evidencebook#1845).
 
 The record field paths below are the dataset rows' (statement.* is a record's
 statement, record_type its type). They are the viewer's fixture shape; the
@@ -202,10 +204,10 @@ PACK_VIEWS = {
         "wording": {
             "calendar.activity.one": "{n} conversation",
             "calendar.activity.other": "{n} conversations",
-            "calendar.class.good": "{n} met all checks",
+            "calendar.class.good": "{n} met every check that applied",
             "calendar.class.bad": "{n} did not",
             "calendar.class.open": "{n} could not be judged",
-            "calendar.legend.good": "all, or all but one, met all checks",
+            "calendar.legend.good": "all, or all but one, met every check that applied",
             "calendar.legend.some": "some did not or are undecided",
             "calendar.legend.most": "most did not",
         },
@@ -224,12 +226,17 @@ PACK_VIEWS = {
         "wording": {
             "calendar.activity.one": "{n} session",
             "calendar.activity.other": "{n} sessions",
-            "calendar.class.good": "{n} met all",
+            "calendar.class.good": "{n} met every deciding test",
             "calendar.class.bad": "{n} did not",
             "calendar.class.open": "{n} could not be judged",
-            "calendar.legend.good": "all, or all but one, met all",
+            "calendar.legend.good": "all, or all but one, met every deciding test",
             "calendar.legend.some": "some did not or are undecided",
             "calendar.legend.most": "most did not",
+            # Sherlock2 (evidencebook#1845): under the card's title, so a reader of "met every deciding test" in a
+            # calendar cell also reads what the counts do not claim. Declared here, not in pack-source.yaml: a
+            # presentation-only field there would move pack_source_digest and the judge pin.
+            "report.summary": "A count of what was observed, per test. Not a finding that the AI system complies, "
+                              "or does not comply, with the EU AI Act.",
             "lane.routed.title": "Routed to a person",
             "lane.effects_unconfirmed.title": "Effects not confirmed",
             "lane.incident_flags.title": "Incident flags",
@@ -240,10 +247,17 @@ PACK_VIEWS = {
 
 
 def build_block(pack_id):
+    """The "chart-views/v1" block: the charts only. The pack's chart words are wording-pack entries
+    (declared_wording), which pack_compile.py writes into the pack's own wording pack."""
     decl = PACK_VIEWS.get(pack_id)
     if decl is None:
         return None
-    return {"charts": build_charts(decl), "wording": dict(decl.get("wording", {}))}
+    return {"charts": build_charts(decl)}
+
+
+def declared_wording(pack_id):
+    """The wording-pack entries the pack declares for its chart views ({} when it declares none)."""
+    return dict((PACK_VIEWS.get(pack_id) or {}).get("wording", {}))
 
 
 def check_registry():

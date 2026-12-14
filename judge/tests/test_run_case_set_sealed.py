@@ -273,6 +273,11 @@ class RegradesSealed(_Shelf):
         cell = re.search(r'data-day="2025-11-04".*?</td>', text, flags=re.S).group(0)
         self.assertIn('data-adjudications="1"', cell)
         self.assertIn("◆</span> 1 adjudication recorded", cell)
+        # #1233: the cell's count is the pack's declared word ("{n} session"), not the viewer's default ("case")
+        self.assertIn('<b class="cv-n">1</b><span class="cv-u"> session</span>', cell)
+        # Sherlock2 (#1845): the page says what the counts do not claim, under the card's title
+        self.assertIn("Not a finding that the AI system complies, or does not comply, with the EU AI Act.",
+                      re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text)))
         self.assertNotIn("data-adjudications", re.search(r'data-day="2025-11-20".*?</td>', text, flags=re.S).group(0))
         self.assertIn("1 record is dated on a day that did not run, so it is in no cell", text,
                       "the re-grade of the 20th, a day with no run, is counted as unplaced")

@@ -394,14 +394,14 @@ PYEOF
 }
 
 # calendar_days DOMFILE: each day section the calendar draws, as "<ISO date> <date its heading shows> · <its count>",
-# "?" for a heading with no count. capsule-viewer's releases count "cases", its main "conversations" (#1174).
+# "?" for a heading with no count. capsule-viewer's releases count "cases", its main "conversations" (#1174), and a pack's own wording says its noun (the EU pack's "sessions", #1233).
 calendar_days() {
   python3 - "$1" <<'PYEOF'
 import re, sys
 t = re.sub(r"<!--.*?-->|<(script|style)\b[^>]*>.*?</\1>", " ", open(sys.argv[1]).read(), flags=re.S)
 days = set()
 for day, heading in re.findall(r'<section\b[^>]*\sdata-day-section="([^"]*)"[^>]*>(?:\s*<h3\b[^>]*>(.*?)</h3>)?', t, flags=re.S):
-    n = re.search(r"· (\d+) (?:cases?|conversations?)\b", heading)
+    n = re.search(r"· (\d+) (?:cases?|conversations?|sessions?)\b", heading)
     days.add(f"{day} {heading.split(' · ')[0]} · {n.group(1) if n else '?'}")
 print("\n".join(sorted(days)))
 PYEOF

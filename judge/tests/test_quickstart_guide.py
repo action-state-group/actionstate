@@ -348,6 +348,7 @@ class GuideAndScript(unittest.TestCase):
         pages = {
             "main's words": (recorded, True),
             "a release's words": (section("2025-06-05", "50 cases"), True),
+            "a pack's own noun": (section("2025-06-05", "50 sessions"), True),  # #1233
             "no day": ("<p>Thursday, June 5 · 50 conversations</p>", False),
             "a day only in a script": (f"<script>{recorded}</script>", False),
             "a day only in a comment": (f"<!-- {recorded} -->", False),

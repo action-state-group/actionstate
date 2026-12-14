@@ -33,21 +33,23 @@ class Registry(unittest.TestCase):
         judgment = cal["lanes"][1]
         self.assertEqual(set(judgment["classes"].values()), {"good", "bad", "open"})
         self.assertNotIn("classes", cal["lanes"][0])
-        w = block["wording"]
+        self.assertNotIn("wording", block)
+        w = chart_views.declared_wording("airline-support-outcomes")
         self.assertEqual((w["calendar.activity.other"], w["calendar.class.good"], w["calendar.class.bad"]),
-                         ("{n} conversations", "{n} met all checks", "{n} did not"))
+                         ("{n} conversations", "{n} met every check that applied", "{n} did not"))
 
     def test_eu_pack_has_the_four_timeline_lanes_and_no_cofailure(self):
         block = build_block("eu-ai-act-obligations")
         views = {c["view"]: c for c in block["charts"]}
         self.assertEqual(set(views), {"calendar", "timeline"})  # a case row is one per session: no co-failure
-        titles = [block["wording"][f"lane.{l['id']}.title"] for l in views["timeline"]["lanes"]]
+        self.assertNotIn("wording", block)
+        w = chart_views.declared_wording("eu-ai-act-obligations")
+        titles = [w[f"lane.{l['id']}.title"] for l in views["timeline"]["lanes"]]
         self.assertEqual(titles, ["Routed to a person", "Effects not confirmed", "Incident flags",
                                   "Close-out adjudications"])
         self.assertEqual({l["mark"] for l in views["timeline"]["lanes"]}, {"tick", "diamond"})
-        w = block["wording"]
         self.assertEqual((w["calendar.activity.other"], w["calendar.class.good"], w["calendar.class.bad"]),
-                         ("{n} sessions", "{n} met all", "{n} did not"))
+                         ("{n} sessions", "{n} met every deciding test", "{n} did not"))
 
     def test_a_pack_without_views_gets_no_block(self):
         self.assertIsNone(build_block("inference-deals"))
@@ -120,7 +122,8 @@ class Wire(unittest.TestCase):
         self.assertEqual(wired["extensions"], self.presentation())
 
     def test_malformed_block_is_refused(self):
-        for bad in ({}, {"charts": [], "wording": {}}, {"charts": [{}]}, {"charts": [{}], "wording": {}, "x": 1}):
+        for bad in ({}, {"charts": []}, {"charts": [], "wording": {}}, {"charts": [{}], "wording": {}},
+                    {"charts": [{}], "x": 1}):
             p = self.presentation()
             p[BLOCK_KEY] = bad
             with self.subTest(bad), self.assertRaises(wire_presentation.WireError):
