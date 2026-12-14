@@ -7,6 +7,7 @@ whose downloaded capsulectl and plugin are scripts that answer --version and `pl
 
     python3 -m unittest tests.test_quickstart_setup
 """
+import json
 import os
 import pathlib
 import re
@@ -17,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -564,7 +566,7 @@ case "$1 ${2:-}" in
   "book --version") [ ! -f "$STUB/refuse-book" ] || exit 1
                    if [ -x "$STUB/shadow" ]; then "$STUB/shadow"; else "$P/capsulectl-book" --version; fi ;;
   "plugin install") cp "$3" "$P/capsulectl-book"; chmod +x "$P/capsulectl-book"
-                    echo "{\"version_check\":\"matches capsulectl @V@\"}" ;;
+                    echo "{\"version_check\":\"$(cat "$STUB/version-check" 2>/dev/null || echo "matches capsulectl @V@")\"}" ;;
   "plugin ls") if [ -f "$STUB/refuse-book" ]; then
                  echo "{\"plugins\":[],\"refused\":[{\"path\":\"$P/capsulectl-book\"}]}"
                elif [ -x "$P/capsulectl-book" ]; then
@@ -639,6 +641,16 @@ class InstallSkip(unittest.TestCase):
         self.assertEqual(len(downloads), 2, downloads)
         self.assertTrue(all(" v0.1.5 " in d or " capsulectl/v0.1.5 " in d for d in downloads), downloads)
         self.assertEqual(self.version(), f"capsulectl v0.1.5 (commit {'c' * 40})")
+
+    def test_a_development_build_line_is_printed_once_with_what_was_not_checked(self):
+        # through the script's own entry, not the helper alone (#1220)
+        self.release("v0.1.4", "a" * 40, "b" * 40)
+        (self.stub / "version-check").write_text("not checked: this capsulectl is a development build (main-abc1234)")
+        run, _ = self.install()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        want = ("not checked: this capsulectl is a development build (main-abc1234); "
+                "the capsulectl version this plugin was built for was not compared with this capsulectl's")
+        self.assertEqual(run.stdout.count(want), 1, run.stdout)
 
     def test_a_missing_view_or_plugin_or_another_build_is_installed_again(self):
         self.release("v0.1.4", "a" * 40, "b" * 40)
@@ -716,6 +728,8 @@ class InstallFromMain(unittest.TestCase):
             git("init", "-q", "-b", "main", cwd=repo)
             git("add", ".", cwd=repo)
             git("commit", "-q", "-m", "one", cwd=repo)
+        self.tmp = self.t / "tmp"
+        self.tmp.mkdir()
         self.home = self.t / "home"
         self.installed = self.home / ".local/bin/capsulectl"
         self.installed.parent.mkdir(parents=True)
@@ -724,9 +738,9 @@ class InstallFromMain(unittest.TestCase):
         write_exe(self.t / "bin" / "gh", f'echo "gh $*" >>"{self.t}/log"; exit 1\n')
         (self.t / "log").write_text("")
 
-    def install(self):
+    def install(self, **extra):
         env = {"PATH": f"{self.t / 'bin'}:{pathlib.Path(GIT).parent}:{pathlib.Path(JQ).parent}:/usr/bin:/bin",
-               "HOME": str(self.home), "GH_TOKEN": "not-for-a-build"}
+               "HOME": str(self.home), "GH_TOKEN": "not-for-a-build", "TMPDIR": str(self.tmp), **extra}
         return subprocess.run([BASH, str(INSTALL), "--main", str(self.dir)], env=env, capture_output=True, text=True,
                               stdin=subprocess.DEVNULL, timeout=60)
 
@@ -745,6 +759,82 @@ class InstallFromMain(unittest.TestCase):
 
     def test_a_capsule_cli_that_does_not_build_is_named(self):
         self.assert_failed(self.install(), "capsule-cli main (")
+
+    def test_download_and_npm_noise_goes_to_the_log_the_set_up_names(self):
+        # the page runtime's npm notice and go's download lines are not among the set-up's own lines (#1220)
+        write_exe(self.dir / "capsule-viewer" / "scripts" / "pageruntime.sh", 'printf "npm notice no newline"\n')
+        git("add", ".", cwd=self.dir / "capsule-viewer")
+        git("commit", "-q", "-m", "two", cwd=self.dir / "capsule-viewer")
+        write_exe(self.t / "bin" / "go", 'echo "go: downloading example.com/m v1.0.0"; for i in 1 2 3; do echo "go: boom" >&2; done; exit 1\n')
+
+        run = self.install()
+        logs = list(self.tmp.glob("evidencebook-setup.*/build.log"))
+        self.assertEqual(len(logs), 1, logs)
+        log = logs[0]
+        self.assertEqual(list(self.dir.glob("build*")), [])  # nothing is written into the user's folder
+        self.assert_failed(run, "capsule-cli main (")
+        self.assertIn(f"goes to {log}", run.stdout)
+        self.assertNotIn("npm notice", run.stdout + run.stderr)
+        self.assertIn("npm notice no newline", log.read_text())
+        self.assertIn("go: downloading example.com/m v1.0.0", log.read_text())
+        # a failed step still shows its own diagnostic, and where the rest is
+        self.assertIn("go: boom", run.stderr)
+        self.assertEqual(run.stderr.count("go: boom"), 1, run.stderr)  # a repeated line is shown once
+        self.assertNotIn("go: downloading", run.stderr)
+        self.assertNotIn("npm notice", run.stderr)  # the earlier step's unterminated last line is not joined to this step's
+        self.assertIn(str(log), run.stderr)
+
+    def test_a_repeated_diagnostic_stays_visible_at_the_end_of_the_summary(self):
+        write_exe(self.t / "bin" / "go", 'echo "go: boom" >&2; for i in $(seq 1 41); do echo "line $i" >&2; done; echo "go: boom" >&2; exit 1\n')
+        run = self.install()
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        shown = run.stderr.splitlines()
+        self.assertEqual(shown.count("go: boom"), 1, run.stderr)
+        self.assertGreater(shown.index("go: boom"), shown.index("line 41"))  # the last occurrence is the one kept
+
+    def test_a_log_that_cannot_be_written_stops_with_that_cause(self):
+        run = self.install(TMPDIR=str(self.t / "missing"))
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn("could not make a folder for the build log", run.stderr)
+        self.assertEqual(self.installed.read_text(), "the one before\n")
+
+    def test_each_run_has_its_own_private_log_and_the_users_files_are_not_touched(self):
+        mine = self.dir / "build.log.backup"
+        mine.write_text("mine\n")
+        link = self.dir / "build.log"
+        target = self.t / "precious"
+        target.write_text("keep me\n")
+        link.symlink_to(target)
+        self.install()
+        self.install()
+        self.assertEqual(mine.read_text(), "mine\n")
+        self.assertEqual(target.read_text(), "keep me\n")
+        logs = list(self.tmp.glob("evidencebook-setup.*/build.log"))
+        self.assertEqual(len(logs), 2, logs)  # one folder per run
+        for log in logs:
+            self.assertEqual(log.parent.stat().st_mode & 0o777, 0o700)
+
+
+@unittest.skipUnless(BASH and JQ, "needs bash and jq")
+class VersionCheckLine(unittest.TestCase):
+    """The line install_capsulectl.sh prints from `capsulectl plugin install`'s version_check field (#1220)."""
+
+    def line(self, field):
+        text = INSTALL.read_text()
+        start = text.index("version_check_line() {")
+        fn = text[start:text.index("\n}\n", start) + 3]
+        run = subprocess.run([BASH, "-c", fn + "\nversion_check_line"], input=json.dumps({"version_check": field}),
+                             env={"PATH": f"{pathlib.Path(JQ).parent}:/usr/bin:/bin"}, capture_output=True, text=True, timeout=30)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        return run.stdout.strip()
+
+    def test_a_development_build_names_what_was_not_checked(self):
+        got = self.line("not checked: this capsulectl is a development build (main-abc1234)")
+        self.assertEqual(got, "not checked: this capsulectl is a development build (main-abc1234); "
+                              "the capsulectl version this plugin was built for was not compared with this capsulectl's")
+
+    def test_any_other_value_is_printed_as_it_is(self):
+        self.assertEqual(self.line("ok: core_version 1.2.3 matches"), "ok: core_version 1.2.3 matches")
 
 
 if __name__ == "__main__":

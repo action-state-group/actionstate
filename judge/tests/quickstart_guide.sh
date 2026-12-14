@@ -74,8 +74,15 @@ mkdir -p "$XDG_CONFIG_HOME"
 if [[ "$MAIN" == 1 ]]; then
   step "step 1: setup.sh --main"
   unset CAPSULECTL CAPSULECTL_PLUGIN_ROOTS
-  QUICKSTART_DIR=$HOME/outcome-report QUICKSTART_REPO_URL=${QUICKSTART_REPO_URL:-$REPO} QUICKSTART_REF=${QUICKSTART_REF:-$(git -C "$REPO" rev-parse HEAD)} \
-    /bin/bash "${QUICKSTART_SETUP:-$REPO/examples/quickstart/setup.sh}" --main </dev/null || fail "setup.sh --main stopped"
+  TMPDIR=$work QUICKSTART_DIR=$HOME/outcome-report QUICKSTART_REPO_URL=${QUICKSTART_REPO_URL:-$REPO} QUICKSTART_REF=${QUICKSTART_REF:-$(git -C "$REPO" rev-parse HEAD)} \
+    /bin/bash "${QUICKSTART_SETUP:-$REPO/examples/quickstart/setup.sh}" --main </dev/null >"$work/setup.out" 2>&1 \
+    || { cat "$work/setup.out"; fail "setup.sh --main stopped"; }
+  cat "$work/setup.out"
+  # the set-up's own lines are not buried in the builds' output, and the development-build line says what it did not check (#1220)
+  ! grep -q '^go: downloading ' "$work/setup.out" || fail "setup.sh --main printed go's download lines among its own"
+  compgen -G "$work/evidencebook-setup.*/build.log" >/dev/null || fail "the set-up wrote no build log"  # download lines appear in it only on a cold cache
+  [[ $(grep -c "development build (main-.*); the capsulectl version this plugin was built for was not compared with this capsulectl's" "$work/setup.out") == 1 ]] \
+    || fail "setup.sh --main did not print the development-build line, once, saying what was not checked"
   unset GH_TOKEN
   cat "$HOME/outcome-report/resolved.txt" || fail "setup.sh --main recorded no commits"
   # the rest of the guide runs from the checkout the set-up made, as a person's does

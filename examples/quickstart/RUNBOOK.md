@@ -94,7 +94,9 @@ capsule-viewer's page) and capsule-cli's own plugins (`judge`, `contract`,
 instead of installing a release, and records
 the commits in `~/outcome-report/resolved.txt`. A main that cannot be fetched or
 built stops the set-up and names the repository, and it never falls back to a
-release or an older main. Running it again resolves main again and rebuilds.
+release or an older main. The builds' own output (go and npm
+downloads, notices) goes to `build.log` in an `evidencebook-setup.<random>` folder of its own in the temp folder (`$TMPDIR`, or `/tmp`), one folder per run; the set-up names it in one line, and a
+failed step prints its last 40 distinct lines and the log's path. Running it again resolves main again and rebuilds.
 
 **Expect:** the last lines say `Set-up is done at evidencebook <commit>, capsulectl <version> (commit <commit>).`, then the two lines to type next. With `--main` only: an earlier line says `Built from (main, recorded in …/resolved.txt): …`, naming the commits. If it stops with `Set-up stopped: <reason>`, fix what it says and run the same block again: it skips what is already done, and the default set-up installs a newer release when one has been published.
 
