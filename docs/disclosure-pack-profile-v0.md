@@ -109,7 +109,7 @@ authentication, never from what the requester declares.
   or a Service History definition it serves. A checker that cannot resolve a
   digest reads every question about it as `NOT_CHECKED`.
 - `settlement-disclosure/mesh-v1` is the responder's signed count of the
-  settlements its wallet reported final on one rail, on either side, as its
+  settlements its wallet reported terminal on one rail, on either side, as its
   definition counts them (distinct by payment hash), and the number of records
   in its own log under the checkpoint the answer is served at, which is not a
   rail ledger position. It holds nothing its definition excludes: no amount,
