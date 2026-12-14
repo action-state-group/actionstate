@@ -91,6 +91,7 @@ func TestTheSkillShowsTheCardFirstAndDiscardsAnEarlyAnswer(t *testing.T) {
 	}
 	assert.Contains(t, string(skill), "it didn't count. Nothing has been paid for it.")
 	assert.Contains(t, string(skill), "after the current card was shown")
+	assert.Contains(t, string(skill), "seal that answer against the old")
 }
 
 // On a typed deal the check response carries a finding per difference; the

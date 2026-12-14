@@ -330,7 +330,11 @@ capsulectl. Follow them; never make up your own narration of a step.
   this question, so it didn't count. Nothing has been paid for it." is the
   one permitted lead-in sentence; show the card once right after it and wait
   for a new answer. On a `deny` show the denial and ask nothing. When a re-check replaces a card, an answer to the
-  old card is never submitted to the new one. When the answer was refused
+  old card is never submitted to the new one: when the user answers the
+  older card after a re-check replaced it, seal that answer against the old
+  check (`deal note --kind approval --check <old check_id> ... --shown-card
+  <old card>`, which records it as not applied and says so), say its line,
+  and ask about the current card. When the answer was refused
   as not applied and a newer card for the same action is already shown, ask
   about that card and do not run another check; run a new check only when
   nothing current is on screen. Say that
