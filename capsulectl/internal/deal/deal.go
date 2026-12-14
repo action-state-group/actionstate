@@ -2260,7 +2260,7 @@ func wordsAlreadySaid(events []sealedEvent, said string) bool {
 
 // checkSummaryOmitted are the check output fields `deal check --summary`
 // leaves out: the long evaluation blocks, which stay in the sealed check.
-var checkSummaryOmitted = []string{"rules", "materiality", "differences", "unverified", "asked_attributes", "picked_by_agent", "picked_unattributed"}
+var checkSummaryOmitted = []string{"rules", "materiality", "differences", "unverified", "asked_attributes", "picked_by_agent", "picked_unattributed", "check_response"}
 
 func dealCheckCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "check", Short: "Seal what is about to happen, compare it with the baseline, and return the difference card", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {

@@ -26,7 +26,7 @@ func TestCheckSummaryKeepsTheCardAndDropsTheRuleBlocks(t *testing.T) {
 	full := dealRun(t, "check", "--deal", dealID, "--input", input)
 	require.Equal(t, "pause", full["verdict"], "%v", full)
 	for _, k := range checkSummaryOmitted {
-		if k == "picked_unattributed" {
+		if k == "picked_unattributed" || k == "check_response" {
 			continue
 		}
 		assert.Contains(t, full, k, "the default output keeps %s", k)
@@ -67,6 +67,9 @@ func TestAnAnswerToAReplacedCardAuthorizesNothing(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, true, res["proceed"], "%v", res)
 	dealRun(t, append(sent, second)...)
+
+	// A later yes to the paid card pays at most once: the settle is not sent twice.
+	assert.Contains(t, v1Err(t, append(sent, second)...), "is in flight")
 
 	// A second submission to the answered card says it was already answered.
 	res, err = answer(t, dealID, second, "yes", secondCard)

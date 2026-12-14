@@ -231,7 +231,7 @@
     "say.approval.not_applied.answered": "That question was already answered, so your new answer didn't authorize anything.",
     "say.approval.not_applied.changed": "Something changed after I asked, so your answer didn't authorize anything. I'll check again before going on.",
     "say.approval.not_applied.confirmed": "That change was already confirmed.",
-    "say.approval.not_applied.other": "That answer didn't authorize anything, and it paid nothing.",
+    "say.approval.not_applied.other": "That answer didn't authorize anything, so nothing was paid. I'll check again before going on.",
     "say.approval.not_applied.replaced": "A newer request replaced that one, so I'll ask you about the newer one.",
     "say.approval.proceed.cancel": "Got it, you OK'd cancelling. Cancelling now.",
     "say.approval.proceed.commit": "Got it, you OK'd confirming. Confirming now.",
