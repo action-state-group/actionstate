@@ -162,7 +162,9 @@ Do not invent a row, a check or a field, and do not stretch one of the three to 
    one sentence which terms will be checked on their next sales and ask for a yes. After
    it, give the first 12 characters of the pack digest it printed and call it "your terms' fingerprint".
    Published is not in force: the terms check sales only after the answer's `install`
-   command has run (it pins the checker on the seller's deal profile). Run it, and only
+   command has run (it makes capsulectl's own plugin folder, `~/.local/lib/capsulectl/plugins`, if
+   it is not there, copies the checker into it, since capsulectl runs a checker only from such a
+   folder, then pins it on the seller's deal profile). Run it exactly as printed, in one go, and only
    then say the terms are on. Do not say the fingerprint will appear on a receipt: that is not in place yet.
    If it fails, say the terms are published but not switched on, and why.
 
@@ -171,4 +173,4 @@ Do not invent a row, a check or a field, and do not stretch one of the three to 
 - Never run `publish` for a rehearsal, or before the seller said to use the terms.
 - Never claim sales came through that the answer did not count, or round a count.
 - Never edit a published pack: change the source, bump the version, publish again.
-- Never write anywhere but `~/studio` (the one exception: the `install` command `publish` prints, after the seller's yes), and never read other files to "help" the rows.
+- Never write anywhere but `~/studio` (the one exception: the `install` command `publish` prints, after the seller's yes; it makes `~/.local/lib/capsulectl/plugins` if needed, puts the checker file in it and has capsulectl save the pin on the seller's deal profile, and nothing else), and never read other files to "help" the rows.

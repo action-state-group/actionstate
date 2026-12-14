@@ -6,6 +6,7 @@ keeps an authoring transcript unless asked.
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -14,6 +15,7 @@ import stat
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "compiler" / "studio"))
@@ -34,6 +36,11 @@ def call(*argv):
 
 class Workspace(unittest.TestCase):
     def setUp(self):
+        # publish refuses a CAPSULECTL_PLUGIN_ROOTS that leaves out the user root (#1224): not this test's business
+        patcher = unittest.mock.patch.dict(os.environ)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        os.environ.pop("CAPSULECTL_PLUGIN_ROOTS", None)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.ws = pathlib.Path(self.tmp.name) / "ws"
@@ -158,7 +165,9 @@ class Workspace(unittest.TestCase):
         self.assertEqual(stat.S_IMODE(kept.parent.stat().st_mode), 0o700)
         code, pub = call("publish", self.src, "--workspace", self.ws)
         published = sorted(p.name for p in pathlib.Path(pub["published"]).iterdir())
-        self.assertEqual(published, ["compiled.json", "pack-source.yaml", "rules-checker.json"])
+        digest = hashlib.sha256((ROOT / "compiler" / "studio" / "terms-checker").read_bytes()).hexdigest()
+        pin_digest = hashlib.sha256(pathlib.Path(pub["rules_checker_pin"]).read_bytes()).hexdigest()
+        self.assertEqual(published, ["compiled.json", "pack-source.yaml", f"rules-checker-{pin_digest}.json", f"terms-checker-{digest}"])
 
     def test_history_and_checkout_find_the_pack_wherever_its_source_sits(self):
         drafts = self.ws / "drafts"

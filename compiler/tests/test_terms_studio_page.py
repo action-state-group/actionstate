@@ -15,6 +15,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "compiler" / "studio"))
@@ -38,6 +39,11 @@ def call(*argv):
 
 class Base(unittest.TestCase):
     def setUp(self):
+        # publish refuses a CAPSULECTL_PLUGIN_ROOTS that leaves out the user root (#1224): not this test's business
+        patcher = unittest.mock.patch.dict(os.environ)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        os.environ.pop("CAPSULECTL_PLUGIN_ROOTS", None)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.ws = pathlib.Path(self.tmp.name).resolve() / "ws"
