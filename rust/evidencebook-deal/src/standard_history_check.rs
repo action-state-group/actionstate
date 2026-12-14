@@ -108,12 +108,14 @@ pub fn check_staple(
 }
 
 /// The properties of a card under the token `derivation`, the one the request
-/// named. `card` is the card's canonical (JCS) octets, as a signed card
-/// travels and as the staple check passes it: the properties are Go's for
-/// those, except that a card naming a member serde_json reserves is not read.
-/// Other bytes may be refused where Go's `CheckAs` reads them. `None` for a
-/// token this module does not check: that is no verdict, and never a pass. A
-/// card that is not read fails every property that reads it.
+/// named. [`check_staple`] passes the signed octets the store's strict decode
+/// accepted; a direct caller gives the card's canonical (JCS) octets. For
+/// those, [`CardProperties::pass`] is Go's verdict. A card serde_json does not
+/// read (a member name it reserves, or nesting of 128 levels or more) fails
+/// every property, where Go may pass `counts_integral`; Go refuses it too.
+/// Bytes that are not canonical may be refused where Go's `CheckAs` reads
+/// them. `None` for a token this module does not check: that is no verdict,
+/// and never a pass.
 pub fn check_card(derivation: &str, card: &[u8]) -> Option<CardProperties> {
     if derivation != DERIVATION_1 && derivation != DERIVATION_3 {
         return None;

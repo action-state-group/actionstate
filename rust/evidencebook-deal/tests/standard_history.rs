@@ -253,10 +253,9 @@ fn every_shared_card_has_gos_properties() {
         let got = check_card(text(c, "derivation"), card.as_bytes()).expect("a /1 or /3 card");
         assert_eq!(got.pass(), c["accept"] == true, "{}", c["name"]);
         verdicts[usize::from(got.pass())] += 1;
-        // The one difference: a card with a reserved member name is not read.
-        if card.contains("$serde_json::private::") {
-            continue;
-        }
+        // The one difference: a card with a reserved member name is not read,
+        // so it fails every property.
+        let not_read = text(c, "name").ends_with(" a count that is an object");
         let status = |ok: bool| if ok { "PASS" } else { "FAIL" };
         let properties = [
             ("card_form", status(got.card_form)),
@@ -264,7 +263,12 @@ fn every_shared_card_has_gos_properties() {
             ("denominator", got.denominator.map_or("NOT_CHECKED", status)),
         ];
         for (name, got) in properties {
-            assert_eq!(got, text(c, name), "{}: {name}", c["name"]);
+            let want = match (not_read, name) {
+                (false, _) => text(c, name),
+                (true, "denominator") => "NOT_CHECKED",
+                (true, _) => "FAIL",
+            };
+            assert_eq!(got, want, "{}: {name}", c["name"]);
         }
     }
     assert!(verdicts[0] > 100 && verdicts[1] > 10, "{verdicts:?}");
@@ -283,6 +287,21 @@ fn an_overflowing_number_fails_the_counts_and_not_the_form() {
         let got = check_card(text(card, "derivation"), bad.as_bytes()).unwrap();
         // As Go's CheckAs: either sign reads as +infinity.
         assert!(got.card_form && !got.counts_integral, "{months}: {got:?}");
+    }
+}
+
+#[test]
+fn a_card_nested_past_the_json_reader_is_refused() {
+    let cases = read("staple/card-check.json");
+    let card = cases.iter().find(|c| c["accept"] == true).expect("a card");
+    let parsed: Value = serde_json::from_str(text(card, "card")).unwrap();
+    let window = format!(r#""window":{}"#, parsed["window"]);
+    for depth in [126, 127, 128] {
+        let nested = format!(r#""window":{}0{}"#, "[".repeat(depth), "]".repeat(depth));
+        let bad = text(card, "card").replacen(&window, &nested, 1);
+        assert_ne!(bad, text(card, "card"));
+        let got = check_card(text(card, "derivation"), bad.as_bytes()).unwrap();
+        assert!(!got.pass() && !got.card_form, "{depth}: {got:?}");
     }
 }
 
