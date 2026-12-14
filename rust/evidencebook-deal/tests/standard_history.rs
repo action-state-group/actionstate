@@ -245,17 +245,45 @@ fn named<'a>(vectors: &'a [Value], name: &str) -> &'a Value {
 }
 
 #[test]
-fn every_shared_card_has_gos_verdict() {
+fn every_shared_card_has_gos_properties() {
     let cases = read("staple/card-check.json");
     let mut verdicts = [0, 0];
     for c in &cases {
-        let got = check_card(text(c, "derivation"), text(c, "card").as_bytes())
-            .expect("a /1 or /3 card")
-            .pass();
-        assert_eq!(got, c["accept"] == true, "{}", c["name"]);
-        verdicts[usize::from(got)] += 1;
+        let card = text(c, "card");
+        let got = check_card(text(c, "derivation"), card.as_bytes()).expect("a /1 or /3 card");
+        assert_eq!(got.pass(), c["accept"] == true, "{}", c["name"]);
+        verdicts[usize::from(got.pass())] += 1;
+        // The one difference: a card with a reserved member name is not read.
+        if card.contains("$serde_json::private::") {
+            continue;
+        }
+        let status = |ok: bool| if ok { "PASS" } else { "FAIL" };
+        let properties = [
+            ("card_form", status(got.card_form)),
+            ("counts_integral", status(got.counts_integral)),
+            ("denominator", got.denominator.map_or("NOT_CHECKED", status)),
+        ];
+        for (name, got) in properties {
+            assert_eq!(got, text(c, name), "{}: {name}", c["name"]);
+        }
     }
     assert!(verdicts[0] > 100 && verdicts[1] > 10, "{verdicts:?}");
+}
+
+#[test]
+fn an_overflowing_number_fails_the_counts_and_not_the_form() {
+    let cases = read("staple/card-check.json");
+    let card = cases.iter().find(|c| c["accept"] == true).expect("a card");
+    let parsed: Value = serde_json::from_str(text(card, "card")).unwrap();
+    let window = format!(r#""window":{}"#, parsed["window"]);
+    for months in ["1e400", "-1e400"] {
+        let bad =
+            text(card, "card").replacen(&window, &format!(r#""window":{{"months":{months}}}"#), 1);
+        assert_ne!(bad, text(card, "card"));
+        let got = check_card(text(card, "derivation"), bad.as_bytes()).unwrap();
+        // As Go's CheckAs: either sign reads as +infinity.
+        assert!(got.card_form && !got.counts_integral, "{months}: {got:?}");
+    }
 }
 
 #[test]

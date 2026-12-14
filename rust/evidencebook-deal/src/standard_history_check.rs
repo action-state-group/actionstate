@@ -107,10 +107,13 @@ pub fn check_staple(
     Ok(checked)
 }
 
-/// The properties of the card's JSON octets under the token `derivation`,
-/// the one the request named. `None` for a token this module does not check:
-/// that is no verdict, and never a pass. A card that is not JSON fails every
-/// property that reads it.
+/// The properties of a card under the token `derivation`, the one the request
+/// named. `card` is the card's canonical (JCS) octets, as a signed card
+/// travels and as the staple check passes it: the properties are Go's for
+/// those, except that a card naming a member serde_json reserves is not read.
+/// Other bytes may be refused where Go's `CheckAs` reads them. `None` for a
+/// token this module does not check: that is no verdict, and never a pass. A
+/// card that is not read fails every property that reads it.
 pub fn check_card(derivation: &str, card: &[u8]) -> Option<CardProperties> {
     if derivation != DERIVATION_1 && derivation != DERIVATION_3 {
         return None;
@@ -160,11 +163,12 @@ fn tallies(derivation: &str) -> Vec<(&'static str, &'static [&'static str])> {
     out
 }
 
-/// A number's value; one out of f64's range is infinite, which no check
-/// accepts.
+/// A number's value. One out of f64's range is +infinity, whatever its sign,
+/// as Go's checker reads it; no count accepts it.
 fn num(v: &Value) -> f64 {
     v.as_number()
-        .and_then(|n| n.to_string().parse().ok())
+        .and_then(|n| n.to_string().parse::<f64>().ok())
+        .filter(|f| f.is_finite())
         .unwrap_or(f64::INFINITY)
 }
 
@@ -302,16 +306,21 @@ fn integral(v: &Value, low: f64) -> bool {
 /// SH §6 `counts_integral`: every number an integer of at most 2^53 - 1 in
 /// magnitude, and 0 or more except a band's decade.
 fn counts_integral(card: &Value) -> bool {
-    let mut rest = card.clone();
-    let mut decades = Vec::new();
-    if let Some(bands) = rest.get_mut("bands").and_then(Value::as_array_mut) {
-        for band in bands {
-            if let Some(decade) = band.as_object_mut().and_then(|b| b.remove("decade")) {
-                decades.push(decade);
-            }
-        }
-    }
-    integral(&rest, 0.0) && integral(&Value::Array(decades), -(MAX_COUNT as f64))
+    let low = -(MAX_COUNT as f64);
+    let Some(members) = card.as_object() else {
+        return integral(card, 0.0);
+    };
+    members
+        .iter()
+        .all(|(name, v)| match v.as_array().filter(|_| name == "bands") {
+            Some(bands) => bands.iter().all(|band| match band.as_object() {
+                Some(b) => b
+                    .iter()
+                    .all(|(k, v)| integral(v, if k == "decade" { low } else { 0.0 })),
+                None => integral(band, 0.0),
+            }),
+            None => integral(v, 0.0),
+        })
 }
 
 fn field(t: &Value, name: &str) -> Option<f64> {

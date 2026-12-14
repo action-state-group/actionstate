@@ -19,9 +19,9 @@ import (
 )
 
 // The card checks a staple check runs with nothing but the card (card_form,
-// counts_integral and denominator, /1 and /3) give the same accept or refuse
-// verdict in Go, Python and Rust: testdata/staple/card-check.json holds the
-// cards and this package's verdicts, which the Python test
+// counts_integral and denominator, /1 and /3) give the same results in Go,
+// Python and Rust: testdata/staple/card-check.json holds the cards and this
+// package's properties and verdicts, which the Python test
 // test_standard_history_card_check_vectors.py and the Rust crate
 // evidencebook-deal's standard_history_check tests read
 // (evidencebook#1624). Every card there is in JCS form, as a signed card
@@ -31,10 +31,13 @@ import (
 const cardCheckPath = "../testdata/staple/card-check.json"
 
 type cardCheckCase struct {
-	Name       string `json:"name"`
-	Derivation string `json:"derivation"`
-	Card       string `json:"card"`
-	Accept     bool   `json:"accept"`
+	Name           string `json:"name"`
+	Derivation     string `json:"derivation"`
+	Card           string `json:"card"`
+	CardForm       string `json:"card_form"`
+	CountsIntegral string `json:"counts_integral"`
+	Denominator    string `json:"denominator"`
+	Accept         bool   `json:"accept"`
 }
 
 func cardCheck(t *testing.T, name, derivation string, card []byte) cardCheckCase {
@@ -43,7 +46,8 @@ func cardCheck(t *testing.T, name, derivation string, card []byte) cardCheckCase
 	require.NoError(t, err)
 	accept := got["card_form"] == standardhistory.Pass && got["counts_integral"] == standardhistory.Pass &&
 		got["denominator"] == standardhistory.Pass
-	return cardCheckCase{Name: name, Derivation: derivation, Card: string(card), Accept: accept}
+	return cardCheckCase{Name: name, Derivation: derivation, Card: string(card), CardForm: got["card_form"],
+		CountsIntegral: got["counts_integral"], Denominator: got["denominator"], Accept: accept}
 }
 
 // decodeCard reads a card keeping its numbers as written.
