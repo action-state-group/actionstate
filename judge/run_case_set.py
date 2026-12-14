@@ -1059,7 +1059,12 @@ def main(argv):
     if args.period_label is None:
         # never the person's id: a title is shown to whoever the page is handed to
         selection = "all cases on the shelf" if args.cases == "all" else "one person's cases on the shelf"
-        args.period_label = f"{args.period[0]} to {args.period[1]} (UTC)" if args.period else selection
+        if not args.period:
+            args.period_label = selection
+        elif args.period[0] == args.period[1]:  # one day: the date once, not "D to D" (#1216)
+            args.period_label = f"{args.period[0]} (UTC)"
+        else:
+            args.period_label = f"{args.period[0]} to {args.period[1]} (UTC)"
     no_judge = args.spec.suffix in (".yaml", ".yml")
     work = args.out / "work"
     work.mkdir(parents=True, exist_ok=True)
