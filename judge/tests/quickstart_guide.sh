@@ -207,7 +207,7 @@ PYEOF
 }
 
 # page_design NAME COUNT PAYLOADS (--main only): the page as a reader opens it, every toggle open, carries the current
-# design: Technical details' three sections for a bundle (capsule-viewer docs/skills/design/sources/technical-details-v15.html;
+# design: Technical details' three sections for a bundle (capsule-viewer docs/design/sources/technical-details-v15.html;
 # its section 3, Terms, is a deal's), the case-set notice, and in each of the COUNT case cards the conversation once
 # (capsule-viewer#1081), or with PAYLOADS none its withheld-text line once. Chrome is driven over its debugging pipe,
 # since a card's body is built only when it is opened, which --dump-dom cannot do. A read has four outcomes besides a pass:

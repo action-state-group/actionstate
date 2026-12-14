@@ -140,7 +140,7 @@ for ref in sorted(rows):
     finding_id = words.get(f"row.{ref}.finding_id")
     if not finding_id:
         continue
-    drawn = re.search(r"Finding %s (\d+) (?:sessions?|conversations?)" % re.escape(finding_id), text) is not None
+    drawn = re.search(r"Finding %s (\d+) conversations?" % re.escape(finding_id), text) is not None
     if ref in not_met:
         shown.append(finding_id)
         if not drawn:

@@ -3,10 +3,9 @@ page, and the wording that goes with them (evidencebook-skills#94).
 
     chart_views.build_block(pack_id) -> the "chart-views/v1" block, or None
 
-Format: capsule-viewer docs/skills/design/report-views.md, "Calendar cells, timeline and
-co-failure", over the closed Vega-Lite subset of docs/skills/design/chart-spec.md. The
-builder takes the block's `charts` as `book report build --charts` (scripts/
-calendar_rows.py), so nothing here is a second schema. Which `wording` keys are
+Format: capsule-viewer docs/design/report-views.md, "Calendar cells, timeline and
+co-failure", over the closed Vega-Lite subset of capsule-viewer docs/design/chart-spec.md. The
+builder takes the block's `charts` as `book report build --charts` (judge/calendar_rows.py), so nothing here is a second schema. Which `wording` keys are
 drawn is capsule-viewer's to decide; nothing here lists them.
 
 These are DECLARATIONS. A chart spec's `usermeta.capsule` statement (population,

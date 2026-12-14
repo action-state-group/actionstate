@@ -1,6 +1,6 @@
 """The Studio page of a Terms Pack workspace (evidencebook-skills#143, capsule-viewer#291).
 
-`build(ws, folder)` makes the `studio-view/v0` input (capsule-viewer docs/skills/design/studio-page.md
+`build(ws, folder)` makes the `studio-view/v0` input (capsule-viewer docs/design/studio-page.md
 section 2) from files `terms` verbs already wrote, and from nothing else (the pack's title is read from its pack-source.yaml):
 
     packs/<id>/workspace.json   the dataset digest, the latest run (`last_run`)

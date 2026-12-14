@@ -2,9 +2,9 @@
 cmd/capsulectl-* directories, put in the plugin root, and checked against what capsulectl's `plugin ls` says it loaded.
 
 `go` and `capsulectl` are stand-ins here: the first writes an executable at its -o path and logs its arguments, the second
-prints the `plugin ls` listing a test file holds. The real pair is exercised by fast.yml's report-grades job.
+prints the `plugin ls` listing a test file holds. The real pair is exercised by skills.yml's report-grades job.
 
-    python3 -m unittest tests.test_install_capsulectl_plugins
+    (cd judge/tests && python3 -m unittest test_install_capsulectl_plugins)
 """
 import json
 import os

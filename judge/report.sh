@@ -584,7 +584,7 @@ if [[ "$MODE" == "judged" ]]; then
   # rollup_day.py writes every day in the book under this pin (and an
   # unknown-period file): take the days in the range that have one. A day with no
   # records has no result: it is an empty day, shown "not run" and never as zero
-  # (capsule-viewer docs/skills/design/report-views.md; Sherlock2's ruling on #747), and
+  # (capsule-viewer docs/design/report-views.md; Sherlock2's ruling on #747), and
   # it does not stop the run. A range with no result at all still does, below.
   DAY_RESULTS=() EMPTY_DAYS=()
   for day in "${DATES[@]}"; do

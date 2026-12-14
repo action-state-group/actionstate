@@ -1558,7 +1558,7 @@ class BackfillOnlyVectors(unittest.TestCase):
                          {"coverage_report": {"requirements": [{"sources": ["x"]}]}}):
             self.assertFalse(terms.backfill_only(document), document)
 
-    @unittest.skipUnless(VIEWER_ROOT, "needs BACKFILL_VECTORS_VIEWER_ROOT (a capsule-viewer main checkout; fast.yml's "
+    @unittest.skipUnless(VIEWER_ROOT, "needs BACKFILL_VECTORS_VIEWER_ROOT (a capsule-viewer main checkout; skills.yml's "
                                       "terms-studio-v1 job sets it)")
     def test_the_copy_is_the_owners_current_file(self):
         owner = pathlib.Path(VIEWER_ROOT) / "vectors" / "backfill-only" / "cases.json"
