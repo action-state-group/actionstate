@@ -223,6 +223,14 @@ func TestAWrittenNumberHasOnlyItsReadings(t *testing.T) {
 		{3, "1,234.500 KWD", []int64{1234500}},
 		{4, "max 1.50000 CLF", []int64{15000}},
 		{4, "1,234,567 CLF", []int64{12345670000}},
+		// A number past the scale states no amount; extra zeros state it.
+		{2, "max $1.2345k", []int64{123450}},
+		{2, "$1.50000", []int64{150}},
+		{2, "USD 1.23456", nil},
+		{3, "1.23456 KWD", nil},
+		{0, "KRW 1.5", nil},
+		{0, "KRW 500.0000", []int64{500}},
+		{2, "7,000 000 USD", []int64{700000000}},
 	} {
 		assert.ElementsMatch(t, c.want, moneyAmounts(c.text, c.decimals), "%d %q", c.decimals, c.text)
 	}

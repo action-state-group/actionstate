@@ -17,16 +17,17 @@ import (
 // moneyNumber is a number as amounts are written: digit groups joined by a
 // thousands separator (comma, dot, space, apostrophe, a no-break or thin
 // space), or a plain run of digits; then optional decimals after a dot or a
-// comma; then an optional k.
-var moneyNumber = regexp.MustCompile(`\d{1,3}(?:[,. '’\x{00a0}\x{202f}]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?`)
-
-// moneyNumberFine is moneyNumber for a currency of three or four decimals: any
-// number of decimal digits, longest match first.
-var moneyNumberFine = func() *regexp.Regexp {
+// comma, however many, longest match first, so a number is never cut; then an
+// optional k.
+var moneyNumber = func() *regexp.Regexp {
 	r := regexp.MustCompile(`\d{1,3}(?:[,. '’\x{00a0}\x{202f}]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?`)
 	r.Longest()
 	return r
 }()
+
+// thousandsGroups is what follows a mark that groups thousands: three digits,
+// and more groups of three after their own separators ("7,000 000").
+var thousandsGroups = regexp.MustCompile(`^\d{3}(?:\D\d{3})*$`)
 
 // moneySymbols are written right before or right after an amount.
 var moneySymbols = []string{"$", "€", "£", "¥", "₹", "₩", "₽", "₺", "₪", "₫", "฿", "₱", "₦", "₴", "₸", "₡", "₲", "₵", "₭", "₮", "₼", "₾", "fr", "kr", "zł", "chf"}
@@ -65,11 +66,7 @@ var moneyWord = regexp.MustCompile(`[\p{L}]+`)
 func moneyAmounts(text string, decimals int) []int64 {
 	low := strings.ToLower(foldText(text))
 	var out []int64
-	number := moneyNumber
-	if decimals > 2 {
-		number = moneyNumberFine
-	}
-	for _, loc := range number.FindAllStringIndex(low, -1) {
+	for _, loc := range moneyNumber.FindAllStringIndex(low, -1) {
 		start, end := loc[0], loc[1]
 		// Part of a longer run of letters or digits (an id, a digest, a
 		// date or a time) is not an amount; a currency code or word written
@@ -195,10 +192,8 @@ func utf8Start(b byte) bool { return b&0xC0 != 0x80 }
 
 // moneyReadings are the values in minor units a written number can mean, for
 // a currency of decimals decimals, times ten to the exp (3 for a written
-// "k"). The last comma or dot is the decimal mark when one or two digits follow
-// it, or, where the scale is over two, when it is written once and the digits
-// after it fit the scale, extra zeros aside. A mark before three digits can
-// also group thousands, so such a number can have two readings.
+// "k"): after its last comma or dot come decimals, or a group of thousands,
+// and a number that can be either has two readings.
 func moneyReadings(num string, decimals, exp int) []int64 {
 	digitsOnly := func(s string) string {
 		var b strings.Builder
@@ -237,26 +232,27 @@ func moneyReadings(num string, decimals, exp int) []int64 {
 		return out
 	}
 	tail := num[mark+1:]
-	// A decimal mark is written once; one kind of mark repeated ("1,234,567")
-	// groups thousands, and so does a mark before three digits when it is
-	// the only kind.
+	// A decimal reading states the number exactly: nothing but zeros past
+	// the scale. A thousands reading needs groups of three; with two kinds of
+	// mark, a currency of over two decimals ends in a decimal mark.
 	once := strings.Count(num, num[mark:mark+1]) == 1
-	grouping := len(tail) == 3 && (!strings.Contains(num, ".") || !strings.Contains(num, ","))
+	oneKind := !strings.Contains(num, ".") || !strings.Contains(num, ",")
+	exact := len(strings.TrimRight(tail, "0")) <= scale
 	switch {
 	case len(tail) <= 2:
-		add(num[:mark], tail)
-	case scale > 2 && once && len(strings.TrimRight(tail, "0")) <= scale:
-		add(num[:mark], tail) // 1.500 KWD, 1.50000 KWD, 1.234k KRW
-		if grouping {
-			add(num, "")
+		if exact {
+			add(num[:mark], tail)
 		}
-	case grouping && once:
-		add(num, "") // 1,700 / 1.700: a thousands separator
-		if decimals == 2 {
-			add(num[:mark], tail[:2]) // or a decimal mark: 1.70
-		}
+	case len(tail) == 3 && scale == 2 && once && oneKind:
+		add(num, "")              // 1,700 / 1.700: a thousands separator
+		add(num[:mark], tail[:2]) // or a decimal mark: 1.70
 	default:
-		add(num, "")
+		if once && exact && (scale > 2 || len(tail) > 3) {
+			add(num[:mark], tail) // 1.500 KWD, 1.234k, 1.50000
+		}
+		if thousandsGroups.MatchString(tail) && (oneKind || scale <= 2) {
+			add(num, "") // 1,234,567
+		}
 	}
 	return out
 }
