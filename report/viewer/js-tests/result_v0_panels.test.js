@@ -201,6 +201,14 @@ describe("coverageGaps", () => {
     expect(out.unjoinable_claims).toEqual([r.claims[2].id]);
   });
 
+  it("an out_of_scope claim joins its requirement and is counted on its own, not listed as unjoinable", () => {
+    const r = result();
+    r.claims[2].verdict = "out_of_scope";
+    const out = panels().coverageGaps(r, contract());
+    expect(out.unjoinable_claims).toEqual([]);
+    expect(req(out, r.claims[2].requirement_ref).counts.out_of_scope).toBe(1);
+  });
+
   it("a producer's own claim lifts no tier", () => {
     expect(panels().raisesTo("producer_claim")).toEqual({ tier: null, assurance: "self-attested only" });
     expect(panels().raisesTo("something_else").tier).toBeNull();
@@ -299,7 +307,7 @@ describe("obligationTree", () => {
       clause: { article: "§4.2 (Risk assessment)" },
     });
     expect(risk.requirements.map((r) => r.requirement_ref)).toEqual(["change_risk_assessed_correctly"]);
-    expect(risk.counts).toEqual({ met: 4, not_met: 1, not_evaluable: 1 });
+    expect(risk.counts).toEqual({ met: 4, not_met: 1, not_evaluable: 1, out_of_scope: 0 });
     expect(risk.requirements[0].claims[0]).toEqual({
       id: "R-101/change_risk_assessed_correctly",
       verdict: "met",
@@ -327,7 +335,7 @@ describe("obligationTree", () => {
   it("a requirement citing no clause is unmapped, never dropped", () => {
     const out = panels().obligationTree(result(), contract(), register());
     expect(out.unmapped.map((r) => r.requirement_ref)).toEqual(["deployment_observed"]);
-    expect(out.unmapped[0].counts).toEqual({ met: 4, not_met: 1, not_evaluable: 1 });
+    expect(out.unmapped[0].counts).toEqual({ met: 4, not_met: 1, not_evaluable: 1, out_of_scope: 0 });
   });
 
   it("without a coverage report, falls back to the contract's obligation_refs and inline clause_ref", () => {
@@ -347,7 +355,7 @@ describe("obligationTree", () => {
     expect(out.obligations[0]).toMatchObject({
       obligation_ref: "eu-ai-act:article-14",
       register_status: "no register supplied",
-      counts: { met: 1, not_met: 0, not_evaluable: 2 },
+      counts: { met: 1, not_met: 0, not_evaluable: 2, out_of_scope: 0 },
     });
     expect(out.obligations[0].requirements.map((r) => r.requirement_ref)).toEqual([
       "req-human-role-1",
@@ -374,5 +382,19 @@ describe("obligationTree", () => {
     const out = panels().obligationTree(result(), contract(), reg);
     expect(out.issues).toEqual(['register row id "CM-4.2" appears twice -- the first is used']);
     expect(out.obligations[0].register_row.version).toBe("2.0.0");
+  });
+});
+
+describe("a later claim (spec 4.3) is in no verdict count of the panels", () => {
+  it("is left out of the counts and kept in the requirement's claims", () => {
+    const r = result();
+    r.claims[0].applies_from = "2999-01-01";
+    r.generated_at = "2026-09-22T00:00:00Z";
+    const before = req(panels().coverageGaps(result(), contract()), r.claims[0].requirement_ref).counts;
+    const out = panels().coverageGaps(r, contract());
+    const row = req(out, r.claims[0].requirement_ref);
+    const total = (c) => c.met + c.not_met + c.not_evaluable + c.out_of_scope;
+    expect(total(row.counts)).toBe(total(before) - 1);
+    expect(out.unjoinable_claims).toEqual([]);
   });
 });

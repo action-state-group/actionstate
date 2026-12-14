@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """The kit's VerdictPill and the result/v0 card read verdicts by the same rules:
-the same three verdicts, the same retired spelling and what it reads as, and
+the same four verdicts, the same retired spelling and what it reads as, and
 the same refusal of ``not_applicable``. This test reads the card's own source,
 so either side changing alone fails here."""
 from __future__ import annotations
@@ -15,7 +15,7 @@ def _static(name: str) -> str:
     return resources.files("capsule_viewer").joinpath("static", name).read_text(encoding="utf-8")
 
 
-def test_same_three_verdicts_as_the_card():
+def test_same_four_verdicts_as_the_card():
     card_verdicts = re.search(r"var VALID_VERDICTS = \[([^\]]*)\]", _static("result_v0_card.js")).group(1)
     assert re.findall(r'"([a-z_]+)"', card_verdicts) == list(VERDICTS)
 

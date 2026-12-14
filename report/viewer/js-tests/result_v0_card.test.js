@@ -1136,14 +1136,250 @@ describe("digest format -- a digest-ref is SHA-256 + exactly 64 lowercase hex; a
   });
 });
 
-describe("refusal path -- an out_of_scope claim (#1500)", () => {
-  it("is refused as an invalid verdict and never worded as did not apply", async () => {
-    const result = clone(fixture("pos-example-org-claims-result.json"));
-    result.claims[0].verdict = "out_of_scope";
-    const { node } = await render(result);
-    const refused = node.querySelectorAll(".rv0-claim-refused");
-    expect(refused).toHaveLength(1);
-    expect(refused[0].textContent).toContain("missing or invalid verdict");
+// A Result whose claim-2 is judged out of scope (spec 4.2): the switch on the
+// claim, the fourth bucket, the population unchanged (an in-force
+// out_of_scope claim counts in it).
+function outOfScopeResult() {
+  const result = clone(fixture("pos-example-org-claims-result.json"));
+  result.claims[1].verdict = "out_of_scope";
+  result.claims[1].out_of_scope_allowed = true;
+  result.aggregate.buckets = { met: ["claim-1"], not_met: [], not_evaluable: ["claim-3"], out_of_scope: ["claim-2"] };
+  return result;
+}
+
+function refusalOf(node) {
+  return Array.from(node.querySelectorAll(".rv0-claim-refused")).map((el) => el.textContent);
+}
+
+describe("an out_of_scope claim (spec 4.2; #1502, #1500)", () => {
+  it("is drawn with the word 'out of scope' in the Out of scope (did not arise) bucket, and never as 'did not apply'", async () => {
+    const { node } = await render(outOfScopeResult());
+    expect(refusalOf(node)).toEqual([]);
+    const labels = Array.from(node.querySelectorAll(".rv0-bucket")).map((b) => [b.getAttribute("data-bucket"), b.querySelector(".rv0-bucket-key").textContent]);
+    expect(labels).toEqual([["met", "Met"], ["not_met", "Not met"], ["not_evaluable", "Could not decide"], ["out_of_scope", "Out of scope (did not arise)"]]);
+    const bucket = node.querySelector('.rv0-bucket[data-bucket="out_of_scope"]');
+    expect(bucket.textContent).toContain("claim-2");
+    expect(bucket.querySelector(".rv0-badge").className).toContain("ok");
+    expect(node.textContent).toContain("Verdict: out of scope");
+    expect(node.textContent).toContain("Evaluated population: 3 (recomputed 3)");
     expect(node.textContent.toLowerCase()).not.toContain("did not apply");
+  });
+
+  it("a Result with no switch shows only the three base buckets", async () => {
+    const { node } = await render(fixture("pos-example-org-claims-result.json"));
+    expect(node.querySelector('.rv0-bucket[data-bucket="out_of_scope"]')).toBeNull();
+  });
+
+  it("a switched-on requirement with an empty fourth bucket is fine, with the bucket absent it disagrees", async () => {
+    const withSwitch = clone(fixture("pos-example-org-claims-result.json"));
+    withSwitch.claims[0].out_of_scope_allowed = true;
+    withSwitch.aggregate.buckets.out_of_scope = [];
+    let { node } = await render(withSwitch);
+    expect(refusalOf(node)).toEqual([]);
+    expect(node.querySelector(".rv0-diagnostics")).toBeNull();
+    delete withSwitch.aggregate.buckets.out_of_scope;
+    ({ node } = await render(withSwitch));
+    expect(node.querySelector(".rv0-diagnostics").textContent).toContain("aggregate.buckets.out_of_scope is missing");
+  });
+
+  it("an out_of_scope bucket with no claim carrying the switch disagrees", async () => {
+    const result = clone(fixture("pos-example-org-claims-result.json"));
+    result.aggregate.buckets.out_of_scope = [];
+    const { node } = await render(result);
+    expect(node.querySelector(".rv0-diagnostics").textContent).toContain("present but no claim carries out_of_scope_allowed");
+  });
+
+  const refusals = [
+    ["without the switch", (r) => { delete r.claims[1].out_of_scope_allowed; }, "does not carry out_of_scope_allowed: true"],
+    ["with a false switch", (r) => { r.claims[1].out_of_scope_allowed = false; }, "out_of_scope_allowed must be true when present"],
+    ["against GAP sufficiency", (r) => { r.claims[1].sufficiency = "GAP"; }, "sufficiency is not SATISFIED (must be not_evaluable)"],
+    ["with a NOT_APPLICABLE carrier status", (r) => { r.claims[1].presentation.status = "NOT_APPLICABLE"; }, "status is NOT_APPLICABLE"],
+  ];
+  for (const [name, mutate, reason] of refusals) {
+    it("is refused " + name + ", with its reason", async () => {
+      const result = outOfScopeResult();
+      mutate(result);
+      const { node } = await render(result);
+      const refused = refusalOf(node);
+      expect(refused).toHaveLength(1);
+      expect(refused[0]).toContain(reason);
+      expect(node.textContent.toLowerCase()).not.toContain("did not apply");
+    });
+  }
+
+  it("is refused on a reconcile or close claim (a requirement claim only)", async () => {
+    await render(outOfScopeResult());
+    const { claimIssues } = window.__resultV0CardInternals;
+    for (const type of ["reconcile", "close", "calibration"]) {
+      const claim = clone(outOfScopeResult().claims[1]);
+      claim.type = type;
+      expect(claimIssues(claim).join("|")).toContain("on a " + type + " claim (only a requirement claim may be out of scope)");
+    }
+  });
+
+  it("two claims of one requirement that disagree on the switch are flagged", async () => {
+    const result = outOfScopeResult();
+    const second = clone(result.claims[0]);
+    second.id = "claim-4";
+    second.requirement_ref = result.claims[1].requirement_ref;
+    result.claims.push(second);
+    result.aggregate.buckets.met.push("claim-4");
+    result.aggregate.coverage.evaluated_population = 4;
+    const { node } = await render(result);
+    expect(node.querySelector(".rv0-diagnostics").textContent).toContain("disagree on out_of_scope_allowed");
+  });
+});
+
+describe("a later claim (spec 4.3) is in no bucket and no count, and is counted as not yet in force", () => {
+  // claim-2 is judged out of scope but applies from after the Result's date.
+  function laterResult() {
+    const result = outOfScopeResult();
+    result.claims[1].applies_from = "2027-08-02";
+    result.aggregate.buckets.out_of_scope = [];
+    result.aggregate.coverage.evaluated_population = 2;
+    result.aggregate.coverage.not_yet_in_force = 1;
+    return result;
+  }
+
+  it("excludes it from the buckets and the evaluated population (generated_at 2026-09-22)", async () => {
+    const { node } = await render(laterResult());
+    expect(refusalOf(node)).toEqual([]);
+    expect(node.querySelector(".rv0-diagnostics")).toBeNull();
+    expect(node.textContent).toContain("Evaluated population: 2 (recomputed 2)");
+    expect(node.textContent).toContain("Not yet in force: 1 (recomputed 1)");
+  });
+
+  it("applicability_as_of decides before generated_at", async () => {
+    const result = laterResult();
+    result.claims[1].applies_from = "2026-06-01";
+    result.applicability_as_of = "2026-03-01"; // generated_at 2026-09-22 would put it in force
+    const { node } = await render(result);
+    expect(node.textContent).toContain("Evaluated population: 2 (recomputed 2)");
+    delete result.applicability_as_of;
+    const inForce = await render(result);
+    expect(inForce.node.textContent).toContain("Evaluated population: 2 (recomputed 3)");
+  });
+
+  it("the UTC date of generated_at decides at the boundary", async () => {
+    const result = laterResult();
+    result.generated_at = "2026-09-22T23:30:00-05:00"; // 2026-09-23 in UTC
+    result.claims[1].applies_from = "2026-09-23";
+    const { node } = await render(result);
+    expect(node.textContent).toContain("Evaluated population: 2 (recomputed 3)");
+    result.claims[1].applies_from = "2026-09-24";
+    const later = await render(result);
+    expect(later.node.textContent).toContain("Evaluated population: 2 (recomputed 2)");
+  });
+
+  it("a stated bucket that lists the later claim disagrees", async () => {
+    const result = laterResult();
+    result.aggregate.buckets.out_of_scope = ["claim-2"];
+    const { node } = await render(result);
+    expect(node.querySelector('.rv0-bucket[data-bucket="out_of_scope"] .rv0-badge').className).toContain("fail");
+  });
+});
+
+describe("spec 4.3 and 4.4 checks around a later or out_of_scope claim", () => {
+  function laterResult() {
+    const result = outOfScopeResult();
+    result.claims[1].applies_from = "2027-08-02";
+    result.aggregate.buckets.out_of_scope = [];
+    result.aggregate.coverage.evaluated_population = 2;
+    result.aggregate.coverage.not_yet_in_force = 1;
+    return result;
+  }
+  const diagnosticsOf = (node) => (node.querySelector(".rv0-diagnostics") || { textContent: "" }).textContent;
+
+  it("labels a later claim as readiness and prints the as-of date it was judged against", async () => {
+    const { node } = await render(laterResult());
+    expect(node.querySelector(".rv0-later").textContent).toContain("Applies from 2027-08-02 (copied from the contract; not verified here), which is after the as-of date 2026-09-22, so it is not yet in force. It is shown for readiness only and is not counted.");
+    expect(node.textContent).toContain("As-of date: 2026-09-22 (the Result's own generated date, as it states it; not verified here)");
+    const withStated = laterResult();
+    withStated.applicability_as_of = "2026-03-01";
+    const stated = await render(withStated);
+    expect(stated.node.textContent).toContain("As-of date: 2026-03-01 (the producer's statement; not verified here)");
+    expect(stated.node.textContent).toContain("Result generated (UTC date): 2026-09-22 (as the Result states it; not verified here)");
+  });
+
+  it("flags applicability_as_of after generated_at, a bad as-of date and an unreadable generated_at", async () => {
+    const after = laterResult();
+    after.applicability_as_of = "2026-09-23";
+    expect(diagnosticsOf((await render(after)).node)).toContain("is after the UTC date of generated_at");
+    const bad = laterResult();
+    bad.applicability_as_of = "2026-13-01";
+    expect(diagnosticsOf((await render(bad)).node)).toContain("applicability_as_of must be a calendar date");
+    const noStamp = laterResult();
+    noStamp.generated_at = "2026-09-22T00:00Z"; // no seconds
+    expect(diagnosticsOf((await render(noStamp)).node)).toContain("generated_at must be an RFC 3339 date-time");
+  });
+
+  it("refuses an applies_from that is not a calendar date", async () => {
+    const result = laterResult();
+    result.claims[1].applies_from = "2027-02-30";
+    const refused = refusalOf((await render(result)).node);
+    expect(refused).toHaveLength(1);
+    expect(refused[0]).toContain("applies_from must be a calendar date");
+  });
+
+  it("flags claims of one requirement that disagree on applies_from", async () => {
+    const result = laterResult();
+    const sibling = clone(result.claims[1]);
+    sibling.id = "claim-4";
+    delete sibling.applies_from;
+    result.claims.push(sibling);
+    expect(diagnosticsOf((await render(result)).node)).toContain("disagree on applies_from");
+  });
+
+  it("not_yet_in_force must be absent when no claim is later, and exact when one is", async () => {
+    const none = clone(fixture("pos-example-org-claims-result.json"));
+    none.aggregate.coverage.not_yet_in_force = 0;
+    const stat = Array.from((await render(none)).node.querySelectorAll(".rv0-stat")).find((el) => el.textContent.includes("Not yet in force"));
+    expect(stat.textContent).toContain("Not yet in force: 0 (recomputed 0)");
+    expect(stat.querySelector(".rv0-badge").className).toContain("fail");
+    const wrong = laterResult();
+    wrong.aggregate.coverage.not_yet_in_force = 2;
+    const wrongStat = Array.from((await render(wrong)).node.querySelectorAll(".rv0-stat")).find((el) => el.textContent.includes("Not yet in force"));
+    expect(wrongStat.querySelector(".rv0-badge").className).toContain("fail");
+    delete wrong.aggregate.coverage.not_yet_in_force;
+    const missing = Array.from((await render(wrong)).node.querySelectorAll(".rv0-stat")).find((el) => el.textContent.includes("Not yet in force"));
+    expect(missing.querySelector(".rv0-badge").className).toContain("fail");
+  });
+
+  it("a bucket that is not a list of claim ids is shown as a defect and does not break the card", async () => {
+    for (const bad of [{}, "claim-2", null]) {
+      const result = outOfScopeResult();
+      result.aggregate.buckets.out_of_scope = bad;
+      const { node } = await render(result);
+      expect(diagnosticsOf(node)).toContain('bucket "out_of_scope" is not a list of claim ids');
+      expect(node.querySelectorAll(".rv0-claim").length).toBe(3);
+    }
+  });
+
+  it("refuses an out_of_scope claim that carries a reason (spec 4.4)", async () => {
+    const result = outOfScopeResult();
+    result.claims[1].reason = "capsule-code";
+    const refused = refusalOf((await render(result)).node);
+    expect(refused).toHaveLength(1);
+    expect(refused[0]).toContain("an out_of_scope claim carries no reason");
+  });
+
+  it("the SATISFIED refusal names all three verdicts a satisfied claim may carry", async () => {
+    const result = outOfScopeResult();
+    result.claims[1].verdict = "not_evaluable";
+    delete result.claims[1].out_of_scope_allowed;
+    expect(refusalOf((await render(result)).node)[0]).toContain("must be met, not_met or out_of_scope");
+  });
+
+  it("a malformed retired-spelling bucket is a defect too, not merged into a list", async () => {
+    const result = outOfScopeResult();
+    delete result.aggregate.buckets.not_evaluable;
+    result.aggregate.buckets.insufficient_evidence = "claim-3";
+    expect(diagnosticsOf((await render(result)).node)).toContain('bucket "insufficient_evidence" is not a list of claim ids');
+  });
+
+  it("a generated_at whose UTC date is year 0000 is not a date (an offset can carry 0001 back)", async () => {
+    const result = laterResult();
+    result.generated_at = "0001-01-01T00:00:00+01:00";
+    expect(diagnosticsOf((await render(result)).node)).toContain("generated_at must be an RFC 3339 date-time");
   });
 });
