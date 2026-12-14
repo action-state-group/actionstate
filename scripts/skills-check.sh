@@ -432,12 +432,20 @@ viewer_build() {
   printf '%s\n' "$dir/ts"
 }
 
-# plugins NAME=PATH...: a plugin root holding a copy of each PATH as NAME, as CI installs them; prints its path.
-plugins() {
+# plugin_root NAME=PATH...: a plugin root holding a copy of each PATH as NAME, as CI installs them; prints its path.
+plugin_root() {
   local d
   d=$(mktemp -d "$tmp/plugins.XXXX")
   chmod 755 "$d"
   for p in "$@"; do install -m 755 "${p#*=}" "$d/${p%%=*}"; done
+  printf '%s\n' "$d"
+}
+
+# plugins NAME=PATH...: plugin_root, plus capsule-cli's own plugins built here; the jobs that run judge/install-capsulectl-plugins.sh
+# take plugin_root instead, so that helper builds and checks them once.
+plugins() {
+  local d
+  d=$(plugin_root "$@")
   # capsule-cli's base capsulectl no longer carries these verbs: they are plugins built from the same main (capsule-cli#837)
   local cli n
   cli=$(main_sha capsule-cli)
@@ -802,7 +810,7 @@ job_report_grades() {
   cli=$(checkout capsule-cli "$cli_ref")
   ctl=$(gobuild "$cli" capsulectl "$cli_ref" ./cmd/capsulectl)
   book=$(gobuild "$eb/capsulectl" capsulectl-book "$eb_ref" ./cmd/capsulectl-book)
-  roots=$(plugins "capsulectl-book=$book")
+  roots=$(plugin_root "capsulectl-book=$book")
   bash judge/install-capsulectl-plugins.sh root "$cli" "$ctl" "$roots" >&2  # capsule-cli's own plugins, as skills.yml's job installs them (#1218)
   py=$(venv report pyyaml rfc8785)
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash judge/tests/fresh_env_report.sh
@@ -829,7 +837,7 @@ book_tools() {
   cli_ref=$(main_sha capsule-cli)
   ctl=$(gobuild "$(checkout capsule-cli "$cli_ref")" capsulectl "$cli_ref" ./cmd/capsulectl)
   book=$(gobuild "$(checkout evidencebook "$eb_ref")/capsulectl" capsulectl-book "$eb_ref" ./cmd/capsulectl-book)
-  roots=$(plugins "capsulectl-book=$book")
+  roots=$(plugin_root "capsulectl-book=$book")
   bash judge/install-capsulectl-plugins.sh root "$(checkout capsule-cli "$cli_ref")" "$ctl" "$roots" >&2  # capsule-cli's own plugins (#1218)
   py=$(venv bare)
 }

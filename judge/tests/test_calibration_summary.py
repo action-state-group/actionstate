@@ -38,7 +38,7 @@ def summaries(tallies):
 def scored(selected, rated):
     """The k and n the verb answers for each (pin, clause) group, by the rule capsule-cli owns
     (judge/judge.go): a pair counts only when both labels are met or not_met. A stand-in for the verb in
-    these tests; the real one runs in tests/fresh_env.sh."""
+    these tests; the real one runs in judge/tests/fresh_env.sh."""
     verdict_of = {rid: b["verdict"] for rid, b in selected}
     tallies = {}
     for rid, b in selected:
