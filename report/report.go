@@ -404,7 +404,7 @@ func Build(bundle []byte, view View) (*Page, error) {
 		// with no sign that it did, so such a pack is refused
 		// (evidencebook#1821).
 		if unread := emitter.UnreadReportViewKeys(entries); len(unread) > 0 {
-			return nil, refusef("wording: wording pack carries keys the report views do not read: %s", quotedList(unread))
+			return nil, refusef("wording: wording pack carries keys the report views do not read (check the spelling): %s", quotedList(unread))
 		}
 		wordedTitle = entries[emitter.WordingTitleKey] != ""
 	}

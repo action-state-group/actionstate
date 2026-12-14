@@ -842,12 +842,12 @@ func TestBuildRefusesAViewKeyTheViewsDoNotRead(t *testing.T) {
 		t.Run("refused "+key, func(t *testing.T) {
 			err := build(t, key, "calendar.activity.other")
 			require.ErrorIs(t, err, ErrRefused)
-			assert.EqualError(t, err, `wording: wording pack carries keys the report views do not read: "`+key+`"`)
+			assert.EqualError(t, err, `wording: wording pack carries keys the report views do not read (check the spelling): "`+key+`"`)
 		})
 	}
 	t.Run("every refused key is named, sorted", func(t *testing.T) {
 		err := build(t, "lane.routed.titel", "calendar.activty.other")
-		assert.EqualError(t, err, `wording: wording pack carries keys the report views do not read: "calendar.activty.other", "lane.routed.titel"`)
+		assert.EqualError(t, err, `wording: wording pack carries keys the report views do not read (check the spelling): "calendar.activty.other", "lane.routed.titel"`)
 	})
 	t.Run("accepted", func(t *testing.T) {
 		require.NoError(t, build(t, "calendar.activity.one", "calendar.activity.other", "calendar.month.12",
