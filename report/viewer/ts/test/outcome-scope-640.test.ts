@@ -31,7 +31,7 @@ it("the scope line names the conversations and rules the report covers, and leav
   const root = await drawn();
   const line = root.querySelector<HTMLElement>("[data-covers]")!;
   expect(line.textContent).toBe(
-    "This report covers the 50 conversations listed here and the rules named above. Results rule by rule shows where a rule did not apply, was not yet in force, or was not covered by this run. It does not include the conversations' transcripts.",
+    "This report covers the 50 conversations listed here and the rules named above. Results rule by rule shows where a rule is not applicable, was not yet in force, or was not covered by this run. It does not include the conversations' transcripts.",
   );
 });
 

@@ -402,7 +402,7 @@ describe.skipIf(executablePath === undefined)(
         expect(seen.legendDrawn).toBe(false);
         // The strip's words (#891).
         // The summary line names its count as not applicable with no verdict
-        // (#1494); "did not apply" is gone from the strip, so it cannot read
+        // (#1494); "did not apply" is gone, so the strip cannot read
         // as the Out of scope card's "did not arise".
         expect(seen.strip).toContain("not applicable, no verdict");
         expect(seen.strip).not.toContain("did not apply");

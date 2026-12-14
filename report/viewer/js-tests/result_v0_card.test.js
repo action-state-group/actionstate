@@ -1135,3 +1135,15 @@ describe("digest format -- a digest-ref is SHA-256 + exactly 64 lowercase hex; a
     expect(claimEl.querySelectorAll(".rv0-close-peer-ref-mismatch")).toHaveLength(1); // peer_close_ref names the OLD digest
   });
 });
+
+describe("refusal path -- an out_of_scope claim (#1500)", () => {
+  it("is refused as an invalid verdict and never worded as did not apply", async () => {
+    const result = clone(fixture("pos-example-org-claims-result.json"));
+    result.claims[0].verdict = "out_of_scope";
+    const { node } = await render(result);
+    const refused = node.querySelectorAll(".rv0-claim-refused");
+    expect(refused).toHaveLength(1);
+    expect(refused[0].textContent).toContain("missing or invalid verdict");
+    expect(node.textContent.toLowerCase()).not.toContain("did not apply");
+  });
+});

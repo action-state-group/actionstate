@@ -9,7 +9,7 @@
 
 import { unmarkDom } from "./helpers/unmark-html.js";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { sha256Hex } from "@action-state-group/agent-action-capsule";
@@ -2291,30 +2291,39 @@ it("a Result whose every requirement is not yet in force draws each as readiness
   );
 });
 
-// #1494: "did not apply" worded the summary line's excluded count and read as
-// the Out of scope card's "did not arise". Sherlock2 ruled one phrase per
-// count: no front.agg.* or proofs.terms.* value says "did not apply".
-it("no pack words a summary count or a defined term as 'did not apply' (#1494)", () => {
-  for (const name of ["generic", "outcomes", "eu-ai-act"]) {
-    const pack = JSON.parse(
-      readFileSync(
-        resolve(
-          process.cwd(),
-          "src",
-          "wording",
-          `contract-report-${name}.en.json`,
-        ),
-        "utf8",
-      ),
-    ) as { entries: Record<string, string> };
-    const strings = pack.entries;
-    const keys = Object.keys(strings).filter(
-      (k) => k.startsWith("front.agg.") || k.startsWith("proofs.terms."),
-    );
-    expect(keys).toContain("front.agg.excluded");
-    expect(strings["front.agg.excluded"]).toBe(
+// #1494, #1497: "did not apply" worded the not-applicable status and read as
+// the Out of scope card's "did not arise". Sherlock2 ruled "not applicable":
+// no pack entry says "did not apply".
+it("no pack words the not-applicable status as 'did not apply' (#1494, #1497)", () => {
+  const dir = resolve(process.cwd(), "src", "wording");
+  const files = readdirSync(dir).filter(
+    (f) => f.startsWith("contract-report-") && f.endsWith(".en.json"),
+  );
+  const packs = new Map(
+    files.map((f) => [
+      f.slice("contract-report-".length, -".en.json".length),
+      (
+        JSON.parse(readFileSync(resolve(dir, f), "utf8")) as {
+          entries: Record<string, string>;
+        }
+      ).entries,
+    ]),
+  );
+  for (const [name, entries] of packs)
+    for (const [key, value] of Object.entries(entries))
+      expect(value, `${name} ${key}`).not.toMatch(/did not apply/iu);
+  for (const name of ["generic", "outcomes", "eu-ai-act"])
+    expect(packs.get(name)?.["front.agg.excluded"]).toBe(
       "{excluded} not applicable, no verdict",
     );
-    for (const k of keys) expect(strings[k], k).not.toMatch(/did not apply/iu);
-  }
+  expect(packs.get("eu-ai-act")?.["groups.verdict.not_applicable"]).toBe(
+    "not applicable",
+  );
+  expect(packs.get("outcomes")).toMatchObject({
+    "lines.verdict.not_applicable": "not applicable",
+    "lines.rules.expand.na.one": "Not applicable to {n} conversation.",
+    "lines.rules.expand.na.other": "Not applicable to {n} conversations.",
+    "lines.rules.not_applied": "not applicable in {k}",
+    "lines.sentence.na": "{n} not applicable.",
+  });
 });

@@ -150,7 +150,7 @@ anyway.
    grouped. EU groups are obligations (article and title), and each test is
    its own row. Every row's tally counts that row's claims by verdict, each
    with its denominator ("4 / 24 claims"), and a bar over those claims. The
-   cases where the rule did not apply aren't claims: they show beside the
+   cases where the rule is not applicable aren't claims: they show beside the
    tally as a count of conversations or sessions, never inside it. When the
    Result carries an `out_of_scope` bucket, it is its own count. No pass rate,
    no percentage ([cr] §2).
@@ -321,7 +321,7 @@ replace the stamp with a callout):
 - The assurance line is one folded line opening L1; the full Judged,
   Witnessed and Verified lines are inside.
 - Rule and test rows open in place through a button in the row. Outcomes
-  leads with not met and puts "did not apply" in the expansion; an EU
+  leads with not met and puts "not applicable" in the expansion; an EU
   obligation heading opens to its plain-language text with its
   applicability. Notes that explain a figure sit in a footnote block.
 - D3 in the session detail: a date not yet in force carries the pack's

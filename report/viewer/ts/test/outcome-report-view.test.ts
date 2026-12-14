@@ -497,7 +497,7 @@ it("summarises results rule by rule: per-check pass counts, every rule's counts 
     const counts = [...row.querySelectorAll<HTMLElement>("td.n .nv")].map(
       (nv) => Number(nv.textContent),
     );
-    // Not met leads; "did not apply" is in the row's expansion.
+    // Not met leads; "not applicable" is in the row's expansion.
     const [notMet, , undecided] = counts;
     // the rule's name is the summary of a level-1 disclosure that controls
     // a full-width row right below it; a rule with nothing behind it (no
@@ -1265,7 +1265,7 @@ it("a rule not yet in force in every conversation leaves the rules table and is 
   };
   const { bundle } = await sealEvidenceBundle(source);
   const root = await render(bundle);
-  // no in-force row for it: never a zero-count row, never "did not apply"
+  // no in-force row for it: never a zero-count row, never "not applicable"
   expect(root.querySelector(`tr[data-rule="${ref}"]`)).toBeNull();
   expect(
     root.querySelector<HTMLElement>('[data-note="rule-counts"]')?.textContent,
@@ -1363,7 +1363,7 @@ it("drill-down: a not_applicable criterion is its own state -- no claim, no P, n
   expect(
     ruleRow.querySelector<HTMLElement>('[data-note="not-applied"]')
       ?.textContent,
-  ).toBe("did not apply in 1");
+  ).toBe("not applicable in 1");
   // a rule that every conversation counts says nothing of the kind
   expect(
     root
@@ -1393,7 +1393,7 @@ it("drill-down: a not_applicable criterion is its own state -- no claim, no P, n
   )!;
   expect(
     row.querySelector<HTMLElement>('[data-pill="not_applicable"]')!.textContent,
-  ).toBe("did not apply");
+  ).toBe("not applicable");
   expect(row.textContent).toContain("did not come up");
   const proofRow = proofs(conv).querySelector<HTMLElement>(
     'tr[data-proof-crit="grounded_communication.refunds_match_payment_records"]',
@@ -1402,7 +1402,7 @@ it("drill-down: a not_applicable criterion is its own state -- no claim, no P, n
   expect(proofRow.textContent).toContain("no claim");
 });
 
-it("drill-down: a missing claim the Result's exclusions do not account for is a gap, drawn as undecided, never as did not apply", async () => {
+it("drill-down: a missing claim the Result's exclusions do not account for is a gap, drawn as undecided, never as not applicable", async () => {
   const source = fixture("outcome-report-bundle.json");
   const resultDoc = ((source.disclosures as Obj).result as Obj)
     .agent_input as Obj;
@@ -1440,7 +1440,7 @@ it("drill-down: a missing claim the Result's exclusions do not account for is a 
     'tr[data-crit="grounded_communication.refunds_match_payment_records"]',
   )!;
   // a missing claim is a gap counted as undecided, so the roll-up row does
-  // not call it "did not apply"
+  // not call it "not applicable"
   expect(
     root
       .querySelector<HTMLElement>(
@@ -1453,7 +1453,7 @@ it("drill-down: a missing claim the Result's exclusions do not account for is a 
   expect(pill.textContent).toBe(
     DEFAULT_WORDS.lines.t("lines.verdict.not_evaluable.unjudged"),
   );
-  expect(pill.textContent).not.toBe("did not apply");
+  expect(pill.textContent).not.toBe("not applicable");
   // Its proofs open and name it.
   expect(proofs(conv).textContent).toContain(
     DEFAULT_WORDS.lines.t("lines.pf.verdict.no_claim"),
@@ -2751,11 +2751,11 @@ it.each([
   [0, null],
   [
     1,
-    "1 rule check did not apply to the conversation and counts as met beside a met rule.",
+    "1 rule check was not applicable to the conversation and counts as met beside a met rule.",
   ],
   [
     3,
-    "3 rule checks did not apply to the conversation and count as met beside a met rule.",
+    "3 rule checks were not applicable to the conversation and count as met beside a met rule.",
   ],
 ])("the did-not-apply note for %i rule checks", async (n, text) => {
   const source = fixture("outcome-report-bundle.json");
