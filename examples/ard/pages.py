@@ -3,7 +3,7 @@
 §3.6 item 11).
 
 The page is capsule-viewer's History view (``history-view/v0``, capsule-viewer
-``docs/skills/design/history-view.md``), drawn by the released script itself: ``dist/history-view.iife.js`` of the npm package
+``docs/design/history-view.md``), drawn by the released script itself: ``dist/history-view.iife.js`` of the npm package
 ``@action-state-group/capsule-viewer`` at the release set's version (evidencebook-skills#1150), checked against the digest
 the set names (:func:`viewer_script`); a main run draws with the script built from capsule-viewer main instead. The view draws and never verifies: the party builds the
 view model from its own ``standard_history/5`` card (``capsulectl deal standard-history card``, its own copy, which

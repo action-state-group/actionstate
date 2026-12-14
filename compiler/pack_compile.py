@@ -1143,7 +1143,7 @@ def build_wording_pack(source, contract_ref):
     entries = REPORT_TEMPLATES[source["report"]["template"]](source)
     entries["report.contract_ref"] = contract_ref
     # The pack's chart words (calendar.*, lane.<id>.title) are read by the viewer only from the wording pack
-    # (capsule-viewer docs/skills/design/report-views.md, "Calendar cells, timeline and co-failure"), so the
+    # (capsule-viewer docs/design/report-views.md, "Calendar cells, timeline and co-failure"), so the
     # declaration is folded in here and nowhere else (evidencebook#1845).
     entries, issues = _folded_wording(source, entries)
     if issues:

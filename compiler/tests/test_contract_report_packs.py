@@ -1,9 +1,9 @@
 """#43: every report pack writes only the contract-report/v1 opt-in, and its
 words are in its wording pack under the keys capsule-viewer
 spec/contract-report-module-v1.md section 3 defines, and the chart wording the pack's views declare
-(capsule-viewer docs/skills/design/report-views.md; evidencebook#1845).
+(capsule-viewer docs/design/report-views.md; evidencebook#1845).
 
-    python3 -m unittest discover -s tests -p 'test_contract_report_packs.py'
+    python3 -m unittest discover -s compiler/tests -p 'test_contract_report_packs.py'
 """
 import argparse
 import copy

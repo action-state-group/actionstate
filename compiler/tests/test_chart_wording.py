@@ -1,10 +1,10 @@
 """#1233: a pack's declared chart wording reaches the report page. The viewer reads the calendar's and
-timeline's words only from the page's wording pack (capsule-viewer docs/skills/design/report-views.md, "Calendar
+timeline's words only from the page's wording pack (capsule-viewer docs/design/report-views.md, "Calendar
 cells, timeline and co-failure"), so pack_compile.py folds the declaration into the pack's own wording pack and
 the chart-views/v1 block carries the charts alone. The page itself is checked in judge/tests/test_run_case_set_sealed.py
 (RegradesSealed), which draws it in a browser.
 
-    python3 -m unittest tests.test_chart_wording
+    (cd compiler/tests && python3 -m unittest test_chart_wording)
 """
 import copy
 import json

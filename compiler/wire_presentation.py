@@ -14,7 +14,7 @@ compiler/pack_compile.py writes, beside every judged pack's compiled.json:
   - wording.en.json and wording.en.sha256: the pack's words, an
     aac.wording-pack/v0 under the keys capsule-viewer
     spec/contract-report-module-v1.md section 3 defines, plus the chart wording of the pack's views
-    (calendar.*, lane.<id>.title: capsule-viewer docs/skills/design/report-views.md, evidencebook#1845). The page gets them
+    (calendar.*, lane.<id>.title: capsule-viewer docs/design/report-views.md, evidencebook#1845). The page gets them
     through `capsulectl book report build --wording --wording-digest`, never
     from the bundle.
 
