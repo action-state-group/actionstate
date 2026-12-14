@@ -93,6 +93,8 @@ func TestTheSkillShowsTheCardFirstAndDiscardsAnEarlyAnswer(t *testing.T) {
 	assert.Contains(t, string(skill), "after the current card was shown")
 	assert.Contains(t, string(skill), "seal that answer against the old")
 	assert.Contains(t, string(skill), "a clear yes is the proceed")
+	assert.Contains(t, string(skill), "If you say no, I'll hold the order.")
+	assert.Contains(t, string(skill), "That order was held, so your yes\n  didn't pay anything. I'll check again and ask you once more.")
 }
 
 // On a typed deal the check response carries a finding per difference; the
@@ -103,4 +105,30 @@ func TestCheckSummaryOmitsTheTypedCheckResponse(t *testing.T) {
 	input := writeJSON(t, payCheck("card", 454, 480))
 	assert.Contains(t, dealRun(t, "check", "--deal", id, "--input", input), "check_response")
 	assert.NotContains(t, dealRun(t, "check", "--deal", id, "--input", input, "--summary"), "check_response")
+}
+
+// A yes after a sealed hold answers no open card: it is marked already
+// answered, authorizes nothing and pays nothing; the fresh check's card is
+// the one a yes pays, once (evidencebook#1702).
+func TestAYesAfterAHoldPaysNothingAndTheFreshCardPaysOnce(t *testing.T) {
+	dealID := noLayerAgreed(t)
+	input := approvalShownPayInput()
+	first, firstCard := pausedV1Check(t, dealID, input)
+	hold := []string{"--profile", "deal", "deal", "note", "--deal", dealID, "--kind", "approval", "--check", first, "--choice", "hold", "--said", "no", "--shown-card", firstCard}
+	_, err := invoke(t, "", hold...)
+	require.NoError(t, err)
+
+	res, err := answer(t, dealID, first, "yes", firstCard)
+	require.NoError(t, err)
+	assert.Equal(t, false, res["proceed"])
+	assert.Equal(t, "That question was already answered, so your new answer didn't authorize anything.", res["say"])
+	sent := []string{"settle", "--deal", dealID, "--sent", "--payment-ref-type", "ln.payment_hash", "--check"}
+	assert.Contains(t, v1Err(t, append(sent, first)...), "not authorized")
+
+	second, secondCard := pausedV1Check(t, dealID, input)
+	res, err = answer(t, dealID, second, "yes", secondCard)
+	require.NoError(t, err)
+	require.Equal(t, true, res["proceed"], "%v", res)
+	dealRun(t, append(sent, second)...)
+	assert.Contains(t, v1Err(t, append(sent, second)...), "is in flight")
 }

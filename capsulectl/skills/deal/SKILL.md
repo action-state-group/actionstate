@@ -340,6 +340,11 @@ capsulectl. Follow them; never make up your own narration of a step.
   nothing current is on screen. Say that
   an answer did not count only when you know it did not, and never say that
   nothing was paid unless no payment step has run.
+  A bare yes after the user held (their no was sealed as hold) answers no
+  open card: the early-yes line is only for an answer typed before the card
+  was shown, so do not use it here. Say "That order was held, so your yes
+  didn't pay anything. I'll check again and ask you once more.", run a fresh
+  check and show its card; only an answer to that card is sealed.
 - **A pass the user acts on shows its text.** When `deal check` passes and
   the final button ("Place order", "Cancel order" or any other) is the
   user's to press, ask them to press it with the check's `approval_text` (on
@@ -352,7 +357,7 @@ capsulectl. Follow them; never make up your own narration of a step.
 - **Options are buttons, never text.** Never print an option label as text
   (no "[Hold]", no "Share anyway"). Offer the check's `options` as real
   buttons where your agent host supports them; where it does not, end with
-  one plain question in your own words, such as "Should I go ahead?", that
+  one plain question in your own words, such as "Should I go ahead and pay $60? If you say no, I'll hold the order.", that
   does not repeat the labels. Without buttons, a clear yes is the proceed
   option and a clear no is the hold option; anything else, ask again and
   pay nothing.
