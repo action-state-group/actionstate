@@ -439,7 +439,7 @@ def test_a_set_up_mac_is_left_as_it_is(mac):
     assert "Installing" not in run.stdout and "Building" not in run.stdout
     assert f"already installed ({CORE_V})" in run.stdout and "Goose extensions: already all off" in run.stdout
     assert (f"Set-up is done at evidencebook-skills {MAIN[:7]}, capsulectl {CORE_V} (capsule-cli "
-            f"{PIN['CAPSULE_CLI_PIN'][:7]}, evidencebook {PIN['EVIDENCEBOOK_PIN'][:7]}), capsule-engine asset "
+            f"{PIN['CAPSULE_CLI_PIN'][:7]}, plugins built from evidencebook {PIN['EVIDENCEBOOK_PIN'][:7]}), capsule-engine asset "
             f"capsule-engine-{CORE_V}-darwin-arm64 (sha256 {_engine_digest()[:7]}), Goose Desktop {PIN['GOOSE_VERSION']}, provider OpenAI.") in run.stdout
     assert run.stdout.rstrip().endswith('Next: "In every terminal" in the RUNBOOK.')
     # the checks of "What you need" are printed once, before the hand-over to the checkout's copy

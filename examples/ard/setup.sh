@@ -225,7 +225,7 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
   local name=$1 want=$2 dir="$DEMO/$1" head target
   if [ ! -d "$dir/.git" ]; then
     [ ! -e "$dir" ] || stop "$dir is there but is not a git checkout. Move it aside, then run this again."
-    say "  Downloading $name ..."
+    if [ "$name" = evidencebook-skills ]; then say "  Downloading evidencebook-skills (the demo's own files: a checkout of evidencebook; the plugins are built from a second one, at the release set's commit) ..."; else say "  Downloading $name ..."; fi
     DOING="downloading $name"
     # evidencebook-skills now lives in evidencebook (its examples/ folder); the checkout keeps its folder name
     run git clone -q "$ORG/$([ "$name" = evidencebook-skills ] && echo evidencebook || echo "$name")" "$dir"
@@ -739,7 +739,7 @@ main() {
   goose_settings_step
   witness_step
   say ""
-  say "Set-up is done at evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), capsulectl $CORE_V (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), $(engine_label)$([ "$MAIN_MODE" = 0 ] || printf ', capsule-viewer %s' "${VIEWER_COMMIT:0:7}"), Goose Desktop $GOOSE_VERSION, provider $PROVIDER."
+  say "Set-up is done at evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), capsulectl $CORE_V (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, plugins built from evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), $(engine_label)$([ "$MAIN_MODE" = 0 ] || printf ', capsule-viewer %s' "${VIEWER_COMMIT:0:7}"), Goose Desktop $GOOSE_VERSION, provider $PROVIDER."
   # testbed.sh runs the set-up and then brings everything up itself: no page to go to next
   [ "${ARD_SETUP_WITNESS:-}" = testbed ] || say "Next: \"In every terminal\" in the RUNBOOK."
   # Tell the run's reset that this set-up has just resolved and built main, so it does not print it all again (#542). A child
