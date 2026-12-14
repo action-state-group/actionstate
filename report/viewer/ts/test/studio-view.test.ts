@@ -164,6 +164,11 @@ describe("the Studio home", () => {
     ],
     ["an unknown member", (v) => (v["extra"] = 1), "input.extra"],
     [
+      "an unknown member of a pack",
+      (v) => (v["packs"][0].extra = 1),
+      "input.packs[0].extra: is not a member of studio-view/v0",
+    ],
+    [
       "an unknown status",
       (v) => (v["readiness"].terms[0].status = "ready"),
       "terms[0].status",
