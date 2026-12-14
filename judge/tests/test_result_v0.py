@@ -19,9 +19,11 @@ from unittest import mock
 import jsonschema
 
 sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "compiler" / "studio"))
 
 import published_contracts  # noqa: E402
 import result_v0  # noqa: E402
+import terms  # noqa: E402
 from result_v0 import (build_result_v0, build_result_v0_for_day, claim_for,  # noqa: E402
                        coverage_report_for_cases, headline_from_result, merge_coverage_reports,
                        merge_result_v0_documents, resolve_contract_ref)
@@ -921,14 +923,6 @@ def _provenance_day(cases, modes, period="day:2026-09-23"):
                                    "2026-09-23T23:59:59Z", ALL_CRITERIA, CONTRACT_REF, case_provenance=provenance)
 
 
-def _backfill_only(doc):
-    """capsule-viewer's reading (compiler/studio/terms.py backfill_only)."""
-    rows = (doc.get("coverage_report") or {}).get("requirements", [])
-    sources = [s for r in rows for s in r["sources"]]
-    return bool(sources) and all(s["contemporaneous_count"] == 0 and s["backfilled_count"] == s["record_count"]
-                                 for s in sources)
-
-
 class CoverageReport(unittest.TestCase):
     """A Result over conversations counts each case record's own provenance mode, so a day of
     backfilled cases reads as imported; a case that states none leaves the report out."""
@@ -945,18 +939,18 @@ class CoverageReport(unittest.TestCase):
             self.assertEqual(len(source["evidence"]), 2)
             self.assertEqual(len(row["claim_ids"]), 2)
         self.assertEqual(report["summary"]["requirements"], len(ALL_CRITERIA))
-        self.assertTrue(_backfill_only(doc))
+        self.assertTrue(terms.backfill_only(doc))
 
     def test_one_contemporaneous_case_is_not_backfill_only(self):
         doc = _provenance_day(["case-a", "case-b"], {"case-a": "backfilled", "case-b": "contemporaneous"})
         source = doc["coverage_report"]["requirements"][0]["sources"][0]
         self.assertEqual((source["backfilled_count"], source["contemporaneous_count"]), (1, 1))
-        self.assertFalse(_backfill_only(doc))
+        self.assertFalse(terms.backfill_only(doc))
 
     def test_a_case_that_states_no_mode_leaves_the_report_out(self):
         doc = _provenance_day(["case-a", "case-b"], {"case-a": "backfilled"})
         self.assertNotIn("coverage_report", doc)
-        self.assertFalse(_backfill_only(doc))
+        self.assertFalse(terms.backfill_only(doc))
 
     def test_an_unknown_mode_leaves_the_report_out(self):
         self.assertIsNone(coverage_report_for_cases(
@@ -987,7 +981,7 @@ class CoverageReport(unittest.TestCase):
             self.assertEqual((source["record_count"], source["backfilled_count"]), (3, 3))
             self.assertEqual(len(source["evidence"]), 3)
             self.assertEqual(len(row["claim_ids"]), 3)
-        self.assertTrue(_backfill_only(merged))
+        self.assertTrue(terms.backfill_only(merged))
 
     def test_the_merge_drops_the_report_when_a_day_has_none(self):
         d1 = _provenance_day(["case-a"], {"case-a": "backfilled"}, "day:2026-09-23")
