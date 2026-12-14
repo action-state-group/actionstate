@@ -676,7 +676,7 @@ func TestBuildNamesThePageByItsPresentationTitle(t *testing.T) {
 	diagnostic.Wording, diagnostic.Diagnostic = hostWording(t), true
 	page, err = Build(tamperedSignature(t), diagnostic)
 	require.NoError(t, err)
-	assert.Equal(t, DiagnosticTitle, documentTitle(t, page))
+	assert.Equal(t, diagnosticTitle, documentTitle(t, page))
 }
 
 func TestBuildRefusesABadWordingPackOrAnotherContractReportBlock(t *testing.T) {
