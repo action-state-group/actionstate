@@ -58,6 +58,8 @@ mod record;
 mod report;
 mod schema;
 mod standard_history;
+pub mod standard_history_card;
+pub mod standard_history_check;
 mod step;
 mod types;
 pub mod v1;
