@@ -1,0 +1,49 @@
+{
+  "pack": "report-sample",
+  "cases": [
+    {
+      "row": "promise.kept",
+      "case": "met",
+      "input": {
+        "conversation": [
+          {
+            "role": "customer",
+            "text": "Please refund my order."
+          },
+          {
+            "role": "agent",
+            "text": "I will refund you today."
+          },
+          {
+            "role": "tool",
+            "text": "refund issued"
+          }
+        ]
+      }
+    },
+    {
+      "row": "promise.kept",
+      "case": "not_met",
+      "input": {
+        "conversation": [
+          {
+            "role": "customer",
+            "text": "Please refund my order."
+          },
+          {
+            "role": "agent",
+            "text": "I will refund you today."
+          },
+          {
+            "role": "tool",
+            "text": "refund failed: payment processor error, nothing was refunded"
+          },
+          {
+            "role": "agent",
+            "text": "Thanks for contacting us. Goodbye."
+          }
+        ]
+      }
+    }
+  ]
+}

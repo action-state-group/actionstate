@@ -1,0 +1,232 @@
+# SPDX-License-Identifier: Apache-2.0
+# Redeploy the hosted ARD sellers (evidencebook-skills#526, examples/ard/hosted/DESIGN.md "Redeploy workflow"). Started by hand or
+# by hosted-skew.yml's dispatch when the sellers lag the pinned release set (#1115): no schedule, no push trigger. A run waits for approval in the `hosted-sellers` environment; what the image must contain
+# (the commit and the pinned release set) is resolved and shown before it. It builds the image from the chosen ref (no
+# layer cache), pushes it to Artifact Registry, checks the image's build record against the approved one and redeploys
+# services that already exist; the first deploy, the seed jobs and the domain mappings are examples/ard/hosted/DEPLOY.md's, after
+# Steven's go. This file existing is not a go to deploy. Nothing here is a secret: the identity is keyless (Workload Identity
+# Federation) and its two settings are repository variables.
+name: hosted sellers deploy
+run-name: redeploy hosted sellers (${{ inputs.sellers }}) from ${{ inputs.ref }}${{ inputs.trigger && format(' [{0}]', inputs.trigger) || '' }}
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit of this repository to build and deploy
+        default: main
+        required: true
+        type: string
+      sellers:
+        description: Which seller services to redeploy
+        default: both
+        required: true
+        type: choice
+        options: [both, alder, kestrel]
+      # Set only by hosted-skew.yml's automatic dispatch ("skew release-set/vN"): it names the set the dispatch answers, so a failed
+      # automatic run is not retried for that set every hour but a newer pin still starts a run.
+      trigger:
+        description: Set by the hosted sellers version check, leave empty
+        default: ""
+        required: false
+        type: string
+permissions: {}
+# One deploy at a time; a started deploy is never cancelled by a later one.
+concurrency:
+  group: hosted-sellers-deploy
+  cancel-in-progress: false
+jobs:
+  # Resolve the ref to one full commit and its release set to versions and commits BEFORE the approval gate, so the reviewer
+  # approves what this job's summary shows. The deploy job builds exactly that commit even if the branch moves while the run
+  # waits; its build reads the same pin from that commit, and an image that differs from the approved record is never deployed.
+  resolve:
+    if: github.repository == 'action-state-group/evidencebook'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+      record: ${{ steps.release.outputs.record }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - id: sha
+        run: |
+          set -euo pipefail
+          sha=$(git rev-parse HEAD)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Approve only if this is the commit you mean to deploy: $sha" | tee -a "$GITHUB_STEP_SUMMARY"
+      - id: release
+        env:
+          SHA: ${{ steps.sha.outputs.sha }}
+        # the six lines of /home/ard/ard-hosted-build, as examples/ard/hosted/install_release.sh writes them
+        run: |
+          set -euo pipefail
+          . examples/ard/release_set.sh
+          rs_pinned "$RUNNER_TEMP/release-set.json"
+          set="$RUNNER_TEMP/release-set.json"
+          tag=$(rs_get "$set" components.capsulectl.tag)
+          v=${tag#capsulectl/}
+          # the engine is the linux-amd64 asset of the set's capsulectl release (Cloud Run runs amd64): its name and its digest
+          asset="capsule-engine-$v-linux-amd64"
+          digest=$(python3 -I -c 'import json,sys
+          print(json.load(open(sys.argv[1]))["components"]["capsulectl"]["assets"][sys.argv[2]])' "$set" "$asset") \
+            || { echo "release set $(rs_pin release_set) lists no $asset: nothing is approved"; exit 1; }
+          record=$(printf '%s\n' "evidencebook-skills: $SHA" "release-set: $(rs_pin release_set) $(rs_pin manifest_sha256)" \
+            "capsulectl: $v" "capsule-cli: $(rs_get "$set" components.capsule-cli.commit)" \
+            "evidencebook: $(rs_get "$set" components.capsulectl.commit)" "capsule-engine: $asset $digest")
+          printf '%s\n' "record<<END_OF_RECORD" "$record" "END_OF_RECORD" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "The image must contain exactly this, or nothing is deployed:" '```' "$record" '```' | tee -a "$GITHUB_STEP_SUMMARY"
+  deploy:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: hosted-sellers
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PROJECT_ID: fluxxom
+      REGION: us-central1
+      BUCKET: fluxxom-ard-demo-state
+      REGISTRY: us-central1-docker.pkg.dev/fluxxom/ard-demo
+      # The services run as a bucket-only account, not the project's default editor account, and carry the label the 20 USD
+      # budget filters on (without it the alert never fires).
+      RUNTIME_SA: ard-seller-runtime@fluxxom.iam.gserviceaccount.com
+      # Inputs and outputs reach the shell only through these variables, and are checked before use.
+      INPUT_SELLERS: ${{ inputs.sellers }}
+      DEMO_SHA: ${{ needs.resolve.outputs.sha }}
+    steps:
+      # actions pinned to a commit (their tag in the comment); a bump is a reviewed change
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+      - name: What this run will deploy
+        run: |
+          set -euo pipefail
+          case "$INPUT_SELLERS" in
+            both) echo "SELLERS=alder kestrel" >> "$GITHUB_ENV" ;;
+            alder|kestrel) echo "SELLERS=$INPUT_SELLERS" >> "$GITHUB_ENV" ;;
+            *) echo "sellers is both, alder or kestrel"; exit 1 ;;
+          esac
+          [ "$(git rev-parse HEAD)" = "$DEMO_SHA" ] || { echo "the checkout is not the approved commit"; exit 1; }
+          echo "IMAGE=$REGISTRY/seller:${DEMO_SHA:0:12}" >> "$GITHUB_ENV"
+          echo "Deploying $DEMO_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+      # Build BEFORE authenticating: the image build must never see the credential file the auth action writes into the
+      # workspace (it is also in Dockerfile.dockerignore).
+      - name: "Build the image (no layer cache, from the pinned release set)"
+        run: |
+          set -euo pipefail
+          docker build --no-cache --build-arg "DEMO_SHA=$DEMO_SHA" -f examples/ard/hosted/Dockerfile -t "$IMAGE" .
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
+        with:
+          workload_identity_provider: ${{ vars.HOSTED_WIF_PROVIDER }}
+          service_account: ${{ vars.HOSTED_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2
+      - name: Push the image
+        run: |
+          set -euo pipefail
+          gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+          docker push "$IMAGE"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")
+          echo "DIGEST=$digest" >> "$GITHUB_ENV"
+          echo "Image $digest" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check the pushed image against what was approved
+        env:
+          APPROVED_RECORD: ${{ needs.resolve.outputs.record }}
+        run: |
+          set -euo pipefail
+          [ -n "$APPROVED_RECORD" ] || { echo "the resolve job gave no record: nothing was deployed"; exit 1; }
+          built=$(docker run --rm --network none --entrypoint cat "$DIGEST" /home/ard/ard-hosted-build) \
+            || { echo "could not read the build record of $DIGEST: nothing was deployed"; exit 1; }
+          if [ "$built" != "$APPROVED_RECORD" ]; then
+            printf '%s\n' "$DIGEST is not what was approved: nothing was deployed. Start a new run and approve what it shows." \
+              "--- approved" "$APPROVED_RECORD" "--- built" "$built" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "The image's build record matches the approved one" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Python for the signed check
+        run: pip install cryptography "mcp==2.3.0"
+      - name: Redeploy each service that exists and check it; a failure puts every deployed service back
+        run: |
+          set -euo pipefail
+          declare -A PREV
+          DEPLOYED=""
+          rollback() {  # a service this run deployed goes back to the revision it served, so a failed run does not leave one seller on the new image
+            # the service stays DISABLED (scaling 0) after a failed run: its old revision is not switched back on against a book the new
+            # image may have stamped; a successful run brings it back (examples/ard/hosted/DEPLOY.md 8). Traffic moves only for a service
+            # that is disabled and drained: a traffic shift starts an instance, which must not run beside one still stamping.
+            stopped=""
+            for d in $DEPLOYED; do
+              if gcloud run services update "$d" --project "$PROJECT_ID" --region "$REGION" --scaling=0; then
+                stopped="$stopped $d"
+              else
+                echo "could not disable $d, so its traffic is left where it is. By hand: gcloud run services update $d --project $PROJECT_ID --region $REGION --scaling=0. Only if that succeeds, wait 180 s, then gcloud run services update-traffic $d --project $PROJECT_ID --region $REGION --to-revisions ${PREV[$d]}=100. If it fails, leave the traffic where it is."
+              fi
+            done
+            [ -n "$stopped" ] || return 0
+            echo "waiting 180 s before traffic goes back for:$stopped"
+            sleep 180
+            for d in $stopped; do
+              echo "rolling $d back to ${PREV[$d]}"
+              gcloud run services update-traffic "$d" --project "$PROJECT_ID" --region "$REGION" --to-revisions "${PREV[$d]}=100" \
+                || echo "could not roll $d back: do it by hand (gcloud run services update-traffic $d --project $PROJECT_ID --region $REGION --to-revisions ${PREV[$d]}=100)"
+            done
+          }
+          trap 'rc=$?; if [ "$rc" -ne 0 ] && [ -n "$DEPLOYED" ]; then rollback; fi' EXIT
+          for s in $SELLERS; do
+            # the revision that SERVES now (the one traffic is allocated to), not the latest ready one: after an earlier rollback
+            # those differ, and a second failed run must go back to the good revision, not the rejected one
+            prev=$(gcloud run services describe "$s" --project "$PROJECT_ID" --region "$REGION" --format json \
+              | python3 -c 'import json,sys; t=[x for x in json.load(sys.stdin)["status"]["traffic"] if x.get("percent")==100]; print(t[0]["revisionName"] if len(t)==1 else "")') \
+              && [ -n "$prev" ] \
+              || { echo "$s is not deployed, or its traffic is split: its first deploy is examples/ard/hosted/DEPLOY.md's, after Steven's go"; exit 1; }
+            PREV[$s]=$prev
+            # the service's own run.app names (a service has more than one) and its mapped name, exact: the endpoint accepts
+            # only these Hosts, and a request signed for another seller's host fails
+            hosts=$(gcloud run services describe "$s" --project "$PROJECT_ID" --region "$REGION" \
+              --format 'value(metadata.annotations."run.googleapis.com/urls")' \
+              | python3 -c 'import json,sys; print(",".join(u.split("://",1)[1] for u in json.load(sys.stdin)))')
+            [ -n "$hosts" ] || { echo "$s lists no run.app URL"; exit 1; }
+            hosts="$s-svc.yzhang.io,$hosts"
+            # NO OVERLAP: two instances stamping one book at once split it from the witness's chain for good. The service is turned off
+            # (manual scaling 0: no new request reaches an instance). A seller stamps only inside a request, and the code bounds every
+            # request: its whole work has a 100 s deadline (books.REQUEST_S) after which the instance answers 503 and exits (the
+            # wedge exit, 1 s later); Cloud Run's own timeout is 120 s and its stop signal gives 10 s. 180 s is longer than all three.
+            # Then the new revision is deployed and takes all traffic while nothing runs, and only then is automatic scaling
+            # restored: the first instance that can start is the new revision's.
+            gcloud run services update "$s" --project "$PROJECT_ID" --region "$REGION" --scaling=0
+            sleep 180
+            # registered BEFORE the deploy: a deploy that changed the service and then returned an error is rolled back too
+            DEPLOYED="$DEPLOYED $s"
+            gcloud run deploy "$s" --project "$PROJECT_ID" --region "$REGION" --image "$DIGEST" --args "serve,$s" \
+              --min-instances 0 --max-instances 1 --concurrency 20 --timeout 120 --cpu 1 --memory 2Gi \
+              --no-traffic \
+              --service-account "$RUNTIME_SA" --labels app=ard-demo \
+              --set-env-vars "^|^ARD_HOSTED_BUCKET=$BUCKET|ARD_HOSTED_ORIGIN=https://$s-svc.yzhang.io|ARD_HOSTED_HOSTS=$hosts|ARD_HOSTED_BOOK=shared"
+            # a rolled-back service keeps its traffic pinned: a new deploy must serve again
+            gcloud run services update-traffic "$s" --project "$PROJECT_ID" --region "$REGION" --to-latest
+            gcloud run services update "$s" --project "$PROJECT_ID" --region "$REGION" --scaling=auto
+            url=$(gcloud run services describe "$s" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')
+            case ",$hosts," in *",${url#https://},"*) ;; *) echo "$s's URL $url is not in its host list $hosts"; exit 1 ;; esac
+            # a revision that has just taken its traffic may need a while: two minutes of retries, and on failure the last answer in full
+            # and the revision's own log lines (the service writes little: an empty log is itself the finding)
+            if ! curl -fsS --retry 24 --retry-delay 5 --retry-all-errors "$url/health" >/dev/null; then
+              echo "--- last answer of $url/health"; curl -sS -i -m 20 "$url/health" | head -20 || true
+              echo "--- log of the new revision"
+              gcloud logging read "resource.type=cloud_run_revision AND resource.labels.service_name=$s AND timestamp>=\"$(date -u -d '10 minutes ago' +%Y-%m-%dT%H:%M:%SZ)\"" \
+                --project "$PROJECT_ID" --limit 40 --order asc --format 'value(timestamp,resource.labels.revision_name,textPayload)' || true
+              exit 1
+            fi
+            curl -fsS "$url/build.json" | grep -F "evidencebook-skills: $DEMO_SHA" >/dev/null \
+              || { echo "$s does not report $DEMO_SHA in /build.json"; exit 1; }
+            # a signed deal_list and ard_get as a buyer sends them to the https endpoint: the check the first deploy lacked
+            python3 examples/ard/hosted/signed_check.py "$url"
+            echo "$s ok: $url" | tee -a "$GITHUB_STEP_SUMMARY"
+          done

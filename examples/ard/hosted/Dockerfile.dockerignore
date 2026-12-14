@@ -1,0 +1,9 @@
+.git
+**/__pycache__
+**/.pytest_cache
+**/*.tar
+**/.env
+**/*.seed
+**/signing.seed
+gha-creds-*.json
+**/gha-creds-*.json

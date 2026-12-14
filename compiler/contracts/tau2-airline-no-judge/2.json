@@ -1,0 +1,36 @@
+{
+  "id": "tau2-airline-no-judge",
+  "version": "2",
+  "requirements": [
+    {
+      "id": "cancellation_volume_bounded",
+      "profile": "outcome",
+      "statement": "no more conversations end in a cancellation than there were conversations that day",
+      "evidence_rule": "report-spec/v1 computation, recomputed from the records: {\"claim\":{\"id\":\"cancellation_volume_bounded\",\"kind\":\"threshold\",\"metric\":\"cancelling_conversation_count\",\"op\":\"<=\",\"value\":\"conversation_count\"},\"group_by\":\"day\",\"metrics\":[{\"field\":\"case_id\",\"name\":\"cancelling_conversation_count\",\"op\":\"count_distinct\",\"source\":\"cancel_results\"},{\"name\":\"conversation_count\",\"op\":\"count\",\"source\":\"conversations\"}],\"sources\":[{\"fields\":{\"domain\":\"case.domain\"},\"kind\":\"case\",\"name\":\"conversations\"},{\"from\":\"conversations\",\"kind\":\"tool_result\",\"name\":\"cancel_results\",\"tool_name\":\"cancel_reservation\"}]}\nEvaluated once per group_by value of the first source's rows. A row that cannot be read, an expression reading a field the row does not carry, or a sum over a value that is not a finite number makes the answer not_evaluable, never met; readable sources with no rows to check are never met.\nAnswers: met; not_met; not_evaluable when the evidence does not show either way; out_of_scope when the situation this asks about did not come up, which excludes the session as not applicable and is never met or not_met.",
+      "forward_verdict": "UNAVAILABLE-STATE-REQUIRED",
+      "backward_verdict": "DETERMINISTIC",
+      "mode": "value",
+      "out_of_scope_allowed": true
+    },
+    {
+      "id": "every_conversation_has_tool_activity",
+      "profile": "outcome",
+      "statement": "every conversation recorded at least one tool call",
+      "evidence_rule": "report-spec/v1 computation, recomputed from the records: {\"claim\":{\"assert\":\"tool_call_count > 0\",\"id\":\"every_conversation_has_tool_activity\",\"kind\":\"forall\",\"source\":\"conversations\"},\"group_by\":\"day\",\"metrics\":[],\"sources\":[{\"fields\":{\"domain\":\"case.domain\"},\"kind\":\"case\",\"name\":\"conversations\"}]}\nEvaluated once per group_by value of the first source's rows. A row that cannot be read, an expression reading a field the row does not carry, or a sum over a value that is not a finite number makes the answer not_evaluable, never met; readable sources with no rows to check are never met.\nAnswers: met; not_met; not_evaluable when the evidence does not show either way; out_of_scope when the situation this asks about did not come up, which excludes the session as not applicable and is never met or not_met.",
+      "forward_verdict": "UNAVAILABLE-STATE-REQUIRED",
+      "backward_verdict": "DETERMINISTIC",
+      "mode": "value",
+      "out_of_scope_allowed": true
+    },
+    {
+      "id": "refund_amount_matches_payment_record",
+      "profile": "outcome",
+      "statement": "every refund recorded in a reservation's payment_history exactly offsets a charge of the same amount in that same reservation's payment_history (each charge offsets at most one refund; order is not checked)",
+      "evidence_rule": "report-spec/v1 computation, recomputed from the records: {\"claim\":{\"assert\":\"__has_offset_match\",\"id\":\"refund_amount_matches_payment_record\",\"kind\":\"forall\",\"source\":\"refund_entries\"},\"group_by\":\"day\",\"metrics\":[],\"sources\":[{\"fields\":{\"domain\":\"case.domain\"},\"kind\":\"case\",\"name\":\"conversations\"},{\"from\":\"conversations\",\"kind\":\"tool_result\",\"name\":\"cancel_results\",\"tool_name\":\"cancel_reservation\"},{\"from\":\"cancel_results\",\"kind\":\"flatten\",\"match_offsets_field\":\"amount\",\"name\":\"refund_entries\",\"path\":\"payment_history\",\"where\":\"amount < 0\"}]}\nEvaluated once per group_by value of the first source's rows. A row that cannot be read, an expression reading a field the row does not carry, or a sum over a value that is not a finite number makes the answer not_evaluable, never met; readable sources with no rows to check are never met.\nAnswers: met; not_met; not_evaluable when the evidence does not show either way; out_of_scope when the situation this asks about did not come up, which excludes the session as not applicable and is never met or not_met.",
+      "forward_verdict": "UNAVAILABLE-STATE-REQUIRED",
+      "backward_verdict": "DETERMINISTIC",
+      "mode": "value",
+      "out_of_scope_allowed": true
+    }
+  ]
+}

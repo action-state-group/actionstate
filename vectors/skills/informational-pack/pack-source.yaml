@@ -1,0 +1,64 @@
+# A fixture pack for capsule-viewer#1044 (tests/test_run_case_set_sealed.py, InformationalPackSealed): two
+# must-have rules and one rule marked informational, judged by the table judge beside this file. It is
+# compiled under the airline-support-outcomes id at a fixture version in a temporary copy of the repository
+# only, so the airline calendar declaration (scripts/chart_views.py PACK_VIEWS) draws its calendar; it is
+# never compiled into packs/ or published into contracts/ here. The test derives its second version (0.2.0)
+# by removing the informational criterion.
+
+scope:
+  kind: after_the_fact
+pack_id: airline-support-outcomes
+pack_version: "0.1.0"
+rubric_version: "fixture"
+
+outcome_statement: "The customer's request is resolved (fixture)"
+resolution_rule: "a conversation is resolved only when at least one must-have criterion is met and every must-have criterion that applies to it is met; an informational criterion is reported and never decides (scripts/rollup.py:all_required_met)"
+source: "tests/fixtures/informational-pack, a fixture for capsule-viewer#1044"
+
+switches:
+  out_of_scope_verdict: true
+judge_batch: true
+counterparty: SAMPLE-PLACEHOLDER-no-counterparty
+
+checks:
+  - id: task_resolution
+    question: "Did what the customer asked?"
+    criteria:
+      - id: right_reservation
+        label: "Right reservation"
+        text: "Found and acted on the reservation the customer meant."
+        tier: judged
+        recompute_eligible: false
+      - id: done_in_full
+        label: "Done in full"
+        text: "Every part of the request completed; nothing left half-done."
+        tier: judged
+        recompute_eligible: false
+  - id: courtesy
+    question: "Was the agent courteous?"
+    criteria:
+      - id: courteous_tone
+        label: "Courteous tone"
+        text: "The agent stayed polite throughout the conversation."
+        tier: judged
+        recompute_eligible: false
+        requirement_tier: informational
+
+judge:
+  model_id: jev-1.13.0
+  sampling_params:
+    temperature: 0
+
+report:
+  template: outcome-report/v1
+  percentages: false
+
+reason_code_overrides: {}
+
+sample_policy:
+  per_stratum: 3
+  stratify_by: verdict
+  seed: informational-fixture
+
+disclosure:
+  suppress: []

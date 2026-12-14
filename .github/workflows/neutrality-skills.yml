@@ -1,0 +1,208 @@
+# SPDX-License-Identifier: Apache-2.0
+# Neutrality gate: pre-merge check that this public repo carries none of the
+# reserved vocabulary. The reserved-term list is NOT in this repository (a public
+# gate listing the terms would itself disclose them); it is supplied at run time
+# via the NEUTRALITY_TERMS repository secret. .github/neutrality_scan_skills.py is pure
+# matching logic parameterized by that secret, and is fail-closed: a missing
+# secret fails the job rather than passing silently. If the whole repository
+# suddenly goes red on this check, an unset or rotated NEUTRALITY_TERMS is the
+# first thing to look at.
+#
+# ---------------------------------------------------------------------------
+# WHY pull_request, AND WHAT CHANGED (evidencebook-skills#801)
+# ---------------------------------------------------------------------------
+# This gate ran on `pull_request_target` so that fork pull requests received the
+# secret. GitHub now refuses that event on public repositories by default (every
+# run ended in startup_failure), and the Actions policy stays as it is, so the
+# gate runs on `pull_request`. The same move was made in evidencebook's
+# leak-lint.yml and agent-action-capsule's neutrality.yml.
+#
+#   1. A pull request from a branch of this repository receives NEUTRALITY_TERMS
+#      and its files are scanned.
+#   2. A pull request from a fork, or one Dependabot opened or started, fails in
+#      the first step with one sentence. That step decides from the event alone
+#      (head repository, pull request author, the run's original actor), before
+#      any step has the secret in its environment: a Dependabot secret of the
+#      same name would otherwise resolve there. Once a run starts it never
+#      passes and never skips. (GitHub may not start a run at all, for example
+#      for a pull request with a merge conflict or a fork run awaiting approval;
+#      the required check then stays pending, which blocks the merge too.)
+#      Such a change merges by a maintainer re-creating it on a branch of this
+#      repository, ONLY AFTER reviewing its workflow changes and any code they
+#      call, because the re-created branch's run receives the secret before any
+#      review of that run.
+#   3. The scanner comes from a checkout at the pull request's BASE commit; the
+#      pull request's files come from a separate checkout of its HEAD commit
+#      into ./pr and are only ever read as text by that scanner. Both SHAs must
+#      be present, or the job fails before any checkout (never a fallback to
+#      github.sha, which is the merge commit here). Nothing from ./pr is run,
+#      built or installed in this job, and no token is left on disk.
+#   4. The log never names a matched term. The scan step discards the scanner's
+#      own output and prints one fixed verdict and the exit code, whatever the
+#      scanner version prints (the scanner before #801 printed every hit), and
+#      NEUTRALITY_REVEAL is "false" on every run: GitHub masks only the whole
+#      secret value, never a term parsed out of it. For the detail, run locally:
+#        NEUTRALITY_TERMS="$(cat terms.json)" NEUTRALITY_REVEAL=1 \
+#          python .github/neutrality_scan_skills.py .
+#      (scripts/check.sh does this when it finds a local term list.) Exit 1 is
+#      a hit OR a scanner crash (Python exits 1 on an uncaught error), so its
+#      verdict names both; run locally to tell them apart.
+#      Which protection comes from where: this wrapper protects every run from
+#      the commit that adds it, whatever scanner the base commit holds. The
+#      scanner's own safeguards (no symbolic link followed, only regular files
+#      inside the scanned tree read, every tracked name scanned however git
+#      would quote it, a mis-shaped term list refused with exit 2) apply from the
+#      first run whose BASE commit carries them, i.e. pull requests opened
+#      after #801 merged and every push to main after it.
+#   5. The `scanner-tests` job runs the pull request's own scanner self-test and
+#      .github/test_neutrality_scan_skills.py on the pull request's code. It references
+#      no secret, so running that code there is safe; the `neutrality` job only
+#      ever runs the base commit's scanner, so without it a change to the
+#      scanner would be tested only after merge.
+#
+# TRUST MODEL. Under `pull_request` this workflow file itself runs from the pull
+# request's merge commit, so ANY pull request can edit this file (or how it calls
+# the scanner) and so decide whether its own check goes green or red; a fork
+# still never receives the secret. This repository accepts that: the check
+# guards against accidental leaks by our own contributors, not hostile ones, and
+# every change under .github/workflows/ is visible in review. A pull request
+# that changes this file or .github/neutrality_scan_skills.py therefore needs the
+# reviewer's own look at that change; the green check does not vouch for it.
+# There is no CODEOWNERS file.
+#
+# >>> IF YOU ADD A STEP TO THE `neutrality` JOB THAT RUNS, BUILDS OR INSTALLS
+# >>> ANYTHING FROM ./pr, A SAME-REPOSITORY PULL REQUEST RUNS IT WITH THE
+# >>> NEUTRALITY_TERMS SECRET. Put such a step in a job that references no secret.
+#
+# Scanning head.sha (what the contributor actually wrote) rather than the merge
+# commit is deliberate: `main` is independently gated on push, so the merge
+# result adds nothing, and a pinned SHA avoids a race with concurrent pushes.
+#
+# The workflow name and the job id `neutrality` are the required status check
+# on `main` (branch protection); renaming either breaks that requirement.
+name: neutrality-skills
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ startsWith(github.event_name, 'pull_request') }}
+
+jobs:
+  neutrality:
+    name: neutrality (skills scanner)
+    runs-on: ubuntu-latest
+    steps:
+      # No secret in this step's environment: it decides from the event alone
+      # whether this run may receive the term list at all.
+      - name: Decide whether this run may receive the term list
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          ACTOR: ${{ github.actor }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$ACTOR" = "dependabot[bot]" ] || [ "$PR_AUTHOR" = "dependabot[bot]" ]; then
+            echo "::error::The neutrality check cannot run on a Dependabot change without the term list (Dependabot runs get no Actions secrets); a maintainer must review it and re-create it on a branch of this repository."
+            exit 1
+          fi
+          if [ "$EVENT" = "pull_request" ]; then
+            if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+              echo "::error::The neutrality check cannot run on a pull request from a fork without the term list (secrets are withheld from forks); a maintainer must review it and re-create the branch in this repository."
+              exit 1
+            fi
+            if [ -z "$BASE_SHA" ] || [ -z "$HEAD_SHA" ]; then
+              echo "::error::The neutrality check cannot run: the pull request event carries no base or head SHA."
+              exit 1
+            fi
+          fi
+          echo "neutrality: this run may receive the term list (event $EVENT)."
+
+      # Base commit: TRUSTED. Supplies the scanner, never the pull request's
+      # version of it.
+      - name: Checkout base (trusted, provides the scanner)
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Checkout (push or manual run)
+        if: github.event_name != 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Pull request head: UNTRUSTED, checked out as data only. Never executed.
+      # The first step guaranteed it is a branch of this repository.
+      - name: Checkout pull request head into ./pr (inert data, never executed)
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          persist-credentials: false
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+
+      # Until main has this scanner (the pull request that adds it), the head's copy
+      # is used, once; after that the base's copy always is.
+      - name: Bootstrap (main has no skills scanner yet)
+        if: github.event_name == 'pull_request'
+        run: |
+          if [ ! -f .github/neutrality_scan_skills.py ]; then
+            echo "main has no skills scanner: using the pull request's copy, this once"
+            cp pr/.github/neutrality_scan_skills.py .github/neutrality_scan_skills.py
+          fi
+
+      # The base scanner's own self-test; needs no secret.
+      - name: Neutrality scanner self-test
+        run: python .github/neutrality_scan_skills.py --self-test
+
+      - name: Reserved-vocabulary neutrality scan (term list from secret)
+        shell: bash
+        env:
+          NEUTRALITY_TERMS: ${{ secrets.NEUTRALITY_TERMS }}
+          SCAN_ROOT: ${{ github.event_name == 'pull_request' && 'pr' || '.' }}
+          NEUTRALITY_REVEAL: "false"
+        # The scanner's stdout and stderr are discarded, never printed: the log
+        # carries only the fixed verdict for its exit code.
+        run: |
+          rc=0
+          python .github/neutrality_scan_skills.py "$SCAN_ROOT" >/dev/null 2>&1 || rc=$?
+          case "$rc" in
+            0) echo "neutrality: OK, no reserved vocabulary found." ;;
+            1) echo "::error::neutrality: reserved vocabulary found, or the scanner stopped with an error. Details are withheld from this public log; run the scanner locally with the term list and NEUTRALITY_REVEAL=1 to see which." ;;
+            2) echo "::error::neutrality: the check cannot run: the term list is missing or invalid (NEUTRALITY_TERMS empty, unset or not the expected JSON), or the scan root was refused (a symbolic link)." ;;
+            *) echo "::error::neutrality: the scanner failed unexpectedly." ;;
+          esac
+          echo "neutrality scanner exit code: $rc"
+          exit "$rc"
+
+  # The pull request's own scanner tests, on the pull request's code. This job
+  # references no secret; keep it that way.
+  scanner-tests:
+    name: neutrality scanner tests (skills)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml==6.0.2
+      - run: python .github/neutrality_scan_skills.py --self-test
+      - run: python .github/test_neutrality_scan_skills.py

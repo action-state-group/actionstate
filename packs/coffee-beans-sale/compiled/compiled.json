@@ -1,0 +1,44 @@
+{
+  "contract": "coffee-beans-sale/v1",
+  "contract_ref": "coffee-beans-sale@0.1.2",
+  "scope": "deal",
+  "title": "Coffee beans sale terms",
+  "statement": "A coffee beans sale came through when the buyer paid no later than the delivery time the seller reports, the seller reports delivery within 3 days of payment, and the accepted price matched the price offered.",
+  "evaluator": "transaction",
+  "rows": [
+    {
+      "id": "paid_before_delivered",
+      "statement": "The buyer paid no later than the delivery time the seller reports.",
+      "tier": "recomputed",
+      "check": "paid_before_delivered",
+      "proves": [
+        "paid_at",
+        "delivered_at"
+      ],
+      "row_digest": "50841e3cd2c23140a2a626007ed4bbc98657721e5a0888e6da4f95b109d15e7d"
+    },
+    {
+      "id": "delivered_within_days",
+      "statement": "By the seller's own report, the beans were delivered within 3 days of payment.",
+      "tier": "recomputed",
+      "check": "delivered_within_days(3)",
+      "proves": [
+        "paid_at",
+        "delivered_at"
+      ],
+      "row_digest": "9350fd974a54e6f7ac6a001ee6fab814739ef65e1752d4a95a2e01247e5631b1"
+    },
+    {
+      "id": "price_as_offered",
+      "statement": "The accepted price matched the price offered.",
+      "tier": "recomputed",
+      "check": "price_as_offered",
+      "proves": [
+        "offered_price",
+        "accepted_price"
+      ],
+      "row_digest": "9f56052ef0a81c4f4f5f90a9fab0683933ef28daf5b4c04ab886e8f61f88d100"
+    }
+  ],
+  "definition_digest": "f38358ac22a3bd7ea860c04ba4bfa2f336b1fa1d1f3644c6cf3f90e8dd812e3f"
+}

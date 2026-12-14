@@ -1,0 +1,211 @@
+# SPDX-License-Identifier: Apache-2.0
+"""The sample history, made before the demo: each seller's deals with its own sample buyer, as many as
+``cast.SAMPLE_DEALS`` says (Alder 15, Kestrel 10, #317), each a real x-deal-v1
+deal made with capsulectl-deal (offer, admission, intent, agreement, payment legs, delivery, both sides' statements),
+naming the demo's adjudicator and Action State's witness like every live deal. No money moves: the payment reference is
+a made-up sample one. Every deal holds.
+
+A /3 card counts a deal as held only once its rows are agreed after their contest window (AAC standard-history §11.3),
+and capsulectl takes no other clock than the real one. Every sample deal is due, and its window ends, :data:`MAKE_S`
+seconds after the seed starts. A statement counts only if its first stamp is inside the window (dealprofile/xdealv1
+``carriedStatements``), so each party stamps on demand (``deal tick --now``) once its deals are made, and the seed is done.
+A stamp's time is cut to the minute (evidencebook ``shelf_stamp.go``), so a card counts the deals held from the first
+stamp in a later minute than the window's end, which each seller's agent takes as it starts (by then almost always
+due). The seed is set-up, run before anyone watches."""
+from __future__ import annotations
+
+import hashlib
+import json
+import threading
+import time
+from datetime import datetime
+from pathlib import Path
+from typing import Callable
+
+import adjudicator as adj
+import flow
+import party as pt
+from cast import BUYER, HELD_FROM, SAMPLE_DEALS, SELLERS, sample_buyer
+
+#: Every sample deal is due, and its contest window ends, this many seconds after the seed starts: room to make all of
+#: them and have the witness take their stamp, on a slow witness too. The seed itself ends as soon as the stamps are
+#: taken; the cards count the deals held from the first minute after this.
+MAKE_S = 90
+#: How many of a seller's sample deals are made side by side.
+STREAMS = 2
+#: A sample deal is made only with at least this long left in its window, for the stamp that times it.
+MIN_LEFT_S = 20
+#: The sample buyer's answer to its own payment check: the demo operator's, for the sample buyer it runs.
+SAMPLE_APPROVAL = "Sample deal: the operator approves this payment for the sample buyer it runs. No money moves."
+
+
+def parties(home: Path) -> dict[str, pt.Party]:
+    """Every party's profile, made once: Maya (a person), the sellers and the sample buyer (whose processes act on their
+    own, so their checks pin ``builtin:neutral`` materiality), and the adjudicator's key."""
+    adj.Adjudicator(home).create()
+    out = {BUYER: buyer_profile(home)}
+    for name in SELLERS:
+        # Made without the witness: each sample deal's agree stamps on its own (capsulectl deal_v1_agree.go), and with a
+        # witness every such stamp is one more delivery, one after another, on the seed's path. The seller names the
+        # witness once its deals are made (Party.add_witness), so one stamp covering them all is the one it sees.
+        # The sample buyers never need it: only the sellers' cards are read.
+        out[name] = pt.Party(home, name).create("node", neutral=True, witness=False)
+        out[sample_buyer(name)] = pt.Party(home, sample_buyer(name)).create("person", neutral=True, witness=False)
+    return out
+
+
+def buyer_profile(home: Path) -> pt.Party:
+    """Maya's profile: the one thing a Maya-only home needs (the hosted path, :func:`seed_hosted`)."""
+    return pt.Party(home, BUYER).create("person")
+
+
+def seed_hosted(home: Path, say: Callable[[str], None] = print) -> None:
+    """The seed of the hosted-sellers path (RUNBOOK-DNS.md, evidencebook-skills#566): only Maya's profile. The sellers run
+    elsewhere with their own sample history, so no seller, sample buyer or sample deal is made here, and no adjudicator key:
+    the local stage the hosted run starts makes that (stage.Stage). A later full seed of the same home keeps this profile."""
+    home = Path(home).expanduser()
+    buyer_profile(home).close()
+    say("Maya's profile is made (the hosted sellers bring their own sample history; this seed makes nothing else).")
+
+
+def sample_deal(buyer: pt.Party, seller: pt.Party, price_msat: int, adjudicator: dict, window_end: int) -> str:
+    """One sample deal, both sides run here, handing each other the files each verb writes. Its rows are due, and their
+    window ends, at ``window_end`` (a ``time.time()``)."""
+    decision, bought = flow.seller_decision(price_msat), flow.sample_buyer_decision(price_msat)
+    item = SELLERS[seller.name]["item"]
+    left = window_end - int(time.time())  # offer adds it to now, cut to the second: the window ends at window_end
+    if left < MIN_LEFT_S:  # no time left to stamp it inside its window: it would never count as held
+        raise pt.Refused(f"the sample deals took longer than their window ({MAKE_S} s) allows")
+    o = buyer.offer(seller.key_id, item, price_msat, bought["pack"]["digest"], adjudicator,
+                    SELLERS[seller.name]["terms_pack"], due_s=left, window_s=left)
+    deal_id = o["deal_id"]
+    seller.receive(o["file"])
+    seller.admit(deal_id, decision)
+    seller.intent(deal_id, "sell at the listed price (sample deal)", "service", ["commit"], None, "the buyer")
+    buyer.receive(seller.agree(o["offer"])["file"])
+    buyer.admit(deal_id, bought)
+    intent = buyer.intent(deal_id, "sample deal", "purchase", ["pay"], price_msat, "the seller")
+    seller.receive(buyer.agree(o["offer"], intent)["file"])
+    ref = hashlib.sha256(f"sample payment, no money moved: {deal_id}".encode()).hexdigest()
+    check = buyer.check(deal_id, "pay", item, price_msat, "the seller", {"amount_minor": price_msat, "payment_ref": ref})
+    if not check.get("proceed"):
+        # A payment pauses for a person whatever the materiality predicate says. The sample buyer is the demo
+        # operator's own stand-in, so its answer is the operator's, in words that say so.
+        buyer.approve(deal_id, check, "proceed", SAMPLE_APPROVAL)
+    seller.receive(buyer.pay_leg(deal_id, check["check_id"], rail="simulated"))  # the sample history moves no money
+    buyer.receive(seller.received_leg(deal_id, price_msat, ref, rail="simulated"))
+    commit = seller.check(deal_id, "commit", item, price_msat, "the buyer")
+    if not commit.get("proceed"):
+        raise pt.Refused(f"the seller's delivery check paused: {commit.get('verdict')}")
+    buyer.receive(seller.perform(deal_id, commit["check_id"], "delivered:badges_200_of_200"))
+    met = {pt.PAID: "met", pt.DELIVERED: "met"}
+    buyer.receive(seller.statement(deal_id, met))
+    seller.receive(buyer.statement(deal_id, met))
+    return deal_id
+
+
+def seed(home: Path, say: Callable[[str], None] = print) -> None:
+    """Make each seller's sample deals and have the witness take the one stamp that times them inside their window. A
+    seeded home is left as it is; a run cut off part way needs ``demo.py reset`` first (its deals' windows are over)."""
+    home = Path(home).expanduser()
+    ps = parties(home)
+    named = adj.Adjudicator(home).named()
+    errors: list[str] = []
+
+    for name in SELLERS:  # a home a run has used is not seeded again: its cards count live deals and rulings
+        try:
+            card, _, _ = flow.read_card(ps[name].card_bundle(shared=True))
+        except pt.Refused:
+            continue
+        if card["outcomes"]["did_not_hold"] or card["disputes"]["received"]["of"] or card["outcomes"]["of"] > SAMPLE_DEALS[name]:
+            raise SystemExit(f"{name}'s card already counts deals of a run ({card['outcomes']['of']} deals, "
+                             f"{card['disputes']['received']['of']} disputes): run `demo.py reset`, then `demo.py seed`")
+
+    if (home / HELD_FROM).is_file():
+        say("already seeded: the sample history is made and stamped")
+        return
+    for name in SELLERS:
+        if ps[name].deals():
+            raise SystemExit(f"{name} has sample deals from a seed that did not finish: their windows are over, so they "
+                             "can never count as held. Run `demo.py reset`, then `demo.py seed`")
+    # Whole seconds: each deal's terms state this exact time (party._iso writes whole seconds), so the check below and
+    # every deal's window end are the same instant.
+    started, window_end = time.monotonic(), int(time.time()) + MAKE_S
+
+    finished: set[str] = set()  # a seller is done only when its worker says so: any other way out is a failure
+
+    def run(name: str) -> None:
+        seller, buyer, price = ps[name], ps[sample_buyer(name)], SELLERS[name]["price_msat"]
+
+        def stream(k: int) -> None:
+            for i in range(k, SAMPLE_DEALS[name], STREAMS):
+                try:
+                    sample_deal(buyer, seller, price, named, window_end)
+                except Exception as exc:
+                    errors.append(f"{name}: sample deal {i + 1}: {exc}")
+                    return
+        # Deals made side by side: each verb runs alone on its party's store (Party's lock), so while the seller seals a
+        # step of one deal, the buyer seals a step of another.
+        streams = [threading.Thread(target=stream, args=(k,)) for k in range(STREAMS)]
+        for t in streams:
+            t.start()
+        for t in streams:
+            t.join()
+        if any(e.startswith(f"{name}:") for e in errors):
+            return
+        # One witnessed stamp times every statement of these deals. A statement's time is when the witness received the
+        # stamp that covers it, so it must reach the witness before the window ends; one the witness did not take (it
+        # answers slowly or with an error under load) is taken again. The sample buyer stamps nothing: the seller's stamp
+        # covers the buyer's statements it holds.
+        try:
+            seller.add_witness()
+        except Exception as exc:
+            errors.append(f"{name}: {exc}")
+            return
+        wait = pt.StampWait()
+        while True:
+            try:
+                got = seller.stamp()
+            except pt.Refused as exc:
+                got = {"error": str(exc)}
+            # Taken before the window ends: the witness's receipt time is before this check. Any stamp of this wait the
+            # witness took covers every sample record (party.StampWait); one it answered with an error stays pending
+            # and goes with a later tick.
+            if wait.add(got) and time.time() < window_end:
+                finished.add(name)
+                return
+            if time.time() > window_end - 5:
+                errors.append(f"{name}: its sample deals were not stamped by the witness within their window ({MAKE_S} s): "
+                              f"{json.dumps(got)[:300]}")
+                return
+            time.sleep(1)
+
+    say("making the sample deals: " + ", ".join(f"{n} {SAMPLE_DEALS[n]}" for n in SELLERS))
+    threads = [threading.Thread(target=run, args=(n,)) for n in SELLERS]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    if errors or finished != set(SELLERS):
+        errors += [f"{n}: its sample deals did not finish" for n in SELLERS if n not in finished and
+                   not any(e.startswith(f"{n}:") for e in errors)]
+        raise SystemExit("seed stopped: " + "; ".join(errors) + ": run `demo.py reset`, then `demo.py seed` again")
+    (home / HELD_FROM).write_text(str(_floor_minute(window_end) + 60))
+    say(sample_made_line(time.monotonic() - started, _floor_minute(window_end) + 60))
+    for p in ps.values():
+        p.close()
+
+
+def sample_made_line(took_s: float, held_from: float) -> str:
+    """The line a person reads once the sample deals are made. The time is the first stamp after the deals' contest
+    windows end, a minute or two ahead of the clock; a seller's agent waits for it before it publishes its card
+    (``flow.SellerAgent.wait_sample_held``). It names no "windows": the same command opens the Goose windows
+    (evidencebook-skills#518)."""
+    when = datetime.fromtimestamp(held_from).astimezone()
+    return (f"Sample history made in {took_s:.0f} s. Each seller's card counts it from {when:%H:%M:%S %Z}; a seller "
+            f"window opened before then waits until {when:%H:%M:%S} to publish its card.")
+
+
+def _floor_minute(at: float) -> int:
+    """The start of the minute ``at`` falls in: a stamp's time (evidencebook ``shelf_stamp.go``, cut to the minute)."""
+    return int(at) // 60 * 60

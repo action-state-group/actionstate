@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""A published deal terms pack as a capsulectl rules checker. One self-contained file:
+capsulectl copies a pinned checker executable alone before running it.
+
+    terms-checker COMPILED_JSON < external-check-input/v0 > external-check-result/v0
+
+`terms publish` writes the pin file `capsulectl profile update --rules-checker`
+reads, naming this checker and the pack's compiled.json. `deal check` runs it on
+the seller's commit check (evidencebook-deal#137). One finding per pack row,
+`id` = the row id, `check` = the row's check:
+
+    price_as_offered   fail when the commit's amount_minor differs from the offered
+                       price, pass when equal, not_evaluable when either is missing
+                       (said as pending on an offer, as decided at the commit on any
+                       other step). With both amounts there, the currencies decide before
+                       them (codes compared without regard to case, never converted):
+                       fail when the two differ, not_evaluable when only one side
+                       states one, naming the side that does not. The offered price is record.body.terms.price_minor
+                       of the input's `offer` {digest, record} (an x-deal-v1 seller's
+                       commit), read only when the record's digest recomputes to
+                       `digest` (not_evaluable otherwise, and when `offer` holds no
+                       record); without `offer`, the latest
+                       offer of the same deal in the history (action_id is
+                       "<deal_id>/<step>": the highest step, whatever the order)
+    other rows         not_applicable at commit time: they are decided after
+                       payment and delivery, over the sale's closed record
+
+Standard library only: the checker runs where the deal plugin runs.
+"""
+import hashlib
+import json
+import sys
+from decimal import Decimal
+
+# capsulectl refuses an answer whose reason passes 1000 characters, and its card shows 200 of
+# one: the row's statement and a stated currency code are cut so the words after them are read.
+STATEMENT_MAX, CODE_MAX = 100, 12
+
+
+def currency_code(value):
+    """A currency code, upper-cased; None unless the value is a non-blank string."""
+    return value.strip().upper() if isinstance(value, str) and value.strip() else None
+
+
+def currency_of(body):
+    """The currency a step's body states, directly or in its terms; None when it states none."""
+    terms = body.get("terms")
+    return currency_code(body.get("currency")) or (currency_code(terms.get("currency")) if isinstance(terms, dict) else None)
+
+
+def money(minor, currency):
+    """An amount the way the seller's card says it ($0.50), or None unless the step states USD:
+    another unit (sats) would print a wrong number, and an unstated one cannot be assumed."""
+    return f"${Decimal(minor) / 100:.2f}" if currency == "USD" else None
+
+
+def step_of(record):
+    """The step number a history record's action_id ("<deal_id>/<step>") ends in; -1 without one."""
+    step = str(record.get("action_id", "")).rsplit("/", 1)[-1]
+    return int(step) if step.isdecimal() else -1
+
+
+def jcs(value):
+    """RFC 8785 JCS of the JSON a deal record holds. Records state amounts in whole minor
+    units, so a float, or an integer JSON numbers cannot hold exactly, raises ValueError."""
+    if value is None or isinstance(value, (bool, str)):
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, int) and abs(value) < 2 ** 53:
+        return str(value)
+    if isinstance(value, list):
+        return "[" + ",".join(map(jcs, value)) + "]"
+    if isinstance(value, dict):
+        # JCS orders member names by their UTF-16 code units.
+        names = sorted(value, key=lambda k: k.encode("utf-16-be"))
+        return "{" + ",".join(f"{jcs(k)}:{jcs(value[k])}" for k in names) + "}"
+    raise ValueError("not a deal record value")
+
+
+def offer_terms(record, stated):
+    """The terms of the input's offer record, or None unless it recomputes to its stated digest."""
+    try:
+        digest = hashlib.sha256(jcs(record).encode("utf-8")).hexdigest()
+    except (ValueError, RecursionError):
+        return None
+    if digest != stated:
+        return None
+    body = record.get("body")
+    terms = body.get("terms") if isinstance(body, dict) else None
+    return terms if isinstance(terms, dict) else {}
+
+
+def commit_findings(doc, rows):
+    record = doc.get("record") or {}
+    body = (record.get("agent_input") or {}).get("body") or {}
+    deal_id = record.get("deal_id") or str(record.get("action_id", "")).split("/")[0]
+    commit = body.get("amount_minor") if body.get("action") == "commit" else None
+    offer, offered, mismatch, offer_currency = None, False, False, None
+    currency = currency_of(body)
+    if "offer" in doc:
+        # x-deal-v1: the offer travels in the input. One with no record, or with a record
+        # that does not recompute, is not replaced by anything in the history.
+        carried = doc["offer"] if isinstance(doc["offer"], dict) else {}
+        if isinstance(carried.get("record"), dict):
+            terms = offer_terms(carried["record"], carried.get("digest"))
+            if terms is None:
+                mismatch = True
+            else:
+                offer, offered = terms.get("price_minor"), True
+                offer_currency = currency_code(terms.get("currency"))
+    else:
+        # capsulectl hands the history newest first, so the latest offer is chosen by its step.
+        offers = [h for h in doc.get("history") or []
+                  if str(h.get("action_id", "")).startswith(deal_id + "/")
+                  and ((h.get("agent_input") or {}).get("body") or {}).get("action") == "offer"]
+        if offers:
+            hb = max(offers, key=step_of)["agent_input"]["body"]
+            offer, offered, offer_currency = hb.get("amount_minor"), True, currency_of(hb)
+    findings = []
+    for row in rows:
+        f = {"id": row["id"], "check": row["check"]}
+        name = str(row.get("statement") or row["id"]).strip().rstrip(".")
+        if len(name) > STATEMENT_MAX:
+            name = name[:STATEMENT_MAX - 1] + "\u2026"
+        if row["check"] != "price_as_offered":
+            f["verdict"] = "not_applicable"
+            f["reason"] = "decided after payment and delivery, over the closed sale"
+        elif not all(isinstance(v, int) and not isinstance(v, bool) for v in (commit, offer)):
+            # The seller's card says this reason as it stands (a pack check
+            # states its rows in the user's own words, evidencebook-deal#157).
+            f["verdict"] = "not_evaluable"
+            if body.get("action") == "offer":
+                f["reason"] = f'your rule "{name}" is checked at the commit'
+            elif body.get("action") != "commit":
+                # Some other step: the commit may be in the thread yet outside the history this
+                # checker was given, so say only what is true either way. It still pauses.
+                f["reason"] = f'your rule "{name}" is decided at the commit'
+            elif mismatch:
+                f["reason"] = f'your rule "{name}" could not be checked: the offer on record does not match its digest'
+            elif not offered:
+                f["reason"] = f'your rule "{name}" could not be checked: no offer of this deal on record'
+            elif not isinstance(commit, int) or isinstance(commit, bool):
+                f["reason"] = f'your rule "{name}" could not be checked: the commit states no amount'
+            else:
+                f["reason"] = f'your rule "{name}" could not be checked: the offer states no amount'
+        elif (currency is None) != (offer_currency is None):
+            f["verdict"] = "not_evaluable"
+            side = "commit" if currency is None else "offer"
+            f["reason"] = f'your rule "{name}" could not be checked: the {side} states no currency'
+        elif currency != offer_currency:
+            # capsulectl says value and limit as money in the commit's currency, so amounts
+            # of two currencies are given neither here nor in the reason.
+            f["verdict"] = "fail"
+            said, offered_in = currency[:CODE_MAX], offer_currency[:CODE_MAX]
+            detail = (f"the commit is in {said}, the offer in {offered_in}" if said != offered_in
+                      else "the commit is in another currency than the offer")  # the cut hid the difference
+            f["reason"] = f'your rule "{name}" did not hold ({detail})'
+        else:
+            f["verdict"] = "pass" if commit == offer else "fail"
+            f["value"], f["limit"] = commit, offer
+            if commit != offer:
+                detail = (f"the commit was {money(commit, currency)}, the offer {money(offer, currency)}"
+                          if money(commit, currency) else "the commit price is not the price offered")
+                f["reason"] = f'your rule "{name}" did not hold ({detail})'
+        findings.append(f)
+    return findings
+
+
+def main(argv):
+    if len(argv) != 1:
+        print("usage: terms-checker COMPILED_JSON < external-check-input/v0", file=sys.stderr)
+        return 2
+    pack = json.load(open(argv[0]))
+    doc = json.load(sys.stdin.buffer)  # UTF-8 whatever the locale: a record's digest is over its characters
+    if doc.get("schema") != "external-check-input/v0":
+        print("not an external-check-input/v0", file=sys.stderr)
+        return 1
+    findings = commit_findings(doc, pack["rows"])
+    failed = any(f["verdict"] == "fail" for f in findings)
+    if failed:
+        for f in findings:
+            if f["verdict"] == "fail":
+                f["disposition"] = "ask"
+    verdict = "deny" if failed else ("not_evaluable" if all(f["verdict"] in ("not_evaluable", "not_applicable") for f in findings) and any(f["verdict"] == "not_evaluable" for f in findings) else "allow")
+    print(json.dumps({"schema": "external-check-result/v0", "ruleset_id": pack["contract_ref"].replace("@", "/"),
+                      "definition_digest": pack["definition_digest"], "verdict": verdict, "tier": "recomputed",
+                      "grade": "self-attested", "findings": findings}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

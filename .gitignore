@@ -1,0 +1,11 @@
+# Harness / local execution scratch state, never published
+.claude/
+
+.DS_Store
+__pycache__/
+
+# judge/skill_action.py keeps each exact seal request here before publishing
+.skill-actions/
+
+# The ARD demo compiles its edited pack here
+demo-ard/

@@ -34,6 +34,10 @@
 #   - engine/ and vectors/engine/ (the engine imported from capsule-engine,
 #     evidencebook#1291): engine/scripts/check.sh --light, which runs the engine
 #     workflow's lint, vet and format and the tests of what the change touches;
+#   - compiler/, judge/, packs/, skills/, examples/, vectors/skills/ and docs/skills/ (evidencebook-skills,
+#     imported with its history, evidencebook#1292): scripts/skills-check.sh --light, which runs the syntax of the
+#     changed files, the published contracts, and the tests the change touches (the source's own light check);
+#   - the skills neutrality scanner's tests, when the scanner or its tests change;
 #   - test/interop's parallel runner, on macOS: its pipe memory pressure test;
 #   - CI scripts and workflows: .github/scripts/ci-scripts_test.sh;
 #   - changelog.d/: the fragment check.
@@ -236,6 +240,13 @@ fi
 # same base.
 if touches '^(engine|vectors/engine)/'; then
   step "engine check" "CHECK_BASE=${base:-origin/main} bash engine/scripts/check.sh --light"
+fi
+# The skills tree's own light check, which reads the changed paths itself against the same base.
+if touches '^(compiler|judge|packs|skills|examples|vectors/skills|docs/skills)/|^scripts/skills-'; then
+  step "skills check" "CHECK_BASE=${base:-origin/main} bash scripts/skills-check.sh --light"
+fi
+if touches '^\.github/(neutrality_scan_skills|test_neutrality_scan_skills)\.py$'; then
+  step "skills neutrality scanner tests" "python3 .github/neutrality_scan_skills.py --self-test && uv run -q --with pyyaml python .github/test_neutrality_scan_skills.py"
 fi
 # The interop runner's macOS-only class, which CI (Linux) skips
 # (evidencebook#1431).

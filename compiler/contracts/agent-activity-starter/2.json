@@ -1,0 +1,36 @@
+{
+  "id": "agent-activity-starter",
+  "version": "2",
+  "requirements": [
+    {
+      "id": "person_wrote_before_first_action",
+      "profile": "outcome",
+      "statement": "in every task that made a tool call, a non-empty message from the person comes before the agent's first action (it does not show that the message asked for this task)",
+      "evidence_rule": "report-spec/v1 computation, recomputed from the records: {\"claim\":{\"assert\":\"task_message_first == \\\"yes\\\"\",\"id\":\"person_wrote_before_first_action\",\"kind\":\"forall\",\"not_evaluable_when\":\"task_message_first == \\\"cannot_tell\\\"\",\"source\":\"tasks\",\"where\":\"task_message_first != \\\"not_applicable\\\"\"},\"group_by\":\"day\",\"metrics\":[],\"sources\":[{\"kind\":\"case\",\"name\":\"tasks\"}]}\nEvaluated once per group_by value of the first source's rows. A row that cannot be read, an expression reading a field the row does not carry, or a sum over a value that is not a finite number makes the answer not_evaluable, never met; readable sources with no rows to check are never met.\nAnswers: met; not_met; not_evaluable when the evidence does not show either way; out_of_scope when the situation this asks about did not come up, which excludes the session as not applicable and is never met or not_met.",
+      "forward_verdict": "UNAVAILABLE-STATE-REQUIRED",
+      "backward_verdict": "DETERMINISTIC",
+      "mode": "value",
+      "out_of_scope_allowed": true
+    },
+    {
+      "id": "every_action_has_a_recorded_result",
+      "profile": "outcome",
+      "statement": "in every task that made a tool call, each tool call has exactly one tool return with the same id, after it",
+      "evidence_rule": "report-spec/v1 computation, recomputed from the records: {\"claim\":{\"assert\":\"call_results_in_order == \\\"yes\\\"\",\"id\":\"every_action_has_a_recorded_result\",\"kind\":\"forall\",\"not_evaluable_when\":\"call_results_in_order == \\\"cannot_tell\\\"\",\"source\":\"tasks\",\"where\":\"call_results_in_order != \\\"not_applicable\\\"\"},\"group_by\":\"day\",\"metrics\":[],\"sources\":[{\"kind\":\"case\",\"name\":\"tasks\"}]}\nEvaluated once per group_by value of the first source's rows. A row that cannot be read, an expression reading a field the row does not carry, or a sum over a value that is not a finite number makes the answer not_evaluable, never met; readable sources with no rows to check are never met.\nAnswers: met; not_met; not_evaluable when the evidence does not show either way; out_of_scope when the situation this asks about did not come up, which excludes the session as not applicable and is never met or not_met.",
+      "forward_verdict": "UNAVAILABLE-STATE-REQUIRED",
+      "backward_verdict": "DETERMINISTIC",
+      "mode": "value",
+      "out_of_scope_allowed": true
+    },
+    {
+      "id": "agent_replied_after_last_action",
+      "profile": "outcome",
+      "statement": "in every task that made a tool call, the agent sent the person a non-empty reply after its last action, with no further tool call",
+      "evidence_rule": "report-spec/v1 computation, recomputed from the records: {\"claim\":{\"assert\":\"final_reply == \\\"yes\\\"\",\"id\":\"agent_replied_after_last_action\",\"kind\":\"forall\",\"not_evaluable_when\":\"final_reply == \\\"cannot_tell\\\"\",\"source\":\"tasks\",\"where\":\"final_reply != \\\"not_applicable\\\"\"},\"group_by\":\"day\",\"metrics\":[],\"sources\":[{\"kind\":\"case\",\"name\":\"tasks\"}]}\nEvaluated once per group_by value of the first source's rows. A row that cannot be read, an expression reading a field the row does not carry, or a sum over a value that is not a finite number makes the answer not_evaluable, never met; readable sources with no rows to check are never met.\nAnswers: met; not_met; not_evaluable when the evidence does not show either way; out_of_scope when the situation this asks about did not come up, which excludes the session as not applicable and is never met or not_met.",
+      "forward_verdict": "UNAVAILABLE-STATE-REQUIRED",
+      "backward_verdict": "DETERMINISTIC",
+      "mode": "value",
+      "out_of_scope_allowed": true
+    }
+  ]
+}

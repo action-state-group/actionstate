@@ -1,0 +1,262 @@
+# tau² live: an airline support case, sealed as it happens
+
+A live role-play between two agents on the tau² airline benchmark, recorded on the
+`x-deal-v1` deal profile in one windowed deal store, carried on OpenTelemetry spans by
+reference, judged by an evaluator with its own key and book (run by the demo operator, like
+both agents), and reported at two disclosure levels whose bundles both verify. Tracking issue: evidencebook-skills#219.
+
+- **Live, not replayed.** A Goose agent plays a fictional airline's customer service with
+  tau²'s policy and its 14 airline tools (tau2-bench, MIT). A second Goose session plays the
+  customer from one tau² scenario. `roleplay.py` relays the turns and seals each one as it is
+  said. Nothing comes from tau²'s shipped transcripts.
+- **One case, one deal.** The airline offers to a customer who keeps no signed records of its own
+  (`to: null`) and agrees alone. The rows are the three checks of the tau² airline rubric
+  (`packs/tau2-outcomes/compiled`), owed by the airline. Every turn is a `message` in the airline's
+  journal.
+- **The policy gate.** tau²'s policy needs the customer's explicit "yes" before any booking
+  change. The agent's first call to a write tool changes nothing: it records the exact action
+  (tool and arguments) as pending, and the agent reads it to the customer. The write runs only
+  when it is called again with exactly those arguments and the customer's latest message,
+  sealed after the proposal, is an unconditional "yes" not yet used for another write. The
+  airline's `deal check` reads that "yes", and the act is then sealed as a `perform`. The "yes"
+  is a received message, never an approval: an approval is the airline's own principal's word.
+- **One windowed deal store.** The airline keeps one capsulectl deal store, created with
+  `deal init --window month` (the default; `--window` on `roleplay.py` also takes `day`, `week`,
+  `quarter` and `year`, chosen when the store is created and fixed after). capsulectl splits its journal into calendar windows in UTC, and each
+  case's deal book stays whole in the window its agreement is sealed in, even if the case runs
+  past the window's end. `roleplay.py` reads that window from `deal window list` (`case.json`
+  records it). Only the deal book is placed that way: the offer, the messages, the policy check
+  and the evaluator's citation are journal records, each in the window it was sealed in, so a case
+  that crosses a month end has its conversation in two journal windows. `deal window roll` closes ended windows and `deal window chain`
+  writes the chain a report over a range of windows is checked against.
+- **OpenTelemetry.** One trace per case: a span per turn and a child span per tool call. The only
+  link from a span to a record is a capsule reference, set while the span is open: the AAC
+  telemetry-binding profile's `receipt.digest` (the record's capsule id) and `action.verb` (the
+  tool name for an act, `message` for a turn), set by capsule-emit's `stamp_capsule_reference`.
+  With capsule-emit 0.18.0, which has no `stamp_capsule_reference`, it is `aac.capsule_id`, set
+  by `stamp_reverse_join`, as in the recorded sample. No span carries the profile's `decision`:
+  the policy check says `pass`, which is not one of the profile's decision values (`ALLOW`,
+  `DENY`, `MODIFY`, `STEP_UP`, `DEFER`). So each span carries a partial reference: it finds the
+  record, but it is not a conforming profile event. The record stays in the book. Spans also
+  carry plain attributes such as the tool name and the gate's outcome.
+- **The evaluator signs its own verdict** in its own book, with its own key. The airline's
+  journal cites it; the verdict is cited, not applied to the airline's rows. The citation, like
+  the airline's check before a write, names no record id: the case's `evaluations.jsonl` (one line
+  per citation) and `tool_calls.jsonl` join the records by capsule id (#911).
+- **Two disclosure levels** of the airline's sealed report: its own view (`keep`) and the
+  judge's copy (`adjudicator`, rows withheld). Each is checked by `capsulectl deal verify --bundle`.
+  A bundle carries the sealed report and the deal-book records it cites (the agreement and the
+  acts). The conversation, the customer's "yes", the policy check and the evaluator's verdict sit
+  in the books, outside these bundles, so VALID does not cover them.
+
+## What you need
+
+- macOS or Linux, [uv](https://docs.astral.sh/uv/), Go 1.27+ (only to build capsule-engine).
+- [Goose](https://block.github.io/goose/) 1.59 or later, with a working provider. The demo was
+  run with the `claude-acp` provider (`goose configure`). The `goose` command must be on
+  `PATH`, or Goose Desktop must be installed at `/Applications/Goose.app`.
+- capsulectl, its deal and book plugins, and capsule-engine (the admission decision a deal
+  opens under). The commands below download the latest published capsulectl and both plugins from their releases,
+  check each against its release's SHA256SUMS, and only then install them in this directory's
+  `.tools`, so nothing outside it changes; the `export` line is needed in every shell you run
+  the demo from. Use `P=linux-amd64` or `P=linux-arm64` on Linux. The block finds the newest capsulectl version that
+  capsule-cli and evidencebook have both published and installs capsule-engine at its newest `go/` tag (go checks the
+  module against the public checksum database, and the version the binary reports must be that tag); a failed lookup,
+  download or check, such as no network, stops everything after it. The last command prints `"book"` and `"deal"`
+  when both plugins are found. The commands print the capsulectl and capsule-engine
+  versions they installed and keep them in `.tools/resolved.txt`. The last recorded engine for this demo is capsule-engine
+  v0.6.0, the version this README installed before it followed the latest tag (evidencebook-skills#513); if a screen or
+  a result differs from this guide, compare those two versions first.
+
+  ```sh
+  cd examples/tau2-live
+  (
+    V=$(for t in $(git ls-remote --tags https://github.com/action-state-group/evidencebook 'refs/tags/capsulectl/v*' \
+          | sed -n 's#.*refs/tags/capsulectl/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p' | sort -V -r); do
+        a=$(curl -sSIL -o /dev/null -w '%{http_code}' https://github.com/action-state-group/evidencebook/releases/download/capsulectl/$t/SHA256SUMS) || exit 1
+        [ "$a" = 404 ] && continue; [ "$a" = 200 ] || exit 1
+        b=$(curl -sSIL -o /dev/null -w '%{http_code}' https://github.com/action-state-group/capsule-cli/releases/download/$t/SHA256SUMS) || exit 1
+        [ "$b" = 404 ] && continue; [ "$b" = 200 ] || exit 1
+        echo "$t"; break
+      done)
+    [ -n "$V" ] || { echo "no capsulectl release that both repositories have published was found"; exit 1; }
+    P=darwin-arm64
+    CLI=https://github.com/action-state-group/capsule-cli/releases/download/$V
+    EB=https://github.com/action-state-group/evidencebook/releases/download/capsulectl/$V
+    mkdir -p .tools/bin .tools/plugins .tools/dl/cli .tools/dl/eb || exit 1
+    (cd .tools/dl/cli && curl -fsSLO $CLI/SHA256SUMS && curl -fsSLO $CLI/capsulectl-$V-$P \
+      && grep " capsulectl-$V-$P\$" SHA256SUMS | shasum -a 256 -c -) \
+    && (cd .tools/dl/eb && curl -fsSLO $EB/SHA256SUMS && curl -fsSLO $EB/capsulectl-deal-$V-$P \
+      && curl -fsSLO $EB/capsulectl-book-$V-$P \
+      && grep " capsulectl-deal-$V-$P\$" SHA256SUMS | shasum -a 256 -c - \
+      && grep " capsulectl-book-$V-$P\$" SHA256SUMS | shasum -a 256 -c -) \
+    && install -m 755 .tools/dl/cli/capsulectl-$V-$P .tools/bin/capsulectl \
+    && install -m 755 .tools/dl/eb/capsulectl-deal-$V-$P .tools/plugins/capsulectl-deal \
+    && install -m 755 .tools/dl/eb/capsulectl-book-$V-$P .tools/plugins/capsulectl-book \
+    || exit 1
+    chmod 755 .tools/plugins || exit 1
+    E=$(git ls-remote --tags https://github.com/action-state-group/capsule-engine 'refs/tags/go/v*' \
+          | sed -n 's#.*refs/tags/go/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p' | sort -V -r | head -1)
+    [ -n "$E" ] || { echo "capsule-engine has no go/vX.Y.Z tag"; exit 1; }
+    GOBIN=$PWD/.tools/bin go install github.com/action-state-group/capsule-engine/go/cmd/capsule-engine@$E || exit 1
+    go version -m .tools/bin/capsule-engine | grep -F "$E" > /dev/null || { echo "capsule-engine is not $E"; exit 1; }
+    printf 'capsulectl %s\ncapsule-engine %s\n' "$V" "$E" | tee .tools/resolved.txt || exit 1
+  ) \
+  && export PATH=$PWD/.tools/bin:$PATH CAPSULECTL_PLUGIN_ROOTS=$PWD/.tools/plugins
+  capsulectl plugin ls | grep -o '"name":"[a-z]*"'
+  ```
+
+The demo keeps its own capsulectl profiles under `state/config` (it sets `XDG_CONFIG_HOME`),
+so it never touches your own profiles.
+
+## Run it
+
+From `examples/tau2-live`, in a shell with the `export` line above:
+
+```sh
+uv sync
+uv run python roleplay.py --task 40          # one live case; prints the case directory
+CASE=$(ls -dt state/cases/* | head -1)
+uv run python evaluate.py "$CASE"            # the signed verdict of the evaluator
+(set -e   # one failure stops the rest, so an earlier report is never verified or opened as this one
+  mkdir -p state/viewer
+  bash ../ard/release_set.sh pinned state/viewer/set.json
+  bash ../ard/release_set.sh viewer state/viewer/set.json state/viewer   # the script that words the statuses of the report
+  ARD_VIEWER_SET="$PWD/state/viewer" uv run python report.py "$CASE"     # stamps the store, then seals and verifies the report
+  capsulectl deal verify --bundle "$CASE/report/bundle-keep.json"        # one JSON line; its top-level "verdict":"VALID" sits near the end
+  capsulectl deal verify --bundle "$CASE/report/bundle-adjudicator.json" # one JSON line; its top-level "verdict":"VALID" sits near the end
+  open "$CASE/report/report.html"
+  uv run python export_walkthrough.py "$CASE"  # then open walkthrough/index.html
+)
+```
+
+`--task` takes any tau² airline task id from 0 to 49. Task 40 (a passenger name change) has
+one confirmed write, so it shows the gate, the act and the span join. A live run differs each
+time: the agents are models.
+
+`report.py` stamps the store first, because a report rests on a checkpoint that covers the
+whole case; the store is made with `--no-witness`, so the stamp is a local checkpoint only and no outside party sees it. Ctrl-C during `roleplay.py` (or a Goose error) stops the case: the turns said so far stay sealed, the case is
+marked `stopped` or `error` in its `case.json`, and the next run opens a new case. `evaluate.py`
+and `report.py` refuse a case that did not complete unless given `--allow-incomplete`. Goose
+keeps each run's two sessions (`<case>-airline`, `<case>-customer`) in its own session store;
+`goose session remove` deletes them. Keep the checkout path free of spaces.
+
+## The walkthrough
+
+`walkthrough/index.html` plays one recorded case step by step: the deal store and its window, the deal, each
+turn sealed with its span, the confirmation, the check and the act, the checkpoint, the
+evaluator's signed verdict, the two disclosure levels, and both verify results. It reads only
+`walkthrough/data.js`, which `export_walkthrough.py` writes from a case directory. The page
+checks nothing itself: `capsulectl deal verify` is the check. Keys: Right and Left arrows to step,
+Space to play, Home to restart.
+
+## A report over a range of windows
+
+capsulectl has no external clock, so a store made today has one open window. `range_report.py`
+instead runs on a fixture store with two ended months and one deal placed in each
+(`range/fixture`, copied unchanged from evidencebook#853: `git archive
+3d55909f860e166f065ae854eb4cf2ec57627a3a capsulectl/internal/deal/testdata/deal/window-store`;
+its `PROVENANCE.md` says how it was made). It follows evidencebook's
+`capsulectl/cmd/window_store_cli_test.go` with the binaries installed above only, on a copy of the
+store. From `examples/tau2-live`, in a shell with the `export` line above:
+
+```sh
+uv run python range_report.py "$(mktemp -d)/range"
+```
+
+It runs `deal window chain` over 2026-09 to 2026-10, then for each window and each placed deal a
+`book request`, `deal window respond` and `book request --response`, then `book report derive
+--chain` and `book report coverage`, and prints the chain and one line per placed deal:
+
+```
+chain: 2 windows, 2026-09 to 2026-10
+covered: True
+   deal/…, placed in window 2026-09, is answered over its whole book, through its checkpoint of 1 records issued 2026-09-14T15:00:00Z, records after the window included
+   deal/…, placed in window 2026-10, is answered over its whole book, …
+```
+
+`--without-deal-answers` answers the windows only: `derive` refuses, names each deal with no
+answer (`deal/… of window 2026-09 has no answer`) and writes no bundle. `tests/e2e_range.py`
+checks both. What it does not show:
+
+- The fixture's two deals are synthetic, not tau² cases, and its seeds protect nothing.
+- The Evidence Result `derive` signs is written by the script (one claim, `has-records`, citing
+  the answers), as evidencebook's test does; no evaluator ran. The requester is a throwaway book
+  with fresh keys.
+- The checkpoint key that `coverage` trusts is the holder's, read from the fixture's profile. With
+  no witness, the windows' continuity is as the holder signed it, and a deal's answer covers its
+  whole book, records after its window included.
+
+## What this demo does not do
+
+- **No witness.** The book's checkpoints and a report's `as_of` are the airline's own word. A
+  record changed after a checkpoint shows only to someone who already holds that checkpoint;
+  with no witness, the airline could sign a different history.
+- **VALID is narrow.** It means the bundle's records are the airline's, unaltered and consistent
+  at the checkpoint, and the report follows the deal rules. It does not mean the airline handled
+  the case well (that is the evaluator's verdict), and it does not cover the records outside the
+  bundle (above).
+- **The records show the gate's order, not its effect.** The policy check comes before the
+  perform. Nothing here proves that the tool server's database change matches the perform.
+  The gate ties the write to the proposed action by its exact arguments, and the customer's
+  "yes" to that proposal only by order (sealed after it). It does not check that the agent read
+  the action back; the transcript shows whether it did, and the judge reads that.
+- **The customer is a model, not a person, and signs nothing.** Its words are as the airline's
+  agent recorded them.
+- **The evaluator is not independent.** The demo operator runs it, the airline agent and the
+  customer. Its verdict shows how the rubric reads this case, not an outside party's judgment.
+- **The report's rows are not due yet.** Each row falls due a week after the case opens, so a
+  report cut right after the case reads `not_due`, beside the evaluator's verdict. The verdict is
+  cited, not applied to the rows.
+- **No range report over the demo's own cases.** The report in "Run it" is about one case, in one
+  window. A report over a range of windows needs windows that have ended, so a run on the same
+  day has only the open window (`deal window chain` refuses it). "A report over a range of
+  windows" below runs that report on a fixture store, not on a tau² case. The demo has not run
+  `deal report` on a deal placed in a window that has since closed. A store made by an earlier
+  version of this demo (one profile per window) is not converted: delete `state/`.
+- **No person's signature.** Every act shows `person_signature: missing`. No format exists
+  yet for a person to sign an act (agent-action-capsule#627).
+- **Core verify does not run the deal rule.** `capsulectl deal verify --bundle` runs core's checks
+  (signatures, record identity, the checkpoint, the disclosures) and the x-deal-v1 report rule;
+  that is the check this demo reports. Core `capsulectl verify --bundle` alone does not run
+  that rule: at the pinned capsulectl it answers VALID for the generic checks only (signatures, record identity, the checkpoint, the disclosures), with a "Not checked here" note naming
+  x-deal-v1; `report.py` keeps its result too.
+- **The default judge is an unpinned experiment.** `evaluate.py` defaults to `goose_judge.py`,
+  the repository's Goose judge (`judge/judges/goose_judge.py`): the model your own Goose
+  configuration names reads the conversation and the policy and answers each of the nine
+  criteria with a rationale. Run this way it names no Goose version, provider or model, so the
+  verdict record names it an experiment and no Result can be built from it. Passing
+  `--judge-cmd "python3 goose_judge.py --provider claude-acp --model M --goose-version V"` and
+  `--judge-model-id goose:claude-acp:M` makes every call check that Goose version, provider and
+  model, but the verdict record still states only the model id, not the version or the
+  instruction digest: a Result naming the whole pin comes from `judge/rollup_day.py` or
+  `judge/run_case_set.py` (`docs/skills/goose-judge.md`). Either way the judge's session gets no tools
+  and checks that first (one extra call per request). The default judge reads your own Goose settings in place and
+  leaves no Goose session of its own behind. Goose may still update files in your Goose settings
+  folder during the call, as it can whenever you run it (for example, refreshing a sign-in). The rubric's jev-1.13.0 judge
+  (`judge/judges/jev_judge.py`) costs money per case; run it with `--judge-cmd` and
+  `--judge-model-id`. `--judge mock` uses that script's mock backend, a hash with no model.
+  The verdict record names whichever judge ran.
+- **No counterparty copy.** The customer keeps no signed records of its own.
+- **The judge reads untrusted text.** The conversation goes to the judge as data, fenced and
+  marked untrusted, but a transcript can still try to steer it. The verdict's signature shows
+  who signed it, not that the judgment is sound.
+- **No collector.** Nothing reads OTel back into books yet. Spans
+  carry references only.
+- **The airline is fictional.** No real carrier is named. This is not a customer engagement.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `roleplay.py` | Opens the case's deal and relays the two Goose sessions turn by turn, sealing each turn and tracing it. |
+| `airline_mcp.py` | The airline tool server (MCP, stdio): tau²'s tools over the case's database copy, with the policy gate and the tool spans. |
+| `records.py` | The airline's windowed deal store and its x-deal-v1 records through capsulectl: offer, admission, intent, agreement, messages, check, perform. |
+| `telemetry.py` | OpenTelemetry setup: spans as JSON lines, the capsule reference on a span. |
+| `evaluate.py` | The evaluator: the repository's contract path on the case, a signed verdict in its own book, cited by the airline. |
+| `report.py` | The sealed report, the two bundles, verify, and `report.html`. |
+| `export_walkthrough.py`, `walkthrough/` | The walkthrough's data file and page. |
+| `goose_judge.py` | The default judge command: `judge/judges/goose_judge.py`, as an unpinned experiment unless pinned with `--provider`, `--model` and `--goose-version`. |
+| `sample/task-40-2026-11-24/` | One recorded case from a run of the steps above, laid out as the scripts write it: the offer and agreement, the rubric the offer cites (`rubric.json`), transcript, tool calls, spans, the evaluator's verdict, and under `report/` the sealed report, both bundles, their verify results and `report.html`. `walkthrough/data.js` is exported from it. |
+| `../../packs/airline-support-admission/pack-definition.json` | The demo admission pack: one row, the customer is not deny-listed. Demo only. |
+| `tests/` | Unit tests (`uv run --group dev pytest -q tests`). |

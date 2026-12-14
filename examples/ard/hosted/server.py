@@ -1,0 +1,306 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""The hosted seller's entrypoint (DESIGN.md 5): ``server.py serve <seller>`` and ``server.py seed <seller>``.
+
+``serve`` restores the seller's public base from the private bucket, then serves its signed MCP endpoint (one book per guest,
+:mod:`endpoint`), its public ``/.well-known/ard.json`` and ``/commitments/...`` (from the base, never changed after the seed),
+``/build.json`` and ``/health``, behind the per-address limits (:mod:`hostlimits`). ``seed`` makes the seller's profile and its
+sample history inside GCP (the key is generated here and never printed) and publishes ``base/`` create-only.
+
+Environment: ``ARD_HOSTED_BUCKET`` (the bucket; with ``ARD_HOSTED_STORE_DIR`` a local directory stands in for it),
+``ARD_HOSTED_ROOT`` (state root on local disk, default ``/srv/ard``), ``ARD_HOSTED_ORIGIN`` (the public ``https://<host>``), ``ARD_HOSTED_HOSTS`` (more host names it answers to),
+``ARD_HOSTED_BOOK`` (``fork`` or ``shared``), ``PORT``. No key, seed or file content is printed or logged: only names and sizes."""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import threading
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
+
+import books as bk  # noqa: E402
+import hostlimits  # noqa: E402
+import state  # noqa: E402
+
+BUILD_FILE = Path(os.environ.get("ARD_HOSTED_BUILD_FILE", "/etc/ard-hosted-build"))
+HEALTH, BUILD = "/health", "/build.json"
+STEP_MARGIN_S = 15  # DESIGN.md 3 step 3
+STAMP_EVERY_S = 30  # a card read stamps at most this often (DESIGN.md 3d)
+
+
+def store_from_env() -> state.ObjectStore:
+    if os.environ.get("ARD_HOSTED_STORE_DIR"):
+        return state.LocalStore(Path(os.environ["ARD_HOSTED_STORE_DIR"]))
+    return state.GcsStore(os.environ["ARD_HOSTED_BUCKET"])
+
+
+def build_info() -> bytes:
+    """What this image is (capsulectl release, demo commit), written at build time: never anything from the state."""
+    lines = BUILD_FILE.read_text().splitlines() if BUILD_FILE.is_file() else []
+    return json.dumps({"build": lines}, sort_keys=True).encode()
+
+
+class HostedAgent:
+    refused = False  # set while a round runs when the witness refuses the chain (class default: a test builds the agent without __init__)
+    """One book's seller agent, driven request by request: its loop body is one :meth:`round` (a request to
+    ``flow.SellerAgent``'s steps, then the cadence-gated card publication). Built once per loaded book."""
+
+    def __init__(self, home: Path, seller: str):
+        import flow
+        import party as party_mod
+
+        self.seller, self.last_card, self.card_now, self.last_stamp = seller, float("-inf"), False, float("-inf")
+        self.refused = False  # the witness refused a checkpoint as not continuing its chain (409) during this round
+        # building the agent stamps (the witness takes a checkpoint): a refusal there is watched too, and raised before the book is
+        # committed. The class methods are wrapped only while the agent is built (one agent is built at a time, under the seller's lock).
+        saved = {n: getattr(party_mod.Party, n) for n in ("tick", "stamp")}
+        try:
+            for n in saved:
+                setattr(party_mod.Party, n, self._watched(n, saved[n]))
+            self.agent = flow.SellerAgent(home, seller, start=False, hosted=True)
+        finally:
+            for n, f in saved.items():
+                setattr(party_mod.Party, n, f)
+        if self.refused:
+            self.refused = False
+            self.agent.stop() if hasattr(self.agent, "stop") else None
+            raise bk.StampRefused("the witness refused this book's checkpoint while the agent was built")
+        failed = self.agent.failed  # the agent keeps a failed step in the book's own log; Cloud Logging sees only stdout
+
+        def logged(what: str, exc: BaseException) -> None:
+            """One line on stdout: the step and the exception class, never the message (it can name a record) or a key."""
+            print(f"seller step failed: {self.seller}: {what}: {type(exc).__name__}", flush=True)
+            failed(what, exc)
+        self.agent.failed = logged
+        # the limit is enforced where a deal is accepted (an offer that was stored while the seller could not take it, and is taken by a later
+        # round, must not take the book past its limit): the agent's own step is wrapped
+        take = self.agent._take_offer
+
+        def limited(deal_id, f, p, listed):
+            import endpoint as ep
+            handled = Path(home) / seller / "handled"
+            # a deal already accepted (its own `agreed` mark) goes on to its end: a retry after a failed handoff is not a new deal
+            if not (handled / f"{deal_id}.agreed").is_file() and len(list(handled.glob("*.agreed"))) >= ep.MAX_GUEST_DEALS:
+                raise ValueError("the demo seller's guest deal limit is reached")  # the agent marks the offer rejected and releases it
+            return take(deal_id, f, p, listed)
+        self.agent._take_offer = limited
+        # a witness that refuses a checkpoint is not an exception: it comes back inside the tick result, as ``pending``. That
+        # hid the 409 of forked books; each pending entry now goes to stdout (its reason and checkpoint, nothing else)
+        for name in ("tick", "stamp"):
+            setattr(self.agent.party, name, self._watched(name, getattr(self.agent.party, name)))
+        self.deadline = float("inf")  # set by the request path before each round (the provider's monotonic clock)
+
+    def _watched(self, name: str, orig):
+        def watched(*args, **kw):
+            out = orig(*args, **kw)
+            for p in (out.get("pending") or []) if isinstance(out, dict) else []:
+                text = " ".join(str(p.get("text") or "").split())[:300]  # the witness's own words (the HTTP status), no key or record
+                print(f"witness pending: {self.seller}: {name}: checkpoint {p.get('checkpoint')}: {p.get('reason')}: {text}", flush=True)
+                if "HTTP 409" in text:
+                    self.refused = True
+            return out
+        return watched
+
+    def round(self) -> None:
+        a = self.agent
+        for what, step in (("taking the buyer's offer", a._offers), ("keeping the buyer's agreement", a._agreements),
+                           ("taking the payment and delivering", a._payments),
+                           ("keeping the buyer's statement", a._statements), ("keeping the dispute", a._disputes),
+                           ("answering the adjudicator's request for your books", a._requests),
+                           ("entering the adjudicator's ruling", a._rulings),
+                           ("keeping the buyer's copy of the ruling", a._named)):
+            if time.monotonic() + STEP_MARGIN_S > self.deadline:  # no step is started that the request cannot finish
+                break
+            try:
+                step()
+            except Exception as exc:  # one plain line in the book's own log, retried on the next request
+                a.failed(what, exc)
+        if self.refused:  # before anything is committed or answered: see books.StampRefused
+            self.refused = False
+            raise bk.StampRefused("the witness refused this book's checkpoint")
+        fresh, self.card_now = self.card_now, False  # a card read asks for a stamp that covers the deals so far
+        # at most one such stamp in STAMP_EVERY_S: it holds the seller's one lock and costs a witness round trip, so a reader
+        # polling the card cannot starve the guests who are dealing (it reads the current card instead)
+        if fresh and time.monotonic() - self.last_stamp >= STAMP_EVERY_S and time.monotonic() + STEP_MARGIN_S <= self.deadline:
+            a.republish(now=True)
+            self.last_card = self.last_stamp = time.monotonic()
+        elif time.monotonic() - self.last_card > 20 and time.monotonic() + STEP_MARGIN_S <= self.deadline:
+            a.republish()
+            self.last_card = time.monotonic()
+        if self.refused:  # a stamp in the card's publication (the steps above raise at their own end)
+            self.refused = False
+            raise bk.StampRefused("the witness refused this book's checkpoint")
+
+    def close(self) -> None:
+        self.agent.stop()
+
+
+def base_pages(root: Path, seller: str, origin: str):
+    """The seller's public pages from its base: ``/.well-known/ard.json``, its signed commitment and its policy file."""
+    import ard
+    import stage
+    from cast import SELLERS
+
+    base = root / "base"
+    entry = {**SELLERS[seller], "catalog_url": stage.catalog_url(seller, SELLERS[seller]["product"])}
+
+    def get(path: str) -> bytes | None:
+        f = base / "stage" / "commitments" / f"{seller}.json"
+        if not f.is_file():
+            return None
+        doc = json.loads(f.read_bytes())
+        if path == ard.WELL_KNOWN:
+            return json.dumps(ard.manifest(seller, entry, doc, origin), sort_keys=True).encode()
+        if path == f"/commitments/{seller}.json":
+            return ard.commitment_octets(doc)
+        uri = doc.get("lcap", {}).get("policy_uri", "")
+        if uri and path == f"/commitments/{uri}" and stage.POLICY_URI.fullmatch(uri):
+            p = base / "stage" / "commitments" / uri
+            return p.read_bytes() if p.is_file() else None
+        return None
+    return get
+
+
+class PublicPages:
+    """ASGI: the unsigned public pages (and ``/health``); everything else goes to the signed MCP app."""
+
+    def __init__(self, app, get):
+        self.app, self.get = app, get
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["method"] == "GET":
+            path = scope["path"]
+            body = b"ok" if path == HEALTH else build_info() if path == BUILD else (
+                self.get(path) if path == "/.well-known/ard.json" or path.startswith("/commitments/") else None)
+            if body is not None:
+                ctype = b"text/plain" if path == HEALTH else b"application/json"
+                await send({"type": "http.response.start", "status": 200, "headers": [
+                    (b"content-type", ctype), (b"content-length", str(len(body)).encode()), (b"cache-control", b"no-store")]})
+                return await send({"type": "http.response.body", "body": body})
+        await self.app(scope, receive, send)
+
+
+def public_hosts(origin: str) -> tuple[str, ...]:
+    """The host names the seller is reached at over HTTPS: the origin's, and any in ``ARD_HOSTED_HOSTS`` (comma separated; the
+    service's own ``*.run.app`` name, which works before and without a domain mapping). An ``http://`` origin (a test on this
+    computer) has none: that is the endpoint's plain-http case."""
+    from urllib.parse import urlparse
+
+    u = urlparse(origin)
+    if u.scheme != "https" or not u.hostname:
+        return ()
+    extra = [h.strip().lower() for h in os.environ.get("ARD_HOSTED_HOSTS", "").split(",") if h.strip()]
+    return tuple(dict.fromkeys([u.hostname.lower(), *extra]))
+
+
+def build_app(seller: str, store: state.ObjectStore, root: Path, origin: str, mode: str = "fork"):
+    from endpoint import HostedEndpoint
+
+    root = Path(root)
+    base = state.Book(store, seller, root / "base")
+    got = store.get(base.base)
+    if got is None:
+        raise SystemExit(f"no {base.base}: run `server.py seed {seller}` first")
+    state.unpack(got[0], root / "base")
+    new_books = hostlimits.NewBooks()
+    provider = bk.BookProvider(store, seller, root, lambda home: HostedAgent(home, seller), mode=mode,
+                               new_book_allowed=new_books.allow, new_book_refund=new_books.refund, on_wedged=lambda: threading.Timer(1, os._exit, (3,)).start())
+    get = base_pages(root, seller, origin)
+    ep = HostedEndpoint(provider, seller, get, address=hostlimits.ADDRESS.get, public_hosts=public_hosts(origin))
+    return hostlimits.IpLimits(PublicPages(ep.app(), get))
+
+
+def seed_one(seller: str, home: Path, store: state.ObjectStore, say=print) -> None:
+    """Make ``seller``'s profile and sample history in ``home`` and publish ``base/`` (create-only). Mirrors
+    ``seed.seed`` for one seller (a request to share that function is in DESIGN.md 8); the base card is cut only after the
+    sample deals' held-from minute, so every guest's first card counts them held."""
+    import adjudicator as adj
+    import flow
+    import party as pt
+    import seed as sd
+    from cast import HELD_FROM, SAMPLE_DEALS, SELLERS, sample_buyer
+
+    home = Path(home)
+    if store.get(f"base/{seller}.tar") is not None:
+        raise SystemExit(f"{seller} already has a base: replacing an identity is a decision (DESIGN.md 3), not a rerun")
+    if (home / seller / "deal").exists():  # a seed that stopped part way: its deals' windows are over and can never count held
+        raise SystemExit(f"{home} holds {seller}'s profile from a seed that did not finish: delete it, then run the seed again")
+    named = adj.Adjudicator(home).create().named()
+    s = pt.Party(home, seller).create("node", neutral=True, witness=False)
+    b = pt.Party(home, sample_buyer(seller)).create("person", neutral=True, witness=False)
+    window_end = int(time.time()) + sd.MAKE_S
+    errors: list[str] = []
+
+    def stream(k: int) -> None:
+        for i in range(k, SAMPLE_DEALS[seller], sd.STREAMS):
+            try:
+                sd.sample_deal(b, s, SELLERS[seller]["price_msat"], named, window_end)
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"sample deal {i + 1}: {exc}")
+                return
+    ts = [threading.Thread(target=stream, args=(k,)) for k in range(sd.STREAMS)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    if errors:
+        raise SystemExit(f"{seller}: seed stopped: {'; '.join(errors)}")
+    s.add_witness()
+    wait = pt.StampWait()
+    while pt.witnessed():
+        try:
+            got = s.stamp()
+        except pt.Refused as exc:
+            got = {"error": str(exc)}
+        if wait.add(got) and time.time() < window_end:
+            break
+        if time.time() > window_end - 5:
+            raise SystemExit(f"{seller}: its sample deals were not stamped by the witness within their window")
+        time.sleep(1)
+    held_from = sd._floor_minute(window_end) + 60
+    (home / HELD_FROM).write_text(str(held_from))
+    agent = flow.SellerAgent(home, seller, start=False, hosted=True)  # waits for the held-from minute, then cuts the card and commitment
+    agent.stop()
+    state.Book(store, seller, home).publish_base()
+    say(f"{seller}: base published (sample history {SAMPLE_DEALS[seller]} deals)")
+
+
+USAGE = ("usage: server.py serve|seed <alder|kestrel>\n"
+         "       server.py publish <alder|kestrel> ...\n"
+         "       server.py restore <alder|kestrel> <backup object> <generation>")
+
+
+def main(argv: list[str]) -> None:
+    if len(argv) >= 3 and argv[1] == "publish" and set(argv[2:]) <= {"alder", "kestrel"}:
+        import publish
+
+        publish.publish(store_from_env(), argv[2:])
+        return
+    if len(argv) == 5 and argv[1] == "restore" and argv[2] in ("alder", "kestrel") and argv[4].isdigit():
+        import publish
+
+        print(f"restored; base generation {publish.restore(store_from_env(), argv[2], argv[3], int(argv[4]))}")
+        return
+    if len(argv) != 3 or argv[1] not in ("serve", "seed"):
+        raise SystemExit(USAGE)
+    cmd, seller = argv[1], argv[2]
+    root = Path(os.environ.get("ARD_HOSTED_ROOT", "/srv/ard"))
+    store = store_from_env()
+    if cmd == "seed":
+        seed_one(seller, root / "seedhome", store)
+        return
+    import uvicorn
+
+    mode = os.environ.get("ARD_HOSTED_BOOK", "shared")
+    if mode != "shared":
+        raise SystemExit("ARD_HOSTED_BOOK is shared: books forked from one seller share one witness chain, and the witness refuses "
+                         "all but the first fork to stamp (409), so only a shared book is served (DESIGN.md 3)")
+    app = build_app(seller, store, root, os.environ["ARD_HOSTED_ORIGIN"], mode)
+    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", "8080")), log_level="warning", proxy_headers=False)
+
+
+if __name__ == "__main__":
+    main(sys.argv)
