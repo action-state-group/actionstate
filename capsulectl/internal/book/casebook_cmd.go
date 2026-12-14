@@ -258,7 +258,7 @@ func requireCase(c *cobra.Command) (cli.Profile, error) {
 // profile's whole store or another party's book, those that read no profile
 // at all, record (its rows are the profile's own book's, which a plan reads), and backfill run, which places cases itself (--case-books). Each
 // is a command path under `book`.
-var caseFlagExcluded = []string{"window", "migrate", "doctor", "remote", "bundle-diff", "case", "report coverage", "report check-wording", "result open", "card check", "backfill run", "record"}
+var caseFlagExcluded = []string{"window", "migrate", "doctor", "remote", "bundle-diff", "case", "report coverage", "report check-wording", "report cards", "result open", "card check", "backfill run", "record"}
 
 // addCaseFlags gives every one-book verb under roots --case.
 func addCaseFlags(roots []*cobra.Command) {

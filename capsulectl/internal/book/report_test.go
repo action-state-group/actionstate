@@ -19,6 +19,7 @@ import (
 	"github.com/action-state-group/capsule-cli/cli"
 	"github.com/action-state-group/capsule-viewer/go/pageruntime"
 	"github.com/action-state-group/capsule-viewer/go/presentation"
+	"github.com/action-state-group/evidencebook/report"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -435,4 +436,21 @@ func TestReportBuildRefusesAnExistingOut(t *testing.T) {
 	kept, err := os.ReadFile(out)
 	require.NoError(t, err)
 	assert.Equal(t, "keep", string(kept))
+}
+
+// `report cards` prints the cards a report may name, from report.Cards, and
+// needs no profile (evidencebook#1243).
+func TestReportCardsPrintsTheCardNames(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	out, err := invoke(t, "", "book", "report", "cards")
+	require.NoError(t, err, out)
+	var got struct {
+		Cards []string `json:"cards"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(out), &got), out)
+	assert.Equal(t, report.Cards(), got.Cards)
+	assert.NotEmpty(t, got.Cards)
+
+	_, err = invoke(t, "", "book", "report", "cards", "extra")
+	assert.Error(t, err, "it takes no argument")
 }

@@ -332,7 +332,7 @@ func reportCommands() *cobra.Command {
 	build.Flags().Bool("dry-run", false, "Write the page marked draft in its report-card/v1 block and mint no permalink")
 	build.Flags().Bool("diagnostic", false, "For a bundle that fails verification or is incomplete, write a page marked as a diagnostic page (title, banner and the viewer's failed-bundle callout) instead of none; the command still fails with the bundle's own error. Refused for a bundle that verifies, and with --seal or --permalink")
 	build.Flags().Bool("seal", false, "Also seal the written page's SHA-256 in the book of --profile, with the bundle digest and the Result root, and checkpoint it; `report check` checks a page against it. A --dry-run page is never sealed")
-	group.AddCommand(build, reportCheckCommand(), reportCheckWordingCommand(), reportDeriveCommand(), reportCoverageCommand())
+	group.AddCommand(build, reportCheckCommand(), reportCardsCommand(), reportCheckWordingCommand(), reportDeriveCommand(), reportCoverageCommand())
 	return group
 }
 
@@ -361,4 +361,13 @@ func readCharts(path string) ([]json.RawMessage, error) {
 		return nil, cli.InputError("--charts must be a JSON list of one or more view entries")
 	}
 	return entries, nil
+}
+
+// reportCardsCommand prints the renderer cards a report view may name, so a
+// host reads them from this build instead of keeping a copy
+// (evidencebook#1243). It reads no profile.
+func reportCardsCommand() *cobra.Command {
+	return &cobra.Command{Use: "cards", Short: "Print the renderer cards a report may name, sorted (expert; reads no profile)", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+		return cli.Output(c, map[string]any{"cards": report.Cards()})
+	}}
 }

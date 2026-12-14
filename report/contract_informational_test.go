@@ -30,7 +30,7 @@ import (
 const informationalDir = "4b-monthly-outcome-informational"
 
 var (
-	resolvedLine = regexp.MustCompile(`\d+ of \d+ conversations met every rule that applied to them\. \d+ missed at least one\. \d+ could not be decided\.`)
+	resolvedLine = regexp.MustCompile(`\d+ of \d+ conversations met every rule that applied to them\. \d+ missed at least one\. Could not decide: \d+ ?\.`)
 	// capsule-viewer#1044 renames "term" to "rule" where the page counts one
 	// item. The embedded runtime says "terms" until the viewer pin is
 	// bumped past that change and "rules" after; drop the old words then.
@@ -104,13 +104,13 @@ func TestAnInformationalNotMetKeepsTheMustHaveAnswer(t *testing.T) {
 	// draws one sentence across several elements.
 	with := strings.Join(strings.Fields(pageText(t, withContract.HTML)), " ")
 	assert.Regexp(t, sealedNote, with)
-	assert.Equal(t, []string{"6 of 8 conversations met every rule that applied to them. 1 missed at least one. 1 could not be decided."}, resolvedLine.FindAllString(with, -1))
+	assert.Equal(t, []string{"6 of 8 conversations met every rule that applied to them. 1 missed at least one. Could not decide: 1 ."}, resolvedLine.FindAllString(with, -1))
 	assert.Regexp(t, informational, with)
 	assert.Regexp(t, mustHave, with)
 
 	without := strings.Join(strings.Fields(pageText(t, withoutContract.HTML)), " ")
 	assert.NotRegexp(t, sealedNote, without)
-	assert.Equal(t, []string{"3 of 8 conversations met every rule that applied to them. 4 missed at least one. 1 could not be decided."}, resolvedLine.FindAllString(without, -1))
+	assert.Equal(t, []string{"3 of 8 conversations met every rule that applied to them. 4 missed at least one. Could not decide: 1 ."}, resolvedLine.FindAllString(without, -1))
 }
 
 // The monthly Outcomes fixtures select the contract report with the empty

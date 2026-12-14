@@ -88,6 +88,7 @@ var dealHelpGroup = map[string]string{
 	"checkpoint":        "expert",
 	"checkpoint proof":  "verify",
 	"checkpoint status": "expert",
+	"witness":           "expert",
 
 	"node":                 "expert",
 	"node append":          "record",
