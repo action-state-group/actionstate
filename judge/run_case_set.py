@@ -718,7 +718,7 @@ def adjudication_rows(pairs, verdict_of, first_day, last_day):
     no agreement (capsulectl works it out from the two capsules, evidencebook#1283). A pair has a row only
     when the rating's label and the judged report's verdict (`verdict_of`: judged report capsule id -> its
     verdict; a recomputed report is not a judge's output and has none) are both met or not_met, the pairs
-    judge/human_rating.py counted_cases counts and the only ones `book record append adjudication` seals:
+    `capsulectl calibration summarize` scores (capsule-cli judge/judge.go) and the only ones `book record append adjudication` seals:
     any other is neither agreement nor disagreement (`left_out`). A rating whose rated_at falls on a UTC day
     outside [first_day, last_day] is not in this calendar's window and is not appended (`outside_window`)."""
     rows, counts = [], {"left_out": 0, "outside_window": 0}

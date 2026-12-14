@@ -220,7 +220,29 @@ diff "$work/state-before" "$work/state-after" >/dev/null || fail "a refused rati
 printf 'refused: %s\n' "$(jq -r .evidence_unavailable "$work/weekly-duplicated.json")"
 
 step "the designated rater's ratings (stand-in), then resume: calibration per pin, then the weekly Close"
-python3 judge/tests/stub_rater.py "$packets" >"$work/ratings.json"
+# One packet whose judge verdict is met or not_met is rated not_evaluable, so the verb must leave that
+# human-side pair out of k and n and count it. The stub judge's verdict is a function of the task id
+# (judge/tests/stub_judge.py), so the expected counts are exact: the packets the judge itself left not_evaluable
+# are excluded already.
+python3 judge/tests/stub_rater.py "$packets" >"$work/ratings-stub.json"
+python3 - "$packets" "$work/ratings-stub.json" "$work/ratings.json" "$work/expected-calibration.json" <<'PY'
+import hashlib, json, pathlib, sys
+packets, stub, out, expected = sys.argv[1:5]
+verdict_of = {}
+for packet in pathlib.Path(packets).glob("*.json"):
+    shown = json.loads(packet.read_text())
+    task = shown["case_id"].split(":")[2].removeprefix("task-")
+    h = int(hashlib.sha256(f"judge:{task}".encode()).hexdigest(), 16)
+    verdict_of[shown["packet_id"]] = "not_evaluable" if h % 7 == 0 else ("met" if h % 2 == 0 else "not_met")
+ratings = json.loads(pathlib.Path(stub).read_text())
+scorable = [r for r in ratings if verdict_of[r["packet_id"]] != "not_evaluable"]
+assert scorable, "no packet whose judge verdict is met or not_met"
+scorable[0]["rating"] = "not_evaluable"
+pathlib.Path(out).write_text(json.dumps(ratings))
+excluded = len(ratings) - len(scorable) + 1
+pathlib.Path(expected).write_text(json.dumps({"drawn": len(ratings), "not_evaluable_count": excluded,
+                                              "n": len(scorable) - 1}))
+PY
 set +e
 python3 judge/run_weekly.py --profile tau2 --spec "$SPEC" --capsulectl "$CTL" --date "$day" --out "$work/runs" \
   --ratings "$work/ratings.json" --rater-ref "rater:stub-expert" --rater-role "test rater" --rater-qualification "a stand-in for this test" --stated-by designator | tee "$work/weekly.json"
@@ -228,6 +250,16 @@ resumed=${PIPESTATUS[0]}
 set -e
 jq -e '.shortfall == 0 and (.agreement | length) == 1 and (.calibration_summaries | length) == 1' "$work/weekly.json" >/dev/null \
   || fail "calibration summary is not one pin's k of n"
+# The verb scores the pairs (capsule-cli judge/judge.go): the log counts the pairs left out apart from k of n,
+# exactly as expected above, and the log's per-pin k and n are the sums of the sealed record's per-clause k of n.
+jq -e --slurpfile e "$work/expected-calibration.json" '.agreement[0] | .not_evaluable_count == $e[0].not_evaluable_count
+    and .out_of_scope_count == 0 and .unrecognized_label_count == 0 and .n == $e[0].n and .k <= .n' "$work/weekly.json" >/dev/null \
+  || fail "the log's agreement does not count the pairs left out apart from k of n ($(jq -c .agreement "$work/weekly.json"); expected $(jq -c . "$work/expected-calibration.json"))"
+sealed=$("$CTL" get --profile tau2 --capsule-id "$(jq -r '.calibration_summaries[0]' "$work/weekly.json")" \
+  | jq -c '.artifacts[] | select(.name == "payload") | .content | if type == "string" then fromjson else . end')
+[[ $(jq -c '[.clauses[].agreement.k] | add' <<<"$sealed") == $(jq -c '.agreement[0].k' "$work/weekly.json") \
+  && $(jq -c '[.clauses[].agreement.n] | add' <<<"$sealed") == $(jq -c '.agreement[0].n' "$work/weekly.json") ]] \
+  || fail "the sealed summary's per-clause k of n does not add up to the log's per-pin k and n"
 [[ "$resumed" -eq 0 ]] && jq -e '.close.already_closed == false and .sample_manifest_reused' "$work/weekly.json" >/dev/null \
   || fail "the week across $day and $day2 did not close on its first sample (exit $resumed)"
 [[ $(jq -r .sample_manifest "$work/weekly.json") == $(jq -r .sample_manifest "$work/weekly-paused.json") ]] \

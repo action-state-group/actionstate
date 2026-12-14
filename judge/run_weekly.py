@@ -32,9 +32,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 # The repo this script lives in. A spec's own depth no longer says where the root is: it sits at
 # packs/<pack>/compiled/compiled.json, not examples/<name>/compiled.json (#709).
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
-from calibration_summary import URN as CALIBRATION_URN, calibration_summaries, disagreement_with_verb  # noqa: E402
-from human_rating import (STATED_BY, checked_statement, counted_cases, human_rating_record,  # noqa: E402
-                          statements)
+from calibration_summary import (URN as CALIBRATION_URN, EXCLUDED, calibration_summaries, checked_tally,  # noqa: E402
+                                 clause_groups)
+from human_rating import STATED_BY, checked_statement, human_rating_record, statements  # noqa: E402
 from capsulectl_calls import (EvidenceUnavailable, list_capsules, payload, publish,  # noqa: E402
                               run, seal_request, sha256_file, verify)
 from clause_report import is_clause_report  # noqa: E402
@@ -830,13 +830,6 @@ def main(argv):
         rated, rater_of = [], {}
         for r in ratings:
             rid, body = by_packet[r["packet_id"]]
-            if rid not in earlier:
-                # Sealed at the time the rater rated, as given (its offset kept), not the week's end.
-                record = human_rating_record(body["case_id"], week_key, rid, r["rating"], r["rater_ref"], r["rated_at"],
-                                             r["rater"])
-                publish(ctl, profile, seal_request(
-                    record["record_id"], operator,
-                    "evidencebook-skills/weekly-blind-expert", r["rated_at"], record), work, f"rating-{rid[:16]}")
             rated.append({"report_id": rid, "rating": r["rating"]})
             rater_of[rid] = r["rater_ref"]
         # A report rated in an earlier run and left out of this file still counts: it is sealed.
@@ -852,27 +845,36 @@ def main(argv):
             + [{"rater_ref": r["rater_ref"], "rater": r["rater"]} for r in ratings
                if by_packet[r["packet_id"]][0] not in earlier])
 
-        # 5. Agreement as k of n over the drawn sample; nothing else.
-        # A report counts only when the rating and the judge's verdict are both met
-        # or not_met (human_rating.counted_cases); the verb reads the same pairs,
-        # so its totals and ours are one reading. The verb pairs by `case_id` and
-        # refuses a repeated one, so each pair goes in under its report id: two
-        # sampled reports of one case are two pairs.
-        counts = counted_cases(selected, rated)
-        (work / "sampled-reports.json").write_text(json.dumps(
-            [{"case_id": rid, "judge_pin_digest": b["judge_pin_digest"], "verdict": b["verdict"]}
-             for rid, b in selected if rid in counts]))
-        (work / "ratings.json").write_text(json.dumps(
-            [{"case_id": r["report_id"], "rating": r["rating"]} for r in rated if r["report_id"] in counts]))
-        # With no countable case there is nothing to summarize: the records read 0 of 0.
-        summary = (run(ctl, "calibration", "summarize", str(work / "sampled-reports.json"), str(work / "ratings.json"))
-                   if counts else {"pins": []})
-        records = calibration_summaries(selected, rated, spec["contract"], week_key, stamp)
-        # The per-clause tallies must add up to the verb's per-pin totals: one
-        # reading of agreement, not two.
-        disagreement = disagreement_with_verb(records, summary["pins"])
-        if disagreement:
-            raise EvidenceUnavailable(disagreement)
+        # 5. Agreement as k of n over the drawn sample; nothing else. The verb owns which pairs count
+        # (capsule-cli judge/judge.go summarizeCalibration), so it gets every drawn report and every rating,
+        # unfiltered, once per (pin, clause) group: it answers per pin and the record carries k of n per
+        # clause. Every answer is checked before this run seals its new human-rating records, the summaries or the
+        # weekly Close (the case set the resume path refreshes above is sealed earlier, as before).
+        tallies, excluded = {}, {}
+        try:
+            for (pin, clause), (reports, group_ratings) in clause_groups(selected, rated).items():
+                gdir = work / f"calibration-{pin[:16]}-{hashlib.sha256(clause.encode()).hexdigest()[:16]}"
+                gdir.mkdir(parents=True, exist_ok=True)
+                (gdir / "sampled-reports.json").write_text(json.dumps(reports))
+                (gdir / "ratings.json").write_text(json.dumps(group_ratings))
+                tally, counts = checked_tally(
+                    run(ctl, "calibration", "summarize", str(gdir / "sampled-reports.json"), str(gdir / "ratings.json")),
+                    pin, clause, reports, group_ratings)
+                tallies[(pin, clause)] = tally
+                for key, value in counts.items():
+                    excluded.setdefault(pin, dict.fromkeys(EXCLUDED, 0))[key] += value
+        except ValueError as e:
+            raise EvidenceUnavailable(str(e)) from e
+        for r in ratings:
+            rid, body = by_packet[r["packet_id"]]
+            if rid not in earlier:
+                # Sealed at the time the rater rated, as given (its offset kept), not the week's end.
+                record = human_rating_record(body["case_id"], week_key, rid, r["rating"], r["rater_ref"], r["rated_at"],
+                                             r["rater"])
+                publish(ctl, profile, seal_request(
+                    record["record_id"], operator,
+                    "evidencebook-skills/weekly-blind-expert", r["rated_at"], record), work, f"rating-{rid[:16]}")
+        records = calibration_summaries(selected, tallies, spec["contract"], week_key, stamp)
         sampled_bodies = dict(selected)
         log["calibration_summaries"] = []
         for record in records:
@@ -886,8 +888,14 @@ def main(argv):
         # This action ties the summaries to the sample they summarize (the manifest),
         # as the blind-packets action does.
         action("calibration-summary", inputs=[("sample_manifest", manifest_id)], output_digest=json_digest(log["calibration_summaries"]))
-        log["agreement"] = [{"judge_pin_digest": p["judge_pin_digest"], "k": p["agreement_count"], "n": p["rated_count"]}
-                            for p in summary["pins"]]
+        # Per pin: k and n sum the clauses' scored pairs; the pairs the verb left out are counted, not dropped.
+        log["agreement"] = [{"judge_pin_digest": pin,
+                             "k": sum(k for (p, _), (k, _) in tallies.items() if p == pin),
+                             "n": sum(n for (p, _), (_, n) in tallies.items() if p == pin),
+                             **excluded.get(pin, dict.fromkeys(EXCLUDED, 0))}
+                            for pin in sorted({p for p, _ in tallies})
+                            if any(n for (p, _), (_, n) in tallies.items() if p == pin)
+                            or any(excluded.get(pin, {}).values())]
 
         # 6. The week's Close; unilateral, no peer bundle is held.
         # The Close capsule is written on every call (capsulectl leaves the same bytes alone); its bundle

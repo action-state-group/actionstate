@@ -157,7 +157,9 @@ class RegradesSealed(_Shelf):
         rating_id = self.publish_own(rating)
         other_id = self.publish_own(human_rating_record("tau2:airline:task-9:trial-0", WEEK, "f" * 64, "met",
                                                         "rater-1", "2025-11-09T23:59:59Z", RATER))
-        for summary in calibration_summaries([(report_id, report)], [{"report_id": report_id, "rating": label}],
+        # The one pair differs by construction (met against not_met): k 0 of n 1, as the verb would score it.
+        for summary in calibration_summaries([(report_id, report)],
+                                             {(report["judge_pin_digest"], report["clause_id"]): (0, 1)},
                                              json.loads(EU.read_text())["contract"], WEEK, "2025-11-09T23:59:59Z"):
             summary_id = self.publish_own(summary)
 
@@ -241,8 +243,14 @@ class RegradesSealed(_Shelf):
         ids = [self.publish_own(human_rating_record(body["case_id"], WEEK, rid, label, "rater-1", at, RATER))
                for (rid, body), label, at in ratings]
         contract = json.loads(EU.read_text())["contract"]
+        tallies = {}
+        for (rid, body), label, _ in ratings:  # the verb's rule: a pair counts only when both are met or not_met
+            tally = tallies.setdefault((body["judge_pin_digest"], body["clause_id"]), [0, 0])
+            if {label, body["verdict"]} <= {"met", "not_met"}:
+                tally[1] += 1
+                tally[0] += label == body["verdict"]
         for summary in calibration_summaries([r for r, _, _ in ratings],
-                                             [{"report_id": r[0], "rating": label} for r, label, _ in ratings],
+                                             {key: tuple(v) for key, v in tallies.items()},
                                              contract, WEEK, "2025-11-09T23:59:59Z"):
             self.publish_own(summary)
 
