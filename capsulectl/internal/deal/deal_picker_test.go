@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"testing"
 
 	"github.com/action-state-group/capsule-cli/dealcheck"
@@ -21,6 +22,18 @@ const pickerOpen = `{"type":"purchase","channel":"web",
 	"recourse":{"rail":"card","refundable":true}}`
 
 const pickerPay = `{"action":"pay","amount_minor":190,"authorized_max_minor":190,"terms":{"item":"Fawn Sticker","price_minor":175},"recourse":{"rail":"card","refundable":true}}`
+
+// viewerRuntime matches the page's viewer runtime and its small helper
+// scripts: the plain `<script>` blocks. The embedded runtime is the viewer's
+// own source, so from capsule-viewer go/v0.37.0 it names fields and holds
+// wording of its own ("you_chose", picker words); what these tests read is
+// the page's data (the application/json block) and its markup, so they read
+// the page without those blocks.
+var viewerRuntime = regexp.MustCompile(`(?s)<script>.*?</script>`)
+
+func withoutViewerRuntime(page []byte) string {
+	return viewerRuntime.ReplaceAllString(string(page), "")
+}
 
 // pickerClaims are the words that say who picked.
 var pickerClaims = []string{"not you", "you didn't choose", "I picked", "I chose", "the agent picked"}
@@ -106,9 +119,10 @@ func TestAnUnknownPickInASharedAnomaly(t *testing.T) {
 	for file, says := range map[string]string{email: "I have no record that you named", shared: "A choice the request did not name, with no record of who made it"} {
 		raw, err := os.ReadFile(file)
 		require.NoError(t, err)
-		assertNoPickerClaim(t, string(raw))
-		assert.Contains(t, string(raw), says, file)
-		assert.NotContains(t, string(raw), "unattributed pick", file)
+		read := withoutViewerRuntime(raw)
+		assertNoPickerClaim(t, read)
+		assert.Contains(t, read, says, file)
+		assert.NotContains(t, read, "unattributed pick", file)
 	}
 }
 
