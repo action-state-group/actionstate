@@ -8,6 +8,7 @@
 // TypeScript twin of go/emitter/notices.go: for the same notices both write
 // the same bytes (go/emitter/testdata/notices-vectors.json).
 
+import { fmt } from "./core-strip.js";
 import PACK from "./wording/page-notices.en.json" with { type: "json" };
 
 const ENTRIES = PACK.entries as Readonly<Record<string, string>>;
@@ -81,7 +82,7 @@ const plural = (
   n: number,
   slots: Record<string, string> = {},
 ): string =>
-  word(`${key}.${n === 1 ? "one" : "other"}`, { ...slots, n: String(n) });
+  word(`${key}.${n === 1 ? "one" : "other"}`, { ...slots, n: fmt(n) });
 
 // Go's html.EscapeString.
 const esc = (text: string): string =>
@@ -206,15 +207,15 @@ export function renderPageNotices(n: PageNotices | undefined): {
     if (withheld === s.cases.length) text = word("notice.case-set.text.all");
     else if (withheld > 0)
       text = word("notice.case-set.text.some", {
-        withheld: String(withheld),
-        n: String(s.cases.length),
+        withheld: fmt(withheld),
+        n: fmt(s.cases.length),
       });
     let imported = "";
     if (s.backfillOnly === true)
       imported = word("notice.case-set.imported.all");
     else if (s.sourceBackfillOnly === true)
       imported = plural("notice.case-set.imported.source", s.own ?? 0, {
-        own: String(s.own ?? 0),
+        own: fmt(s.own ?? 0),
       });
     const list = `<details><summary>${plural("notice.case-set.list", s.cases.length)}</summary><ul>${s.cases.map((c) => `<li>${esc(c.line)}</li>`).join("")}</ul></details>`;
     after += `<div class="aac-banner" data-state="verified" data-case-set="${s.cases.length}" role="status"><strong>${lead}</strong>${tail}${word("notice.case-set.each-case")}${text}${imported}${word("notice.checked-by-builder")} ${esc(s.limit)} ${list}</div>`;

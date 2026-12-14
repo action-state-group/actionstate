@@ -262,7 +262,7 @@ function el(tag: string, className: string, text?: string): HTMLElement {
   return node;
 }
 
-const fmt = (n: number): string => n.toLocaleString("en-US");
+export const fmt = (n: number): string => n.toLocaleString("en-US");
 
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 
