@@ -1219,6 +1219,9 @@ function renderPresentationHeader(
   root.append(header);
 }
 
+// A signer that matches no record key is never called independent, or another
+// party: a key match can only downgrade it, and a countersigner list only names
+// its key (Sherlock2 on agent-action-capsule#929; words from capsule-viewer#1482).
 function stampText(stamp: CountersignatureStamp): string {
   switch (stamp.kind) {
     case "hollow":
@@ -1232,9 +1235,9 @@ function stampText(stamp: CountersignatureStamp): string {
     case "not-independent":
       return `countersigned by the producer — not independent · recomputed ${stamp.statement.recomputedAt}`;
     case "unresolved-signer":
-      return `countersigned by an unlisted signer, not in any countersigner list consulted · recomputed ${stamp.statement.recomputedAt}`;
+      return `Countersigned by an unlisted key · not tied to any record key in this Bundle · recomputed ${stamp.statement.recomputedAt}`;
     case "resolved":
-      return `Countersigned by ${stamp.name} · recomputed ${stamp.statement.recomputedAt}`;
+      return `Countersigned by ${stamp.name} · key not tied to any record key in this Bundle · recomputed ${stamp.statement.recomputedAt}`;
   }
 }
 

@@ -202,12 +202,28 @@ describe("the provider receipt's trust section (#832)", () => {
     const mixed = await draw({ countersignatures: [...countersignatures, ...countersignatures], countersigned: [{ kind: "resolved" }, { kind: "invalid" }] });
     expect(mixed.state("countersigned")).toBe("failed");
     const both = await draw({ countersignatures: [...countersignatures, ...countersignatures], countersigned: [{ kind: "not-independent" }, { kind: "resolved" }] });
-    expect(both.note("countersigned")).toContain("from another signer");
+    expect(both.note("countersigned")).toContain("is not tied to any record key in this file");
     const other = await draw({ countersignatures, countersigned: [{ kind: "resolved", name: "x" }] });
     expect(other.state("countersigned")).toBe("passed");
-    expect(other.note("countersigned")).toContain("This file carries a countersignature from another signer, and this page checked it.");
     const own = await draw({ countersignatures, countersigned: [{ kind: "not-independent" }] });
     expect(own.note("countersigned")).toContain("This file carries a countersignature this page checked, but it was made with this node's own key, not anyone else's.");
+  });
+
+  // A key match can only downgrade a signer, so an unmatched one is never called independent or another party (#1482).
+  // The title is one for every kind.
+  it.each([
+    ["resolved", "This file carries a countersignature this page checked. The key that made it is not tied to any record key in this file."],
+    ["unresolved-signer", "This file carries a countersignature this page checked, from a key it cannot name and cannot tie to any record key in this file."],
+    ["not-independent", "This file carries a countersignature this page checked, but it was made with this node's own key, not anyone else's."],
+    ["invalid", "A countersignature in this file did not verify."],
+    ["unverified", "This file carries a countersignature this page could not check."],
+  ])("a %s countersigner's row is titled Countersignature and says what was found", async (kind, note) => {
+    const p = await draw({ countersignatures: [{ value: {}, status: "unverified" }], countersigned: [{ kind, name: "x" }] });
+    expect(p.label("countersigned")).toBe("Countersignature");
+    // A row not checked here carries its mark as a second note.
+    expect(p.note("countersigned").split(" | ")[0]).toBe(note);
+    if (kind === "resolved" || kind === "unresolved-signer")
+      expect(p.row("countersigned").textContent).not.toMatch(/independent|anyone else/i);
   });
 
   it("records that name no key: said so, with no key and no claim of who made them", async () => {

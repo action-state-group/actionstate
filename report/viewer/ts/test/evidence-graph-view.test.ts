@@ -353,8 +353,9 @@ it("renders the resolved stamp with the countersigner list's name and each check
   await renderEvidenceGraph(bundle, root, countersigners);
   const stamp = root.querySelector<HTMLElement>('[data-stamp-kind="resolved"]');
   expect(stamp?.querySelector("span")?.textContent).toBe(
-    "Countersigned by Example Countersigners Ltd · recomputed 2026-09-12T00:00:00Z",
+    "Countersigned by Example Countersigners Ltd · key not tied to any record key in this Bundle · recomputed 2026-09-12T00:00:00Z",
   );
+  expect(stamp?.textContent).not.toMatch(/independent|anyone else/iu);
   expect(stamp?.textContent).toContain(
     "Example Countersigners Ltd's statement of what it recomputed:",
   );
@@ -380,9 +381,10 @@ it("renders an unlisted signer's stamp when no countersigner list is passed", as
   const root = document.createElement("main");
   await renderEvidenceGraph(bundle, root);
   const stamp = root.querySelector('[data-stamp-kind="unresolved-signer"]');
-  expect(stamp?.textContent).toContain(
-    "countersigned by an unlisted signer, not in any countersigner list consulted",
+  expect(stamp?.querySelector("span")?.textContent).toBe(
+    "Countersigned by an unlisted key · not tied to any record key in this Bundle · recomputed 2026-09-12T00:00:00Z",
   );
+  expect(stamp?.textContent).not.toMatch(/independent|anyone else/iu);
 });
 
 it("chrome rule: a presentation/v1 VERIFIED badge renders in the header only, never near the checks", async () => {
