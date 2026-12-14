@@ -17,8 +17,8 @@ import (
 
 	"github.com/action-state-group/capsule-cli/cli"
 	emit "github.com/action-state-group/capsule-emit/go"
+	"github.com/action-state-group/capsule-viewer/go/presentation"
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/report"
 	"github.com/spf13/cobra"
 )
 
@@ -319,14 +319,14 @@ func caseView(c *cobra.Command, p cli.Profile) (cli.Profile, error) {
 }
 
 // checkCaseBookBackfillOnly refuses, before anything is sealed, a Result over
-// one case book that reads backfill-only (report.ResultBackfillOnly, the
+// one case book that reads backfill-only (the viewer's BackfillOnly, the
 // page's Imported line) when the book holds no record whose Capsule is marked
 // backfilled (evidencebook#1519): the case set's rule (evidencebook#1227),
 // under which the holder's own records may sit beside the imported ones. It
 // reads no backfilled_entry: only `book migrate` writes those, into the
 // profile's own book, and it takes no --case.
 func checkCaseBookBackfillOnly(ctx context.Context, p cli.Profile, book *evidencebook.Book, artifacts cli.ArtifactStore, result []byte) error {
-	if !onCaseShelf(p) || !report.ResultBackfillOnly(result) {
+	if !onCaseShelf(p) || !presentation.BackfillOnly(result) {
 		return nil
 	}
 	// One imported record is enough, so a record whose Capsule cannot be read

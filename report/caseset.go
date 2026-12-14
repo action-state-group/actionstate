@@ -9,7 +9,6 @@ import (
 	"fmt"
 	htmlstd "html"
 	"io"
-	"math"
 	"sort"
 	"strings"
 	"time"
@@ -19,6 +18,7 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-cli/cli"
 	"github.com/action-state-group/capsule-cli/resultplugin"
+	"github.com/action-state-group/capsule-viewer/go/presentation"
 	"github.com/action-state-group/checkpointed-local-log/go/mmr"
 	"github.com/action-state-group/evidencebook"
 )
@@ -472,7 +472,7 @@ func CheckCaseSet(in CaseSetInput, key string) (CaseSetCoverage, error) {
 	// sit beside the imported ones: a Result reads backfill-only for the
 	// conversations the cases hold, so only a case with no imported record
 	// contradicts it (evidencebook#1227).
-	switch stated := ResultBackfillOnly(in.Result); {
+	switch stated := presentation.BackfillOnly(in.Result); {
 	case stated && !out.SourceBackfillOnly:
 		finding("the Result's coverage_report reads backfill-only, but a case of the set holds no record marked as imported")
 	case !stated && out.BackfillOnly:
@@ -759,53 +759,6 @@ type bundleCapsule struct {
 	ProvenanceMode *struct {
 		Mode string `json:"mode"`
 	} `json:"provenance_mode"`
-}
-
-// ResultBackfillOnly is capsule-viewer's reading of a Result as based only
-// on backfill (ts/src/core-strip.ts, backfillOnly; capsule-viewer#303): every
-// source of every requirement of coverage_report has contemporaneous_count
-// 0 and backfilled_count equal to its record_count, a whole number, and the
-// sources hold at least one record. The viewer draws the Imported line from
-// it, so a case set checks it against the records.
-func ResultBackfillOnly(result []byte) bool {
-	var doc struct {
-		CoverageReport *struct {
-			Requirements []map[string]json.RawMessage `json:"requirements"`
-		} `json:"coverage_report"`
-	}
-	if json.Unmarshal(result, &doc) != nil || doc.CoverageReport == nil || doc.CoverageReport.Requirements == nil {
-		return false
-	}
-	records := 0.0
-	for _, requirement := range doc.CoverageReport.Requirements {
-		raw, ok := requirement["sources"]
-		if !ok {
-			continue
-		}
-		var sources []map[string]any
-		if json.Unmarshal(raw, &sources) != nil || sources == nil {
-			return false
-		}
-		for _, source := range sources {
-			if source == nil {
-				return false
-			}
-			count, ok := source["record_count"].(float64)
-			if !ok || count < 0 || count != math.Trunc(count) || count > 1<<53-1 {
-				return false
-			}
-			contemporaneous, ok := source["contemporaneous_count"].(float64)
-			if !ok || contemporaneous != 0 {
-				return false
-			}
-			backfilled, ok := source["backfilled_count"].(float64)
-			if !ok || backfilled != count {
-				return false
-			}
-			records += count
-		}
-	}
-	return records > 0
 }
 
 // checkpointKeyID is a given holder key in the form an anchor's key id is
