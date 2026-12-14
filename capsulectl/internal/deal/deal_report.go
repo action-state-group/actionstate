@@ -581,11 +581,22 @@ func dealPageReport(b map[string]interface{}) map[string]interface{} {
 	return report
 }
 
-// dealThemeCSS is the deal page's theme: tokens only (the shell's --aac-*
-// custom properties). A receipt's layout is its module's own stylesheets.
+// dealThemeCSS is the deal page's theme: tokens (the shell's --aac-* custom
+// properties) and the colour scheme they follow. A receipt's layout is its
+// module's own stylesheets.
+//
+// The receipt modules' colours are light-dark() pairs that follow the scheme
+// the page declares, not the reader's setting, so a dark page background
+// needs `color-scheme: light dark` with it, or the receipt keeps its dark
+// text on it (evidencebook#1824). A browser without light-dark() cannot turn
+// the receipt's colours, so it keeps the whole page light. Paper is light, so
+// the dark tokens are for the screen only.
 const dealThemeCSS = `
 :root { --aac-page-width: 760px; --aac-gutter: 16px; --aac-fg: #1b1b1f; --aac-muted: #5d5d66; --aac-bg: #ffffff; --aac-line: #d9d9e0; }
-@media (prefers-color-scheme: dark) { :root { --aac-fg: #ececf1; --aac-muted: #a3a3ad; --aac-bg: #16161a; --aac-line: #34343c; } }
+@supports (color: light-dark(#000, #fff)) {
+:root { color-scheme: light dark; }
+@media screen and (prefers-color-scheme: dark) { :root { --aac-fg: #ececf1; --aac-muted: #a3a3ad; --aac-bg: #16161a; --aac-line: #34343c; } }
+}
 `
 
 // dealStepLine is one step in plain words, from the local store.

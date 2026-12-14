@@ -568,6 +568,9 @@ type pageView struct {
 	width, height int
 	mobile        bool
 	media         string // "" (screen) or "print"
+	// colorScheme is the reader's preferred colour scheme, "light" or
+	// "dark"; "" leaves the browser's own.
+	colorScheme string
 	// scriptsOff loads the page with JavaScript off, as a script-blocking
 	// viewer or a host's inline preview shows it.
 	scriptsOff bool
@@ -645,7 +648,11 @@ func (c *headlessChrome) load(t *testing.T, url string, view pageView) openedPag
 	}
 	require.NoError(t, c.call(s, "Emulation.setDeviceMetricsOverride", map[string]any{
 		"width": view.width, "height": view.height, "deviceScaleFactor": 1, "mobile": view.mobile}, nil))
-	require.NoError(t, c.call(s, "Emulation.setEmulatedMedia", map[string]any{"media": view.media}, nil))
+	emulated := map[string]any{"media": view.media}
+	if view.colorScheme != "" {
+		emulated["features"] = []map[string]any{{"name": "prefers-color-scheme", "value": view.colorScheme}}
+	}
+	require.NoError(t, c.call(s, "Emulation.setEmulatedMedia", emulated, nil))
 	if view.scriptsOff {
 		require.NoError(t, c.call(s, "Emulation.setScriptExecutionDisabled", map[string]any{"value": true}, nil))
 	}
