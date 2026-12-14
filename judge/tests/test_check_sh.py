@@ -25,7 +25,8 @@ FAST = ["unit", "hosted-unit", "hosted-image", "admission-engine", "live-engine"
         "ard-demo-unit", "tau2-live-unit"]
 HOSTED_SKIP = "hosted-image: skipped (no change under examples/ard outside its tests, as in CI)"
 E2E = ["ard-demo", "tau2-live"]
-GIT_ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+# the temporary repositories have no commit of this checkout's: CHECK_BASE (pre-push.sh sets it) and ASG_CHECK_BASE never reach them
+GIT_ENV = {**{k: v for k, v in os.environ.items() if k not in ("CHECK_BASE", "ASG_CHECK_BASE")}, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid", "GIT_CONFIG_GLOBAL": os.devnull,
            "GIT_CONFIG_NOSYSTEM": "1"}
 

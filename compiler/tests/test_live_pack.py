@@ -63,7 +63,14 @@ def base(name):
 
 
 def capsulectl():
-    return os.environ.get("CAPSULECTL") or shutil.which("capsulectl")
+    # CAPSULECTL names the build the jobs made, with its plugins, and is used as given; a capsulectl found on PATH
+    # counts only when it carries the contract plugin (one installed without it cannot run these tests)
+    if os.environ.get("CAPSULECTL"):
+        return os.environ["CAPSULECTL"]
+    found = shutil.which("capsulectl")
+    if found and subprocess.run([found, "contract", "--help"], capture_output=True).returncode == 0:
+        return found
+    return None
 
 
 class ScopeKind(unittest.TestCase):
