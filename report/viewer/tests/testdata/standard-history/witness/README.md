@@ -5,7 +5,7 @@ capsule-cli `e89c807ff7b3bfd5a069bd7e101aeb3e71349da5` (tag `v0.1.0-rc28`), by
 `examples/standard-history/cut_witness_fixtures.sh` on a scratch profile;
 `verify/<name>.json` is what `capsulectl verify --bundle` printed for it (all
 VALID). `cut.json` names the holder's keys and both commits; AAC's Python
-reference ran at `d89f4600d53fb17fcb15d28ff77723c9310d3c8e` (`ts/v0.13.0`).
+reference ran at `d89f4600d53fb17fcb15d28ff77723c9310d3c8e` (`ts/v0.13.0`). Its `evidencebook` member names the capsule-evidencebook that `cut_witness_fixtures.sh` now installs for the reference: `witness_cases.py` with it is byte-equal to the committed `witness_cases.json`, and a cut with it into a scratch directory gave 7 VALID bundles that read with the same visible fields (#1452); these bundles are not re-signed.
 
 **The Receipts are TEST-KEYED.** Each block's `as_of.receipts` comes from
 agent-action-capsule's `anchor-witness-v1` vectors (a byte copy is

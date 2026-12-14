@@ -1,0 +1,13 @@
+{
+  "set": "aac-standard-history-reader",
+  "status": "Conformance vectors for the input handling of the reference standard_history card checks (spec/standard-history-v0.md section 6): what Python, Go and TypeScript do with input the specification does not describe. Not a requirement of the specification.",
+  "spec": "spec/standard-history-v0.md",
+  "generator": "python/scripts/generate_standard_history_reader_vectors.py",
+  "files": [
+    {
+      "path": "vectors.json",
+      "sha256": "e95cc4986f5c5ed0ff7ef546e7a605a067366067332462c71e229053c586be78",
+      "count": 26
+    }
+  ]
+}

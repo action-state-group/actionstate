@@ -3,7 +3,7 @@
 and one x-standard-history/v0 block per bundle that cut_witness_fixtures.sh
 seals.
 
-  witness_cases.py AAC_PYTHON > witness_cases.json
+  python3 witness_cases.py > witness_cases.json
 
 The card is AAC's `person-3-months` vector re-derived with the reference
 `derive_card` over the anchor of AAC's anchor-witness-v1 vectors
@@ -27,8 +27,7 @@ ANCHOR_CASE = "pass-eddsa-time"
 
 
 def main() -> None:
-    sys.path.insert(0, sys.argv[1])
-    from agent_action_capsule.standard_history import check_card, derive_card, is_standard
+    from evidencebook.standard_history import check_card, derive_card, is_standard
 
     base = {c["id"]: c["inputs"] for c in json.loads((DATA / "vectors.json").read_text("utf8"))["cases"]}["person-3-months"]
     witness = {c["name"]: c for c in json.loads((DATA / "anchor-witness-v1.json").read_text("utf8"))["cases"]}

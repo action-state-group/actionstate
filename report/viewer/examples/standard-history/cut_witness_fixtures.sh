@@ -4,31 +4,35 @@
 # Cut the witnessed History card fixtures (capsule-viewer#183) with a real
 # capsulectl, as cut_fixtures.sh cuts the others, from witness_cases.py.
 #
-#   examples/standard-history/cut_witness_fixtures.sh CAPSULECTL CAPSULE_CLI_CHECKOUT AAC_CHECKOUT
+#   examples/standard-history/cut_witness_fixtures.sh CAPSULECTL CAPSULE_CLI_CHECKOUT
 #
 # Files written (tests/testdata/standard-history/witness/): one
 # <name>.bundle.json and verify/<name>.json per case, witness_cases.json, and
-# cut.json (the holder's keys and the commits capsulectl and AAC's Python
-# reference are at). The Receipts in the blocks are TEST-KEYED: AAC's
+# cut.json (the holder's keys, the commit capsulectl is at and the
+# capsule-evidencebook version the reference came from, installed by
+# evidencebook.sh into a scratch venv; CUT_OUT cuts elsewhere to compare). The Receipts in the blocks are TEST-KEYED: AAC's
 # anchor-witness-v1 vectors, whose witness keys derive from public labels and
 # whose anchor is a label digest (see witness_cases.py). No public witness is
-# contacted. Keys and capsule ids are fresh on every run. Needs bash, jq and
-# python3.
+# contacted. Keys and capsule ids are fresh on every run. Needs bash, jq,
+# python3 and network access (pip).
 set -euo pipefail
 
-usage="usage: cut_witness_fixtures.sh CAPSULECTL CAPSULE_CLI_CHECKOUT AAC_CHECKOUT"
+usage="usage: cut_witness_fixtures.sh CAPSULECTL CAPSULE_CLI_CHECKOUT"
 bin="$(cd "$(dirname "${1:?$usage}")" && pwd)/$(basename "$1")"
 cli="$(cd "${2:?$usage}" && pwd)"
-aac="$(cd "${3:?$usage}" && pwd)"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-out="$root/tests/testdata/standard-history/witness"
+# shellcheck source=evidencebook.sh
+source "$root/examples/standard-history/evidencebook.sh"
+out="${CUT_OUT:-$root/tests/testdata/standard-history/witness}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 export XDG_CONFIG_HOME="$work/config" HOME="$work/home"
 mkdir -p "$HOME" "$out/verify"
+out="$(CDPATH= cd "$out" && pwd)"
 capsulectl() { "$bin" "$@"; }
 
-python3 -I "$root/examples/standard-history/witness_cases.py" "$aac/python" >"$out/witness_cases.json"
+install_evidencebook "$work"
+"$ebpy" -I "$root/examples/standard-history/witness_cases.py" >"$out/witness_cases.json"
 
 cd "$work"
 producer="$(capsulectl key generate --output producer.seed | jq -r .public_key)"
@@ -64,5 +68,5 @@ for i in "${!names[@]}"; do
 done
 
 jq -n --arg producer "$producer" --arg checkpoint "$checkpoint" \
-  --arg commit "$(git -C "$cli" rev-parse HEAD)" --arg aac "$(git -C "$aac" rev-parse HEAD)" \
-  '{holder_key: $producer, checkpoint_key: $checkpoint, producer_commit: $commit, aac_commit: $aac}' >"$out/cut.json"
+  --arg commit "$(git -C "$cli" rev-parse HEAD)" --arg eb "$eb_version" \
+  '{holder_key: $producer, checkpoint_key: $checkpoint, producer_commit: $commit, evidencebook: $eb}' >"$out/cut.json"

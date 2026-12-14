@@ -7,7 +7,7 @@
 // - every committed capsulectl bundle under tests/testdata/standard-history
 //   (and witness/), through the stand-in context with capsulectl verify's real
 //   answer;
-// - every AAC vector (aac/vectors.json, vectors-3.json, vectors-4.json, vectors-5.json), as a
+// - every Standard History vector (vectors/standard-history-v0, all five files), as a
 //   card check and as a context (the vector's card disclosed on the root, its
 //   block in the bundle), as js-tests/standard_history_3_card.test.js builds it;
 // - in-memory edits that reach each branch of the reading (a block member it
@@ -124,12 +124,16 @@ function vectorContext(
   return { ...ctx, resolvedDisclosures: resolved };
 }
 
-const VECTOR_SETS = ["vectors", "vectors-3", "vectors-4", "vectors-5"].map(
-  (n) => ({
-    name: n,
-    set: readJson(join(DATA, "aac", `${n}.json`)),
-  }),
-);
+const VECTOR_SETS = [
+  "vectors",
+  "vectors-2",
+  "vectors-3",
+  "vectors-4",
+  "vectors-5",
+].map((n) => ({
+  name: n,
+  set: readJson(join(ROOT, "vectors", "standard-history-v0", `${n}.json`)),
+}));
 
 describe("the TS reading of a committed capsulectl bundle is the Python module's", () => {
   for (const [dir, label] of [
@@ -182,7 +186,9 @@ describe("the TS reading of each AAC vector as a bundle is the Python module's",
 });
 
 describe("each branch of the reading, as the Python module reads it", () => {
-  const base = (VECTOR_SETS[1]!.set.cases as Json[])[0].inputs;
+  const base = (
+    VECTOR_SETS.find((v) => v.name === "vectors-3")!.set.cases as Json[]
+  )[0].inputs;
   const branches: [string, Json, string][] = [
     [
       "a block member it does not know",

@@ -1803,10 +1803,8 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
       : undefined;
   // The card's own counting rule, for each row (V9). A card whose window or anchor this page cannot read counts every
   // row listed: the card's check, not this page, refuses such a card.
-  const policyWindow =
-    isObj(ext) && isObj(ext["policy"]) ? ext["policy"]["window"] : undefined;
-  const windowFrom =
-    derivation === "standard_history/1" ? policyWindow : card["window"];
+  // Every token counts over the card's own window (SH 5.1); the policy's is only compared with it (window_from_policy).
+  const windowFrom = card["window"];
   const anchorTime =
     isObj(ext) && isObj(ext["as_of"]) ? ext["as_of"]["anchor_time"] : undefined;
   let deals: CardDeal[] | undefined;
@@ -4618,7 +4616,7 @@ export function waitsForTimeStamp(
 
 /**
  * Whether the card counts `deal`, and if not, why: the one reading both card pages mark a row from (#1403).
- * `windowFrom` is the window the card counts over (the policy's under /1, else the card's own). A window or time this
+ * `windowFrom` is the window the card counts over: the card's own, whatever its token (SH 5.1). A window or time this
  * view cannot read leaves the row listed as counted: the card's own check is what refuses such a card.
  */
 function dealStanding(
@@ -4629,15 +4627,13 @@ function dealStanding(
 ): Pick<CardDeal, "counted" | "why" | "waiting"> {
   if (!isObj(windowFrom) || typeof anchorTime !== "string")
     return { counted: true };
-  const w =
-    windowFrom["all"] === true
-      ? { all: true }
-      : { months: windowFrom["months"] };
   try {
-    const why = dealLeftOutBy(deal as Json, derivation, w as Json, anchorTime);
-    if (why !== undefined) return { counted: false, why };
-    if (dealCounted(deal as Json, derivation, w as Json, anchorTime))
+    // dealCounted refuses a window it cannot read first, so no malformed window labels a row.
+    const w = windowFrom as Json;
+    if (dealCounted(deal as Json, derivation, w, anchorTime))
       return { counted: true };
+    const why = dealLeftOutBy(deal as Json, derivation, w, anchorTime);
+    if (why !== undefined) return { counted: false, why };
     // Only when the missing time is all that leaves it out: without it the deal would count.
     return waitsForTimeStamp(deal, derivation, windowFrom, anchorTime)
       ? { counted: false, waiting: true }
@@ -4684,12 +4680,8 @@ function moduleCardObject(mc: ModuleCard): CardObject {
   const oc = isObj(card["outcomes"]) ? card["outcomes"] : {};
   const nc = isObj(card["not_counted"]) ? card["not_counted"] : {};
   const asOf = mc.asOf?.["anchor_time"];
-  // A /1 card counts over its policy's window; the card's own says the same only once that check passed.
-  const windowFrom =
-    card["derivation"] !== "standard_history/1" ||
-    mc.frame.properties?.window_from_policy === "PASS"
-      ? card["window"]
-      : undefined;
+  // Every token counts over the card's own window (SH 5.1).
+  const windowFrom = card["window"];
   const deals =
     mc.deals === undefined
       ? undefined

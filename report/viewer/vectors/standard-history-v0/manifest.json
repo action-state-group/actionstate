@@ -10,6 +10,21 @@
       "count": 12
     },
     {
+      "path": "vectors-3.json",
+      "sha256": "fe076a8249d76e3eaa35ebd0d97cd361bb72e6680a286e51058b286fad622df6",
+      "count": 27
+    },
+    {
+      "path": "vectors-4.json",
+      "sha256": "21143e7bc1f3d6d9605882870be3077503fd156145d14f00ad43999b0b15eabf",
+      "count": 8
+    },
+    {
+      "path": "vectors-5.json",
+      "sha256": "1046f4b2deb3a91baa0f76bf378b537e5b2e56aeece66c0843bf669c5db60e79",
+      "count": 11
+    },
+    {
       "path": "vectors.json",
       "sha256": "b1fbc5de68e69dee59f4da522f9dbe78e0d76ba57ef09e113f44aab6c9637bfc",
       "count": 30

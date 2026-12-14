@@ -148,7 +148,9 @@ describe("the History view's own build", () => {
     expect(sum).toBe(
       `${createHash("sha256").update(iife).digest("hex")}  history-view.iife.js\n`,
     );
-    const context: Record<string, unknown> = {};
+    // The History view reads a strict-decoded number by its spelling (JsonNumber), which loads the package's JSON module;
+    // TextEncoder is a browser global the page has.
+    const context: Record<string, unknown> = { TextEncoder, TextDecoder };
     runInNewContext(iife, context);
     const view = context.HistoryView as Record<string, unknown>;
     for (const name of [

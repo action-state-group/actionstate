@@ -6,7 +6,7 @@ Every `*.bundle.json` here (the `/1` ones) was written by a real capsulectl, bui
 capsule-cli `f19729c15c88e8eba5e11cf62954c99cdc0f25d2` (main), by
 `examples/standard-history/cut_fixtures.sh` on a scratch profile, and
 `verify/<name>.json` is what `capsulectl verify --bundle` printed for it:
-every file is VALID. `cut.json` names the holder's keys and the two commits.
+every file is VALID. `cut.json` names the holder's keys and the two commits. Its `evidencebook` member names the capsule-evidencebook that `cut_fixtures.sh` now installs for the reference (`evidencebook.standard_history`, `evidencebook.sh`): its `cases.py` output is byte-equal to the committed `cases.json` (cases, cards and blocks, which AAC's reference at `aac_commit` first produced), and a cut with it into a scratch directory gave 16 VALID bundles that read with the same visible fields (#1452). These bundles are not re-signed, so their keys are the ones `cut.json` names.
 
 Each bundle's root record carries one card as its `agent_input` (the payload
 `capsulectl seal` takes) and an `x-standard-history/v0` block in its
@@ -27,10 +27,8 @@ The negatives (`neg-*`) are cards the holder signed that are not standard
 cards. AAC's `percentage-fraction` is not among them: capsulectl seals no
 float, so that card is tested only as a vector.
 
-`aac/vectors.json` is a byte copy of agent-action-capsule's
-`vectors/standard-history-v0/vectors.json` at `1037a1c` (sha256
-`4126c66efaa5f5c94fa473432752f1eb596439a190476bd3799204afe3cb43c5`, as AAC's
-`manifest.json` names it). js-tests run every vector through the module's
+`aac/vectors.json` is a byte copy of evidencebook's `testdata/standard-history-v0/vectors.json` at `053b7f3bbd1da720a3042e008ec09b8302f494cf` (sha256
+`b1fbc5de68e69dee59f4da522f9dbe78e0d76ba57ef09e113f44aab6c9637bfc`, as its `manifest.json` names it; the same file as `vectors/standard-history-v0/vectors.json`). It replaces agent-action-capsule's copy at `1037a1c`, which counted a /1 card over the policy's window. js-tests run every vector through the module's
 check. Every digest in it is a label digest, for those vectors only.
 
 ## standard_history/5 (capsule-viewer#372)

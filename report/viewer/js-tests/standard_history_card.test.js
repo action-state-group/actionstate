@@ -86,9 +86,9 @@ describe("the script and its manifest", () => {
 });
 
 describe("the check is AAC's reference check_card (agent-action-capsule vectors/standard-history-v0)", () => {
-  it("is the byte copy AAC's manifest names", () => {
-    expect(sha256(VECTORS_BYTES)).toBe("4126c66efaa5f5c94fa473432752f1eb596439a190476bd3799204afe3cb43c5");
-    expect(VECTORS.cases).toHaveLength(28);
+  it("is the byte copy evidencebook's manifest names (testdata/standard-history-v0 at 053b7f3b)", () => {
+    expect(sha256(VECTORS_BYTES)).toBe("b1fbc5de68e69dee59f4da522f9dbe78e0d76ba57ef09e113f44aab6c9637bfc");
+    expect(VECTORS.cases).toHaveLength(30);
   });
   const { api } = load();
   for (const c of VECTORS.cases) {
@@ -177,13 +177,13 @@ describe("the committed bundles (capsulectl, VALID)", () => {
     expect(JSON.stringify(m)).not.toContain(b.extensions[EXT].deals[0].deal);
     expect(pageText(renderAll(l, m))).not.toContain(b.extensions[EXT].deals[0].deal);
   });
-  it("deal entries without the policy say what is missing, never that the page holds no entries", () => {
+  it("deal entries without the snapshot say what is missing, never that the page holds no entries", () => {
     const b = bundleOf("person-own");
-    delete b.extensions[EXT].policy;
+    delete b.extensions[EXT].as_of;
     const m = modelOf(l, contextOf("person-own", b));
     expect(m.properties.counts_recompute).toBe("NOT_CHECKED");
     expect(renderAll(l, m).L0.querySelector("[data-sh-counts]").textContent).toBe(
-      "This copy carries the deal entries but not the policy, so the counts were not recounted: they are the holder's own statement.");
+      "This copy carries the deal entries but not the snapshot's time, so the counts were not recounted: they are the holder's own statement.");
   });
   it("says the snapshot covers the card only when the root record's own membership holds", () => {
     const ctx = contextOf("person-shared");

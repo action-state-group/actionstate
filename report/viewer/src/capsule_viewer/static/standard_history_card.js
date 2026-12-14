@@ -123,6 +123,8 @@
   }
   var BAND_KEYS = ["currency", "decade"];
   var MAX_COUNT = 9007199254740991; // 2^53 - 1
+  // The deepest nesting of arrays and objects a card is read at: the 128 levels AAC's decoders refuse (vectors/json-nesting).
+  var MAX_NESTING_DEPTH = 128;
 
   var HEX64 = /^[0-9a-f]{64}$/;
   var MONTH = /^[0-9]{4}-(?:0[1-9]|1[0-2])$/;
@@ -147,8 +149,25 @@
   }
   function subset(a, b) { return a.every(function (x) { return has(b, x); }); }
 
-  // Python's == on JSON values: numbers by value, objects by member set, arrays in order.
+  // Whether `value` nests arrays and objects past MAX_NESTING_DEPTH. Iterative, so it never overflows the stack.
+  function nestedTooDeep(value) {
+    var stack = [[value, 0]];
+    while (stack.length !== 0) {
+      var item = stack.pop(), node = item[0], depth = item[1], children;
+      if (Array.isArray(node)) children = node;
+      else if (node !== null && typeof node === "object") children = Object.keys(node).map(function (k) { return node[k]; });
+      else continue;
+      if (depth >= MAX_NESTING_DEPTH) return true;
+      for (var i = 0; i < children.length; i += 1) stack.push([children[i], depth + 1]);
+    }
+    return false;
+  }
+
+  // Python's == on JSON values: numbers by value (a boolean is 0 or 1), objects by member set, arrays in order.
   function equal(a, b) {
+    var x = typeof a === "boolean" ? Number(a) : typeof a === "number" ? a : undefined;
+    var y = typeof b === "boolean" ? Number(b) : typeof b === "number" ? b : undefined;
+    if (x !== undefined || y !== undefined) return x === y;
     if (Array.isArray(a) || Array.isArray(b)) {
       return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every(function (x, i) { return equal(x, b[i]); });
     }
@@ -441,8 +460,12 @@
       numbers(decades, []).every(function (n) { return integral(n, -MAX_COUNT); });
   }
 
-  function sum(list, f) { return list.reduce(function (s, x) { return s + f(x); }, 0); }
-  function partitions(t, parts) { return own(t, "of") && sum(parts, function (p) { return t[p]; }) === t.of; }
+  // Exact sums over counts already checked integral (a sum may pass 2^53).
+  function big(v) { return BigInt(v); }
+  function sum(list, f) { return list.reduce(function (s, x) { return s + big(f(x)); }, 0n); }
+  function partitions(t, parts) { return own(t, "of") && sum(parts, function (p) { return t[p]; }) === big(t.of); }
+  // A window with its month count as an integer.
+  function whole(w) { return own(w, "all") ? { all: true } : { months: Math.trunc(w.months) }; }
 
   // SH 4 "Denominators" (under /3, 11.6). Run only on a card whose form and counts are PASS.
   function denominator(card, derivation) {
@@ -452,34 +475,34 @@
       var name = tallies[i][0], t = card[name];
       if (!own(t, "of")) return false;
       if (name === "class_missing" || name === "remedied" || name === "not_honoured" || name === "local_times" || name === "shop_preauth") {
-        if (t.count > t.of) return false;
+        if (big(t.count) > big(t.of)) return false;
       } else if (!partitions(t, tallies[i][1])) return false;
     }
-    var counted = card.in_window.counted;
-    if (["class_missing", "outcomes", "roles", "happened"].some(function (n) { return card[n].of !== counted; })) return false;
+    var counted = big(card.in_window.counted);
+    if (["class_missing", "outcomes", "roles", "happened"].some(function (n) { return big(card[n].of) !== counted; })) return false;
     if (derivation === DERIVATION_5) {
       // SH 14: every deal in the window is counted, and a shop purchase carries a class, so it is not in class_missing.
-      if (card.in_window.not_counted !== 0 || card.shop_preauth.of !== counted || card.shop_preauth.count + card.class_missing.count > counted) return false;
+      if (big(card.in_window.not_counted) !== 0n || big(card.shop_preauth.of) !== counted || big(card.shop_preauth.count) + big(card.class_missing.count) > counted) return false;
     }
-    if (v3 && (card.local_times.of !== counted || (derivation === DERIVATION_3 && card.not_counted.of !== card.in_window.not_counted))) return false;
-    if (card.bands.some(function (band) { return !partitions(band, OUTCOMES) || band.of < 1; })) return false;
+    if (v3 && (big(card.local_times.of) !== counted || (derivation === DERIVATION_3 && big(card.not_counted.of) !== big(card.in_window.not_counted)))) return false;
+    if (card.bands.some(function (band) { return !partitions(band, OUTCOMES) || big(band.of) < 1n; })) return false;
     // SH 4: on a /2 or /3 card the bands and `unpriced` together partition the outcomes.
     var priced = card.bands.slice();
     if (derivation !== DERIVATION) {
       if (!partitions(card.unpriced, OUTCOMES)) return false;
       priced.push(card.unpriced);
     }
-    if (["of"].concat(OUTCOMES).some(function (o) { return sum(priced, function (b) { return b[o]; }) !== card.outcomes[o]; })) return false;
+    if (["of"].concat(OUTCOMES).some(function (o) { return sum(priced, function (b) { return b[o]; }) !== big(card.outcomes[o]); })) return false;
     if (v3) {
       // SH 11.4: a did_not_hold deal is in at most one of the two counts.
-      var dnh = card.outcomes.did_not_hold;
-      if (["remedied", "not_honoured"].some(function (n) { return card[n].of !== dnh; }) || card.remedied.count + card.not_honoured.count > dnh) return false;
+      var dnh = big(card.outcomes.did_not_hold);
+      if (["remedied", "not_honoured"].some(function (n) { return big(card[n].of) !== dnh; }) || big(card.remedied.count) + big(card.not_honoured.count) > dnh) return false;
     }
     return SIDES.every(function (side) {
       var d = card.disputes[side];
       if (!own(d, "of")) return false;
       if (!partitions(d.by_outcome, DISPUTE_OUTCOMES) || !partitions(d.by_forum, FORUMS)) return false;
-      return d.by_outcome.of === d.of && d.by_forum.of === d.of;
+      return big(d.by_outcome.of) === big(d.of) && big(d.by_forum.of) === big(d.of);
     });
   }
 
@@ -491,24 +514,29 @@
   // optional (null or undefined); a property that needs a missing one is
   // NOT_CHECKED. Throws InputError on a malformed input, never on a malformed card.
   // `derivation` is the token the card is checked under (standard_history/1 when omitted).
-  function checkCard(card, policy, asOf, deals, derivation) {
+  function checkCard(cardIn, policy, asOf, deals, derivation) {
     if (derivation === undefined) derivation = DERIVATION;
     if (!has([DERIVATION, DERIVATION_2, DERIVATION_3, DERIVATION_4, DERIVATION_5], derivation)) throw new InputError("not a standard_history token: " + JSON.stringify(derivation));
+    // A card nested deeper than the shared 128-level limit reads as no card.
+    var parsed = !nestedTooDeep(cardIn);
+    var card = parsed ? cardIn : null;
     var p = {};
     p.card_form = status(cardForm(card, derivation));
-    p.counts_integral = status(countsIntegral(card));
+    p.counts_integral = status(parsed && countsIntegral(card));
     p.denominator = p.card_form === "PASS" && p.counts_integral === "PASS" ? status(denominator(card, derivation)) : "NOT_CHECKED";
     if (policy === null || policy === undefined) {
       p.window_from_policy = "NOT_CHECKED";
     } else {
+      if (!isObj(policy)) throw new InputError("the policy is not an object");
       if (!policyWindow(policy.window)) throw new InputError("not a policy window: " + JSON.stringify(policy.window));
-      p.window_from_policy = status(isObj(card) && windowForm(card.window) && equal(card.window, policy.window) && card.policy === policy.digest);
+      p.window_from_policy = status(isObj(card) && windowForm(card.window) && equal(card.window, policy.window) && equal(card.policy, policy.digest));
     }
     if (asOf === null || asOf === undefined) {
       p.as_of = "NOT_CHECKED";
     } else {
+      if (!isObj(asOf)) throw new InputError("as_of is not an object");
       time(asOf.first_checkpoint_time);
-      var ok = isObj(card) && card.anchor === asOf.anchor && card.since === asOf.first_checkpoint_time.slice(0, 7);
+      var ok = isObj(card) && equal(card.anchor, asOf.anchor) && card.since === asOf.first_checkpoint_time.slice(0, 7);
       if (shelf(derivation)) {
         // SH 11.1, 11.7: the coverage start's month is the card's, and the anchor is at or after it.
         time(asOf.coverage_start_time);
@@ -517,16 +545,13 @@
       }
       p.as_of = status(ok);
     }
-    // /1 recounts over the policy's window as this page always has; /2 and /3 over the card's own window, as the reference does (it needs no policy).
-    var policyHeld = derivation !== DERIVATION || (policy !== null && policy !== undefined);
-    var ready = deals !== null && deals !== undefined && policyHeld && asOf !== null && asOf !== undefined &&
+    // Every token recounts over the card's own window (SH 5.1) and needs no policy; the policy's window is only compared with it.
+    var ready = deals !== null && deals !== undefined && asOf !== null && asOf !== undefined &&
       ["card_form", "counts_integral", "denominator"].every(function (k) { return p[k] === "PASS"; });
     if (!ready) {
       p.counts_recompute = "NOT_CHECKED";
     } else {
-      var from = derivation === DERIVATION ? policy.window : card.window;
-      var window = own(from, "all") ? { all: true } : { months: from.months };
-      var derived = counts(deals, window, time(asOf.anchor_time), derivation);
+      var derived = counts(deals, whole(card.window), time(asOf.anchor_time), derivation);
       p.counts_recompute = status(keys(derived).every(function (k) { return equal(card[k], derived[k]); }));
     }
     return p;
@@ -699,7 +724,7 @@
     var first = ["card_form", "counts_integral"].every(function (k) { return properties[k] === "PASS"; });
     var skipped = [];
     if (!first) skipped.push("denominator");
-    if (held.policy && held.as_of && held.deals && !(first && properties.denominator === "PASS")) skipped.push("counts_recompute");
+    if (held.as_of && held.deals && !(first && properties.denominator === "PASS")) skipped.push("counts_recompute");
     if (!isStandard(properties)) {
       return { state: "refused", own: ownCopy, properties: properties, held: held, witnessIn: witnessIn, registerIn: registerIn, skipped: skipped, fails: PROPERTIES.filter(function (p) { return properties[p] === "FAIL"; }) };
     }
@@ -989,8 +1014,8 @@
       ];
     var v3 = shelf(c.derivation);
     var recounted = v3 ? m.entriesMatch : m.properties.counts_recompute === "PASS";
-    // A /3 recount needs the snapshot's time but not the policy (it counts over the card's own window).
-    var missing = (shelf(c.derivation) ? ["as_of"] : ["policy", "as_of"]).filter(function (k) { return !m.held[k]; }).map(function (k) { return words("checks.not_held." + k); });
+    // A recount needs the snapshot's time but not the policy (every token counts over the card's own window).
+    var missing = ["as_of"].filter(function (k) { return !m.held[k]; }).map(function (k) { return words("checks.not_held." + k); });
     var statementText = recounted ? words(v3 ? "counts.entries.v3" : "counts.recomputed")
       : m.held.deals ? words("counts.statement.entries", { what: missing.join(", ") }) : words("counts.statement");
     var statement = el(doc, "p", { class: "cv-muted", "data-sh-counts": recounted ? (v3 ? "entries" : "recomputed") : "statement" }, [statementText]);

@@ -14,7 +14,10 @@
  * every fixture. This file has no words and no DOM: the model carries raw
  * values, and the History view words them.
  */
-import type { VerifiedBundleContext } from "@action-state-group/agent-action-capsule";
+import {
+  JsonNumber,
+  type VerifiedBundleContext,
+} from "@action-state-group/agent-action-capsule";
 
 // The card and its block are JSON read at run time; every member is checked
 // before it is trusted, so `any` here stands for "unchecked JSON".
@@ -42,14 +45,14 @@ export function shelf(d: unknown): boolean {
 }
 
 /** The six card properties of SH 6, in order. */
-export const CARD_PROPERTIES = [
+export const CARD_PROPERTIES = Object.freeze([
   "card_form",
   "counts_integral",
   "denominator",
   "window_from_policy",
   "as_of",
   "counts_recompute",
-] as const;
+] as const);
 export type CardProperty = (typeof CARD_PROPERTIES)[number];
 export type PropertyStatus = "PASS" | "FAIL" | "NOT_CHECKED";
 export type CardProperties = Record<CardProperty, PropertyStatus>;
@@ -181,6 +184,9 @@ function membersOf(derivation: string): string[] {
 }
 const BAND_KEYS = ["currency", "decade"];
 const MAX_COUNT = 9007199254740991; // 2^53 - 1
+const INTEGER_SPELLING = /^-?(?:0|[1-9][0-9]*)$/u;
+// The deepest nesting of arrays and objects a card is read at: the same 128 levels AAC's decoders refuse (vectors/json-nesting).
+const MAX_NESTING_DEPTH = 128;
 
 const HEX64 = /^[0-9a-f]{64}$/u;
 const MONTH = /^[0-9]{4}-(?:0[1-9]|1[0-2])$/u;
@@ -202,8 +208,46 @@ const InputError = StandardHistoryInputError;
 const own = (o: Json, k: string): boolean =>
   Object.prototype.hasOwnProperty.call(o, k);
 const isObj = (v: unknown): v is Record<string, Json> =>
-  v !== null && typeof v === "object" && !Array.isArray(v);
-const isNumber = (v: unknown): v is number => typeof v === "number";
+  v !== null &&
+  typeof v === "object" &&
+  !Array.isArray(v) &&
+  !(v instanceof JsonNumber);
+// A JSON number (never a boolean), as Python's _is_number. A strict decode keeps a number's spelling as a JsonNumber.
+const isNumber = (v: unknown): v is number | JsonNumber =>
+  typeof v === "number" || v instanceof JsonNumber;
+const numberOf = (v: number | JsonNumber): number =>
+  typeof v === "number" ? v : Number(v.raw);
+// Whether a number is a JSON integer, as Python's int: a JsonNumber by its spelling, so 2.0 is not one.
+function isIntegerNumber(v: unknown): boolean {
+  if (typeof v === "number") return Number.isInteger(v);
+  return v instanceof JsonNumber && INTEGER_SPELLING.test(v.raw);
+}
+const show = (v: unknown): string => {
+  try {
+    return JSON.stringify(v instanceof JsonNumber ? v.raw : v) ?? String(v);
+  } catch {
+    return String(v);
+  }
+};
+/** Whether `value` nests arrays and objects past MAX_NESTING_DEPTH. Iterative, so it never overflows the stack. */
+function nestedTooDeep(value: unknown): boolean {
+  const stack: [unknown, number][] = [[value, 0]];
+  while (stack.length !== 0) {
+    const [node, depth] = stack.pop()!;
+    let children: readonly unknown[];
+    if (Array.isArray(node)) children = node;
+    else if (
+      node !== null &&
+      typeof node === "object" &&
+      !(node instanceof JsonNumber)
+    )
+      children = Object.values(node as Record<string, unknown>);
+    else continue;
+    if (depth >= MAX_NESTING_DEPTH) return true;
+    for (const child of children) stack.push([child, depth + 1]);
+  }
+  return false;
+}
 const has = (list: readonly unknown[], v: unknown): boolean =>
   list.indexOf(v) >= 0;
 const keys = (o: object): string[] => Object.keys(o);
@@ -215,14 +259,28 @@ function subset(a: readonly unknown[], b: readonly unknown[]): boolean {
   return a.every((x) => has(b, x));
 }
 
-// Python's == on JSON values: numbers by value, objects by member set, arrays in order.
+// Python's == on JSON values: numbers by value (a boolean is 0 or 1), objects by member set, arrays in order.
 function equal(a: Json, b: Json): boolean {
+  // An integer spelled past 2^53 is exact (Python's int), so it is compared as a bigint, which JavaScript orders
+  // against a number by value.
+  const scalar = (v: unknown): number | bigint | undefined =>
+    typeof v === "boolean"
+      ? Number(v)
+      : v instanceof JsonNumber && INTEGER_SPELLING.test(v.raw)
+        ? BigInt(v.raw)
+        : isNumber(v)
+          ? numberOf(v)
+          : undefined;
+  const x = scalar(a);
+  const y = scalar(b);
+  if (x !== undefined || y !== undefined)
+    return x !== undefined && y !== undefined && !(x < y) && !(x > y);
   if (Array.isArray(a) || Array.isArray(b))
     return (
       Array.isArray(a) &&
       Array.isArray(b) &&
       a.length === b.length &&
-      a.every((x, i) => equal(x, b[i]))
+      a.every((v, i) => equal(v, b[i]))
     );
   if (isObj(a) || isObj(b))
     return (
@@ -309,7 +367,11 @@ export function windowStart(anchor: CardTime, months: number): CardTime | null {
 function inWindow(agreedAt: CardTime, window: Json, anchor: CardTime): boolean {
   if (compare(agreedAt, anchor) > 0) return false;
   if (window.all === true) return true;
-  const start = windowStart(anchor, window.months);
+  // A month count read with its spelling (a JsonNumber) is its value; anything else is left to windowStart as given.
+  const months = isNumber(window.months)
+    ? Math.trunc(numberOf(window.months))
+    : window.months;
+  const start = windowStart(anchor, months);
   return start === null || compare(agreedAt, start) >= 0;
 }
 
@@ -323,6 +385,9 @@ export function dealCounted(
   window: Json,
   anchorTime: string,
 ): boolean {
+  // A window that is not a whole-month policy window is the caller's error, as a time that is not an IP 5.2 time is.
+  if (!policyWindow(window))
+    throw new InputError(`not a policy window: ${show(window)}`);
   if (dealLeftOutBy(deal, derivation, window, anchorTime) !== undefined)
     return false;
   return !(derivation === DERIVATION_3 && own(deal, "left_out"));
@@ -351,11 +416,9 @@ function decade(amount: Json): number | null {
     throw new InputError(
       `amount value is not an exact integer string: ${JSON.stringify(value)}`,
     );
-  if (!Number.isInteger(scale) || scale < 0 || scale > 255)
-    throw new InputError(
-      `amount assetScale out of range: ${JSON.stringify(scale)}`,
-    );
-  return value === "0" ? null : value.length - scale - 1;
+  if (!isIntegerNumber(scale) || numberOf(scale) < 0 || numberOf(scale) > 255)
+    throw new InputError(`amount assetScale out of range: ${show(scale)}`);
+  return value === "0" ? null : value.length - numberOf(scale) - 1;
 }
 
 // SH 11.2: a row result, with value and remedy exactly where the status carries them, and local only as true.
@@ -520,14 +583,22 @@ function zero(parts: string[]): Record<string, number> {
   return t;
 }
 
+// A band's decade: exact for an integer (a JsonNumber past 2^53 too), else its value. JavaScript compares a bigint and a
+// number by their mathematical values, infinities included, as Python orders an int and a float.
+function decadeKey(v: Json): number | bigint | null {
+  if (v === null) return null;
+  return v instanceof JsonNumber && INTEGER_SPELLING.test(v.raw)
+    ? BigInt(v.raw)
+    : numberOf(v);
+}
+
 // SH 4: by currency (code point order), then decade, the zero-amount band first.
 function bandOrder(a: Json, b: Json): number {
   if (a.currency !== b.currency) return a.currency < b.currency ? -1 : 1;
-  if ((a.decade === null) !== (b.decade === null))
-    return a.decade === null ? -1 : 1;
-  const x = a.decade === null ? 0 : a.decade;
-  const y = b.decade === null ? 0 : b.decade;
-  return x === y ? 0 : x < y ? -1 : 1;
+  const x = decadeKey(a.decade);
+  const y = decadeKey(b.decade);
+  if (x === null || y === null) return x === y ? 0 : x === null ? -1 : 1;
+  return x < y ? -1 : x > y ? 1 : 0;
 }
 
 // The tallies SH 5 (under /3, 11) derives from the deal entries.
@@ -638,14 +709,26 @@ function counts(
 function windowForm(w: Json): boolean {
   if (!isObj(w)) return false;
   if (sameSet(keys(w), ["all"])) return w.all === true;
-  return sameSet(keys(w), ["months"]) && isNumber(w.months) && w.months >= 1;
+  return (
+    sameSet(keys(w), ["months"]) &&
+    isNumber(w.months) &&
+    numberOf(w.months) >= 1
+  );
 }
 
+// A policy's window: a card's window form, with a whole number of months.
 function policyWindow(w: Json): boolean {
-  return (
-    windowForm(w) &&
-    (own(w, "all") || (Number.isInteger(w.months) && w.months <= MAX_COUNT))
-  );
+  if (!windowForm(w)) return false;
+  if (own(w, "all")) return true;
+  const months = numberOf(w.months);
+  return Number.isInteger(months) && months <= MAX_COUNT;
+}
+
+// A window with its month count as an integer (3.0 is 3, as JCS writes it).
+function whole(w: Json): Json {
+  return own(w, "all")
+    ? { all: true }
+    : { months: Math.trunc(numberOf(w.months)) };
 }
 
 // SH 6 card_form: exactly the tally's parts, each a number, and optionally `of`.
@@ -716,15 +799,19 @@ function cardForm(card: Json, derivation: string): boolean {
   });
 }
 
-function numbers(v: Json, out: number[]): number[] {
+function numbers(
+  v: Json,
+  out: (number | JsonNumber)[],
+): (number | JsonNumber)[] {
   if (Array.isArray(v)) for (const x of v) numbers(x, out);
   else if (isObj(v)) for (const k of keys(v)) numbers(v[k], out);
   else if (isNumber(v)) out.push(v);
   return out;
 }
 
-function integral(n: number, low: number): boolean {
-  return Number.isInteger(n) && n >= low && n <= MAX_COUNT;
+function integral(n: number | JsonNumber, low: number): boolean {
+  const v = numberOf(n);
+  return Number.isInteger(v) && v >= low && v <= MAX_COUNT;
 }
 
 // SH 6: every number an integer of at most 2^53 - 1 in magnitude, and 0 or more except a band's decade.
@@ -748,11 +835,13 @@ function countsIntegral(card: Json): boolean {
   );
 }
 
-function sum(list: Json[], f: (x: Json) => number): number {
-  return list.reduce((s: number, x: Json) => s + f(x), 0);
+// Exact sums over counts already checked integral (a sum may pass 2^53).
+const big = (v: Json): bigint => BigInt(numberOf(v));
+function sum(list: Json[], f: (x: Json) => Json): bigint {
+  return list.reduce((s: bigint, x: Json) => s + big(f(x)), 0n);
 }
 function partitions(t: Json, parts: string[]): boolean {
-  return own(t, "of") && sum(parts, (p) => t[p]) === t.of;
+  return own(t, "of") && sum(parts, (p) => t[p]) === big(t.of);
 }
 
 // SH 4 "Denominators" (under /3, 11.6). Run only on a card whose form and counts are PASS.
@@ -768,33 +857,35 @@ function denominator(card: Json, derivation: string): boolean {
       name === "local_times" ||
       name === "shop_preauth"
     ) {
-      if (t.count > t.of) return false;
+      if (big(t.count) > big(t.of)) return false;
     } else if (!partitions(t, parts)) return false;
   }
-  const counted = card.in_window.counted;
+  const counted = big(card.in_window.counted);
   if (
     ["class_missing", "outcomes", "roles", "happened"].some(
-      (n) => card[n].of !== counted,
+      (n) => big(card[n].of) !== counted,
     )
   )
     return false;
   // SH 14: every deal in the window is counted, and a shop purchase carries a class, so it is not in class_missing.
   if (
     derivation === DERIVATION_5 &&
-    (card.in_window.not_counted !== 0 ||
-      card.shop_preauth.of !== counted ||
-      card.shop_preauth.count + card.class_missing.count > counted)
+    (big(card.in_window.not_counted) !== 0n ||
+      big(card.shop_preauth.of) !== counted ||
+      big(card.shop_preauth.count) + big(card.class_missing.count) > counted)
   )
     return false;
   if (
     v3 &&
-    (card.local_times.of !== counted ||
+    (big(card.local_times.of) !== counted ||
       (derivation === DERIVATION_3 &&
-        card.not_counted.of !== card.in_window.not_counted))
+        big(card.not_counted.of) !== big(card.in_window.not_counted)))
   )
     return false;
   if (
-    card.bands.some((band: Json) => !partitions(band, OUTCOMES) || band.of < 1)
+    card.bands.some(
+      (band: Json) => !partitions(band, OUTCOMES) || big(band.of) < 1n,
+    )
   )
     return false;
   // SH 4: on a /2 or /3 card the bands and `unpriced` together partition the outcomes.
@@ -806,15 +897,15 @@ function denominator(card: Json, derivation: string): boolean {
   if (
     ["of"]
       .concat(OUTCOMES)
-      .some((o) => sum(priced, (b) => b[o]) !== card.outcomes[o])
+      .some((o) => sum(priced, (b) => b[o]) !== big(card.outcomes[o]))
   )
     return false;
   if (v3) {
     // SH 11.4: a did_not_hold deal is in at most one of the two counts.
-    const dnh = card.outcomes.did_not_hold;
+    const dnh = big(card.outcomes.did_not_hold);
     if (
-      ["remedied", "not_honoured"].some((n) => card[n].of !== dnh) ||
-      card.remedied.count + card.not_honoured.count > dnh
+      ["remedied", "not_honoured"].some((n) => big(card[n].of) !== dnh) ||
+      big(card.remedied.count) + big(card.not_honoured.count) > dnh
     )
       return false;
   }
@@ -826,7 +917,9 @@ function denominator(card: Json, derivation: string): boolean {
       !partitions(d.by_forum, FORUMS)
     )
       return false;
-    return d.by_outcome.of === d.of && d.by_forum.of === d.of;
+    return (
+      big(d.by_outcome.of) === big(d.of) && big(d.by_forum.of) === big(d.of)
+    );
   });
 }
 
@@ -839,10 +932,14 @@ const status = (ok: boolean): PropertyStatus => (ok ? "PASS" : "FAIL");
  * deal entry at the anchor), each optional (null or undefined); a property
  * that needs a missing one is NOT_CHECKED. Throws
  * {@link StandardHistoryInputError} on a malformed input, never on a malformed
- * card. `derivation` is the token the card is checked under.
+ * card. `derivation` is the token the card is checked under. A card nested
+ * deeper than the shared 128-level limit reads as no card. The counts are
+ * recomputed over the card's own window, whatever the token; the policy's
+ * window is only compared with it (`window_from_policy`). A number read
+ * with its spelling (a strict JSON decode's JsonNumber) tells 2 from 2.0.
  */
 export function checkCard(
-  card: Json,
+  cardIn: Json,
   policy: Json,
   asOf: Json,
   deals: Json,
@@ -857,9 +954,11 @@ export function checkCard(
     throw new InputError(
       `not a standard_history token: ${JSON.stringify(derivation)}`,
     );
+  const parsed = !nestedTooDeep(cardIn);
+  const card: Json = parsed ? cardIn : null;
   const p = {} as Record<CardProperty, PropertyStatus>;
   p.card_form = status(cardForm(card, derivation));
-  p.counts_integral = status(countsIntegral(card));
+  p.counts_integral = status(parsed && countsIntegral(card));
   p.denominator =
     p.card_form === "PASS" && p.counts_integral === "PASS"
       ? status(denominator(card, derivation))
@@ -867,24 +966,24 @@ export function checkCard(
   if (policy === null || policy === undefined) {
     p.window_from_policy = "NOT_CHECKED";
   } else {
+    if (!isObj(policy)) throw new InputError("the policy is not an object");
     if (!policyWindow(policy.window))
-      throw new InputError(
-        `not a policy window: ${JSON.stringify(policy.window)}`,
-      );
+      throw new InputError(`not a policy window: ${show(policy.window)}`);
     p.window_from_policy = status(
       isObj(card) &&
         windowForm(card.window) &&
         equal(card.window, policy.window) &&
-        card.policy === policy.digest,
+        equal(card.policy, policy.digest),
     );
   }
   if (asOf === null || asOf === undefined) {
     p.as_of = "NOT_CHECKED";
   } else {
+    if (!isObj(asOf)) throw new InputError("as_of is not an object");
     time(asOf.first_checkpoint_time);
     let ok =
       isObj(card) &&
-      card.anchor === asOf.anchor &&
+      equal(card.anchor, asOf.anchor) &&
       card.since === asOf.first_checkpoint_time.slice(0, 7);
     if (shelf(derivation)) {
       // SH 11.1, 11.7: the coverage start's month is the card's, and the anchor is at or after it.
@@ -892,18 +991,14 @@ export function checkCard(
       time(asOf.anchor_time);
       ok =
         ok &&
-        card.coverage_start === asOf.coverage_start_time.slice(0, 7) &&
+        equal(card.coverage_start, asOf.coverage_start_time.slice(0, 7)) &&
         asOf.coverage_start_time <= asOf.anchor_time;
     }
     p.as_of = status(ok);
   }
-  // /1 recounts over the policy's window; /2 and /3 over the card's own window, as the reference does.
-  const policyHeld =
-    derivation !== DERIVATION || (policy !== null && policy !== undefined);
   const ready =
     deals !== null &&
     deals !== undefined &&
-    policyHeld &&
     asOf !== null &&
     asOf !== undefined &&
     (["card_form", "counts_integral", "denominator"] as const).every(
@@ -912,9 +1007,12 @@ export function checkCard(
   if (!ready) {
     p.counts_recompute = "NOT_CHECKED";
   } else {
-    const from = derivation === DERIVATION ? policy.window : card.window;
-    const window = own(from, "all") ? { all: true } : { months: from.months };
-    const derived = counts(deals, window, time(asOf.anchor_time), derivation);
+    const derived = counts(
+      deals,
+      whole(card.window),
+      time(asOf.anchor_time),
+      derivation,
+    );
     p.counts_recompute = status(
       keys(derived).every((k) => equal(card[k], derived[k])),
     );
@@ -1204,12 +1302,7 @@ export function readStandardHistory(
   );
   const skipped: CardProperty[] = [];
   if (!first) skipped.push("denominator");
-  if (
-    held.policy &&
-    held.as_of &&
-    held.deals &&
-    !(first && properties.denominator === "PASS")
-  )
+  if (held.as_of && held.deals && !(first && properties.denominator === "PASS"))
     skipped.push("counts_recompute");
   if (!isStandard(properties))
     return {

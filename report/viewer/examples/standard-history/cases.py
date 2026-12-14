@@ -2,12 +2,14 @@
 """The History card fixtures' inputs: one card and one x-standard-history/v0
 block per bundle that cut_fixtures.sh seals.
 
-  cases.py AAC_PYTHON > cases.json
+  python3 cases.py > cases.json
 
-AAC_PYTHON is agent-action-capsule's python/ directory at the commit
-tests/testdata/standard-history/README.md names. Most cards are AAC's own
-vectors (tests/testdata/standard-history/aac/vectors.json, a byte copy); the
-rest are derived here with the AAC reference, `derive_card`, from deal
+Run with a python that has capsule-evidencebook installed (cut_fixtures.sh
+installs the commit evidencebook.sh names into a scratch venv). Most cards are
+the Standard History vectors' own
+(tests/testdata/standard-history/aac/vectors.json, a byte copy of
+evidencebook's testdata/standard-history-v0); the
+rest are derived here with the reference, `derive_card`, from deal
 entries written below, and each is checked with `check_card` before it is
 written, so a case states what the reference says about it.
 
@@ -30,8 +32,7 @@ VECTORS_5 = DATA / "aac" / "vectors-5.json"
 
 
 def main() -> None:
-    sys.path.insert(0, sys.argv[1])
-    from agent_action_capsule.standard_history import check_card, derive_card, is_standard
+    from evidencebook.standard_history import check_card, derive_card, is_standard
 
     vectors = {c["id"]: c["inputs"] for c in json.loads(VECTORS.read_text("utf8"))["cases"]}
     vectors5 = {c["id"]: c["inputs"] for c in json.loads(VECTORS_5.read_text("utf8"))["cases"]}

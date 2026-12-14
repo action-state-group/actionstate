@@ -5,14 +5,15 @@
 # on a scratch profile, and record what `capsulectl verify --bundle` says
 # about each file.
 #
-#   examples/standard-history/cut_fixtures.sh CAPSULECTL CAPSULE_CLI_CHECKOUT AAC_CHECKOUT
+#   examples/standard-history/cut_fixtures.sh CAPSULECTL CAPSULE_CLI_CHECKOUT
 #
 # CAPSULECTL is a capsulectl binary built from CAPSULE_CLI_CHECKOUT (`go build
 # ./cmd/capsulectl`), at the commit tests/testdata/standard-history/README.md
-# names; AAC_CHECKOUT is
-# agent-action-capsule at the commit named there (cases.py runs its Python
-# reference). Nothing outside a fresh temporary directory and
-# tests/testdata/standard-history/ is written.
+# names. cases.py runs the Standard History reference from capsule-evidencebook
+# (evidencebook.standard_history), which evidencebook.sh installs into a
+# scratch venv at the commit it names (EVIDENCEBOOK_REQ overrides it). Nothing
+# outside a fresh temporary directory and tests/testdata/standard-history/
+# (or CUT_OUT, to cut elsewhere and compare) is written.
 #
 # Each case of cases.py is one Capsule whose payload (its agent_input) is the
 # card, sealed with `capsulectl seal` into one holder's log and appended; one
@@ -24,26 +25,31 @@
 # Files written (tests/testdata/standard-history/):
 #   <name>.bundle.json   the card's evidence-bundle/v2, with its block
 #   verify/<name>.json   `capsulectl verify --bundle` on it, as printed
-#   cases.json           every case: the card, the block, and what the AAC
+#   cases.json           every case: the card, the block, and what the
 #                        reference check_card reports for them (expected)
-#   cut.json             the holder's keys and the capsule-cli commit the
-#                        capsulectl was built from (producer_commit)
-# Keys and capsule ids are fresh on every run. Needs bash, jq and python3.
+#   cut.json             the holder's keys, the capsule-cli commit the
+#                        capsulectl was built from (producer_commit) and the
+#                        capsule-evidencebook version and requirement the
+#                        cases came from (evidencebook)
+# Keys and capsule ids are fresh on every run. Needs bash, jq, python3 and network access (pip).
 set -euo pipefail
 
-usage="usage: cut_fixtures.sh CAPSULECTL CAPSULE_CLI_CHECKOUT AAC_CHECKOUT"
+usage="usage: cut_fixtures.sh CAPSULECTL CAPSULE_CLI_CHECKOUT"
 bin="$(cd "$(dirname "${1:?$usage}")" && pwd)/$(basename "$1")"
 cli="$(cd "${2:?$usage}" && pwd)"
-aac="$(cd "${3:?$usage}" && pwd)"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-out="$root/tests/testdata/standard-history"
+# shellcheck source=evidencebook.sh
+source "$root/examples/standard-history/evidencebook.sh"
+out="${CUT_OUT:-$root/tests/testdata/standard-history}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 export XDG_CONFIG_HOME="$work/config" HOME="$work/home"
 mkdir -p "$HOME" "$out/verify"
+out="$(CDPATH= cd "$out" && pwd)"
 capsulectl() { "$bin" "$@"; }
 
-python3 -I "$root/examples/standard-history/cases.py" "$aac/python" >"$out/cases.json"
+install_evidencebook "$work"
+"$ebpy" -I "$root/examples/standard-history/cases.py" >"$out/cases.json"
 
 cd "$work"
 producer="$(capsulectl key generate --output producer.seed | jq -r .public_key)"
@@ -79,5 +85,5 @@ for i in "${!names[@]}"; do
 done
 
 jq -n --arg producer "$producer" --arg checkpoint "$checkpoint" \
-  --arg commit "$(git -C "$cli" rev-parse HEAD)" --arg aac "$(git -C "$aac" rev-parse HEAD)" \
-  '{holder_key: $producer, checkpoint_key: $checkpoint, producer_commit: $commit, aac_commit: $aac}' >"$out/cut.json"
+  --arg commit "$(git -C "$cli" rev-parse HEAD)" --arg eb "$eb_version" \
+  '{holder_key: $producer, checkpoint_key: $checkpoint, producer_commit: $commit, evidencebook: $eb}' >"$out/cut.json"

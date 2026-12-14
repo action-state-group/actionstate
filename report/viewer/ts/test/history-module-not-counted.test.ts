@@ -155,11 +155,12 @@ describe("a deal the card does not count reads the same on both card pages (#140
     ]);
   });
 
-  it("a /1 card with no policy in the file marks no row on either page", async () => {
+  it("a /1 card with no policy in the file marks its rows over the card's own window, as with one (SH 5.1)", async () => {
     const { bundle, verify } = testdata("person-own");
-    delete bundle.extensions["x-standard-history/v0"].policy;
-    const rows = await both(bundle, verify);
-    expect(rows.length).toBeGreaterThan(0);
-    for (const row of rows) expect(row.endsWith(" counted")).toBe(true);
+    const without = testdata("person-own");
+    delete without.bundle.extensions["x-standard-history/v0"].policy;
+    expect(await both(without.bundle, without.verify)).toEqual(
+      await both(bundle, verify),
+    );
   });
 });
