@@ -33,15 +33,15 @@ def _bindable(port: int) -> bool:
 
 
 def _use_free_demo_ports(monkeypatch) -> None:
-    """Point the demo at a relay and stage port whose four ports (``reset.demo_ports``) are free, chosen where no other
+    """Point the demo at a relay and stage port whose ports (``reset.demo_ports``, and the relay) are free, chosen where no other
     test process listens. Reset refuses when anything else listens on those ports, and under pytest-xdist the other
     workers listen on ports the OS hands out from its ephemeral range (from 32768 on Linux, 49152 on macOS), so a port
-    from that range, or the stage port's +10 and +11 beside it, can be taken by another worker mid-test (#267). Each
+    from that range, or one of the stage's ports beside it, can be taken by another worker mid-test (#267). Each
     worker draws from a band of its own below 32768 instead."""
     worker = os.environ.get("PYTEST_XDIST_WORKER", "gw0")
     band = 20000 + (int(worker.removeprefix("gw") or 0) % 30) * 400
     for _ in range(100):
-        relay = band + random.randrange(0, 400 - 12)
+        relay = band + random.randrange(0, 400 - 23)
         monkeypatch.setenv("ARD_RELAY_PORT", str(relay))
         monkeypatch.setenv("ARD_STAGE_PORT", str(relay + 1))
         if all(map(_bindable, reset.demo_ports())):
@@ -365,12 +365,48 @@ def test_a_stranger_on_the_stage_port_refuses_before_anything_is_stopped(mac, tm
     stranger = _holder(tmp_path, "stage.py", str(tmp_path / "another-home"), listen=port)  # our name, not our home
     other = _holder(tmp_path, "tail.py", listen=int(reset.demo_ports()[0]))
     try:
-        with pytest.raises(reset.ResetRefused, match=f"not this demo's stage.*pid {stranger.pid} .*on port {port}.*Nothing was changed"):
+        with pytest.raises(reset.ResetRefused, match=f"other than the stage of .*pid {stranger.pid} .*on port {port}.*Nothing was changed"):
             reset.reset(home, say=lambda *_: None)
         assert server.poll() is None and stranger.poll() is None and other.poll() is None
     finally:
         _done(server, stranger, other)
     assert home.exists() and len(list(hashes.glob("*.hash"))) == 3
+
+
+@needs_lsof
+def test_another_homes_stage_from_this_checkout_is_refused_not_stopped(mac, tmp_path, monkeypatch):
+    """Two homes whose port bases are 20 apart: the other's registry sits on this one's MCP port."""
+    home, _, _ = mac
+    folder = tmp_path / "scripts" / "checkout-demo-ard"
+    monkeypatch.setattr(reset, "HERE", folder.resolve())
+    port = reset.demo_ports()[3]
+    theirs = _holder(tmp_path, "stage.py", str(tmp_path / "another-home"), listen=port, folder_name="checkout-demo-ard")
+    try:
+        with pytest.raises(reset.ResetRefused, match=f"other than the stage of {home} .*pid {theirs.pid} .*on port {port}.*another ARD_STAGE_PORT"):
+            reset.reset(home, say=lambda *_: None)
+        assert theirs.poll() is None and home.exists()
+    finally:
+        _done(theirs)
+
+
+def test_the_demo_ports_are_the_five_the_stage_listens_on(monkeypatch):
+    monkeypatch.setenv("ARD_STAGE_PORT", "30000")
+    assert reset.demo_ports() == [30000, 30010, 30011, 30020, 30021]
+    monkeypatch.setenv("ARD_STAGE_PORT", "31000")  # read at each call, never at import
+    assert reset.demo_ports() == [31000, 31010, 31011, 31020, 31021]
+
+
+@needs_lsof
+def test_a_stranger_on_a_sellers_mcp_port_refuses_and_is_left_running(mac):
+    home, _, _ = mac
+    port = reset.demo_ports()[-1]
+    stranger = _holder(home.parent, "tail.py", listen=port)
+    try:
+        with pytest.raises(reset.ResetRefused, match=f"on port {port}"):
+            reset.reset(home, say=lambda *_: None)
+        assert stranger.poll() is None and home.exists()
+    finally:
+        _done(stranger)
 
 
 @needs_lsof

@@ -43,6 +43,8 @@ REPO = HERE.parent.parent
 SPEC = REPO / "packs" / "tau2-outcomes" / "compiled" / "compiled.json"
 sys.path[:0] = [str(REPO / "compiler"), str(REPO / "judge")]
 
+import rollup  # noqa: E402
+
 MOCK_JUDGE = f"{sys.executable} {REPO / 'judge' / 'judges' / 'jev_judge.py'}"
 GOOSE_JUDGE = f"{sys.executable} {HERE / 'goose_judge.py'}"
 EVALUATOR = "tau2-evaluator"
@@ -95,14 +97,11 @@ def messages(case_dir: Path) -> list[dict]:
     return out
 
 
-def rollup(answers: dict, spec: dict) -> dict:
-    """Each check is met only when every one of its criteria is met (the rubric's rule)."""
-    checks: dict[str, str] = {}
-    for clause in spec["clauses"]:
-        verdict = answers.get(clause["id"], {}).get("verdict", "not_evaluable")
-        prev = checks.get(clause["check_id"], "met")
-        checks[clause["check_id"]] = prev if verdict == "met" else ("not_met" if verdict == "not_met" or prev == "not_met" else verdict)
-    return checks
+def rollup_checks(answers: dict, spec: dict) -> dict:
+    """One verdict per check, by the shared all-of rule (judge/rollup.py). Every clause of the compiled rubric is
+    judged, so a missing or unknown verdict is refused, never read as met."""
+    return rollup.check_verdicts({k: v.get("verdict") for k, v in answers.items()},
+                                 rollup.checks_from_clauses(spec["clauses"]))
 
 
 def sha256(path: Path) -> str:
@@ -119,7 +118,7 @@ def evaluate(store: records.Store, case_dir: Path, judge_cmd: str, judge_model_i
             "agent_interaction": {"messages": messages(case_dir)}}
     answers, prechecked = run_daily.case_answers(body, spec, spec.get("switches") or {}, REPO, judge_cmd, judge_model_id,
                                                  judge_batch_mode=bool(spec.get("judge_batch")))
-    checks = rollup(answers, spec)
+    checks = rollup_checks(answers, spec)
     now = datetime.now(timezone.utc)
     ensure_evaluator(store)
     request = {"spec_version": "capsule-seal-request/v1",

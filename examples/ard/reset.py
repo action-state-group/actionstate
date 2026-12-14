@@ -205,7 +205,8 @@ def _cwd(pid: int) -> Path | None:
 
 def _started_for(pid: int, home: Path) -> bool:
     """Whether ``pid`` is our script for this home with no lock to show it (a stage started before stages held one):
-    its arguments name this home, or its script is this checkout's own, whatever commit started it."""
+    its arguments name this home, or its script is this checkout's own, whatever commit started it. A stage that names a
+    home serves that one: another home's stage from this checkout is not ours."""
     argv = _argv(pid)
     i = _script_at(argv)
     if i is None:
@@ -225,10 +226,11 @@ def _started_for(pid: int, home: Path) -> bool:
         except (RuntimeError, OSError):
             return None
 
-    if (script := path(argv[i])) is not None and script.parent == HERE:
+    script, target = path(argv[i]), home.resolve()
+    named = [a for a in argv[i + 1:] if not a.startswith("-")]
+    if script is not None and script.parent == HERE and not (script.name == "stage.py" and named):
         return True
-    target = home.resolve()
-    return any(path(a) == target for a in argv[i + 1:] if not a.startswith("-"))
+    return any(path(a) == target for a in named)
 
 
 def _lock_holders(home: Path) -> set[int]:
@@ -426,10 +428,16 @@ def clear_recipe_trust(root: Path, user: Path | None = None) -> int:
     return gone
 
 
+#: The stage's ports beside its own: each seller's origin and each seller's MCP endpoint. Here, not in stage.py, so a
+#: reset reads them with no evidencebook checkout; stage.py listens on the same ones.
+SELLER_PORT_OFFSETS = {"alder": 10, "kestrel": 11}
+MCP_PORT_OFFSETS = {"alder": 20, "kestrel": 21}
+
+
 def demo_ports() -> list[int]:
-    """The ports the demo's stage listens on (stage.py: the stand-in registry and the two seller sites)."""
+    """Every port the demo's stage listens on: its own, then the seller sites and MCP endpoints beside it."""
     http = int(os.environ.get("ARD_STAGE_PORT", "47481"))
-    return [http, http + 10, http + 11]
+    return [http, *(http + o for o in (*SELLER_PORT_OFFSETS.values(), *MCP_PORT_OFFSETS.values()))]
 
 
 def _listeners() -> dict[int, int]:
@@ -448,8 +456,8 @@ def _refuse_on(others: dict[int, str], inside: set[int], home: Path, ours: set[i
     listening = {pid: port for pid, port in _listeners().items() if pid not in ours and _there(pid)}
     if listening:
         listed = "; ".join(f"pid {pid} ({_command(pid) or 'gone'}) on port {port}" for pid, port in sorted(listening.items()))
-        raise ResetRefused(f"something that is not this demo's stage listens on the stage's ports: {listed}. It neither "
-                           f"names {home} nor runs from {HERE}, so reset leaves it alone: stop it, then reset again.")
+        raise ResetRefused(f"Something other than the stage of {home} listens on the stage's ports: {listed}. Reset "
+                           "leaves it alone: stop it, or give this home another ARD_STAGE_PORT, then reset again.")
     if others:
         listed = "; ".join(f"pid {pid} ({_command(pid) or 'gone'}) holds {name}" for pid, name in sorted(others.items()))
         raise ResetRefused(f"other processes hold files under {home}: {listed}. Close them, then reset again. An app "

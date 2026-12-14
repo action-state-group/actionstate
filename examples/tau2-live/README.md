@@ -115,24 +115,36 @@ From `examples/tau2-live`, in a shell with the `export` line above:
 
 ```sh
 uv sync
-uv run python roleplay.py --task 40          # one live case; prints the case directory
+uv run python roleplay.py --task 40
 CASE=$(ls -dt state/cases/* | head -1)
-uv run python evaluate.py "$CASE"            # the signed verdict of the evaluator
-(set -e   # one failure stops the rest, so an earlier report is never verified or opened as this one
+uv run python evaluate.py "$CASE"
+(set -e
   mkdir -p state/viewer
   bash ../ard/release_set.sh pinned state/viewer/set.json
-  bash ../ard/release_set.sh viewer state/viewer/set.json state/viewer   # the script that words the statuses of the report
-  ARD_VIEWER_SET="$PWD/state/viewer" uv run python report.py "$CASE"     # stamps the store, then seals and verifies the report
-  capsulectl deal verify --bundle "$CASE/report/bundle-keep.json"        # one JSON line; its top-level "verdict":"VALID" sits near the end
-  capsulectl deal verify --bundle "$CASE/report/bundle-adjudicator.json" # one JSON line; its top-level "verdict":"VALID" sits near the end
+  bash ../ard/release_set.sh viewer state/viewer/set.json state/viewer
+  ARD_VIEWER_SET="$PWD/state/viewer" uv run python report.py "$CASE"
+  capsulectl deal verify --bundle "$CASE/report/bundle-keep.json"
+  capsulectl deal verify --bundle "$CASE/report/bundle-adjudicator.json"
   open "$CASE/report/report.html"
-  uv run python export_walkthrough.py "$CASE"  # then open walkthrough/index.html
+  uv run python export_walkthrough.py "$CASE"
 )
 ```
+
+`roleplay.py` runs one live case and prints its directory; `evaluate.py` writes the evaluator's signed verdict. In the
+parenthesized block one failure stops the rest, so an earlier report is never verified or opened as this one.
+`release_set.sh viewer` fetches the script that words the report's statuses, and `report.py` stamps the store, then seals
+and verifies the report. Each `deal verify` prints one JSON line whose top-level `"verdict":"VALID"` sits near the end.
+The opened page's own-view column links `report/receipt-keep.html`. After the export, open `walkthrough/index.html`.
+(The notes are here, not in the block: a default macOS zsh passes a pasted `#` comment to the command.)
 
 `--task` takes any tau² airline task id from 0 to 49. Task 40 (a passenger name change) has
 one confirmed write, so it shows the gate, the act and the span join. A live run differs each
 time: the agents are models.
+
+The airline's own column links `report/receipt-keep.html`, capsulectl's own report page for the
+deal (`deal report --html`). That page is a separate snapshot with its own verifier built in;
+the verdict beside the link is of `bundle-keep.json`. The sample was recorded before this page, so its
+column still lists the rows.
 
 `report.py` stamps the store first, because a report rests on a checkpoint that covers the
 whole case; the store is made with `--no-witness`, so the stamp is a local checkpoint only and no outside party sees it. Ctrl-C during `roleplay.py` (or a Goose error) stops the case: the turns said so far stay sealed, the case is
@@ -254,7 +266,7 @@ checks both. What it does not show:
 | `records.py` | The airline's windowed deal store and its x-deal-v1 records through capsulectl: offer, admission, intent, agreement, messages, check, perform. |
 | `telemetry.py` | OpenTelemetry setup: spans as JSON lines, the capsule reference on a span. |
 | `evaluate.py` | The evaluator: the repository's contract path on the case, a signed verdict in its own book, cited by the airline. |
-| `report.py` | The sealed report, the two bundles, verify, and `report.html`. |
+| `report.py` | The sealed report, the two bundles, verify, the deal's own report page (`receipt-keep.html`), and `report.html`. |
 | `export_walkthrough.py`, `walkthrough/` | The walkthrough's data file and page. |
 | `goose_judge.py` | The default judge command: `judge/judges/goose_judge.py`, as an unpinned experiment unless pinned with `--provider`, `--model` and `--goose-version`. |
 | `sample/task-40-2026-11-24/` | One recorded case from a run of the steps above, laid out as the scripts write it: the offer and agreement, the rubric the offer cites (`rubric.json`), transcript, tool calls, spans, the evaluator's verdict, and under `report/` the sealed report, both bundles, their verify results and `report.html`. `walkthrough/data.js` is exported from it. |

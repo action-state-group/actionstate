@@ -14,9 +14,9 @@
 5. Writes ``report.html``, one page showing both levels side by side with the
    evaluator's signed verdict and the OTel join, from those same files.
 
-x-deal-v1 has no report page of its own yet (``deal report --html`` refuses a v1
-deal), so the page is the demo's. It shows what the files say and checks nothing
-itself: ``capsulectl deal verify`` is the check.
+The airline's own column links capsulectl's report page for the deal (``deal report
+--html``, ``report/receipt-keep.html``). The side-by-side page is the demo's: it shows
+what the files say and checks nothing itself (``capsulectl deal verify`` is the check).
 """
 from __future__ import annotations
 
@@ -28,6 +28,7 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 from pathlib import Path
 
 import records
@@ -113,6 +114,12 @@ def build(store: records.Store, case_dir: Path, judge_label: str = "tau2 evaluat
     out = case_dir / "report"
     out.mkdir(exist_ok=True)
     tick = checkpoint_now(store, case.book)
+    # The deal's own page is built first and moved into place last, so if capsulectl refuses it, the last run's files
+    # stay as they were. It is written under its final name: capsulectl puts that name in the page's verify command.
+    receipt = out / "receipt-keep.html"
+    staging = tempfile.TemporaryDirectory(dir=out, prefix=".receipt-")  # this run's own; capsulectl needs a new file
+    fresh = Path(staging.name) / receipt.name
+    store.run("deal", "report", "--deal", case.deal_id, "--html", str(fresh), profile=case.book)
     sealed_path = out / "report-sealed.json"
     if sealed_path.exists():
         sealed_path.unlink()  # a re-run seals a new report as of its own checkpoint
@@ -127,8 +134,11 @@ def build(store: records.Store, case_dir: Path, judge_label: str = "tau2 evaluat
                           "core_verify": verify(store, path, deal=False)}
         (out / f"verify-{level}.json").write_text(json.dumps(bundles[level]["verify"], indent=1))
         (out / f"core-verify-{level}.json").write_text(json.dumps(bundles[level]["core_verify"], indent=1))
+    bundles["keep"]["page"] = receipt.name
     summary = {"book": case.book, "window": case.window, "deal_id": case.deal_id, "tick": tick, "sealed": sealed_path.name, "bundles": bundles}
     (out / "summary.json").write_text(json.dumps(summary, indent=1, default=str))
+    fresh.replace(receipt)
+    staging.cleanup()
     (out / "report.html").write_text(page(case_dir, summary))
     return summary
 
@@ -161,16 +171,23 @@ def page(case_dir: Path, summary: dict) -> str:
         rep = b.get("report") or {}
         rows = rep.get("rows") or []
         v = b["verify"]
+        head = f"""<section class="level"><h2>{'The airline’s own view (keep)' if level == 'keep' else 'The judge’s copy (adjudicator)'}</h2>
+<p class="verdict {'ok' if v.get('verdict') == 'VALID' else 'bad'}">capsulectl deal verify: <b>{e(v.get('verdict', 'no verdict'))}</b> (exit {e(v.get('exit_code'))})</p>
+<p>audience <code>{e(rep.get('audience'))}</code>, as of <code>{e(rep.get('as_of'))}</code></p>"""
+        foot = f"""<p class="file">bundle: <code>{e(b['file'])}</code>, digest <code>{e(v.get('bundle_digest', ''))[:16]}…</code></p></section>"""
+        if b.get("page"):
+            return f"""{head}
+<p><a href="{e(b['page'])}">capsulectl’s own report page for this deal, with its row statuses</a></p>
+<p class="note">That page is a separate snapshot with its own verifier built in. The verdict above is of <code>{e(b['file'])}</code>, not of that page.</p>
+{foot}"""
         state = rep.get('rows_state', 'none')
         why = f": {e(WITHHELD_NOTE)}" if state == "withheld" else ""
         rows_html = "".join(f"<tr><td>{named(row_names, r.get('row') or r.get('id'))}</td>"
                             f"<td>{status_cell(r)}</td></tr>"
                             for r in rows) or f"<tr><td colspan=2><em>rows {e(state)}</em>{why}</td></tr>"
-        return f"""<section class="level"><h2>{'The airline’s own view (keep)' if level == 'keep' else 'The judge’s copy (adjudicator)'}</h2>
-<p class="verdict {'ok' if v.get('verdict') == 'VALID' else 'bad'}">capsulectl deal verify: <b>{e(v.get('verdict', 'no verdict'))}</b> (exit {e(v.get('exit_code'))})</p>
-<p>audience <code>{e(rep.get('audience'))}</code>, as of <code>{e(rep.get('as_of'))}</code></p>
+        return f"""{head}
 <table><tr><th>row</th><th>status</th></tr>{rows_html}</table>
-<p class="file">bundle: <code>{e(b['file'])}</code>, digest <code>{e(v.get('bundle_digest', ''))[:16]}…</code></p></section>"""
+{foot}"""
 
     spans = telemetry.read_spans(case_dir / "spans.jsonl")
     referenced = {s.get("context", {}).get("span_id", "").removeprefix("0x"): telemetry.capsule_reference(s.get("attributes") or {})
@@ -190,11 +207,18 @@ def page(case_dir: Path, summary: dict) -> str:
 
     acts_html = "".join(f"<li><code>{e(a['tool'])}</code> perform <code>{e(a['perform'][:12])}</code> on span <code>{e(a.get('span_id'))}</code> (trace <code>{e(str(a.get('trace_id'))[:12])}…</code>), confirmed by message <code>{e(a['confirmation'][:12])}</code>{unstamped(a)}</li>" for a in acts) or "<li>no database change in this case</li>"
     eval_html = "<p>not evaluated yet</p>" if evaluation is None else (
+        "<p class=\"note\">Two different sources: the row statuses are capsulectl's, read from the sealed records; the verdicts below are the evaluator's.</p>"
         f"<p>signed by the evaluator's own key, record <code>{e(evaluation['evaluation_capsule_id'])}</code>; evaluator's model <code>{e(evaluation['judge_model_id'])}</code></p>"
         + (f"<p class=\"note\">{UNPINNED_NOTE.format(e('goose:<provider>:<model>'))}</p>"
            if isinstance(evaluation['judge_model_id'], str) and evaluation['judge_model_id'] in UNPINNED_GOOSE_IDS else "")
         + "<table><tr><th>check</th><th>verdict</th></tr>" + "".join(f"<tr><td>{named(row_names, k)}</td><td>{e(v)}</td></tr>" for k, v in evaluation["checks"].items()) + "</table>"
         + "<p>The evaluator's criteria, each with its verdict and rationale, are in this case's evaluation.json under <code>criteria</code>.</p>")
+    keep = summary["bundles"]["keep"]["report"] or {}
+    example = f"""<p class="note"><b>Example.</b> A run recorded on {e(str(keep.get('as_of'))[:10])}.</p>
+""" if case_dir.resolve().parent == HERE / "sample" else ""
+    keep_statuses = {r.get("status") for r in keep.get("rows") or []}
+    not_due = f"""The rows read {named(status_names, 'not_due')} because each falls due a week after the case opens.
+""" if keep_statuses == {"not_due"} else ""
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Support case report: tau2 airline task {e(task['id'])}</title>
 <style>body{{font:15px/1.5 system-ui,sans-serif;max-width:1100px;margin:2rem auto;padding:0 1rem;color:#1d2433}}
@@ -203,19 +227,18 @@ def page(case_dir: Path, summary: dict) -> str:
 table{{border-collapse:collapse;width:100%}}td,th{{border-bottom:1px solid #e6e9ef;text-align:left;padding:.3rem}}
 .ok{{color:#11663a}}.bad{{color:#a11}}code{{font-size:.85em}}td,code{{overflow-wrap:anywhere}}.note{{color:#556;font-size:.9em}}</style></head><body>
 <h1>Support case report: a fictional airline, tau2 airline task {e(task['id'])}</h1>
-<p>Deal store <code>{e(summary['book'])}</code>, window <code>{e(summary.get('window'))}</code>, deal <code>{e(summary['deal_id'])}</code>. A live role-play between two agents, sealed as it happened: not a replay of a benchmark transcript.</p>
+{example}<p>Deal store <code>{e(summary['book'])}</code>, window <code>{e(summary.get('window'))}</code>, deal <code>{e(summary['deal_id'])}</code>. A live role-play between two agents, sealed as it happened: not a replay of a benchmark transcript.</p>
 <div class="levels">{column('keep')}{column('adjudicator')}</div>
 <h2>The evaluator's verdict (side by side, not merged)</h2>{eval_html}
 <h2>Acts and their OTel spans</h2><ul>{acts_html}</ul>
 <p class="note">{span_note}
 Every act shows <code>person_signature: missing</code>: no person's own signature format exists yet (agent-action-capsule#627).
-The deal store is split into windows; this case is in window <code>{e(summary.get('window'))}</code>. A report over a range of windows, with its coverage check, is not in this demo.
+The deal store is split into windows; this case is in window <code>{e(summary.get('window'))}</code>. A report over a range of windows, with its coverage check, is not on this page; <code>range_report.py</code> builds one.
 The customer keeps no signed records of its own, so there is no counterparty copy here.</p>
 <p class="note"><b>What VALID covers.</b> Each bundle carries the sealed report and the deal-book records it cites (the agreement and the acts).
 The conversation, the customer's "yes", the policy check and the evaluator's verdict sit in the books, outside these bundles.
 VALID does not say the airline handled the case well; that is the evaluator's verdict, which is cited, not applied to the rows.
-The rows read {named(status_names, 'not_due')} because each falls due a week after the case opens.
-No witness co-signs the checkpoint: it and the report's <code>as_of</code> are the airline's own word.
+{not_due}No witness co-signs the checkpoint: it and the report's <code>as_of</code> are the airline's own word.
 The demo operator runs the evaluator and both agents, so the verdict is not independent.</p>
 </body></html>
 """

@@ -5,8 +5,9 @@ page, and the wording that goes with them (evidencebook-skills#94).
 
 Format: capsule-viewer docs/skills/design/report-views.md, "Calendar cells, timeline and
 co-failure", over the closed Vega-Lite subset of docs/skills/design/chart-spec.md. The
-viewer reads the block's `charts` as its `charts` builder setting and `wording`
-as entries of the wording pack, so nothing here is a second schema.
+builder takes the block's `charts` as `book report build --charts` (scripts/
+calendar_rows.py), so nothing here is a second schema. Which `wording` keys are
+drawn is capsule-viewer's to decide; nothing here lists them.
 
 These are DECLARATIONS. A chart spec's `usermeta.capsule` statement (population,
 window, runs, values) and its window `range` filter are computed from the sealed
@@ -35,23 +36,7 @@ CLASSES = ("good", "bad", "open")
 MARKS = ("tick", "diamond")
 ID_RE = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 
-# The wording-pack keys a pack may set: the entries capsule-viewer's calendar,
-# timeline and co-failure draw with (its default entries, go/pageruntime
-# evidence-graph.iife.js, "calendar.*" and "cofail.*"), plus a title per timeline
-# lane. The viewer fills `{n}` into a counted word, and reads a plural word
-# (`.one` / `.other`) through its `p()`, so an override without them is ignored or
-# draws no figure; each key says whether its words must carry `{n}`.
-WORDING_KEYS = {
-    "calendar.activity.one": True, "calendar.activity.other": True,
-    "calendar.class.good": True, "calendar.class.bad": True, "calendar.class.open": True,
-    "calendar.adj.recorded.one": True, "calendar.adj.recorded.other": True,
-    "calendar.adj.concur": False,
-    "calendar.adj.differ.one": True, "calendar.adj.differ.other": True,
-    "calendar.adj.open": True,
-    "calendar.legend.good": False, "calendar.legend.some": False, "calendar.legend.most": False,
-    "calendar.legend.adjudication": False,
-    "cofail.failing.one": True, "cofail.failing.other": True,
-}
+# A timeline lane's title is a wording entry keyed by the lane's id.
 LANE_TITLE_RE = re.compile(r"^lane\.([a-z][a-z0-9_]{0,31})\.title$")
 
 
@@ -184,15 +169,11 @@ def validate(decl, where="views"):
         issues.append(f"{where}.wording must map keys to non-empty strings")
     else:
         timeline_ids = {l.get("id") for l in decl.get("timeline", []) if isinstance(l, dict)}
-        for key, text in wording.items():
+        for key in wording:
             m = LANE_TITLE_RE.match(key)
             if m:
                 if m.group(1) not in timeline_ids:
                     issues.append(f"{where}.wording.{key} names no timeline lane")
-            elif key not in WORDING_KEYS:
-                issues.append(f"{where}.wording.{key} is not a wording key the views read")
-            elif WORDING_KEYS[key] and "{n}" not in text:
-                issues.append(f"{where}.wording.{key} must carry {{n}}: the viewer fills the count into it")
     return issues
 
 

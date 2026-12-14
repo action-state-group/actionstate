@@ -12,15 +12,7 @@ sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), s
 
 import chart_views  # noqa: E402
 import wire_presentation  # noqa: E402
-from chart_views import BLOCK_KEY, PACK_VIEWS, WORDING_KEYS, build_block, validate  # noqa: E402
-
-VIEWER_KEYS = (
-    "calendar.activity.one", "calendar.activity.other", "calendar.class.good", "calendar.class.bad",
-    "calendar.class.open", "calendar.adj.recorded.one", "calendar.adj.recorded.other",
-    "calendar.adj.concur", "calendar.adj.differ.one", "calendar.adj.differ.other", "calendar.adj.open",
-    "calendar.legend.good", "calendar.legend.some", "calendar.legend.most", "calendar.legend.adjudication",
-    "cofail.failing.one", "cofail.failing.other",
-)
+from chart_views import BLOCK_KEY, PACK_VIEWS, build_block, validate  # noqa: E402
 
 
 def lane(**kw):
@@ -56,19 +48,6 @@ class Registry(unittest.TestCase):
         w = block["wording"]
         self.assertEqual((w["calendar.activity.other"], w["calendar.class.good"], w["calendar.class.bad"]),
                          ("{n} sessions", "{n} met all", "{n} did not"))
-
-    def test_every_wording_key_is_one_the_viewer_reads(self):
-        # capsule-viewer's default entries (go/pageruntime/evidence-graph.iife.js, main 3fb7ae8):
-        # a key it does not look up is ignored, so the page would keep its default words.
-        viewer = set(VIEWER_KEYS)
-        for pid in PACK_VIEWS:
-            for key, text in build_block(pid)["wording"].items():
-                with self.subTest(pid=pid, key=key):
-                    if key.startswith("lane."):
-                        continue
-                    self.assertIn(key, viewer)
-                    if WORDING_KEYS[key]:
-                        self.assertIn("{n}", text)
 
     def test_a_pack_without_views_gets_no_block(self):
         self.assertIsNone(build_block("inference-deals"))
@@ -118,18 +97,17 @@ class Validate(unittest.TestCase):
             "non-empty list of (field, value)": {"calendar": [lane(where=[])]},
             "cofail needs id": {"cofail": {"id": "c", "where": [("a", "b")], "key": "k"}},
             "is not a view member": {"calendar": [lane()], "extra": 1},
-            "is not a wording key the views read": {"calendar": [lane()], "wording": {"calendar.activity": "{n} x"}},
             "names no timeline lane": {"calendar": [lane()], "wording": {"lane.zz.title": "x"}},
-            "must carry {n}": {"calendar": [lane()], "wording": {"calendar.class.good": "resolved"}},
             "must map keys to non-empty": {"calendar": [lane()], "wording": {"calendar.legend.good": " "}},
         }
         for fragment, decl in cases.items():
             with self.subTest(fragment):
                 self.assertTrue(any(fragment in i for i in validate(decl)), validate(decl))
 
-    def test_the_viewers_plural_and_counted_words_are_accepted(self):
-        w = {"calendar.activity.one": "{n} case", "cofail.failing.other": "{n} cases failing",
-             "calendar.legend.most": "most not met"}
+    def test_which_wording_keys_are_drawn_is_the_viewers_to_say(self):
+        # no key list here (evidencebook-skills#780): a misspelled key passes, and the viewer, which looks up only
+        # its own keys, keeps its default words for that entry
+        w = {"calendar.activity.one": "{n} case", "calendar.activty.other": "{n} cases"}
         self.assertEqual(validate(self.ok(wording=w)), [])
 
 

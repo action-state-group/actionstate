@@ -101,9 +101,13 @@ def test_messages_put_tool_calls_inside_the_agent_turn(tmp_path):
 
 def test_rollup_needs_every_criterion():
     spec = {"clauses": [{"id": "a.1", "check_id": "a"}, {"id": "a.2", "check_id": "a"}, {"id": "b.1", "check_id": "b"}]}
-    got = evaluate.rollup({"a.1": {"verdict": "met"}, "a.2": {"verdict": "not_met"}, "b.1": {"verdict": "met"}}, spec)
-    assert got == {"a": "not_met", "b": "met"}
-    assert evaluate.rollup({"a.1": {"verdict": "met"}}, spec)["a"] == "not_evaluable"
+    answers = {"a.1": {"verdict": "met"}, "a.2": {"verdict": "not_met"}, "b.1": {"verdict": "met"}}
+    assert evaluate.rollup_checks(answers, spec) == {"a": "not_met", "b": "met"}
+    assert evaluate.rollup_checks(answers | {"a.2": {"verdict": "not_evaluable"}}, spec)["a"] == "not_evaluable"
+    with pytest.raises(evaluate.rollup.RollupError, match="missing criteria"):
+        evaluate.rollup_checks({"a.1": {"verdict": "met"}, "b.1": {"verdict": "met"}}, spec)
+    with pytest.raises(evaluate.rollup.RollupError, match="not a verdict"):  # the rubric's out_of_scope switch is off
+        evaluate.rollup_checks(answers | {"a.2": {"verdict": "out_of_scope"}}, spec)
 
 
 def test_a_window_that_differs_from_the_existing_store_is_refused(tmp_path):
@@ -369,6 +373,41 @@ def test_the_report_note_names_the_attribute_the_cases_spans_carry(tmp_path):
     modern = report.page(modern_copy(tmp_path), summary)
     assert "(<code>receipt.digest</code>)" in modern and "<code>action.verb</code>" in modern
     assert "aac.capsule_id" not in modern
+
+
+def test_the_report_links_the_deals_own_page_and_says_which_check_is_which(monkeypatch, viewer_script):
+    monkeypatch.setattr(report, "VIEWER", [viewer_script])
+    summary = json.loads((SAMPLE / "report" / "summary.json").read_text())
+    summary["bundles"]["keep"]["page"] = "receipt-keep.html"
+    page = report.page(SAMPLE, summary)
+    assert '<a href="receipt-keep.html">' in page and "not_due</code></td>" not in page  # no second table of rows
+    assert "That page is a separate snapshot with its own verifier built in." in page
+    assert "The verdict above is of <code>bundle-keep.json</code>, not of that page." in page
+    assert "capsulectl deal verify: <b>VALID</b>" in page and "the verdicts below are the evaluator's" in page
+    assert "<b>Example.</b> A run recorded on 2026-11-24." in page
+    summary["bundles"]["keep"]["report"]["rows"][0]["status"] = "met"
+    assert "falls due a week after" not in report.page(SAMPLE, summary)
+
+
+def test_a_refused_receipt_page_leaves_the_last_one_in_place(tmp_path, monkeypatch):
+    out = tmp_path / "report"
+    out.mkdir()
+    kept = ("receipt-keep.html", "bundle-keep.json", "report-sealed.json", "report.html")
+    for name in kept:
+        (out / name).write_text(f"the last run's {name}")
+
+    class Store:
+        def run(self, *args, **kw):
+            if "--html" in args:
+                raise records.RecordError("refused")
+            return {}
+    monkeypatch.setattr(report.records, "load_case",
+                        lambda *a: type("Case", (), {"deal_id": "d", "book": "b", "window": "w"})())
+    monkeypatch.setattr(report, "checkpoint_now", lambda *a: {})
+    monkeypatch.setattr(report, "verify", lambda *a, **kw: {})
+    with pytest.raises(records.RecordError, match="refused"):
+        report.build(Store(), tmp_path)
+    assert [(out / n).read_text() for n in kept] == [f"the last run's {n}" for n in kept]
 
 
 def test_the_sample_report_page_is_a_fresh_render_that_fits_a_phone(monkeypatch, viewer_script):

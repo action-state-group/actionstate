@@ -151,13 +151,29 @@ class ProvenanceBuilderTest(unittest.TestCase):
         summary = self._run(records, index)
         self.assertEqual(summary.duplicates_of_contemporaneous, 0)
 
+    def test_a_run_written_with_the_old_spelling_resumes_without_importing_again(self):
+        """Earlier runs wrote `digest_alg: "sha256"`; the importer keys on the bare digest, so it reads both."""
+        records = _synthetic_oo_export(3)
+        self.out_dir.mkdir(parents=True)
+        processed = {compute_source_ref(SOURCE_TYPE, r.raw["external_id"])["digest"]: f"batch1-{i:06d}.json"
+                     for i, r in enumerate(records[:2], 1)}
+        self.checkpoint_path.write_text(json.dumps({"import_batch": "batch1", "next_position": 3,
+                                                    "processed": processed}))
+        old = self.out_dir / "batch1-000001.json"
+        old.write_text('{"provenance_mode": {"source_ref": {"digest_alg": "sha256"}}}\n')
+        summary = self._run(records, {})
+        self.assertEqual((summary.skipped_already_imported, summary.written), (2, 1))
+        self.assertIn('"sha256"', old.read_text())  # never rewritten
+        new = json.loads((self.out_dir / "batch1-000003.json").read_text())
+        self.assertEqual(new["provenance_mode"]["source_ref"]["digest_alg"], "SHA-256")
+
     def test_compute_source_ref_is_deterministic_and_identity_sensitive(self):
         a = compute_source_ref(SOURCE_TYPE, "oo-evt-00001")
         b = compute_source_ref(SOURCE_TYPE, "oo-evt-00001")
         c = compute_source_ref(SOURCE_TYPE, "oo-evt-00002")
         self.assertEqual(a, b)
         self.assertNotEqual(a["digest"], c["digest"])
-        self.assertEqual(a["digest_alg"], "sha256")
+        self.assertEqual(a["digest_alg"], "SHA-256")
         self.assertEqual(len(a["digest"]), 64)
 
 

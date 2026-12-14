@@ -30,6 +30,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SERVER = HERE.parent / "desktop_server.py"
 sys.path.insert(0, str(HERE.parent))
+import dnsaid  # noqa: E402
 import envhelp  # noqa: E402
 import reset  # noqa: E402
 import wording  # noqa: E402
@@ -182,7 +183,7 @@ def instructions(role: str, rail: str, env=None) -> str:
     if p["skill"] == "buy-with-evidence":  # the skill's required input: it has no default registry
         src = os.environ if env is None else env
         if (src.get("ARD_SELLERS") or "local").strip().lower() == "hosted":  # dnsaid.sellers: the hosted path searches DNS-AID
-            facts += (f" The ARD search is DNS-AID on {src.get('ARD_DNSAID_DOMAIN') or 'yzhang.io'}: ard_find_sellers looks the "
+            facts += (f" The ARD search is DNS-AID on {dnsaid.domain(src)}: ard_find_sellers looks the "
                       "hosted sellers up there (demo sellers run by Action State); no registry on this computer is searched; "
                       "referrals stay off.")
         else:
@@ -815,7 +816,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if args.hosted:  # once nothing stops it: never "Opening" and then a refusal
         print("Opening Maya's window for the hosted sellers: she finds Alder Print Co. and Kestrel Print through DNS-AID "
-              f"({os.environ.get('ARD_DNSAID_DOMAIN') or 'yzhang.io'}) and buys on the simulated rail (no money moves). Each seller takes "
+              f"({dnsaid.domain()}) and buys on the simulated rail (no money moves). Each seller takes "
               f"{wording.HOSTED_DEALS_PER_KEY} deals in 24 hours from one buyer. {wording.HOSTED_CANNOT_DISPUTE}")
     roles = [args.only] if args.only else ["alder", "kestrel", "adjudicator", "maya"]  # Maya last: hers is the front window
     if args.show:

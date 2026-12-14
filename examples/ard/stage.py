@@ -26,14 +26,15 @@ sys.path.insert(0, str(HERE))
 import adjudicator as adj  # noqa: E402
 import ard  # noqa: E402
 import feeds  # noqa: E402
+import reset  # noqa: E402
 import wire  # noqa: E402
 from cast import SELLERS  # noqa: E402
 
 HTTP_PORT = int(os.environ.get("ARD_STAGE_PORT", "47481"))  # ard.DEFAULT_STAGE_PORT (tests/test_hosted_buyer.py keeps them equal)  # the stand-in registry's POST /search, and the rules page
 #: Each seller's own origin (its /.well-known/ard.json and commitment), a port of its own.
-SELLER_PORTS = {"alder": HTTP_PORT + 10, "kestrel": HTTP_PORT + 11}
+SELLER_PORTS = {n: HTTP_PORT + o for n, o in reset.SELLER_PORT_OFFSETS.items()}
 #: Each seller's MCP endpoint (:mod:`seller_mcp`), a port of its own beside the origin's; DNS-AID records name it.
-MCP_PORTS = {"alder": HTTP_PORT + 20, "kestrel": HTTP_PORT + 21}
+MCP_PORTS = {n: HTTP_PORT + o for n, o in reset.MCP_PORT_OFFSETS.items()}
 MCP_URLS = {n: f"http://127.0.0.1:{p}/mcp" for n, p in MCP_PORTS.items()}
 REGISTRY_URL = f"http://127.0.0.1:{HTTP_PORT}/search"
 #: The fixed table from each seller's publisher domain to the address it is served at (the demo's DNS stand-in).

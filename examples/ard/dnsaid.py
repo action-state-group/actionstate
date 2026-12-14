@@ -39,8 +39,9 @@ PROTOCOL, HOST = "mcp", "127.0.0.1"
 INDEX_NAME = "_index._agents"
 
 
-def domain() -> str:
-    return os.environ.get(ENV_DOMAIN) or DOMAIN
+def domain(env=None) -> str:
+    """The zone, from ``env`` (default: this process's environment)."""
+    return (os.environ if env is None else env).get(ENV_DOMAIN) or DOMAIN
 
 
 def sellers() -> str:
