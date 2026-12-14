@@ -26,9 +26,67 @@ export function resolveHistory(ref: string, inputs: HistoryInputs): unknown {
   const colon = ref.indexOf(":");
   const scheme = ref.slice(0, colon);
   const path = ref.slice(colon + 1);
+  // The owner page's own-term line reads only the holder's rows of the deal's term results (#843).
+  if (path.endsWith("/page_rows")) {
+    const all = resolveHistory(
+      `${scheme}:${path.slice(0, -"page_rows".length)}rows`,
+      inputs,
+    );
+    return Array.isArray(all)
+      ? all.filter(
+          (r) =>
+            isRecord(r) &&
+            !(r["owed_by"] !== "holder" && r["status"] === "ruled"),
+        )
+      : all;
+  }
+  if (path.endsWith("/holder_rows")) {
+    const all = resolveHistory(
+      `${scheme}:${path.slice(0, -"holder_rows".length)}rows`,
+      inputs,
+    );
+    return Array.isArray(all)
+      ? all.filter((r) => isRecord(r) && r["owed_by"] === "holder")
+      : all;
+  }
   if (scheme === "input") {
     const at = pointer(inputs.input, path);
     if (at !== undefined) return at;
+    // A card-driven owner page (#843) draws a row's amount, its floor flag and its record from the card's entry and the holder's
+    // own record, so those three are worked out here, from the card's entry alone and the holder's amount if given.
+    const row = /^\/deals\/([^/]+)\/(amount|amount_is_floor|record)$/u.exec(
+      path,
+    );
+    if (
+      row !== null &&
+      isRecord(inputs.input) &&
+      inputs.input["page"] === "deals"
+    ) {
+      const id = row[1]!.replace(/~1/gu, "/").replace(/~0/gu, "~");
+      const list = resolveHistory(
+        "card:/extensions/x-standard-history~1v0/deals",
+        inputs,
+      );
+      const entry = Array.isArray(list)
+        ? (list.find((d) => isRecord(d) && d["deal"] === id) as
+            | Record<string, unknown>
+            | undefined)
+        : undefined;
+      if (entry !== undefined) {
+        if (row[2] === "record") return id.slice(0, 16);
+        const mine = pointer(inputs.input, `/deals/${row[1]}/amount`);
+        const own = mine !== undefined;
+        const amount = own ? mine : entry["amount"];
+        if (row[2] === "amount") return amount;
+        // A band's floor, unless the holder's own record gives the exact amount or the card says no term rows.
+        return (
+          !own &&
+          Array.isArray(entry["rows"]) &&
+          isRecord(amount) &&
+          amount["value"] !== "0"
+        );
+      }
+    }
     // A stamp's slot the page was not given, for a deal the card holds: absent (null), not a bad pointer.
     const m = /^\/deals\/([^/]+)\/(recorded|time_stamped|countersigned)$/u.exec(
       path,
@@ -112,6 +170,124 @@ function amountPairWords(v: unknown): string | null {
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
+/**
+ * A card-driven owner page (#843) marks its rows' counts with the card's deals and the holder's own record of them. Worked out
+ * again here from the card's own term rows, apart from the view's code: each deal as the rows the page counts (`sample`,
+ * `result`, the three slots). Every deal the card holds is counted but a sample one; the vectors this runs on hold no deal
+ * the card leaves out.
+ */
+function refResult(rows: Record<string, unknown>[]): string {
+  // The rule written out again from the table in docs/design/history-view.md, with no code shared with src/.
+  const mine = rows.filter((r) => r["owed_by"] === "holder");
+  const theirs = rows.filter((r) => r["owed_by"] !== "holder");
+  const st = (r: Record<string, unknown>): string => String(r["status"]);
+  const doubts = (r: Record<string, unknown>): boolean =>
+    ["in_disagreement", "in_dispute", "no_statement"].includes(st(r)) ||
+    (st(r) === "waiting" && r["value"] === "not_met");
+  if (mine.length === 0) return "not_evaluable";
+  const ownRuled = mine.some((r) => st(r) === "ruled");
+  const theirMet = theirs.some(
+    (r) => st(r) === "ruled" && r["value"] === "met",
+  );
+  if (
+    mine.some(
+      (r) =>
+        st(r) === "ruled" &&
+        (r["value"] === "not_met" || r["remedy"] === "not_honoured"),
+    )
+  )
+    return "ruled_not_met";
+  if (
+    !ownRuled &&
+    theirs.some((r) => st(r) === "ruled" && r["value"] === "not_met")
+  )
+    return "ruled_for_holder";
+  if (
+    mine.some(
+      (r) =>
+        ["agreed", "uncontested"].includes(st(r)) && r["value"] === "not_met",
+    )
+  )
+    return "not_met";
+  const doubt = mine.some(doubts) || (theirs.some(doubts) && !theirMet);
+  if (
+    mine.some((r) => st(r) === "agreed_so_far" && r["value"] === "not_met") &&
+    !doubt
+  )
+    return "not_met";
+  if (
+    mine.some((r) =>
+      [
+        "agreed_so_far",
+        "in_dispute",
+        "in_disagreement",
+        "waiting",
+        "not_due",
+      ].includes(st(r)),
+    )
+  )
+    return "open";
+  if (theirs.some(doubts) && !theirMet) return "open";
+  if (mine.some((r) => ["no_statement", "not_reached"].includes(st(r))))
+    return "not_evaluable";
+  return "met";
+}
+
+function rowsFrom(values: unknown[]): unknown[] | null {
+  const entries = values.filter((x) => isRecord(x) && "deal" in x);
+  if (entries.length === 0) {
+    const first = values[0];
+    return Array.isArray(first) ? first : null;
+  }
+  const isWitness = (v: unknown): boolean =>
+    isRecord(v) && typeof v["by"] === "string" && typeof v["at"] === "string";
+  const cardWitness = values.some(isWitness);
+  const extras = ((): Record<string, unknown> => {
+    const l = values[values.length - 1];
+    return isRecord(l) && !("deal" in l) && !isWitness(l) ? l : {};
+  })();
+  return entries.map((d) => {
+    const deal = d as Record<string, unknown>;
+    const e = (
+      isRecord(extras[String(deal["deal"])]) ? extras[String(deal["deal"])] : {}
+    ) as Record<string, unknown>;
+    const state = (k: string): { state: unknown } => ({
+      state: isRecord(e[k])
+        ? (e[k] as Record<string, unknown>)["state"]
+        : "none",
+    });
+    const rows = Array.isArray(deal["rows"])
+      ? (deal["rows"] as Record<string, unknown>[])
+      : [];
+    return {
+      sample: e["sample"] === true,
+      // A /1 or /2 card's entry has no term rows: its own outcome.
+      result: Array.isArray(deal["rows"])
+        ? refResult(rows)
+        : deal["outcome"] === "held"
+          ? "met"
+          : deal["outcome"] === "did_not_hold"
+            ? "not_met"
+            : deal["outcome"] === "undecided"
+              ? "open"
+              : "not_evaluable",
+      both_sides_signed: {
+        state: deal["happened"] === "stamped_by_both" ? "passed" : "none",
+      },
+      // The holder's own time-stamp, else the card's witness for a deal the card counts.
+      witness: isRecord(e["time_stamped"])
+        ? state("time_stamped")
+        : {
+            state:
+              cardWitness && deal["no_witness_time"] !== true
+                ? "passed"
+                : "none",
+          },
+      second_signature: state("countersigned"),
+    };
+  });
+}
+
 const CHECK_CODES: ReadonlySet<string> = new Set([
   "producer signatures",
   "interval coverage",
@@ -193,6 +369,9 @@ export function deriveHistory(
     case "short12":
       return typeof v === "string" ? v.slice(0, 12) : null;
     case "len":
+      // A card-driven page's rows are one card entry each (#843).
+      if (isRecord(v) && "deal" in v)
+        return String(values.filter((x) => isRecord(x) && "deal" in x).length);
       return Array.isArray(v) ? String(v.length) : null;
     case "fingerprint":
       return isRecord(v)
@@ -295,8 +474,8 @@ export function deriveHistory(
       // The owner page's counts (#681), recomputed from `rows[].sample` and `rows[].result`.
       const c = /^count:(real|sample):(\w+)$/u.exec(how);
       if (c !== null) {
-        const rows = values[0];
-        if (!Array.isArray(rows)) return null;
+        const rows = rowsFrom(values);
+        if (rows === null) return null;
         const group = rows.filter(
           (r) =>
             (((r as { sample?: unknown } | null)?.sample as unknown) ===
@@ -381,8 +560,8 @@ export function deriveHistory(
       // How many rows say their slot passed, whatever any check found (#753).
       const carried = /^slotcarried:(real:)?(\w+)$/u.exec(how);
       if (carried !== null) {
-        const rows = values[0];
-        if (!Array.isArray(rows)) return null;
+        const rows = rowsFrom(values);
+        if (rows === null) return null;
         return String(
           realOf(rows, carried[1] !== undefined).filter(
             (r) =>
@@ -398,8 +577,8 @@ export function deriveHistory(
         how === "slotpass:second_signature_other" ||
         how === "slotpass:real:second_signature_other"
       ) {
-        const all = values[0];
-        if (!Array.isArray(all)) return null;
+        const all = rowsFrom(values);
+        if (all === null) return null;
         return String(
           realOf(all, how.includes(":real:")).filter(
             (r) =>
@@ -410,11 +589,23 @@ export function deriveHistory(
       }
       const m = /^slotpass:(real:)?(\w+)$/u.exec(how);
       if (m === null) return undefined;
-      const allRows = values[0];
-      if (!Array.isArray(allRows)) return null;
+      const allRows = rowsFrom(values);
+      if (allRows === null) return null;
       const rows = realOf(allRows, m[1] !== undefined);
       if (m[2] === "both_sides_signed") {
-        const checks = values[1];
+        // A card-driven page's check passes when every deal it counts was signed by both sides (the demo's rule).
+        if (values.some((x) => isRecord(x) && "deal" in x)) {
+          const real = realOf(allRows, true);
+          return real.length > 0 &&
+            real.every(
+              (r) =>
+                (r as { both_sides_signed?: { state?: unknown } })
+                  .both_sides_signed?.state === "passed",
+            )
+            ? String(real.length)
+            : "0";
+        }
+        const checks = values[values.length - 1];
         const pass =
           Array.isArray(checks) &&
           checks.some(

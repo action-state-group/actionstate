@@ -592,6 +592,52 @@ holder's own book does not carry.
 }
 ```
 
+- `page: "deals"` (#843, the holder's own page only) draws the owner's deals page
+  of section 13, unchanged, from this card instead of from a rows input: one row
+  per deal the card counts, plus each deal the holder's record marks `sample`
+  (shown, not counted), newest first, ruled deals grouped first. Each row's side,
+  line and amount are worded from the card's own term results with the card
+  page's words, and its result (what the counts, tiles and headline count) is
+  worked out by one rule over every term row of both sides (`ts/src/history-deal-result.ts`),
+  which no order of the rows can change. First match wins: (1) no row the holder owes:
+  cannot be judged. (2) a ruled row of the holder's with value not met, or with a remedy
+  not honoured: ruled against the holder. (3) none of the holder's rows ruled and a ruled
+  row of theirs not met: ruled for the holder (Sherlock2). (4) an agreed or uncontested
+  row of the holder's not met: not met. A deal is in doubt when a row of the holder's, or
+  of theirs unless a row of theirs is ruled met, is in dispute, in disagreement, has no
+  statement, or is waiting and not met (SH 11.3 reads every row of the deal). (5) an unmet
+  row of the holder's still `agreed_so_far` while the deal is not in doubt: not met.
+  (6) a row of the holder's still open (`agreed_so_far`, `in_dispute`, `in_disagreement`,
+  `waiting`, `not_due`): open. (7) in doubt through their rows: open. (8) a holder row with
+  no statement or not reached: cannot be judged. (9) else met. A ruling on their term
+  settles that term only, and is always said: "Ruled: their side's term met" as the row's
+  line (or beside the main line of a deal ruled for or against the holder), and "Ruled:
+  their side's term not met" beside the result unless it is the main line itself (the deal
+  ruled for the holder); a met deal beside their ruling not met says the holder's own
+  ruling as its line, not "every term ended as met"; beneath their ruling met the holder's own line while (6) holds. Every
+  line names its term by a fixed order of the rows, so the row reads the same whatever
+  order the card lists them in. The main line
+  of a deal ruled against or for the holder is its highest-ranked ruling (a remedy not
+  honoured, then due, then made, then none; not met before met), said as the ruling gave it
+  and then its remedy. A /1 or /2 card with no term rows says its own outcome. A card
+  capsulectl verify did not pass draws the page's failed state ("capsulectl verify
+  accepted this card" failed) and no rows, as the card page does. A counted deal carries
+  the card's witness unless the holder's own record of it says otherwise (or the entry says
+  no witness time), and each check that ran names `checked.by` and the page's time.
+  `ts/test/history-deal-result.test.ts` enumerates every combination of up to two rows per
+  side in every order; `ts/test/history-view-card-owner-result.test.ts` renders them and
+  checks each row's `data-result`, the counts and the lines.
+  The owner-only deal members come from the holder's record, never from the card, so
+  `machine.text` carries none of them: `counterparty`; `other_side`, which must cite
+  the deal's own record (its first 16 characters); `opened_at` with `last_at`;
+  `sample`; and `live`, the holder's own report being ahead of a card that still
+  reads the holder's own term as not due, drawn as its own line "Since this card
+  was signed, your records say: ...", never in the counts. The page also takes
+  the rows page's `holder.site`, `holder.demo`, `disputes`, `share` and a
+  `deal_report` check. The page offers the card page's own download button
+  ("Download your private card"), byte for byte from `machine.text` (Sherlock2,
+  #843), so the owner can still save the signed card. A card input without
+  `page` is the card page of this section, unchanged.
 - `machine.text` is the card bundle as capsulectl wrote it, in canonical JSON
   (RFC 8785). `verify` is capsulectl verify's own answer on that bundle. The
   view takes the SHA-256 of `text` and refuses the page unless it is
