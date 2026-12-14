@@ -299,13 +299,27 @@ def limit_question(period: str, limit_msat: int) -> tuple[str, str]:
 def within_limit(price_msat: int, limits: Limits) -> str:
     """What the assessment says of a price against the person's limits (Sherlock2, #562), by which she set. The per-order
     caps finding fails only over the per-order limit; the 7-day total is checked at payment, against the deals she has
-    paid by then, only when she set a 7-day limit. "" with no limit set (the pack's tiers speak then)."""
+    paid by then, only when she set a 7-day limit. "" with no limit set (the pack's tiers speak then). For a price
+    within the per-order limit: over it, :func:`over_limit_line` speaks instead (action-state-group/evidencebook#1843), so its comparison is the one."""
     if limits.per_order is None:
         return " No per-order limit of yours; your 7-day total is checked at payment." if limits.weekly is not None else ""
-    if price_msat > limits.per_order:
-        return f" Over your limit of {msat(limits.per_order)} for one order: the order would wait for your OK at payment."
     week = "your 7-day total is checked at payment." if limits.weekly is not None else "your total over 7 days isn't checked."
     return f" Within your limit of {msat(limits.per_order)} for one order; {week}"
+
+
+#: The prefix of a line for a seller the pack says GO whose price is over the person's own per-order limit (action-state-group/evidencebook#1843). It is
+#: her limit speaking, not the pack's, so it is no fourth verdict word: the pack's three stay in :data:`VERDICT_WORDS`.
+OVER_LIMIT_PREFIX = "Needs your OK"
+
+
+def over_limit_line(a: Assessment, limits: Limits) -> str:
+    """The assessment line for a seller the pack says GO whose price is over the person's per-order limit, or "" for any
+    other. The verdict word "Good to buy" would be taken back by the next sentence (action-state-group/evidencebook#1843), so this says what the next
+    step does instead; the sealed assessment stays GO, and the payment step asks her, which is the one gate."""
+    if a.verdict != "GO" or limits.per_order is None or a.price_msat <= limits.per_order:  # over fails only, as the check does
+        return ""
+    return (f"{OVER_LIMIT_PREFIX}: this seller's history supports the order, but {msat(a.price_msat)} is over your limit of "
+            f"{msat(limits.per_order)} for one order, so the order would wait for your OK at payment.")  # Sherlock2's words (action-state-group/evidencebook#1843)
 
 
 #: A hosted seller is a demo seller run by Action State (the twin's wording, DESIGN.md 3d; the real Sherlock2's review is owed after the

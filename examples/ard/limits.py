@@ -168,10 +168,13 @@ def pin(maya: pt.Party, limits: Limits) -> None:
 
     try:
         maya.run("profile", "update", "--rules-checker", pin_file)
+        verb = "profile update"
     except Refused as error:
         if PINNED_BY_DEAL_PLUGIN not in str(error):
             raise
         maya.run("pin", "--rules-checker", pin_file)
+        verb = "pin"
+    maya.log(f"rules checker pinned with `{verb}` (evidencebook#1843)")  # agent.log: which verb the build took
 
 
 def unpin(maya: pt.Party) -> None:
