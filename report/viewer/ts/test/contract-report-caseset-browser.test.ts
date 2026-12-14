@@ -401,7 +401,11 @@ describe.skipIf(executablePath === undefined)(
         );
         expect(seen.legendDrawn).toBe(false);
         // The strip's words (#891).
-        expect(seen.strip).toContain("did not apply");
+        // The summary line names its count as not applicable with no verdict
+        // (#1494); "did not apply" is gone from the strip, so it cannot read
+        // as the Out of scope card's "did not arise".
+        expect(seen.strip).toContain("not applicable, no verdict");
+        expect(seen.strip).not.toContain("did not apply");
         expect(seen.strip).not.toContain("excluded as not applicable");
       }, 90000);
 
@@ -434,7 +438,11 @@ describe.skipIf(executablePath === undefined)(
         // Out of scope (#891): its own words, still counted in the sealed
         // evaluations, and the contract line without "switch".
         expect(seen.strip).toContain("Out of scope (did not arise)");
-        expect(seen.strip).toContain("did not apply");
+        // #1494: the line's count is worded as what it counts (this fixture
+        // seals one), beside a nonzero Out of scope card.
+        expect(seen.strip).toContain("1 not applicable, no verdict");
+        expect(seen.strip).toMatch(/[1-9]\d*Out of scope \(did not arise\)/u);
+        expect(seen.strip).not.toContain("did not apply");
         expect(seen.strip).toContain(
           "Which dates each rule applies from, and which rules may be judged out of scope, come from the producer's copy of the contract; this page does not re-check them.",
         );
@@ -483,6 +491,22 @@ describe.skipIf(executablePath === undefined)(
         );
       }, 90000);
     }
+
+    it("a page with 0 not applicable and out-of-scope claims names each count in its own words (#1494)", async () => {
+      const source = euWithOutOfScope();
+      const coverage = (
+        (((source.disclosures as Obj).result as Obj).agent_input as Obj)
+          .aggregate as Obj
+      ).coverage as Obj;
+      coverage.excluded_not_applicable = 0;
+      makeCaseSet(source);
+      const { bundle } = await sealEvidenceBundle(source);
+      const seen = await open(bundle, {}, 1280);
+      expect(seen.refusal).toBeNull();
+      expect(seen.strip).toContain("0 not applicable, no verdict");
+      expect(seen.strip).toMatch(/[1-9]\d*Out of scope \(did not arise\)/u);
+      expect(seen.strip).not.toContain("did not apply");
+    }, 90000);
 
     it('an EU case set of one session folds into "the only session", never "all 1 conversation"', async () => {
       const source = euWithOutOfScope("tau2:airline:task-0:trial-0");

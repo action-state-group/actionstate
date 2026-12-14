@@ -2290,3 +2290,31 @@ it("a Result whose every requirement is not yet in force draws each as readiness
     "rule checks sealed",
   );
 });
+
+// #1494: "did not apply" worded the summary line's excluded count and read as
+// the Out of scope card's "did not arise". Sherlock2 ruled one phrase per
+// count: no front.agg.* or proofs.terms.* value says "did not apply".
+it("no pack words a summary count or a defined term as 'did not apply' (#1494)", () => {
+  for (const name of ["generic", "outcomes", "eu-ai-act"]) {
+    const pack = JSON.parse(
+      readFileSync(
+        resolve(
+          process.cwd(),
+          "src",
+          "wording",
+          `contract-report-${name}.en.json`,
+        ),
+        "utf8",
+      ),
+    ) as { entries: Record<string, string> };
+    const strings = pack.entries;
+    const keys = Object.keys(strings).filter(
+      (k) => k.startsWith("front.agg.") || k.startsWith("proofs.terms."),
+    );
+    expect(keys).toContain("front.agg.excluded");
+    expect(strings["front.agg.excluded"]).toBe(
+      "{excluded} not applicable, no verdict",
+    );
+    for (const k of keys) expect(strings[k], k).not.toMatch(/did not apply/iu);
+  }
+});
