@@ -4,4 +4,4 @@
 - `report`: the diagnostic, coverage and case-set banners are the viewer's notices (`emitter.OfflineOptions.Notices`); their wording is unchanged. The exported `report.DiagnosticTitle` and `report.ResultBackfillOnly` are removed (#1239, #1238).
 - Backfill-only is read with the viewer's `presentation.BackfillOnly`, which matches member names exactly (#1238).
 - `report` reads a page's embedded bundle with the viewer's `emitter.ExtractBundle`; a page with no readable bundle is still refused, with the viewer's reason in the message (#1244).
-- `capsulectl`: the History and x-deal-v0 receipt pages are built with the viewer's `BuildOfflineHTML`; only the page's bootstrap script differs (#1240).
+- `capsulectl`: the History and x-deal-v0 receipt pages are built with the viewer's `BuildOfflineHTML`; their bootstrap script and its CSP hash change, and the visible text does not (#1240).
