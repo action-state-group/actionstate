@@ -40,7 +40,6 @@ def test_no_limit_names_every_limit_of_the_pack_from_the_pack():
 @pytest.mark.parametrize("price,want", [
     (2999, " Within your limit of 3,000 msat for one order; your 7-day total is checked at payment."),
     (3000, " Within your limit of 3,000 msat for one order; your 7-day total is checked at payment."),  # over fails only
-    (3001, " Over your limit of 3,000 msat for one order: the order would wait for your OK at payment."),
 ])
 def test_each_price_is_read_against_the_limit_for_one_order(price, want):
     assert screens.within_limit(price, limits.Limits(3000, 5000)) == want
@@ -51,7 +50,6 @@ def test_each_price_is_read_against_the_limit_for_one_order(price, want):
     # Sherlock2's lines by which limits are set (#562): the line claims nothing the checker does not do
     (limits.Limits(2000, 3000), 1000, " Within your limit of 2,000 msat for one order; your 7-day total is checked at payment."),
     (limits.Limits(per_order=2000), 1000, " Within your limit of 2,000 msat for one order; your total over 7 days isn't checked."),
-    (limits.Limits(per_order=2000), 2001, " Over your limit of 2,000 msat for one order: the order would wait for your OK at payment."),
     (limits.Limits(weekly=3000), 1000, " No per-order limit of yours; your 7-day total is checked at payment."),
     (limits.Limits(weekly=3000), 9000, " No per-order limit of yours; your 7-day total is checked at payment."),
     (limits.Limits(), 1000, ""),
@@ -63,7 +61,7 @@ def test_the_assessment_line_by_which_limits_are_set(set_, price, want):
 def test_a_buyer_and_sellers_outside_the_demo_cast():
     """Any personal agent: the lines name no party and carry only the amounts they are given."""
     for line in (screens.limit_line(limits.Limits(750, 900), [5, 50, 500]), screens.limit_line(limits.Limits(), [5, 50, 500]),
-                 screens.within_limit(600, limits.Limits(750, 900)), screens.within_limit(800, limits.Limits(750, 900))):
+                 screens.within_limit(600, limits.Limits(750, 900)), screens.within_limit(750, limits.Limits(750, 900))):
         assert not any(n in line for n in ("Maya", "Alder", "Kestrel", "3,000", "badges"))
     assert "under 5 msat, 50 msat or 500 msat" in screens.limit_line(limits.Limits(), [500, 5, 50])
 

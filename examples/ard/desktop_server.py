@@ -1222,9 +1222,12 @@ def ard_assess() -> None:
             s.picked.pop(e["id"], None)  # a pick cites the assessment it was made on, not its replacement
         ceiling = p.ceiling_msat(a.tier) if a.tier else None
         # the limit words only for a seller that can be paid: a pick that is not GO pays nothing (ard_pick)
-        fits = screens.within_limit(a.price_msat, limit) if a.verdict == "GO" else ""
         # a GO over her own per-order limit is not "Good to buy": the line says the order needs her OK (#1229)
-        print(f"  {e['name']:18} {screens.over_limit_line(a, limit) or screens.decision_line(a, ev, ceiling) + ('.' if fits else '') + fits}")
+        line = screens.over_limit_line(a, limit)
+        if not line:
+            fits = screens.within_limit(a.price_msat, limit) if a.verdict == "GO" else ""
+            line = f"{screens.decision_line(a, ev, ceiling)}{'.' if fits else ''}{fits}"
+        print(f"  {e['name']:18} {line}")
         caution = ""
         if a.verdict == "GO" and screens.open_disputes_line(e["name"], ev.card):  # only a card with one open
             samples, _, holder = _card_basis(e, ev, buyer.agreed_deals(s.maya, s.deals))
