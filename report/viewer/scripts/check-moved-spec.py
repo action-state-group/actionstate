@@ -1301,6 +1301,37 @@ BUILDER = Move(
             "`ts/test/presentation-builder-browser.test.ts` opens",
             "capsule-viewer#471",
         ),
+        # Section 1 and the unavailable reasons: the host options and the page
+        # notices the html and embedded packagings carry (capsule-viewer#846).
+        (
+            "  exact text and its `contract_sha256`, below), `charts` (a list of chart specs, below),\n"
+            "  `maxFragmentLength`, `viewerUrl`.",
+            "  exact text and its `contract_sha256`, below), `charts` (a list of chart specs, below),\n"
+            "  `maxFragmentLength`, `viewerUrl`, and the host options (below).\n"
+            "- Host options (capsule-viewer#846), the members Go's `emitter.OfflineOptions` carries: `receipts`,\n"
+            "  `receiptsWithheld`, `receiptsNotClosed`, `receiptDeals`, `verifierHint`, `verifyCommand`,\n"
+            "  `verifierReport` (a parsed JSON value with no `__proto__` member) and `trustCopy` (`\"shared\"`,\n"
+            "  `\"private\"` or `\"\"`), checked as Go checks them; and `notices`, the facts of the diagnostic,\n"
+            "  coverage and case-set banners, which the builder words from the viewer's `page-notices` wording\n"
+            "  pack and escapes. `html` carries all of them and `embedded` all but `notices`. A `fragment` and a\n"
+            "  `static` page carry none of the host options and no `notices`, and an `embedded` snippet no\n"
+            "  `notices`: a build that would drop one is `available: false`, reason `host-options-not-carried`,\n"
+            "  never silently without it. The host options and `notices` are the caller's own data: `disclose`\n"
+            "  scopes only the bundle, so the caller filters receipts, commands, reports and lines for the audience first.",
+            "capsule-viewer#846",
+        ),
+        (
+            "| `runtime-missing` | `html`, `fragment` | No core runtime was given. | |",
+            "| `host-options-not-carried` | `fragment`, `static`, `embedded` | The build has a host option a `fragment` or `static` page does not carry, or `notices`, which only `html` carries. | |\n"
+            "| `runtime-missing` | `html`, `fragment` | No core runtime was given. | |",
+            "capsule-viewer#846",
+        ),
+        (
+            "With the default settings (audience `\"*\"`, no depth, no wording, no contract, no charts) the builder writes",
+            "With the default settings (audience `\"*\"`, no depth, no wording, no contract, no charts, no host\n"
+            "options, no notices) the builder writes",
+            "capsule-viewer#846",
+        ),
     ],
 )
 

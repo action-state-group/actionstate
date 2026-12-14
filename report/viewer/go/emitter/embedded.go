@@ -48,6 +48,9 @@ func BuildEmbeddedHTML(value interface{}, runtime []byte, o OfflineOptions) (*Bu
 	if !ok {
 		return nil, fmt.Errorf("bundle is not a JSON object")
 	}
+	if o.Notices != nil {
+		return nil, fmt.Errorf("an embedded snippet carries no notices; build the html page to carry them")
+	}
 	if _, err := checkSettings(o); err != nil {
 		return nil, err
 	}

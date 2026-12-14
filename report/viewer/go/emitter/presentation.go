@@ -204,6 +204,21 @@ type OfflineOptions struct {
 	// verifierHint (HTML and embedded pages); like Charts and Receipts, a
 	// fragment permalink does not carry it.
 	VerifierHint string
+	// VerifyCommand is the exact command that checks the file outside the
+	// page, as plain text, shown when the viewer cannot verify the file
+	// itself (the runtime's renderUnableToVerify). "" shows none. It reaches the
+	// page as renderOptions' verifyCommand (HTML and embedded pages); a
+	// fragment permalink does not carry it.
+	VerifyCommand string
+	// VerifierReport is the host's own verifier report of this bundle (for
+	// example capsulectl's `capsule-cli-result/v1`), as JSON text kept exactly
+	// as given: the page reads it only when it is this bundle's
+	// (verifier-report.ts) and shows it as the verifier's report, never as a
+	// check the page made. It must be JSON whose numbers are integers (the page's
+	// options are canonical JSON). Empty sends none. It reaches the page as
+	// renderOptions' verifierReport (HTML and embedded pages); a fragment
+	// permalink does not carry it.
+	VerifierReport string
 	// TrustCopy is whose copy the page is: "shared" for one its builder made to
 	// send, so its times read the same in every reader's zone (UTC); "private"
 	// or "" for the holder's own copy. It reaches the page as renderOptions'
@@ -221,6 +236,11 @@ type OfflineOptions struct {
 	// Result that cites no case_bundle record ignores it. Refused for a record
 	// id that is empty or "__proto__" and for a day that is not a calendar date.
 	CaseDays map[string]string
+	// Notices are the banners the page carries around its mount point (see
+	// Notices). Html packaging only: an embedded snippet and a fragment
+	// refuse them. Like every host option they are the caller's own data and
+	// reach the page as given: the caller filters them for the audience.
+	Notices *Notices
 }
 
 // checkCaseDays refuses a case day the page cannot read: an empty or
@@ -557,6 +577,16 @@ func renderOptions(o OfflineOptions, format string, charts []interface{}) (strin
 	if o.VerifierHint != "" {
 		options["verifierHint"] = o.VerifierHint
 	}
+	if o.VerifyCommand != "" {
+		options["verifyCommand"] = o.VerifyCommand
+	}
+	if o.VerifierReport != "" {
+		report, err := verifierReportValue(o.VerifierReport)
+		if err != nil {
+			return "", err
+		}
+		options["verifierReport"] = report
+	}
 	if len(o.CaseDays) > 0 {
 		days := make(map[string]interface{}, len(o.CaseDays))
 		for record, day := range o.CaseDays {
@@ -572,6 +602,49 @@ func renderOptions(o OfflineOptions, format string, charts []interface{}) (strin
 		return "", err
 	}
 	return escapeJSONForHTMLScript(string(encoded)), nil
+}
+
+// verifierReportValue reads a verifier report's JSON text as the value the
+// page's options carry, refusing text that is not one JSON value or holds a
+// number canonical JSON cannot write.
+func verifierReportValue(text string) (interface{}, error) {
+	decoder := json.NewDecoder(strings.NewReader(text))
+	decoder.UseNumber()
+	var value interface{}
+	if err := decoder.Decode(&value); err != nil {
+		return nil, fmt.Errorf("verifier report is not JSON; no page is written")
+	}
+	if _, err := decoder.Token(); err != io.EOF {
+		return nil, fmt.Errorf("verifier report is not JSON; no page is written")
+	}
+	if _, err := canonical.JCS(value); err != nil {
+		return nil, fmt.Errorf("verifier report cannot be carried: %w; no page is written", err)
+	}
+	if hasProtoMember(value) {
+		return nil, fmt.Errorf(`verifier report has a member named "__proto__", which the page's options would read as a prototype; no page is written`)
+	}
+	return value, nil
+}
+
+// hasProtoMember reports a "__proto__" member at any depth: the page reads
+// its options as an object literal, where that name sets the prototype
+// instead of holding the member's value.
+func hasProtoMember(value interface{}) bool {
+	switch v := value.(type) {
+	case map[string]interface{}:
+		for name, member := range v {
+			if name == "__proto__" || hasProtoMember(member) {
+				return true
+			}
+		}
+	case []interface{}:
+		for _, member := range v {
+			if hasProtoMember(member) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // BuildOfflineHTML packages a (scoped) bundle as one self-contained offline
@@ -601,7 +674,7 @@ func BuildOfflineHTML(value interface{}, runtime []byte, o OfflineOptions) (stri
 		return "", err
 	}
 	bootstrap := DefaultBootstrap
-	if o.Audience != "*" || o.Depth != "" || o.Wording != nil || o.Contract != nil || len(charts) > 0 || o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil || o.VerifierHint != "" || o.TrustCopy != "" || len(o.CaseDays) > 0 {
+	if o.Audience != "*" || o.Depth != "" || o.Wording != nil || o.Contract != nil || len(charts) > 0 || o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil || o.VerifierHint != "" || o.VerifyCommand != "" || o.VerifierReport != "" || o.TrustCopy != "" || len(o.CaseDays) > 0 {
 		options, err := renderOptions(o, "html", charts)
 		if err != nil {
 			return "", err
@@ -614,6 +687,7 @@ func BuildOfflineHTML(value interface{}, runtime []byte, o OfflineOptions) (stri
 		CoreRuntimeSHA256: o.CoreRuntimeSHA256,
 		Modules:           o.Modules,
 		Bootstrap:         bootstrap,
+		Notices:           o.Notices,
 	})
 }
 
@@ -847,6 +921,11 @@ type BuiltFragment struct {
 func BuildPresentationFragment(value interface{}, runtime []byte, o FragmentOptions) (*BuiltFragment, error) {
 	if _, err := checkSettings(o.OfflineOptions); err != nil {
 		return nil, err
+	}
+	// A fragment rebuilds its page from the token, which carries no notice:
+	// a diagnostic page's warning must not vanish on the way back.
+	if o.Notices != nil {
+		return nil, fmt.Errorf("a fragment permalink carries no notices; build the html page to carry them")
 	}
 	sum := sha256.Sum256(runtime)
 	runtimePin := hex.EncodeToString(sum[:])

@@ -204,6 +204,7 @@ notice (a case-set page built by another tool than evidencebook) keeps today's l
 a question for step 2 (section 7). The single-Result report and the generic contract report, which share the #942
 layout, keep today's look in step 2 on purpose: their bundles and goldens are other pages, and moving them is a
 separate change if Steven wants one look everywhere (section 7).
+(Since capsule-viewer#846 the emitter can also draw the notice, from `OfflineOptions.Notices`; its place and look are the same.)
 
 ## 4. Per component, for step 2
 

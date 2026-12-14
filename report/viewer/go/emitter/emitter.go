@@ -75,6 +75,10 @@ type Options struct {
 	Modules []Module
 	// Bootstrap is the final script; empty uses DefaultBootstrap.
 	Bootstrap string
+	// Notices are the banners the page carries around its mount point; the
+	// emitter draws them from these facts (notices.go), and a diagnostic
+	// page's title wins over Title.
+	Notices *Notices
 }
 
 func replaceSingle(template, placeholder, value string) (string, error) {
@@ -222,10 +226,17 @@ func EmitEvidenceGraphHTMLWithOptions(bundle map[string]interface{}, browserIIFE
 	}
 	bundleText := string(bundleJSON)
 	browserText := string(browserIIFE)
+	if err := checkNotices(options.Notices); err != nil {
+		return "", err
+	}
 	title := options.Title
 	if title == "" {
 		title = DefaultTitle
 	}
+	if diagnostic := noticeTitle(options.Notices); diagnostic != "" {
+		title = diagnostic
+	}
+	noticesBefore, noticesAfter := renderNotices(options.Notices)
 	bootstrap := options.Bootstrap
 	if bootstrap == "" {
 		bootstrap = DefaultBootstrap
@@ -287,7 +298,14 @@ func EmitEvidenceGraphHTMLWithOptions(bundle map[string]interface{}, browserIIFE
 	// reads with JSON.parse, so every member, "__proto__" included, stays data
 	// (an object literal would make "__proto__" the object's prototype, #109).
 	embeddedBundleText := escapeJSONForHTMLScript(bundleText)
-	html := shell
+	// The shell is split once at its own mount point, a constant of the shell,
+	// and each slot is filled in the half that holds it; the notices go between
+	// the halves as the last step, so notice text is placed, never read for a
+	// slot, and no caller text is ever mistaken for the mount point.
+	pre, post, err := splitAtMountPoint(shell)
+	if err != nil {
+		return "", err
+	}
 	for _, fill := range []struct{ slot, value string }{
 		{titleSlot, escapeHTMLText(title)},
 		{themeSlot, options.ThemeCSS},
@@ -296,12 +314,13 @@ func EmitEvidenceGraphHTMLWithOptions(bundle map[string]interface{}, browserIIFE
 		{moduleSlot, strings.Join(moduleScripts, "\n    ")},
 		{bootstrapSlot, bootstrap},
 	} {
-		if html, err = replaceSingle(html, fill.slot, fill.value); err != nil {
+		if pre, post, err = fillHalf(pre, post, fill.slot, fill.value); err != nil {
 			return "", err
 		}
 	}
 
-	scripts, styles, err := inlineElements(html)
+	// The notices hold no script or style, so the CSP is computed without them.
+	scripts, styles, err := inlineElements(pre + appElement + post)
 	if err != nil {
 		return "", err
 	}
@@ -324,10 +343,11 @@ func EmitEvidenceGraphHTMLWithOptions(bundle map[string]interface{}, browserIIFE
 		"base-uri 'none'",
 		"form-action 'none'",
 	}, "; ")
-	if html, err = replaceSingle(html, cspSlot, csp); err != nil {
+	if pre, post, err = fillHalf(pre, post, cspSlot, csp); err != nil {
 		return "", err
 	}
 
+	html := pre + appElement + post
 	bundleOffset := strings.Index(html, embeddedBundleText)
 	for _, slot := range slots {
 		if strings.Contains(html, slot) {
@@ -337,5 +357,26 @@ func EmitEvidenceGraphHTMLWithOptions(bundle map[string]interface{}, browserIIFE
 	if bundleOffset == -1 || strings.Contains(html[bundleOffset+len(embeddedBundleText):], embeddedBundleText) {
 		return "", fmt.Errorf("emitter shell embed invariant failed")
 	}
-	return html, nil
+	return pre + noticesBefore + appElement + noticesAfter + post, nil
+}
+
+// splitAtMountPoint cuts the shell at its one mount point.
+func splitAtMountPoint(template string) (pre, post string, err error) {
+	if strings.Count(template, appElement) != 1 {
+		return "", "", fmt.Errorf("emitter shell must contain exactly one %s", appElement)
+	}
+	pre, post, _ = strings.Cut(template, appElement)
+	return pre, post, nil
+}
+
+// fillHalf fills a slot that occurs exactly once across the two halves of the shell.
+func fillHalf(pre, post, slot, value string) (string, string, error) {
+	switch {
+	case strings.Count(pre, slot)+strings.Count(post, slot) != 1:
+		return "", "", fmt.Errorf("emitter shell must contain exactly one %s slot", slot)
+	case strings.Contains(pre, slot):
+		return strings.Replace(pre, slot, value, 1), post, nil
+	default:
+		return pre, strings.Replace(post, slot, value, 1), nil
+	}
 }

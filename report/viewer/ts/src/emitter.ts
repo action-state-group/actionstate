@@ -3,6 +3,12 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { CORE_RUNTIME_STYLES } from "./core-runtime-styles.js";
 import { jcs } from "@action-state-group/agent-action-capsule";
+import {
+  checkPageNotices,
+  noticeTitle,
+  renderPageNotices,
+  type PageNotices,
+} from "./page-notices.js";
 
 const cspSlot = "__CSP_SLOT__";
 const titleSlot = "__TITLE_SLOT__";
@@ -11,6 +17,8 @@ const bundleSlot = "__BUNDLE_SLOT__";
 const coreRuntimeSlot = "__CORE_RUNTIME_SLOT__";
 const moduleSlot = "__MODULE_SLOT__";
 const bootstrapSlot = "__BOOTSTRAP_SLOT__";
+// The shell's mount point, which it has exactly once.
+const APP_ELEMENT = '<div id="app"></div>';
 const slots = [
   cspSlot,
   titleSlot,
@@ -59,6 +67,12 @@ export interface EmitterOptions {
   readonly modules?: readonly EmitterModule[];
   /** Bootstrap script; empty or absent uses the renderEvidenceGraph call. */
   readonly bootstrap?: string;
+  /**
+   * The banners the page carries around its mount point, as raw facts the
+   * emitter words and escapes (page-notices.ts). A diagnostic page's title
+   * wins over `title`.
+   */
+  readonly notices?: PageNotices;
 }
 
 function replaceSingle(
@@ -164,12 +178,21 @@ export function emitEvidenceGraphHtml(
   options: EmitterOptions = {},
 ): string {
   const bundleJson = new TextDecoder().decode(jcs(bundle));
+  // A diagnostic page's title wins over the caller's, so the page cannot be
+  // taken for a verified report from outside it.
   const title =
-    options.title === undefined || options.title === ""
+    noticeTitle(options.notices) ??
+    (options.title === undefined || options.title === ""
       ? DEFAULT_EVIDENCE_GRAPH_TITLE
-      : options.title;
+      : options.title);
   const themeCss = options.themeCss ?? "";
   const modules = options.modules ?? [];
+  checkPageNotices(options.notices, (message) => {
+    throw new Error(message);
+  });
+  const { before: noticesBefore, after: noticesAfter } = renderPageNotices(
+    options.notices,
+  );
   const bootstrap =
     options.bootstrap === undefined || options.bootstrap === ""
       ? DEFAULT_EVIDENCE_GRAPH_BOOTSTRAP
@@ -222,18 +245,40 @@ export function emitEvidenceGraphHtml(
   // reads with JSON.parse, so every member, "__proto__" included, stays data
   // (an object literal would make "__proto__" the object's prototype, #109).
   const embeddedBundleJson = escapeJsonForHtmlScript(bundleJson);
-  let html = replaceSingle(shell, titleSlot, escapeHtmlText(title));
-  html = replaceSingle(html, themeSlot, themeCss);
-  html = replaceSingle(html, bundleSlot, embeddedBundleJson);
-  html = replaceSingle(html, coreRuntimeSlot, browserIIFE);
-  html = replaceSingle(
-    html,
+  // The shell is split once at its own mount point, a constant of the shell,
+  // and each slot is filled in the half that holds it; the notices go between
+  // the halves as the last step, so notice text is placed, never read for a
+  // slot, and no caller text is ever mistaken for the mount point.
+  if (shell.split(APP_ELEMENT).length !== 2)
+    throw new Error(`emitter shell must contain exactly one ${APP_ELEMENT}`);
+  const mountAt = shell.indexOf(APP_ELEMENT);
+  const halves: [string, string] = [
+    shell.slice(0, mountAt),
+    shell.slice(mountAt + APP_ELEMENT.length),
+  ];
+  const fill = (slot: string, value: string): void => {
+    const [pre, post] = halves;
+    const count = pre.split(slot).length + post.split(slot).length - 2;
+    if (count !== 1)
+      throw new Error(`emitter shell must contain exactly one ${slot} slot`);
+    halves[pre.includes(slot) ? 0 : 1] = replaceSingle(
+      pre.includes(slot) ? pre : post,
+      slot,
+      value,
+    );
+  };
+  fill(titleSlot, escapeHtmlText(title));
+  fill(themeSlot, themeCss);
+  fill(bundleSlot, embeddedBundleJson);
+  fill(coreRuntimeSlot, browserIIFE);
+  fill(
     moduleSlot,
     modules.map((module) => `<script>${module.code}</script>`).join("\n    "),
   );
-  html = replaceSingle(html, bootstrapSlot, bootstrap);
+  fill(bootstrapSlot, bootstrap);
 
-  const inline = inlineElements(html);
+  // The notices hold no script or style, so the CSP is computed without them.
+  const inline = inlineElements(halves[0] + APP_ELEMENT + halves[1]);
   const scriptSources = unique(inline.script.map(cspHashSource));
   const styleSources = unique([
     ...inline.style.map(cspHashSource),
@@ -249,7 +294,8 @@ export function emitEvidenceGraphHtml(
     "base-uri 'none'",
     "form-action 'none'",
   ].join("; ");
-  html = replaceSingle(html, cspSlot, csp);
+  fill(cspSlot, csp);
+  const html = halves[0] + APP_ELEMENT + halves[1];
 
   const bundleOffset = html.indexOf(embeddedBundleJson);
   if (
@@ -263,7 +309,7 @@ export function emitEvidenceGraphHtml(
     throw new Error("emitter shell embed invariant failed");
   }
 
-  return html;
+  return halves[0] + noticesBefore + APP_ELEMENT + noticesAfter + halves[1];
 }
 
 /** The attribute that marks the host element of an embedded snippet. */

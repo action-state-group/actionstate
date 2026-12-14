@@ -1,0 +1,267 @@
+{
+ "cases": [
+  {
+   "name": "diagnostic",
+   "notices": {
+    "diagnostic": true
+   },
+   "title": "DIAGNOSTIC PAGE: not a verified report",
+   "before": "<div class=\"aac-banner\" data-state=\"failed\" role=\"alert\"><strong>Diagnostic page.</strong> This page was built from a bundle that did not verify. It is not a verified report. Do not rely on it, and do not publish or forward it as a report.</div>",
+   "after": ""
+  },
+  {
+   "name": "coverage one window one deal, unwitnessed",
+   "notices": {
+    "coverage": {
+     "from": "2026-01-01",
+     "to": "2026-02-01",
+     "windows": 1,
+     "limit": "Limit & <scope>.",
+     "deals": [
+      "one deal \"a\" 'b'"
+     ]
+    }
+   },
+   "before": "<div class=\"aac-banner\" data-state=\"verified\" role=\"status\"><strong>Covers 2026-01-01 to 2026-02-01.</strong> Each of the 1 window has its answer from the holder's book for that window, and the windows link with no gap. The one deal placed in these windows has its answer too, over its whole book. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. Without witness receipts the windows' continuity is as the holder signed it. Limit &amp; &lt;scope&gt;.<details><summary>The deal and what its answer covers</summary><ul><li>one deal &#34;a&#34; &#39;b&#39;</li></ul></details></div>",
+   "after": ""
+  },
+  {
+   "name": "coverage many windows and deals, witnessed",
+   "notices": {
+    "coverage": {
+     "from": "a<",
+     "to": "b>",
+     "windows": 3,
+     "witnessed": true,
+     "limit": "L.",
+     "deals": [
+      "d1",
+      "d2",
+      "d3 & more"
+     ]
+    }
+   },
+   "before": "<div class=\"aac-banner\" data-state=\"verified\" role=\"status\"><strong>Covers a&lt; to b&gt;.</strong> Each of the 3 windows has its answer from the holder's book for that window, and the windows link with no gap. Each of the 3 deals placed in these windows has its answer too, over its whole book. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. Each window's final checkpoint carries a receipt from a witness the page's builder named, and it verified when this page was built. L.<details><summary>The 3 deals and what each answer covers</summary><ul><li>d1</li><li>d2</li><li>d3 &amp; more</li></ul></details></div>",
+   "after": ""
+  },
+  {
+   "name": "coverage with no deals",
+   "notices": {
+    "coverage": {
+     "from": "a",
+     "to": "b",
+     "windows": 2,
+     "limit": "L."
+    }
+   },
+   "before": "<div class=\"aac-banner\" data-state=\"verified\" role=\"status\"><strong>Covers a to b.</strong> Each of the 2 windows has its answer from the holder's book for that window, and the windows link with no gap. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. Without witness receipts the windows' continuity is as the holder signed it. L.</div>",
+   "after": ""
+  },
+  {
+   "name": "case set shelf, all text carried, own records",
+   "notices": {
+    "caseSet": {
+     "cases": [
+      {
+       "line": "case <1>"
+      },
+      {
+       "line": "case 2"
+      }
+     ],
+     "limit": "L.",
+     "sourceBackfillOnly": true,
+     "own": 3
+    }
+   },
+   "before": "",
+   "after": "<div class=\"aac-banner\" data-state=\"verified\" data-case-set=\"2\" role=\"status\"><strong>Covers the 2 case books the holder's shelf held when the set was sealed.</strong> Each case carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it. Every case holds records the holder marks as added later from older logs, not recorded as they happened. The 3 other published Capsules are not marked that way; this page does not check what they are. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. L. <details><summary>The 2 cases and what each carries</summary><ul><li>case &lt;1&gt;</li><li>case 2</li></ul></details></div>"
+  },
+  {
+   "name": "case set shelf, source imported with one own record, some withheld",
+   "notices": {
+    "caseSet": {
+     "cases": [
+      {
+       "line": "c1",
+       "textWithheld": true
+      },
+      {
+       "line": "c2"
+      }
+     ],
+     "limit": "L.",
+     "sourceBackfillOnly": true,
+     "own": 1
+    }
+   },
+   "before": "",
+   "after": "<div class=\"aac-banner\" data-state=\"verified\" data-case-set=\"2\" role=\"status\"><strong>Covers the 2 case books the holder's shelf held when the set was sealed.</strong> Each case carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it. The conversation text 1 of the 2 cases were judged on is not in this copy: those cases carry their records' Capsules and headers, with their payloads withheld by digest; their lines below say so. Every case holds records the holder marks as added later from older logs, not recorded as they happened. The 1 other published Capsule is not marked that way; this page does not check what it is. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. L. <details><summary>The 2 cases and what each carries</summary><ul><li>c1</li><li>c2</li></ul></details></div>"
+  },
+  {
+   "name": "case set person with a period, all withheld, backfill only",
+   "notices": {
+    "caseSet": {
+     "selection": "person",
+     "periodFrom": "2026-01-01",
+     "periodTo": "2026-01-31",
+     "cases": [
+      {
+       "line": "c",
+       "textWithheld": true
+      }
+     ],
+     "limit": "L.",
+     "backfillOnly": true
+    }
+   },
+   "before": "",
+   "after": "<div class=\"aac-banner\" data-state=\"verified\" data-case-set=\"1\" role=\"status\"><strong>Covers the 1 case book whose source names one person and first source row is on 2026-01-01 to 2026-01-31 (UTC, both days included).</strong> The holder keeps who that person is; that each case is theirs is the holder's word. Each case carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it. The conversation text the cases were judged on is not in this copy: each case carries its records' Capsules and headers, with their payloads withheld by digest. The holder marks every published Capsule of every case as added later from older logs, not recorded as it happened. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. L. <details><summary>The case and what it carries</summary><ul><li>c</li></ul></details></div>"
+  },
+  {
+   "name": "case set shelf with a period",
+   "notices": {
+    "caseSet": {
+     "periodFrom": "2026-01-01",
+     "periodTo": "2026-01-31",
+     "cases": [
+      {
+       "line": "a"
+      },
+      {
+       "line": "b"
+      }
+     ],
+     "limit": "L."
+    }
+   },
+   "before": "",
+   "after": "<div class=\"aac-banner\" data-state=\"verified\" data-case-set=\"2\" role=\"status\"><strong>Covers the 2 case books whose first source row is on 2026-01-01 to 2026-01-31 (UTC, both days included); the holder's shelf may hold others outside it.</strong> Each case carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. L. <details><summary>The 2 cases and what each carries</summary><ul><li>a</li><li>b</li></ul></details></div>"
+  },
+  {
+   "name": "case set on one day, shelf and person",
+   "notices": {
+    "caseSet": {
+     "periodFrom": "2026-01-05",
+     "periodTo": "2026-01-05",
+     "cases": [
+      {
+       "line": "a"
+      }
+     ],
+     "limit": "L."
+    }
+   },
+   "before": "",
+   "after": "<div class=\"aac-banner\" data-state=\"verified\" data-case-set=\"1\" role=\"status\"><strong>Covers the 1 case book whose first source row is on 2026-01-05 (UTC); the holder's shelf may hold others outside it.</strong> Each case carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. L. <details><summary>The case and what it carries</summary><ul><li>a</li></ul></details></div>"
+  },
+  {
+   "name": "case set person on one day",
+   "notices": {
+    "caseSet": {
+     "selection": "person",
+     "periodFrom": "2026-01-05",
+     "periodTo": "2026-01-05",
+     "cases": [
+      {
+       "line": "a"
+      }
+     ],
+     "limit": "L."
+    }
+   },
+   "before": "",
+   "after": "<div class=\"aac-banner\" data-state=\"verified\" data-case-set=\"1\" role=\"status\"><strong>Covers the 1 case book whose source names one person and first source row is on 2026-01-05 (UTC).</strong> The holder keeps who that person is; that each case is theirs is the holder's word. Each case carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. L. <details><summary>The case and what it carries</summary><ul><li>a</li></ul></details></div>"
+  },
+  {
+   "name": "case set person without a period, two cases, one withheld",
+   "notices": {
+    "caseSet": {
+     "selection": "person",
+     "cases": [
+      {
+       "line": "a"
+      },
+      {
+       "line": "b",
+       "textWithheld": true
+      }
+     ],
+     "limit": "L."
+    }
+   },
+   "before": "",
+   "after": "<div class=\"aac-banner\" data-state=\"verified\" data-case-set=\"2\" role=\"status\"><strong>Covers the 2 case books whose source names one person.</strong> The holder keeps who that person is; that each case is theirs is the holder's word. Each case carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it. The conversation text 1 of the 2 cases were judged on is not in this copy: those cases carry their records' Capsules and headers, with their payloads withheld by digest; their lines below say so. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. L. <details><summary>The 2 cases and what each carries</summary><ul><li>a</li><li>b</li></ul></details></div>"
+  },
+  {
+   "name": "case set shelf, all withheld, none own",
+   "notices": {
+    "caseSet": {
+     "cases": [
+      {
+       "line": "a",
+       "textWithheld": true
+      },
+      {
+       "line": "b",
+       "textWithheld": true
+      }
+     ],
+     "limit": "L.",
+     "sourceBackfillOnly": true
+    }
+   },
+   "before": "",
+   "after": "<div class=\"aac-banner\" data-state=\"verified\" data-case-set=\"2\" role=\"status\"><strong>Covers the 2 case books the holder's shelf held when the set was sealed.</strong> Each case carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it. The conversation text the cases were judged on is not in this copy: each case carries its records' Capsules and headers, with their payloads withheld by digest. Every case holds records the holder marks as added later from older logs, not recorded as they happened. The 0 other published Capsules are not marked that way; this page does not check what they are. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. L. <details><summary>The 2 cases and what each carries</summary><ul><li>a</li><li>b</li></ul></details></div>"
+  },
+  {
+   "name": "caller data that looks like a slot is left as written",
+   "notices": {
+    "coverage": {
+     "from": "{to}",
+     "to": "B",
+     "windows": 1,
+     "limit": "{n} {from}"
+    }
+   },
+   "before": "<div class=\"aac-banner\" data-state=\"verified\" role=\"status\"><strong>Covers {to} to B.</strong> Each of the 1 window has its answer from the holder's book for that window, and the windows link with no gap. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. Without witness receipts the windows' continuity is as the holder signed it. {n} {from}</div>",
+   "after": ""
+  },
+  {
+   "name": "notice text that looks like an emitter slot is data",
+   "notices": {
+    "coverage": {
+     "from": "__TITLE_SLOT__",
+     "to": "__NOTICES_AFTER_SLOT__",
+     "windows": 1,
+     "limit": "__BUNDLE_SLOT__"
+    }
+   },
+   "before": "<div class=\"aac-banner\" data-state=\"verified\" role=\"status\"><strong>Covers __TITLE_SLOT__ to __NOTICES_AFTER_SLOT__.</strong> Each of the 1 window has its answer from the holder's book for that window, and the windows link with no gap. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. Without witness receipts the windows' continuity is as the holder signed it. __BUNDLE_SLOT__</div>",
+   "after": ""
+  },
+  {
+   "name": "all three",
+   "notices": {
+    "diagnostic": true,
+    "coverage": {
+     "from": "a",
+     "to": "b",
+     "windows": 1,
+     "limit": "L."
+    },
+    "caseSet": {
+     "cases": [
+      {
+       "line": "c"
+      }
+     ],
+     "limit": "L."
+    }
+   },
+   "title": "DIAGNOSTIC PAGE: not a verified report",
+   "before": "<div class=\"aac-banner\" data-state=\"failed\" role=\"alert\"><strong>Diagnostic page.</strong> This page was built from a bundle that did not verify. It is not a verified report. Do not rely on it, and do not publish or forward it as a report.</div><div class=\"aac-banner\" data-state=\"verified\" role=\"status\"><strong>Covers a to b.</strong> Each of the 1 window has its answer from the holder's book for that window, and the windows link with no gap. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. Without witness receipts the windows' continuity is as the holder signed it. L.</div>",
+   "after": "<div class=\"aac-banner\" data-state=\"verified\" data-case-set=\"1\" role=\"status\"><strong>Covers the 1 case book the holder's shelf held when the set was sealed.</strong> Each case carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. L. <details><summary>The case and what it carries</summary><ul><li>c</li></ul></details></div>"
+  }
+ ]
+}

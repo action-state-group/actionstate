@@ -3,7 +3,10 @@ import type {
   PresentationFormat,
   PresentationResolver,
 } from "./presentation-registry.js";
-import { renderEvidenceGraph } from "./evidence-graph-view.js";
+import {
+  renderEvidenceGraph,
+  type RenderEvidenceGraphOptions,
+} from "./evidence-graph-view.js";
 import {
   decodePresentationFragment,
   FRAGMENT_TOKEN_MAX_LENGTH,
@@ -25,6 +28,17 @@ export interface MountPresentationInput {
   readonly charts?: readonly unknown[];
   /** The host's registry; the default registry when omitted. */
   readonly registry?: PresentationResolver;
+  /**
+   * The host options the `embedded` packaging carries (the members of the
+   * page's options that HostPageOptions names, as renderOptions writes
+   * them), forwarded to the page runtime unchanged.
+   */
+  readonly receipts?: RenderEvidenceGraphOptions["receipts"];
+  readonly receiptDeals?: RenderEvidenceGraphOptions["receiptDeals"];
+  readonly verifierHint?: string;
+  readonly verifyCommand?: string;
+  readonly verifierReport?: unknown;
+  readonly trust?: RenderEvidenceGraphOptions["trust"];
 }
 
 /**
@@ -45,6 +59,20 @@ export function mountPresentation(
     ...(input.contract === undefined ? {} : { contract: input.contract }),
     ...(input.charts === undefined ? {} : { charts: input.charts }),
     ...(input.registry === undefined ? {} : { registry: input.registry }),
+    ...(input.receipts === undefined ? {} : { receipts: input.receipts }),
+    ...(input.receiptDeals === undefined
+      ? {}
+      : { receiptDeals: input.receiptDeals }),
+    ...(input.verifierHint === undefined
+      ? {}
+      : { verifierHint: input.verifierHint }),
+    ...(input.verifyCommand === undefined
+      ? {}
+      : { verifyCommand: input.verifyCommand }),
+    ...(input.verifierReport === undefined
+      ? {}
+      : { verifierReport: input.verifierReport }),
+    ...(input.trust === undefined ? {} : { trust: input.trust }),
   });
 }
 

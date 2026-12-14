@@ -59,7 +59,17 @@ buildPresentation(context, { presentation, audience, format, ...settings })
   built-ins when omitted), `disclose` (section 3), `depth`, `title`, `themeCss`, `wording` (a
   wording pack's exact text and its `wording_sha256`), `contract` (a compiled Evidence Contract's
   exact text and its `contract_sha256`, below), `charts` (a list of chart specs, below),
-  `maxFragmentLength`, `viewerUrl`.
+  `maxFragmentLength`, `viewerUrl`, and the host options (below).
+- Host options (capsule-viewer#846), the members Go's `emitter.OfflineOptions` carries: `receipts`,
+  `receiptsWithheld`, `receiptsNotClosed`, `receiptDeals`, `verifierHint`, `verifyCommand`,
+  `verifierReport` (a parsed JSON value with no `__proto__` member) and `trustCopy` (`"shared"`,
+  `"private"` or `""`), checked as Go checks them; and `notices`, the facts of the diagnostic,
+  coverage and case-set banners, which the builder words from the viewer's `page-notices` wording
+  pack and escapes. `html` carries all of them and `embedded` all but `notices`. A `fragment` and a
+  `static` page carry none of the host options and no `notices`, and an `embedded` snippet no
+  `notices`: a build that would drop one is `available: false`, reason `host-options-not-carried`,
+  never silently without it. The host options and `notices` are the caller's own data: `disclose`
+  scopes only the bundle, so the caller filters receipts, commands, reports and lines for the audience first.
 
 The steps run in this order: scope (section 3), verify the scoped bundle, resolve, package. Every
 packaging carries the same scoped bundle and the same settings.
@@ -142,6 +152,7 @@ target with the same settings. Otherwise it is `available: false` with a `reason
 |---|---|---|---|
 | `fragment-too-large` | `fragment` | The token, or the whole URL with `viewerUrl`, is over the budget. | `subject` (`"fragment token"` or `"permalink URL"`), `length`, `limit` |
 | `fragment-has-charts` | `fragment` | The build has `charts`, which a fragment does not carry. | |
+| `host-options-not-carried` | `fragment`, `static`, `embedded` | The build has a host option a `fragment` or `static` page does not carry, or `notices`, which only `html` carries. | |
 | `runtime-missing` | `html`, `fragment` | No core runtime was given. | |
 | `no-document` | `static` | No DOM `document` to render with at build time. | |
 | `static-carries-script` | `static` | The rendered page holds a script element or an event-handler attribute. | |
@@ -177,7 +188,8 @@ default. The wording pack's bytes MUST hash to its `wording_sha256`, and the pac
 presentation only (contract I3): changing any of them changes the file's bytes and never an
 evidence identifier.
 
-With the default settings (audience `"*"`, no depth, no wording, no contract, no charts) the builder writes
+With the default settings (audience `"*"`, no depth, no wording, no contract, no charts, no host
+options, no notices) the builder writes
 exactly the page `emitEvidenceGraphHtml(bundle, runtime)` writes, byte for byte.
 
 ### 2.2 Fragment permalink (`fragment`)
