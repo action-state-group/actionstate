@@ -203,6 +203,30 @@ export function withAddedWords(doc, html) {
 }
 
 /**
+ * The Python page as capsule-viewer#1495 reads on the viewer's receipt: a judge row "Checked by: Rules" is left out when
+ * the next row is the one labelled "Rules" (the twin prints "Rules" twice in a row), and a "What you approved" section
+ * with nothing in its body is left out. Every other byte is compared.
+ */
+export function withoutDoubledAndEmptyLines(doc, html) {
+  const t = doc.createElement("template");
+  t.innerHTML = html;
+  for (const dd of t.content.querySelectorAll('dd[data-fact="judge"][data-token="rules"]')) {
+    const dt = dd.previousElementSibling;
+    const next = dd.nextElementSibling;
+    if (dt && dt.tagName === "DT" && next && next.tagName === "DT" && next.textContent === "Rules") {
+      dt.remove();
+      dd.remove();
+    }
+  }
+  for (const section of t.content.querySelectorAll('[data-cv="section"]')) {
+    const title = section.querySelector(".cv-section__title");
+    const body = section.querySelector(".cv-section__body");
+    if (title && title.textContent === "What you approved" && body && body.childElementCount === 0) section.remove();
+  }
+  return t.innerHTML;
+}
+
+/**
  * The Python page without its Amount card: capsule-viewer#391 drops the card
  * when no signed field carries an amount (the model's headline amount is
  * "not_present"), where the frozen twin still draws it. Every other byte is

@@ -4353,7 +4353,14 @@
     if (step.disclosure === "disclosed") {
       // A mesh payment's opening step names the item twice (asked and terms): once is enough (#1378).
       var item = this.meshPayment && step.facts.filter(function (f) { return f.name === "item"; })[0];
-      var shown = step.facts.filter(function (f) { return !(f.name === "asked.item" && item && JSON.stringify(f.value) === JSON.stringify(item.value)); });
+      // A verdict whose judge is "rules" prints "Rules" twice in a row ("Checked by: Rules", then the next row labelled "Rules",
+      // #1495). The rules row carries the status in its own words (evaluated, not configured, not evaluated, not applicable),
+      // so the judge row goes when a rules row follows; any other judge keeps its row.
+      var hasRulesRow = step.facts.some(function (f) { return f.name === "rules"; });
+      var shown = step.facts.filter(function (f) {
+        if (f.name === "judge" && hasRulesRow && typeof f.value === "string" && f.value.toLowerCase() === "rules") return false;
+        return !(f.name === "asked.item" && item && JSON.stringify(f.value) === JSON.stringify(item.value));
+      });
       var list = shown.filter(function (f) { return !(testMoneyOnly && isRail(f)); }).map(function (f) {
         return [d.el("dt", {}, [self.factLabel(f.name)]), self.factValue(f)];
       });
@@ -4564,7 +4571,8 @@
     var mesh = this.meshPayment;
     ["proposed", "approved"].forEach(function (name) {
       var steps = self.sectionSteps(model, name);
-      if (steps.length || !mesh) out.push(kit.section(w("section." + name), steps));
+      // "What you approved" with nothing under it says nothing, on any receipt (#1495); "proposed" keeps its heading.
+      if (steps.length || (!mesh && name !== "approved")) out.push(kit.section(w("section." + name), steps));
     });
     if (r.merchant.length || !mesh) out.push(kit.section(w("section.merchant"), this.merchant(model)));
 

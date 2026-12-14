@@ -340,6 +340,14 @@ body.cv-kit { margin: 0; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-raw { max-height: 12rem; overflow: auto; margin: 0; }
 /* The v15 section (#693) on the receipt's own tokens, so its muted text, panels and rules follow the page's scheme. */
 [data-receipt-module] [data-technical-details] { --l3-muted: var(--cv-color-text-muted); --l3-sunken: var(--cv-color-surface-sunken); --l3-line: var(--cv-color-border); }
+/* The section's headings are #8e8e93 (about 3.3:1 on white) in its own rule and, on a report page, in its --td-label token, so on a
+   light page they take the receipt's muted ink (#5a6873, 5.9:1; #c2cad1 when a host declares the dark scheme) (#1495). Only under a
+   light reader preference: a host that paints its own dark page from prefers-color-scheme without declaring the scheme leaves the
+   receipt's tokens light, and #5a6873 on that page would be darker than the #8e8e93 it replaces. --td-label is set on the heading
+   itself, which beats the value the report page sets on the section. */
+@media (prefers-color-scheme: light) {
+  [data-receipt-module] [data-technical-details] h3.td-h, html [data-receipt-module] [data-technical-details] .cv-record-body :is(h4, h5) { --td-label: var(--cv-color-text-muted); color: var(--cv-color-text-muted); }
+}
 /* The deal's own parts of the shared v15 section (#693): the three-column records table and the term rows. */
 /* The provider's file name is its record's 64-character id: its command scrolls rather than splitting the name (#1170). */
 [data-receipt-module="capsuleviewer.receipt.provider/v0"] [data-technical-details] .cv-rcpt-check { grid-template-columns: minmax(0,1fr); }

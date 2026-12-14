@@ -23,7 +23,7 @@
 // Run with RECEIPT_SCRIPT_DIR=<dir holding mutated receipt_*.js> to see it
 // fail on a mutant.
 import { beforeAll, describe, expect, it } from "vitest";
-import { canon, caseInputs, canonHtml, canonNodes, KINDS, levelNodes, loadScript, packAddsOnly, receiptGolden, renderInto, refusedCases, withAddedWords, withCurrentPack, VIEWER_FIELDS, withoutAmountCard, withoutSources, withoutViewerFields, withoutViewerLines, TRUST_SECTION, withoutProviderTrust } from "./receiptScripts.js";
+import { canon, caseInputs, canonHtml, canonNodes, KINDS, levelNodes, loadScript, packAddsOnly, receiptGolden, renderInto, refusedCases, withAddedWords, withCurrentPack, VIEWER_FIELDS, withoutAmountCard, withoutDoubledAndEmptyLines, withoutSources, withoutViewerFields, withoutViewerLines, TRUST_SECTION, withoutProviderTrust } from "./receiptScripts.js";
 // The receipt wording pack id, Go and Python alike (evidencebook#956, #439): never one named "example".
 const PACK_ID = "capsuleviewer.receipt.wording.en/v1";
 
@@ -219,7 +219,7 @@ describe("receipt scripts vs the Python modules (the oracle)", () => {
           const title = nodes[0].querySelector("h2 [data-deal-id]");
           if (title) drawn.deal_id_title[`${c.name} @${c.audience} ${kind}`] = title.textContent;
           const js = canonNodes(lib.document, withoutViewerLines(nodes));
-          const py0 = withAddedWords(lib.document, withCurrentPack(html));
+          const py0 = withoutDoubledAndEmptyLines(lib.document, withAddedWords(lib.document, withCurrentPack(html)));
           const want = canonHtml(lib.document, model.headline && model.headline.amount === "not_present" ? withoutAmountCard(lib.document, py0) : py0);
           compared.bytes += want.length;
           if (js !== want) {
@@ -255,7 +255,7 @@ describe("receipt scripts vs the Python modules (the oracle)", () => {
         expect(withoutViewerFields(model)).toEqual(py.model);
         if (model.mesh_payment) continue;
         const js = canonNodes(lib.document, withoutViewerLines(levelNodes(renderInto(lib, module, model, "L2"))));
-        const py2 = withAddedWords(lib.document, withCurrentPack(py.html.L2));
+        const py2 = withoutDoubledAndEmptyLines(lib.document, withAddedWords(lib.document, withCurrentPack(py.html.L2)));
         expect(js).toBe(canonHtml(lib.document, model.headline && model.headline.amount === "not_present" ? withoutAmountCard(lib.document, py2) : py2));
       }
     }
