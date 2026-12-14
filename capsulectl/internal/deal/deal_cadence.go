@@ -256,7 +256,12 @@ func (s *dealSession) deliverCadence(ctx context.Context, c *evidencebook.Cadenc
 		return nil, nil, nil, err
 	}
 	// pendingRow is a pending row for the checkpoint at size, with the
-	// number of the tick that holds it when one does.
+	// number of the tick that holds it when one does. Every pending row
+	// carries http_status, the HTTP status the witness answered the delivery
+	// with (cli.WitnessAnsweredStatus; 0 means no HTTP answer: not tried,
+	// not reached, timed out, or a receipt that came back and failed the
+	// check), and permanent, whether the delivery is never sent again
+	// (cli.WitnessNotRetried), so a host reads them instead of the text.
 	pendingRow := func(size uint64, members map[string]any) map[string]any {
 		members["checkpoint"] = size
 		if n, ok := ticks[size]; ok {
@@ -279,7 +284,7 @@ func (s *dealSession) deliverCadence(ctx context.Context, c *evidencebook.Cadenc
 		}
 		if stopped {
 			reason, text := cli.WitnessPendingReason(w, p.Checkpoint.Endpoint)
-			pending = append(pending, pendingRow(w.CheckpointSize, map[string]any{"reason": reason, "text": text, "not_tried_this_run": true}))
+			pending = append(pending, pendingRow(w.CheckpointSize, map[string]any{"reason": reason, "text": text, "http_status": cli.WitnessAnsweredStatus(w), "permanent": cli.WitnessNotRetried(w), "not_tried_this_run": true}))
 			continue
 		}
 		// A delivery can store a receipt and still fail (a cancelled read
@@ -301,7 +306,7 @@ func (s *dealSession) deliverCadence(ctx context.Context, c *evidencebook.Cadenc
 				return nil, nil, nil, err
 			}
 			reason, text := cli.WitnessPendingReason(state, p.Checkpoint.Endpoint)
-			row := pendingRow(w.CheckpointSize, map[string]any{"reason": reason, "text": text})
+			row := pendingRow(w.CheckpointSize, map[string]any{"reason": reason, "text": text, "http_status": cli.WitnessAnsweredStatus(state), "permanent": cli.WitnessNotRetried(state)})
 			// No attempt recorded: the delivery sent nothing, because the
 			// budget crossed capsule-cli's floor after the check above or the
 			// row's retry is not due yet.
@@ -327,7 +332,7 @@ func (s *dealSession) deliverCadence(ctx context.Context, c *evidencebook.Cadenc
 			if check.State != evidencebook.WitnessVerified {
 				// Nothing was stored, so the checkpoint is reported pending
 				// again rather than delivered.
-				pending = append(pending, pendingRow(w.CheckpointSize, map[string]any{"reason": "not_checked", "text": check.Reason}))
+				pending = append(pending, pendingRow(w.CheckpointSize, map[string]any{"reason": "not_checked", "text": check.Reason, "http_status": 0, "permanent": false}))
 				s.migrated = migrated
 				continue
 			}

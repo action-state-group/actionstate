@@ -147,6 +147,8 @@ func TestDealTickStopsDeliveringAtTheBudget(t *testing.T) {
 	for _, row := range rows {
 		assert.Equal(t, true, row["not_tried_this_run"], "%v", row)
 		assert.Equal(t, "not_attempted", row["reason"], "a row not tried keeps its stored reason")
+		assert.Equal(t, float64(0), row["http_status"], "no HTTP answer: nothing was sent")
+		assert.Equal(t, false, row["permanent"], "%v", row)
 	}
 	sizes := []uint64{uint64(rows[0]["checkpoint"].(float64)), uint64(rows[1]["checkpoint"].(float64)), uint64(rows[2]["checkpoint"].(float64))}
 	assert.Less(t, sizes[0], sizes[1])
@@ -173,6 +175,8 @@ func TestDealTickStopsDeliveringAtTheBudget(t *testing.T) {
 	assert.Equal(t, float64(2), rows[0]["tick"], "a row that timed out names its tick")
 	assert.Equal(t, float64(3), rows[1]["tick"], "a row left after the stop names its tick")
 	assert.Equal(t, "witness_timeout", rows[0]["reason"], "%v", rows[0])
+	assert.Equal(t, float64(0), rows[0]["http_status"], "a timeout is no HTTP answer")
+	assert.Equal(t, false, rows[0]["permanent"], "a timed-out delivery is sent again")
 	assert.NotContains(t, rows[0], "not_tried_this_run")
 	assert.Equal(t, float64(sizes[2]), rows[1]["checkpoint"])
 	assert.Equal(t, true, rows[1]["not_tried_this_run"])
@@ -587,5 +591,57 @@ func TestDealTickRetriesAReanchorDueCheckpoint(t *testing.T) {
 	assert.Contains(t, rows[0]["text"], "capsulectl proves it again from that checkpoint")
 	for _, row := range rows[1:] {
 		assert.Equal(t, true, row["not_tried_this_run"])
+	}
+}
+
+// failing is a witness that answers every delivery with lastError, stored as
+// permanent when permanent is set: a delivery that reached the witness and
+// was refused.
+func (h *deliveryHook) failing(lastError string, permanent bool) {
+	dealDeliverWitness = func(ctx context.Context, _ cli.Profile, store cll.WitnessStateStore, service string, size uint64, _ time.Time) (cll.WitnessState, error) {
+		h.calls = append(h.calls, size)
+		state, err := store.GetWitness(ctx, service, size)
+		require.NoError(h.t, err)
+		next := state
+		next.Attempts++
+		next.LastError = lastError
+		next.Permanent = permanent
+		require.NoError(h.t, store.CommitWitness(ctx, state.Attempts, next))
+		return next, nil
+	}
+}
+
+// A pending row carries the HTTP status the witness answered with and whether
+// the delivery is never sent again, read through capsule-cli's exported
+// WitnessAnsweredStatus and WitnessNotRetried so a host stops parsing the text
+// (evidencebook#1242, capsule-cli#703). The row is read from the state after
+// the attempt, so a first continuity refusal, which the stored Permanent flag
+// marks final but is sent once more, is not permanent.
+func TestDealPendingRowsCarryTheAnsweredStatusAndFinality(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		lastError string
+		permanent bool
+		status    float64
+		final     bool
+	}{
+		{"failed for good", "witness returned HTTP 400: " + cli.WitnessFailureBody(422), true, 422, true},
+		{"rate limited, tried again", "witness returned HTTP 429: " + cli.WitnessFailureBody(429), false, 429, false},
+		{"first continuity refusal, sent once more", "witness returned HTTP 400: " + cli.WitnessFailureBody(409), true, 409, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			public, _ := witnessPair(t)
+			cadenceFixture(t, "https://127.0.0.1:1", public, "1m", "0s", 0)
+			retailDeal(t)
+			h := hookDelivery(t)
+			h.failing(tc.lastError, tc.permanent)
+			tick := dealRun(t, "tick")
+			rows := pendingRows(t, tick)
+			require.Len(t, rows, 1, "%v", tick)
+			assert.Equal(t, tc.status, rows[0]["http_status"], "%v", rows[0])
+			assert.Equal(t, tc.final, rows[0]["permanent"], "%v", rows[0])
+			assert.NotEmpty(t, rows[0]["reason"])
+			assert.NotEmpty(t, rows[0]["text"])
+		})
 	}
 }
