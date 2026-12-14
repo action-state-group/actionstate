@@ -94,7 +94,7 @@ the commits in `~/outcome-report/resolved.txt`. A main that cannot be fetched or
 built stops the set-up and names the repository, and it never falls back to a
 release or an older main. Running it again resolves main again and rebuilds.
 
-**Expect:** the last lines say `Set-up is done at evidencebook-skills <commit>, capsulectl <version> (commit <commit>).`, then the two lines to type next. With `--main` only: an earlier line says `Built from (main, recorded in …/resolved.txt): …`, naming the commits. If it stops with `Set-up stopped: <reason>`, fix what it says and run the same block again: it skips what is already done, and the default set-up installs a newer release when one has been published.
+**Expect:** the last lines say `Set-up is done at evidencebook <commit>, capsulectl <version> (commit <commit>).`, then the two lines to type next. With `--main` only: an earlier line says `Built from (main, recorded in …/resolved.txt): …`, naming the commits. If it stops with `Set-up stopped: <reason>`, fix what it says and run the same block again: it skips what is already done, and the default set-up installs a newer release when one has been published.
 
 To set up another commit or branch of this repository instead of `main`, such
 as a pull request's head before it merges, run one of the two blocks below. It
@@ -720,8 +720,8 @@ check that it rates every packet before you go on:
 jq length ./eu-ratings.json
 ```
 
-prints N, the packets drawn. A ratings file written before evidencebook-skills#863
-has no `rated_at`: the run now refuses a new rating without one, so add each
+prints N, the packets drawn. A ratings file written before the `rated_at` requirement
+(<https://github.com/action-state-group/evidencebook-skills/issues/863>) has no `rated_at`: the run now refuses a new rating without one, so add each
 packet's time (ratings already sealed keep theirs and need none). The next
 command seals the week: once its
 ratings are sealed, the week takes no further rating, so a packet left out
@@ -818,7 +818,7 @@ Verdicts and counts always come from the signed claims.
   evidence.
 - **The calendar.** Each page covers one day, 5 June 2025, because the source
   recorded every conversation on that day. Its calendar entry reads "Thursday,
-  June 5 · 50 cases" with the day's verdict counts. The calendar dates records
+  June 5 · 50 conversations · judged" followed by the day's verdict counts. The calendar dates records
   by day, with no clock time, and says so above it: "Records are dated by day."
   The dates are the results file's own timestamps, self-attested.
 - **The record counts.** The footnote on records counts the sealed records the
@@ -847,6 +847,7 @@ Verdicts and counts always come from the signed claims.
   (`jev-1.13.0`, this rubric) returned 6 false passes; see
   [`jev-judge.md`](../../docs/skills/jev-judge.md). A judged `met` is the judge's reading, not
   ground truth.
-- **A tagged `evidencebook-skills`.** This repository has no tags or release
-  process, so step 1 takes `main`. Someone who must hold a fixed version of it
-  checks out a commit of their own choosing and keeps it.
+- **A tagged release of these folders.** evidencebook's tags and releases cover
+  its Go module, its crate and capsulectl, not `compiler/`, `judge/`, `packs/`,
+  `skills/` or `examples/`, so step 1 takes `main`. Someone who must hold a fixed
+  version of them checks out a commit of their own choosing and keeps it.

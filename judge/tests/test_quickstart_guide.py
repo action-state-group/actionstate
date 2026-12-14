@@ -163,7 +163,7 @@ class GuideAndScript(unittest.TestCase):
                       '"state": "rated"', "is a finding that the agent complies, or does not comply, with the EU AI Act",
                       "not a finding that any agent complies, or does not comply, with the EU AI Act",
                       "an example pack, not a supported one",
-                      '"rated_at": "2026-12-04T14:05:00-06:00"', "evidencebook-skills#863"):
+                      '"rated_at": "2026-12-04T14:05:00-06:00"', "evidencebook-skills/issues/863"):
             with self.subTest(words=words):
                 self.assertIn(words, " ".join(GUIDE.split()))
         self.assertNotIn("does not run the weekly blind check", GUIDE)

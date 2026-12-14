@@ -95,7 +95,7 @@ move_origin() {
 checkout_step() {
   local want head target
   if [ ! -e "$SKILLS" ]; then
-    say "Downloading evidencebook-skills into $SKILLS ..."
+    say "Downloading evidencebook into $SKILLS ..."
     mkdir -p "$DIR" || stop "$DIR could not be made."
     git clone -q "$REPO_URL" "$SKILLS" || stop "could not download $REPO_URL. Check the network, then run this again."
   fi
@@ -118,9 +118,9 @@ checkout_step() {
   fi
   head=$(git -C "$SKILLS" rev-parse HEAD)
   if [ "$head" = "$target" ]; then
-    say "evidencebook-skills: already at ${target:0:7}"
+    say "evidencebook: already at ${target:0:7}"
   else
-    say "Setting evidencebook-skills to ${target:0:7} ($want) ..."
+    say "Setting evidencebook to ${target:0:7} ($want) ..."
     git -C "$SKILLS" checkout -q --detach "$target" || stop "could not move $SKILLS to ${target:0:7}."
   fi
 }
@@ -203,7 +203,7 @@ main() {
       --continue) CONTINUED=1 ;;  # set by this script when it hands over to the checkout's copy
       -h|--help) say "Sets up the outcome report quickstart (examples/quickstart/RUNBOOK.md, \"1. Set up, once\"). Run it again at any time: it skips what is done."
                  say "  QUICKSTART_DIR=<folder>  hold the checkout there instead of ~/outcome-report"
-                 say "  QUICKSTART_REF=<ref>     set up that commit or branch of evidencebook-skills instead of main"
+                 say "  QUICKSTART_REF=<ref>     set up that commit or branch of evidencebook instead of main"
                  say "  --main                   Action State's own runs: build capsulectl and its book plugin (with capsule-viewer's page) from the current main of each repository (needs Go, Node and npm)"
                  say "  QUICKSTART_SETUP_MAIN=1  the same as --main"
                  say "  --update                 with --main: only resolve main again, rebuild and record the commits"; return 0 ;;
@@ -230,7 +230,7 @@ main() {
   fi
   venv_step
   say ""
-  say "Set-up is done at evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), $("$HOME/.local/bin/capsulectl" --version)."
+  say "Set-up is done at evidencebook $(git -C "$SKILLS" rev-parse --short=7 HEAD), $("$HOME/.local/bin/capsulectl" --version)."
   say "Next, in this terminal and in every new one you use for the runbook, type these two lines:"
   say ""
   # activate first (it resets PATH when a venv was already active), then put the venv ahead of ~/.local/bin
