@@ -529,6 +529,20 @@ describe("the owner page's result, every combination (#843)", () => {
             if (!text.includes(line))
               problems.push(`${label}: main line is not ${line}`);
           }
+          // The row's line gives the reason for the result, never a final word the result does not carry (Sherlock2).
+          if (want === "open" && text.includes("Not met: your side's term"))
+            problems.push(
+              `${label}: still open, yet says "Not met: your side's term"`,
+            );
+          if (
+            want === "not_met" &&
+            (!text.includes("Not met: your side's term") ||
+              text.includes("In dispute before the adjudicator") ||
+              text.includes("Still open"))
+          )
+            problems.push(
+              `${label}: not met, but the line is not the deciding term's alone`,
+            );
           // A met deal beside their ruling not met says the holder's own ruling, never "every term ended as met".
           if (
             want === "met" &&
@@ -565,6 +579,7 @@ describe("the owner page's result, every combination (#843)", () => {
             ...(tMet &&
             (want === "ruled_not_met" ||
               want === "ruled_for_holder" ||
+              want === "not_met" ||
               (want === "met" &&
                 own.some((o) => o[0] === "ruled") &&
                 tNotMetRuled))

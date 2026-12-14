@@ -2350,21 +2350,43 @@ function cardOwnerPage(f: {
     // Every other line reads the page's rows: the card's term results less the other side's rulings, which are said as their own
     // lines (so a ruling on their term never picks the line of the holder's own). The rows go in a fixed order, so no order of
     // the card's rows can change which term a line names.
+    // The row's line gives the reason for the result above it, never a final word the result does not carry (Sherlock2, #843):
+    // a not-met deal says the term that decided it, an open one says why it is open (a term in dispute or in disagreement of
+    // either side, else the card's open key), so an unmet term still `agreed_so_far` is not said as "not met" under "still open".
+    const pageTerms = sortTerms(
+      d.terms?.filter((t) => t.holder || t.status !== "ruled"),
+    );
+    const decided = (t: TermResult): boolean =>
+      t.holder &&
+      t.value === "not_met" &&
+      (t.status === "agreed" ||
+        t.status === "uncontested" ||
+        t.status === "agreed_so_far");
+    const lineTerms =
+      d.terms === undefined || d.terms.length === 0
+        ? pageTerms
+        : result === "not_met"
+          ? sortTerms(d.terms.filter(decided))
+          : result === "open"
+            ? pageTerms?.map((t) =>
+                t.status === "agreed_so_far" ? { ...t, value: undefined } : t,
+              )
+            : pageTerms;
     const plain = cardRowLine(
-      {
-        ...d,
-        terms: sortTerms(
-          d.terms?.filter((t) => t.holder || t.status !== "ruled"),
-        ),
-      },
+      { ...d, terms: lineTerms },
       settled,
       say,
       "page_rows",
     ).line;
-    const line = ruledLine ?? (otherRuledMet ? theirsMetLine : plain);
+    // A deal that is not met says the term that decided it; their ruling met is then said beside it.
+    const theirMetBeside = result === "not_met";
+    const line =
+      ruledLine ?? (otherRuledMet && !theirMetBeside ? theirsMetLine : plain);
     // The other side's rulings beside the line: met (unless it is the line itself), then not met.
     const theirWords = [
-      ...(otherRuledMet && ruledLine !== undefined ? [theirsMetLine] : []),
+      ...(otherRuledMet && (ruledLine !== undefined || theirMetBeside)
+        ? [theirsMetLine]
+        : []),
       ...(theirNotMet === undefined
         ? []
         : [
@@ -2391,7 +2413,12 @@ function cardOwnerPage(f: {
       termWord:
         ruledLine === undefined && otherRuledMet && ownOpen
           ? cardRowLine(
-              { ...d, terms: sortTerms(own) },
+              {
+                ...d,
+                terms: sortTerms(own)?.map((t) =>
+                  t.status === "agreed_so_far" ? { ...t, value: undefined } : t,
+                ),
+              },
               false,
               say,
               "holder_rows",

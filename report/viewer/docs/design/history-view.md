@@ -614,7 +614,11 @@ holder's own book does not carry.
   line (or beside the main line of a deal ruled for or against the holder), and "Ruled:
   their side's term not met" beside the result unless it is the main line itself (the deal
   ruled for the holder); a met deal beside their ruling not met says the holder's own
-  ruling as its line, not "every term ended as met"; beneath their ruling met the holder's own line while (6) holds. Every
+  ruling as its line, not "every term ended as met"; beneath their ruling met the holder's own line while (6) holds. The
+  row's other line gives the reason for the result above it and never a final word the
+  result does not carry: a not-met deal says the term that decided it (no dispute line), an
+  open one says why it is open (a term in dispute or in disagreement of either side, else
+  the card's open key; an unmet `agreed_so_far` term is not said as not met). Every
   line names its term by a fixed order of the rows, so the row reads the same whatever
   order the card lists them in. The main line
   of a deal ruled against or for the holder is its highest-ranked ruling (a remedy not
