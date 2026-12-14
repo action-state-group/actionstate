@@ -150,9 +150,17 @@ func TestADealPageWhoseWordsDoNotMatchIsNotWritten(t *testing.T) {
 // The page's theme is tokens only; the receipt's layout is the receipt
 // modules' own pinned stylesheets, and the page's style-src lists them.
 func TestTheDealPageThemeIsTokensOnly(t *testing.T) {
-	for _, line := range strings.Split(strings.TrimSpace(dealThemeCSS), "\n") {
-		assert.Regexp(t, `^(@media \(prefers-color-scheme: dark\) \{ )?:root \{( --aac-[a-z-]+: [^;{}]+;)+ \}( \})?$`, line)
-	}
+	// The light tokens, then what needs light-dark(): the declared colour
+	// scheme and the screen's dark tokens. Outside that block a browser that
+	// cannot turn the receipt's colours would get dark ones (#1824).
+	lines := strings.Split(strings.TrimSpace(dealThemeCSS), "\n")
+	require.Len(t, lines, 5)
+	tokens := `:root \{( --aac-[a-z-]+: [^;{}]+;)+ \}`
+	assert.Regexp(t, `^`+tokens+`$`, lines[0])
+	assert.Equal(t, "@supports (color: light-dark(#000, #fff)) {", lines[1])
+	assert.Equal(t, ":root { color-scheme: light dark; }", lines[2])
+	assert.Regexp(t, `^@media screen and \(prefers-color-scheme: dark\) \{ `+tokens+` \}$`, lines[3])
+	assert.Equal(t, "}", lines[4])
 	dealFixture(t)
 	id := retailDeal(t)
 	path := filepath.Join(t.TempDir(), "page.html")
