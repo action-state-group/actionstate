@@ -225,7 +225,7 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
   local name=$1 want=$2 dir="$DEMO/$1" head target
   if [ ! -d "$dir/.git" ]; then
     [ ! -e "$dir" ] || stop "$dir is there but is not a git checkout. Move it aside, then run this again."
-    if [ "$name" = evidencebook-skills ]; then say "  Downloading evidencebook-skills (the demo's own files: a checkout of evidencebook; the plugins are built from a second one, at the release set's commit) ..."; else say "  Downloading $name ..."; fi
+    if [ "$name" = evidencebook-skills ]; then say "  Downloading evidencebook-skills (the demo's own files: a checkout of evidencebook; the plugins are built from a second one, at the release set's commit, or at main with --main) ..."; else say "  Downloading $name ..."; fi
     DOING="downloading $name"
     # evidencebook-skills now lives in evidencebook (its examples/ folder); the checkout keeps its folder name
     run git clone -q "$ORG/$([ "$name" = evidencebook-skills ] && echo evidencebook || echo "$name")" "$dir"
