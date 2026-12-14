@@ -53,7 +53,10 @@ interface PackEntry {
   judge?: string;
   page: string;
   format: (typeof PAGE_FORMATS)[number];
-  bundle_digest: string;
+  /** The page's own bundle's digest; exactly one of this and `result_sha256`. */
+  bundle_digest?: string;
+  /** An unsealed rehearsal's result file's SHA-256, named as that and never as a bundle digest. */
+  result_sha256?: string;
   shared?: { dataset_ref: string; plan_ref: string };
 }
 interface Term {
@@ -188,11 +191,17 @@ function read(input: unknown): Input {
           "page",
           "format",
           "bundle_digest",
+          "result_sha256",
           "shared",
         ],
-        ["pack_id", "pack_digest", "page", "bundle_digest"],
+        ["pack_id", "pack_digest", "page"],
       );
       if (o === null) return;
+      if ("bundle_digest" in o === "result_sha256" in o)
+        r.refuse(
+          `${p}.bundle_digest`,
+          "needs exactly one of bundle_digest (a sealed bundle's digest) and result_sha256 (an unsealed rehearsal's result file)",
+        );
       const page = r.str(o["page"], `${p}.page`, 200);
       if (page !== "" && (!PAGE_PATH.test(page) || page.includes("..")))
         r.refuse(`${p}.page`, "is not a relative .html path");
@@ -222,7 +231,12 @@ function read(input: unknown): Input {
           : {}),
         page,
         format: format as PackEntry["format"],
-        bundle_digest: r.hex(o["bundle_digest"], `${p}.bundle_digest`),
+        ...("bundle_digest" in o
+          ? { bundle_digest: r.hex(o["bundle_digest"], `${p}.bundle_digest`) }
+          : {}),
+        ...("result_sha256" in o
+          ? { result_sha256: r.hex(o["result_sha256"], `${p}.result_sha256`) }
+          : {}),
         ...(shared === null
           ? {}
           : {
@@ -526,7 +540,7 @@ function switcher(input: Input): string {
       const link = here
         ? `<strong>${label}</strong>`
         : `<a href="${esc(p.page)}">${label}</a>`;
-      return `<li data-pack="${esc(p.pack_id)}" data-format="${p.format}"${here ? ' aria-current="page"' : ""}>${link} <small>${esc(word("switch.pack_digest"))} <code>${p.pack_digest}</code> · ${esc(word("switch.bundle_digest"))} <code>${p.bundle_digest}</code>${p.judge === undefined ? "" : ` · ${esc(word("switch.judge"))} ${esc(p.judge)}`} ${
+      return `<li data-pack="${esc(p.pack_id)}" data-format="${p.format}"${here ? ' aria-current="page"' : ""}>${link} <small>${esc(word("switch.pack_digest"))} <code>${p.pack_digest}</code> · ${esc(word(p.bundle_digest === undefined ? "switch.result_sha256" : "switch.bundle_digest"))} <code>${p.bundle_digest ?? p.result_sha256}</code>${p.judge === undefined ? "" : ` · ${esc(word("switch.judge"))} ${esc(p.judge)}`} ${
         p.shared === undefined
           ? ""
           : ` · ${esc(word("switch.dataset_ref"))} <code>${p.shared.dataset_ref}</code> · ${esc(word("switch.plan_ref"))} <code>${p.shared.plan_ref}</code>`

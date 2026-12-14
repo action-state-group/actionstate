@@ -28,6 +28,7 @@
     "switch.pack_digest": "pack digest",
     "switch.judge": "judge",
     "switch.bundle_digest": "bundle digest",
+    "switch.result_sha256": "result SHA-256",
     "switch.report": "Open report",
     "snapshot.label": "Workspace snapshot, not sealed evidence. SHA-256",
     "switch.plan_ref": "plan digest",
