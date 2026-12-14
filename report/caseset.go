@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	htmlstd "html"
 	"io"
 	"sort"
 	"strings"
@@ -924,75 +923,6 @@ func checkCaseSetView(bundle []byte, view View, page *Page) error {
 	page.CaseSet = &coverage
 	page.CaseDays = CaseDays(coverage)
 	return nil
-}
-
-// markCaseSet states a checked case set in a notice after the report: how
-// many cases, that each is carried whole at its signed tree and cited, that
-// the conversation text is not in this copy when it is withheld (Sherlock2
-// on evidencebook#1210), the limit, and each case's line. The notice is the
-// element directly after the viewer's mount point, so the page opens with
-// the report's title band (capsule-viewer#963, B-lite) and the runtime's
-// frame guard, which checks only what is inside the mount point, is not
-// touched.
-func markCaseSet(page string, c CaseSetCoverage) (string, error) {
-	if strings.Count(page, appElement) != 1 {
-		return "", fmt.Errorf("the page shell has no single %s to mark with its case set", appElement)
-	}
-	n := len(c.Cases)
-	// The lead and the sentence after it are fixed text and a number,
-	// nothing from the bundle.
-	books := plural(n, "the 1 case book", fmt.Sprintf("the %d case books", n))
-	lead, after := "Covers "+books+" the holder's shelf held when the set was sealed.", ""
-	if c.Selection == CaseSetSelectionPerson {
-		lead = "Covers " + books + " whose source names one person."
-		after = " The holder keeps who that person is; that each case is theirs is the holder's word."
-	}
-	if c.Period != nil {
-		// Both dates were read as dates by the set's check, so they carry
-		// no markup.
-		when := " whose first source row is on " + c.Period.From + " to " + c.Period.To + " (UTC, both days included)"
-		if c.Period.From == c.Period.To {
-			// One date, no "to ... both days included" (Sherlock2,
-			// evidencebook#1683). "First" stays: a set selects a case by its
-			// first source row only, so a case may hold later rows on
-			// another day and "all from" would claim what no check made.
-			when = " whose first source row is on " + c.Period.From + " (UTC)"
-		}
-		if c.Selection == CaseSetSelectionPerson {
-			lead = "Covers " + books + " whose source names one person and" + strings.TrimPrefix(when, " whose") + "."
-		} else {
-			lead = "Covers " + books + when + "; the holder's shelf may hold others outside it."
-		}
-	}
-	withheld := 0
-	for _, line := range c.Cases {
-		if line.Payloads != CasePayloadsSelected {
-			withheld++
-		}
-	}
-	text := ""
-	switch {
-	case withheld == len(c.Cases) && withheld > 0:
-		text = " The conversation text the cases were judged on is not in this copy: each case carries its records' Capsules and headers, with their payloads withheld by digest."
-	case withheld > 0:
-		text = fmt.Sprintf(" The conversation text %d of the %d cases were judged on is not in this copy: those cases carry their records' Capsules and headers, with their payloads withheld by digest; their lines below say so.", withheld, len(c.Cases))
-	}
-	imported := ""
-	switch {
-	case c.BackfillOnly:
-		imported = " The holder marks every published Capsule of every case as added later from older logs, not recorded as it happened."
-	case c.SourceBackfillOnly:
-		imported = fmt.Sprintf(" Every case holds records the holder marks as added later from older logs, not recorded as they happened. The %d other published %s that way; this page does not check what %s.", c.Own,
-			plural(c.Own, "Capsule is not marked", "Capsules are not marked"), plural(c.Own, "it is", "they are"))
-	}
-	var items strings.Builder
-	for _, line := range c.Cases {
-		items.WriteString("<li>" + htmlstd.EscapeString(line.Line) + "</li>")
-	}
-	list := fmt.Sprintf(`<details><summary>%s</summary><ul>%s</ul></details>`, plural(len(c.Cases), "The case and what it carries", fmt.Sprintf("The %d cases and what each carries", len(c.Cases))), items.String())
-	banner := fmt.Sprintf(`<div class="aac-banner" data-state="verified" data-case-set="%d" role="status"><strong>%s</strong>%s Each case carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it.%s%s The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. %s %s</div>`,
-		n, lead, after, text, imported, htmlstd.EscapeString(c.Limit), list)
-	return strings.Replace(page, appElement, appElement+banner, 1), nil
 }
 
 // CaseDays is the page setting that gives the viewer each case's day

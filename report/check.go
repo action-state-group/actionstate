@@ -7,76 +7,50 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	htmlstd "html"
 	"io"
 	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/action-state-group/agent-action-capsule/go/envelope"
+	"github.com/action-state-group/capsule-viewer/go/emitter"
 	"github.com/action-state-group/capsule-viewer/go/pageruntime"
 	"github.com/action-state-group/evidencebook"
 	"golang.org/x/net/html"
 )
 
-// DiagnosticTitle is the document title of a diagnostic page: what a browser
-// tab, a bookmark and a search result show, so the page cannot be taken for a
-// verified report from outside it.
-const DiagnosticTitle = "DIAGNOSTIC PAGE: not a verified report"
-
-// diagnosticBanner is the notice a diagnostic page opens with, above the
-// viewer's own failed-bundle callout. It uses the shell's own banner classes,
-// so it needs no style of its own under the page's CSP.
-const diagnosticBanner = `<div class="aac-banner" data-state="failed" role="alert"><strong>Diagnostic page.</strong> This page was built from a bundle that did not verify. It is not a verified report. Do not rely on it, and do not publish or forward it as a report.</div>`
-
-const appElement = `<div id="app"></div>`
-
-// markDiagnostic puts the diagnostic notice ahead of the viewer's mount point.
-func markDiagnostic(html string) (string, error) {
-	if strings.Count(html, appElement) != 1 {
-		return "", fmt.Errorf("the page shell has no single %s to mark as a diagnostic page", appElement)
-	}
-	return strings.Replace(html, appElement, diagnosticBanner+appElement, 1), nil
-}
-
-// markCoverage puts the coverage banner of a report over windows ahead of
-// the viewer's mount point, in the shell's own banner classes. witnessed is
-// set when every window's final checkpoint carried a receipt that verified
-// under the witness directory the build was given.
-func markCoverage(page string, c evidencebook.ReportCoverage, witnessed bool) (string, error) {
-	if strings.Count(page, appElement) != 1 {
-		return "", fmt.Errorf("the page shell has no single %s to mark with its coverage", appElement)
-	}
-	windows := plural(len(c.Windows), "window", "windows")
-	continuity := "Without witness receipts the windows' continuity is as the holder signed it."
-	if witnessed {
-		continuity = "Each window's final checkpoint carries a receipt from a witness the page's builder named, and it verified when this page was built."
-	}
-	// On a deal store's report (evidencebook#797) each deal placed in a
-	// window has its own answer, over its whole book: its line says so, so
-	// no one reads it as bounded by the window.
-	deals, dealList := "", ""
-	if n := len(c.Deals); n > 0 {
-		deals = fmt.Sprintf(" Each of the %d deals placed in these windows has its answer too, over its whole book.", n)
-		if n == 1 {
-			deals = " The one deal placed in these windows has its answer too, over its whole book."
-		}
-		// The lines go in a list after the limit, so the limit stays next to
-		// the coverage it qualifies however many deals there are.
-		var items strings.Builder
-		for _, d := range c.Deals {
-			items.WriteString("<li>" + htmlstd.EscapeString(d.Line) + "</li>")
-		}
-		dealList = fmt.Sprintf(`<details><summary>%s</summary><ul>%s</ul></details>`, plural(n, "The deal and what its answer covers", "The "+fmt.Sprint(n)+" deals and what each answer covers"), items.String())
-	}
+// coverageNotice is what a report over windows covers, for the viewer's
+// banner. witnessed is set when every window's final checkpoint carried a
+// receipt that verified under the witness directory the build was given.
+func coverageNotice(c evidencebook.ReportCoverage, witnessed bool) *emitter.CoverageNotice {
 	// The report's limit, once, beside its coverage (Sherlock2 on #797).
 	limit := c.Limit
 	if limit == "" {
 		limit = evidencebook.ReportLimit
 	}
-	banner := fmt.Sprintf(`<div class="aac-banner" data-state="verified" role="status"><strong>Covers %s to %s.</strong> Each of the %d %s has its answer from the holder's book for that window, and the windows link with no gap.%s The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. %s %s%s</div>`,
-		htmlstd.EscapeString(c.From), htmlstd.EscapeString(c.To), len(c.Windows), windows, deals, continuity, htmlstd.EscapeString(limit), dealList)
-	return strings.Replace(page, appElement, banner+appElement, 1), nil
+	// On a deal store's report (evidencebook#797) each deal placed in a
+	// window has its own answer, over its whole book: its line says so, so
+	// no one reads it as bounded by the window.
+	var deals []string
+	for _, d := range c.Deals {
+		deals = append(deals, d.Line)
+	}
+	return &emitter.CoverageNotice{From: c.From, To: c.To, Windows: len(c.Windows), Witnessed: witnessed, Limit: limit, Deals: deals}
+}
+
+// caseSetNotice is a checked case set, for the viewer's banner.
+func caseSetNotice(c CaseSetCoverage) *emitter.CaseSetNotice {
+	out := &emitter.CaseSetNotice{BackfillOnly: c.BackfillOnly, SourceBackfillOnly: c.SourceBackfillOnly, Own: c.Own, Limit: c.Limit}
+	if c.Selection == CaseSetSelectionPerson {
+		out.Selection = "person"
+	}
+	if c.Period != nil {
+		out.PeriodFrom, out.PeriodTo = c.Period.From, c.Period.To
+	}
+	for _, line := range c.Cases {
+		out.Cases = append(out.Cases, emitter.CaseSetNoticeCase{Line: line.Line, TextWithheld: line.Payloads != CasePayloadsSelected})
+	}
+	return out
 }
 
 // countRecords counts the records the bundle holds and those that verify:
