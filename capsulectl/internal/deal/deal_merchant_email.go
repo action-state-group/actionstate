@@ -713,18 +713,25 @@ var symbolCurrency = map[string]string{"$": "USD", "€": "EUR", "£": "GBP", "�
 // total is the total the email states and its currency, read from the raw
 // bytes the entry keeps, so an entry recorded by an earlier reading is read the
 // same; the stored reading is used only for an entry with no raw bytes. A total
-// this reading refuses is none. The record keeps what it stored.
-func (m *merchantEmail) total() (*int64, string) {
+// this reading refuses is none. A total that names no currency is read in the
+// deal's. The record keeps what it stored.
+func (m *merchantEmail) total(dealCurrency string) (*int64, string) {
 	if len(m.Raw) == 0 {
 		return m.Parsed.TotalMinor, m.Parsed.Currency
 	}
-	p := parseMerchantEmail(m.Raw)
+	p := parseMerchantEmailIn(m.Raw, dealCurrency)
 	return p.TotalMinor, p.Currency
 }
 
 // parseMerchantEmail reads the order id, total, cancel-by date, items and
 // sent time. It guesses; everything it returns is shown as "parsed".
 func parseMerchantEmail(raw []byte) merchantEmailParsed {
+	return parseMerchantEmailIn(raw, "")
+}
+
+// parseMerchantEmailIn is parseMerchantEmail with the currency a total that
+// names none is read in ("": two decimals).
+func parseMerchantEmailIn(raw []byte, unnamed string) merchantEmailParsed {
 	var p merchantEmailParsed
 	msg, text := emailText(raw)
 	if msg == nil {
@@ -782,7 +789,7 @@ func parseMerchantEmail(raw []byte) merchantEmailParsed {
 			p.Currency = strings.ToUpper(cli.FirstNonEmpty(m[2], m[6], symbolCurrency[m[3]]))
 			// A total that cannot be read as written is no total.
 			p.TotalMinor = nil
-			if minor, ok := readMinor(strings.ReplaceAll(m[4], ",", ""), m[5], p.Currency); ok {
+			if minor, ok := readMinor(strings.ReplaceAll(m[4], ",", ""), m[5], cli.FirstNonEmpty(p.Currency, unnamed)); ok {
 				p.TotalMinor = &minor
 			}
 		}
@@ -1240,7 +1247,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 		}
 		m := se.Event.Evidence.Email
 		p := m.Parsed
-		p.TotalMinor, p.Currency = m.total()
+		p.TotalMinor, p.Currency = m.total(state.terms.Currency)
 		row := dealMerchantRow{
 			Steps: []string{se.CapsuleID}, OrderID: p.OrderID, Verified: m.DKIM.Result == "pass" && m.DKIM.Merchant,
 			MerchantSays: emailVerdictWords(m.DKIM), WeSay: ourSealWords, CancelBy: p.CancelBy, KeySource: m.KeySource,

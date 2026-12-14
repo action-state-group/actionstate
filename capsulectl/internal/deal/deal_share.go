@@ -362,9 +362,10 @@ type dealPrivate struct {
 // decimals ("1900.00").
 func dealPublicAmounts(events []sealedEvent) map[string]bool {
 	out := map[string]bool{}
-	decimals := currencyDecimals(dealCurrency(events))
-	add := func(m *int64) {
+	deal := dealCurrency(events)
+	add := func(m *int64, currency string) {
 		if m != nil && *m >= 0 {
+			decimals := currencyDecimals(cli.FirstNonEmpty(currency, deal))
 			out[bareMinor(*m, decimals)] = true
 			if *m%pow10(decimals) == 0 {
 				out[strconv.FormatInt(*m/pow10(decimals), 10)] = true
@@ -374,16 +375,18 @@ func dealPublicAmounts(events []sealedEvent) map[string]bool {
 	for _, se := range events {
 		e := se.Event
 		if e.Open != nil {
-			add(e.Open.Terms.PriceMinor)
+			add(e.Open.Terms.PriceMinor, e.Open.Terms.Currency)
 		}
 		if sn := e.Snapshot; sn != nil {
-			add(sn.AmountMinor)
+			currency := ""
 			if sn.Terms != nil {
-				add(sn.Terms.PriceMinor)
+				currency = sn.Terms.Currency
+				add(sn.Terms.PriceMinor, currency)
 			}
+			add(sn.AmountMinor, currency)
 		}
 		if e.Act != nil {
-			add(e.Act.AmountMinor)
+			add(e.Act.AmountMinor, e.Act.Currency)
 		}
 	}
 	return out

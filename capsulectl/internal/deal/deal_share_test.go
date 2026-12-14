@@ -704,3 +704,17 @@ func TestASharedCopyKeepsScaledAmounts(t *testing.T) {
 		}
 	}
 }
+
+// Each amount is public in its own currency's form: a $15.00 payment on a KRW
+// deal does not make the bare number 1500 public.
+func TestAPublicAmountIsStatedInItsOwnCurrency(t *testing.T) {
+	amount := int64(1500)
+	events := plantedEvents()
+	events[0].Event.Open.Terms.Currency = "KRW"
+	events[0].Event.Open.Terms.PriceMinor = nil
+	events = append(events, sealedEvent{Event: dealEvent{Kind: "act", Act: &dealAct{Action: "pay", AmountMinor: &amount, Currency: "USD"}}})
+	public := dealPublicAmounts(events)
+	assert.True(t, public["15.00"])
+	assert.True(t, public["15"])
+	assert.False(t, public["1500"])
+}

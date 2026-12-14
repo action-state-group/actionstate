@@ -88,12 +88,11 @@ func moneyAmounts(text string, decimals int) []int64 {
 		if !isMoney(low, start, after) {
 			continue
 		}
-		for _, v := range moneyReadings(num, decimals) {
-			if thousands {
-				v *= 1000
-			}
-			out = append(out, v)
+		exp := 0
+		if thousands {
+			exp = 3
 		}
+		out = append(out, moneyReadings(num, decimals, exp)...)
 	}
 	return out
 }
@@ -195,11 +194,12 @@ func firstRunes(s string, n int) string {
 func utf8Start(b byte) bool { return b&0xC0 != 0x80 }
 
 // moneyReadings are the values in minor units a written number can mean, for
-// a currency of decimals decimals: the last comma or dot is the decimal mark
-// when one or two digits follow it (or, for three or four decimals, up to that
-// many); a single mark with three digits after it is read both as a thousands
-// separator and as a decimal mark.
-func moneyReadings(num string, decimals int) []int64 {
+// a currency of decimals decimals, times ten to the exp (3 for a written
+// "k"): the last comma or dot is the decimal mark when one or two digits follow
+// it (or, for three or four decimals, up to that many, or more that are only
+// extra zeros); a single mark with three digits after it is read both as a
+// thousands separator and as a decimal mark, where the currency has decimals.
+func moneyReadings(num string, decimals, exp int) []int64 {
 	digitsOnly := func(s string) string {
 		var b strings.Builder
 		for _, r := range s {
@@ -209,14 +209,15 @@ func moneyReadings(num string, decimals int) []int64 {
 		}
 		return b.String()
 	}
-	unit := pow10(decimals)
+	scale := decimals + exp
+	unit := pow10(scale)
 	parse := func(whole, frac string) (int64, bool) {
 		w, err := strconv.ParseInt(digitsOnly(whole), 10, 64)
 		if err != nil || w > 1<<50 || w > (math.MaxInt64-unit)/unit {
 			return 0, false
 		}
 		f := int64(0)
-		if frac = (frac + strings.Repeat("0", decimals))[:decimals]; frac != "" {
+		if frac = (frac + strings.Repeat("0", scale))[:scale]; frac != "" {
 			f, err = strconv.ParseInt(frac, 10, 64)
 			if err != nil {
 				return 0, false
@@ -236,17 +237,22 @@ func moneyReadings(num string, decimals int) []int64 {
 		return out
 	}
 	tail := num[mark+1:]
+	// One kind of mark ("1,700,000") may group thousands; two kinds
+	// ("1,234.500") end in a decimal mark.
+	grouped := !strings.Contains(num, ".") || !strings.Contains(num, ",")
 	switch {
 	case len(tail) <= 2:
 		add(num[:mark], tail)
-	case decimals > 2 && len(tail) <= decimals:
+	case decimals > 2 && (len(tail) <= decimals || strings.Trim(tail[decimals:], "0") == ""):
 		add(num[:mark], tail)
-		if len(tail) == 3 {
+		if len(tail) == 3 && grouped {
 			add(num, "")
 		}
 	case len(tail) == 3 && strings.Count(num, ".")+strings.Count(num, ",") == 1:
-		add(num, "")              // 1,700 / 1.700: a thousands separator
-		add(num[:mark], tail[:2]) // or a decimal mark: 1.70
+		add(num, "") // 1,700 / 1.700: a thousands separator
+		if decimals > 0 {
+			add(num[:mark], tail[:2]) // or a decimal mark: 1.70
+		}
 	default:
 		add(num, "")
 	}

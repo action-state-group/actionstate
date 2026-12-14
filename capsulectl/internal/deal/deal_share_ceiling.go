@@ -140,7 +140,7 @@ func dealShownAmounts(events []sealedEvent) map[int64]bool {
 			shown[*e.Act.AmountMinor] = true
 		}
 		if e.Evidence != nil && e.Evidence.Email != nil {
-			if total, cur := e.Evidence.Email.total(); total != nil && inDeal(cur) {
+			if total, cur := e.Evidence.Email.total(currency); total != nil && inDeal(cur) {
 				shown[*total] = true
 			}
 		}
@@ -346,7 +346,7 @@ func statesForm(text string, c dealCeiling) bool {
 	match := func(before, form, after string) bool {
 		return regexp.MustCompile(before + regexp.QuoteMeta(strings.ToLower(form)) + after).MatchString(text)
 	}
-	const wholeBefore, wholeAfter = `(^|[^0-9.,]|(^|[^0-9])[.,])`, `($|[^0-9.,]|[.,]($|[^0-9]))`
+	const wholeBefore, wholeAfter = `(^|[^0-9.,]|(^|[^0-9])[.,])`, `($|[^0-9.,k]|k[a-z]|[.,]($|[^0-9]))`
 	d := currencyDecimals(c.currency)
 	before, after := `(^|[^0-9.])`, `([^0-9]|$)`
 	if d != 2 {

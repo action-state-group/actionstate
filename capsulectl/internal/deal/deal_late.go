@@ -141,12 +141,12 @@ func hasMerchantEmail(events []sealedEvent) bool {
 // to set it beside (only a limit is not an approval of an amount).
 func lateReceiptLine(events []sealedEvent, i int) string {
 	m := events[i].Event.Evidence.Email
-	total, totalCurrency := m.total()
-	if total == nil {
-		return ""
-	}
 	state, err := foldDeal(events[:i])
 	if err != nil {
+		return ""
+	}
+	total, totalCurrency := m.total(state.terms.Currency)
+	if total == nil {
 		return ""
 	}
 	approved, currency, _, _, limit := approvedAmount(events[:i], state)

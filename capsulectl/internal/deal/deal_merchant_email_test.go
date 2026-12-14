@@ -668,7 +668,7 @@ func TestARecordedTotalIsReadFromItsEmail(t *testing.T) {
 			Parsed: merchantEmailParsed{TotalMinor: &stored, Currency: currency}}
 	}
 	m := email("Total KRW 500", 50000, "KRW")
-	got, currency := m.total()
+	got, currency := m.total("KRW")
 	require.NotNil(t, got)
 	assert.Equal(t, int64(500), *got)
 	assert.Equal(t, "KRW", currency)
@@ -676,10 +676,22 @@ func TestARecordedTotalIsReadFromItsEmail(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, int64(50000), body["parsed"].(map[string]interface{})["total_minor"], "the sealed record is unchanged")
 
-	refused, _ := email("Total USD 1.239", 123, "USD").total()
+	refused, _ := email("Total USD 1.239", 123, "USD").total("USD")
 	assert.Nil(t, refused, "a total the reading refuses is none, not the stored one")
 
 	stored := int64(123)
-	kept, _ := (&merchantEmail{Parsed: merchantEmailParsed{TotalMinor: &stored}}).total()
+	kept, _ := (&merchantEmail{Parsed: merchantEmailParsed{TotalMinor: &stored}}).total("USD")
 	assert.Equal(t, &stored, kept, "an entry with no raw bytes keeps its record")
+}
+
+// A total that names no currency is read in the deal's, so "Total 15.00" on a
+// KRW deal is 15 won, not 1500, and exempts no bound of 1500.
+func TestATotalWithNoCurrencyIsReadInTheDeals(t *testing.T) {
+	m := &merchantEmail{Raw: []byte("From: a@shop.example\r\nSubject: Your order\r\n\r\nTotal 15.00\r\n")}
+	won, _ := m.total("KRW")
+	require.NotNil(t, won)
+	assert.Equal(t, int64(15), *won)
+	usd, _ := m.total("USD")
+	require.NotNil(t, usd)
+	assert.Equal(t, int64(1500), *usd)
 }

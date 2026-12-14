@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/action-state-group/evidencebook/dealprofile"
+	"math/rand"
 	"strings"
 	"testing"
 
@@ -180,4 +181,31 @@ func TestMoneyAmountsReadsAtTheCurrencysDecimals(t *testing.T) {
 		assert.Contains(t, moneyAmounts(c.text, c.decimals), c.want, "%d %q", c.decimals, c.text)
 	}
 	assert.NotContains(t, moneyAmounts("lowest I'll take is 1500", 0), int64(150000))
+}
+
+// Every amount this command writes, it reads back: the two writers and the
+// reader agree on each currency's decimals, over many amounts.
+func TestEveryWrittenAmountIsReadBack(t *testing.T) {
+	r := rand.New(rand.NewSource(1863))
+	for _, currency := range []string{"USD", "EUR", "JPY", "KRW", "KWD", "BHD", "CLF", "BTC", "CHF"} {
+		d := currencyDecimals(currency)
+		for i := range 400 {
+			amount := r.Int63n(1_000_000_000)
+			if i%4 == 0 {
+				amount -= amount % pow10(d)
+			}
+			for _, text := range []string{"my limit is " + formatMoney(amount, currency), "my limit is " + spokenMoney(amount, currency)} {
+				require.Contains(t, moneyAmounts(text, d), amount, "%s %q", currency, text)
+			}
+		}
+	}
+}
+
+// A reading a written number cannot mean is not one.
+func TestImpossibleReadingsAreLeftOut(t *testing.T) {
+	assert.Equal(t, []int64{1500}, moneyAmounts("1,500 KRW", 0))
+	assert.Equal(t, []int64{1234500}, moneyAmounts("1,234.500 KWD", 3))
+	assert.Equal(t, []int64{1500}, moneyAmounts("max 1.5k KRW", 0))
+	assert.Contains(t, moneyAmounts("max 1.5000 KWD", 3), int64(1500))
+	assert.Equal(t, []int64{170000}, moneyAmounts("$1.7k", 2))
 }
