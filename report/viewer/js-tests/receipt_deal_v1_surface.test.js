@@ -1467,9 +1467,11 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
       (await state([{ kind: "not-independent", name: null, at: null }]))[0],
     ).toBe("not_checked");
     // A signer no list names is a key, never another party (#1482).
-    expect(
-      await state([{ kind: "unresolved-signer", name: null, at: null }]),
-    ).toEqual(["not_checked", "Countersigned by an unlisted key"]);
+    const unlisted = await state([
+      { kind: "unresolved-signer", name: null, at: null },
+    ]);
+    expect(unlisted).toEqual(["not_checked", "Countersigned by an unlisted key"]);
+    expect(unlisted[1]).not.toMatch(/independent|anyone else/i);
     expect(
       (await state([{ kind: "unverified", name: null, at: null }]))[0],
     ).toBe("not_checked");
