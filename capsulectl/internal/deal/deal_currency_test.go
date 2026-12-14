@@ -46,13 +46,26 @@ func TestTermFieldDiffsSayEachSideInItsOwnCurrency(t *testing.T) {
 			assert.NotEqual(t, price.a, price.b)
 		})
 	}
-	// The deposit follows the same rule; a side with no currency uses the other's.
-	for _, d := range termFieldDiffs(dealTerms{Currency: "KWD", DepositMinor: minorPtr(1500)}, dealTerms{DepositMinor: minorPtr(2500)}) {
+	// The deposit follows the same rule: the same integer in two currencies.
+	var deposit *termField
+	for _, d := range termFieldDiffs(dealTerms{Currency: "KRW", DepositMinor: minorPtr(1500)}, dealTerms{Currency: "KWD", DepositMinor: minorPtr(1500)}) {
 		if d.key == "deposit" {
-			assert.Contains(t, d.a, "1.500")
-			assert.Contains(t, d.b, "2.500")
+			deposit = &d
 		}
 	}
+	require.NotNil(t, deposit)
+	assert.Contains(t, deposit.a, "1500")
+	assert.Contains(t, deposit.b, "1.500")
+	// A side with no currency uses the other's.
+	deposit = nil
+	for _, d := range termFieldDiffs(dealTerms{Currency: "KWD", DepositMinor: minorPtr(1500)}, dealTerms{DepositMinor: minorPtr(2500)}) {
+		if d.key == "deposit" {
+			deposit = &d
+		}
+	}
+	require.NotNil(t, deposit)
+	assert.Contains(t, deposit.a, "1.500")
+	assert.Contains(t, deposit.b, "2.500")
 	// Same currency, same amount: no difference.
 	assert.Empty(t, termFieldDiffs(dealTerms{Currency: "KRW", PriceMinor: minorPtr(1500)}, dealTerms{Currency: "KRW", PriceMinor: minorPtr(1500)}))
 }
@@ -177,4 +190,17 @@ func TestSharedSnapshotLineUsesTheSnapshotsCurrency(t *testing.T) {
 	assert.NotContains(t, line, ".")
 	e.Snapshot.Terms = &dealTerms{Currency: "USD"}
 	assert.Contains(t, dealShareStepLine(e, "counterparty", dealPrivate{}, "KRW"), "15.00")
+}
+
+// With only the intent naming a currency the card says the proposal at that
+// currency's scale, as the check's own text does.
+func TestCardAmountFallsBackToTheAskedCurrency(t *testing.T) {
+	w := cli.BuiltinWording()
+	state := dealState{who: dealWho{Name: "Harbor Cases"}, intent: dealIntent{Verbatim: "buy it"}}
+	state.intent.Asked.Currency = "KWD"
+	snap := dealSnapshot{Action: "pay", AmountMinor: minorPtr(1500)}
+	r := dealCheckResult{Verdict: "pause", Differences: diffs("first_disclosure"), Options: []dealOption{{ID: "hold"}, {ID: "proceed"}}}
+	labelOptions(w, &r, snap, state)
+	card := checkCard(w, state, snap, r, nil)
+	assert.Contains(t, card.Facts, "1.500")
 }

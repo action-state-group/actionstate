@@ -288,7 +288,7 @@ func notAskedWords(w cli.Wording, r dealCheckResult, state dealState, snap dealS
 				own = proposed.Currency
 			}
 			if ref != nil && got != nil {
-				asked, this = spokenMoney(*ref, own), spokenMoney(*got, proposed.Currency)
+				asked, this = spokenMoney(*ref, own), spokenMoney(*got, cli.FirstNonEmpty(proposed.Currency, own))
 			}
 		}
 		// Terms are outside text: each is one bounded printable line.
@@ -622,7 +622,9 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	if snap.Terms != nil {
 		terms = overlayTerms(terms, *snap.Terms)
 	}
-	currency := terms.Currency
+	// The proposal's currency: the snapshot's, else the deal's, else the one
+	// the user asked in, as evaluateDeal reads it.
+	currency := cli.FirstNonEmpty(terms.Currency, state.open.Terms.Currency, state.intent.Asked.Currency)
 	money := func(v int64) string { return spokenMoney(v, currency) }
 	// The user's limit and floor are in their intent's currency (the one they
 	// asked in, else the deal's opening one), not the snapshot's: a proposal in
@@ -674,7 +676,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 		// stopped (u245: "will not do it and will not ask").
 		ask.Question, ask.WhyKey = cardDenial(w, snap, vals), "card.why.label_stopped"
 	}
-	broken, _ := brokenLimit(r.Rules, limitMoney, overCap)
+	broken, _ := brokenLimit(r.Rules, money, overCap)
 	ask.Facts = cardFactsLine(w, state, snap, r, terms, money, limitMoney, sameCur, limit.mine, broken)
 	ask.Terms = cardTermsLine(w, state, snap, r)
 	askedOver := false
