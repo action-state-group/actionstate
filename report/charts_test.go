@@ -108,7 +108,7 @@ func TestFillChartsRefusals(t *testing.T) {
 	 "encoding":{"x":{"field":"event_time_claim","type":"temporal","timeUnit":"utcyearmonthdate"},"y":{"aggregate":"count","type":"quantitative"}}}}]}`
 	_, err = fillCharts([]json.RawMessage{json.RawMessage(unsupported)}, chartDataset(1))
 	assert.ErrorIs(t, err, ErrRefused)
-	assert.ErrorContains(t, err, "only those are filled")
+	assert.ErrorContains(t, err, "chart-unsupported-member")
 
 	_, err = fillCharts([]json.RawMessage{json.RawMessage(`[1]`)}, chartDataset(1))
 	assert.ErrorIs(t, err, ErrRefused)
