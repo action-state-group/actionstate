@@ -624,7 +624,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	}
 	// The proposal's currency: the snapshot's, else the deal's, else the one
 	// the user asked in, as evaluateDeal reads it.
-	currency := cli.FirstNonEmpty(terms.Currency, state.open.Terms.Currency, state.intent.Asked.Currency)
+	currency := checkCurrency(state, snap)
 	money := func(v int64) string { return spokenMoney(v, currency) }
 	// The user's limit and floor are in their intent's currency (the one they
 	// asked in, else the deal's opening one), not the snapshot's: a proposal in
@@ -1004,11 +1004,7 @@ func cardAmount(snap dealSnapshot, state dealState) string {
 	if snap.AmountMinor == nil {
 		return ""
 	}
-	currency := state.terms.Currency
-	if snap.Terms != nil && snap.Terms.Currency != "" {
-		currency = snap.Terms.Currency
-	}
-	return spokenMoney(*snap.AmountMinor, currency)
+	return spokenMoney(*snap.AmountMinor, checkCurrency(state, snap))
 }
 
 // listWords joins words as a sentence does: "a", "a and b", "a, b and c".

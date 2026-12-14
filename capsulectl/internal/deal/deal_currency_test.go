@@ -203,4 +203,9 @@ func TestCardAmountFallsBackToTheAskedCurrency(t *testing.T) {
 	labelOptions(w, &r, snap, state)
 	card := checkCard(w, state, snap, r, nil)
 	assert.Contains(t, card.Facts, "1.500")
+	require.Len(t, card.Options, 2)
+	assert.Contains(t, card.Options[1].Label, "1.500", "the button says the amount at the same scale")
+	assert.Equal(t, "KWD", checkCurrency(state, snap), "the checker's findings use the same resolver")
+	snap.Terms = &dealTerms{Currency: "KRW"}
+	assert.Equal(t, "KRW", checkCurrency(state, snap))
 }

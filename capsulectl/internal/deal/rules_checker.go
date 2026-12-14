@@ -1708,13 +1708,15 @@ func rulesShown(w cli.Wording, r *dealRules, state dealState, snap dealSnapshot,
 }
 
 // checkCurrency is the currency a check's card states money in: the deal's
-// terms, as the snapshot overlays them (checkCard).
+// terms, as the snapshot overlays them, else the deal's opening, else the one
+// the user asked in (the one resolver of checkCard, cardAmount and the
+// checker's findings, so they never say one amount at two scales).
 func checkCurrency(state dealState, snap dealSnapshot) string {
 	terms := state.terms
 	if snap.Terms != nil {
 		terms = overlayTerms(terms, *snap.Terms)
 	}
-	return terms.Currency
+	return cli.FirstNonEmpty(terms.Currency, state.open.Terms.Currency, state.intent.Asked.Currency)
 }
 
 // oneCurrency reports whether every amount of the deal is in currency: it is
