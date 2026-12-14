@@ -88,8 +88,10 @@ release, checks each download against the release's `SHA256SUMS`, and stops,
 installing nothing, if GitHub cannot say which release is the latest.
 
 With `--main`, the set-up resolves evidencebook, capsule-cli and capsule-viewer at their
-current `origin/main`, builds `capsulectl` and its book plugin (with
-capsule-viewer's page) from them instead of installing a release, and records
+current `origin/main`, builds `capsulectl`, its book plugin (with
+capsule-viewer's page) and capsule-cli's own plugins (`judge`, `contract`,
+`result` and the rest, installed in `~/.local/lib/capsulectl/plugins`) from them
+instead of installing a release, and records
 the commits in `~/outcome-report/resolved.txt`. A main that cannot be fetched or
 built stops the set-up and names the repository, and it never falls back to a
 release or an older main. Running it again resolves main again and rebuilds.
