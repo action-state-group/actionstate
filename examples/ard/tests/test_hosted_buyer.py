@@ -751,7 +751,9 @@ def test_runbook_dns_guides_the_guest_by_what_run_4_says():
     # the whole of Run 5, so the Alder pick stays conditional on Alder's own GO and "neither" stays a stop
     assert (f'Run 5. If Kestrel reads Good to buy, do Run 5 as written. If Kestrel does not read Good to buy and Alder does, type "Pick {alder["label"]}" '
             f'instead. **Expect:** "Going with {alder["label"]} at {screens.msat(alder["price_msat"])}." '
-            "If neither reads Good to buy, nothing can be bought: stop here") in text
+            'If Alder reads "Needs your OK" (its 2,000 msat is over a per-order limit below that), it can still be bought: type '
+            f'"Pick {alder["label"]}" and answer its payment question. '
+            "If neither reads Good to buy or Needs your OK, nothing can be bought: stop here") in text
 
 
 def test_the_refusal_before_anything_starts_says_whom_to_tell_and_that_there_is_no_set_time():

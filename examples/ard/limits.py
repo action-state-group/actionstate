@@ -174,7 +174,7 @@ def pin(maya: pt.Party, limits: Limits) -> None:
             raise
         maya.run("pin", "--rules-checker", pin_file)
         verb = "pin"
-    maya.log(f"rules checker pinned with `{verb}` (evidencebook#1843)")  # agent.log: which verb the build took
+    maya.log(f"rules checker pinned with `{verb}`")  # agent.log: which verb the build took
 
 
 def unpin(maya: pt.Party) -> None:
