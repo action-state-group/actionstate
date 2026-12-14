@@ -74,8 +74,15 @@ mkdir -p "$XDG_CONFIG_HOME"
 if [[ "$MAIN" == 1 ]]; then
   step "step 1: setup.sh --main"
   unset CAPSULECTL CAPSULECTL_PLUGIN_ROOTS
-  QUICKSTART_DIR=$HOME/outcome-report QUICKSTART_REPO_URL=${QUICKSTART_REPO_URL:-$REPO} QUICKSTART_REF=${QUICKSTART_REF:-$(git -C "$REPO" rev-parse HEAD)} \
-    /bin/bash "${QUICKSTART_SETUP:-$REPO/examples/quickstart/setup.sh}" --main </dev/null || fail "setup.sh --main stopped"
+  TMPDIR=$work QUICKSTART_DIR=$HOME/outcome-report QUICKSTART_REPO_URL=${QUICKSTART_REPO_URL:-$REPO} QUICKSTART_REF=${QUICKSTART_REF:-$(git -C "$REPO" rev-parse HEAD)} \
+    /bin/bash "${QUICKSTART_SETUP:-$REPO/examples/quickstart/setup.sh}" --main </dev/null >"$work/setup.out" 2>&1 \
+    || { cat "$work/setup.out"; fail "setup.sh --main stopped"; }
+  cat "$work/setup.out"
+  # the set-up's own lines are not buried in the builds' output, and the development-build line says what it did not check (#1220)
+  ! grep -q '^go: downloading ' "$work/setup.out" || fail "setup.sh --main printed go's download lines among its own"
+  compgen -G "$work/evidencebook-setup.*/build.log" >/dev/null || fail "the set-up wrote no build log"  # download lines appear in it only on a cold cache
+  [[ $(grep -c "development build (main-.*); the capsulectl version this plugin was built for was not compared with this capsulectl's" "$work/setup.out") == 1 ]] \
+    || fail "setup.sh --main did not print the development-build line, once, saying what was not checked"
   unset GH_TOKEN
   cat "$HOME/outcome-report/resolved.txt" || fail "setup.sh --main recorded no commits"
   # the rest of the guide runs from the checkout the set-up made, as a person's does
@@ -200,24 +207,40 @@ PYEOF
 }
 
 # page_design NAME COUNT PAYLOADS (--main only): the page as a reader opens it, every toggle open, carries the current
-# design: Technical details' three sections for a bundle (capsule-viewer docs/skills/design/sources/technical-details-v15.html;
+# design: Technical details' three sections for a bundle (capsule-viewer docs/design/sources/technical-details-v15.html;
 # its section 3, Terms, is a deal's), the case-set notice, and in each of the COUNT case cards the conversation once
 # (capsule-viewer#1081), or with PAYLOADS none its withheld-text line once. Chrome is driven over its debugging pipe,
-# since a card's body is built only when it is opened, which --dump-dom cannot do. A read that finds no case card prints
-# the page's two Chrome logs, and is made once more with a fresh profile if either says Chrome crashed (#1176).
+# since a card's body is built only when it is opened, which --dump-dom cannot do. A read has four outcomes besides a pass:
+# a page that was drawn without a case card (status 3), a pipe that failed (4: Chrome closed it or stopped answering, #1227),
+# a read with nothing drawn at all (5: Chrome failed or the machine was too loaded, which the read cannot tell) and a drawn
+# page with the wrong design. Only the last, and the first when the Chrome logs show no crash, says the page does not carry
+# the current design. A 4, a 5 and a card-less page whose logs say Chrome crashed are read again with a fresh profile, up to
+# three reads; the verdict then rests on the last read's own evidence, never on an earlier read's log (#1176, #1227).
 CHROME_CRASH='Network service crashed or was terminated'
 page_design() {
-  local dump=$work/chrome-$1.log profile=$work/chrome-design-$1 rc=0
-  design_read "$@" "$profile" || rc=$?
-  if [[ "$rc" -eq 3 ]]; then  # no case card
-    chrome_log "$1: the dump's Chrome log" "$dump"
-    chrome_log "$1: the design read's Chrome log" "$profile.log"
-    if grep -qF "$CHROME_CRASH" "$dump" "$profile.log"; then
-      echo "$1: Chrome reported a crash, so the page is read once more with a fresh profile"
-      rc=0
-      design_read "$@" "$profile-retry" || rc=$?
-      [[ "$rc" -eq 0 ]] || chrome_log "$1: the retry's Chrome log" "$profile-retry.log"
+  local dump=$work/chrome-$1.log profile=$work/chrome-design-$1 rc=0 attempt=1 suffix='' crashed=0 logs
+  while :; do
+    rc=0
+    design_read "$@" "$profile$suffix" || rc=$?
+    [[ "$rc" -eq 3 || "$rc" -eq 4 || "$rc" -eq 5 ]] || break  # a pass, or a drawn page with the wrong design: no new read helps
+    logs=("$profile$suffix.log"); [[ "$attempt" -gt 1 ]] || logs+=("$dump")  # the dump's log belongs to the first read only
+    if [[ "$attempt" -eq 1 ]]; then
+      chrome_log "$1: the dump's Chrome log" "$dump"
+      chrome_log "$1: the design read's Chrome log" "$profile.log"
+    else
+      chrome_log "$1: the retry's Chrome log (read $attempt)" "$profile$suffix.log"
     fi
+    crashed=0; ! grep -qF "$CHROME_CRASH" "${logs[@]}" || crashed=1
+    [[ "$rc" -ge 4 || "$crashed" -eq 1 ]] || break  # a page drawn with no card, and no crash: the page's own failing
+    [[ "$attempt" -lt 3 ]] || break
+    echo "$1: Chrome gave no usable read (or reported a crash), so the page is read again with a fresh profile (read $((attempt + 1)) of 3)"
+    attempt=$((attempt + 1)); suffix=-retry; [[ "$attempt" -eq 2 ]] || suffix=-retry2
+  done
+  if [[ "$rc" -eq 4 || ( "$rc" -ge 3 && "$crashed" -eq 1 ) ]]; then
+    fail "$1: Chrome gave no usable read of the page in $attempt reads (the Chrome logs are above); this is a Chrome failure, not a finding about the page"
+  fi
+  if [[ "$rc" -eq 5 ]]; then
+    fail "$1: Chrome's last read (of $attempt) drew nothing and its log shows no crash (the logs are above); the cause is undecided, and it is not a finding about the page"
   fi
   [[ "$rc" -eq 0 ]] || fail "$1: the page does not carry the current design"
   echo "$1 page: current design ($2 case cards, each conversation once)"
@@ -231,7 +254,9 @@ chrome_log() {
   printf '\n--- end of %s\n' "$1"
 }
 
-# design_read NAME COUNT PAYLOADS PROFILE: one read of the page in a Chrome of its own; status 3 when it drew no case card
+# design_read NAME COUNT PAYLOADS PROFILE: one read of the page in a Chrome of its own; status 3 when the page was drawn
+# (its Technical details sections are there) with no case card, 4 when Chrome's pipe failed (closed, no answer in time), 5 when
+# the read came back with nothing drawn at all
 design_read() {
   python3 - "$CHROME" "file://$work/w/$1/report.html" "$4" "$2" "$3" <<'PYEOF'
 import json, os, select, subprocess, sys, time
@@ -274,10 +299,13 @@ log = open(profile + ".log", "wb")
 deadline = time.monotonic() + 240  # for the whole page: a Chrome that stops answering fails the run, never hangs it
 
 
-def out_of_time(what):  # the log goes with the run's folder, so its end is printed here
-    with open(profile + ".log", "rb") as f:
-        sys.stderr.write(f.read()[-2000:].decode("utf-8", "replace"))
-    sys.exit(f"Chrome did not {what} in time (the end of its messages is above)")
+def no_read(why):  # status 4: Chrome's failure, not a finding about the page
+    print(why, file=sys.stderr)
+    sys.exit(4)
+
+
+def out_of_time(what):  # the log goes with the run's folder, so its end is printed by the caller
+    no_read(f"Chrome did not {what} in time")
 
 
 proc = subprocess.Popen([chrome, "--headless=new", "--use-mock-keychain", "--password-store=basic", f"--user-data-dir={profile}",
@@ -292,7 +320,10 @@ def call(method, params, session=None):
     global buf, sent
     sent += 1
     message = {"id": sent, "method": method, "params": params, **({"sessionId": session} if session else {})}
-    os.write(to_w, json.dumps(message).encode() + b"\0")
+    try:
+        os.write(to_w, json.dumps(message).encode() + b"\0")
+    except OSError:  # Chrome is gone before it reads the command
+        no_read("Chrome closed its debugging pipe before the command")
     while True:
         while b"\0" not in buf:
             left = deadline - time.monotonic()
@@ -300,7 +331,7 @@ def call(method, params, session=None):
                 out_of_time(f"answer {method}")
             chunk = os.read(from_r, 1 << 16)
             if not chunk:
-                sys.exit("Chrome closed its debugging pipe")
+                no_read("Chrome closed its debugging pipe")
             buf += chunk
         raw, buf = buf.split(b"\0", 1)
         got = json.loads(raw)
@@ -320,8 +351,11 @@ try:
         if seen and seen["cards"]:
             break
         if time.monotonic() > deadline - 100:
-            print(f"the page drew no case card: {json.dumps(got)[:500]}", file=sys.stderr)
-            sys.exit(3)
+            if seen and seen.get("sections"):  # the page was drawn, so a card-less read is a finding about it
+                print(f"the page drew no case card: {json.dumps(got)[:500]}", file=sys.stderr)
+                sys.exit(3)
+            print(f"Chrome drew nothing (no case card and no Technical details section): {json.dumps(got)[:500]}", file=sys.stderr)
+            sys.exit(5)
 finally:
     proc.kill()
     proc.wait()
@@ -360,14 +394,14 @@ PYEOF
 }
 
 # calendar_days DOMFILE: each day section the calendar draws, as "<ISO date> <date its heading shows> · <its count>",
-# "?" for a heading with no count. capsule-viewer's releases count "cases", its main "conversations" (#1174).
+# "?" for a heading with no count. capsule-viewer's releases count "cases", its main "conversations" (#1174), and a pack's own wording says its noun (the EU pack's "sessions", #1233).
 calendar_days() {
   python3 - "$1" <<'PYEOF'
 import re, sys
 t = re.sub(r"<!--.*?-->|<(script|style)\b[^>]*>.*?</\1>", " ", open(sys.argv[1]).read(), flags=re.S)
 days = set()
 for day, heading in re.findall(r'<section\b[^>]*\sdata-day-section="([^"]*)"[^>]*>(?:\s*<h3\b[^>]*>(.*?)</h3>)?', t, flags=re.S):
-    n = re.search(r"· (\d+) (?:cases?|conversations?)\b", heading)
+    n = re.search(r"· (\d+) (?:cases?|conversations?|sessions?)\b", heading)
     days.add(f"{day} {heading.split(' · ')[0]} · {n.group(1) if n else '?'}")
 print("\n".join(sorted(days)))
 PYEOF

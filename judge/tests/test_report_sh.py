@@ -253,6 +253,21 @@ class ReportShJudgedPath(unittest.TestCase):
         self.assertEqual((self.tmp / "report.html").read_text(), "<html>case set</html>")
         self.assertEqual(self.record()["calendar"], "drawn", "run_case_set.py's run.json says how the page went")
 
+    def test_a_one_day_case_shelf_is_labelled_with_the_day_once_and_a_named_period_keeps_its_window(self):
+        books = {"STUB_CASE_BOOKS": "urn:a,urn:b"}
+        proc = self.run_report("--date", "2026-10-05", "--seal", env_extra=books)
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        (call,) = self.calls("run_case_set")
+        argv = call["argv"]
+        self.assertEqual([argv[argv.index(k) + 1] for k in ("--from", "--to", "--period-label")],
+                         ["2026-10-05", "2026-10-05", "2026-10-05 (UTC)"])
+        proc = self.run_report("--date", "2026-10-05", "--period", "week", "--now", "2026-10-06T00:00:00Z",
+                               days="2026-10-05", env_extra=books)
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        argv = self.calls("run_case_set")[-1]["argv"]
+        self.assertEqual(argv[argv.index("--period-label") + 1],
+                         "2026-10-05 to 2026-10-05 (week, through 2026-10-05, period open)")
+
     def test_a_case_shelf_with_a_calendar_pack_and_a_capsulectl_without_charts_stops_before_judging(self):
         self.calendar_pack()
         earlier = self.earlier_page()

@@ -3,7 +3,7 @@
 §3.6 item 11).
 
 The page is capsule-viewer's History view (``history-view/v0``, capsule-viewer
-``docs/skills/design/history-view.md``), drawn by the released script itself: ``dist/history-view.iife.js`` of the npm package
+``docs/design/history-view.md``), drawn by the released script itself: ``dist/history-view.iife.js`` of the npm package
 ``@action-state-group/capsule-viewer`` at the release set's version (evidencebook-skills#1150), checked against the digest
 the set names (:func:`viewer_script`); a main run draws with the script built from capsule-viewer main instead. The view draws and never verifies: the party builds the
 view model from its own ``standard_history/5`` card (``capsulectl deal standard-history card``, its own copy, which
@@ -165,7 +165,7 @@ def _result(rows: list[dict]) -> str:
 #: The own-row statuses a live report may give a row the card still reads as ``not_due`` (evidencebook-skills#767). The card is
 #: counted as of the last witness stamp, so for a minute or so after the sides have spoken it says ``not_due`` while the
 #: party's own report (the receipt's source) already says ``agreed_so_far``; one deal state must read one sentence, and
-#: "Nothing is due yet" with a term in another state is a contradiction (capsule-viewer docs/skills/design/history-view.md, the
+#: "Nothing is due yet" with a term in another state is a contradiction (capsule-viewer docs/design/history-view.md, the
 #: row line; receipt-view-model.md, "Nothing is due yet"). Only the two open states of what has been said are taken: a
 #: ruling or a dispute is never promoted from a report, so a row's result still rests on the card's own records.
 _LAGGED = {"agreed_so_far", "waiting"}

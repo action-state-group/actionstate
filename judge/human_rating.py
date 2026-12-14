@@ -64,15 +64,3 @@ def human_rating_record(case_id, week_key, report_capsule_id, label, rater_ref, 
                  "citation_purpose": "rated_case"},
         "label": label,
     }
-
-
-def counted_cases(selected, rated):
-    """The sampled report ids that count toward a judge's agreement: the human's
-    rating and the judge's verdict are both `met` or `not_met`. `not_evaluable`
-    and `out_of_scope`, on either side, are neither agreement nor disagreement,
-    so they are in neither k nor n (AAC#488's reader counts the same pairs).
-    `selected` is the drawn (report capsule id, clause-report body) list;
-    `rated` the {"report_id", "rating"} list. Pairs are by report, not case: one
-    case can have more than one sampled report (#841)."""
-    verdict_of = {rid: body["verdict"] for rid, body in selected}
-    return {r["report_id"] for r in rated if r["rating"] in COUNTED and verdict_of.get(r["report_id"]) in COUNTED}

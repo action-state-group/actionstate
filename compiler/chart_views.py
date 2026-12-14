@@ -1,12 +1,13 @@
 """The calendar, timeline and co-failure views a pack declares for its report
 page, and the wording that goes with them (evidencebook-skills#94).
 
-    chart_views.build_block(pack_id) -> the "chart-views/v1" block, or None
+    chart_views.build_block(pack_id) -> the "chart-views/v1" block ({"charts": [...]}), or None
+    chart_views.declared_wording(pack_id) -> the wording-pack entries for those views (#1233)
 
-Format: capsule-viewer docs/skills/design/report-views.md, "Calendar cells, timeline and
-co-failure", over the closed Vega-Lite subset of docs/skills/design/chart-spec.md. The
-viewer reads the block's `charts` as its `charts` builder setting and `wording`
-as entries of the wording pack, so nothing here is a second schema.
+Format: capsule-viewer docs/design/report-views.md, "Calendar cells, timeline and
+co-failure", over the closed Vega-Lite subset of capsule-viewer docs/design/chart-spec.md. The
+builder takes the block's `charts` as `book report build --charts` (judge/calendar_rows.py), so nothing here is a second schema. Which `wording` keys are
+drawn is capsule-viewer's to decide; nothing here lists them.
 
 These are DECLARATIONS. A chart spec's `usermeta.capsule` statement (population,
 window, runs, values) and its window `range` filter are computed from the sealed
@@ -16,7 +17,8 @@ before the viewer checks the chart. A spec emitted here is otherwise complete.
 The views live here, keyed by pack_id, and not in pack-source.yaml: the judge pin
 carries pack_source_digest, so a presentation-only field in a pack source would
 move the pin of work already judged. Adding a pack's views changes
-presentation.json only.
+presentation.json, and its wording changes wording.en.json and its digest (the
+viewer reads those words from the page's wording pack, evidencebook#1845).
 
 The record field paths below are the dataset rows' (statement.* is a record's
 statement, record_type its type). They are the viewer's fixture shape; the
@@ -35,23 +37,7 @@ CLASSES = ("good", "bad", "open")
 MARKS = ("tick", "diamond")
 ID_RE = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 
-# The wording-pack keys a pack may set: the entries capsule-viewer's calendar,
-# timeline and co-failure draw with (its default entries, go/pageruntime
-# evidence-graph.iife.js, "calendar.*" and "cofail.*"), plus a title per timeline
-# lane. The viewer fills `{n}` into a counted word, and reads a plural word
-# (`.one` / `.other`) through its `p()`, so an override without them is ignored or
-# draws no figure; each key says whether its words must carry `{n}`.
-WORDING_KEYS = {
-    "calendar.activity.one": True, "calendar.activity.other": True,
-    "calendar.class.good": True, "calendar.class.bad": True, "calendar.class.open": True,
-    "calendar.adj.recorded.one": True, "calendar.adj.recorded.other": True,
-    "calendar.adj.concur": False,
-    "calendar.adj.differ.one": True, "calendar.adj.differ.other": True,
-    "calendar.adj.open": True,
-    "calendar.legend.good": False, "calendar.legend.some": False, "calendar.legend.most": False,
-    "calendar.legend.adjudication": False,
-    "cofail.failing.one": True, "cofail.failing.other": True,
-}
+# A timeline lane's title is a wording entry keyed by the lane's id.
 LANE_TITLE_RE = re.compile(r"^lane\.([a-z][a-z0-9_]{0,31})\.title$")
 
 
@@ -184,15 +170,11 @@ def validate(decl, where="views"):
         issues.append(f"{where}.wording must map keys to non-empty strings")
     else:
         timeline_ids = {l.get("id") for l in decl.get("timeline", []) if isinstance(l, dict)}
-        for key, text in wording.items():
+        for key in wording:
             m = LANE_TITLE_RE.match(key)
             if m:
                 if m.group(1) not in timeline_ids:
                     issues.append(f"{where}.wording.{key} names no timeline lane")
-            elif key not in WORDING_KEYS:
-                issues.append(f"{where}.wording.{key} is not a wording key the views read")
-            elif WORDING_KEYS[key] and "{n}" not in text:
-                issues.append(f"{where}.wording.{key} must carry {{n}}: the viewer fills the count into it")
     return issues
 
 
@@ -222,10 +204,10 @@ PACK_VIEWS = {
         "wording": {
             "calendar.activity.one": "{n} conversation",
             "calendar.activity.other": "{n} conversations",
-            "calendar.class.good": "{n} met all checks",
+            "calendar.class.good": "{n} met every check that applied",
             "calendar.class.bad": "{n} did not",
             "calendar.class.open": "{n} could not be judged",
-            "calendar.legend.good": "all, or all but one, met all checks",
+            "calendar.legend.good": "all, or all but one, met every check that applied",
             "calendar.legend.some": "some did not or are undecided",
             "calendar.legend.most": "most did not",
         },
@@ -244,12 +226,17 @@ PACK_VIEWS = {
         "wording": {
             "calendar.activity.one": "{n} session",
             "calendar.activity.other": "{n} sessions",
-            "calendar.class.good": "{n} met all",
+            "calendar.class.good": "{n} met every deciding test",
             "calendar.class.bad": "{n} did not",
             "calendar.class.open": "{n} could not be judged",
-            "calendar.legend.good": "all, or all but one, met all",
+            "calendar.legend.good": "all, or all but one, met every deciding test",
             "calendar.legend.some": "some did not or are undecided",
             "calendar.legend.most": "most did not",
+            # Sherlock2 (evidencebook#1845): under the card's title, so a reader of "met every deciding test" in a
+            # calendar cell also reads what the counts do not claim. Declared here, not in pack-source.yaml: a
+            # presentation-only field there would move pack_source_digest and the judge pin.
+            "report.summary": "A count of what was observed, per test. Not a finding that the AI system complies, "
+                              "or does not comply, with the EU AI Act.",
             "lane.routed.title": "Routed to a person",
             "lane.effects_unconfirmed.title": "Effects not confirmed",
             "lane.incident_flags.title": "Incident flags",
@@ -260,10 +247,17 @@ PACK_VIEWS = {
 
 
 def build_block(pack_id):
+    """The "chart-views/v1" block: the charts only. The pack's chart words are wording-pack entries
+    (declared_wording), which pack_compile.py writes into the pack's own wording pack."""
     decl = PACK_VIEWS.get(pack_id)
     if decl is None:
         return None
-    return {"charts": build_charts(decl), "wording": dict(decl.get("wording", {}))}
+    return {"charts": build_charts(decl)}
+
+
+def declared_wording(pack_id):
+    """The wording-pack entries the pack declares for its chart views ({} when it declares none)."""
+    return dict((PACK_VIEWS.get(pack_id) or {}).get("wording", {}))
 
 
 def check_registry():

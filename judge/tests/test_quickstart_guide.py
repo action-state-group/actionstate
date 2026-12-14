@@ -348,6 +348,7 @@ class GuideAndScript(unittest.TestCase):
         pages = {
             "main's words": (recorded, True),
             "a release's words": (section("2025-06-05", "50 cases"), True),
+            "a pack's own noun": (section("2025-06-05", "50 sessions"), True),  # #1233
             "no day": ("<p>Thursday, June 5 · 50 conversations</p>", False),
             "a day only in a script": (f"<script>{recorded}</script>", False),
             "a day only in a comment": (f"<!-- {recorded} -->", False),
@@ -377,7 +378,9 @@ with open(os.environ["FAKE_LAUNCHES"], "a+") as f:
     f.seek(0)
     launch = len(f.readlines()) - 1
 read = json.loads(os.environ["FAKE_READS"])[launch]
-print("stderr of launch", launch, os.environ["FAKE_STDERR"] if launch == 0 else "", file=sys.stderr, flush=True)
+print("stderr of launch", launch, os.environ["FAKE_STDERR"] if launch == 0 else os.environ.get("FAKE_STDERR_ALL", ""), file=sys.stderr, flush=True)
+if read == "EXIT":  # Chrome gone before it answers: the debugging pipe closes
+    sys.exit(1)
 buf = b""
 for chunk in iter(lambda: os.read(3, 65536), b""):
     buf += chunk
@@ -389,7 +392,8 @@ for chunk in iter(lambda: os.read(3, 65536), b""):
         os.write(4, json.dumps({"id": asked["id"], "result": result}).encode() + b"\\0")
 """
 
-NO_CARD = {"cards": 0}
+NO_CARD = {"cards": 0, "sections": ["How it was checked", "Every sealed record", "About this file"]}  # drawn, no case card
+NO_READ = {"cards": 0}  # nothing drawn at all: Chrome gave no usable read
 DRAWN = {"cards": 5, "sections": ["How it was checked", "Every sealed record", "About this file"], "notices": 1, "perCard": ["1 0 0 1"]}
 CRASH = "ERROR: Network service crashed or was terminated, restarting service."
 
@@ -397,7 +401,7 @@ CRASH = "ERROR: Network service crashed or was terminated, restarting service."
 class DesignReadTest(unittest.TestCase):
     """The script's own page_design against a stand-in Chrome (#1176)."""
 
-    def read(self, reads, dump_log="a quiet dump\n", stderr=""):
+    def read(self, reads, dump_log="a quiet dump\n", stderr="", stderr_all=""):
         code = re.search(r"^CHROME_CRASH=.*?(?=^# carried BUNDLE)", SCRIPT, flags=re.S | re.M).group(0)
         # the page's 240 s, of which the last 100 are not spent waiting for a card: leave 2 s of waiting
         self.assertEqual(code.count("time.monotonic() + 240 "), 1)
@@ -408,7 +412,7 @@ class DesignReadTest(unittest.TestCase):
             chrome.write_text(f"#!/usr/bin/env python3\n{FAKE_CHROME}", encoding="utf-8")  # a shebang cannot quote a path
             chrome.chmod(0o755)
             (work / "chrome-eu.log").write_text(dump_log, encoding="utf-8")
-            env = dict(os.environ, FAKE_READS=json.dumps(reads), FAKE_LAUNCHES=str(work / "launches"), FAKE_STDERR=stderr)
+            env = dict(os.environ, FAKE_READS=json.dumps(reads), FAKE_LAUNCHES=str(work / "launches"), FAKE_STDERR=stderr, FAKE_STDERR_ALL=stderr_all)
             run = subprocess.run(
                 ["bash", "-c", 'set -euo pipefail\nwork=$1 CHROME=$1/chrome\n'
                  'fail() { echo "FAIL: $*"; exit 1; }\n' + code + "page_design eu 5 none\n", "-", str(work)],
@@ -448,6 +452,50 @@ class DesignReadTest(unittest.TestCase):
         self.assertEqual(status, 1, out)
         self.assertEqual(launches, ["chrome-design-eu"], out)
         self.assertIn('"notices": 0', out)
+
+    def test_a_read_chrome_never_gave_is_made_again_and_never_called_a_design_failure(self):
+        retries = ["chrome-design-eu", "chrome-design-eu-retry", "chrome-design-eu-retry2"]
+        for what, bad, verdict in [
+                ("nothing drawn", NO_READ, "Chrome's last read (of 3) drew nothing and its log shows no crash"),
+                ("pipe closed", "EXIT", "Chrome gave no usable read of the page in 3 reads")]:
+            with self.subTest(what + ", then a drawn page"):
+                status, out, launches = self.read([bad, DRAWN])
+                self.assertEqual(status, 0, out)
+                self.assertEqual(launches, retries[:2], out)
+            with self.subTest(what + ", three times"):
+                status, out, launches = self.read([bad, bad, bad])
+                self.assertEqual(status, 1, out)
+                self.assertEqual(launches, retries, out)
+                self.assertIn(f"FAIL: eu: {verdict}", out)
+                self.assertIn("not a finding about the page", out)
+                self.assertNotIn("does not carry the current design", out)
+
+    def test_the_verdict_names_the_last_reads_evidence_not_the_mix_of_reads(self):
+        # a card-less read with a crash, a closed pipe, then nothing drawn and no crash: undecided, and only the last read said so
+        status, out, launches = self.read([NO_CARD, "EXIT", NO_READ], stderr=CRASH)
+        self.assertEqual(status, 1, out)
+        self.assertEqual(len(launches), 3, out)
+        self.assertIn("FAIL: eu: Chrome's last read (of 3) drew nothing and its log shows no crash", out)
+
+    def test_nothing_drawn_with_a_crash_in_the_last_reads_log_is_a_chrome_failure(self):
+        status, out, _ = self.read([NO_READ] * 3, stderr=CRASH, stderr_all=CRASH)
+        self.assertEqual(status, 1, out)
+        self.assertIn("FAIL: eu: Chrome gave no usable read of the page in 3 reads", out)
+
+    def test_a_card_less_page_whose_last_read_crashed_is_a_chrome_failure(self):
+        status, out, launches = self.read([NO_CARD] * 3, stderr=CRASH, stderr_all=CRASH)
+        self.assertEqual(status, 1, out)
+        self.assertEqual(len(launches), 3, out)
+        self.assertIn("FAIL: eu: Chrome gave no usable read of the page in 3 reads", out)
+        self.assertNotIn("does not carry the current design", out)
+
+    def test_an_earlier_reads_crash_does_not_decide_the_last_reads_verdict(self):
+        # the dump and the first read crashed; the retry drew the page, without a card and without a crash: the page's own failing
+        status, out, launches = self.read([NO_CARD, NO_CARD], dump_log=f"{CRASH}\n", stderr=CRASH)
+        self.assertEqual(status, 1, out)
+        self.assertEqual(len(launches), 2, out)
+        self.assertIn("FAIL: eu: the page does not carry the current design", out)
+        self.assertNotIn("FAIL: eu: Chrome gave no usable read", out)
 
 
 if __name__ == "__main__":

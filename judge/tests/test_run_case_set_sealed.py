@@ -157,7 +157,9 @@ class RegradesSealed(_Shelf):
         rating_id = self.publish_own(rating)
         other_id = self.publish_own(human_rating_record("tau2:airline:task-9:trial-0", WEEK, "f" * 64, "met",
                                                         "rater-1", "2025-11-09T23:59:59Z", RATER))
-        for summary in calibration_summaries([(report_id, report)], [{"report_id": report_id, "rating": label}],
+        # The one pair differs by construction (met against not_met): k 0 of n 1, as the verb would score it.
+        for summary in calibration_summaries([(report_id, report)],
+                                             {(report["judge_pin_digest"], report["clause_id"]): (0, 1)},
                                              json.loads(EU.read_text())["contract"], WEEK, "2025-11-09T23:59:59Z"):
             summary_id = self.publish_own(summary)
 
@@ -241,8 +243,14 @@ class RegradesSealed(_Shelf):
         ids = [self.publish_own(human_rating_record(body["case_id"], WEEK, rid, label, "rater-1", at, RATER))
                for (rid, body), label, at in ratings]
         contract = json.loads(EU.read_text())["contract"]
+        tallies = {}
+        for (rid, body), label, _ in ratings:  # the verb's rule: a pair counts only when both are met or not_met
+            tally = tallies.setdefault((body["judge_pin_digest"], body["clause_id"]), [0, 0])
+            if {label, body["verdict"]} <= {"met", "not_met"}:
+                tally[1] += 1
+                tally[0] += label == body["verdict"]
         for summary in calibration_summaries([r for r, _, _ in ratings],
-                                             [{"report_id": r[0], "rating": label} for r, label, _ in ratings],
+                                             {key: tuple(v) for key, v in tallies.items()},
                                              contract, WEEK, "2025-11-09T23:59:59Z"):
             self.publish_own(summary)
 
@@ -265,6 +273,11 @@ class RegradesSealed(_Shelf):
         cell = re.search(r'data-day="2025-11-04".*?</td>', text, flags=re.S).group(0)
         self.assertIn('data-adjudications="1"', cell)
         self.assertIn("◆</span> 1 adjudication recorded", cell)
+        # #1233: the cell's count is the pack's declared word ("{n} session"), not the viewer's default ("case")
+        self.assertIn('<b class="cv-n">1</b><span class="cv-u"> session</span>', cell)
+        # Sherlock2 (#1845): the page says what the counts do not claim, under the card's title
+        self.assertIn("Not a finding that the AI system complies, or does not comply, with the EU AI Act.",
+                      re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text)))
         self.assertNotIn("data-adjudications", re.search(r'data-day="2025-11-20".*?</td>', text, flags=re.S).group(0))
         self.assertIn("1 record is dated on a day that did not run, so it is in no cell", text,
                       "the re-grade of the 20th, a day with no run, is counted as unplaced")
@@ -411,7 +424,7 @@ class InformationalPackSealed(_InformationalPack):
         for version, text in texts.items():
             self.assertIn("1 Resolved · Mock judge · of 3 conversations", text, version)
             self.assertIn("1 Missed · Mock judge · of 3 conversations", text, version)
-        self.assertIn("1 had only informational rules that applied", texts["0.1.0"])  # capsule-viewer 0.36 words the apart-note this way
+        self.assertIn("3 informational rule checks are reported apart", texts["0.1.0"])
         self.assertRegex(texts["0.1.0"], r"Courteous tone Informational Judged")
         self.assertNotIn("Courteous tone", texts["0.2.0"])
 

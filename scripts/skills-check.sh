@@ -155,6 +155,9 @@ light_select() {
       judge/tests/fresh_env_obligations.sh | judge/tests/fresh_env.sh) obligations_touched=1 ;;
       judge/tests/fresh_env_outcomes.sh) outcomes_touched=1 ;;
       judge/tests/quickstart_guide.sh) guide_touched=1 ;;
+      # capsule-cli's plugins (#1218): report-grades and the two book_tools jobs install them through the helper, the guide's set-up through the install script
+      judge/install-capsulectl-plugins.sh) report_touched=1 obligations_touched=1 outcomes_touched=1 guide_touched=1 ;;
+      examples/quickstart/install_capsulectl.sh) guide_touched=1 ;;
       judge/tests/stub_judge.py) obligations_touched=1 ;;
       judge/tests/stub_rater.py) obligations_touched=1 guide_touched=1 ;;
       judge/tests/tau2_book.sh) report_touched=1 obligations_touched=1 outcomes_touched=1 ;;
@@ -429,12 +432,20 @@ viewer_build() {
   printf '%s\n' "$dir/ts"
 }
 
-# plugins NAME=PATH...: a plugin root holding a copy of each PATH as NAME, as CI installs them; prints its path.
-plugins() {
+# plugin_root NAME=PATH...: a plugin root holding a copy of each PATH as NAME, as CI installs them; prints its path.
+plugin_root() {
   local d
   d=$(mktemp -d "$tmp/plugins.XXXX")
   chmod 755 "$d"
   for p in "$@"; do install -m 755 "${p#*=}" "$d/${p%%=*}"; done
+  printf '%s\n' "$d"
+}
+
+# plugins NAME=PATH...: plugin_root, plus capsule-cli's own plugins built here; the jobs that run judge/install-capsulectl-plugins.sh
+# take plugin_root instead, so that helper builds and checks them once.
+plugins() {
+  local d
+  d=$(plugin_root "$@")
   # capsule-cli's base capsulectl no longer carries these verbs: they are plugins built from the same main (capsule-cli#837)
   local cli n
   cli=$(main_sha capsule-cli)
@@ -681,7 +692,7 @@ job_ard_demo_unit() {
   local eb ce deal core py vm t=examples/ard/tests
   ard_setup
   (($#)) || set -- "$t" --ignore "$t/test_e2e.py"
-  ARD_VIEWER_MAIN="$vm" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_DEAL="$deal" PATH="$py/bin:$PATH" \
+  ARD_VIEWER_MAIN="$vm" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_DEAL="$deal" CAPSULECTL="$core" PATH="$py/bin:$PATH" \
     python -m pytest -q --durations=20 -n 4 --dist loadfile "$@"
 }
 
@@ -799,7 +810,8 @@ job_report_grades() {
   cli=$(checkout capsule-cli "$cli_ref")
   ctl=$(gobuild "$cli" capsulectl "$cli_ref" ./cmd/capsulectl)
   book=$(gobuild "$eb/capsulectl" capsulectl-book "$eb_ref" ./cmd/capsulectl-book)
-  roots=$(plugins "capsulectl-book=$book")
+  roots=$(plugin_root "capsulectl-book=$book")
+  bash judge/install-capsulectl-plugins.sh root "$cli" "$ctl" "$roots" >&2  # capsule-cli's own plugins, as skills.yml's job installs them (#1218)
   py=$(venv report pyyaml rfc8785)
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash judge/tests/fresh_env_report.sh
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash judge/tests/fresh_env_deals.sh
@@ -825,7 +837,8 @@ book_tools() {
   cli_ref=$(main_sha capsule-cli)
   ctl=$(gobuild "$(checkout capsule-cli "$cli_ref")" capsulectl "$cli_ref" ./cmd/capsulectl)
   book=$(gobuild "$(checkout evidencebook "$eb_ref")/capsulectl" capsulectl-book "$eb_ref" ./cmd/capsulectl-book)
-  roots=$(plugins "capsulectl-book=$book")
+  roots=$(plugin_root "capsulectl-book=$book")
+  bash judge/install-capsulectl-plugins.sh root "$(checkout capsule-cli "$cli_ref")" "$ctl" "$roots" >&2  # capsule-cli's own plugins (#1218)
   py=$(venv bare)
 }
 
@@ -863,6 +876,9 @@ job_terms_studio_v1() {
   # the Studio on a real x-deal-v1 replay store (#958); a skip fails the job
   STUDIO_V1_EVIDENCEBOOK="$eb" CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" \
     python judge/tests/run_no_skip.py test_terms_studio.V1ReplayStore
+  # the backfill-only vectors copy equals capsule-viewer main's, a skip failing the job (evidencebook-skills#1235)
+  BACKFILL_VECTORS_VIEWER_ROOT="$(checkout capsule-viewer "$(main_sha capsule-viewer)")" PATH="$py/bin:$PATH" \
+    python judge/tests/run_no_skip.py test_terms_studio.BackfillOnlyVectors.test_the_copy_is_the_owners_current_file
   # the Studio page drawn by capsule-viewer's main, as CI builds it (#1038)
   CAPSULE_VIEWER="$(viewer_build "$(main_sha capsule-viewer)")" PATH="$py/bin:$PATH" \
     python judge/tests/run_no_skip.py test_terms_studio_page.Page

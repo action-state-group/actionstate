@@ -4,7 +4,7 @@
 capsule-viewer's calendar draws from the sealed dataset of the Result: one `daily_run` row
 for every day the daily run evaluated (a day with none is drawn "not run", never zero) and
 one `case` row per judged case, both dated by `event_time_claim`
-(capsule-viewer docs/skills/design/report-views.md section 1 and chart-spec.md "Runs and not run";
+(capsule-viewer docs/design/report-views.md section 1 and chart-spec.md "Runs and not run";
 reader: evidencebook report/charts.go:18,177-245), and one `adjudication` row per person's blind
 re-grade of a judged report, dated by the rating's `rated_at` (the calendar's `◆ {n} recorded`,
 report-views.md "Calendar cells, timeline and co-failure"; evidencebook-skills#862). Nothing else

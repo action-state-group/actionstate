@@ -149,7 +149,7 @@ def main(argv):
         return refuse("invalid input or profile configuration: this profile's book store is not split by window")
     if argv[:2] == ["calibration", "summarize"]:
         # capsule-cli cli/judge.go: pairs reports and ratings by case_id, refuses a repeated case_id on
-        # either side, and returns per-pin agreement as k of n over the rated reports.
+        # either side, and returns per-pin counts: scored (met/not_met pairs) with agreement, and the excluded kinds apart.
         reports, ratings = (json.loads(pathlib.Path(f).read_text()) for f in argv[2:4])
         for kind, rows in (("report", reports), ("human-rating", ratings)):
             ids = [r["case_id"] for r in rows]
@@ -157,13 +157,34 @@ def main(argv):
                 return refuse(f"invalid input: duplicate case_id in {kind} set")
         rating_of = {r["case_id"]: r["rating"] for r in ratings}
         pins = {}
-        for r in reports:
-            if r["case_id"] in rating_of:
-                k_n = pins.setdefault(r["judge_pin_digest"], [0, 0])
-                k_n[0] += rating_of[r["case_id"]] == r["verdict"]
-                k_n[1] += 1
-        return out({"pins": [{"judge_pin_digest": pin, "agreement_count": k, "rated_count": n}
-                             for pin, (k, n) in sorted(pins.items())]})
+        for r in reports:  # a pin with drawn reports is listed even when no pair is scored, as the verb does
+            row = pins.setdefault(r["judge_pin_digest"], dict.fromkeys(
+                ("evaluated_count", "rated_count", "scored_count", "agreement_count", "not_evaluable_count",
+                 "out_of_scope_count", "unrecognized_label_count"), 0))
+            row["evaluated_count"] += 1
+            if r["case_id"] not in rating_of:
+                continue
+            row["rated_count"] += 1
+            labels = (r["verdict"], rating_of[r["case_id"]])
+            # capsule-cli judge/judge.go classifyPair: not_evaluable wins, then out_of_scope, then unrecognized.
+            if "not_evaluable" in labels:
+                row["not_evaluable_count"] += 1
+            elif "out_of_scope" in labels:
+                row["out_of_scope_count"] += 1
+            elif set(labels) - {"met", "not_met"}:
+                row["unrecognized_label_count"] += 1
+            else:
+                row["scored_count"] += 1
+                row["agreement_count"] += labels[0] == labels[1]
+        if fail == "calibration-before-702":  # a capsulectl older than capsule-cli#702: no scored_count
+            for row in pins.values():
+                del row["scored_count"]
+        st["summarize_calls"] = st.get("summarize_calls", 0) + 1
+        if fail == "calibration-second-group-miscounts" and st["summarize_calls"] == 2:
+            for row in pins.values():  # an answer that cannot be true of the files it was given
+                row["scored_count"] += 1
+                row["agreement_count"] += 1
+        return out({"pins": [{"judge_pin_digest": pin, **row} for pin, row in sorted(pins.items())]})
     if argv[:2] == ["book", "close"]:
         day = opts["--date"]
         if datetime.date.fromisoformat(day) >= datetime.date.fromisoformat(day_of(NOW)):

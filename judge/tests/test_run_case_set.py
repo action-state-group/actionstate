@@ -773,6 +773,19 @@ class CalendarRows(unittest.TestCase):
         self.assertEqual(self.run_case_set("q")[0], 0)
         self.assertTrue(self.load()["results"][-1]["view"]["title"].endswith("all cases on the shelf"))
 
+    def test_a_one_day_period_names_the_day_once_and_an_explicit_label_or_title_is_kept(self):
+        day = ("--from", "2026-12-01", "--to", "2026-12-01")
+        self.assertEqual(self.run_case_set("d1", *day)[0], 0)
+        self.assertEqual(self.load()["results"][-1]["view"]["title"], "Airline support outcomes \u2014 2026-12-01 (UTC)")
+        self.assertEqual(self.run_case_set("d2", *day, "--period-label", "the first of December")[0], 0)
+        self.assertEqual(self.load()["results"][-1]["view"]["title"],
+                         "Airline support outcomes \u2014 the first of December")
+        self.assertEqual(self.run_case_set("d3", *day, "--title", "Our title")[0], 0)
+        self.assertEqual(self.load()["results"][-1]["view"]["title"], "Our title")
+        self.assertEqual(self.run_case_set("d4", "--from", "2026-11-30", "--to", "2026-12-01")[0], 0)
+        self.assertEqual(self.load()["results"][-1]["view"]["title"],
+                         "Airline support outcomes \u2014 2026-11-30 to 2026-12-01 (UTC)")
+
     def test_payloads_selected_goes_to_the_final_seal_only_and_none_is_the_default(self):
         self.assertEqual(self.run_case_set("d")[0], 0)
         self.assertEqual([a["--payloads"] for a in self.load()["seal_args"]], ["none", "none"])

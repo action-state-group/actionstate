@@ -796,24 +796,48 @@ def validate_source(source, base_dir=None):
     return issues or _validate_wording(source)
 
 
-def _validate_wording(source):
-    """The words the report template would compile from an otherwise valid
-    source, checked as the page's wording pack will be: a key or word the pack
-    check refuses would stop every report, so it is refused here, before
-    anything is written."""
-    report = source.get("report")
-    template = report.get("template") if isinstance(report, dict) else None
-    if source.get("evaluator") is not None or template not in REPORT_TEMPLATES:
-        return []
+def _wording_issues(entries):
+    """What the page's wording pack check (compiler/wording_pack.py check) refuses in `entries`: a key or word
+    it would stop every report on, so it is refused before anything is written."""
     issues = []
-    for key, word in REPORT_TEMPLATES[template](source).items():
-        if not wording_pack.KEY.fullmatch(key):
+    for key, word in entries.items():
+        if not isinstance(key, str) or not wording_pack.KEY.fullmatch(key):
             issues.append(f"{key!r} is not a wording key: check and criterion ids must be lowercase "
                           "letters, digits, '.', '_' or '-'")
+        elif key.startswith("core."):
+            issues.append(f"{key!r} is a reserved key: `core.` is the core's own text")
         elif not isinstance(word, str) or not word.strip() or wording_pack.invisible(word):
             issues.append(f"the word for {key!r} must be non-empty text with no invisible format characters, "
                           f"got {word!r}")
     return issues
+
+
+def _folded_wording(source, template_entries):
+    """(entries, issues): the report template's entries with the pack's declared chart wording folded in
+    (evidencebook#1845), and every issue in the result. A chart key that the template also writes, with another
+    value, is an issue: neither silently wins."""
+    entries = dict(template_entries)
+    issues = []
+    for key, word in chart_views.declared_wording(source.get("pack_id")).items():
+        # report.contract_ref is the compiler's own (build_wording_pack adds it after the template), so a pack
+        # never declares it, whatever its value
+        if key == "report.contract_ref" or (key in entries and entries[key] != word):
+            issues.append(f"the pack's chart wording {key!r} collides with the report template's own entry")
+        else:
+            entries[key] = word
+    return entries, issues + _wording_issues(entries)
+
+
+def _validate_wording(source):
+    """The words the report template would compile from an otherwise valid
+    source, with the pack's chart wording, checked as the page's wording pack
+    will be: a key or word the pack check refuses would stop every report, so
+    it is refused here, before anything is written."""
+    report = source.get("report")
+    template = report.get("template") if isinstance(report, dict) else None
+    if source.get("evaluator") is not None or template not in REPORT_TEMPLATES:
+        return []
+    return _folded_wording(source, REPORT_TEMPLATES[template](source))[1]
 
 
 def _is_iso_date(value):
@@ -1118,6 +1142,12 @@ def build_wording_pack(source, contract_ref):
     its claims cite: the page draws these words only for that contract."""
     entries = REPORT_TEMPLATES[source["report"]["template"]](source)
     entries["report.contract_ref"] = contract_ref
+    # The pack's chart words (calendar.*, lane.<id>.title) are read by the viewer only from the wording pack
+    # (capsule-viewer docs/design/report-views.md, "Calendar cells, timeline and co-failure"), so the
+    # declaration is folded in here and nowhere else (evidencebook#1845).
+    entries, issues = _folded_wording(source, entries)
+    if issues:
+        raise ValueError("; ".join(issues))
     return {
         "wording_pack_version": wording_pack.VERSION,
         "id": f"evidencebook-skills.wording.{source['pack_id']}/v0",
@@ -1143,6 +1173,9 @@ def compile_pack(source, out_rel):
 
 def write_pack(source, out_dir, out_rel):
     compiled, axes, prompt, presentation = compile_pack(source, out_rel)
+    # Built before anything is written: a refusal leaves the existing compiled files as they were.
+    words = (None if axes is None else
+             (json.dumps(build_wording_pack(source, compiled["contract_ref"]), indent=2) + "\n").encode())
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "compiled.json").write_text(json.dumps(compiled, indent=2) + "\n")
     if axes is None:
@@ -1150,7 +1183,6 @@ def write_pack(source, out_dir, out_rel):
     (out_dir / "axes.json").write_text(json.dumps(axes, indent=2) + "\n")
     (out_dir / "judge-prompt.md").write_text(prompt)
     (out_dir / "presentation.json").write_text(json.dumps(presentation, indent=2) + "\n")
-    words = (json.dumps(build_wording_pack(source, compiled["contract_ref"]), indent=2) + "\n").encode()
     (out_dir / wire_presentation.WORDING_FILE).write_bytes(words)
     (out_dir / wire_presentation.WORDING_DIGEST_FILE).write_text(hashlib.sha256(words).hexdigest() + "\n")
     return compiled

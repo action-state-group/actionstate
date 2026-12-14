@@ -1,0 +1,5 @@
+cases.json is capsule-viewer's vectors/backfill-only/cases.json, byte for byte, at
+repository: action-state-group/capsule-viewer
+commit: 31a3e13394b3414fc5775336c0ad85d03476a9e3
+The owner's rule is backfillOnly in ts/src/core-strip.ts (the Go presentation.BackfillOnly answers alike).
+compiler/tests/test_terms_studio.py BackfillOnlyVectors.test_the_copy_is_the_owners_current_file checks the copy against capsule-viewer main in CI.

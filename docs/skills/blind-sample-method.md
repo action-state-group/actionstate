@@ -117,7 +117,7 @@ reports are drawn like any other verdict:
 
 Agreement as **k of n** per judge pin, which the sealed summary breaks down by clause. n counts
 the pin's pairs of one report and its rating where the verdict and the rating are each `met` or
-`not_met`, and k those where they are the same (`counted_cases` in `judge/human_rating.py`).
+`not_met`, and k those where they are the same (the rule is `capsulectl calibration summarize`'s, capsule-cli `judge/judge.go`; the run sends it every drawn report and rating and counts the left-out pairs in its log).
 Beside it, the drawn n, any stratum short of `per_stratum`, any drawn case not rated (the run
 log's `shortfall`), the reasons, the manifest's capsule id, and the grader's role and
 qualification as [Who grades](#who-grades) says.

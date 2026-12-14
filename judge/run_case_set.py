@@ -718,7 +718,7 @@ def adjudication_rows(pairs, verdict_of, first_day, last_day):
     no agreement (capsulectl works it out from the two capsules, evidencebook#1283). A pair has a row only
     when the rating's label and the judged report's verdict (`verdict_of`: judged report capsule id -> its
     verdict; a recomputed report is not a judge's output and has none) are both met or not_met, the pairs
-    judge/human_rating.py counted_cases counts and the only ones `book record append adjudication` seals:
+    `capsulectl calibration summarize` scores (capsule-cli judge/judge.go) and the only ones `book record append adjudication` seals:
     any other is neither agreement nor disagreement (`left_out`). A rating whose rated_at falls on a UTC day
     outside [first_day, last_day] is not in this calendar's window and is not appended (`outside_window`)."""
     rows, counts = [], {"left_out": 0, "outside_window": 0}
@@ -1059,7 +1059,12 @@ def main(argv):
     if args.period_label is None:
         # never the person's id: a title is shown to whoever the page is handed to
         selection = "all cases on the shelf" if args.cases == "all" else "one person's cases on the shelf"
-        args.period_label = f"{args.period[0]} to {args.period[1]} (UTC)" if args.period else selection
+        if not args.period:
+            args.period_label = selection
+        elif args.period[0] == args.period[1]:  # one day: the date once, not "D to D" (#1216)
+            args.period_label = f"{args.period[0]} (UTC)"
+        else:
+            args.period_label = f"{args.period[0]} to {args.period[1]} (UTC)"
     no_judge = args.spec.suffix in (".yaml", ".yml")
     work = args.out / "work"
     work.mkdir(parents=True, exist_ok=True)

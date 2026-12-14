@@ -200,7 +200,7 @@ def compute_source_ref(source_type: str, external_id: str) -> dict:
     `{type, digest_alg, digest}`, over the event's minimal identity tuple
     (see module docstring for why not the whole row)."""
     digest = _canonical_digest({"source_type": source_type, "external_id": external_id})
-    return {"type": source_type, "digest_alg": "sha256", "digest": digest}
+    return {"type": source_type, "digest_alg": "SHA-256", "digest": digest}
 
 
 def build_backfill_request(

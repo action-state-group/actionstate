@@ -147,7 +147,7 @@ Do not invent a row, a check or a field, and do not stretch one of the three to 
    the numbers come from. `terms verify PAGE` checks a page against its own record.
    To show the seller the whole workspace on one page (the loop, the readiness desk, the term map
    and a switch to every pack's report), run `terms studio SRC --viewer DIR`, where DIR is a
-   capsule-viewer build with the Studio page (or set `CAPSULE_VIEWER`); it writes the page to `studio.html`
+   capsule-viewer build, 0.38.0 or later (or set `CAPSULE_VIEWER`); it writes the page to `studio.html`
    in the workspace and prints its path. The page is a snapshot of workspace files, not sealed evidence: `terms verify` on it
    checks that snapshot only, and each pack's report page keeps its own `terms verify`.
 5. **When the seller changes a term**, edit the row (both places), bump the version, run
@@ -162,7 +162,9 @@ Do not invent a row, a check or a field, and do not stretch one of the three to 
    one sentence which terms will be checked on their next sales and ask for a yes. After
    it, give the first 12 characters of the pack digest it printed and call it "your terms' fingerprint".
    Published is not in force: the terms check sales only after the answer's `install`
-   command has run (it pins the checker on the seller's deal profile). Run it, and only
+   command has run (it makes capsulectl's own plugin folder, `~/.local/lib/capsulectl/plugins`, if
+   it is not there, copies the checker into it, since capsulectl runs a checker only from such a
+   folder, then pins it on the seller's deal profile). Run it exactly as printed, in one go, and only
    then say the terms are on. Do not say the fingerprint will appear on a receipt: that is not in place yet.
    If it fails, say the terms are published but not switched on, and why.
 
@@ -171,4 +173,4 @@ Do not invent a row, a check or a field, and do not stretch one of the three to 
 - Never run `publish` for a rehearsal, or before the seller said to use the terms.
 - Never claim sales came through that the answer did not count, or round a count.
 - Never edit a published pack: change the source, bump the version, publish again.
-- Never write anywhere but `~/studio` (the one exception: the `install` command `publish` prints, after the seller's yes), and never read other files to "help" the rows.
+- Never write anywhere but `~/studio` (the one exception: the `install` command `publish` prints, after the seller's yes; it makes `~/.local/lib/capsulectl/plugins` if needed, puts the checker file in it and has capsulectl save the pin on the seller's deal profile, and nothing else), and never read other files to "help" the rows.

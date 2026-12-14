@@ -20,7 +20,7 @@ def _deal(n: str, seller: str = "alder") -> buyer.Deal:
 
 
 STAMP = {"rung": "countersigned", "signer": cs.NAME, "recomputed_at": "2026-11-26T18:46:50Z", "through_step": 4,
-         "steps": 4}
+         "steps": 4, "covers": "The countersignature covers your deal book through record 4 of 4."}
 SERVICE = {"ARD_COUNTERSIGN_URL": "https://localhost:5/countersign/register", "SSL_CERT_FILE": "ca.pem"}
 
 
@@ -104,6 +104,7 @@ def test_the_terminal_run_countersigns_deal_2_and_says_the_receipts_line(tmp_pat
     assert s.maya.asked == [("deal-aaaa3333aaaa3333", SERVICE)]
     assert capsys.readouterr().out.strip() == ("Maya's deal aaaa3333 with Alder Print Co.: "
                                                + receipt.countersign_line(STAMP, "Maya", "Alder Print Co."))
+    assert f"""Maya's receipt says: "{STAMP['covers']}""""" in receipt.countersign_line(STAMP, "Maya", "Alder Print Co.")
 
 
 def test_the_terminal_run_without_a_countersigner_says_how_to_start_it(tmp_path, monkeypatch, capsys):

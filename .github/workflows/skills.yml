@@ -257,7 +257,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pyyaml rfc8785
-      - name: build capsulectl and the capsulectl-book plugin
+      - name: build capsulectl, capsule-cli's plugins and the capsulectl-book plugin
         run: |
           for repo in capsule-cli; do
             echo "$repo main at $(git -C ".deps/$repo" rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -265,8 +265,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/plugins"
           chmod 755 "$RUNNER_TEMP/plugins"
           (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
-          (cd .deps/capsule-cli && for n in contract judge calibration result settlement; do go build -o "$RUNNER_TEMP/plugins/capsulectl-$n" "./cmd/capsulectl-$n"; done)  # the base verbs moved to plugins (capsule-cli#837)
           (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
+          # judge, contract, result and the rest are capsule-cli's plugins since capsule-cli#839 (evidencebook-skills#1218)
+          bash judge/install-capsulectl-plugins.sh root .deps/capsule-cli "$RUNNER_TEMP/bin/capsulectl" "$RUNNER_TEMP/plugins"
       - name: the three grades, end to end
         run: |
           CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" CAPSULECTL_PLUGIN_ROOTS="$RUNNER_TEMP/plugins" \
@@ -347,7 +348,7 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-      - name: build capsulectl and the capsulectl-book plugin from main
+      - name: build capsulectl, capsule-cli's plugins and the capsulectl-book plugin from main
         if: matrix.part != 'obligations-guide'  # the guide's own set-up builds its own
         run: |
           for repo in capsule-cli; do
@@ -356,8 +357,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/plugins"
           chmod 755 "$RUNNER_TEMP/plugins"
           (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
-          (cd .deps/capsule-cli && for n in contract judge calibration result settlement; do go build -o "$RUNNER_TEMP/plugins/capsulectl-$n" "./cmd/capsulectl-$n"; done)  # the base verbs moved to plugins (capsule-cli#837)
           (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
+          # judge, contract, result and the rest are capsule-cli's plugins since capsule-cli#839 (evidencebook-skills#1218)
+          bash judge/install-capsulectl-plugins.sh root .deps/capsule-cli "$RUNNER_TEMP/bin/capsulectl" "$RUNNER_TEMP/plugins"
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
         if: matrix.part == 'obligations-guide'
         with:
@@ -463,6 +465,10 @@ jobs:
         run: |
           STUDIO_V1_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
             CAPSULECTL_PLUGIN_ROOTS="$RUNNER_TEMP/plugins" python judge/tests/run_no_skip.py test_terms_studio.V1ReplayStore
+      - name: the backfill-only vectors copy equals capsule-viewer main's, a skip failing the job (evidencebook-skills#1235)
+        run: |
+          BACKFILL_VECTORS_VIEWER_ROOT="$GITHUB_WORKSPACE/.deps/capsule-viewer" \
+            python judge/tests/run_no_skip.py test_terms_studio.BackfillOnlyVectors.test_the_copy_is_the_owners_current_file
       - name: build capsule-viewer from main
         run: |
           sha=$(git -C .deps/capsule-viewer rev-parse HEAD)
@@ -648,7 +654,7 @@ jobs:
         if: ${{ matrix.witness == 'local' && !cancelled() && steps.build.outcome == 'success' && steps.shellcheck.outcome == 'success' }}
         run: |
           ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" \
-            CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" \
+            CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
             python -m pytest -q -rs --durations=20 -n 4 --dist loadfile examples/ard/tests --ignore examples/ard/tests/test_e2e.py
       - name: the local witness's source and start script, the run's capsule-anchor commit (local leg)
         if: matrix.witness == 'local' && github.event_name != 'pull_request'

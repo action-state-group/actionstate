@@ -12,15 +12,7 @@ sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), s
 
 import chart_views  # noqa: E402
 import wire_presentation  # noqa: E402
-from chart_views import BLOCK_KEY, PACK_VIEWS, WORDING_KEYS, build_block, validate  # noqa: E402
-
-VIEWER_KEYS = (
-    "calendar.activity.one", "calendar.activity.other", "calendar.class.good", "calendar.class.bad",
-    "calendar.class.open", "calendar.adj.recorded.one", "calendar.adj.recorded.other",
-    "calendar.adj.concur", "calendar.adj.differ.one", "calendar.adj.differ.other", "calendar.adj.open",
-    "calendar.legend.good", "calendar.legend.some", "calendar.legend.most", "calendar.legend.adjudication",
-    "cofail.failing.one", "cofail.failing.other",
-)
+from chart_views import BLOCK_KEY, PACK_VIEWS, build_block, validate  # noqa: E402
 
 
 def lane(**kw):
@@ -41,34 +33,23 @@ class Registry(unittest.TestCase):
         judgment = cal["lanes"][1]
         self.assertEqual(set(judgment["classes"].values()), {"good", "bad", "open"})
         self.assertNotIn("classes", cal["lanes"][0])
-        w = block["wording"]
+        self.assertNotIn("wording", block)
+        w = chart_views.declared_wording("airline-support-outcomes")
         self.assertEqual((w["calendar.activity.other"], w["calendar.class.good"], w["calendar.class.bad"]),
-                         ("{n} conversations", "{n} met all checks", "{n} did not"))
+                         ("{n} conversations", "{n} met every check that applied", "{n} did not"))
 
     def test_eu_pack_has_the_four_timeline_lanes_and_no_cofailure(self):
         block = build_block("eu-ai-act-obligations")
         views = {c["view"]: c for c in block["charts"]}
         self.assertEqual(set(views), {"calendar", "timeline"})  # a case row is one per session: no co-failure
-        titles = [block["wording"][f"lane.{l['id']}.title"] for l in views["timeline"]["lanes"]]
+        self.assertNotIn("wording", block)
+        w = chart_views.declared_wording("eu-ai-act-obligations")
+        titles = [w[f"lane.{l['id']}.title"] for l in views["timeline"]["lanes"]]
         self.assertEqual(titles, ["Routed to a person", "Effects not confirmed", "Incident flags",
                                   "Close-out adjudications"])
         self.assertEqual({l["mark"] for l in views["timeline"]["lanes"]}, {"tick", "diamond"})
-        w = block["wording"]
         self.assertEqual((w["calendar.activity.other"], w["calendar.class.good"], w["calendar.class.bad"]),
-                         ("{n} sessions", "{n} met all", "{n} did not"))
-
-    def test_every_wording_key_is_one_the_viewer_reads(self):
-        # capsule-viewer's default entries (go/pageruntime/evidence-graph.iife.js, main 3fb7ae8):
-        # a key it does not look up is ignored, so the page would keep its default words.
-        viewer = set(VIEWER_KEYS)
-        for pid in PACK_VIEWS:
-            for key, text in build_block(pid)["wording"].items():
-                with self.subTest(pid=pid, key=key):
-                    if key.startswith("lane."):
-                        continue
-                    self.assertIn(key, viewer)
-                    if WORDING_KEYS[key]:
-                        self.assertIn("{n}", text)
+                         ("{n} sessions", "{n} met every deciding test", "{n} did not"))
 
     def test_a_pack_without_views_gets_no_block(self):
         self.assertIsNone(build_block("inference-deals"))
@@ -118,18 +99,17 @@ class Validate(unittest.TestCase):
             "non-empty list of (field, value)": {"calendar": [lane(where=[])]},
             "cofail needs id": {"cofail": {"id": "c", "where": [("a", "b")], "key": "k"}},
             "is not a view member": {"calendar": [lane()], "extra": 1},
-            "is not a wording key the views read": {"calendar": [lane()], "wording": {"calendar.activity": "{n} x"}},
             "names no timeline lane": {"calendar": [lane()], "wording": {"lane.zz.title": "x"}},
-            "must carry {n}": {"calendar": [lane()], "wording": {"calendar.class.good": "resolved"}},
             "must map keys to non-empty": {"calendar": [lane()], "wording": {"calendar.legend.good": " "}},
         }
         for fragment, decl in cases.items():
             with self.subTest(fragment):
                 self.assertTrue(any(fragment in i for i in validate(decl)), validate(decl))
 
-    def test_the_viewers_plural_and_counted_words_are_accepted(self):
-        w = {"calendar.activity.one": "{n} case", "cofail.failing.other": "{n} cases failing",
-             "calendar.legend.most": "most not met"}
+    def test_which_wording_keys_are_drawn_is_the_viewers_to_say(self):
+        # no key list here (evidencebook-skills#780): a misspelled key passes, and the viewer, which looks up only
+        # its own keys, keeps its default words for that entry
+        w = {"calendar.activity.one": "{n} case", "calendar.activty.other": "{n} cases"}
         self.assertEqual(validate(self.ok(wording=w)), [])
 
 
@@ -142,7 +122,8 @@ class Wire(unittest.TestCase):
         self.assertEqual(wired["extensions"], self.presentation())
 
     def test_malformed_block_is_refused(self):
-        for bad in ({}, {"charts": [], "wording": {}}, {"charts": [{}]}, {"charts": [{}], "wording": {}, "x": 1}):
+        for bad in ({}, {"charts": []}, {"charts": [], "wording": {}}, {"charts": [{}], "wording": {}},
+                    {"charts": [{}], "x": 1}):
             p = self.presentation()
             p[BLOCK_KEY] = bad
             with self.subTest(bad), self.assertRaises(wire_presentation.WireError):

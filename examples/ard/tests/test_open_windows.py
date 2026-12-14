@@ -379,6 +379,19 @@ def test_the_hosted_buyer_recipe_names_dns_aid_not_the_local_registry():
     assert "(a local stand-in registry, run by the operator)" in local
 
 
+def test_a_zone_override_is_in_the_hosted_recipe_and_the_opening_line(calls, monkeypatch, capsys):
+    """One zone, dnsaid's (#788): the recipe's facts and the opening line never name different ones."""
+    monkeypatch.setattr(ow, "hosted_problem", lambda home: None)
+    monkeypatch.setenv("ARD_DNSAID_DOMAIN", "example.org")
+    assert ow.main(["--rail", "fake", "--hosted"]) == 0
+    said = capsys.readouterr().out
+    assert "(example.org)" in said and "yzhang.io" not in said
+    spec = importlib.util.spec_from_file_location("ow_zone", Path(__file__).resolve().parents[1] / "goose" / "open-windows.py")
+    spec.loader.exec_module(real := importlib.util.module_from_spec(spec))
+    facts = real.instructions("maya", "fake", env={"ARD_SELLERS": "hosted", "ARD_DNSAID_DOMAIN": "example.net"})
+    assert "DNS-AID on example.net" in facts and "yzhang.io" not in facts  # from the env given, not the process's
+
+
 def test_a_short_screen_is_tiled_as_far_as_it_allows_and_says_so(calls, capsys):
     # #736: four 676x400 windows overlapping by 86 points were reported as "could not tile" on every run
     calls.result["layout"] = "0 30 676 400\n676 30 676 400\n0 344 676 400\n676 344 676 400\n"

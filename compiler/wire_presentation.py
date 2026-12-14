@@ -10,10 +10,11 @@ compiler/pack_compile.py writes, beside every judged pack's compiled.json:
 
   - presentation.json: the empty "contract-report/v1": {} opt-in (evidencebook
     spec/contract-report-v1.md section 1) and, for a pack that declares chart
-    views, "chart-views/v1". Both are copied onto `extensions` as-is.
+    views, "chart-views/v1" (the charts only). Both are copied onto `extensions` as-is.
   - wording.en.json and wording.en.sha256: the pack's words, an
     aac.wording-pack/v0 under the keys capsule-viewer
-    spec/contract-report-module-v1.md section 3 defines. The page gets them
+    spec/contract-report-module-v1.md section 3 defines, plus the chart wording of the pack's views
+    (calendar.*, lane.<id>.title: capsule-viewer docs/design/report-views.md, evidencebook#1845). The page gets them
     through `capsulectl book report build --wording --wording-digest`, never
     from the bundle.
 
@@ -61,8 +62,8 @@ CONTRACT_REPORT_KEY = "contract-report/v1"
 
 # The pack's calendar, timeline and co-failure view declarations and their wording
 # (compiler/chart_views.py, evidencebook-skills#94). Copied onto the bundle as-is:
-# capsule-viewer reads `charts` as its builder setting and `wording` as
-# wording-pack entries. Presentation, never evidence.
+# capsule-viewer reads `charts` as its builder setting; the views' words are entries of the
+# pack's wording pack (#1233). Presentation, never evidence.
 CHART_VIEWS_KEY = "chart-views/v1"
 
 # The wording pack's `layout.grouping` -> the capsulectl book report build --card.
@@ -106,11 +107,10 @@ def check_presentation(presentation):
                         "opt-in: no words, data or flags)")
     if CHART_VIEWS_KEY in presentation:
         views = presentation[CHART_VIEWS_KEY]
-        if not (isinstance(views, dict) and set(views) == {"charts", "wording"}
-                and isinstance(views["charts"], list) and views["charts"]
-                and isinstance(views["wording"], dict)):
-            raise WireError(f"{CHART_VIEWS_KEY} must be exactly {{charts: [..], wording: {{..}}}} "
-                            "with at least one view")
+        if not (isinstance(views, dict) and set(views) == {"charts"}
+                and isinstance(views["charts"], list) and views["charts"]):
+            raise WireError(f"{CHART_VIEWS_KEY} must be exactly {{charts: [..]}} with at least one view; its "
+                            "words are entries of the pack's wording pack, so recompile an older pack")
 
 
 def default_wording(presentation_path):

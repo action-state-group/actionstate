@@ -182,8 +182,10 @@ def sealed_seller(copy: dict, *, domain: bool = True) -> str:
 def countersign_line(cs: dict | Exception | None, name: str, counterparty: str) -> str:
     """The receipt's countersign line from capsulectl's report of the deal (``countersign``, the stamp evidencebook
     states from its stored countersignatures, ``deal_grade.go`` ``storedCountersignOf``), never computed here: the rung
-    ``countersigned`` or ``countersigned_in_part`` with the signer, its time and how far into the party's records it
-    reaches; with no rung, ``finding`` says why. Sherlock2's words on #383 (Buzz f903059c)."""
+    ``countersigned`` or ``countersigned_in_part`` with the signer, its time and capsulectl's own ``covers`` sentence
+    (quoted as the party's receipt's when ``name`` is not the person reading, since it says "your"); with no rung,
+    ``finding`` says why. Sherlock2's words on #383 (Buzz f903059c), coverage as capsulectl words it (#785).
+    ``counterparty`` is no longer read: its caller in desktop_server.py is held by another open PR (#1231)."""
     if isinstance(cs, Exception):
         return f"No countersign line: the report of {whose(name)} records could not be read: {unreadable(cs, whose(name))}."
     if cs is None:
@@ -192,15 +194,13 @@ def countersign_line(cs: dict | Exception | None, name: str, counterparty: str) 
     if rung in ("countersigned", "countersigned_in_part"):
         at = cs.get("recomputed_at", "")
         k, n = cs.get("through_step"), cs.get("steps")
+        covers = cs.get("covers", "")
+        if covers and name != YOU:
+            covers = f'{whose(name)} receipt says: "{covers}"'
         line = (f"Countersigned by {cs.get('signer') or 'a countersigner'}"
                 + (f" at {screens.local_time(at, date=True)}" if at else "")
-                + ". It signed "
-                # "all 3 of your records" when it reaches the whole book; a partial reach keeps its range (Sherlock2, #674)
-                + (f"all {n} of" if k == n else f"the first {k} of {n} of")
-                + f" {whose(name)} records of this deal: their fingerprints and times, and {whose(name)} payments' amounts, fees, "
-                "references and status. It does not "
-                f"cover {counterparty}'s records. In this demo the operator runs it and every party, so it "
-                "is not independent of them.")
+                + ". " + (f"{covers} " if covers else "")
+                + "In this demo the operator runs it and every party, so it is not independent of them.")
         if rung == "countersigned_in_part" and isinstance(k, int) and isinstance(n, int) and k < n:
             line += f" Records {k + 1} to {n} are not countersigned yet."
         return line

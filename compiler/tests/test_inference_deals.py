@@ -404,6 +404,20 @@ class SubjectBundles(unittest.TestCase):
                 checked += 1
         self.assertGreaterEqual(checked, 7)
 
+    def test_the_bundle_digest_matches_aacs_own_function(self):
+        """A kept copy (the evaluator imports no AAC library), so it is compared with the one it copies."""
+        aac = pathlib.Path(os.environ.get("AAC_CHECKOUT", pathlib.Path.home() / "Github" / "agent-action-capsule"))
+        if not (aac / "python" / "agent_action_capsule" / "bundle.py").exists():
+            self.skipTest("no agent-action-capsule checkout (set AAC_CHECKOUT)")
+        sys.path.insert(0, str(aac / "python"))
+        self.addCleanup(sys.path.remove, str(aac / "python"))
+        from agent_action_capsule import bundle  # noqa: E402
+        cases = [json.loads(c["bundle_text"]) for c in json.loads(self.VECTORS.read_text())["cases"]
+                 if c.get("bundle_text") and "bundle_digest" in c]
+        cases += [self.receipt("settled"), self.receipt("caf\u00e9 \U0001f4a1")]
+        for case in cases:
+            self.assertEqual(deals.bundle_digest(case), bundle.bundle_digest(case))
+
     def test_each_deal_names_its_own_receipt_and_no_other_claim_carries_one(self):
         ids = self.exchange_ids(load("payer"))
         settled, short = self.receipt("settled"), self.receipt("short")

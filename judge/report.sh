@@ -532,7 +532,11 @@ except jev_judge.JudgeError as e:
   # mock note added by run_case_set.py's effective_model_id as above), and builds and checks the page
   # (evidencebook-skills#833).
   if [[ "$CASE_BOOKS" -gt 0 ]]; then
-    CASE_SET_ARGS=(--judge-backend "$JUDGE_BACKEND" --judge-model-id "$JUDGE_MODEL_ID" --period-label "$PERIOD_LABEL")
+    # One unnamed day reads "<day> (UTC)", run_case_set.py's own default form (#1216), not "<day> to <day>"; a
+    # named period keeps its label, which states the window on purpose.
+    CASE_SET_LABEL=$PERIOD_LABEL
+    if [[ -z "$PERIOD" && ${#DATES[@]} -eq 1 ]]; then CASE_SET_LABEL="${DATES[0]} (UTC)"; fi
+    CASE_SET_ARGS=(--judge-backend "$JUDGE_BACKEND" --judge-model-id "$JUDGE_MODEL_ID" --period-label "$CASE_SET_LABEL")
     if [[ "$JUDGE_CMD_GIVEN" -eq 1 ]]; then CASE_SET_ARGS+=(--judge-cmd "$JUDGE_CMD"); fi
     if [[ -n "$CARD" ]]; then CASE_SET_ARGS+=(--card "$CARD"); fi
     if [[ -n "$WORDING" ]]; then CASE_SET_ARGS+=(--wording "$WORDING" --wording-digest "$WORDING_DIGEST"); fi
@@ -580,7 +584,7 @@ if [[ "$MODE" == "judged" ]]; then
   # rollup_day.py writes every day in the book under this pin (and an
   # unknown-period file): take the days in the range that have one. A day with no
   # records has no result: it is an empty day, shown "not run" and never as zero
-  # (capsule-viewer docs/skills/design/report-views.md; Sherlock2's ruling on #747), and
+  # (capsule-viewer docs/design/report-views.md; Sherlock2's ruling on #747), and
   # it does not stop the run. A range with no result at all still does, below.
   DAY_RESULTS=() EMPTY_DAYS=()
   for day in "${DATES[@]}"; do

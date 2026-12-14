@@ -148,7 +148,7 @@ main_step() {
   local name
   say "Resolving evidencebook, capsule-cli and capsule-viewer at main ..."
   for name in "${MAIN_REPOS[@]}"; do main_checkout "$name"; done
-  say "capsulectl and its book plugin, built from main ..."
+  say "capsulectl, its book plugin and capsule-cli's own plugins (judge, contract, result, ...), built from main ..."
   bash "$SKILLS/examples/quickstart/install_capsulectl.sh" --main "$DIR" </dev/null \
     || stop "capsulectl was not built from main (the lines above say why). No release or older main was installed instead. Fix that, then run this again."
 }

@@ -142,10 +142,15 @@ and the week's Close. `judge/tests/fresh_env.sh` runs it end to end on case book
   no entry is cited for nothing, and a reader says that rater's book and controller are not in the bundle.
 - `calibration summarize REPORTS_FILE RATINGS_FILE` — reduce the week's ratings against
   the sampled reports they audit into **agreement as k of n per judge pin**, nothing more.
-  The verb returns those per-pin totals only. The sealed `calibration-summary/v1` records
+  The verb returns per-pin totals only, and owns which pairs count (met or not_met on
+  both sides; `not_evaluable`, `out_of_scope` and unrecognized labels are in neither k
+  nor n and come back as separate counts). The sealed `calibration-summary/v1` records
   (one per judge pin, k of n **per clause**, drift 0 of 0 until a drift check is run) are
-  built by `judge/calibration_summary.py`, as `run_weekly.py` step 5 does, and checked
-  against the verb's totals before anything is sealed. The drawn sample size and any
+  built by `judge/calibration_summary.py`, as `run_weekly.py` step 5 does: it gives the
+  verb the raw reports and ratings of each (pin, clause) group, takes k and n from its
+  answer and checks every answer before it seals the new human-rating records, the summaries or the
+  weekly Close; the run's log carries each
+  pin's excluded counts beside k and n. The drawn sample size and any
   shortfall are in the run's log, the sample manifest and the human-rating records (which cite
   the report they rate), not in the record; the step's skill action ties the summaries to the manifest.
   See the flag below — this is a deliberate, narrower output than this repo's own
