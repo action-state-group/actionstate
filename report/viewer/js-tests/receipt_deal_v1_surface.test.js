@@ -1448,8 +1448,9 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     // The page checks a countersignature itself, so it is the one row that is a pass of the page's own (#481).
     expect(filled).toBe("passed");
     expect(text).toMatch(
-      /^Acme Audit signed this record too · .+, by their clock$/,
+      /^Acme Audit signed this record too · key not tied to any record key in this file · .+, by their clock$/,
     );
+    expect(text).not.toMatch(/independent|anyone else/i);
     // AAC's classifier keeps fractions of a second; the row still passes, said to the second.
     const [fraction] = await state([
       { kind: "resolved", name: "Acme Audit", at: "2026-11-25T15:00:00.123Z" },

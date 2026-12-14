@@ -882,7 +882,7 @@
     "deal.book_records.lede.shared": "Records this file carries beside the deal's own, such as the ruling, shown as they were recorded. Their times are left out of this copy.",
     "deal.check.page": "On this page's own file, as capsulectl gave it:",
     "deal.check.download": "On the downloaded proof file:",
-    "deal.stamp.countersigned.filled": "{signer} signed this record too · {at}, by their clock",
+    "deal.stamp.countersigned.filled": "{signer} signed this record too · key not tied to any record key in this file · {at}, by their clock",
     "deal.stamp.countersigned.filled_copy": "Countersigned by {signer} at {at}, through record {k} of {n}.",
     "deal.stamp.countersigned.partial_copy": "Countersigned by {signer} at {at}, through record {k} of {n} only.",
     "deal.stamp.countersigned.partial_copy_not_listed": "Countersigned by {signer} at {at}, through record {k} of {n} only. Its directory entry does not list it as independent of the parties.",
