@@ -1221,7 +1221,7 @@ function renderPresentationHeader(
 
 // A signer that matches no record key is never called independent, or another
 // party: a key match can only downgrade it, and a countersigner list only names
-// its key (Sherlock2 on agent-action-capsule#929; words from capsule-viewer#1482).
+// its key (the agent-action-capsule#929 ruling; words from capsule-viewer#1482).
 function stampText(stamp: CountersignatureStamp): string {
   switch (stamp.kind) {
     case "hollow":
