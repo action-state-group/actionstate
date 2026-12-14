@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"github.com/action-state-group/evidencebook/dealprofile"
 	"math/rand"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -526,4 +528,113 @@ func TestEveryWrittenFormHasExactlyItsReadings(t *testing.T) {
 			}
 		}
 	}
+}
+
+// baselineNumber and baselineReadings are the two-decimal reader as it was
+// before amounts were read at their currency's scale (evidencebook#1863),
+// kept so that every number it read is still read.
+var baselineNumber = regexp.MustCompile(`\d{1,3}(?:[,. '’\x{00a0}\x{202f}]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?`)
+
+func baselineReadings(num string) []int64 {
+	parse := func(whole, frac string) int64 {
+		digits := strings.Map(func(r rune) rune {
+			if r < '0' || r > '9' {
+				return -1
+			}
+			return r
+		}, whole)
+		w, _ := strconv.ParseInt(digits, 10, 64)
+		f, _ := strconv.ParseInt((frac + "00")[:2], 10, 64)
+		return w*100 + f
+	}
+	mark := strings.LastIndexAny(num, ".,")
+	if mark < 0 {
+		return []int64{parse(num, "")}
+	}
+	switch tail := num[mark+1:]; {
+	case len(tail) <= 2:
+		return []int64{parse(num[:mark], tail)}
+	case len(tail) == 3 && strings.Count(num, ".")+strings.Count(num, ",") == 1:
+		return []int64{parse(num, ""), parse(num[:mark], tail[:2])}
+	}
+	return []int64{parse(num, "")}
+}
+
+func baselineAmounts(text string) []int64 {
+	low := strings.ToLower(foldText(text))
+	var out []int64
+	for _, loc := range baselineNumber.FindAllStringIndex(low, -1) {
+		start, end := loc[0], loc[1]
+		if start > 0 && isMoneyGlue(low[start-1]) && !codeBefore(low, start) ||
+			end < len(low) && isMoneyGlue(low[end]) && !strings.HasPrefix(low[end:], "k") && !codeAfter(low, end) {
+			continue
+		}
+		thousands := strings.HasPrefix(low[end:], "k") && (end+1 == len(low) || !isLetterByte(low[end+1]))
+		after := end
+		if thousands {
+			after++
+		}
+		if !isMoney(low, start, after) {
+			continue
+		}
+		for _, v := range baselineReadings(low[start:end]) {
+			if thousands {
+				v *= 1000
+			}
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+// Every number of up to four groups under every mix of separators, with and
+// without decimals and a "k": the reading of all its digits that the earlier
+// reader gave is still given, and it reads as nothing only where that reader
+// read nothing. The exception is a last mark that can only be decimal: written
+// once, and unlike a separator before it.
+func TestNoNumberTheEarlierReaderReadIsLost(t *testing.T) {
+	separators := []string{",", ".", " ", "'", "’", " ", " "}
+	var numbers []string
+	var grow func(n string, depth int)
+	grow = func(n string, depth int) {
+		numbers = append(numbers, n)
+		for _, d := range []string{".5", ",5", ".50", ",00", ".5000", ",2345"} {
+			numbers = append(numbers, n+d)
+		}
+		if depth == 3 {
+			return
+		}
+		for _, s := range separators {
+			for _, group := range []string{"000", "500", "234"} {
+				grow(n+s+group, depth+1)
+			}
+		}
+	}
+	for _, lead := range []string{"7", "17", "170", "1700"} {
+		grow(lead, 0)
+	}
+	require.Len(t, numbers, 272272)
+
+	var lost []string
+	for _, num := range numbers {
+		once, decimalOnly, pastTheCent := false, false, false
+		if i := strings.LastIndexAny(num, ".,"); i >= 0 {
+			mark := num[i : i+1]
+			once = strings.Count(num, mark) == 1
+			decimalOnly = once && strings.ContainsFunc(num[:i], func(r rune) bool { return (r < '0' || r > '9') && string(r) != mark })
+			pastTheCent = once && len(strings.TrimRight(num[i+1:], "0")) > 2
+		}
+		for _, k := range []string{"", "k"} {
+			text := "limit $" + num + k
+			before := baselineAmounts(text)
+			if len(before) == 0 {
+				continue
+			}
+			now := moneyAmounts(text, 2)
+			if len(now) == 0 && !pastTheCent || !decimalOnly && !slices.Contains(now, slices.Max(before)) {
+				lost = append(lost, text)
+			}
+		}
+	}
+	assert.Empty(t, lost[:min(len(lost), 20)], "%d lost", len(lost))
 }
