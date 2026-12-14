@@ -298,6 +298,8 @@ it("every locked line is a default entry, and every default line that states wha
   // count by it are verdict words too; "The report was sealed {date}." is
   // the date of the Result's own seal (#834), not an account of a check.
   // The calendar legend's informational sentence names the "could not decide" cell a case is drawn in (#1044).
+  // Sherlock2 ruled conversations "could not decide" everywhere (#1454 F4, #1457 F3): the lines that count conversations by it
+  // are verdict words too.
   expect(unlocked.sort()).toEqual([
     "calendar.legend.informational",
     "card.dating.sealed",
@@ -305,17 +307,24 @@ it("every locked line is a default entry, and every default line that states wha
     "generic.tier.recomputed",
     "generic.verdict.failed",
     "groups.eu.day.not_evaluable",
+    "groups.eu.day.undecided",
     "groups.eu.judge.reason.undecided",
+    "groups.eu.judged.body",
     "groups.eu.row.counts",
+    "groups.eu.undecided.count",
+    "groups.eu.undecided.h",
+    "groups.row.undecided-note",
     "groups.session.undecided",
     "groups.tier.recomputed",
     "groups.verdict.failed",
     "groups.verdict.not_evaluable.recomputed",
     "groups.verdict.unsupported",
+    "lines.headline.undecided",
     "lines.line.undecided",
     "lines.pf.verdict.failed",
     "lines.rules.col.undecided",
     "lines.rules.col.unverified",
+    "lines.rules.lede",
     "lines.sentence.unverified.undecided-note",
     "lines.status.undecided.judged",
     "lines.status.undecided.none",
@@ -1230,8 +1239,8 @@ it("a pack word of one GUARDED_CATEGORY must not read like a word of a different
         id: "test/category@1",
         locale: "en",
         entries: {
-          "groups.row.exceptions.other": "{n} could not be decided",
-          "groups.count.exception.other": "{n} could not be decided",
+          "groups.row.exceptions.other": "{n} could not decide",
+          "groups.count.exception.other": "{n} could not decide",
         },
       },
       DEFAULT_PACKS.groups,

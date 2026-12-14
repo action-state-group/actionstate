@@ -35,6 +35,7 @@ const STATE_WORDS: Record<string, string> = {
   passed: "✓ passed",
   reported: "◐ reported, not checked here",
   "not-checked": "○ not checked here",
+  none: "○ none in this file",
   failed: "✗ failed",
 };
 
@@ -111,12 +112,26 @@ describe("the checks list", () => {
       W,
     ).find((c) => c.key === "witness")!.state;
 
-  it("maps the witness status to the four states", () => {
+  it("maps the witness status to the five states", () => {
     expect(states("verified")).toBe("passed");
     expect(states("invalid")).toBe("failed");
     expect(states("not-checked")).toBe("reported");
-    expect(states("absent")).toBe("not-checked");
+    // No receipt in the file reads "none in this file", not a check left undone (Sherlock2, #1454 F3).
+    expect(states("absent")).toBe("none");
     expect(states(undefined)).toBe("not-checked");
+  });
+
+  it("reads a file that carries a witness chain this page does not check as not checked, never none (a parent log's)", () => {
+    const state = trustChecks(
+      [
+        line("judge"),
+        line("witness", { witness: "absent", witnessEvidenceCarried: true }),
+        line("verifier"),
+      ],
+      verifiedWith("valid"),
+      W,
+    ).find((c) => c.key === "witness")!.state;
+    expect(state).toBe("not-checked");
   });
 
   it("shows a judge the bundle states as reported, never passed", () => {

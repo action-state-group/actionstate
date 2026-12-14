@@ -376,7 +376,7 @@ describe("a receipt drawn on its own says a host-log time-stamp as the host's (#
     expect(line).toContain("(via registration endpoint)");
     expect(line).toContain("not your own book directly");
     expect(line).toContain("Fork check, as your verifier reported it: none");
-    expect(line).toContain("only up to entry 7");
+    expect(line).toContain("covers only entry 7");
   });
 });
 

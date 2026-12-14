@@ -4225,7 +4225,7 @@
       var named = tagging !== null && model.sources && model.sources.book_witness && book.witness !== null ? this.witnessMention(book, at(model.sources.book_witness, "/witness")) : book.witness;
       // A time-stamp the witness gave for the host's log says so, with the report's own fork and bounds words (#1462).
       if (book.status === "verified" && book.reported === true && book.via !== null) {
-        var src = model.sources.book_witness, told = [this.timed(book.independent === false ? "rung.book_witnessed_not_listed.deal_v1.host" : "rung.book_witnessed.deal_v1.host", book.at, { witness: named, utc: utcClock(book.at), via: this.val(book.via, at(src, "/via"), "text") })];
+        var src = model.sources.book_witness, told = [this.timed((book.independent === false ? "rung.book_witnessed_not_listed.deal_v1.host" : "rung.book_witnessed.deal_v1.host") + (viaIsHostLog(book.via) ? "_only" : ""), book.at, viaIsHostLog(book.via) ? { witness: named, utc: utcClock(book.at) } : { witness: named, utc: utcClock(book.at), via: this.val(book.via, at(src, "/via"), "text") })];
         if (book.forkDetection !== null) told.push(w("rung.book_witness.fork", { fork: this.val(book.forkDetection, at(src, "/fork_detection"), "text") }));
         if (book.atBounds !== null) told.push(w("rung.book_witness.bounds", { bounds: this.val(book.atBounds, at(src, "/at_bounds"), "text") }));
         return this.d.el("span", {}, told.reduce(function (out, t, i) { return i === 0 ? [t] : out.concat([" ", t]); }, []));
@@ -4324,6 +4324,9 @@
       return self.p(text, attrs);
     });
   };
+  // capsulectl's "via" for a time-stamp given for the host's log: when it only says "host log" the sentence already
+  // says it, and the raw value is not set beside it (Sherlock2, #1465 H3); a different path is shown.
+  function viaIsHostLog(via) { return /^host[ _-]?log$/i.test(stripMarks(String(via)).trim()); }
   P.logText = function (log, src) {
     return log ? w("step.log", { seq: V(log.seq, subSrc(src, "/seq"), "text"), leaf: V(log.leaf_index, subSrc(src, "/leaf_index"), "text"), log: V(log.log_id, subSrc(src, "/log_id"), "text") }) : w("step.no_log");
   };
@@ -4332,7 +4335,7 @@
       var worded = word("seller.fact." + name);
       if (truthy(worded)) return w("seller.fact." + name);
     }
-    return name === "deal_type" ? this.dealWord("fact.deal_type") : w("fact." + name);
+    return name === "deal_type" ? this.dealWord("fact.deal_type") : name === "price" ? this.dealWord("fact.price") : w("fact." + name);
   };
   // A mesh payment is no deal (#1372): the lines that would call it one have a ".payment" wording.
   P.dealWord = function (key) { return w(this.meshPayment ? key + ".payment" : key); };
@@ -4340,6 +4343,10 @@
     var d = this.d, self = this;
     var S = step.sources || {};
     var label = step.n !== null && step.at ? this.timed("step.position", step.at, { n: VS(String(step.n), S.n) }, S.at) : w("step.unnumbered");
+    if (step.disclosure === "not_present" && this.byDesignOmitted) {
+      // Outside the file by design: no badge that reads as a defect, and no "no place in a log" for a step the copy never held.
+      return d.el("div", { "data-record": step.capsule_id, "data-disclosure": "not_present", "data-by-design": "" }, [this.p(label), this.p(w("step.not_carried"), { "data-not-carried": "" }), this.p(VS(step.capsule_id, S.capsule_id), { class: "cv-mono" })]);
+    }
     var parts = [this.kit.evidenceDetails([{ label: label, disclosure: step.disclosure, disclosure_src: disclosureSrc(step.capsule_id), digest: step.capsule_id, digest_src: S.capsule_id, media_type: "", note: this.logText(step.log, S.log) }])];
     if (kindLine(step) !== null) parts.push(this.p(w(kindLine(step)), { "data-step-kind-line": step.line }));
     else if (step.line) parts.push(this.p(w("step.line", { text: VS(step.line, S.line) }), { "data-sealed-text": "step-line" }));
@@ -4363,10 +4370,14 @@
     var d = this.d, kit = this.kit, self = this;
     return d.el("ol", {}, ids.map(function (cid, k) {
       var step = stepIn(model, cid);
+      if (step === null && self.byDesignOmitted) return d.el("li", { "data-by-design": "" }, [d.el("span", {}, [w("step.not_carried")]), " ", d.el("span", { class: "cv-mono" }, [VS(cid, idAt ? idAt(k) : null)])]);
       if (step === null) return d.el("li", {}, [kit.disclosureBadge("not_present", disclosureSrc(cid)), " ", d.el("span", { class: "cv-mono" }, [VS(cid, idAt ? idAt(k) : null)])]);
       var S = step.sources || {};
       var line = step.line ? VS(step.line, S.line) : "";
       var at = step.at ? [self.timeEl(step.at, S.at), " · "] : "";
+      // A cited step the file does not carry keeps what the report's own entry says of it (its time and line), with the
+      // by-design words in place of the badge.
+      if (step.disclosure === "not_present" && self.byDesignOmitted) return d.el("li", { "data-step": cid, "data-by-design": "" }, [d.el("span", {}, [w("step.not_carried")]), " ", d.el("span", {}, [at, line]), " ", d.el("span", { class: "cv-mono" }, [VS(cid, idAt ? idAt(k) : null)])]);
       return d.el("li", { "data-step": cid }, [kit.disclosureBadge(step.disclosure, disclosureSrc(cid)), " ", d.el("span", {}, [at, line])]);
     }));
   };
@@ -4425,6 +4436,10 @@
     }
     if (c.state === "committed") {
       return [this.kit.disclosureBadge("committed", classifiedSrc(c.step)), this.note(w(prefix + ".committed"), { "data-committed": prefix, "data-state": "committed" })];
+    }
+    if (c.state === "not_present" && this.byDesignOmitted) {
+      // A step the payer's copy leaves out by design: the by-design words in place of the badge (capsule-viewer#1466).
+      return [this.p(w("step.not_carried"), { "data-by-design": "" }), this.note(this.dealWord("asked.not_present"), { "data-committed": prefix, "data-state": c.state })];
     }
     if (c.state === "withheld" || c.state === "not_present") {
       return [this.kit.disclosureBadge(c.state, classifiedSrc(c.step)), this.note(prefix === "asked" && c.state === "not_present" ? this.dealWord("asked.not_present") : w(prefix + "." + c.state), { "data-committed": prefix, "data-state": c.state })];
@@ -4650,7 +4665,10 @@
     var rows = model.steps.map(function (s) {
       var S = s.sources || {};
       var position = s.n !== null ? VS(String(s.n), S.n) : (s.section === "report" ? w("records.report") : "");
-      return [position, s.record_type ? VS(s.record_type, S.record_type) : w("records.unknown"), kit.disclosureBadge(s.disclosure, disclosureSrc(s.capsule_id)), self.logText(s.log, S.log), self.shortId(s.capsule_id, S.capsule_id)];
+      var kind = s.record_type ? VS(s.record_type, S.record_type) : w("records.unknown");
+      // A cited step the payer's copy leaves out by design reads so here too, with no "no place in a log" beside it.
+      if (s.disclosure === "not_present" && self.byDesignOmitted) return [position, kind, w("step.not_carried"), "", self.shortId(s.capsule_id, S.capsule_id)];
+      return [position, kind, kit.disclosureBadge(s.disclosure, disclosureSrc(s.capsule_id)), self.logText(s.log, S.log), self.shortId(s.capsule_id, S.capsule_id)];
     });
     out.push(d.el("div", { "data-td-records": "" }, [kit.section(w("section.records"), [
       kit.dataTable([w("records.step"), w("records.kind"), w("records.disclosure"), w("records.log"), w("records.id")], rows),
@@ -4919,6 +4937,10 @@
   function drawUnilateral(doc, depth, model) {
     var dr = new Drawer(doc, depth, false);
     dr.meshPayment = !!model.mesh_payment;
+    // A payment receipt carries the deal's own records only, by rule (Sherlock2, capsule-viewer#1466): a step the
+    // report cites that is outside the file is left out by design. A bundle whose own links lead nowhere does not
+    // verify, and its steps are not drawn at all, so this wording is never beside a broken copy.
+    dr.byDesignOmitted = dr.meshPayment;
     var levels = dr.levels(model);
     var l0 = [];
     if (model.demo) l0.push(dr.d.el("p", { "data-demo": "true" }, [w("badge.demo")]));
@@ -6398,12 +6420,24 @@
     // A stamp the holder's own capsulectl checked on the holder's own book reads as checked, named (Steven's #790 ruling, item 4;
     // a stamp is filled only on the holder's own page, so it is never another party's relayed answer).
     var stampState = stamp.state === "filled" ? "passed" : stamp.state === "failed" ? "failed" : "not_checked";
-    var stampKey = "deal.proof.witness." + (stamp.words || stamp.state);
-    var witnessText = stamp.state === "filled" ? this.timed(stampKey, stamp.at, stamp.via ? { witness: stamp.witness, via: this.val(stamp.via, stamp.via_src, "text") } : { witness: stamp.witness }, stamp.at_src) : w(stampKey, Object.assign(stamp.witness !== undefined ? { witness: stamp.witness } : {}, stamp.reason ? { reason: this.val(stamp.reason, stamp.reason_src, "text") } : {}));
+    var viaHostOnly = stamp.via && viaIsHostLog(stamp.via);
+    var stampKey = "deal.proof.witness." + (stamp.words || stamp.state) + (viaHostOnly ? "_only" : "");
+    var witnessText = stamp.state === "filled" ? this.timed(stampKey, stamp.at, stamp.via && !viaHostOnly ? { witness: stamp.witness, via: this.val(stamp.via, stamp.via_src, "text") } : { witness: stamp.witness }, stamp.at_src) : w(stampKey, Object.assign(stamp.witness !== undefined ? { witness: stamp.witness } : {}, stamp.reason ? { reason: this.val(stamp.reason, stamp.reason_src, "text") } : {}));
     // A check capsulectl made and reported withheld (#1463) has its row and says why; "not checked here" is only for none.
     var checkedWithheld = String(stamp.words).indexOf("open_checked") === 0;
     // Beside the page core the one witness line is the core's, and this row cites it (#489).
-    if (this.core && stamp.state !== "not_checked") witnessText = this.d.el("a", { href: "#" + this.core, "data-cites-core": "witness" }, [witnessText]);
+    if (this.core && stamp.state !== "not_checked") {
+      // A withheld answer with its reason: only the leading words are the link, the reason follows as text (Sherlock2, #1465 H4).
+      var cite = function (node) { return this.d.el("a", { href: "#" + this.core, "data-cites-core": "witness" }, [node]); }.bind(this);
+      if (checkedWithheld && stamp.reason) {
+        var base = String(stamp.words).replace(/_not_listed$/, "");
+        var who = stamp.witness !== undefined ? { witness: stamp.witness } : {};
+        var parts = [cite(w("deal.proof.witness." + base + "_no_reason", who)), ": ", this.val(stamp.reason, stamp.reason_src, "text")];
+        if (base !== stamp.words) parts.push(w("deal.proof.witness.open_checked_not_listed_tail"));
+        witnessText = this.d.el("span", {}, parts);
+      }
+      else witnessText = cite(witnessText);
+    }
     // A stamped witness row says who checked it and when, in one line (Sherlock2 on #790: "Public time-stamp · checked by your
     // capsulectl at {time}"); the witness is named once, on the ladder's rung 7 (#693 step 5).
     var witnessTitle = null, witnessSub = null;

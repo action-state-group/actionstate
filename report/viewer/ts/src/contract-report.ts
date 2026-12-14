@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { readPresentationBlock } from "@action-state-group/agent-action-capsule";
+import { stripMarks } from "./history-marks.js";
 import { spotCheckGaps } from "./spot-check.js";
 import { registerCaseDays, type CaseDays } from "./case-day.js";
 import { markCaseTextWithheld } from "./case-text-withheld.js";
@@ -403,6 +405,22 @@ export interface PageViews {
   /** The core's header title is the page's heading: the lines report draws no title of its own (#868). */
   readonly coreTitle?: boolean;
 }
+
+/**
+ * The browser tab is named for the report, not "Evidence Graph": the emitter's default title is replaced only when
+ * the report has a name of its own, and a title a producer chose is never replaced (capsule-viewer#1454 F6, #1457
+ * F11). It is the pack's own report name, known before any section is drawn.
+ */
+function nameTheTab(doc: Document, name: string | undefined): void {
+  if (doc.title !== DEFAULT_TAB_TITLE) return;
+  // Marked text carries the check's marks; a tab title is the words alone.
+  const text =
+    name === undefined
+      ? undefined
+      : stripMarks(name).replace(/\s+/gu, " ").trim();
+  if (text !== undefined && text !== "") doc.title = text;
+}
+const DEFAULT_TAB_TITLE = "Evidence Graph";
 
 export async function renderContractReport(
   sealed: ResultRoot,
@@ -820,6 +838,19 @@ export async function renderContractReport(
   regions.L1.append(expandMarksIn(levels.L1));
   regions.L2.append(expandMarksIn(levels.L2));
   applyDepth({ ...levels, depth: regions.depth });
+  nameTheTab(
+    document,
+    // The heading the page draws (a producer's own title, a month title), else the pack's name for the report.
+    (readPresentationBlock(bundle)?.title?.trim() ||
+      levels.L0.querySelector("h1.inv-title")?.textContent) ??
+      levels.L1.querySelector("h1.inv-title")?.textContent ??
+      w.section3("report.title") ??
+      (input.grouping === "groups"
+        ? w.t("groups.kicker")
+        : input.grouping === "lines"
+          ? w.t("lines.title")
+          : undefined),
+  );
 }
 
 /** The Outcomes report: the contract-report module, `lines`, default pack. Kept for callers of the card's old entry point. */

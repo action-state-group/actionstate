@@ -113,7 +113,7 @@ rules bind it:
 - **Typed claims** follow ER §4.1's rendering rules: a `reconcile` claim's `A_ONLY` and `B_ONLY`
   never read as `CONFLICTING`, and a claim of an unrecognized `type` is shown as unrecognized, never
   dropped.
-- **`x-` members** (ER §8a). A contract-report page reads exactly the four `x-` members below and
+- **`x-` members** (ER §8a). A contract-report page reads exactly the five `x-` members below and
   no other (capsule-viewer#1193). Each is display-only: none changes a claim's verdict, tier, grade
   or support, the aggregate or its buckets, a row's tally or a count of evaluations, or a check.
   Each value drawn from one is either checked against the sealed records or worded as the
@@ -125,6 +125,13 @@ rules bind it:
     non-negative whole-number `cases`, and whose `cases_not_stating` is 0; a string `revision` is
     drawn beside the name, any other `revision` is left out. No sealed record checks it: it is worded
     as the producer's statement.
+  - `x-deployment` (document): the EU header's Deployer and Agent under test lines
+    (capsule-viewer#1464, evidencebook#1681; Sherlock2's ruling). It is an object whose `deployer`
+    and `agent_under_test` are each read on their own: only a non-empty string is drawn, and a line
+    whose key is absent, blank or not a string reads "Not stated by the producer" while the other
+    still shows. Other keys are ignored. It is the only source of either line: they are never read
+    from a file name, a host or a signer key (a signer says who sealed, not who deployed). No sealed
+    record checks it: it is worded as the producer's statement.
   - `x-case-set-comparison` (document): the EU sentence on this report beside its companion report.
     It is read only when `companion_pack` is a string. When `result` is a string, `same_members` a
     boolean and `members.here`, `members.there` and `members.in_both` non-negative whole numbers, the

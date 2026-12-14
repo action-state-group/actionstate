@@ -244,6 +244,17 @@ describe.skipIf(executablePath === undefined)(
 );
 
 describe("a damaged v0 receipt (#693)", () => {
+  let browser: Browser;
+  beforeAll(async () => {
+    browser = await launchChromium({
+      executablePath: executablePath!,
+      args: ["--use-mock-keychain", "--password-store=basic"],
+    });
+  });
+  afterAll(async () => {
+    await browser?.close();
+  });
+
   it("the full page refuses it: no section and no record body", async () => {
     const bundle = receipt("keep.bundle.json") as {
       records: { action_id: string }[];
@@ -258,10 +269,6 @@ describe("a damaged v0 receipt (#693)", () => {
         verifierReport: receipt("keep.verify.json"),
       },
     ).html();
-    const browser = await launchChromium({
-      executablePath: executablePath!,
-      args: ["--use-mock-keychain", "--password-store=basic"],
-    });
     const dir = mkdtempSync(join(tmpdir(), "cv-693-v0-bad-"));
     try {
       const file = join(dir, "bad.html");
@@ -277,7 +284,6 @@ describe("a damaged v0 receipt (#693)", () => {
       ).toBe(0);
       expect(await tab.locator("body").innerText()).toContain("capsule");
     } finally {
-      await browser.close();
       rmSync(dir, { recursive: true, force: true });
     }
   }, 120000);

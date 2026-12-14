@@ -207,7 +207,7 @@ it("opens the report lines with one sentence of the same counts, each with its t
   const root = await render(bundle);
   const headline = root.querySelector<HTMLElement>('[data-headline="lines"]')!;
   expect(headline.textContent).toBe(
-    "0 of 50 conversations met every rule that applied to them. 48 missed at least one. 2 could not be decided.",
+    "0 of 50 conversations met every rule that applied to them. 48 missed at least one. Could not decide: 2.",
   );
   const { bundle: pctBundle } = await sealedOutcomeReportBundle((source) => {
     ((source.extensions as Obj)["outcome-report/v1"] as Obj).percentages = true;
@@ -224,7 +224,7 @@ it("opens the report lines with one sentence of the same counts, each with its t
     );
   expect(headline.textContent).toContain(`${line("missed")} missed`);
   expect(headline.textContent).toContain(
-    `${line("undecided")} could not be decided`,
+    `Could not decide: ${line("undecided")}`,
   );
 });
 

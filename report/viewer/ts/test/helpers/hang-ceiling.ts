@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import { chromium, type Browser, type LaunchOptions } from "playwright-core";
+import {
+  chromium,
+  type Browser,
+  type LaunchOptions,
+  type Page,
+} from "playwright-core";
 
 /**
  * How long a test waits for something that may never come (a page to draw, a
@@ -56,5 +61,77 @@ export async function launchChromium(options: LaunchOptions): Promise<Browser> {
     page.setDefaultNavigationTimeout(WAIT_CEILING_MS);
     return page;
   };
+  // A browser's first page starts its renderer and GPU processes,
+  // which took 56 to 125 s when the whole suite launched its browsers at once
+  // (capsule-viewer#1469). Done here, in the caller's hook, that cold start is
+  // paid under the hook's hang ceiling instead of inside the first test's own
+  // limit.
+  try {
+    const warm = await browser.newPage();
+    await warm.goto("about:blank");
+    await warm.close();
+  } catch (error) {
+    // The caller never gets the handle, so its hook cannot close it.
+    await browser.close();
+    throw error;
+  }
   return browser;
+}
+
+/**
+ * Appended to a page's `renderEvidenceGraph(...)` bootstrap call: the page
+ * sets `window.__RENDERED__` once the whole render, the core's sections
+ * included, has resolved (capsule-viewer#1456).
+ */
+export const RENDERED_MARKER = ".then(() => { window.__RENDERED__ = true; })";
+
+/**
+ * How long a selector gets once its page has finished rendering. The page is
+ * drawn by then, so a selector that is missing is not coming; a redraw a
+ * click starts is synchronous work, so this is generous, not a work budget
+ * (capsule-viewer#1450).
+ */
+export const DRAWN_SELECTOR_MS = 20_000;
+
+/**
+ * Waits for the page to finish rendering (or refuse), under the hang
+ * ceiling. A refusal ends the wait too, so a page that refused says so at
+ * once instead of letting a selector wait run out.
+ */
+export async function waitForRendered(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () =>
+      "__RENDERED__" in window ||
+      document.querySelector("[data-refusal]") !== null,
+    undefined,
+    { polling: 50 },
+  );
+}
+
+/**
+ * Waits for a selector the page is expected to draw. The first wait is for
+ * the render to finish, under the hang ceiling; the selector then gets
+ * `DRAWN_SELECTOR_MS`, so one that is never drawn fails in seconds, naming
+ * the page's refusal when it refused, rather than after the ceiling.
+ */
+export async function waitForDrawn(
+  page: Page,
+  selector: string,
+  timeoutMs = DRAWN_SELECTOR_MS,
+): Promise<void> {
+  await waitForRendered(page);
+  try {
+    await page.waitForSelector(selector, { timeout: timeoutMs });
+  } catch (error) {
+    const refusal = await page.evaluate(
+      () =>
+        document.querySelector<HTMLElement>("[data-refusal]")?.dataset
+          .refusal ?? null,
+    );
+    throw new Error(
+      `the page finished rendering without drawing ${selector}` +
+        (refusal === null ? "" : ` (it refused: ${refusal})`),
+      { cause: error },
+    );
+  }
 }

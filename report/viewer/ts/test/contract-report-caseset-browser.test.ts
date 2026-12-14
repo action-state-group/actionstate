@@ -479,7 +479,7 @@ describe.skipIf(executablePath === undefined)(
         // Requirements and obligations named together (#888).
         expect(seen.sub).toMatch(/\d+ requirements? under \d+ obligations?/u);
         expect(seen.lede).toContain(
-          "the conversations where it was not met, could not be verified or could not be decided",
+          "the conversations where it was not met, could not be verified or could not decide",
         );
       }, 90000);
     }

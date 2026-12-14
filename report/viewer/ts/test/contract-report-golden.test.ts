@@ -167,7 +167,7 @@ it("the Outcomes golden: each absent conversation's note points to a case record
 it("the Outcomes golden: the Proofs table's probability head says what P is, not a bare P", () => {
   const page = document.createElement("div");
   page.innerHTML = readFileSync(resolve(GOLDENS, "outcome.open.html"), "utf8");
-  const heads = [...page.querySelectorAll("table.pft th.n")];
+  const heads = [...page.querySelectorAll("table.crit.pft th.n")];
   expect(heads.length).toBeGreaterThan(0);
   for (const th of heads)
     expect(th.textContent).toBe("Judge's probability (P)");

@@ -225,7 +225,9 @@ describe("the first screen's check counts", () => {
         '[data-section="trust"] [data-trust-row] .trust-state',
       ),
     ].map((row) => row.dataset.state);
-    const open = rows.filter((s) => s === "not-checked" || s === "reported");
+    const open = rows.filter(
+      (s) => s === "not-checked" || s === "reported" || s === "none",
+    );
     expect(open.length).toBeGreaterThan(0);
     expect(Number(node.dataset.notChecked)).toBeGreaterThanOrEqual(open.length);
     expect(Number(node.dataset.failed)).toBeGreaterThanOrEqual(

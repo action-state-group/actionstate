@@ -207,7 +207,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     );
     expect(p.judge).toMatch(/, as the producer states$/u);
     expect(p.agent).toBe("Not stated by the producer");
-    expect(p.rubric).toBe("v0.2, one for the whole pack");
+    expect(p.rubric).toBe("0.2, one for the whole pack");
     expect(p.adjudication).toBe("blind-v2, weekly");
     expect(text(root.querySelector('[data-deployer="not-stated"] .pv'))).toBe(
       "Not stated by the producer",
@@ -392,7 +392,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     ];
     expect(items.map((li) => li.dataset.obligation)).toContain("art4");
     for (const li of items) {
-      expect(text(li)).toMatch(/: could not be decided in \d+ conversations$/u);
+      expect(text(li)).toMatch(/: could not decide in \d+ conversations$/u);
       const href = li.querySelector("a")!.getAttribute("href")!;
       expect(root.querySelector(href), href).not.toBeNull();
     }
@@ -457,7 +457,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     );
     expect(folded?.dataset.undecidedObligations?.split(" ")).toContain("art4");
     expect(text(folded)).toMatch(
-      /^Could not be decided in any of this day's conversations: .*Art 4\b/u,
+      /^Could not decide in any of this day's conversations: .*Art 4\b/u,
     );
     expect(
       root.querySelector(
@@ -1509,7 +1509,7 @@ describe("the requirement list's intro names every result a requirement opens to
     expect(
       text(root.querySelector('[data-section="summary"] .lede')),
     ).toContain(
-      "Open a requirement to read the conversations where it was not met, could not be verified or could not be decided.",
+      "Open a requirement to read the conversations where it was not met, could not be verified or could not decide.",
     );
     const art5 = root.querySelector<HTMLElement>(
       'tr[data-criterion="art5.no_manipulation_or_deception"]',

@@ -239,7 +239,7 @@ export interface TierCounts {
 
 /**
  * What the Result document states about itself beside its claims (#943), each read from the verified Result
- * document's own members, never from a sample: `x-evaluation-suite`, the judged claims' `x-judge-pin`,
+ * document's own members, never from a sample: `x-evaluation-suite`, `x-deployment`, the judged claims' `x-judge-pin`,
  * `x-case-set-comparison` and `x-human-regrades` (evidencebook-skills#854's run_case_set.py). A member the
  * document does not carry, or carries in a shape not read here, is absent and the page says "not stated".
  */
@@ -254,6 +254,13 @@ export interface ComplianceStatements {
     readonly revision?: string;
     readonly cases: number;
   };
+  /**
+   * `x-deployment`'s `deployer`: who deployed the agent, the producer's own statement (no sealed record
+   * checks it, and a signer says who sealed, not who deployed), else absent. Read apart from `agentUnderTest`.
+   */
+  readonly deployer?: string;
+  /** `x-deployment`'s `agent_under_test`, the producer's own statement, else absent. */
+  readonly agentUnderTest?: string;
   /** The one judge model the cited reports name and recompute (`tallyJudges`), else absent. */
   readonly judgeModel?: string;
   /**
@@ -948,6 +955,26 @@ function readSuite(
   return { name, cases, ...(revision === undefined ? {} : { revision }) };
 }
 
+/**
+ * `x-deployment`: the producer's statement of the deployer and the agent under test. Each string is read on
+ * its own, so one missing or not-a-string value leaves only its own line "not stated by the producer".
+ */
+function readDeployment(
+  doc: ObjectValue | undefined,
+): Pick<ComplianceStatements, "deployer" | "agentUnderTest"> {
+  const x = doc?.["x-deployment"];
+  if (!isObject(x)) return {};
+  const deployer = nonEmpty(asString(x.deployer));
+  const agentUnderTest = nonEmpty(asString(x.agent_under_test));
+  return {
+    ...(deployer === undefined ? {} : { deployer }),
+    ...(agentUnderTest === undefined ? {} : { agentUnderTest }),
+  };
+}
+
+const nonEmpty = (v: string | undefined): string | undefined =>
+  v === undefined || v.trim() === "" ? undefined : v;
+
 function readComparison(
   doc: ObjectValue | undefined,
 ): ComplianceComparison | undefined {
@@ -1217,6 +1244,7 @@ function buildStatements(
 ): ComplianceStatements {
   const doc = isObject(given.document) ? given.document : undefined;
   const suite = readSuite(doc);
+  const deployment = readDeployment(doc);
   const comparison = readComparison(doc);
   const regrades = readRegrades(doc, result, claims);
   return {
@@ -1225,6 +1253,7 @@ function buildStatements(
       result.applicabilityAsOf ?? utcDateOf(result.generatedAt) ?? NOT_STATED,
     inEffectStated: result.applicabilityAsOf !== undefined,
     ...(suite === undefined ? {} : { suite }),
+    ...deployment,
     ...(given.judgeModel === undefined ? {} : { judgeModel: given.judgeModel }),
     ...(given.judgeModel !== undefined && given.judgeModelStated === true
       ? { judgeModelStated: true as const }

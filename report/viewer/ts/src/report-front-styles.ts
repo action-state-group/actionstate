@@ -23,7 +23,7 @@ ${s} .trust-pills{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 ${s} .trust-pill{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;background:var(--aac-lit-surface,#fff)}
 ${s} .trust-pill.passed,${s} .trust-state.passed{color:var(--aac-lit-ok-ink,#1B6B3A)}
 ${s} .trust-pill.failed,${s} .trust-state.failed{color:var(--aac-lit-bad-ink,#A32020)}
-${s} .trust-pill.reported,${s} .trust-state.reported,${s} .trust-pill.not-checked,${s} .trust-state.not-checked{color:var(--aac-lit-olive,#6B5A1B)}
+${s} .trust-pill.reported,${s} .trust-state.reported,${s} .trust-pill.not-checked,${s} .trust-state.not-checked,${s} .trust-pill.none,${s} .trust-state.none{color:var(--aac-lit-olive,#6B5A1B)}
 ${s} .trust-rows details.trust-row{border:0;border-top:1px solid var(--line);margin:0;background:transparent}
 ${s} .trust-rows details.trust-row > summary{padding:8px 0;font-weight:500;color:var(--ink)}
 ${s} .trust-state{font-weight:600;margin-left:6px}
@@ -130,11 +130,11 @@ ${S} :is(.oi, .cc) .kind,${S} :is(.oi, .cc) .rtier{border-radius: var(--rpt-radi
 ${S} :is(.oi, .cc) .trust h2{margin-bottom: 12px;}
 ${S} :is(.oi, .cc) .trust-pill{padding: 3px 12px; border: 0; font-size: var(--rpt-fs-xs); font-weight: 600;}
 ${S} :is(.oi, .cc) .trust-pill.passed{background: var(--rpt-ok-bg); color: var(--rpt-ok);}
-${S} :is(.oi, .cc) .trust-pill:is(.reported, .not-checked){background: var(--rpt-open-bg); color: var(--rpt-open);}
+${S} :is(.oi, .cc) .trust-pill:is(.reported, .not-checked, .none){background: var(--rpt-open-bg); color: var(--rpt-open);}
 ${S} :is(.oi, .cc) .trust-pill.failed{background: var(--rpt-bad-bg); color: var(--rpt-bad);}
 ${S} :is(.oi, .cc) .trust-rows details.trust-row > summary{padding: 12px 0;}
 ${S} :is(.oi, .cc) .trust-state.passed{color: var(--rpt-ok);}
-${S} :is(.oi, .cc) .trust-state:is(.reported, .not-checked){color: var(--rpt-open);}
+${S} :is(.oi, .cc) .trust-state:is(.reported, .not-checked, .none){color: var(--rpt-open);}
 ${S} :is(.oi, .cc) .anchor{border-radius: 8px; background: var(--rpt-sunken);}
 ${S} :is(.oi, .cc) details.lv2 > summary{font-weight: 650; color: var(--rpt-brand);}
 ${S} :is(.oi, .cc) .footnotes p{margin: 0;}

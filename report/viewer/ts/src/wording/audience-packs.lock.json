@@ -1,7 +1,7 @@
 {
   "contract-report-consumer.en.json": {
     "id": "capsule-viewer/contract-report/consumer/en@1",
-    "sha256": "e58dd601addf53307e0ca6fe55e7b2cce16f49a8ce39b9d4885beebd4c14063b"
+    "sha256": "d6d571d83f4861467cf1298ff7909876136b3f82eac78f948da39844b826e776"
   },
   "contract-report-operator.en.json": {
     "id": "capsule-viewer/contract-report/operator/en@1",

@@ -5,9 +5,11 @@ import { launchChromium } from "./helpers/hang-ceiling.js";
 import { visualPages } from "./helpers/visual-pages.js";
 
 let browser: Browser;
+// No timeout of its own: launching starts the browser's first page, which takes minutes when the whole suite launches at
+// once (capsule-viewer#1469); the suite's hang ceiling bounds it.
 beforeAll(async () => {
   browser = await launchChromium({ channel: "chrome", headless: true });
-}, 120000);
+});
 afterAll(async () => {
   await browser?.close();
 });

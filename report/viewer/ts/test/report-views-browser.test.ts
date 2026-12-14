@@ -18,7 +18,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium, type Browser, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { launchChromium } from "./helpers/hang-ceiling.js";
+import { DRAWN_SELECTOR_MS, launchChromium } from "./helpers/hang-ceiling.js";
 import { hostPage, visualPages } from "./helpers/visual-pages.js";
 
 type Obj = Record<string, unknown>;
@@ -106,7 +106,9 @@ describe.skipIf(executablePath === undefined)(
       await tab
         .locator("[data-viewset]")
         .first()
-        .waitFor({ state: "attached" });
+        // Drawn by now (`__drawn` resolved): a view switcher never drawn
+        // fails in seconds, not at the hang ceiling (#1450).
+        .waitFor({ state: "attached", timeout: DRAWN_SELECTOR_MS });
       return tab;
     }
 
@@ -292,7 +294,7 @@ describe.skipIf(executablePath === undefined)(
             const titles = tab.locator(
               `[data-section="${section}"] > div > h5`,
             );
-            await titles.first().waitFor();
+            await titles.first().waitFor({ timeout: DRAWN_SELECTOR_MS });
             expect(await titles.allTextContents()).toEqual(
               [6, 7, 8, 9, 10, 11, 13, 14, 15, 16].map(
                 (task) => `Conversation ${task}`,

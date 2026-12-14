@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // @vitest-environment jsdom
 
-// capsule-viewer#1193: a contract-report page reads exactly four `x-`
-// members (module spec §2): `x-evaluation-suite`, `x-case-set-comparison`
+// capsule-viewer#1193: a contract-report page reads exactly five `x-`
+// members (module spec §2): `x-evaluation-suite`, `x-deployment`, `x-case-set-comparison`
 // and `x-human-regrades` on the Result, `x-judge-pin` on a claim. Each is
 // display-only: adding, removing or replacing one, or adding any other `x-`
 // member, changes no claim's verdict, tier, grade or support, no bucket of
@@ -54,6 +54,10 @@ const SUITE = {
   suites: [{ name: "tau2-bench", revision: "c30d59aa".repeat(5), cases: 2 }],
   cases_not_stating: 0,
 };
+const DEPLOYMENT = {
+  deployer: "Example Deployer (synthetic)",
+  agent_under_test: "example-agent (synthetic)",
+};
 const COMPARISON = {
   companion_pack: "airline-support-outcomes",
   result: "ab".repeat(32),
@@ -96,6 +100,9 @@ async function source(
     doc["x-evaluation-suite"] = options.replace
       ? { ...SUITE, suites: [{ name: "other-suite", cases: 2 }] }
       : SUITE;
+    doc["x-deployment"] = options.replace
+      ? { deployer: "Other Deployer (synthetic)", agent_under_test: 7 }
+      : DEPLOYMENT;
     doc["x-case-set-comparison"] = options.replace
       ? {
           ...COMPARISON,
@@ -226,7 +233,7 @@ async function drawnReadings(src: Obj): Promise<unknown> {
   return { ...out, checkLists };
 }
 
-describe("the four admitted x- members are display-only (#1193)", () => {
+describe("the five admitted x- members are display-only (#1193)", () => {
   it("adding, removing or replacing them leaves every verdict, tier, grade, bucket, tally and count unchanged", async () => {
     const admitted = await readings(await build(await source()));
     expect(
@@ -327,6 +334,34 @@ describe("what an admitted member feeds reads as the producer's statement (#1193
     );
   });
 
+  it("the deployer and the agent under test are the producer's x-deployment, each line on its own (#1464)", async () => {
+    const root = await draw(await source());
+    expect(text(root.querySelector("[data-deployer] .pv"))).toBe(
+      "Example Deployer (synthetic), as the producer states",
+    );
+    expect(
+      root.querySelector('[data-deployer="producer-stated"]'),
+    ).not.toBeNull();
+    expect(pin(root, "agent")).toBe(
+      "example-agent (synthetic), as the producer states",
+    );
+    document.body.replaceChildren();
+    // One valid and one invalid value: the valid one still shows, the other
+    // line reads "Not stated by the producer".
+    const half = await draw(await source({ replace: true }));
+    expect(text(half.querySelector("[data-deployer] .pv"))).toBe(
+      "Other Deployer (synthetic), as the producer states",
+    );
+    expect(pin(half, "agent")).toBe("Not stated by the producer");
+    document.body.replaceChildren();
+    // No member, and a blank deployer: both read as not stated.
+    const none = await draw(await source({ admitted: false }));
+    expect(text(none.querySelector('[data-deployer="not-stated"] .pv'))).toBe(
+      "Not stated by the producer",
+    );
+    expect(pin(none, "agent")).toBe("Not stated by the producer");
+  });
+
   it("the uncompared line names the producer", async () => {
     const src = await source();
     resultDoc(src)["x-case-set-comparison"] = {
@@ -351,7 +386,7 @@ describe("what an admitted member feeds reads as the producer's statement (#1193
       (resultDoc(src).claims as Obj[])[i]!.tier === "judged" ? "live" : "none",
     );
     expect(pin(await draw(src), "judge")).toBe(
-      '"judge-model-1.2.3", as the producer states',
+      "judge-model-1.2.3, as the producer states",
     );
   });
 

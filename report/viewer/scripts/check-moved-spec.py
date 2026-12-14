@@ -856,11 +856,11 @@ CONTRACT_REPORT_MODULE = Move(
             "  an `x-` name is not shown.\n",
             "capsule-viewer#344: the producer's reason beside the claim",
         ),
-        # Section 2: the four x- members a contract-report page reads, each
+        # Section 2: the five x- members a contract-report page reads, each
         # display-only (capsule-viewer#1193; Sherlock2's door confirmation).
         (
             "- **`x-` members** (ER §8a) are never read.\n",
-            "- **`x-` members** (ER §8a). A contract-report page reads exactly the four `x-` members below and\n"
+            "- **`x-` members** (ER §8a). A contract-report page reads exactly the five `x-` members below and\n"
             "  no other (capsule-viewer#1193). Each is display-only: none changes a claim's verdict, tier, grade\n"
             "  or support, the aggregate or its buckets, a row's tally or a count of evaluations, or a check.\n"
             "  Each value drawn from one is either checked against the sealed records or worded as the\n"
@@ -872,6 +872,13 @@ CONTRACT_REPORT_MODULE = Move(
             "    non-negative whole-number `cases`, and whose `cases_not_stating` is 0; a string `revision` is\n"
             "    drawn beside the name, any other `revision` is left out. No sealed record checks it: it is worded\n"
             "    as the producer's statement.\n"
+            "  - `x-deployment` (document): the EU header's Deployer and Agent under test lines\n"
+            "    (capsule-viewer#1464, evidencebook#1681; Sherlock2's ruling). It is an object whose `deployer`\n"
+            "    and `agent_under_test` are each read on their own: only a non-empty string is drawn, and a line\n"
+            "    whose key is absent, blank or not a string reads \"Not stated by the producer\" while the other\n"
+            "    still shows. Other keys are ignored. It is the only source of either line: they are never read\n"
+            "    from a file name, a host or a signer key (a signer says who sealed, not who deployed). No sealed\n"
+            "    record checks it: it is worded as the producer's statement.\n"
             "  - `x-case-set-comparison` (document): the EU sentence on this report beside its companion report.\n"
             "    It is read only when `companion_pack` is a string. When `result` is a string, `same_members` a\n"
             "    boolean and `members.here`, `members.there` and `members.in_both` non-negative whole numbers, the\n"
@@ -916,7 +923,7 @@ CONTRACT_REPORT_MODULE = Move(
             "    components that recompute to the pin, the producer's included: a producer's statement that its\n"
             "    judge was a placeholder only lowers what a reader may take from the verdicts, so it is drawn as\n"
             "    the caution it is (capsule-viewer#828).\n",
-            "capsule-viewer#1193: the x- members a contract-report page reads",
+            "capsule-viewer#1193, #1464: the x- members a contract-report page reads",
         ),
         # Section 2: the deal receipts a report page may carry
         # (capsule-viewer#228).

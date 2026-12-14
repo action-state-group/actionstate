@@ -24,7 +24,12 @@ import { chromium, type Browser, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { emitEvidenceGraphHtml } from "./helpers/eu-build.js";
 import { packifyEuPage } from "./helpers/eu-pack.js";
-import { launchChromium } from "./helpers/hang-ceiling.js";
+import {
+  launchChromium,
+  RENDERED_MARKER,
+  waitForDrawn,
+  waitForRendered,
+} from "./helpers/hang-ceiling.js";
 import { calibrationBundle, SUMMARY } from "./helpers/calibration-bundle.js";
 import { awaitingTwoWeeks } from "./helpers/awaiting-two-weeks.js";
 
@@ -154,7 +159,7 @@ describe.skipIf(executablePath === undefined)(
         opts as Obj,
       );
       let html = emitEvidenceGraphHtml(drawn.bundle, runtime, {
-        bootstrap: `renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${JSON.stringify(drawn.options)});`,
+        bootstrap: `renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${JSON.stringify(drawn.options)})${RENDERED_MARKER};`,
       });
       if (notice) {
         const at = html.indexOf("<body>") + "<body>".length;
@@ -173,11 +178,9 @@ describe.skipIf(executablePath === undefined)(
           violations.push(m.text());
       });
       await page.goto(pathToFileURL(file).href);
-      await page.waitForFunction(
-        () =>
-          document.querySelector("[data-refusal]") !== null ||
-          document.querySelector('[data-section="report-proofs"]') !== null,
-      );
+      // The render's own end, not the report module's first section: the
+      // core's sections (Technical details) mount after it (#1456).
+      await waitForRendered(page);
       return { page, violations, close: () => context.close() };
     }
 
@@ -490,7 +493,7 @@ describe.skipIf(executablePath === undefined)(
         const { page, close } = await open(notice, 1280, true);
         try {
           await showView(page, "day");
-          await page.waitForSelector("figure[data-view=calendar] table.cv-cal");
+          await waitForDrawn(page, "figure[data-view=calendar] table.cv-cal");
           return await page.evaluate(() => ({
             refusal:
               document.querySelector("[data-refusal]")?.textContent ?? null,
@@ -521,7 +524,7 @@ describe.skipIf(executablePath === undefined)(
         const { page, close } = await open(notice, 1280);
         try {
           await showView(page, "day");
-          await page.waitForSelector("figure[data-view=calendar] table.cv-cal");
+          await waitForDrawn(page, "figure[data-view=calendar] table.cv-cal");
           return await page.evaluate(() => {
             const cal = document.querySelectorAll(
               '[data-section="human-checks"]',
@@ -567,7 +570,7 @@ describe.skipIf(executablePath === undefined)(
         const { page, close } = await open(true, width);
         try {
           await showView(page, "day");
-          await page.waitForSelector("table.cv-cal td.cv-wk");
+          await waitForDrawn(page, "table.cv-cal td.cv-wk");
           const cells = await page.evaluate(() =>
             [...document.querySelectorAll<HTMLElement>("td.cv-wk")].map(
               (cell) => cell.innerText.replace(/\s+/gu, " ").trim(),
@@ -593,7 +596,7 @@ describe.skipIf(executablePath === undefined)(
         );
         try {
           await showView(page, "day");
-          await page.waitForSelector("[data-week-awaiting]");
+          await waitForDrawn(page, "[data-week-awaiting]");
           const seen = await page.evaluate(() => {
             const notes = [
               ...document.querySelectorAll<HTMLElement>("[data-week-awaiting]"),
@@ -639,7 +642,7 @@ describe.skipIf(executablePath === undefined)(
       );
       try {
         await showView(page, "day");
-        await page.waitForSelector("td.cv-wk .cv-wk-r");
+        await waitForDrawn(page, "td.cv-wk .cv-wk-r");
         const seen = await page.evaluate(() =>
           [...document.querySelectorAll<HTMLElement>("td.cv-wk .cv-wk-r")].map(
             (name) => {
@@ -696,7 +699,7 @@ describe.skipIf(executablePath === undefined)(
           await calibrationBundle(summary),
         );
         try {
-          await page.waitForSelector('[data-section="human-checks"]');
+          await waitForDrawn(page, '[data-section="human-checks"]');
           return await page.evaluate(() => {
             const cal = document.querySelector(
               '[data-section="human-checks"]',
@@ -760,7 +763,7 @@ describe.skipIf(executablePath === undefined)(
         const { page, close } = await open(true, 1280, eu);
         try {
           await showView(page, "day");
-          await page.waitForSelector("figure[data-view=calendar] table.cv-cal");
+          await waitForDrawn(page, "figure[data-view=calendar] table.cv-cal");
           const seen = await page.evaluate(() => {
             const figure = document.querySelector(
               "figure[data-view=calendar]",
@@ -1392,7 +1395,8 @@ describe.skipIf(executablePath === undefined)(
       {
         name: "the airline case-set week",
         page: () => [true, 393],
-        scrollers: ["div.tscroll:has(> table.rules)"],
+        // The rule-by-rule table stacks on a phone (#1457 F1), so nothing in this page scrolls sideways.
+        scrollers: [],
         sum: false,
       },
       {
@@ -1792,46 +1796,56 @@ describe.skipIf(executablePath === undefined)(
     }, 120_000);
 
     it("at 393 px a report drawn again into a page whose body keeps its size gets its cue before the reader does anything (#994)", async () => {
-      const { page, close } = await open(true, 393);
+      const { page, close } = await open(
+        true,
+        393,
+        false,
+        euWeekBundle,
+        euWeekOptions,
+      );
       try {
-        const cue = await page.evaluate(
-          async (opts) => {
-            const frames = (): Promise<void> =>
-              new Promise((r) =>
-                requestAnimationFrame(() => requestAnimationFrame(() => r())),
-              );
-            // a fixed-size host: the body's own box does not change
-            document.body.style.height = "900px";
-            document.body.style.overflow = "auto";
-            await frames();
-            const fresh = document.createElement("div");
-            fresh.id = "app";
-            document.getElementById("app")!.replaceWith(fresh);
-            await frames();
-            const host = window as unknown as {
-              __BUNDLE__: unknown;
-              renderEvidenceGraph: (
-                b: unknown,
-                e: Element,
-                v: undefined,
-                o: unknown,
-              ) => Promise<unknown>;
-            };
-            await host.renderEvidenceGraph(
-              host.__BUNDLE__,
-              fresh,
-              undefined,
-              opts,
+        await page.evaluate(async (opts) => {
+          const frames = (): Promise<void> =>
+            new Promise((r) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => r())),
             );
-            await frames();
-            return (
-              document.querySelector<HTMLElement>(
-                "div.tscroll:has(> table.rules)",
-              )?.dataset.scrollCue ?? null
-            );
-          },
-          packifyEuPage(bundle, options as Obj).options,
-        );
+          // a fixed-size host: the body's own box does not change
+          document.body.style.height = "900px";
+          document.body.style.overflow = "auto";
+          await frames();
+          const fresh = document.createElement("div");
+          fresh.id = "app";
+          document.getElementById("app")!.replaceWith(fresh);
+          await frames();
+          const host = window as unknown as {
+            __BUNDLE__: unknown;
+            renderEvidenceGraph: (
+              b: unknown,
+              e: Element,
+              v: undefined,
+              o: unknown,
+            ) => Promise<unknown>;
+          };
+          await host.renderEvidenceGraph(
+            host.__BUNDLE__,
+            fresh,
+            undefined,
+            opts,
+          );
+          await frames();
+        }, packifyEuPage(euWeekBundle, euWeekOptions).options);
+        // The week's charts sit in the By day view: the cue is on its table once shown, with no scrolling by the reader.
+        await showView(page, "day");
+        const cue = await page.evaluate(async () => {
+          await new Promise<void>((r) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => r())),
+          );
+          return (
+            document.querySelector<HTMLElement>(
+              ".cv-charts figure.cv-view > .cv-view-table:not(:has(> table.cv-cal))",
+            )?.dataset.scrollCue ?? null
+          );
+        });
         expect(cue).toBe("right");
       } finally {
         await close();
@@ -1914,5 +1928,52 @@ describe.skipIf(executablePath === undefined)(
         await context.close();
       }
     });
+
+    // capsule-viewer#1457 F1: on a phone each rule of "Results rule by rule" stacks, its counts under their column's
+    // name, so no count column is clipped off the screen and the rule's name keeps the page's width.
+    it("at 393 px the rule-by-rule table stacks: every count is in the window, headed by its column", async () => {
+      const { page, close } = await open(false, 393);
+      try {
+        const seen = await page.evaluate(() => {
+          const rows = [
+            ...document.querySelectorAll<HTMLElement>(
+              '[data-section="rules"] table.rules tr.rule',
+            ),
+          ];
+          return {
+            rows: rows.length,
+            outside: rows.flatMap((r) =>
+              [...r.querySelectorAll<HTMLElement>("td")]
+                .filter((td) => td.getBoundingClientRect().right > 394)
+                .map((td) => td.dataset.column ?? "name"),
+            ),
+            unheaded: rows.flatMap((r) =>
+              [...r.querySelectorAll<HTMLElement>("td.n")]
+                .filter((td) => (td.dataset.head ?? "") === "")
+                .map((td) => td.dataset.column ?? "?"),
+            ),
+            // A rule's closed detail row stays closed when the table stacks (the stacking rule once made it a block).
+            shownClosed: [
+              ...document.querySelectorAll<HTMLElement>(
+                '[data-section="rules"] table.rules tr.x-detail',
+              ),
+            ].filter(
+              (d) =>
+                !(
+                  d.previousElementSibling?.querySelector<HTMLDetailsElement>(
+                    "details.rx",
+                  )?.open ?? false
+                ) && getComputedStyle(d).display !== "none",
+            ).length,
+          };
+        });
+        expect(seen.shownClosed).toBe(0);
+        expect(seen.rows).toBeGreaterThan(0);
+        expect(seen.outside).toEqual([]);
+        expect(seen.unheaded).toEqual([]);
+      } finally {
+        await close();
+      }
+    }, 60_000);
   },
 );

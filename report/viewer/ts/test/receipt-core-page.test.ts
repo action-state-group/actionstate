@@ -350,13 +350,19 @@ describe("the one witness line is the core's", () => {
       `${WITHHELD_BANNER} Reason: ${reason}`,
     );
     expect(own.querySelector('[data-rung="7"]')!.textContent).toContain(
-      `Witness check made, no receipt shown (see reason): ${reason}`,
+      `Witness check made, no receipt shown: ${reason}`,
     );
     const row = own.querySelector('[data-trust-row="witnesses"]')!;
     expect(row.textContent).toContain(
-      `witness check made, no receipt shown (see reason): ${reason}`,
+      `witness check made, no receipt shown: ${reason}`,
     );
     expect(row.textContent).not.toContain("this copy carries no witness");
+    // The link is the leading words only; the report's reason follows it as text (Sherlock2, #1465 H4).
+    const cite = row.querySelector("a[data-cites-core]");
+    expect(cite?.textContent).toBe(
+      "Witness time-stamp: witness check made, no receipt shown",
+    );
+    expect(cite?.textContent).not.toContain(reason);
     // Neither the row's state word nor the badge's say "not checked here" of a check that was made (review round 1).
     expect(row.textContent).not.toContain("not checked here");
     expect(row.textContent).toContain("witness check made, no receipt shown");
@@ -386,7 +392,7 @@ describe("the one witness line is the core's", () => {
       );
       const rung = own.querySelector('[data-rung="7"]')!.textContent ?? "";
       expect(rung).toContain(
-        "The witness registered the host's log (via host log), not your own book directly.",
+        "The witness registered the host's log, not your own book directly.",
       );
       expect(rung.includes("on your own book")).toBe(false);
       expect(rung).toContain(
@@ -394,7 +400,7 @@ describe("the one witness line is the core's", () => {
       );
       expect(
         rung.includes(
-          `This receipt covers your book only up to ${bounds}; later entries are not covered.`,
+          `This receipt covers only ${bounds}; later entries are not covered.`,
         ),
       ).toBe(prefix);
       const row =
@@ -934,5 +940,95 @@ describe("what the holder chose, on their own receipt (#1438)", () => {
       trust: { copy: "shared" },
     });
     expect(shared.querySelector("[data-you-chose]")).toBeNull();
+  });
+});
+
+// capsule-viewer#1466 (Sherlock2's ruling, 2026-12-13): the payer's mesh payment receipt carries the deal's own
+// records only, by rule, so a step its report cites that is outside the file reads "not carried in this receipt (by
+// design)", never "NOT PRESENT"; and the closure line says it checked links between records. A copy whose own links
+// lead nowhere keeps NOT PRESENT.
+describe("a step the payer's report cites that this receipt does not carry (#1466)", () => {
+  const mesh = (name: string): Obj =>
+    JSON.parse(
+      readFileSync(
+        resolve(import.meta.dirname, "../../tests/testdata/receipt", name),
+        "utf8",
+      ),
+    ) as Obj;
+  const draw = async (bundle: Obj): Promise<HTMLElement> => {
+    const registry = createPresentationRegistry();
+    for (const module of receiptModules()) registry.register(module);
+    const root = document.createElement("main");
+    document.body.append(root);
+    await renderEvidenceGraph(bundle, root, undefined, {
+      depth: "L2",
+      registry,
+      verifierReport: mesh("mesh-payer-selected.verify.json"),
+    });
+    for (const d of root.querySelectorAll("details")) {
+      d.open = true;
+      d.dispatchEvent(new Event("toggle"));
+    }
+    return root;
+  };
+  const text = (root: HTMLElement): string =>
+    (root.textContent ?? "").replace(/\s+/gu, " ");
+
+  it("reads not carried by design, with no NOT PRESENT beside a cited step", async () => {
+    const root = await draw(mesh("mesh-payer-selected.bundle.json"));
+    expect(
+      root.querySelectorAll("[data-by-design]").length,
+    ).toBeGreaterThanOrEqual(4);
+    expect(text(root)).toContain("not carried in this receipt (by design)");
+    for (const item of root.querySelectorAll("[data-by-design]"))
+      expect(item.textContent).not.toContain("NOT PRESENT");
+    // Nowhere on the payer's page, the opening step and the Audit records table included, a step the copy leaves out by
+    // design reads NOT PRESENT (the standing tester's hand run of this PR, F1 and F2).
+    expect(text(root)).not.toContain("NOT PRESENT");
+    expect(text(root)).not.toContain("no place in a log was supplied");
+    // every cited step of every Why list, however it was built
+    for (const li of root.querySelectorAll("[data-item] ol > li"))
+      expect(li.textContent, li.outerHTML).not.toContain("NOT PRESENT");
+  });
+
+  // The plugin seals terms.price_minor + currency "BTC" on a mesh deal's baseline: the amount invoiced when the deal was
+  // agreed (capsule-viewer#1466, Sherlock2's wording), never "Price" in the payer's "Why". Sealing terms into the
+  // fixture breaks its disclosure hashes (disclosure_mismatch), so this checks the label's route: the pack's words, and
+  // the core choosing them for a mesh payment and "Price" otherwise.
+  it("a mesh payment's baseline amount is labelled the amount invoiced when the deal was agreed", () => {
+    const pack = JSON.parse(
+      readFileSync(
+        resolve(import.meta.dirname, "../../go/receipt/wording-en.json"),
+        "utf8",
+      ),
+    ) as { entries: Record<string, string> };
+    expect(pack.entries["fact.price.payment"]).toBe(
+      "Amount invoiced when the deal was agreed",
+    );
+    expect(pack.entries["fact.price"]).toBe("Price");
+    const core = readFileSync(
+      resolve(import.meta.dirname, "../../go/receipt/receipt_core.js"),
+      "utf8",
+    );
+    expect(core).toContain('this.dealWord("fact.price")');
+  });
+
+  it("the closure line names the links between records it checked", async () => {
+    const root = await draw(mesh("mesh-payer-selected.bundle.json"));
+    expect(text(root)).toContain(
+      "Every record another record links to is included (verified)",
+    );
+    expect(text(root)).not.toContain(
+      "Every record these records point to is included",
+    );
+  });
+
+  it("a copy whose records do not verify draws no cited step, so no by-design words stand beside it", async () => {
+    const bundle = mesh("mesh-payer-selected.bundle.json");
+    (bundle["completeness"] as Obj)["records_mode"] = "partial";
+    const root = await draw(bundle);
+    expect(text(root)).toContain("This bundle did not verify");
+    expect(root.querySelector("[data-by-design]")).toBeNull();
+    expect(text(root)).not.toContain("not carried in this receipt (by design)");
   });
 });

@@ -2561,7 +2561,9 @@ function renderRules(
   );
   ofNote.dataset.note = "rule-counts";
   section.append(ofNote);
-  const table = el("table", "rules");
+  // `pft`: on a phone each rule stacks, its counts under their column's name, rather than the table scrolling sideways
+  // with the Met and Could not decide columns off the screen (#1457 F1).
+  const table = el("table", "rules pft");
   table.dataset.rows = "rules";
   const thead = element("thead");
   const headRow = element("tr");
@@ -2721,6 +2723,7 @@ function renderRules(
           const pick = picks[column];
           const cell = el("td", className);
           cell.dataset.column = column;
+          cell.dataset.head = columnWord[column];
           cell.append(
             el(
               "span",

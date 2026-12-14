@@ -37,7 +37,7 @@
  * so the test can tell "passed" from "had nothing to check".
  */
 
-export type State = "passed" | "reported" | "not-checked" | "failed";
+export type State = "passed" | "reported" | "not-checked" | "none" | "failed";
 
 export interface PageSnapshot {
   /** The file as written (the embedded bundle included), for V10. */
@@ -523,7 +523,7 @@ export function v10Withheld(
 }
 
 /** The contract itself: a malformed marker is a violation, so a check cannot pass over broken markup. */
-const STATES = new Set(["passed", "reported", "not-checked", "failed"]);
+const STATES = new Set(["passed", "reported", "not-checked", "none", "failed"]);
 export const vContract: Check = (s) => {
   const out: string[] = [];
   const seen = new Set<string>();

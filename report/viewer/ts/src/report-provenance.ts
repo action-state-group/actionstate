@@ -59,6 +59,8 @@ export interface JudgePinCount {
   readonly producerStated?: number;
   /** The model the reports name for this pin, only when every report with this pin names the same components and they recompute to it. */
   readonly model?: string;
+  /** `model` without the quote marks, capped alike: for a header that sets the name as a plain value (capsule-viewer#1454). */
+  readonly modelName?: string;
   /**
    * Components that recompute to this pin name a mock `model_id` (#1143):
    * read from the id as sealed, before it is shortened for display, and even
@@ -310,6 +312,7 @@ export async function tallyJudges(
   const counted: JudgePinCount[] = [];
   for (const [digest, entry] of pins) {
     let model: string | undefined;
+    let modelName: string | undefined;
     let modelNotShown: JudgePinCount["modelNotShown"];
     // Each distinct set of components is checked against the pin once.
     const recomputes = async (parts: JudgePinComponents): Promise<boolean> =>
@@ -334,13 +337,14 @@ export async function tallyJudges(
     else if (entry.bare > 0) modelNotShown = "partly_stated";
     else {
       const parts = [...entry.parts.values()][0]!;
-      if (mock || noModel || (await recomputes(parts)))
-        model = quoted(
+      if (mock || noModel || (await recomputes(parts))) {
+        const named =
           parts.modelVersion === undefined
             ? parts.modelId
-            : `${parts.modelId} ${parts.modelVersion}`,
-        );
-      else modelNotShown = "does_not_recompute";
+            : `${parts.modelId} ${parts.modelVersion}`;
+        model = quoted(named);
+        modelName = capped(named);
+      } else modelNotShown = "does_not_recompute";
     }
     counted.push({
       digest,
@@ -351,6 +355,7 @@ export async function tallyJudges(
         ? {}
         : { producerStated: entry.producerStated }),
       ...(model === undefined ? {} : { model }),
+      ...(modelName === undefined ? {} : { modelName }),
       ...(modelNotShown === undefined ? {} : { modelNotShown }),
     });
   }
@@ -384,12 +389,19 @@ export interface ProvenanceLine {
   readonly state: ProvenanceState;
   /** The witness line only: AAC's status for the bundle's receipts. */
   readonly witness?: WitnessStatus;
+  /**
+   * The witness line with status "absent": whether the file carries any
+   * witness evidence at all (a chain through a parent log counts), so a row
+   * that says "none in this file" never contradicts one that carries it.
+   */
+  readonly witnessEvidenceCarried?: boolean;
 }
 
 const fmt = (n: number): string => n.toLocaleString();
 /** A bundle-supplied string, quoted and capped, so it can never read as this page's own words. */
-const quoted = (value: string): string =>
-  JSON.stringify(value.length > 120 ? `${value.slice(0, 120)}…` : value);
+const capped = (value: string): string =>
+  value.length > 120 ? `${value.slice(0, 120)}…` : value;
+const quoted = (value: string): string => JSON.stringify(capped(value));
 const HEX_DIGEST = /^[0-9a-f]+$/iu;
 /**
  * The short form, but only for a value shaped like a hex digest: both
@@ -997,6 +1009,7 @@ export function witnessLine(
       brief: w.t("prov.brief.witness.not-stated"),
       state: "not-stated",
       witness: "absent",
+      witnessEvidenceCarried: carriesWitnessEvidence(bundle),
     };
   const name = (e: WitnessEntry): string => {
     // The entry's own members (#533).
