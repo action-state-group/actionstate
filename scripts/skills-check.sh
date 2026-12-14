@@ -863,6 +863,9 @@ job_terms_studio_v1() {
   # the Studio on a real x-deal-v1 replay store (#958); a skip fails the job
   STUDIO_V1_EVIDENCEBOOK="$eb" CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" \
     python judge/tests/run_no_skip.py test_terms_studio.V1ReplayStore
+  # the backfill-only vectors copy equals capsule-viewer main's, a skip failing the job (evidencebook-skills#1235)
+  BACKFILL_VECTORS_VIEWER_ROOT="$(checkout capsule-viewer "$(main_sha capsule-viewer)")" PATH="$py/bin:$PATH" \
+    python judge/tests/run_no_skip.py test_terms_studio.BackfillOnlyVectors.test_the_copy_is_the_owners_current_file
   # the Studio page drawn by capsule-viewer's main, as CI builds it (#1038)
   CAPSULE_VIEWER="$(viewer_build "$(main_sha capsule-viewer)")" PATH="$py/bin:$PATH" \
     python judge/tests/run_no_skip.py test_terms_studio_page.Page

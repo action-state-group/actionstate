@@ -463,6 +463,10 @@ jobs:
         run: |
           STUDIO_V1_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
             CAPSULECTL_PLUGIN_ROOTS="$RUNNER_TEMP/plugins" python judge/tests/run_no_skip.py test_terms_studio.V1ReplayStore
+      - name: the backfill-only vectors copy equals capsule-viewer main's, a skip failing the job (evidencebook-skills#1235)
+        run: |
+          BACKFILL_VECTORS_VIEWER_ROOT="$GITHUB_WORKSPACE/.deps/capsule-viewer" \
+            python judge/tests/run_no_skip.py test_terms_studio.BackfillOnlyVectors.test_the_copy_is_the_owners_current_file
       - name: build capsule-viewer from main
         run: |
           sha=$(git -C .deps/capsule-viewer rev-parse HEAD)

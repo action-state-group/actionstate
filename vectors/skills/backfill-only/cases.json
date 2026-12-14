@@ -1,0 +1,462 @@
+[
+  {
+    "name": "genuine backfill",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          {
+            "sources": [
+              {
+                "record_count": 2,
+                "contemporaneous_count": 0,
+                "backfilled_count": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "imported": true
+  },
+  {
+    "name": "two requirements all backfilled",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          {
+            "sources": [
+              {
+                "record_count": 1,
+                "contemporaneous_count": 0,
+                "backfilled_count": 1
+              }
+            ]
+          },
+          {
+            "sources": [
+              {
+                "record_count": 3,
+                "contemporaneous_count": 0,
+                "backfilled_count": 3
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "imported": true
+  },
+  {
+    "name": "empty source beside a backfilled one",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          {
+            "sources": [
+              {
+                "record_count": 0,
+                "contemporaneous_count": 0,
+                "backfilled_count": 0
+              },
+              {
+                "record_count": 1,
+                "contemporaneous_count": 0,
+                "backfilled_count": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "imported": true
+  },
+  {
+    "name": "requirement without sources is skipped",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          {},
+          {
+            "sources": [
+              {
+                "record_count": 1,
+                "contemporaneous_count": 0,
+                "backfilled_count": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "imported": true
+  },
+  {
+    "name": "null requirement",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          null,
+          {
+            "sources": [
+              {
+                "record_count": 1,
+                "contemporaneous_count": 0,
+                "backfilled_count": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "imported": false
+  },
+  {
+    "name": "array requirement",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          [],
+          {
+            "sources": [
+              {
+                "record_count": 1,
+                "contemporaneous_count": 0,
+                "backfilled_count": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "imported": false
+  },
+  {
+    "name": "null source",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          {
+            "sources": [
+              null
+            ]
+          }
+        ]
+      }
+    },
+    "imported": false
+  },
+  {
+    "name": "sources not an array",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          {
+            "sources": {
+              "record_count": 1
+            }
+          }
+        ]
+      }
+    },
+    "imported": false
+  },
+  {
+    "name": "sources null",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          {
+            "sources": null
+          }
+        ]
+      }
+    },
+    "imported": false
+  },
+  {
+    "name": "contemporaneous record present",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          {
+            "sources": [
+              {
+                "record_count": 2,
+                "contemporaneous_count": 1,
+                "backfilled_count": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "imported": false
+  },
+  {
+    "name": "backfilled count short",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          {
+            "sources": [
+              {
+                "record_count": 2,
+                "contemporaneous_count": 0,
+                "backfilled_count": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "imported": false
+  },
+  {
+    "name": "backfilled count over",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          {
+            "sources": [
+              {
+                "record_count": 1,
+                "contemporaneous_count": 0,
+                "backfilled_count": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "imported": false
+  },
+  {
+    "name": "boolean counts",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          {
+            "sources": [
+              {
+                "record_count": true,
+                "contemporaneous_count": false,
+                "backfilled_count": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "imported": false
+  },
+  {
+    "name": "string counts",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          {
+            "sources": [
+              {
+                "record_count": "1",
+                "contemporaneous_count": 0,
+                "backfilled_count": "1"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "imported": false
+  },
+  {
+    "name": "missing contemporaneous count",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          {
+            "sources": [
+              {
+                "record_count": 1,
+                "backfilled_count": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "imported": false
+  },
+  {
+    "name": "missing backfilled count",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          {
+            "sources": [
+              {
+                "record_count": 1,
+                "contemporaneous_count": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "imported": false
+  },
+  {
+    "name": "fractional count",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          {
+            "sources": [
+              {
+                "record_count": 1.5,
+                "contemporaneous_count": 0,
+                "backfilled_count": 1.5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "imported": false
+  },
+  {
+    "name": "negative count",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          {
+            "sources": [
+              {
+                "record_count": -1,
+                "contemporaneous_count": 0,
+                "backfilled_count": -1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "imported": false
+  },
+  {
+    "name": "count past 2^53-1",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          {
+            "sources": [
+              {
+                "record_count": 9007199254740992,
+                "contemporaneous_count": 0,
+                "backfilled_count": 9007199254740992
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "imported": false
+  },
+  {
+    "name": "largest safe count",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          {
+            "sources": [
+              {
+                "record_count": 9007199254740991,
+                "contemporaneous_count": 0,
+                "backfilled_count": 9007199254740991
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "imported": true
+  },
+  {
+    "name": "all zero",
+    "result": {
+      "coverage_report": {
+        "requirements": [
+          {
+            "sources": [
+              {
+                "record_count": 0,
+                "contemporaneous_count": 0,
+                "backfilled_count": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "imported": false
+  },
+  {
+    "name": "no requirements",
+    "result": {
+      "coverage_report": {
+        "requirements": []
+      }
+    },
+    "imported": false
+  },
+  {
+    "name": "requirements not an array",
+    "result": {
+      "coverage_report": {
+        "requirements": {}
+      }
+    },
+    "imported": false
+  },
+  {
+    "name": "no coverage report",
+    "result": {},
+    "imported": false
+  },
+  {
+    "name": "coverage report null",
+    "result": {
+      "coverage_report": null
+    },
+    "imported": false
+  },
+  {
+    "name": "document is an array",
+    "result": [],
+    "imported": false
+  },
+  {
+    "name": "document is null",
+    "result": null,
+    "imported": false
+  },
+  {
+    "name": "an unrelated member holds a number past float range",
+    "result": {"x": 1e400, "coverage_report": {"requirements": [{"sources": [{"record_count": 1, "contemporaneous_count": 0, "backfilled_count": 1}]}]}},
+    "imported": true
+  },
+  {
+    "name": "a repeated member is read last-wins, the overridden value is never used",
+    "result": {"coverage_report": {"requirements": [{"sources": [{"record_count": 1e400, "record_count": 1, "contemporaneous_count": 0, "backfilled_count": 1}]}]}},
+    "imported": true
+  },
+  {
+    "name": "a count past float range is not a whole number",
+    "result": {"coverage_report": {"requirements": [{"sources": [{"record_count": 1e400, "contemporaneous_count": 0, "backfilled_count": 1e400}]}]}},
+    "imported": false
+  },
+  {
+    "name": "a whole number written with a fraction or exponent counts",
+    "result": {"coverage_report": {"requirements": [{"sources": [{"record_count": 2.0, "contemporaneous_count": 0, "backfilled_count": 2e0}]}]}},
+    "imported": true
+  }
+]

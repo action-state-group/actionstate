@@ -1517,5 +1517,54 @@ def mock_env(env):
         os.environ.update(old)
 
 
+BACKFILL_VECTORS = ROOT / "vectors" / "skills" / "backfill-only" / "cases.json"
+VIEWER_ROOT = os.environ.get("BACKFILL_VECTORS_VIEWER_ROOT")
+
+
+class BackfillOnlyVectors(unittest.TestCase):
+    """`backfill_only` against capsule-viewer's shared vectors (evidencebook-skills#1235): the owner's rule is
+    backfillOnly in ts/src/core-strip.ts; vectors/skills/backfill-only/SOURCE names the pinned copy."""
+
+    def test_every_shared_case_reads_as_the_viewer_reads_it(self):
+        cases = json.loads(BACKFILL_VECTORS.read_text())
+        self.assertEqual(len(cases), 31)
+        for case in cases:
+            self.assertIs(terms.backfill_only(case["result"]), case["imported"], case["name"])
+
+    def test_a_bool_in_any_count_is_not_a_count(self):
+        def one(live, back, total):
+            return {"coverage_report": {"requirements": [{"sources": [
+                {"contemporaneous_count": live, "backfilled_count": back, "record_count": total}]}]}}
+        self.assertTrue(terms.backfill_only(one(0, 1, 1)))
+        for result in (one(False, 1, 1), one(0, True, 1), one(0, 1, True), one(False, False, False)):
+            self.assertFalse(terms.backfill_only(result), result)
+
+    def test_counts_are_whole_safe_numbers(self):
+        def one(total):
+            return {"coverage_report": {"requirements": [{"sources": [
+                {"contemporaneous_count": 0, "backfilled_count": total, "record_count": total}]}]}}
+        self.assertTrue(terms.backfill_only(one(2.0)))
+        self.assertTrue(terms.backfill_only(one(2**53 - 1)))
+        for total in (2.5, 2**53, -1, float("inf"), float("nan"), "2", None, 10**310, 1e300):
+            self.assertFalse(terms.backfill_only(one(total)), total)
+        for field in ("contemporaneous_count", "backfilled_count", "record_count"):
+            source = {"contemporaneous_count": 0, "backfilled_count": 1, "record_count": 1, field: 10**310}
+            self.assertFalse(terms.backfill_only({"coverage_report": {"requirements": [{"sources": [source]}]}}), field)
+
+    def test_a_malformed_shape_is_not_backfill_only_and_never_raises(self):
+        for document in (None, [], "x", {"coverage_report": []}, {"coverage_report": {"requirements": {"x": {}}}},
+                         {"coverage_report": {"requirements": [{"sources": {"a": 1}}]}},
+                         {"coverage_report": {"requirements": [{"sources": None}]}},
+                         {"coverage_report": {"requirements": [{"sources": ["x"]}]}}):
+            self.assertFalse(terms.backfill_only(document), document)
+
+    @unittest.skipUnless(VIEWER_ROOT, "needs BACKFILL_VECTORS_VIEWER_ROOT (a capsule-viewer main checkout; fast.yml's "
+                                      "terms-studio-v1 job sets it)")
+    def test_the_copy_is_the_owners_current_file(self):
+        owner = pathlib.Path(VIEWER_ROOT) / "vectors" / "backfill-only" / "cases.json"
+        self.assertEqual(BACKFILL_VECTORS.read_bytes(), owner.read_bytes(),
+                         "capsule-viewer's vectors changed: copy them and update vectors/skills/backfill-only/SOURCE")
+
+
 if __name__ == "__main__":
     unittest.main()

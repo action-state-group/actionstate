@@ -288,17 +288,43 @@ def by_deal(result):
     return table
 
 
+def _count(value):
+    """A count as the viewer reads one (`Number.isSafeInteger`): a JSON number with a whole value inside
+    +-(2**53 - 1), 2.0 and 2e0 included. A bool is not a number there, though Python's True == 1."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    if abs(value) > 2**53 - 1 or isinstance(value, float) and not value.is_integer():
+        return None  # the range first: a 310-digit int cannot go through float() (OverflowError); inf and nan fail it
+    return value
+
+
 def backfill_only(result):
-    """Whether the Result rests on backfill alone, read as capsule-viewer#303 reads it: at least one
-    record, and every source in `coverage_report.requirements[].sources[]` has contemporaneous_count 0
-    and backfilled_count equal to record_count. Anything else, a missing report included (a Result with
-    a sale of unknown provenance carries none), is not."""
+    """Whether the Result rests on backfill alone, as capsule-viewer's `backfillOnly` (ts/src/core-strip.ts)
+    reads it and its shared vectors (vectors/skills/backfill-only/cases.json) pin: at least one record, and
+    every source in `coverage_report.requirements[].sources[]` has contemporaneous_count 0 and backfilled_count
+    equal to record_count, a whole non-negative number. Anything else, a malformed shape included and a missing
+    report (a Result with a sale of unknown provenance carries none), is not."""
+    report = result.get("coverage_report") if isinstance(result, dict) else None
+    requirements = report.get("requirements") if isinstance(report, dict) else None
+    if not isinstance(requirements, list):
+        return False
     records = 0
-    for requirement in (result.get("coverage_report") or {}).get("requirements", []):
-        for s in requirement.get("sources", []):
-            if s.get("contemporaneous_count") != 0 or s.get("backfilled_count") != s.get("record_count"):
+    for requirement in requirements:
+        if not isinstance(requirement, dict):
+            return False
+        sources = requirement.get("sources")
+        if sources is None and "sources" not in requirement:
+            continue
+        if not isinstance(sources, list):
+            return False
+        for source in sources:
+            if not isinstance(source, dict):
                 return False
-            records += s["record_count"]
+            live, back, total = (_count(source.get(k)) for k in
+                                 ("contemporaneous_count", "backfilled_count", "record_count"))
+            if live != 0 or total is None or total < 0 or back != total:
+                return False
+            records += total
     return records > 0
 
 
