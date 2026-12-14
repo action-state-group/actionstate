@@ -1016,3 +1016,51 @@ func TestASettledPayeeLegSaysWhatWasReceived(t *testing.T) {
 		})
 	}
 }
+
+// A check whose card said "a simulated payment: no money moves" sends no
+// Lightning payment (evidencebook#1864), whether the check says the rail or
+// only the agreed way to pay does, and whether or not the user approved it.
+// Another reference type still sends.
+func TestNoLightningPaymentLeavesOnASimulatedCheck(t *testing.T) {
+	const simulated = `,"recourse":{"rail":"simulated","refundable":true}`
+	checked := func(t *testing.T, openingRail, checkRecourse string, approve bool) (*handshakeV1, string) {
+		t.Helper()
+		h := agreedBoth(t, offerTo)
+		h.buyer.act(t)
+		opening := strings.Replace(v1Opening, `"card"`, `"`+openingRail+`"`, 1)
+		dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, opening))
+		out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+v1LnHash+`"`+checkRecourse)))
+		if approve {
+			require.Equal(t, "pause", out["verdict"], "%v", out)
+			dealRun(t, "note", "--deal", h.dealID, "--kind", "approval", "--check", out["capsule_id"].(string), "--choice", "proceed", "--shown-card", shownCard(t, out["card"].(string)))
+		} else {
+			require.Equal(t, "pass", out["verdict"], "%v", out)
+		}
+		var check string
+		withSession(t, func(s *dealSession) {
+			journal, err := s.v1DealJournal(t.Context(), h.dealID)
+			require.NoError(t, err)
+			check = checkDigest(t, journal)
+		})
+		return h, check
+	}
+	for name, c := range map[string]struct {
+		openingRail, checkRecourse string
+		approve                    bool
+	}{
+		"the agreed way to pay says it":     {openingRail: "simulated"},
+		"the check says it and is approved": {openingRail: "lightning", checkRecourse: simulated, approve: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h, check := checked(t, c.openingRail, c.checkRecourse, c.approve)
+			for _, refType := range []string{"ln.payment_hash", "bolt12.invoice_payment_hash"} {
+				assert.Contains(t, v1Err(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", refType),
+					"is for a simulated payment (no money moves)", refType)
+				assert.Nil(t, sendRow(t, h.dealID, check), refType)
+			}
+			assert.Empty(t, v1ActEvents(t, h.dealID))
+			dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "x402.transaction", "--payment-ref-network", "base")
+			assert.NotNil(t, sendRow(t, h.dealID, check))
+		})
+	}
+}

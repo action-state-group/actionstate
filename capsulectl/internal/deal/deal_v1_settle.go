@@ -49,6 +49,9 @@ const (
 // equalRefTypes are the payment reference types whose value is fixed before
 // paying and is the same identifier the payment settles under, so a payer
 // leg's reference equals its check's (§13 item 4).
+// lightningRefTypes are the reference types of a Lightning payment.
+var lightningRefTypes = map[string]bool{"ln.payment_hash": true, "bolt12.invoice_payment_hash": true}
+
 var equalRefTypes = map[string]bool{"ln.payment_hash": true, "bolt12.invoice_payment_hash": true, "acp.order_id": true, "ucp.order_id": true}
 
 // paymentRefFlags reads --payment-ref-type, --payment-ref and the type's
@@ -475,6 +478,9 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 			if p, err = sendRef(in, check); err != nil {
 				return nil, err
 			}
+			if err := refuseRealMoneyOnSimulated(events, in.check, p.Type); err != nil {
+				return nil, err
+			}
 			m, err := p.member()
 			if err != nil {
 				return nil, err
@@ -546,6 +552,32 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 		"next": "hand the payment to the rail; when it answers, run " + statusHint(in.dealID, in.check, in.reverses, p.Type)}
 	actResult(result, &res.Gate, res.Authorization)
 	return cli.Output(c, result)
+}
+
+// refuseRealMoneyOnSimulated refuses to send a Lightning payment on a check
+// whose card said it was simulated, that no money moves (evidencebook#1864).
+// The rail is the card's (cardFactsLine): the check's own over the agreed way
+// to pay.
+func refuseRealMoneyOnSimulated(events []sealedEvent, check, refType string) error {
+	if !lightningRefTypes[refType] {
+		return nil
+	}
+	i := slices.IndexFunc(events, func(se sealedEvent) bool { return se.Digest == check && se.Event.Snapshot != nil })
+	if i < 0 {
+		return fmt.Errorf("%w: check %s has no local step", cli.ErrConflict, check)
+	}
+	state, err := foldDeal(events[:i])
+	if err != nil {
+		return err
+	}
+	recourse := state.wayToPay()
+	if r := events[i].Event.Snapshot.Recourse; r != nil {
+		recourse = overlayRecourse(recourse, *r)
+	}
+	if normRail(recourse.Rail) != xdealv1.RailSimulated {
+		return nil
+	}
+	return cli.InputError("check " + check + " is for a simulated payment (no money moves), and a " + refType + " reference is a Lightning payment, which moves real money. Nothing was sent: run deal check again with the rail the payment will run on")
 }
 
 // statusHint is the command that seals a sent payment's leg when the rail
