@@ -24,6 +24,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 
 import books as bk  # noqa: E402
+import evidence_http  # noqa: E402
 import hostlimits  # noqa: E402
 import state  # noqa: E402
 
@@ -211,8 +212,14 @@ def build_app(seller: str, store: state.ObjectStore, root: Path, origin: str, mo
     provider = bk.BookProvider(store, seller, root, lambda home: HostedAgent(home, seller), mode=mode,
                                new_book_allowed=new_books.allow, new_book_refund=new_books.refund, on_wedged=lambda: threading.Timer(1, os._exit, (3,)).start())
     get = base_pages(root, seller, origin)
-    ep = HostedEndpoint(provider, seller, get, address=hostlimits.ADDRESS.get, public_hosts=public_hosts(origin))
-    return hostlimits.IpLimits(PublicPages(ep.app(), get))
+    hosts = public_hosts(origin)
+    ep = HostedEndpoint(provider, seller, get, address=hostlimits.ADDRESS.get, public_hosts=hosts)
+    app = PublicPages(ep.app(), get)
+    if evidence_http.enabled():  # default off (evidencebook-skills#1203): a seller without the switch serves none of its paths
+        signer = evidence_http.Signer(root / "base" / seller / "deal" / "signing.seed")
+        provider.reserve = evidence_http.reserve_for(seller)
+        app = evidence_http.EvidenceRoutes(app, evidence_http.EvidenceHttp(provider, seller, origin, signer), hosts)
+    return hostlimits.IpLimits(app)
 
 
 def seed_one(seller: str, home: Path, store: state.ObjectStore, say=print) -> None:

@@ -133,5 +133,6 @@ class IpLimits:
 
 async def _plain(send, status: int, body: bytes, extra=()):
     await send({"type": "http.response.start", "status": status,
-                "headers": [(b"content-type", b"text/plain"), (b"content-length", str(len(body)).encode()), *extra]})
+                "headers": [(b"content-type", b"text/plain"), (b"content-length", str(len(body)).encode()),
+                            (b"cache-control", b"no-store"), *extra]})  # a refusal is never cached (the evidence API's too)
     await send({"type": "http.response.body", "body": body})

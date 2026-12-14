@@ -314,6 +314,44 @@ Optionally remove the demo entirely: `rm -rf ~/ard-demo ~/.config/ard-commerce-g
 
 EXPERIMENTAL. A window answers the adjudicator's request on its own background loop; nothing here changes that. With `ARD_EVENTS_WAKE=1` in front of the command that opens the windows, each window's server also offers the MCP Events extension (`io.modelcontextprotocol/events`, SEP-3415) with one event, `evidence_request.arrived`, that carries only `kind` and `request_digest`. No Goose build subscribes to Events yet ([goose#13930](https://github.com/aaif-goose/goose/issues/13930)), so Goose does not act on it and a run with the flag looks the same as one without. It is there for a client that does support Events, and to show what a wake would carry.
 
+## Variant: an evidence request over HTTPS to a hosted seller (off by default)
+
+A hosted seller (Cloud Run, `examples/ard/hosted`) answers a signed evidence request over HTTPS when it runs with `ARD_HOSTED_EVIDENCE_HTTP=1`. The live sellers do not: turning it on is a separate deploy ([hosted/DEPLOY.md](hosted/DEPLOY.md)), and nothing above depends on it. The ask is capsule-cli's own `capsulectl http ask` ([Evidence Request -04](https://github.com/action-state-group/agent-action-capsule/blob/91c6df7f63366d028ccf6f6db38c694b509477e7/spec/draft-mih-agent-evidence-request-04.md), "HTTP API"); the seller answers only a request signed under a key you hold. `http ask` and `http poll` are in capsule-cli's `main` (commit `035853c4`) and in no release yet, so build `capsulectl` from capsule-cli's `main` for these steps (`go build -o "$HOME/capsulectl-http" ./cmd/capsulectl` in a checkout) and run every `capsulectl` below as `"$HOME/capsulectl-http"` (or put its folder first on `PATH`) until a release carries them. The steps below use Alder's origin; any hosted seller with the switch on takes the same.
+
+1. Read the manifest (the same bytes for everyone) and the seller's key id (the `key_id` of its signed commitment, which you check against the key you trust):
+
+   ```
+   curl -s https://alder-svc.yzhang.io/.well-known/evidence-manifest
+   curl -s https://alder-svc.yzhang.io/commitments/alder.json
+   ```
+
+   **Expect:** the manifest names `request_url`, `drafts` (`draft-mih-agent-evidence-request-04`), `subject_forms`, `bindings` (`http`) and `requester_auth` (`required`).
+
+2. Make a signing key and a request. The request carries a fresh `nonce` (a signed request must):
+
+   ```
+   cd "$(mktemp -d)"
+   capsulectl key generate -o ask.seed
+   printf '{"coverage":{"min_freshness":1},"derivation":"standard_history/5","nonce":"%s","profile":"evidence-interop/1","subject":{"full_history":null}}' "$(openssl rand -hex 8)" > request.json
+   ```
+
+3. Ask. The reply is written to `reply.json`:
+
+   ```
+   capsulectl http ask --request request.json --origin https://alder-svc.yzhang.io --output reply.json --signing-key-file ask.seed
+   ```
+
+   **Expect:** `"status": "answered"` and `"outcome": "envelope"`. If the seller held the request instead, the report says `"status": "pending"` with a `location`: wait for it with `capsulectl http poll --wait --location LOCATION --request request.json --output reply.json --signing-key-file ask.seed` (it needs a request `deadline`, or `--window-end TIME`). A seller that does not accept the request answers a signed refusal: `"outcome": "refusal"`, never a silent failure.
+
+4. Verify the reply offline, from two files and the seller's key, with no network and no profile. Replace `SELLER_KEY_ID` with the key id of step 1:
+
+   ```
+   python3 -c 'import json,sys; w=lambda f:{"media_type":"application/json","octets_text":open(f).read()}; print(json.dumps({"history":"standard_history/5","request":w("request.json"),"reply":w("reply.json")}))' > staple.json
+   capsulectl verify --history staple.json --holder-key SELLER_KEY_ID
+   ```
+
+   **Expect:** `"verdict": "ACCEPTED"` and exit 0. With any other key in `--holder-key` the verdict is `NOT_ACCEPTED` (`responder_trust FAIL`) and the exit is 1.
+
 ## Variant: the seller who goes dark
 
 Shows that a seller cannot stall a dispute by going silent: the buyer already holds its signed admission. Do steps 1 to 8 and Runs 1 to 6; before Run 7, close Kestrel's window (its close button). A window that stays open answers the adjudicator within seconds of the dispute. Then:

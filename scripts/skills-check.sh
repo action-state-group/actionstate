@@ -692,7 +692,7 @@ job_ard_demo_unit() {
   local eb ce deal core py vm t=examples/ard/tests
   ard_setup
   (($#)) || set -- "$t" --ignore "$t/test_e2e.py"
-  ARD_VIEWER_MAIN="$vm" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_DEAL="$deal" PATH="$py/bin:$PATH" \
+  ARD_VIEWER_MAIN="$vm" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_DEAL="$deal" CAPSULECTL="$core" PATH="$py/bin:$PATH" \
     python -m pytest -q --durations=20 -n 4 --dist loadfile "$@"
 }
 

@@ -126,6 +126,9 @@ class BookProvider:
         self._loaded: dict[str, Loaded] = {}
         self._mu = threading.Lock()
         self.wedged = False
+        #: Bytes a book must keep free of every ordinary commit (home -> bytes), or None: work the book has promised to finish later (the
+        #: evidence API's held requests) needs room, and a commit that would take it is refused TooLarge like one past the limit.
+        self.reserve: Callable[[Path], int] | None = None
 
     def _name(self, key: str) -> str:
         return "shared" if self.mode == "shared" else key
@@ -170,7 +173,8 @@ class BookProvider:
 
     def serve(self, key: str, binding: bool, work: Callable[[Path], T], address: str = "",
               on_agent: Callable[[Agent], None] | None = None, after_round: bool = False,
-              then: Callable[[Path], BaseException | None] | None = None) -> T:
+              then: Callable[[Path], BaseException | None] | None = None,
+              completes_hold: Callable[[], bool] | None = None) -> T:
         """Run ``work(book home)`` and one round of the book's agent, snapshot if anything changed, then return. The whole
         request has one deadline, spent on loading, the round and the commit alike; any failure after the book was touched
         reloads it from the bucket, so a request never sees state that was not committed. A wedged instance keeps the lock
@@ -188,7 +192,7 @@ class BookProvider:
             try:
                 if self.wedged:  # another request wedged the instance while this one waited for the lock
                     raise Unavailable("this instance is stopping")
-                out = self._locked(key, binding, work, address, e, deadline, on_agent, after_round)
+                out = self._locked(key, binding, work, address, e, deadline, on_agent, after_round, completes_hold)
                 if then is not None and (problem := then(e.book.home)) is not None:  # looked at once the round is committed
                     raise _Report(problem)
                 return out
@@ -240,7 +244,7 @@ class BookProvider:
             raise box["exc"]
         return box.get("out")
 
-    def _locked(self, key, binding, work, address, e: Loaded, deadline: float, on_agent=None, after_round=False):
+    def _locked(self, key, binding, work, address, e: Loaded, deadline: float, on_agent=None, after_round=False, completes_hold=None):
         book = e.book
         if e.dirty and e.agent is not None:  # commit what the last request could not, before anything else (a metadata read comes after)
             try:
@@ -281,6 +285,8 @@ class BookProvider:
                 e.agent = self._bounded(lambda: self.make_agent(book.home), deadline)
                 # Building the agent stamps (the witness takes a checkpoint, and the chain moves on): that must be committed before the
                 # request can fail, or a refused request would put the book back behind the witness for good (409 for every guest)
+                # Under the whole limit: the stamp is already in the witness, so a refusal here would drop a stamp the witness accepted. The
+                # reserve holds one stamp's room beyond each pending request (``reserve``), so the whole limit never takes a decline's room.
                 if fingerprint(book.home, book.rels) != restored:
                     self._bounded(lambda: self._commit(book), deadline)
             except BaseException:
@@ -298,18 +304,23 @@ class BookProvider:
                 out = work(book.home)
             clean_tmp(book.home, book.rels)
             if fingerprint(book.home, book.rels) != before or book.gen == 0:  # gen 0: a book not yet stored
-                self._bounded(lambda: self._commit(book), deadline)
+                self._bounded(lambda: self._commit(book, self._limit(book, bool(completes_hold and completes_hold()))), deadline)
             return out
         except BaseException:
             if charged:  # the new book was never stored: the guest's allowance is not spent
                 self.new_book_refund(address)
             raise
 
+    def _limit(self, book: state.Book, completes_hold: bool = False) -> int:
+        """The size an ordinary commit may reach: the book's limit less what its pending work still needs (``reserve``). The commits that
+        only store what a restore or an earlier request already made keep the whole limit, so a book is never stuck unable to save."""
+        return MAX_BOOK_BYTES - (self.reserve(book.home, completes_hold) if self.reserve else 0)
+
     @staticmethod
-    def _commit(book: state.Book) -> None:
+    def _commit(book: state.Book, limit: int | None = None) -> None:
         with PACKING:
             try:
-                book.snapshot(MAX_BOOK_BYTES)
+                book.snapshot(MAX_BOOK_BYTES if limit is None else limit)
             except state.Conflict:
                 raise Unavailable("another instance wrote this book first") from None
             except state.TooLarge:
