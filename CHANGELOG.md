@@ -37,7 +37,7 @@
 
 ### Changed: the synthetic monthly compliance report seals its deployer and agent under test (evidencebook#1681)
 
-- The synthetic monthly compliance report (the generator behind the presentation fixture `5-monthly-compliance`) seals who the deployer and the agent under test are, as the Result member `x-deployment` (`{"deployer": "Example Deployer (synthetic)", "agent_under_test": "example-agent (synthetic)"}`), display-only. This seals the field only: the viewer's spec list and the page's Deployer and Agent under test lines read it once capsule-viewer#1464 lands, so the lines still read "not stated" until the module that reads it is pinned here.
+- The synthetic monthly compliance report (the generator behind the presentation fixture `5-monthly-compliance`) seals who the deployer and the agent under test are, as the Result member `x-deployment` (`{"deployer": "Example Deployer (synthetic)", "agent_under_test": "example-agent (synthetic)"}`), display-only. This seals the field only: the viewer's spec list and the page's Deployer and Agent under test lines read it from capsule-viewer go/v0.37.0 (capsule-viewer#1464), when the Result carries `x-deployment`, in the pages built with that viewer.
 
 ### Changed: `deal pin` and `deal doctor` take over what the core's `profile update` and `doctor` did for a deal profile (capsule-cli#837, #838)
 
