@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/action-state-group/capsule-cli/dealcheck"
@@ -23,16 +24,21 @@ const pickerOpen = `{"type":"purchase","channel":"web",
 
 const pickerPay = `{"action":"pay","amount_minor":190,"authorized_max_minor":190,"terms":{"item":"Fawn Sticker","price_minor":175},"recourse":{"rail":"card","refundable":true}}`
 
-// viewerRuntime matches the page's viewer runtime and its small helper
-// scripts: the plain `<script>` blocks. The embedded runtime is the viewer's
-// own source, so from capsule-viewer go/v0.37.0 it names fields and holds
-// wording of its own ("you_chose", picker words); what these tests read is
-// the page's data (the application/json block) and its markup, so they read
-// the page without those blocks.
+// viewerRuntime matches the plain `<script>` blocks. The viewer's runtime and
+// receipt modules are the viewer's own source, so from capsule-viewer
+// go/v0.37.0 they name fields and hold wording of their own ("you_chose",
+// picker words). What these tests read is the page's data, its markup and the
+// bootstrap capsulectl writes (the block that sets capsulectlDealPage), so
+// withoutViewerRuntime drops every plain script except that bootstrap.
 var viewerRuntime = regexp.MustCompile(`(?s)<script>.*?</script>`)
 
 func withoutViewerRuntime(page []byte) string {
-	return viewerRuntime.ReplaceAllString(string(page), "")
+	return viewerRuntime.ReplaceAllStringFunc(string(page), func(block string) string {
+		if strings.Contains(block, "capsulectlDealPage") {
+			return block
+		}
+		return ""
+	})
 }
 
 // pickerClaims are the words that say who picked.
