@@ -682,9 +682,14 @@ function renderOutOfScopeFold(
       "p",
       "",
       // One session: "in the only session", never "in all 1 session"
-      // (Sherlock2's copy review of capsule-viewer#921).
+      // (Sherlock2's copy review of capsule-viewer#921); two: "in both
+      // conversations", never "in all 2 conversations" (#1468).
       w.p(
-        model.totalSessions === 1 ? "groups.oos-fold.only" : "groups.oos-fold",
+        model.totalSessions === 1
+          ? "groups.oos-fold.only"
+          : model.totalSessions === 2
+            ? "groups.oos-fold.both"
+            : "groups.oos-fold",
         rows.length,
         {
           n: fmt(rows.length),

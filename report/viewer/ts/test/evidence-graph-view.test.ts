@@ -337,7 +337,7 @@ it("renders the producer-key stamp as not independent", async () => {
   await renderEvidenceGraph(bundle, root);
   const stamp = root.querySelector('[data-stamp-kind="not-independent"]');
   expect(stamp?.querySelector("span")?.textContent).toBe(
-    "countersigned by the producer — not independent · recomputed 2026-09-10T00:00:00Z",
+    "countersigned by the producer — not independent · recomputed 2026-09-10T00:00:00Z · not checked here",
   );
   expect(stamp?.textContent).toContain(
     "The producer's statement of what it recomputed:",
@@ -353,7 +353,7 @@ it("renders the resolved stamp with the countersigner list's name and each check
   await renderEvidenceGraph(bundle, root, countersigners);
   const stamp = root.querySelector<HTMLElement>('[data-stamp-kind="resolved"]');
   expect(stamp?.querySelector("span")?.textContent).toBe(
-    "Countersigned by Example Countersigners Ltd · key not tied to any record key in this Bundle · recomputed 2026-09-12T00:00:00Z",
+    "Countersigned by Example Countersigners Ltd · key not tied to any record key in this bundle · recomputed 2026-09-12T00:00:00Z · not checked here",
   );
   expect(stamp?.textContent).not.toMatch(/independent|anyone else/iu);
   expect(stamp?.textContent).toContain(
@@ -382,7 +382,7 @@ it("renders an unlisted signer's stamp when no countersigner list is passed", as
   await renderEvidenceGraph(bundle, root);
   const stamp = root.querySelector('[data-stamp-kind="unresolved-signer"]');
   expect(stamp?.querySelector("span")?.textContent).toBe(
-    "Countersigned by an unlisted key · not tied to any record key in this Bundle · recomputed 2026-09-12T00:00:00Z",
+    "Countersigned by an unlisted key · not tied to any record key in this bundle · recomputed 2026-09-12T00:00:00Z · not checked here",
   );
   expect(stamp?.textContent).not.toMatch(/independent|anyone else/iu);
 });

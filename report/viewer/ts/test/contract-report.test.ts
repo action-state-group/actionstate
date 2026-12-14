@@ -2316,9 +2316,17 @@ it("no pack words the not-applicable status as 'did not apply' (#1494, #1497)", 
     expect(packs.get(name)?.["front.agg.excluded"]).toBe(
       "{excluded} not applicable, no verdict",
     );
+  // #1468: "not applicable" is the report's count of rules left out before
+  // any verdict; a requirement with no claim for one conversation reads
+  // "no claim", so one word keeps one meaning on the page.
   expect(packs.get("eu-ai-act")?.["groups.verdict.not_applicable"]).toBe(
-    "not applicable",
+    "no claim",
   );
+  for (const key of [
+    "groups.rtier.recomputed.one",
+    "groups.rtier.recomputed.other",
+  ])
+    expect(packs.get("eu-ai-act")?.[key]).toContain('reads "no claim" there');
   expect(packs.get("outcomes")).toMatchObject({
     "lines.verdict.not_applicable": "not applicable",
     "lines.rules.expand.na.one": "Not applicable to {n} conversation.",

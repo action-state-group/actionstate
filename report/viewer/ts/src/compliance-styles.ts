@@ -76,6 +76,7 @@ export const COMPLIANCE_CSS =
 .cc .ck .ev{margin-top:4px;font-size:12px;color:var(--slate)}
 .cc .ck .ev code{background:var(--cream);padding:1px 6px;border-radius:5px;margin-right:4px}
 .cc .na{margin-top:16px;font-size:13px;color:var(--slate);background:var(--cream);border-radius:10px;padding:10px 14px}
+.cc .pill.na{margin-top:0}
 .cc .ran{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .cc .ran .it{background:var(--cream);border-radius:10px;padding:10px 12px}
 .cc .ran .k{font-size:12.5px;color:var(--slate)}

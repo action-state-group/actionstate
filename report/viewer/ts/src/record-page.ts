@@ -338,6 +338,29 @@ export interface Rung {
 
 const REF_TYPE = "agent-action-capsule";
 
+/**
+ * The Countersign rung's reading of the stamps alone, before any countersigned
+ * copy covers a record. The stamp text reads it too, so a stamp says "not
+ * checked here" exactly when this is NOT_CHECKED (#1468).
+ */
+export function countersignRungStatus(
+  stamps: readonly CountersignatureStamp[],
+): RungStatus {
+  const kinds = new Set(stamps.map((s) => s.kind));
+  return stamps.length === 0 || (kinds.size === 1 && kinds.has("hollow"))
+    ? "NOT_PRESENT"
+    : kinds.has("invalid")
+      ? "FAIL"
+      : stamps.every(
+            (s) =>
+              s.kind === "resolved" &&
+              s.statement.checks.length > 0 &&
+              s.statement.checks.every((c) => c.result === "established"),
+          )
+        ? "PASS"
+        : "NOT_CHECKED";
+}
+
 /** The ladder for one record, each rung from what the verified context holds. */
 export function ladder(input: RecordPageInput, w: Words): Rung[] {
   const { context, capsuleId } = input;
@@ -556,21 +579,7 @@ export function ladder(input: RecordPageInput, w: Words): Rung[] {
   // rung reads it too: a record the copy covers (the shown file's first k)
   // is PASS unless the file's own countersignature failed, so the rung and
   // the stamp never answer "did a countersigner sign this?" differently.
-  const stamps = input.stamps;
-  const kinds = new Set(stamps.map((s) => s.kind));
-  const own: RungStatus =
-    stamps.length === 0 || (kinds.size === 1 && kinds.has("hollow"))
-      ? "NOT_PRESENT"
-      : kinds.has("invalid")
-        ? "FAIL"
-        : stamps.every(
-              (s) =>
-                s.kind === "resolved" &&
-                s.statement.checks.length > 0 &&
-                s.statement.checks.every((c) => c.result === "established"),
-            )
-          ? "PASS"
-          : "NOT_CHECKED";
+  const own = countersignRungStatus(input.stamps);
   const copy = input.countersignedCopy;
   const position = (input.context.strict?.records ?? []).findIndex(
     (r) => r.capsuleId === capsuleId,

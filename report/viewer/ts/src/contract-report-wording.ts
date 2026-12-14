@@ -962,6 +962,8 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   // (capsule-viewer#892): a pack cannot make them read as met.
   "groups.oos-fold.one",
   "groups.oos-fold.other",
+  "groups.oos-fold.both.one",
+  "groups.oos-fold.both.other",
   "groups.oos-fold.only.one",
   "groups.oos-fold.only.other",
   // The worst line names a verdict, so a pack cannot reword it.
@@ -1747,7 +1749,7 @@ export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
   lines: "41e9204b61ae82f11fab445c7473b9d80fe4ac2814361dcee60205383b180a8d",
-  groups: "cdce32cf6e2f0db83c7e13230d63310db88bbb5fd6682e56adaef1c9f9a1e8fa",
+  groups: "ae5b7245598733904abc9e68e6661a01e25ad04eab26f566e8a5b8224dabf4dd",
   generic: "388be3877ed185696977a2162bbc96e3c9736e54496532d105027a081234613d",
 });
 

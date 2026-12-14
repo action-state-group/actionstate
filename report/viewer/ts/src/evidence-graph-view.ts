@@ -154,10 +154,12 @@ import {
 import {
   RECORD_PAGE_CSS,
   anatomyNote,
+  countersignRungStatus,
   renderRecordPage,
   shortHex,
   withoutRecordTimes,
   type RecordVoice,
+  type RungStatus,
   type PageLadderInput,
   type PageLadderWords,
 } from "./record-page.js";
@@ -1222,7 +1224,14 @@ function renderPresentationHeader(
 // A signer that matches no record key is never called independent, or another
 // party: a key match can only downgrade it, and a countersigner list only names
 // its key (the agent-action-capsule#929 ruling; words from capsule-viewer#1482).
-function stampText(stamp: CountersignatureStamp): string {
+function stampText(stamp: CountersignatureStamp, rung: RungStatus): string {
+  // The stamps that carry a statement (not-independent, unresolved-signer,
+  // resolved) end " · not checked here" exactly when the stamps leave the
+  // Countersign rung NOT_CHECKED (record-page.ts countersignRungStatus), never
+  // by one stamp alone, and carry nothing under PASS or FAIL. An unverified or
+  // hollow stamp says its own words at any rung. A record a countersigned copy
+  // covers can still read PASS (#559).
+  const qualifier = rung === "NOT_CHECKED" ? " · not checked here" : "";
   switch (stamp.kind) {
     case "hollow":
       return "Countersigned: none";
@@ -1233,11 +1242,11 @@ function stampText(stamp: CountersignatureStamp): string {
     case "invalid":
       return "a countersignature is present but failed to verify";
     case "not-independent":
-      return `countersigned by the producer — not independent · recomputed ${stamp.statement.recomputedAt}`;
+      return `countersigned by the producer — not independent · recomputed ${stamp.statement.recomputedAt}${qualifier}`;
     case "unresolved-signer":
-      return `Countersigned by an unlisted key · not tied to any record key in this Bundle · recomputed ${stamp.statement.recomputedAt}`;
+      return `Countersigned by an unlisted key · not tied to any record key in this bundle · recomputed ${stamp.statement.recomputedAt}${qualifier}`;
     case "resolved":
-      return `Countersigned by ${stamp.name} · key not tied to any record key in this Bundle · recomputed ${stamp.statement.recomputedAt}`;
+      return `Countersigned by ${stamp.name} · key not tied to any record key in this bundle · recomputed ${stamp.statement.recomputedAt}${qualifier}`;
   }
 }
 
@@ -1281,11 +1290,12 @@ function renderStamps(
   const copyLine =
     copy === undefined ? null : countersignedCopyLine(copy, shared);
   if (copyLine !== null) list.append(copyLine);
+  const rung = countersignRungStatus(stamps);
   stamps.forEach((stamp) => {
     if (copyLine !== null && stamp.kind === "hollow") return;
     const item = element("li");
     item.dataset.stampKind = stamp.kind;
-    item.append(element("span", stampText(stamp)));
+    item.append(element("span", stampText(stamp, rung)));
     if (stamp.kind === "resolved") {
       renderSignerStatement(item, stamp.name, stamp.statement);
     } else if (stamp.kind === "not-independent") {

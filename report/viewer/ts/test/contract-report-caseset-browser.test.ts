@@ -451,7 +451,7 @@ describe.skipIf(executablePath === undefined)(
         // out of scope in one session keeps its row; the one not yet in force
         // stays in the readiness section (#892).
         expect(seen.fold.text).toBe(
-          "1 requirement was out of scope (did not arise) in all 2 conversations:",
+          "1 requirement was out of scope (did not arise) in both conversations:",
         );
         expect(seen.fold.items).toEqual(["art50.disclosure_before_first_turn"]);
         expect(seen.fold.evidence).toHaveLength(1);
