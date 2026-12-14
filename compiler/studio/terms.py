@@ -702,8 +702,21 @@ def cmd_compare(args):
         "summary": lines})
 
 
+def install_verb():
+    """The verb of the installed capsulectl that pins a rules checker file with no protocol: its deal plugin's own
+    `deal pin` where it has one (a build from main, whose `profile update` refuses such a file, capsule-cli#838),
+    else `profile update`, which a published release takes (evidencebook-skills#1223). Asking for help writes nothing;
+    with no capsulectl to ask, the release's verb."""
+    try:
+        done = subprocess.run(["capsulectl", "deal", "pin", "--help"], capture_output=True, text=True, timeout=30,
+                              stdin=subprocess.DEVNULL, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return ["profile", "update"]
+    return ["deal", "pin"] if "--rules-checker" in done.stdout else ["profile", "update"]
+
+
 def rules_checker_pin(source, compiled_path, digest):
-    """The pin file `capsulectl profile update --rules-checker` reads. `kind` is the
+    """The pin file `--rules-checker` reads (:func:`install_verb`). `kind` is the
     pack's own scope.kind, never assumed: capsulectl shares a pin with the
     counterparty only when it states "deal"."""
     return {"command": [str(pathlib.Path(__file__).resolve().parent / "terms-checker"), str(compiled_path.resolve())],
@@ -721,7 +734,7 @@ def cmd_publish(args):
             raise TermsError(f"{dest / name} is a link; refusing to write through it")
     (dest / "compiled.json").write_text(json.dumps(compiled, indent=2) + "\n", encoding="utf-8")
     shutil.copyfile(args.src, dest / "pack-source.yaml")
-    # The pin file `capsulectl profile update --rules-checker` reads (the executable must
+    # The pin file `--rules-checker` reads (the executable must
     # also sit under a trusted plugin root): the checker, the compiled pack it reads, the digest.
     pin = rules_checker_pin(source, dest / "compiled.json", compiled["definition_digest"])
     (dest / "rules-checker.json").write_text(json.dumps(pin, indent=2) + "\n")
@@ -733,7 +746,7 @@ def cmd_publish(args):
                 "definition_digest": compiled["definition_digest"], "published": str(dest),
                 "compiled": str(dest / "compiled.json"), "rules_checker_pin": str(dest / "rules-checker.json"),
                 "in_force": False,
-                "install": shlex.join(["capsulectl", "profile", "update", "--profile", "deal", "--rules-checker",
+                "install": shlex.join(["capsulectl", *install_verb(), "--profile", "deal", "--rules-checker",
                                        str(dest / "rules-checker.json")])})
 
 

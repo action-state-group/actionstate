@@ -4,8 +4,8 @@ capsulectl copies a pinned checker executable alone before running it.
 
     terms-checker COMPILED_JSON < external-check-input/v0 > external-check-result/v0
 
-`terms publish` writes the pin file `capsulectl profile update --rules-checker`
-reads, naming this checker and the pack's compiled.json. `deal check` runs it on
+`terms publish` writes the pin file `--rules-checker` reads (its `install`
+command), naming this checker and the pack's compiled.json. `deal check` runs it on
 the seller's commit check (evidencebook-deal#137). One finding per pack row,
 `id` = the row id, `check` = the row's check:
 

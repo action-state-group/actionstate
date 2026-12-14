@@ -20,6 +20,7 @@ import sys
 import os
 import tempfile
 import unittest
+import unittest.mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "compiler" / "studio"))
@@ -822,7 +823,23 @@ class Hardening(unittest.TestCase):
     def test_publish_says_it_is_not_in_force_and_names_the_install_command(self):
         code, res = call("publish", SOURCE, "--workspace", self.t)
         self.assertFalse(res["in_force"])
-        self.assertIn("profile update --profile deal --rules-checker", res["install"])
+        self.assertIn("--profile deal --rules-checker", res["install"])
+
+    def test_the_install_command_takes_the_verb_the_installed_capsulectl_has_1223(self):
+        fake = self.t / "bin" / "capsulectl"
+        fake.parent.mkdir()
+        # a release's help for an unknown subcommand is its parent's, which names no --rules-checker
+        cases = (("release", "echo 'Usage: capsulectl deal [command]'", "profile update"),
+                 ("main", "echo '      --rules-checker string   A legacy deal rules checker pin'", "deal pin"),
+                 ("no capsulectl", None, "profile update"))
+        for name, body, verb in cases:
+            with self.subTest(name):
+                fake.unlink(missing_ok=True)
+                if body:
+                    fake.write_text(f"#!/bin/sh\n{body}\n")
+                    fake.chmod(0o755)
+                with unittest.mock.patch.dict(os.environ, {"PATH": str(fake.parent)}):
+                    self.assertEqual(terms.install_verb(), verb.split())
 
     def test_lint_refuses_proves_or_statement_that_disagree_with_the_check(self):
         text = SOURCE.read_text()
