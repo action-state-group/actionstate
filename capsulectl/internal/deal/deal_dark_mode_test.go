@@ -2,7 +2,7 @@ package deal
 
 import (
 	"path/filepath"
-	"strings"
+	"regexp"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -106,21 +106,21 @@ func TestPresentationV0ReceiptColourSchemes(t *testing.T) {
 		})
 	}
 
-	// The lines evidencebook#1824 found unreadable, by how each starts.
-	named := []string{"DEMO", "Deal report", "Checked in this browser", "Deal", "This receipt covers", "With", "Not countersigned"}
+	// The lines evidencebook#1824 found unreadable, each by its first text.
+	named := []string{`^DEMO$`, `^Deal report`, `^Checked in this browser`, `^Deal$`, `^This receipt covers`, `^With$`, `^Not countersigned`}
 	t.Run("light", func(t *testing.T) {
 		got := read(t, own, "light", "")
 		assert.Greater(t, got.PageLuminance, 0.9, "the page background is light")
-		for _, start := range named {
-			found := false
+		for _, line := range named {
+			found, first := false, regexp.MustCompile(line)
 			for _, x := range got.Texts {
-				if strings.HasPrefix(x.Text, start) {
+				if first.MatchString(x.Text) {
 					found = true
 					assert.Equal(t, "rgb(32, 39, 46)", x.Color, x.Text)
 					readable(t, x)
 				}
 			}
-			assert.True(t, found, "the page shows a line starting %q", start)
+			assert.True(t, found, "the page shows a line matching %s", line)
 		}
 	})
 	t.Run("print is the same under either preference", func(t *testing.T) {
