@@ -15,6 +15,7 @@
 use evidencebook::staple::{StapleCheck, StapleError};
 use serde_json::{Map, Value};
 
+use crate::check::no_reserved_members;
 use crate::standard_history_card::{
     currency, DISPUTE_OUTCOMES, FORUMS, HAPPENED, MAX_COUNT, OUTCOMES, ROLES, SIDES,
 };
@@ -114,7 +115,11 @@ pub fn check_card(derivation: &str, card: &[u8]) -> Option<CardProperties> {
     if derivation != DERIVATION_1 && derivation != DERIVATION_3 {
         return None;
     }
-    let parsed: Option<Value> = serde_json::from_slice(card).ok();
+    // A reserved member name would make serde_json read an object as a
+    // number, where Go reads the object: such a card is not read at all.
+    let parsed: Option<Value> = no_reserved_members(card)
+        .ok()
+        .and_then(|()| serde_json::from_slice(card).ok());
     let form = parsed
         .as_ref()
         .is_some_and(|v| card_form(v, derivation).is_some());

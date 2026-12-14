@@ -390,6 +390,22 @@ fn a_signed_card_with_a_malformed_value_is_refused() {
             assert_ne!(bad, card, "{from} is not in {card}");
             assert_eq!(check(&bad), Err(CardCheckError::Refused(property)), "{to}");
         }
+        // The store reads the reserved member as any other, escaped or not.
+        for key in [
+            r#"$serde_json::private::Number"#,
+            r#"\u0024serde_json::private::Number"#,
+        ] {
+            let object = format!(
+                r#""class_missing":{{"count":{{"{key}":"{}"}}"#,
+                parsed["class_missing"]["count"]
+            );
+            let bad = card.replacen(&count, &object, 1);
+            assert_eq!(
+                check(&bad),
+                Err(CardCheckError::Refused("card_form")),
+                "{key}"
+            );
+        }
         // Bytes that are no JCS card are refused at decoding, before any
         // property is read.
         for bad in [

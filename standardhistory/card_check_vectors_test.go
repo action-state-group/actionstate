@@ -139,6 +139,13 @@ func cardCheckCases(t *testing.T) []cardCheckCase {
 			require.NoError(t, err, name)
 			cases = append(cases, cardCheck(t, fmt.Sprintf("%s %s", derivation, name), derivation, card))
 		})
+		// An object Rust's JSON library could read as a number.
+		changed := decodeCard(t, base)
+		counts := changed["class_missing"].(map[string]any)
+		counts["count"] = map[string]any{"$serde_json::private::Number": string(counts["count"].(json.Number))}
+		card, err := canonical.JCS(changed)
+		require.NoError(t, err)
+		cases = append(cases, cardCheck(t, derivation+" a count that is an object", derivation, card))
 	}
 	// Two changes can make one card; the first name stands.
 	seen := map[[2]string]bool{}
