@@ -114,12 +114,14 @@ A retail checkout is almost always the second shape.
    total:
 
    ```sh
-   capsulectl --profile deal deal check --deal ID --input pay.json
+   capsulectl --profile deal deal check --deal ID --input pay.json --summary
    # pay.json: {"action":"pay","amount_minor":6000,"authorized_max_minor":6000,
    #            "terms":{"item":"desk lamp","price_minor":6000,"currency":"USD"},"payment_ref":"..."}
    ```
 
-8. **The user's answer.** Any request to the user to go ahead uses the
+8. **The user's answer.** On a `pause`, show the card as the Rules say (alone, first,
+   once; after an early answer, the Rules' one lead-in line comes before it:
+   "An answer belongs to the card it was given to"). Any request to the user to go ahead uses the
    check's `approval_text`, exactly as returned. On `"proceed": true`, go on. On
    `pause`, show the card exactly as the [Rules](../SKILL.md#rules-never-break-these) say, then seal what the user
    answered, with the card they saw:

@@ -1666,7 +1666,7 @@ def test_the_pinned_limits_file_and_the_sealed_intent_carry_the_two_different_fi
     def write(name, obj):
         wrote[name] = obj
         return str(tmp_path / name)
-    maya = types.SimpleNamespace(dir=tmp_path, write=write, run=lambda *a, **k: ran.append(a) or {})
+    maya = types.SimpleNamespace(dir=tmp_path, write=write, run=lambda *a, **k: ran.append(a) or {}, log=lambda line: None)
     limits.pin(maya, limits.Limits(per_order=2000, weekly=5000))
     caps = json.loads((tmp_path / "spending-limit.json").read_text())["packs"][0]["parameters"]["caps"]
     assert caps == {"caps_minor": {"money.purchase": 5000}, "per_action_minor": {"money.purchase": 2000}}
@@ -1689,13 +1689,13 @@ def test_the_pinned_limits_file_and_the_sealed_intent_carry_the_two_different_fi
     assert said["intent.json"]["max_total_minor"] == 2000 and "5000" not in json.dumps(said)
 
 
-@pytest.mark.parametrize("refusal, verbs", [
-    (None, ["profile"]),  # the published release: ``profile update`` takes the pin
+@pytest.mark.parametrize("refusal, verbs, logged_verb", [
+    (None, ["profile"], "profile update"),  # the published release: ``profile update`` takes the pin
     ("--rules-checker needs protocol check-plugin/v0: a rules checker without a protocol is pinned by the deal plugin",
-     ["profile", "pin"]),  # a build from main: the deal plugin's own ``pin``
-    ("this profile is locked", ["profile"]),  # any other refusal stops the order
+     ["profile", "pin"], "pin"),  # a build from main: the deal plugin's own ``pin``
+    ("this profile is locked", ["profile"], None),  # any other refusal stops the order, and logs no pin
 ])
-def test_the_limits_checker_is_pinned_by_the_verb_the_build_takes_1221(tmp_path, monkeypatch, refusal, verbs):
+def test_the_limits_checker_is_pinned_by_the_verb_the_build_takes_1221(tmp_path, monkeypatch, refusal, verbs, logged_verb):
     import types
 
     import limits
@@ -1709,7 +1709,8 @@ def test_the_limits_checker_is_pinned_by_the_verb_the_build_takes_1221(tmp_path,
         ran.append(args)
         if args[0] == "profile" and refusal:
             raise pt.Refused(refusal)
-    maya = types.SimpleNamespace(dir=tmp_path, write=lambda name, obj: str(tmp_path / name), run=run)
+    logged = []
+    maya = types.SimpleNamespace(dir=tmp_path, write=lambda name, obj: str(tmp_path / name), run=run, log=logged.append)
     if refusal and len(verbs) == 1:
         with pytest.raises(pt.Refused, match=refusal):
             limits.pin(maya, limits.Limits(per_order=2000))
@@ -1717,6 +1718,8 @@ def test_the_limits_checker_is_pinned_by_the_verb_the_build_takes_1221(tmp_path,
         limits.pin(maya, limits.Limits(per_order=2000))
     assert [a[0] for a in ran] == verbs
     assert all(a[-2:] == ("--rules-checker", str(tmp_path / "rules-checker.json")) for a in ran)
+    # agent.log names the verb that pinned the checker (action-state-group/evidencebook#1843); nothing is logged when the pin was refused
+    assert logged == ([f"rules checker pinned with `{logged_verb}` (evidencebook#1843)"] if logged_verb else [])
 
 
 def test_the_engine_text_names_the_flag_not_a_release(monkeypatch):

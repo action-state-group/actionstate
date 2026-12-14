@@ -1222,8 +1222,12 @@ def ard_assess() -> None:
             s.picked.pop(e["id"], None)  # a pick cites the assessment it was made on, not its replacement
         ceiling = p.ceiling_msat(a.tier) if a.tier else None
         # the limit words only for a seller that can be paid: a pick that is not GO pays nothing (ard_pick)
-        fits = screens.within_limit(a.price_msat, limit) if a.verdict == "GO" else ""
-        print(f"  {e['name']:18} {screens.decision_line(a, ev, ceiling)}{'.' if fits else ''}{fits}")
+        # a GO over her own per-order limit is not "Good to buy": the line says the order needs her OK (action-state-group/evidencebook#1843)
+        line = screens.over_limit_line(a, limit)
+        if not line:
+            fits = screens.within_limit(a.price_msat, limit) if a.verdict == "GO" else ""
+            line = f"{screens.decision_line(a, ev, ceiling)}{'.' if fits else ''}{fits}"
+        print(f"  {e['name']:18} {line}")
         caution = ""
         if a.verdict == "GO" and screens.open_disputes_line(e["name"], ev.card):  # only a card with one open
             samples, _, holder = _card_basis(e, ev, buyer.agreed_deals(s.maya, s.deals))
@@ -1433,8 +1437,8 @@ _PAY = ("Step 6: pay the picked seller on the {rail}. ard_pick already does this
         "record says it shipped. If this call instead ends in an error that the dialog timed out (an error that lists no reasons, unlike "
         "a held order's answer, which lists them and says what to tell the person), nothing was paid and "
         "nothing was sent: say \"The approval timed out, so nothing was paid. Say if you want to order from <the seller> "
-        "again.\" and, only when the most recent ard_assess line for the other seller said Good to buy, end it \"again, or choose "
-        "the other seller.\" instead (a seller that was not Good to buy cannot be picked), no question; if she asks for the same "
+        "again.\" and, only when the most recent ard_assess line for the other seller said Good to buy or Needs your OK, end it "
+        "\"again, or choose the other seller.\" instead (a seller that was neither cannot be picked), no question; if she asks for the same "
         "seller again, call ard_pay again: its dialog asks her; if she chooses the other seller, call ard_pick for it first. "
         "If it ends instead with the held order's answer (the hold's sentence, then that she chose Don't buy or did not answer in "
         f"time) or that her answer came after the {_wait_words(DIALOG_GIVE_UP_S)}, or in an error saying the order was not placed or was held, "

@@ -40,7 +40,6 @@ def test_no_limit_names_every_limit_of_the_pack_from_the_pack():
 @pytest.mark.parametrize("price,want", [
     (2999, " Within your limit of 3,000 msat for one order; your 7-day total is checked at payment."),
     (3000, " Within your limit of 3,000 msat for one order; your 7-day total is checked at payment."),  # over fails only
-    (3001, " Over your limit of 3,000 msat for one order: the order would wait for your OK at payment."),
 ])
 def test_each_price_is_read_against_the_limit_for_one_order(price, want):
     assert screens.within_limit(price, limits.Limits(3000, 5000)) == want
@@ -51,7 +50,6 @@ def test_each_price_is_read_against_the_limit_for_one_order(price, want):
     # Sherlock2's lines by which limits are set (#562): the line claims nothing the checker does not do
     (limits.Limits(2000, 3000), 1000, " Within your limit of 2,000 msat for one order; your 7-day total is checked at payment."),
     (limits.Limits(per_order=2000), 1000, " Within your limit of 2,000 msat for one order; your total over 7 days isn't checked."),
-    (limits.Limits(per_order=2000), 2001, " Over your limit of 2,000 msat for one order: the order would wait for your OK at payment."),
     (limits.Limits(weekly=3000), 1000, " No per-order limit of yours; your 7-day total is checked at payment."),
     (limits.Limits(weekly=3000), 9000, " No per-order limit of yours; your 7-day total is checked at payment."),
     (limits.Limits(), 1000, ""),
@@ -63,7 +61,7 @@ def test_the_assessment_line_by_which_limits_are_set(set_, price, want):
 def test_a_buyer_and_sellers_outside_the_demo_cast():
     """Any personal agent: the lines name no party and carry only the amounts they are given."""
     for line in (screens.limit_line(limits.Limits(750, 900), [5, 50, 500]), screens.limit_line(limits.Limits(), [5, 50, 500]),
-                 screens.within_limit(600, limits.Limits(750, 900)), screens.within_limit(800, limits.Limits(750, 900))):
+                 screens.within_limit(600, limits.Limits(750, 900)), screens.within_limit(750, limits.Limits(750, 900))):
         assert not any(n in line for n in ("Maya", "Alder", "Kestrel", "3,000", "badges"))
     assert "under 5 msat, 50 msat or 500 msat" in screens.limit_line(limits.Limits(), [500, 5, 50])
 
@@ -165,6 +163,50 @@ def test_only_a_seller_that_can_be_paid_gets_the_limit_words(monkeypatch, capsys
     two = next(line for line in out.splitlines() if "Seller Two" in line)
     assert "limit" not in one.lower().replace("limit: line", "")
     assert two.endswith("GO: line. Within your limit of 500 msat for one order; your 7-day total is checked at payment.")
+
+
+@pytest.mark.parametrize("verdict,price,set_,over", [
+    ("GO", 1500, limits.Limits(per_order=1500), False),  # at the limit: within it, as within_limit says
+    ("GO", 1501, limits.Limits(per_order=1500), True),
+    ("GO", 2000, limits.Limits(per_order=1500, weekly=3000), True),
+    ("GO", 2000, limits.Limits(weekly=3000), False),  # no per-order limit of hers
+    ("GO", 2000, limits.Limits(), False),
+    ("LIMIT", 2000, limits.Limits(per_order=1500), False),  # not the pack's GO: its own line speaks
+    ("NO", 2000, limits.Limits(per_order=1500), False),
+])
+def test_a_go_over_her_per_order_limit_is_not_good_to_buy_1229(verdict, price, set_, over):
+    a = types.SimpleNamespace(verdict=verdict, price_msat=price)
+    line = screens.over_limit_line(a, set_)
+    assert bool(line) is over
+    if over:
+        assert line == (f"Needs your OK: this seller's history supports the order, but {screens.msat(price)} is over your "
+                        f"limit of {screens.msat(set_.per_order)} for one order, so the order would wait for your OK at payment.")
+        assert "Good to buy" not in line
+    assert "Needs your OK" not in "".join(screens.VERDICT_WORDS.values())  # her limit, not a fourth verdict of the pack's
+
+
+def test_ard_assess_says_needs_your_ok_for_a_go_over_her_limit_and_the_seller_stays_pickable_1229(monkeypatch):
+    """Run 4 of the hand run: the assessment must not say "Good to buy" for the order the payment step holds; the sealed
+    assessment is still GO, so ard_pick and the other-seller offer still allow it (the payment question is the gate)."""
+    import desktop_server as ds
+    import buyer
+    import pack as packs
+    s = type("S", (), {})()
+    s.entries = [{"id": "kestrel", "name": "Seller One", "commitment": {"key_id": "k"}, "offer": {"price_msat": 1000}},
+                 {"id": "alder", "name": "Seller Two", "commitment": {"key_id": "k"}, "offer": {"price_msat": 2000}}]
+    s.evidence = {e["id"]: buyer.Evidence(e["id"], card={"outcomes": {}}) for e in s.entries}
+    s.assessed, s.picked, s.maya, s.pack, s.deals = {}, {}, Book(), packs.starting(), []
+    limits.seal(s.maya, 1500, "Set your spending limit to 1,500 msat?\nAnswer: Set limit", "per_order")
+    monkeypatch.setattr(ds, "session", lambda: s)
+    monkeypatch.setattr(buyer, "assess", lambda m, ev, key, price, p: type("A", (), {
+        "verdict": "GO", "tier": None, "price_msat": price, "reasons": [], "cap_msat": None, "own": buyer.Own()})())
+    out = ds.ard_assess()
+    one = next(line for line in out.splitlines() if "Seller One" in line)
+    two = next(line for line in out.splitlines() if "Seller Two" in line)
+    assert "Good to buy" in one and "Needs your OK" not in one
+    assert "Needs your OK" in two and "Good to buy" not in two
+    assert ds.usable_other(s, "kestrel")  # Seller Two's sealed verdict is still GO: it can be picked
+    assert "said good to buy or needs your ok" in " ".join(ds._PAY.lower().split())
 
 
 def test_a_go_seller_with_an_open_dispute_gets_the_line_under_it(monkeypatch):
@@ -349,8 +391,9 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
     # no line of its result is an instruction for the agent that it would repeat to the person (#642)
     assert "Never add up" not in assessed and "yourself" not in assessed
     assert "Never add up prices or payments against the limit yourself" in ds.ard_assess.__doc__
-    assert assessed.splitlines()[-1].endswith("Over your limit of 4,500 msat for one order: the order would wait for "
-                                              "your OK at payment.")
+    assert assessed.splitlines()[-1].endswith("Needs your OK: this seller's history supports the order, but 5,000 msat is over "
+                                              "your limit of 4,500 msat for one order, so the order would wait for your OK at "
+                                              "payment.")  # not "Good to buy" for an order the payment step holds (action-state-group/evidencebook#1843)
 
     # the payment: the Everyday Rules pinned with both, her intent sealed with the per-order one and her own ask
     pinned, intents = [], []
@@ -609,8 +652,8 @@ def test_the_timeout_text_offers_the_other_seller_only_after_a_go_assessment():
 
     pay = " ".join(ds._PAY.split())
     assert ('say "The approval timed out, so nothing was paid. Say if you want to order from <the seller> again." and, only '
-            'when the most recent ard_assess line for the other seller said Good to buy, end it "again, or choose the other seller." '
-            'instead') in pay
+            'when the most recent ard_assess line for the other seller said Good to buy or Needs your OK, end it "again, or choose '
+            'the other seller." instead') in pay
     # both ways out of the payment (the client's timeout, and the order's refusal): the same seller again is ard_pay, the
     # other seller is ard_pick first, since ard_pay refuses a seller with no pick
     assert pay.count("if she chooses the other seller, call ard_pick for it first") == 2
