@@ -24,6 +24,7 @@ Both state viewer 0.39.0: `ts/v0.39.0`, then `go/v0.39.0` on the commit that shi
 - #1498 fix(receipt): label a time that was asked for, readable technical-details headings, no doubled or empty lines (#1495)
 - #1501 fix(report): word the not-applicable status as "not applicable" (#1497)
 - #1503 feat(emitter): name wording-pack calendar and lane keys the report views do not read (#1499)
+- #1506 fix(card): accept a Result v0 out_of_scope claim, worded "out of scope" (#1502) (#1500)
 
 ## ts 0.38.0 and go 0.38.0 (2026-12-14)
 
