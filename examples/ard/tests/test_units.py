@@ -1689,6 +1689,36 @@ def test_the_pinned_limits_file_and_the_sealed_intent_carry_the_two_different_fi
     assert said["intent.json"]["max_total_minor"] == 2000 and "5000" not in json.dumps(said)
 
 
+@pytest.mark.parametrize("refusal, verbs", [
+    (None, ["profile"]),  # the published release: ``profile update`` takes the pin
+    ("--rules-checker needs protocol check-plugin/v0: a rules checker without a protocol is pinned by the deal plugin",
+     ["profile", "pin"]),  # a build from main: the deal plugin's own ``pin``
+    ("this profile is locked", ["profile"]),  # any other refusal stops the order
+])
+def test_the_limits_checker_is_pinned_by_the_verb_the_build_takes_1221(tmp_path, monkeypatch, refusal, verbs):
+    import types
+
+    import limits
+    import party as pt
+    engine = tmp_path / "engine"
+    engine.write_text("#!/bin/sh\n")
+    monkeypatch.setenv("CAPSULE_ENGINE", str(engine))
+    ran = []
+
+    def run(*args):
+        ran.append(args)
+        if args[0] == "profile" and refusal:
+            raise pt.Refused(refusal)
+    maya = types.SimpleNamespace(dir=tmp_path, write=lambda name, obj: str(tmp_path / name), run=run)
+    if refusal and len(verbs) == 1:
+        with pytest.raises(pt.Refused, match=refusal):
+            limits.pin(maya, limits.Limits(per_order=2000))
+    else:
+        limits.pin(maya, limits.Limits(per_order=2000))
+    assert [a[0] for a in ran] == verbs
+    assert all(a[-2:] == ("--rules-checker", str(tmp_path / "rules-checker.json")) for a in ran)
+
+
 def test_the_engine_text_names_the_flag_not_a_release(monkeypatch):
     """evidencebook-skills#589: a limit set alone needs ``guard check --unchecked-caps``, which go/v0.8.0 lacks."""
     import limits

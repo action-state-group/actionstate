@@ -125,6 +125,10 @@ UNCHECKED_CAPS_FLAG = "--unchecked-caps"
 #: How an engine without the flag refuses it: the first words of its usage text (capsule-engine go/v0.8.0 prints them).
 ENGINE_USAGE = "usage: capsule-engine guard check"
 UNCHECKED_CAPS_NAMES = {PER_ORDER: "per_action", WEEKLY: "window"}
+#: In the words a capsulectl-deal whose core no longer pins a rules checker without a protocol refuses it with
+#: (``profile update``, capsule-cli#838): that build pins it with the plugin's own ``pin`` (evidencebook#1675),
+#: which the published release does not have (evidencebook-skills#1221).
+PINNED_BY_DEAL_PLUGIN = "pinned by the deal plugin"
 
 
 def unchecked_args(limits: Limits) -> list[str]:
@@ -143,7 +147,8 @@ def engine() -> str:
 
 
 def pin(maya: pt.Party, limits: Limits) -> None:
-    """Pin the Everyday Rules with Maya's limits as her profile's rules checker (``profile update --rules-checker``).
+    """Pin the Everyday Rules with Maya's limits as her profile's rules checker (``profile update --rules-checker``, or
+    ``pin --rules-checker`` where ``profile update`` says the deal plugin pins it, :data:`PINNED_BY_DEAL_PLUGIN`).
     capsulectl runs a checker only from a trusted plugin root, and runs Maya's profile with her folder as its home, so
     the engine is copied into her own root (``<her folder>/.local/lib/capsulectl/plugins``); the limits file goes in
     her folder too, at an absolute path, written fresh with ``limits``."""
@@ -159,7 +164,14 @@ def pin(maya: pt.Party, limits: Limits) -> None:
     limits_file.chmod(0o600)
     pin_file = maya.write("rules-checker.json", {"command": [str(copy.resolve()), "guard", "check", "--limits", str(limits_file),
                                                            *unchecked_args(limits)]})
-    maya.run("profile", "update", "--rules-checker", pin_file)
+    from party import Refused  # not at the top: party needs the evidencebook checkout
+
+    try:
+        maya.run("profile", "update", "--rules-checker", pin_file)
+    except Refused as error:
+        if PINNED_BY_DEAL_PLUGIN not in str(error):
+            raise
+        maya.run("pin", "--rules-checker", pin_file)
 
 
 def unpin(maya: pt.Party) -> None:
