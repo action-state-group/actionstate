@@ -111,8 +111,9 @@ pub fn check_staple(
 /// named. [`check_staple`] passes the signed octets the store's strict decode
 /// accepted; a direct caller gives the card's canonical (JCS) octets. For
 /// those, [`CardProperties::pass`] is Go's verdict. A card serde_json does not
-/// read (a member name it reserves, or nesting of 128 levels or more) fails
-/// every property, where Go may pass `counts_integral`; Go refuses it too.
+/// read (a member name it reserves, or nesting of 128 levels or more) reads
+/// `card_form` and `counts_integral` as failed and `denominator` as not
+/// checked, where Go may pass `counts_integral`; Go refuses it too.
 /// Bytes that are not canonical may be refused where Go's `CheckAs` reads
 /// them. `None` for a token this module does not check: that is no verdict,
 /// and never a pass.
