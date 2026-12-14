@@ -201,11 +201,29 @@ func TestEveryWrittenAmountIsReadBack(t *testing.T) {
 	}
 }
 
-// A reading a written number cannot mean is not one.
-func TestImpossibleReadingsAreLeftOut(t *testing.T) {
-	assert.Equal(t, []int64{1500}, moneyAmounts("1,500 KRW", 0))
-	assert.Equal(t, []int64{1234500}, moneyAmounts("1,234.500 KWD", 3))
-	assert.Equal(t, []int64{1500}, moneyAmounts("max 1.5k KRW", 0))
-	assert.Contains(t, moneyAmounts("max 1.5000 KWD", 3), int64(1500))
-	assert.Equal(t, []int64{170000}, moneyAmounts("$1.7k", 2))
+// The whole set of readings, so that one a written number cannot mean shows.
+func TestAWrittenNumberHasOnlyItsReadings(t *testing.T) {
+	for _, c := range []struct {
+		decimals int
+		text     string
+		want     []int64
+	}{
+		{0, "1,500 KRW", []int64{1500}},
+		{0, "1,234,567 KRW", []int64{1234567}},
+		{0, "max 1.5k KRW", []int64{1500}},
+		{0, "max 1.234k KRW", []int64{1234, 1234000}},
+		{2, "$1,700", []int64{170000, 170}},
+		{2, "$1.7k", []int64{170000}},
+		{2, "$1,234,567", []int64{123456700}},
+		{2, "$1,234.50", []int64{123450}},
+		{3, "1.500 KWD", []int64{1500, 1500000}},
+		{3, "max 1.5000 KWD", []int64{1500}},
+		{3, "max 1.50000 KWD", []int64{1500}},
+		{3, "1,234,567 KWD", []int64{1234567000}},
+		{3, "1,234.500 KWD", []int64{1234500}},
+		{4, "max 1.50000 CLF", []int64{15000}},
+		{4, "1,234,567 CLF", []int64{12345670000}},
+	} {
+		assert.ElementsMatch(t, c.want, moneyAmounts(c.text, c.decimals), "%d %q", c.decimals, c.text)
+	}
 }

@@ -688,10 +688,25 @@ func TestARecordedTotalIsReadFromItsEmail(t *testing.T) {
 // KRW deal is 15 won, not 1500, and exempts no bound of 1500.
 func TestATotalWithNoCurrencyIsReadInTheDeals(t *testing.T) {
 	m := &merchantEmail{Raw: []byte("From: a@shop.example\r\nSubject: Your order\r\n\r\nTotal 15.00\r\n")}
-	won, _ := m.total("KRW")
+	won, currency := m.total("KRW")
 	require.NotNil(t, won)
-	assert.Equal(t, int64(15), *won)
-	usd, _ := m.total("USD")
+	assert.Equal(t, "15 KRW", formatMoney(*won, currency))
+	usd, currency := m.total("USD")
 	require.NotNil(t, usd)
 	assert.Equal(t, int64(1500), *usd)
+	assert.Empty(t, currency, "a two-decimal deal shows it as before")
+
+	// The report's charge row and the late receipt say it at that scale.
+	price, paid := int64(15), int64(20)
+	events := []sealedEvent{
+		{CapsuleID: "open", Event: dealEvent{Kind: "open", Open: &dealOpen{Terms: dealTerms{Currency: "KRW", PriceMinor: &price}}}},
+		{CapsuleID: "act", Event: dealEvent{Kind: "act", Act: &dealAct{Action: "pay", AmountMinor: &paid, Currency: "KRW"}}},
+		{CapsuleID: "email", Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{Email: m}}},
+	}
+	state, err := foldDeal(events)
+	require.NoError(t, err)
+	rows, _ := merchantReport(events, state)
+	require.Len(t, rows, 1)
+	assert.Equal(t, "15 KRW", rows[0].Charged)
+	assert.NotContains(t, lateReceiptLine(events, 2), "0.15")
 }

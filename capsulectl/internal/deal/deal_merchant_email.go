@@ -720,6 +720,11 @@ func (m *merchantEmail) total(dealCurrency string) (*int64, string) {
 		return m.Parsed.TotalMinor, m.Parsed.Currency
 	}
 	p := parseMerchantEmailIn(m.Raw, dealCurrency)
+	// A total read in the deal's currency says so where that is not two
+	// decimals, or it would be written back at the wrong scale.
+	if p.Currency == "" && currencyDecimals(dealCurrency) != 2 {
+		p.Currency = strings.ToUpper(dealCurrency)
+	}
 	return p.TotalMinor, p.Currency
 }
 

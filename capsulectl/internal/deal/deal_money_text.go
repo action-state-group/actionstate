@@ -20,10 +20,10 @@ import (
 // comma; then an optional k.
 var moneyNumber = regexp.MustCompile(`\d{1,3}(?:[,. '’\x{00a0}\x{202f}]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?`)
 
-// moneyNumberFine is moneyNumber for a currency of three or four decimals: up
-// to four decimal digits, longest match first.
+// moneyNumberFine is moneyNumber for a currency of three or four decimals: any
+// number of decimal digits, longest match first.
 var moneyNumberFine = func() *regexp.Regexp {
-	r := regexp.MustCompile(`\d{1,3}(?:[,. '’\x{00a0}\x{202f}]\d{3})+(?:[.,]\d{1,4})?|\d+(?:[.,]\d{1,4})?`)
+	r := regexp.MustCompile(`\d{1,3}(?:[,. '’\x{00a0}\x{202f}]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?`)
 	r.Longest()
 	return r
 }()
@@ -195,10 +195,10 @@ func utf8Start(b byte) bool { return b&0xC0 != 0x80 }
 
 // moneyReadings are the values in minor units a written number can mean, for
 // a currency of decimals decimals, times ten to the exp (3 for a written
-// "k"): the last comma or dot is the decimal mark when one or two digits follow
-// it (or, for three or four decimals, up to that many, or more that are only
-// extra zeros); a single mark with three digits after it is read both as a
-// thousands separator and as a decimal mark, where the currency has decimals.
+// "k"). The last comma or dot is the decimal mark when one or two digits follow
+// it, or, where the scale is over two, when it is written once and the digits
+// after it fit the scale, extra zeros aside. A mark before three digits can
+// also group thousands, so such a number can have two readings.
 func moneyReadings(num string, decimals, exp int) []int64 {
 	digitsOnly := func(s string) string {
 		var b strings.Builder
@@ -237,20 +237,22 @@ func moneyReadings(num string, decimals, exp int) []int64 {
 		return out
 	}
 	tail := num[mark+1:]
-	// One kind of mark ("1,700,000") may group thousands; two kinds
-	// ("1,234.500") end in a decimal mark.
-	grouped := !strings.Contains(num, ".") || !strings.Contains(num, ",")
+	// A decimal mark is written once; one kind of mark repeated ("1,234,567")
+	// groups thousands, and so does a mark before three digits when it is
+	// the only kind.
+	once := strings.Count(num, num[mark:mark+1]) == 1
+	grouping := len(tail) == 3 && (!strings.Contains(num, ".") || !strings.Contains(num, ","))
 	switch {
 	case len(tail) <= 2:
 		add(num[:mark], tail)
-	case decimals > 2 && (len(tail) <= decimals || strings.Trim(tail[decimals:], "0") == ""):
-		add(num[:mark], tail)
-		if len(tail) == 3 && grouped {
+	case scale > 2 && once && len(strings.TrimRight(tail, "0")) <= scale:
+		add(num[:mark], tail) // 1.500 KWD, 1.50000 KWD, 1.234k KRW
+		if grouping {
 			add(num, "")
 		}
-	case len(tail) == 3 && strings.Count(num, ".")+strings.Count(num, ",") == 1:
+	case grouping && once:
 		add(num, "") // 1,700 / 1.700: a thousands separator
-		if decimals > 0 {
+		if decimals == 2 {
 			add(num[:mark], tail[:2]) // or a decimal mark: 1.70
 		}
 	default:
