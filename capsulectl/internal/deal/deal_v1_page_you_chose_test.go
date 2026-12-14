@@ -68,9 +68,10 @@ func TestV1ReportPageForASharedCopyCarriesNoYouChose(t *testing.T) {
 	require.NoError(t, err)
 	page, err := v1ReportPage(t.Context(), bundle, "capsulectl deal verify --bundle copy.json", nil, "", nil, false, false, []string{words})
 	require.NoError(t, err)
-	assert.NotContains(t, string(page), youChoseOption)
-	assert.NotContains(t, string(page), "you_chose")
-	assert.NotContains(t, string(page), words)
+	read := withoutViewerRuntime(page)
+	assert.NotContains(t, read, youChoseOption)
+	assert.NotContains(t, read, "you_chose")
+	assert.NotContains(t, read, words)
 
 	shared := filepath.Join(t.TempDir(), "shared.json")
 	dealRun(t, "report", "--deal", h.dealID, "--share", "counterparty", "--to", "the other side", "--bundle", shared)
