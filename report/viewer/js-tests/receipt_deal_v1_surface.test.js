@@ -1448,8 +1448,9 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     // The page checks a countersignature itself, so it is the one row that is a pass of the page's own (#481).
     expect(filled).toBe("passed");
     expect(text).toMatch(
-      /^Acme Audit signed this record too · .+, by their clock$/,
+      /^Acme Audit signed this record too · key not tied to any record key in this file · .+, by their clock$/,
     );
+    expect(text).not.toMatch(/independent|anyone else/i);
     // AAC's classifier keeps fractions of a second; the row still passes, said to the second.
     const [fraction] = await state([
       { kind: "resolved", name: "Acme Audit", at: "2026-11-25T15:00:00.123Z" },
@@ -1466,9 +1467,12 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     expect(
       (await state([{ kind: "not-independent", name: null, at: null }]))[0],
     ).toBe("not_checked");
-    expect(
-      (await state([{ kind: "unresolved-signer", name: null, at: null }]))[0],
-    ).toBe("not_checked");
+    // A signer no list names is a key, never another party (#1482).
+    const unlisted = await state([
+      { kind: "unresolved-signer", name: null, at: null },
+    ]);
+    expect(unlisted).toEqual(["not_checked", "Countersigned by an unlisted key"]);
+    expect(unlisted[1]).not.toMatch(/independent|anyone else/i);
     expect(
       (await state([{ kind: "unverified", name: null, at: null }]))[0],
     ).toBe("not_checked");
