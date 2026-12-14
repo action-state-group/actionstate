@@ -25,6 +25,9 @@ Both state viewer 0.39.0: `ts/v0.39.0`, then `go/v0.39.0` on the commit that shi
 - #1501 fix(report): word the not-applicable status as "not applicable" (#1497)
 - #1503 feat(emitter): name wording-pack calendar and lane keys the report views do not read (#1499)
 - #1506 fix(card): accept a Result v0 out_of_scope claim, worded "out of scope" (#1502) (#1500)
+- #1509 build(pageruntime): refresh the shipped runtime at ea295428
+- #1508 fix(card): refuse a Result v0 claim whose reason breaks spec 4.4 (#1505)
+- #1511 fix(report): one meaning for "not applicable", "both conversations", countersign stamp wording, chip and tile layout (#1468)
 
 ## ts 0.38.0 and go 0.38.0 (2026-12-14)
 
