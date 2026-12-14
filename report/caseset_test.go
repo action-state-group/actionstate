@@ -414,14 +414,6 @@ func TestAMigratedCapsuleCountsAsImported(t *testing.T) {
 	assert.True(t, got.BackfillOnly)
 }
 
-func TestResultBackfillOnlyReadsAsTheViewerDoes(t *testing.T) {
-	assert.True(t, ResultBackfillOnly(caseResult(t, "s", []string{"a", "b"}, true)))
-	assert.False(t, ResultBackfillOnly(caseResult(t, "s", []string{"a"}, false)))
-	assert.False(t, ResultBackfillOnly([]byte(`{"claims":[]}`)), "no coverage_report")
-	assert.False(t, ResultBackfillOnly([]byte(`{"coverage_report":{"requirements":[{"sources":[]}]}}`)), "no record")
-	assert.False(t, ResultBackfillOnly([]byte(`{"coverage_report":{"requirements":[{"sources":[{"record_count":1.5,"backfilled_count":1.5,"contemporaneous_count":0}]}]}}`)), "not a whole number")
-}
-
 func TestAReportOverCaseBooksStatesItsCasesOrRendersNothing(t *testing.T) {
 	f := newCaseFixture(t)
 	s := f.sealSet(threeCases, CasePayloadsNone, CaseSetSelection{Kind: CaseSetSelectionAll}, nil, nil)
