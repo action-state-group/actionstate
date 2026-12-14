@@ -167,6 +167,50 @@ def test_only_a_seller_that_can_be_paid_gets_the_limit_words(monkeypatch, capsys
     assert two.endswith("GO: line. Within your limit of 500 msat for one order; your 7-day total is checked at payment.")
 
 
+@pytest.mark.parametrize("verdict,price,set_,over", [
+    ("GO", 1500, limits.Limits(per_order=1500), False),  # at the limit: within it, as within_limit says
+    ("GO", 1501, limits.Limits(per_order=1500), True),
+    ("GO", 2000, limits.Limits(per_order=1500, weekly=3000), True),
+    ("GO", 2000, limits.Limits(weekly=3000), False),  # no per-order limit of hers
+    ("GO", 2000, limits.Limits(), False),
+    ("LIMIT", 2000, limits.Limits(per_order=1500), False),  # not the pack's GO: its own line speaks
+    ("NO", 2000, limits.Limits(per_order=1500), False),
+])
+def test_a_go_over_her_per_order_limit_is_not_good_to_buy_1229(verdict, price, set_, over):
+    a = types.SimpleNamespace(verdict=verdict, price_msat=price)
+    line = screens.over_limit_line(a, set_)
+    assert bool(line) is over
+    if over:
+        assert line == (f"Needs your OK: this seller's history supports the order, but {screens.msat(price)} is over your "
+                        f"limit of {screens.msat(set_.per_order)} for one order, so the order would wait for your OK at payment.")
+        assert "Good to buy" not in line
+    assert "Needs your OK" not in "".join(screens.VERDICT_WORDS.values())  # her limit, not a fourth verdict of the pack's
+
+
+def test_ard_assess_says_needs_your_ok_for_a_go_over_her_limit_and_the_seller_stays_pickable_1229(monkeypatch):
+    """Run 4 of the hand run: the assessment must not say "Good to buy" for the order the payment step holds; the sealed
+    assessment is still GO, so ard_pick and the other-seller offer still allow it (the payment question is the gate)."""
+    import desktop_server as ds
+    import buyer
+    import pack as packs
+    s = type("S", (), {})()
+    s.entries = [{"id": "kestrel", "name": "Seller One", "commitment": {"key_id": "k"}, "offer": {"price_msat": 1000}},
+                 {"id": "alder", "name": "Seller Two", "commitment": {"key_id": "k"}, "offer": {"price_msat": 2000}}]
+    s.evidence = {e["id"]: buyer.Evidence(e["id"], card={"outcomes": {}}) for e in s.entries}
+    s.assessed, s.picked, s.maya, s.pack, s.deals = {}, {}, Book(), packs.starting(), []
+    limits.seal(s.maya, 1500, "Set your spending limit to 1,500 msat?\nAnswer: Set limit", "per_order")
+    monkeypatch.setattr(ds, "session", lambda: s)
+    monkeypatch.setattr(buyer, "assess", lambda m, ev, key, price, p: type("A", (), {
+        "verdict": "GO", "tier": None, "price_msat": price, "reasons": [], "cap_msat": None, "own": buyer.Own()})())
+    out = ds.ard_assess()
+    one = next(line for line in out.splitlines() if "Seller One" in line)
+    two = next(line for line in out.splitlines() if "Seller Two" in line)
+    assert "Good to buy" in one and "Needs your OK" not in one
+    assert "Needs your OK" in two and "Good to buy" not in two
+    assert ds.usable_other(s, "kestrel")  # Seller Two's sealed verdict is still GO: it can be picked
+    assert "said good to buy or needs your ok" in " ".join(ds._PAY.lower().split())
+
+
 def test_a_go_seller_with_an_open_dispute_gets_the_line_under_it(monkeypatch):
     """Codex on #443: through ard_assess itself, the open-disputes line follows a GO with open disputes on its card,
     and never a GO with none nor a seller that is not GO."""

@@ -308,6 +308,21 @@ def within_limit(price_msat: int, limits: Limits) -> str:
     return f" Within your limit of {msat(limits.per_order)} for one order; {week}"
 
 
+#: The prefix of a line for a seller the pack says GO whose price is over the person's own per-order limit (#1229). It is
+#: her limit speaking, not the pack's, so it is no fourth verdict word: the pack's three stay in :data:`VERDICT_WORDS`.
+OVER_LIMIT_PREFIX = "Needs your OK"
+
+
+def over_limit_line(a: Assessment, limits: Limits) -> str:
+    """The assessment line for a seller the pack says GO whose price is over the person's per-order limit, or "" for any
+    other. The verdict word "Good to buy" would be taken back by the next sentence (#1229), so this says what the next
+    step does instead; the sealed assessment stays GO, and the payment step asks her, which is the one gate."""
+    if a.verdict != "GO" or limits.per_order is None or a.price_msat <= limits.per_order:  # the test within_limit makes
+        return ""
+    return (f"{OVER_LIMIT_PREFIX}: this seller's history supports the order, but {msat(a.price_msat)} is over your limit of "
+            f"{msat(limits.per_order)} for one order, so the order would wait for your OK at payment.")  # Sherlock2's words (#1229)
+
+
 #: A hosted seller is a demo seller run by Action State (the twin's wording, DESIGN.md 3d; the real Sherlock2's review is owed after the
 #: end-to-end test). Its first deals are the sample history made before the guest run; its limit and its replacement are stated once here.
 HOSTED_GUEST_DEAL_LIMIT = 100
