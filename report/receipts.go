@@ -310,7 +310,21 @@ func checkReceiptBundle(deal string, r Receipt, modules []presentation.Manifest)
 	for _, module := range modules {
 		ids = append(ids, module.ID)
 	}
-	return refusef("receipts: the receipt bundle of deal %q is not one the page's receipt modules (%s) draw (its kind, extensions or root profile do not meet their requires and forbids, or two of them draw it)", deal, strings.Join(ids, ", "))
+	// Say which of the viewer's reasons applies: two modules drawing it, a
+	// module the runtime refused, or none matching.
+	why := "its kind, extensions or root profile do not meet their requires and forbids, or no module is for every audience in html"
+	var ambiguous *presentation.AmbiguityError
+	switch {
+	case errors.As(rerr, &ambiguous):
+		why = "two of them draw it (" + ambiguous.Error() + ")"
+	case len(resolved.Refused) > 0:
+		reasons := make([]string, 0, len(resolved.Refused))
+		for _, refusal := range resolved.Refused {
+			reasons = append(reasons, refusal.ID+": "+string(refusal.Reason))
+		}
+		why = "the page's runtime refuses a module that would draw it (" + strings.Join(reasons, ", ") + ")"
+	}
+	return refusef("receipts: the receipt bundle of deal %q is not one the page's receipt modules (%s) draw: %s", deal, strings.Join(ids, ", "), why)
 }
 
 // receiptScan is what scanReceipt finds in a receipt's text.

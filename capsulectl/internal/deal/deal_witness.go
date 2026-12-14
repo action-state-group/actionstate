@@ -17,8 +17,6 @@ func dealWitnessCommand() *cobra.Command {
 
 // DealDefaultWitnessInfo is dealWitnessCommand's output: the default witness
 // this build uses, its endpoint and its public key (never a seed or secret).
-// The witness is run by Action State, so it is not independent of the profile
-// that points at it (see DealDefaultWitness).
 func DealDefaultWitnessInfo() map[string]any {
 	return map[string]any{
 		"witness_endpoint":   DealDefaultWitness,

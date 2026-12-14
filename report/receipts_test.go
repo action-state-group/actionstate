@@ -491,7 +491,7 @@ func TestAReceiptOnlyAModuleForAnotherAudienceOrFormatDrawsIsRefused(t *testing.
 	audience.Audiences = []string{"auditor"}
 	err := checkReceiptBundle("d1", r, []presentation.Manifest{audience})
 	require.ErrorIs(t, err, ErrRefused)
-	assert.Contains(t, err.Error(), "draw")
+	assert.Contains(t, err.Error(), "no module is for every audience in html")
 	format := takesAny("m")
 	format.Formats = []presentation.Format{presentation.FormatFragment}
 	require.ErrorIs(t, checkReceiptBundle("d1", r, []presentation.Manifest{format}), ErrRefused)
@@ -532,4 +532,5 @@ func TestAReceiptOnlyAModuleTheRuntimeRefusesDrawsIsRefused(t *testing.T) {
 	future.RuntimeMin = "99.0.0"
 	err := checkReceiptBundle("d1", r, []presentation.Manifest{future})
 	require.ErrorIs(t, err, ErrRefused)
+	assert.Contains(t, err.Error(), "the page's runtime refuses a module that would draw it (m: ")
 }
