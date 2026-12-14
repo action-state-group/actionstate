@@ -723,39 +723,83 @@ func (s *dealSession) settlePayee(ctx context.Context, c *cobra.Command, in sett
 	if err != nil {
 		return libErr(err)
 	}
-	if !res.Again {
-		currency, err := s.legCurrency(ctx, st, in.dealID, int(res.Seq))
-		if err != nil {
+	// A settled leg says what arrived; a re-run says it again.
+	var received legAmount
+	if !res.Again || in.status == legSettled {
+		if received, err = s.legReceived(ctx, st, in.dealID, int(res.Seq)); err != nil {
 			return err
 		}
-		if _, err := s.creditRefund(ctx, in.dealID, book, events, res.Record, res.Digest, in.status, in.received, currency); err != nil {
+	}
+	if !res.Again {
+		if _, err := s.creditRefund(ctx, in.dealID, book, events, res.Record, res.Digest, in.status, in.received, received.AssetCode); err != nil {
 			return err
 		}
 	}
 	result := map[string]any{"deal_id": in.dealID, "record": xdealv1.TypeSettle, "leg": xdealv1.LegPayee, "status": in.status, "digest": res.Digest, "seq": res.Seq}
+	if in.status == legSettled {
+		amount, err := received.words()
+		if err != nil {
+			return fmt.Errorf("%w: the settlement member of record %d: %v", evidencebook.ErrCorrupt, res.Seq, err)
+		}
+		// The rail is the sealed record's, never the flag's.
+		key := "say.payment_received.amount"
+		if b, ok := settleOf(res.Record); ok && b.Rail == xdealv1.RailSimulated {
+			key = "say.payment_received.amount.simulated"
+		}
+		cli.Speak(result, s.p, func(w cli.Wording) cli.Narration { return line(w.Line(key, cli.V{"amount": amount})) })
+	}
 	return writePush(c, res.Pair, in.out, result)
 }
 
-// legCurrency is the currency of the leg at seq of the holder's book: its
-// settlement member's received amount's.
-func (s *dealSession) legCurrency(ctx context.Context, st *dealapi.Store, dealID string, seq int) (string, error) {
+// legAmount is a leg's amount as its settlement member seals it: atomic units
+// of the asset, at the asset's own scale.
+type legAmount struct {
+	Value      string `json:"value"`
+	AssetCode  string `json:"assetCode"`
+	AssetScale int    `json:"assetScale"`
+}
+
+// words is the amount as the card says money ("$0.50"). The card's formatter
+// reads two decimals, so a currency with another number of them (but JPY, and
+// BTC counted in msat) is said at its own scale ("1.500 KWD").
+func (a legAmount) words() (string, error) {
+	minor, err := strconv.ParseInt(a.Value, 10, 64)
+	if err != nil || minor < 0 || a.AssetScale < 0 || a.AssetScale > 18 {
+		return "", fmt.Errorf("received amount %q at scale %d", a.Value, a.AssetScale)
+	}
+	if a.AssetScale == 2 || a.AssetCode == "JPY" || a.AssetCode == msatCurrency {
+		return spokenMoney(minor, a.AssetCode), nil
+	}
+	unit := int64(1)
+	for range a.AssetScale {
+		unit *= 10
+	}
+	// The whole units, grouped as spokenMoney groups them.
+	text := strings.TrimPrefix(spokenMoney(minor/unit, "JPY"), "¥")
+	if frac := minor % unit; frac != 0 {
+		text += fmt.Sprintf(".%0*d", a.AssetScale, frac)
+	}
+	return text + " " + a.AssetCode, nil
+}
+
+// legReceived is what the leg at seq of the holder's book received: its
+// settlement member's amount.
+func (s *dealSession) legReceived(ctx context.Context, st *dealapi.Store, dealID string, seq int) (legAmount, error) {
 	d, err := st.Deal(ctx, dealID)
 	if err != nil || d == nil {
-		return "", err
+		return legAmount{}, err
 	}
 	member, err := st.SettlementAt(ctx, d, seq)
 	if err != nil {
-		return "", libErr(err)
+		return legAmount{}, libErr(err)
 	}
 	var m struct {
-		Received struct {
-			AssetCode string `json:"assetCode"`
-		} `json:"received"`
+		Received legAmount `json:"received"`
 	}
 	if err := json.Unmarshal(member, &m); err != nil {
-		return "", fmt.Errorf("%w: the settlement member of record %d: %v", evidencebook.ErrCorrupt, seq, err)
+		return legAmount{}, fmt.Errorf("%w: the settlement member of record %d: %v", evidencebook.ErrCorrupt, seq, err)
 	}
-	return m.Received.AssetCode, nil
+	return m.Received, nil
 }
 
 // ownSettleMember is the settlement member of the record at seq of the

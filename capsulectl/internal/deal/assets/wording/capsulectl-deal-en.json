@@ -289,6 +289,7 @@
     "say.open.first": "I'll keep our receipt for this, from your ask to the end.",
     "say.payment_received": "Payment received; it's on our receipt.",
     "say.payment_received.amount": "Payment received: {amount}.",
+    "say.payment_received.amount.simulated": "Payment received: {amount} (a simulated payment: no money moved).",
     "say.receipt.approvals.one": "You OK'd 1 thing on the way: {what}.",
     "say.receipt.approvals.other": "You OK'd {count} things on the way: {what}.",
     "say.receipt.done": "Done: {item}, {amount}.",

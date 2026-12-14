@@ -262,7 +262,8 @@ func TestARefundOnBothSides(t *testing.T) {
 		return n
 	}
 	assert.Equal(t, 0, credits(), "a pending refund returns nothing yet")
-	dealRun(t, append(base, "--status", "settled", "--supersedes", pending["digest"].(string), "--out", filepath.Join(t.TempDir(), "rs.json"))...)
+	rs := dealRun(t, append(base, "--status", "settled", "--supersedes", pending["digest"].(string), "--out", filepath.Join(t.TempDir(), "rs.json"))...)
+	assert.Equal(t, "Payment received: $45.", rs["say"], "a refund received is a payee leg too")
 	assert.Equal(t, 1, credits(), "settled: the money comes back once")
 	assert.Contains(t, v1Err(t, append(base, "--status", "settled", "--out", filepath.Join(t.TempDir(), "r2.json"))...), "already refunded")
 }
@@ -977,4 +978,70 @@ func TestAV1PayeeLightningSettleReadsThePreimageFromStandardInput(t *testing.T) 
 	out, err := invoke(t, preimage+"\n", append([]string{"--profile", "deal", "deal"}, lnReceived(h, hash, "--preimage-file", "-", "--received-to", node, "--out", leg)...)...)
 	require.NoError(t, err, out)
 	assert.Equal(t, 1, evidenceWith(t, h.dealID, preimage))
+}
+
+// A settled payee leg says what arrived, in the card's form; on the sealed
+// simulated rail it says no money moved, and another or a missing rail says
+// nothing about money (evidencebook#1861). Pending and failed stay silent,
+// and a re-run says the same line.
+func TestASettledPayeeLegSaysWhatWasReceived(t *testing.T) {
+	for rail, want := range map[string]string{
+		"":          "Payment received: $0.50.",
+		"lightning": "Payment received: $0.50.",
+		"simulated": "Payment received: $0.50 (a simulated payment: no money moved).",
+	} {
+		t.Run("rail="+rail, func(t *testing.T) {
+			h := agreedBoth(t, offerTo)
+			h.seller.act(t)
+			args := []string{"settle", "--deal", h.dealID, "--payment-ref-type", "ln.payment_hash", "--payment-ref", v1LnHash,
+				"--received", "50", "--receive-fee", "0"}
+			if rail != "" {
+				args = append(args, "--rail", rail)
+			}
+			silent := func(out map[string]any) {
+				assert.Equal(t, cli.VoiceSilent, out["voice"])
+				assert.NotContains(t, out, "say")
+			}
+			pending := dealRun(t, append(args, "--status", "pending", "--out", filepath.Join(t.TempDir(), "p.json"))...)
+			silent(pending)
+			failed := dealRun(t, append(args, "--status", "failed", "--supersedes", pending["digest"].(string), "--out", filepath.Join(t.TempDir(), "f.json"))...)
+			silent(failed)
+			settled := append(args, "--status", "settled", "--supersedes", failed["digest"].(string), "--out", filepath.Join(t.TempDir(), "s.json"))
+			first := dealRun(t, settled...)
+			assert.Equal(t, cli.VoiceLine, first["voice"])
+			assert.Equal(t, want, first["say"])
+			again := dealRun(t, settled...)
+			assert.Equal(t, first["digest"], again["digest"])
+			assert.Equal(t, want, again["say"])
+		})
+	}
+}
+
+// The amount is said as the card says it where the card's two decimals are
+// right, and at the currency's own scale where they are not.
+func TestAReceivedAmountIsSaidAtItsScale(t *testing.T) {
+	for _, c := range []struct {
+		value, asset string
+		scale        int
+		want         string
+	}{
+		{"50", "USD", 2, "$0.50"},
+		{"170000", "USD", 2, "$1,700"},
+		{"4470", "EUR", 2, "€44.70"},
+		{"4470", "CHF", 2, "44.70 CHF"},
+		{"1500", "JPY", 0, "¥1,500"},
+		{"1500", "KRW", 0, "1,500 KRW"},
+		{"1500", "KWD", 3, "1.500 KWD"},
+		{"1234000", "KWD", 3, "1,234 KWD"},
+		{"15005", "CLF", 4, "1.5005 CLF"},
+		{"4470", "BTC", 11, "4,470 msat"},
+	} {
+		got, err := legAmount{Value: c.value, AssetCode: c.asset, AssetScale: c.scale}.words()
+		require.NoError(t, err)
+		assert.Equal(t, c.want, got, "%s %s", c.value, c.asset)
+	}
+	for _, bad := range []legAmount{{Value: "", AssetCode: "USD", AssetScale: 2}, {Value: "-1", AssetCode: "USD", AssetScale: 2}, {Value: "1", AssetCode: "USD", AssetScale: 19}} {
+		_, err := bad.words()
+		assert.Error(t, err, "%+v", bad)
+	}
 }

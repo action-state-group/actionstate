@@ -1,0 +1,1 @@
+- `capsulectl-deal`: `deal settle` on an x-deal-v1 deal says "Payment received: {amount}." when what you received is settled, and adds "(a simulated payment: no money moved)" when the leg's sealed rail is `simulated` (#1861). The amount is said as the card says money, and a currency without two decimals at its own scale.
