@@ -233,10 +233,7 @@ func moneyReadings(num string, decimals, exp int) []int64 {
 	}
 	tail := num[mark+1:]
 	// A decimal reading states the number exactly: nothing but zeros past the
-	// scale ("$1,700" is also 1.70, "$1,234" is not 1.23). A thousands reading
-	// needs groups of three and one kind of mark ("1,234.500" is not 1234500).
-	once := strings.Count(num, num[mark:mark+1]) == 1
-	oneKind := !strings.Contains(num, ".") || !strings.Contains(num, ",")
+	// scale ("$1,700" is also 1.70, "$1,234" is not 1.23).
 	exact := len(strings.TrimRight(tail, "0")) <= scale
 	if len(tail) <= 2 {
 		if exact {
@@ -244,10 +241,26 @@ func moneyReadings(num string, decimals, exp int) []int64 {
 		}
 		return out
 	}
-	if once && exact && (scale > 0 || len(tail) > 3) {
+	// A thousands reading needs a first group of at most three digits, groups
+	// of three after it, and one separator: not "1700.500", "1,234.500" or
+	// "1 700.500". Groups that go on past the mark ("7,000 000") may differ.
+	nonDigit := func(r rune) bool { return r < '0' || r > '9' }
+	before := strings.FieldsFunc(num[:mark], nonDigit)
+	separators := strings.Map(func(r rune) rune {
+		if nonDigit(r) {
+			return r
+		}
+		return -1
+	}, num[:mark])
+	grouped := len(before[0]) <= 3 && thousandsGroups.MatchString(tail) &&
+		(!strings.Contains(num, ".") || !strings.Contains(num, ",")) &&
+		(strings.ContainsFunc(tail, nonDigit) || strings.Trim(separators, num[mark:mark+1]) == "")
+	once := strings.Count(num, num[mark:mark+1]) == 1
+	// A currency without decimals reads "1,000" as a thousand, not as one.
+	if once && exact && !(scale == 0 && grouped) {
 		add(num[:mark], tail) // 1.500 KWD, 1.234k, $1,234.500
 	}
-	if oneKind && thousandsGroups.MatchString(tail) {
+	if grouped {
 		add(num, "") // 1,234,567
 	}
 	return out
