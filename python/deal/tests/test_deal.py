@@ -489,7 +489,7 @@ PARITY = load(TESTDATA / "parity-vectors.json")
 
 
 def test_parity_corpus_sizes():
-    assert (len(PARITY["normalize"]), len(PARITY["check"]), len(PARITY["history"])) == (135, 137, 81)
+    assert (len(PARITY["normalize"]), len(PARITY["check"]), len(PARITY["history"])) == (135, 176, 81)
 
 
 @pytest.mark.parametrize("x", PARITY["normalize"], ids=[f"{x['kind']}:{x['raw']!r}" for x in PARITY["normalize"]])
@@ -679,3 +679,53 @@ def test_parity_vectors_hold_only_characters_the_running_unicode_assigns():
                 yield from texts(x)
     for t in texts(PARITY):
         assert all(unicodedata.category(c) != "Cn" for c in t), t
+
+
+_QWEN = "Qwen/Qwen2.5-0.5B-Instruct-GGUF@9217f5db/qwen2.5-0.5b-instruct-q4_k_m.gguf"
+
+
+@pytest.mark.parametrize("text,reason", [
+    (_QWEN, ""),
+    ("org/m@main/sub/dir/model.gguf", ""),
+    (f"{_QWEN} and {_QWEN}", ""),
+    ("m@rev/f.ext\x1cx", ""),
+    ("john@example/x.y", ""),
+    ("m@rev/f.ext\x1c/sub", ""),
+    ("m@rev/f.ext\u00a0/sub", ""),
+    ("m@rev/f.ext\u2028/sub", ""),
+    (f"{_QWEN} a@b.co", "raw email address"),
+    ("m@rev/f.ext a@b.co", "raw email address"),
+    ("a@b.co m@rev/f.ext", "raw email address"),
+    ("m@rev/f.ext@c.com", "raw email address"),
+    ("x@abc/y.z@c.com", "raw email address"),
+    ("a@gmail.com/x.y", "raw email address"),
+    ("m@rev/f.ext/", "raw email address"),
+    ("m@rev/f.ext/sub", "raw email address"),
+    ("m@rev//f.ext", "raw email address"),
+    ("m@rev/.gguf", "raw email address"),
+    ("m@/f.ext", "raw email address"),
+    ("m@12345678/f.ext", ""),
+    ("m@rev12345678/f.ext", ""),
+    ("m@rev/12345678.gguf", ""),
+    ("m@5550102044aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/f.gguf", ""),
+    ("call 555-0100 m@rev/f.ext", "raw phone number"),
+    ("m@rev/f.ext call 555-0100", "raw phone number"),
+    ("m12345678@rev/f.ext", "raw phone number"),
+    ("m@rev/f.ext/555-0100", "raw phone number"),
+    ("m@5550102044/f", "raw phone number"),
+    ("m@rev/model.gguf+1(202)555-0147", "raw phone number"),
+    ("m@sha256:" + "a" * 64 + "/202-555-0147.gguf", "raw phone number"),
+    ("m@rev/model.gguf202-555 0147", "raw phone number"),
+    ("m@rev/café.gguf", "raw email address"),
+    ("m@rev/f.ext,", "raw email address"),
+    ("m@rev/f.ext?x=1", "raw email address"),
+])
+def test_a_model_reference_is_not_an_email_address(text, reason):
+    # The vectors hold only the stage; this names the reason, as Go's TestModelRefScan does.
+    record = json.dumps({"x-deal-v0": {"canonicalization": "jcs"}, "body": {"text": text}})
+    with pytest.raises(deal.StageError) as e:
+        deal.encode(record, ())
+    if reason:
+        assert e.value.stage == "personal_data" and reason in e.value.detail
+    else:
+        assert e.value.stage == "schema"  # past the scans

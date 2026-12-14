@@ -282,6 +282,10 @@ _SCAN_DIGEST_LEN = len("sha256:") + 64
 _SCAN_DATE_TOKEN = re.compile(r"\(?\d{4}-\d{2}-\d{2}")
 _SCAN_NON_DIGIT = re.compile(r"\D")
 _SCAN_EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
+#: The run after an "@" up to white space, the next "@" or the end, and the shape of one that is a model reference.
+_SCAN_AT_TOKEN = re.compile(r"@[^\s@]+")
+_SCAN_REVISION = re.compile(r"[A-Za-z0-9_-]+")
+_SCAN_SEGMENT = re.compile(r"[A-Za-z0-9._-]+")
 _SCAN_WORDS = re.compile(r"[^a-z]+")
 #: Words that label or grade a counterparty; a record never carries them.
 _BANNED_WORDS = frozenset({
@@ -293,11 +297,42 @@ _BANNED_WORDS = frozenset({
 
 def _hide_digests(s: str) -> str:
     """Each sha256 digest in s, written sha256- or sha256: and 64 lowercase hex
-    digits, replaced with "_", which no phone match crosses: digits inside a
+    digits, replaced with as many "_" (so offsets in s still hold), which no phone
+    match crosses: digits inside a
     digest are not a phone number. A longer or shorter hex run, or one with an
     upper case digit, is left as it is."""
     return _SCAN_DIGEST.sub(
-        lambda m: "_" if len(m.group()) == _SCAN_DIGEST_LEN and m.group() == m.group().lower() else m.group(), s)
+        lambda m: "_" * len(m.group()) if len(m.group()) == _SCAN_DIGEST_LEN and m.group() == m.group().lower()
+        else m.group(), s)
+
+
+def _model_ref_spans(s: str) -> list[tuple[int, int]]:
+    """The spans in s of each model reference (see _hide_model_refs). A phone
+    match wholly inside one is digits of a revision or file name; a match that
+    starts before the "@" or runs past the token is scanned like any other."""
+    return [m.span() for m in _SCAN_AT_TOKEN.finditer(s) if _is_model_ref(m.group())]
+
+
+def _hide_model_refs(s: str) -> str:
+    """The "@revision/path/file.ext" of each model reference in s, as in
+    "Qwen/Qwen2.5-0.5B-Instruct-GGUF@9217f5db/qwen2.5-0.5b-q4.gguf", replaced
+    with "_" so the email scan does not read it as an address (the phone scan
+    uses _model_ref_spans). The whole run
+    after the "@" must have the shape: a revision of letters, digits, "_" and
+    "-" (no dot, so "a@gmail.com/x.y" stays an address), then "/" and non-empty
+    path segments of letters, digits, ".", "_" and "-" (so no "+", bracket or
+    space joins a phone number to the file name), the last with a dot between text. Text outside the token, a phone number
+    before the "@" included, is scanned as before."""
+    return _SCAN_AT_TOKEN.sub(lambda m: "_" if _is_model_ref(m.group()) else m.group(), s)
+
+
+def _is_model_ref(token: str) -> bool:
+    """Whether token, "@" and the run after it, is a revision, then "/" and
+    non-empty path segments, the last with a dot between text. Split by "/"
+    rather than one pattern, which backtracks quadratically on long segments."""
+    parts = token[1:].split("/")
+    return (len(parts) >= 2 and _SCAN_REVISION.fullmatch(parts[0]) is not None
+            and all(_SCAN_SEGMENT.fullmatch(p) for p in parts[1:]) and "." in parts[-1][1:-1])
 
 
 def _only_dates(m: str) -> bool:
@@ -316,12 +351,18 @@ def _stage_personal_data(doc: Any, local_values: list[str]) -> None:
     for path, s in strs:
         if _SCAN_EXEMPT.match(s):
             continue
+        refs, nxt = _model_ref_spans(s), 0
         for m in _SCAN_PHONE.finditer(_hide_digests(s)):
+            # Matches and spans both run in order, so the cursor only moves forward.
+            while nxt < len(refs) and refs[nxt][1] < m.end():
+                nxt += 1
+            if nxt < len(refs) and refs[nxt][0] <= m.start() and m.end() <= refs[nxt][1]:
+                continue
             if _only_dates(m.group()):
                 continue
             if len(_SCAN_NON_DIGIT.sub("", m.group())) >= 7:
                 raise StageError(STAGE_PERSONAL_DATA, f"raw phone number at {path}")
-        if _SCAN_EMAIL.search(s):
+        if _SCAN_EMAIL.search(_hide_model_refs(s)):
             raise StageError(STAGE_PERSONAL_DATA, f"raw email address at {path}")
         low = fold(s)
         for raw in local_values:
