@@ -39,10 +39,13 @@
   var VALID_TIERS = ["recomputed", "judged"];
   var VALID_GRADES = ["self-attested", "witnessed", "countersigned"];
   var VALID_SUFFICIENCY = ["SATISFIED", "GAP", "INSUFFICIENT", "UNKNOWN"];
-  var VALID_VERDICTS = ["met", "not_met", "not_evaluable"];
-  var BUCKET_KEYS = ["met", "not_met", "not_evaluable"];
+  var VALID_VERDICTS = ["met", "not_met", "not_evaluable", "out_of_scope"];
+  // out_of_scope is the fourth bucket, present only where a claim carries the
+  // contract's switch (spec 4.2); the three base buckets are always shown.
+  var BASE_BUCKET_KEYS = ["met", "not_met", "not_evaluable"];
+  var BUCKET_KEYS = BASE_BUCKET_KEYS.concat(["out_of_scope"]);
   // What a reader sees for each bucket; the key itself stays on the row as data-bucket.
-  var BUCKET_LABELS = { met: "Met", not_met: "Not met", not_evaluable: "Could not decide" };
+  var BUCKET_LABELS = { met: "Met", not_met: "Not met", not_evaluable: "Could not decide", out_of_scope: "Out of scope (did not arise)" };
   var WITHHELD_LIKE = { WITHHELD: 1, NOT_COMMITTED: 1 };
 
   // Claim types (schema $defs/ClaimType, PROPOSED against the 2026-09-25
@@ -229,15 +232,38 @@
     }
     if (!isDigestRefArray(claim.evidence)) issues.push("evidence[] missing or not all digest-refs (SHA-256, 64 lowercase hex)");
     if (!Array.isArray(claim.proofs)) issues.push("proofs[] missing");
-    // The binding rule (spec section 1): verdict met/not_met only when
-    // sufficiency is SATISFIED; otherwise verdict must be not_evaluable.
+    // The binding rule (spec section 1): verdict met/not_met/out_of_scope only
+    // when sufficiency is SATISFIED; otherwise verdict must be not_evaluable.
     if (VALID_SUFFICIENCY.indexOf(claim.sufficiency) !== -1 && VALID_VERDICTS.indexOf(claim.verdict) !== -1) {
       if (claim.sufficiency === "SATISFIED") {
         if (claim.verdict === "not_evaluable") {
-          issues.push("verdict is not_evaluable but sufficiency is SATISFIED (must be met or not_met)");
+          issues.push("verdict is not_evaluable but sufficiency is SATISFIED (must be met, not_met or out_of_scope)");
         }
       } else if (claim.verdict !== "not_evaluable") {
         issues.push("verdict is " + claim.verdict + " but sufficiency is not SATISFIED (must be not_evaluable)");
+      }
+    }
+    // Spec 4.2: the switch is the literal true (absent means not allowed;
+    // there is no false), and an out_of_scope verdict needs it, a requirement
+    // claim, and a carrier status other than NOT_APPLICABLE.
+    if (claim.out_of_scope_allowed !== undefined && claim.out_of_scope_allowed !== true) {
+      issues.push("out_of_scope_allowed must be true when present (absent means not allowed)");
+    }
+    if (claim.applies_from !== undefined && !isCalendarDate(claim.applies_from)) {
+      issues.push("applies_from must be a calendar date (YYYY-MM-DD)");
+    }
+    if (claim.verdict === "out_of_scope") {
+      if (claim.reason !== undefined) {
+        issues.push("an out_of_scope claim carries no reason (spec 4.4)");
+      }
+      if (claim.out_of_scope_allowed !== true) {
+        issues.push("verdict is out_of_scope but the claim does not carry out_of_scope_allowed: true");
+      }
+      if (claimType(claim) !== "requirement") {
+        issues.push("verdict is out_of_scope on a " + claimType(claim) + " claim (only a requirement claim may be out of scope)");
+      }
+      if (claim.presentation && claim.presentation.status === "NOT_APPLICABLE") {
+        issues.push("verdict is out_of_scope but the claim's status is NOT_APPLICABLE (an exclusion, not a judged outcome)");
       }
     }
     var presentation = claim.presentation;
@@ -283,22 +309,36 @@
   // row. This also means a tampered claim (e.g. its tier stripped) makes the
   // recomputed coverage disagree with the stated aggregate, doubly flagging
   // the tamper: the claim's own refusal row, AND the aggregate mismatch.
-  function recompute(claims) {
+  // Spec 4.3: a claim whose applies_from is after the as-of date (the
+  // Result's applicability_as_of, else the UTC date of generated_at) is later:
+  // it keeps its own verdict as readiness but is in no bucket and in neither
+  // evaluated_population nor unknown_count; coverage.not_yet_in_force counts
+  // it. One reading with the panels (result_v0_panels.js).
+  var isLater = window.CapsuleViewerResultPanels.isLater;
+  var isCalendarDate = window.CapsuleViewerResultPanels.isCalendarDate;
+
+  function recompute(claims, asOf) {
+    // out_of_scope appears only once a claim lands in it (spec 4.2: the key is absent otherwise).
     var buckets = { met: [], not_met: [], not_evaluable: [] };
     var unknownCount = 0;
+    var notYetInForce = 0;
     var byId = {};
     var wellFormedCount = 0;
     claims.forEach(function (claim) {
       var issues = claimIssues(claim);
       if (issues.length > 0) return;
+      if (isLater(claim, asOf)) {
+        notYetInForce += 1;
+        return;
+      }
       wellFormedCount += 1;
       byId[claim.id] = claim;
-      buckets[claim.verdict].push(claim.id);
+      (buckets[claim.verdict] = buckets[claim.verdict] || []).push(claim.id);
       if (claim.sufficiency === "UNKNOWN") unknownCount += 1;
     });
     return {
       buckets: buckets,
-      coverage: { evaluated_population: wellFormedCount, unknown_count: unknownCount },
+      coverage: { evaluated_population: wellFormedCount, unknown_count: unknownCount, not_yet_in_force: notYetInForce },
       byId: byId,
     };
   }
@@ -317,6 +357,77 @@
   // well-formed) claims list -- spec section 4's normative "a conforming
   // verifier MUST check" that a bucket id names a claim that exists with
   // the matching verdict.
+  // Spec 4.2 cross-claim rules the Result alone can check: every claim of one
+  // requirement (contract_ref, requirement_ref) carries the same switch value,
+  // and aggregate.buckets.out_of_scope is present exactly when any claim
+  // carries the switch. Presence is checked apart from membership: an absent
+  // bucket and an unauthorized empty one both compare equal to [] otherwise.
+  function anySwitch(claims) {
+    return claims.some(function (c) { return c && typeof c === "object" && c.out_of_scope_allowed !== undefined; });
+  }
+
+  function switchDiagnostics(claims, statedBuckets) {
+    var lines = [];
+    var bySwitch = {};
+    claims.forEach(function (c) {
+      if (!c || typeof c !== "object") return;
+      var key = c.contract_ref + " / " + c.requirement_ref;
+      var seen = bySwitch[key] || (bySwitch[key] = { on: 0, off: 0, dates: {} });
+      if (c.out_of_scope_allowed !== undefined) seen.on += 1; else seen.off += 1;
+      seen.dates[String(c.applies_from)] = true;
+    });
+    Object.keys(bySwitch).forEach(function (key) {
+      if (bySwitch[key].on && bySwitch[key].off) {
+        lines.push("requirement " + key + ": its claims disagree on out_of_scope_allowed (every claim of one requirement must carry the same value)");
+      }
+      if (Object.keys(bySwitch[key].dates).length > 1) {
+        lines.push("requirement " + key + ": its claims disagree on applies_from (every claim of one requirement must carry the same date)");
+      }
+    });
+    var has = Object.prototype.hasOwnProperty.call(statedBuckets || {}, "out_of_scope");
+    var needs = anySwitch(claims);
+    if (needs && !has) lines.push("aggregate.buckets.out_of_scope is missing but a claim carries out_of_scope_allowed");
+    if (!needs && has) lines.push("aggregate.buckets.out_of_scope is present but no claim carries out_of_scope_allowed");
+    return lines;
+  }
+
+  // Spec 4.3's document-level rules: generated_at is an RFC 3339 date-time
+  // when any claim is dated or applicability_as_of is present, and
+  // applicability_as_of is a calendar date not after generated_at's UTC date.
+  function applicabilityDiagnostics(record, claims) {
+    var lines = [];
+    var panels = window.CapsuleViewerResultPanels;
+    var info = panels.applicability(record);
+    var dated = claims.some(function (c) { return c && typeof c === "object" && c.applies_from !== undefined; });
+    if ((dated || info.stated !== undefined) && info.generated === null) {
+      lines.push("generated_at must be an RFC 3339 date-time with an offset when a claim carries applies_from or applicability_as_of is present");
+    }
+    if (info.stated !== undefined) {
+      if (!isCalendarDate(info.stated)) lines.push("applicability_as_of must be a calendar date (YYYY-MM-DD)");
+      else if (info.generated !== null && info.stated > info.generated) {
+        lines.push("applicability_as_of " + info.stated + " is after the UTC date of generated_at " + info.generated);
+      }
+    }
+    return lines;
+  }
+
+  // A stated bucket is a list of non-empty claim ids; anything else is shown
+  // as a defect and read as empty, never allowed to break the card.
+  function cleanBuckets(stated) {
+    var clean = {};
+    var lines = [];
+    Object.keys(stated).forEach(function (key) {
+      var ids = stated[key];
+      if (Array.isArray(ids) && ids.every(isNonEmptyString)) {
+        clean[key] = ids;
+      } else {
+        clean[key] = [];
+        lines.push("bucket \"" + key + "\" is not a list of claim ids");
+      }
+    });
+    return { buckets: clean, lines: lines };
+  }
+
   function bucketDiagnostics(allClaimsById, statedBuckets) {
     var lines = [];
     BUCKET_KEYS.forEach(function (key) {
@@ -383,7 +494,23 @@
     return row;
   }
 
-  function renderCoverage(helpers, statedCoverage, recomputedCoverage) {
+  // The as-of date whenever any claim is dated; both dates, each labeled, when
+  // the document carries applicability_as_of (spec 4.3). A producer's statement,
+  // not verified here.
+  function applicabilityLines(record, claims, info) {
+    var lines = [];
+    var dated = claims.some(function (c) { return c && typeof c === "object" && c.applies_from !== undefined; });
+    var shown = function (v) { return v === null || v === undefined ? "(not a valid date)" : String(v); };
+    if (info.stated !== undefined) {
+      lines.push("As-of date: " + shown(isCalendarDate(info.stated) ? info.stated : null) + " (the producer's statement; not verified here)");
+      lines.push("Result generated (UTC date): " + shown(info.generated) + " (as the Result states it; not verified here)");
+    } else if (dated) {
+      lines.push("As-of date: " + shown(info.asOf) + " (the Result's own generated date, as it states it; not verified here)");
+    }
+    return lines;
+  }
+
+  function renderCoverage(helpers, statedCoverage, recomputedCoverage, dateLines) {
     var wrap = helpers.el("div", "rv0-coverage");
     wrap.appendChild(helpers.el("h3", "rv0-section-title", "Coverage"));
     var evaluatedOk = statedCoverage.evaluated_population === recomputedCoverage.evaluated_population;
@@ -402,15 +529,25 @@
     wrap.appendChild(
       statLine(helpers, "Unresolved (unknown)", statedCoverage.unknown_count, recomputedCoverage.unknown_count, unknownOk)
     );
+    // Spec 4.3: required when any claim is later, absent otherwise.
+    var stated = statedCoverage.not_yet_in_force;
+    var later = recomputedCoverage.not_yet_in_force;
+    if (stated !== undefined || later > 0) {
+      var laterOk = later > 0 ? stated === later : stated === undefined;
+      wrap.appendChild(statLine(helpers, "Not yet in force", stated === undefined ? "(missing)" : stated, later, laterOk));
+    }
+    // Spec 4.3: the date "in force" is judged against, labeled as copied, never as verified.
+    dateLines.forEach(function (line) { wrap.appendChild(helpers.el("div", "rv0-stat rv0-applicability", line)); });
     return wrap;
   }
 
-  function renderBuckets(helpers, statedBuckets, recomputedBuckets, diagnostics) {
+  function renderBuckets(helpers, statedBuckets, recomputedBuckets, diagnostics, showOutOfScope) {
     var wrap = helpers.el("div", "rv0-buckets");
     wrap.appendChild(helpers.el("h3", "rv0-section-title", "Buckets"));
     BUCKET_KEYS.forEach(function (key) {
+      if (key === "out_of_scope" && !showOutOfScope) return;
       var stated = (statedBuckets && statedBuckets[key]) || [];
-      var recomputed = recomputedBuckets[key];
+      var recomputed = recomputedBuckets[key] || [];
       var ok = sameIdSet(stated, recomputed);
       var row = helpers.el("div", "rv0-bucket");
       row.setAttribute("data-bucket", key);
@@ -749,7 +886,7 @@
   }
 
   // The verdict and how much evidence stood behind it, in words; a value the table does not know is shown as written.
-  var VERDICT_WORDS = { met: "met", not_met: "not met", not_evaluable: "could not decide" };
+  var VERDICT_WORDS = { met: "met", not_met: "not met", not_evaluable: "could not decide", out_of_scope: "out of scope" };
   var SUFFICIENCY_WORDS = { SATISFIED: "enough", INSUFFICIENT: "not enough", GAP: "something missing", UNKNOWN: "unknown" };
   function plainWord(table, value) {
     return Object.prototype.hasOwnProperty.call(table, value) ? table[value] : String(value);
@@ -779,7 +916,7 @@
     return row;
   }
 
-  function renderClaim(helpers, claim, byDigest, retiredSpelling) {
+  function renderClaim(helpers, claim, byDigest, retiredSpelling, laterAsOf) {
     var row = helpers.el("div", "rv0-claim");
     var head = helpers.el("div", "rv0-claim-head");
     head.appendChild(helpers.el("span", "rv0-claim-id", claim.id));
@@ -799,6 +936,15 @@
     var verdictLine = helpers.el("div", "rv0-verdict-line", verdictWords(claim));
     verdictLine.setAttribute("data-sufficiency", claim.sufficiency);
     row.appendChild(verdictLine);
+    if (laterAsOf && isLater(claim, laterAsOf)) {
+      row.appendChild(
+        helpers.el(
+          "div",
+          "rv0-later",
+          "Applies from " + claim.applies_from + " (copied from the contract; not verified here), which is after the as-of date " + laterAsOf + ", so it is not yet in force. It is shown for readiness only and is not counted."
+        )
+      );
+    }
     if (retiredSpelling) {
       row.appendChild(
         helpers.el(
@@ -827,11 +973,18 @@
       excluded_not_applicable: "(missing)",
       unknown_count: "(missing)",
     };
-    var statedBuckets = readBuckets(aggregate.buckets || {});
+    // Validate before the retired-spelling alias merge, which would otherwise
+    // turn a scalar into a list.
+    var cleaned = cleanBuckets(aggregate.buckets && typeof aggregate.buckets === "object" ? aggregate.buckets : {});
+    var statedBuckets = readBuckets(cleaned.buckets);
+    var info = window.CapsuleViewerResultPanels.applicability(record);
 
     var allClaimsById = indexAllClaims(claims);
-    var recomputed = recompute(claims);
-    var diagnostics = bucketDiagnostics(allClaimsById, statedBuckets);
+    var recomputed = recompute(claims, info.asOf);
+    var diagnostics = cleaned.lines
+      .concat(bucketDiagnostics(allClaimsById, statedBuckets))
+      .concat(switchDiagnostics(claims, statedBuckets))
+      .concat(applicabilityDiagnostics(record, claims));
     // The records the entry carries beside the Result (result_v0.py's
     // `records=`): what a close claim's state is recomputed from. Absent
     // means every close state is producer-asserted, and says so.
@@ -849,9 +1002,9 @@
     if (!aggregate.coverage) {
       wrap.appendChild(helpers.el("div", "rv0-diagnostic", "✗ aggregate has no coverage statement -- refusing to summarize without one"));
     } else {
-      wrap.appendChild(renderCoverage(helpers, statedCoverage, recomputed.coverage));
+      wrap.appendChild(renderCoverage(helpers, statedCoverage, recomputed.coverage, applicabilityLines(record, claims, info)));
     }
-    wrap.appendChild(renderBuckets(helpers, statedBuckets, recomputed.buckets, diagnostics));
+    wrap.appendChild(renderBuckets(helpers, statedBuckets, recomputed.buckets, diagnostics, anySwitch(claims) || Object.prototype.hasOwnProperty.call(statedBuckets, "out_of_scope")));
 
     var claimsWrap = helpers.el("div", "rv0-claims");
     claimsWrap.appendChild(helpers.el("h3", "rv0-section-title", "Claims"));
@@ -863,7 +1016,7 @@
       var row;
       if (issues.length) row = renderClaimRefusal(helpers, claim, issues);
       else if (!isKnownClaimType(claim)) row = renderClaimUnrecognized(helpers, claim);
-      else row = renderClaim(helpers, claim, byDigest, retiredSpelling);
+      else row = renderClaim(helpers, claim, byDigest, retiredSpelling, info.asOf);
       claimsWrap.appendChild(row);
     });
     wrap.appendChild(claimsWrap);

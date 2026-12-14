@@ -197,6 +197,7 @@ VERDICTS: dict[str, tuple[str, str]] = {
     "met": ("met", "positive"),
     "not_met": ("not met", "negative"),
     "not_evaluable": ("not evaluable", "neutral"),
+    "out_of_scope": ("out of scope", "neutral"),
 }
 # A retired spelling a reader still accepts, and the verdict it reads as.
 RETIRED_VERDICT_SPELLINGS: dict[str, str] = {"insufficient_evidence": "not_evaluable"}

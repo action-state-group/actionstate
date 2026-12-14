@@ -65,12 +65,21 @@ def test_disclosure_badge_refuses_any_other_state_visibly(state):
 
 @pytest.mark.parametrize(
     ("verdict", "canonical", "label"),
-    [("met", "met", "met"), ("not_met", "not_met", "not met"), ("not_evaluable", "not_evaluable", "not evaluable")],
+    [
+        ("met", "met", "met"),
+        ("not_met", "not_met", "not met"),
+        ("not_evaluable", "not_evaluable", "not evaluable"),
+        ("out_of_scope", "out_of_scope", "out of scope"),
+    ],
 )
 def test_verdict_pill_shows_the_verdict_given(verdict, canonical, label):
     html = verdict_pill(verdict)
     assert f'data-verdict="{canonical}"' in html and f">{label}</span>" in html
     assert "title=" not in html
+
+
+def test_out_of_scope_pill_keeps_a_neutral_tone():
+    assert 'cv-tone--neutral' in verdict_pill("out_of_scope")
 
 
 def test_verdict_pill_reads_the_retired_spelling_as_not_evaluable_and_says_so():

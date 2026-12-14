@@ -30,7 +30,7 @@
     throw new Error("result_v0_panels.js: no window");
   }
 
-  var VERDICTS = ["met", "not_met", "not_evaluable"];
+  var VERDICTS = ["met", "not_met", "not_evaluable", "out_of_scope"];
 
   // The retired spelling of not_evaluable that results sealed before the
   // vocabulary settled may carry. Read as an alias so a sealed result still
@@ -108,7 +108,7 @@
   }
 
   function emptyCounts() {
-    return { met: 0, not_met: 0, not_evaluable: 0 };
+    return { met: 0, not_met: 0, not_evaluable: 0, out_of_scope: 0 };
   }
 
   function raisesTo(epistemicType) {
@@ -156,9 +156,49 @@
     return out;
   }
 
-  function countVerdicts(claims) {
+  // Spec 4.3 applicability, one reading for the card and these panels. A date
+  // is a real calendar date from year 0001 on (YYYY-MM-DD, ASCII digits).
+  function isCalendarDate(v) {
+    var m = typeof v === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(v) : null;
+    if (!m || m[1] === "0000") return false;
+    var d = new Date(Date.UTC(2000, Number(m[2]) - 1, Number(m[3])));
+    d.setUTCFullYear(Number(m[1]));
+    return d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]);
+  }
+
+  // The UTC calendar date of an RFC 3339 date-time with an offset (no leap
+  // second, hour at most 23); null when it is not one.
+  function utcDateOf(stamp) {
+    var m = typeof stamp === "string"
+      ? /^(\d{4}-\d{2}-\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:[Zz]|([+-])(\d{2}):(\d{2}))$/.exec(stamp)
+      : null;
+    if (!m || !isCalendarDate(m[1]) || Number(m[2]) > 23 || Number(m[3]) > 59 || Number(m[4]) > 59) return null;
+    if (m[5] && (Number(m[6]) > 23 || Number(m[7]) > 59)) return null;
+    var t = new Date(stamp);
+    if (isNaN(t.getTime())) return null;
+    var iso = t.toISOString();
+    // UTC years 0001 to 9999 only: an offset can carry year 0001 back to 0000.
+    return /^[+-]/.test(iso) || iso.slice(0, 4) === "0000" ? null : iso.slice(0, 10);
+  }
+
+  // The as-of date: applicability_as_of when it is a calendar date, otherwise
+  // the UTC date of generated_at; null when neither reads. `generated` is the
+  // latter on its own.
+  function applicability(result) {
+    var generated = isObject(result) ? utcDateOf(result.generated_at) : null;
+    var stated = isObject(result) ? result.applicability_as_of : undefined;
+    var asOf = isCalendarDate(stated) ? stated : stated === undefined ? generated : null;
+    return { asOf: asOf, generated: generated, stated: stated };
+  }
+
+  function isLater(claim, asOf) {
+    return !!asOf && isObject(claim) && isCalendarDate(claim.applies_from) && claim.applies_from > asOf;
+  }
+
+  // Later claims keep their own verdict as readiness: they are in no count.
+  function countVerdicts(claims, asOf) {
     var counts = emptyCounts();
-    claims.forEach(function (c) { counts[c.verdict] += 1; });
+    claims.forEach(function (c) { if (!isLater(c, asOf)) counts[c.verdict] += 1; });
     return counts;
   }
 
@@ -299,6 +339,7 @@
     out.diagnostics = checked.diagnostics;
     out.summary = { stated: isObject(report.summary) ? report.summary : null, recomputed: checked.summary };
     var parts = partitionClaims(result, out.contract_ref);
+    var asOf = applicability(result).asOf;
     out.foreign_claims = parts.foreign;
     out.unjoinable_claims = parts.unjoinable;
     var covered = {};
@@ -312,7 +353,7 @@
         statement: req && isNonEmptyString(req.statement) ? req.statement : null,
         status: row.status,
         sufficiency: row.sufficiency,
-        counts: countVerdicts(rowClaims),
+        counts: countVerdicts(rowClaims, asOf),
         sources: arr(row.sources).filter(isObject).map(function (s) {
           return {
             source: s.source,
@@ -440,13 +481,14 @@
       reqs = {};
     }
     var parts = partitionClaims(result, out.contract_ref);
+    var asOf = applicability(result).asOf;
     out.foreign_claims = parts.foreign;
     out.unjoinable_claims = parts.unjoinable;
     var groups = {};
     var order = [];
     list.forEach(function (item) {
       var claims = parts.byRequirement[item.id] || [];
-      var counts = countVerdicts(claims);
+      var counts = countVerdicts(claims, asOf);
       var req = reqs[item.id];
       var node = {
         requirement_ref: item.id,
@@ -487,6 +529,10 @@
     obligationTree: obligationTree,
     raisesTo: raisesTo,
     epistemicTypeOf: epistemicTypeOf,
+    isCalendarDate: isCalendarDate,
+    utcDateOf: utcDateOf,
+    applicability: applicability,
+    isLater: isLater,
     RAISES_TO: JSON.parse(JSON.stringify(RAISES_TO)),
   };
 })();
