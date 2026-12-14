@@ -141,11 +141,12 @@ func hasMerchantEmail(events []sealedEvent) bool {
 // to set it beside (only a limit is not an approval of an amount).
 func lateReceiptLine(events []sealedEvent, i int) string {
 	m := events[i].Event.Evidence.Email
-	if m.Parsed.TotalMinor == nil {
-		return ""
-	}
 	state, err := foldDeal(events[:i])
 	if err != nil {
+		return ""
+	}
+	total, totalCurrency := m.total(state.terms.Currency)
+	if total == nil {
 		return ""
 	}
 	approved, currency, _, _, limit := approvedAmount(events[:i], state)
@@ -153,9 +154,9 @@ func lateReceiptLine(events []sealedEvent, i int) string {
 		return ""
 	}
 	line := "The merchant's confirmation arrived. It matches what you approved."
-	sameCurrency := m.Parsed.Currency == "" || currency == "" || strings.EqualFold(m.Parsed.Currency, currency)
-	if !sameCurrency || *m.Parsed.TotalMinor != *approved {
-		line = fmt.Sprintf("The merchant's confirmation arrived. It differs: you approved %s; their confirmation says %s.", formatMoney(*approved, currency), formatMoney(*m.Parsed.TotalMinor, m.Parsed.Currency))
+	sameCurrency := totalCurrency == "" || currency == "" || strings.EqualFold(totalCurrency, currency)
+	if !sameCurrency || *total != *approved {
+		line = fmt.Sprintf("The merchant's confirmation arrived. It differs: you approved %s; their confirmation says %s.", formatMoney(*approved, currency), formatMoney(*total, totalCurrency))
 	}
 	if !(m.DKIM.Result == "pass" && m.DKIM.Merchant) {
 		line += " (This copy is not confirmed by the merchant's signature.)"

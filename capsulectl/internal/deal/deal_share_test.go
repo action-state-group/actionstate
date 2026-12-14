@@ -688,3 +688,33 @@ func TestDealShareStepLineOfAHiddenStep(t *testing.T) {
 		assert.Equal(t, "A record kept for the user only (withheld)", step["line"])
 	}
 }
+
+// A shared copy keeps the amounts it writes in a currency without two
+// decimals: they are money, not a code (evidencebook#1863).
+func TestASharedCopyKeepsScaledAmounts(t *testing.T) {
+	for _, currency := range []string{"KRW", "KWD", "CLF", "USD"} {
+		events := plantedEvents()
+		amount := int64(150000)
+		events[0].Event.Open.Terms.Currency = currency
+		events = append(events, sealedEvent{Event: dealEvent{Kind: "act", Act: &dealAct{Action: "pay", AmountMinor: &amount, Currency: currency}}})
+		p := dealPrivateValues(events)
+		for _, text := range []string{"About to pay " + formatMoney(amount, currency), "About to pay " + spokenMoney(amount, currency)} {
+			assert.Equal(t, text, p.scrub(text), currency)
+			assert.NoError(t, dealPageGate(gatePage(t, text), events), "%s %q", currency, text)
+		}
+	}
+}
+
+// Each amount is public in its own currency's form: a $15.00 payment on a KRW
+// deal does not make the bare number 1500 public.
+func TestAPublicAmountIsStatedInItsOwnCurrency(t *testing.T) {
+	amount := int64(1500)
+	events := plantedEvents()
+	events[0].Event.Open.Terms.Currency = "KRW"
+	events[0].Event.Open.Terms.PriceMinor = nil
+	events = append(events, sealedEvent{Event: dealEvent{Kind: "act", Act: &dealAct{Action: "pay", AmountMinor: &amount, Currency: "USD"}}})
+	public := dealPublicAmounts(events)
+	assert.True(t, public["15.00"])
+	assert.True(t, public["15"])
+	assert.False(t, public["1500"])
+}

@@ -262,7 +262,8 @@ func TestARefundOnBothSides(t *testing.T) {
 		return n
 	}
 	assert.Equal(t, 0, credits(), "a pending refund returns nothing yet")
-	dealRun(t, append(base, "--status", "settled", "--supersedes", pending["digest"].(string), "--out", filepath.Join(t.TempDir(), "rs.json"))...)
+	rs := dealRun(t, append(base, "--status", "settled", "--supersedes", pending["digest"].(string), "--out", filepath.Join(t.TempDir(), "rs.json"))...)
+	assert.Equal(t, "Payment received: $45.", rs["say"], "a refund received is a payee leg too")
 	assert.Equal(t, 1, credits(), "settled: the money comes back once")
 	assert.Contains(t, v1Err(t, append(base, "--status", "settled", "--out", filepath.Join(t.TempDir(), "r2.json"))...), "already refunded")
 }
@@ -977,4 +978,114 @@ func TestAV1PayeeLightningSettleReadsThePreimageFromStandardInput(t *testing.T) 
 	out, err := invoke(t, preimage+"\n", append([]string{"--profile", "deal", "deal"}, lnReceived(h, hash, "--preimage-file", "-", "--received-to", node, "--out", leg)...)...)
 	require.NoError(t, err, out)
 	assert.Equal(t, 1, evidenceWith(t, h.dealID, preimage))
+}
+
+// A settled payee leg says what arrived, in the card's form; on the sealed
+// simulated rail it says no money moved, and another or a missing rail says
+// nothing about money (evidencebook#1861). Pending and failed stay silent,
+// and a re-run says the same line.
+func TestASettledPayeeLegSaysWhatWasReceived(t *testing.T) {
+	for rail, want := range map[string]string{
+		"":          "Payment received: $0.50.",
+		"lightning": "Payment received: $0.50.",
+		"simulated": "Payment received: $0.50 (a simulated payment: no money moved).",
+	} {
+		t.Run("rail="+rail, func(t *testing.T) {
+			h := agreedBoth(t, offerTo)
+			h.seller.act(t)
+			args := []string{"settle", "--deal", h.dealID, "--payment-ref-type", "ln.payment_hash", "--payment-ref", v1LnHash,
+				"--received", "50", "--receive-fee", "0"}
+			if rail != "" {
+				args = append(args, "--rail", rail)
+			}
+			silent := func(out map[string]any) {
+				assert.Equal(t, cli.VoiceSilent, out["voice"])
+				assert.NotContains(t, out, "say")
+			}
+			pending := dealRun(t, append(args, "--status", "pending", "--out", filepath.Join(t.TempDir(), "p.json"))...)
+			silent(pending)
+			failed := dealRun(t, append(args, "--status", "failed", "--supersedes", pending["digest"].(string), "--out", filepath.Join(t.TempDir(), "f.json"))...)
+			silent(failed)
+			settled := append(args, "--status", "settled", "--supersedes", failed["digest"].(string), "--out", filepath.Join(t.TempDir(), "s.json"))
+			first := dealRun(t, settled...)
+			assert.Equal(t, cli.VoiceLine, first["voice"])
+			assert.Equal(t, want, first["say"])
+			again := dealRun(t, settled...)
+			assert.Equal(t, first["digest"], again["digest"])
+			assert.Equal(t, want, again["say"])
+		})
+	}
+}
+
+// A check whose card said "a simulated payment: no money moves" sends no
+// Lightning payment (evidencebook#1864), whether the check says the rail or
+// only the agreed way to pay does, and whether or not the user approved it.
+// Another reference type still sends.
+func TestNoLightningPaymentLeavesOnASimulatedCheck(t *testing.T) {
+	const simulated = `,"recourse":{"rail":"simulated","refundable":true}`
+	checked := func(t *testing.T, openingRail, checkRecourse string, approve bool) (*handshakeV1, string) {
+		t.Helper()
+		h := agreedBoth(t, offerTo)
+		h.buyer.act(t)
+		opening := strings.Replace(v1Opening, `"card"`, `"`+openingRail+`"`, 1)
+		dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, opening))
+		out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+v1LnHash+`"`+checkRecourse)))
+		if approve {
+			require.Equal(t, "pause", out["verdict"], "%v", out)
+			dealRun(t, "note", "--deal", h.dealID, "--kind", "approval", "--check", out["capsule_id"].(string), "--choice", "proceed", "--shown-card", shownCard(t, out["card"].(string)))
+		} else {
+			require.Equal(t, "pass", out["verdict"], "%v", out)
+		}
+		var check string
+		withSession(t, func(s *dealSession) {
+			journal, err := s.v1DealJournal(t.Context(), h.dealID)
+			require.NoError(t, err)
+			check = checkDigest(t, journal)
+		})
+		return h, check
+	}
+	for name, c := range map[string]struct {
+		openingRail, checkRecourse string
+		approve                    bool
+	}{
+		"the agreed way to pay says it":     {openingRail: "simulated"},
+		"the check says it and is approved": {openingRail: "lightning", checkRecourse: simulated, approve: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h, check := checked(t, c.openingRail, c.checkRecourse, c.approve)
+			for _, refType := range []string{"ln.payment_hash", "bolt12.invoice_payment_hash"} {
+				assert.Contains(t, v1Err(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", refType),
+					"is for a simulated payment (no money moves)", refType)
+				assert.Nil(t, sendRow(t, h.dealID, check), refType)
+			}
+			assert.Empty(t, v1ActEvents(t, h.dealID))
+			dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "x402.transaction", "--payment-ref-network", "base")
+			assert.NotNil(t, sendRow(t, h.dealID, check))
+		})
+	}
+}
+
+// The seller is told a number only at the scale the leg sealed: a leg at
+// another scale than its currency's says none.
+func TestAReceivedAmountIsSaidOnlyAtItsSealedScale(t *testing.T) {
+	at := func(scale int) *int { return &scale }
+	for _, c := range []struct {
+		leg  legAmount
+		want string
+	}{
+		{legAmount{Value: "50", AssetCode: "USD", AssetScale: at(2)}, "$0.50"},
+		{legAmount{Value: "1500", AssetCode: "KRW", AssetScale: at(0)}, "1,500 KRW"},
+		{legAmount{Value: "50", AssetCode: "BTC", AssetScale: at(11)}, "50 msat"},
+		{legAmount{Value: "500000", AssetCode: "USD", AssetScale: at(6)}, ""},
+		{legAmount{Value: "500000", AssetCode: "USDC", AssetScale: at(6)}, ""},
+		{legAmount{Value: "50", AssetCode: "BTC", AssetScale: at(8)}, ""},
+		{legAmount{Value: "50", AssetCode: "USD"}, ""},
+	} {
+		got, ok, err := c.leg.said()
+		require.NoError(t, err)
+		assert.Equal(t, c.want, got, "%+v", c.leg)
+		assert.Equal(t, c.want != "", ok, "%+v", c.leg)
+	}
+	_, _, err := (legAmount{Value: "many", AssetCode: "USD", AssetScale: at(2)}).said()
+	assert.Error(t, err)
 }

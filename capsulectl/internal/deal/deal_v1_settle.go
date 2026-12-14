@@ -49,6 +49,9 @@ const (
 // equalRefTypes are the payment reference types whose value is fixed before
 // paying and is the same identifier the payment settles under, so a payer
 // leg's reference equals its check's (§13 item 4).
+// lightningRefTypes are the reference types of a Lightning payment.
+var lightningRefTypes = map[string]bool{"ln.payment_hash": true, "bolt12.invoice_payment_hash": true}
+
 var equalRefTypes = map[string]bool{"ln.payment_hash": true, "bolt12.invoice_payment_hash": true, "acp.order_id": true, "ucp.order_id": true}
 
 // paymentRefFlags reads --payment-ref-type, --payment-ref and the type's
@@ -475,6 +478,9 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 			if p, err = sendRef(in, check); err != nil {
 				return nil, err
 			}
+			if err := refuseRealMoneyOnSimulated(events, in.check, p.Type); err != nil {
+				return nil, err
+			}
 			m, err := p.member()
 			if err != nil {
 				return nil, err
@@ -546,6 +552,32 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 		"next": "hand the payment to the rail; when it answers, run " + statusHint(in.dealID, in.check, in.reverses, p.Type)}
 	actResult(result, &res.Gate, res.Authorization)
 	return cli.Output(c, result)
+}
+
+// refuseRealMoneyOnSimulated refuses to send a Lightning payment on a check
+// whose card said it was simulated, that no money moves (evidencebook#1864).
+// The rail is the card's (cardFactsLine): the check's own over the agreed way
+// to pay.
+func refuseRealMoneyOnSimulated(events []sealedEvent, check, refType string) error {
+	if !lightningRefTypes[refType] {
+		return nil
+	}
+	i := slices.IndexFunc(events, func(se sealedEvent) bool { return se.Digest == check && se.Event.Snapshot != nil })
+	if i < 0 {
+		return fmt.Errorf("%w: check %s has no local step", cli.ErrConflict, check)
+	}
+	state, err := foldDeal(events[:i])
+	if err != nil {
+		return err
+	}
+	recourse := state.wayToPay()
+	if r := events[i].Event.Snapshot.Recourse; r != nil {
+		recourse = overlayRecourse(recourse, *r)
+	}
+	if normRail(recourse.Rail) != xdealv1.RailSimulated {
+		return nil
+	}
+	return cli.InputError("check " + check + " is for a simulated payment (no money moves), and a " + refType + " reference is a Lightning payment. Nothing was sent: run deal check again with the rail the payment will run on")
 }
 
 // statusHint is the command that seals a sent payment's leg when the rail
@@ -723,39 +755,76 @@ func (s *dealSession) settlePayee(ctx context.Context, c *cobra.Command, in sett
 	if err != nil {
 		return libErr(err)
 	}
-	if !res.Again {
-		currency, err := s.legCurrency(ctx, st, in.dealID, int(res.Seq))
-		if err != nil {
+	// A settled leg says what arrived; a re-run says it again.
+	var received legAmount
+	if !res.Again || in.status == legSettled {
+		if received, err = s.legReceived(ctx, st, in.dealID, int(res.Seq)); err != nil {
 			return err
 		}
-		if _, err := s.creditRefund(ctx, in.dealID, book, events, res.Record, res.Digest, in.status, in.received, currency); err != nil {
+	}
+	if !res.Again {
+		if _, err := s.creditRefund(ctx, in.dealID, book, events, res.Record, res.Digest, in.status, in.received, received.AssetCode); err != nil {
 			return err
 		}
 	}
 	result := map[string]any{"deal_id": in.dealID, "record": xdealv1.TypeSettle, "leg": xdealv1.LegPayee, "status": in.status, "digest": res.Digest, "seq": res.Seq}
+	if in.status == legSettled {
+		amount, ok, err := received.said()
+		if err != nil {
+			return fmt.Errorf("%w: the settlement member of record %d: %v", evidencebook.ErrCorrupt, res.Seq, err)
+		}
+		// The rail is the sealed record's, never the flag's.
+		key := "say.payment_received.amount"
+		if b, ok := settleOf(res.Record); ok && b.Rail == xdealv1.RailSimulated {
+			key = "say.payment_received.amount.simulated"
+		}
+		if ok {
+			cli.Speak(result, s.p, func(w cli.Wording) cli.Narration { return line(w.Line(key, cli.V{"amount": amount})) })
+		}
+	}
 	return writePush(c, res.Pair, in.out, result)
 }
 
-// legCurrency is the currency of the leg at seq of the holder's book: its
-// settlement member's received amount's.
-func (s *dealSession) legCurrency(ctx context.Context, st *dealapi.Store, dealID string, seq int) (string, error) {
+// legAmount is what a leg's settlement member seals: atomic units of the
+// asset, at the scale it names.
+type legAmount struct {
+	Value      string `json:"value"`
+	AssetCode  string `json:"assetCode"`
+	AssetScale *int   `json:"assetScale"`
+}
+
+// said is the amount as a person hears it. ok is false where the sealed
+// assetScale is not the one an amount of the currency has, so that no number
+// is said at a wrong scale.
+func (a legAmount) said() (amount string, ok bool, err error) {
+	if scale, known := dealprofile.AssetScale(a.AssetCode); !known || a.AssetScale == nil || *a.AssetScale != scale {
+		return "", false, nil
+	}
+	minor, err := strconv.ParseInt(a.Value, 10, 64)
+	if err != nil {
+		return "", false, err
+	}
+	return spokenMoney(minor, a.AssetCode), true, nil
+}
+
+// legReceived is what the leg at seq of the holder's book received: its
+// settlement member's amount.
+func (s *dealSession) legReceived(ctx context.Context, st *dealapi.Store, dealID string, seq int) (legAmount, error) {
 	d, err := st.Deal(ctx, dealID)
 	if err != nil || d == nil {
-		return "", err
+		return legAmount{}, err
 	}
 	member, err := st.SettlementAt(ctx, d, seq)
 	if err != nil {
-		return "", libErr(err)
+		return legAmount{}, libErr(err)
 	}
 	var m struct {
-		Received struct {
-			AssetCode string `json:"assetCode"`
-		} `json:"received"`
+		Received legAmount `json:"received"`
 	}
 	if err := json.Unmarshal(member, &m); err != nil {
-		return "", fmt.Errorf("%w: the settlement member of record %d: %v", evidencebook.ErrCorrupt, seq, err)
+		return legAmount{}, fmt.Errorf("%w: the settlement member of record %d: %v", evidencebook.ErrCorrupt, seq, err)
 	}
-	return m.Received.AssetCode, nil
+	return m.Received, nil
 }
 
 // ownSettleMember is the settlement member of the record at seq of the

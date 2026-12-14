@@ -628,3 +628,85 @@ func TestOurSealIsBoundedToTheSealTime(t *testing.T) {
 	assert.Contains(t, text, "what that domain signed", name)
 	assert.NotContains(t, text, "what the merchant sent", name)
 }
+
+// A merchant total is read whole, at its currency's decimals, and never
+// changed to fit them (evidencebook#1863).
+func TestAMerchantTotalIsReadAtItsCurrencysDecimals(t *testing.T) {
+	total := func(line string) (*int64, string) {
+		p := parseMerchantEmail([]byte("From: a@shop.example\r\nSubject: Your order\r\n\r\n" + line + "\r\n"))
+		return p.TotalMinor, p.Currency
+	}
+	for line, want := range map[string]int64{
+		"Total $1500":         150000,
+		"Total $1,500.00":     150000,
+		"Total $12.5":         1250,
+		"Total $12.500":       1250,
+		"Total KRW 1500":      1500,
+		"Total KRW 1,500":     1500,
+		"Total KRW 500.00":    500,
+		"Total KWD 1.5":       1500,
+		"Total KWD 1,234.500": 1234500,
+		"Total CLF 0.1234":    1234,
+		"Total ¥1500":         1500,
+		"Total 1500 KWD":      1500000,
+	} {
+		got, _ := total(line)
+		require.NotNil(t, got, line)
+		assert.Equal(t, want, *got, line)
+	}
+	for _, line := range []string{"Total $1.239", "Total KWD 1.5009", "Total KRW 500.50", "Total $999999999999999999999"} {
+		got, _ := total(line)
+		assert.Nil(t, got, line)
+	}
+}
+
+// An entry's total is read from its raw email, so one recorded by an earlier
+// reading reads right, and the record keeps what it stored.
+func TestARecordedTotalIsReadFromItsEmail(t *testing.T) {
+	email := func(line string, stored int64, currency string) *merchantEmail {
+		return &merchantEmail{Raw: []byte("From: a@shop.example\r\nSubject: Your order\r\n\r\n" + line + "\r\n"),
+			Parsed: merchantEmailParsed{TotalMinor: &stored, Currency: currency}}
+	}
+	m := email("Total KRW 500", 50000, "KRW")
+	got, currency := m.total("KRW")
+	require.NotNil(t, got)
+	assert.Equal(t, int64(500), *got)
+	assert.Equal(t, "KRW", currency)
+	body, err := merchantEmailBody(m, dealWho{}, func(v string) (string, error) { return v, nil })
+	require.NoError(t, err)
+	assert.Equal(t, int64(50000), body["parsed"].(map[string]interface{})["total_minor"], "the sealed record is unchanged")
+
+	refused, _ := email("Total USD 1.239", 123, "USD").total("USD")
+	assert.Nil(t, refused, "a total the reading refuses is none, not the stored one")
+
+	stored := int64(123)
+	kept, _ := (&merchantEmail{Parsed: merchantEmailParsed{TotalMinor: &stored}}).total("USD")
+	assert.Equal(t, &stored, kept, "an entry with no raw bytes keeps its record")
+}
+
+// A total that names no currency is read in the deal's, so "Total 15.00" on a
+// KRW deal is 15 won, not 1500, and exempts no bound of 1500.
+func TestATotalWithNoCurrencyIsReadInTheDeals(t *testing.T) {
+	m := &merchantEmail{Raw: []byte("From: a@shop.example\r\nSubject: Your order\r\n\r\nTotal 15.00\r\n")}
+	won, currency := m.total("KRW")
+	require.NotNil(t, won)
+	assert.Equal(t, "15 KRW", formatMoney(*won, currency))
+	usd, currency := m.total("USD")
+	require.NotNil(t, usd)
+	assert.Equal(t, int64(1500), *usd)
+	assert.Empty(t, currency, "a two-decimal deal shows it as before")
+
+	// The report's charge row and the late receipt say it at that scale.
+	price, paid := int64(15), int64(20)
+	events := []sealedEvent{
+		{CapsuleID: "open", Event: dealEvent{Kind: "open", Open: &dealOpen{Terms: dealTerms{Currency: "KRW", PriceMinor: &price}}}},
+		{CapsuleID: "act", Event: dealEvent{Kind: "act", Act: &dealAct{Action: "pay", AmountMinor: &paid, Currency: "KRW"}}},
+		{CapsuleID: "email", Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{Email: m}}},
+	}
+	state, err := foldDeal(events)
+	require.NoError(t, err)
+	rows, _ := merchantReport(events, state)
+	require.Len(t, rows, 1)
+	assert.Equal(t, "15 KRW", rows[0].Charged)
+	assert.NotContains(t, lateReceiptLine(events, 2), "0.15")
+}
