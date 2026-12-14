@@ -11,6 +11,26 @@ here. The format follows
 
 ## Unreleased
 
+## ts 0.39.0 and go 0.39.0 (2026-12-14)
+
+Both state viewer 0.39.0: `ts/v0.39.0`, then `go/v0.39.0` on the commit that ships its page runtime. Everything merged to main after ts 0.38.0. The pull requests in this release:
+
+- #1487 build(pageruntime): ship the page runtime built at ts/v0.38.0
+- #1489 test(studio-view): refuse an unknown member inside a packs[] entry
+- #1490 fix(pages): an unmatched countersigner never reads as another party
+- #1491 build(pageruntime): refresh the shipped runtime
+- #1493 fix(notices): write page-notice counts with thousands separators (#1492)
+- #1496 fix(report): name the summary line's not-applicable count in its own words (#1494)
+- #1498 fix(receipt): label a time that was asked for, readable technical-details headings, no doubled or empty lines (#1495)
+- #1501 fix(report): word the not-applicable status as "not applicable" (#1497)
+- #1503 feat(emitter): name wording-pack calendar and lane keys the report views do not read (#1499)
+- #1506 fix(card): accept a Result v0 out_of_scope claim, worded "out of scope" (#1502) (#1500)
+- #1509 build(pageruntime): refresh the shipped runtime at ea295428
+- #1508 fix(card): refuse a Result v0 claim whose reason breaks spec 4.4 (#1505)
+- #1511 fix(report): one meaning for "not applicable", "both conversations", countersign stamp wording, chip and tile layout (#1468)
+- #1512 fix(leak-lint): report a malformed registry URL as a text-free finding
+- #1514 build(pageruntime): refresh the shipped runtime at 5132d62a
+
 ## ts 0.38.0 and go 0.38.0 (2026-12-14)
 
 Both state viewer 0.38.0: `ts/v0.38.0`, then `go/v0.38.0` on the commit that ships its page runtime. Everything merged to main after ts 0.37.0. The pull requests in this release:
