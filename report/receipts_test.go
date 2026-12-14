@@ -477,7 +477,7 @@ func TestBuildFilesAClaimUnderTheSubjectOfTheMemberItCites(t *testing.T) {
 // takesAny is a manifest that draws any evidence-bundle/v2 for every audience
 // in html: what the tests add a requirement or a prohibition to.
 func takesAny(id string) presentation.Manifest {
-	return presentation.Manifest{ID: id, Requires: presentation.Requires{BundleKind: "evidence-bundle/v2"}, Audiences: []string{"*"}, Formats: []presentation.Format{presentation.FormatHTML}}
+	return presentation.Manifest{ID: id, PresentationAPI: "aac.presentation-api/v0", RuntimeMin: "0.1.0", TrustClass: "trusted-executable", Requires: presentation.Requires{BundleKind: "evidence-bundle/v2"}, Audiences: []string{"*"}, Formats: []presentation.Format{presentation.FormatHTML}}
 }
 
 // A module that matches only another audience or another format is not one the
@@ -520,4 +520,16 @@ func TestTheAdmittedReceiptModulesStillTakeTheirReceiptsUnderThePagesAudienceAnd
 		assert.Contains(t, m.Audiences, "*", kind)
 		assert.Contains(t, m.Formats, presentation.FormatHTML, kind)
 	}
+}
+
+// The page refuses a module its runtime cannot run (a runtime_min past the
+// reference runtime) at registration, so a bundle only such a module draws
+// is not carried: the report resolves with the same refusal.
+func TestAReceiptOnlyAModuleTheRuntimeRefusesDrawsIsRefused(t *testing.T) {
+	r := Receipt{Bundle: string(mustRead(t, settlementBundle))}
+	require.NoError(t, checkReceiptBundle("d1", r, []presentation.Manifest{takesAny("m")}))
+	future := takesAny("m")
+	future.RuntimeMin = "99.0.0"
+	err := checkReceiptBundle("d1", r, []presentation.Manifest{future})
+	require.ErrorIs(t, err, ErrRefused)
 }

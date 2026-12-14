@@ -41,7 +41,7 @@ func fillCharts(entries []json.RawMessage, dataset *chartspec.Dataset) ([]json.R
 		for _, holder := range chartHoldersOf(entry) {
 			// Fill returns a copy: the filled chart replaces the one it was
 			// given (capsule-viewer chartspec.Fill).
-			filled, err := chartspec.Fill(holder.m[holder.key], dataset, window)
+			filled, err := chartspec.Fill(withoutNullTransform(holder.m[holder.key]), dataset, window)
 			if err != nil {
 				return nil, refusef("charts[%d]: %s", i, err)
 			}
@@ -76,6 +76,26 @@ func fillCharts(entries []json.RawMessage, dataset *chartspec.Dataset) ([]json.R
 		}
 	}
 	return out, nil
+}
+
+// withoutNullTransform is spec without an explicit `transform: null`, which
+// reads as no filters here as it always has; chartspec.Fill takes only a list
+// or no member. Any other spec is returned as it is.
+func withoutNullTransform(spec interface{}) interface{} {
+	m, ok := spec.(map[string]interface{})
+	if !ok {
+		return spec
+	}
+	if v, has := m["transform"]; !has || v != nil {
+		return spec
+	}
+	out := make(map[string]interface{}, len(m))
+	for k, v := range m {
+		if k != "transform" {
+			out[k] = v
+		}
+	}
+	return out
 }
 
 // chartHolder is a view entry's member that holds one chart spec.

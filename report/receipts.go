@@ -297,8 +297,12 @@ func checkReceiptBundle(deal string, r Receipt, modules []presentation.Manifest)
 	}
 	// The page resolves a module exactly this way (capsule-viewer's spec
 	// section 4.3 over the carried manifests, for every audience and the
-	// html format), so a bundle that resolves here opens on the page.
-	resolved, rerr := presentation.ResolveManifests(modules, presentation.Describe(value, verified), "*", presentation.FormatHTML, nil, nil)
+	// html format, with the reference runtime refusing a manifest it cannot
+	// run), so a bundle that resolves here opens on the page.
+	refuse := func(m presentation.Manifest) (presentation.Refusal, bool) {
+		return presentation.RefusalOf(m, presentation.ReferenceRuntime())
+	}
+	resolved, rerr := presentation.ResolveManifests(modules, presentation.Describe(value, verified), "*", presentation.FormatHTML, nil, refuse)
 	if rerr == nil && resolved.Kind == presentation.ResolutionModule {
 		return nil
 	}

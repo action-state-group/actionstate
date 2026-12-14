@@ -244,3 +244,21 @@ func TestBuildChartsAreFilledAfterVerification(t *testing.T) {
 	assert.ErrorContains(t, err, "does not verify")
 	assert.NotContains(t, err.Error(), "charts")
 }
+
+// An explicit `transform: null` reads as no filters, as before the fill moved
+// to capsule-viewer's chartspec.Fill, which takes only a list or no member.
+func TestFillChartsReadsANullTransformAsNoFilters(t *testing.T) {
+	entry := `{"lanes":[{"id":"a","role":"activity","chart":{"$schema":"https://vega.github.io/schema/vega-lite/v5.json","data":{"name":"dataset"},"mark":"bar","transform":null,
+	 "encoding":{"x":{"field":"event_time_claim","type":"temporal","timeUnit":"utcyearmonthdate"},"y":{"aggregate":"count","type":"quantitative"}}}}]}`
+	out, err := fillCharts([]json.RawMessage{json.RawMessage(entry)}, chartDataset(1))
+	require.NoError(t, err)
+	var got struct {
+		Lanes []struct {
+			Chart struct {
+				Transform []map[string]interface{} `json:"transform"`
+			} `json:"chart"`
+		} `json:"lanes"`
+	}
+	require.NoError(t, json.Unmarshal(out[0], &got))
+	assert.Len(t, got.Lanes[0].Chart.Transform, 1, "only the window range filter")
+}
