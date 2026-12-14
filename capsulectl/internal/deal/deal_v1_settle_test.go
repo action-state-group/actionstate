@@ -1064,3 +1064,28 @@ func TestNoLightningPaymentLeavesOnASimulatedCheck(t *testing.T) {
 		})
 	}
 }
+
+// The seller is told a number only at the scale the leg sealed: a leg at
+// another scale than its currency's says none.
+func TestAReceivedAmountIsSaidOnlyAtItsSealedScale(t *testing.T) {
+	at := func(scale int) *int { return &scale }
+	for _, c := range []struct {
+		leg  legAmount
+		want string
+	}{
+		{legAmount{Value: "50", AssetCode: "USD", AssetScale: at(2)}, "$0.50"},
+		{legAmount{Value: "1500", AssetCode: "KRW", AssetScale: at(0)}, "1,500 KRW"},
+		{legAmount{Value: "50", AssetCode: "BTC", AssetScale: at(11)}, "50 msat"},
+		{legAmount{Value: "500000", AssetCode: "USD", AssetScale: at(6)}, ""},
+		{legAmount{Value: "500000", AssetCode: "USDC", AssetScale: at(6)}, ""},
+		{legAmount{Value: "50", AssetCode: "BTC", AssetScale: at(8)}, ""},
+		{legAmount{Value: "50", AssetCode: "USD"}, ""},
+	} {
+		got, ok, err := c.leg.said()
+		require.NoError(t, err)
+		assert.Equal(t, c.want, got, "%+v", c.leg)
+		assert.Equal(t, c.want != "", ok, "%+v", c.leg)
+	}
+	_, _, err := (legAmount{Value: "many", AssetCode: "USD", AssetScale: at(2)}).said()
+	assert.Error(t, err)
+}

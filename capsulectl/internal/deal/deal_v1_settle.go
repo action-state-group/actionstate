@@ -769,7 +769,7 @@ func (s *dealSession) settlePayee(ctx context.Context, c *cobra.Command, in sett
 	}
 	result := map[string]any{"deal_id": in.dealID, "record": xdealv1.TypeSettle, "leg": xdealv1.LegPayee, "status": in.status, "digest": res.Digest, "seq": res.Seq}
 	if in.status == legSettled {
-		minor, err := strconv.ParseInt(received.Value, 10, 64)
+		amount, ok, err := received.said()
 		if err != nil {
 			return fmt.Errorf("%w: the settlement member of record %d: %v", evidencebook.ErrCorrupt, res.Seq, err)
 		}
@@ -778,17 +778,33 @@ func (s *dealSession) settlePayee(ctx context.Context, c *cobra.Command, in sett
 		if b, ok := settleOf(res.Record); ok && b.Rail == xdealv1.RailSimulated {
 			key = "say.payment_received.amount.simulated"
 		}
-		amount := spokenMoney(minor, received.AssetCode)
-		cli.Speak(result, s.p, func(w cli.Wording) cli.Narration { return line(w.Line(key, cli.V{"amount": amount})) })
+		if ok {
+			cli.Speak(result, s.p, func(w cli.Wording) cli.Narration { return line(w.Line(key, cli.V{"amount": amount})) })
+		}
 	}
 	return writePush(c, res.Pair, in.out, result)
 }
 
 // legAmount is what a leg's settlement member seals: atomic units of the
-// asset, at the currency's minor units.
+// asset, at the scale it names.
 type legAmount struct {
-	Value     string `json:"value"`
-	AssetCode string `json:"assetCode"`
+	Value      string `json:"value"`
+	AssetCode  string `json:"assetCode"`
+	AssetScale *int   `json:"assetScale"`
+}
+
+// said is the amount as a person hears it. ok is false where the sealed
+// assetScale is not the one an amount of the currency has, so that no number
+// is said at a wrong scale.
+func (a legAmount) said() (amount string, ok bool, err error) {
+	if scale, known := dealprofile.AssetScale(a.AssetCode); !known || a.AssetScale == nil || *a.AssetScale != scale {
+		return "", false, nil
+	}
+	minor, err := strconv.ParseInt(a.Value, 10, 64)
+	if err != nil {
+		return "", false, err
+	}
+	return spokenMoney(minor, a.AssetCode), true, nil
 }
 
 // legReceived is what the leg at seq of the holder's book received: its
