@@ -16,6 +16,7 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-cli/cli"
 	"github.com/action-state-group/capsule-viewer/go/emitter"
+	"github.com/action-state-group/capsule-viewer/go/presentation"
 	"github.com/action-state-group/evidencebook"
 )
 
@@ -164,10 +165,10 @@ func dealOf(claim evidenceresult.Claim, records []evidencebook.PeerRecord) (stri
 // passes the page gate and is one that one of the page's receipt modules takes.
 // records are the bundle's records as evidencebook.VerifyBundle read them.
 func checkReceipts(receipts *Receipts, claims []evidenceresult.Claim, records []evidencebook.PeerRecord) (checkedReceipts, error) {
-	var manifests []moduleManifest
+	var manifests []presentation.Manifest
 	for _, module := range receipts.Modules {
-		var manifest moduleManifest
-		if err := json.Unmarshal(module.Manifest, &manifest); err != nil || !isReceiptModule(manifest.ID) {
+		manifest, err := presentation.ParseManifest(module.Manifest)
+		if err != nil || !isReceiptModule(manifest.ID) {
 			return checkedReceipts{}, refusef("receipts: each module must carry the manifest of one of %s, the modules a page opens a plain deal receipt with", strings.Join(receiptModuleIDs, ", "))
 		}
 		for _, prior := range manifests {
@@ -258,46 +259,6 @@ func checkReceipts(receipts *Receipts, claims []evidenceresult.Claim, records []
 	return out, nil
 }
 
-// moduleManifest is the part of a presentation manifest that decides which
-// bundles a module draws (aac.presentation-manifest/v0).
-type moduleManifest struct {
-	ID       string `json:"id"`
-	Requires struct {
-		BundleKind string `json:"bundle_kind"`
-		Extensions struct {
-			Required []string `json:"required"`
-		} `json:"extensions"`
-	} `json:"requires"`
-	Forbids struct {
-		Extensions []string `json:"extensions"`
-		Profiles   []string `json:"profiles"`
-	} `json:"forbids"`
-}
-
-// accepts says whether the module's manifest takes a bundle of this kind with
-// these extension blocks and root profiles (profilesOf).
-func (m moduleManifest) accepts(bundleKind string, extensions map[string]interface{}, profiles map[string]bool) bool {
-	if m.Requires.BundleKind != "" && m.Requires.BundleKind != bundleKind {
-		return false
-	}
-	for _, profile := range m.Forbids.Profiles {
-		if profiles[profile] {
-			return false
-		}
-	}
-	for _, kind := range m.Requires.Extensions.Required {
-		if _, ok := extensions[kind]; !ok {
-			return false
-		}
-	}
-	for _, kind := range m.Forbids.Extensions {
-		if _, ok := extensions[kind]; ok {
-			return false
-		}
-	}
-	return true
-}
-
 // isReceiptModule says whether id is one of ReceiptModuleIDs().
 func isReceiptModule(id string) bool {
 	for _, known := range receiptModuleIDs {
@@ -311,7 +272,7 @@ func isReceiptModule(id string) bool {
 // checkReceiptBundle holds one carried receipt to what the page then shows:
 // it passes the page gate (the verdict a deal page is written under) and a
 // module the page carries takes it.
-func checkReceiptBundle(deal string, r Receipt, modules []moduleManifest) error {
+func checkReceiptBundle(deal string, r Receipt, modules []presentation.Manifest) error {
 	value, err := cli.DecodeBundleJSON([]byte(r.Bundle))
 	if err != nil {
 		return refusef("receipts: the receipt bundle of deal %q does not decode: %s", deal, cli.SafeError(err))
@@ -334,17 +295,18 @@ func checkReceiptBundle(deal string, r Receipt, modules []moduleManifest) error 
 	if err != nil {
 		return refusef("receipts: the receipt bundle of deal %q does not pass the page gate, so it is not carried: %s", deal, cli.SafeError(err))
 	}
-	extensions, _ := value["extensions"].(map[string]interface{})
-	kind, _ := value["bundle_kind"].(string)
-	profiles := profilesOf(value, verified)
+	// The page resolves a module exactly this way (capsule-viewer's spec
+	// section 4.3 over the carried manifests, for every audience and the
+	// html format), so a bundle that resolves here opens on the page.
+	resolved, rerr := presentation.ResolveManifests(modules, presentation.Describe(value, verified), "*", presentation.FormatHTML, nil, nil)
+	if rerr == nil && resolved.Kind == presentation.ResolutionModule {
+		return nil
+	}
 	ids := make([]string, 0, len(modules))
 	for _, module := range modules {
-		if module.accepts(kind, extensions, profiles) {
-			return nil
-		}
 		ids = append(ids, module.ID)
 	}
-	return refusef("receipts: the receipt bundle of deal %q is not one the page's receipt modules (%s) draw (its kind, extensions or root profile do not meet their requires and forbids)", deal, strings.Join(ids, ", "))
+	return refusef("receipts: the receipt bundle of deal %q is not one the page's receipt modules (%s) draw (its kind, extensions or root profile do not meet their requires and forbids, or two of them draw it)", deal, strings.Join(ids, ", "))
 }
 
 // receiptScan is what scanReceipt finds in a receipt's text.
@@ -506,27 +468,4 @@ func admittedSelection(result aacbundle.VerificationResult) bool {
 		}
 	}
 	return selection && aacbundle.Verified(result)
-}
-
-// profilesOf are the profiles a bundle's root declares, as the viewer's
-// module resolution reads them: "spec_version:<v>" from the root's disclosed
-// agent_input, and "result_version:evidence-result-v0" when the verified root
-// discloses a member carrying a Result, in either form
-// (evidenceresult.CarriesResult, the dispatch test of the gate the report's
-// own root gate runs), so the two never disagree on what a Result root is.
-// verified is the caller's verification of bundle.
-func profilesOf(bundle map[string]interface{}, verified aacbundle.VerificationResult) map[string]bool {
-	profiles := make(map[string]bool)
-	root, _ := bundle["root"].(string)
-	disclosures, _ := bundle["disclosures"].(map[string]interface{})
-	members, _ := disclosures[root].(map[string]interface{})
-	if input, ok := members["agent_input"].(map[string]interface{}); ok {
-		if version, ok := input["spec_version"].(string); ok {
-			profiles["spec_version:"+version] = true
-		}
-	}
-	if evidenceresult.CarriesResult(bundle, verified) {
-		profiles["result_version:"+evidenceresult.Version] = true
-	}
-	return profiles
 }

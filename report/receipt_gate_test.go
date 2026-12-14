@@ -20,6 +20,7 @@ import (
 	aacverify "github.com/action-state-group/agent-action-capsule/go/verify"
 	"github.com/action-state-group/capsule-cli/cli"
 	"github.com/action-state-group/capsule-viewer/go/emitter"
+	"github.com/action-state-group/capsule-viewer/go/presentation"
 	"github.com/action-state-group/capsule-viewer/go/receipt"
 	"github.com/fxamacker/cbor/v2"
 )
@@ -219,21 +220,21 @@ func TestAnythingButAMissingOrUncheckedSignatureKeepsThePageGatesRefusal(t *test
 // copy is the unilateral module's, a seller's copy the seller module's, and
 // a copy neither takes is refused.
 func TestTheRealReceiptModulesTakeTheirReceipts(t *testing.T) {
-	manifests := map[string]moduleManifest{}
-	var all []moduleManifest
+	manifests := map[string]presentation.Manifest{}
+	var all []presentation.Manifest
 	for _, kind := range []string{receipt.Unilateral, receipt.Seller} {
 		module, err := receipt.Module(kind)
 		require.NoError(t, err)
-		var m moduleManifest
-		require.NoError(t, json.Unmarshal(module.Manifest, &m))
+		m, err := presentation.ParseManifest(module.Manifest)
+		require.NoError(t, err)
 		manifests[kind] = m
 		all = append(all, m)
 	}
 	r := func(path string) Receipt { return Receipt{Exchange: "ex", Bundle: string(mustRead(t, path))} }
-	assert.NoError(t, checkReceiptBundle("d1", r(meshPayer), []moduleManifest{manifests[receipt.Unilateral]}))
-	assert.Error(t, checkReceiptBundle("d1", r(meshPayer), []moduleManifest{manifests[receipt.Seller]}))
-	assert.NoError(t, checkReceiptBundle("d1", r(sellerKeep), []moduleManifest{manifests[receipt.Seller]}))
-	assert.Error(t, checkReceiptBundle("d1", r(sellerKeep), []moduleManifest{manifests[receipt.Unilateral]}))
+	assert.NoError(t, checkReceiptBundle("d1", r(meshPayer), []presentation.Manifest{manifests[receipt.Unilateral]}))
+	assert.Error(t, checkReceiptBundle("d1", r(meshPayer), []presentation.Manifest{manifests[receipt.Seller]}))
+	assert.NoError(t, checkReceiptBundle("d1", r(sellerKeep), []presentation.Manifest{manifests[receipt.Seller]}))
+	assert.Error(t, checkReceiptBundle("d1", r(sellerKeep), []presentation.Manifest{manifests[receipt.Unilateral]}))
 	assert.NoError(t, checkReceiptBundle("d1", r(meshPayer), all))
 	assert.NoError(t, checkReceiptBundle("d1", r(sellerKeep), all))
 }
