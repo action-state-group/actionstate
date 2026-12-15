@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package standardhistory implements the standard_history/1 to
-// standard_history/5 derivations (the company copy of standard-history-v0.md, cited as SH;
-// /3 is SH §11, /4 is SH §12 and /5 is SH §14): DeriveAs builds a
+// standard_history/6 derivations (the company copy of standard-history-v0.md, cited as SH;
+// /3 is SH §11, /4 is SH §12, /5 is SH §14 and /6 is SH §15): DeriveAs builds a
 // card of any of them from the deal entries (SH §5.2, §11.2), the policy's
 // window and digest (SH §5.1) and the anchor; CheckAs reports the six
 // card properties of SH §6 for a card, under the token the request named,
@@ -57,10 +57,21 @@ const Derivation4 = "standard_history/4"
 // included, and tallies them in shop_preauth.
 const Derivation5 = "standard_history/5"
 
+// Derivation6 is the derivation token standard_history/6 (SH §15): /5 with
+// the counts by kind added: returns by who recorded them, condition claims
+// lost, deliveries by who confirmed them, and rows whose kind is not stated.
+const Derivation6 = "standard_history/6"
+
+// countsAll reports whether the token counts every deal in the window, shop
+// purchases paid up front included (SH §14, §15).
+func countsAll(derivation string) bool {
+	return derivation == Derivation5 || derivation == Derivation6
+}
+
 // shelf reports whether the token counts a shelf log's deals from their term
 // rows (SH §11, §12, §14).
 func shelf(derivation string) bool {
-	return derivation == Derivation3 || derivation == Derivation4 || derivation == Derivation5
+	return derivation == Derivation3 || derivation == Derivation4 || countsAll(derivation)
 }
 
 // Properties are the card properties of SH §6, in the order a verifier
@@ -102,6 +113,16 @@ var (
 	unmetStatuses   = []string{"agreed_so_far", "agreed", "uncontested"}
 	owedBy          = []string{"holder", "counterparty"}
 	leftOut         = []string{"no_witness_time"}
+	// rowKinds are a /6 row result's kinds (SH §15.1): not_stated for a row
+	// agreed without one.
+	rowKinds = []string{"delivery", "condition", "warranty", "payment", "other", "not_stated"}
+	statedBy = []string{"none", "holder", "counterparty", "both"}
+	// returnSides are a /6 return result's recorded_by (SH §15.2).
+	returnSides      = []string{"both", "buyer", "seller"}
+	returnConditions = []string{"used", "unused", "differs"}
+	// The /6 tallies' parts (SH §15.3).
+	returnParts   = []string{"both", "buyer_only", "seller_only", "used_both", "condition_differs"}
+	deliveryParts = []string{"confirmed_by_buyer", "seller_only", "other"}
 )
 
 type tallySpec struct {
@@ -124,8 +145,14 @@ func talliesOf(derivation string) []tallySpec {
 			tallySpec{"not_honoured", []string{"count"}},
 			tallySpec{"local_times", []string{"count"}})
 	}
-	if derivation == Derivation5 {
+	if countsAll(derivation) {
 		out = append(out, tallySpec{"shop_preauth", []string{"count"}})
+	}
+	if derivation == Derivation6 {
+		out = append(out, tallySpec{"returns", returnParts},
+			tallySpec{"condition_claims", []string{"lost"}},
+			tallySpec{"deliveries", deliveryParts},
+			tallySpec{"kind_not_stated", []string{"count"}})
 	}
 	return out
 }
@@ -162,6 +189,8 @@ var members = map[string][]string{
 		"local_times"),
 	Derivation5: append(slices.Clone(cardMembers), "unpriced", "coverage_start", "remedied", "not_honoured",
 		"local_times", "shop_preauth"),
+	Derivation6: append(slices.Clone(cardMembers), "unpriced", "coverage_start", "remedied", "not_honoured",
+		"local_times", "shop_preauth", "returns", "condition_claims", "deliveries", "kind_not_stated"),
 }
 
 func checkToken(derivation string) error {
@@ -230,16 +259,20 @@ type AsOf struct {
 	CoverageStartTime   string `json:"coverage_start_time,omitempty"`
 }
 
-// Row is a row result of a standard_history/3, /4 or /5 deal entry (SH §11.2): who
+// Row is a row result of a standard_history/3 to /6 deal entry (SH §11.2): who
 // owed the row and its status as of the anchor's time, with the value and
 // the remedy where the row carries them (empty when absent), and Local when
-// the result rests on a record with no witnessed time.
+// the result rests on a record with no witnessed time. Under /6 (SH §15.2) it
+// also carries the row's Kind and whose statements its status rests on
+// (StatedBy); /3 to /5 read neither.
 type Row struct {
-	OwedBy string `json:"owed_by"`
-	Status string `json:"status"`
-	Value  string `json:"value,omitempty"`
-	Remedy string `json:"remedy,omitempty"`
-	Local  bool   `json:"local,omitempty"`
+	OwedBy   string `json:"owed_by"`
+	Status   string `json:"status"`
+	Value    string `json:"value,omitempty"`
+	Remedy   string `json:"remedy,omitempty"`
+	Local    bool   `json:"local,omitempty"`
+	Kind     string `json:"kind,omitempty"`
+	StatedBy string `json:"stated_by,omitempty"`
 }
 
 // UnmarshalJSON refuses a local member that is not true: SH §11.2 writes a
@@ -271,6 +304,25 @@ func (r *Row) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// UnmarshalJSON requires the at member, null or a time: SH §15.2 writes
+// null for a return none of whose records has a time.
+func (r *Return) UnmarshalJSON(data []byte) error {
+	type plain Return
+	var p plain
+	if err := json.Unmarshal(data, &p); err != nil {
+		return err
+	}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["at"]; !ok {
+		return fmt.Errorf("return result without at: %s", data)
+	}
+	*r = Return(p)
+	return nil
+}
+
 // Amount is the settlement-records amount triple.
 type Amount struct {
 	Value      string `json:"value"`
@@ -278,11 +330,21 @@ type Amount struct {
 	AssetScale int    `json:"assetScale"`
 }
 
-// Dispute is one dispute about a record of a deal (SH §5.4).
+// Dispute is one dispute about a record of a deal (SH §5.4). Under /6 (SH
+// §15.2) it also carries the kind of the row it is about.
 type Dispute struct {
 	Side    string `json:"side"`
 	Outcome string `json:"outcome"`
 	Forum   string `json:"forum"`
+	RowKind string `json:"row_kind,omitempty"`
+}
+
+// Return is a /6 return result (SH §15.2): the earliest time among its
+// records (nil when none has one), who recorded it and the condition stated.
+type Return struct {
+	At         *string `json:"at"`
+	RecordedBy string  `json:"recorded_by"`
+	Condition  string  `json:"condition"`
 }
 
 // Deal is one deal entry (SH §5.2). A nil CounterpartyClass is a deal
@@ -306,6 +368,9 @@ type Deal struct {
 	Rows              []Row     `json:"rows,omitempty"`
 	Happened          string    `json:"happened"`
 	Disputes          []Dispute `json:"disputes"`
+	// Returns are a /6 entry's return results (SH §15.2); nil when the
+	// entry has no returns member, which /6 refuses.
+	Returns *[]Return `json:"returns,omitempty"`
 	// hasOutcome records an outcome member read from JSON, which a /3
 	// entry may not carry even empty; v3Err a left_out or rows member that
 	// does not read as SH §11.2 says. Both matter only under /3 to /5, so
@@ -459,9 +524,14 @@ func decade(a Amount) (*int, error) {
 
 // checkRow is SH §11.2: a row result, with a value and a remedy exactly
 // where the status carries them.
-func checkRow(ref string, r Row) error {
+func checkRow(ref string, r Row, derivation string) error {
 	if !slices.Contains(owedBy, r.OwedBy) || !slices.Contains(rowStatuses, r.Status) {
 		return fmt.Errorf("deal %s: malformed row result %+v", ref, r)
+	}
+	if derivation == Derivation6 {
+		if err := checkRow6(ref, r); err != nil {
+			return err
+		}
 	}
 	if (r.Value != "") != slices.Contains(valued, r.Status) || (r.Value != "" && !slices.Contains(rowValues, r.Value)) {
 		return fmt.Errorf("deal %s: row value %+v", ref, r)
@@ -526,7 +596,7 @@ func checkEntry(d Deal, derivation string) error {
 			return fmt.Errorf("deal %s: rows is not a non-empty array", d.Deal)
 		}
 		for _, r := range d.Rows {
-			if err := checkRow(d.Deal, r); err != nil {
+			if err := checkRow(d.Deal, r, derivation); err != nil {
 				return err
 			}
 		}
@@ -551,8 +621,90 @@ func checkEntry(d Deal, derivation string) error {
 			!slices.Contains(forums, x.Forum) {
 			return fmt.Errorf("deal %s: malformed dispute %+v", d.Deal, x)
 		}
+		if derivation == Derivation6 && !slices.Contains(rowKinds, x.RowKind) {
+			return fmt.Errorf("deal %s: dispute row_kind %q", d.Deal, x.RowKind)
+		}
+	}
+	if derivation == Derivation6 {
+		if d.Returns == nil {
+			return fmt.Errorf("deal %s: returns is not an array", d.Deal)
+		}
+		for _, x := range *d.Returns {
+			if !slices.Contains(returnSides, x.RecordedBy) || !slices.Contains(returnConditions, x.Condition) {
+				return fmt.Errorf("deal %s: malformed return result %+v", d.Deal, x)
+			}
+			// SH §15.2: a return one side recorded alone states one condition.
+			if x.Condition == "differs" && x.RecordedBy != "both" {
+				return fmt.Errorf("deal %s: a return recorded by one side cannot differ", d.Deal)
+			}
+			if x.At != nil {
+				if _, err := parseTime(*x.At); err != nil {
+					return fmt.Errorf("deal %s: return at: %w", d.Deal, err)
+				}
+			}
+		}
 	}
 	return nil
+}
+
+// statedByStatus are the sides a /6 row result's stated_by may name for the
+// statuses SH §15.2 fixes; the others rest on whichever statements EBL's rule
+// read.
+var statedByStatus = map[string][]string{
+	"not_due": {"none"}, "no_statement": {"none"},
+	"waiting": {"holder", "counterparty"}, "uncontested": {"holder", "counterparty"},
+	"agreed_so_far": {"both"}, "agreed": {"both"},
+}
+
+// checkRow6 is SH §15.2: a /6 row result's kind and stated_by.
+func checkRow6(ref string, r Row) error {
+	if !slices.Contains(rowKinds, r.Kind) || !slices.Contains(statedBy, r.StatedBy) {
+		return fmt.Errorf("deal %s: row kind or stated_by %+v", ref, r)
+	}
+	if want, ok := statedByStatus[r.Status]; ok && !slices.Contains(want, r.StatedBy) {
+		return fmt.Errorf("deal %s: row stated_by %q with status %q", ref, r.StatedBy, r.Status)
+	}
+	return nil
+}
+
+// delivery is SH §15.3's class of a delivery row the holder owed as a seller.
+func delivery(r Row) string {
+	switch {
+	case r.Value == "met" && (r.Status == "agreed" || r.Status == "agreed_so_far"):
+		return "confirmed_by_buyer"
+	case r.Value == "met" && (r.Status == "waiting" || r.Status == "uncontested") && r.StatedBy == "holder":
+		return "seller_only"
+	}
+	return "other"
+}
+
+// countReturns is SH §15.3 "returns": the return results of a bought deal
+// whose own time is in the window, whatever the deal's agreed_at; a return
+// with no time is in the window (SH §11.1).
+func countReturns(t map[string]int, returns []Return, w Window, anchor time.Time) {
+	for _, x := range returns {
+		if x.At != nil {
+			at, _ := parseTime(*x.At)
+			if !inWindow(at, w, anchor) {
+				continue
+			}
+		}
+		t["of"]++
+		switch x.RecordedBy {
+		case "both":
+			t["both"]++
+			switch x.Condition {
+			case "used":
+				t["used_both"]++
+			case "differs":
+				t["condition_differs"]++
+			}
+		case "buyer":
+			t["buyer_only"]++
+		case "seller":
+			t["seller_only"]++
+		}
+	}
 }
 
 // Outcome is SH §11.3 and §11.4: a counted standard_history/3, /4 or /5 deal's
@@ -652,6 +804,11 @@ func counts(deals []Deal, w Window, anchor time.Time, derivation string) (map[st
 		if err := checkEntry(d, derivation); err != nil {
 			return nil, err
 		}
+		if derivation == Derivation6 && d.Role == "bought" {
+			// SH §15.3: a return counts by its own time, so a deal agreed
+			// before the window is read for its returns too.
+			countReturns(t["returns"], *d.Returns, w, anchor)
+		}
 		agreed, _ := parseTime(d.AgreedAt)
 		if !inWindow(agreed, w, anchor) {
 			continue
@@ -660,7 +817,7 @@ func counts(deals []Deal, w Window, anchor time.Time, derivation string) (map[st
 		// SH §11.2: under /3 a deal left out is not counted either; /4 leaves
 		// none out (SH §12), and /5 counts shop purchases too (SH §14).
 		shop := d.CounterpartyClass != nil && *d.CounterpartyClass == notCounted
-		if shop && derivation != Derivation5 || derivation == Derivation3 && d.LeftOut != nil {
+		if shop && !countsAll(derivation) || derivation == Derivation3 && d.LeftOut != nil {
 			t["in_window"]["not_counted"]++
 			if derivation == Derivation3 {
 				// SH §11.6: the first reason that applies.
@@ -678,9 +835,25 @@ func counts(deals []Deal, w Window, anchor time.Time, derivation string) (map[st
 		if d.CounterpartyClass == nil {
 			t["class_missing"]["count"]++
 		}
-		if derivation == Derivation5 {
+		if countsAll(derivation) {
 			t["shop_preauth"]["of"]++
 			t["shop_preauth"]["count"] += btoi(shop)
+		}
+		if derivation == Derivation6 {
+			for _, r := range d.Rows {
+				t["kind_not_stated"]["of"]++
+				t["kind_not_stated"]["count"] += btoi(r.Kind == "not_stated")
+				if d.Role == "provided" && r.OwedBy == "holder" && r.Kind == "delivery" {
+					t["deliveries"]["of"]++
+					t["deliveries"][delivery(r)]++
+				}
+			}
+			for _, x := range d.Disputes {
+				if x.Side == "raised" && x.RowKind == "condition" {
+					t["condition_claims"]["of"]++
+					t["condition_claims"]["lost"] += btoi(x.Outcome == "against")
+				}
+			}
 		}
 		outcome := d.Outcome
 		if shelf(derivation) {
@@ -1110,11 +1283,24 @@ func denominator(v any, derivation string) bool {
 		if !has(x, "of") {
 			return false
 		}
-		if slices.Contains([]string{"class_missing", "remedied", "not_honoured", "local_times", "shop_preauth"}, t.name) {
+		switch {
+		case slices.Contains([]string{"class_missing", "remedied", "not_honoured", "local_times", "shop_preauth",
+			"kind_not_stated"}, t.name):
 			if field(x, "count") > field(x, "of") {
 				return false
 			}
-		} else if !partitions(x, t.parts) {
+		case t.name == "returns":
+			// SH §15.3: three parts partition it; used_both and
+			// condition_differs are among both.
+			if !partitions(x, returnParts[:3]) ||
+				field(x, "used_both")+field(x, "condition_differs") > field(x, "both") {
+				return false
+			}
+		case t.name == "condition_claims":
+			if field(x, "lost") > field(x, "of") {
+				return false
+			}
+		case !partitions(x, t.parts):
 			return false
 		}
 	}
@@ -1133,9 +1319,15 @@ func denominator(v any, derivation string) bool {
 	// SH §14: /5 counts every deal in the window, so none is not counted, and
 	// a deal with the class shop_preauth carries a class, so it is never in
 	// class_missing.
-	if derivation == Derivation5 && (field(card["in_window"], "not_counted") != 0 ||
+	if countsAll(derivation) && (field(card["in_window"], "not_counted") != 0 ||
 		field(card["shop_preauth"], "of") != counted ||
 		field(card["shop_preauth"], "count")+field(card["class_missing"], "count") > counted) {
+		return false
+	}
+	// SH §15.3: a condition claim the holder raised is one of its raised
+	// disputes.
+	if derivation == Derivation6 && field(card["condition_claims"], "of") >
+		field(card["disputes"].(map[string]any)["raised"], "of") {
 		return false
 	}
 	bands := card["bands"].([]any)

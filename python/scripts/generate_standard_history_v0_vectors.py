@@ -6,8 +6,8 @@ Each case is one card with what a verifier may hold beside it: the policy's wind
 (SH §5.1), the anchor (SH §6 ``as_of``) and the deal entries (SH §5.2). SH §6 lists the
 negatives. ``vectors.json`` holds the ``standard_history/1`` cases; ``vectors-2.json`` holds the
 ``standard_history/2`` cases, ``vectors-3.json`` the ``standard_history/3`` ones (SH §11),
-``vectors-4.json`` the ``standard_history/4`` ones (SH §12) and ``vectors-5.json`` the
-``standard_history/5`` ones (SH §14), each naming the token it is checked under in
+``vectors-4.json`` the ``standard_history/4`` ones (SH §12), ``vectors-5.json`` the
+``standard_history/5`` ones (SH §14) and ``vectors-6.json`` the ``standard_history/6`` ones (SH §15), each naming the token it is checked under in
 ``inputs.derivation``.
 
 Every card and every expected property is stated here by hand from SH §4 to §6. The script
@@ -50,8 +50,13 @@ STATUS_4 = ("Conformance vectors for the informational Standard History Derivati
 STATUS_5 = ("Conformance vectors for the informational Standard History Derivation v0 "
             "(spec/standard-history-v0.md), standard_history/5: /4 counting every deal in the window, shop "
             "purchases paid up front included. Every digest is a label digest for these vectors only.")
+STATUS_6 = ("Conformance vectors for the informational Standard History Derivation v0 "
+            "(spec/standard-history-v0.md), standard_history/6: /5 with the counts by kind: returns by who "
+            "recorded them, condition claims, deliveries by who confirmed them, and rows whose kind is not "
+            "stated. Every digest is a label digest for these vectors only.")
 SH1, SH2, SH3, SH4 = "standard_history/1", "standard_history/2", "standard_history/3", "standard_history/4"
 SH5 = "standard_history/5"
+SH6 = "standard_history/6"
 PROPERTIES = ("card_form", "counts_integral", "denominator", "window_from_policy", "as_of",
               "counts_recompute")
 
@@ -960,6 +965,217 @@ def cases_5() -> list:
     ]
 
 
+# standard_history/6 (SH §15): the /5 shelf with each row's kind and stated_by, each dispute's row_kind and
+# each deal's returns, and six more deals. The kinds of the /5 shelf's rows, in row order, and of its disputes:
+KINDS_6 = {
+    "deal-301": ["delivery", "payment", "other"], "deal-302": ["payment", "delivery"],
+    "deal-303": ["payment", "delivery", "warranty"], "deal-304": ["delivery"],
+    "deal-305": ["condition", "delivery", "payment"], "deal-306": ["delivery", "payment", "payment"],
+    "deal-307": ["payment", "condition"], "deal-308": ["delivery", "payment"], "deal-309": ["delivery", "payment"],
+    "deal-310": ["delivery"], "deal-311": ["not_stated"], "deal-312": ["delivery"], "deal-313": ["delivery"],
+    "deal-314": ["delivery", "payment"], "deal-315": ["delivery", "payment"], "deal-316": ["payment", "delivery"],
+    "deal-317": ["payment", "condition"],
+}
+DISPUTE_KINDS_6 = {"deal-302": ["payment"], "deal-307": ["condition"], "deal-308": ["payment"],
+                   "deal-312": ["payment"], "deal-317": ["condition"]}
+
+
+def stated_by(r: dict) -> str:
+    """SH §15.2: whose statements the row's status rests on. A side states its own row met, and the
+    other side's row not met; the statuses that compare both sides' statements rest on both."""
+    if r["status"] in ("not_reached", "not_due", "no_statement"):
+        return "none"
+    if r["status"] in ("waiting", "uncontested"):
+        own = r["value"] == MET
+        return "holder" if (r["owed_by"] == H) == own else "counterparty"
+    return "both"
+
+
+def row6(owed_by: str, status: str, value: str | None = None, kind: str = "payment",
+         by: str | None = None, remedy: str | None = None) -> dict:
+    r = row(owed_by, status, value, remedy)
+    r["kind"] = kind
+    r["stated_by"] = by or stated_by(r)
+    return r
+
+
+def ret(at: str | None, recorded_by: str, condition: str) -> dict:
+    return {"at": at, "recorded_by": recorded_by, "condition": condition}
+
+
+def deal6(ref: str, agreed_at: str, role: str, amt: dict, rows: list, happened: str, cls: str,
+          disputes: tuple = (), returns: tuple = ()) -> dict:
+    d = deal3(ref, agreed_at, role, amt, rows, happened, cls, tuple(x[:3] for x in disputes))
+    for x, k in zip(d["disputes"], disputes):
+        x["row_kind"] = k[3]
+    d["returns"] = list(returns)
+    return d
+
+
+def deals6() -> list:
+    out = []
+    for d in copy.deepcopy(DEALS_5):
+        for r, k in zip(d["rows"], KINDS_6[d["deal"]], strict=True):
+            r["kind"] = k
+            r["stated_by"] = stated_by(r)
+        for x, k in zip(d["disputes"], DISPUTE_KINDS_6.get(d["deal"], []), strict=True):
+            x["row_kind"] = k
+        d["returns"] = []
+        out.append(d)
+    return out + [
+        # Agreed before the window, so in no count but returns. Its first return is a pair whose earlier
+        # record, the buyer's, is before the window (out); its second, a pair inside it (in).
+        deal6("deal-600", "2026-06-15T10:00:00Z", "bought", amount("2000", "USD", 2),
+              [row6(H, "agreed", MET), row6(C, "agreed", MET, "delivery")], "receipt_only", "business_agent",
+              returns=(ret("2026-07-20T09:00:00Z", "both", "used"), ret("2026-08-10T09:00:00Z", "both", "unused"))),
+        # undecided: the holder's deliveries as a seller, stated by the seller alone (seller_only), by the
+        # buyer alone, in disagreement and with no statement (each other). The buyer raised a condition claim.
+        deal6("deal-601", "2026-10-02T10:00:00Z", "provided", amount("5000", "USD", 2),
+              [row6(H, "uncontested", MET, "delivery"), row6(H, "waiting", MET, "delivery", by=C),
+               row6(H, "in_disagreement", kind="delivery"), row6(H, "no_statement", kind="delivery"),
+               row6(C, "agreed", MET)], "stamped_by_both", "person_agent",
+              (("received", "for", "network", "condition"),)),
+        # held: the holder raised a condition claim and lost it, beside an open payment dispute. One return,
+        # recorded by both as used.
+        deal6("deal-602", "2026-10-03T10:00:00Z", "bought", amount("15000", "USD", 2),
+              [row6(H, "agreed", MET), row6(C, "ruled", MET, "condition", remedy="none")], "receipt_only",
+              "business_agent", (("raised", "against", "network", "condition"), ("raised", "open", "rail", "payment")),
+              (ret("2026-10-08T10:00:00Z", "both", "used"),)),
+        # held: a pair whose sides state different conditions, a return the buyer recorded alone and a receipt
+        # the seller recorded alone stating used (seller_only, not used_both).
+        deal6("deal-603", "2026-10-04T10:00:00Z", "bought", amount("2500", "EUR", 2),
+              [row6(H, "agreed", MET), row6(C, "agreed", MET, "delivery")], "stamped_by_both", "person_agent",
+              returns=(ret("2026-10-09T10:00:00Z", "both", "differs"), ret("2026-10-11T10:00:00Z", "buyer", "unused"),
+                       ret("2026-10-12T10:00:00Z", "seller", "used"))),
+        # held: two returns, then two receipts each naming its return: two pairs, both used.
+        deal6("deal-604", "2026-10-05T10:00:00Z", "bought", amount("4000", "USD", 2),
+              [row6(H, "agreed", MET), row6(C, "agreed", MET, "delivery")], "receipt_only", "business_agent",
+              returns=(ret("2026-10-13T10:00:00Z", "both", "used"), ret("2026-10-14T10:00:00Z", "both", "used"))),
+        # held: the seller's receipt recorded before the buyer's return, which names it: one pair, at the
+        # receipt's time.
+        deal6("deal-605", "2026-10-06T10:00:00Z", "bought", amount("3000", "USD", 2),
+              [row6(H, "agreed", MET), row6(C, "agreed", MET, "delivery")], "no_record", "person_agent",
+              returns=(ret("2026-10-15T10:00:00Z", "both", "unused"),)),
+        # held: a return the seller never received, then a used return the seller's receipt names: one
+        # buyer_only and one pair in used_both. Pairing by position would pair the receipt with the first.
+        deal6("deal-606", "2026-10-07T10:00:00Z", "bought", amount("3500", "USD", 2),
+              [row6(H, "agreed", MET), row6(C, "agreed", MET, "delivery")], "receipt_only", "business_agent",
+              returns=(ret("2026-10-16T10:00:00Z", "buyer", "unused"), ret("2026-10-18T10:00:00Z", "both", "used"))),
+    ]
+
+
+DEALS_6 = deals6()
+
+
+def card6(base: dict, **members) -> dict:
+    """A /6 card: ``base``, a /5 card, under SH6 with the four /6 tallies after shop_preauth, with
+    ``members`` replaced, in the counting table's member order."""
+    c: dict = {}
+    for k, v in base.items():
+        c[k] = v
+        if k == "shop_preauth":
+            c["returns"] = c["condition_claims"] = c["deliveries"] = c["kind_not_stated"] = None
+    c["derivation"] = SH6
+    c.update(members)
+    return c
+
+
+def returns_tally(of: int, both: int, buyer_only: int, seller_only: int, used_both: int, condition_differs: int) -> dict:
+    return {"of": of, "both": both, "buyer_only": buyer_only, "seller_only": seller_only, "used_both": used_both,
+            "condition_differs": condition_differs}
+
+
+def deliveries_tally(of: int, confirmed_by_buyer: int, seller_only: int, other: int) -> dict:
+    return {"of": of, "confirmed_by_buyer": confirmed_by_buyer, "seller_only": seller_only, "other": other}
+
+
+# SH §15 by hand over DEALS_6. As PERSON_3M_5, plus deal-601 (undecided, USD decade 1, stamped by both,
+# provided, a received condition claim the buyer won), deal-602 (held, USD decade 2, receipt only, bought,
+# two raised disputes: a condition claim lost and an open payment dispute), and deal-603 (held, EUR
+# decade 1, stamped by both), deal-604 and deal-606 (held, USD decade 1, receipt only) and deal-605 (held,
+# USD decade 1, no record), all bought. deal-600 is out of the window and only in returns.
+# returns: deal-600's second pair; deal-602's pair; deal-603's pair (differs), buyer return and seller
+# receipt; deal-604's two pairs; deal-605's pair; deal-606's buyer return and pair: 10, of them 7 pairs,
+# 4 used (602, 604 twice, 606) and 1 differing (603).
+# deliveries, the holder-owed delivery rows of the counted provided deals: confirmed by the buyer on
+# 301, 306, 314 and 315; seller_only on 601; other on 304 and 308 (ruled), 305 (agreed not met), 310 (not
+# reached) and 601's three others. deal-311's row has no kind. kind_not_stated: the 32 rows of the /5
+# shelf's counted deals and the 13 of 601 to 606, deal-311's row alone without a kind.
+PERSON_3M_6 = card6(
+    PERSON_3M_5,
+    in_window=tally(22, counted=22, not_counted=0), class_missing=tally(22, count=1),
+    outcomes=outs(22, held=9, did_not_hold=5, undecided=8), local_times=tally(22, count=5),
+    shop_preauth=tally(22, count=2),
+    returns=returns_tally(10, 7, 2, 1, 4, 1), condition_claims={"of": 2, "lost": 1},
+    deliveries=deliveries_tally(12, 4, 1, 7), kind_not_stated=tally(47, count=1),
+    bands=[band("BTC", -7, 1, did_not_hold=1), band("EUR", 0, 1, did_not_hold=1),
+           band("EUR", 1, 2, held=1, did_not_hold=1), band("USD", None, 1, undecided=1),
+           band("USD", 0, 1, held=1), band("USD", 1, 10, held=5, did_not_hold=1, undecided=4),
+           band("USD", 2, 3, held=1, did_not_hold=1, undecided=1), band("USD", 3, 1, undecided=1)],
+    roles=tally(22, provided=10, bought=12), happened=tally(22, stamped_by_both=7, receipt_only=10, no_record=5),
+    disputes={"raised": disputes_tally(4, {"for": 1, "open": 2, "against": 1}, {"rail": 3, "network": 1}),
+              "received": disputes_tally(4, {"open": 2, "against": 1, "for": 1},
+                                         {"network": 2, "external": 1, "rail": 1})},
+)
+FULL_6 = {"policy": POLICY_3M, "as_of": AS_OF_3, "deals": DEALS_6, "derivation": SH6}
+
+
+def _set(member: str, value) -> Any:
+    return lambda c: c.update({member: value})
+
+
+def cases_6() -> list:
+    return [
+        # Positive.
+        case("counts-by-kind", "The /5 shelf with row kinds, and six more deals: returns recorded by both as "
+             "used, by both in conditions that differ, by the buyer alone and by the seller alone; two returns "
+             "each named by its receipt; a receipt recorded before the return that names it; a return the seller "
+             "never received before a used return its receipt names; a return in the window of a deal agreed "
+             "before it, and a pair whose earlier record is before the window; a delivery row with no kind; a "
+             "condition claim the holder raised and lost beside a payment dispute, and one the other side raised; "
+             "deliveries confirmed by the buyer, stated by the seller alone, by the buyer alone, in disagreement, "
+             "with no statement, both sides stating not met, ruled and not reached",
+             ["§15"], PERSON_3M_6, props(), **FULL_6),
+        case("counts-by-kind-without-shelf", "The same card, checked without the deal entries: the counts are the "
+             "holder's statement", ["§15"], PERSON_3M_6, props(counts_recompute=NC),
+             policy=POLICY_3M, as_of=AS_OF_3, derivation=SH6),
+        case("counts-by-kind-card-only", "The same card, checked with nothing beside it", ["§15"], PERSON_3M_6,
+             props(window_from_policy=NC, as_of=NC, counts_recompute=NC), derivation=SH6),
+        # Negative: counts that agree with each other but not with the entries.
+        case("receipt-counted-as-return", "deal-605's pair counted as a buyer return and a seller receipt",
+             ["§15.1", "§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(11, 6, 3, 2, 4, 1))),
+             props(counts_recompute="FAIL"), **FULL_6),
+        case("receipts-on-second-return", "deal-604's two receipts both paired with its second return: one buyer "
+             "return, one pair and one seller receipt",
+             ["§15.1", "§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(11, 6, 3, 2, 3, 1))),
+             props(counts_recompute="FAIL"), **FULL_6),
+        case("paired-by-position", "deal-606's receipt paired by position with the return the seller never "
+             "received: one pair that differs and one buyer return, no used return",
+             ["§15.1", "§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(10, 7, 2, 1, 3, 2))),
+             props(counts_recompute="FAIL"), **FULL_6),
+        case("seller-only-used-both", "deal-603's receipt the seller recorded alone counted in used_both",
+             ["§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(10, 7, 2, 1, 5, 1))),
+             props(counts_recompute="FAIL"), **FULL_6),
+        case("kindless-delivery-counted", "deal-311's row, with no kind, counted as a delivery the buyer "
+             "confirmed", ["§15.3"], mutate(PERSON_3M_6, _set("deliveries", deliveries_tally(13, 5, 1, 7))),
+             props(counts_recompute="FAIL"), **FULL_6),
+        case("seller-only-confirmed", "deal-601's delivery stated by the seller alone counted as confirmed by "
+             "the buyer", ["§15.3"], mutate(PERSON_3M_6, _set("deliveries", deliveries_tally(12, 5, 0, 7))),
+             props(counts_recompute="FAIL"), **FULL_6),
+        # Negative: counts that do not agree with each other.
+        case("returns-not-partitioned", "returns' both, buyer_only and seller_only do not add up to its of",
+             ["§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(11, 7, 2, 1, 4, 1))),
+             props(denominator="FAIL", counts_recompute=NC), **FULL_6),
+        case("used-and-differs-above-both", "used_both and condition_differs together exceed returns.both",
+             ["§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(10, 7, 2, 1, 6, 2))),
+             props(denominator="FAIL", counts_recompute=NC), **FULL_6),
+        case("v5-card-for-v6-request", "A /5 card answering a /6 request", ["§15.3"], PERSON_3M_5,
+             props(card_form="FAIL", denominator=NC, counts_recompute=NC), **FULL_6),
+        case("v6-card-for-v5-request", "A /6 card answering a /5 request", ["§15.3"], PERSON_3M_6,
+             props(card_form="FAIL", denominator=NC, counts_recompute=NC), **FULL_5),
+    ]
+
+
 def _dump(value: Any) -> bytes:
     return (json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
@@ -1005,13 +1221,23 @@ PACK_STRINGS_4 = {**{k: v for k, v in PACK_STRINGS_3.items() if k != "deals.not_
 PACK_STRINGS_5 = {**{k: v for k, v in PACK_STRINGS_4.items() if k != "deals.not_counted"},  # §14
                   "counts.cover": "the counts cover every deal in the stated window",
                   "deals.shop_preauth": "counted deals that were shop purchases paid up front"}
+PACK_STRINGS_6 = {**PACK_STRINGS_5,  # §15.3 "What a verifier shows"
+                  "deals.returns": "returns in the window, by who recorded them: both sides, only the buyer or only the seller",
+                  "deals.returns.used_both": "returns both sides recorded as used",
+                  "deals.returns.condition_differs": "returns the two sides recorded in different conditions",
+                  "deals.condition_claims": "condition claims the holder raised, and how many it lost",
+                  "deals.deliveries": "of the holder's deliveries as a seller: confirmed by the buyer, stated only by the seller, or neither",
+                  "deals.kind_not_stated": "rows of the counted deals that state no kind"}
+ROW_KINDS = ["delivery", "condition", "warranty", "payment", "other", "not_stated"]  # §15.1
+STATED_BY = ["none", "holder", "counterparty", "both"]  # §15.2
+RETURN_RESULT = ["at", "recorded_by", "condition"]  # §15.2
 
 
 def check_frame(all_cases: list, instance: str = SH1) -> None:
     """HF §6.3: the instance's counting table and wording pack (``spec/history-frame/``) equal, member
     for member, what this generator's constants and cases give, and every case's ``standard`` is
     HF §4.5's acceptance rule under the table's ``may_be_not_checked``."""
-    if instance in (SH3, SH4, SH5):
+    if instance in (SH3, SH4, SH5, SH6):
         check_frame_3(all_cases, instance)
         return
     table, pack = history_frame.load(instance)
@@ -1053,21 +1279,30 @@ def check_frame(all_cases: list, instance: str = SH1) -> None:
 
 
 def check_frame_3(all_cases: list, instance: str = SH3) -> None:
-    """HF §6.3 for /3 (SH §11), /4 (SH §12) and /5 (SH §14): its counting table and wording pack
-    restate the section and this generator's cases."""
-    v5 = instance == SH5
+    """HF §6.3 for /3 (SH §11), /4 (SH §12), /5 (SH §14) and /6 (SH §15): its counting table and
+    wording pack restate the section and this generator's cases."""
+    v6 = instance == SH6
+    v5 = instance == SH5 or v6
     v4 = instance == SH4 or v5
     table, pack = history_frame.load(instance)
-    model = PERSON_3M_5 if v5 else PERSON_3M_4 if v4 else PERSON_3M_3
+    model = PERSON_3M_6 if v6 else PERSON_3M_5 if v5 else PERSON_3M_4 if v4 else PERSON_3M_3
     raised = model["disputes"]["raised"]
     # Only the cases checked under this token: a card answering another token's request may carry
     # that token's deals.
     every_deal = [d for c in all_cases if c["inputs"]["derivation"] == instance for d in c["inputs"].get("deals", [])]
-    assert all(set(d) <= set(DEAL_ENTRY_4 if v4 else DEAL_ENTRY_3) for d in every_deal), "deal entry"
+    deal_entry = DEAL_ENTRY_4 + ["returns"] if v6 else DEAL_ENTRY_4 if v4 else DEAL_ENTRY_3
+    row_result = ROW_RESULT + ["kind", "stated_by"] if v6 else ROW_RESULT
+    dispute_entry = ["side", "outcome", "forum"] + (["row_kind"] if v6 else [])
+    assert all(set(d) <= set(deal_entry) for d in every_deal), "deal entry"
     every_row = [r for d in every_deal for r in d["rows"]]
-    assert all(set(r) <= set(ROW_RESULT) for r in every_row), "row result"
+    assert all(set(r) <= set(row_result) for r in every_row), "row result"
+    assert all(list(x) == dispute_entry for d in every_deal for x in d["disputes"]), "dispute entry"
+    if v6:
+        assert {r["kind"] for r in every_row} <= set(ROW_KINDS) and {r["stated_by"] for r in every_row} <= set(STATED_BY)
+        assert all(list(x) == RETURN_RESULT for d in every_deal for x in d["returns"]), "return result"
     assert {r["status"] for r in every_row} <= set(ROW_STATUSES), "row status"
-    in_window = [d for d in (DEALS_5 if v5 else DEALS_4 if v4 else DEALS_3) if d["agreed_at"] >= "2026-07-28T12:00:00Z"]
+    in_window = [d for d in (DEALS_6 if v6 else DEALS_5 if v5 else DEALS_4 if v4 else DEALS_3)
+                 if d["agreed_at"] >= "2026-07-28T12:00:00Z"]
     shops = sum(d.get("counterparty_class") == "shop_preauth" for d in in_window)
     assert model["in_window"]["not_counted"] == (0 if v5 else sum(
         d.get("counterparty_class") in NOT_COUNTED_3 or d.get("left_out") in NOT_COUNTED_3 for d in in_window))
@@ -1076,14 +1311,17 @@ def check_frame_3(all_cases: list, instance: str = SH3) -> None:
     not_counted = {} if v4 else {"not_counted": NOT_COUNTED_3}
     expected_table = {
         **history_frame.header("counting_table", instance),
-        "inputs": {"deal_entry": DEAL_ENTRY_4 if v4 else DEAL_ENTRY_3,
-                   "row_result": ROW_RESULT,
+        "inputs": {"deal_entry": deal_entry,
+                   "row_result": row_result,
                    "row_status": ROW_STATUSES,
                    "row_value": ["met", "not_met"],
                    "remedy": ["none", "due", "made", "not_honoured"],
                    "unruled_remedy": ["none", "made"],
                    "owed_by": ["holder", "counterparty"],
-                   "dispute_entry": ["side", "outcome", "forum"],
+                   **({"row_kind": ROW_KINDS, "stated_by": STATED_BY} if v6 else {}),
+                   "dispute_entry": dispute_entry,
+                   **({"return_result": RETURN_RESULT, "return_recorded_by": ["both", "buyer", "seller"],
+                       "return_condition": ["used", "unused", "differs"]} if v6 else {}),
                    "counterparty_class": COUNTERPARTY_CLASSES, **not_counted,
                    "record_kinds": RECORD_KINDS},
         "card_members": list(model),
@@ -1094,6 +1332,8 @@ def check_frame_3(all_cases: list, instance: str = SH3) -> None:
                     "not_honoured": list(model["not_honoured"]),
                     "local_times": list(model["local_times"]),
                     **({"shop_preauth": list(model["shop_preauth"])} if v5 else {}),
+                    **({name: list(model[name]) for name in ("returns", "condition_claims", "deliveries",
+                                                             "kind_not_stated")} if v6 else {}),
                     "band": list(model["bands"][0]), "unpriced": list(model["unpriced"]),
                     **{name: list(model[name]) for name in ("roles", "happened", "disputes")},
                     "dispute": list(raised), "by_outcome": list(raised["by_outcome"]),
@@ -1104,7 +1344,8 @@ def check_frame_3(all_cases: list, instance: str = SH3) -> None:
     }
     assert table == expected_table, "counting table differs from this generator"
     assert pack == {**history_frame.header("wording_pack", instance), "language": "en",
-                    "strings": PACK_STRINGS_5 if v5 else PACK_STRINGS_4 if v4 else PACK_STRINGS_3}, \
+                    "strings": PACK_STRINGS_6 if v6 else PACK_STRINGS_5 if v5 else PACK_STRINGS_4 if v4
+                    else PACK_STRINGS_3}, \
         "wording pack differs from this generator"
     for c in all_cases:
         assert c["expected"]["standard"] is history_frame.accepted(c["expected"]["properties"],
@@ -1113,14 +1354,15 @@ def check_frame_3(all_cases: list, instance: str = SH3) -> None:
 
 def build() -> dict:
     all_cases, all_cases_2, all_cases_3, all_cases_4 = cases(), cases_2(), cases_3(), cases_4()
-    all_cases_5 = cases_5()
-    ids = [c["id"] for c in all_cases + all_cases_2 + all_cases_3 + all_cases_4 + all_cases_5]
+    all_cases_5, all_cases_6 = cases_5(), cases_6()
+    ids = [c["id"] for c in all_cases + all_cases_2 + all_cases_3 + all_cases_4 + all_cases_5 + all_cases_6]
     assert len(ids) == len(set(ids)), "duplicate case id"
     check_frame(all_cases)
     check_frame([c for c in all_cases_2 if c["inputs"]["derivation"] == SH2], SH2)
     check_frame([c for c in all_cases_3 if c["inputs"]["derivation"] == SH3], SH3)
     check_frame([c for c in all_cases_4 if c["inputs"]["derivation"] == SH4], SH4)
     check_frame([c for c in all_cases_5 if c["inputs"]["derivation"] == SH5], SH5)
+    check_frame([c for c in all_cases_6 if c["inputs"]["derivation"] == SH6], SH6)
     corpus = {"set": SET, "status": STATUS, "spec": SPEC, "properties": list(PROPERTIES),
               "count": len(all_cases), "cases": all_cases}
     corpus_2 = {"set": SET, "status": STATUS_2, "spec": SPEC, "derivation": SH2, "properties": list(PROPERTIES),
@@ -1131,8 +1373,10 @@ def build() -> dict:
                 "count": len(all_cases_4), "cases": all_cases_4}
     corpus_5 = {"set": SET, "status": STATUS_5, "spec": SPEC, "derivation": SH5, "properties": list(PROPERTIES),
                 "count": len(all_cases_5), "cases": all_cases_5}
+    corpus_6 = {"set": SET, "status": STATUS_6, "spec": SPEC, "derivation": SH6, "properties": list(PROPERTIES),
+                "count": len(all_cases_6), "cases": all_cases_6}
     files = {"vectors.json": _dump(corpus), "vectors-2.json": _dump(corpus_2), "vectors-3.json": _dump(corpus_3),
-             "vectors-4.json": _dump(corpus_4), "vectors-5.json": _dump(corpus_5)}
+             "vectors-4.json": _dump(corpus_4), "vectors-5.json": _dump(corpus_5), "vectors-6.json": _dump(corpus_6)}
     files["manifest.json"] = _dump({
         "set": SET, "status": STATUS, "spec": SPEC, "generator": GENERATOR,
         "files": [{"path": name, "sha256": hashlib.sha256(data).hexdigest(), "count": json.loads(data).get("count")}

@@ -1,0 +1,6 @@
+### Added: `standard_history/6`, the commerce card with counts by kind
+
+- `standardhistory` and the Python `evidencebook.standard_history` derive and check `standard_history/6` (spec/standard-history-v0.md §15, #1916). It is `/5` with four more tallies: `returns` (by who recorded them, with `used_both` and `condition_differs`), `condition_claims` (and how many the holder lost), `deliveries` (confirmed by the buyer, stated only by the seller, or neither) and `kind_not_stated`. A `/6` deal entry carries each row's `kind` and `stated_by`, each dispute's `row_kind` and the deal's `returns`.
+- The x-deal-v1 profile gives a term row an optional `kind`. A return is a buyer's `perform` (`return_used`, `return_unused`) and a receipt is the seller's (`return_received_used`, `return_received_unused`); whichever side records second names the record it answers in the new optional `answers`.
+- The vectors are `testdata/standard-history-v0/vectors-6.json`, and the counting table and wording pack are `spec/history-frame/standard-history-6-*.json`, pinned in HF §6. The reader corpus's unknown-token cases now name `standard_history/7`.
+- `standard_history/5` is unchanged, and commerce requests still name it; #1958 moves the default to `/6`.

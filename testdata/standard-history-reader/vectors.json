@@ -282,8 +282,8 @@
       }
     },
     {
-      "id": "token-not-known-standard_history-6",
-      "description": "The request names 'standard_history/6', which is not a standard_history token",
+      "id": "token-not-known-standard_history-7",
+      "description": "The request names 'standard_history/7', which is not a standard_history token",
       "inputs": {
         "card": {
           "derivation": "standard_history/1",
@@ -544,7 +544,7 @@
             "counterparty_class": "business_agent"
           }
         ],
-        "derivation": "standard_history/6"
+        "derivation": "standard_history/7"
       },
       "expected": {
         "error": true
@@ -1359,10 +1359,10 @@
     },
     {
       "id": "card-derivation-unknown-under-1",
-      "description": "A standard_history/1 card whose own derivation says standard_history/6, checked under standard_history/1",
+      "description": "A standard_history/1 card whose own derivation says standard_history/7, checked under standard_history/1",
       "inputs": {
         "card": {
-          "derivation": "standard_history/6",
+          "derivation": "standard_history/7",
           "holder_kind": "person",
           "controller_class": "person_declared",
           "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
@@ -1491,10 +1491,10 @@
     },
     {
       "id": "card-derivation-unknown-under-2",
-      "description": "A standard_history/2 card whose own derivation says standard_history/6, checked under standard_history/2",
+      "description": "A standard_history/2 card whose own derivation says standard_history/7, checked under standard_history/2",
       "inputs": {
         "card": {
-          "derivation": "standard_history/6",
+          "derivation": "standard_history/7",
           "holder_kind": "person",
           "controller_class": "person_declared",
           "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
@@ -1629,10 +1629,10 @@
     },
     {
       "id": "card-derivation-unknown-under-3",
-      "description": "A standard_history/3 card whose own derivation says standard_history/6, checked under standard_history/3",
+      "description": "A standard_history/3 card whose own derivation says standard_history/7, checked under standard_history/3",
       "inputs": {
         "card": {
-          "derivation": "standard_history/6",
+          "derivation": "standard_history/7",
           "holder_kind": "person",
           "controller_class": "person_declared",
           "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
@@ -1801,10 +1801,10 @@
     },
     {
       "id": "card-derivation-unknown-under-4",
-      "description": "A standard_history/4 card whose own derivation says standard_history/6, checked under standard_history/4",
+      "description": "A standard_history/4 card whose own derivation says standard_history/7, checked under standard_history/4",
       "inputs": {
         "card": {
-          "derivation": "standard_history/6",
+          "derivation": "standard_history/7",
           "holder_kind": "person",
           "controller_class": "person_declared",
           "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
@@ -1984,10 +1984,10 @@
     },
     {
       "id": "card-derivation-unknown-under-5",
-      "description": "A standard_history/5 card whose own derivation says standard_history/6, checked under standard_history/5",
+      "description": "A standard_history/5 card whose own derivation says standard_history/7, checked under standard_history/5",
       "inputs": {
         "card": {
-          "derivation": "standard_history/6",
+          "derivation": "standard_history/7",
           "holder_kind": "person",
           "controller_class": "person_declared",
           "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
