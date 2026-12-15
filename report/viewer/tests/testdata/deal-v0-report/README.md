@@ -2,7 +2,7 @@
 
 # capsulectl's verify report of an x-deal-v0 copy (capsule-viewer#383, CV3b)
 
-The field contract a page reads (`ts/src/verifier-report.ts`, `verifierReportReading`) and the fixtures evidencebook's capsulectl (EB2a, evidencebook#869) tests its output against. Written by `ts/scripts/cut-deal-v0-report-fixtures.mjs` (run from `ts/`), deterministically.
+The field contract a page reads (`ts/src/verifier-report.ts`, `verifierReportReading`) and the fixtures evidencebook's capsulectl (EB2a, evidencebook#869) tests its output against. Written by `ts/scripts/cut-deal-v0-report-fixtures.mjs` (run from `ts/`), deterministically; the `countersign` entries of `countersigned-keep.verify.json` are written in the shape capsulectl v0.1.15's `countersign verify` prints (below).
 
 ## The contract
 
@@ -25,5 +25,5 @@ A page built by `capsulectl presentation build` through the handshake carries no
 | --- | --- |
 | `main-standalone-keep.verify.json`, `main-standalone-counterparty.verify.json`, `mesh-payer-selected.verify.json`, `seller-keep.verify.json` | `../receipt/<name>.verify.json` (what capsulectl printed for `../receipt/<name>.bundle.json`) with one member added by hand: `witnessed`, `{"status": "verified", "witness": "witness.example", "at": "2026-10-27T22:10:00Z"}`, in the `x-deal-v0` entry. capsulectl does not print it for x-deal-v0 yet; EB2a does. |
 | `countersigned-keep.bundle.json` | `../receipt/main-standalone-keep.bundle.json` carrying three countersign/v1 entries over its digest, each signed by a generated TEST-ONLY Ed25519 key (seeds `11…`, `22…`, `33…`). The bundle digest is unchanged. |
-| `countersigned-keep.verify.json` | `../receipt/main-standalone-keep.verify.json` with `witnessed` as above and a `countersign` member written by hand: what `VerifyCountersignatures` returns against `countersigners.json` with the `22…` key trusted as the producer's (`resolved`, `not_independent`, `unresolved_signer`), and the array's digest. |
+| `countersigned-keep.verify.json` | `../receipt/main-standalone-keep.verify.json` with `witnessed` as above and a `countersign` member: its `entries` are the `countersignatures` of `capsulectl countersign verify` at v0.1.15 (capsule-cli#852, which no longer reports `independent` for a signer tied to no record key and adds a `detail` line) on this bundle against `countersigners.json`, in a profile that trusts the `22…` key as the producer's (`resolved`, `not_independent`, `unresolved_signer`), and `countersignatures_sha256` is the array's digest. |
 | `countersigners.json` | The countersigner directory that lists the `11…` key, as "Example Countersigners Ltd". |

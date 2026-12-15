@@ -93,12 +93,12 @@
         "entries": [
           {
             "state": "resolved",
+            "detail": "signed by a key not tied to any record key in this Bundle",
             "receipt": "absent",
             "signer": {
               "id": "did:web:countersign.example",
               "key_id": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
             },
-            "independent": true,
             "signer_name": "Example Countersigners Ltd",
             "checks": [
               {
@@ -120,12 +120,12 @@
           },
           {
             "state": "unresolved_signer",
+            "detail": "signed by a key not tied to any record key in this Bundle",
             "receipt": "absent",
             "signer": {
               "id": "did:web:unknown.example",
               "key_id": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce"
             },
-            "independent": true,
             "recomputed_at": "2026-11-20T00:00:00Z"
           }
         ]

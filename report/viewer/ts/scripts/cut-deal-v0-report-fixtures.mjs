@@ -104,15 +104,20 @@ deal.witnessed = WITNESSED;
 // capsule-cli's CountersignatureReport for each, as VerifyCountersignatures
 // returns them against countersigners.json with SELF's key trusted as the
 // producer's.
+// capsule-cli v0.1.15 (capsule-cli#852) reports no `independent` for a signer
+// tied to no record key of the bundle, and says so in `detail`. The entries
+// are what `capsulectl countersign verify` at v0.1.15 prints for this bundle
+// in a profile that trusts SELF's key.
+const NOT_TIED = "signed by a key not tied to any record key in this Bundle";
 deal.countersign = {
   directory: "countersigners.json",
   countersignatures_sha256: await sha256Hex(jcs(bundle.countersignatures)),
   entries: [
     {
       state: "resolved",
+      detail: NOT_TIED,
       receipt: "absent",
       signer: { id: "did:web:countersign.example", key_id: LISTED.keyId },
-      independent: true,
       signer_name: "Example Countersigners Ltd",
       checks: [{ name: "chain consistency", result: "established" }],
       recomputed_at: "2026-11-20T00:00:00Z",
@@ -126,9 +131,9 @@ deal.countersign = {
     },
     {
       state: "unresolved_signer",
+      detail: NOT_TIED,
       receipt: "absent",
       signer: { id: "did:web:unknown.example", key_id: UNLISTED.keyId },
-      independent: true,
       recomputed_at: "2026-11-20T00:00:00Z",
     },
   ],
