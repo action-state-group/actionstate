@@ -178,7 +178,7 @@ counterparty with no layer), `counter_to`, `terms`, `pack_digest`, `pack_url`, `
 - `terms_rows` holds `rows` and `named`. A row id is given once. A row MAY carry `kind`, one of
   `delivery`, `condition`, `warranty`, `payment` or `other`: what the row is about (AAC
   standard-history-v0 §15.1). It is part of the row, so the rows digest covers it and the
-  agreement fixes it; a row without it reads as `other`. A date is an instant (`at`) or
+  agreement fixes it; a row without it reads as `not_stated`, which a card counts. A date is an instant (`at`) or
   hangs on a named record (`after`, with `seconds`), and a named record a row hangs on MUST be in
   `named`.
 - `forums` is the recourse clause: the forums the offerer accepts for a dispute. It is empty
@@ -210,16 +210,16 @@ key the offer was sent `to`; a cancellation by the offer's signer (section 7).
 **`perform`.** `act`, `observed`, `detail_commitment`, `statements`, `check` (the passing journal
 check it rests on), `remedy_for`.
 
-- **A return** is a `perform` on the deal it returns from, sealed after the agreement in the
-  returning side's deal book: `act` `return_used` or `return_unused`, the condition the returning
-  side states (`observed` keeps its meaning, how the act was observed). The other side
-  acknowledges it with its own `perform`, `act` `return_received_used` or
-  `return_received_unused`, the condition it found; that record acknowledges the latest return of
-  the returning side its `seen` covers (section 6), so it is sealed after that return is received
-  (`capsulectl deal perform --act`). Neither changes the agreement or a row. Both carry the deal's id, so
-  `capsulectl deal verify` on either book shows the return on the original deal, and on the
-  acknowledging book the `return` its `seen` covers. AAC standard-history-v0 §15 counts returns
-  from them.
+- **A return** is a `perform` on the deal it returns from, sealed after the agreement. Only the
+  buyer seals a return, in its deal book: `act` `return_used` or `return_unused`, the condition
+  it states (`observed` keeps its meaning, how the act was observed). Only the seller seals a
+  receipt, in its own: `act` `return_received_used` or `return_received_unused`, the condition it
+  found (`capsulectl deal perform --act`). Neither changes the agreement or a row. The buyer's
+  returns and the seller's receipts of a deal pair by position in their books' order, so each
+  receipt confirms exactly one return and one return counts once, whichever side recorded first;
+  one with no partner is recorded by that side alone. Both carry the deal's id, so
+  `capsulectl verify` on either book shows the return on the original deal. AAC
+  standard-history-v0 §15 counts returns from them.
 
 **`settle`.** `leg` (`payer` or `payee`), `statements`, `check` (REQUIRED on a payer leg),
 `supersedes`, `reverses` (the leg a refund reverses), `remedy_for` (`{"row", "ruling"?}`; a
