@@ -46,11 +46,20 @@ describe("an owner page counts what its own capsulectl checked (#790)", () => {
   it("reads one tally, 3 of 3 passed, with No countersignature beside it as a fact, and says who checked and when once, not on each row (Sherlock2, #713 step 8b, #825)", () => {
     const page = pageOf(stevens());
     expect(textOf(page.querySelector('[data-history="tally"]'))).toBe(
-      "✓ 3 passed · 0 not checked · 0 failed",
+      "✓ 3 passed, by your verifier · 0 failed",
     );
-    expect(textOf(page.querySelector('[data-history="count-fact"]'))).toBe(
+    // Said once, on the countersigned row, titled "Countersigned" (Sherlock2, #877 item 3, ops u388); no bare fact line.
+    expect(page.querySelector('[data-history="count-fact"]')).toBeNull();
+    const none = page.querySelector('[data-trust-row="countersigned"]')!;
+    expect(textOf(none.querySelector(".cvh-trust-title"))).toBe(
+      "Countersigned",
+    );
+    expect(textOf(none.querySelector(".cvh-trust-sub"))).toBe(
       "No countersignature",
     );
+    expect(
+      (page.textContent ?? "").match(/No countersignature/gu),
+    ).toHaveLength(1);
     expect(page.querySelector('[data-history="count"]')).toBeNull();
     expect(page.textContent).not.toContain("This page ran");
     const rows = [...page.querySelectorAll(".cvh-trust-rows > li")].map((r) => [
@@ -83,13 +92,11 @@ describe("an owner page counts what its own capsulectl checked (#790)", () => {
   it("says none as a fact: no mark state, not counted, not in the tally's not-checked group", () => {
     const page = pageOf(stevens());
     const row = page.querySelector('[data-trust-row="countersigned"]')!;
-    expect(textOf(row)).toBe(
-      "Another key also signed these records No countersignature",
-    );
+    expect(textOf(row)).toBe("Countersigned No countersignature");
     const tally = [...page.querySelectorAll(".cvh-tally li")].map(
       (li) => li.textContent,
     );
-    expect(tally).toEqual(["✓ 3 passed", " · 0 not checked", " · 0 failed"]);
+    expect(tally).toEqual(["✓ 3 passed, by your verifier", " · 0 failed"]);
   });
 
   it("the legend names who checked: this page or your verifier, someone else's report, not checked", () => {
@@ -116,11 +123,20 @@ describe("an owner page counts what its own capsulectl checked (#790)", () => {
     delete checksOf(input)[1]!["at"];
     const page = pageOf(input);
     expect(textOf(page.querySelector('[data-history="tally"]'))).toBe(
-      "✓ 2 passed · 1 not checked · 0 failed",
+      "✓ 2 passed, by your verifier · 1 not checked · 0 failed",
     );
-    expect(textOf(page.querySelector('[data-history="count-fact"]'))).toBe(
+    // Said once, on the countersigned row, titled "Countersigned" (Sherlock2, #877 item 3, ops u388); no bare fact line.
+    expect(page.querySelector('[data-history="count-fact"]')).toBeNull();
+    const none = page.querySelector('[data-trust-row="countersigned"]')!;
+    expect(textOf(none.querySelector(".cvh-trust-title"))).toBe(
+      "Countersigned",
+    );
+    expect(textOf(none.querySelector(".cvh-trust-sub"))).toBe(
       "No countersignature",
     );
+    expect(
+      (page.textContent ?? "").match(/No countersignature/gu),
+    ).toHaveLength(1);
   });
 
   it("a countersignature check that failed is never hidden behind none", () => {
@@ -151,7 +167,7 @@ describe("an owner page counts what its own capsulectl checked (#790)", () => {
         });
     const page = pageOf(input);
     expect(textOf(page.querySelector('[data-history="tally"]'))).toBe(
-      "✓ 4 passed · 0 not checked · 0 failed",
+      "✓ 4 passed, by your verifier · 0 failed",
     );
     expect(page.querySelector('[data-history="count-fact"]')).toBeNull();
   });

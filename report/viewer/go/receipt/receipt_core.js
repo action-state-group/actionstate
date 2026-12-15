@@ -416,8 +416,10 @@
     // The one INVALID a page still draws: records that claim no log position under a checkpoint that did not fail (strict
     // refusals are empty, which bundleDrawable read). It reads incomplete, never verified (agent-action-capsule#913).
     var notYet = outcome !== "failed" && strict.kindOk === true && strict.verdict === "INVALID" && seq(strict.refusals).length === 0;
+    var unboundCount = 0;
     if (notYet) {
       var unbound = claim(v.perRecordMembership).findings.filter(function (f) { return typeof f === "string" && f.indexOf("membership_record_unbound:") === 0; }).length;
+      unboundCount = unbound;
       checks.push({ name: "records not yet checkpointed", outcome: "not_checked", detail: String(unbound) });
     }
     if (notYet) { outcome = "incomplete"; }
@@ -441,14 +443,18 @@
     if (signatureFailed && bundleDrawable(v)) out.drawn = true;
     // The checkpoint signature did not pass here (failed, or not checked): no record's place in the log is verified.
     if (strict.kindOk === true && seq(strict.claims).map(map).some(function (c) { return c.name === "checkpoint" && c.status !== "pass"; })) out.checkpoint_open = true;
-    // Some strict check failed, whatever the label: withCopies must not say "none failed" over it.
-    if (strict.verdict === "INVALID") out.invalid = true;
+    // Some strict check failed, whatever the label: withCopies must not say "none failed" over it. Records bound to no log
+    // position are the one INVALID that reads incomplete, never failed (ops u357), so they do not set it (capsule-viewer#1428).
+    // Only when unbound records are all that made it INVALID: counted ones, and no other strict claim failed.
+    var explainedByUnbound = notYet && unboundCount > 0 && !seq(strict.claims).map(map).some(function (c) { return c.status === "fail" && c.name !== "per_record_membership"; });
+    if (strict.verdict === "INVALID" && !explainedByUnbound) out.invalid = true;
     if (unchecked.length) {
       out.unchecked = unchecked;
       var unsigned = seq(strict.claims).map(map).filter(function (c) { return c.name === "signatures"; })
         .reduce(function (all, c) { return all.concat(seq(c.findings)); }, [])
         .filter(function (f) { return typeof f === "string" && (f.indexOf("producer_signature_unclaimed:") === 0 || f.indexOf("producer_signature_unchecked:") === 0); }).length;
-      if (unsigned) out.unsigned = { records: unsigned, total: seq(get(map(map(context).bundle), "records")).length };
+      // `unbound` counts the not-yet-checkpointed records over the same records as `total`, so the sentence mixes no two totals.
+      if (unsigned) out.unsigned = { records: unsigned, total: seq(get(map(map(context).bundle), "records")).length, unbound: notYet ? unboundCount : 0 };
     }
     return out;
   }
@@ -476,7 +482,7 @@
     var counted = all.filter(function (c) { return c.unsigned; });
     if (counted.length) {
       var sum = function (k) { return counted.reduce(function (n, c) { return n + c.unsigned[k]; }, 0); };
-      out.unsigned = { records: sum("records"), total: sum("total") };
+      out.unsigned = { records: sum("records"), total: sum("total"), unbound: sum("unbound") };
     }
     return out;
   }
@@ -4063,7 +4069,12 @@
     if (unchecked === "checkpoint") text = WW("verify.unchecked.checkpoint", {}, state);
     else if (unchecked && result.unsigned) {
       var count = function (k) { return V(String(result.unsigned[k]), verSrc("/unsigned/" + k), "text"); };
-      text = WW("verify.unchecked." + unchecked, { n: count("records"), total: count("total") }, state);
+      // Unsigned records beside records sealed but not yet checkpointed, under a checked checkpoint: two checks were not run
+      // (Sherlock2, ops u384, capsule-viewer#1428).
+      var both = unchecked === "signatures" && result.unsigned.unbound > 0 && !result.checkpoint_open;
+      text = both
+        ? WW("verify.unchecked.signatures_unbound" + (result.unsigned.unbound === 1 ? "_one" : ""), { n: count("records"), total: count("total"), m: count("unbound") }, state)
+        : WW("verify.unchecked." + unchecked, { n: count("records"), total: count("total") }, state);
     }
     var note = this.d.el("p", { "data-checked": "true" }, [pill, " ", text]);
     if (!plain || !ran.length) return note;

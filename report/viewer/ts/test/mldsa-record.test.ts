@@ -64,6 +64,20 @@ describe("an ML-DSA-65 record", async () => {
     expect(root.textContent).not.toContain("did not verify");
   });
 
+  it("without the key, says which records' signatures it did not check and not that it checked none (#1066 iOS)", async () => {
+    const root = await draw(vector.bundle);
+    // one record of several is unchecked: "no record's" would say the others were not checked either
+    expect(root.textContent).toMatch(
+      /did not check the producer signature of 1 of \d+ records/u,
+    );
+    expect(
+      root.querySelector('[data-report-scope] li[data-not-shown^="signature"]'),
+    ).toBeNull();
+    expect(root.textContent).not.toContain(
+      "checked no record's producer signature",
+    );
+  });
+
   it.runIf(capable)("with an altered signature is refused", async () => {
     const root = await draw(vector.altered, candidateKeys);
     expect(root.querySelector("[data-refusal]")).not.toBeNull();

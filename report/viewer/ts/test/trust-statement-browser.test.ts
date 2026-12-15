@@ -10,6 +10,11 @@ import { describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { PresentationRegistry } from "../src/presentation-registry.js";
 import { historyViewHtml } from "../src/history-view.js";
+import { WITNESS_NOT_CHECKED_LINE } from "../src/evidence-graph-view.js";
+
+// Sherlock2, #1488 V4 (ops u389): the statement follows what the page read of the witness.
+const REPORTED =
+  "A witness is reported for this log, but this page did not check it";
 import HISTORY_WORDS from "../src/wording/history-view.en.json" with { type: "json" };
 
 type Obj = Record<string, unknown>;
@@ -92,6 +97,9 @@ describe("the static History page", () => {
     expect(entries["trust.statement.no_witness"]).toBe(
       VERIFICATION_BANNER_LINES.noWitness,
     );
+    expect(entries["trust.statement.witness_unchecked"]).toBe(
+      WITNESS_NOT_CHECKED_LINE,
+    );
     expect(entries["trust.statement.partial_witness"]).toBe(
       VERIFICATION_BANNER_LINES.witnessPartial,
     );
@@ -105,13 +113,13 @@ describe("the static History page", () => {
 
   it("with no witness is incomplete and says so once", () => {
     const page = reported("not_checked");
-    expect(statement(page)).toEqual([VERIFICATION_BANNER_LINES.noWitness]);
+    expect(statement(page)).toEqual([WITNESS_NOT_CHECKED_LINE]);
     expect(page.querySelector('[data-trust-glyph="sealed"]')).toBeNull();
   });
 
   it("with only a verifier's reported witness stays incomplete, and the row under it says the page did not check it", () => {
     const page = reported("passed");
-    expect(statement(page)).toEqual([VERIFICATION_BANNER_LINES.noWitness]);
+    expect(statement(page)).toEqual([REPORTED]);
     const first = page.querySelector(
       '[data-section="trust"] .cvh-trust-rows > li',
     )!;
@@ -148,10 +156,8 @@ describe("the static History page", () => {
     },
   );
 
-  it("a witness answer only reported keeps the words for none", () => {
-    expect(statement(drawn(cases["owner-deals-run"]))).toEqual([
-      VERIFICATION_BANNER_LINES.noWitness,
-    ]);
+  it("a witness answer only reported says it is reported, never that none vouched", () => {
+    expect(statement(drawn(cases["owner-deals-run"]))).toEqual([REPORTED]);
   });
 
   // Their own agent checked it, so the tick is theirs to read as on the holder's card (Sherlock2).
@@ -167,9 +173,9 @@ describe("the static History page", () => {
     );
   });
 
-  it("a sent card whose checks someone else reported keeps the words for none", () => {
+  it("a sent card whose checks someone else reported says the witness is reported, not checked here", () => {
     const page = drawn(cases["card-theirs"]);
-    expect(statement(page)).toEqual([VERIFICATION_BANNER_LINES.noWitness]);
+    expect(statement(page)).toEqual([REPORTED]);
     expect(page.textContent).not.toContain("not by this page");
   });
 

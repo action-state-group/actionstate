@@ -4,8 +4,40 @@
 // record's producer signature, was not checked is shown, never as "Verified".
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
-import { buildVerifiedBundleContext } from "@action-state-group/agent-action-capsule";
+import { describe, expect, it, vi } from "vitest";
+import type { VerifiedBundleContext } from "@action-state-group/agent-action-capsule";
+
+// capsule-viewer#1428 item 3: records bound to no log position are the one strict INVALID a page still draws. A real
+// receipt cannot be resealed to carry them (it would stop verifying), so the context the pinned library builds is
+// rewritten the way the library reports them (agent-action-capsule#913): the membership claim fails on
+// `membership_record_unbound:` findings only, the strict verdict is INVALID, no refusal.
+const unbound = vi.hoisted(() => ({ count: 0 }));
+vi.mock("@action-state-group/agent-action-capsule", async (original) => {
+  const actual =
+    await original<typeof import("@action-state-group/agent-action-capsule")>();
+  return {
+    ...actual,
+    buildVerifiedBundleContext: async (bundle: unknown) => {
+      const context = await actual.buildVerifiedBundleContext(bundle);
+      if (unbound.count === 0 || context.strict === undefined) return context;
+      const findings = Array.from(
+        { length: unbound.count },
+        (_, i) => `membership_record_unbound:rec-${i}`,
+      );
+      return {
+        ...context,
+        verification: {
+          ...context.verification,
+          perRecordMembership: { status: "fail", findings },
+        },
+        strict: { ...context.strict, verdict: "INVALID", refusals: [] },
+      } as VerifiedBundleContext;
+    },
+  };
+});
+const { buildVerifiedBundleContext } = await import(
+  "@action-state-group/agent-action-capsule"
+);
 import {
   markUncheckedCheckpoint,
   relabelBuilt,
@@ -270,4 +302,47 @@ it("leaves an earlier draw's rows alone, even one added while the next is built"
     "checkpoint not checked here",
   );
   restore();
+});
+
+describe("unsigned records beside records sealed but not yet checkpointed (#1428 item 3)", () => {
+  const sentence = (name: string, signed: number, count: number) => {
+    unbound.count = count;
+    const bundle = fixture(name);
+    unsign(bundle, signed);
+    return draw(bundle).finally(() => {
+      unbound.count = 0;
+    });
+  };
+  const total = (name: string) => fixture(name).records.length;
+
+  it("says two checks were not run, and names both, over a checked checkpoint", async () => {
+    const page = await sentence("seller-keep", 2, 3);
+    const n = total("seller-keep");
+    expect(page.chip).toBe("Incomplete");
+    expect(page.line).toBe(
+      `Incomplete None of the receipt's checks failed, but two were not run: this page did not check the producer signature of 2 of ${n} records, and 3 of ${n} records are sealed but not yet checkpointed, so they have no log position to check.`,
+    );
+  });
+
+  it("uses the singular ending for one record", async () => {
+    const page = await sentence("seller-keep", 1, 1);
+    const n = total("seller-keep");
+    expect(page.line).toBe(
+      `Incomplete None of the receipt's checks failed, but two were not run: this page did not check the producer signature of 1 of ${n} records, and 1 of ${n} records is sealed but not yet checkpointed, so it has no log position to check.`,
+    );
+  });
+
+  it("never reads failed on a two-sided receipt (the copies' counts are summed)", async () => {
+    const page = await sentence("bilateral-keep", 1, 1);
+    expect(page.result.kind).toBe("checked");
+    expect(page.chip).toBe("Incomplete");
+    expect(page.line).toMatch(
+      /but two were not run: .*is sealed but not yet checkpointed/u,
+    );
+  });
+
+  it("keeps today's sentence when no record is unbound", async () => {
+    const page = await sentence("seller-keep", 1, 0);
+    expect(page.line).not.toContain("not yet checkpointed");
+  });
 });

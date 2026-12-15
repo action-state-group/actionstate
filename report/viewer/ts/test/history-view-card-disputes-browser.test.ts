@@ -126,7 +126,7 @@ describe.skipIf(executablePath === undefined)(
         expect(await top.isVisible()).toBe(true);
         expect(
           ((await top.textContent()) ?? "").replace(/\s+/gu, " ").trim(),
-        ).toBe("1 deal, 1 didn't go as agreed");
+        ).toBe("1 deal.");
         // #910: the seal's words are shown, not only read to a screen reader
         const words = page.locator('[data-history="outcome-words"]');
         expect(await words.textContent()).toBe("Didn't go as agreed");

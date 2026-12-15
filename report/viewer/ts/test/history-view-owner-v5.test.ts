@@ -174,7 +174,7 @@ describe("the trust counts of a check the builder ran and named (#692)", () => {
   it("counts the named checks as passed, says who ran them, and does not say it could not check", () => {
     const page = pageOf(v5());
     expect(textOf(page.querySelector(".cvh-tally"))).toBe(
-      "✓ 2 passed · 1 not checked · 0 failed",
+      "✓ 2 passed, by your verifier · 1 not checked · 0 failed",
     );
     const trust = trustText(page);
     // Who checked and when is said once (the legend and the footer), not on each row (Sherlock2, #713 step 8b).
@@ -360,7 +360,7 @@ describe("the trust counts of a check the builder ran and named (#692)", () => {
     delete checksOf(input)[1]!["at"];
     const page = pageOf(input);
     expect(textOf(page.querySelector(".cvh-tally"))).toBe(
-      "✓ 1 passed · 2 not checked · 0 failed",
+      "✓ 1 passed, by your verifier · 2 not checked · 0 failed",
     );
   });
 
@@ -495,10 +495,7 @@ describe("the Checks strip is one tally with no tick on a zero (#825 item 1)", (
         trustText(page).match(/\d+ (of this page's checks )?passed\b/gu),
       ).toHaveLength(1);
       const facts = page.querySelectorAll('[data-history="count-fact"]');
-      if (facts.length > 0) {
-        expect(textOf(facts[0])).toBe("No countersignature");
-        expect(facts[0]?.parentElement).toBe(tallies[0]?.parentElement);
-      }
+      expect(facts).toHaveLength(0);
     });
   it("says the zero as the ruling words it", () => {
     const input = v5();

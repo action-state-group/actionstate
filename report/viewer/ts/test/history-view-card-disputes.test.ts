@@ -81,7 +81,7 @@ describe("a sent card's received disputes (#900)", () => {
     // the real deal's count is still the card's, beside the line
     // in Steven's count words on a card someone was sent (u704, #937)
     expect(p.querySelector('[data-history="top-line"]')?.textContent).toBe(
-      "1 deal, 1 didn't go as agreed",
+      "1 deal.",
     );
     // under "As Kestrel Print reported.", so the holder-reported scope applies to it
     const notes = [...p.querySelectorAll(".cvh-hero-note")].map(

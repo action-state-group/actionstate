@@ -139,6 +139,8 @@
     "verify.tested_here": "Checked in this browser by {verifier}: {checks}.",
     "verify.unchecked.checkpoint": "None of the bundle's checks failed, but one was not run: this page did not check the checkpoint signature.",
     "verify.unchecked.signatures": "None of the receipt's checks failed, but one was not run: this page did not check the producer signature of {n} of {total} records.",
+    "verify.unchecked.signatures_unbound": "None of the receipt's checks failed, but two were not run: this page did not check the producer signature of {n} of {total} records, and {m} of {total} records are sealed but not yet checkpointed, so they have no log position to check.",
+    "verify.unchecked.signatures_unbound_one": "None of the receipt's checks failed, but two were not run: this page did not check the producer signature of {n} of {total} records, and {m} of {total} records is sealed but not yet checkpointed, so it has no log position to check.",
     "verify.unchecked.checkpoint_signatures": "None of the receipt's checks failed, but two were not run: this page did not check the checkpoint signature, or the producer signature of {n} of {total} records.",
     "verify.mesh.line_not_checked": "{name}: not checked here",
     "verify.mesh.strip.passed": "✓ {n} passed",

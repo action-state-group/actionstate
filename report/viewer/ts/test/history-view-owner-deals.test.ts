@@ -539,9 +539,7 @@ describe("the owner page in the v5 layout (#681)", () => {
     expect(page.querySelector('[data-history="tally"]')?.textContent).toMatch(
       /^(✓ )?\d+ of (this page's )?\d*\s*checks? passed · \d+ not checked( here)? · \d+ failed$/u,
     );
-    expect(page.querySelector('[data-history="count-fact"]')?.textContent).toBe(
-      "No countersignature",
-    );
+    expect(page.querySelector('[data-history="count-fact"]')).toBeNull();
     expect(page.querySelector('[data-history="count"]')).toBeNull();
     expect(page.querySelector('[data-history="ran"]')).toBeNull();
     expect(page.textContent).not.toContain("This page ran");

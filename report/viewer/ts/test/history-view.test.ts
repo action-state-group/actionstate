@@ -65,6 +65,21 @@ describe("the Countersigned exemption", () => {
   });
 });
 
+describe("the trust statement follows the witness slot's own answer (Sherlock2 u389)", () => {
+  // The chain's checks all pass, but its witness answer was withheld: the statement must say this page did not check
+  // the witness, never that one is reported (the chain row's state is not a witness state).
+  it("a withheld witness answer reads 'did not check whether a witness vouched'", () => {
+    const input = vectors.cases["mesh-service-history"]!;
+    const statement = textOf(
+      historyViewHtml(input, overlayFor("mesh-service-history")),
+    );
+    expect(statement).toContain(
+      "This page did not check whether a witness vouched for this log",
+    );
+    expect(statement).not.toContain("A witness is reported for this log");
+  });
+});
+
 describe("the History view's vectors", () => {
   if (write) mkdirSync(goldens, { recursive: true });
   for (const [name, input] of Object.entries(vectors.cases)) {
@@ -220,14 +235,16 @@ describe("the view's own pack", () => {
           k !== "card.proof.badge.countersigned" &&
           k !== "card.proof.reason.countersigned" &&
           k !== "card.proof.reason.countersigned_unchecked" &&
+          // Sherlock2's title for the owner page's countersigned row when there is none (#877 item 3, ops u388).
+          k !== "deals.trust.title.countersigned_none" &&
           // Sherlock2's words for that stamp on a card that carries no countersignature (#1378).
           k !== "card.stamp.state.no_countersign" &&
           // Sherlock2's wording for a witness the directory's key marks as ours (#638), the receipt's own words.
           k !== "witness.own" &&
           // Sherlock2's words for an owner page's "none": "No countersignature" in both places it is said, the row's
-          // result line and the fact line outside the count (#825 ruling and its follow-up; #790 had "not countersigned").
+          // result line (#825 ruling, #877 item 3; #790 had "not countersigned").
           !(
-            (k === "deals.trust.sub.none" || k === "deals.checks.none") &&
+            k === "deals.trust.sub.none" &&
             HISTORY_VIEW_WORDING.entries[k] === "No countersignature"
           ),
       )

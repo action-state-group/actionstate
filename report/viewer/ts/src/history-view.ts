@@ -3444,6 +3444,7 @@ function drawCardParts(f: CardFrame): CardParts {
         oc,
         owner ? "owner" : "recipient",
         obj.shopPreauth !== undefined,
+        !owner && !failed,
       )
         .map((p) =>
           say(p.key, {
@@ -4860,7 +4861,9 @@ function drawCardParts(f: CardFrame): CardParts {
                             (r) => r.k === "witnessed" && r.state === "passed",
                           )
                         ? "trust.statement.own_verifier"
-                        : "trust.statement.no_witness",
+                        : witnessStatement(
+                            checkRows.find((r) => r.k === "witnessed")?.state,
+                          ),
                   ),
                 ),
               ),
@@ -5504,6 +5507,27 @@ function fingerprintValue(input: unknown): HistoryElement | undefined {
   );
 }
 
+/**
+ * What the trust statement says of a witness no one's verifier vouched for, by what the page read of it (Sherlock2, #1488
+ * V4, ops u389, replacing the 12-11 answer on #1299): a witness the verifier reported is said to be reported, never that
+ * none vouched; an answer withheld or missing says this page did not check; only a check that found none says none.
+ */
+function witnessStatement(state: string | undefined): string {
+  if (state === "reported") return "trust.statement.witness_reported";
+  if (state === "not-checked") return "trust.statement.witness_unchecked";
+  return "trust.statement.no_witness";
+}
+
+/** The witness slot's answers on a deals page, read as the trust statement's state (see witnessStatement). */
+function witnessSlot(
+  states: readonly (string | undefined)[],
+  ranHere: boolean,
+): string | undefined {
+  if (!ranHere && states.includes("passed")) return "reported";
+  if (states.includes("not_checked")) return "not-checked";
+  return undefined;
+}
+
 /** One piece of a card's counts line: a pack key and the numbers its words hold. */
 interface CountsPart {
   readonly key: string;
@@ -5525,6 +5549,9 @@ function countsParts(
   },
   reader: "owner" | "recipient",
   windowed: boolean,
+  // The card's heading (deals.seal.*) already says "Didn't go as agreed" or "Every deal went as agreed": the line then
+  // leaves its tail out where the heading says the same (Sherlock2, #1488 V6, ops u389).
+  headingShown = false,
 ): CountsPart[] {
   const owner = reader === "owner";
   if (c.of === 0)
@@ -5533,6 +5560,12 @@ function countsParts(
     key: `${windowed ? "card.counts.v5" : "card.counts"}.${c.of === 1 ? "one" : "other"}`,
     n: c.of,
   };
+  if (
+    headingShown &&
+    c.undecided === 0 &&
+    (c.didNotHold === 0 || (c.of === 1 && c.didNotHold === 1))
+  )
+    return [head, { key: "card.counts.end" }];
   if (c.didNotHold === 0 && c.undecided === 0)
     return [
       head,
@@ -7353,7 +7386,17 @@ function drawRowsPage(
                 ? "trust.statement.own_verifier"
                 : witnessedInPart
                   ? "trust.statement.partial_witness"
-                  : "trust.statement.no_witness",
+                  : witnessStatement(
+                      // The witness slot's own answer (chain or a row), never another check's row: an answer this page only
+                      // passes on (its verifier's, not its own run) is reported, one withheld is not checked (#1488 V4).
+                      witnessSlot(
+                        [
+                          chain?.witness.state,
+                          ...rows.map((x) => x.witness.state),
+                        ],
+                        ranHere,
+                      ),
+                    ),
           ),
         );
 
@@ -7571,6 +7614,12 @@ function drawRowsPage(
           const sep = i > 0 ? [" · "] : [];
           const n = countedRows.filter((r) => states.includes(r.state)).length;
           const nText = inputDerived(`tally:${group}`, [""], String(n));
+          // Nothing unchecked: "0 not checked" is left out (Sherlock2, #1488 V4, ops u389).
+          if (group === "unchecked" && n === 0) return null;
+          // Every pass came from the verifier, so the strip says so; if this page ran some it does not (same ruling).
+          const allByVerifier = countedRows
+            .filter((r) => r.state === "passed")
+            .every((r) => r.by !== undefined && r.by !== "none");
           if (verifierPassed && group !== "failed")
             return el(
               "li",
@@ -7582,7 +7631,9 @@ function drawRowsPage(
                   say(
                     n === 0
                       ? "deals.trust.verifier.passed.zero"
-                      : "deals.trust.verifier.passed",
+                      : allByVerifier
+                        ? "deals.trust.verifier.passed.by"
+                        : "deals.trust.verifier.passed",
                     { k: nText },
                   )
                 : say("deals.trust.unchecked.verifier", { n: nText }),
@@ -7736,9 +7787,14 @@ function drawRowsPage(
         ),
       ];
     // "None" is a fact: no mark, no count of rows, no state word (#790).
+    // The row says it once, under "Countersigned" (Sherlock2, #877 item 3, ops u388, which replaces u332 (1)).
     if (r.none)
       return [
-        el("span", { class: "cvh-trust-title" }, words),
+        el(
+          "span",
+          { class: "cvh-trust-title" },
+          say("deals.trust.title.countersigned_none"),
+        ),
         el("span", { class: "cvh-trust-sub" }, say("deals.trust.sub.none")),
       ];
     const fraction = TRUST_FRACTION[r.id];
@@ -7815,14 +7871,6 @@ function drawRowsPage(
         )
       : null;
 
-  // "No countersignature" is a fact, not a check, so it stands outside the one tally above the rows (#790, #825).
-  const countLine = countersignNone
-    ? el(
-        "p",
-        { class: "cvh-fact", "data-history": "count-fact" },
-        say("deals.checks.none"),
-      )
-    : null;
   const legendStates = (
     ["passed", "reported", "not-checked", "failed"] as const
   ).filter((st) => countedRows.some((r) => r.state === st));
@@ -7881,9 +7929,8 @@ function drawRowsPage(
             : null,
           // v3 Checks card (#713 step 8b): a neutral strip says how many of the checks this page ran itself, one legend line
           // gives the marks the rows use; the pills are gone.
-          // The tally is the one count above the rows, drawn as the Checks strip (#825); the fact line follows it.
+          // The tally is the one count above the rows, drawn as the Checks strip (#825); "No countersignature" is said once, on its row (#877, u388).
           dealsMode ? tally : null,
-          dealsMode ? countLine : null,
           dealsMode ? legend : null,
           dealsMode
             ? null
@@ -8687,6 +8734,9 @@ function drawRowsPage(
       "data-history": "view",
       "data-kind": "deal",
       ...(dealsMode ? { "data-layout": "deals" } : {}),
+      // A page made to send (the saved mesh page) prints UTC wherever it is opened, so the localizer skips it (D1, #556;
+      // Sherlock2, #1536, ops u390).
+      ...(reader === "recipient" ? { "data-perspective": "theirs" } : {}),
       "data-surface": surface,
       "data-verdict": failed ? "failed" : claimsPass ? "pass" : "unchecked",
     },
@@ -8716,7 +8766,13 @@ function drawRowsPage(
             { class: "cvh-note", "data-history": "times" },
             say("card.asof.newer"),
           )
-        : null,
+        : reader === "recipient"
+          ? el(
+              "p",
+              { class: "cvh-note", "data-history": "times" },
+              say("card.footer.utc"),
+            )
+          : null,
       block("proofs", technical),
     ),
   );
