@@ -350,9 +350,14 @@ fn the_entry_point_agrees_with_the_store_on_the_signed_vectors() {
             }
             assert_eq!(ours.is_ok(), v["pass"] == true, "{name}: {ours:?}");
             match (ours, store) {
+                (Ok(ours), Ok(store)) if !ours.derivation.starts_with("standard_history/") => {
+                    // Another derivation's result is the store's, unchanged.
+                    assert_eq!(ours, store, "{name}");
+                }
                 (Ok(mut ours), Ok(mut store)) => {
                     // The checker adds the card's form and its rows.
                     assert!(ours.card_form_checked, "{name}");
+                    assert_eq!(ours.properties.len(), 3, "{name}");
                     ours.card_form_checked = store.card_form_checked;
                     ours.properties = store.properties.clone();
                     store.card_form_checked = ours.card_form_checked;
@@ -422,12 +427,15 @@ fn a_signed_card_with_a_malformed_value_is_refused() {
         named(&three, "standard_history/3"),
     ] {
         let card = card_of(vector);
+        let parsed: Value = serde_json::from_str(&card).unwrap();
+        let window = format!(r#""window":{}"#, parsed["window"]);
+        let deep =
+            |levels: usize| format!(r#""window":{}0{}"#, "[".repeat(levels), "]".repeat(levels));
         let check = |card: &str| {
             let (request, reply, holder) = resigned(vector, card.as_bytes());
             check_staple(&request, &reply, &holder)
         };
         assert!(check(&card).expect("the card as it was").card_form_checked);
-        let parsed: Value = serde_json::from_str(&card).unwrap();
         let count = format!(
             r#""class_missing":{{"count":{}"#,
             parsed["class_missing"]["count"]
@@ -477,6 +485,7 @@ fn a_signed_card_with_a_malformed_value_is_refused() {
         for bad in [
             "{".to_string(),
             card.replacen('{', r#"{"anchor":"a","#, 1),
+            card.replacen(&window, &deep(32), 1),
             card.replacen(&count, &format!("{count}.0"), 1),
             card.replacen(&count, &format!("{count}.5"), 1),
             card.replacen(&count, r#""class_missing":{"count":9007199254740992"#, 1),
@@ -525,4 +534,42 @@ fn a_standard_history_staple_needs_the_checker_and_gets_its_rows() {
             ]
         );
     }
+}
+
+/// The canonical form the store's strict decoder reads: `-0` is the integer 0,
+/// and a value nests at most 32 deep (the document is depth 0).
+#[test]
+fn the_checker_reads_a_signed_card_as_the_stores_decoder_does() {
+    let one = read("staple/staples.json");
+    let vector = named(&one, "standard_history/1");
+    let card = card_of(vector);
+    let parsed: Value = serde_json::from_str(&card).unwrap();
+    let check = |card: &str| {
+        let (request, reply, holder) = resigned(vector, card.as_bytes());
+        check_staple(&request, &reply, &holder)
+    };
+    let rows = |r: &Result<StapleCheck, CardCheckError>| -> Vec<String> {
+        match r {
+            Ok(c) => c.properties.iter().map(|p| p.status.clone()).collect(),
+            Err(CardCheckError::CardRefused { properties }) => {
+                properties.iter().map(|p| p.status.clone()).collect()
+            }
+            other => panic!("{other:?}"),
+        }
+    };
+    let zero = card.replacen(r#""did_not_hold":0"#, r#""did_not_hold":-0"#, 1);
+    assert_ne!(zero, card);
+    assert_eq!(rows(&check(&zero)), ["PASS", "PASS", "PASS"]);
+    let window = format!(r#""window":{}"#, parsed["window"]);
+    let deep = |levels: usize| {
+        card.replacen(
+            &window,
+            &format!(r#""window":{}0{}"#, "[".repeat(levels), "]".repeat(levels)),
+            1,
+        )
+    };
+    // 31 levels put the 0 at depth 32: read, and the window is not an object.
+    assert_eq!(rows(&check(&deep(31))), ["FAIL", "PASS", "NOT_CHECKED"]);
+    // 32 levels put it at depth 33: not read at all.
+    assert_eq!(rows(&check(&deep(32))), ["FAIL", "FAIL", "NOT_CHECKED"]);
 }

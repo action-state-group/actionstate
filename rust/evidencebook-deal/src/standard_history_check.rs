@@ -20,6 +20,9 @@ use crate::standard_history_card::{
     currency, DISPUTE_OUTCOMES, FORUMS, HAPPENED, MAX_COUNT, OUTCOMES, ROLES, SIDES,
 };
 
+/// The deepest a value may nest, as the store reads a card.
+const MAX_NESTING: usize = 32;
+
 const DERIVATION_1: &str = evidencebook::staple::DERIVATION_STANDARD_HISTORY;
 const DERIVATION_3: &str = evidencebook::staple::DERIVATION_STANDARD_HISTORY_3;
 
@@ -134,9 +137,11 @@ pub fn check_staple(
 }
 
 /// Whether `raw` is JSON whose objects have no duplicate member and whose
-/// numbers are integers written plainly (no fraction, exponent, `-0` or leading
-/// zero) of at most 2^53 - 1 in magnitude, as the store's strict decoder
-/// reads a card.
+/// numbers are integers written plainly (no fraction, exponent or leading
+/// zero; `-0` is 0) of at most 2^53 - 1 in magnitude, none deeper than
+/// [`MAX_NESTING`] (the document is depth 0), as the store's strict decoder
+/// reads a card. The store hands `check_staple_with`'s checker the signed
+/// octets undecoded, so this layer, not the store, enforces it.
 fn is_strict(raw: &[u8]) -> bool {
     if serde_json::from_slice::<Value>(raw).is_err() {
         return false;
@@ -156,7 +161,10 @@ fn is_strict(raw: &[u8]) -> bool {
         let name = serde_json::from_slice(&raw[start..=i]).unwrap_or_default();
         (i + 1, name)
     }
-    fn value(raw: &[u8], i: usize) -> Option<usize> {
+    fn value(raw: &[u8], i: usize, depth: usize) -> Option<usize> {
+        if depth > MAX_NESTING {
+            return None;
+        }
         let i = ws(raw, i);
         match raw[i] {
             b'{' => {
@@ -170,7 +178,7 @@ fn is_strict(raw: &[u8]) -> bool {
                     if !seen.insert(name) {
                         return None;
                     }
-                    i = value(raw, ws(raw, after) + 1)?;
+                    i = value(raw, ws(raw, after) + 1, depth + 1)?;
                     i = ws(raw, i);
                     match raw[i] {
                         b',' => i += 1,
@@ -184,7 +192,7 @@ fn is_strict(raw: &[u8]) -> bool {
                     return Some(i + 1);
                 }
                 loop {
-                    i = ws(raw, value(raw, i)?);
+                    i = ws(raw, value(raw, i, depth + 1)?);
                     match raw[i] {
                         b',' => i += 1,
                         _ => return Some(i + 1),
@@ -204,13 +212,13 @@ fn is_strict(raw: &[u8]) -> bool {
                 let digits = n.strip_prefix('-').unwrap_or(n);
                 let plain = !digits.is_empty()
                     && digits.bytes().all(|c| c.is_ascii_digit())
-                    && (digits == "0" && n == "0" || !digits.starts_with('0'))
+                    && (digits == "0" || !digits.starts_with('0'))
                     && digits.parse::<u64>().ok()? <= MAX_COUNT;
                 plain.then_some(end)
             }
         }
     }
-    value(raw, 0).is_some_and(|end| ws(raw, end) == raw.len())
+    value(raw, 0, 0).is_some_and(|end| ws(raw, end) == raw.len())
 }
 
 /// The properties of a card under the token `derivation`, the one the request
