@@ -248,7 +248,9 @@ if [[ -n "$python_changed" ]]; then
 fi
 # The engine's own light check, which reads the changed paths itself against the
 # same base.
-if touches '^(engine|vectors/engine)/'; then
+# compiler/ is read by the engine's pack-sources step (engine.yml pack-sources), which compiles every pack source
+# with it (evidencebook#1290).
+if touches '^(engine|vectors/engine|compiler)/'; then
   step "engine check" "CHECK_BASE=${base:-origin/main} bash engine/scripts/check.sh --light"
 fi
 # The skills tree's own light check, which reads the changed paths itself against the same base.
@@ -257,6 +259,13 @@ if touches '^(compiler|judge|packs|skills|examples|vectors/skills|docs/skills)/|
 fi
 if touches '^\.github/(neutrality_scan_skills|test_neutrality_scan_skills)\.py$'; then
   step "skills neutrality scanner tests" "python3 .github/neutrality_scan_skills.py --self-test && uv run -q --with pyyaml python .github/test_neutrality_scan_skills.py"
+fi
+# agent-action-capsule's own vectors with its own runner, as ci.yml's aac-vectors job runs them: AAC's default branch head
+# (the commit is printed), Go. Run when the root module's vector sets (testdata/) or ci.yml change, the paths that select
+# that job's workflow on a pull request (vectors/engine/ alone selects no root job). Each run clones into its own
+# temporary directory, so two pushes at once never share a checkout.
+if touches '^(testdata/|\.github/workflows/ci\.yml$)'; then
+  step "AAC vectors" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && (cd \"\$d/aac/go\" && GOWORK=off go mod vendor) && python3 \"\$d/aac/scripts/run_vectors.py\" go"
 fi
 # The interop runner's macOS-only class, which CI (Linux) skips
 # (evidencebook#1431).

@@ -175,6 +175,32 @@ class ScannerOutput(unittest.TestCase):
         self.assertEqual(ns._line_offenders(f"{TERM} and the {TERM} phrase", pattern, allow), [TERM])
         self.assertEqual(ns._line_offenders(f"see the {TERM} phrase", pattern, allow), [])
 
+    def test_allow_phrase_spans_survive_case_folding_and_overlap(self):
+        # Cases of capsule-engine's scanner tests (evidencebook#1290): U+0130 lowers to two
+        # characters, which shifted the offsets of a lowered copy of the line.
+        pattern = re.compile(TERM, re.IGNORECASE)
+        prefix = "\u0130" * 7
+        allow = (f"ok {TERM}",)
+        # The approved phrase alone, after the prefix, is exempt (a lowered copy flagged it).
+        self.assertEqual(ns._line_offenders(f"{prefix} ok {TERM}", pattern, allow), [])
+        # An unapproved second occurrence still fails.
+        self.assertEqual(ns._line_offenders(f"{prefix} ok {TERM} {TERM}", pattern, allow), [TERM])
+        # One phrase that overlaps itself exempts all three occurrences of its word.
+        allow = (f"{TERM} {TERM}",)
+        self.assertEqual(ns._line_offenders(f"{TERM} {TERM} {TERM}", pattern, allow), [])
+        # An approved phrase that itself holds U+0130 matches its own text.
+        allow = (f"approved \u0130stanbul {TERM}",)
+        self.assertEqual(ns._line_offenders(f"approved \u0130stanbul {TERM}", pattern, allow), [])
+
+    def test_rust_and_shell_files_are_scanned(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "c.rs").write_text(f"// {TERM}\n", encoding="utf-8")
+            (root / "d.sh").write_text(f"# {TERM}\n", encoding="utf-8")
+            _git_track_all(root)
+            found = ns.scan(root, re.compile(TERM), (), reveal=True)
+            self.assertEqual(sorted(o.rsplit(":", 2)[0] for o in found), ["c.rs", "d.sh"])
+
 
 @unittest.skipUnless(hasattr(os, "symlink"), "needs symlinks")
 class ScannerReading(unittest.TestCase):

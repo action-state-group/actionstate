@@ -39,7 +39,8 @@ jobs:
   # approves what this job's summary shows. The deploy job builds exactly that commit even if the branch moves while the run
   # waits; its build reads the same pin from that commit, and an image that differs from the approved record is never deployed.
   resolve:
-    if: github.repository == 'action-state-group/evidencebook'
+    # The repository's name before and after its rename to actionstate (evidencebook#1296): the guard must not skip the job after it.
+    if: github.repository == 'action-state-group/evidencebook' || github.repository == 'action-state-group/actionstate'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

@@ -3,11 +3,11 @@
 
 One pack format (capsule-engine#252, evidencebook-skills SEAMS ruling 1): a
 live pack is authored as ``pack-source.yaml`` with ``scope: {kind: live}``,
-and evidencebook-skills' ``scripts/pack_compile.py`` compiles it to an
+and this repository's ``compiler/pack_compile.py`` compiles it to an
 Evidence Contract (``contract.json``) and to the engine's pack definition
 (``pack-definition.json``). For each ``pack-source.yaml`` under the catalog,
-``go/packs`` and ``python/tests/fixtures/packs`` this compiles it with an
-evidencebook-skills checkout and fails unless
+``go/packs`` and ``python/tests/fixtures/packs`` this compiles it with the
+in-tree compiler and fails unless
 
 * the compiler accepts it;
 * ``contract.json`` passes this engine's ``contract validate``
@@ -16,9 +16,10 @@ evidencebook-skills checkout and fails unless
   computes for the same directory, so the compiled form pins the pack the
   live path runs.
 
-Usage (CI checks out evidencebook-skills at the commit conformance.yml pins, job pack-sources)::
+Usage (run from engine/, CI job pack-sources; the compiler is the one in this
+repository, so a change to either side is checked against the other)::
 
-    python scripts/check_pack_sources.py ../evidencebook-skills
+    python scripts/check_pack_sources.py
 """
 from __future__ import annotations
 
@@ -39,6 +40,9 @@ from generate_go_packs import pack_digest  # noqa: E402
 from capsule_engine.packs.contract_validate import validate_evidence_contract  # noqa: E402
 from capsule_engine.packs.loader import PACK_SOURCE_FILE  # noqa: E402
 
+REPO = ROOT.parent
+COMPILER = REPO / "compiler"
+
 SOURCE_ROOTS = (
     ROOT / "python" / "capsule_engine" / "packs" / "catalog",
     ROOT / "go" / "packs",
@@ -53,7 +57,7 @@ def sources() -> list[Path]:
 def check(source: Path, compiler: Path, out: Path) -> list[str]:
     name = source.parent.relative_to(ROOT)
     result = subprocess.run(
-        [sys.executable, str(compiler / "scripts" / "pack_compile.py"), "compile", str(source), "--out", str(out)],
+        [sys.executable, str(compiler / "pack_compile.py"), "compile", str(source), "--out", str(out)],
         capture_output=True,
         text=True,
         check=False,
@@ -74,16 +78,15 @@ def check(source: Path, compiler: Path, out: Path) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("evidencebook_skills", type=Path, help="an evidencebook-skills checkout")
-    args = parser.parse_args(argv)
-    compiler = args.evidencebook_skills.resolve()
+    parser.parse_args(argv)
+    compiler = COMPILER
     found = sources()
     if not found:
         print(f"no {PACK_SOURCE_FILE} found", file=sys.stderr)
         return 1
     problems = []
-    # pack_compile.py writes only inside its own checkout.
-    work = Path(tempfile.mkdtemp(prefix=".pack-sources-", dir=compiler))
+    # pack_compile.py writes only inside its own repository.
+    work = Path(tempfile.mkdtemp(prefix=".pack-sources-", dir=REPO))
     try:
         for i, source in enumerate(found):
             problems += check(source, compiler, work / str(i))

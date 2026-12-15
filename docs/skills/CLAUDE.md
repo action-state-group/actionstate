@@ -14,7 +14,7 @@ Pull requests run the jobs of `skills.yml` the change reaches; the end-to-end ru
 
 Before adding a new component, page, pack, format or pin, name the existing one it extends. If none fits, say why in the PR; a new kind of thing needs the product owner's approval.
 
-This repository is public: its shared components and text name no company or customer and cite no private paths (`neutrality.yml` scans for the listed terms).
+This repository is public: its shared components and text name no company or customer and cite no private paths (`neutrality-skills.yml` scans for the listed terms).
 
 ## Packs
 

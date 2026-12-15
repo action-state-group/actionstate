@@ -68,7 +68,7 @@ jobs:
           root=false
           # Nothing reads the design notes (docs/design*.md), so they alone reach no
           # root job (evidencebook#1431).
-          if matched -vE '^(capsulectl/|report/|engine/|vectors/engine/|changelog\.d/|docs/design\.md$|docs/design/.*\.md$|\.github/workflows/(capsulectl|capsulectl-core-main|rust|report|engine|neutrality|leak-lint|changelog-fragments|publish-rust|release|prepare-release|tag-release)\.yml$)'; then
+          if matched -vE '^(capsulectl/|report/|engine/|vectors/engine/|changelog\.d/|docs/design\.md$|docs/design/.*\.md$|\.github/workflows/(capsulectl|capsulectl-core-main|rust|report|engine|leak-lint|changelog-fragments|publish-rust|release|prepare-release|tag-release)\.yml$)'; then
             root=true
           fi
           goose=false
@@ -411,6 +411,45 @@ jobs:
           # The profile governs the envelope, never the artifact (v1 §3.3 step 3).
           go -C evidencebook run ./test/interop/responder "$interop_dir/v0" "$interop_dir/v0/responder.json"
           for f in artifact-alice-json-nonce-c.bin artifact-bob-cbor-nonce-d.bin artifact-native-cbor.bin; do cmp "$interop_dir/v0/$f" "$interop_dir/v1/$f"; done
+
+  aac-vectors:
+    # agent-action-capsule's own conformance vectors, run with its own runner (scripts/run_vectors.py) beside this
+    # repository's: the company vectors that move here (evidencebook#1295) are run by the jobs above, and AAC's sets
+    # stay in AAC, so a change to either side shows red in this repository's required `CI result`. AAC's default branch
+    # head at run time, its commit recorded in the step summary, as interop-profile does. Go is the language this repository
+    # builds; the runner prints PASS, FAIL or SKIP per set and exits nonzero on any FAIL.
+    name: AAC vectors (agent-action-capsule's runner, Go)
+    needs: [changes]
+    if: needs.changes.outputs.root == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out agent-action-capsule
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: action-state-group/agent-action-capsule
+          path: agent-action-capsule
+      - name: Record the resolved action-state-group/agent-action-capsule commit (the default branch head)
+        run: |
+          sha=$(git -C "$GITHUB_WORKSPACE/agent-action-capsule" rev-parse HEAD)
+          echo "action-state-group/agent-action-capsule at $sha"
+          echo "- AAC vectors: action-state-group/agent-action-capsule at \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: agent-action-capsule/go/go.mod
+          cache-dependency-path: agent-action-capsule/go/go.sum
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Vendor AAC's Go dependencies (VECTORS.md setup; the runner itself is offline)
+        run: cd agent-action-capsule/go && GOWORK=off go mod vendor
+      - name: Run AAC's Go conformance vectors
+        run: |
+          set -o pipefail
+          python3 agent-action-capsule/scripts/run_vectors.py go | tee "$RUNNER_TEMP/aac-vectors.txt"
+          { echo "AAC vectors (Go):"; echo '```'; tail -n 5 "$RUNNER_TEMP/aac-vectors.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   personal-history:
     name: Personal-agent History vectors (reproduce the responder run, then the corpus test)
@@ -1404,7 +1443,7 @@ jobs:
     # no job failed or was cancelled (a job the changes skipped counts as passed).
     name: CI result
     if: always()
-    needs: [changes, ci-scripts, quality, unit, race, verifier-pack, release-helper, deal-profile, python-cll-interop, interop-profile, personal-history, shelf-interlock, row-status-diff, deal-v1-diff, subject-diff, goose, registry-conformance, python, countersign, company-specs]
+    needs: [changes, ci-scripts, quality, unit, race, verifier-pack, release-helper, deal-profile, python-cll-interop, interop-profile, aac-vectors, personal-history, shelf-interlock, row-status-diff, deal-v1-diff, subject-diff, goose, registry-conformance, python, countersign, company-specs]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -1422,7 +1461,7 @@ jobs:
     # or comments on one issue. A cancelled run is not reported.
     name: report a red main or nightly run
     if: failure() && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule')
-    needs: [changes, ci-scripts, quality, unit, race, verifier-pack, release-helper, deal-profile, python-cll-interop, interop-profile, personal-history, shelf-interlock, row-status-diff, deal-v1-diff, subject-diff, goose, registry-conformance, python, countersign, company-specs]
+    needs: [changes, ci-scripts, quality, unit, race, verifier-pack, release-helper, deal-profile, python-cll-interop, interop-profile, aac-vectors, personal-history, shelf-interlock, row-status-diff, deal-v1-diff, subject-diff, goose, registry-conformance, python, countersign, company-specs]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

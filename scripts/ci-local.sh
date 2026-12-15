@@ -25,7 +25,7 @@
 # has no term list (LEAK_LINT_TERMS, a repository secret; decided on evidencebook#1038
 # 2026-11-27: CI-only until a local list exists). With LEAK_LINT_TERMS set, the
 # base revision's scanner and allowlist read the merged tree; act never sees
-# the variable. neutrality.yml likewise needs its own CI-only term list
+# the variable. neutrality-skills.yml likewise needs its own CI-only term list
 # (NEUTRALITY_TERMS) and is never run here (evidencebook#1291).
 #
 # Workflows: the arguments (file names under .github/workflows), else every
@@ -59,8 +59,8 @@ choose() {
   # leak-lint.yml needs the term list, which act never gets: the dedicated block below runs its
   # scanner, whether the workflow was chosen by name or by default.
   local keep=()
-  # neutrality.yml needs its CI-only term list too and is not run here.
-  for f in "${wfs[@]}"; do [[ "$(basename "$f" | tr A-Z a-z)" == leak-lint.yml || "$(basename "$f" | tr A-Z a-z)" == neutrality.yml || "$(basename "$f" | tr A-Z a-z)" == neutrality-skills.yml ]] || keep+=("$f"); done
+  # neutrality-skills.yml needs its CI-only term list too and is not run here.
+  for f in "${wfs[@]}"; do [[ "$(basename "$f" | tr A-Z a-z)" == leak-lint.yml || "$(basename "$f" | tr A-Z a-z)" == neutrality-skills.yml ]] || keep+=("$f"); done
   wfs=(${keep[@]+"${keep[@]}"})
   for f in "${wfs[@]}"; do [[ -f "$wfdir/$f" ]] || { echo "no workflow $wfdir/$f" >&2; exit 2; }; done
 }

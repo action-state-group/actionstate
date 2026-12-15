@@ -8,6 +8,10 @@
 # suddenly goes red on this check, an unset or rotated NEUTRALITY_TERMS is the
 # first thing to look at.
 #
+# This is the one neutrality scan of the whole tree (evidencebook#1290): the engine's simpler scanner and its
+# workflow were removed once this one kept everything theirs guaranteed (the .rs and .sh suffixes, and
+# allow-phrase spans found on the original line).
+#
 # ---------------------------------------------------------------------------
 # WHY pull_request, AND WHAT CHANGED (evidencebook-skills#801)
 # ---------------------------------------------------------------------------
@@ -78,8 +82,8 @@
 # commit is deliberate: `main` is independently gated on push, so the merge
 # result adds nothing, and a pinned SHA avoids a race with concurrent pushes.
 #
-# The workflow name and the job id `neutrality` are the required status check
-# on `main` (branch protection); renaming either breaks that requirement.
+# The workflow name and the job id `neutrality` are what a required status check on `main` would name
+# (none is required today; adding it is an admin step, evidencebook#1290); renaming either breaks that requirement.
 name: neutrality-skills
 
 on:

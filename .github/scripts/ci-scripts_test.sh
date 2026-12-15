@@ -223,6 +223,12 @@ prepush_plan "pre-push: a change to capsulectl/cmd alone runs it once, with no e
   "$cc|capsulectl tests" capsulectl/cmd/help_groups_test.go
 prepush_plan "pre-push: a deal or book change also runs capsulectl/cmd's plain tests (evidencebook#1677)" \
   "$cc|capsulectl tests|capsulectl cmd tests" capsulectl/internal/book/book.go capsulectl/internal/packfile/packfile.go
+prepush_plan "pre-push: a ci.yml change alone runs the AAC vectors, as ci.yml's aac-vectors job (evidencebook#1290)" \
+  "AAC vectors|CI scripts tests" .github/workflows/ci.yml
+prepush_plan "pre-push: a testdata change runs the AAC vectors" \
+  "root gofmt|root go mod tidy|root go vet|root go test|root go test -race|AAC vectors" testdata/subject/x.json
+prepush_plan "pre-push: engine vectors alone run the engine check and not the AAC vectors" \
+  "engine check" vectors/engine/admission/x.json
 prepush_plan "pre-push: a cmd and a book change together add no second cmd step (evidencebook#1677)" \
   "$cc|capsulectl tests" capsulectl/internal/book/book.go capsulectl/cmd/help_groups_test.go
 prepush_plan "pre-push: a change outside capsulectl/internal/{deal,book} runs no capsulectl/cmd step" \
@@ -844,6 +850,42 @@ for wf in ci capsulectl rust report engine; do
     fi
   done
 done
+
+# skills.yml is gated the same way, with one exception on purpose: obligations-report-part is not in `result`'s
+# needs, because obligations-report (always(), needs it) is the one job that turns red for a failed or skipped part
+# (evidencebook#1290, skills.yml: obligations-report). Every other job is in `result`'s needs, and a job that
+# is neither fails here, so a job added later is not left ungated.
+file="$here/../workflows/skills.yml"
+jobs=$(awk '/^jobs:/{j=1; next} j && /^  [a-z0-9-]+:$/{sub(/:$/,""); sub(/^  /,""); print}' "$file" |
+  grep -vxE 'result|report-failure|obligations-report-part' | sort)
+needs=$(awk '$0 == "  result:" {f=1; next} f && /^  [a-z0-9-]+:$/ {f=0} f && /^    needs:/ {print; exit}' "$file" |
+  sed -E 's/^    needs: \[(.*)\]$/\1/' | tr -d ' ' | tr ',' '\n' | sort)
+if [[ "$needs" == "$jobs" ]]; then printf 'ok   skills.yml: result needs every job but obligations-report-part\n'; else
+  printf 'FAIL skills.yml: result needs differ from the jobs:\n%s\n' "$(diff <(echo "$jobs") <(echo "$needs"))"
+  fails=$((fails + 1))
+fi
+# obligations-report's own header: its needs line and an active job-level `if:` holding always() (not a comment).
+obligations_stands_in() {
+  awk '$0 == "  obligations-report:" {f=1; next} f && /^  [a-z0-9-]+:$/ {f=0}
+    f && /^    needs: \[changes, obligations-report-part\]$/ {n=1}
+    f && /^    if: .*always\(\)/ {a=1}
+    END {exit !(n && a)}' "$1"
+}
+if obligations_stands_in "$file"; then
+  printf 'ok   skills.yml: obligations-report needs obligations-report-part and runs always()\n'
+else
+  printf 'FAIL skills.yml: obligations-report must need obligations-report-part and run always() (it stands in for the part in result)\n'
+  fails=$((fails + 1))
+fi
+mut=$(mktemp)
+sed 's/^    if: \${{ always() && needs.changes.outputs.run/    if: ${{ needs.changes.outputs.run/' "$file" > "$mut"
+if obligations_stands_in "$mut"; then
+  printf 'FAIL skills.yml: dropping always() from obligations-report was not noticed (the comment above it still says always())\n'
+  fails=$((fails + 1))
+else
+  printf 'ok   skills.yml: obligations-report without an active always() fails the check\n'
+fi
+rm -f "$mut"
 
 # Every Python test beside the helpers in .github runs on pull_request: an
 # active run step (not a YAML comment) of a workflow triggered by pull_request

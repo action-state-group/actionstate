@@ -14,7 +14,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   auth:
-    if: github.repository == 'action-state-group/evidencebook'
+    # The repository's name before and after its rename to actionstate (evidencebook#1296): the guard must not skip the job after it.
+    if: github.repository == 'action-state-group/evidencebook' || github.repository == 'action-state-group/actionstate'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: hosted-sellers

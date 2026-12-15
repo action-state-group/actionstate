@@ -70,7 +70,7 @@ engine/scripts/check.sh            # the full check; --light before a push (scri
 # The skills tree (compiler/, judge/, packs/, skills/, examples/, vectors/skills/; CI: .github/workflows/skills.yml):
 # its own check script, as the workflow runs it; --light before a push (scripts/pre-push.sh runs it)
 scripts/skills-check.sh
-python3 .github/test_neutrality_scan_skills.py   # the skills neutrality scanner's tests (needs PyYAML)
+python3 .github/test_neutrality_scan_skills.py   # the neutrality scanner's tests, the one scan of the whole tree (needs PyYAML)
 
 # Python (python/, the package capsule-evidencebook, imported as evidencebook;
 # CI: the python job in ci.yml)
