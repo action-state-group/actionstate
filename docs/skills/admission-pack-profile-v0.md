@@ -393,7 +393,10 @@ The node does not state them: the verifier counts the receipts it checked
 offline under a witness key its own policy configures, out of the card's
 checkpoints. A receipt under another key is shown and not counted. The row
 passes when the counted receipts are at least `min`; its denominator is the
-card's checkpoints. The witness keys sit outside the pack and its digest, with
+card's checkpoints. Under `inference-service-history/0` to `/2` the verifier's count
+is per copy (ISH §5.2), so a caller counts each checkpoint and witness key once
+before comparing with `min`; with `min` of 2 or more, copies of one receipt
+otherwise pass it. The baseline pack's `min` is 1. The witness keys sit outside the pack and its digest, with
 the verifier that counts: the pack states how many receipts it wants, not whose
 they are, so `trust_roots.witnesses` of this pack stays empty.
 

@@ -365,9 +365,15 @@ embedded history card, and under `inference-service-history/3` also beside it:
   returns later can reach a requester only this way. A verifier checks and counts such a receipt as
   it does one in the card, but one that does not verify, covers no checkpoint of the card, or is
   under a key the policy does not configure is shown not counted, with that reason, and fails
-  nothing: the node did not sign it. `history_card_content` fails only for what the card holds. A receipt that verifies is taken once per checkpoint and
+  nothing: the node did not sign it. `history_card_content` fails only for what the card holds. Under `/3` a receipt that verifies is taken once per checkpoint and
   witness key, however often and wherever it is carried, whatever else is carried beside it. A History carries a receipt when its card, or under `/3` its reply,
   carries one for any of its checkpoints, whether or not the verifier counts it.
+- Under `inference-service-history/0` to `/2`, the count is of receipts as the card carries them,
+  copies included. It is not a number of distinct receipts or witnesses: the node signs its own card,
+  so it can repeat one receipt and raise the count. These revisions are frozen; `/3`'s
+  once-per-checkpoint-and-key rule is the fix, and a verifier MAY apply it to `/0` to `/2` Histories
+  it shows, saying so. When `history_card_content` fails, no receipt counts, whatever figure an
+  evaluator returns for that History: a receipt counts only after the verifier checks it.
 - A History that carries no receipt is shown as "no witness named", not as a failure. Under
   `inference-service-history/3`, one whose `witness_named` is `true` (§8.2) is shown instead as
   "witness named, no receipt yet", also not as a failure. `witness_named` is the node's own

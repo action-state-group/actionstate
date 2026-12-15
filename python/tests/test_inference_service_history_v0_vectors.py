@@ -281,6 +281,42 @@ def witness_shown(case: dict, env: dict) -> dict:
     return shown
 
 
+def _case_with_card_receipts() -> tuple[dict, dict]:
+    for case in HISTORY_CASES:
+        result, env = run_reply(case, case["inputs"])
+        if result["accepted"] and any(h["receipts"] for h in env["artifact"]["history_card"]["history"]):
+            return case, env
+    raise AssertionError("no accepted case carries a card receipt")
+
+
+def test_copies_in_a_card_count_per_copy_before_3():
+    """§5.2 under /0 to /2: the count is of receipts as the card carries them, copies included."""
+    case, env = _case_with_card_receipts()
+    before = witness_shown(case, env)["witness_receipts_counted"]
+    env2 = copy.deepcopy(env)
+    h = next(h for h in env2["artifact"]["history_card"]["history"] if h["receipts"])
+    keys = case["pins"]["service_history"]["witness_keys"]
+    configured = [r for r in h["receipts"] if r["witness"] in keys]
+    assert configured, "the chosen case needs a receipt under a configured key"
+    h["receipts"].append(copy.deepcopy(configured[0]))
+    after = witness_shown(case, env2)
+    if env["revision"] < 3:
+        assert after["witness_receipts_counted"] == before + 1  # a repeat counts again
+    else:
+        assert after["witness_receipts_counted"] == before  # §5.2 under /3: once per checkpoint and key
+
+
+def test_a_receipt_that_does_not_verify_rejects_the_card_before_3():
+    """§5.2: a card receipt that does not verify fails history_card_content, so the History is rejected
+    and no count of it is meaningful."""
+    case, env = _case_with_card_receipts()
+    assert card_content(case, env)
+    env2 = copy.deepcopy(env)
+    h = next(h for h in env2["artifact"]["history_card"]["history"] if h["receipts"])
+    h["receipts"][0] = dict(h["receipts"][0], sig="00" * 64)
+    assert not card_content(case, env2)
+
+
 def cells(env: dict) -> list[dict]:
     pc = env["artifact"].get("period_counts")
     return [c for p in pc["periods"] for c in p["cells"]] if pc else []
