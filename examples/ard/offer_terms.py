@@ -193,10 +193,18 @@ def per_buyer_terms(t: OfferTerms, r: BuyerRecord, sealed_digest: str | None, ma
     return dict(t.per_buyer[r.kind])
 
 
-def per_buyer_needs_owner(t: OfferTerms) -> bool:
-    """Whether offering the per-buyer terms needs the owner's yes: they are standing approval only in a file with
-    ``auto_agree`` (design note §3.3 step 3a); in any other file they are off-listing terms like a counter."""
-    return t.auto_agree is None
+def standing_covers(t: OfferTerms, r: BuyerRecord) -> bool:
+    """Whether the file's standing approval covers this buyer: the file has ``auto_agree`` and the verified record
+    meets every one of its conditions (design note §3.3 step 3a)."""
+    return (t.auto_agree is not None and r.state == "verified" and r.bought >= t.auto_agree["bought_min"]
+            and r.disputes_lost <= t.auto_agree["disputes_lost_max"])
+
+
+def per_buyer_needs_owner(t: OfferTerms, r: BuyerRecord) -> bool:
+    """Whether offering this buyer its per-buyer terms needs the owner's yes: they are standing approval only where
+    :func:`standing_covers` holds, and otherwise off-listing terms like a counter (the owner's yes, or the listing's
+    terms when the file never asks the owner)."""
+    return not standing_covers(t, r)
 
 
 # -- a counter ----------------------------------------------------------------------------------------------------
@@ -252,7 +260,7 @@ def decide_counter(t: OfferTerms, r: BuyerRecord, product: str, standing: dict[s
     if t.auto_agree is not None and not counter:
         if sealed_digest != t.digest:
             return Decision("decline", standing, "the terms file is not the one the owner approved and sealed")
-        if r.bought >= t.auto_agree["bought_min"] and r.disputes_lost <= t.auto_agree["disputes_lost_max"]:
+        if standing_covers(t, r):
             return Decision("agree", terms, "inside the terms file's standing approval", cites=t.digest)
         if not t.confirm_with_owner:
             return Decision("decline", standing, "the buyer's record does not meet the terms file's standing approval")

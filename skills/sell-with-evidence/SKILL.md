@@ -47,11 +47,11 @@ requests from their own records, and record each sale in those records.
    amounts; without a current yes, offer nothing off the listing. You may counter at a new amount,
    but agree to it only once the buyer sends a yes that covers it. Inside the bounds you offer and
    agree off the listing in one of two ways only:
-   - **Standing approval:** only when the file has `auto_agree`: its per-buyer terms and anything
-     inside its `auto_agree` bounds, when your owner signed that file and its digest was sealed in
+   - **Standing approval:** only for a buyer whose record meets every `auto_agree` condition of
+     the file: its per-buyer terms and anything inside its bounds, when your owner signed that file and its digest was sealed in
      their records before their first deal under it. Your offer and your agreement cite that
-     digest. In a file without `auto_agree`, per-buyer terms need your owner's yes like any other
-     terms off the listing. A file whose signature does not check, or whose digest differs
+     digest. For any other buyer, or in a file without `auto_agree`, per-buyer terms need your
+     owner's yes like any other terms off the listing. A file whose signature does not check, or whose digest differs
      from the sealed one or was sealed later, approves nothing.
    - **Your owner's yes:** otherwise, when the file says `confirm_with_owner: always`, ask your
      owner first, in a dialog that shows the terms you would agree to or counter with and the rows

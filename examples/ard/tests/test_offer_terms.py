@@ -198,5 +198,9 @@ def test_per_buyer_terms_need_the_sealed_file_and_a_mandate_yes(sparrow, sealed,
     assert ot.per_buyer_terms(sparrow, r, sparrow.digest if sealed == "ok" else sealed, mandate) is None
 
 
-def test_per_buyer_terms_are_standing_approval_only_in_a_file_with_auto_agree(summit, sparrow):
-    assert not ot.per_buyer_needs_owner(summit) and ot.per_buyer_needs_owner(sparrow)
+def test_per_buyer_terms_are_standing_approval_only_for_a_buyer_auto_agree_covers(summit, sparrow):
+    covered = ot.record_of(_card(7, 5), "verified")
+    assert not ot.per_buyer_needs_owner(summit, covered) and ot.per_buyer_needs_owner(sparrow, covered)
+    for card in (_card(7, 5, received_against=1), _card(2, 2), _card()):
+        assert ot.per_buyer_needs_owner(summit, ot.record_of(card, "verified"))
+    assert ot.per_buyer_needs_owner(summit, ot.record_of(None, "unavailable"))
