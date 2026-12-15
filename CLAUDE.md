@@ -10,7 +10,9 @@ installed (it sets `ASG_CHECK_BASE` to the branch's last pass, and only what
 changed since then is checked). It is the light check: for what HEAD changes against `origin/main`,
 format, module files, vet and lint, and the tests of what the change touches
 (for Go, `go test` and `go test -race` on the touched packages, not on the
-packages that import them). `capsulectl/internal/deal` runs only when the change
+packages that import them, except that a change to `capsulectl/internal/deal` or
+`internal/book` also runs the plain tests of `capsulectl/cmd`, which read their command
+trees, evidencebook#1677). `capsulectl/internal/deal` runs only when the change
 touches it, its plain pass alone as one queue (`PRE_PUSH_DEAL_SHARDS`, default 1,
 evidencebook#1079 and #1395); its race pass is the pull request's eight
 `capsulectl test (race i/8)` jobs (evidencebook#1404).

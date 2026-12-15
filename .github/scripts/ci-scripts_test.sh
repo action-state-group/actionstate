@@ -211,7 +211,7 @@ check_plan() { # description, fixed string the plan holds, paths...
 cc='capsulectl gofmt|capsulectl go mod tidy|capsulectl go vet'
 rs='rust vocabulary|rust fmt|rust clippy|rust tests'
 prepush_plan "pre-push: a deal change runs the module checks, internal/deal and its browser tests" \
-  "$cc|internal/deal 1/1|deal browser tests" capsulectl/internal/deal/deal.go
+  "$cc|capsulectl cmd tests|internal/deal 1/1|deal browser tests" capsulectl/internal/deal/deal.go
 prepush_plan "pre-push: the presentation fixtures run the deal browser tests (evidencebook#1636)" \
   "deal browser tests" capsulectl/testdata/presentation/1-x/snapshot.json
 prepush_plan "pre-push: a change that only reaches internal/deal does not run it" \
@@ -219,10 +219,18 @@ prepush_plan "pre-push: a change that only reaches internal/deal does not run it
 prepush_plan "pre-push: capsulectl's go.mod runs the module checks and the deal browser tests (the viewer pin)" \
   "$cc|deal browser tests" capsulectl/go.mod
 prepush_plan "pre-push: capsulectl's go.sum runs the deal browser tests" "$cc|deal browser tests" capsulectl/go.sum
-prepush_plan "pre-push: a change outside those paths runs no browser step" "$cc|capsulectl tests" capsulectl/internal/book/book.go
-prepush_plan "pre-push: the plan needs no Chrome" "$cc|internal/deal 1/1|deal browser tests" capsulectl/internal/deal/deal.go
+prepush_plan "pre-push: a change to capsulectl/cmd alone runs it once, with no extra plain step (evidencebook#1677)" \
+  "$cc|capsulectl tests" capsulectl/cmd/help_groups_test.go
+prepush_plan "pre-push: a deal or book change also runs capsulectl/cmd's plain tests (evidencebook#1677)" \
+  "$cc|capsulectl tests|capsulectl cmd tests" capsulectl/internal/book/book.go capsulectl/internal/packfile/packfile.go
+prepush_plan "pre-push: a cmd and a book change together add no second cmd step (evidencebook#1677)" \
+  "$cc|capsulectl tests" capsulectl/internal/book/book.go capsulectl/cmd/help_groups_test.go
+prepush_plan "pre-push: a change outside capsulectl/internal/{deal,book} runs no capsulectl/cmd step" \
+  "$cc|capsulectl tests" capsulectl/internal/packfile/packfile.go
+prepush_plan "pre-push: a change outside those paths runs no browser step" "$cc|capsulectl tests|capsulectl cmd tests" capsulectl/internal/book/book.go
+prepush_plan "pre-push: the plan needs no Chrome" "$cc|capsulectl cmd tests|internal/deal 1/1|deal browser tests" capsulectl/internal/deal/deal.go
 prepush_plan "pre-push: a fixture alone runs its package and the module checks" \
-  "$cc|capsulectl tests" capsulectl/internal/book/testdata/x.json
+  "$cc|capsulectl tests|capsulectl cmd tests" capsulectl/internal/book/testdata/x.json
 # A list longer than a pipe's buffer, the matching paths first: no step is lost.
 many=()
 for ((i = 0; i < 3000; i++)); do many+=("rust/evidencebook-deal/src/a-rather-long-file-name-$i.rs"); done
@@ -339,7 +347,7 @@ pp=$(mktemp -d)
 (
   set -e
   r=$pp/repo
-  mkdir -p "$r/scripts" "$r/.github/scripts" "$r/capsulectl/scripts" "$r/capsulectl/internal/deal" "$r/capsulectl/internal/book"
+  mkdir -p "$r/scripts" "$r/.github/scripts" "$r/capsulectl/scripts" "$r/capsulectl/internal/deal" "$r/capsulectl/internal/book" "$r/capsulectl/cmd"
   cp "$here/../../scripts/pre-push.sh" "$r/scripts/"
   cp "$here/../../scripts/find-chrome.sh" "$r/scripts/"
   cp "$here/race-packages.sh" "$here/go-test-queue.sh" "$r/.github/scripts/"
@@ -348,9 +356,10 @@ pp=$(mktemp -d)
   printf 'module example.test/root\n\ngo %s\n' "$gov" > "$r/go.mod"
   printf 'module example.test/root/capsulectl\n\ngo %s\n' "$gov" > "$r/capsulectl/go.mod"
   printf 'package root\n' > "$r/root.go"
-  for p in deal book; do
+  for p in deal book cmd; do
     d=$r/capsulectl/internal/$p
-    P=$(tr db DB <<<"${p:0:1}")${p:1}
+    [[ "$p" == cmd ]] && d=$r/capsulectl/cmd
+    P=$(tr dbc DBC <<<"${p:0:1}")${p:1}
     printf 'package %s\n' "$p" > "$d/$p.go"
     printf '//go:build race\n\npackage %s\n\nconst pass = "race"\n' "$p" > "$d/race_test.go"
     printf '//go:build !race\n\npackage %s\n\nconst pass = "plain"\n' "$p" > "$d/plain_test.go"
@@ -405,14 +414,14 @@ pp_run() { # env...: runs the fixture's check; output in $pp/out, test log in $p
   rm -f "$pp/ran.env" "$pp/ran.selector" "$pp/ran.chrome"
   (cd "$pp/repo" && env -u GITHUB_ACTIONS -u GOFLAGS -u GOGC -u CAPSULE_TEST_BATCHES -u ASG_CHECK_BASE CAPSULECTL_CHROME="$pp/chrome" PATH="$pp/chromego:$PATH" RAN="$pp/ran" ASG_GATE_CPUS=2 PRE_PUSH_DEAL_SHARDS=2 "$@" bash scripts/pre-push.sh) > "$pp/out" 2>&1
 }
-every_once() { # Deal or Book: each of its four tests ran once per pass
+every_once() { # Deal or Book: each of its four tests ran once per pass, and capsulectl/cmd's once, plain (evidencebook#1677)
   local want
-  want=$(for n in A B C D; do printf 'Test%s%s plain\nTest%s%s race\n' "$1" "$n" "$1" "$n"; done | sort)
+  want=$(for n in A B C D; do printf 'Test%s%s plain\nTest%s%s race\nTestCmd%s plain\n' "$1" "$n" "$1" "$n" "$n"; done | sort)
   [[ "$(sort "$pp/ran")" == "$want" ]]
 }
-every_once_plain() { # Deal: each of its four tests ran once, without race
+every_once_plain() { # Deal: each of its four tests ran once, without race, and capsulectl/cmd's once, plain (evidencebook#1677)
   local want
-  want=$(for n in A B C D; do printf 'Test%s%s plain\n' "$1" "$n"; done | sort)
+  want=$(for n in A B C D; do printf 'Test%s%s plain\nTestCmd%s plain\n' "$1" "$n" "$n"; done | sort)
   [[ "$(sort "$pp/ran")" == "$want" ]]
 }
 pp_check() { # description, command...
@@ -438,7 +447,7 @@ pp_check "pre-push run: ... nor did the other go test steps, which did run" bash
 pp_check "pre-push run: no Chrome found fails the browser step and says how to get one" failed_with 'no Chrome for Testing found' CAPSULECTL_CHROME= EB_CI_CACHE="$pp/nocache"
 pp_check "pre-push run: ... the summary names the step" grep -qE '^deal browser tests +FAIL' "$pp/out"
 pp_check "pre-push run: ... the other steps still ran" grep -q '^TestDealA ' "$pp/ran"
-pp_check "pre-push run: internal/deal runs with its GOGC and batch count" pp_env 'GOGC=400 BATCHES=12'
+pp_check "pre-push run: internal/deal runs with its GOGC and batch count, capsulectl/cmd without them" pp_env $'GOGC= BATCHES=\nGOGC=400 BATCHES=12'
 pp_check "pre-push run: the default single shard passes" pp_run PRE_PUSH_DEAL_SHARDS= GITHUB_ACTIONS=true
 pp_check "pre-push run: ... and under GitHub Actions lists each test's result" grep -qx 'PASS: TestDealA' "$pp/out"
 pp_check "pre-push run: ... and runs every internal/deal test once, without race" every_once_plain Deal
@@ -447,8 +456,18 @@ pp_check "pre-push run: the other shard still runs after a failed one" grep -q '
 pp_check "pre-push run: the summary names the failed shard" grep -qE '^internal/deal 1/2 +FAIL' "$pp/out"
 pp_commit capsulectl/internal/book/book.go 'package book\n\n// changed\n'
 pp_check "pre-push run: a book change passes" pp_run
-pp_check "pre-push run: a book change runs book's tests alone, both passes" every_once Book
+pp_check "pre-push run: a book change runs book's tests, both passes, and cmd's plain pass" every_once Book
 pp_check "pre-push run: ... without internal/deal's settings" pp_env 'GOGC= BATCHES='
+# capsulectl/cmd reads internal/deal's and internal/book's command trees (evidencebook#1677).
+pp_check "pre-push run: ... a failing capsulectl/cmd test fails the check and prints why" failed_with 'the injected reason' FAIL_TEST=TestCmdA
+pp_check "pre-push run: ... the summary names its step" grep -qE '^capsulectl cmd tests +FAIL' "$pp/out"
+pp_commit capsulectl/cmd/cmd.go 'package cmd\n\n// changed\n'
+pp_check "pre-push run: a cmd change passes" pp_run
+pp_check "pre-push run: ... runs cmd once per pass, not a second plain pass" bash -c 'want=$(for n in A B C D; do printf "TestCmd%s plain\nTestCmd%s race\n" $n $n; done | sort); [[ "$(sort "$1/ran")" == "$want" ]]' _ "$pp"
+# A change to cmd and to book together: cmd is selected by its own path, so its plain pass is not added a second time.
+(cd "$pp/repo" && git reset -q --hard origin/main && printf 'package cmd\n\n// changed\n' > capsulectl/cmd/cmd.go && printf 'package book\n\n// changed\n' > capsulectl/internal/book/book.go && git add capsulectl && git commit -qm change)
+pp_check "pre-push run: a cmd and a book change together pass" pp_run
+pp_check "pre-push run: ... run cmd once per pass and book once per pass" bash -c 'want=$(for n in A B C D; do printf "TestCmd%s plain\nTestCmd%s race\nTestBook%s plain\nTestBook%s race\n" $n $n $n $n; done | sort); [[ "$(sort "$1/ran")" == "$want" ]]' _ "$pp"
 pp_commit capsulectl/internal/book/book.go 'package book\n\nfunc  F() {}\n'
 pp_check "pre-push run: unformatted code fails gofmt" failed_with '^capsulectl gofmt +FAIL'
 pp_check "pre-push run: the steps after a failed one still run" every_once Book
