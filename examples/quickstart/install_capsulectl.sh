@@ -42,7 +42,7 @@ logged() {
   fi
   return "$rc"
 }
-# A plugin capsulectl refuses that is not this one is named, not fatal: the runbook needs only the book plugin.
+# A plugin capsulectl refuses that is not one the install needs (the book plugin, judge, calibration) is named, not fatal.
 refused_note() {
   "$HOME/.local/bin/capsulectl" plugin ls 2>/dev/null | jq -r '.refused // [] | .[] | "note: capsulectl refuses another plugin: \(.)"' >&2 || true
 }
@@ -67,9 +67,14 @@ cli_plugins_install() {
     names+=("${f##*/capsulectl-}")
   done
   [ "${#names[@]}" -gt 0 ] || return 1
-  "$HOME/.local/bin/capsulectl" plugin ls 2>/dev/null | jq -e --arg root "$HOME/.local/lib/capsulectl/plugins" --args '
-    ([.plugins[] | {(.name): .path}] | add) as $at
-      | all($ARGS.positional[]; $at[.] == ($root + "/capsulectl-" + .))' "${names[@]}" >/dev/null
+  cli_plugins_listed "${names[@]}"
+}
+# cli_plugins_listed <name>...: capsulectl lists each from this HOME's plugin folder, and, when CLI_PLUGIN_V is set (the release
+# path), at that version: an older plugin of the same name in the right folder is not this release's.
+cli_plugins_listed() {
+  "$HOME/.local/bin/capsulectl" plugin ls 2>/dev/null | jq -e --arg root "$HOME/.local/lib/capsulectl/plugins" --arg v "${CLI_PLUGIN_V:-}" --args '
+    ([.plugins[] | {(.name): .}] | add) as $at
+      | all($ARGS.positional[]; $at[.].path == ($root + "/capsulectl-" + .) and ($v == "" or $at[.].version == $v))' "$@" >/dev/null
 }
 # install_set: what was built in $D, into $HOME/.local, then load-checked. $HOME, not ~, here and in the checks it calls:
 # bash 5.3 can expand ~ to the HOME from before the scratch one was set.
@@ -158,9 +163,14 @@ case "$(uname -s)-$(uname -m)" in
   *) echo "no released capsulectl for this machine" >&2; exit 1 ;;
 esac
 # A machine that already has this release, its plugin and the view it declares installs nothing again (evidencebook-skills#837).
+# The quickstart's steps call `judge` (step 8: judge pin) and `calibration` (step 9: calibration summarize); a release that does
+# not ship both stops the install, whatever else its SHA256SUMS lists.
+REQUIRED_PLUGINS=(judge calibration)
+CLI_PLUGIN_V=$V
 installed() {
   ~/.local/bin/capsulectl --version 2>/dev/null | grep -qF "capsulectl $V (commit $CAPSULE_CLI_COMMIT)" || return 1
   [ -d ~/.local/lib/capsulectl/plugins/standard-history-module ] || return 1
+  cli_plugins_listed "${REQUIRED_PLUGINS[@]}" || return 1
   book_ok
 }
 if installed; then
@@ -168,9 +178,25 @@ if installed; then
   echo "capsulectl $V and the capsulectl-book plugin: already installed in ~/.local/bin"
   exit 0
 fi
-D=$(mktemp -d); trap 'rm -rf "$D"' EXIT; mkdir "$D/book"
-gh release download "$V" -R action-state-group/capsule-cli -D "$D" -p SHA256SUMS -p "capsulectl-$V-$P"
+D=$(mktemp -d); trap 'rm -rf "$D"' EXIT; mkdir "$D/book" "$D/bin"
+# capsule-cli's own plugins are the release's capsulectl-<name>-$V-$P assets (the glob does not match the core's capsulectl-$V-$P);
+# which of them are installed is what its SHA256SUMS lists, so the list is capsule-cli's, not a copy here. Each is checked
+# against that file like the core.
+gh release download "$V" -R action-state-group/capsule-cli -D "$D" -p SHA256SUMS -p "capsulectl-$V-$P" -p "capsulectl-*-$V-$P"
 (cd "$D" && grep " capsulectl-$V-$P\$" SHA256SUMS | shasum -a 256 -c)
+PLUGINS=$(awk -v pre="capsulectl-" -v suf="-$V-$P" '
+  { f = $2 }
+  length(f) > length(pre) + length(suf) && substr(f, 1, length(pre)) == pre && substr(f, length(f) - length(suf) + 1) == suf {
+    n = substr(f, length(pre) + 1, length(f) - length(pre) - length(suf))
+    if (n ~ /^[a-z][a-z0-9-]*$/ && length(n) <= 63 && n != "book") print n
+  }' "$D/SHA256SUMS")
+for n in "${REQUIRED_PLUGINS[@]}"; do
+  printf '%s\n' "$PLUGINS" | grep -qx "$n" || { echo "capsule-cli $V lists no capsulectl-$n plugin in its SHA256SUMS; the quickstart needs it (steps 8 and 9)" >&2; exit 1; }
+done
+for n in $PLUGINS; do
+  (cd "$D" && grep " capsulectl-$n-$V-$P\$" SHA256SUMS | shasum -a 256 -c)
+  install -m 755 "$D/capsulectl-$n-$V-$P" "$D/bin/capsulectl-$n"
+done
 gh release download "capsulectl/$V" -R action-state-group/evidencebook -D "$D/book" -p SHA256SUMS -p "capsulectl-book-$V-$P" -p "standard-history-$V.tar.gz"
 (cd "$D/book" && grep " capsulectl-book-$V-$P\$" SHA256SUMS | shasum -a 256 -c)
 (cd "$D/book" && grep " standard-history-$V.tar.gz\$" SHA256SUMS | shasum -a 256 -c)
@@ -179,6 +205,7 @@ mkdir -p ~/.local/bin ~/.local/lib/capsulectl/plugins
 tar -xzf "$D/book/standard-history-$V.tar.gz" -C ~/.local/lib/capsulectl/plugins
 install -m 755 "$D/capsulectl-$V-$P" ~/.local/bin/capsulectl
 ~/.local/bin/capsulectl plugin install "$D/book/capsulectl-book-$V-$P" | version_check_line
+cli_plugins_install || { echo "capsulectl does not load capsule-cli $V's plugins just installed (capsulectl plugin ls says why)" >&2; exit 1; }
 book_ok || { echo "capsulectl does not load the book plugin just installed at $V, or refuses its view (capsulectl plugin ls says why)" >&2; exit 1; }
 refused_note
 echo "capsulectl $V and the capsulectl-book plugin: installed in ~/.local/bin"

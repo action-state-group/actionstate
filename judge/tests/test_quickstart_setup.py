@@ -552,6 +552,13 @@ v=${tag#capsulectl/}
 for f in "${files[@]}"; do
   case $f in
     SHA256SUMS) continue ;;
+    capsulectl-\**) # the glob of capsule-cli's own plugins (judge and calibration, the two the quickstart needs)
+      plat=; for g in "${files[@]}"; do case $g in capsulectl-$v-*) plat=${g#capsulectl-$v-} ;; esac; done
+      for n in judge calibration; do
+        sed "s/@V@/$v/; s/@C@/$(cat "$STUB/commit-capsule-cli-$v")/" "$STUB/capsulectl.tmpl" >"$dir/capsulectl-$n-$v-$plat"
+        echo "0000000000000000000000000000000000000000000000000000000000000000  capsulectl-$n-$v-$plat" >>"$dir/SHA256SUMS"
+      done
+      continue ;;
     capsulectl-book-*) sed "s/@V@/$v/; s/@C@/$(cat "$STUB/commit-evidencebook-$v")/" "$STUB/book.tmpl" >"$dir/$f" ;;
     capsulectl-*) sed "s/@V@/$v/; s/@C@/$(cat "$STUB/commit-capsule-cli-$v")/" "$STUB/capsulectl.tmpl" >"$dir/$f" ;;
     standard-history-*) printf 'view' >"$dir/$f" ;;
@@ -565,7 +572,8 @@ case "$1 ${2:-}" in
   "--version "*) echo "capsulectl @V@ (commit @C@)" ;;
   "book --version") [ ! -f "$STUB/refuse-book" ] || exit 1
                    if [ -x "$STUB/shadow" ]; then "$STUB/shadow"; else "$P/capsulectl-book" --version; fi ;;
-  "plugin install") cp "$3" "$P/capsulectl-book"; chmod +x "$P/capsulectl-book"
+  "plugin install") n=$(basename "$3"); case $n in capsulectl-book-*) n=capsulectl-book ;; esac
+                    cp "$3" "$P/$n"; chmod +x "$P/$n"
                     echo "{\"version_check\":\"$(cat "$STUB/version-check" 2>/dev/null || echo "matches capsulectl @V@")\"}" ;;
   "plugin ls") if [ -f "$STUB/refuse-book" ]; then
                  echo "{\"plugins\":[],\"refused\":[{\"path\":\"$P/capsulectl-book\"}]}"
@@ -574,7 +582,8 @@ case "$1 ${2:-}" in
                  path=$P/capsulectl-book; [ ! -x "$STUB/shadow" ] || path=$STUB/shadow
                  view='[]'; [ ! -d "$P/standard-history-module" ] || view='[{"id":"capsuleviewer.standard-history/v0"}]'
                  refused=$(cat "$STUB/refused" 2>/dev/null || echo '[]')
-                 echo "{\"plugins\":[{\"name\":\"book\",\"path\":\"$path\",\"version\":\"$v\",\"presentations\":$view}],\"refused\":$refused}"
+                 more=; for f in "$P"/capsulectl-*; do n=${f##*/capsulectl-}; [ "$n" = book ] || more="$more,{\"name\":\"$n\",\"path\":\"$f\",\"version\":\"$v\"}"; done
+                 echo "{\"plugins\":[{\"name\":\"book\",\"path\":\"$path\",\"version\":\"$v\",\"presentations\":$view}$more],\"refused\":$refused}"
                else echo '{"plugins":[],"refused":[]}'; fi ;;
 esac
 '''
