@@ -1,47 +1,51 @@
 {
   "schema": "release-set/v1",
-  "release_set": 3,
+  "release_set": 4,
   "components": {
     "capsule-cli": {
       "repo": "action-state-group/capsule-cli",
-      "tag": "v0.1.11",
-      "commit": "46988d6bd393774ada9284d64e9951de17296728",
+      "tag": "v0.1.15",
+      "commit": "24c227bf2df157e13792743e6482a68540d652e2",
       "go_module": "github.com/action-state-group/capsule-cli",
-      "go_version": "v0.1.11",
+      "go_version": "v0.1.15",
       "release": true,
       "assets": {
-        "capsulectl-presentation-v0.1.11-darwin-arm64": "5d936955b27b9398f098b4e55ffbb103188ba8aac04bb93be311bf06e3128d92",
-        "capsulectl-presentation-v0.1.11-linux-amd64": "4e281d6e084ead23d83034c0dc41c7fa8272290c4a0d5669eb79e536325e3850",
-        "capsulectl-presentation-v0.1.11-linux-arm64": "2029b8ed56136e302c93477a1b61e0672f2c0b5b0ee632467cb6ed5228b5ca9c",
-        "capsulectl-v0.1.11-darwin-arm64": "a10fbef601db2ec82861b8b8dc43a70916055b4b907b6b319b7d7b5f6d53597a",
-        "capsulectl-v0.1.11-linux-amd64": "f45dc7313a321a8a4ebf2cb72f0055a443f0bf28c00d5b7a4e9613f510c0cd35",
-        "capsulectl-v0.1.11-linux-arm64": "834350467530ed1b4ce7ba9e4648c89f313a60319fae8106cad610c3ca01781b",
-        "capsulectl-v0.1.11.sigstore.json": "84e3d7207ab66a6f84e8ef3da479d28a63ab11819ce5c125f92321541a1ea1e4"
+        "capsulectl-presentation-v0.1.15-darwin-arm64": "d8bf4c7e611c222cb9f2b356b89e223ff80fdc8f40424ff7bd36a66bf3d03141",
+        "capsulectl-presentation-v0.1.15-linux-amd64": "68c34fb6726224a0e18cc1bfa612d5b12df85795fb85d580aaa30867a3e26ab7",
+        "capsulectl-presentation-v0.1.15-linux-arm64": "fdb6451c5d7270456f9f20ef2c3fc7d99a26e925ef722cca6f2ac608c4e00964",
+        "capsulectl-v0.1.15-darwin-arm64": "5dac5c758a66ba208e876dfede0c078339dde5ea4a8f6cc05c669b62c4bc309c",
+        "capsulectl-v0.1.15-linux-amd64": "35c128123d8409e9e6db2ec1dfd0b238eee1fdc22b61056c57e475cc8d6f107e",
+        "capsulectl-v0.1.15-linux-arm64": "1e23330b941fae8c83d1fde5b38082c819ec3c2e1145bac7612b6cc67f0f2c5e",
+        "capsulectl-v0.1.15.sigstore.json": "3bc8f67fe6bbdde9734bdffe848d0649b666d2f7c2ad51ca33976b163b0e3164"
       }
     },
     "capsulectl": {
       "repo": "action-state-group/evidencebook",
-      "tag": "capsulectl/v0.1.11",
-      "commit": "8ce403589749d4cc87cb596d38da82b253af8053",
+      "tag": "capsulectl/v0.1.15",
+      "commit": "64d4c5aa9cb2f09fdbf8aab7caec33c433ddf43e",
       "assets": {
-        "capsule-engine-v0.1.11-darwin-arm64": "edbb5224839dad816d6c9ce3ee7e4d8635263737aa3a69c25d0403948acbf5e3",
-        "capsule-engine-v0.1.11-linux-amd64": "2639d2e0ceb58ba87aaa4ee48b2e800bdcfdc887d23753b4cbc68a41481abd8d",
-        "capsule-engine-v0.1.11-linux-arm64": "ae729b075c256e3ebfe9f38eabc42bd1343e7f850873db36f52990de4789429b",
-        "capsulectl-book-v0.1.11-darwin-arm64": "672b55b5931859815ac97308872fd1ec1f43144c4cbe4c1bcec81a6ed9c35955",
-        "capsulectl-book-v0.1.11-linux-amd64": "e7f7d98aacea29c2014fc818aac05376b1db43830616cb6b423eb5fca476f462",
-        "capsulectl-book-v0.1.11-linux-arm64": "ee1c831c2652b2743b2238546f0880c66a1096f0a0dd73da679ae73cdcb986bd",
-        "capsulectl-book-v0.1.11.sigstore.json": "9ff2009d6a888ecef9c02b59da8b4f210d68696794fefa6a30e67f459bffd153",
-        "capsulectl-deal-v0.1.11-darwin-arm64": "2f10332c512785926acfb42fa775142acdac30b4b6f506dd8c3f43c360a5a16b",
-        "capsulectl-deal-v0.1.11-linux-amd64": "526f31608d513411ec5a6ce7e576830107f4e29c99298e0fdc2105b53883fbac",
-        "capsulectl-deal-v0.1.11-linux-arm64": "44d8644e974cf867fb49ad3d5482f62a19e479a0daadf9792a1d5310ea04da7f",
-        "capsulectl-deal-v0.1.11.sigstore.json": "9ff2009d6a888ecef9c02b59da8b4f210d68696794fefa6a30e67f459bffd153",
-        "capsulectl-v0.1.11-darwin-arm64": "a10fbef601db2ec82861b8b8dc43a70916055b4b907b6b319b7d7b5f6d53597a",
-        "capsulectl-v0.1.11-linux-amd64": "f45dc7313a321a8a4ebf2cb72f0055a443f0bf28c00d5b7a4e9613f510c0cd35",
-        "capsulectl-v0.1.11-linux-arm64": "834350467530ed1b4ce7ba9e4648c89f313a60319fae8106cad610c3ca01781b",
-        "capsulectl-v0.1.11.sigstore.json": "84e3d7207ab66a6f84e8ef3da479d28a63ab11819ce5c125f92321541a1ea1e4",
-        "deal-skill-v0.1.11.tar.gz": "a875f4fd874b19a2abc0eb741a441500a68e32a898b467ff3d8fa94d4e26162d",
-        "deal-view-v0.1.11.tar.gz": "80a6972ded21a643f2dac66ea3a6ad366c4d37d51e19fb2a56f43066152bb678",
-        "standard-history-v0.1.11.tar.gz": "154fce851c064ec5e0e87a549797c776bef1180e82526feb8cc83017fb83212e"
+        "capsule-engine-v0.1.15-darwin-arm64": "061e851358b0dcd71db6ec2a52592adfcf1e571c12bd946040b411d1f6194e1d",
+        "capsule-engine-v0.1.15-linux-amd64": "536d7d9376a7a8d52de0a0ba3a0c0a40fc8db30bc5bbc48d2099f6358c06c712",
+        "capsule-engine-v0.1.15-linux-arm64": "82dbcc559bfd04cae4e211df72a3046492038513fc1b2b726d62128083a8e2ef",
+        "capsulectl-actionstate-v0.1.15-darwin-arm64": "6fa1a458cdfc44d8a71437307b9bf3bd27e7eb7454aa57b771005d52a222e559",
+        "capsulectl-actionstate-v0.1.15-linux-amd64": "afb6fbdeaac561cacc2df5b83622efd36449061ac7d6b583125dc32cc50b297f",
+        "capsulectl-actionstate-v0.1.15-linux-arm64": "d6368fd33c02473aee3d8e13a934bfe1a5bcc7bb6a7cb179ede62d8e008d6bae",
+        "capsulectl-actionstate-v0.1.15.sigstore.json": "346a8f7bd7337e6d559dd02113014a68a1978e5d661b5e43fb241a962e0042ca",
+        "capsulectl-book-v0.1.15-darwin-arm64": "d2aace5fa1463f4f109a92b3e36bef3b0ceb9351fd4a76c3648c6d8d3064d756",
+        "capsulectl-book-v0.1.15-linux-amd64": "9fa8eb18b5f356d64a61cbf984e248b443046f8adf5bcd3a02b56767869fa1c9",
+        "capsulectl-book-v0.1.15-linux-arm64": "2be89883fcb14d82cf3a706c5d0222e833c06bc5090b02b97a5b267d5e040cca",
+        "capsulectl-book-v0.1.15.sigstore.json": "346a8f7bd7337e6d559dd02113014a68a1978e5d661b5e43fb241a962e0042ca",
+        "capsulectl-deal-v0.1.15-darwin-arm64": "3c379c25a836232833a0acba6446a2d9b8940a8fd7283f22449db40bdb96641c",
+        "capsulectl-deal-v0.1.15-linux-amd64": "18c0ba7a71f70fce91b0bc9b37d2382c67c8b9f1b4e9db608f9b54326b6d64b0",
+        "capsulectl-deal-v0.1.15-linux-arm64": "b358366105e108e34e413e352bf1ec76b9a5382946db86d135e30167311b36db",
+        "capsulectl-deal-v0.1.15.sigstore.json": "346a8f7bd7337e6d559dd02113014a68a1978e5d661b5e43fb241a962e0042ca",
+        "capsulectl-v0.1.15-darwin-arm64": "5dac5c758a66ba208e876dfede0c078339dde5ea4a8f6cc05c669b62c4bc309c",
+        "capsulectl-v0.1.15-linux-amd64": "35c128123d8409e9e6db2ec1dfd0b238eee1fdc22b61056c57e475cc8d6f107e",
+        "capsulectl-v0.1.15-linux-arm64": "1e23330b941fae8c83d1fde5b38082c819ec3c2e1145bac7612b6cc67f0f2c5e",
+        "capsulectl-v0.1.15.sigstore.json": "3bc8f67fe6bbdde9734bdffe848d0649b666d2f7c2ad51ca33976b163b0e3164",
+        "deal-skill-v0.1.15.tar.gz": "bfc4f8d70e90a846f11b0ac0edaa4ef2fe8bb60e4c14f0cc884290523697f1ad",
+        "deal-view-v0.1.15.tar.gz": "88b935028c6093ea4e8416346beec7dfeeb677ae201c264544e323d0529f1ea0",
+        "standard-history-v0.1.15.tar.gz": "033c4747b7bd2805ce6627f5f91b02ade3bcffbf96ab0c16ee5619a563af2750"
       },
       "release": true
     },
@@ -54,43 +58,43 @@
     },
     "capsule-viewer-go": {
       "repo": "action-state-group/capsule-viewer",
-      "tag": "go/v0.35.0",
-      "commit": "dd89f0b65538cdadcab14776a22f5f61de9b993a",
+      "tag": "go/v0.40.0",
+      "commit": "facc836faeeaab52f2cad301852c6e26a7d03162",
       "go_module": "github.com/action-state-group/capsule-viewer/go",
-      "go_version": "v0.35.0"
+      "go_version": "v0.40.0"
     },
     "capsule-viewer-ts": {
       "repo": "action-state-group/capsule-viewer",
-      "tag": "ts/v0.35.0",
-      "commit": "a27f50aab245256d2ff820d49ac2b420f6cba9e2",
+      "tag": "ts/v0.40.0",
+      "commit": "38e9317cc335bad48df71c6460c458dc1dc8a89b",
       "npm": {
         "package": "@action-state-group/capsule-viewer",
-        "version": "0.35.0",
+        "version": "0.40.0",
         "files": {
-          "dist/history-view.iife.js": "a6939b3d879dd8fec41ec3192e90fe2a594a6d49a224fd57257ac291a8182fdf"
+          "dist/history-view.iife.js": "07b30619a7654adae98e2e62293d2b259d68124d8d53ba43fdda6c2777ea5cc7"
         }
       }
     },
     "capsule-emit-go": {
       "repo": "action-state-group/capsule-emit",
-      "tag": "go/v0.7.0",
-      "commit": "404a55b6558e8acbbb5b8be3372a82c2daa288b7",
+      "branch": "main",
+      "commit": "a5112f014c33199f495dd45fd542f83da43c1c9b",
       "go_module": "github.com/action-state-group/capsule-emit/go",
-      "go_version": "v0.7.0"
+      "go_version": "v0.7.1-0.20261211140545-a5112f014c33"
     },
     "checkpointed-local-log-go": {
       "repo": "action-state-group/checkpointed-local-log",
-      "tag": "go/v0.5.0",
-      "commit": "2ea269b7df1647791abe93ee44352b5a5c089d51",
+      "tag": "go/v0.6.0",
+      "commit": "ed8cd5e00550d0aeab17df09888857c30074584b",
       "go_module": "github.com/action-state-group/checkpointed-local-log/go",
-      "go_version": "v0.5.0"
+      "go_version": "v0.6.0"
     },
     "gate": {
       "repo": "action-state-group/agent-action-capsule",
-      "branch": "main",
-      "commit": "c37f241b9d8cdd7e4d3acaeb807703b34dfa3008",
+      "tag": "go/v0.28.0",
+      "commit": "016af47e761e044b0276d0a6f51ef01ab85dbbc3",
       "go_module": "github.com/action-state-group/agent-action-capsule/go",
-      "go_version": "v0.27.1-0.20261210135339-c37f241b9d8c"
+      "go_version": "v0.28.0"
     },
     "capsule-collector-go": {
       "repo": "action-state-group/capsule-evidence",

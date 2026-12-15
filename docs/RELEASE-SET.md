@@ -131,6 +131,15 @@ checkpointed-local-log and gate modules at their versions (the Collector's modul
 pinned set's release and runs `pins`, or with `--artifacts FILE...` runs `artifacts`: the Release set workflow runs the pins on every pull request,
 and the capsulectl release dry run and the release run both, over the built binaries and the core copied from capsule-cli.
 
+## Set 4
+
+Set 4 is capsule-cli v0.1.15 and capsulectl/v0.1.15 on capsule-viewer `go/v0.40.0` and `ts/v0.40.0`, capsule-emit commit
+`a5112f014c33`, checkpointed-local-log `go/v0.6.0` and agent-action-capsule `go/v0.28.0`: the modules capsule-cli v0.1.15 and
+capsulectl/v0.1.15 require, which the manifest check compares. capsulectl/v0.1.15 is the first release that carries the
+`capsulectl-actionstate` launcher, so from that version the check requires its three platform assets, and a set on an earlier
+capsulectl version needs none. capsule-engine and the packs are set 3's. `capsule-collector-go` is set 3's entry too, and a later
+set carries a Collector commit that moves its pins to set 4.
+
 ## Set 3
 
 Set 3 is capsule-cli v0.1.11 and capsulectl/v0.1.11 on capsule-emit `go/v0.7.0`, checkpointed-local-log `go/v0.5.0` and the

@@ -64,6 +64,16 @@ PLATFORMS = ("linux-amd64", "linux-arm64", "darwin-arm64")
 CTL_BINARIES = ("capsulectl", "capsulectl-book", "capsulectl-deal", "capsule-engine")
 CLI_BINARIES = ("capsulectl-presentation",)
 REQUIRED_ASSETS = {"capsulectl": CTL_BINARIES, "capsule-cli": CLI_BINARIES}
+# The public rules-check launcher ships with capsulectl from v0.1.15 (evidencebook#1298): a set whose capsulectl is that version
+# or later must list it for every platform; sets 1 to 3 name older capsulectl releases, which never carried it.
+LAUNCHER = "capsulectl-actionstate"
+LAUNCHER_SINCE = (0, 1, 15)
+
+
+def ships_launcher(ver: str) -> bool:
+    """Whether a capsulectl release of this version (vX.Y.Z, possibly with a pre-release suffix) carries the launcher."""
+    m = re.match(r"v(\d+)\.(\d+)\.(\d+)", ver)
+    return m is not None and tuple(int(g) for g in m.groups()) >= LAUNCHER_SINCE
 PAGE_SCRIPT = "dist/history-view.iife.js"
 
 
@@ -210,7 +220,8 @@ def check_set(doc, committed: bool = False) -> list[str]:
             errs.append(f"{at}: must be a published release (release: true)")
         if name in REQUIRED_ASSETS and "tag" in c and not from_main:
             ver = c["tag"].rsplit("/", 1)[-1]
-            want = [f"{b}-{ver}-{pl}" for b in REQUIRED_ASSETS[name] for pl in PLATFORMS]
+            binaries = REQUIRED_ASSETS[name] + ((LAUNCHER,) if name == "capsulectl" and ships_launcher(ver) else ())
+            want = [f"{b}-{ver}-{pl}" for b in binaries for pl in PLATFORMS]
             errs += [f"{at}: must list asset {a}" for a in want if a not in c.get("assets", {})]
         if name == "capsule-viewer-ts" and not from_main and PAGE_SCRIPT not in c.get("npm", {}).get("files", {}):
             errs.append(f"{at}: npm must list {PAGE_SCRIPT}")
