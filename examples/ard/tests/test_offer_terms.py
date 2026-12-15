@@ -80,8 +80,8 @@ def test_a_file_needs_exactly_one_yaml_block():
 def test_a_buyer_with_no_record_is_never_read_as_clean(sparrow):
     r = ot.record_of(_card(), "verified")
     assert r.kind == "no_record"
-    assert ot.per_buyer_terms(sparrow, r) == {"return_days": 14, "restocking_fee_pct": 10}
-    assert ot.per_buyer_terms(sparrow, ot.record_of(_card(4, 3), "verified")) == {"return_days": 30}
+    assert ot.per_buyer_terms(sparrow, r, sparrow.digest, True) == {"return_days": 14, "restocking_fee_pct": 10}
+    assert ot.per_buyer_terms(sparrow, ot.record_of(_card(4, 3), "verified"), sparrow.digest, True) == {"return_days": 30}
 
 
 def test_disputes_lost_count_both_sides_of_the_card(summit):
@@ -90,13 +90,13 @@ def test_disputes_lost_count_both_sides_of_the_card(summit):
     received = ot.record_of(_card(6, 6, received_against=1), "verified")
     assert raised.disputes_lost == received.disputes_lost == 1
     assert raised.kind == received.kind == "any_dispute_lost"
-    assert ot.per_buyer_terms(summit, raised) == {"return_days": 14, "restocking_fee_pct": 15}
+    assert ot.per_buyer_terms(summit, raised, summit.digest, True) == {"return_days": 14, "restocking_fee_pct": 15}
 
 
 @pytest.mark.parametrize("state", ["unavailable", "invalid"])
 def test_a_card_that_was_not_read_and_checked_gets_the_listing_only(summit, state):
     r = ot.record_of(None, state)
-    assert r.kind == "unavailable" and ot.per_buyer_terms(summit, r) is None and ot.rows_read(summit, r) == []
+    assert r.kind == "unavailable" and ot.per_buyer_terms(summit, r, summit.digest, True) is None and ot.rows_read(summit, r) == []
     d = ot.decide_counter(summit, r, "dock-usb4", {"delivery_days": 3}, {"delivery_days": 2}, 0, summit.digest, True)
     assert d.action == "decline" and "could not be read" in d.reason
 
@@ -190,3 +190,9 @@ def test_a_term_the_file_does_not_bound_is_not_negotiable(sparrow):
 def test_the_rows_read_are_the_files_rows_in_its_order(sparrow):
     r = ot.record_of(_card(12, 11, received_against=1), "verified")
     assert ot.rows_read(sparrow, r) == [("deals", 12), ("bought", 11), ("disputes_lost", 1)]
+
+
+@pytest.mark.parametrize("sealed, mandate", [(None, True), ("0" * 64, True), ("ok", False)])
+def test_per_buyer_terms_need_the_sealed_file_and_a_mandate_yes(sparrow, sealed, mandate):
+    r = ot.record_of(_card(4, 3), "verified")
+    assert ot.per_buyer_terms(sparrow, r, sparrow.digest if sealed == "ok" else sealed, mandate) is None

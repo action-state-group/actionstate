@@ -184,10 +184,13 @@ def rows_read(t: OfferTerms, r: BuyerRecord) -> list[tuple[str, int]]:
     return [(name, getattr(r, name)) for name in t.reads] if r.state == "verified" else []
 
 
-def per_buyer_terms(t: OfferTerms, r: BuyerRecord) -> dict[str, int] | None:
-    """The per-buyer terms for this record, or None for a card that was not verified (the seller then offers its
-    listing only)."""
-    return dict(t.per_buyer[r.kind]) if r.kind in t.per_buyer else None
+def per_buyer_terms(t: OfferTerms, r: BuyerRecord, sealed_digest: str | None, mandate_ok: bool) -> dict[str, int] | None:
+    """The per-buyer terms for this record, or None, when the seller offers its listing only: a card that was not
+    verified, no current mandate yes from the buyer, or a terms file that is not the one its owner signed and sealed
+    (per-buyer terms are terms off the listing, design note §3.3 step 3a)."""
+    if r.kind not in t.per_buyer or not mandate_ok or sealed_digest != t.digest:
+        return None
+    return dict(t.per_buyer[r.kind])
 
 
 # -- a counter ----------------------------------------------------------------------------------------------------
