@@ -133,7 +133,7 @@ not checked when the page was written). The page shows the `text` and
 |---|---|---|
 | `not_countersigned` | no countersignature | Not countersigned (above) |
 | `countersigned` | the signature verifies and the directory lists the key | Countersigned by NAME, a signer listed in the directory you chose, over this exact bundle, with its own check results. It vouches only as far as you trust that directory. |
-| `self_countersigned` | the key is the producer's own (a key in the profile's `trusted_keys`, or the one the bundle's `producer-key/v1` extension declares) | **NOT INDEPENDENT**: countersigned by the producer's own key. A self-countersignature is not a check by anyone else. A directory listing that key does not change this. |
+| `self_countersigned` | the key is the producer's own (a key in the profile's `trusted_keys`, or the one the bundle's `producer-key/v1` extension declares), or a key that signs a record in this bundle | **NOT INDEPENDENT**: countersigned by a key that signs a record in this Bundle. A self-countersignature is not a check by anyone else. A directory listing that key does not change this. |
 | `unresolved_signer` | the signature verifies, but the directory does not list the key | Countersigned by a key the directory does not list: its signer is unknown. |
 | `unverified` | a countersignature type capsulectl does not check | Attached, not counted. |
 
