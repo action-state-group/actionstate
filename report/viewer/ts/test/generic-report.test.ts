@@ -319,7 +319,9 @@ it("a pack cannot swap the tier-section titles or retitle the not-yet-in-force s
 // capsule-viewer#791: each claim of a report whose cited case_bundle record
 // carries headers only says the conversation text is not in this copy.
 it("a claim citing a case_bundle with payloads none says its conversation text is not in this copy; selected and no case_bundle do not", async () => {
-  const withheld = source();
+  const withheld = source((claims) => {
+    for (const claim of claims) claim.tier = "judged";
+  });
   citeCaseBundle(withheld, "none");
   const none = await draw(withheld);
   const notes = none.querySelectorAll("[data-case-text-withheld]");
@@ -400,4 +402,18 @@ it("renderContractReport with no core strip says once that the sealed result cou
   expect(notes[0]!.textContent).toBe(
     DEFAULT_PACKS.generic.entries["generic.rtier.sealed-note"],
   );
+});
+
+// capsule-viewer#1549: a claim a rule computed has no judge, so it was not "judged on" the withheld text.
+it("a rule-computed claim whose case text is withheld says it was checked on that text (#1549)", async () => {
+  const withheld = source();
+  citeCaseBundle(withheld, "none");
+  const notes = (await draw(withheld)).querySelectorAll(
+    "[data-case-text-withheld]",
+  );
+  expect(notes.length).toBe(3);
+  expect(notes[0]!.textContent).toContain(
+    "The conversation text in this claim's records is not in this copy.",
+  );
+  expect(notes[0]!.textContent).not.toContain("judged on");
 });

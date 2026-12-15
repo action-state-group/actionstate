@@ -420,7 +420,8 @@
     if (notYet) {
       var unbound = claim(v.perRecordMembership).findings.filter(function (f) { return typeof f === "string" && f.indexOf("membership_record_unbound:") === 0; }).length;
       unboundCount = unbound;
-      checks.push({ name: "records not yet checkpointed", outcome: "not_checked", detail: String(unbound) });
+      // Said only of a checkpoint that was checked: where it was not, nothing is known of the records' place (ops u297, u384).
+      if (strictClaim("checkpoint", "pass")) checks.push({ name: "records not yet checkpointed", outcome: "not_checked", detail: String(unbound) });
     }
     if (notYet) { outcome = "incomplete"; }
     if (declined || unchecked.length || notYet) outcome = "incomplete";
@@ -438,7 +439,8 @@
         checks.push({ name: pair[0], outcome: claimPassed(pair[1]) ? "verified" : "not_checked", detail: "" });
       });
     }
-    var out = { verifier: VERIFIER, outcome: outcome, checks: checks, ...(notYet ? { not_yet_checkpointed: true } : {}), here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") } };
+    // `not_yet` carries the count and the bundle's record total so a two-sided receipt sums the same records the sentence names (#1551).
+    var out = { verifier: VERIFIER, outcome: outcome, checks: checks, records_total: seq(get(map(map(context).bundle), "records")).length, ...(notYet ? { not_yet_checkpointed: true, not_yet: { unbound: unboundCount, total: seq(get(map(map(context).bundle), "records")).length } } : {}), here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") } };
     // A failed signature changes the label only: the page still draws, with the failed check on it.
     if (signatureFailed && bundleDrawable(v)) out.drawn = true;
     // The checkpoint signature did not pass here (failed, or not checked): no record's place in the log is verified.
@@ -472,17 +474,67 @@
       delete failed.unsigned;
       return failed;
     }
-    var weak = copies.filter(function (c) { return c.unchecked; });
+    // A carried copy that is only sealed but not yet checkpointed (no unchecked name, no unsigned count) weakens the receipt
+    // just as it does the page's own side (ops u357, capsule-viewer#1551): Incomplete, never dropped.
+    var weak = copies.filter(function (c) { return c.unchecked || c.not_yet_checkpointed; });
     if (!weak.length) return own_;
     all = [own_].concat(weak);
     var out = Object.assign({}, own_, {
       outcome: "incomplete",
       unchecked: ["checkpoint", "signatures"].filter(function (name) { return all.some(function (c) { return seq(c.unchecked).indexOf(name) >= 0; }); }),
     });
+    if (!out.unchecked.length) delete out.unchecked;
+    // The records not yet checkpointed, over every side, are one check with one count (as the page's own side's reads).
+    // "Not yet checkpointed" is said only of a side whose checkpoint was checked (ops u297, u384): a side with an open checkpoint adds nothing.
+    var notYetSides = all.filter(function (c) { return c.not_yet && !c.checkpoint_open; });
+    if (notYetSides.length) {
+      var n = notYetSides.reduce(function (sum, c) { return sum + c.not_yet.unbound; }, 0);
+      var merged = { name: "records not yet checkpointed", outcome: "not_checked", detail: String(n) };
+      var rest = seq(own_.checks).filter(function (c) { return map(c).name !== merged.name; });
+      out.checks = rest.concat([merged]);
+    }
     var counted = all.filter(function (c) { return c.unsigned; });
     if (counted.length) {
-      var sum = function (k) { return counted.reduce(function (n, c) { return n + c.unsigned[k]; }, 0); };
-      out.unsigned = { records: sum("records"), total: sum("total"), unbound: sum("unbound") };
+      // Every side that has unsigned or unbound records adds its own records, so one sentence names one set of totals.
+      var named = all.filter(function (c) { return c.unsigned || c.not_yet; });
+      var unboundOf = function (c) { return c.not_yet ? c.not_yet.unbound : 0; };
+      var totalOf = function (c) { return c.unsigned ? c.unsigned.total : c.not_yet.total; };
+      out.unsigned = {
+        records: counted.reduce(function (n, c) { return n + c.unsigned.records; }, 0),
+        total: named.reduce(function (n, c) { return n + totalOf(c); }, 0),
+        unbound: named.reduce(function (n, c) { return n + unboundOf(c); }, 0),
+      };
+    }
+    // Exactly one side's checkpoint not checked, and records not yet checkpointed on a side whose checkpoint was checked: two
+    // checks were not run, the counts of the checked side(s) only (Sherlock2, capsule-viewer#1551, buzz 871cfdf3).
+    // The sides are the carried copies: the page's own bundle only holds them. It must have no unchecked checkpoint and no
+    // unbound records of its own, or "one side" and "the other side" would name the wrapper.
+    var openSides = copies.filter(function (c) { return seq(c.unchecked).indexOf("checkpoint") >= 0; });
+    var heldSides = copies.filter(function (c) { return c.not_yet && !c.checkpoint_open && c.not_yet.unbound > 0; });
+    var ownIsPlain = seq(own_.unchecked).indexOf("checkpoint") < 0 && !(own_.not_yet && own_.not_yet.unbound > 0);
+    // Any part (the receipt's own bundle or a copy) with an unchecked checkpoint, and a part with a checked one holding unbound
+    // records, when the one-side sentence does not apply: the counts cover every part whose checkpoint was checked, those with
+    // none unbound too (Sherlock2, buzz 2eb438db).
+    var checkedParts = [own_].concat(copies).filter(function (c) { return seq(c.unchecked).indexOf("checkpoint") < 0 && !c.checkpoint_open; });
+    var heldParts = checkedParts.filter(function (c) { return c.not_yet && c.not_yet.unbound > 0; });
+    var anyOpen = [own_].concat(copies).some(function (c) { return seq(c.unchecked).indexOf("checkpoint") >= 0; });
+    var counts = null;
+    if (ownIsPlain && openSides.length === 1 && heldSides.length) {
+      counts = {
+        unbound: heldSides.reduce(function (n, c) { return n + c.not_yet.unbound; }, 0),
+        total: heldSides.reduce(function (n, c) { return n + c.not_yet.total; }, 0),
+      };
+    } else if (anyOpen && heldParts.length) {
+      counts = {
+        every: true,
+        unbound: heldParts.reduce(function (n, c) { return n + c.not_yet.unbound; }, 0),
+        total: checkedParts.reduce(function (n, c) { return n + (c.records_total || 0); }, 0),
+      };
+    }
+    if (counts) {
+      out.checkpoint_unbound = counts;
+      // The producer-signature count keeps today's reading: over the sides that have unsigned records.
+      if (counted.length) out.unsigned = { records: out.unsigned.records, total: counted.reduce(function (n, c) { return n + c.unsigned.total; }, 0), unbound: 0 };
     }
     return out;
   }
@@ -4066,7 +4118,13 @@
     // What was not checked is said in place of the list of what passed (Sherlock2, #1398, #1390). A signature
     // withheld for another reason than an unsigned record keeps the list, which says the checks that ran.
     var unchecked = result.unchecked ? result.unchecked.join("_") : "";
-    if (unchecked === "checkpoint") text = WW("verify.unchecked.checkpoint", {}, state);
+    var cu = result.checkpoint_unbound;
+    var cuCount = function (k) { return V(String(cu[k]), verSrc("/checkpoint_unbound/" + k), "text"); };
+    var cuOne = (cu && cu.unbound === 1 ? "_one" : "") ;
+    var cuKind = cu && cu.every ? "_every" : "";
+    if (cu && unchecked === "checkpoint") text = WW("verify.unchecked.checkpoint_unbound" + cuKind + cuOne, { m: cuCount("unbound"), total: cuCount("total") }, state);
+    else if (cu && unchecked === "checkpoint_signatures" && result.unsigned) text = WW("verify.unchecked.checkpoint_signatures_unbound" + cuKind + cuOne, { n: V(String(result.unsigned.records), verSrc("/unsigned/records"), "text"), all: V(String(result.unsigned.total), verSrc("/unsigned/total"), "text"), m: cuCount("unbound"), total: cuCount("total") }, state);
+    else if (unchecked === "checkpoint") text = WW("verify.unchecked.checkpoint", {}, state);
     else if (unchecked && result.unsigned) {
       var count = function (k) { return V(String(result.unsigned[k]), verSrc("/unsigned/" + k), "text"); };
       // Unsigned records beside records sealed but not yet checkpointed, under a checked checkpoint: two checks were not run

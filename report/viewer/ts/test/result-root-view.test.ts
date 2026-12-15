@@ -140,8 +140,10 @@ const CASE_TEXT_NOTE =
 
 async function renderCaseBundles(
   payloadsByEvidence: Record<string, string | undefined>,
+  tier: "judged" | "recomputed" = "judged",
 ): Promise<HTMLElement> {
   const source = fixture();
+  for (const claim of doc(source).claims as Obj[]) claim.tier = tier;
   const disclosures = source.disclosures as Obj;
   for (const [id, payloads] of Object.entries(payloadsByEvidence)) {
     if (payloads === undefined) continue;
@@ -157,6 +159,10 @@ async function renderCaseBundles(
   }
   return render(source);
 }
+
+// capsule-viewer#1549: a claim a rule computed from the records had no judge, so its note says "checked on", not "judged on".
+const RULE_CASE_TEXT_NOTE =
+  "The conversation text in this claim's records is not in this copy.";
 
 function claimNote(root: HTMLElement, claimId: string): Element | null {
   return root.querySelector(
@@ -203,4 +209,36 @@ it("a claim citing one withheld and one carried case_bundle says the text is not
   expect(claimNote(root, "claim-1")).not.toBeNull();
   // claim-3 cites only the carried one: no note
   expect(claimNote(root, "claim-3")).toBeNull();
+});
+
+it("a rule-computed claim whose case text is withheld says it was checked on that text, never judged on it (#1549)", async () => {
+  const root = await renderCaseBundles(
+    { "day-1": "none", "day-2": "none" },
+    "recomputed",
+  );
+  const note = claimNote(root, "claim-1");
+  expect(note).not.toBeNull();
+  expect(note!.textContent).toContain(RULE_CASE_TEXT_NOTE);
+  expect(note!.textContent).not.toContain("judged on");
+});
+
+// capsule-viewer#1549: the claims table shows each axis in words; the producer's code stays on the cell's data attribute.
+it("the claims table says each axis in words, never a raw code, keeping the code on the cell (#1549)", async () => {
+  const root = await render(fixture());
+  const cells = [
+    ...root.querySelectorAll<HTMLElement>(
+      "[data-claim-row] td[data-sufficiency], [data-claim-row] td[data-verdict], [data-claim-row] td[data-tier], [data-claim-row] td[data-grade]",
+    ),
+  ];
+  expect(cells.length).toBeGreaterThan(0);
+  for (const cell of cells) {
+    expect(cell.textContent).not.toMatch(
+      /^(SATISFIED|GAP|INSUFFICIENT|UNKNOWN)$|not_evaluable|not_met|out_of_scope/u,
+    );
+  }
+  const code = root.querySelector<HTMLElement>(
+    "[data-claim-row] td[data-verdict='not_evaluable']",
+  );
+  if (code !== null)
+    expect(code.textContent).toMatch(/could not be checked|not decided/u);
 });

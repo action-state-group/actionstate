@@ -22,6 +22,10 @@ import { caseDaysOf, isDay } from "./case-day.js";
 // "headers only") is not for the face of the page.
 export const CASE_TEXT_WITHHELD_CLAIM_NOTE =
   "The conversation text this claim was judged on is not in this copy.";
+// A claim a rule computed from the records (tier "recomputed") had no judge, so it was not "judged on" anything (#1549,
+// Sherlock2: "checked on" is wrong when the claim could not be checked).
+export const CASE_TEXT_WITHHELD_CHECKED_NOTE =
+  "The conversation text in this claim's records is not in this copy.";
 export const CASE_TEXT_WITHHELD_CONVERSATION_NOTE =
   "The text of this conversation is not in this copy.";
 
@@ -69,9 +73,15 @@ export function caseTextNote(
   const note = document.createElement(kind === "claim" ? "p" : "span");
   note.className = "small";
   note.dataset.caseTextWithheld = kind;
+  // The conversation block's note is shared by many claims and keeps its words; one claim's says how it was reached.
+  const ruleOnly = claims.every(
+    (c) => c === undefined || !caseTextWithheld(c) || c.tier === "recomputed",
+  );
   note.textContent =
     kind === "claim"
-      ? CASE_TEXT_WITHHELD_CLAIM_NOTE
+      ? ruleOnly
+        ? CASE_TEXT_WITHHELD_CHECKED_NOTE
+        : CASE_TEXT_WITHHELD_CLAIM_NOTE
       : CASE_TEXT_WITHHELD_CONVERSATION_NOTE;
   return note;
 }

@@ -6589,9 +6589,6 @@ function drawRowsPage(
           say("card.download.private"),
         )
       : null,
-    audienceKind === "anyone"
-      ? el("p", { class: "cvh-subtitle" }, say("badge.anyone"))
-      : null,
   );
 
   // Hero.
@@ -7350,10 +7347,12 @@ function drawRowsPage(
       ? "sealed"
       : "incomplete";
   // The one trust statement (#1299), in AAC's words: said whenever the page is not sealed.
+  // A page with a chain says it too (#1552, Sherlock2): "only part" when a row's witness passed here and the chain's
+  // witness was checked and found none; a chain witness this page did not check keeps the "did not check" statement.
   const witnessedInPart =
     ranHere &&
     rows.some((x) => x.witness.state === "passed") &&
-    chain === undefined;
+    (chain === undefined || chain.witness.state === "none");
   // A witness whose answer the reader's own verifier checked, over the whole page: it vouched, though this page did
   // not check it (#1299, Sherlock2).
   const ownVerifierWitness =

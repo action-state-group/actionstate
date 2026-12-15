@@ -84,3 +84,28 @@ describe("a History page's trust glyph", () => {
     });
   }
 });
+
+// capsule-viewer#1552: a page that has a chain and a row whose witness passed here said "No outside witness has
+// vouched" (witnessedInPart needed chain === undefined). The vector's first row passed, its second row and the chain did not.
+describe("a History page with a chain and one passed row witness", () => {
+  const statement = (entry: "static" | "dom"): string[] => {
+    const doc = new JSDOM("<body><div id=r></div></body>").window.document;
+    const host = doc.getElementById("r")!;
+    const input = structuredClone(cases["mesh-witnessed"]!);
+    if (entry === "static") host.innerHTML = historyViewHtml(input);
+    else expect(renderHistoryView(input, host)).toBe(true);
+    return [...host.querySelectorAll("[data-trust-statement]")].map((e) =>
+      (e.textContent ?? "").replace(/^\s*·\s*/u, ""),
+    );
+  };
+  it("the scripted page says a witness vouched for only part of the log, never that none did", () => {
+    expect(statement("dom")).toEqual([
+      "An outside witness has vouched for only part of this log",
+    ]);
+  });
+  it("the static page still says the witness is only reported", () => {
+    expect(statement("static")).toEqual([
+      "A witness is reported for this log, but this page did not check it",
+    ]);
+  });
+});

@@ -107,7 +107,7 @@ describe("what this node shares (#1391)", () => {
   it("says a verdict given when asked in its own words, not as one sent", () => {
     const lines = shares({ adjudications: "when_asked" });
     expect(lines).toContain(
-      "If this node judges an exchange, it gives its verdict to the node judged when that node asks.",
+      "If this node asks a referee to compare two answers, it gives the verdict to a node judged when that node asks.",
     );
     expect(lines.join(" ")).not.toContain(
       "its verdict goes to the node judged",

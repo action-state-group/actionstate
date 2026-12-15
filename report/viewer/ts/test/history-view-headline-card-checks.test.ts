@@ -140,14 +140,13 @@ describe("H2 goldens: tag, as-of bar, tile, refusal and the witness's name (#619
   it("some goldens are for anyone who asks", () =>
     expect(anyone.length).toBeGreaterThan(5));
   for (const n of anyone)
-    it(`${n}: the copy tag, then the subtitle; the as-of bar says This copy (#745)`, () => {
+    it(`${n}: the copy tag alone, no subtitle repeating it; the as-of bar says This copy (#745, #1539)`, () => {
       const d = golden(n);
       expect(text(d.querySelector(".cvh-badge"))).toBe(
         "Copy made for anyone who asks",
       );
-      expect(text(d.querySelector(".cvh-subtitle"))).toBe(
-        "What this node gives anyone who asks",
-      );
+      // Sherlock2 (#1539): the subtitle said the tag again, so it is gone.
+      expect(d.querySelector(".cvh-subtitle")).toBeNull();
       expect(text(d.querySelector('[data-history="as-of"]'))).toMatch(
         /^This copy as of /u,
       );

@@ -162,14 +162,14 @@ export function receiptModules(): PresentationModule[] {
  * claims failed. The runtime's page gate reads neither (the composed status
  * and each member's claims are reported apart), so the receipt check does.
  */
-function composedFailed(context: VerifiedBundleContext): boolean {
+export function composedFailed(context: VerifiedBundleContext): boolean {
   return context.extensions.some((extension) => {
     const composed = (extension as { composed?: unknown }).composed as
       | {
           malformed?: boolean;
           status?: string;
           members?: readonly {
-            bundle?: Record<string, { status?: string }>;
+            bundle?: Record<string, { status?: string; findings?: unknown }>;
           }[];
         }
       | undefined;
@@ -179,10 +179,30 @@ function composedFailed(context: VerifiedBundleContext): boolean {
       (member) =>
         member.bundle !== undefined &&
         ["graphClosure", "intervalCoverage", "perRecordMembership"].some(
-          (claim) => member.bundle?.[claim]?.status === "fail",
+          (claim) => {
+            const result = member.bundle?.[claim];
+            if (result?.status !== "fail") return false;
+            // A member whose membership claim fails only on records bound to no log position is Incomplete, as the page's
+            // own side reads it (ops u357, #1551), not failed.
+            return !(
+              claim === "perRecordMembership" && onlyUnbound(result.findings)
+            );
+          },
         ),
     );
   });
+}
+
+/** True when a claim's findings are all `membership_record_unbound:` ones, and there is at least one. */
+function onlyUnbound(findings: unknown): boolean {
+  return (
+    Array.isArray(findings) &&
+    findings.length > 0 &&
+    findings.every(
+      (f) =>
+        typeof f === "string" && f.startsWith("membership_record_unbound:"),
+    )
+  );
 }
 
 type Verified = {

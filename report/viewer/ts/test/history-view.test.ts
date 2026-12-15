@@ -1158,7 +1158,7 @@ describe("the page verdict", () => {
       "With anyone: the Service History",
       "Only with the other side of an exchange, when they ask",
       "Sent on its own",
-      "If this node judges an exchange",
+      "If this node asks a referee to compare two answers",
       "With any node that asks by an exchange's id",
       "(off on this node)",
       "No witnesses named.",
@@ -1166,7 +1166,7 @@ describe("the page verdict", () => {
       expect(shares).not.toContain(invented);
     expect(shares).not.toContain("Never: a record");
     expect(shares).toContain(
-      "This node's settings don't say: whether its Service History (exchanges served each week) goes to anyone; whether the other side of an exchange can ask for that exchange's record; whether it tells a node that asks by exchange id if it holds that exchange's half; whether it sends the sealed record when an exchange completes; whether its verdicts go to the nodes judged; whether it asks a referee (a third machine) to check differing answers; which witnesses get its checkpoints.",
+      "This node's settings don't say: whether its Service History (exchanges served each week) goes to anyone; whether the other side of an exchange can ask for that exchange's record; whether it tells a node that asks by exchange id if it holds that exchange's half; whether it sends the sealed record when an exchange completes; whether referee verdicts it asks for go to the nodes judged; whether it asks a referee (a third machine) to check differing answers; which witnesses get its checkpoints.",
     );
     // stranger_safe is stated, so it is not also said that the rule about
     // strangers is unstated.

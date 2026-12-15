@@ -4601,6 +4601,17 @@ function renderClose(
 // `unsupported`. The row stays in every case.
 // The verdict a reader may see: never the producer's word for a claim that
 // failed verification or whose evidence is not in the bundle.
+/** A claim axis value in words (#1549): the producer's code stays in the cell's data attribute; an unknown code reads as itself. */
+function claimWord(axis: string, value: string, tier?: string): string {
+  const key = `claims.${axis}.${value.toLowerCase()}`;
+  // not_evaluable names two states (Sherlock2): a rule that could not be checked, a judge that did not decide.
+  return (
+    (tier === undefined ? undefined : REPORT_PAGE_ENTRIES[`${key}.${tier}`]) ??
+    REPORT_PAGE_ENTRIES[key] ??
+    value
+  );
+}
+
 function shownVerdict(claim: ResultClaim): string {
   return claim.failed
     ? "failed"
@@ -4615,7 +4626,9 @@ function appendVerdict(parent: HTMLElement, claim: ResultClaim): HTMLElement {
   // as a result that counts.
   const cell = element(
     parent.tagName === "TR" ? "td" : "dd",
-    claim.later ? `${shown} (readiness)` : shown,
+    claim.later
+      ? `${claimWord("verdict", shown, claim.tier)} (readiness)`
+      : claimWord("verdict", shown, claim.tier),
   );
   cell.dataset.verdict = shown;
   cell.dataset.support = claim.support;
@@ -4636,7 +4649,10 @@ function appendSufficiency(
   claim: ResultClaim,
 ): HTMLElement {
   const shown = claim.failed ? "failed" : claim.sufficiency;
-  const cell = element(parent.tagName === "TR" ? "td" : "dd", shown);
+  const cell = element(
+    parent.tagName === "TR" ? "td" : "dd",
+    claim.failed ? "failed" : claimWord("sufficiency", shown),
+  );
   cell.dataset.sufficiency = shown;
   if (claim.failed) {
     cell.dataset.statedSufficiency = claim.sufficiency;
@@ -4661,8 +4677,8 @@ function renderClaim(
   type.dataset.claimType = claim.recognized ? claim.type : "unrecognized";
   if (!claim.recognized) type.className = "claim-unrecognized";
   details.append(type);
-  appendValue(details, "tier", claim.tier);
-  appendValue(details, "grade", claim.grade);
+  appendValue(details, "tier", claimWord("tier", claim.tier));
+  appendValue(details, "grade", claimWord("grade", claim.grade));
   details.append(element("dt", "sufficiency"));
   appendSufficiency(details, claim);
   details.append(element("dt", "verdict"));
@@ -4879,9 +4895,9 @@ function renderResultPage(result: ResultRoot, root: HTMLElement): void {
     tr.append(idCell, element("td", claim.requirementRef));
     appendSufficiency(tr, claim);
     appendVerdict(tr, claim);
-    const tier = element("td", claim.tier);
+    const tier = element("td", claimWord("tier", claim.tier));
     tier.dataset.tier = claim.tier;
-    const grade = element("td", claim.grade);
+    const grade = element("td", claimWord("grade", claim.grade));
     grade.dataset.grade = claim.grade;
     const type = element("td", CLAIM_TYPE_LABEL(claim));
     type.dataset.claimType = claim.recognized ? claim.type : "unrecognized";

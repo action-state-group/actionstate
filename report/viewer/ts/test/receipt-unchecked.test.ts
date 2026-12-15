@@ -11,18 +11,66 @@ import type { VerifiedBundleContext } from "@action-state-group/agent-action-cap
 // receipt cannot be resealed to carry them (it would stop verifying), so the context the pinned library builds is
 // rewritten the way the library reports them (agent-action-capsule#913): the membership claim fails on
 // `membership_record_unbound:` findings only, the strict verdict is INVALID, no refusal.
-const unbound = vi.hoisted(() => ({ count: 0 }));
+// `skip` leaves the first builds (the page's own bundle) as they are, so only the carried copies read unbound (#1551);
+// `finding` replaces the unbound finding with another one, a real proof failure.
+const unbound = vi.hoisted(() => ({
+  count: 0,
+  skip: 0,
+  built: 0,
+  // When set, only builds of a bundle with this many records read unbound (the page builds each bundle more than once).
+  onlyRecords: undefined as number | undefined,
+  // When set, builds of a bundle with this many records read as an unsigned checkpoint (its checkpoint claim withheld), the
+  // way the library reports one; a composed copy cannot be unsigned in the file, as its digest is bound by the receipt.
+  openRecords: undefined as number[] | undefined,
+  finding: undefined as string | undefined,
+}));
 vi.mock("@action-state-group/agent-action-capsule", async (original) => {
   const actual =
     await original<typeof import("@action-state-group/agent-action-capsule")>();
   return {
     ...actual,
-    buildVerifiedBundleContext: async (bundle: unknown) => {
-      const context = await actual.buildVerifiedBundleContext(bundle);
-      if (unbound.count === 0 || context.strict === undefined) return context;
+    buildVerifiedBundleContext: async (bundle: unknown, ...rest: unknown[]) => {
+      let context = await actual.buildVerifiedBundleContext(
+        bundle,
+        ...(rest as []),
+      );
+      const nth = unbound.built++;
+      if (
+        unbound.openRecords !== undefined &&
+        context.strict !== undefined &&
+        unbound.openRecords.includes(
+          (bundle as { records?: unknown[] }).records?.length ?? -1,
+        )
+      ) {
+        const strict = context.strict;
+        context = {
+          ...context,
+          strict: {
+            ...strict,
+            claims: strict.claims.map((c) =>
+              c.name === "checkpoint"
+                ? {
+                    ...c,
+                    status: "withheld",
+                    findings: ["checkpoint_signature_absent"],
+                  }
+                : c,
+            ),
+          },
+        } as VerifiedBundleContext;
+      }
+      if (
+        unbound.count === 0 ||
+        context.strict === undefined ||
+        nth < unbound.skip ||
+        (unbound.onlyRecords !== undefined &&
+          (bundle as { records?: unknown[] }).records?.length !==
+            unbound.onlyRecords)
+      )
+        return context;
       const findings = Array.from(
         { length: unbound.count },
-        (_, i) => `membership_record_unbound:rec-${i}`,
+        (_, i) => unbound.finding ?? `membership_record_unbound:rec-${i}`,
       );
       return {
         ...context,
@@ -43,7 +91,12 @@ import {
   relabelBuilt,
 } from "../src/checkpoint-checked.js";
 import { renderEvidenceGraph } from "../src/evidence-graph-view.js";
-import { checkReceipt, renderReceipt } from "../src/receipt.js";
+import {
+  checkReceipt,
+  composedFailed,
+  receiptModel,
+  renderReceipt,
+} from "../src/receipt.js";
 
 type Bundle = {
   checkpoint: { cose?: string };
@@ -337,12 +390,258 @@ describe("unsigned records beside records sealed but not yet checkpointed (#1428
     expect(page.result.kind).toBe("checked");
     expect(page.chip).toBe("Incomplete");
     expect(page.line).toMatch(
-      /but two were not run: .*is sealed but not yet checkpointed/u,
+      /but two were not run: .*(is|are) sealed but not yet checkpointed/u,
     );
   });
 
   it("keeps today's sentence when no record is unbound", async () => {
     const page = await sentence("seller-keep", 1, 0);
     expect(page.line).not.toContain("not yet checkpointed");
+  });
+});
+
+// capsule-viewer#1551 (from the PR 1538 review): the page's own side reads records sealed but not yet checkpointed as
+// Incomplete (ops u357); a carried copy that has only those must read the same, not be dropped and not read failed.
+describe("a carried copy with only records sealed but not yet checkpointed (#1551)", () => {
+  const carried = async (
+    name: string,
+    own: { signed: number },
+    copy: { count: number; finding?: string },
+  ) => {
+    unbound.count = copy.count;
+    unbound.skip = 1;
+    unbound.built = 0;
+    unbound.finding = copy.finding;
+    const bundle = fixture(name);
+    unsign(bundle, own.signed);
+    try {
+      return await draw(bundle);
+    } finally {
+      unbound.count = 0;
+      unbound.skip = 0;
+      unbound.built = 0;
+      unbound.finding = undefined;
+    }
+  };
+
+  it("keeps a receipt whose own side verified from reading Verified", async () => {
+    const page = await carried("bilateral-keep", { signed: 0 }, { count: 1 });
+    expect(page.result.kind).toBe("checked");
+    expect(page.chip).toBe("Incomplete");
+  });
+
+  it("counts the copy's unbound records beside the other side's unsigned ones, over both sides' records", async () => {
+    const page = await carried("bilateral-keep", { signed: 1 }, { count: 2 });
+    expect(page.result.kind).toBe("checked");
+    expect(page.chip).toBe("Incomplete");
+    // Every side adds its own records: the own bundle's and each carried copy's, each copy holding 2 unbound ones.
+    const bundle = fixture("bilateral-keep");
+    const members = Object.values(bundle.extensions).flatMap(
+      (extension) => extension.members ?? [],
+    );
+    const total =
+      bundle.records.length +
+      members.reduce((n, m) => n + (m.bundle?.records.length ?? 0), 0);
+    expect(members.length).toBeGreaterThan(0);
+    expect(page.line).toContain(
+      `producer signature of 1 of ${total} records, and ${2 * members.length} of ${total} records are sealed but not yet checkpointed`,
+    );
+  });
+
+  it("still fails when the copy's membership fails for any other reason", async () => {
+    const page = await carried(
+      "bilateral-keep",
+      { signed: 0 },
+      { count: 1, finding: "membership_proof_invalid:rec-0" },
+    );
+    expect(page.result.kind).not.toBe("checked");
+  });
+});
+
+// #1551 item 2: composedFailed read any failing membership claim of a carried copy as the receipt failing, so the two
+// sides of one receipt could disagree about records that are only not yet checkpointed (ops u357).
+describe("composedFailed (#1551)", () => {
+  const withMember = (perRecordMembership: object) =>
+    ({
+      extensions: [
+        { composed: { members: [{ bundle: { perRecordMembership } }] } },
+      ],
+    }) as unknown as VerifiedBundleContext;
+  it("does not fail a copy whose membership fails only on unbound records", () => {
+    expect(
+      composedFailed(
+        withMember({
+          status: "fail",
+          findings: ["membership_record_unbound:rec-0"],
+        }),
+      ),
+    ).toBe(false);
+  });
+  it("fails a copy whose membership fails for any other finding, mixed in or alone", () => {
+    for (const findings of [
+      ["membership_proof_invalid:rec-0"],
+      ["membership_record_unbound:rec-0", "membership_proof_invalid:rec-1"],
+      [],
+    ])
+      expect(composedFailed(withMember({ status: "fail", findings }))).toBe(
+        true,
+      );
+  });
+});
+
+// capsule-viewer#1551 (Sherlock2, buzz 871cfdf3): one side's checkpoint not checked, and records not yet checkpointed on a
+// side whose checkpoint was checked. "Not yet checkpointed" is said only of the checked side, with that side's counts. The
+// sides are the two carried copies; the receipt's own bundle only holds them.
+describe("one side's checkpoint unchecked, the other side's records not yet checkpointed (#1551)", () => {
+  type Opts = {
+    ownUnsigned?: number;
+    // Which copy (by its record count) reads unbound, and which loses its checkpoint signature.
+    unbound: "first" | "second" | "own";
+    unsigned: ("first" | "second" | "own")[] | "first" | "second" | "own";
+    count: number;
+  };
+  const twoSided = async (opts: Opts) => {
+    const bundle = fixture("bilateral-keep");
+    const [first, second] = Object.values(bundle.extensions)
+      .flatMap((extension) => extension.members ?? [])
+      .map((member) => member.bundle!)
+      .sort((a, b) => a.records.length - b.records.length);
+    const pick = { first: first!, second: second!, own: bundle };
+    if (opts.ownUnsigned) unsign(bundle, opts.ownUnsigned);
+    unbound.count = opts.count;
+    unbound.skip = 0;
+    unbound.built = 0;
+    unbound.onlyRecords = pick[opts.unbound].records.length;
+    unbound.openRecords = []
+      .concat(opts.unsigned as never)
+      .map((k: "first" | "second" | "own") => pick[k].records.length);
+    try {
+      return {
+        page: await draw(bundle),
+        bundle,
+        first: first!,
+        second: second!,
+      };
+    } finally {
+      unbound.count = 0;
+      unbound.onlyRecords = undefined;
+      unbound.openRecords = undefined;
+      unbound.built = 0;
+    }
+  };
+  const head = "Incomplete None of the receipt's checks failed, but ";
+
+  it("says two checks were not run, with the checked side's counts", async () => {
+    const { page, first } = await twoSided({
+      unbound: "first",
+      unsigned: "second",
+      count: 2,
+    });
+    expect(page.line).toBe(
+      `${head}two were not run: this page did not check one side's checkpoint signature, and on the other side 2 of ${first.records.length} records are sealed but not yet checkpointed, so they have no log position to check.`,
+    );
+  });
+
+  it("uses the singular ending for one record", async () => {
+    const { page, first } = await twoSided({
+      unbound: "first",
+      unsigned: "second",
+      count: 1,
+    });
+    expect(page.line).toBe(
+      `${head}two were not run: this page did not check one side's checkpoint signature, and on the other side 1 of ${first.records.length} records is sealed but not yet checkpointed, so it has no log position to check.`,
+    );
+  });
+
+  it("says three checks were not run when producer signatures are missing too", async () => {
+    const { page, bundle, first } = await twoSided({
+      unbound: "first",
+      unsigned: "second",
+      count: 2,
+      ownUnsigned: 1,
+    });
+    expect(page.line).toBe(
+      `${head}three were not run: this page did not check one side's checkpoint signature, or the producer signature of 1 of ${bundle.records.length} records, and on the other side 2 of ${first.records.length} records are sealed but not yet checkpointed, so they have no log position to check.`,
+    );
+  });
+
+  it("keeps today's sentence when the records not yet checkpointed are on the unchecked side", async () => {
+    const { page } = await twoSided({
+      unbound: "second",
+      unsigned: "second",
+      count: 1,
+    });
+    expect(page.line).not.toContain("not yet checkpointed");
+    expect(page.line).not.toContain("one side's");
+  });
+
+  // Sherlock2, buzz 2eb438db: where the one-side sentence does not apply, "every checkpoint signature", with the counts of every
+  // part whose checkpoint was checked (those with none unbound too).
+  const every = (m: number, total: number, tail = "") =>
+    `${head}two were not run: this page did not check every checkpoint signature${tail}, and where it did, ${m} of ${total} records ${m === 1 ? "is" : "are"} sealed but not yet checkpointed, so ${m === 1 ? "it has" : "they have"} no log position to check.`;
+
+  it("the receipt's own bundle unchecked, a copy not yet checkpointed: every checkpoint, singular and plural", async () => {
+    for (const count of [2, 1]) {
+      const { page, first, second } = await twoSided({
+        unbound: "first",
+        unsigned: "own",
+        count,
+      });
+      expect(page.line).toBe(
+        every(count, first.records.length + second.records.length),
+      );
+    }
+  });
+
+  it("the own bundle and one copy unchecked, the other copy not yet checkpointed", async () => {
+    const { page, first } = await twoSided({
+      unbound: "first",
+      unsigned: ["own", "second"],
+      count: 2,
+    });
+    expect(page.line).toBe(every(2, first.records.length));
+  });
+
+  it("the own bundle checked and holding unbound records itself, a copy unchecked", async () => {
+    const { page, bundle, first } = await twoSided({
+      unbound: "own",
+      unsigned: "second",
+      count: 1,
+    });
+    expect(page.line).toBe(
+      every(1, bundle.records.length + first.records.length),
+    );
+  });
+
+  it("three checks when producer signatures are missing too", async () => {
+    const { page, bundle, first, second } = await twoSided({
+      unbound: "first",
+      unsigned: "own",
+      count: 2,
+      ownUnsigned: 1,
+    });
+    expect(page.line).toBe(
+      `${head}three were not run: this page did not check every checkpoint signature, or the producer signature of 1 of ${bundle.records.length} records, and where it did check the checkpoint, 2 of ${first.records.length + second.records.length} records are sealed but not yet checkpointed, so they have no log position to check.`,
+    );
+  });
+
+  it("lists no not-yet-checkpointed check under a checkpoint nobody checked", async () => {
+    const own = await twoSided({ unbound: "own", unsigned: "own", count: 1 });
+    unbound.count = 1;
+    unbound.onlyRecords = own.bundle.records.length;
+    unbound.openRecords = [own.bundle.records.length];
+    try {
+      const shown = (await receiptModel(own.bundle)).model as {
+        verification: { checks: { name: string }[] };
+      };
+      expect(shown.verification.checks.length).toBeGreaterThan(0);
+      expect(shown.verification.checks.map((c) => c.name)).not.toContain(
+        "records not yet checkpointed",
+      );
+    } finally {
+      unbound.count = 0;
+      unbound.onlyRecords = undefined;
+      unbound.openRecords = undefined;
+    }
   });
 });
