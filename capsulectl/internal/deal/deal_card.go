@@ -75,8 +75,10 @@ type cardFacts struct {
 
 // cardReasons is the collapse table, in priority order: a card shows the
 // first two rows that apply. Rules that say the same thing collapse to one
-// reason (r02 and r06 to "first payment to this seller", a first dealing
-// and every first telling to "first time this seller gets your details"),
+// reason (r02 and r06 to "I can't find a payment to this seller in the last N
+// days" (or, keyed by deal only, "I can't tell whether you've paid this seller
+// before"), a first dealing and every first telling to "first time this seller
+// gets your details"),
 // and a rules escalation is not said again when a row above already says
 // why. Tested row by row (TestTheCardCollapsesReasons).
 var cardReasons = []cardReason{
@@ -199,10 +201,14 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 			v := limitValues(limitsOf(row.key, f))
 			v["floor"], v["what"], v["days"], v["payee"] = f.floor, what, strconv.Itoa(cli.RulesHistoryDays), f.payee
 			key := row.key
-			// Said from the rules' finding alone, for a seller the deal memory knows, it claims a first payment
-			// and no more: the finding is "no earlier payment to this merchant from this profile" (#1857).
+			// Said from the rules' finding alone, for a seller the deal memory knows, it claims no more than the
+			// finding proves (#1857, Sherlock2's words): a profile-wide finding found no payment in the history
+			// window; a per-deal one (r02 and r06 keyed by deal) cannot tell whether an earlier deal was paid.
 			if key == "card.why.first_dealing" && !r.Recipient.FirstTime {
-				key = "card.why.first_payment"
+				key = "card.why.first_payment.unknown"
+				if firstPaymentFromProfile(r) {
+					key = "card.why.first_payment"
+				}
 			}
 			text = w.Line(key, v)
 		}
@@ -1042,6 +1048,14 @@ func classRank(c string) int {
 func firstPayeeFailed(r dealCheckResult) bool {
 	return r.Rules != nil && slices.ContainsFunc(r.Rules.Findings, func(f dealRulesFinding) bool {
 		return strings.HasPrefix(f.Check, "counterparty_seen_before/") && f.Verdict == "fail"
+	})
+}
+
+// firstPaymentFromProfile is whether the failed counterparty_seen_before finding looked for the merchant across
+// the whole profile ("from this profile", engine/go/guard/report.go profileMerchant) and not only in this deal.
+func firstPaymentFromProfile(r dealCheckResult) bool {
+	return r.Rules != nil && slices.ContainsFunc(r.Rules.Findings, func(f dealRulesFinding) bool {
+		return strings.HasPrefix(f.Check, "counterparty_seen_before/") && f.Verdict == "fail" && strings.HasSuffix(f.Reason, "from this profile")
 	})
 }
 

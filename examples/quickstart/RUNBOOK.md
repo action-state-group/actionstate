@@ -189,7 +189,7 @@ To judge the same conversations against rules of your own instead, use the
 [`outcome-pack-author`](../../skills/outcome-pack-author/SKILL.md) skill rather
 than copying this file by hand. The agent drafts `packs/<pack_id>/pack-source.yaml`,
 shows you each criterion in plain words and waits for your read-through, and seals
-in your book a `skill-action/v1` record of each check it runs on the draft. Every judged
+in the `tau2` profile's book a `skill-action/v1` record of each check it runs on the draft. Every judged
 criterion must be decidable from the conversation and the policy text alone, the
 only evidence the judge is given. Never edit the compiled files: edit the source
 and compile again. This needs the conversations booked in steps 6 and 7 first, in the `tau2` profile.
