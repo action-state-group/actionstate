@@ -710,24 +710,23 @@ func TestSettlePayeeRail(t *testing.T) {
 func TestPerformAnswers(t *testing.T) {
 	ctx := t.Context()
 	_, seller, dealID := agreedFull(t)
-	returnDigest := strings.Repeat("a", 64)
+	returnID := strings.Repeat("a", 64)
 
 	_, err := seller.store.Perform(ctx, dealID, PerformIn{
 		Check: seller.approvedCheck(dealID, "commit", "user", "deliver answers"), Act: "deliver", Observed: "carrier_scan",
-		Answers: returnDigest,
+		Answers: returnID,
 	})
 	assert.Equal(t, "only a return or a receipt answers a record: act deliver is neither", inputReason(t, err))
 
 	seller.tick()
 	got, err := seller.store.Perform(ctx, dealID, PerformIn{
 		Check: seller.approvedCheck(dealID, "commit", "user", "receipt"), Act: xdealv1.ActReturnReceivedUsed, Observed: "inspected",
-		Answers: returnDigest,
+		Answers: returnID,
 	})
 	require.NoError(t, err)
 	read, err := xdealv1.VerifyBook(got.Pair)
 	require.NoError(t, err)
 	body, ok := read.Record.Body.(*xdealv1.PerformBody)
 	require.True(t, ok)
-	require.NotNil(t, body.Answers)
-	assert.Equal(t, xdealv1.RefTo(returnDigest), *body.Answers)
+	assert.Equal(t, returnID, body.Answers)
 }

@@ -427,7 +427,7 @@ type PerformIn struct {
 	Statements    []xdealv1.StatementItem
 	Marks         []string
 	RemedyRow     string
-	// Answers is, on a return or a receipt only, the record digest of the
+	// Answers is, on a return or a receipt only, the record id of the
 	// other side's return or receipt this act answers, which pairs them
 	// (x-deal-v1 PROFILE "A return"); empty when it answers none.
 	Answers string
@@ -469,8 +469,7 @@ func (s *Store) Perform(ctx context.Context, dealID string, in PerformIn) (Acted
 		if ok, _, _ := xdealv1.ReturnAct(in.Act); !ok {
 			return Acted{}, inputError("only a return or a receipt answers a record: act " + in.Act + " is neither")
 		}
-		answers := xdealv1.RefTo(in.Answers)
-		body.Answers = &answers
+		body.Answers = in.Answers
 	}
 	if seq, err := sealedLike(a.book, xdealv1.TypePerform, body, marks, nil); err != nil {
 		return Acted{}, err

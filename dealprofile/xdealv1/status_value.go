@@ -352,9 +352,7 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 	for _, r := range of.TermsRows.Rows {
 		kinds[r.ID] = r.Kind
 	}
-	if v.Returns, err = returnsOf(books[bookOfRole[RoleBuyer]], books[bookOfRole[RoleSeller]]); err != nil {
-		return StatusValue{}, err
-	}
+	v.Returns = returnsOf(books[bookOfRole[RoleBuyer]], books[bookOfRole[RoleSeller]])
 
 	for k, in := range ins {
 		src := srcs[k]
@@ -410,20 +408,23 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 
 // returnsOf pairs a deal's returns (PROFILE "A return"): the buyer's
 // returns, read from the buyer's book, and the seller's receipts, from the
-// seller's, each in its book's order. A return and a receipt pair when one
-// names the other in answers; a record is in at most one pair, so a second
-// record naming an already paired one has no partner. Records never pair by
-// position, and a record with no partner is one side's alone. The result
-// lists the buyer's records in book order, each with its partner, then the
-// seller's records that have none.
-func returnsOf(buyer, seller []StatusRecord) ([]StatusReturn, error) {
+// seller's, each in its book's order. A record pairs with the one its
+// answers names by record id when that one is the other side's return or
+// receipt and carries no answers itself; when two records name the same
+// one, the first in their book's order pairs. A record that answers is
+// never claimed by a record naming it, so the pairs do not depend on which
+// book is read first. Records never pair by position, and a record with no
+// partner is one side's alone. The result lists the buyer's records in
+// book order, each with its partner, then the seller's records that have
+// none.
+func returnsOf(buyer, seller []StatusRecord) []StatusReturn {
 	type ret struct {
 		side    StatusReturnSide
-		digest  string
+		id      string
 		answers string
 		partner int
 	}
-	read := func(book []StatusRecord, buyers bool) ([]ret, error) {
+	read := func(book []StatusRecord, buyers bool) []ret {
 		var out []ret
 		for _, r := range book {
 			p, ok := bodyOf[PerformBody](r.Record.Body)
@@ -434,37 +435,18 @@ func returnsOf(buyer, seller []StatusRecord) ([]StatusReturn, error) {
 			if !isReturn || isBuyers != buyers {
 				continue
 			}
-			d, err := Digest(r.Record)
-			if err != nil {
-				return nil, err
-			}
-			x := ret{side: StatusReturnSide{Condition: condition, Time: r.Time}, digest: d, partner: -1}
-			if p.Answers != nil {
-				x.answers = p.Answers.Digest
-			}
-			out = append(out, x)
+			out = append(out, ret{side: StatusReturnSide{Condition: condition, Time: r.Time}, id: r.RecordID, answers: p.Answers, partner: -1})
 		}
-		return out, nil
+		return out
 	}
-	returns, err := read(buyer, true)
-	if err != nil {
-		return nil, err
-	}
-	receipts, err := read(seller, false)
-	if err != nil {
-		return nil, err
-	}
-	// A record answering one of the other side's: the first in book order
-	// that names a record not yet paired pairs with it. The buyer's book is
-	// read first; both orders give the same pairs, as two records naming
-	// one record come from one book.
+	returns, receipts := read(buyer, true), read(seller, false)
 	pair := func(from, to []ret, link func(i, j int)) {
 		for i := range from {
-			if from[i].answers == "" || from[i].partner >= 0 {
+			if from[i].answers == "" {
 				continue
 			}
 			for j := range to {
-				if to[j].digest == from[i].answers && to[j].partner < 0 {
+				if to[j].id == from[i].answers && to[j].answers == "" && to[j].partner < 0 {
 					link(i, j)
 					break
 				}
@@ -489,7 +471,7 @@ func returnsOf(buyer, seller []StatusRecord) ([]StatusReturn, error) {
 			out = append(out, StatusReturn{Seller: &s})
 		}
 	}
-	return out, nil
+	return out
 }
 
 // statedClass is the deal's counterparty class (AAC standard-history §7): the

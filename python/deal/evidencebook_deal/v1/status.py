@@ -590,21 +590,43 @@ _RETURN_ACTS = {"return_used": (True, "used"), "return_unused": (True, "unused")
 def _returns_of(buyer: list[TimedRecord], seller: list[TimedRecord]) -> list[dict]:
     """A deal's returns (PROFILE "A return"; Go ``returnsOf``): the buyer's
     returns from the buyer's book and the seller's receipts from the seller's,
-    each in book order, a return and a receipt paired when one names the
-    other in ``answers``. A record is in at most one pair, and records never
-    pair by position. The buyer's records come first, each with its partner,
-    then the seller's records that have none."""
+    each in book order. A record pairs with the one its ``answers`` names by
+    record id when that one is the other side's return or receipt and carries
+    no ``answers`` itself; when two records name the same one, the first in
+    their book's order pairs. A record that answers is never claimed by a
+    record naming it, and records never pair by position. The buyer's records
+    come first, each with its partner, then the seller's records that have
+    none."""
     def read(book: list[TimedRecord], buyers: bool) -> list[dict]:
         out = []
         for r in book:
             act = r.record.body.get("act") if r.record.record_type == TYPE_PERFORM else None
             if act not in _RETURN_ACTS or _RETURN_ACTS[act][0] is not buyers:
                 continue
-            answers = r.record.body.get("answers")
-            out.append({"side": {"condition": _RETURN_ACTS[act][1], "time": r.time},
-                        "digest": _record_digest(r.record),
-                        "answers": answers["digest"] if isinstance(answers, dict) else "", "partner": None})
+            out.append({"side": {"condition": _RETURN_ACTS[act][1], "time": r.time}, "id": r.record_id,
+                        "answers": r.record.body.get("answers") or "", "partner": None})
         return out
+
+    def pair(src: list[dict], dst: list[dict]) -> None:
+        for i, x in enumerate(src):
+            if not x["answers"]:
+                continue
+            for j, y in enumerate(dst):
+                if y["id"] == x["answers"] and not y["answers"] and y["partner"] is None:
+                    x["partner"], y["partner"] = j, i
+                    break
+
+    returns, receipts = read(buyer, True), read(seller, False)
+    pair(returns, receipts)
+    pair(receipts, returns)
+    out = []
+    for r in returns:
+        x = {"buyer": r["side"]}
+        if r["partner"] is not None:
+            x["seller"] = receipts[r["partner"]]["side"]
+        out.append(x)
+    out += [{"seller": r["side"]} for r in receipts if r["partner"] is None]
+    return out
 
     def pair(src: list[dict], dst: list[dict]) -> None:
         for i, x in enumerate(src):

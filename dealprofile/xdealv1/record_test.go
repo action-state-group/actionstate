@@ -173,9 +173,9 @@ func TestReturnAnswersAndRowKind(t *testing.T) {
 		return Check(raw)
 	}
 	for _, act := range []string{ActReturnUsed, ActReturnUnused, ActReturnReceivedUsed, ActReturnReceivedUnused} {
-		require.NoError(t, check(record(inBook(TypePerform, 3), &PerformBody{Act: act, Observed: "self", Statements: []StatementItem{}, Answers: ref('9')})), act)
+		require.NoError(t, check(record(inBook(TypePerform, 3), &PerformBody{Act: act, Observed: "self", Statements: []StatementItem{}, Answers: hx('9')})), act)
 	}
-	require.Error(t, check(record(inBook(TypePerform, 3), &PerformBody{Act: "deliver", Observed: "carrier_scan", Statements: []StatementItem{}, Answers: ref('9')})))
+	require.Error(t, check(record(inBook(TypePerform, 3), &PerformBody{Act: "deliver", Observed: "carrier_scan", Statements: []StatementItem{}, Answers: hx('9')})))
 
 	kinded := offerBody()
 	for _, k := range []string{RowKindDelivery, RowKindCondition, RowKindWarranty, RowKindPayment, RowKindOther} {

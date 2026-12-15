@@ -312,10 +312,10 @@ pub struct PerformBody {
     pub check: Option<Ref>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub remedy_for: Option<RemedyFor>,
-    /// On a return or a receipt only: the other side's return or receipt
-    /// this one answers (Go `PerformBody.Answers`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub answers: Option<Ref>,
+    /// On a return or a receipt only: the record id of the other side's
+    /// return or receipt this one answers (Go `PerformBody.Answers`).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub answers: String,
 }
 
 /// Whether `act` is a return act, whether it is the buyer's return (else

@@ -1209,8 +1209,8 @@
           "$ref": "#/$defs/remedy_for"
         },
         "answers": {
-          "$ref": "#/$defs/digest_ref",
-          "description": "On a return or a receipt only: the other side's return or receipt this one answers, which pairs them."
+          "$ref": "#/$defs/record_id",
+          "description": "On a return or a receipt only: the record id of the other side's return or receipt this one answers, which pairs them."
         }
       },
       "if": {

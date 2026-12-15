@@ -2033,11 +2033,7 @@
    },
    {
     "name": "answers",
-    "type": {
-     "ptr": {
-      "struct": "dealprofile.Ref"
-     }
-    },
+    "type": "string",
     "omitzero": true
    }
   ],

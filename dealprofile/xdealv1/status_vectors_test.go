@@ -272,11 +272,14 @@ func TestStatusVectors(t *testing.T) {
 	assert.Nil(t, firstAct("appendix-a"), "a counterparty with the layer has no first act")
 
 	// row-kinds-and-returns (AAC standard-history §15.1, PROFILE "A
-	// return"): the offer's rows carry kinds, one left without; the buyer
+	// return"): the offer's rows carry kinds, one left without. The buyer
 	// returns an item the seller never receives (A, unused), then another
-	// (B, used), whose receipt names it; the seller records a receipt that
-	// names nothing. B pairs with its receipt; A and the unnamed receipt are
-	// each one side's alone, never paired by position.
+	// (B, used), whose receipt names it by record id; a second receipt names
+	// B too and, B taken, has no partner. The seller records a receipt that
+	// names nothing (neither side names the other: one side's alone each).
+	// Chain: the seller's receipt R1 names the buyer's return C, then the
+	// buyer's return D names R1; R1 answers, so D cannot claim it: C pairs
+	// with R1 and D is the buyer's alone. Nothing pairs by position.
 	kinded := base
 	offer := *base.Offer.Body.(*ProposeBody)
 	offer.TermsRows.Rows = append([]Row(nil), offer.TermsRows.Rows...)
@@ -300,25 +303,26 @@ func TestStatusVectors(t *testing.T) {
 		}
 		return out
 	}
-	perform := func(seq int64, at, act string, answers *Ref) Record {
+	perform := func(seq int64, at, act, answers string) Record {
 		b := journalBlock(TypePerform, at, true)
 		b.Seq = seq
 		return Record{Block: b, Body: &PerformBody{Act: act, Observed: "self", Statements: []StatementItem{}, Check: ref('1'), Answers: answers}}
 	}
 	kinded.Own, kinded.Counterpart = cite(base.Own), cite(base.Counterpart)
-	retA := perform(int64(len(kinded.Own))+1, "2026-11-15T09:00:00Z", ActReturnUnused, nil)
-	retB := perform(int64(len(kinded.Own))+2, "2026-11-16T09:00:00Z", ActReturnUsed, nil)
-	kinded.Own = append(kinded.Own,
-		StatusRecord{Record: retA, RecordID: label("buyer return A"), Time: KnownTime("2026-11-15T09:00:00Z")},
-		StatusRecord{Record: retB, RecordID: label("buyer return B"), Time: StampTime(8)})
-	dB, err := Digest(retB)
-	require.NoError(t, err)
-	named := RefTo(dB)
-	kinded.Counterpart = append(kinded.Counterpart,
-		StatusRecord{Record: perform(int64(len(kinded.Counterpart))+1, "2026-11-18T09:00:00Z", ActReturnReceivedUsed, &named),
-			RecordID: label("seller receipt of B"), Time: KnownTime("2026-11-18T09:00:00Z")},
-		StatusRecord{Record: perform(int64(len(kinded.Counterpart))+2, "2026-11-19T09:00:00Z", ActReturnReceivedUnused, nil),
-			RecordID: label("seller receipt naming nothing"), Time: NoTime})
+	own := func(at, act, name, answers string, tm StatusTime) {
+		kinded.Own = append(kinded.Own, StatusRecord{Record: perform(int64(len(kinded.Own))+1, at, act, answers), RecordID: label(name), Time: tm})
+	}
+	other := func(at, act, name, answers string, tm StatusTime) {
+		kinded.Counterpart = append(kinded.Counterpart, StatusRecord{Record: perform(int64(len(kinded.Counterpart))+1, at, act, answers), RecordID: label(name), Time: tm})
+	}
+	own("2026-11-15T09:00:00Z", ActReturnUnused, "buyer return A", "", KnownTime("2026-11-15T09:00:00Z"))
+	own("2026-11-16T09:00:00Z", ActReturnUsed, "buyer return B", "", StampTime(8))
+	other("2026-11-18T09:00:00Z", ActReturnReceivedUsed, "seller receipt of B", label("buyer return B"), KnownTime("2026-11-18T09:00:00Z"))
+	other("2026-11-18T10:00:00Z", ActReturnReceivedUsed, "seller second receipt of B", label("buyer return B"), KnownTime("2026-11-18T10:00:00Z"))
+	other("2026-11-19T09:00:00Z", ActReturnReceivedUnused, "seller receipt naming nothing", "", NoTime)
+	own("2026-11-20T09:00:00Z", ActReturnUnused, "buyer return C", "", KnownTime("2026-11-20T09:00:00Z"))
+	other("2026-11-21T09:00:00Z", ActReturnReceivedUnused, "seller receipt R1 of C", label("buyer return C"), KnownTime("2026-11-21T09:00:00Z"))
+	own("2026-11-22T09:00:00Z", ActReturnUnused, "buyer return D naming R1", label("seller receipt R1 of C"), KnownTime("2026-11-22T09:00:00Z"))
 	add("row-kinds-and-returns", kinded, "2026-11-26T12:00:00Z", map[uint64]string{8: "2026-11-16T09:00:00Z"})
 	rk := cases[len(cases)-1].Status
 	kindsOf := map[string]string{}
@@ -332,6 +336,10 @@ func TestStatusVectors(t *testing.T) {
 		{Buyer: &StatusReturnSide{Condition: "unused", Time: KnownTime("2026-11-15T09:00:00Z")}},
 		{Buyer: &StatusReturnSide{Condition: "used", Time: StampTime(8)},
 			Seller: &StatusReturnSide{Condition: "used", Time: KnownTime("2026-11-18T09:00:00Z")}},
+		{Buyer: &StatusReturnSide{Condition: "unused", Time: KnownTime("2026-11-20T09:00:00Z")},
+			Seller: &StatusReturnSide{Condition: "unused", Time: KnownTime("2026-11-21T09:00:00Z")}},
+		{Buyer: &StatusReturnSide{Condition: "unused", Time: KnownTime("2026-11-22T09:00:00Z")}},
+		{Seller: &StatusReturnSide{Condition: "used", Time: KnownTime("2026-11-18T10:00:00Z")}},
 		{Seller: &StatusReturnSide{Condition: "unused", Time: NoTime}},
 	}, rk.Returns)
 	// The holder is the seller: the same pairs, read from the swapped books.

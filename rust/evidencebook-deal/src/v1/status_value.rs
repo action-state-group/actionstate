@@ -486,7 +486,7 @@ pub fn build_status(b: &StatusBooks) -> Result<StatusValue, Error> {
         .iter()
         .map(|r| (r.id.as_str(), r.kind.as_str()))
         .collect();
-    v.returns = returns_of(book_of_role(ROLE_BUYER).0, book_of_role(ROLE_SELLER).0)?;
+    v.returns = returns_of(book_of_role(ROLE_BUYER).0, book_of_role(ROLE_SELLER).0);
     for (k, input) in ins.iter().enumerate() {
         let src = &srcs[k];
         let res = row_status::compute(input).map_err(|e| Error::Invalid(e.to_string()))?;
@@ -693,19 +693,21 @@ pub(crate) fn effective_ruling<'a>(
 }
 
 /// A deal's returns (Go `returnsOf`): the buyer's returns from the buyer's
-/// book and the seller's receipts from the seller's, each in book order, a
-/// return and a receipt paired when one names the other in `answers`. A
-/// record is in at most one pair, and records never pair by position. The
-/// buyer's records come first, each with its partner, then the seller's
-/// records that have none.
-fn returns_of(buyer: &[StatusRecord], seller: &[StatusRecord]) -> Result<Vec<StatusReturn>, Error> {
+/// book and the seller's receipts from the seller's, each in book order. A
+/// record pairs with the one its `answers` names by record id when that one
+/// is the other side's return or receipt and carries no `answers` itself;
+/// when two records name the same one, the first in their book's order
+/// pairs. A record that answers is never claimed by a record naming it, and
+/// records never pair by position. The buyer's records come first, each
+/// with its partner, then the seller's records that have none.
+fn returns_of(buyer: &[StatusRecord], seller: &[StatusRecord]) -> Vec<StatusReturn> {
     struct Ret {
         side: StatusReturnSide,
-        digest: String,
+        id: String,
         answers: String,
         partner: Option<usize>,
     }
-    fn read(book: &[StatusRecord], buyers: bool) -> Result<Vec<Ret>, Error> {
+    fn read(book: &[StatusRecord], buyers: bool) -> Vec<Ret> {
         let mut out = Vec::new();
         for r in book {
             let Body::Perform(p) = &r.record.body else {
@@ -722,33 +724,29 @@ fn returns_of(buyer: &[StatusRecord], seller: &[StatusRecord]) -> Result<Vec<Sta
                     condition: condition.to_string(),
                     time: r.time.clone(),
                 },
-                digest: super::check::record_digest(&r.record)?,
-                answers: p
-                    .answers
-                    .as_ref()
-                    .map(|a| a.digest.clone())
-                    .unwrap_or_default(),
+                id: r.record_id.clone(),
+                answers: p.answers.clone(),
                 partner: None,
             });
         }
-        Ok(out)
+        out
     }
     fn pair(from: &mut [Ret], to: &mut [Ret]) {
         for (i, f) in from.iter_mut().enumerate() {
-            if f.answers.is_empty() || f.partner.is_some() {
+            if f.answers.is_empty() {
                 continue;
             }
             if let Some(j) = to
                 .iter()
-                .position(|t| t.digest == f.answers && t.partner.is_none())
+                .position(|t| t.id == f.answers && t.answers.is_empty() && t.partner.is_none())
             {
                 f.partner = Some(j);
                 to[j].partner = Some(i);
             }
         }
     }
-    let mut returns = read(buyer, true)?;
-    let mut receipts = read(seller, false)?;
+    let mut returns = read(buyer, true);
+    let mut receipts = read(seller, false);
     pair(&mut returns, &mut receipts);
     pair(&mut receipts, &mut returns);
     let mut out: Vec<StatusReturn> = returns
@@ -767,7 +765,7 @@ fn returns_of(buyer: &[StatusRecord], seller: &[StatusRecord]) -> Result<Vec<Sta
                 seller: Some(r.side.clone()),
             }),
     );
-    Ok(out)
+    out
 }
 
 /// The time of the owing side's first remedy for the row (Go `remedyMade`).

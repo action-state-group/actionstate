@@ -259,9 +259,10 @@ type PerformBody struct {
 	Statements       []StatementItem `json:"statements"`
 	Check            *Ref            `json:"check,omitzero"`
 	RemedyFor        *RemedyFor      `json:"remedy_for,omitzero"`
-	// Answers is, on a return or a receipt only, the other side's return or
-	// receipt this one answers, which pairs them (PROFILE "A return").
-	Answers *Ref `json:"answers,omitzero"`
+	// Answers is, on a return or a receipt only, the record id of the other
+	// side's return or receipt this one answers, which pairs them (PROFILE
+	// "A return").
+	Answers string `json:"answers,omitzero"`
 }
 
 // SettleBody is a settle record's body: a payment leg, a refund or another
