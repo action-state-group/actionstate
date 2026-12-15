@@ -11,7 +11,7 @@ It mounts nothing unless both `CAPSULE_ANCHOR_REGISTRATION_POLICY=strict` and
 `CAPSULE_ANCHOR_COUNTERSIGN=1` are set.
 
 ```bash
-pip install capsule-anchor ./python/countersign[dev]
+pip install capsule-anchor "./python/countersign[dev]"   # capsule-anchor with its extension hook
 python -m pytest -q python/countersign/tests
 ```
 
