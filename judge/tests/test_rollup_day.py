@@ -1387,6 +1387,9 @@ class RerunCommands(unittest.TestCase):
                   ("e", dict(base, evidence_state=[])), ("f", dict(base, evidence_state={}))]
         states = rollup_day.report_evidence_states(bodies)
         self.assertEqual(states, {"a": "INSUFFICIENT"})
+        # a report sealed with a judge pin before the member existed was a judge that could not decide
+        old = [("p", dict(base, judge_pin_digest="ab" * 32)), ("q", dict(base))]
+        self.assertEqual(rollup_day.report_evidence_states(old), {"p": "INSUFFICIENT"})
         verdicts = {"x": ("not_evaluable", "a", None), "y": ("not_evaluable", "b", None)}
         self.assertEqual(rollup_day.gate_extras(verdicts, None, states), {"x": {"evidence_state": "INSUFFICIENT"}})
 

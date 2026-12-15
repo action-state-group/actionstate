@@ -385,11 +385,19 @@ def report_gate_records(capsule_bodies, gated_clauses):
 
 def report_evidence_states(capsule_bodies):
     """capsule_id -> the `evidence_state` a not_evaluable clause report sealed (INSUFFICIENT, GAP or UNKNOWN,
-    Evidence Result v0 section 1). A report with none, or a legacy one sealed before the member, is absent:
+    Evidence Result v0 section 1). A report sealed with a judge pin before the member existed was a judge handed the
+    case record that could not decide: INSUFFICIENT (Sherlock2, 2026-12-15). Any other report with none is absent:
     its claim reads UNKNOWN (result_v0.claim_for). Never inferred from whether the report cites a record."""
-    return {capsule_id: body["evidence_state"] for capsule_id, body in capsule_bodies
-            if is_clause_report(body) and body.get("verdict") == "not_evaluable"
-            and isinstance(body.get("evidence_state"), str) and body["evidence_state"] in EVIDENCE_STATES}
+    out = {}
+    for capsule_id, body in capsule_bodies:
+        if not is_clause_report(body) or body.get("verdict") != "not_evaluable":
+            continue
+        state = body.get("evidence_state")
+        if isinstance(state, str) and state in EVIDENCE_STATES:
+            out[capsule_id] = state
+        elif state is None and body.get("judge_pin_digest"):
+            out[capsule_id] = "INSUFFICIENT"
+    return out
 
 
 def gate_extras(clause_verdicts, gate_records, evidence_states=None):

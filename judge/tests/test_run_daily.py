@@ -73,6 +73,14 @@ class EvidenceStateOnAnAnswer(unittest.TestCase):
             report = build_report(PLAIN_CLAUSE, {}, answer, "contract/v1", "case-1", "cap-1", "pin", "2026-10-01")
             self.assertEqual(report["evidence_state"], state)
 
+    def test_a_judge_that_could_not_decide_is_insufficient_a_checker_error_is_not(self):
+        # Sherlock2, 2026-12-15: the judge was handed the case record and said it cannot decide
+        from run_daily import judged_answer
+        self.assertEqual(judged_answer({"verdict": "not_evaluable"})["evidence_state"], "INSUFFICIENT")
+        self.assertEqual(judged_answer({"verdict": "not_evaluable", "evidence_state": "GAP"})["evidence_state"], "GAP")
+        self.assertNotIn("evidence_state", judged_answer({"verdict": "met"}))
+        self.assertNotIn("evidence_state", checked_answer({"verdict": "not_evaluable"}))
+
     def test_an_answer_with_no_state_seals_none(self):
         report = build_report(PLAIN_CLAUSE, {}, {"verdict": "not_evaluable"}, "contract/v1", "case-1", "cap-1", "pin",
                               "2026-10-01")

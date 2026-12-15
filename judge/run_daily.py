@@ -236,7 +236,18 @@ def judge(cmd, case_payload, clause, spec_root, judge_model_id, allow_out_of_sco
     (judge/tests/stub_judge.py) and any contract without "judge_batch": true uses."""
     request = dict(_judge_request(case_payload, spec_root, judge_model_id, allow_out_of_scope, min_confidence,
                                   reference_files), clause=clause)
-    return checked_answer(_call_judge(cmd, request, timeout), valid_verdicts(clause, allow_out_of_scope))
+    return judged_answer(_call_judge(cmd, request, timeout), valid_verdicts(clause, allow_out_of_scope))
+
+
+def judged_answer(answer, valid_verdicts=VERDICTS):
+    """checked_answer() of a judge's answer, with the evidence state a judge that was handed the case record and
+    answered not_evaluable without stating one reached: INSUFFICIENT, the records were found and it could not decide
+    on them (Evidence Result v0 section 1; Sherlock2, evidence-network, 2026-12-15). UNKNOWN stays for an answer
+    that is not a judge's, such as a checker error."""
+    answer = checked_answer(answer, valid_verdicts)
+    if answer["verdict"] == "not_evaluable" and "evidence_state" not in answer:
+        answer = {**answer, "evidence_state": "INSUFFICIENT"}
+    return answer
 
 
 def judge_batch(cmd, case_payload, clauses, spec_root, judge_model_id, allow_out_of_scope=False,
@@ -250,8 +261,8 @@ def judge_batch(cmd, case_payload, clauses, spec_root, judge_model_id, allow_out
     parsed = _call_judge(cmd, request, timeout)
     if not isinstance(parsed, dict) or not isinstance(parsed.get("answers"), dict):
         raise EvidenceUnavailable(f"judge returned no valid batch answers: {parsed!r}")
-    return {clause["id"]: checked_answer(parsed["answers"].get(clause["id"]),
-                                         valid_verdicts(clause, allow_out_of_scope))
+    return {clause["id"]: judged_answer(parsed["answers"].get(clause["id"]),
+                                        valid_verdicts(clause, allow_out_of_scope))
             for clause in clauses}
 
 
