@@ -36,18 +36,19 @@ requests from their own records, and record each sale in those records.
    never clean, and gets the terms the file gives that case; a card that cannot be read or does
    not check gets your listing's terms only and nothing off them. Then **sell on the listing's
    terms** (the listed price and every listed term: item, currency, rail, refund terms, not the
-   price alone, adjusted only by the per-buyer terms), or at other terms only as step 3a allows.
+   price alone), or at any other terms, per-buyer terms included, only as step 3a allows.
    Open the deal under the buyer's deal id, check the buyer's records, record the sale, and take
    the next checkpoint so the card counts it. Never pay out.
 3a. **Terms other than the listing,** never outside the offer-terms file's hard bounds (floor
    price, the most it gives on each term, the terms it never changes, the number of rounds), and
    only for an order the buyer signed as within a mandate its person sealed: a yes bound to this
-   order and its current amount, sent again whenever a counter changes the amount. You learn only
-   that yes or no, never the buyer's amounts; without a current yes, take nothing off the listing.
-   Inside the bounds you agree in one of two ways only:
-   - **Standing approval:** inside the file's `auto_agree` bounds, when your owner signed that
-     file and its digest was sealed in their records before their first deal under it. Your
-     agreement cites that digest. A file whose signature does not check, or whose digest differs
+   order and its current amount, which the buyer sends with its request for your offer and again
+   with any counter or acceptance at a new amount. You learn only that yes or no, never the buyer's
+   amounts; without a current yes, offer or agree to nothing off the listing. Inside the bounds
+   you agree in one of two ways only:
+   - **Standing approval:** the file's per-buyer terms, and anything inside its `auto_agree`
+     bounds, when your owner signed that file and its digest was sealed in their records before
+     their first deal under it. Your offer and your agreement cite that digest. A file whose signature does not check, or whose digest differs
      from the sealed one or was sealed later, approves nothing.
    - **Your owner's yes:** otherwise, when the file says `confirm_with_owner: always`, ask your
      owner first, in a dialog that shows the terms you would agree to or counter with and the rows

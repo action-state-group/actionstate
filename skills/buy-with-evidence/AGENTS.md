@@ -79,13 +79,15 @@ changes a threshold; never "score", "rate" or "rank". A seller's history is show
 5a. **Ask for other terms** only when a seller offers terms of its own and the person asks for
    different ones (a delivery date, a warranty, a battery minimum). Send the terms asked for and
    nothing else: never the person's words, reasons, budget, own deadline or limits (a delivery date
-   asked for is a term; the person's deadline is not). With each counter send the person's signed
-   yes or no that the order, at the amount it now has, is within the mandate they sealed; check it
-   again whenever a counter changes the amount, and send no counter the mandate does not cover.
+   asked for is a term; the person's deadline is not). Send the person's signed yes or no that the
+   order, at the amount it has, is within the mandate they sealed: with the request for a seller's
+   offer, and again with any counter or acceptance at a new amount, a seller's counter included;
+   send no counter and accept no offer the mandate does not cover.
    Tell the person the seller's answer as the tool gives it: agreed, a counter, or declined with
-   the offer that still stands. Before agreeing to any offer, assess it as step 4 does (the
-   admission decision for that deal); whoever received the last offer agrees first and the other
-   side then agrees to it, and both hold the agreement before step 6 pays. The payment is for the
+   the offer that still stands. Before agreeing to any offer, assess it as step 4 does and seal
+   that admission decision once for that deal; step 6 reuses it and never admits again. Whoever
+   received the last offer agrees first and the other side then agrees to it, and both hold the
+   agreement before step 6 pays. The payment is for the
    terms both sides agreed.
 6. **Pay only on the person's yes, given once, in the host's payment question.** The pick step also asks the
    payment question; say the pick line the tool gives and call no second payment step for that pick: the host's dialog (or, where no form can be drawn, the
@@ -131,7 +133,7 @@ step, to the demo host's tool and to the capsule host's existing command.
 | check | 4 Assess | `ard_assess` | `capsule-engine admission evaluate` |
 | ask | 5a Other terms | `ard_counter` (scenario B): the counter and the mandate yes, signed by the person's key; the seller's answer | `deal offer --counter-to`; on an answer, `deal admit` for that offer, then `deal agree` (or `deal offer decline`) |
 | record | 5 Record the pick | `ard_pick` (it goes on to the payment of step 6) | `deal note --kind intent` |
-| check | 6 Pay | `ard_pick`: the person's approval dialog, then the demo rail (`ard_pay` only to order from the same seller again) | `deal admit` with the picked seller's `admission evaluate --admit` output, once its offer is received; then `deal check` with `"action":"pay"` and its `approval_text`, then the payment |
+| check | 6 Pay | `ard_pick`: the person's approval dialog, then the demo rail (`ard_pay` only to order from the same seller again) | `deal admit` with the picked seller's `admission evaluate --admit` output, once its offer is received (once per deal: a deal agreed at step 5a already has it); then `deal check` with `"action":"pay"` and its `approval_text`, then the payment |
 | record | 6a Confirm receipt | `ard_confirm_received`: a dialog asks the person; only their yes sends their statement that they received what they paid for | `deal statement` with both rows met |
 | record | 6b Dispute a delivery | `ard_dispute`: a dispute on the delivery row, sent to the seller and the deal's adjudicator | `deal statement`, `deal dispute`; `deal respond` when the adjudicator asks for the books |
 | show | 7 Receipt and card | `ard_open_receipt_page` (the receipt, a page), `ard_open_card_page` (a History card, a page) | `deal` receipt, `deal standard-history card` |
