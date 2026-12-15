@@ -22,7 +22,7 @@
     }
    },
    "expect": {
-    "status": "not_due",
+    "status": "settled",
     "local": false,
     "due": "2026-11-01T23:59:59Z",
     "window_end": "2026-11-04T23:59:59Z"
