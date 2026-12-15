@@ -289,7 +289,7 @@ def _pay_world(monkeypatch, check):
     """open_and_pay with every party and rail step recorded in ``calls``; the check returns ``check``."""
     calls, sealed = [], []
     monkeypatch.setattr(buyer.limits, "unpin", lambda maya: calls.append("unpin"))
-    monkeypatch.setattr(buyer, "draft_deal", lambda *a, **k: calls.append("draft") or buyer.Deal("deal-01", "alder", "k", 1000, "o"))
+    monkeypatch.setattr(buyer, "draft_deal", lambda *a, **k: calls.append("draft") or buyer.Deal("deal-01", "alder", "k", 1000, "o", Rail.SEALED))
     monkeypatch.setattr(buyer, "send_deal", lambda *a, **k: calls.append("send"))
     monkeypatch.setattr(buyer, "cancel_draft", lambda *a, **k: calls.append("cancel"))
     monkeypatch.setattr(buyer, "check_payment", lambda *a: calls.append("check") or check)
@@ -303,7 +303,7 @@ def _pay_world(monkeypatch, check):
     class Who:
         name = "maya"
 
-        def sending(self, deal_id, check_id):
+        def sending(self, deal_id, check_id, rail=""):
             pass
 
         def notes(self, record_type=""):  # no spending limit confirmed (limits.sealed)
@@ -452,7 +452,9 @@ def test_a_deal_software_without_unsent_stops_before_a_draft(monkeypatch, tmp_pa
     # binary at the same path, and the next order goes on
     calls, sealed, Rail, who = _pay_world(monkeypatch, {"proceed": True, "check_id": "c"})
     binary = tmp_path / "capsulectl-deal"
-    who.ctl = type("Ctl", (), {"binary": str(binary)})()
+    ctl = _Reports([])  # the payment that goes through reports its rules on it
+    ctl.binary = str(binary)
+    who.ctl, who.log = ctl, ctl.logged.append
 
     def pays():
         return buyer.open_and_pay(None, who, "alder", "k", assessment("GO"), {}, Rail, "Pay?", lambda q: "yes", print,
@@ -543,9 +545,9 @@ def test_a_failure_after_the_check_cancels_the_unsent_offer(monkeypatch):
 def test_the_payment_is_counted_as_sent_before_money_moves(monkeypatch):
     # capsulectl checks the rules again at `settle --sent`: a refusal there must come before the rail pays
     calls, sealed, Rail, who = _pay_world(monkeypatch, {"proceed": True, "check_id": "c"})
-    who.sending = lambda deal_id, check_id: calls.append("sending")
+    who.sending = lambda deal_id, check_id, rail="": calls.append(f"sending {rail}")
     buyer.open_and_pay(None, who, "alder", "k", assessment("GO"), {}, Rail, "Pay?", lambda q: "yes", print, simulated=True)
-    assert calls.index("sending") < calls.index("paid")
+    assert calls.index("sending simulated") < calls.index("paid")  # the deal's rail, before money moves
 
 
 def test_a_failed_payment_is_closed_and_an_unknown_one_stays_in_flight(monkeypatch):

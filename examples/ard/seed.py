@@ -92,8 +92,9 @@ def sample_deal(buyer: pt.Party, seller: pt.Party, price_msat: int, adjudicator:
         # A payment pauses for a person whatever the materiality predicate says. The sample buyer is the demo
         # operator's own stand-in, so its answer is the operator's, in words that say so.
         buyer.approve(deal_id, check, "proceed", SAMPLE_APPROVAL)
-    seller.receive(buyer.pay_leg(deal_id, check["check_id"], rail="simulated"))  # the sample history moves no money
-    buyer.receive(seller.received_leg(deal_id, price_msat, ref, rail="simulated"))
+    paid = buyer.pay_leg(deal_id, check["check_id"], rail="simulated")  # the sample history moves no money
+    seller.receive(paid)
+    buyer.receive(seller.received_leg(deal_id, price_msat, ref, rail="simulated", ref_type=pt.payment_ref_type(paid)))
     commit = seller.check(deal_id, "commit", item, price_msat, "the buyer")
     if not commit.get("proceed"):
         raise pt.Refused(f"the seller's delivery check paused: {commit.get('verdict')}")

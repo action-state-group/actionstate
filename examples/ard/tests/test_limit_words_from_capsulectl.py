@@ -153,7 +153,7 @@ def _pay(monkeypatch, result):
         def approve(self, deal_id, check, choice, said, shown=None):
             sealed.append((choice, said))
 
-        def sending(self, deal_id, check_id):
+        def sending(self, deal_id, check_id, rail=""):
             calls.append("sending")
     chosen = types.SimpleNamespace(price_msat=1000)
     _pay.maya, _pay.rail = Maya(), Rail

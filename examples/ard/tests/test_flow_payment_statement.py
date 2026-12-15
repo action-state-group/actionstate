@@ -21,7 +21,9 @@ class _Party:
         (self.dir).mkdir()
 
     def receive(self, f): self.calls.append(("receive",))
-    def received_leg(self, deal_id, amount, ref, rail=""): self.calls.append(("received_leg",)); return str(self.dir / "leg.json")
+    def received_leg(self, deal_id, amount, ref, rail="", ref_type=""):
+        self.calls.append(("received_leg", ref_type))
+        return str(self.dir / "leg.json")
     def check(self, *a): return {"proceed": self.proceeds, "check_id": "c", "verdict": "no"}
     def perform(self, deal_id, check, observed, states): self.calls.append(("perform",)); return str(self.dir / "act.json")
     def log(self, line): pass
@@ -47,14 +49,22 @@ def _wire(monkeypatch):
     monkeypatch.setattr(flow, "delivered_line", lambda *a: "delivered")
 
 
-def _run(a, tmp_path):
+def _run(a, tmp_path, ref_type="ln.payment_hash"):
     ref = wire.path(tmp_path, a.name, DEAL, "ref")
     ref.parent.mkdir(parents=True, exist_ok=True)
     ref.write_text(json.dumps({"amount_msat": 1000, "payment_ref": "r"}))
     f = tmp_path / "paid.json"
-    f.write_text("{}")
+    f.write_text(json.dumps({"agent_input": {"body": {"leg": "payer_observed"}},
+                             "settlement": {"payment_ref": {"type": ref_type, "value": "r"}}}))  # the buyer's payer leg
     a._pay_one(DEAL, f)
     return [c[1] for c in a.party.calls if c[0] == "statement"]
+
+
+@pytest.mark.parametrize("ref_type", ["ln.payment_hash", "acp.order_id"])
+def test_the_payee_leg_names_the_payment_as_the_buyers_leg_does(tmp_path, ref_type):
+    a = _agent(tmp_path, "kestrel", True)
+    _run(a, tmp_path, ref_type)
+    assert [c[1] for c in a.party.calls if c[0] == "received_leg"] == [ref_type]
 
 
 def test_a_seller_whose_delivery_record_states_its_row_says_only_the_payment_met(tmp_path):

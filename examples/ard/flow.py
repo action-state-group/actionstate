@@ -473,7 +473,7 @@ class SellerAgent:
         leg = self._step(deal_id, "received", lambda: p.received_leg(
             deal_id, ref["amount_msat"], ref["payment_ref"],
             # only what the buyer's reference says of the run's rail: a test payment is sealed as one, else nothing
-            rail="simulated" if ref.get("simulated") else ""))
+            rail="simulated" if ref.get("simulated") else "", ref_type=pt.payment_ref_type(f)))
         wire.hand_to_buyer(self.home, self.name, to, deal_id, "received", leg)
 
         def deliver() -> str:
