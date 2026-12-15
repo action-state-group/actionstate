@@ -5,7 +5,7 @@ These vectors exercise `inference-service-history/3` of
 (§8.2), the node's signed statement of whether its witness configuration, when it cut the anchor's
 checkpoint, named a witness. A History that carries no receipt is shown "witness named, no receipt
 yet" where it is `true` and "no witness named" where it is `false` (§5.2, §8.5 item 3). Under `/3`
-a reply may also carry receipts beside the envelope; a case carries them in
+a reply may also carry receipts beside the envelope, in its unsigned `witness_receipts` member; a case carries them in
 `inputs.witness_receipts`, beside `reply`, in the card's receipt shape.
 
 They are built on the Standard History of `testdata/inference-service-history-v2/`

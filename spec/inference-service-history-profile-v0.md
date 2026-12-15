@@ -357,11 +357,17 @@ embedded history card, and under `inference-service-history/3` also beside it:
   with that reason. A key accepted on first contact is labelled as such, apart from a configured
   key.
 - Under `inference-service-history/3`, a reply MAY carry witness receipts for the card's
-  checkpoints beside the envelope rather than in the card. A verifier checks and counts such a
-  receipt as it does one in the card. Under `/3` a receipt counts only once its signature verifies
-  and it covers a checkpoint of the card; one that does not is shown not counted, with that reason,
-  and fails `history_card_content`. A receipt that does is taken once per checkpoint and witness
-  key, however often and wherever it is carried, whatever else is carried beside it. A History carries a receipt when its card, or under `/3` its reply,
+  checkpoints beside the envelope rather than in the card, in the reply's `witness_receipts`
+  member, as a reply carries them for a direct `history_card/1` answer. That member is outside the
+  envelope and unsigned: each receipt verifies only under its witness key, so a party on the path
+  can remove receipts, and the History then reads as carrying none, or add receipts, which count
+  only where they verify. The card is signed when its checkpoints are cut, so a receipt a witness
+  returns later can reach a requester only this way. A verifier checks and counts such a receipt as
+  it does one in the card. Under `/3` a receipt whose signature does not verify, or that covers no
+  checkpoint of the card, is shown not counted, with that reason, and fails
+  `history_card_content`; one that verifies under a key the policy does not configure is shown not
+  counted, as above, and fails nothing. A receipt that verifies is taken once per checkpoint and
+  witness key, however often and wherever it is carried, whatever else is carried beside it. A History carries a receipt when its card, or under `/3` its reply,
   carries one for any of its checkpoints, whether or not the verifier counts it.
 - A History that carries no receipt is shown as "no witness named", not as a failure. Under
   `inference-service-history/3`, one whose `witness_named` is `true` (§8.2) is shown instead as
@@ -1030,6 +1036,8 @@ the same octets whatever the requester, nonce or carriage [ER §5]; each envelop
   sign; only a receipt the verifier checks shows that a rewrite is detectable (§5.2). A node that
   names a witness and never obtains a receipt reads "witness named, no receipt yet" at every anchor.
   The member says whether a witness is named, not which one, so it discloses no witness endpoint.
+  Receipts carried beside the envelope are unsigned carriage (§5.2): a party on the path that
+  removes them makes such a History read "witness named, no receipt yet", never counted.
 - **No ordering.** This profile defines no score, rank or ordering of nodes, providers or
   exchanges, and a verifier that follows it shows none and outputs none. A requester's own
   admission policy may read a History to decide on one candidate node on its own ([Dependency
