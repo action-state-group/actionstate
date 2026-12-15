@@ -4,9 +4,11 @@
 //! `standardhistory.Derive`: the cards in
 //! `dealprofile/testdata/parity-vectors.json` (derived by Go's
 //! `TestParityVectors`, and by the Python package) are derived here, byte
-//! for byte. The card's other cases are the store's, in capsule-evidence.
+//! for byte. The card's other cases are in
+//! `evidencebook-deal`'s `tests/standard_history.rs`.
 
-use evidencebook::standard_history::{derive_card, AsOf, Policy, Window};
+use evidencebook::standard_history as store;
+use evidencebook_deal::standard_history_card::{derive_card, AsOf, Policy, Window};
 use serde_json::{json, Value};
 
 fn vectors() -> Value {
@@ -51,6 +53,27 @@ fn a_card_is_the_one_go_derives() {
             &deals,
         )
         .unwrap();
+        // TEMPORARY (evidencebook#1624): the store's copy derives the same
+        // octets until capsule-evidence removes it.
+        let theirs = store::derive_card(
+            "person",
+            "holder",
+            &store::AsOf {
+                anchor: c["as_of"]["anchor"].as_str().unwrap().into(),
+                anchor_time: c["as_of"]["anchor_time"].as_str().unwrap().into(),
+                first_checkpoint_time: c["as_of"]["first_checkpoint_time"].as_str().unwrap().into(),
+            },
+            &store::Policy {
+                digest: c["policy"]["digest"].as_str().unwrap().into(),
+                window: match window {
+                    Window::All => store::Window::All,
+                    Window::Months(n) => store::Window::Months(n),
+                },
+            },
+            &deals,
+        )
+        .unwrap();
+        assert_eq!(got, theirs, "{}", c["name"]);
         assert_eq!(
             String::from_utf8(got).unwrap(),
             c["card"].as_str().unwrap(),

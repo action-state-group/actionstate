@@ -11,9 +11,13 @@ use evidencebook::answer::anchor_digest;
 use evidencebook::ask::Entry;
 use evidencebook::derivation::Derivations;
 use evidencebook::record::EpistemicType;
+use evidencebook::respond::CardDerivation;
 use evidencebook::respond::{respond, RespondOptions, Responder, ResponderPolicy, SharePolicy};
-use evidencebook::standard_history::{Policy, StandardHistoryError, StandardHistorySource, Window};
-use evidencebook::staple::{check_staple, staple_standard_history};
+use evidencebook::staple::staple_standard_history;
+use evidencebook_deal::standard_history_card::{
+    card_derivation, InputsFn, Policy, StandardHistoryError, Window,
+};
+use evidencebook_deal::standard_history_check::check_staple;
 use evidencebook_interop::{epoch, Clock, MemBook};
 use serde_json::{json, Value};
 
@@ -63,31 +67,33 @@ fn book(v: &Value) -> MemBook {
 /// The test host of Go's `dealsOf`: one deal per `deal_terms` record, its
 /// statement with the record id as the deal and the commit time as the
 /// agreement.
-fn source(v: &Value, holder_kind: &str) -> StandardHistorySource {
+fn source(v: &Value, holder_kind: &str) -> Box<CardDerivation> {
+    card_derivation(holder_kind, inputs_of(v)).unwrap()
+}
+
+fn inputs_of(v: &Value) -> InputsFn {
     let digest = v["policy_digest"].as_str().unwrap().to_string();
     let months = v["policy_months"].as_u64().unwrap();
-    StandardHistorySource {
-        holder_kind: holder_kind.into(),
-        inputs: Box::new(move |_, records| {
-            let deals = records
-                .iter()
-                .filter(|r| r.header["record_type"] == "deal_terms")
-                .map(|r| {
-                    let mut deal = r.header["statement"].clone();
-                    deal["deal"] = json!(r.record.digest);
-                    deal["agreed_at"] = r.header["committed_at"].clone();
-                    deal
-                })
-                .collect();
-            Ok((
-                Policy {
-                    digest: digest.clone(),
-                    window: Window::Months(months),
-                },
-                deals,
-            ))
-        }),
-    }
+    Box::new(move |input| {
+        let deals = input
+            .records
+            .iter()
+            .filter(|r| r.header["record_type"] == "deal_terms")
+            .map(|r| {
+                let mut deal = r.header["statement"].clone();
+                deal["deal"] = json!(r.record.digest);
+                deal["agreed_at"] = r.header["committed_at"].clone();
+                deal
+            })
+            .collect();
+        Ok((
+            Policy {
+                digest: digest.clone(),
+                window: Window::Months(months),
+            },
+            deals,
+        ))
+    })
 }
 
 fn ask(
@@ -121,8 +127,8 @@ fn the_crate_answers_as_go_does() {
             signer: &signer,
             derivations: &derivations,
             policy: &policy,
-            standard_history: scenario["source"].as_bool().unwrap().then_some(&host),
-            card_derivation: None,
+            standard_history: None,
+            card_derivation: scenario["source"].as_bool().unwrap().then_some(&*host),
         };
         let pin = anchor_digest(&b.cut().unwrap());
         assert_eq!(pin, scenario["pin"], "{}", scenario["name"]);
@@ -161,14 +167,15 @@ fn a_stranger_never_reaches_the_hosts_inputs() {
     let signer = b.signer().clone();
     let reads = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let counted = reads.clone();
-    let inner = source(&v, "person");
-    let host = StandardHistorySource {
-        holder_kind: "person".into(),
-        inputs: Box::new(move |anchor, records| {
+    let inner = inputs_of(&v);
+    let host = card_derivation(
+        "person",
+        Box::new(move |input| {
             counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            (inner.inputs)(anchor, records)
+            inner(input)
         }),
-    };
+    )
+    .unwrap();
     let derivations = Derivations::new();
     let policy = ResponderPolicy {
         refusal_policy: evidencebook::respond::RefusalPolicy::Specific,
@@ -178,8 +185,8 @@ fn a_stranger_never_reaches_the_hosts_inputs() {
         signer: &signer,
         derivations: &derivations,
         policy: &policy,
-        standard_history: Some(&host),
-        card_derivation: None,
+        standard_history: None,
+        card_derivation: Some(&*host),
     };
     let pin = anchor_digest(&b.cut().unwrap());
     let request = format!(
@@ -204,10 +211,11 @@ fn inputs_that_make_no_standard_card_are_an_error_never_a_card() {
     let v = vectors();
     let mut b = book(&v);
     let signer = b.signer().clone();
-    let host = StandardHistorySource {
-        holder_kind: "person".into(),
-        inputs: Box::new(|_, _| Err(StandardHistoryError("no inputs".into()))),
-    };
+    let host = card_derivation(
+        "person",
+        Box::new(|_| Err(StandardHistoryError("no inputs".into()))),
+    )
+    .unwrap();
     let derivations = Derivations::new();
     let policy = ResponderPolicy {
         refusal_policy: evidencebook::respond::RefusalPolicy::Specific,
@@ -217,8 +225,8 @@ fn inputs_that_make_no_standard_card_are_an_error_never_a_card() {
         signer: &signer,
         derivations: &derivations,
         policy: &policy,
-        standard_history: Some(&host),
-        card_derivation: None,
+        standard_history: None,
+        card_derivation: Some(&*host),
     };
     let pin = anchor_digest(&b.cut().unwrap());
     let request = format!(
@@ -233,43 +241,16 @@ fn inputs_that_make_no_standard_card_are_an_error_never_a_card() {
 }
 
 #[test]
-fn a_responder_with_an_invalid_holder_kind_answers_nothing() {
+fn a_registration_needs_a_holder_kind() {
     let v = vectors();
-    let mut b = book(&v);
-    let signer = b.signer().clone();
-    let host = source(&v, "agent");
-    let derivations = Derivations::new();
-    let policy = ResponderPolicy {
-        refusal_policy: evidencebook::respond::RefusalPolicy::Specific,
-        ..Default::default()
-    };
-    let responder = Responder {
-        signer: &signer,
-        derivations: &derivations,
-        policy: &policy,
-        standard_history: Some(&host),
-        card_derivation: None,
-    };
-    let opts = RespondOptions {
-        authenticated_requester: Some("carol"),
-        policy: SharePolicy::default(),
-    };
-    let pin = anchor_digest(&b.cut().unwrap());
-    let request = format!(
-        r#"{{"coverage":{{"expected_pin":"{pin}"}},"derivation":"standard_history/1","profile":"evidence-interop/0","subject":{{"full_history":null}}}}"#
-    );
-    let err = respond(&mut b, &responder, request.as_bytes(), Binding::Json, &opts).unwrap_err();
-    assert!(err.to_string().contains("neither person nor node"), "{err}");
-    assert!(staple_standard_history(&mut b, &responder).is_err());
-}
-
-#[test]
-fn a_source_needs_a_holder_kind() {
-    let v = vectors();
-    assert!(source(&v, "person").validate().is_ok());
-    assert!(source(&v, "node").validate().is_ok());
-    assert!(source(&v, "agent").validate().is_err());
-    assert!(source(&v, "").validate().is_err());
+    assert!(card_derivation("person", inputs_of(&v)).is_ok());
+    assert!(card_derivation("node", inputs_of(&v)).is_ok());
+    for kind in ["agent", ""] {
+        let err = card_derivation(kind, inputs_of(&v))
+            .err()
+            .expect("no registration");
+        assert!(err.to_string().contains("neither person nor node"), "{err}");
+    }
 }
 
 #[test]
@@ -287,8 +268,8 @@ fn a_staple_of_the_standard_card_passes_the_checker() {
         signer: &signer,
         derivations: &derivations,
         policy: &policy,
-        standard_history: Some(&host),
-        card_derivation: None,
+        standard_history: None,
+        card_derivation: Some(&*host),
     };
     let staple = staple_standard_history(&mut b, &responder).unwrap();
     let holder = hex::encode(signer.verifying_key().to_bytes());
