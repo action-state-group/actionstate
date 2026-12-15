@@ -734,15 +734,15 @@ fn returns_of(buyer: &[StatusRecord], seller: &[StatusRecord]) -> Result<Vec<Sta
         Ok(out)
     }
     fn pair(from: &mut [Ret], to: &mut [Ret]) {
-        for i in 0..from.len() {
-            if from[i].answers.is_empty() || from[i].partner.is_some() {
+        for (i, f) in from.iter_mut().enumerate() {
+            if f.answers.is_empty() || f.partner.is_some() {
                 continue;
             }
             if let Some(j) = to
                 .iter()
-                .position(|t| t.digest == from[i].answers && t.partner.is_none())
+                .position(|t| t.digest == f.answers && t.partner.is_none())
             {
-                from[i].partner = Some(j);
+                f.partner = Some(j);
                 to[j].partner = Some(i);
             }
         }
