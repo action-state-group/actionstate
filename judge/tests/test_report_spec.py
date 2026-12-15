@@ -834,7 +834,7 @@ class CaseRowNamesAnUnreadableCaseRecord(unittest.TestCase):
     def test_a_conversation_whose_case_block_has_no_benchmark_is_a_spec_error_naming_the_record(self):
         # evidencebook#1908: this was a bare KeyError that stopped the whole no-judge report
         body = {"case": {"domain": "airline", "task_id": "1", "trial": 0}, "agent_interaction": {"messages": []}}
-        with self.assertRaisesRegex(ReportSpecError, "case record " + "ab" * 32 + ": case block lacks benchmark"):
+        with self.assertRaisesRegex(ReportSpecError, "case record " + "ab" * 32 + ": case block has no benchmark"):
             case_row("ab" * 32, body, "2026-12-15", None)
 
     def test_the_whole_selection_names_the_record_too(self):
@@ -997,8 +997,11 @@ class RecordProblems(unittest.TestCase):
     def test_the_reason_says_when_the_zero_is_computed_not_the_fields_own_value(self):
         spec = self.spec({"id": "c", "kind": "forall", "source": "rows", "assert": "1 / (n - 3) > 0"})
         _, reasons, _ = self.run_group(spec, [{"n": 3}])
-        self.assertIn("'n' feeds a part that evaluates to 0", reasons["c"])
+        self.assertIn("field 'n' makes a divisor 0, which cannot be calculated", reasons["c"])
         self.assertNotIn("holds", reasons["c"])
+        spec = self.spec({"id": "c", "kind": "forall", "source": "rows", "assert": "'x' + n * 2 > 0"})
+        _, reasons, _ = self.run_group(spec, [{"n": 3}])
+        self.assertIn("which the expression cannot use", reasons["c"])
 
     def test_a_metric_that_cannot_be_computed_shows_unknown_in_a_formatted_title(self):
         spec = self.spec(metrics=[{"name": "n", "source": "rows", "op": "count", "where": "amount > 0"}])

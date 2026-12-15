@@ -41,11 +41,12 @@ class RecordValueError(ExprError):
     An expression that fails on its own literals (`1 / 0`) is a plain ExprError:
     that is a spec mistake and stops the report."""
 
-    def __init__(self, message, field, value, derived=False):
+    def __init__(self, message, field, value, derived=False, divisor=False):
         super().__init__(message)
         self.field = field
         self.value = value
         self.derived = derived  # the value is an operand's computed result, not the field's own value
+        self.divisor = divisor  # the operand is a divisor that came out 0
 
 
 class MissingField(ExprError):
@@ -61,7 +62,7 @@ def _names(node):
     return [n.id for n in ast.walk(node) if isinstance(n, ast.Name)]
 
 
-def _fail(message, *operands):
+def _fail(message, *operands, divisor=False):
     """RecordValueError when one of the (node, value) operands reads a row
     field, else a plain ExprError: an expression over only its own literals
     is a spec mistake. An operand that is not a number is blamed before one
@@ -70,7 +71,8 @@ def _fail(message, *operands):
     reading.sort(key=lambda nv: isinstance(nv[1], (int, float)) and not isinstance(nv[1], bool))
     if reading:
         node, value = reading[0]
-        return RecordValueError(message, _names(node)[0], value, derived=not isinstance(node, ast.Name))
+        return RecordValueError(message, _names(node)[0], value, derived=not isinstance(node, ast.Name),
+                                divisor=divisor)
     return ExprError(message)
 
 
@@ -118,7 +120,7 @@ def _node_eval(node, row):
                         *[(n, v) for n, v in operands if v is None])
         if isinstance(node.op, (ast.Div, ast.Mod)) and right == 0:
             raise _fail(f"division by zero ({left!r} {'%' if isinstance(node.op, ast.Mod) else '/'} 0)",
-                        (node.right, right))
+                        (node.right, right), divisor=True)
         if isinstance(node.op, ast.Mod) and isinstance(left, str):
             # str % x is string formatting, never arithmetic: it can raise ValueError or quietly succeed
             raise _fail(f"arithmetic over incompatible types ({left!r}, {right!r})", (node.left, left))

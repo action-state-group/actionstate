@@ -172,7 +172,8 @@ def case_id_of(case):
         raise ValueError(f"case block must be an object, got {type(case).__name__}")
     missing = [key for key in CASE_KEYS if key not in case]
     if missing:  # a case block another writer sealed: named here, never a KeyError that stops a whole report
-        raise ValueError(f"case block lacks {', '.join(missing)}; a case id needs {', '.join(CASE_KEYS)}")
+        raise ValueError(f"case block has no {' or '.join(missing)}; a case id needs {', '.join(CASE_KEYS[:-1])} "
+                         f"and {CASE_KEYS[-1]}")
     model = case.get("agent_model")
     if model is not None:  # examples/quickstart/tau2_reader.py rows --case-model: one agent's run of a task+trial
         check_agent_model(model)

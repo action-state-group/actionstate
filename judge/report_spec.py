@@ -658,9 +658,12 @@ def _problem_text(what, expr, e):
     shortened value for a record problem (safe_expr.RecordValueError), the
     missing-field message otherwise. `what` names the spec key (assert, where)."""
     if isinstance(e, RecordValueError):
+        if e.derived and e.divisor:
+            return f"{what} {expr!r}: field {e.field!r} makes a divisor 0, which cannot be calculated"
         if e.derived:
-            return f"{what} {expr!r}: field {e.field!r} feeds a part that evaluates to {_short(e.value)}, which it cannot use"
-        return f"{what} {expr!r}: field {e.field!r} holds {_short(e.value)}, which it cannot use"
+            return (f"{what} {expr!r}: field {e.field!r} feeds a part that evaluates to {_short(e.value)}, "
+                    "which the expression cannot use")
+        return f"{what} {expr!r}: field {e.field!r} holds {_short(e.value)}, which the expression cannot use"
     return f"{what} {expr!r}: {e}"
 
 

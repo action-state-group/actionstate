@@ -131,11 +131,11 @@ class CaseModel(unittest.TestCase):
         whole = {"benchmark": "tau2", "domain": "airline", "task_id": "1", "trial": 0}
         for key in whole:
             case = {k: v for k, v in whole.items() if k != key}
-            with self.assertRaisesRegex(ValueError, f"lacks {key}"):
+            with self.assertRaisesRegex(ValueError, f"has no {key}"):
                 case_id_of(case)
-        with self.assertRaisesRegex(ValueError, "lacks benchmark, domain"):
+        with self.assertRaisesRegex(ValueError, "has no benchmark or domain"):
             case_id_of({"task_id": "1", "trial": 0})
-        with self.assertRaisesRegex(ValueError, "lacks benchmark"):
+        with self.assertRaisesRegex(ValueError, "has no benchmark; a case id needs benchmark, domain, task_id and trial"):
             case_id_of({"domain": "airline", "task_id": "1", "trial": 0, "agent_model": "agent-a"})
         with self.assertRaisesRegex(ValueError, "must be an object"):
             case_id_of("urn:tau2:airline:task-1:trial-0")
