@@ -42,8 +42,13 @@ Each release has, for linux/amd64, linux/arm64 and darwin/arm64:
 - `capsulectl-book-$V-$OS-$ARCH`, `capsulectl-deal-$V-$OS-$ARCH` and
   `capsulectl-actionstate-$V-$OS-$ARCH`, the three launchers (the last answers
   capsule-cli's check-plugin/v0 contract with the published rules check, run by a
-  profile's `rules_checker` pin, and capsule-engine's `guard check` for a pin with
-  no `protocol`, which `deal check` reads; it installs like the others,
+  profile's `rules_checker` pin, capsule-engine's `guard check` for a pin with
+  no `protocol`, which `deal check` reads, and the verbs the actionstate.ai
+  install page calls: `rules list`, `rules compare`, `rules commit-envelope`,
+  `report`, `doctor --install-check`, `presentation install` and
+  `check --emit external-check-result/v0`. It has no limits, checkup, statement,
+  receipt, history or dispute verbs: if you installed through actionstate.ai, keep
+  the plugin that install placed, which has them. It installs like the others,
   `capsulectl plugin install ./capsulectl-actionstate-$V-$P`);
 - `standard-history-$V.tar.gz`, the History card's files, which `book card`
   pages read;
@@ -105,7 +110,7 @@ has no `attestation` command). Without it, `SHA256SUMS` is the only check
 
 `capsulectl plugin install` names a plugin by its handshake, not by the file
 name, checks that it is built for the installed core, and refuses a mismatch.
-`capsulectl plugin ls` then lists the plugins. `capsulectl-actionstate` installs under the name `actionstate`, so it replaces a plugin of that name in the same plugin folder, such as the one the actionstate.ai install page places (that plugin answers the page's own verbs, this one only `check-plugin/v0` and the hidden `guard check` a rules_checker pin with no `protocol` runs): install it only where that is wanted. When the actionstate.ai installer is run afterwards and writes its plugin to the same path, it replaces this launcher (that installer may stop first, leaving this launcher in place, if it finds a newer capsulectl core installed). A `rules_checker` pin that names the replaced file then no longer matches it: the check is not evaluated and is never read as an allow, and the error says the checker changed since it was pinned. The actionstate.ai plugin does not answer the rules check, so pinning it does not restore the check: reinstall this launcher, which replaces the actionstate.ai plugin again, and pin it again if its version changed (`capsulectl profile update --rules-checker FILE` for a `check-plugin/v0` pin, `capsulectl deal pin --rules-checker FILE` for a pin with no `protocol`). A core up to
+`capsulectl plugin ls` then lists the plugins. `capsulectl-actionstate` installs under the name `actionstate`, so it replaces a plugin of that name in the same plugin folder, such as the one the actionstate.ai install page places (that plugin also answers the limits, checkup, statement, receipt, history and dispute verbs, which this one does not; this one answers the page's install verbs, `check-plugin/v0` and the hidden `guard check` a rules_checker pin with no `protocol` runs): install it only where that is wanted. When the actionstate.ai installer is run afterwards and writes its plugin to the same path, it replaces this launcher (that installer may stop first, leaving this launcher in place, if it finds a newer capsulectl core installed). A `rules_checker` pin that names the replaced file then no longer matches it: the check is not evaluated and is never read as an allow, and the error says the checker changed since it was pinned. The actionstate.ai plugin does not answer the rules check, so pinning it does not restore the check: reinstall this launcher, which replaces the actionstate.ai plugin again, and pin it again if its version changed (`capsulectl profile update --rules-checker FILE` for a `check-plugin/v0` pin, `capsulectl deal pin --rules-checker FILE` for a pin with no `protocol`). A core up to
 `v0.1.0-rc53` also lists `capsulectl-deal.d` under `refused` ("not a regular
 file"): that is the receipt modules' folder, not a plugin, and nothing is wrong
 (capsule-cli#635).

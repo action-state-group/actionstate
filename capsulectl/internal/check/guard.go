@@ -27,15 +27,16 @@ const GuardUsage = "usage: capsulectl-actionstate guard check [--pack ID] [--lim
 // check-plugin's, states the whole policy in the pin), and returns an error
 // with nothing written when it cannot answer.
 //
-// --matched-capsule-id is accepted and adds nothing: the pinned engine has no
-// matched-record id, and `deal check` appends the flag to any `guard check`.
+// --matched-capsule-id adds matched_capsule_id to dedupe's finding for a
+// repeat in another deal, as the engine's flag does (evidencebook#1698); the
+// member is the person's own display and is never sealed or sent on.
 func GuardCheck(args []string, stdin io.Reader, stdout io.Writer) error {
 	fs := flag.NewFlagSet("guard check", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	packID := fs.String("pack", "", "an embedded pack id")
 	limitsFile := fs.String("limits", "", "a policy-profile/v0 file of limits the host says the person set")
 	unchecked := fs.String("unchecked-caps", "", "caps periods the host says the person set no limit for")
-	fs.Bool("matched-capsule-id", false, "accepted; this build names no matched record")
+	matchedID := fs.Bool("matched-capsule-id", false, "add the matched record's capsule id to dedupe's repeat in another deal (local only)")
 	if err := fs.Parse(args); err != nil || fs.NArg() > 0 {
 		return errors.New(GuardUsage)
 	}
@@ -60,7 +61,11 @@ func GuardCheck(args []string, stdin io.Reader, stdout io.Writer) error {
 	if *unchecked != "" {
 		periods = strings.Split(*unchecked, ",")
 	}
-	res, err := external.Check(raw, *packID, limits, periods)
+	var opts []external.Option
+	if *matchedID {
+		opts = append(opts, external.WithMatchedCapsuleID())
+	}
+	res, err := external.Check(raw, *packID, limits, periods, opts...)
 	if err != nil {
 		return err
 	}
@@ -90,4 +95,22 @@ func OneLine(msg string) string {
 		}
 	}
 	return b.String()
+}
+
+// EmitResultV0 is the one --emit value `check` answers.
+const EmitResultV0 = "external-check-result/v0"
+
+// CheckUsage is the line a refused `check` command line prints.
+const CheckUsage = "usage: capsulectl-actionstate check --emit " + EmitResultV0 + " [--pack ID] [--limits PROFILE.json] [--unchecked-caps per_action,window] [--matched-capsule-id] < external-check-input.json"
+
+// Check is the command a profile's rules_checker pin runs as
+// `check --emit external-check-result/v0`: GuardCheck under the name the
+// install page pins. The pin states the whole policy, so the arguments after
+// --emit are GuardCheck's. Any other --emit value, or none, is refused with
+// nothing written.
+func Check(args []string, stdin io.Reader, stdout io.Writer) error {
+	if len(args) < 2 || args[0] != "--emit" || args[1] != EmitResultV0 {
+		return errors.New(CheckUsage)
+	}
+	return GuardCheck(args[2:], stdin, stdout)
 }

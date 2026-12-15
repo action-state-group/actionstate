@@ -19,11 +19,27 @@ const CommandWord = "check-plugin"
 
 // Metadata is the cli-plugin/v1 handshake. The public `check` verb is a later
 // addition; today the plugin answers the check-plugin/v0 contract.
-var Metadata = cli.PluginMetadata{Name: PluginName, Vendor: Vendor, Subcommands: []string{CommandWord}}
+var Metadata = cli.PluginMetadata{Name: PluginName, Vendor: Vendor, Subcommands: []string{CommandWord, "check"}}
 
 // Commands are capsulectl-actionstate's own commands.
 func Commands() []*cobra.Command {
-	return []*cobra.Command{pluginCommand()}
+	return []*cobra.Command{pluginCommand(), checkCommand()}
+}
+
+// checkCommand is `check --emit external-check-result/v0`, the command a deal
+// profile's rules_checker pin runs for the rules checker the install page pins.
+// It answers as `guard check` does, and the launcher's main takes it before
+// cobra so a refusal is one stderr line, as the engine's command writes it.
+func checkCommand() *cobra.Command {
+	return &cobra.Command{
+		Use:                "check",
+		Hidden:             true,
+		Short:              "Answer external-check-result/v0 with the published rules check (pinned by the install, not run by hand)",
+		DisableFlagParsing: true,
+		RunE: func(c *cobra.Command, args []string) error {
+			return Check(args, c.InOrStdin(), c.OutOrStdout())
+		},
+	}
 }
 
 // pluginCommand is the check-plugin/v0 mode: one check-plugin-input/v0 object
