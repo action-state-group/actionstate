@@ -11,6 +11,18 @@ here. The format follows
 
 ## Unreleased
 
+## ts 0.41.0 and go 0.41.0 (2026-12-15)
+
+Both state viewer 0.41.0: `ts/v0.41.0`, then `go/v0.41.0` on the commit that ships its page runtime. Everything merged to main after ts 0.40.0. The pull requests in this release:
+
+- #1532 build(pageruntime): ship the page runtime built at ts/v0.40.0
+- #1535 refactor(receipt): one source-mark scheme, the History nonce (#853)
+- #1537 build(pageruntime): refresh the shipped runtime at 856cd148
+- #1542 feat(words): print the independence sentence and amounts
+- #1544 build(pageruntime): refresh the shipped runtime at 15cd5261
+- #1547 test(deal-v0-report): countersign fixtures from capsulectl v0.1.15
+- #1548 build(pageruntime): refresh the shipped runtime at 24e3088e
+
 ## ts 0.40.0 and go 0.40.0 (2026-12-14)
 
 Both state viewer 0.40.0: `ts/v0.40.0`, then `go/v0.40.0` on the commit that ships its page runtime. Everything merged to main after ts 0.39.0. The pull requests in this release:
