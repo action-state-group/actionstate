@@ -34,6 +34,9 @@ export {
   verifyProducerEnvelope,
 } from "@action-state-group/agent-action-capsule";
 
+// The reader's ML-DSA keys a bundle was verified with, for a module that verifies a copy the bundle carries (#1428).
+export { candidateKeysOf } from "./candidate-keys.js";
+
 // The reader's own witness list, and the History card's witness standing under
 // it (static/standard_history_card.js; capsule-viewer#183). The check is
 // agent-action-capsule's checkAnchorWitnessed, unchanged; the module calls

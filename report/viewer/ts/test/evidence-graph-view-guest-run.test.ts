@@ -98,6 +98,20 @@ describe("the guestRun option", () => {
     },
   );
 
+  it("reads guestRun once when the reader's keys are given too (#1428)", async () => {
+    let reads = 0;
+    const given = Object.defineProperty(options({}), "guestRun", {
+      enumerable: true,
+      get: () => (reads++ === 0 ? true : "false"),
+    });
+    (given as Record<string, unknown>)["candidateKeys"] = [];
+    const el = root();
+    await renderEvidenceGraph(fixture.bundle(), el, undefined, given);
+    expect(reads).toBe(1);
+    // The other options still reach the render: the page was drawn, not left at its checking state.
+    expect(sentence(el)).toBe("You cannot dispute a deal in the guest run.");
+  });
+
   it("draws from the one value it checked, whatever a later read gives", async () => {
     let reads = 0;
     const given = Object.defineProperty(options({}), "guestRun", {

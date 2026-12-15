@@ -1181,12 +1181,14 @@
   }
 
   // A carried copy, verified by the page's runtime on its own.
-  function pageMemberContext(bundle) {
+  function pageMemberContext(bundle, id, parent) {
     var graph = root.EvidenceGraph;
     if (!graph || typeof graph.buildVerifiedBundleContext !== "function") {
       throw new Unavailable("the page's runtime offers no verifier for a carried copy");
     }
-    return graph.buildVerifiedBundleContext(bundle);
+    // The copy is verified with the reader's ML-DSA keys its parent bundle was (capsule-viewer#1428).
+    var keys = typeof graph.candidateKeysOf === "function" && parent ? graph.candidateKeysOf(map(parent).bundle) : undefined;
+    return keys ? graph.buildVerifiedBundleContext(bundle, { candidateKeys: keys }) : graph.buildVerifiedBundleContext(bundle);
   }
 
   // The context, read as the Python twin's VerifiedBundleContext is read.
@@ -3248,7 +3250,7 @@
     }
     return Promise.all(raws.map(function (raw, i) {
       // A carried copy the page's runtime cannot verify is no copy to show.
-      return Promise.resolve().then(function () { return env.memberContext(raw.bundle, members[i].id); }).then(null, function (err) {
+      return Promise.resolve().then(function () { return env.memberContext(raw.bundle, members[i].id, v.context); }).then(null, function (err) {
         throw err instanceof Unavailable ? err : new Unavailable("a carried copy could not be verified: " + (err && err.message));
       });
     })).then(function (contexts) {
@@ -5426,6 +5428,8 @@
     // "in dispute" and "ruled" say more than it does.
     // The other side said not met: that is what the row shows, with or without a recorded payment (it stays in the row's detail).
     if (otherSaidNotMet(model, row)) return "other_not_met";
+    // Both sides agree the term was not met: "agreed" alone reads as both agreeing all is fine (#1525).
+    if (row.value === "not_met" && (row.status === "agreed" || row.status === "agreed_so_far")) return row.status === "agreed" ? "agreed_not_met" : "agreed_so_far_not_met";
     if ((row.status === "not_due" || row.status === "no_statement" || row.status === "waiting") && settledTerms(model).indexOf(row.id) >= 0) return "payment_recorded";
     if (row.status === "waiting") {
       var said = spoken(model);
@@ -5503,6 +5507,14 @@
     if (calledNotMet) return { mood: null, line: "other_not_met", term: calledNotMet.id, until: validUtcTime(calledNotMet.window_end) && !isNaN(asOfMs) && Date.parse(calledNotMet.window_end) > asOfMs ? calledNotMet.window_end : null };
     // The terms still to be said, those the copy does not record as settled or already agree on. Who has spoken
     // decides the line: "waiting for the seller" only when the holder has said, never when the seller already has (#680).
+    // A term both sides agree was not met is said before any "going" line, whatever the recorded payment settles (#1525).
+    // While the window is open on any such term the line says it is still open to dispute, and keeps the Waiting seal.
+    var agreedNotMet = rows.filter(function (r) { return (r.status === "agreed" || r.status === "agreed_so_far") && r.value === "not_met"; });
+    if (agreedNotMet.length) {
+      var soFar = agreedNotMet.some(function (r) { return r.status === "agreed_so_far"; });
+      var allNotMet = agreedNotMet.length === rows.length;
+      return { mood: null, line: allNotMet ? (soFar ? "all.agreed_so_far_not_met" : "all.agreed_not_met") : (soFar ? "agreed_some_not_met_so_far" : "agreed_some_not_met") };
+    }
     var settledIds = settledTerms(model);
     var open = rows.filter(function (r) { return settledIds.indexOf(r.id) < 0 && r.status !== "agreed" && r.status !== "agreed_so_far"; });
     if (rows.length && open.length && open.every(function (r) { return r.status === "waiting" || r.status === "not_due" || r.status === "no_statement"; })) {
@@ -5534,12 +5546,13 @@
   }
   // The top lines of a started deal that is not failed, ruled or settled: something is still to come. The seal draws
   // "Waiting" for each (capsule-viewer#690), so no receipt of a started deal is left with no face. Failed copies, deals that
-  // have not started, settled deals without every term met and paid, and an adjudicator's withheld copy say so in words only.
-  var WAITING_LINES = ["going", "other_said", "holder_said", "paid_other_said", "paid_holder_said", "paid_none_said", "paid_only",
+  // have not started, settled deals without every term met and paid, a term both sides agree was not met (#1525) and an
+  // adjudicator's withheld copy say so in words only.
+  var WAITING_LINES = ["agreed_some_not_met_so_far", "going", "other_said", "holder_said", "paid_other_said", "paid_holder_said", "paid_none_said", "paid_only",
     "other_not_met", "in_dispute", "in_disagreement", "open"];
   function dealVerdict(model) {
     var v = dealVerdictBase(model);
-    if (v.mood === null && (WAITING_LINES.indexOf(v.line) >= 0 || v.line.indexOf("all.") === 0)) v.mood = "waiting";
+    if (v.mood === null && (WAITING_LINES.indexOf(v.line) >= 0 || (v.line.indexOf("all.") === 0 && v.line !== "all.agreed_not_met"))) v.mood = "waiting";
     return v;
   }
   // A key's form for this copy: the seller's when the copy is a seller's, and the third person's
@@ -6922,6 +6935,9 @@
       var candidates = model.rows.filter(function (r) { return r.status !== "ruled" && r.status !== "agreed" && settledIds.indexOf(r.id) < 0 && validUtcTime(r.window_end) && !isNaN(statusMs) && Date.parse(r.window_end) > statusMs; });
       // The term the other side called not met first (the headline points at it), else the first still open.
       var open = candidates.find(function (r) { return otherSaidNotMet(model, r); }) || candidates[0];
+      // The headline names a term the other side called not met whose window has ended: no row offers another term's deadline
+      // under it, so the line and the action never point at different terms (#1524).
+      if (verdict.line === "other_not_met" && !candidates.some(function (r) { return otherSaidNotMet(model, r); })) open = undefined;
       if (open !== undefined) {
         out.push(row(w("deal.mark.challenge"), w("deal.problem.title"), w("deal.problem.until", { when: this.timeEl(open.window_end, at(open.src, "/window_end")) }),
           [this.note(w("deal.problem.sub"))].concat(cmd("deal.problem.note", w("deal.problem.cmd", { deal: this.val(model.deal_id, model.sources.deal_id, "shell"), row: this.val(open.id, at(open.src, "/id"), "shell") }))), { "data-surface": "problem" }));

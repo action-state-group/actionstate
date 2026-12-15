@@ -154,6 +154,7 @@ describe.skipIf(executablePath === undefined)(
     const CASES: {
       name: string;
       media: "light" | "dark";
+      print?: boolean;
       declare: string | null;
       background: string | null;
       color: string | null;
@@ -179,12 +180,32 @@ describe.skipIf(executablePath === undefined)(
         background: "#16161a",
         color: null,
       },
+      // Paper is always light: print takes the muted ink under either screen preference (#1526).
+      {
+        name: "print under a light screen preference",
+        media: "light",
+        print: true,
+        declare: null,
+        background: null,
+        color: "rgb(90, 104, 115)",
+      },
+      {
+        name: "print under a dark screen preference",
+        media: "dark",
+        print: true,
+        declare: null,
+        background: null,
+        color: "rgb(90, 104, 115)",
+      },
     ];
     for (const c of CASES)
       it(`the section's headings are readable and ${c.color === null ? "at least 4.5:1" : "unchanged (" + c.color + ")"}: ${c.name}`, async () => {
         const page = await open("L2");
         try {
-          await page.emulateMedia({ colorScheme: c.media });
+          await page.emulateMedia({
+            colorScheme: c.media,
+            ...(c.print === true ? { media: "print" as const } : {}),
+          });
           // The page capsulectl writes carries the section's report stylesheet, which sets --td-label to #8e8e93 on the
           // section and paints the headings with it, so the test puts the same stylesheet and its page marker in.
           await page.addStyleTag({ content: TECHNICAL_DETAILS_REPORT_CSS });

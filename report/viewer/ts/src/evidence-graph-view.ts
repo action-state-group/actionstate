@@ -11,6 +11,11 @@ import {
   dealStandaloneReportFailures,
   type StandaloneReportFailure,
 } from "./deal-standalone-report.js";
+import {
+  memberOptions,
+  rememberCandidateKeys,
+  snapshotCandidateKeys,
+} from "./candidate-keys.js";
 import { checkCounterpartyHalfLines } from "./counterparty-half.js";
 import {
   checkCountersignedCopy,
@@ -1942,7 +1947,10 @@ async function memberRecords(
   for (const raw of Array.isArray(composed.members) ? composed.members : []) {
     const { id, bundle } = object(raw);
     if (typeof id !== "string" || bundle === undefined) continue;
-    const member = await buildVerifiedBundleContext(bundle);
+    const member = await buildVerifiedBundleContext(
+      bundle,
+      memberOptions(context.bundle),
+    );
     if (!bundleDrawable(member.verification)) continue;
     // A copy made for someone else shows no record time, as its own page would not (#482).
     const hidden =
@@ -6176,7 +6184,23 @@ export async function renderEvidenceGraph(
     addRecordScope(root);
     return;
   }
-  if (isVerifiedBundleContext(input))
+  const candidateKeys = snapshotCandidateKeys(options.candidateKeys);
+  // Everything below, the half check and an embedded receipt included, reads this snapshot, never the caller's array.
+  // The options with the snapshot in place of the caller's array. Own properties are copied as descriptors, not read, so a
+  // getter (guestRun's, read once above) is not called again; guestRun itself travels as the argument.
+  if (candidateKeys !== undefined) {
+    const { guestRun: _read, ...own } =
+      Object.getOwnPropertyDescriptors(options);
+    options = Object.defineProperties(
+      Object.create(
+        Object.getPrototypeOf(options),
+      ) as RenderEvidenceGraphOptions,
+      { ...own, candidateKeys: { value: candidateKeys, enumerable: true } },
+    );
+  }
+  if (isVerifiedBundleContext(input)) {
+    // A context built by the caller: the keys it is drawn with reach its carried copies too.
+    rememberCandidateKeys(input.bundle, candidateKeys);
     return renderVerifiedContext(
       countersigners === undefined
         ? input
@@ -6185,6 +6209,7 @@ export async function renderEvidenceGraph(
       options,
       guestRun === true,
     );
+  }
   // Verify first. Until the verification result is in hand the page shows
   // `checking` and nothing else, and no module is consulted for a bundle
   // that did not verify. A render that rejects while its own `checking` is
@@ -6203,10 +6228,9 @@ export async function renderEvidenceGraph(
   try {
     const verifiedContext = await buildVerifiedBundleContext(input, {
       ...(countersigners === undefined ? {} : { countersigners }),
-      ...(options.candidateKeys === undefined
-        ? {}
-        : { candidateKeys: options.candidateKeys }),
+      ...(candidateKeys === undefined ? {} : { candidateKeys }),
     });
+    rememberCandidateKeys(verifiedContext.bundle, candidateKeys);
     // This runtime ran the checks just now: the report's closing line names
     // that time (#595). A host that gives its own `checkedAt` keeps it.
     const checkedAt =
@@ -7119,12 +7143,12 @@ async function openReceipt(
   } catch {
     return "unreadable";
   }
+  const candidateKeys = snapshotCandidateKeys(options.candidateKeys);
   const context = await buildVerifiedBundleContext(
     bundle,
-    options.candidateKeys === undefined
-      ? {}
-      : { candidateKeys: options.candidateKeys },
+    candidateKeys === undefined ? {} : { candidateKeys },
   );
+  rememberCandidateKeys(context.bundle, candidateKeys);
   // A deal copy whose standalone report fails the page's own check did not
   // pass its checks: said as such, never as a kind with no viewer.
   if (((await dealStandaloneReportFailures(bundle)) ?? []).length > 0)
@@ -7153,6 +7177,8 @@ async function openReceipt(
       ? {}
       : { trust: { copy: options.trust.copy } }),
     ...(guestRun ? { guestRun } : {}),
+    // The embedded receipt's own copies are verified with the keys its parent was.
+    ...(candidateKeys === undefined ? {} : { candidateKeys }),
   });
   return "opened";
 }
@@ -7366,7 +7392,9 @@ async function drawVerifiedContext(
   // The other side's half the copy carries, checked by the page itself (#701)
   // only for a copy capsulectl passed.
   const counterpartyHalfResult =
-    reading?.kind === "pass" ? await checkCounterpartyHalfLines(context) : null;
+    reading?.kind === "pass"
+      ? await checkCounterpartyHalfLines(context, options.candidateKeys)
+      : null;
   const counterpartyHalfPage = counterpartyHalfResult?.finding ?? null;
   const moduleContext =
     reading?.kind === "pass"

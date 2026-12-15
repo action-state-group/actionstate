@@ -275,7 +275,7 @@ describe("the checkpoint chain is one trust row, never rows (#657)", () => {
     const row = d.querySelector('[data-trust-row="chain"]');
     // The trust block comes first, so the chain row is the first mention and carries the full name (#1282, #607).
     expect(row?.textContent).toBe(
-      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC by your directory's witness (witness.agentactioncapsule.org). Each entry is one item the node sealed; some may not be records listed here, so this count can be higher than the record list. It is not a number of deals.",
+      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC by your directory's witness (witness.agentactioncapsule.org). The count covers every entry the node sealed up to its latest checkpoint, not only deals, so it is not a number of deals and it can differ from a count of records.",
     );
     expect(row?.getAttribute("data-state")).toBe("reported");
     expect(d.querySelectorAll('[data-history="rows"]').length).toBe(0);
@@ -284,7 +284,7 @@ describe("the checkpoint chain is one trust row, never rows (#657)", () => {
     const d = document.createElement("div");
     d.innerHTML = html(exch());
     expect(d.querySelector('[data-trust-row="chain"]')?.textContent).toBe(
-      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC. Each entry is one item the node sealed; some may not be records listed here, so this count can be higher than the record list. It is not a number of deals.",
+      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC. The count covers every entry the node sealed up to its latest checkpoint, not only deals, so it is not a number of deals and it can differ from a count of records.",
     );
     expect(chainRow(exch())).toBeDefined();
   });
@@ -331,7 +331,7 @@ describe("the checkpoint chain is one trust row, never rows (#657)", () => {
     const base =
       "127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC";
     const meaning =
-      ". Each entry is one item the node sealed; some may not be records listed here, so this count can be higher than the record list. It is not a number of deals.";
+      ". The count covers every entry the node sealed up to its latest checkpoint, not only deals, so it is not a number of deals and it can differ from a count of records.";
     expect(row({ state: "failed" })).toEqual({
       text: `✗ failed: ${base} · the witness's time-stamp didn't verify${meaning}`,
       state: "failed",
@@ -591,14 +591,18 @@ describe("the stand-in's round 1 (PR 249)", () => {
     const node = clone(vectors.cases["mesh-witness-own"] as Json);
     const title = (input: Json): string =>
       page(input).querySelector(".cvh-title, h1")?.textContent ?? "";
-    expect(title(node)).toContain("History · node ");
+    expect(title(node)).toContain("History · signing key ");
     (node["holder"] as Json)["name"] = "   ";
-    expect(title(node)).toContain("History · node ");
+    expect(title(node)).toContain("History · signing key ");
     (node["holder"] as Json)["name"] = "mini (3f9a1c2b)";
-    expect(title(node)).toMatch(/^History · node \S+ · “mini \(3f9a1c2b\)”$/u);
+    expect(title(node)).toMatch(
+      /^History · signing key \S+ · “mini \(3f9a1c2b\)”$/u,
+    );
     // A URL or a bare hostname reads as the node's own string without quotes (#659).
     (node["holder"] as Json)["name"] = "mini.example.org";
-    expect(title(node)).toMatch(/^History · node \S+ · mini\.example\.org$/u);
+    expect(title(node)).toMatch(
+      /^History · signing key \S+ · mini\.example\.org$/u,
+    );
   });
 
   // The callout names the card's holder exactly when the title does
@@ -1035,10 +1039,12 @@ describe("the page verdict", () => {
     expect(hero("goose-no-checkpoints")).toBe("No deals yet.");
     expect(hero("mesh-no-checkpoints")).toBe("No deals yet.");
     // A shared page with no deal in it and a sealed log: Steven's ruled line.
-    expect(hero("mesh-empty-sealed")).toBe("No deals yet · 127 entries sealed");
+    expect(hero("mesh-empty-sealed")).toBe(
+      "No deals yet · 127 entries in this node's sealed log",
+    );
     // A public summary shows no exchange by design, so it never says the node has none (Sherlock2, #657).
     expect(hero("mesh-service-history")).toBe(
-      "No deals shown · 127 entries sealed",
+      "No deals shown · 127 entries in this node's sealed log",
     );
     expect(
       drawn(vectors.cases["mesh-service-history"]).querySelector(
@@ -1049,7 +1055,7 @@ describe("the page verdict", () => {
     const one = clone(vectors.cases["mesh-empty-sealed"]) as Json;
     ((one["chain"] as Json)["entries"] as unknown) = 1;
     expect(drawn(one).querySelector('[data-history="hero"]')?.textContent).toBe(
-      "No deals yet · 1 entry sealed",
+      "No deals yet · 1 entry in this node's sealed log",
     );
     expect(hero("muse-empty")).toBe("There are no deals in this store yet.");
     const refusedPage = drawn(vectors.cases["mesh-refused"]);

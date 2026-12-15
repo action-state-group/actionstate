@@ -157,8 +157,9 @@ function historyAudience(name: string, input: Obj): Audience {
 const HISTORY_STATE_SENTENCE: Record<string, RegExp> = {
   "mesh-no-checkpoints": /No deals yet/u,
   "goose-no-checkpoints": /No deals yet/u,
-  "mesh-empty-sealed": /No deals yet · \d+ entries sealed/u,
-  "mesh-service-history": /No deals shown · \d+ entries sealed/u,
+  "mesh-empty-sealed": /No deals yet · \d+ entries in this node's sealed log/u,
+  "mesh-service-history":
+    /No deals shown · \d+ entries in this node's sealed log/u,
   "mesh-refused": /declined to answer/u,
   "mesh-chain-fails": /didn't verify/u,
   "mesh-unreadable": /could not read the answer/u,

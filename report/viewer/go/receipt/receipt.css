@@ -124,8 +124,9 @@
    light page they take the receipt's muted ink (#5a6873, 5.9:1; #c2cad1 when a host declares the dark scheme) (#1495). Only under a
    light reader preference: a host that paints its own dark page from prefers-color-scheme without declaring the scheme leaves the
    receipt's tokens light, and #5a6873 on that page would be darker than the #8e8e93 it replaces. --td-label is set on the heading
-   itself, which beats the value the report page sets on the section. */
-@media (prefers-color-scheme: light) {
+   itself, which beats the value the report page sets on the section. Paper is always light, so print takes the muted ink
+   whatever the screen preference (#1526). */
+@media (prefers-color-scheme: light), print {
   [data-receipt-module] [data-technical-details] h3.td-h, html [data-receipt-module] [data-technical-details] .cv-record-body :is(h4, h5) { --td-label: var(--cv-color-text-muted); color: var(--cv-color-text-muted); }
 }
 /* The deal's own parts of the shared v15 section (#693): the three-column records table and the term rows. */

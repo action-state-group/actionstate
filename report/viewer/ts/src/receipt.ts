@@ -29,6 +29,11 @@ import {
 } from "./presentation-registry.js";
 import { dealStandaloneReport } from "./deal-standalone-report.js";
 import { checkpointNotChecked } from "./checkpoint-checked.js";
+import {
+  memberOptions,
+  rememberCandidateKeys,
+  snapshotCandidateKeys,
+} from "./candidate-keys.js";
 import { renderReceiptTechnicalDetails } from "./evidence-graph-view.js";
 import { paymentPreimageCheck } from "./payment-preimage.js";
 import {
@@ -133,7 +138,12 @@ export function receiptModules(): PresentationModule[] {
   return RECEIPT_KINDS.map((kind) => {
     const module = core.createModule(kind, {
       localTime: true,
-      memberContext: (bundle: unknown) => buildVerifiedBundleContext(bundle),
+      // A carried copy is verified with the keys its parent bundle was (#1428).
+      memberContext: (
+        bundle: unknown,
+        _id: unknown,
+        parent?: { bundle?: unknown },
+      ) => buildVerifiedBundleContext(bundle, memberOptions(parent?.bundle)),
       reportCheck: dealStandaloneReport,
       // The x-deal-v0 receipts' settlement line checks each Lightning leg's proof (#383).
       preimageCheck: paymentPreimageCheck,
@@ -183,8 +193,9 @@ type Verified = {
 
 async function verified(
   bundle: unknown,
-  candidateKeys: ReceiptOptions["candidateKeys"],
+  given: ReceiptOptions["candidateKeys"],
 ): Promise<Verified | ReceiptResult> {
+  const candidateKeys = snapshotCandidateKeys(given);
   const refused = {
     kind: "did_not_verify",
     line: VERIFICATION_BANNER_LINES.refused,
@@ -197,6 +208,7 @@ async function verified(
       value,
       candidateKeys === undefined ? {} : { candidateKeys },
     );
+    rememberCandidateKeys(context.bundle, candidateKeys);
   } catch (error) {
     if (error instanceof Sha256UnavailableError)
       return { kind: "cannot_check" };

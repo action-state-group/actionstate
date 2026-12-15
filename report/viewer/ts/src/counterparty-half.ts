@@ -28,6 +28,7 @@ import {
   jcs,
   sha256Hex,
   type VerifiedBundleContext,
+  type VerifiedBundleContextOptions,
 } from "@action-state-group/agent-action-capsule";
 
 /** `pass`: every condition held. `fail`: a half is carried and one condition did not hold. */
@@ -91,10 +92,14 @@ async function authenticated(
     return "absent";
   if (!isObj(header) || !isObj(payload)) return "bad";
   // The record the page verified is the one the book pair carries, and it is signed.
+  // An ML-DSA signature this page was not given the key for (or cannot check) is not checked, and is never a bad one
+  // (#1428); everything else the page can check about the record is still checked, so a changed header or payload fails.
+  const signatureNotChecked =
+    strict.identityOk && strict.signature === "unchecked";
   if (
     !strict.identityOk ||
-    strict.signature !== "authored" ||
-    strict.keyId === null ||
+    (strict.signature !== "authored" && !signatureNotChecked) ||
+    (strict.keyId === null && !signatureNotChecked) ||
     (await digestOf(bundled)) !== (await digestOf(rec))
   )
     return "bad";
@@ -110,6 +115,7 @@ async function authenticated(
     return "bad";
   const body = obj(obj(payload)["body"]);
   if (body["kind"] !== "agreement") return "bad";
+  if (signatureNotChecked || strict.keyId === null) return "absent";
   return {
     capsuleId,
     keyId: strict.keyId,
@@ -260,13 +266,17 @@ export function signatureLine(
  */
 export async function checkCounterpartyHalfLines(
   shown: VerifiedBundleContext,
+  candidateKeys?: VerifiedBundleContextOptions["candidateKeys"],
 ): Promise<CounterpartyHalfResult | null> {
   const extensions = obj(obj(shown.bundle)["extensions"]);
   const carried = obj(extensions["x-deal-v1-counterparty-half"])["bundle"];
   if (carried === undefined || shown.strict === undefined) return null;
   let half: VerifiedBundleContext;
   try {
-    half = await buildVerifiedBundleContext(carried);
+    half = await buildVerifiedBundleContext(
+      carried,
+      candidateKeys === undefined ? {} : { candidateKeys },
+    );
   } catch {
     return {
       finding: "fail",
@@ -280,8 +290,14 @@ export async function checkCounterpartyHalfLines(
   // mismatch is a failure whatever the checkpoint.
   const unchecked =
     bundleVerified(half.verification) && checkpointNotChecked(half);
+  // A record whose ML-DSA signature this page could not check leaves the half incomplete, never failed (#1428): its
+  // agreement is then not read (authenticated says absent), so no line of it is claimed.
+  const signatureNotChecked =
+    bundleVerified(half.verification) &&
+    half.strict.records.some((r) => r.signature === "unchecked");
   if (
     !unchecked &&
+    !signatureNotChecked &&
     (!bundleVerified(half.verification) || half.strict.verdict !== "VALID")
   )
     return {
@@ -364,6 +380,9 @@ export async function checkCounterpartyHalfLines(
  */
 export async function checkCounterpartyHalf(
   shown: VerifiedBundleContext,
+  candidateKeys?: VerifiedBundleContextOptions["candidateKeys"],
 ): Promise<CounterpartyHalfFinding | null> {
-  return (await checkCounterpartyHalfLines(shown))?.finding ?? null;
+  return (
+    (await checkCounterpartyHalfLines(shown, candidateKeys))?.finding ?? null
+  );
 }
