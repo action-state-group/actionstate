@@ -85,6 +85,7 @@ from case_shelf import judge_pin_digest, read_shelf, seal_set, shelf_lock  # noq
 from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input as build_pin_input  # noqa: E402
 from recompute import RECOMPUTE_CHECKS, RECOMPUTE_PRECHECKS, applies_gate  # noqa: E402
 from result_v0 import legacy_ungranted  # noqa: E402
+from result_v0 import EVIDENCE_STATES  # noqa: E402
 from rollup import RETIRED_NOT_APPLICABLE, RETIRED_NOT_APPLICABLE_REASON, RollupError  # noqa: E402
 
 VERDICTS = {"met", "not_met", "not_evaluable"}
@@ -103,6 +104,11 @@ def checked_answer(answer, valid_verdicts=VERDICTS):
         raise EvidenceUnavailable(f"judge returned no valid verdict: {RETIRED_NOT_APPLICABLE_REASON}: {answer!r}")
     if not isinstance(answer, dict) or answer.get("verdict") not in valid_verdicts:
         raise EvidenceUnavailable(f"judge returned no valid verdict: {answer!r}")
+    if "evidence_state" in answer and (answer["verdict"] != "not_evaluable"
+                                       or answer["evidence_state"] not in EVIDENCE_STATES):
+        # Evidence Result v0 section 1: only a not_evaluable answer has one, and it is one of three values.
+        raise EvidenceUnavailable(f"judge returned an evidence_state that is not one of "
+                                  f"{sorted(EVIDENCE_STATES)} on a not_evaluable answer: {answer!r}")
     return answer
 
 
@@ -382,6 +388,9 @@ def build_report(clause, switches, answer, contract, case_id, capsule_id, pin, d
               "verdict": answer["verdict"], "rationale": answer.get("rationale", ""),
               "period": f"day:{day}",
               "clause_claim": effective_claim(clause, switches)}
+    if answer.get("evidence_state"):
+        # What a not_evaluable verdict reached (INSUFFICIENT, GAP or UNKNOWN): the claim's sufficiency states it.
+        report["evidence_state"] = answer["evidence_state"]
     if contract_ref is not None:
         report["contract_ref"] = contract_ref
     if pack_source_digest is not None:

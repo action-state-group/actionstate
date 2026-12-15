@@ -89,6 +89,36 @@ class ClaimFor(unittest.TestCase):
         self.assertNotEqual(c["sufficiency"], "SATISFIED")
         self.assertEqual(c["verdict"], "not_evaluable")
 
+    def test_a_not_evaluable_claim_carries_the_state_its_producer_reached(self):
+        # Evidence Result v0 section 1 (2026-12-13, agent-action-capsule#756)
+        for state in ("INSUFFICIENT", "GAP", "UNKNOWN"):
+            c = claim_for("policy_compliance.confirmed_before_acting", "not_evaluable", CONTRACT_REF, "judged",
+                          "ab" * 32, evidence_state=state)
+            self.assertEqual((c["verdict"], c["sufficiency"]), ("not_evaluable", state))
+
+    def test_a_not_evaluable_claim_with_no_stated_state_reads_unknown(self):
+        c = claim_for("policy_compliance.confirmed_before_acting", "not_evaluable", CONTRACT_REF, "judged", "ab" * 32)
+        self.assertEqual(c["sufficiency"], "UNKNOWN")
+
+    def test_a_state_that_is_not_one_of_the_three_or_sits_on_a_decided_claim_is_refused(self):
+        with self.assertRaisesRegex(RollupError, "evidence_state 'SATISFIED' is not one of"):
+            claim_for("x", "not_evaluable", CONTRACT_REF, "judged", "ab" * 32, evidence_state="SATISFIED")
+        with self.assertRaisesRegex(RollupError, "only a not_evaluable claim has one"):
+            claim_for("x", "met", CONTRACT_REF, "judged", "ab" * 32, evidence_state="GAP")
+
+    def test_the_state_reaches_the_claim_by_the_case_and_the_day_rollup(self):
+        crit = "policy_compliance.confirmed_before_acting"
+        states = {crit: {"evidence_state": "INSUFFICIENT"}}
+        case, _ = build_result_v0("c1", dict(ALL_MET, **{crit: "not_evaluable"}), DIGESTS, "2026-09-30T00:00:00Z",
+                                  ALL_CRITERIA, CONTRACT_REF, ALL_JUDGED, claim_extras=states)
+        day = build_result_v0_for_day("2026-09-30", [("c1", dict(ALL_MET, **{crit: "not_evaluable"}), DIGESTS,
+                                                      ALL_JUDGED)], "2026-09-30T23:59:59Z", ALL_CRITERIA,
+                                      CONTRACT_REF, claim_extras={"c1": states})
+        for doc in (case, day):
+            claim = next(c for c in doc["claims"] if c["requirement_ref"] == crit)
+            self.assertEqual(claim["sufficiency"], "INSUFFICIENT")
+            self.assertNotIn("evidence_state", claim)
+
     def test_no_claim_carries_a_reconcile_or_close_body(self):
         # ClaimType absent == "requirement" (PR #19's binding rule): neither key present.
         c = claim_for("policy_compliance.confirmed_before_acting", "met", CONTRACT_REF, "judged", "ab" * 32)
@@ -899,15 +929,19 @@ class UndatedOutputUnchanged(unittest.TestCase):
     def test_the_bytes_are_d623ff8e_s(self):
         oos, never = "task_resolution.right_change", "grounded_communication.no_invented_policy"
         granted = frozenset(ALL_CRITERIA) - {never}
+        # d623ff8e wrote GAP for every not_evaluable claim; the producer now states which (#1781), so the same
+        # bytes come from a producer that states GAP.
+        gap = {"task_resolution.done_in_full": {"evidence_state": "GAP"}}
         verdicts = dict(ALL_MET, **{oos: "out_of_scope", "policy_compliance.within_fare_rules": "not_met",
                                     "task_resolution.done_in_full": "not_evaluable"})
         case, _ = build_result_v0("case-a", verdicts, DIGESTS, "2026-09-30T00:00:00Z", ALL_CRITERIA, CONTRACT_REF,
                                   ALL_JUDGED, allow_out_of_scope=True, never_out_of_scope={never},
-                                  case_scoped_ids=True, out_of_scope_allowed=granted)
+                                  case_scoped_ids=True, out_of_scope_allowed=granted, claim_extras=gap)
         day = build_result_v0_for_day("2026-09-30", [("case-b", verdicts, DIGESTS, ALL_JUDGED),
                                                      ("case-c", ALL_MET, DIGESTS, ALL_JUDGED)],
                                       "2026-09-30T23:59:59Z", ALL_CRITERIA, CONTRACT_REF, allow_out_of_scope=True,
-                                      never_out_of_scope={never}, out_of_scope_allowed=granted)
+                                      never_out_of_scope={never}, out_of_scope_allowed=granted,
+                                      claim_extras={"case-b": gap})
         merged = merge_result_v0_documents([case, day], "two", "2026-10-01T00:00:00Z")
         sha = [hashlib.sha256(json.dumps(d, indent=2).encode()).hexdigest() for d in (case, day, merged)]
         self.assertEqual(sha, ["af0194133f6cdd03759e69259f201c54c0fcc41e72e26ff2964704cb8f1b868d",

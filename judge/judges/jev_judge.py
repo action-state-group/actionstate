@@ -644,7 +644,8 @@ def _answer_from_result(result, allow_out_of_scope, min_confidence=None):
         return {"verdict": "not_evaluable",
                 "rationale": f"jev choice {result.answer} at confidence={confidence} is below the pinned "
                              f"min_confidence={min_confidence}: recorded not_evaluable, not taken "
-                             f"(probabilities={probs})."}
+                             f"(probabilities={probs}).",
+                "evidence_state": "INSUFFICIENT"}  # the judge had the records and could not decide on them
     rationale = (
         f"jev choice: {result.answer} (probabilities={probs}, confidence={confidence}). "
         "No free-text reasoning is available from jevals' ChoiceEval wire format "

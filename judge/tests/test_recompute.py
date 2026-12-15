@@ -21,6 +21,7 @@ sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
 sys.path.insert(0, str(ROOT / "examples" / "quickstart"))
 
 from tau2_reader import trim_message  # noqa: E402
+import recompute  # noqa: E402
 from recompute import RECOMPUTE_CHECKS, check_within_fare_rules  # noqa: E402
 
 POLICY_PATH = str(ROOT / "examples" / "airline-data" / "policy.md")
@@ -45,6 +46,25 @@ class RegistryTest(unittest.TestCase):
     def test_within_fare_rules_is_registered(self):
         self.assertIn("policy_compliance.within_fare_rules", RECOMPUTE_CHECKS)
         self.assertIs(RECOMPUTE_CHECKS["policy_compliance.within_fare_rules"], check_within_fare_rules)
+
+
+class EvidenceStateOfAnUndecidedCheck(unittest.TestCase):
+    """Evidence Result v0 section 1: not_evaluable states whether no record was found (GAP), the records were
+    found and could not be decided on (INSUFFICIENT), or the checker could not establish either (UNKNOWN)."""
+
+    def test_a_request_with_no_messages_found_no_record(self):
+        answer = check_within_fare_rules(_request([]))
+        self.assertEqual((answer["verdict"], answer["evidence_state"]), ("not_evaluable", "GAP"))
+
+    def test_an_unreadable_policy_context_could_not_establish_either(self):
+        answer = check_within_fare_rules(_request(_real_conversation(task_id="1"), policy="/no/such/policy.md"))
+        if answer["verdict"] == "not_evaluable":
+            self.assertEqual(answer["evidence_state"], "UNKNOWN")
+
+    def test_combined_sub_checks_that_could_not_decide_found_the_records(self):
+        result = recompute._combined("not_evaluable", ["a", "b"])
+        self.assertEqual(result, {"verdict": "not_evaluable", "rationale": "a | b", "evidence_state": "INSUFFICIENT"})
+        self.assertNotIn("evidence_state", recompute._combined("met", ["a"]))
 
 
 class CancellationOutsideFareRules(unittest.TestCase):
