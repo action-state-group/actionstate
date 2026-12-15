@@ -972,12 +972,12 @@ KINDS_6 = {
     "deal-303": ["payment", "delivery", "warranty"], "deal-304": ["delivery"],
     "deal-305": ["condition", "delivery", "payment"], "deal-306": ["delivery", "payment", "payment"],
     "deal-307": ["payment", "condition"], "deal-308": ["delivery", "payment"], "deal-309": ["delivery", "payment"],
-    "deal-310": ["delivery"], "deal-311": ["not_stated"], "deal-312": ["delivery"], "deal-313": ["delivery"],
+    "deal-310": ["delivery"], "deal-311": ["not_stated"], "deal-312": ["condition"], "deal-313": ["delivery"],
     "deal-314": ["delivery", "payment"], "deal-315": ["delivery", "payment"], "deal-316": ["payment", "delivery"],
     "deal-317": ["payment", "condition"],
 }
 DISPUTE_KINDS_6 = {"deal-302": ["payment"], "deal-307": ["condition"], "deal-308": ["payment"],
-                   "deal-312": ["payment"], "deal-317": ["condition"]}
+                   "deal-312": ["condition"], "deal-317": ["condition"]}
 
 
 def stated_by(r: dict) -> str:
@@ -1029,12 +1029,12 @@ def deals6() -> list:
               [row6(H, "agreed", MET), row6(C, "agreed", MET, "delivery")], "receipt_only", "business_agent",
               returns=(ret("2026-07-20T09:00:00Z", "both", "used"), ret("2026-08-10T09:00:00Z", "both", "unused"))),
         # undecided: the holder's deliveries as a seller, stated by the seller alone (seller_only), by the
-        # buyer alone, in disagreement and with no statement (each other). The buyer raised a condition claim.
+        # buyer alone, in disagreement and with no statement (each other). The buyer raised a delivery claim.
         deal6("deal-601", "2026-10-02T10:00:00Z", "provided", amount("5000", "USD", 2),
               [row6(H, "uncontested", MET, "delivery"), row6(H, "waiting", MET, "delivery", by=C),
                row6(H, "in_disagreement", kind="delivery"), row6(H, "no_statement", kind="delivery"),
                row6(C, "agreed", MET)], "stamped_by_both", "person_agent",
-              (("received", "for", "network", "condition"),)),
+              (("received", "for", "network", "delivery"),)),
         # held: the holder raised a condition claim and lost it, beside an open payment dispute. One return,
         # recorded by both as used.
         deal6("deal-602", "2026-10-03T10:00:00Z", "bought", amount("15000", "USD", 2),
@@ -1067,6 +1067,9 @@ def deals6() -> list:
 
 
 DEALS_6 = deals6()
+# SH §15.2: a dispute's row_kind is the kind of the row it is about, so one of its deal's rows has it.
+for _d in DEALS_6:
+    assert all(x["row_kind"] in {r["kind"] for r in _d["rows"]} for x in _d["disputes"]), _d["deal"]
 
 
 def card6(base: dict, **members) -> dict:
@@ -1092,7 +1095,7 @@ def deliveries_tally(of: int, confirmed_by_buyer: int, seller_only: int, other: 
 
 
 # SH §15 by hand over DEALS_6. As PERSON_3M_5, plus deal-601 (undecided, USD decade 1, stamped by both,
-# provided, a received condition claim the buyer won), deal-602 (held, USD decade 2, receipt only, bought,
+# provided, a received delivery claim the buyer won), deal-602 (held, USD decade 2, receipt only, bought,
 # two raised disputes: a condition claim lost and an open payment dispute), and deal-603 (held, EUR
 # decade 1, stamped by both), deal-604 and deal-606 (held, USD decade 1, receipt only) and deal-605 (held,
 # USD decade 1, no record), all bought. deal-600 is out of the window and only in returns.
@@ -1202,6 +1205,7 @@ COUNTERPARTY_CLASSES = ["person_agent", "business_agent", "shop_preauth"]  # §7
 NOT_COUNTED = ["shop_preauth"]  # §5.3
 RECORD_KINDS = ["receipt_document"]  # §8
 UNITS = ["deals", "disputes"]  # §4
+UNITS_6 = ["returns", "rows"]  # §15.3: returns and row results are counted too
 PACK_STRINGS = {  # §2, §6 "What a verifier shows"
     "count.of": "{count} of {of}",
     "counts.cover": "the counts cover counted deals in the stated window",
@@ -1354,7 +1358,7 @@ def check_frame_3(all_cases: list, instance: str = SH3) -> None:
                     **{name: list(model[name]) for name in ("roles", "happened", "disputes")},
                     "dispute": list(raised), "by_outcome": list(raised["by_outcome"]),
                     "by_forum": list(raised["by_forum"])},
-        "units": UNITS,
+        "units": UNITS + (UNITS_6 if v6 else []),
         "properties": list(PROPERTIES),
         "may_be_not_checked": history_frame.not_checked_when_accepted(standard, list(PROPERTIES)),
     }

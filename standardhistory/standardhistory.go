@@ -250,7 +250,7 @@ type Policy struct {
 }
 
 // AsOf is the anchor the card is as of, its time, and the time of the
-// stream's first checkpoint; under standard_history/3, /4 and /5 also the time of the
+// stream's first checkpoint; under standard_history/3 to /6 also the time of the
 // shelf log's coverage start (SH §11.5).
 type AsOf struct {
 	Anchor              string `json:"anchor"`
@@ -273,9 +273,9 @@ type Row struct {
 	Local    bool   `json:"local,omitempty"`
 	Kind     string `json:"kind,omitempty"`
 	StatedBy string `json:"stated_by,omitempty"`
-	// has6 records a kind or stated_by member read from JSON, which only a
-	// /6 row result carries (SH §15.2).
-	has6 bool
+	// members are the member names read from JSON, which /3 to /6 hold to
+	// the row result's (SH §11.2, §15.2).
+	members []string
 }
 
 // UnmarshalJSON refuses a local member that is not true: SH §11.2 writes a
@@ -287,11 +287,9 @@ func (r *Row) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	var raw struct {
-		Local    json.RawMessage `json:"local"`
-		Value    json.RawMessage `json:"value"`
-		Remedy   json.RawMessage `json:"remedy"`
-		Kind     json.RawMessage `json:"kind"`
-		StatedBy json.RawMessage `json:"stated_by"`
+		Local  json.RawMessage `json:"local"`
+		Value  json.RawMessage `json:"value"`
+		Remedy json.RawMessage `json:"remedy"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
@@ -305,7 +303,11 @@ func (r *Row) UnmarshalJSON(data []byte) error {
 			return fmt.Errorf("row value or remedy is empty: %s", data)
 		}
 	}
-	p.has6 = raw.Kind != nil || raw.StatedBy != nil
+	members, err := memberNames(data)
+	if err != nil {
+		return err
+	}
+	p.members = members
 	*r = Row(p)
 	return nil
 }
@@ -405,14 +407,15 @@ type Deal struct {
 	// Returns are a /6 entry's return results (SH §15.2); nil when the
 	// entry has no returns member, which /6 refuses.
 	Returns *[]Return `json:"returns,omitempty"`
-	// hasReturns records a returns member read from JSON, which only a /6
-	// entry carries; returnsErr a returns member that does not read as SH
-	// §15.2 says, which only /6 reports, so /1 to /5 read an entry as before.
-	hasReturns bool
+	// returnsErr records a returns member that does not read as SH §15.2
+	// says, which only /6 reports, so /1 to /5 read an entry as before;
+	// members the member names read from JSON, which /3 to /6 hold to the
+	// deal entry's (SH §11.2, §12, §15.2).
 	returnsErr error
+	members    []string
 	// hasOutcome records an outcome member read from JSON, which a /3
 	// entry may not carry even empty; v3Err a left_out or rows member that
-	// does not read as SH §11.2 says. Both matter only under /3 to /5, so
+	// does not read as SH §11.2 says. Both matter only under /3 to /6, so
 	// that /1 and /2 read an entry as they always have.
 	hasOutcome bool
 	v3Err      error
@@ -475,13 +478,17 @@ func (d *Deal) UnmarshalJSON(data []byte) error {
 		p.Rows = rows
 	}
 	if w.Returns != nil {
-		p.hasReturns = true
 		var returns *[]Return
 		if err := json.Unmarshal(w.Returns, &returns); err != nil {
 			p.returnsErr = fmt.Errorf("deal %s: returns: %w", p.Deal, err)
 		}
 		p.Returns = returns
 	}
+	members, err := memberNames(data)
+	if err != nil {
+		return err
+	}
+	p.members = members
 	if raw.Amount == nil {
 		p.Unpriced = true
 	} else {
@@ -576,12 +583,17 @@ func checkRow(ref string, r Row, derivation string) error {
 	if !slices.Contains(owedBy, r.OwedBy) || !slices.Contains(rowStatuses, r.Status) {
 		return fmt.Errorf("deal %s: malformed row result %+v", ref, r)
 	}
+	names := rowMembers
+	if derivation == Derivation6 {
+		names = rowMembers6
+	}
+	if r.members != nil && !subset(r.members, names) {
+		return fmt.Errorf("deal %s: malformed row result %+v: a member a %s row result does not have", ref, r, derivation)
+	}
 	if derivation == Derivation6 {
 		if err := checkRow6(ref, r); err != nil {
 			return err
 		}
-	} else if r.has6 {
-		return fmt.Errorf("deal %s: a %s row result carries no kind or stated_by", ref, derivation)
 	}
 	if (r.Value != "") != slices.Contains(valued, r.Status) || (r.Value != "" && !slices.Contains(rowValues, r.Value)) {
 		return fmt.Errorf("deal %s: row value %+v", ref, r)
@@ -636,8 +648,8 @@ func checkEntry(d Deal, derivation string) error {
 			// SH §12, §14: /4 and /5 leave no deal out.
 			return fmt.Errorf("deal %s: a %s entry carries no left_out", d.Deal, derivation)
 		}
-		if d.hasReturns && derivation != Derivation6 {
-			return fmt.Errorf("deal %s: a %s entry carries no returns", d.Deal, derivation)
+		if d.members != nil && !subset(d.members, entryMembers[derivation]) {
+			return fmt.Errorf("deal %s: a member a %s entry does not have", d.Deal, derivation)
 		}
 		if d.NoWitnessTime && derivation == Derivation3 {
 			return fmt.Errorf("deal %s: a %s entry carries no no_witness_time", d.Deal, derivation)
@@ -701,6 +713,50 @@ func checkEntry(d Deal, derivation string) error {
 		}
 	}
 	return nil
+}
+
+// entryMembers are the members a deal entry may carry under each shelf token
+// (SH §11.2; /4 and /5 have no_witness_time in place of left_out, §12, §14;
+// /6 adds returns, §15.2), as the Python reference's ENTRY_MEMBERS. /1 and /2
+// entries are read as SH §5.2 says.
+var entryMembers = func() map[string][]string {
+	base := []string{"deal", "agreed_at", "counterparty_class", "role", "amount", "rows", "happened", "disputes"}
+	return map[string][]string{
+		Derivation3: append(slices.Clone(base), "left_out"),
+		Derivation4: append(slices.Clone(base), "no_witness_time"),
+		Derivation5: append(slices.Clone(base), "no_witness_time"),
+		Derivation6: append(slices.Clone(base), "no_witness_time", "returns"),
+	}
+}()
+
+// rowMembers are a row result's members (SH §11.2); rowMembers6 adds /6's
+// kind and stated_by (SH §15.2).
+var (
+	rowMembers  = []string{"owed_by", "status", "value", "remedy", "local"}
+	rowMembers6 = append(slices.Clone(rowMembers), "kind", "stated_by")
+)
+
+// memberNames are the member names of a JSON object.
+func memberNames(data []byte) ([]string, error) {
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return nil, err
+	}
+	names := make([]string, 0, len(raw))
+	for k := range raw {
+		names = append(names, k)
+	}
+	slices.Sort(names) // a decoded Deal or Row compares equal whatever the map order
+	return names, nil
+}
+
+func subset(names, allowed []string) bool {
+	for _, n := range names {
+		if !slices.Contains(allowed, n) {
+			return false
+		}
+	}
+	return true
 }
 
 // statedByStatus are the sides a /6 row result's stated_by may name for the

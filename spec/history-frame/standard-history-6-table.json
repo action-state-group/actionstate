@@ -231,7 +231,9 @@
   },
   "units": [
     "deals",
-    "disputes"
+    "disputes",
+    "returns",
+    "rows"
   ],
   "properties": [
     "card_form",

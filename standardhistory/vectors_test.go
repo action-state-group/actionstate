@@ -589,12 +589,17 @@ func TestV6EntryErrors(t *testing.T) {
 	tc := v6Case(t, "counts-by-kind")
 	_, err := standardhistory.DeriveAs(standardhistory.Derivation5, "person", "person_declared",
 		*tc.Inputs.AsOf, *tc.Inputs.Policy, tc.Inputs.Deals)
-	require.ErrorContains(t, err, "carries no returns")
+	require.ErrorContains(t, err, "a member a standard_history/5 entry does not have")
+	var raw []map[string]any
+	require.NoError(t, json.Unmarshal([]byte(mustJSON(t, tc.Inputs.Deals)), &raw))
+	for _, d := range raw {
+		delete(d, "returns")
+	}
 	var stripped []standardhistory.Deal
-	require.NoError(t, json.Unmarshal([]byte(strings.ReplaceAll(mustJSON(t, tc.Inputs.Deals), `"returns":`, `"_r":`)), &stripped))
+	require.NoError(t, json.Unmarshal([]byte(mustJSON(t, raw)), &stripped))
 	_, err = standardhistory.DeriveAs(standardhistory.Derivation5, "person", "person_declared",
 		*tc.Inputs.AsOf, *tc.Inputs.Policy, stripped)
-	require.ErrorContains(t, err, "carries no kind or stated_by")
+	require.ErrorContains(t, err, "a member a standard_history/5 row result does not have")
 }
 
 func mustJSON(t *testing.T, v any) string {
@@ -644,7 +649,15 @@ func TestV6DecodedMembers(t *testing.T) {
 		"return with another member": func(d map[string]any) {
 			d["returns"] = []any{map[string]any{"at": nil, "recorded_by": "buyer", "condition": "used", "note": "x"}}
 		},
-		"empty return":         func(d map[string]any) { d["returns"] = []any{map[string]any{}} },
+		"empty return":              func(d map[string]any) { d["returns"] = []any{map[string]any{}} },
+		"entry with another member": func(d map[string]any) { d["note"] = "x" },
+		"row with another member": func(d map[string]any) {
+			d["rows"].([]any)[0].(map[string]any)["note"] = "x"
+		},
+		"row member in another case": func(d map[string]any) {
+			row := d["rows"].([]any)[0].(map[string]any)
+			row["Kind"] = row["kind"]
+		},
 		"returns not an array": func(d map[string]any) { d["returns"] = "none" },
 		"row_kind not a string": func(d map[string]any) {
 			d["disputes"] = []any{map[string]any{"side": "raised", "outcome": "open", "forum": "rail", "row_kind": 5}}

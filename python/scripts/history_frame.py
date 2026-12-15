@@ -60,7 +60,7 @@ DIGESTS = {
         "pack": "012162aa88de462f70e2448c6f058c34e2f0b4fd960fc70d4f28a73b4798ff1a",
     },
     "standard_history/6": {
-        "table": "2ee6f0c9cf0b76c2ba43b142fd9e39077c858edd8a0fa70c2c6da77f9ad09d51",
+        "table": "13937c77ac451d25f4d9cc88384fd1e0383c1ae46c462e52b5e36d47a5586f4c",
         "pack": "b3825664b77f10f48095059cf182947b9bb75fa71776f20a73e8ce8e884fd183",
     },
     "personal_history_basic/1": {

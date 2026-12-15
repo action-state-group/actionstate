@@ -649,3 +649,12 @@ def test_v6_return_without_time_is_in_the_window() -> None:
     _deal(c["inputs"]["deals"], "deal-603")["returns"].append({"at": None, "recorded_by": "buyer", "condition": "used"})
     assert _derive(c)["returns"] == {"of": 13, "both": 7, "buyer_only": 4, "seller_only": 2, "used_both": 4,
                                      "condition_differs": 1}
+
+
+@pytest.mark.parametrize("status", [[], {}], ids=["list", "object"])
+def test_v6_row_status_not_a_string_is_a_value_error(status) -> None:
+    """A malformed row status is the caller's ValueError, never a TypeError (SH §11.2)."""
+    c = _v6()
+    c["inputs"]["deals"][0]["rows"][0]["status"] = status
+    with pytest.raises(ValueError):
+        _derive(c)

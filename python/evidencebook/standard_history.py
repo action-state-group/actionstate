@@ -218,6 +218,10 @@ def _check_row(ref: str, row: Any, derivation: str = DERIVATION_3) -> None:
     six = derivation == DERIVATION_6
     if not isinstance(row, Mapping) or not set(row) <= (ROW_MEMBERS_6 if six else ROW_MEMBERS):
         raise ValueError(f"deal {ref}: malformed row result {row!r}")
+    # The status first: a value that is not a string (a list, an object) would fail the lookup below
+    # with a TypeError, not the ValueError a malformed input raises.
+    if row.get("owed_by") not in OWED_BY or row.get("status") not in ROW_STATUSES:
+        raise ValueError(f"deal {ref}: malformed row result {row!r}")
     if six and (row.get("kind") not in ROW_KINDS or row.get("stated_by") not in STATED_BY
                 or row["stated_by"] not in STATED_BY_STATUS.get(row.get("status"), STATED_BY)):
         raise ValueError(f"deal {ref}: row kind or stated_by {row!r}")
@@ -438,7 +442,7 @@ def derive_card(*, holder_kind: str, controller_class: str, anchor: str, anchor_
                 coverage_start_time: str | None = None) -> dict:
     """The card of the token ``derivation`` that SH §4 (under /3, §11.6) states for these inputs.
     ``policy`` is ``{"digest", "window"}`` (SH §5.1). ``coverage_start_time`` is the time of the
-    shelf log's coverage start (SH §11.5), required under /3, /4 and /5 only.
+    shelf log's coverage start (SH §11.5), required under /3 to /6 only.
 
     Raises ``ValueError`` on a malformed input, a /1 deal entry without an amount included.
     """
@@ -647,7 +651,7 @@ def check_card(card: Any, *, policy: Mapping[str, Any] | None = None,
     ``derivation``, the one the request named.
 
     ``policy`` is ``{"digest", "window"}`` (SH §5.1); ``as_of`` is ``{"anchor", "anchor_time",
-    "first_checkpoint_time"}``, and under /3, /4 and /5 also ``"coverage_start_time"`` (SH §11.7); ``deals`` is every deal entry the stream holds at the anchor, passed only when the verifier has
+    "first_checkpoint_time"}``, and under /3 to /6 also ``"coverage_start_time"`` (SH §11.7); ``deals`` is every deal entry the stream holds at the anchor, passed only when the verifier has
     shown coverage and no payload member the mapping reads is withheld (SH §6 "Handing the
     material"); the counts are recomputed over the card's own
     window, so the policy is not needed for them. Each is optional; a property that needs a missing one is ``NOT_CHECKED``. Raises ``ValueError`` on a

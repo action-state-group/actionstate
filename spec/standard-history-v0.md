@@ -1420,8 +1420,9 @@ the other side's own record of the deal does.
 **Documents.** The counting table `spec/history-frame/standard-history-6-table.json` and the
 wording pack `spec/history-frame/standard-history-6-pack.json`, with their digests, are `/5`'s
 with the deal entry's and row result's new members, the dispute's `row_kind`, the return result,
-and the card members and tallies `returns`, `condition_claims`, `deliveries` and
-`kind_not_stated` added after `shop_preauth`, and in the pack the strings `deals.returns`,
+the card members and tallies `returns`, `condition_claims`, `deliveries` and
+`kind_not_stated` added after `shop_preauth`, and the units `returns` and `rows` added after
+`deals` and `disputes`, as those tallies count return results and row results; and in the pack the strings `deals.returns`,
 `deals.returns.used_both`, `deals.returns.condition_differs`, `deals.condition_claims`, `deals.deliveries` and
 `deals.kind_not_stated` added.
 
