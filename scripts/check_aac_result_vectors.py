@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """AAC's Evidence Result vectors against the company's Result producers (evidencebook#1295).
 
-    scripts/check_aac_result_vectors.py AAC_DIR
+    python3 scripts/check_aac_result_vectors.py AAC_DIR
 
 AAC_DIR is a checkout of agent-action-capsule (its default branch head in CI). Two checks per
 producer, both against AAC's own schema at that head (`schemas/evidence-result-v0.json`):
@@ -38,13 +38,28 @@ PRODUCED = {
     "engine": [
         "engine/python/tests/fixtures/evidence-result/coverage-report-result.json",
         "engine/python/tests/fixtures/evidence-result/example-claims-result.json",
+        "engine/python/tests/fixtures/evidence-result/unknown-claim-result.json",
+        "engine/python/tests/fixtures/evidence-result/unknown-count-aggregate-result.json",
+        # One JSON object per line, each {"name": ..., "doc": a Result}.
+        "vectors/engine/referee/v0/judge-results.json",
     ],
     "judge": [
         "vectors/skills/subject-history/result-v0-operator.json",
         "vectors/skills/subject-history/result-v0-shared.json",
         "vectors/skills/inference-deals/golden-payer.json",
         "vectors/skills/inference-deals/golden-provider.json",
+        "vectors/skills/inference-deals/vector-provider-countersigned.json",
     ],
+}
+
+# Committed outputs AAC's head refuses today, owned by ISSUE: the engine writes a claim with an
+# empty `evidence` list, which AAC's head schema rejects (neg-claim-evidence-empty).
+KNOWN_PRODUCED_DRIFT = {
+    "engine": {
+        "engine/python/tests/fixtures/evidence-result/unknown-claim-result.json",
+        "engine/python/tests/fixtures/evidence-result/unknown-count-aggregate-result.json",
+    },
+    "judge": set(),
 }
 
 # Disagreements between a producer's vendored schema and AAC's head, removed by refreshing the
@@ -86,6 +101,18 @@ def validator(schema_path):
     return jsonschema.Draft202012Validator(schema)
 
 
+def documents(path):
+    """The Result documents of a committed output: one JSON document, or one per line as {"doc": ...}."""
+    text = path.read_text(encoding="utf-8")
+    try:
+        return [json.loads(text)]
+    except json.JSONDecodeError:
+        docs = [json.loads(line)["doc"] for line in text.splitlines() if line.strip()]
+        if not docs:
+            raise
+        return docs
+
+
 def producers():
     sys.path[:0] = [str(ROOT / "engine" / "python")]
     from capsule_engine.report import result as engine_result
@@ -111,10 +138,14 @@ def main(argv):
     for name, own in producers().items():
         print(f"{name}:")
         for rel in PRODUCED[name]:
-            doc = json.loads((ROOT / rel).read_text(encoding="utf-8"))
-            errors = [e.message[:120] for e in head.iter_errors(doc)]
-            print(f"  produced {rel}: {'valid under AAC head' if not errors else 'INVALID: ' + errors[0]}")
-            failed += bool(errors)
+            errors = [e.message[:120] for doc in documents(ROOT / rel) for e in head.iter_errors(doc)]
+            known = rel in KNOWN_PRODUCED_DRIFT[name]
+            state = ("valid under AAC head" if not errors else
+                     ("INVALID (known, " + ISSUE + "): " if known else "INVALID: ") + errors[0])
+            if known and not errors:
+                state = "STALE: valid under AAC head now, remove it from KNOWN_PRODUCED_DRIFT"
+            print(f"  produced {rel}: {state}")
+            failed += bool(errors) != known
         disagree = set()
         for path in vectors:
             doc = json.loads(path.read_text(encoding="utf-8"))

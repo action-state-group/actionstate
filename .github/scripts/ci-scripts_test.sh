@@ -741,6 +741,14 @@ listing "listing: ci skips root jobs for design notes" ci changes 0 root=false d
 listing "listing: ci root jobs for a document a test reads" ci changes 0 root=true docs/design.md docs/THIRD-PARTY-VERIFIER.md
 listing "listing: ci root jobs for a non-Markdown file beside the design notes" ci changes 0 root=true docs/design/a.json
 listing "listing: ci races the package of a non-ASCII path" ci changes 0 ./rowstatus "rowstatus/testdata/é.json"
+# The aac-vectors job (evidencebook#1295) also runs for the folders whose Result producers it checks, which `root` skips.
+listing "listing: ci runs the AAC Result vectors for a report change" ci changes 0 aac=true report/report.go
+listing "listing: ci runs the AAC Result vectors for an engine change" ci changes 0 aac=true engine/go/go.mod
+listing "listing: ci runs the AAC Result vectors for a capsulectl book change" ci changes 0 aac=true capsulectl/internal/book/book.go
+listing "listing: ci runs the AAC Result vectors for a capsulectl deal change" ci changes 0 aac=true capsulectl/internal/deal/deal.go
+listing "listing: ci runs the AAC Result vectors for the check itself" ci changes 0 aac=true scripts/check_aac_result_vectors.py
+listing "listing: ci skips the AAC Result vectors for the design notes" ci changes 0 aac=false docs/design.md
+listing "listing: ci skips the AAC Result vectors for another capsulectl file" ci changes 0 aac=false capsulectl/internal/packfile/packfile.go
 listing "listing: capsulectl plans for a non-ASCII deal fixture" capsulectl plan 0 run=true "capsulectl/internal/deal/testdata/é.json"
 if sed -n 's/^matrix=//p' "$lp/output" | jq -e 'any(.[]; .pass == "race" and (.pkgs | split(" ") | index("./cmd")))' > /dev/null; then
   printf 'ok   listing: capsulectl races cmd for a non-ASCII deal fixture\n'

@@ -18,8 +18,8 @@ import (
 // go.mod pins. This runs that version over the Result vectors of agent-action-capsule's default
 // branch head (AAC_DIR, a checkout: ci.yml's aac-vectors job sets it), so a head vector the pinned
 // version reads differently shows red here before a bump finds it (evidencebook#1295). Every
-// pos- vector must pass Check and every neg- vector must be refused; the other tests of this
-// package do not run without AAC_DIR, which is why ci.yml also checks that this one ran.
+// pos- vector must pass Check and every neg- vector must be refused. Without AAC_DIR the test
+// skips, which is why ci.yml and scripts/pre-push.sh also check that it ran.
 func TestAACHeadResultVectors(t *testing.T) {
 	aac := os.Getenv("AAC_DIR")
 	if aac == "" {
@@ -39,9 +39,14 @@ func TestAACHeadResultVectors(t *testing.T) {
 		require.NoError(t, err)
 		doc, err := evidenceresult.Decode(raw)
 		var records []map[string]interface{}
-		if rawRecords, rerr := os.ReadFile(filepath.Join(dir, base+".records.json")); rerr == nil {
+		rawRecords, rerr := os.ReadFile(filepath.Join(dir, base+".records.json"))
+		if rerr == nil {
 			records, rerr = evidenceresult.DecodeRecords(rawRecords)
 			require.NoError(t, rerr, base)
+		} else {
+			// Only an absent sidecar is no records: an unreadable one would make a negative fail
+			// for the wrong reason.
+			require.ErrorIs(t, rerr, os.ErrNotExist, base)
 		}
 		if err == nil {
 			_, err = evidenceresult.Check(doc, records)
