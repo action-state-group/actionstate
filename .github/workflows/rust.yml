@@ -166,10 +166,11 @@ jobs:
           fi
 
       # `cargo publish --dry-run` resolves dependencies from the crates.io
-      # index only, and capsule-emit-store is not published yet
-      # (capsule-evidence#537). In order: publish a capsule-emit-artifact with
-      # `Record.class` (0.0.4 has none), then capsule-emit-store on it; the pull
-      # request that takes that version sets DEPS_ON_CRATES_IO to "true".
+      # index only, and capsule-evidence-store is not published yet
+      # (capsule-evidence#537). In order: publish a capsule-evidence-artifact
+      # with `Record.class` (0.0.4 of capsule-emit-artifact has none), then
+      # capsule-evidence-store on it; the pull request that takes that version
+      # sets DEPS_ON_CRATES_IO to "true".
       - name: Publish dry run (no upload)
         if: env.DEPS_ON_CRATES_IO == 'true'
         run: cargo publish --locked --dry-run -p evidencebook --all-features
