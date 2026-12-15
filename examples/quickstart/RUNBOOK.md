@@ -185,7 +185,18 @@ byte for byte, which is what the second command checks. After an edit it
 prints the changed files instead: that is the whole edit-and-rerun loop. The
 judge below reads `compiled/compiled.json`.
 
-To have an agent draft a new pack instead of editing this one, see step 8a.
+To judge the same conversations against rules of your own instead, use the
+[`outcome-pack-author`](../../skills/outcome-pack-author/SKILL.md) skill rather
+than copying this file by hand. Give your agent this checkout and that skill, say
+what should improve and for whom, and name where the runs are recorded (here, the
+`tau2` profile's case shelf). The agent drafts `packs/<pack_id>/pack-source.yaml`,
+shows you each criterion in plain words and waits for your read-through, and seals
+in your book a `skill-action/v1` record of each check it runs on the draft. Every judged
+criterion must be decidable from the conversation and the policy text alone, the
+only evidence the judge is given. Never edit the compiled files: edit the source
+and compile again. Do this after steps 6 and 7, which book the conversations.
+Step 8a has the prompt to use; it stops after the draft, so you compile and judge
+the pack yourself.
 
 ## 4. The EU AI Act obligations pack, as shipped
 

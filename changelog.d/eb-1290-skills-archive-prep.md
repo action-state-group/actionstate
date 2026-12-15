@@ -1,0 +1,1 @@
+The hourly `hosted sellers version` check now runs here (the schedule in evidencebook-skills is off), and its guard accepts the repository's name before and after the rename. The quickstart runbook's step 3 points to the `outcome-pack-author` skill for rules of your own, a paragraph adapted from evidencebook-skills pull request 1009 by Steven Mih.
