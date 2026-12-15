@@ -104,7 +104,10 @@ def evaluate(pack, inputs, generated_at):
     verdicts = {c["id"]: decide(c["rule"], inputs["records"]) for c in pack["clauses"]}
     document, _ = build_result_v0(
         "goose", verdicts, {cid: inputs["response"] for cid in ids}, generated_at, tuple(ids),
-        pack["contract_ref"], {cid: "recomputed" for cid in ids})
+        pack["contract_ref"], {cid: "recomputed" for cid in ids},
+        # Result v0 section 1: the rows are the holder's word and no proof shows none was left out, so a clause
+        # with no decision has always sealed GAP here (byte-pinned); stated rather than the silent UNKNOWN.
+        claim_extras={cid: {"evidence_state": "GAP"} for cid, v in verdicts.items() if v == "not_evaluable"})
     document["view"]["title"] = pack["title"]
     return document
 

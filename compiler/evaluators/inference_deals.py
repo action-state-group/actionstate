@@ -789,6 +789,11 @@ def build_result(records, compiled, date, generated_at, policy=None, unverified=
             counts["class_conflicting"] += int(conflicting)
         verdicts, extras, cited, state, unmatched = judge_deal(deal, legs, own_keys, compiled.get("pack_source_digest"), bad_legs)
         counts["unmatched_settlements"] += unmatched
+        # Result v0 section 1: a claim that is not_evaluable states why no verdict. This evaluator has always
+        # reported GAP (its Results are byte-pinned), so it states that rather than the producer-silent UNKNOWN.
+        for c, v in verdicts.items():
+            if v == "not_evaluable":
+                extras[c] = dict(extras.get(c) or {}, evidence_state="GAP")
         counts["adjudicated_deals"] += int((extras.get(MODEL) or {}).get("x-reading") == "adjudicated")
         counts["states"][state] = counts["states"].get(state, 0) + 1
         for e in extras.values():

@@ -1002,7 +1002,11 @@ def build_documents(spec, rows_by_name, generated_at):
                 generated_at, all_claims, cref,
                 allow_out_of_scope=bool((spec.get("switches") or {}).get("out_of_scope_verdict")),
                 never_out_of_scope=frozenset(c["id"] for c in spec["claims"] if c.get("never_out_of_scope")),
-                out_of_scope_allowed=frozenset(c["id"] for c in spec["claims"] if grants_out_of_scope(spec, c)))
+                out_of_scope_allowed=frozenset(c["id"] for c in spec["claims"] if grants_out_of_scope(spec, c)),
+                # Result v0 section 1: a claim this spec could not evaluate has always sealed GAP (its Results are
+                # byte-pinned); stated here rather than left to the producer-silent UNKNOWN.
+                claim_extras={str(group_key): {cid: {"evidence_state": "GAP"}
+                                               for cid, v in verdicts.items() if v == "not_evaluable"}})
         except RollupError as e:
             raise ReportSpecError(f"group {group_key!r}: {e}") from e
         doc["view"]["title"] = render_title(spec, group_key, metric_values)
