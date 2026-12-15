@@ -299,3 +299,12 @@ func TestALimitRaiseIsSaidInTheLimitsCurrency(t *testing.T) {
 	assert.Contains(t, card.Say, "1.500 KWD")
 	assert.Contains(t, card.Say, "2 KWD")
 }
+
+// A merchant's change of the deal's currency is no stand-in for the currency
+// of a limit that never had one: the card still shows the limit changing.
+func TestTheCardShowsAFirstStatedCurrencyOfALimit(t *testing.T) {
+	f := int64(1500)
+	card := intentAsk(cli.BuiltinWording(), dealLimitSet{MaxTotalMinor: &f}, dealLimitSet{MaxTotalMinor: &f, Currency: "KWD"}, "KWD")
+	assert.Contains(t, card.Say, "1.500 KWD")
+	assert.NotContains(t, card.Say, "what you asked me to do")
+}

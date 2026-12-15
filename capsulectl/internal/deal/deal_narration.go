@@ -170,7 +170,12 @@ func intentAsk(w cli.Wording, inForce, proposed dealLimitSet, currency string) c
 	// Every change the note asks for is on the card: confirming it applies
 	// them all.
 	var changes []string
-	from, to := cli.FirstNonEmpty(inForce.Currency, currency), cli.FirstNonEmpty(proposed.Currency, inForce.Currency, currency)
+	// The limits' own currencies: the deal's is no stand-in for a limit whose
+	// currency was never stated, when the proposal states one.
+	from, to := inForce.Currency, proposed.Currency
+	if from == "" && to == "" {
+		from, to = currency, currency
+	}
 	if !strings.EqualFold(from, to) {
 		// Another currency: each bound is said in its own, and one the note
 		// did not give again is asked for, never carried over (#1872).
