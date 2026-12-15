@@ -188,7 +188,7 @@ func runReport(c *cobra.Command, _ []string) error {
 	if err = checkRulesMatch(cmp, packs.Buyer); err != nil {
 		return cli.InputError("the comparison in " + from + " does not match the installed rules: " + err.Error())
 	}
-	if ok, rerr := recordNames(c.Context(), prof, sealed.CapsuleID, cmp.BaselineEnvelopeSHA256); rerr != nil {
+	if ok, rerr := recordHolds(c.Context(), prof, sealed.CapsuleID, cmpRaw); rerr != nil {
 		return rerr
 	} else if !ok {
 		return cli.InputError("the record " + sealed.CapsuleID + " in " + prof.Name + " is not this comparison's")

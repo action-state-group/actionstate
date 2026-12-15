@@ -105,6 +105,8 @@ func doctorChecks(skillsDir, wantVersion, wantSkillSHA string, packs Packs) doct
 			issue("rules-profile-not-logged", "the "+rulesProfile+" profile has no log or no checkpoint signing key")
 		case p.Operator != rulesProfile:
 			issue("rules-profile-operator", "the "+rulesProfile+" profile's operator is not "+rulesProfile)
+		case p.ReadOnly:
+			issue("rules-profile-read-only", "the "+rulesProfile+" profile is read-only, so `rules compare` cannot seal a comparison in it")
 		default:
 			if held, lerr := holdsLimits(context.Background(), p); lerr != nil {
 				issue("limits-unreadable", "the "+rulesProfile+" record could not be read, so this check can't tell whether you set your own spending limits")

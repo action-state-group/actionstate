@@ -5,6 +5,7 @@ package actionstate
 import (
 	"bytes"
 	"encoding/json"
+	"github.com/action-state-group/capsule-emit/go/artifact"
 	"os"
 	"path/filepath"
 	"strings"
@@ -397,11 +398,13 @@ func TestCommitEnvelopeKeepsOpeningsPrivateAndWritesNothingOnRefusal(t *testing.
 	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
 }
 
-func TestJSONHasStringMatchesValuesNotText(t *testing.T) {
-	assert.True(t, jsonHasString([]byte(`{"a":{"spec_version":"k"}}`), "k"))
-	assert.False(t, jsonHasString([]byte(`{"platform":"about k here"}`), "k"))
-	assert.False(t, jsonHasString([]byte(`{"k":1}`), "k"), "a key is not a value")
-	assert.False(t, jsonHasString([]byte(`not json k`), "k"))
+func TestPayloadOfReadsTheNamedArtifact(t *testing.T) {
+	rec := artifact.Record{Artifacts: []artifact.Artifact{{Name: "other", Content: []byte(`{"spec_version":"x"}`)}, {Name: "payload", Content: []byte(`{"spec_version":"k","platform":{"display_name":"` + limitsActivationKind + `"}}`)}}}
+	doc := payloadOf(rec)
+	require.NotNil(t, doc)
+	assert.Equal(t, "k", doc["spec_version"], "a platform named like the limits kind is not a limits record")
+	assert.Nil(t, payloadOf(artifact.Record{}))
+	assert.Nil(t, decodeObject([]byte("not json")))
 }
 
 func TestCheckRulesMatch(t *testing.T) {

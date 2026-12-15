@@ -3,10 +3,12 @@
 package actionstate
 
 import (
+	"bytes"
 	"context"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"reflect"
 
 	"github.com/action-state-group/capsule-cli/cli"
 	"github.com/action-state-group/capsule-emit/go/artifact"
@@ -20,17 +22,26 @@ const limitsActivationKind = "actionstate.limits_activation/v0"
 const scanPage = 500
 
 // holdsLimits says whether the profile's log holds a limits activation: a
-// record one of whose JSON string values is that kind. A log whose records
-// cannot be read is an error, never "none".
+// record whose payload is of that kind. A log whose records cannot be read is
+// an error, never "none"; a capsule with no stored original cannot name a kind
+// and is skipped.
 func holdsLimits(ctx context.Context, p cli.Profile) (bool, error) {
-	return scanRecords(ctx, p, func(rec artifact.Record) bool { return recordHasString(rec, limitsActivationKind) })
+	return scanRecords(ctx, p, func(rec artifact.Record) bool {
+		doc := payloadOf(rec)
+		return doc != nil && doc["spec_version"] == limitsActivationKind
+	})
 }
 
-// recordNames says whether the record capsuleID of the profile's log carries
-// the string s as a JSON value.
-func recordNames(ctx context.Context, p cli.Profile, capsuleID, s string) (bool, error) {
+// recordHolds says whether the record capsuleID of the profile's log is a
+// rules comparison whose payload is exactly cmpRaw with the record kind.
+func recordHolds(ctx context.Context, p cli.Profile, capsuleID string, cmpRaw []byte) (bool, error) {
+	want := decodeObject(cmpRaw)
+	if want == nil {
+		return false, nil
+	}
+	want["spec_version"] = recordKind
 	return scanRecords(ctx, p, func(rec artifact.Record) bool {
-		return rec.CapsuleID == capsuleID && recordHasString(rec, s)
+		return rec.CapsuleID == capsuleID && reflect.DeepEqual(payloadOf(rec), want)
 	})
 }
 
@@ -53,7 +64,7 @@ func scanRecords(ctx context.Context, p cli.Profile, match func(artifact.Record)
 			after = e.Seq
 			rec, err := t.Artifacts.Get(ctx, hex.EncodeToString(e.Value))
 			if errors.Is(err, artifact.ErrNotFound) {
-				continue // a capsule with no stored original cannot name the kind
+				continue
 			}
 			if err != nil {
 				return false, err
@@ -68,43 +79,22 @@ func scanRecords(ctx context.Context, p cli.Profile, match func(artifact.Record)
 	}
 }
 
-func recordHasString(rec artifact.Record, s string) bool {
-	if jsonHasString(rec.Capsule, s) {
-		return true
-	}
+// payloadOf is the JSON object of the record's artifact named "payload", or nil.
+func payloadOf(rec artifact.Record) map[string]any {
 	for _, a := range rec.Artifacts {
-		if jsonHasString(a.Content, s) {
-			return true
+		if a.Name == "payload" {
+			return decodeObject(a.Content)
 		}
 	}
-	return false
+	return nil
 }
 
-// jsonHasString says whether raw is JSON with a string value (not a key) equal to s.
-func jsonHasString(raw []byte, s string) bool {
-	var v any
-	if json.Unmarshal(raw, &v) != nil {
-		return false
+func decodeObject(raw []byte) map[string]any {
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.UseNumber()
+	var v map[string]any
+	if d.Decode(&v) != nil {
+		return nil
 	}
-	var walk func(any) bool
-	walk = func(v any) bool {
-		switch x := v.(type) {
-		case string:
-			return x == s
-		case map[string]any:
-			for _, e := range x {
-				if walk(e) {
-					return true
-				}
-			}
-		case []any:
-			for _, e := range x {
-				if walk(e) {
-					return true
-				}
-			}
-		}
-		return false
-	}
-	return walk(v)
+	return v
 }

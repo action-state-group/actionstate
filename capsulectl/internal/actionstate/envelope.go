@@ -189,9 +189,14 @@ func writeNew(path string, data []byte, perm os.FileMode) error {
 	}
 	if _, err = f.Write(data); err != nil {
 		f.Close()
+		os.Remove(path)
 		return err
 	}
-	return f.Close()
+	if err = f.Close(); err != nil {
+		os.Remove(path)
+		return err
+	}
+	return nil
 }
 
 func rulesCommitEnvelopeCommand() *cobra.Command {
