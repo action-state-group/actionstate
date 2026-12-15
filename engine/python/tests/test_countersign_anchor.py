@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The countersign module through capsule-anchor's real ``recompute_statement``
+"""The countersign module through capsule-countersign's real ``recompute_statement``
 (capsule-engine#294): the results must validate as anchor's CheckResult, use its
 five words, and be named after the record kinds so ``profile_conformance`` counts
-them as covered. Skipped when capsule-anchor is not installed (CI installs it)."""
+them as covered. Skipped when capsule-countersign is not installed (CI installs it)."""
 from __future__ import annotations
 
 import pytest
 
-pytest.importorskip("capsule_anchor")
+pytest.importorskip("capsule_countersign")
 
-from capsule_anchor.countersign.bundle import BundleRefused, parse_bundle  # noqa: E402
-from capsule_anchor.countersign.recompute import recompute_statement  # noqa: E402
-from capsule_anchor.countersign.results import RESULTS  # noqa: E402
+from capsule_countersign.bundle import BundleRefused, parse_bundle  # noqa: E402
+from capsule_countersign.recompute import recompute_statement  # noqa: E402
+from capsule_countersign.results import RESULTS  # noqa: E402
 from test_countersign_modules import _disclosed  # noqa: E402
 
 from capsule_engine.countersign import CountersignPackModule, DisclosureRefused  # noqa: E402
@@ -20,7 +20,7 @@ PROFILE = "asg/outcomes/1"
 
 
 def _statement(raw, *, kinds=frozenset({"declared_count"}), parse=True):
-    from capsule_anchor.countersign.bundle import Bundle, bundle_digest
+    from capsule_countersign.bundle import Bundle, bundle_digest
 
     bundle = parse_bundle(raw, disclosable_kinds=kinds) if parse else Bundle(raw=raw, digest=bundle_digest(raw))
     return recompute_statement(bundle, policy_module=CountersignPackModule(), ledger_id="ledger", profile_id=PROFILE)
@@ -73,14 +73,14 @@ def test_signed_bytes_and_detail_carry_no_count():
 
 def test_module_declares_the_kind_anchor_lets_a_disclosure_through_for():
     # capsule-anchor#100 refuses a disclosures overlay unless the profile's module names the kind.
-    from capsule_anchor.countersign.policy import reads_disclosed_kinds
+    from capsule_countersign.policy import reads_disclosed_kinds
 
     assert reads_disclosed_kinds(CountersignPackModule()) == frozenset({"declared_count"})
 
 
 def test_disclosure_refusal_is_anchors_typed_refusal():
     # the router answers only a subclass of anchor's DisclosureRefused with a 422 (else a 500)
-    from capsule_anchor.countersign.policy import DisclosureRefused as AnchorDisclosureRefused
+    from capsule_countersign.policy import DisclosureRefused as AnchorDisclosureRefused
 
     assert issubclass(DisclosureRefused, AnchorDisclosureRefused)
     assert issubclass(DisclosureRefused, ValueError)

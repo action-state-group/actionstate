@@ -716,7 +716,7 @@ job_ard_demo() {
   cpy=$wdir/countersigner
   uv venv -q --python 3.12 "$cpy" >&2
   uv pip install -q --no-cache --python "$cpy/bin/python" \
-    "capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@$anchor_sha" >&2
+    "capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@$anchor_sha" "$eb/python/countersign" >&2
   got=$("$cpy/bin/python" -c 'import json, importlib.metadata as m
 print(json.loads(m.distribution("capsule-anchor").read_text("direct_url.json"))["vcs_info"]["commit_id"])')
   [[ "$got" == "$anchor_sha" ]] || { echo "ard-demo: the countersigner installed capsule-anchor $got, not $anchor_sha" >&2; return 1; }

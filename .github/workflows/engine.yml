@@ -12,7 +12,7 @@ name: engine
 on:
   push:
     branches: [main]
-    paths: ["engine/**", "vectors/engine/**", ".github/workflows/engine.yml", ".github/workflows/neutrality.yml", ".github/neutrality_scan.py", ".github/scripts/report-failure.sh", ".github/scripts/paths-changed.sh"]
+    paths: ["engine/**", "vectors/engine/**", "python/countersign/**", ".github/workflows/engine.yml", ".github/workflows/neutrality.yml", ".github/neutrality_scan.py", ".github/scripts/report-failure.sh", ".github/scripts/paths-changed.sh"]
   pull_request:
   schedule:
     - cron: "0 8 * * *"
@@ -88,9 +88,10 @@ jobs:
       - name: install
         run: pip install -e "./python[dev]"
       # test_countersign_anchor.py runs the countersign module through the real
-      # recompute_statement of capsule-anchor main at #100 (capsule-engine#294, #296).
-      - name: capsule-anchor (countersign compat test)
-        run: pip install "capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@78a69853bc83c9c65b9fe79a8270b83727c55304"
+      # recompute_statement of capsule-countersign (python/countersign, moved out of
+      # capsule-anchor, capsule-anchor#188); capsule-anchor is its declared dependency.
+      - name: capsule-countersign (countersign compat test)
+        run: pip install "capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@78a69853bc83c9c65b9fe79a8270b83727c55304" ../python/countersign
       - name: ruff
         run: ruff check --config python/pyproject.toml .
       # Parallel (pytest-xdist). tests/test_generate_go_packs.py (about 4

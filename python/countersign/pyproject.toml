@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "capsule-countersign"
+version = "0.1.0"
+description = "Countersign extension for capsule-anchor: independent recompute over a withheld evidence bundle"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "capsule-anchor",
+    "fastapi>=0.165.2",
+    "cryptography>=42.0",
+    "httpx>=0.27",
+    "agent-action-capsule>=0.16.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.entry-points."capsule_anchor.extensions"]
+countersign = "capsule_countersign.extension:mount"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

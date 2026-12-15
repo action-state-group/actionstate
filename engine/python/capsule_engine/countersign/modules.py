@@ -44,9 +44,9 @@ _SETUP_KINDS = frozenset({METHOD_FREEZE, DECLARED_COUNT})
 PROFILE_IDS = ("asg/outcomes/1", "asg/eu-ai-act-obligations/1")
 
 
-try:  # capsule-anchor is not a dependency of the engine; its router catches only its own base.
-    from capsule_anchor.countersign.policy import DisclosureRefused as _AnchorDisclosureRefused
-except ImportError:  # pragma: no cover - exercised only where capsule_anchor is absent
+try:  # capsule-countersign is not a dependency of the engine; its router catches only its own base.
+    from capsule_countersign.policy import DisclosureRefused as _AnchorDisclosureRefused
+except ImportError:  # pragma: no cover - exercised only where capsule_countersign is absent
     _AnchorDisclosureRefused = ValueError
 
 
