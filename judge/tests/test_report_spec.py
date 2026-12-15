@@ -581,9 +581,24 @@ class EvaluateGroup(unittest.TestCase):
                      claims=[{"id": "x", "kind": "threshold", "metric": "total", "op": ">", "value": 0}])
         self.assertEqual(states_of(count, {"conversations": [{"day": "d1"}]}), {"x": "UNKNOWN"})
         self.assertEqual(states_of(count, {"conversations": []}), {"x": "GAP"})
+        # a threshold whose metric `where` rejects every cited row: nothing left to check is GAP, not UNKNOWN
+        filtered = dict(base, metrics=[{"name": "total", "source": "conversations", "op": "count", "where": "n > 5"}],
+                        claims=[{"id": "x", "kind": "threshold", "metric": "total", "op": ">", "value": 0}])
+        self.assertEqual(states_of(filtered, {"conversations": [row(n=1)]}), {"x": "GAP"})
         # a legacy spec version keeps its sealed bytes: GAP throughout
         legacy = dict(forall(), id="agent-activity-starter", version="1")
         self.assertEqual(states_of(legacy, {"conversations": [row(**{UNREADABLE: "result missing"})]}), {"x": "GAP"})
+
+    def test_the_sealed_result_carries_the_evidence_state_of_each_undecided_claim(self):
+        # the states reach the final Result claim, not only evaluate_group's out-parameter
+        spec = {"id": "s", "version": 2, "title": "t", "sources": [{"name": "conversations", "kind": "case"}],
+                "metrics": [], "claims": [
+                    {"id": "unreadable", "kind": "forall", "source": "conversations", "assert": "n > 0"},
+                    {"id": "nothing", "kind": "forall", "source": "conversations", "assert": "n > 0", "where": "n > 5"}]}
+        rows = {"conversations": [{"day": "d1", "__capsule_id": "ab" * 32, UNREADABLE: "result missing"}]}
+        docs, _ = build_documents(spec, rows, "2026-09-25T00:00:00Z")
+        got = {c["requirement_ref"]: c["sufficiency"] for c in docs["d1"]["claims"]}
+        self.assertEqual(got, {"unreadable": "INSUFFICIENT", "nothing": "INSUFFICIENT"})
 
     def test_a_not_evaluable_claim_over_no_rows_cites_the_records_scanned(self):
         # Every Result claim cites at least one record (agent-action-capsule#353):

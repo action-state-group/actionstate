@@ -243,9 +243,10 @@ def build_result(source, deals, generated_at, rehearsal):
             deal["deal_id"], verdicts[deal["deal_id"]], {}, generated_at, ids, compiled["contract_ref"],
             {rid: "recomputed" for rid in ids}, source_capsule_ids={rid: evidence for rid in ids},
             case_scoped_ids=True,
-            # Result v0 section 1: why a row has no verdict, per transaction.undecided_state
-            claim_extras={r["id"]: {"evidence_state": transaction.undecided_state(deal, r)}
-                          for r in source["rows"] if verdicts[deal["deal_id"]][r["id"]] == "not_evaluable"})
+            # Result v0 section 1 (Sherlock2, 2026-12-15): the sale is the record and it was found; a fact it does
+            # not carry, or states twice, leaves the row undecided, never "no record"
+            claim_extras={rid: {"evidence_state": "INSUFFICIENT"}
+                          for rid in ids if verdicts[deal["deal_id"]][rid] == "not_evaluable"})
         docs.append(doc)
     merged = result_v0.merge_result_v0_documents(docs, f"{source['title']} -- {len(deals)} sales", generated_at)
     unknown = sorted(d["deal_id"] for d in deals if not provenance(d))

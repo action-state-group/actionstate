@@ -853,7 +853,8 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
             if not cited:
                 metric_sources = [spec_metric(spec, n)["source"] for n in used]
                 zero_rows(claim, "no record behind any metric this claim uses", metric_sources)
-                if verdicts[cid] == "not_evaluable" and any(group_rows[n] for n in metric_sources):
+                if verdicts[cid] == "not_evaluable" and any(
+                        metric_rows(spec_metric(spec, n), group_rows[spec_metric(spec, n)["source"]]) for n in used):
                     states[cid] = "UNKNOWN"  # rows exist but cite no record: whether any backs the claim is not established
                 continue
             verdicts[cid] = "met" if _OPS[op](left, right) else "not_met"
