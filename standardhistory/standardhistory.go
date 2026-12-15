@@ -273,9 +273,11 @@ type Row struct {
 	Local    bool   `json:"local,omitempty"`
 	Kind     string `json:"kind,omitempty"`
 	StatedBy string `json:"stated_by,omitempty"`
-	// members are the member names read from JSON, which /3 to /6 hold to
-	// the row result's (SH §11.2, §15.2).
-	members []string
+	// unknownMember and has6 record, from JSON, a member no row result has
+	// and a /6 member (kind, stated_by), which /3 to /6 refuse as the row
+	// result's member sets say (SH §11.2, §15.2). Flags, not the names, so
+	// that Row stays comparable.
+	unknownMember, has6 bool
 }
 
 // UnmarshalJSON refuses a local member that is not true: SH §11.2 writes a
@@ -307,7 +309,8 @@ func (r *Row) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	p.members = members
+	p.unknownMember = !subset(members, rowMembers6)
+	p.has6 = slices.Contains(members, "kind") || slices.Contains(members, "stated_by")
 	*r = Row(p)
 	return nil
 }
@@ -583,11 +586,7 @@ func checkRow(ref string, r Row, derivation string) error {
 	if !slices.Contains(owedBy, r.OwedBy) || !slices.Contains(rowStatuses, r.Status) {
 		return fmt.Errorf("deal %s: malformed row result %+v", ref, r)
 	}
-	names := rowMembers
-	if derivation == Derivation6 {
-		names = rowMembers6
-	}
-	if r.members != nil && !subset(r.members, names) {
+	if r.unknownMember || (r.has6 && derivation != Derivation6) {
 		return fmt.Errorf("deal %s: malformed row result %+v: a member a %s row result does not have", ref, r, derivation)
 	}
 	if derivation == Derivation6 {
@@ -729,12 +728,9 @@ var entryMembers = func() map[string][]string {
 	}
 }()
 
-// rowMembers are a row result's members (SH §11.2); rowMembers6 adds /6's
-// kind and stated_by (SH §15.2).
-var (
-	rowMembers  = []string{"owed_by", "status", "value", "remedy", "local"}
-	rowMembers6 = append(slices.Clone(rowMembers), "kind", "stated_by")
-)
+// rowMembers6 are a /6 row result's members (SH §11.2, §15.2); before /6
+// a row result has neither kind nor stated_by.
+var rowMembers6 = []string{"owed_by", "status", "value", "remedy", "local", "kind", "stated_by"}
 
 // memberNames are the member names of a JSON object.
 func memberNames(data []byte) ([]string, error) {

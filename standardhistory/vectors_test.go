@@ -602,6 +602,10 @@ func TestV6EntryErrors(t *testing.T) {
 	require.ErrorContains(t, err, "a member a standard_history/5 row result does not have")
 }
 
+// Row stays comparable, as it was before /6: a caller may compare rows or
+// key a map by them.
+var _ = map[standardhistory.Row]bool{}
+
 func mustJSON(t *testing.T, v any) string {
 	t.Helper()
 	b, err := json.Marshal(v)

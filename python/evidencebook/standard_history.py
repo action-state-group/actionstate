@@ -220,14 +220,12 @@ def _check_row(ref: str, row: Any, derivation: str = DERIVATION_3) -> None:
         raise ValueError(f"deal {ref}: malformed row result {row!r}")
     # The status first: a value that is not a string (a list, an object) would fail the lookup below
     # with a TypeError, not the ValueError a malformed input raises.
-    if row.get("owed_by") not in OWED_BY or row.get("status") not in ROW_STATUSES:
-        raise ValueError(f"deal {ref}: malformed row result {row!r}")
-    if six and (row.get("kind") not in ROW_KINDS or row.get("stated_by") not in STATED_BY
-                or row["stated_by"] not in STATED_BY_STATUS.get(row.get("status"), STATED_BY)):
-        raise ValueError(f"deal {ref}: row kind or stated_by {row!r}")
     status = row.get("status")
     if row.get("owed_by") not in OWED_BY or status not in ROW_STATUSES:
         raise ValueError(f"deal {ref}: malformed row result {row!r}")
+    if six and (row.get("kind") not in ROW_KINDS or row.get("stated_by") not in STATED_BY
+                or row["stated_by"] not in STATED_BY_STATUS.get(status, STATED_BY)):
+        raise ValueError(f"deal {ref}: row kind or stated_by {row!r}")
     if ("value" in row) != (status in VALUED) or ("value" in row and row["value"] not in ROW_VALUES):
         raise ValueError(f"deal {ref}: row value {row!r}")
     unmet = status in UNMET_STATUSES and row.get("value") == "not_met"
