@@ -940,7 +940,7 @@ func buildDealRecord(ev dealEvent, events []sealedEvent, key []byte) (map[string
 			return nil, err
 		}
 		if ev.Journey != "" {
-			if err = journeyIntentBody(body, events, *ev.Intent, commit); err != nil {
+			if err = journeyIntentBody(body, events, gatedNote(*ev.Intent, ev.Journey), commit); err != nil {
 				return nil, err
 			}
 			if ev.Intent.Who != nil {
