@@ -1146,12 +1146,12 @@
       }
     },
     {
-      "id": "mutant-v3-receipt-beside-not-covering",
-      "title": "A receipt beside the envelope over a checkpoint the card does not hold",
+      "id": "v3-receipt-beside-not-covering",
+      "title": "A receipt beside the envelope over a checkpoint the card does not hold: shown not counted, and the History still accepted",
       "cites": [
         "§5.2",
-        "§8.3",
-        "§9.7"
+        "§9.7",
+        "§12"
       ],
       "source": "constructed: v3-receipt-beside with the receipt over checkpoint 4, past the anchor",
       "kind": "history",
@@ -1330,7 +1330,7 @@
           "definition_form": "PASS",
           "definition_binding": "PASS",
           "artifact_form": "PASS",
-          "history_card_content": "FAIL",
+          "history_card_content": "PASS",
           "units": "PASS",
           "labels": "PASS",
           "period_alignment": "PASS",
@@ -1361,19 +1361,17 @@
             "no_receipt": null
           }
         },
-        "accepted": false,
-        "fails": [
-          "history_card_content"
-        ]
+        "accepted": true,
+        "fails": []
       }
     },
     {
-      "id": "mutant-v3-receipt-beside-bad-signature",
-      "title": "A receipt beside the envelope whose signature does not verify: shown not counted",
+      "id": "v3-receipt-beside-bad-signature",
+      "title": "A receipt beside the envelope whose signature does not verify: shown not counted, and the History still accepted",
       "cites": [
         "§5.2",
-        "§8.3",
-        "§9.7"
+        "§9.7",
+        "§12"
       ],
       "source": "constructed: v3-receipt-beside with the receipt's signature replaced by zeros",
       "kind": "history",
@@ -1552,7 +1550,7 @@
           "definition_form": "PASS",
           "definition_binding": "PASS",
           "artifact_form": "PASS",
-          "history_card_content": "FAIL",
+          "history_card_content": "PASS",
           "units": "PASS",
           "labels": "PASS",
           "period_alignment": "PASS",
@@ -1583,10 +1581,8 @@
             "no_receipt": null
           }
         },
-        "accepted": false,
-        "fails": [
-          "history_card_content"
-        ]
+        "accepted": true,
+        "fails": []
       }
     },
     {

@@ -363,10 +363,9 @@ embedded history card, and under `inference-service-history/3` also beside it:
   can remove receipts, and the History then reads as carrying none, or add receipts, which count
   only where they verify. The card is signed when its checkpoints are cut, so a receipt a witness
   returns later can reach a requester only this way. A verifier checks and counts such a receipt as
-  it does one in the card. Under `/3` a receipt whose signature does not verify, or that covers no
-  checkpoint of the card, is shown not counted, with that reason, and fails
-  `history_card_content`; one that verifies under a key the policy does not configure is shown not
-  counted, as above, and fails nothing. A receipt that verifies is taken once per checkpoint and
+  it does one in the card, but one that does not verify, covers no checkpoint of the card, or is
+  under a key the policy does not configure is shown not counted, with that reason, and fails
+  nothing: the node did not sign it. `history_card_content` fails only for what the card holds. A receipt that verifies is taken once per checkpoint and
   witness key, however often and wherever it is carried, whatever else is carried beside it. A History carries a receipt when its card, or under `/3` its reply,
   carries one for any of its checkpoints, whether or not the verifier counts it.
 - A History that carries no receipt is shown as "no witness named", not as a failure. Under
@@ -920,8 +919,8 @@ shown where the History carries no receipt, or none.
 | `v3-no-witness` | accepted: no witness named, no receipt; shows "no witness named" |
 | `v3-receipt-not-counted` | accepted: witness named; one receipt, not counted (witness key not configured); no line |
 | `v3-receipt-beside` | accepted: the reply of `v3-witness-named-no-receipt` with one receipt beside it; 1 counted; no line |
-| `mutant-v3-receipt-beside-not-covering` | `history_card_content` `FAIL`: a receipt beside the envelope over a checkpoint the card does not hold |
-| `mutant-v3-receipt-beside-bad-signature` | `history_card_content` `FAIL`: a receipt beside the envelope whose signature does not verify, shown not counted |
+| `v3-receipt-beside-not-covering` | accepted: a receipt beside the envelope over a checkpoint the card does not hold, shown not counted |
+| `v3-receipt-beside-bad-signature` | accepted: a receipt beside the envelope whose signature does not verify, shown not counted |
 | `v3-receipts-repeated` | accepted: one receipt beside the envelope twice and a card receipt again beside it; each counts once, 3 counted, 1 not counted |
 | `v3-detailed-witness-named` | accepted: a Detailed History, witness named, no receipt; shows "witness named, no receipt yet" |
 | `v3-one-value` | accepted: models 1, 5 and 9, total withheld `complementary` (§6.2 item 6 under `/3`) |
@@ -1037,7 +1036,9 @@ the same octets whatever the requester, nonce or carriage [ER §5]; each envelop
   names a witness and never obtains a receipt reads "witness named, no receipt yet" at every anchor.
   The member says whether a witness is named, not which one, so it discloses no witness endpoint.
   Receipts carried beside the envelope are unsigned carriage (§5.2): a party on the path that
-  removes them makes such a History read "witness named, no receipt yet", never counted.
+  removes them makes such a History read "witness named, no receipt yet", never counted, and one
+  that adds a receipt that does not verify or covers no checkpoint has it shown not counted; the
+  History still passes, as the node signed none of it.
 - **No ordering.** This profile defines no score, rank or ordering of nodes, providers or
   exchanges, and a verifier that follows it shows none and outputs none. A requester's own
   admission policy may read a History to decide on one candidate node on its own ([Dependency

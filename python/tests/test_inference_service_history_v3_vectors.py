@@ -49,7 +49,7 @@ BY_ID = {c["id"]: c for c in CASES}
 
 def test_corpus_shape():
     assert DATA["count"] == len(CASES) == 19
-    assert sum(1 for c in CASES if c["expected"].get("accepted")) == 10
+    assert sum(1 for c in CASES if c["expected"].get("accepted")) == 12
     assert [c["id"] for c in CASES if c["kind"] == "refusal"] == ["refused-v3-witness-state-unknown"]
     assert DATA["profile"] == "evidence-interop/1" and DATA["history_profile"] == "inference-service-history/3"
 
@@ -127,7 +127,7 @@ def test_copies_count_once_in_either_order():
         _, env = base.run_reply(case, case["inputs"])
         w = base.witness_shown(case, env)
         shown.append((w["witness_receipts_counted"], sorted(x["reason"] for x in w["witness_receipts_not_counted"])))
-        assert not base.card_content(case, env)
+        assert base.card_content(case, env)  # §5.2: unsigned carriage fails nothing
     assert shown[0] == shown[1] == (1, ["signature does not verify"])
     d = json.loads(json.dumps(BY_ID["mutant-v3-member-named-witness-named"]["inputs"]["definition"]))
     assert not base.definition_form(d)

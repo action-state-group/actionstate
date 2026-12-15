@@ -238,9 +238,6 @@ def card_content(case: dict, env: dict) -> bool:
             if r["checkpoint"] != digest(cp) or not signed_ok(r, "witness"):
                 return False
         prev = cp
-    covered = {digest(h["checkpoint"]) for h in c["history"]}
-    if any(r.get("checkpoint") not in covered or not signed_ok(r, "witness") for r in env["beside"]):
-        return False  # §5.2: a receipt beside the envelope is checked as one in the card
     return digest(c["history"][-1]["checkpoint"]) == a["anchor"]
 
 

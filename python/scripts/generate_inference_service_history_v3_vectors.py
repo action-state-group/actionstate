@@ -168,17 +168,16 @@ def cases() -> list[dict]:
                  beside, witness(named=True, counted=1, not_counted=[], carried=True))
     wrong = copy.deepcopy(pending)
     wrong["witness_receipts"] = [receipt(3, cover=4)]
-    history_case("mutant-v3-receipt-beside-not-covering", "A receipt beside the envelope over a checkpoint the "
-                 "card does not hold", ["§5.2", "§8.3", "§9.7"],
+    history_case("v3-receipt-beside-not-covering", "A receipt beside the envelope over a checkpoint the "
+                 "card does not hold: shown not counted, and the History still accepted", ["§5.2", "§9.7", "§12"],
                  "constructed: v3-receipt-beside with the receipt over checkpoint 4, past the anchor",
-                 wrong, witness(named=True, counted=0, not_counted=[None], carried=True), "history_card_content")
+                 wrong, witness(named=True, counted=0, not_counted=[None], carried=True))
     forged = copy.deepcopy(pending)
     forged["witness_receipts"] = [dict(receipt(3), sig="00" * 64)]
-    history_case("mutant-v3-receipt-beside-bad-signature", "A receipt beside the envelope whose signature does "
-                 "not verify: shown not counted", ["§5.2", "§8.3", "§9.7"],
+    history_case("v3-receipt-beside-bad-signature", "A receipt beside the envelope whose signature does "
+                 "not verify: shown not counted, and the History still accepted", ["§5.2", "§9.7", "§12"],
                  "constructed: v3-receipt-beside with the receipt's signature replaced by zeros",
-                 forged, witness(named=True, counted=0, not_counted=[(3, UNSIGNED)], carried=True),
-                 "history_card_content")
+                 forged, witness(named=True, counted=0, not_counted=[(3, UNSIGNED)], carried=True))
     repeated = std(True)
     card_receipt = copy.deepcopy(g.card(3)["history"][1]["receipts"][0])
     repeated["witness_receipts"] = [receipt(3), receipt(3), card_receipt]

@@ -18,7 +18,7 @@ receipt (`card.witness_pending` or `card.no_witness`), or `null` where it carrie
 
 ## Cases
 
-Ten positives:
+Twelve positives:
 
 - the served-only History, witness named, with its receipts: two counted, one not counted, and
   neither line;
@@ -30,6 +30,9 @@ Ten positives:
   and neither line;
 - receipts repeated: one carried twice beside the envelope and a card receipt carried again beside
   it; each counts once (§5.2);
+- a receipt beside the envelope over a checkpoint the card does not hold, or whose signature does
+  not verify: shown not counted, with its reason, and the History still passes, since the node
+  signed none of the carriage (§5.2, §12);
 - a Detailed History, witness named, no receipt yet;
 - models 1, 5 and 9 under `/3`, the total withheld (§6.2 item 6, as under `/2`);
 - a `/2` definition's own member named `witness_named`, declared: `/2` reserves no such name;
@@ -37,10 +40,8 @@ Ten positives:
   again after the next boundary, byte for byte the same artifact, and the History at that boundary
   with `true` after witnessing was turned on; `period_fixed` holds.
 
-Eight negatives:
+Six negatives:
 
-- a receipt beside the envelope over a checkpoint the card does not hold, or whose signature does
-  not verify: `history_card_content` fails, and the receipt is shown not counted;
 - models 1, 5 and 9 with the total of 15 published: `period_floor`;
 - a `/3` artifact without `witness_named`, with `"yes"` for it, or listing it in `declared`:
   `artifact_form`;
