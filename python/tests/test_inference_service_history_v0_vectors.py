@@ -258,25 +258,25 @@ def witness_shown(case: dict, env: dict) -> dict:
                              "witness_receipts_not_counted": not_counted}
     if env["revision"] < 3:
         return shown
-    # §5.2, §8.5 item 3 under /3: every receipt, in the card or beside the envelope, is taken once per
-    # checkpoint and witness key, and counts only once it verifies; a History that carries none shows
-    # the line its witness_named selects.
+    # §5.2, §8.5 item 3 under /3: a receipt, in the card or beside the envelope, counts only once it
+    # verifies and covers a checkpoint of the card, and one that does is taken once per checkpoint and
+    # witness key, whatever order the copies come in; a History that carries none shows the line its
+    # witness_named selects.
     cps = [digest(h["checkpoint"]) for h in history]
     seen: set = set()
     shown["witness_receipts_counted"], not_counted[:] = 0, []
     for r in [r for h in history for r in h["receipts"]] + list(env["beside"]):
-        if (r.get("checkpoint"), r.get("witness")) in seen:
-            continue
-        seen.add((r.get("checkpoint"), r.get("witness")))
         at = cps.index(r["checkpoint"]) if r.get("checkpoint") in cps else None
         if at is None:
             not_counted.append({"checkpoint": None, "reason": "covers no checkpoint of the card"})
         elif not signed_ok(r, "witness"):
             not_counted.append({"checkpoint": at, "reason": "signature does not verify"})
-        elif r["witness"] not in keys:
-            not_counted.append({"checkpoint": at, "reason": "witness key not configured"})
-        else:
-            shown["witness_receipts_counted"] += 1
+        elif (r["checkpoint"], r["witness"]) not in seen:
+            seen.add((r["checkpoint"], r["witness"]))
+            if r["witness"] in keys:
+                shown["witness_receipts_counted"] += 1
+            else:
+                not_counted.append({"checkpoint": at, "reason": "witness key not configured"})
     named = env["artifact"].get("witness_named")
     carried = bool(env["beside"]) or any(h["receipts"] for h in history)
     shown["witness_named"] = named

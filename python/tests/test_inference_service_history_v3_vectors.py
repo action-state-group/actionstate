@@ -115,6 +115,26 @@ def test_the_member_is_the_revisions():
         assert not base.artifact_form(d, env), p
 
 
+def test_copies_count_once_in_either_order():
+    """§5.2 under /3: a forged copy beside a valid one never changes what is counted, in either order,
+    and the reserved-name mutant fails for its name alone."""
+    case = json.loads(json.dumps(BY_ID["v3-receipt-beside"]))
+    good = case["inputs"]["witness_receipts"][0]
+    forged = dict(good, sig="00" * 64)
+    shown = []
+    for order in ([good, forged], [forged, good]):
+        case["inputs"]["witness_receipts"] = order
+        _, env = base.run_reply(case, case["inputs"])
+        w = base.witness_shown(case, env)
+        shown.append((w["witness_receipts_counted"], sorted(x["reason"] for x in w["witness_receipts_not_counted"])))
+        assert not base.card_content(case, env)
+    assert shown[0] == shown[1] == (1, ["signature does not verify"])
+    d = json.loads(json.dumps(BY_ID["mutant-v3-member-named-witness-named"]["inputs"]["definition"]))
+    assert not base.definition_form(d)
+    d["members"][-1]["name"] = "host_flag"
+    assert base.definition_form(d)
+
+
 def test_receipts_beside_are_read_only_under_3():
     """A /2 reply's inputs.witness_receipts is not read: §5.2's beside rule is /3's."""
     case = json.loads(json.dumps(BY_ID["v3-receipt-beside"]))

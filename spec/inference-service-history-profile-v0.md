@@ -358,10 +358,10 @@ embedded history card, and under `inference-service-history/3` also beside it:
   key.
 - Under `inference-service-history/3`, a reply MAY carry witness receipts for the card's
   checkpoints beside the envelope rather than in the card. A verifier checks and counts such a
-  receipt as it does one in the card. Under `/3` a receipt is taken once per checkpoint and witness
-  key, however often and wherever it is carried, and counts only once its signature verifies and it
-  covers a checkpoint of the card; one that does not is shown not counted, with that reason, and
-  fails `history_card_content`. A History carries a receipt when its card, or under `/3` its reply,
+  receipt as it does one in the card. Under `/3` a receipt counts only once its signature verifies
+  and it covers a checkpoint of the card; one that does not is shown not counted, with that reason,
+  and fails `history_card_content`. A receipt that does is taken once per checkpoint and witness
+  key, however often and wherever it is carried, whatever else is carried beside it. A History carries a receipt when its card, or under `/3` its reply,
   carries one for any of its checkpoints, whether or not the verifier counts it.
 - A History that carries no receipt is shown as "no witness named", not as a failure. Under
   `inference-service-history/3`, one whose `witness_named` is `true` (§8.2) is shown instead as
@@ -663,7 +663,7 @@ Each is reported in the IP §7.1 vocabulary [SH-11 for the list]:
 
 | Property | Levels | Check |
 |---|---|---|
-| `definition_form` | both | the definition carries exactly the members of §4.1 for its level, with the values §4.1 fixes, its `coverage_declaration` is §4.2's for its level, and `reads` is the union of its members' `reads` |
+| `definition_form` | both | the definition carries exactly the members of §4.1 for its level, with the values §4.1 fixes, its `coverage_declaration` is §4.2's for its level, and `reads` is §4.1's for its revision |
 | `definition_binding` | both | the envelope's `derivation` equals the SHA-256 of UTF-8 of JCS of the definition the requester holds |
 | `artifact_form` | both | the artifact is §8.2's object for the definition's level and revision, under `inference-service-history/3` with `witness_named` a boolean outside `declared`; at the Detailed level every entry's `half` verifies under the node key, names the entry's `client_nonce` and records a role |
 | `history_card_content` | both | §5.2: the card's digest, its anchor, its checkpoints' signatures and order, and every receipt's coverage of its checkpoint |

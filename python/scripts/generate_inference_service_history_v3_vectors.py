@@ -245,7 +245,7 @@ def cases() -> list[dict]:
     reserved["members"] = [*reserved["members"], {
         "name": "witness_named", "required": False, "reads": ["node: witness configuration"],
         "units": [{"where": "witness_named", "unit": "records"}]}]
-    reserved["reads"] = [*reserved["reads"], "node: witness configuration"]
+    reserved["reads"] = [*reserved["reads"][:-1], "node: witness configuration", WITNESS_READ]
     history_case("mutant-v3-member-named-witness-named", "A /3 definition with a member named witness_named, "
                  "the artifact's own member", ["§4.1", "§8.3", "§9.7"],
                  "constructed: the /3 Standard definition with an optional member witness_named",
