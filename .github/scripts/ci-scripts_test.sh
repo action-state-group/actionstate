@@ -667,6 +667,10 @@ paths "paths: a shelf fixture reaches Rust CI" true rust testdata/shelf/after-co
 paths "paths: docs reach no module workflow" false rust docs/GUIDE.md
 paths "paths: report/ reaches report" true report report/report.go
 paths "paths: capsulectl/ does not reach report" false report capsulectl/go.mod
+paths "paths: engine/ reaches report (evidencebook#1295)" true report engine/go/go.mod
+paths "paths: vectors/ reaches report (evidencebook#1295)" true report vectors/engine/README.md
+paths "paths: packs/ reaches report (it reads packs/*/compiled)" true report packs/admission-baseline/compiled/contract.json
+paths "paths: docs/ still reaches no report job" false report docs/skills/README.md
 paths "paths: a capsulectl fixture tree reaches capsulectl" true capsulectl testdata/live16-ask/a.json
 paths "paths: the root module does not reach capsulectl" false capsulectl book.go
 paths "paths: the shared test queue reaches capsulectl" true capsulectl .github/scripts/go-test-queue.sh

@@ -10,7 +10,10 @@ name: report
 on:
   push:
     branches: [main]
-    paths: ["report/**", ".github/workflows/report.yml"]
+    # report/ reads packs/*/compiled in this tree (report_test.go), and it renders what the engine
+    # and the vector sets produce, so a change to engine/, vectors/ or packs/ runs these jobs too
+    # (evidencebook#1295; the module itself still requires the engine at a version).
+    paths: ["report/**", "engine/**", "vectors/**", "packs/**", ".github/workflows/report.yml"]
   # Every pull request, so `report result` can be a required check; the changes job
   # skips the rest when the pull request touches none of the push paths.
   pull_request:
