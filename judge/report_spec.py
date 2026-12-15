@@ -661,7 +661,7 @@ def _problem_text(what, expr, e):
         if e.derived and e.divisor:
             return f"{what} {expr!r}: field {e.field!r} makes a divisor 0, which cannot be calculated"
         if e.derived:
-            return (f"{what} {expr!r}: field {e.field!r} feeds a part that evaluates to {_short(e.value)}, "
+            return (f"{what} {expr!r}: field {e.field!r} is used in a calculation that gives {_short(e.value)}, "
                     "which the expression cannot use")
         return f"{what} {expr!r}: field {e.field!r} holds {_short(e.value)}, which the expression cannot use"
     return f"{what} {expr!r}: {e}"

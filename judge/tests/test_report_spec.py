@@ -1001,6 +1001,7 @@ class RecordProblems(unittest.TestCase):
         self.assertNotIn("holds", reasons["c"])
         spec = self.spec({"id": "c", "kind": "forall", "source": "rows", "assert": "'x' + n * 2 > 0"})
         _, reasons, _ = self.run_group(spec, [{"n": 3}])
+        self.assertIn("field 'n' is used in a calculation that gives", reasons["c"])
         self.assertIn("which the expression cannot use", reasons["c"])
 
     def test_a_metric_that_cannot_be_computed_shows_unknown_in_a_formatted_title(self):
