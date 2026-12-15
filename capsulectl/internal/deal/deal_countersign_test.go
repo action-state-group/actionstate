@@ -185,7 +185,7 @@ func TestDealSelfCountersignatureIsNotIndependent(t *testing.T) {
 	attached := dealRun(t, "countersign", "--deal", dealID, "--bundle", bundlePath, "--entry", writeEntry(t, entry), "--directory", directory)
 	view := asView(t, attached["countersign"])
 	assert.Equal(t, "self_countersigned", view.Finding)
-	assert.True(t, strings.HasPrefix(view.Text, "NOT INDEPENDENT: countersigned by the producer's own key."), view.Text)
+	assert.True(t, strings.HasPrefix(view.Text, "NOT INDEPENDENT: countersigned by a key that signs a record in this Bundle."), view.Text)
 	assert.NotContains(t, view.Text, "Looks Independent")
 
 	out, _, html, eml := dealReportFiles(t, dealID, "--from-bundle", bundlePath, "--directory", directory)
