@@ -267,6 +267,12 @@ fi
 if touches '^(testdata/|\.github/workflows/ci\.yml$)'; then
   step "AAC vectors" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && (cd \"\$d/aac/go\" && GOWORK=off go mod vendor) && python3 \"\$d/aac/scripts/run_vectors.py\" go"
 fi
+# The same job's Result producers: the engine's and the judge's validators and committed Results against AAC's Result
+# vectors, and report/'s pinned evidenceresult over them (evidencebook#1295). Run when the check, the vendored schema
+# copies or the Results it reads, report/ or ci.yml change.
+if touches '^(scripts/check_aac_result_vectors\.py$|report/|engine/python/(capsule_engine/(schemas|report)/|tests/fixtures/evidence-result/)|vectors/skills/(evidence-result-v0\.json|subject-history/|inference-deals/)|\.github/workflows/ci\.yml$)'; then
+  step "AAC Result vectors" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && uv run -q --no-project --with jsonschema --with ./engine/python python scripts/check_aac_result_vectors.py \"\$d/aac\" && (cd report && AAC_DIR=\"\$d/aac\" go test -count=1 -run TestAACHeadResultVectors .)"
+fi
 # The interop runner's macOS-only class, which CI (Linux) skips
 # (evidencebook#1431).
 if [[ "$(uname)" == Darwin ]] && touches '^test/interop/(test_)?parallel\.py$'; then

@@ -224,7 +224,11 @@ prepush_plan "pre-push: a change to capsulectl/cmd alone runs it once, with no e
 prepush_plan "pre-push: a deal or book change also runs capsulectl/cmd's plain tests (evidencebook#1677)" \
   "$cc|capsulectl tests|capsulectl cmd tests" capsulectl/internal/book/book.go capsulectl/internal/packfile/packfile.go
 prepush_plan "pre-push: a ci.yml change alone runs the AAC vectors, as ci.yml's aac-vectors job (evidencebook#1290)" \
-  "AAC vectors|CI scripts tests" .github/workflows/ci.yml
+  "AAC vectors|AAC Result vectors|CI scripts tests" .github/workflows/ci.yml
+prepush_plan "pre-push: the Result producer check alone runs only that step and the CI scripts tests (evidencebook#1295)" \
+  "AAC Result vectors|CI scripts tests" scripts/check_aac_result_vectors.py
+prepush_plan "pre-push: an engine Result fixture runs the Result producer check and the engine check" \
+  "engine check|AAC Result vectors" engine/python/tests/fixtures/evidence-result/coverage-report-result.json
 prepush_plan "pre-push: a testdata change runs the AAC vectors" \
   "root gofmt|root go mod tidy|root go vet|root go test|root go test -race|AAC vectors" testdata/subject/x.json
 prepush_plan "pre-push: engine vectors alone run the engine check and not the AAC vectors" \
@@ -245,7 +249,7 @@ prepush_plan "pre-push: a deleted package runs the module checks and no test" "$
 prepush_plan "pre-push: a root package change runs the root checks and both passes" \
   "root gofmt|root go mod tidy|root go vet|root go test|root go test -race" subject.go
 prepush_plan "pre-push: a report change" \
-  "report gofmt|report go mod tidy|report go vet|report go test|report go test -race" report/report.go
+  "report gofmt|report go mod tidy|report go vet|report go test|report go test -race|AAC Result vectors" report/report.go
 prepush_plan "pre-push: a rust change runs no Go step" "$rs" rust/evidencebook-deal/src/lib.rs
 check_plan "pre-push: a rust crate change tests that crate" "cargo test --locked --all-features -p evidencebook-deal" rust/evidencebook-deal/src/lib.rs
 check_plan "pre-push: a rust workspace file tests the workspace" "cargo test --locked --all-features --workspace" rust/Cargo.lock

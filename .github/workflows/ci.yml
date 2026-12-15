@@ -37,6 +37,7 @@ jobs:
       root: ${{ steps.changes.outputs.root }}
       race: ${{ steps.changes.outputs.race }}
       goose: ${{ steps.changes.outputs.goose }}
+      aac: ${{ steps.changes.outputs.aac }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,7 +55,7 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           if [[ "$EVENT" != pull_request ]]; then
-            printf 'root=true\nrace=./...\ngoose=true\n' >> "$GITHUB_OUTPUT"
+            printf 'root=true\nrace=./...\ngoose=true\naac=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # -z: git would otherwise quote a non-ASCII path, and no pattern would
@@ -71,6 +72,13 @@ jobs:
           if matched -vE '^(capsulectl/|report/|engine/|vectors/engine/|changelog\.d/|docs/design\.md$|docs/design/.*\.md$|\.github/workflows/(capsulectl|capsulectl-core-main|rust|report|engine|leak-lint|changelog-fragments|publish-rust|release|prepare-release|tag-release)\.yml$)'; then
             root=true
           fi
+          # `aac`: the root jobs' paths, and the folders whose Result producers the aac-vectors job
+          # checks against AAC's head (report/, engine/, the judge's vectors and the deal package;
+          # evidencebook#1295), which `root` leaves out because they have their own workflows.
+          aac=$root
+          if matched -E '^(report/|engine/|vectors/|judge/|scripts/check_aac_result_vectors\.py$|capsulectl/internal/deal/|capsulectl/go\.(mod|sum)$)'; then
+            aac=true
+          fi
           goose=false
           if matched -E '^(python/examples/goose/|test/interop/goose-capsule/|\.github/workflows/ci\.yml$)'; then
             goose=true
@@ -78,7 +86,7 @@ jobs:
           # A checked assignment, not a pipeline: a script error fails this job.
           race=$(bash .github/scripts/race-packages.sh root < "$RUNNER_TEMP/changed.txt")
           race=${race//$'\n'/ }
-          printf 'root=%s\nrace=%s\ngoose=%s\n' "$root" "$race" "$goose" >> "$GITHUB_OUTPUT"
+          printf 'root=%s\nrace=%s\ngoose=%s\naac=%s\n' "$root" "$race" "$goose" "$aac" >> "$GITHUB_OUTPUT"
           printf 'root jobs: %s; race over: %s; Goose loop: %s\n' "$root" "${race:-nothing}" "$goose" >> "$GITHUB_STEP_SUMMARY"
 
   ci-scripts:
@@ -417,10 +425,13 @@ jobs:
     # repository's: the company vectors that move here (evidencebook#1295) are run by the jobs above, and AAC's sets
     # stay in AAC, so a change to either side shows red in this repository's required `CI result`. AAC's default branch
     # head at run time, its commit recorded in the step summary, as interop-profile does. Go is the language this repository
-    # builds; the runner prints PASS, FAIL or SKIP per set and exits nonzero on any FAIL.
-    name: AAC vectors (agent-action-capsule's runner, Go)
+    # builds; the runner prints PASS, FAIL or SKIP per set and exits nonzero on any FAIL. The same checkout then
+    # runs AAC's Result vectors against the company's Result producers (evidencebook#1295): the engine's and the
+    # judge's Result validators and committed Results (scripts/check_aac_result_vectors.py), and report/'s pinned
+    # evidenceresult over every positive and negative (report/aac_result_vectors_test.go).
+    name: AAC vectors (agent-action-capsule's runner, and the company's Result producers)
     needs: [changes]
-    if: needs.changes.outputs.root == 'true'
+    if: needs.changes.outputs.aac == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -450,6 +461,31 @@ jobs:
           set -o pipefail
           python3 agent-action-capsule/scripts/run_vectors.py go | tee "$RUNNER_TEMP/aac-vectors.txt"
           { echo "AAC vectors (Go):"; echo '```'; tail -n 5 "$RUNNER_TEMP/aac-vectors.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Check out evidencebook
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: evidencebook
+      - name: The engine's and the judge's Result producers against AAC's Result vectors
+        run: |
+          set -o pipefail
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q jsonschema ./evidencebook/engine/python
+          "$RUNNER_TEMP/venv/bin/python" evidencebook/scripts/check_aac_result_vectors.py agent-action-capsule | tee "$RUNNER_TEMP/aac-results.txt"
+          { echo "AAC Result vectors against the engine and the judge:"; echo '```'; cat "$RUNNER_TEMP/aac-results.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Set up Go for report/
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: evidencebook/report/go.mod
+          cache-dependency-path: evidencebook/report/go.sum
+      - name: report/'s pinned evidenceresult over AAC's Result vectors
+        working-directory: evidencebook/report
+        env:
+          AAC_DIR: ${{ github.workspace }}/agent-action-capsule
+        run: |
+          set -o pipefail
+          go test -count=1 -run TestAACHeadResultVectors -v . | tee "$RUNNER_TEMP/aac-report.txt"
+          # A skipped test is not a pass: AAC_DIR is set, so it must have run.
+          grep -q -- '--- PASS: TestAACHeadResultVectors' "$RUNNER_TEMP/aac-report.txt"
 
   personal-history:
     name: Personal-agent History vectors (reproduce the responder run, then the corpus test)
