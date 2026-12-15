@@ -247,10 +247,10 @@ func TestAHeldCurrencyDoesNotMoveLaterBounds(t *testing.T) {
 	assert.ErrorContains(t, dealCeilingGate([]byte("my limit is $12.34"), events, dealprofile.AudienceCounterparty), "spending limit")
 }
 
-// Confirming the held note applies it whole: its own terms replace the ask,
-// and an amount of the old ask the note does not restate is dropped rather
-// than read in the new currency.
-func TestConfirmingAHeldCurrencyAppliesTheNoteWhole(t *testing.T) {
+// Confirming the held note puts its currency in force with the bounds; an
+// amount of the old ask the note never restated was in the old currency and is
+// dropped rather than read in the new one.
+func TestConfirmingAHeldCurrencyDropsAmountsOfTheOldCurrency(t *testing.T) {
 	price := int64(1000)
 	events := krwCeilingDeal(1500)
 	events[0].Event.Open.Intent.Asked = dealTerms{Item: "sticker", PriceMinor: &price, Currency: "KRW"}
@@ -263,6 +263,33 @@ func TestConfirmingAHeldCurrencyAppliesTheNoteWhole(t *testing.T) {
 	assert.Equal(t, "KWD", state.intent.Asked.Currency)
 	assert.Nil(t, state.intent.Asked.PriceMinor, "1000 was a price in KRW")
 	assert.Equal(t, "sticker", state.intent.Asked.Item)
+}
+
+// A bound whose currency was never stated is held too when a note names one:
+// the integer is not read as that currency unconfirmed.
+func TestANoteNamingTheFirstCurrencyHoldsAnUnstatedBound(t *testing.T) {
+	events := krwCeilingDeal(1500)
+	events[0].Event.Open.Terms.Currency = ""
+	events = append(events, currencyNote("n1", dealJourneyVersion, "KWD", nil))
+	state, err := foldDeal(events)
+	require.NoError(t, err)
+	assert.Equal(t, "", state.boundCurrency(), "nothing applied before the confirmation")
+	_, more := proposedLimits(state.limits(), gatedNote(*events[1].Event.Intent, dealJourneyVersion))
+	assert.True(t, more)
+}
+
+// A note that changes the currency and says more cannot wait whole for a
+// confirmation that applies only the currency and its bounds: it is refused.
+func TestACurrencyChangeWithOtherChangesIsRefused(t *testing.T) {
+	dealFixture(t)
+	id := openTyped(t, `{"type":"purchase","channel":"web",
+		"intent":{"verbatim":"buy a sticker for at most 1500 won","max_total_minor":1500,"asked":{"currency":"KRW"},"allowed":["pay","commit","cancel"]},
+		"who":{"name":"Sticker Marketplace","domain":"stickers.example"},
+		"terms":{"item":"otter sticker","price_minor":1200,"currency":"KRW"},
+		"recourse":{"rail":"card","refundable":true}}`)
+	_, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"a fox sticker, in dinars","asked":{"item":"fox sticker","currency":"KWD"}}`))
+	require.Error(t, err)
+	assert.Contains(t, cli.SafeError(err), "in one note")
 }
 
 // A raise of a limit is said in the currency the limit is in, not the deal's.

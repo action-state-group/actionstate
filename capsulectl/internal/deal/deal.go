@@ -1746,6 +1746,9 @@ func dealNoteCommand() *cobra.Command {
 					return err
 				}
 				markNamedItem(ev.Intent, &state) // before the move: a recorded place is the pick
+				if gated := gatedNote(*ev.Intent, dealJourneyVersion); currencyChange(state.limits(), gated) && !currencyOnly(gated) {
+					return cli.InputError("this note changes the currency while a limit or floor stands, and says more: say the new currency and its limit or floor alone in one note (the user confirms it), and the rest in another")
+				}
 				move, err := intentMove(state, gatedNote(*ev.Intent, dealJourneyVersion))
 				if err != nil {
 					return err

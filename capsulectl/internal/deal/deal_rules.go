@@ -616,7 +616,19 @@ func (i dealIntent) limits() dealLimitSet {
 // bounds, never one without the other.
 func currencyChange(cur dealLimitSet, note dealIntent) bool {
 	return note.currencyGate && (cur.MaxTotalMinor != nil || cur.MinTotalMinor != nil) &&
-		note.Asked.Currency != "" && cur.Currency != "" && !strings.EqualFold(note.Asked.Currency, cur.Currency)
+		note.Asked.Currency != "" && !strings.EqualFold(note.Asked.Currency, cur.Currency)
+}
+
+// currencyOnly is whether a note says nothing but a currency, its bounds and
+// the user's words: a note that also switches the merchant, picks an item,
+// changes the ask, the actions or the delegation cannot wait whole for a
+// confirmation that applies only the currency and the bounds, so it is
+// refused and said in two notes.
+func currencyOnly(note dealIntent) bool {
+	asked := note.Asked
+	asked.Currency = ""
+	return note.Who == nil && reflect.DeepEqual(asked, dealTerms{}) && note.AskedOption == 0 && note.Allowed == nil &&
+		note.OrderedRepresentations == nil && len(note.Delegated) == 0
 }
 
 // gatedNote marks a note as sealed under the journey version that holds a
@@ -1286,18 +1298,12 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 					// A held change of currency applies whole: the note's own
 					// asked terms, then the bounds the user gave in them.
 					if note, ok := proposingNote(events, e.Approval.Check); ok && currencyChange(s.limits(), note) {
-						// The note applies whole, as it would have unheld (a
-						// switch of merchant, a pick); the amounts of the ask
-						// it does not restate were in the old currency and are
-						// dropped, the bounds follow below from the answer.
-						note.currencyGate = false
-						s.foldIntentJourney(note)
-						if note.Asked.PriceMinor == nil {
-							s.intent.Asked.PriceMinor = nil
-						}
-						if note.Asked.DepositMinor == nil {
-							s.intent.Asked.DepositMinor = nil
-						}
+						// The note says only the currency and its bounds
+						// (currencyOnly): its currency is the ask's now, and the
+						// amounts of the ask it never restated were in the old
+						// one. The bounds follow below, from the answer.
+						s.intent.Asked.Currency = note.Asked.Currency
+						s.intent.Asked.PriceMinor, s.intent.Asked.DepositMinor = nil, nil
 					}
 					s.intent.MaxTotalMinor = e.Approval.Limits.New.MaxTotalMinor
 					s.intent.MinTotalMinor = e.Approval.Limits.New.MinTotalMinor
