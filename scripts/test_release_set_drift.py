@@ -1283,3 +1283,60 @@ def test_one_module_version_is_looked_up_once_for_all_binaries(tmp_path):
 
     assert rsd.check_artifacts(SET, [p, other], info=info, component="capsulectl", remote=remote, lister=lister) == []
     assert len(asked) == 1
+
+
+# ---- the capsule-emit/go to capsule-evidence/go move (evidencebook#1940) ----------------------------------------------------
+EVIDENCE_MOD = "github.com/action-state-group/capsule-evidence/go"
+EVIDENCE = {"repo": "action-state-group/capsule-evidence", "tag": "go/v0.8.0", "commit": "c4eb14788f32b37cd54ccdeebf190d03d95897c8",
+            "go_module": EVIDENCE_MOD, "go_version": "v0.8.0"}
+
+
+def with_evidence(**changes) -> dict:
+    d = doc()
+    d["components"]["capsule-evidence-go"] = {**EVIDENCE, **changes}
+    return d
+
+
+def test_a_set_may_carry_capsule_evidence_beside_capsule_emit_and_old_sets_stay_valid():
+    assert rsd.check_set(doc()) == []
+    assert rsd.check_set(with_evidence()) == []
+
+
+def test_the_committed_manifest_names_capsule_evidence_go_v0_8_0():
+    c = json.loads(rsd.MANIFEST.read_text())["components"]
+    assert c["capsule-evidence-go"] == EVIDENCE and "capsule-emit-go" in c
+    assert rsd.check_set(json.loads(rsd.MANIFEST.read_text()), committed=True) == []
+
+
+def test_capsule_evidence_go_must_name_its_module_and_an_exact_version():
+    assert rsd.check_set(with_evidence(go_module=EMIT_MOD)) == [f"components.capsule-evidence-go: go_module must be {EVIDENCE_MOD}"]
+    d = with_evidence()
+    del d["components"]["capsule-evidence-go"]["go_version"]
+    assert "components.capsule-evidence-go: must name the exact go_version a build links" in rsd.check_set(d)
+
+
+def test_a_set_still_needs_capsule_emit_go():
+    d = with_evidence()
+    del d["components"]["capsule-emit-go"]
+    assert rsd.check_set(d)
+
+
+@pytest.mark.parametrize("builders", ["emit_only", "evidence_at_the_set_version"])
+def test_a_cut_accepts_builders_that_do_not_or_do_require_capsule_evidence(builders):
+    d = with_evidence()
+    remote = FakeRemote(d)
+    remote.go_mod = cli_go_mod(d)
+    remote.ctl_go_mod = ctl_go_mod(d, **({"capsule_evidence_go": None} if builders == "emit_only" else {}))
+    if builders == "evidence_at_the_set_version":
+        remote.go_mod += f"require {EVIDENCE_MOD} v0.8.0\n".encode()
+    assert rsd.verify_online(d, remote) == []
+
+
+@pytest.mark.parametrize("who", ["capsule-cli", "capsulectl"])
+def test_a_cut_whose_builder_requires_another_capsule_evidence_version_fails(who):
+    d = with_evidence()
+    remote = FakeRemote(d)
+    remote.go_mod = cli_go_mod(d) + f"require {EVIDENCE_MOD} v0.7.0\n".encode()
+    remote.ctl_go_mod = ctl_go_mod(d, capsule_evidence_go="v0.7.0")
+    errs = rsd.verify_online(d, remote)
+    assert any(e.startswith(f"capsule-evidence-go: {who}") and "v0.7.0" in e for e in errs)

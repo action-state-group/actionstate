@@ -21,7 +21,7 @@ A set has an integer version `release_set`, its `components`, and `packs`.
 | `capsulectl` | the release this repository builds (`capsulectl/vX.Y.Z`) with the plugins, and the assets it ships (capsulectl, the book and deal plugins, from v0.1.15 the `capsulectl-actionstate` rules-check launcher, the engine, the skill and module archives), each with its sha256: the one release a product installs. The presentation plugin (`capsulectl presentation`) is not in it: a product that builds pages takes it from the set's `capsule-cli` release, by that entry's digest |
 | `capsule-engine` | the capsule-engine Go module the release's engine binaries are built from |
 | `capsule-viewer-go`, `capsule-viewer-ts` | the capsule-viewer Go module and the TypeScript page runtime |
-| `capsule-emit-go`, `checkpointed-local-log-go` | the Go modules the products link |
+| `capsule-emit-go`, `capsule-evidence-go` (from set 5), `checkpointed-local-log-go` | the Go modules the products link |
 | `gate` | the agent-action-capsule Go module that holds the one Result gate (`evidenceresult`), as a commit on its `main` |
 | `packs` | the products' pack catalog in `evidencebook-skills`, not a shared component: its commit, the sha256 of its `packs/catalog.json`, and each pack's `definition_digest` from that catalog |
 
@@ -130,6 +130,15 @@ checkpointed-local-log and gate modules at their versions (the Collector's modul
 `report/go.mod` against the set. [`scripts/check-release-set.sh`](../scripts/check-release-set.sh) reads the manifest from the
 pinned set's release and runs `pins`, or with `--artifacts FILE...` runs `artifacts`: the Release set workflow runs the pins on every pull request,
 and the capsulectl release dry run and the release run both, over the built binaries and the core copied from capsule-cli.
+
+## Set 5
+
+Set 5 is set 4 plus `capsule-evidence-go`: the module `github.com/action-state-group/capsule-evidence/go` at `go/v0.8.0`
+(`c4eb14788f32`), the path `capsule-emit/go` moved to (evidencebook#1940). It is a transition set: capsule-cli and capsulectl at
+v0.1.15 still require and link `capsule-emit-go`, so that entry stays and keeps being compared (`capsule-emit-go` stays required
+in every set until the builders stop linking it). `capsule-evidence-go` is optional for the builders: the cut does not require
+their `go.mod` to name it, and one that does must require the set's version. capsule-cli and capsulectl move their pins to it
+(capsule-cli#859, evidencebook#1950) once set 5 is published.
 
 ## Set 4
 

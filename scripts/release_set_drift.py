@@ -55,7 +55,11 @@ OWNER = "github.com/action-state-group"
 # npm package for the viewer script.
 GO_MODULES = {"capsule-cli": f"{OWNER}/capsule-cli", "capsule-engine": f"{OWNER}/capsule-engine/go",
               "capsule-viewer-go": f"{OWNER}/capsule-viewer/go", "capsule-emit-go": f"{OWNER}/capsule-emit/go",
+              "capsule-evidence-go": f"{OWNER}/capsule-evidence/go",
               "checkpointed-local-log-go": f"{OWNER}/checkpointed-local-log/go", "gate": f"{OWNER}/agent-action-capsule/go"}
+# capsule-evidence/go is the module capsule-emit/go moved to (evidencebook#1940). A set may carry it beside capsule-emit-go while
+# the released builders still link the old path, so no builder is required to require it; one that does must require the set's version.
+OPTIONAL_MODULES = ("capsule-evidence-go",)
 RELEASED = {"capsule-cli", "capsulectl"}
 # The set's Go modules capsule-cli is built from (the engine is linked by capsulectl's release, not by capsule-cli).
 CLI_REQUIRES = ("capsule-viewer-go", "capsule-emit-go", "checkpointed-local-log-go", "gate")
@@ -375,7 +379,8 @@ def verify_online(doc: dict, remote: Remote) -> list[str]:
 
 # The components that are built from the set's Go modules, and whose own pin check lets their main run ahead of a set:
 # component name -> (its go.mod at the commit the set names, the set modules that go.mod must require).
-AHEAD_COMPONENTS = {"capsule-cli": ("go.mod", CLI_REQUIRES), "capsulectl": ("capsulectl/go.mod", tuple(GO_MODULES))}
+AHEAD_COMPONENTS = {"capsule-cli": ("go.mod", CLI_REQUIRES),
+                    "capsulectl": ("capsulectl/go.mod", tuple(n for n in GO_MODULES if n not in OPTIONAL_MODULES))}
 
 
 def _component_modules_online(components: dict, remote: Remote) -> list[str]:

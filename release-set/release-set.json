@@ -1,6 +1,6 @@
 {
   "schema": "release-set/v1",
-  "release_set": 4,
+  "release_set": 5,
   "components": {
     "capsule-cli": {
       "repo": "action-state-group/capsule-cli",
@@ -81,6 +81,13 @@
       "commit": "a5112f014c33199f495dd45fd542f83da43c1c9b",
       "go_module": "github.com/action-state-group/capsule-emit/go",
       "go_version": "v0.7.1-0.20261211140545-a5112f014c33"
+    },
+    "capsule-evidence-go": {
+      "repo": "action-state-group/capsule-evidence",
+      "tag": "go/v0.8.0",
+      "commit": "c4eb14788f32b37cd54ccdeebf190d03d95897c8",
+      "go_module": "github.com/action-state-group/capsule-evidence/go",
+      "go_version": "v0.8.0"
     },
     "checkpointed-local-log-go": {
       "repo": "action-state-group/checkpointed-local-log",
