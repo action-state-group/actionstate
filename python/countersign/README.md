@@ -17,7 +17,7 @@ It mounts nothing unless both `CAPSULE_ANCHOR_REGISTRATION_POLICY=strict` and
 `CAPSULE_ANCHOR_COUNTERSIGN=1` are set.
 
 ```bash
-pip install "capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@main" "./python/countersign[dev]"
+pip install "capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@2f98310bc3c11795ffcad516890991bc5adec914" "./python/countersign[dev]"
 python -m pytest -q python/countersign/tests
 ```
 
