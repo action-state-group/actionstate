@@ -48,8 +48,8 @@ BY_ID = {c["id"]: c for c in CASES}
 
 
 def test_corpus_shape():
-    assert DATA["count"] == len(CASES) == 16
-    assert sum(1 for c in CASES if c["expected"].get("accepted")) == 8
+    assert DATA["count"] == len(CASES) == 19
+    assert sum(1 for c in CASES if c["expected"].get("accepted")) == 10
     assert [c["id"] for c in CASES if c["kind"] == "refusal"] == ["refused-v3-witness-state-unknown"]
     assert DATA["profile"] == "evidence-interop/1" and DATA["history_profile"] == "inference-service-history/3"
 

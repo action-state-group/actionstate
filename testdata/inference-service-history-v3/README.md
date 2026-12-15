@@ -8,7 +8,7 @@ yet" where it is `true` and "no witness named" where it is `false` (§5.2, §8.5
 a reply may also carry receipts beside the envelope; a case carries them in
 `inputs.witness_receipts`, beside `reply`, in the card's receipt shape.
 
-They are built on the Standard History of `vectors/inference-service-history-v2/`
+They are built on the Standard History of `testdata/inference-service-history-v2/`
 (`evidence-interop/1`): the same node stream, card, period policy (floor 5) and envelopes, with the
 definitions `service_history_example/3` and `service_history_detail_example/3` naming
 `inference-service-history/3`. Each case's `shows.witness` adds, under `/3`, `witness_named` as the
@@ -18,7 +18,7 @@ receipt (`card.witness_pending` or `card.no_witness`), or `null` where it carrie
 
 ## Cases
 
-Eight positives:
+Ten positives:
 
 - the served-only History, witness named, with its receipts: two counted, one not counted, and
   neither line;
@@ -28,21 +28,27 @@ Eight positives:
   line, though none is counted;
 - the reply of the second case, the same signed bytes, with one receipt carried beside it: counted,
   and neither line;
+- receipts repeated: one carried twice beside the envelope and a card receipt carried again beside
+  it; each counts once (§5.2);
 - a Detailed History, witness named, no receipt yet;
 - models 1, 5 and 9 under `/3`, the total withheld (§6.2 item 6, as under `/2`);
+- a `/2` definition's own member named `witness_named`, declared: `/2` reserves no such name;
 - one pair: the History at 4 October's anchor with `witness_named` `false`, the same History asked
   again after the next boundary, byte for byte the same artifact, and the History at that boundary
   with `true` after witnessing was turned on; `period_fixed` holds.
 
-Seven negatives:
+Eight negatives:
 
-- a receipt beside the envelope over a checkpoint the card does not hold: `history_card_content`
-  fails, and the receipt is shown not counted;
+- a receipt beside the envelope over a checkpoint the card does not hold, or whose signature does
+  not verify: `history_card_content` fails, and the receipt is shown not counted;
 - models 1, 5 and 9 with the total of 15 published: `period_floor`;
 - a `/3` artifact without `witness_named`, with `"yes"` for it, or listing it in `declared`:
   `artifact_form`;
-- a `/2` artifact carrying `witness_named`: `artifact_form`;
+- a `/2` artifact carrying a `witness_named` its definition does not list: `artifact_form`;
 - a `/3` definition with a member named `witness_named`: `definition_form`.
+
+A `/3` definition's `reads` ends with `"node: witness configuration when each checkpoint was cut"`,
+what `witness_named` reads (§4.1).
 
 One refusal: a `/3` History at an anchor whose `witness_named` value the node does not hold is
 refused `policy_declined` (§8.4).

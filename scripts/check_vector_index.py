@@ -34,7 +34,7 @@ EXPECTED = {
     "inference-service-history-v1": 13,
     "inference-service-history-v2": 28,
     "inference-service-history-v2-base": 28,
-    "inference-service-history-v3": 16,
+    "inference-service-history-v3": 19,
     "judge": 25,
 }
 

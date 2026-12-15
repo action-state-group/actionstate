@@ -50,7 +50,7 @@ and registry conformance. The workflow names each pin.
 The company's specs (`spec/`) and their vector sets, moved here from agent-action-capsule
 ([agent-action-capsule#853](https://github.com/action-state-group/agent-action-capsule/issues/853)): byte for byte agent-action-capsule `vectors/<set>/` at
 `8fc903a2719bd2ef2c39d7690021994dd8d38040` (for `judge` the JSON; its README is rewritten for this repository; `personal-history-basic-v0` at `c37f241b`; `viewer-core-text` has since dropped its `failed` banner case, evidencebook#1554), each with its own `SHA256SUMS`. `scripts/check_vector_index.py` checks every set's
-checksums and case count (18 sets, 486 cases) and that this table lists it; the `company-specs` job of `ci.yml` runs it with the tests. The verifier libraries (`go/`, `python/agent_action_capsule`, `rust/agent-action-capsule`, `ts/src`) stay in agent-action-capsule; the tests and generators here import them.
+checksums and case count (18 sets, 489 cases) and that this table lists it; the `company-specs` job of `ci.yml` runs it with the tests. The verifier libraries (`go/`, `python/agent_action_capsule`, `rust/agent-action-capsule`, `ts/src`) stay in agent-action-capsule; the tests and generators here import them.
 
 | Path | What it is (cases) | Owning spec | Read by |
 |---|---|---|---|
@@ -71,5 +71,5 @@ checksums and case count (18 sets, 486 cases) and that this table lists it; the 
 | `testdata/inference-service-history-v1/` | `inference-service-history/1`, 13 | `spec/inference-service-history-profile-v0.md` §6.2 | `inferencehistory/`, `rust/evidencebook-deal/tests/inference_history_*.rs`, `python/tests/test_inference_service_history_v1_vectors.py` |
 | `testdata/inference-service-history-v2/` | `inference-service-history/2`, 28 | `spec/inference-service-history-profile-v0.md` §6.2 | `inferencehistory/`, `rust/evidencebook-deal/tests/inference_history_*.rs`, `python/tests/test_inference_service_history_v2_vectors.py` |
 | `testdata/inference-service-history-v2-base/` | the `evidence-interop/1` base cases under `/2`, 28 | `spec/inference-service-history-profile-v0.md` §9.6 | `inferencehistory/`, `rust/evidencebook-deal` |
-| `testdata/inference-service-history-v3/` | `inference-service-history/3`, 16 | `spec/inference-service-history-profile-v0.md` §5.2, §8.2, §9.7 | `python/tests/test_inference_service_history_v3_vectors.py` |
+| `testdata/inference-service-history-v3/` | `inference-service-history/3`, 19 | `spec/inference-service-history-profile-v0.md` §5.2, §8.2, §9.7 | `python/tests/test_inference_service_history_v3_vectors.py` |
 | `testdata/adapters-x402/` | the x402 adapter corpus the Outcome test reads, a byte copy of agent-action-capsule `vectors/adapters/x402/` (which stays there); not one of the moved sets | `spec/personal-agent-history-outcome-v0.md` | `personalhistoryoutcome/vectors_test.go` |

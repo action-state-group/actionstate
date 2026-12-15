@@ -37,7 +37,8 @@ SPEC = g.SPEC
 HISTORY_PROFILE = "inference-service-history/3"
 STANDARD = "service_history_example/3"
 DETAILED = "service_history_detail_example/3"
-README = "vectors/inference-service-history-v3/README.md"
+README = "testdata/inference-service-history-v3/README.md"
+WITNESS_READ = "node: witness configuration when each checkpoint was cut"  # §4.1 under /3
 STATUS = ("Conformance vectors for inference-service-history/3 of the informational Inference-Service "
           "History Profile, over evidence-interop/1. Every key is a test key derived from a public seed; "
           "never use one for anything else.")
@@ -48,12 +49,14 @@ ARTIFACT_FAIL = g.STANDARD_PROPS[:g.STANDARD_PROPS.index("artifact_form") + 1]  
 def standard_definition(profile: str = HISTORY_PROFILE) -> dict:
     d = g.standard_definition()
     d.update(profile=profile, name=STANDARD if profile == HISTORY_PROFILE else v2.STANDARD, spec=README)
+    if profile == HISTORY_PROFILE:
+        d["reads"] = [*d["reads"], WITNESS_READ]
     return d
 
 
 def detailed_definition() -> dict:
     d = g.detailed_definition()
-    d.update(profile=HISTORY_PROFILE, name=DETAILED, spec=README)
+    d.update(profile=HISTORY_PROFILE, name=DETAILED, spec=README, reads=[*g.detailed_definition()["reads"], WITNESS_READ])
     return d
 
 
@@ -89,17 +92,19 @@ def receipt(i: int, key: str = "witness", *, cover: int | None = None) -> dict:
     return g.signed({"checkpoint": g.json_digest(cp), "witness": g.PUB[key]}, key)
 
 
-UNCONFIGURED, UNCOVERED = "witness key not configured", "covers no checkpoint of the card"
+UNCONFIGURED, UNCOVERED, UNSIGNED = ("witness key not configured", "covers no checkpoint of the card",
+                                     "signature does not verify")
 
 
 def witness(*, counted: int, not_counted: list[Any], named: Any, carried: bool, last: int = 3) -> dict:
     """§5.2, §8.5 item 3, by hand: what a verifier shows of the receipts, and under ``/3`` the
     statement and the pack string shown where the History carries no receipt. Each of
-    ``not_counted`` is a checkpoint index (a receipt under an unconfigured key) or ``None`` (a
-    receipt beside the envelope that covers no checkpoint of the card)."""
+    ``not_counted`` is a checkpoint index (a receipt under an unconfigured key), ``None`` (a
+    receipt beside the envelope that covers no checkpoint of the card) or ``(index, reason)``."""
     return {"checkpoints": last + 1, "witness_receipts_counted": counted,
-            "witness_receipts_not_counted": [{"checkpoint": i, "reason": UNCONFIGURED if i is not None else UNCOVERED}
-                                             for i in not_counted],
+            "witness_receipts_not_counted": [
+                {"checkpoint": i[0], "reason": i[1]} if isinstance(i, tuple)
+                else {"checkpoint": i, "reason": UNCONFIGURED if i is not None else UNCOVERED} for i in not_counted],
             "witness_named": None if named is ... else named,
             "no_receipt": None if carried else PENDING if named is True else NO_WITNESS}
 
@@ -167,6 +172,21 @@ def cases() -> list[dict]:
                  "card does not hold", ["§5.2", "§8.3", "§9.7"],
                  "constructed: v3-receipt-beside with the receipt over checkpoint 4, past the anchor",
                  wrong, witness(named=True, counted=0, not_counted=[None], carried=True), "history_card_content")
+    forged = copy.deepcopy(pending)
+    forged["witness_receipts"] = [dict(receipt(3), sig="00" * 64)]
+    history_case("mutant-v3-receipt-beside-bad-signature", "A receipt beside the envelope whose signature does "
+                 "not verify: shown not counted", ["§5.2", "§8.3", "§9.7"],
+                 "constructed: v3-receipt-beside with the receipt's signature replaced by zeros",
+                 forged, witness(named=True, counted=0, not_counted=[(3, UNSIGNED)], carried=True),
+                 "history_card_content")
+    repeated = std(True)
+    card_receipt = copy.deepcopy(g.card(3)["history"][1]["receipts"][0])
+    repeated["witness_receipts"] = [receipt(3), receipt(3), card_receipt]
+    history_case("v3-receipts-repeated", "Receipts carried twice beside the envelope and once both there and in "
+                 "the card: each counts once", ["§5.2", "§9.7"],
+                 "constructed: v3-standard-served with checkpoint 3's receipt under the configured key beside it "
+                 "twice, and checkpoint 1's card receipt beside it again",
+                 repeated, witness(named=True, counted=3, not_counted=[3], carried=True))
 
     # --- The Detailed level ----------------------------------------------------------------------
     p1 = g.peer_half("x-1", "2026-10-02T09:00:00Z")
@@ -211,6 +231,16 @@ def cases() -> list[dict]:
     history_case("mutant-v2-witness-named", "A /2 artifact carrying witness_named, a member /2 does not allow",
                  ["§8.2", "§8.3", "§9.7"], "constructed: v2-standard-served with witness_named true",
                  std(True, defn=d2, nonce="requester-1/v2"), g.witness(3), "artifact_form")
+    host = standard_definition(v2.HISTORY_PROFILE)
+    host["members"] = [*host["members"], {
+        "name": "witness_named", "required": True, "reads": ["node: host flag"],
+        "units": [{"where": "witness_named", "unit": "records"}]}]
+    host["reads"] = [*host["reads"], "node: host flag"]
+    hosted = g.artifact(host, g.ANCHOR_N, 3, {"period_counts": counts, "witness_named": {"records": 0}})
+    history_case("v2-host-member-witness-named", "A /2 definition's own member named witness_named: allowed, as /2 "
+                 "reserves no such name", ["§4.1", "§8.2", "§9.7"],
+                 "constructed: v2-standard-served with a host member witness_named, declared",
+                 g.history(host, "requester-1/v2-host", hosted, "2026-10-04T00:00:05Z"), g.witness(3))
     reserved = standard_definition()
     reserved["members"] = [*reserved["members"], {
         "name": "witness_named", "required": False, "reads": ["node: witness configuration"],
@@ -269,7 +299,7 @@ def check_frame(all_cases: list[dict]) -> None:
     for c in all_cases:
         hs = c["inputs"]["histories"] if c["kind"] == "pair" else [c["inputs"]]
         for h in hs:
-            assert h["definition"]["profile"] == (v2.HISTORY_PROFILE if c["id"] == "mutant-v2-witness-named"
+            assert h["definition"]["profile"] == (v2.HISTORY_PROFILE if "v2-" in c["id"]
                                                   else HISTORY_PROFILE), c["id"]
         e = c["expected"]
         if "history_properties" in e:
