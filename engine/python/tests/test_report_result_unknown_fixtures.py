@@ -63,11 +63,11 @@ class ResultDoc(TypedDict):
 EXPECTED = {
     "unknown-claim-result.json": (
         ["SATISFIED", "UNKNOWN"],
-        "b963016e72560f17a34f071c1d79bc5518b3accd607fec0730f6b4574d675547",
+        "3184c3b27845615765e46a0b982c86dc65fb47a16ca69eb6b551f23edeb1211f",
     ),
     "unknown-count-aggregate-result.json": (
         ["SATISFIED", "UNKNOWN", "GAP", "SATISFIED", "UNKNOWN", "INSUFFICIENT"],
-        "b0c78c24c892802357455081224142ad7e4a5d1db82750053c48798ba04f126e",
+        "c4610999d020381840be54ab4bb8e1537b659a5a05c4eb0d8885144e133186d6",
     ),
 }
 

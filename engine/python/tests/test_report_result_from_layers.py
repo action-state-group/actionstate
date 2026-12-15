@@ -269,6 +269,51 @@ def test_gate_unsettled_and_missing_observation_are_not_evaluable():
     assert "layer-5:a2" in layer5["result"]["aggregate"]["buckets"]["not_evaluable"]
 
 
+def _evidence_digests(claim: dict) -> list[str]:
+    return [e["digest"] for e in claim["evidence"]]
+
+
+def test_unknown_claims_cite_the_actions_invocation_digests_on_recomputed_and_judged_layers():
+    # a2 has no `extracted` observation here, so the judged layer meets the no-observation case too.
+    doc = _tally(observations=[o for o in OBSERVATIONS if (o.action_id, o.layer_id) != ("a2", "extracted")])
+    invoked = {c["id"].split(":")[1]: c for c in _layer(doc, "invoked")["result"]["claims"]}
+    # The invocation claim's own citation: executions file, row digest, capsule_id when a digest.
+    assert _evidence_digests(invoked["a2"])[0] == EXECUTIONS
+    assert len(_evidence_digests(invoked["a2"])) == 2
+    # Gate unsettled (a4 on judged `extracted`, recomputed `obeyed`) and no observation
+    # (a2 on judged `extracted`, a2 on recomputed `layer-5`): all four cite the action's digests.
+    cases = [("extracted", "a4"), ("extracted", "a2"), ("obeyed", "a4"), ("layer-5", "a2")]
+    for layer_id, action_id in cases:
+        claims = {c["id"]: c for c in _layer(doc, layer_id)["result"]["claims"]}
+        claim = claims[f"{layer_id}:{action_id}"]
+        assert claim["sufficiency"] == "UNKNOWN", (layer_id, action_id)
+        action_digests = _evidence_digests(invoked[action_id])
+        expected = ([JUDGE_PIN] if layer_id == "extracted" else []) + action_digests
+        assert _evidence_digests(claim) == expected, (layer_id, action_id)
+        assert claim["presentation"]["summary"] != "no observation was recorded for this action at this layer"
+
+
+def test_unknown_claim_summary_does_not_say_a_record_was_looked_for():
+    claims = {c["id"]: c for c in _layer(_tally(), "layer-5")["result"]["claims"]}
+    assert claims["layer-5:a2"]["presentation"]["summary"] == "this run has no observation for this action at this layer"
+
+
+def test_unknown_claim_evidence_leaves_the_counts_unchanged():
+    layer5 = _layer(_tally(), "layer-5")
+    assert layer5["result"]["aggregate"]["coverage"]["unknown_count"] == 2
+    assert layer5["result"]["aggregate"]["buckets"]["not_evaluable"] == ["layer-5:a2", "layer-5:a4"]
+
+
+@pytest.mark.parametrize("layer_id", ["extracted", "layer-5"])
+def test_observation_without_evidence_is_refused_even_on_a_judged_layer(layer_id):
+    # The judge pin names the judge, not the action: a `met` must not rest on it alone.
+    bare = LayerObservation("a1", layer_id, "self-attested", "SATISFIED", "met", ())
+    observations = [o for o in OBSERVATIONS if not (o.action_id == "a1" and o.layer_id == layer_id)] + [bare]
+    with pytest.raises(ResultError, match="cites no evidence") as exc:
+        _tally(observations=observations)
+    assert exc.value.reason == INVALID_LAYER_TALLY
+
+
 def test_observed_but_unsettled_is_not_evaluable_not_pass_not_exclusion():
     layer4 = _layer(_tally(), "layer-4")
     # a1 was observed and not settled; a4's gate (obeyed) was itself unsettled.

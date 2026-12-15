@@ -30,7 +30,12 @@ never becomes a claim, it is only counted). Where the gate is
 ``not_evaluable``, whether the layer applied is itself unsettled, so the
 action is ``not_evaluable`` here too. An action that reaches a layer with
 no observation is ``not_evaluable`` with sufficiency ``UNKNOWN``: no
-observed check is never a ``met``.
+observed check is never a ``met``. Such a claim, and one whose gate is unsettled, cites
+the digests of the action's invocation claim (a judged layer's pin first): the executions
+file, the action's row and its ``capsule_id`` when that is a digest. They show the action is
+in the run and the run holds no observation for it at this layer; the engine does not search
+for observations (the caller reads them off sealed records), so they never say a record was
+looked for and not found, which is GAP. An observation that cites no evidence is refused.
 
 Grades: a layer whose population is a party's own report is configured
 ``self_reported``, and every claim on it is ``self-attested`` -- the count
@@ -407,8 +412,15 @@ def _invocation_claims(
     return claims
 
 
-def _unknown_claim(spec: LayerSpec, action_id: str, contract_ref: str, summary: str) -> Claim:
-    evidence = (DigestRef(digest=spec.judge_pin),) if spec.judge_pin is not None else ()
+def _unknown_claim(
+    spec: LayerSpec, action_id: str, contract_ref: str, summary: str, action_evidence: tuple[DigestRef, ...]
+) -> Claim:
+    """An UNKNOWN claim cites the digests of the action's invocation claim: the executions
+    file, the action's row and its capsule_id when that is a digest. They show the action is in
+    the run and the run holds no observation for it at this layer; the engine never searches for
+    an observation (the caller reads them off sealed records), so they do not say a record was
+    looked for and not found, which is GAP. A judged layer's pin comes first."""
+    pin = (DigestRef(digest=spec.judge_pin),) if spec.judge_pin is not None else ()
     return Claim(
         id=f"{spec.layer_id}:{action_id}",
         contract_ref=contract_ref,
@@ -417,13 +429,17 @@ def _unknown_claim(spec: LayerSpec, action_id: str, contract_ref: str, summary: 
         grade="self-attested",
         sufficiency="UNKNOWN",
         verdict="not_evaluable",
-        evidence=evidence,
+        evidence=pin + action_evidence,
         proofs=(),
         presentation=AnalysisCarrier(status="UNKNOWN", summary=summary),
     )
 
 
 def _observed_claim(spec: LayerSpec, obs: LayerObservation, contract_ref: str) -> Claim:
+    if not obs.evidence:
+        # A judge pin names the judge, not the action: without a record of the action's own the
+        # claim would rest on nothing the action produced.
+        raise _tally_error(f"observation for {obs.layer_id}:{obs.action_id} cites no evidence")
     digests = ((spec.judge_pin,) if spec.judge_pin is not None else ()) + obs.evidence
     evidence = tuple(DigestRef(digest=d) for d in digests)
     if obs.sufficiency == "SATISFIED":
@@ -542,10 +558,20 @@ def build_layer_tally(
                 if obs is not None:
                     raise _tally_error(f"{pair} is observed, but whether its gate layer {spec.gate!r} applied is unsettled")
                 claim = _unknown_claim(
-                    spec, action_id, contract_ref, f"whether this layer applied is unsettled: layer {spec.gate} did not settle"
+                    spec,
+                    action_id,
+                    contract_ref,
+                    f"whether this layer applied is unsettled: layer {spec.gate} did not settle",
+                    invocation_claims[action_id].evidence,
                 )
             elif obs is None:
-                claim = _unknown_claim(spec, action_id, contract_ref, "no observation was recorded for this action at this layer")
+                claim = _unknown_claim(
+                    spec,
+                    action_id,
+                    contract_ref,
+                    "this run has no observation for this action at this layer",
+                    invocation_claims[action_id].evidence,
+                )
             else:
                 claim = _observed_claim(spec, obs, contract_ref)
             outcome[action_id][spec.layer_id] = claim.verdict

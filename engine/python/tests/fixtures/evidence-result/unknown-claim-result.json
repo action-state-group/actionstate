@@ -50,7 +50,12 @@
     },
     {
       "contract_ref": "ec:example-org-unknown-sufficiency:2026-10-04@1",
-      "evidence": [],
+      "evidence": [
+        {
+          "digest": "dbbd752d7fb177598a3f65209a892a07267de32965bff9d226f7adefab0f5d1e",
+          "digest_alg": "SHA-256"
+        }
+      ],
       "grade": "self-attested",
       "id": "claim-2",
       "presentation": {

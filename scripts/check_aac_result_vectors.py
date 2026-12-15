@@ -52,15 +52,8 @@ PRODUCED = {
     ],
 }
 
-# Committed outputs AAC's head refuses today, owned by ISSUE: the engine writes a claim with an
-# empty `evidence` list, which AAC's head schema rejects (neg-claim-evidence-empty).
-KNOWN_PRODUCED_DRIFT = {
-    "engine": {
-        "engine/python/tests/fixtures/evidence-result/unknown-claim-result.json",
-        "engine/python/tests/fixtures/evidence-result/unknown-count-aggregate-result.json",
-    },
-    "judge": set(),
-}
+# Committed outputs AAC's head refuses today, owned by ISSUE (none).
+KNOWN_PRODUCED_DRIFT = {"engine": set(), "judge": set()}
 
 # Disagreements between a producer's vendored schema and AAC's head, removed by refreshing the
 # vendored copy (ISSUE below). Keys are producer names; values are vector file names.
