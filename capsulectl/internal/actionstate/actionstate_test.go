@@ -181,6 +181,7 @@ func TestCheckComparison(t *testing.T) {
 		"pack digest": func(c *comparison) { c.Pack.DefinitionDigest = strings.Repeat("0", 64) },
 		"platform":    func(c *comparison) { c.Platform.DisplayName = "" },
 		"upper id":    func(c *comparison) { c.Platform.ID = "Example" },
+		"newline":     func(c *comparison) { c.Platform.DisplayName = "X\nSealed record abc" },
 		"envelope":    func(c *comparison) { c.BaselineEnvelopeSHA256 = strings.Repeat("0", 64) },
 		"dropped row": func(c *comparison) { c.Rows = c.Rows[1:] },
 		"reordered":   func(c *comparison) { c.Rows[0], c.Rows[1] = c.Rows[1], c.Rows[0] },
@@ -358,4 +359,59 @@ func TestDoctorReportsEachMissingPiece(t *testing.T) {
 		extra = extra || i.Code == "skill-extra-copy"
 	}
 	assert.True(t, extra)
+}
+
+func TestStrictDecodeRefusesAliasesAndTrailingText(t *testing.T) {
+	var c comparison
+	good, err := json.Marshal(syntheticComparison(t, strings.Repeat("a", 64)))
+	require.NoError(t, err)
+	require.NoError(t, strictDecode(good, &c))
+	assert.Error(t, strictDecode(append(append([]byte{}, good...), ']'), &c), "trailing bracket")
+	assert.Error(t, strictDecode(append(append([]byte{}, good...), good...), &c), "second value")
+	alias := strings.Replace(string(good), `{"schema"`, `{"SCHEMA":"x","schema"`, 1)
+	assert.Error(t, strictDecode([]byte(alias), &c), "an alias of a key")
+}
+
+func TestCommittedEnvelopeMustHoldNoPlaintext(t *testing.T) {
+	_, err := decodeEnvelope(syntheticEnvelope(t), true)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "plaintext")
+}
+
+func TestCommitEnvelopeKeepsOpeningsPrivateAndWritesNothingOnRefusal(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "envelope.json")
+	require.NoError(t, os.WriteFile(src, syntheticEnvelope(t), 0o600))
+	out := filepath.Join(dir, "out")
+	require.NoError(t, os.MkdirAll(out, 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(out, "envelope.openings.json"), []byte("old"), 0o600))
+	_, err := run(t, "rules", "commit-envelope", "--envelope", src, "--out-dir", out)
+	require.Error(t, err)
+	_, serr := os.Stat(filepath.Join(out, "envelope.json"))
+	assert.True(t, os.IsNotExist(serr), "no envelope is left beside openings that do not open it")
+	require.NoError(t, os.Remove(filepath.Join(out, "envelope.openings.json")))
+	_, err = run(t, "rules", "commit-envelope", "--envelope", src, "--out-dir", out)
+	require.NoError(t, err)
+	info, err := os.Stat(filepath.Join(out, "envelope.openings.json"))
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+}
+
+func TestJSONHasStringMatchesValuesNotText(t *testing.T) {
+	assert.True(t, jsonHasString([]byte(`{"a":{"spec_version":"k"}}`), "k"))
+	assert.False(t, jsonHasString([]byte(`{"platform":"about k here"}`), "k"))
+	assert.False(t, jsonHasString([]byte(`{"k":1}`), "k"), "a key is not a value")
+	assert.False(t, jsonHasString([]byte(`not json k`), "k"))
+}
+
+func TestCheckRulesMatch(t *testing.T) {
+	packs, err := LoadPacks()
+	require.NoError(t, err)
+	cmp := syntheticComparison(t, strings.Repeat("a", 64))
+	require.NoError(t, checkRulesMatch(cmp, packs.Buyer))
+	cmp.Rows[0].ActionState.Disposition = "x"
+	assert.Error(t, checkRulesMatch(cmp, packs.Buyer))
+	cmp = syntheticComparison(t, strings.Repeat("a", 64))
+	cmp.Pack.DefinitionDigest = strings.Repeat("0", 64)
+	assert.Error(t, checkRulesMatch(cmp, packs.Buyer))
 }

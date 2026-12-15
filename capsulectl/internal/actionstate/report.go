@@ -129,6 +129,24 @@ func reportCommand() *cobra.Command {
 	return cmd
 }
 
+// checkRulesMatch is checkComparison's pack part, for a report: the same pack,
+// and each row the pack's own rule with its disposition and mechanism.
+func checkRulesMatch(cmp comparison, p pack.Pack) error {
+	if cmp.Pack.PackID != p.ID || cmp.Pack.DefinitionDigest != p.DefinitionDigest {
+		return fmt.Errorf("it names the pack %s %s, not %s %s", cmp.Pack.PackID, cmp.Pack.DefinitionDigest, p.ID, p.DefinitionDigest)
+	}
+	if len(cmp.Rows) != len(p.Rules) {
+		return fmt.Errorf("it has %d rows, the pack has %d", len(cmp.Rows), len(p.Rules))
+	}
+	for i, row := range cmp.Rows {
+		rule := p.Rules[i]
+		if row.RuleID != rule.ID || row.ActionState.Disposition != rule.DefaultDisposition || row.ActionState.Assurance != string(rule.Implementation()) {
+			return fmt.Errorf("row %d is not the pack's rule %s", i+1, rule.ID)
+		}
+	}
+	return nil
+}
+
 func runReport(c *cobra.Command, _ []string) error {
 	from, _ := c.Flags().GetString("from")
 	outDir, _ := c.Flags().GetString("out-dir")
@@ -167,8 +185,13 @@ func runReport(c *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
-	if len(cmp.Rows) != len(packs.Buyer.Rules) {
-		return cli.InputError("the comparison in " + from + " does not match the installed rules")
+	if err = checkRulesMatch(cmp, packs.Buyer); err != nil {
+		return cli.InputError("the comparison in " + from + " does not match the installed rules: " + err.Error())
+	}
+	if ok, rerr := recordNames(c.Context(), prof, sealed.CapsuleID, cmp.BaselineEnvelopeSHA256); rerr != nil {
+		return rerr
+	} else if !ok {
+		return cli.InputError("the record " + sealed.CapsuleID + " in " + prof.Name + " is not this comparison's")
 	}
 	limits, err := spendingLimitsLine(packs.Buyer)
 	if err != nil {
@@ -217,7 +240,7 @@ func runReport(c *cobra.Command, _ []string) error {
 // --json, the same as members with the closing message as `say`.
 func writeReady(c *cobra.Command, res map[string]any, dir, suffix, message string) error {
 	path := filepath.Join(dir, "ready"+suffix+".md")
-	if err := writeNew(path, []byte(message)); err != nil {
+	if err := writeNew(path, []byte(message), 0o644); err != nil {
 		return err
 	}
 	res["ready_md"], res["say"] = path, strings.TrimRight(message, "\n")

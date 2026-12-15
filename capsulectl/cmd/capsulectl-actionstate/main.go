@@ -20,7 +20,7 @@ func main() {
 	// `guard check` answers as capsule-engine's command does: a failure is one
 	// stderr line, exit 2, and nothing on stdout, so it does not go through
 	// cli.Run, which prints an error object there.
-	if len(os.Args) > 2 && (os.Args[1] == "guard" && os.Args[2] == "check" || os.Args[1] == "check") {
+	if len(os.Args) > 1 && os.Args[1] == "check" || len(os.Args) > 2 && os.Args[1] == "guard" && os.Args[2] == "check" {
 		run := check.Check
 		args := os.Args[2:]
 		if os.Args[1] == "guard" {

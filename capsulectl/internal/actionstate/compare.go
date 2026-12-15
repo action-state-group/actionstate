@@ -8,11 +8,14 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/action-state-group/capsule-cli/cli"
 	"github.com/action-state-group/capsule-engine/go/pack"
@@ -93,8 +96,38 @@ func strictDecode(raw []byte, v any) error {
 	if err := dec.Decode(v); err != nil {
 		return err
 	}
-	if dec.More() {
-		return fmt.Errorf("more than one JSON value")
+	if err := dec.Decode(&struct{}{}); err != io.EOF {
+		return fmt.Errorf("more than one JSON value, or trailing text")
+	}
+	// The struct match is case-insensitive and keeps the last duplicate, but the
+	// sealed payload is the file's own object: refuse a file whose object differs
+	// from what the struct read from it.
+	if err := sameObject(raw, v); err != nil {
+		return err
+	}
+	return nil
+}
+
+// sameObject refuses a document whose keys the struct matched by another
+// letter case or by a repeated key: what was checked must be what is sealed.
+func sameObject(raw []byte, v any) error {
+	back, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	var a, b any
+	for _, p := range []struct {
+		src []byte
+		dst *any
+	}{{raw, &a}, {back, &b}} {
+		d := json.NewDecoder(bytes.NewReader(p.src))
+		d.UseNumber()
+		if err := d.Decode(p.dst); err != nil {
+			return err
+		}
+	}
+	if !reflect.DeepEqual(a, b) {
+		return fmt.Errorf("a key repeats, differs in letter case, or holds a value the format does not")
 	}
 	return nil
 }
@@ -147,6 +180,11 @@ func checkComparison(cmp comparison, p pack.Pack, env map[string]any, envelopeSH
 	}
 	if strings.TrimSpace(cmp.Platform.ID) == "" || strings.TrimSpace(cmp.Platform.DisplayName) == "" {
 		return bad("names no platform id and display_name")
+	}
+	for _, r := range cmp.Platform.ID + cmp.Platform.DisplayName {
+		if unicode.IsControl(r) {
+			return bad("platform names hold a control character")
+		}
 	}
 	if cmp.Platform.ID != strings.ToLower(cmp.Platform.ID) {
 		return bad("platform.id is not lowercase")
@@ -334,7 +372,7 @@ func rulesCompareCommand() *cobra.Command {
 				return err
 			}
 			for name, data := range map[string][]byte{"table.md": []byte(table), "comparison.json": cmpRaw, "envelope.json": envRaw, sealedFile: sealed} {
-				if err = writeNew(filepath.Join(outDir, name), data); err != nil {
+				if err = writeNew(filepath.Join(outDir, name), data, 0o644); err != nil {
 					return err
 				}
 			}

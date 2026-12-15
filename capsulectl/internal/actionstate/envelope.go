@@ -9,9 +9,11 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/capsule-cli/cli"
@@ -51,6 +53,9 @@ func decodeEnvelope(raw []byte, committed bool) (map[string]any, error) {
 	if err := dec.Decode(&env); err != nil || env == nil {
 		return nil, cli.InputError("the envelope is not a JSON object")
 	}
+	if err := dec.Decode(&struct{}{}); err != io.EOF {
+		return nil, cli.InputError("the envelope holds more than one JSON value, or trailing text")
+	}
 	if env["schema"] != envelopeSchema {
 		return nil, cli.InputError("the envelope's schema is not " + envelopeSchema)
 	}
@@ -71,10 +76,46 @@ func decodeEnvelope(raw []byte, committed bool) (map[string]any, error) {
 			return nil, cli.InputError("action class " + name + " has no valid evidence basis")
 		}
 	}
+	if committed {
+		if err := checkCommitted(env); err != nil {
+			return nil, err
+		}
+	}
 	if len(classes) != len(actionClasses) {
 		return nil, cli.InputError("the envelope states an action class that is not one of the eighteen")
 	}
 	return env, nil
+}
+
+// checkCommitted refuses a "committed" envelope that still holds plaintext
+// detail or an evidence object without a well-formed commitment.
+func checkCommitted(v any) error {
+	switch x := v.(type) {
+	case map[string]any:
+		if _, isEvidence := x["basis"]; isEvidence {
+			if _, plain := x["detail"]; plain {
+				return cli.InputError("the envelope still holds a plaintext detail: run `rules commit-envelope` and use its file")
+			}
+			d, _ := x["detail_commitment"].(string)
+			if x["commit_alg"] != commitAlg || len(d) != 64 || strings.Trim(d, "0123456789abcdef") != "" {
+				if _, has := x["detail_commitment"]; has || x["commit_alg"] != nil {
+					return cli.InputError("the envelope has a detail_commitment that is not a " + commitAlg + " digest")
+				}
+			}
+		}
+		for _, e := range x {
+			if err := checkCommitted(e); err != nil {
+				return err
+			}
+		}
+	case []any:
+		for _, e := range x {
+			if err := checkCommitted(e); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 const commitAlg = "sha256-jcs-nonce256"
@@ -138,8 +179,8 @@ func marshalFile(v any) ([]byte, error) {
 }
 
 // writeNew writes data to a new file, refusing one that exists.
-func writeNew(path string, data []byte) error {
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+func writeNew(path string, data []byte, perm os.FileMode) error {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, perm)
 	if err != nil {
 		if errors.Is(err, os.ErrExist) {
 			return cli.InputError(path + " already exists: it was left as it is")
@@ -188,10 +229,18 @@ func rulesCommitEnvelopeCommand() *cobra.Command {
 				return err
 			}
 			envPath, openPath := filepath.Join(dir, "envelope.json"), filepath.Join(dir, "envelope.openings.json")
-			if err = writeNew(envPath, committed); err != nil {
+			// Both targets are checked first, so a refusal leaves nothing half written.
+			for _, p := range []string{envPath, openPath} {
+				if _, serr := os.Lstat(p); serr == nil {
+					return cli.InputError(p + " already exists: it was left as it is")
+				}
+			}
+			if err = writeNew(envPath, committed, 0o644); err != nil {
 				return err
 			}
-			if err = writeNew(openPath, opened); err != nil {
+			// The openings hold the plaintext and nonces: owner only.
+			if err = writeNew(openPath, opened, 0o600); err != nil {
+				_ = os.Remove(envPath)
 				return err
 			}
 			sum := sha256.Sum256(committed)

@@ -163,13 +163,21 @@ func installPresentations(c *cobra.Command, dir string) error {
 	var out []installedFile
 	for name, data := range files {
 		path := filepath.Join(dir, name)
-		if have, rerr := os.ReadFile(path); rerr == nil && string(have) != string(data) {
-			if err = os.Remove(path); err != nil {
-				return err
+		have, rerr := os.ReadFile(path)
+		switch {
+		case rerr == nil && string(have) == string(data):
+			// already installed
+		case rerr == nil || errors.Is(rerr, os.ErrNotExist):
+			if rerr == nil {
+				if err = os.Remove(path); err != nil {
+					return err
+				}
 			}
-		}
-		if err = cli.AtomicFile(path, data, false); err != nil && !errors.Is(err, os.ErrExist) {
-			return fmt.Errorf("write %s: %w", path, err)
+			if err = cli.AtomicFile(path, data, false); err != nil {
+				return fmt.Errorf("write %s: %w", path, err)
+			}
+		default:
+			return fmt.Errorf("read %s: %w", path, rerr)
 		}
 		out = append(out, installedFile{Path: path, SHA256: sha256Hex(data), Installed: true})
 	}
