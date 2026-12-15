@@ -316,7 +316,8 @@ def test_a_hosted_sellers_opened_page_says_it_includes_sample_deals_and_shows_no
     text = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", re.search(r"<body>(.*)</body>", dom, re.S).group(1)
                                          .split("<script", 1)[0])).split())
     assert "Outcome counts not shown: this history includes sample deals." in text, text
-    assert re.search(r"10 sample deals", text) and "not counted above" not in text
+    # the viewer words the count by release (0.33 "10 sample deals", 0.40.0 a "10 Sample deals" figure): the count is what is pinned
+    assert re.search(r"10 sample deals", text, re.I) and "not counted above" not in text
     assert "Deals counted" not in text and "11 deals" not in text and "Disputes received" not in text
 
 
