@@ -33,9 +33,24 @@ import {
   stripMarks,
 } from "./history-marks.js";
 import { DEALING_WORDING } from "./dealing-wording.js";
-import { amountText, bandFloorText, grouped } from "./amount-format.js";
-// The package exports this entry (`@action-state-group/capsule-viewer/history-view`): `amountText` stays importable from it.
-export { amountText };
+import {
+  amountText as amountTextOf,
+  bandFloorText,
+  grouped,
+} from "./amount-format.generated.js";
+
+/**
+ * An amount in words (#844): the one exact form, "1,500 sat" (a whole sat in sat, else msat; any other asset as its
+ * decimal and code). The formatter itself is generated from go/receipt/amount-format.js, one source with the receipt's; this
+ * entry keeps the object signature the package has always exported (`@action-state-group/capsule-viewer/history-view`).
+ */
+export function amountText(a: {
+  readonly value: string;
+  readonly code: string;
+  readonly scale: number;
+}): string {
+  return amountTextOf(a.value, a.code, a.scale);
+}
 import { dealResult, type DealResultOf } from "./history-deal-result.js";
 import { HISTORY_TOKENS_CSS } from "./history-view-tokens.generated.js";
 import { ballShapes, sealShapes } from "./seal-shapes.js";

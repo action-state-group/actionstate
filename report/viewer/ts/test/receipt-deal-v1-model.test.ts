@@ -149,7 +149,7 @@ describe("the ARD run's ruled deal, the holder's keep copy on a page", () => {
     expect(steps).toEqual([
       ["agree", "Deal agreed"],
       // One timeline across the books, the payment step among the others in causal order (#682; it was its own part, #448).
-      ["settle", "Payment recorded as settled: 1,000 msat ·\u00a01 sat"],
+      ["settle", "Payment recorded as settled: 1 sat"],
       [
         "statement",
         "You said delivery was not met and payment as agreed was met",
@@ -268,14 +268,12 @@ describe("the ARD run's ruled deal, the holder's keep copy on a page", () => {
 
   it("says each amount once, in its recorded asset", async () => {
     const root = await page(ruledBundle(), ruledReport());
-    // The recorded unit first, the other beside it in grey (D2); never summed or converted across legs.
+    // The one exact form (#844), with no second unit beside it; never summed or converted across legs.
     expect(
       root.querySelector('[data-tile="amount"] .cv-rcpt-card__value')
         ?.textContent,
-    ).toBe("1,000 msat ·\u00a01 sat");
-    expect(
-      root.querySelector('[data-tile="amount"] .cv-rcpt-unit')?.textContent,
     ).toBe("1 sat");
+    expect(root.querySelector('[data-tile="amount"] .cv-rcpt-unit')).toBeNull();
   });
 
   it("a forged book pair under a bundle record's Capsule id is refused", async () => {

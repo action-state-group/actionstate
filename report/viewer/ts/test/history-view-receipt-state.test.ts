@@ -48,7 +48,7 @@ describe("#764: the payment says test money from the rail its settle record name
   it("the simulated rail marks the payment tile itself, once, and draws no banner", async () => {
     const root = await editedDealPage(run("alder-clean"), setRail("simulated"));
     const tile = text(root.querySelector('[data-tile="amount"]'));
-    expect(tile).toContain("2,000 msat");
+    expect(tile).toContain("2 sat");
     expect(tile).toContain("Recorded as settled");
     expect(tile).toContain("test money");
     expect(text(root).match(/test money/gu)).toHaveLength(1);

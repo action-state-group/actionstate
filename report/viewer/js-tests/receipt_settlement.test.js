@@ -86,7 +86,7 @@ describe("the settlement line (#383)", () => {
   it("passes the proof when the runtime answers PASS for every leg", async () => {
     const { state, text } = await draw("keep", { legs: TWO, preimages: BOTH });
     expect(state).toBe("proof");
-    expect(text).toBe("Payment: settled on Lightning; this page checked its proof against its invoice. Size: $10 – $99.");
+    expect(text).toBe("Payment: settled on Lightning; this page checked its proof against its invoice. Size: $10 tier.");
   });
 
   it("says the proof did not match when any leg's check answers FAIL", async () => {
@@ -140,7 +140,7 @@ describe("the settlement line (#383)", () => {
 
   it("names x402 and another rail without checking either", async () => {
     const x402 = { "290b1db4": leg({ ref: { type: "x402.tx", value: "0xabc" } }) };
-    expect((await draw("keep", { legs: x402 })).text).toBe("Payment: recorded as settled on x402; this page does not check the on-chain record. Size: $10 – $99.");
+    expect((await draw("keep", { legs: x402 })).text).toBe("Payment: recorded as settled on x402; this page does not check the on-chain record. Size: $10 tier.");
     const mixed = { ...x402, "3ad3f14b": leg() };
     const other = await draw("keep", { legs: mixed });
     expect(other.state).toBe("other");
@@ -225,7 +225,7 @@ describe("the settlement line (#383)", () => {
     it("draws the settlement line on the seller copy, and its payment lines agree with it", async () => {
       const proof = await sellerLines({ legs: SALE, preimages: { "8690c43a": PREIMAGE } });
       expect(proof.model.receipt.settlement.state).toBe("proof");
-      expect(proof.line.textContent).toBe("Payment: settled on Lightning; this page checked its proof against its invoice. Size: $1,000 – $9,999.");
+      expect(proof.line.textContent).toBe("Payment: settled on Lightning; this page checked its proof against its invoice. Size: $1,000 tier.");
       expect(proof.headline).toBe("Payment: Settled on Lightning; this page checked its proof against its invoice");
       expect(proof.note).toBe("This copy carries a payment record: the payment line at the top says how it settled and what this page checked. Evidence the seller's agent recorded is listed with its source; this page does not check what it says.");
       expect(proof.legRow).toBe("recorded");
@@ -237,7 +237,7 @@ describe("the settlement line (#383)", () => {
     it("names USDC on Base in the seller copy's size band", async () => {
       const sale = { "8690c43a": leg({ ref: { type: "x402.tx", value: "0xabc" }, received: money("6270000", BASE_USDC, 6), fee: money("0", BASE_USDC, 6) }) };
       const got = await sellerLines({ legs: sale });
-      expect(got.line.textContent).toBe("Payment: recorded as settled on x402; this page does not check the on-chain record. Size: 1 to under 10 USDC.");
+      expect(got.line.textContent).toBe("Payment: recorded as settled on x402; this page does not check the on-chain record. Size: 1 USDC tier.");
     });
 
     it("follows each state of the line in its headline", async () => {
@@ -286,19 +286,19 @@ describe("the settlement line (#383)", () => {
   describe("the size band (ruling u94)", () => {
     const band = async (legs) => (await draw("keep", { legs })).text.replace(/^.*?\.(?= Size|$)/, "");
     it("sums the legs into one band", async () => {
-      expect(await band(TWO)).toBe(" Size: $10 – $99.");
-      expect(await band({ "290b1db4": leg({ received: money("950"), fee: money("0") }) })).toBe(" Size: under $10.");
-      expect(await band({ "290b1db4": leg({ received: money("123456789"), fee: money("0") }) })).toBe(" Size: $1,000,000 – $9,999,999.");
+      expect(await band(TWO)).toBe(" Size: $10 tier.");
+      expect(await band({ "290b1db4": leg({ received: money("950"), fee: money("0") }) })).toBe(" Size: $1 tier.");
+      expect(await band({ "290b1db4": leg({ received: money("123456789"), fee: money("0") }) })).toBe(" Size: $1,000,000 tier.");
     });
     it("names Bitcoin by its CAIP-19 id as BTC, in its own units", async () => {
       const sats = { "290b1db4": leg({ received: money("995", BTC, 11), fee: money("5", BTC, 11) }) };
-      expect(await band(sats)).toBe(" Size: 0.00000001 to under 0.0000001 BTC.");
+      expect(await band(sats)).toBe(" Size: 1 sat tier.");
     });
     it("names USDC on Base, and leaves an asset it does not know by its id", async () => {
       const usdc = (code) => ({ "290b1db4": leg({ received: money("6270000", code, 6), fee: money("0", code, 6) }) });
-      expect(await band(usdc(BASE_USDC))).toBe(" Size: 1 to under 10 USDC.");
+      expect(await band(usdc(BASE_USDC))).toBe(" Size: 1 USDC tier.");
       // A testnet's token is not named: a bare "USDC" would read as real money.
-      expect(await band(usdc(SEPOLIA_USDC))).toBe(` Size: 1 to under 10 ${SEPOLIA_USDC}.`);
+      expect(await band(usdc(SEPOLIA_USDC))).toBe(` Size: 1 ${SEPOLIA_USDC} tier.`);
     });
     it("draws no band for a zero sum, no amount, mixed currencies or a value that is not a whole number", async () => {
       const cases = [
@@ -331,7 +331,7 @@ describe("the settlement line (#383)", () => {
       const legs = { "3ad3f14b": leg() };
       const { state, text } = await draw("counterparty", { audience: "counterparty", legs, preimages: { "3ad3f14b": PREIMAGE } });
       expect(state).toBe("proof");
-      expect(text).toBe("Payment: settled on Lightning; this page checked its proof against its invoice. Size: $10 – $99.");
+      expect(text).toBe("Payment: settled on Lightning; this page checked its proof against its invoice. Size: $10 tier.");
     });
   });
 
@@ -388,7 +388,7 @@ describe("the settlement line (#383)", () => {
       const got = await bilateral({ pick, legs: sale, preimage: PREIMAGE });
       expect(got.settlement.state).toBe("proof");
       expect(got.lines).toBe(1);
-      expect(got.line.textContent).toBe("Payment: settled on Lightning; this page checked its proof against its invoice. Size: $1,000 – $9,999.");
+      expect(got.line.textContent).toBe("Payment: settled on Lightning; this page checked its proof against its invoice. Size: $1,000 tier.");
       expect(got.headline).toBe("Payment: Settled on Lightning; this page checked its proof against its invoice");
       expect(got.note).toMatch(/^This copy carries a payment record:/);
       expect(got.legRow).toBe("recorded");

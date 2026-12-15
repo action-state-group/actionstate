@@ -468,16 +468,12 @@ describe("the tiles and the badges", () => {
     q(host.L0, `[data-trust-row="${key}"]`)?.getAttribute("data-check-state") ??
     null;
 
-  it("the amount the holder's own payment record states, once, in its recorded unit with the other beside it in grey (D2)", async () => {
+  it("the amount the holder's own payment record states, once, in the one exact form, 2 sat (#844)", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep));
     const received = tile(host, "amount");
     expect(q(received, ".cv-rcpt-card__label").textContent).toBe("Received");
-    expect(q(received, ".cv-rcpt-card__value").textContent).toBe(
-      "2,000 msat ·\u00a02 sats",
-    );
-    expect(q(received, ".cv-rcpt-card__value .cv-rcpt-unit").textContent).toBe(
-      "2 sats",
-    );
+    expect(q(received, ".cv-rcpt-card__value").textContent).toBe("2 sat");
+    expect(q(received, ".cv-rcpt-card__value .cv-rcpt-unit")).toBeNull();
     expect(q(received, ".cv-rcpt-card__note").textContent).toBe(
       "Recorded as received",
     );
@@ -1036,7 +1032,7 @@ describe("what happened, step by step", () => {
     ]);
     expect(steps.map((s) => q(s, ".cv-rcpt-step__title").textContent)).toEqual([
       "Deal agreed",
-      "Payment recorded as received: 2,000 msat ·\u00a02 sats",
+      "Payment recorded as received: 2 sat",
       "Recorded as done: delivered",
       "You said delivery and payment as agreed were met",
       "Said delivery and payment as agreed were met",
@@ -1348,7 +1344,7 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
       expect(
         q(host.L0, '[data-step-kind="settle"] .cv-rcpt-step__title')
           .textContent,
-      ).toBe(`Payment recorded as ${status}: 2,000 msat ·\u00a02 sats`);
+      ).toBe(`Payment recorded as ${status}: 2 sat`);
       expect(
         q(host.L0, '[data-tile="amount"] .cv-rcpt-card__label').textContent,
       ).toBe("Received");
@@ -3016,16 +3012,12 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
     }
   });
 
-  it("D2: the recorded unit first, the other unit beside it in grey; a fiat amount has none, and no leg is summed", async () => {
-    const msat = await draw(bundleOf(SELLER, asKeep));
-    const value = q(msat.host.L0, '[data-tile="amount"] .cv-rcpt-card__value');
-    expect(value.textContent).toBe("2,000 msat ·\u00a02 sats");
-    expect(
-      value.querySelector(".cv-rcpt-unit").classList.contains("cv-muted"),
-    ).toBe(true);
-    expect(value.querySelector("[data-fmt=amount]").textContent).toBe(
-      "2,000 msat",
-    );
+  it("D2 as ruled in #844: one exact form, no second unit beside it; a fiat amount is as recorded, and no leg is summed", async () => {
+    const sat = await draw(bundleOf(SELLER, asKeep));
+    const value = q(sat.host.L0, '[data-tile="amount"] .cv-rcpt-card__value');
+    expect(value.textContent).toBe("2 sat");
+    expect(value.querySelector(".cv-rcpt-unit")).toBeNull();
+    expect(value.querySelector("[data-fmt=amount]").textContent).toBe("2 sat");
     const fiat = await draw(BUYER_PAID(), { assurance: BUYER_OFFER() });
     expect(q(fiat.host.L0, '[data-tile="amount"] .cv-rcpt-unit')).toBeNull();
   });

@@ -12,7 +12,7 @@
  * different digest. This module draws and checks the card's own counting
  * rules; it does not verify a signature or a checkpoint.
  */
-import { bandFloorText } from "./amount-format.js";
+import { bandFloorText } from "./amount-format.generated.js";
 import {
   decodeStrictJson,
   jcs,

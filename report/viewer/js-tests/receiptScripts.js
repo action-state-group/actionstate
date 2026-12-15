@@ -341,3 +341,26 @@ export function v1Extension(report, sealed = "rep-1") {
   }
   return { sealed_report: sealed, book: { agreement: {}, relied_on } };
 }
+
+/**
+ * The one named exception to the frozen twin (capsule-viewer#844, Sherlock2's ruling): the twin says every bitcoin
+ * amount in msat ("1,000 msat"), the receipt now says "1 sat" for a whole sat and msat otherwise. Both sides are read with
+ * every whole amount in sat written as the msat it is, so the BTC amount strings alone are compared by value; every other
+ * field and byte stays held to the golden. The rewrite is scoped: a string value of a model (never a key), or the text between
+ * the tags of canonical HTML (never an attribute), and only a whole amount: not one inside a longer number ("1.5 sat",
+ * "2,5 sat") nor a word. js-tests/receipt_btc_amount_form.test.js pins the ruled form on every fixture and checks this
+ * function. Takes a string (canonical HTML) or a model (JSON).
+ */
+const SAT_AMOUNT = /(?<![\d.,])(-?)(\d{1,3}(?:,\d{3})+|\d+)(?![\d.,]) sat\b/g;
+const group = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+const satAsMsat = (text) => text.replace(SAT_AMOUNT, (_m, sign, n) => `${sign}${group(BigInt(n.replace(/,/g, "")) * 1000n)} msat`);
+export function btcAmountsAsMsat(x) {
+  if (typeof x === "string") return x.replace(/>([^<]*)</g, (_m, text) => `>${satAsMsat(text)}<`);
+  const walk = (v) => {
+    if (typeof v === "string") return satAsMsat(v);
+    if (Array.isArray(v)) return v.map(walk);
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, val]) => [k, walk(val)]));
+    return v;
+  };
+  return walk(x);
+}

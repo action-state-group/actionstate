@@ -211,12 +211,33 @@ describe("the formatters a value's text comes from", () => {
     expect(f["trim"]!("  200 badges \n")).toBe("200 badges");
   });
   it("amount: once, in its recorded asset", () => {
+    // The one exact form (#844): a whole sat in sat, anything else of bitcoin in msat.
     expect(
       f["amount"]!({ value: "1000", assetCode: "BTC", assetScale: 11 }),
-    ).toBe("1,000 msat");
+    ).toBe("1 sat");
+    expect(
+      f["amount"]!({ value: "1500", assetCode: "BTC", assetScale: 11 }),
+    ).toBe("1,500 msat");
+    // At any recorded scale, by value: zero is "0 sat", a scale finer than msat is msat or sat when no digit is lost.
+    expect(f["amount"]!({ value: "0", assetCode: "BTC", assetScale: 11 })).toBe(
+      "0 sat",
+    );
+    expect(
+      f["amount"]!({ value: "20000", assetCode: "BTC", assetScale: 12 }),
+    ).toBe("2 sat");
+    expect(f["amount"]!({ value: "2", assetCode: "BTC", assetScale: 8 })).toBe(
+      "2 sat",
+    );
     expect(f["amount"]!({ value: "1", assetCode: "BTC", assetScale: 8 })).toBe(
       "1 sat",
     );
+    // The integer's spelling (leading zeros, a sign) is not part of the amount.
+    expect(
+      f["amount"]!({ value: "0001", assetCode: "BTC", assetScale: 8 }),
+    ).toBe("1 sat");
+    expect(
+      f["amount"]!({ value: "-2000", assetCode: "BTC", assetScale: 11 }),
+    ).toBe("-2 sat");
     expect(
       f["amount"]!({ value: "1234", assetCode: "USD", assetScale: 2 }),
     ).toBe("12.34 USD");
@@ -279,24 +300,6 @@ describe("the formatters a value's text comes from", () => {
     expect(f["second"]!("2026-11-27")).toBe("2026-11-27");
     expect(f["second"]!("not a time")).toBe("not a time");
   });
-  it("other_unit: the other unit of a recorded msat or sat amount, never a conversion of anything else (D2)", () => {
-    const btc = (value: string, assetScale: number) => ({
-      value,
-      assetCode: "BTC",
-      assetScale,
-    });
-    expect(f["other_unit"]!(btc("1000", 11))).toBe("1 sat");
-    expect(f["other_unit"]!(btc("2000", 11))).toBe("2 sats");
-    expect(f["other_unit"]!(btc("995", 11))).toBe("0.995 sats");
-    expect(f["other_unit"]!(btc("1500", 11))).toBe("1.5 sats");
-    expect(f["other_unit"]!(btc("1234567", 11))).toBe("1,234.567 sats");
-    expect(f["other_unit"]!(btc("3", 8))).toBe("3,000 msat");
-    expect(f["other_unit"]!(btc("1000", 9))).toBe("");
-    expect(
-      f["other_unit"]!({ value: "4500", assetCode: "USD", assetScale: 2 }),
-    ).toBe("");
-    expect(f["other_unit"]!(btc("1.5", 11))).toBe("");
-  });
   it("utc_minutes and proof_file", () => {
     expect(f["utc_minutes"]!("2026-11-27T18:56:20Z")).toBe("18:56 UTC");
     expect(f["proof_file"]!("deal-a34da1fe7277a53b")).toBe(
@@ -324,7 +327,6 @@ describe("the formatters a value's text comes from", () => {
       "json_timeless",
       "kit",
       "observed",
-      "other_unit",
       "outcome",
       "outcome_lower",
       "owed",

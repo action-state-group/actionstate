@@ -13,7 +13,7 @@ const text = (amount) => api.providerAmount(amount)?.text ?? null;
 describe("the provider's receipt: amounts (provider.amount_text)", () => {
   it.each([
     [{ value: "995", assetCode: "BTC", assetScale: 11 }, "995 msat"],
-    [{ value: "0", assetCode: "BTC", assetScale: 11 }, "0 msat"],
+    [{ value: "0", assetCode: "BTC", assetScale: 11 }, "0 sat"],
     [{ value: "5", assetCode: "BTC", assetScale: 11, extra: 1 }, null],
     [{ value: "0995", assetCode: "BTC", assetScale: 11 }, null],
     [{ value: "7", assetCode: "USD", assetScale: -2 }, null],

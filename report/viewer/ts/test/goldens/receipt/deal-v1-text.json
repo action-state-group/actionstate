@@ -57,10 +57,6 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "1,000 msat · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
     "text": "1 sat"
    },
    {
@@ -766,11 +762,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 1,000 msat · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "1 sat"
+    "text": "Payment recorded as settled: 1 sat"
    },
    {
     "at": "data-time=2026-11-27T14:49:21Z",
@@ -786,7 +778,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment1,000 msat"
+    "text": "Payment1 sat"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -1668,11 +1660,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 1,000 msat ·  "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "1 sat"
+    "text": "Payment recorded as settled: 1 sat "
    },
    {
     "at": ".cv-mono",
@@ -1945,7 +1933,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed1,000 msat"
+    "text": "Owed1 sat"
    },
    {
     "at": ".cv-rcpt-field",
@@ -1989,11 +1977,7 @@
    },
    {
     "at": "data-basis=cd44f91fe15362a4ffb7f4c21d40185a70c4ac2d336bfb98200d1462e1ab4d68 data-basis-payment=",
-    "text": "Payment recorded as settled: 1,000 msat ·  · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "1 sat"
+    "text": "Payment recorded as settled: 1 sat · "
    },
    {
     "at": ".cv-mono",
@@ -2176,7 +2160,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -2362,10 +2346,6 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "1,000 msat · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
     "text": "1 sat"
    },
    {
@@ -3008,11 +2988,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 1,000 msat · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "1 sat"
+    "text": "Payment recorded as settled: 1 sat"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -3024,7 +3000,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment1,000 msat"
+    "text": "Payment1 sat"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -3828,11 +3804,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 1,000 msat ·  "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "1 sat"
+    "text": "Payment recorded as settled: 1 sat "
    },
    {
     "at": ".cv-mono",
@@ -4105,7 +4077,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed1,000 msat"
+    "text": "Owed1 sat"
    },
    {
     "at": ".cv-rcpt-field",
@@ -4141,11 +4113,7 @@
    },
    {
     "at": "data-basis=cd44f91fe15362a4ffb7f4c21d40185a70c4ac2d336bfb98200d1462e1ab4d68 data-basis-payment=",
-    "text": "Payment recorded as settled: 1,000 msat ·  · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "1 sat"
+    "text": "Payment recorded as settled: 1 sat · "
    },
    {
     "at": ".cv-mono",
@@ -4292,7 +4260,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -4482,10 +4450,6 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "1,000 msat · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
     "text": "1 sat"
    },
    {
@@ -5128,11 +5092,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 1,000 msat · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "1 sat"
+    "text": "Payment recorded as settled: 1 sat"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -5144,7 +5104,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment1,000 msat"
+    "text": "Payment1 sat"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -5948,11 +5908,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 1,000 msat ·  "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "1 sat"
+    "text": "Payment recorded as settled: 1 sat "
    },
    {
     "at": ".cv-mono",
@@ -6225,7 +6181,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed1,000 msat"
+    "text": "Owed1 sat"
    },
    {
     "at": ".cv-rcpt-field",
@@ -6261,11 +6217,7 @@
    },
    {
     "at": "data-basis=cd44f91fe15362a4ffb7f4c21d40185a70c4ac2d336bfb98200d1462e1ab4d68 data-basis-payment=",
-    "text": "Payment recorded as settled: 1,000 msat ·  · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "1 sat"
+    "text": "Payment recorded as settled: 1 sat · "
    },
    {
     "at": ".cv-mono",
@@ -6412,7 +6364,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -7794,7 +7746,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -8994,7 +8946,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -10202,7 +10154,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -10311,11 +10263,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "2,000 msat · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "2 sats"
+    "text": "2 sat"
    },
    {
     "at": ".cv-rcpt-card__note",
@@ -10900,11 +10848,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as received: 2,000 msat · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "2 sats"
+    "text": "Payment recorded as received: 2 sat"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -10916,11 +10860,11 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Received2,000 msat"
+    "text": "Received2 sat"
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "receive_fee0 msat"
+    "text": "receive_fee0 sat"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -11563,11 +11507,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as received: 2,000 msat ·  "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "2 sats"
+    "text": "Payment recorded as received: 2 sat "
    },
    {
     "at": ".cv-mono",
@@ -11774,7 +11714,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed2,000 msat"
+    "text": "Owed2 sat"
    },
    {
     "at": ".cv-rcpt-field",
@@ -11794,11 +11734,7 @@
    },
    {
     "at": "data-term-payment=8d648a4106698ad8081106b7ca541cb1fbe3c06743c92d479d5b0ecc5f46c2d1",
-    "text": "Payment recorded as received: 2,000 msat ·  · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "2 sats"
+    "text": "Payment recorded as received: 2 sat · "
    },
    {
     "at": ".cv-mono",
@@ -11957,7 +11893,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -12070,11 +12006,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "2,000 msat · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "2 sats"
+    "text": "2 sat"
    },
    {
     "at": ".cv-rcpt-card__note",
@@ -12659,11 +12591,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as received: 2,000 msat · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "2 sats"
+    "text": "Payment recorded as received: 2 sat"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -12675,11 +12603,11 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Received2,000 msat"
+    "text": "Received2 sat"
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "receive_fee0 msat"
+    "text": "receive_fee0 sat"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -13322,11 +13250,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as received: 2,000 msat ·  "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "2 sats"
+    "text": "Payment recorded as received: 2 sat "
    },
    {
     "at": ".cv-mono",
@@ -13533,7 +13457,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed2,000 msat"
+    "text": "Owed2 sat"
    },
    {
     "at": ".cv-rcpt-field",
@@ -13553,11 +13477,7 @@
    },
    {
     "at": "data-term-payment=8d648a4106698ad8081106b7ca541cb1fbe3c06743c92d479d5b0ecc5f46c2d1",
-    "text": "Payment recorded as received: 2,000 msat ·  · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "2 sats"
+    "text": "Payment recorded as received: 2 sat · "
    },
    {
     "at": ".cv-mono",
@@ -13716,7 +13636,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -13829,11 +13749,7 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "2,000 msat · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "2 sats"
+    "text": "2 sat"
    },
    {
     "at": ".cv-rcpt-card__note",
@@ -14418,11 +14334,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as received: 2,000 msat · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "2 sats"
+    "text": "Payment recorded as received: 2 sat"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -14434,11 +14346,11 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Received2,000 msat"
+    "text": "Received2 sat"
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "receive_fee0 msat"
+    "text": "receive_fee0 sat"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -15081,11 +14993,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as received: 2,000 msat ·  "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "2 sats"
+    "text": "Payment recorded as received: 2 sat "
    },
    {
     "at": ".cv-mono",
@@ -15292,7 +15200,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed2,000 msat"
+    "text": "Owed2 sat"
    },
    {
     "at": ".cv-rcpt-field",
@@ -15312,11 +15220,7 @@
    },
    {
     "at": "data-term-payment=8d648a4106698ad8081106b7ca541cb1fbe3c06743c92d479d5b0ecc5f46c2d1",
-    "text": "Payment recorded as received: 2,000 msat ·  · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "2 sats"
+    "text": "Payment recorded as received: 2 sat · "
    },
    {
     "at": ".cv-mono",
@@ -15475,7 +15379,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -16933,7 +16837,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -18359,7 +18263,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -19789,7 +19693,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -21340,7 +21244,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -22766,7 +22670,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -24196,7 +24100,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -25727,7 +25631,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -27153,7 +27057,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -28583,7 +28487,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -30231,7 +30135,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -31774,7 +31678,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -33321,7 +33225,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -35205,7 +35109,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -36983,7 +36887,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -38765,7 +38669,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -40134,7 +40038,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -41430,7 +41334,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -42726,7 +42630,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -44116,7 +44020,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -45502,7 +45406,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -46888,7 +46792,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -48687,7 +48591,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -50457,7 +50361,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -52231,7 +52135,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -54107,7 +54011,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -55877,7 +55781,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -57651,7 +57555,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -59527,7 +59431,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -61297,7 +61201,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -63071,7 +62975,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -64984,7 +64888,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -66768,7 +66672,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -68556,7 +68460,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -70469,7 +70373,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -72253,7 +72157,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -74041,7 +73945,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -75929,7 +75833,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -77703,7 +77607,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -79481,7 +79385,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -81074,7 +80978,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -82606,7 +82510,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -84138,7 +84042,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -85654,7 +85558,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -87170,7 +87074,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -88686,7 +88590,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -90349,7 +90253,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -92016,7 +91920,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -93683,7 +93587,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -93858,7 +93762,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "Total: 1,000 msat"
+    "text": "Total: 1 sat"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -93866,10 +93770,6 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "1,000 msat · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
     "text": "1 sat"
    },
    {
@@ -94470,7 +94370,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Price1,000 msat"
+    "text": "Price1 sat"
    },
    {
     "at": ".cv-rcpt-field",
@@ -94513,11 +94413,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 1,000 msat · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "1 sat"
+    "text": "Payment recorded as settled: 1 sat"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -94529,7 +94425,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment1,000 msat"
+    "text": "Payment1 sat"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -95338,11 +95234,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 1,000 msat ·  "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "1 sat"
+    "text": "Payment recorded as settled: 1 sat "
    },
    {
     "at": ".cv-mono",
@@ -95631,7 +95523,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed1,000 msat"
+    "text": "Owed1 sat"
    },
    {
     "at": ".cv-rcpt-field",
@@ -95667,11 +95559,7 @@
    },
    {
     "at": "data-basis=b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d data-basis-payment=",
-    "text": "Payment recorded as settled: 1,000 msat ·  · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "1 sat"
+    "text": "Payment recorded as settled: 1 sat · "
    },
    {
     "at": ".cv-mono",
@@ -95826,7 +95714,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -95997,7 +95885,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "Total: 1,000 msat"
+    "text": "Total: 1 sat"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -96005,10 +95893,6 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "1,000 msat · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
     "text": "1 sat"
    },
    {
@@ -96609,7 +96493,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Price1,000 msat"
+    "text": "Price1 sat"
    },
    {
     "at": ".cv-rcpt-field",
@@ -96652,11 +96536,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 1,000 msat · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "1 sat"
+    "text": "Payment recorded as settled: 1 sat"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -96668,7 +96548,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment1,000 msat"
+    "text": "Payment1 sat"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -97477,11 +97357,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 1,000 msat ·  "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "1 sat"
+    "text": "Payment recorded as settled: 1 sat "
    },
    {
     "at": ".cv-mono",
@@ -97770,7 +97646,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed1,000 msat"
+    "text": "Owed1 sat"
    },
    {
     "at": ".cv-rcpt-field",
@@ -97806,11 +97682,7 @@
    },
    {
     "at": "data-basis=b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d data-basis-payment=",
-    "text": "Payment recorded as settled: 1,000 msat ·  · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "1 sat"
+    "text": "Payment recorded as settled: 1 sat · "
    },
    {
     "at": ".cv-mono",
@@ -97965,7 +97837,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -98136,7 +98008,7 @@
    },
    {
     "at": ".cv-rcpt-card__note",
-    "text": "Total: 1,000 msat"
+    "text": "Total: 1 sat"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -98144,10 +98016,6 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "1,000 msat · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
     "text": "1 sat"
    },
    {
@@ -98748,7 +98616,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Price1,000 msat"
+    "text": "Price1 sat"
    },
    {
     "at": ".cv-rcpt-field",
@@ -98791,11 +98659,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 1,000 msat · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "1 sat"
+    "text": "Payment recorded as settled: 1 sat"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -98807,7 +98671,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Payment1,000 msat"
+    "text": "Payment1 sat"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -99616,11 +99480,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 1,000 msat ·  "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "1 sat"
+    "text": "Payment recorded as settled: 1 sat "
    },
    {
     "at": ".cv-mono",
@@ -99909,7 +99769,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Owed1,000 msat"
+    "text": "Owed1 sat"
    },
    {
     "at": ".cv-rcpt-field",
@@ -99945,11 +99805,7 @@
    },
    {
     "at": "data-basis=b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d data-basis-payment=",
-    "text": "Payment recorded as settled: 1,000 msat ·  · "
-   },
-   {
-    "at": ".cv-muted cv-rcpt-unit",
-    "text": "1 sat"
+    "text": "Payment recorded as settled: 1 sat · "
    },
    {
     "at": ".cv-mono",
@@ -100104,7 +99960,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -101629,7 +101485,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -103106,7 +102962,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -104587,7 +104443,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 066178b6… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 c221400c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",

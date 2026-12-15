@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import { bandFloorText } from "./amount-format.js";
+import { bandFloorText } from "./amount-format.generated.js";
 import type { Words } from "./contract-report-wording.js";
 import { levelToggle, type Tone } from "./report-levels.js";
 

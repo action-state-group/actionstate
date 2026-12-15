@@ -39,9 +39,10 @@ the page PNGs and the page HTML goldens beside them, and needs Chrome), `git add
 
 The receipt's generated files (`go/receipt/receipt_*.js` but not `receipt_core.js`,
 `go/receipt/manifest-*.json`, `go/receipt/kit*.css`, `ts/src/receipt-core.generated.ts`,
-`ts/src/receipt-core-words.generated.ts`, `ts/src/seal-shapes.ts`) are the
+`ts/src/receipt-core-words.generated.ts`, `ts/src/seal-shapes.ts`,
+`ts/src/amount-format.generated.ts`) are the
 outputs of `go generate` in `go/receipt`, and two pull requests that change
-its inputs (`receipt_core.js`, `wording-en.json`, `receipt.css`, the kit
+its inputs (`receipt_core.js`, `amount-format.js`, `wording-en.json`, `receipt.css`, the kit
 stylesheets) can conflict in them (capsule-viewer#1308). They stay committed
 (`go/receipt` embeds them for `go get`) and CI still fails when one disagrees with
 its inputs. After such a conflict, run `scripts/regen-receipt.sh` (Go and python3

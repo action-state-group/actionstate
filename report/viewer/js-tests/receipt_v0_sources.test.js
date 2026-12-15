@@ -107,7 +107,9 @@ const DERIVED = (api) => ({
       if (!a || a.msat === null) return value === null;
       sum += BigInt(a.msat);
     }
-    return value === sum.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",") + " msat";
+    // The one exact form (#844), worked out here with integers: a whole sat (or zero) in sat, anything else in msat.
+    const group = (n) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return value === (sum % 1000n === 0n ? group(sum / 1000n) + " sat" : group(sum) + " msat");
   },
   // A step the copy does not carry: the report entry citing it names it.
   cited: (value, got) => isObj(got[0]) && [got[0].steps, got[0].capsule_id].flat().includes(value),

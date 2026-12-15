@@ -127,7 +127,7 @@ func TestOutputsRefusesADuplicateKeyInAWordingPack(t *testing.T) {
 	src := DefaultSources(filepath.Join("..", ".."))
 	dir := t.TempDir()
 	// Outputs reads these from Dir before it decodes wording-en.json.
-	for _, name := range []string{"receipt_core.js", "seal-shapes.json", "receipt.css"} {
+	for _, name := range []string{"receipt_core.js", "seal-shapes.json", "receipt.css", "amount-format.js"} {
 		raw, err := os.ReadFile(filepath.Join(src.Dir, name))
 		require.NoError(t, err)
 		require.NoError(t, os.WriteFile(filepath.Join(dir, name), raw, 0o600))

@@ -774,23 +774,13 @@
     return { currency: own(ASSET_CODES, code) ? ASSET_CODES[code] : code, decade: sum.length - scale - 1 };
   }
 
-  // The band's words, as the History card names a size
-  // (src/capsule_viewer/static/standard_history_card.js bandLabel): a
-  // currency with a symbol as "$10 – $99", every band below its first ten
-  // units as "under $10"; another currency in its own units.
-  function bandPower(d) {
-    if (d > 18 || d < -18) return "1e" + d;
-    if (d >= 0) return "1" + new Array(d + 1).join("0");
-    return "0." + new Array(-d).join("0") + "1";
-  }
-  function bandGrouped(digits) { return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  // The one amount and value-band formatter (go/receipt/amount-format.js, capsule-viewer#844): `go generate` writes the
+  // file's text between the next two lines; edit that file, not this block.
+  // @inline amount-format begin
+  // @inline amount-format end
+  // The band's words: its floor and "tier" ("size.tier"), as the History page says it. A band with no decade is not drawn.
   function bandLabel(band) {
-    var sym = own(BAND_SYMBOLS, band.currency) ? BAND_SYMBOLS[band.currency] : null;
-    if (sym !== null && band.decade <= 17) {
-      if (band.decade <= 0) return w("size.under", { amount: sym + "10" });
-      return w("size.between", { low: sym + bandGrouped(bandPower(band.decade)), high: sym + bandGrouped(bandPower(band.decade + 1).slice(1).replace(/0/g, "9")) });
-    }
-    return w("size.range", { low: bandPower(band.decade), high: bandPower(band.decade + 1), currency: band.currency });
+    return w("size.tier", { floor: bandFloorText(band.currency, band.decade) });
   }
 
   // The line's model, or null when nothing is drawn: no leg and no disclosed
@@ -1286,8 +1276,8 @@
   }
 
   function formatAmount(minor, currency) {
-    // BTC counts millisatoshi (1e-11 BTC): shown as counted, never sats or a BTC decimal.
-    if (currency === "BTC") return (minor < 0 ? "-" : "") + groupThousands(Math.abs(minor)) + " msat";
+    // BTC counts millisatoshi (1e-11 BTC): said by the one amount formatter ("1,500 sat", or msat when not a whole sat).
+    if (currency === "BTC") return (minor < 0 ? "-" : "") + amountText(String(Math.abs(minor)), "BTC", 11);
     var exponent = own(EXPONENT, currency) ? EXPONENT[currency] : 2;
     var sign = minor < 0 ? "-" : "";
     var abs = Math.abs(minor);
@@ -3535,9 +3525,6 @@
     trim: function (v) { return String(v).trim(); },
     // A money member ({value, assetCode, assetScale}), once, in its recorded asset (moneyOf).
     amount: function (v) { return moneyOf(v); },
-    // The other unit of a money member whose recorded unit is msat or sat (D1/D2, #556, ruled u660), said beside the
-    // recorded one in grey and never in place of it: msat beside sat, sat beside msat; "" for anything else.
-    other_unit: function (v) { return otherUnitOf(v); },
     // A record id, digest or key as its short form ("record.short").
     short: function (v) { return shortText(String(v)); },
     // A key as its last four characters after an ellipsis ("…10c9"), the form the mocks give a book's key.
@@ -5553,37 +5540,18 @@
     return model.role === null ? w(key + ".report", values) : this.say(model, key, values);
   };
 
-  // A money member as a reader says it, once, in its recorded asset: BTC at scale 11 is counted in msat and at
-  // scale 8 in sats (the units those scales name); anything else as recorded (legAmount). Never converted.
+  // A money member as a reader says it, once, in its recorded asset by the one amount formatter: bitcoin at any recorded
+  // scale is said "1,500 sat" when a whole sat, else in msat (a scale that would lose a digit as its decimal). Anything else
+  // as recorded (legAmount). Never converted across legs.
   function moneyOf(a) {
     var value = str(get(a, "value")), code = str(get(a, "assetCode")), scale = int(get(a, "assetScale"));
-    if (code === "BTC" && value !== null && /^\d+$/.test(value) && (scale === 11 || scale === 8) && Number.isSafeInteger(Number(value))) {
-      var n = Number(value);
-      return groupThousands(n) + (scale === 11 ? " msat" : n === 1 ? " sat" : " sats");
+    if (code === "BTC" && value !== null && /^-?\d+$/.test(value) && scale !== null && scale >= 0 && scale <= 255) {
+      // The integer's own spelling (a sign, leading zeros) is not part of the amount: said once, canonical.
+      var digits = value.replace("-", "").replace(/^0+(?=\d)/, "");
+      return (value.charAt(0) === "-" && digits !== "0" ? "-" : "") + amountText(digits, "BTC", scale);
     }
     return legAmount(a);
   }
-  // The other unit beside a recorded BTC amount (D2): scale 11 is counted in msat and shown beside it in sat (a
-  // thousandth of a sat as a decimal, never rounded), scale 8 is counted in sats and shown beside it in msat.
-  // Anything else has none. Shown once beside each recorded amount, never summed or converted across legs.
-  function otherUnitOf(a) {
-    var value = str(get(a, "value")), code = str(get(a, "assetCode")), scale = int(get(a, "assetScale"));
-    if (code !== "BTC" || value === null || !/^\d+$/.test(value) || (scale !== 11 && scale !== 8) || !Number.isSafeInteger(Number(value))) return "";
-    var n = Number(value);
-    if (scale === 8) return Number.isSafeInteger(n * 1000) ? groupThousands(n * 1000) + " msat" : "";
-    var whole = Math.floor(n / 1000), thousandths = n % 1000;
-    var text = thousandths === 0 ? groupThousands(whole) : groupThousands(whole) + "." + String(thousandths).padStart(3, "0").replace(/0+$/, "");
-    return text + (text === "1" ? " sat" : " sats");
-  }
-  // A money member once in its recorded unit, then the other unit beside it in grey.
-  P.twoUnits = function (money, src) {
-    var recorded = this.val(money, src, "amount");
-    if (otherUnitOf(money) === "") return recorded;
-    var grey = this.val(money, src, "other_unit", { class: "cv-muted cv-rcpt-unit" });
-    // Its own separator ("deal.sep.unit"): a dot then a no-break space, so a narrow tile breaks before the dot and never
-    // leaves it at the end of a line (#705).
-    return this.joined([recorded, grey], "unit");
-  };
   P.surfaceHeader = function (model) {
     var d = this.d;
     // An audit or adjudicator's copy is read by neither party, so its title is the deal's, not the holder's order or sale.
@@ -5861,7 +5829,7 @@
     if (kind === "settle" && leg !== null) {
       var payee = leg.leg.indexOf("payee") === 0;
       var money = this.rawMoney(step, payee ? "received" : "amount");
-      var amount = money !== null ? this.twoUnits(money.value, money.src) : this.dash();
+      var amount = money !== null ? this.val(money.value, money.src, "amount") : this.dash();
       var status = this.val(leg.status, at(leg.src, "/status"));
       if (step.refund) return w("deal.step.settle.refund", { amount: amount, status: status });
       // "Paid" only for a leg recorded as settled: a pending, failed or reversed one says its status.
@@ -6776,7 +6744,7 @@
     if (money !== null) {
       var status = failed ? w("deal.card.payment.failed") : leg.status === "settled" ? w(model.role === "seller" ? "deal.card.payment.received" : "deal.card.payment.settled") : w("deal.card.payment.status", { status: this.val(leg.status, at(leg.src, "/status")) });
       var testNote = !failed && testMoneyV1(model) ? w("deal.tile.test_money") : null;
-      tiles.push({ key: "amount", label: w(amountLabel), value: this.twoUnits(money.value, money.src), sub: testNote !== null ? this.joined([status, testNote], "dot") : status });
+      tiles.push({ key: "amount", label: w(amountLabel), value: this.val(money.value, money.src, "amount"), sub: testNote !== null ? this.joined([status, testNote], "dot") : status });
     } else if (ownLegs(model).length > 1) {
       var several = ownLegs(model);
       tiles.push({ key: "amount", label: w(amountLabel), value: w("deal.card.payment.several", { count: derivedNode(d, "count", several.length, several.map(function (s) { return s.leg.src; })) }), sub: null });
@@ -7252,13 +7220,6 @@
   }
   var CANONICAL_UINT = /^(?:0|[1-9][0-9]*)$/;
 
-  // group_thousands on a canonical integer string: amounts are exact at any size.
-  function groupDigits(digits) {
-    var head = digits.length % 3 || 3;
-    var out = [digits.slice(0, head)];
-    for (var i = head; i < digits.length; i += 3) out.push(digits.slice(i, i + 3));
-    return out.join(",");
-  }
   // The sum of two canonical integer strings, digit by digit.
   function addDigits(a, b) {
     var out = "", carry = 0;
@@ -7272,7 +7233,7 @@
 
   // provider.amount_text: an AAC exact amount (exactly value, assetCode and
   // assetScale; a canonical integer string, a code, a scale of 0 to 255) with
-  // its unit. A BTC amount at scale 11 reads in msat; any other is shown as
+  // its unit. A BTC amount at scale 11 reads in sat or msat (amountText); any other is shown as
   // sealed, never converted. null when it is not one: the page then shows
   // nothing rather than a number with no unit. `msat` is the value in msat,
   // for the total.
@@ -7283,7 +7244,9 @@
     var value = amount.value, code = amount.assetCode, scale = amount.assetScale;
     if (typeof value !== "string" || !CANONICAL_UINT.test(value)) return null;
     if (typeof code !== "string" || code === "" || int(scale) === null || scale < 0 || scale > 255) return null;
-    if (code === "BTC" && scale === 11) return { text: groupDigits(value) + " msat", msat: value };
+    // Only scale 11 is counted in msat (and summed into the total); another scale is shown as sealed, as the provider's twin
+    // does (the receipt of an exchange served is its record's own words).
+    if (code === "BTC" && scale === 11) return { text: amountText(value, "BTC", 11), msat: value };
     return { text: value + " × 10^-" + scale + " " + code, msat: null };
   }
 
@@ -7401,7 +7364,7 @@
       model: pyText(get(map(get(parts.exchange, "model_attestation")), "model_id")),
       served_at: providerUtc(pyText(get(parts.exchange, "timestamp"))),
       payments: payments,
-      total: total === null ? null : groupDigits(total) + " msat",
+      total: total === null ? null : amountText(total, "BTC", 11),
     };
     model.sources = sourcesOf(model, {
       effect: inRecord(exchangeId, "/record/effect/status"),
@@ -8007,6 +7970,8 @@
     utf8: utf8,
     jcs: jcs,
     formatAmount: formatAmount,
+    amountText: amountText,
+    bandFloorText: bandFloorText,
     providerAmount: providerAmount,
     providerUtc: providerUtc,
     plainTime: plainTime,

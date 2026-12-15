@@ -111,7 +111,6 @@
 [data-receipt-module] .cv-rcpt-action { display: grid; gap: 0.25rem; }
 [data-receipt-module] .cv-rcpt-button--block { display: block; width: 100%; box-sizing: border-box; text-align: center; }
 [data-receipt-module] .cv-rcpt-action .cv-muted { margin: 0; }
-[data-receipt-module] .cv-rcpt-unit { font-weight: 400; }
 [data-receipt-module] .cv-rcpt-money { overflow-wrap: anywhere; }
 [data-receipt-module] .cv-rcpt-mark--passed { color: var(--cv-color-positive-fg); }
 [data-receipt-module] .cv-rcpt-mark--failed { color: var(--cv-color-negative-fg); }
@@ -223,15 +222,8 @@
 [data-receipt-module] .cv-rcpt-record { margin: 0.25rem 0 0; font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); overflow-wrap: anywhere; }
 [data-receipt-module] .cv-rcpt-halves { list-style: none; margin: 0.375rem 0; padding: 0; display: grid; gap: 0.25rem; font-size: var(--cv-font-size-sm); }
 [data-receipt-module] .cv-rcpt-halfcheck { display: flex; gap: 0.5rem; align-items: baseline; }
-/* A number and its unit stay together: "1 sat" never splits across lines (Payment tile at 393 px). */
-[data-receipt-module] .cv-rcpt-card__value [data-fmt="amount"], [data-receipt-module] .cv-rcpt-card__value [data-fmt="other_unit"] { white-space: nowrap; }
-/* On a phone the other unit takes its own line, with no separator dot to start it (#1420): the separator is the list's
-   own (text, or an element between the two), so only the two amounts are shown, each on its own line. */
-@media (max-width: 480px) {
-  [data-receipt-module] .cv-rcpt-card__value [data-src="list"]:has(> .cv-rcpt-unit) { display: block; font-size: 0; }
-  [data-receipt-module] .cv-rcpt-card__value [data-src="list"]:has(> .cv-rcpt-unit) > * { display: none; }
-  [data-receipt-module] .cv-rcpt-card__value [data-src="list"]:has(> .cv-rcpt-unit) > :first-child, [data-receipt-module] .cv-rcpt-card__value [data-src="list"] > .cv-rcpt-unit { display: block; font-size: var(--cv-font-size-lg); }
-}
+/* A number and its unit stay together: an amount never splits across lines (Payment tile at 393 px). */
+[data-receipt-module] .cv-rcpt-card__value [data-fmt="amount"] { white-space: nowrap; }
 
 /* The other side's half as a page of its own (#708): hidden until its link is the target, then it fills the screen. */
 [data-receipt-module] .cv-rcpt-halflink { display: inline-block; margin-top: 0.5rem; font-weight: 600; }

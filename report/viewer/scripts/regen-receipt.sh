@@ -9,7 +9,7 @@
 # and the hand-edited manifests: the five receipt_<kind>.js scripts, each
 # manifest's `executable` digests, kit.css and kit-dark.css (copies), and
 # ts/src/receipt-core.generated.ts, receipt-core-words.generated.ts and
-# seal-shapes.ts. Two pull requests that change inputs can conflict in those
+# seal-shapes.ts and amount-format.generated.ts (from amount-format.js). Two pull requests that change inputs can conflict in those
 # outputs, though their source edits do not touch each other. After such a
 # conflict:
 #
@@ -42,7 +42,8 @@ cd "$root"
 
 kinds=(unilateral seller bilateral deal provider)
 outputs=(go/receipt/kit.css go/receipt/kit-dark.css
-  ts/src/receipt-core.generated.ts ts/src/receipt-core-words.generated.ts ts/src/seal-shapes.ts)
+  ts/src/receipt-core.generated.ts ts/src/receipt-core-words.generated.ts ts/src/seal-shapes.ts
+  ts/src/amount-format.generated.ts)
 manifests=()
 for k in "${kinds[@]}"; do
   outputs+=("go/receipt/receipt_$k.js")
@@ -51,7 +52,7 @@ done
 # The inputs the generator reads that a person edits (the kit stylesheets are
 # also outputs here, as copies of their sources in src/capsule_viewer/static).
 inputs=(go/receipt/receipt_core.js go/receipt/wording-en.json go/receipt/receipt.css
-  go/receipt/seal-shapes.json src/capsule_viewer/static/kit.css
+  go/receipt/seal-shapes.json go/receipt/amount-format.js src/capsule_viewer/static/kit.css
   src/capsule_viewer/static/kit-dark.css ts/src/wording/dealing.en.json)
 
 ignore_others=0
