@@ -9,24 +9,35 @@
 //       prints the card's counts line (historyCountsLine)
 //   capsule-viewer-words time --zone IANA_ZONE --ms EPOCH_MS | --iso RFC3339
 //       prints the one fixed time form (plainTime)
+//   capsule-viewer-words disclosure --key shared_operator
+//       prints the page's sentence for a report's ruling.independence token (deal.disclosure.adjudicator);
+//       no token, an empty one or an unknown one is an error (exit 2), never silence: a host with no token does not call it
+//   capsule-viewer-words amount --msat N
+//       prints an amount of bitcoin the way the page does ("1,500 sat" for a whole sat, else "1,500 msat")
 
 import { readFileSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { amountText } from "./amount-format.generated.js";
 import { historyCountsLine } from "./history-view.js";
 import { plainTime } from "./plain-time.js";
 import { receiptModel } from "./receipt.js";
+import { RECEIPT_CORE } from "./receipt-core.generated.js";
 
 const USAGE =
   "usage: capsule-viewer-words receipt-model BUNDLE.json [--verify REPORT.json] [--audience NAME]\n" +
   "       capsule-viewer-words counts --reader owner|recipient --of N --not-met N --open N [--window]\n" +
-  "       capsule-viewer-words time --zone ZONE (--ms EPOCH_MS | --iso RFC3339)";
+  "       capsule-viewer-words time --zone ZONE (--ms EPOCH_MS | --iso RFC3339)\n" +
+  "       capsule-viewer-words disclosure --key shared_operator\n" +
+  "       capsule-viewer-words amount --msat N";
 
 function flags(args: readonly string[]): {
   positional: string[];
   named: Map<string, string>;
+  repeated: Set<string>;
 } {
   const positional: string[] = [];
   const named = new Map<string, string>();
+  const repeated = new Set<string>();
   for (let i = 0; i < args.length; i++) {
     const a = args[i] as string;
     if (!a.startsWith("--")) positional.push(a);
@@ -34,10 +45,11 @@ function flags(args: readonly string[]): {
     else {
       const v = args[++i];
       if (v === undefined) throw new Error(`${a} needs a value`);
+      if (named.has(a.slice(2))) repeated.add(a.slice(2));
       named.set(a.slice(2), v);
     }
   }
-  return { positional, named };
+  return { positional, named, repeated };
 }
 
 const need = (named: Map<string, string>, name: string): string => {
@@ -92,9 +104,30 @@ const count = (named: Map<string, string>, name: string): number => {
   return n;
 };
 
+/** Refuse any flag or argument the command does not take, so a misspelled flag is never read as "no token". */
+function only(
+  command: string,
+  positional: readonly string[],
+  named: Map<string, string>,
+  repeated: ReadonlySet<string>,
+  allowed: readonly string[],
+): void {
+  if (positional.length > 0)
+    throw new Error(
+      `${command} takes no argument but ${allowed.map((a) => `--${a}`).join(", ")}`,
+    );
+  // A repeated flag is refused, never "the last one wins": it could hide an invalid value behind a valid one.
+  const [again] = repeated;
+  if (again !== undefined)
+    throw new Error(`${command}: --${again} given twice`);
+  for (const name of named.keys())
+    if (!allowed.includes(name))
+      throw new Error(`${command}: unknown --${name}`);
+}
+
 export async function run(argv: readonly string[]): Promise<string> {
   const [command, ...rest] = argv;
-  const { positional, named } = flags(rest);
+  const { positional, named, repeated } = flags(rest);
   if (command === "receipt-model") {
     const path = positional[0];
     if (path === undefined || positional.length !== 1)
@@ -130,6 +163,28 @@ export async function run(argv: readonly string[]): Promise<string> {
     const ms = iso !== undefined ? isoMs(iso) : msOf(need(named, "ms"));
     return plainTime(ms, need(named, "zone"));
   }
+  if (command === "disclosure") {
+    only(command, positional, named, repeated, ["key"]);
+    const key = named.get("key");
+    if (key === undefined) throw new Error("--key is required");
+    // The one token a report's ruling.independence carries; its words are receipt-core's deal.disclosure.adjudicator.
+    if (key !== "shared_operator")
+      throw new Error(`--key ${key} is not a known token (shared_operator)`);
+    const text = (RECEIPT_CORE as { WORDS: Record<string, string> }).WORDS[
+      "deal.disclosure.adjudicator"
+    ];
+    if (text === undefined)
+      throw new Error("the viewer has no words for shared_operator");
+    return text;
+  }
+  if (command === "amount") {
+    only(command, positional, named, repeated, ["msat"]);
+    const msat = need(named, "msat");
+    // The page's own check of integer digits: no sign, no leading zero, no limit (a string, never a Number).
+    if (!/^(?:0|[1-9][0-9]*)$/.test(msat))
+      throw new Error("--msat is not a whole number of millisatoshi");
+    return amountText(msat, "BTC", 11);
+  }
   throw new Error(USAGE);
 }
 
@@ -140,7 +195,9 @@ if (
   import.meta.url === pathToFileURL(realpathSync(entry)).href
 ) {
   run(process.argv.slice(2)).then(
-    (text) => process.stdout.write(`${text}\n`),
+    (text) => {
+      process.stdout.write(`${text}\n`);
+    },
     (error: unknown) => {
       process.stderr.write(
         `capsule-viewer-words: ${error instanceof Error ? error.message : String(error)}\n`,

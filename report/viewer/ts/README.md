@@ -40,6 +40,20 @@ The code moved here from agent-action-capsule (agent-action-capsule#281) and
 keeps its BSD-3-Clause license (`LICENSE-BSD-3-Clause`); the rest of the
 package is Apache-2.0 (`LICENSE`).
 
+## Printing the viewer's words from a host
+
+`capsule-viewer-words` prints the viewer's own words for a host that cannot run the page (a Python or Go program runs it and prints what it says):
+
+```
+capsule-viewer-words receipt-model BUNDLE.json [--verify REPORT.json] [--audience NAME]
+capsule-viewer-words counts --reader owner|recipient --of N --not-met N --open N [--window]
+capsule-viewer-words time --zone IANA_ZONE (--ms EPOCH_MS | --iso RFC3339)
+capsule-viewer-words disclosure --key shared_operator
+capsule-viewer-words amount --msat N
+```
+
+`disclosure --key shared_operator` prints the page's sentence for a report's `ruling.independence` token `shared_operator`; with no `--key`, an empty one or any other key it is an error (exit 2), never silence, so a host whose report has no token does not call it. `amount --msat N` (N whole digits, no sign or leading zero, any length) prints an amount of bitcoin as the page does: a whole sat as "1,500 sat", anything else as "1,500 msat", never both. A bad call exits 2 with a message on stderr.
+
 ## Tuning the contract-report module's words
 
 The contract-report module (`src/contract-report.ts`) resolves on
