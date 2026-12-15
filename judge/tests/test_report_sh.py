@@ -215,7 +215,7 @@ class ReportShJudgedPath(unittest.TestCase):
         self.capture.mkdir()
         self.log = self.tmp / "stub.log"
 
-    def run_report(self, *args, days="2026-10-01,2026-10-02", env_extra=None, work=None, keep_out=False):
+    def run_report(self, *args, days="2026-10-01,2026-10-02", env_extra=None, work=None, keep_out=False, out=None):
         """report.sh with the stubs. Each call starts with no page at --out (as a fresh run does), unless
         keep_out: a page an earlier call left there stays."""
         if not keep_out:
@@ -226,7 +226,7 @@ class ReportShJudgedPath(unittest.TestCase):
                     "PATH": f"{pathlib.Path(sys.executable).parent}{os.pathsep}{env.get('PATH', '')}"})
         env.update(env_extra or {})
         cmd = [self.bash, str(self.tmp / "judge" / "report.sh"), "--spec", str(self.spec), "--profile", "p",
-               "--out", str(self.tmp / "report.html"), "--capsulectl", str(self.ctl),
+               "--out", str(out or self.tmp / "report.html"), "--capsulectl", str(self.ctl),
                "--work", str(work or self.tmp / "work"), *args]
         return subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=120)
 
@@ -1042,6 +1042,14 @@ class ReportShNoJudgePath(unittest.TestCase):
         _exe(self.tmp / "judge" / "report_spec.py", STUB_REPORT_SPEC)
         self.spec = self.tmp / "spec.yaml"
         self.spec.write_text("spec_version: report-spec/v1\nid: stub\nversion: 1\n")
+
+    def test_an_out_not_named_like_a_page_is_refused_before_anything_runs(self):
+        # a page named without .html opens in a browser as source
+        proc = self.run_report("--date", "2026-10-01", "--seal", out=self.tmp / "nojudge-page",
+                               env_extra={"STUB_CASE_BOOKS": "urn:a"})
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertIn("end it in .html", proc.stderr)
+        self.assertFalse(self.log.exists() and self.log.read_text().strip(), "nothing was run")
 
     def test_a_profile_with_case_books_is_reported_by_run_case_set_not_the_book_reader(self):
         proc = self.run_report("--date", "2026-10-01", "--seal", "--title", "T", env_extra={"STUB_CASE_BOOKS": "urn:a,urn:b"})
