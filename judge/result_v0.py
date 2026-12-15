@@ -260,7 +260,7 @@ def claim_for(criterion_id, verdict, contract_ref, tier, report_digest=None, cla
         raise RollupError(f"not a verdict: {verdict!r}")
     if verdict == "out_of_scope" and not out_of_scope_allowed:
         raise RollupError(f"criterion {criterion_id!r}: out_of_scope, but its requirement does not allow it")
-    if evidence_state is not None and evidence_state not in EVIDENCE_STATES:
+    if evidence_state is not None and not (isinstance(evidence_state, str) and evidence_state in EVIDENCE_STATES):
         raise RollupError(f"criterion {criterion_id!r}: evidence_state {evidence_state!r} is not one of "
                           f"{sorted(EVIDENCE_STATES)}")
     if evidence_state is not None and verdict != "not_evaluable":

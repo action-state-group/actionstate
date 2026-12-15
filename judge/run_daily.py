@@ -105,7 +105,8 @@ def checked_answer(answer, valid_verdicts=VERDICTS):
     if not isinstance(answer, dict) or answer.get("verdict") not in valid_verdicts:
         raise EvidenceUnavailable(f"judge returned no valid verdict: {answer!r}")
     if "evidence_state" in answer and (answer["verdict"] != "not_evaluable"
-                                       or answer["evidence_state"] not in EVIDENCE_STATES):
+                                       or not (isinstance(answer["evidence_state"], str)
+                                               and answer["evidence_state"] in EVIDENCE_STATES)):
         # Evidence Result v0 section 1: only a not_evaluable answer has one, and it is one of three values.
         raise EvidenceUnavailable(f"judge returned an evidence_state that is not one of "
                                   f"{sorted(EVIDENCE_STATES)} on a not_evaluable answer: {answer!r}")

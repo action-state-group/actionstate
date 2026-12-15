@@ -103,6 +103,9 @@ class ClaimFor(unittest.TestCase):
     def test_a_state_that_is_not_one_of_the_three_or_sits_on_a_decided_claim_is_refused(self):
         with self.assertRaisesRegex(RollupError, "evidence_state 'SATISFIED' is not one of"):
             claim_for("x", "not_evaluable", CONTRACT_REF, "judged", "ab" * 32, evidence_state="SATISFIED")
+        for bad in ([], {}):
+            with self.assertRaisesRegex(RollupError, "is not one of"):
+                claim_for("x", "not_evaluable", CONTRACT_REF, "judged", "ab" * 32, evidence_state=bad)
         with self.assertRaisesRegex(RollupError, "only a not_evaluable claim has one"):
             claim_for("x", "met", CONTRACT_REF, "judged", "ab" * 32, evidence_state="GAP")
 

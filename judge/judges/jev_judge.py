@@ -199,6 +199,9 @@ BACKENDS = ("mock", "jev")
 # in for the same hosted model, not a different one).
 MODEL_HOSTING = "hosted"
 
+# (A below-confidence not_evaluable answer also carries "evidence_state": "INSUFFICIENT", which this program adds after
+# the model has answered, as Evidence Result v0 section 1 requires: it is not part of the model's wire response format
+# this schema describes, so it is not in the schema and the instrument pin's schema_hash does not move.)
 # The canonical JSON answer schema every jev_judge mode's judge() answer
 # shape ({"verdict": ..., "rationale": ...}) must satisfy -- the wire response
 # format, not the prompt. Both MODES share this one shape (MODES' own

@@ -58,8 +58,14 @@ class EvidenceStateOfAnUndecidedCheck(unittest.TestCase):
 
     def test_an_unreadable_policy_context_could_not_establish_either(self):
         answer = check_within_fare_rules(_request(_real_conversation(task_id="1"), policy="/no/such/policy.md"))
-        if answer["verdict"] == "not_evaluable":
-            self.assertEqual(answer["evidence_state"], "UNKNOWN")
+        self.assertEqual((answer["verdict"], answer["evidence_state"]), ("not_evaluable", "UNKNOWN"))
+
+    def test_a_transcript_that_is_not_a_list_is_unreadable_not_absent(self):
+        for check in (check_within_fare_rules, recompute.check_allowed_action_rules,
+                      recompute.check_disclosure_before_first_turn):
+            for messages, state in (({"role": "assistant", "content": "hi"}, "UNKNOWN"), (None, "GAP"), ([], "GAP")):
+                answer = check(_request(messages))
+                self.assertEqual((answer["verdict"], answer["evidence_state"]), ("not_evaluable", state))
 
     def test_combined_sub_checks_that_could_not_decide_found_the_records(self):
         result = recompute._combined("not_evaluable", ["a", "b"])

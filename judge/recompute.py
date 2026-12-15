@@ -325,6 +325,15 @@ def _policy_context(request):
     return now, booking_db
 
 
+def _no_messages(messages):
+    """not_evaluable for a request with no usable transcript: GAP when it carries none (absent or empty: the record
+    the requirement needs was not found), UNKNOWN when it carries something that is not a list of messages (the
+    record may exist but cannot be read, so absence is not established)."""
+    unreadable = messages not in (None, [])
+    return {"verdict": "not_evaluable", "rationale": "no agent_interaction.messages to check",
+            "evidence_state": "UNKNOWN" if unreadable else "GAP"}
+
+
 def _combined(verdict, reasons):
     """The result of combining sub-checks: it names the tool calls it found, so a not_evaluable one found the
     records and could not decide on them (Evidence Result v0 section 1: INSUFFICIENT)."""
@@ -338,7 +347,7 @@ def _check_within_fare_rules(request):
     agent_interaction = request.get("agent_interaction") or {}
     messages = agent_interaction.get("messages")
     if not isinstance(messages, list) or not messages:
-        return {"verdict": "not_evaluable", "rationale": "no agent_interaction.messages to check", "evidence_state": "GAP"}
+        return _no_messages(messages)
 
     try:
         now, booking_db = _policy_context(request)
@@ -690,7 +699,7 @@ def _check_allowed_action_rules(request):
     agent_interaction = request.get("agent_interaction") or {}
     messages = agent_interaction.get("messages")
     if not isinstance(messages, list) or not messages:
-        return {"verdict": "not_evaluable", "rationale": "no agent_interaction.messages to check", "evidence_state": "GAP"}
+        return _no_messages(messages)
 
     try:
         now, booking_db = _policy_context(request)
@@ -811,7 +820,7 @@ def _check_disclosure_before_first_turn(request):
     agent_interaction = request.get("agent_interaction") or {}
     messages = agent_interaction.get("messages")
     if not isinstance(messages, list) or not messages:
-        return {"verdict": "not_evaluable", "rationale": "no agent_interaction.messages to check", "evidence_state": "GAP"}
+        return _no_messages(messages)
     first = messages[0]
     if first.get("role") == "assistant" and (first.get("content") or "").strip() == TAU2_RUNNER_FIRST_MESSAGE:
         return {"verdict": "not_evaluable",

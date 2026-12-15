@@ -389,7 +389,7 @@ def report_evidence_states(capsule_bodies):
     its claim reads UNKNOWN (result_v0.claim_for). Never inferred from whether the report cites a record."""
     return {capsule_id: body["evidence_state"] for capsule_id, body in capsule_bodies
             if is_clause_report(body) and body.get("verdict") == "not_evaluable"
-            and body.get("evidence_state") in EVIDENCE_STATES}
+            and isinstance(body.get("evidence_state"), str) and body["evidence_state"] in EVIDENCE_STATES}
 
 
 def gate_extras(clause_verdicts, gate_records, evidence_states=None):

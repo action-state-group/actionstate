@@ -79,7 +79,8 @@ class EvidenceStateOnAnAnswer(unittest.TestCase):
         self.assertNotIn("evidence_state", report)
 
     def test_a_state_on_a_decided_answer_or_outside_the_three_is_refused(self):
-        for answer in ({"verdict": "met", "evidence_state": "GAP"},
+        for answer in ({"verdict": "met", "evidence_state": "GAP"}, {"verdict": "not_evaluable", "evidence_state": []},
+                       {"verdict": "not_evaluable", "evidence_state": {}},
                        {"verdict": "not_evaluable", "evidence_state": "SATISFIED"}):
             with self.assertRaises(EvidenceUnavailable):
                 checked_answer(answer)

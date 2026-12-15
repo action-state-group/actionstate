@@ -1383,7 +1383,8 @@ class RerunCommands(unittest.TestCase):
     def test_a_not_evaluable_reports_state_becomes_its_claims_state_and_nothing_else_does(self):
         base = {"record_type": "clause-report/v1", "verdict": "not_evaluable"}
         bodies = [("a", dict(base, evidence_state="INSUFFICIENT")), ("b", dict(base)),
-                  ("c", dict(base, evidence_state="MAYBE")), ("d", dict(base, verdict="met", evidence_state="GAP"))]
+                  ("c", dict(base, evidence_state="MAYBE")), ("d", dict(base, verdict="met", evidence_state="GAP")),
+                  ("e", dict(base, evidence_state=[])), ("f", dict(base, evidence_state={}))]
         states = rollup_day.report_evidence_states(bodies)
         self.assertEqual(states, {"a": "INSUFFICIENT"})
         verdicts = {"x": ("not_evaluable", "a", None), "y": ("not_evaluable", "b", None)}
