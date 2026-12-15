@@ -217,14 +217,20 @@ prepush_plan "pre-push: the presentation fixtures run the deal browser tests (ev
 prepush_plan "pre-push: a change that only reaches internal/deal does not run it" \
   "$cc|capsulectl tests" capsulectl/internal/packfile/packfile.go
 prepush_plan "pre-push: capsulectl's go.mod runs the module checks and the deal browser tests (the viewer pin)" \
-  "$cc|deal browser tests" capsulectl/go.mod
-prepush_plan "pre-push: capsulectl's go.sum runs the deal browser tests" "$cc|deal browser tests" capsulectl/go.sum
+  "$cc|deal browser tests|AAC Result vectors" capsulectl/go.mod
+prepush_plan "pre-push: capsulectl's go.sum runs the deal browser tests and the Result vectors of its pinned AAC" "$cc|deal browser tests|AAC Result vectors" capsulectl/go.sum
 prepush_plan "pre-push: a change to capsulectl/cmd alone runs it once, with no extra plain step (evidencebook#1677)" \
   "$cc|capsulectl tests" capsulectl/cmd/help_groups_test.go
 prepush_plan "pre-push: a deal or book change also runs capsulectl/cmd's plain tests (evidencebook#1677)" \
   "$cc|capsulectl tests|capsulectl cmd tests" capsulectl/internal/book/book.go capsulectl/internal/packfile/packfile.go
 prepush_plan "pre-push: a ci.yml change alone runs the AAC vectors, as ci.yml's aac-vectors job (evidencebook#1290)" \
-  "AAC vectors|CI scripts tests" .github/workflows/ci.yml
+  "AAC vectors|AAC Result vectors|CI scripts tests" .github/workflows/ci.yml
+prepush_plan "pre-push: the Result producer check alone runs only that step and the CI scripts tests (evidencebook#1295)" \
+  "AAC Result vectors|CI scripts tests" scripts/check_aac_result_vectors.py
+prepush_plan "pre-push: the referee's judge Results run the engine check and the Result producer check" \
+  "engine check|AAC Result vectors" vectors/engine/referee/v0/judge-results.json
+prepush_plan "pre-push: an engine Result fixture runs the Result producer check and the engine check" \
+  "engine check|AAC Result vectors" engine/python/tests/fixtures/evidence-result/coverage-report-result.json
 prepush_plan "pre-push: a testdata change runs the AAC vectors" \
   "root gofmt|root go mod tidy|root go vet|root go test|root go test -race|AAC vectors" testdata/subject/x.json
 prepush_plan "pre-push: engine vectors alone run the engine check and not the AAC vectors" \
@@ -245,7 +251,7 @@ prepush_plan "pre-push: a deleted package runs the module checks and no test" "$
 prepush_plan "pre-push: a root package change runs the root checks and both passes" \
   "root gofmt|root go mod tidy|root go vet|root go test|root go test -race" subject.go
 prepush_plan "pre-push: a report change" \
-  "report gofmt|report go mod tidy|report go vet|report go test|report go test -race" report/report.go
+  "report gofmt|report go mod tidy|report go vet|report go test|report go test -race|AAC Result vectors" report/report.go
 prepush_plan "pre-push: a rust change runs no Go step" "$rs" rust/evidencebook-deal/src/lib.rs
 check_plan "pre-push: a rust crate change tests that crate" "cargo test --locked --all-features -p evidencebook-deal" rust/evidencebook-deal/src/lib.rs
 check_plan "pre-push: a rust workspace file tests the workspace" "cargo test --locked --all-features --workspace" rust/Cargo.lock
@@ -667,6 +673,10 @@ paths "paths: a shelf fixture reaches Rust CI" true rust testdata/shelf/after-co
 paths "paths: docs reach no module workflow" false rust docs/GUIDE.md
 paths "paths: report/ reaches report" true report report/report.go
 paths "paths: capsulectl/ does not reach report" false report capsulectl/go.mod
+paths "paths: engine/ reaches report (evidencebook#1295)" true report engine/go/go.mod
+paths "paths: vectors/ reaches report (evidencebook#1295)" true report vectors/engine/README.md
+paths "paths: packs/ reaches report (it reads packs/*/compiled)" true report packs/admission-baseline/compiled/contract.json
+paths "paths: docs/ still reaches no report job" false report docs/skills/README.md
 paths "paths: a capsulectl fixture tree reaches capsulectl" true capsulectl testdata/live16-ask/a.json
 paths "paths: the root module does not reach capsulectl" false capsulectl book.go
 paths "paths: the shared test queue reaches capsulectl" true capsulectl .github/scripts/go-test-queue.sh
@@ -733,6 +743,14 @@ listing "listing: ci skips root jobs for design notes" ci changes 0 root=false d
 listing "listing: ci root jobs for a document a test reads" ci changes 0 root=true docs/design.md docs/THIRD-PARTY-VERIFIER.md
 listing "listing: ci root jobs for a non-Markdown file beside the design notes" ci changes 0 root=true docs/design/a.json
 listing "listing: ci races the package of a non-ASCII path" ci changes 0 ./rowstatus "rowstatus/testdata/é.json"
+# The aac-vectors job (evidencebook#1295) also runs for the folders whose Result producers it checks, which `root` skips.
+listing "listing: ci runs the AAC Result vectors for a report change" ci changes 0 aac=true report/report.go
+listing "listing: ci runs the AAC Result vectors for an engine change" ci changes 0 aac=true engine/go/go.mod
+listing "listing: ci runs the AAC Result vectors for a capsulectl book change" ci changes 0 aac=true capsulectl/internal/book/book.go
+listing "listing: ci runs the AAC Result vectors for a capsulectl deal change" ci changes 0 aac=true capsulectl/internal/deal/deal.go
+listing "listing: ci runs the AAC Result vectors for the check itself" ci changes 0 aac=true scripts/check_aac_result_vectors.py
+listing "listing: ci skips the AAC Result vectors for the design notes" ci changes 0 aac=false docs/design.md
+listing "listing: ci skips the AAC Result vectors for another capsulectl file" ci changes 0 aac=false capsulectl/internal/packfile/packfile.go
 listing "listing: capsulectl plans for a non-ASCII deal fixture" capsulectl plan 0 run=true "capsulectl/internal/deal/testdata/é.json"
 if sed -n 's/^matrix=//p' "$lp/output" | jq -e 'any(.[]; .pass == "race" and (.pkgs | split(" ") | index("./cmd")))' > /dev/null; then
   printf 'ok   listing: capsulectl races cmd for a non-ASCII deal fixture\n'
