@@ -8,6 +8,7 @@ products:
       price_msat: 1500
       delivery_days: 3
       return_days: 14
+      terms_note: Return terms can depend on the buyer's record (Summit's sealed terms file).
   sparrow:
     dock-usb4:
       title: USB4 laptop dock

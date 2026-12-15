@@ -94,11 +94,16 @@ def test_disputes_lost_count_both_sides_of_the_card(summit):
 
 
 @pytest.mark.parametrize("state", ["unavailable", "invalid"])
-def test_a_card_that_was_not_read_and_checked_gets_the_listing_only(summit, state):
+def test_a_buyer_with_no_card_or_one_that_does_not_check_gets_the_no_record_terms(summit, sparrow, state):
+    # Sherlock2, 2026-12-15: not refused for that alone
     r = ot.record_of(None, state)
-    assert r.kind == "unavailable" and ot.per_buyer_terms(summit, r, summit.digest, True) is None and ot.rows_read(summit, r) == []
+    assert r.kind == "no_record" and ot.rows_read(summit, r) == []
+    assert ot.per_buyer_terms(summit, r, summit.digest, True) == ot.per_buyer_terms(
+        summit, ot.record_of(_card(), "verified"), summit.digest, True)
     d = ot.decide_counter(summit, r, "dock-usb4", {"delivery_days": 3}, {"delivery_days": 2}, 0, summit.digest, True)
-    assert d.action == "decline" and "could not be read" in d.reason
+    assert d.action == "decline" and "standing approval" in d.reason  # no purchases on record
+    d = ot.decide_counter(sparrow, r, "laptop-x1-used", LAPTOP, {"warranty_days": 60}, 0, None, True)
+    assert d.action == "ask_owner"
 
 
 def test_a_card_without_counts_is_refused():
@@ -198,9 +203,19 @@ def test_per_buyer_terms_need_the_sealed_file_and_a_mandate_yes(sparrow, sealed,
     assert ot.per_buyer_terms(sparrow, r, sparrow.digest if sealed == "ok" else sealed, mandate) is None
 
 
-def test_per_buyer_terms_are_standing_approval_only_for_a_buyer_auto_agree_covers(summit, sparrow):
-    covered = ot.record_of(_card(7, 5), "verified")
-    assert not ot.per_buyer_needs_owner(summit, covered) and ot.per_buyer_needs_owner(sparrow, covered)
+def test_per_buyer_terms_in_an_opening_offer_are_standing_approval_only_in_a_file_with_auto_agree(summit, sparrow):
+    # Sherlock2, 2026-12-15: Summit's tighter terms apply with no dialog; Sparrow's need its owner's yes
+    assert not ot.per_buyer_needs_owner(summit) and ot.per_buyer_needs_owner(sparrow)
+
+
+def test_agreeing_to_a_counter_needs_a_record_auto_agree_covers(summit):
+    assert ot.standing_covers(summit, ot.record_of(_card(7, 5), "verified"))
     for card in (_card(7, 5, received_against=1), _card(2, 2), _card()):
-        assert ot.per_buyer_needs_owner(summit, ot.record_of(card, "verified"))
-    assert ot.per_buyer_needs_owner(summit, ot.record_of(None, "unavailable"))
+        assert not ot.standing_covers(summit, ot.record_of(card, "verified"))
+    assert not ot.standing_covers(summit, ot.record_of(None, "unavailable"))
+
+
+def test_the_standing_line_says_purchases_on_record_in_the_cards_window():
+    line = ot.standing_line(ot.record_of(_card(7, 5), "verified"), 3)
+    assert line == "5 purchases on record in the last 3 months, no disputes lost"
+    assert not any(w in line for w in ("completed", "confirmed", "at list"))

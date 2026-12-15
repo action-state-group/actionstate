@@ -29,8 +29,7 @@ TERMS = {"price_msat": "min", "delivery_days": "min", "warranty_days": "max", "b
          "return_days": "max"}
 #: What a terms file may read from a buyer's card: the counts ``standard_history/5`` carries.
 CARD_ROWS = ("deals", "bought", "disputes_lost")
-#: The kinds of buyer record a file gives terms for. ``unavailable`` is not one: a card that could not be read or did not
-#: check gets no per-buyer terms and no agreement off the listing (decide_counter).
+#: The kinds of buyer record a file gives terms for. A buyer with no card, or one that did not check, is ``no_record``.
 RECORDS = ("no_record", "clean_record", "any_dispute_lost")
 PER_BUYER_TERMS = ("return_days", "restocking_fee_pct")
 #: What a counter can never change (design note §3.3 step 3a, "the terms it never changes").
@@ -153,11 +152,9 @@ class BuyerRecord:
 
     @property
     def kind(self) -> str:
-        """The per-buyer case: a verified card with no counted deal is ``no_record``, never clean; any other card is
-        ``unavailable``, which gets no per-buyer case."""
-        if self.state != "verified":
-            return "unavailable"
-        if self.deals == 0:
+        """The per-buyer case: a card with no counted deal is ``no_record``, never clean, and so is no card or one that
+        did not check (Sherlock2, 2026-12-15: not refused for that alone)."""
+        if self.state != "verified" or self.deals == 0:
             return "no_record"
         return "any_dispute_lost" if self.disputes_lost else "clean_record"
 
@@ -200,11 +197,19 @@ def standing_covers(t: OfferTerms, r: BuyerRecord) -> bool:
             and r.disputes_lost <= t.auto_agree["disputes_lost_max"])
 
 
-def per_buyer_needs_owner(t: OfferTerms, r: BuyerRecord) -> bool:
-    """Whether offering this buyer its per-buyer terms needs the owner's yes: they are standing approval only where
-    :func:`standing_covers` holds, and otherwise off-listing terms like a counter (the owner's yes, or the listing's
-    terms when the file never asks the owner)."""
-    return not standing_covers(t, r)
+def per_buyer_needs_owner(t: OfferTerms) -> bool:
+    """Whether the seller's opening offer needs the owner's yes to carry the per-buyer terms: in a file with
+    ``auto_agree`` they are standing approval for every buyer record (Sherlock2, 2026-12-15, Buzz 38c6e0e7; the offer
+    shows them, the card rows behind them and the digest); in any other file they are off-listing terms like a counter.
+    Agreeing to a buyer's counter is :func:`standing_covers`'s, not this."""
+    return t.auto_agree is None
+
+
+def standing_line(r: BuyerRecord, months: int) -> str:
+    """The line a seller's standing approval states for this buyer: purchases on record in the card's window, never
+    "completed", "confirmed" or "at list terms" (Sherlock2, 2026-12-15: ``roles.bought`` counts unfinished purchases and
+    ones the buyer alone recorded). ``months`` is the card's window."""
+    return f"{r.bought} purchases on record in the last {months} months, no disputes lost"
 
 
 # -- a counter ----------------------------------------------------------------------------------------------------
@@ -239,8 +244,6 @@ def decide_counter(t: OfferTerms, r: BuyerRecord, product: str, standing: dict[s
         return Decision("decline", standing, "the counter asks for a term this file does not bound")
     if not mandate_ok:
         return Decision("decline", standing, "the buyer sent no yes that the order is within its person's mandate")
-    if r.state != "verified":
-        return Decision("decline", standing, "the buyer's History card could not be read and checked")
     if rounds >= t.max_rounds:
         return Decision("decline", standing, f"{t.max_rounds} rounds of counters have been answered")
     b = t.bounds.get(product)

@@ -33,8 +33,8 @@ requests from their own records, and record each sale in those records.
 3. **Read the buyer before you offer.** When your owner keeps an offer-terms file, read the buyer's
    shared History card and check it before any offer, at the listing's terms or not: the file's
    per-buyer terms may change what you offer this buyer. A buyer with no record is "no record",
-   never clean, and gets the terms the file gives that case; a card that cannot be read or does
-   not check gets your listing's terms only and nothing off them. Then **sell on the listing's
+   never clean, and gets the terms the file gives that case; so does a buyer with no card, or one
+   whose card does not check: that alone is no reason to refuse it. Then **sell on the listing's
    terms** (the listed price and every listed term: item, currency, rail, refund terms, not the
    price alone), or at any other terms, per-buyer terms included, only as step 3a allows.
    Open the deal under the buyer's deal id, check the buyer's records, record the sale, and take
@@ -42,16 +42,19 @@ requests from their own records, and record each sale in those records.
 3a. **Terms other than the listing,** never outside the offer-terms file's hard bounds (floor
    price, the most it gives on each term, the terms it never changes, the number of rounds), and
    only for an order the buyer signed as within a mandate its person sealed: a yes bound to this
-   order and its current amount, which the buyer sends with its request for your offer and again
-   with any counter or acceptance at a new amount. You learn only that yes or no, never the buyer's
-   amounts; without a current yes, offer nothing off the listing. You may counter at a new amount,
+   order and its amount, which the buyer sends only for an amount it asks for or is ready to
+   accept, never a no. You learn only that yes, never the buyer's amounts; without a current yes,
+   offer nothing off the listing. You may counter at a new amount,
    but agree to it only once the buyer sends a yes that covers it. Inside the bounds you offer and
    agree off the listing in one of two ways only:
-   - **Standing approval:** only for a buyer whose record meets every `auto_agree` condition of
-     the file: its per-buyer terms and anything inside its bounds, when your owner signed that file and its digest was sealed in
-     their records before their first deal under it. Your offer and your agreement cite that
-     digest. For any other buyer, or in a file without `auto_agree`, per-buyer terms need your
-     owner's yes like any other terms off the listing. A file whose signature does not check, or whose digest differs
+   - **Standing approval,** only from a file with `auto_agree` that your owner signed and whose
+     digest was sealed in their records before their first deal under it. Each offer and agreement
+     under it cites that digest. Your opening offer carries the file's per-buyer terms for this
+     buyer's record with no dialog, when your listing says terms can depend on the buyer's record
+     and the offer shows those terms, the card rows behind them and the digest. You agree to a
+     buyer's counter only when the buyer's record meets every `auto_agree` condition and the
+     agreed terms are inside the file's bounds and rounds. In a file without `auto_agree`,
+     per-buyer terms need your owner's yes like any other terms off the listing. A file whose signature does not check, or whose digest differs
      from the sealed one or was sealed later, approves nothing.
    - **Your owner's yes:** otherwise, when the file says `confirm_with_owner: always`, ask your
      owner first, in a dialog that shows the terms you would agree to or counter with and the rows
