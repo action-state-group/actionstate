@@ -149,7 +149,7 @@ var cardReasons = []cardReason{
 	// next to the cause: capsulectl reads no ruleset's rule ids, so it never
 	// says which rule asked (capsule-cli#344 review).
 	{key: "card.why.first_dealing", when: func(r dealCheckResult, snap dealSnapshot, f cardFacts) bool {
-		return snap.Action == "pay" && r.Recipient != nil && r.Recipient.FirstTime && (hasRule(r, "rules_escalate") || len(f.brokenLimit) > 0)
+		return snap.Action == "pay" && r.Recipient != nil && (r.Recipient.FirstTime || firstPayeeFailed(r)) && (hasRule(r, "rules_escalate") || len(f.brokenLimit) > 0)
 	}},
 	{key: "card.why.promised", rules: []string{"promised_ask"}},
 }
@@ -1024,6 +1024,15 @@ func classRank(c string) int {
 		return i
 	}
 	return len(spokenClassOrder)
+}
+
+// firstPayeeFailed reports the rules' own finding that this is a first payment to the payee (the first-payee
+// check failed), which the card says as a first dealing even when the deal memory already knows the seller:
+// a deal agreed with nothing paid yet (evidencebook#1857, Run 14 of the ARD demo).
+func firstPayeeFailed(r dealCheckResult) bool {
+	return r.Rules != nil && slices.ContainsFunc(r.Rules.Findings, func(f dealRulesFinding) bool {
+		return strings.HasPrefix(f.Check, "first-payee/") && f.Verdict == "fail"
+	})
 }
 
 func hasRule(r dealCheckResult, rule string) bool {
