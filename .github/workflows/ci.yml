@@ -68,7 +68,7 @@ jobs:
           root=false
           # Nothing reads the design notes (docs/design*.md), so they alone reach no
           # root job (evidencebook#1431).
-          if matched -vE '^(capsulectl/|report/|engine/|vectors/engine/|changelog\.d/|docs/design\.md$|docs/design/.*\.md$|\.github/workflows/(capsulectl|capsulectl-core-main|rust|report|engine|neutrality|leak-lint|changelog-fragments|publish-rust|release|prepare-release|tag-release)\.yml$)'; then
+          if matched -vE '^(capsulectl/|report/|engine/|vectors/engine/|changelog\.d/|docs/design\.md$|docs/design/.*\.md$|\.github/workflows/(capsulectl|capsulectl-core-main|rust|report|engine|leak-lint|changelog-fragments|publish-rust|release|prepare-release|tag-release)\.yml$)'; then
             root=true
           fi
           goose=false

@@ -11,8 +11,9 @@ must turn a required check red (evidencebook#1295).
 | The root module's sets | `testdata/` (`VECTORS.md`) | Go, Rust and Python | `CI result` (`ci.yml`: `shelf-interlock`, `row-status-diff`, `deal-v1-diff`, `subject-diff`, `company-specs`), `Rust result` |
 | agent-action-capsule's sets | agent-action-capsule (not copied here) | its own runner, `scripts/run_vectors.py` | `CI result` (`ci.yml`: `aac-vectors`) |
 
-`python3 scripts/check_vector_index.py` recomputes the case count of each `testdata/` set from its
-files and checks it against `VECTORS.md`; the `company-specs` job runs it.
+`python3 scripts/check_vector_index.py` recomputes the case count of the 18 company-side `testdata/`
+sets it lists (489 cases) from their files and checks them against `VECTORS.md`; the `company-specs` job
+runs it. The other `testdata/` sets (shelf, row-status, subject, x-deal-v1) have their own jobs, named above.
 
 ## agent-action-capsule's vectors
 
@@ -22,8 +23,9 @@ writes it to the job summary, vendors its Go dependencies, and runs
 with the case count and exits nonzero when a set fails. A set the Go side has no tests for is SKIP,
 never omitted. The sets this repository holds copies of name their source in `VECTORS.md`; this job adds agent-action-capsule's own runner over its own sets, so a change on its side shows here.
 
-To run it locally, `scripts/pre-push.sh` runs the same steps when a change touches `vectors/` or
-`testdata/`; it caches the agent-action-capsule clone under `~/.cache/evidencebook-aac-vectors`.
+To run it locally, `scripts/pre-push.sh` runs the same steps when a change touches `testdata/` or `ci.yml`, in a fresh
+shallow clone of agent-action-capsule each time. A change confined to `vectors/engine/` selects no
+`ci.yml` job on a pull request, so it does not run this one; `engine.yml` holds those vectors.
 
 ## One set changes, a required check goes red
 

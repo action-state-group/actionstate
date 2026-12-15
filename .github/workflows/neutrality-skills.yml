@@ -82,8 +82,8 @@
 # commit is deliberate: `main` is independently gated on push, so the merge
 # result adds nothing, and a pinned SHA avoids a race with concurrent pushes.
 #
-# The workflow name and the job id `neutrality` are the required status check
-# on `main` (branch protection); renaming either breaks that requirement.
+# The workflow name and the job id `neutrality` are what a required status check on `main` would name
+# (none is required today; adding it is an admin step, evidencebook#1290); renaming either breaks that requirement.
 name: neutrality-skills
 
 on:

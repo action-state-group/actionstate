@@ -858,13 +858,28 @@ if [[ "$needs" == "$jobs" ]]; then printf 'ok   skills.yml: result needs every j
   printf 'FAIL skills.yml: result needs differ from the jobs:\n%s\n' "$(diff <(echo "$jobs") <(echo "$needs"))"
   fails=$((fails + 1))
 fi
-if grep -qE '^    needs: \[changes, obligations-report-part\]$' <(awk '$0 == "  obligations-report:" {f=1; next} f && /^  [a-z0-9-]+:$/ {f=0} f' "$file") &&
-  awk '$0 == "  obligations-report:" {f=1; next} f && /^  [a-z0-9-]+:$/ {f=0} f && /always\(\)/ {ok=1} END {exit !ok}' "$file"; then
+# obligations-report's own header: its needs line and an active job-level `if:` holding always() (not a comment).
+obligations_stands_in() {
+  awk '$0 == "  obligations-report:" {f=1; next} f && /^  [a-z0-9-]+:$/ {f=0}
+    f && /^    needs: \[changes, obligations-report-part\]$/ {n=1}
+    f && /^    if: .*always\(\)/ {a=1}
+    END {exit !(n && a)}' "$1"
+}
+if obligations_stands_in "$file"; then
   printf 'ok   skills.yml: obligations-report needs obligations-report-part and runs always()\n'
 else
   printf 'FAIL skills.yml: obligations-report must need obligations-report-part and run always() (it stands in for the part in result)\n'
   fails=$((fails + 1))
 fi
+mut=$(mktemp)
+sed 's/^    if: \${{ always() && needs.changes.outputs.run/    if: ${{ needs.changes.outputs.run/' "$file" > "$mut"
+if obligations_stands_in "$mut"; then
+  printf 'FAIL skills.yml: dropping always() from obligations-report was not noticed (the comment above it still says always())\n'
+  fails=$((fails + 1))
+else
+  printf 'ok   skills.yml: obligations-report without an active always() fails the check\n'
+fi
+rm -f "$mut"
 
 # Every Python test beside the helpers in .github runs on pull_request: an
 # active run step (not a YAML comment) of a workflow triggered by pull_request

@@ -261,9 +261,11 @@ if touches '^\.github/(neutrality_scan_skills|test_neutrality_scan_skills)\.py$'
   step "skills neutrality scanner tests" "python3 .github/neutrality_scan_skills.py --self-test && uv run -q --with pyyaml python .github/test_neutrality_scan_skills.py"
 fi
 # agent-action-capsule's own vectors with its own runner, as ci.yml's aac-vectors job runs them: AAC's default branch head
-# (the commit is printed), Go. Run when a vector set or fixture changes; the clone is a cache of that head.
-if touches '^(vectors|testdata)/'; then
-  step "AAC vectors" "d=\${XDG_CACHE_HOME:-\$HOME/.cache}/evidencebook-aac-vectors && { [ -d \"\$d/.git\" ] || git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d\"; } && git -C \"\$d\" fetch -q --depth 1 origin && git -C \"\$d\" reset -q --hard FETCH_HEAD && echo \"agent-action-capsule at \$(git -C \"\$d\" rev-parse HEAD)\" && (cd \"\$d/go\" && GOWORK=off go mod vendor) && python3 \"\$d/scripts/run_vectors.py\" go"
+# (the commit is printed), Go. Run when the root module's vector sets (testdata/) or ci.yml change, the paths that select
+# that job's workflow on a pull request (vectors/engine/ alone selects no root job). Each run clones into its own
+# temporary directory, so two pushes at once never share a checkout.
+if touches '^testdata/' '^\.github/workflows/ci\.yml$'; then
+  step "AAC vectors" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && (cd \"\$d/aac/go\" && GOWORK=off go mod vendor) && python3 \"\$d/aac/scripts/run_vectors.py\" go"
 fi
 # The interop runner's macOS-only class, which CI (Linux) skips
 # (evidencebook#1431).
