@@ -223,6 +223,8 @@ prepush_plan "pre-push: a change to capsulectl/cmd alone runs it once, with no e
   "$cc|capsulectl tests" capsulectl/cmd/help_groups_test.go
 prepush_plan "pre-push: a deal or book change also runs capsulectl/cmd's plain tests (evidencebook#1677)" \
   "$cc|capsulectl tests|capsulectl cmd tests" capsulectl/internal/book/book.go capsulectl/internal/packfile/packfile.go
+prepush_plan "pre-push: a cmd and a book change together add no second cmd step (evidencebook#1677)" \
+  "$cc|capsulectl tests" capsulectl/internal/book/book.go capsulectl/cmd/help_groups_test.go
 prepush_plan "pre-push: a change outside capsulectl/internal/{deal,book} runs no capsulectl/cmd step" \
   "$cc|capsulectl tests" capsulectl/internal/packfile/packfile.go
 prepush_plan "pre-push: a change outside those paths runs no browser step" "$cc|capsulectl tests|capsulectl cmd tests" capsulectl/internal/book/book.go
@@ -454,7 +456,7 @@ pp_check "pre-push run: the other shard still runs after a failed one" grep -q '
 pp_check "pre-push run: the summary names the failed shard" grep -qE '^internal/deal 1/2 +FAIL' "$pp/out"
 pp_commit capsulectl/internal/book/book.go 'package book\n\n// changed\n'
 pp_check "pre-push run: a book change passes" pp_run
-pp_check "pre-push run: a book change runs book's tests alone, both passes" every_once Book
+pp_check "pre-push run: a book change runs book's tests, both passes, and cmd's plain pass" every_once Book
 pp_check "pre-push run: ... without internal/deal's settings" pp_env 'GOGC= BATCHES='
 # capsulectl/cmd reads internal/deal's and internal/book's command trees (evidencebook#1677).
 pp_check "pre-push run: ... a failing capsulectl/cmd test fails the check and prints why" failed_with 'the injected reason' FAIL_TEST=TestCmdA
@@ -462,7 +464,10 @@ pp_check "pre-push run: ... the summary names its step" grep -qE '^capsulectl cm
 pp_commit capsulectl/cmd/cmd.go 'package cmd\n\n// changed\n'
 pp_check "pre-push run: a cmd change passes" pp_run
 pp_check "pre-push run: ... runs cmd once per pass, not a second plain pass" bash -c 'want=$(for n in A B C D; do printf "TestCmd%s plain\nTestCmd%s race\n" $n $n; done | sort); [[ "$(sort "$1/ran")" == "$want" ]]' _ "$pp"
-pp_commit capsulectl/internal/book/book.go 'package book\n\n// changed\n'
+# A change to cmd and to book together: cmd is selected by its own path, so its plain pass is not added a second time.
+(cd "$pp/repo" && git reset -q --hard origin/main && printf 'package cmd\n\n// changed\n' > capsulectl/cmd/cmd.go && printf 'package book\n\n// changed\n' > capsulectl/internal/book/book.go && git add capsulectl && git commit -qm change)
+pp_check "pre-push run: a cmd and a book change together pass" pp_run
+pp_check "pre-push run: ... run cmd once per pass and book once per pass" bash -c 'want=$(for n in A B C D; do printf "TestCmd%s plain\nTestCmd%s race\nTestBook%s plain\nTestBook%s race\n" $n $n $n $n; done | sort); [[ "$(sort "$1/ran")" == "$want" ]]' _ "$pp"
 pp_commit capsulectl/internal/book/book.go 'package book\n\nfunc  F() {}\n'
 pp_check "pre-push run: unformatted code fails gofmt" failed_with '^capsulectl gofmt +FAIL'
 pp_check "pre-push run: the steps after a failed one still run" every_once Book

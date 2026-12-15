@@ -18,6 +18,9 @@
 #     `capsulectl test (race i/8)` jobs (evidencebook#1404);
 #     PRE_PUSH_DEAL_SHARDS splits it into that many steps run one after another
 #     (default 1, evidencebook#1079);
+#     a change to capsulectl/internal/deal or internal/book also runs capsulectl/cmd's
+#     plain tests, which read those packages' command trees, unless the change
+#     already selects capsulectl/cmd itself (evidencebook#1677);
 #   - capsulectl/internal/deal's browser assertions (evidencebook#1636), when the
 #     change touches that package, capsulectl/testdata/presentation or the
 #     module's go.mod or go.sum (the viewer pin): the tests CI runs in headless
