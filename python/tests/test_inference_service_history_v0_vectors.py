@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
-"""The Inference-Service History Profile vectors (``vectors/inference-service-history-v0/``).
+"""The Inference-Service History Profile vectors (``testdata/inference-service-history-v0/``).
 
 ``test_inference_service_history_v0_interop_v1_vectors.py`` runs this module again with
-``_PROFILE_VERSION`` 1, against ``vectors/inference-service-history-v0-interop-v1/``, the same
+``_PROFILE_VERSION`` 1, against ``testdata/inference-service-history-v0-interop-v1/``, the same
 cases under ``evidence-interop/1`` plus a ``capacity_exceeded`` refusal.
 
 Every case is run from its inputs alone:
@@ -53,7 +53,7 @@ from agent_action_capsule.interop_profile import (  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = globals().get("_PROFILE_VERSION", 0)
 # ``_BASE_V2`` (with ``_PROFILE_VERSION`` 1) runs this module over the evidence-interop/1 cases rerun
-# with /2 definitions, ``vectors/inference-service-history-v2-base/`` (ISH §9.6).
+# with /2 definitions, ``testdata/inference-service-history-v2-base/`` (ISH §9.6).
 BASE_V2 = globals().get("_BASE_V2", False)
 SET_NAME = ("inference-service-history-v2-base" if BASE_V2 else
             "inference-service-history-v0" + (f"-interop-v{VERSION}" if VERSION else ""))
@@ -279,6 +279,44 @@ def witness_shown(case: dict, env: dict) -> dict:
     shown["witness_named"] = named
     shown["no_receipt"] = None if carried else WITNESS_PENDING if named is True else NO_WITNESS
     return shown
+
+
+def _case_with_card_receipts() -> tuple[dict, dict]:
+    for case in HISTORY_CASES:
+        result, env = run_reply(case, case["inputs"])
+        if result["accepted"] and any(h["receipts"] for h in env["artifact"]["history_card"]["history"]):
+            return case, env
+    raise AssertionError("no accepted case carries a card receipt")
+
+
+def test_copies_in_a_card_count_per_copy_before_3():
+    """§5.2 under /0 to /2: the count is of receipts as the card carries them, copies included. /3's
+    once-per-checkpoint-and-key rule is pinned by test_inference_service_history_v3_vectors.py."""
+    case, env = _case_with_card_receipts()
+    if env["revision"] >= 3:
+        pytest.skip("/3 counts a copy once")
+    before = witness_shown(case, env)["witness_receipts_counted"]
+    env2 = copy.deepcopy(env)
+    h = next(h for h in env2["artifact"]["history_card"]["history"] if h["receipts"])
+    keys = case["pins"]["service_history"]["witness_keys"]
+    configured = [r for r in h["receipts"] if r["witness"] in keys]
+    assert configured, "the chosen case needs a receipt under a configured key"
+    h["receipts"].append(copy.deepcopy(configured[0]))
+    assert witness_shown(case, env2)["witness_receipts_counted"] == before + 1
+
+
+def test_a_receipt_that_does_not_verify_rejects_the_card_before_3():
+    """§5.2: a card receipt that does not verify fails history_card_content, so the History is rejected
+    and no count of it is meaningful. The card digest is recomputed, so only the signature differs."""
+    case, env = _case_with_card_receipts()
+    env2 = copy.deepcopy(env)
+    a = env2["artifact"]
+    h = next(h for h in a["history_card"]["history"] if h["receipts"])
+    a["history_card_digest"] = digest(a["history_card"])
+    assert card_content(case, env2)  # control: a re-digested card with the same receipts still holds
+    h["receipts"][0] = dict(h["receipts"][0], sig="00" * 64)
+    a["history_card_digest"] = digest(a["history_card"])
+    assert not card_content(case, env2)
 
 
 def cells(env: dict) -> list[dict]:
