@@ -249,6 +249,20 @@ def collect_conversations(ctl, args):
     return final, records, conversations
 
 
+def reads_as_report_spec(path):
+    """Whether `path` is a report-spec/v1 (no judge) spec: by its content, as judge/report.sh decides, so a spec
+    named spec.YAML or with no extension takes the same path; a .yaml/.yml file is one whatever it holds, as before
+    (report_spec.load_spec then refuses what is not)."""
+    if path.suffix in (".yaml", ".yml"):
+        return True
+    try:
+        import yaml
+        spec = yaml.safe_load(path.read_text())
+    except Exception:  # unreadable or not YAML: a compiled pack contract is read as JSON below, with its own error
+        return False
+    return isinstance(spec, dict) and spec.get("spec_version") == "report-spec/v1"
+
+
 def check_spec_reads_a_case_set(spec):
     """Refuse, before anything is sealed, a report spec a case set cannot answer: one grouped by anything
     but the day (the Result over a case set is one group, the selection) or one with a `kind: record`
@@ -1038,7 +1052,7 @@ def main(argv):
                                                               args.subject_share_id)
     except RollupError as e:
         ap.error(str(e))
-    if args.subject_tier and args.spec.suffix in (".yaml", ".yml"):
+    if args.subject_tier and reads_as_report_spec(args.spec):
         ap.error("--subject-tier applies to a judged pack: a report spec's Result has one claim per question, "
                  "not one row per conversation, so there is nothing to group by contact")
     if args.subject_tier == "shared":
@@ -1066,7 +1080,7 @@ def main(argv):
             args.period_label = f"{args.period[0]} (UTC)"
         else:
             args.period_label = f"{args.period[0]} to {args.period[1]} (UTC)"
-    no_judge = args.spec.suffix in (".yaml", ".yml")
+    no_judge = reads_as_report_spec(args.spec)
     work = args.out / "work"
     work.mkdir(parents=True, exist_ok=True)
     log = {"profile": args.profile, "spec": str(args.spec),

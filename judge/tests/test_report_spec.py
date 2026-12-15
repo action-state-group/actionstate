@@ -955,6 +955,42 @@ class RecordProblems(unittest.TestCase):
         verdicts, _, _ = self.run_group(spec, rows)
         self.assertEqual((verdicts["c"], verdicts["d"]), ("not_evaluable", "met"))
 
+    def test_a_row_the_not_evaluable_when_cannot_be_applied_to_is_not_judged_by_the_assert(self):
+        spec = self.spec({"id": "c", "kind": "forall", "source": "rows", "not_evaluable_when": "n < 0", "assert": "ok"})
+        verdicts, reasons, _ = self.run_group(spec, [{"n": "bad", "ok": False}])
+        self.assertEqual(verdicts["c"], "not_evaluable")
+        self.assertIn("'n'", reasons["c"])
+        self.assertEqual(self.run_group(spec, [{"n": "bad", "ok": False}, {"n": 1, "ok": False}])[0]["c"], "not_met")
+        self.assertEqual(self.run_group(spec, [{"n": "bad", "ok": False}, {"n": 1, "ok": True}])[0]["c"], "not_evaluable")
+
+    def test_an_undecided_claim_cites_the_rows_it_could_not_read_too(self):
+        spec = self.spec({"id": "c", "kind": "forall", "source": "rows", "where": "n > 0", "assert": "True"})
+        rows = [dict(n="bad", __capsule_id="k0"), dict(n=1, __capsule_id="k1")]
+        _, digests, _ = evaluate_group(spec, "d1", {"rows": [dict(r, day="d1") for r in rows]}, "day")
+        self.assertEqual(digests["c"], ["k0", "k1"])
+
+    def test_a_spec_mistake_past_a_record_problem_or_a_short_circuit_still_stops_the_report(self):
+        for claim in ({"id": "c", "kind": "forall", "source": "rows", "assert": "n > 0 and n ** 2 > 1"},
+                      {"id": "c", "kind": "forall", "source": "rows", "where": "n > 0 and n ** 2 > 1", "assert": "True"},
+                      {"id": "c", "kind": "forall", "source": "rows", "not_evaluable_when": "n ** 2", "assert": "True"}):
+            for rows in ([{"n": "bad"}], [], [{"n": 0}]):
+                with self.assertRaises(ReportSpecError, msg=(claim, rows)):
+                    self.run_group(self.spec(claim), rows)
+
+    def test_the_reason_says_when_the_zero_is_computed_not_the_fields_own_value(self):
+        spec = self.spec({"id": "c", "kind": "forall", "source": "rows", "assert": "1 / (n - 3) > 0"})
+        _, reasons, _ = self.run_group(spec, [{"n": 3}])
+        self.assertIn("'n' feeds a part that evaluates to 0", reasons["c"])
+        self.assertNotIn("holds", reasons["c"])
+
+    def test_a_metric_that_cannot_be_computed_shows_unknown_in_a_formatted_title(self):
+        spec = self.spec(metrics=[{"name": "n", "source": "rows", "op": "count", "where": "amount > 0"}])
+        spec.update(id="stub", presentation={"title_template": "{n:.2f} rows on {period}"})
+        rows = [dict(amount="bad", day="d1", __capsule_id="k0")]
+        _, _, metrics = evaluate_group(spec, "d1", {"rows": rows}, "day")
+        self.assertIsNone(metrics["n"])
+        self.assertEqual(render_title(spec, "d1", metrics), "unknown rows on d1")
+
     def test_a_flatten_where_over_a_bad_value_is_an_unreadable_row(self):
         parent = [{"day": "d1", "__capsule_id": "k0", "__messages": []}]
         rows = extract_flatten_rows([dict(r, items=[{"amount": -1}, {"amount": "bad"}]) for r in parent], "items",

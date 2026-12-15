@@ -658,6 +658,8 @@ def _problem_text(what, expr, e):
     shortened value for a record problem (safe_expr.RecordValueError), the
     missing-field message otherwise. `what` names the spec key (assert, where)."""
     if isinstance(e, RecordValueError):
+        if e.derived:
+            return f"{what} {expr!r}: field {e.field!r} feeds a part that evaluates to {_short(e.value)}, which it cannot use"
         return f"{what} {expr!r}: field {e.field!r} holds {_short(e.value)}, which it cannot use"
     return f"{what} {expr!r}: {e}"
 
@@ -812,6 +814,11 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
     for m in spec.get("metrics", []):
         if m["source"] not in group_rows:
             raise ReportSpecError(f"metric {m['name']!r}: unknown source {m['source']!r}")
+        if m.get("where") is not None:
+            try:
+                check_expr(m["where"])
+            except ExprError as e:
+                raise ReportSpecError(f"metric {m['name']!r}: where {m['where']!r}: {e}") from e
         try:
             metric_values[m["name"]] = compute_metric(m, group_rows[m["source"]])
             metric_cited[m["name"]] = _cited(metric_rows(m, group_rows[m["source"]]))
@@ -903,6 +910,15 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
                 reasons[cid] = f"{len(unreadable)} unreadable row(s), e.g. {unreadable[0]}"
                 states[cid] = "INSUFFICIENT"
                 continue
+            for what in ("not_evaluable_when", "where", "assert"):
+                if claim.get(what) is not None:  # a spec mistake is found whichever rows are read, or none
+                    try:
+                        check_expr(claim[what])
+                    except ExprError as e:
+                        raise ReportSpecError(f"claim {cid!r}: {'filter' if what != 'assert' else what} "
+                                              f"{claim[what]!r}: {e}") from e
+            all_rows = source_rows
+
             def rows_of(what, expr, rows, found):
                 try:
                     return _eval_rows(what, expr, rows, found, legacy)
@@ -913,6 +929,8 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
                 verdicts[cid] = "not_evaluable"
                 reasons[cid] = reason
                 states[cid] = "INSUFFICIENT"
+                if problems:  # the records that could not be read are evidence of why it is undecided
+                    digests[cid] = sorted(_cited(all_rows))
 
             # A record problem (a missing field, a value an expression cannot use) leaves that row unreadable, never
             # a verdict by itself: a row that fails the assert makes the claim not_met whatever the other rows hold,
@@ -930,6 +948,8 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
                 if legacy and problems:
                     undecided(f"claim filter: {problems[0]}")
                     continue
+                # a row it could not be applied to is not judged by the assert: it can neither fail nor pass it
+                source_rows = [r for r, v in results if v is not UNREAD]
             # `where`: rows it rejects do not apply to this claim (a task that made no call).
             if claim.get("where") is not None:
                 where_problems = []
@@ -985,6 +1005,10 @@ def contract_ref(spec):
     return f"{spec['id']}@{spec['version']}"
 
 
+class _Unknown(str):
+    """The title's word for a metric that could not be computed."""
+
+
 class _TitleFormatter(string.Formatter):
     """str.format for a title: a bare numeric field (no format spec) gets comma
     thousands separators (1919 -> "1,919", 1919.0 -> "1,919", 12345.5 -> "12,345.5"); a field
@@ -993,6 +1017,8 @@ class _TitleFormatter(string.Formatter):
     are left alone."""
 
     def format_field(self, value, format_spec):
+        if isinstance(value, _Unknown):  # a spec such as {n:.2f} cannot format "unknown"
+            return str(value)
         if not format_spec and isinstance(value, (int, float)) and not isinstance(value, bool):
             if isinstance(value, float) and value.is_integer():
                 value = int(value)
@@ -1005,7 +1031,7 @@ def render_title(spec, group_key, metric_values):
     if not template:
         return report_title(spec, group_key)
     try:
-        shown = {k: ("unknown" if v is None else v) for k, v in metric_values.items()}
+        shown = {k: (_Unknown("unknown") if v is None else v) for k, v in metric_values.items()}
         return _TitleFormatter().format(template, title=spec.get("title", spec["id"]), period=group_key, **shown)
     except (KeyError, IndexError) as e:
         raise ReportSpecError(f"presentation.title_template {template!r} names a field this spec "

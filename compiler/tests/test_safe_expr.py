@@ -201,8 +201,9 @@ class RecordProblemsVersusSpecMistakes(unittest.TestCase):
 
     def test_division_by_a_zero_that_comes_from_a_field(self):
         e = self.record_error("a / (d - d)", {"a": 1, "d": 3})
-        self.assertEqual((e.field, e.value), ("d", 0))
-        self.assertEqual(self.record_error("a % d", {"a": 1, "d": 0}).field, "d")
+        self.assertEqual((e.field, e.value, e.derived), ("d", 0, True))  # d is 3: the zero is what d - d computes
+        e = self.record_error("a % d", {"a": 1, "d": 0})
+        self.assertEqual((e.field, e.value, e.derived), ("d", 0, False))
 
     def test_non_container_in(self):
         self.assertEqual(self.record_error("x in y", {"x": 1, "y": 5}).field, "y")

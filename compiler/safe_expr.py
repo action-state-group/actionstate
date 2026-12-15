@@ -36,14 +36,16 @@ class RecordValueError(ExprError):
     """A value a row carries (null, the wrong type, a zero divisor) made the
     expression undecidable. The record is the problem, not the spec: a caller
     scores the claim not_evaluable. `field` is the row field the offending
-    operand reads and `value` that operand's value, so a reason can name both.
+    operand reads and `value` that operand's value (`derived` when the operand is a computation over the
+    field, not the field itself), so a reason can name both.
     An expression that fails on its own literals (`1 / 0`) is a plain ExprError:
     that is a spec mistake and stops the report."""
 
-    def __init__(self, message, field, value):
+    def __init__(self, message, field, value, derived=False):
         super().__init__(message)
         self.field = field
         self.value = value
+        self.derived = derived  # the value is an operand's computed result, not the field's own value
 
 
 class MissingField(ExprError):
@@ -67,7 +69,8 @@ def _fail(message, *operands):
     reading = [(node, value) for node, value in operands if _names(node)]
     reading.sort(key=lambda nv: isinstance(nv[1], (int, float)) and not isinstance(nv[1], bool))
     if reading:
-        return RecordValueError(message, _names(reading[0][0])[0], reading[0][1])
+        node, value = reading[0]
+        return RecordValueError(message, _names(node)[0], value, derived=not isinstance(node, ast.Name))
     return ExprError(message)
 
 

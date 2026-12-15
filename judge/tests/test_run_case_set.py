@@ -1028,6 +1028,17 @@ class NoJudgeSpec(unittest.TestCase):
         self.assertIn("one person's cases on the shelf", title)
         self.assertNotIn("p1", title)
 
+    def test_a_report_spec_is_known_by_its_content_not_only_its_file_name(self):
+        # judge/report.sh decides by content; a spec named spec.YAML or with no extension must take the same path
+        for name in ("spec.YAML", "spec", "spec.txt", "spec.yml"):
+            spec = self.dir / name
+            spec.write_text(NO_JUDGE.read_text())
+            self.assertTrue(run_case_set.reads_as_report_spec(spec), name)
+        pack = self.dir / "contract.json"
+        pack.write_text(json.dumps({"clauses": [{"id": "c1"}], "judge": {"model_id": "m"}}))
+        self.assertFalse(run_case_set.reads_as_report_spec(pack))
+        self.assertFalse(run_case_set.reads_as_report_spec(self.dir / "missing"))
+
     def test_a_malformed_spec_is_refused_before_anything_is_sealed(self):
         spec = self.dir / "broken.yaml"
         spec.write_text("spec_version: report-spec/v1\nclaims: [unclosed\n")
