@@ -4,8 +4,9 @@
 // the Go port of Python capsule_engine.referee.verify_referee_result, deciding
 // the shared vectors in vectors/engine/referee/v0 as Python does, except
 // that the Result document is held to AAC's Evidence Result schema
-// (agent-action-capsule/go/evidenceresult), not the older revision Python
-// vendors (capsule-engine#318; the differing vectors carry a go_expected).
+// (agent-action-capsule/go/evidenceresult), which takes `$` as the end of the
+// text where Python's regex also accepts a trailing newline (capsule-engine#318;
+// the differing vector carries a go_expected).
 //
 // VerifyResult establishes that the Result capsule verifies under the key it
 // carries, is signed by the referee key both halves' terms name, names exactly

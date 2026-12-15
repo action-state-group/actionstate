@@ -120,6 +120,33 @@ def test_aggregate_puts_the_gap_claim_in_not_evaluable_with_unknown_count_zero()
     assert result["claims"][0]["presentation"]["status"] == "NOT_FOUND"
 
 
+def _digests(claim) -> list[str]:
+    return [e.digest for e in claim.evidence]
+
+
+@pytest.mark.parametrize(
+    ("result", "sufficiency", "verdict", "unknown_count"),
+    [("n/a", "UNKNOWN", "not_evaluable", 1), ("fail", "SATISFIED", "not_met", 0), ("pass", "SATISFIED", "met", 0)],
+)
+def test_a_record_with_no_evidence_digest_cites_the_capsule_id(result, sufficiency, verdict, unknown_count):
+    record = dict(PRE_FIX_N_A, result=result)
+    claim = _claim(PRE_FIX_CAPSULE, record)
+    assert _digests(claim) == [PRE_FIX_CAPSULE["capsule_id"]]
+    assert [e.digest for e in claim.presentation.evidence] == [PRE_FIX_CAPSULE["capsule_id"]]
+    assert (claim.sufficiency, claim.verdict) == (sufficiency, verdict)
+    doc = build_result([claim], generated_at="2026-08-10T11:00:00Z").to_dict()
+    validate_against_schema(doc)
+    verify_result(doc)
+    assert doc["aggregate"]["coverage"]["unknown_count"] == unknown_count
+
+
+@pytest.mark.parametrize("result", ["n/a", "fail", "pass"])
+def test_a_record_with_an_evidence_digest_never_gets_the_capsule_id_beside_it(result):
+    # Also a digest that matches no facts object: the capsule_id is only the fallback.
+    claim = _claim(PRE_FIX_CAPSULE, dict(PRE_FIX_N_A, result=result, evidence_digest="ab" * 32))
+    assert _digests(claim) == ["ab" * 32]
+
+
 def test_aggregate_counts_a_recording_defect_in_unknown_count():
     claims = [_claim(PRE_FIX_CAPSULE, PRE_FIX_N_A)]
     result = build_result(claims, generated_at="2026-08-10T11:00:00Z").to_dict()
