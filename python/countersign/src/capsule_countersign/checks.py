@@ -58,6 +58,11 @@ def range_membership(bundle: Bundle) -> CheckResult:
     detail = "; ".join(membership.findings)
     if membership.status == "fail":
         return CheckResult(name="range membership", result="failed", detail=detail or "membership verification failed")
+    if membership.status == "withheld" and "checkpoint_unverified" in membership.findings:
+        # agent-action-capsule >= 0.22 withholds (rather than passes with findings) the proof claims
+        # whose checkpoint carries no verifiable COSE statement. The proofs themselves were still
+        # checked, so this is the documented ``inconclusive`` (COUNTERSIGN.md), not ``not checked``.
+        return CheckResult(name="range membership", result="inconclusive", detail=detail)
     if membership.status == "withheld":
         return CheckResult(
             name="range membership", result="not checked", detail=detail or "completeness evidence withheld"
