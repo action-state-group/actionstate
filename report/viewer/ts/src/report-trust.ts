@@ -280,7 +280,7 @@ export function renderTrustSection(
     const n = checks.filter((check) => check.state === state).length;
     if (n === 0) continue;
     // The state word starts with its mark ("✓ passed"); a pill reads mark,
-    // count, word ("✓ 2 passed").
+    // words, count and unit ("✓ passed: 2 rows").
     // Split as text: the state word's mark and words are worked out from that one pack entry (#533).
     const stateKey = `front.trust.state.${state}`;
     const said = w.t(stateKey);
@@ -296,6 +296,7 @@ export function renderTrustSection(
       `trust-pill ${state}`,
       w.t("front.trust.pill", {
         symbol,
+        unit: w.t(n === 1 ? "front.trust.unit.one" : "front.trust.unit.other"),
         // The rows below in this state, which the check counts on the page (#533).
         n:
           said === plain(said)

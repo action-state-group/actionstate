@@ -275,7 +275,7 @@ describe.each([
       else {
         const [mark, ...word] = STATE_WORDS[state]!.split(" ");
         expect(pill!.textContent).toBe(
-          `${mark} ${rows} ${word.join(" ")} (rows)`,
+          `${mark} ${word.join(" ")}: ${rows} ${rows === 1 ? "row" : "rows"}`,
         );
       }
     }
