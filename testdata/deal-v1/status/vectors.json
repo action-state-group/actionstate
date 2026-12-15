@@ -13209,6 +13209,31 @@
             },
             "record_id": "2789f631deffc843635bd350e809e37e295d4156718cb980e9d983bda4627bf6",
             "time": "2026-11-22T09:00:00Z"
+          },
+          {
+            "record": {
+              "x-deal-v1": {
+                "profile": "x-deal-v1",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "record_type": "perform",
+                "at": "2026-11-24T09:00:00Z",
+                "seq": 13
+              },
+              "body": {
+                "act": "return_used",
+                "observed": "self",
+                "statements": [],
+                "check": {
+                  "type": "deal-record",
+                  "digest_alg": "SHA-256",
+                  "digest": "1111111111111111111111111111111111111111111111111111111111111111"
+                },
+                "answers": "04d76dd1c6dc34704828fa5f9e1787f6004e18db38000b7457f8301a3d9ab9fb"
+              }
+            },
+            "record_id": "cf2b66841b9cb3e6c475353dddad38fecaf825b791ade64cf4b6ac5cfa5fe16b",
+            "time": "2026-11-24T09:00:00Z"
           }
         ],
         "counterpart": [
@@ -13583,6 +13608,30 @@
             },
             "record_id": "b655469db3e0a3dbd7e14b8717244e0ea0396e5274d7a59d1527d6c0127ab795",
             "time": "2026-11-21T09:00:00Z"
+          },
+          {
+            "record": {
+              "x-deal-v1": {
+                "profile": "x-deal-v1",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "record_type": "perform",
+                "at": "2026-11-23T09:00:00Z",
+                "seq": 12
+              },
+              "body": {
+                "act": "return_received_used",
+                "observed": "self",
+                "statements": [],
+                "check": {
+                  "type": "deal-record",
+                  "digest_alg": "SHA-256",
+                  "digest": "1111111111111111111111111111111111111111111111111111111111111111"
+                }
+              }
+            },
+            "record_id": "04d76dd1c6dc34704828fa5f9e1787f6004e18db38000b7457f8301a3d9ab9fb",
+            "time": "2026-11-23T09:00:00Z"
           }
         ],
         "case_book": [
@@ -13911,6 +13960,16 @@
             "buyer": {
               "condition": "unused",
               "time": "2026-11-22T09:00:00Z"
+            }
+          },
+          {
+            "buyer": {
+              "condition": "used",
+              "time": "2026-11-24T09:00:00Z"
+            },
+            "seller": {
+              "condition": "used",
+              "time": "2026-11-23T09:00:00Z"
             }
           },
           {
@@ -14414,6 +14473,30 @@
             },
             "record_id": "b655469db3e0a3dbd7e14b8717244e0ea0396e5274d7a59d1527d6c0127ab795",
             "time": "2026-11-21T09:00:00Z"
+          },
+          {
+            "record": {
+              "x-deal-v1": {
+                "profile": "x-deal-v1",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "record_type": "perform",
+                "at": "2026-11-23T09:00:00Z",
+                "seq": 12
+              },
+              "body": {
+                "act": "return_received_used",
+                "observed": "self",
+                "statements": [],
+                "check": {
+                  "type": "deal-record",
+                  "digest_alg": "SHA-256",
+                  "digest": "1111111111111111111111111111111111111111111111111111111111111111"
+                }
+              }
+            },
+            "record_id": "04d76dd1c6dc34704828fa5f9e1787f6004e18db38000b7457f8301a3d9ab9fb",
+            "time": "2026-11-23T09:00:00Z"
           }
         ],
         "counterpart": [
@@ -14835,6 +14918,31 @@
             },
             "record_id": "2789f631deffc843635bd350e809e37e295d4156718cb980e9d983bda4627bf6",
             "time": "2026-11-22T09:00:00Z"
+          },
+          {
+            "record": {
+              "x-deal-v1": {
+                "profile": "x-deal-v1",
+                "canonicalization": "jcs",
+                "deal_id": "deal-6a1f0c93b27d4e58",
+                "record_type": "perform",
+                "at": "2026-11-24T09:00:00Z",
+                "seq": 13
+              },
+              "body": {
+                "act": "return_used",
+                "observed": "self",
+                "statements": [],
+                "check": {
+                  "type": "deal-record",
+                  "digest_alg": "SHA-256",
+                  "digest": "1111111111111111111111111111111111111111111111111111111111111111"
+                },
+                "answers": "04d76dd1c6dc34704828fa5f9e1787f6004e18db38000b7457f8301a3d9ab9fb"
+              }
+            },
+            "record_id": "cf2b66841b9cb3e6c475353dddad38fecaf825b791ade64cf4b6ac5cfa5fe16b",
+            "time": "2026-11-24T09:00:00Z"
           }
         ],
         "case_book": [
@@ -15163,6 +15271,16 @@
             "buyer": {
               "condition": "unused",
               "time": "2026-11-22T09:00:00Z"
+            }
+          },
+          {
+            "buyer": {
+              "condition": "used",
+              "time": "2026-11-24T09:00:00Z"
+            },
+            "seller": {
+              "condition": "used",
+              "time": "2026-11-23T09:00:00Z"
             }
           },
           {

@@ -279,7 +279,8 @@ func TestStatusVectors(t *testing.T) {
 	// names nothing (neither side names the other: one side's alone each).
 	// Chain: the seller's receipt R1 names the buyer's return C, then the
 	// buyer's return D names R1; R1 answers, so D cannot claim it: C pairs
-	// with R1 and D is the buyer's alone. Nothing pairs by position.
+	// with R1 and D is the buyer's alone. The seller's receipt E comes first
+	// and the buyer's return F names it: they pair. Nothing pairs by position.
 	kinded := base
 	offer := *base.Offer.Body.(*ProposeBody)
 	offer.TermsRows.Rows = append([]Row(nil), offer.TermsRows.Rows...)
@@ -323,6 +324,9 @@ func TestStatusVectors(t *testing.T) {
 	own("2026-11-20T09:00:00Z", ActReturnUnused, "buyer return C", "", KnownTime("2026-11-20T09:00:00Z"))
 	other("2026-11-21T09:00:00Z", ActReturnReceivedUnused, "seller receipt R1 of C", label("buyer return C"), KnownTime("2026-11-21T09:00:00Z"))
 	own("2026-11-22T09:00:00Z", ActReturnUnused, "buyer return D naming R1", label("seller receipt R1 of C"), KnownTime("2026-11-22T09:00:00Z"))
+	// The seller records first: receipt E, then the buyer's return F names it.
+	other("2026-11-23T09:00:00Z", ActReturnReceivedUsed, "seller receipt E", "", KnownTime("2026-11-23T09:00:00Z"))
+	own("2026-11-24T09:00:00Z", ActReturnUsed, "buyer return F naming E", label("seller receipt E"), KnownTime("2026-11-24T09:00:00Z"))
 	add("row-kinds-and-returns", kinded, "2026-11-26T12:00:00Z", map[uint64]string{8: "2026-11-16T09:00:00Z"})
 	rk := cases[len(cases)-1].Status
 	kindsOf := map[string]string{}
@@ -339,6 +343,8 @@ func TestStatusVectors(t *testing.T) {
 		{Buyer: &StatusReturnSide{Condition: "unused", Time: KnownTime("2026-11-20T09:00:00Z")},
 			Seller: &StatusReturnSide{Condition: "unused", Time: KnownTime("2026-11-21T09:00:00Z")}},
 		{Buyer: &StatusReturnSide{Condition: "unused", Time: KnownTime("2026-11-22T09:00:00Z")}},
+		{Buyer: &StatusReturnSide{Condition: "used", Time: KnownTime("2026-11-24T09:00:00Z")},
+			Seller: &StatusReturnSide{Condition: "used", Time: KnownTime("2026-11-23T09:00:00Z")}},
 		{Seller: &StatusReturnSide{Condition: "used", Time: KnownTime("2026-11-18T10:00:00Z")}},
 		{Seller: &StatusReturnSide{Condition: "unused", Time: NoTime}},
 	}, rk.Returns)

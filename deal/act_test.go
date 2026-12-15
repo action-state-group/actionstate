@@ -709,7 +709,7 @@ func TestSettlePayeeRail(t *testing.T) {
 // a return or a receipt answers nothing, and nothing is sealed.
 func TestPerformAnswers(t *testing.T) {
 	ctx := t.Context()
-	_, seller, dealID := agreedFull(t)
+	buyer, seller, dealID := agreedFull(t)
 	returnID := strings.Repeat("a", 64)
 
 	_, err := seller.store.Perform(ctx, dealID, PerformIn{
@@ -717,6 +717,16 @@ func TestPerformAnswers(t *testing.T) {
 		Answers: returnID,
 	})
 	assert.Equal(t, "only a return or a receipt answers a record: act deliver is neither", inputReason(t, err))
+
+	// Only the buyer records a return and only the seller a receipt.
+	_, err = seller.store.Perform(ctx, dealID, PerformIn{
+		Check: seller.approvedCheck(dealID, "commit", "user", "seller return"), Act: xdealv1.ActReturnUsed, Observed: "self",
+	})
+	assert.Equal(t, "a return (return_used): only the buyer records it, and you are the seller", inputReason(t, err))
+	_, err = buyer.store.Perform(ctx, dealID, PerformIn{
+		Check: buyer.approvedCheck(dealID, "commit", "user", "buyer receipt"), Act: xdealv1.ActReturnReceivedUnused, Observed: "self",
+	})
+	assert.Equal(t, "a receipt (return_received_unused): only the seller records it, and you are the buyer", inputReason(t, err))
 
 	seller.tick()
 	got, err := seller.store.Perform(ctx, dealID, PerformIn{

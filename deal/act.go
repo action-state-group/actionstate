@@ -465,8 +465,18 @@ func (s *Store) Perform(ctx context.Context, dealID string, in PerformIn) (Acted
 	if body.RemedyFor, err = a.remedyFor(in.RemedyRow); err != nil {
 		return Acted{}, err
 	}
+	// PROFILE "A return": only the buyer seals a return, only the seller a
+	// receipt, and only either carries answers.
+	isReturn, buyers, _ := xdealv1.ReturnAct(in.Act)
+	if isReturn && buyers != (a.d.Role == xdealv1.RoleBuyer) {
+		what := "a return (" + in.Act + "): only the buyer"
+		if !buyers {
+			what = "a receipt (" + in.Act + "): only the seller"
+		}
+		return Acted{}, inputError(what + " records it, and you are the " + a.d.Role)
+	}
 	if in.Answers != "" {
-		if ok, _, _ := xdealv1.ReturnAct(in.Act); !ok {
+		if !isReturn {
 			return Acted{}, inputError("only a return or a receipt answers a record: act " + in.Act + " is neither")
 		}
 		body.Answers = in.Answers

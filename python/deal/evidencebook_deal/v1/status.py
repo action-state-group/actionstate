@@ -521,8 +521,10 @@ def build_status(books: Any) -> dict:
     other_role = ROLE_SELLER if own_role == ROLE_BUYER else ROLE_BUYER
     book_of_role = {own_role: _OWN, other_role: _COUNTERPART}
 
-    kinds = {r["id"]: r.get("kind") or "" for r in b.offer.body["terms_rows"]["rows"]}
-    returns = _returns_of(sbooks[book_of_role[ROLE_BUYER]], sbooks[book_of_role[ROLE_SELLER]])
+    # As Go reads them: rows null are none, and a role no book holds reads as an empty book.
+    kinds = {r["id"]: r.get("kind") or "" for r in b.offer.body["terms_rows"]["rows"] or []}
+    returns = _returns_of(sbooks.get(book_of_role.get(ROLE_BUYER), []),
+                          sbooks.get(book_of_role.get(ROLE_SELLER), []))
 
     def time_of(ref: tuple[str, int]) -> Any:
         book, i = ref
@@ -613,27 +615,6 @@ def _returns_of(buyer: list[TimedRecord], seller: list[TimedRecord]) -> list[dic
                 continue
             for j, y in enumerate(dst):
                 if y["id"] == x["answers"] and not y["answers"] and y["partner"] is None:
-                    x["partner"], y["partner"] = j, i
-                    break
-
-    returns, receipts = read(buyer, True), read(seller, False)
-    pair(returns, receipts)
-    pair(receipts, returns)
-    out = []
-    for r in returns:
-        x = {"buyer": r["side"]}
-        if r["partner"] is not None:
-            x["seller"] = receipts[r["partner"]]["side"]
-        out.append(x)
-    out += [{"seller": r["side"]} for r in receipts if r["partner"] is None]
-    return out
-
-    def pair(src: list[dict], dst: list[dict]) -> None:
-        for i, x in enumerate(src):
-            if not x["answers"] or x["partner"] is not None:
-                continue
-            for j, y in enumerate(dst):
-                if y["digest"] == x["answers"] and y["partner"] is None:
                     x["partner"], y["partner"] = j, i
                     break
 
