@@ -199,7 +199,7 @@ def standing_covers(t: OfferTerms, r: BuyerRecord) -> bool:
 
 def per_buyer_needs_owner(t: OfferTerms) -> bool:
     """Whether the seller's opening offer needs the owner's yes to carry the per-buyer terms: in a file with
-    ``auto_agree`` they are standing approval for every buyer record (Sherlock2, 2026-12-15, Buzz 38c6e0e7; the offer
+    ``auto_agree`` they are standing approval for every buyer record (Sherlock2, 2026-12-15, evidencebook#1818 issuecomment-7739995283; the offer
     shows them, the card rows behind them and the digest); in any other file they are off-listing terms like a counter.
     Agreeing to a buyer's counter is :func:`standing_covers`'s, not this."""
     return t.auto_agree is None
