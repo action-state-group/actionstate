@@ -9,14 +9,14 @@ it leaves open are listed under [Open points](#9-open-points) (HF-1, HF-2, …).
 This document defines one **History frame**: the rules every History shares, a closed set of
 **frame parameters**, and two documents each instance supplies, a **counting table** and a
 **wording pack**. A History is an instance of the frame: it sets its values of the parameters and
-pins one table and one pack. Ten instances exist, defined by four documents:
+pins one table and one pack. Eleven instances exist, defined by four documents:
 
 | Tag | Document | Instance identifier |
 |---|---|---|
 | SH | `spec/standard-history-v0.md` | `standard_history/1` to `standard_history/5` |
 | PH | `spec/personal-agent-history-profile-v0.md`, Basic level | `personal_history_basic/1` |
 | PO | `spec/personal-agent-history-outcome-v0.md`, Outcome level | `personal_history_outcome/1` |
-| ISH | `spec/inference-service-history-profile-v0.md`, Standard and Detailed levels | `inference-service-history/0`, `inference-service-history/1`, `inference-service-history/2` |
+| ISH | `spec/inference-service-history-profile-v0.md`, Standard and Detailed levels | `inference-service-history/0` to `inference-service-history/3` |
 
 Restating them as instances moves no wire byte. Every request, envelope, card, artifact,
 definition and refusal of the four is what its own document already says, and so is every
@@ -195,7 +195,7 @@ together, by sharing a label, or by both verifying.
 Two counts over overlapping intervals can be subtracted, and the difference can be one deal or
 one exchange. ISH's period rules bound that for its own Standard level (ISH §6). The frame
 restates ISH §6.1 item 8 as it stands, and does not extend it: a node that serves Standard
-Histories under `inference-service-history/0`, `/1` or `/2` MUST NOT serve a `standard_history/1` or
+Histories under `inference-service-history/0`, `/1`, `/2` or `/3` MUST NOT serve a `standard_history/1` or
 `standard_history/2` card under the same key, because two such cards at consecutive checkpoints could be subtracted to isolate one
 exchange the periods protect. A subject key that serves both is out of conformance by ISH's text
 already; SH states the same exposure for its own cards (SH §9 "Differencing").
@@ -300,7 +300,7 @@ values are non-empty text strings.
 Each instance identifier pins the bytes of its counting table and its wording pack immutably: the
 files §6.1 lists, whose digests are the ones §6.1 lists. Any change to either file's bytes is a new
 version of the instance identifier (`standard_history/2`, `personal_history_basic/2`,
-`personal_history_outcome/2`, `inference-service-history/3`), with new documents and new
+`personal_history_outcome/2`, `inference-service-history/4`), with new documents and new
 digests, listed by a revision of this document. Nothing is changed in place, including a change
 that would leave a digest unchanged.
 
@@ -330,9 +330,11 @@ already signs (the token, the definition's `name`, or the definition's `profile`
 | `policy_digest` | `policy_octets` | `none` | `none` | `period_policy_jcs` | `none` |
 | `container` | `none` | `one_file` | `one_file` | `none` | `none` |
 
-ISH's two levels share one identifier, one counting table and one wording pack, in each of its three
-revisions, `inference-service-history/0`, `/1` and `/2`, whose documents differ only in their
-`instance` and fixed `profile`. SH's five tokens
+ISH's two levels share one identifier, one counting table and one wording pack, in each of its four
+revisions, `inference-service-history/0` to `/3`. The documents of `/0`, `/1` and `/2` differ only in
+their `instance` and fixed `profile`; `/3`'s are `/2`'s with `witness_named` added to the counting
+table's `artifact_members` and the string `card.witness_pending` added to the wording pack (ISH §5.2,
+§8.2). SH's five tokens
 share the SH column, and each pins its own counting table and wording pack. Each instance's
 documents and digests:
 
@@ -348,6 +350,7 @@ documents and digests:
 | `inference-service-history/0` | `spec/history-frame/inference-service-history-0-table.json`: `3307e6f1e58759aea656b3e84afa8e21b00a14a260e5cc11513c379eb92c7057` | `spec/history-frame/inference-service-history-0-pack.json`: `693ae7f8f259ec37bf9b177f6373c295d6a851abf359859e8e5a3e627d08ed82` |
 | `inference-service-history/1` | `spec/history-frame/inference-service-history-1-table.json`: `591090aab054e05bec51d823c2d36645c637cd09baf81366af9bdb02ea9f5e7f` | `spec/history-frame/inference-service-history-1-pack.json`: `d5f5c2f807335fdc8d003ae04fecc87bcdcbaad1ed54cb30f1c496901826718b` |
 | `inference-service-history/2` | `spec/history-frame/inference-service-history-2-table.json`: `ed9d7e391d6b4a6118e4f6416b117bd1eb86250fb03a6ac8d0beee5503ca3ea6` | `spec/history-frame/inference-service-history-2-pack.json`: `3c45ea22064380e4b8e67a52375fdaa68edfe4e7722f4f6e0ba68485295a8c79` |
+| `inference-service-history/3` | `spec/history-frame/inference-service-history-3-table.json`: `7ef77065c13b95ab9ae69092042be8001fcea06265554407fefdc5f957566b17` | `spec/history-frame/inference-service-history-3-pack.json`: `9e9158817caffb4a2edf6581493b94c2141a5254dc34a12ee5bebc8afdf8b8f2` |
 
 This table names this repository's identifiers only. A host's own definition under an instance
 (for example an ISH definition a host publishes, which conforms by its digest, ISH §4.1) is not an
@@ -391,9 +394,9 @@ and `python/tests/test_history_frame_v0_vectors.py` checks them.
 The generators of `testdata/standard-history-v0/`, `testdata/personal-history-basic-v0/`,
 `testdata/personal-history-outcome-v0/`, `testdata/inference-service-history-v0/`,
 `testdata/inference-service-history-v0-interop-v1/`, `testdata/inference-service-history-v1/`,
-`testdata/inference-service-history-v2/` and `testdata/inference-service-history-v2-base/` load the
-same documents through
-`python/scripts/history_frame.py` (§6.3). The two `-v2` sets are new; the others are unchanged by
+`testdata/inference-service-history-v2/`, `testdata/inference-service-history-v2-base/` and
+`testdata/inference-service-history-v3/` load the same documents through
+`python/scripts/history_frame.py` (§6.3). The `-v3` set is new; the others are unchanged by
 this revision.
 
 ## 8. Security and privacy considerations
