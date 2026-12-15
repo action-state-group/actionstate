@@ -213,9 +213,15 @@ as a stranger's, so an honest refusal of what only a signed tier is answered
 the asker states that its carriage authenticated the request as it; `not_authorized`
 of an answer only a counterparty gets also needs a record naming the asker in the
 log that answered, as `policy_declined` does. `derivation_unsupported` and refusals
-of what a stranger is answered keep their verdicts.
+of what a stranger is answered keep their verdicts. A responder never serves some
+records it signed: one that cites a pack its owner holds as a conduct pack (a list
+the owner keeps private), and request-answered, disclosure and policy records. An
+honest `no_such_subject` for one refuses nothing the policy promised. Where the
+asker's own copy of a record the subject names cannot rule this out, the asker sets
+`may_be_unservable` on that record's proof in capsule-evidence's checker input, and
+a `no_such_subject` for that subject is then `NOT_CHECKED`.
 
-This reading and the two below change only what would otherwise be `MISMATCH`:
+These readings and the two below change only what would otherwise be `MISMATCH`:
 a refusal that the rest of this section reads `MATCH` or `NOT_CHECKED` stays so.
 
 An `exchange` or `correlation` subject names every record the responder holds for
