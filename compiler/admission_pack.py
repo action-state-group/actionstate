@@ -66,6 +66,8 @@ PREDICATES = {
     "card.not_stapled": ("card", ()),
     "card.self_reported_served_periods": ("card", ("window", "min_periods")),
     "card.referee_verdicts": ("card", ("window", "min_periods")),
+    "card.verdicts_corroborated": ("card", ("window",)),
+    "card.verdicts_contradicted": ("card", ("window",)),
     "card.witness_receipts": ("card", ("min",)),
     "judged": ("judged", ()),
 }
