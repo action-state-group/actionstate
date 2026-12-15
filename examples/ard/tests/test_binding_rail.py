@@ -99,6 +99,56 @@ def test_settle_legs_carry_the_rail_given_and_never_on_sent(tmp_path):
     assert not any("--rail" in c for c in rec.calls)
 
 
+SIMULATED_REFUSAL = ("check chk is for a simulated payment (no money moves), and a ln.payment_hash reference is a Lightning "
+                     "payment. Nothing was sent: run deal check again with the rail the payment will run on")
+
+
+def _sent_types(rec: _Recorder) -> list[str]:
+    return [c[c.index("--payment-ref-type") + 1] for c in rec.calls if "--sent" in c]
+
+
+def _refusing(tmp_path, why: str) -> tuple[pt.Party, _Recorder]:
+    """A party whose capsulectl refuses a ``ln.payment_hash`` send with ``why``."""
+    p, rec = _party(tmp_path)
+
+    def run(*args):
+        rec.run(*args)
+        if "--sent" in args and "ln.payment_hash" in args:
+            raise pt.Refused(why)
+        return {}
+    p.run = run  # type: ignore[method-assign]
+    return p, rec
+
+
+def test_the_fake_rails_reference_goes_as_an_order_id_only_when_a_lightning_one_is_refused(tmp_path):
+    p, rec = _refusing(tmp_path, SIMULATED_REFUSAL)
+    p.pay_leg(DEAL, "chk", rail="simulated")
+    assert _sent_types(rec) == ["ln.payment_hash", "acp.order_id"]
+    (tmp_path / "release").mkdir()
+    p, rec = _party(tmp_path / "release")
+    p.pay_leg(DEAL, "chk", rail="simulated")  # a released capsulectl takes it, and seals what it always did
+    assert _sent_types(rec) == ["ln.payment_hash"]
+
+
+@pytest.mark.parametrize("rail,why", [("lightning", SIMULATED_REFUSAL), ("", SIMULATED_REFUSAL),
+                                      ("simulated", "over your limit")])
+def test_no_other_refusal_or_rail_changes_the_reference_type(tmp_path, rail, why):
+    p, rec = _refusing(tmp_path, why)
+    with pytest.raises(pt.Refused, match=why[:10]):
+        p.sending(DEAL, "chk", rail=rail)
+    assert _sent_types(rec) == ["ln.payment_hash"]
+
+
+def test_the_payer_legs_reference_type_is_read_from_its_file(tmp_path):
+    leg = tmp_path / "leg.json"
+    leg.write_text(json.dumps({"settlement": {"payment_ref": {"type": "acp.order_id", "value": "r"}}}))
+    assert pt.payment_ref_type(leg) == "acp.order_id"
+    leg.write_text("{}")
+    assert pt.payment_ref_type(leg) == "ln.payment_hash"
+    with pytest.raises(OSError):  # never a guess for a file that was not read
+        pt.payment_ref_type(tmp_path / "gone.json")
+
+
 def test_the_binding_is_written_once_for_the_buyer_only(tmp_path):
     home = tmp_path
     a = adj.Adjudicator(home)

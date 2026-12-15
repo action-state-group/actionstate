@@ -525,12 +525,24 @@ class Party:
             args += ["--shown-options", json.dumps(shown)]
         return self.run(*args)
 
-    def sending(self, deal_id: str, check_id: str) -> None:
+    def sending(self, deal_id: str, check_id: str, rail: str = "") -> None:
         """Count the buyer's payment as in flight (``deal settle --sent``) before any money moves: capsulectl checks it
         against the rules again here (a payment since the check may have used up the limit), and a refusal sends
-        nothing. Running it again for a payment already counted is not a refusal."""
+        nothing. Running it again for a payment already counted is not a refusal.
+
+        On the fake rail (``rail`` "simulated") a capsulectl that takes no Lightning reference on a check whose card said
+        no money moves (evidencebook#1864) gets the same reference as ``acp.order_id``; a released one that takes it
+        seals what it always did. A real rail never does this: its refusal stands."""
         try:
-            self.run("settle", "--deal", deal_id, "--sent", "--check", check_id, "--payment-ref-type", "ln.payment_hash")
+            self._send(deal_id, check_id, "ln.payment_hash")
+        except Refused as exc:
+            if rail != "simulated" or "is for a simulated payment" not in str(exc):
+                raise
+            self._send(deal_id, check_id, "acp.order_id")
+
+    def _send(self, deal_id: str, check_id: str, ref_type: str) -> None:
+        try:
+            self.run("settle", "--deal", deal_id, "--sent", "--check", check_id, "--payment-ref-type", ref_type)
         except Refused as exc:
             if not any(w in str(exc) for w in ("in flight", "is used")):
                 raise
@@ -544,15 +556,18 @@ class Party:
     def pay_leg(self, deal_id: str, check_id: str, rail: str = "") -> str:
         """The buyer's payment: counted as in flight (:meth:`sending`, a no-op once done), then the payer leg settled,
         written for the seller. The payment reference is the one the check bound."""
-        self.sending(deal_id, check_id)
+        self.sending(deal_id, check_id, rail)
         out = self.tmp("payer-leg.json")
         self.run("settle", "--deal", deal_id, "--check", check_id, "--status", "settled", *rail_args(rail, getattr(getattr(self, "ctl", None), "binary", "")), "--out", out)
         return out
 
-    def received_leg(self, deal_id: str, amount_msat: int, payment_ref: str, rail: str = "") -> str:
+    def received_leg(self, deal_id: str, amount_msat: int, payment_ref: str, rail: str = "",
+                     ref_type: str = "ln.payment_hash") -> str:
+        """The seller's payee leg. ``ref_type`` is the payer leg's (:func:`payment_ref_type`): the two legs join only
+        when they name the payment the same way."""
         out = self.tmp("payee-leg.json")
         self.run("settle", "--deal", deal_id, "--received", str(amount_msat), "--receive-fee", "0", "--status", "settled",
-                 "--payment-ref-type", "ln.payment_hash", "--payment-ref", payment_ref, *rail_args(rail, getattr(getattr(self, "ctl", None), "binary", "")), "--out", out)
+                 "--payment-ref-type", ref_type, "--payment-ref", payment_ref, *rail_args(rail, getattr(getattr(self, "ctl", None), "binary", "")), "--out", out)
         return out
 
     def perform(self, deal_id: str, check_id: str, observed: str, statements: dict[str, str] | None = None) -> str:
@@ -667,6 +682,22 @@ class Party:
 
 
 _SETTLE_TAKES_RAIL: dict[str, bool] = {}
+
+
+def payment_ref_type(leg: str | Path) -> str:
+    """The reference type of the sealed payer leg file ``leg``; ``ln.payment_hash`` when it states none. A file that
+    cannot be read raises, so the payee leg is not sealed under a guess and the step is tried again."""
+    todo = [json.loads(Path(leg).read_text())]
+    while todo:
+        o = todo.pop()
+        if isinstance(o, dict):
+            ref = o.get("payment_ref")
+            if isinstance(ref, dict) and isinstance(ref.get("type"), str):
+                return ref["type"]
+            todo.extend(o.values())
+        elif isinstance(o, list):
+            todo.extend(o)
+    return "ln.payment_hash"
 
 
 def settle_takes_rail(binary: str) -> bool:

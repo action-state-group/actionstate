@@ -729,7 +729,7 @@ def open_and_pay(home: Path, maya: pt.Party, seller: str, seller_key: str, chose
             report_rules(maya, deal, check)
         raise
     send_deal(home, maya, deal, chosen, say)
-    maya.sending(deal.deal_id, check["check_id"])  # refused here, nothing has moved
+    maya.sending(deal.deal_id, check["check_id"], rail=deal.rail)  # refused here, nothing has moved
     try:
         payment = rail.pay_invoice(inv)
     except rails.PaymentFailed:  # the rail says no money moved: the payment no longer counts against the limit
