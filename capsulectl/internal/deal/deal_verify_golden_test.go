@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -160,6 +161,13 @@ func gateOutcome(s string) string {
 // beside the reader's, so the copy reads INVALID and its page is refused.
 const dealVerifyExpectedDifference = "v0-cadence-with-failing-direct-receipt"
 
+// The draft a report's bundle_draft names: rc47 checked against -01, capsule-cli v0.1.15 against -03 (its changelog). The
+// goldens stay rc47's; the comparison reads the reader's draft name as rc47's, so only that one renaming is allowed.
+const (
+	dealVerifyBundleDraftRC47 = "draft-mih-zhang-agent-disclosure-bundle-01"
+	dealVerifyBundleDraftNow  = "draft-mih-zhang-agent-disclosure-bundle-03"
+)
+
 // The plugin's reader gives rc47's results for the goldens' copies, but for
 // the one expected difference.
 func TestDealVerifyReaderMatchesRC47Goldens(t *testing.T) {
@@ -179,6 +187,8 @@ func TestDealVerifyReaderMatchesRC47Goldens(t *testing.T) {
 			got := readerResult(t, filepath.Join(dealVerifyDir, name+".json"), dir)
 			b, err := json.Marshal(got)
 			require.NoError(t, err)
+			// capsule-cli v0.1.15 checks a bundle against draft -03; the frozen rc47 goldens say -01.
+			b = bytes.ReplaceAll(b, []byte(dealVerifyBundleDraftNow), []byte(dealVerifyBundleDraftRC47))
 			var norm dealVerifyResult
 			require.NoError(t, json.Unmarshal(b, &norm))
 			if name == dealVerifyExpectedDifference {
