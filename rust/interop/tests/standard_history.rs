@@ -122,6 +122,7 @@ fn the_crate_answers_as_go_does() {
             derivations: &derivations,
             policy: &policy,
             standard_history: scenario["source"].as_bool().unwrap().then_some(&host),
+            card_derivation: None,
         };
         let pin = anchor_digest(&b.cut().unwrap());
         assert_eq!(pin, scenario["pin"], "{}", scenario["name"]);
@@ -178,6 +179,7 @@ fn a_stranger_never_reaches_the_hosts_inputs() {
         derivations: &derivations,
         policy: &policy,
         standard_history: Some(&host),
+        card_derivation: None,
     };
     let pin = anchor_digest(&b.cut().unwrap());
     let request = format!(
@@ -216,6 +218,7 @@ fn inputs_that_make_no_standard_card_are_an_error_never_a_card() {
         derivations: &derivations,
         policy: &policy,
         standard_history: Some(&host),
+        card_derivation: None,
     };
     let pin = anchor_digest(&b.cut().unwrap());
     let request = format!(
@@ -245,6 +248,7 @@ fn a_responder_with_an_invalid_holder_kind_answers_nothing() {
         derivations: &derivations,
         policy: &policy,
         standard_history: Some(&host),
+        card_derivation: None,
     };
     let opts = RespondOptions {
         authenticated_requester: Some("carol"),
@@ -284,6 +288,7 @@ fn a_staple_of_the_standard_card_passes_the_checker() {
         derivations: &derivations,
         policy: &policy,
         standard_history: Some(&host),
+        card_derivation: None,
     };
     let staple = staple_standard_history(&mut b, &responder).unwrap();
     let holder = hex::encode(signer.verifying_key().to_bytes());
@@ -296,6 +301,7 @@ fn a_staple_of_the_standard_card_passes_the_checker() {
     // A responder with no source refuses its own request.
     let bare = Responder {
         standard_history: None,
+        card_derivation: None,
         ..responder
     };
     let err = staple_standard_history(&mut b, &bare).unwrap_err();

@@ -20,8 +20,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use capsule_emit_artifact::sqlite::SqliteStore as ArtifactSqlite;
-use capsule_emit_artifact::Store as _;
+use capsule_evidence_artifact::sqlite::SqliteStore as ArtifactSqlite;
+use capsule_evidence_artifact::Store as _;
 use ed25519_dalek::SigningKey;
 use evidencebook::canonical::jcs;
 use evidencebook::record::{EpistemicType, Link, LinkType};

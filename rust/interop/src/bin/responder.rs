@@ -222,6 +222,7 @@ fn main() {
                 derivations: &derivations,
                 policy,
                 standard_history: None,
+                card_derivation: None,
             };
             let opts = RespondOptions {
                 authenticated_requester: Some(requester),

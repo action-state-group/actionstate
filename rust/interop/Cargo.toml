@@ -20,8 +20,8 @@ sha2 = "0.10"
 tempfile = "3"
 # The shelf storage interlock's Rust side (src/shelf.rs, bin shelf).
 # `inference-history` (added in 0.9.0), which tests/mesh_history.rs runs.
-agent-action-capsule = { version = "0.15.0", default-features = false, features = ["strict", "inference-history"] }
+agent-action-capsule = { version = "0.17.0", default-features = false, features = ["strict", "inference-history"] }
 base64 = "0.22"
-capsule-emit-artifact = { git = "https://github.com/action-state-group/capsule-evidence", rev = "a5112f014c33199f495dd45fd542f83da43c1c9b", features = ["sqlite"] }
-checkpointed-local-log = "0.6.0"
+capsule-evidence-artifact = { git = "https://github.com/action-state-group/capsule-evidence", rev = "6475700bb18cb16e80e1fab7335d4b3ad6184c2a", features = ["sqlite"] }
+checkpointed-local-log = "0.8.0"
 rusqlite = { version = "0.40", features = ["bundled"] }
