@@ -1,0 +1,2 @@
+- A `not_evaluable` claim in a Result built by `judge/result_v0.py` now carries the evidence state its producer reached (`INSUFFICIENT` when the records were found but could not be decided on, `GAP` when none were found, `UNKNOWN` when existence was not established, and `UNKNOWN` when the producer states none), following agent-action-capsule's `spec/evidence-result-v0.md` section 1 (2026-12-13 ruling). Results already sealed are not rewritten (#1781).
+- The hosted demo server's book mode defaults to `shared`, the only mode it serves (#1789).
