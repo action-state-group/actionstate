@@ -127,6 +127,7 @@
     "card.why.first_dealing": "first time dealing with this seller",
     "card.why.first_disclosure": "first time they get your details",
     "card.why.first_disclosure.some": "first time they get your {what}",
+    "card.why.first_payment": "first payment to this seller",
     "card.why.label_stopped": "Why I stopped: {why}.",
     "card.why.limit_failed": "it's over {whose} {limit}",
     "card.why.materiality_changed": "the rule for which of my picks need your OK changed",

@@ -1,3 +1,3 @@
 - Quickstart RUNBOOK: steps 7 and 10 quote the pages as capsule-viewer go/v0.40.0 draws them (the record counts are shown as run-dependent), and the step 3 paragraph points to step 8a for how to start the agent; the `outcome-pack-author` skill names `capsulectl get --profile <profile> --capsule-id <id>` as the read-only way to read one record (evidencebook#1848, #1904).
 - capsulectl-deal: the cadence reads capsule-cli's `WitnessNotRetried` instead of re-reading the pending text (evidencebook#1706).
-- capsulectl-deal: a held order's card names a first payment beside a failed limit when the rules' first-payee finding failed, even for a seller the deal memory already knows (evidencebook#1857).
+- capsulectl-deal: a held order's card says "first payment to this seller" beside a failed limit when the rules' no-earlier-payment finding failed, even for a seller the deal memory already knows (evidencebook#1857).

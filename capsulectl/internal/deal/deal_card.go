@@ -198,7 +198,13 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		} else {
 			v := limitValues(limitsOf(row.key, f))
 			v["floor"], v["what"], v["days"], v["payee"] = f.floor, what, strconv.Itoa(cli.RulesHistoryDays), f.payee
-			text = w.Line(row.key, v)
+			key := row.key
+			// Said from the rules' finding alone, for a seller the deal memory knows, it claims a first payment
+			// and no more: the finding is "no earlier payment to this merchant from this profile" (#1857).
+			if key == "card.why.first_dealing" && !r.Recipient.FirstTime {
+				key = "card.why.first_payment"
+			}
+			text = w.Line(key, v)
 		}
 		if row.key == "card.why.not_asked" && f.notAsked != "" {
 			text = f.notAsked
