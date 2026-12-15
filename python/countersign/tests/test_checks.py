@@ -177,3 +177,13 @@ def test_range_membership_not_checked_when_withheld_for_another_reason(valid_bun
     result = range_membership(bundle)
     assert result.result == "not checked"
     assert "membership_verifier_unavailable" in result.detail
+
+
+def test_range_membership_not_checked_when_checkpoint_unverified_is_not_the_only_finding(valid_bundle_raw):
+    """``checkpoint_unverified`` beside another withheld reason (an unsupported leaf type, say) is not the
+    documented ``inconclusive``: the other reason alone leaves the claim unchecked."""
+    bundle = _bundle(valid_bundle_raw)
+    bundle.verification.per_record_membership = type(bundle.verification.per_record_membership)(
+        "withheld", ("checkpoint_unverified", "leaf_type_unsupported")
+    )
+    assert range_membership(bundle).result == "not checked"

@@ -192,7 +192,7 @@ shows you each criterion in plain words and waits for your read-through, and sea
 in your book a `skill-action/v1` record of each check it runs on the draft. Every judged
 criterion must be decidable from the conversation and the policy text alone, the
 only evidence the judge is given. Never edit the compiled files: edit the source
-and compile again. This needs the conversations booked in steps 6 and 7 first.
+and compile again. This needs the conversations booked in steps 6 and 7 first, in the `tau2` profile.
 [Step 8a](#8a-optional-a-pack-of-your-own) says how to start the agent on this
 checkout and that skill, and has the prompt to use, which states what should improve
 and where the runs are recorded; it stops after the draft, so you compile and judge

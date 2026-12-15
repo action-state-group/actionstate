@@ -1202,3 +1202,32 @@ func TestStoredWitnessStatesNotRetried(t *testing.T) {
 		})
 	}
 }
+
+// witnessLogStub serves only LoadCLL, which is all withReanchorDue reads.
+type witnessLogStub struct {
+	cll.Backend
+	state cll.State
+}
+
+func (s witnessLogStub) LoadCLL(context.Context) (cll.State, error) { return s.state, nil }
+
+// withReanchorDue adds a permanent, still-pending row to the waiting ones and leaves a row that is never
+// retried out, so the cadence's later checkpoints wait for the first and not for the second (#1706).
+func TestWithReanchorDueAddsOnlyPermanentRowsThatAreStillPending(t *testing.T) {
+	const service = "witness-a"
+	row := func(size uint64, lastError string) cll.WitnessState {
+		return cll.WitnessState{WitnessID: service, CheckpointSize: size, Attempts: 1, Permanent: true, LastError: lastError}
+	}
+	conflict := "witness returned HTTP 400: " + cli.WitnessFailureBody(409)
+	failed := row(1, "witness returned HTTP 400: "+cli.WitnessFailureBody(422))
+	rearmable := row(2, conflict)
+	other := row(3, conflict)
+	other.WitnessID = "someone-else"
+	// No attempt recorded: the core calls it never retried, the old text test read "not sent yet" and waited for it.
+	noAttempt := cll.WitnessState{WitnessID: service, CheckpointSize: 4, Permanent: true}
+	log := witnessLogStub{state: cll.State{Witnesses: []cll.WitnessState{failed, rearmable, other, noAttempt}}}
+	got, err := withReanchorDue(t.Context(), log, nil, service)
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	assert.Equal(t, uint64(2), got[0].CheckpointSize)
+}
