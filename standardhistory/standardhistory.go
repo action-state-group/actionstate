@@ -273,6 +273,9 @@ type Row struct {
 	Local    bool   `json:"local,omitempty"`
 	Kind     string `json:"kind,omitempty"`
 	StatedBy string `json:"stated_by,omitempty"`
+	// has6 records a kind or stated_by member read from JSON, which only a
+	// /6 row result carries (SH §15.2).
+	has6 bool
 }
 
 // UnmarshalJSON refuses a local member that is not true: SH §11.2 writes a
@@ -284,9 +287,11 @@ func (r *Row) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	var raw struct {
-		Local  json.RawMessage `json:"local"`
-		Value  json.RawMessage `json:"value"`
-		Remedy json.RawMessage `json:"remedy"`
+		Local    json.RawMessage `json:"local"`
+		Value    json.RawMessage `json:"value"`
+		Remedy   json.RawMessage `json:"remedy"`
+		Kind     json.RawMessage `json:"kind"`
+		StatedBy json.RawMessage `json:"stated_by"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
@@ -300,6 +305,7 @@ func (r *Row) UnmarshalJSON(data []byte) error {
 			return fmt.Errorf("row value or remedy is empty: %s", data)
 		}
 	}
+	p.has6 = raw.Kind != nil || raw.StatedBy != nil
 	*r = Row(p)
 	return nil
 }
@@ -316,8 +322,14 @@ func (r *Return) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-	if _, ok := raw["at"]; !ok {
-		return fmt.Errorf("return result without at: %s", data)
+	// SH §15.2: exactly at, recorded_by and condition.
+	for _, m := range []string{"at", "recorded_by", "condition"} {
+		if _, ok := raw[m]; !ok {
+			return fmt.Errorf("return result without %s: %s", m, data)
+		}
+	}
+	if len(raw) != 3 {
+		return fmt.Errorf("return result with a member SH §15.2 does not name: %s", data)
 	}
 	*r = Return(p)
 	return nil
@@ -337,6 +349,28 @@ type Dispute struct {
 	Outcome string `json:"outcome"`
 	Forum   string `json:"forum"`
 	RowKind string `json:"row_kind,omitempty"`
+	// rowKindBad records a row_kind member that is not a string, which only
+	// /6 reads, so that a /1 to /5 entry reads as it always has.
+	rowKindBad bool
+}
+
+// UnmarshalJSON reads row_kind without failing on a value that is not a
+// string: only a /6 check refuses it (checkEntry).
+func (x *Dispute) UnmarshalJSON(data []byte) error {
+	type plain Dispute
+	var p plain
+	w := struct {
+		*plain
+		RowKind json.RawMessage `json:"row_kind"`
+	}{plain: &p}
+	if err := json.Unmarshal(data, &w); err != nil {
+		return err
+	}
+	if w.RowKind != nil && json.Unmarshal(w.RowKind, &p.RowKind) != nil {
+		p.rowKindBad = true
+	}
+	*x = Dispute(p)
+	return nil
 }
 
 // Return is a /6 return result (SH §15.2): the earliest time among its
@@ -371,6 +405,11 @@ type Deal struct {
 	// Returns are a /6 entry's return results (SH §15.2); nil when the
 	// entry has no returns member, which /6 refuses.
 	Returns *[]Return `json:"returns,omitempty"`
+	// hasReturns records a returns member read from JSON, which only a /6
+	// entry carries; returnsErr a returns member that does not read as SH
+	// §15.2 says, which only /6 reports, so /1 to /5 read an entry as before.
+	hasReturns bool
+	returnsErr error
 	// hasOutcome records an outcome member read from JSON, which a /3
 	// entry may not carry even empty; v3Err a left_out or rows member that
 	// does not read as SH §11.2 says. Both matter only under /3 to /5, so
@@ -393,6 +432,7 @@ func (d *Deal) UnmarshalJSON(data []byte) error {
 		LeftOut       json.RawMessage `json:"left_out"`
 		NoWitnessTime json.RawMessage `json:"no_witness_time"`
 		Rows          json.RawMessage `json:"rows"`
+		Returns       json.RawMessage `json:"returns"`
 	}{plain: &p}
 	if err := json.Unmarshal(data, &w); err != nil {
 		return err
@@ -433,6 +473,14 @@ func (d *Deal) UnmarshalJSON(data []byte) error {
 			rows = []Row{}
 		}
 		p.Rows = rows
+	}
+	if w.Returns != nil {
+		p.hasReturns = true
+		var returns *[]Return
+		if err := json.Unmarshal(w.Returns, &returns); err != nil {
+			p.returnsErr = fmt.Errorf("deal %s: returns: %w", p.Deal, err)
+		}
+		p.Returns = returns
 	}
 	if raw.Amount == nil {
 		p.Unpriced = true
@@ -532,6 +580,8 @@ func checkRow(ref string, r Row, derivation string) error {
 		if err := checkRow6(ref, r); err != nil {
 			return err
 		}
+	} else if r.has6 {
+		return fmt.Errorf("deal %s: a %s row result carries no kind or stated_by", ref, derivation)
 	}
 	if (r.Value != "") != slices.Contains(valued, r.Status) || (r.Value != "" && !slices.Contains(rowValues, r.Value)) {
 		return fmt.Errorf("deal %s: row value %+v", ref, r)
@@ -586,6 +636,9 @@ func checkEntry(d Deal, derivation string) error {
 			// SH §12, §14: /4 and /5 leave no deal out.
 			return fmt.Errorf("deal %s: a %s entry carries no left_out", d.Deal, derivation)
 		}
+		if d.hasReturns && derivation != Derivation6 {
+			return fmt.Errorf("deal %s: a %s entry carries no returns", d.Deal, derivation)
+		}
 		if d.NoWitnessTime && derivation == Derivation3 {
 			return fmt.Errorf("deal %s: a %s entry carries no no_witness_time", d.Deal, derivation)
 		}
@@ -621,11 +674,14 @@ func checkEntry(d Deal, derivation string) error {
 			!slices.Contains(forums, x.Forum) {
 			return fmt.Errorf("deal %s: malformed dispute %+v", d.Deal, x)
 		}
-		if derivation == Derivation6 && !slices.Contains(rowKinds, x.RowKind) {
+		if derivation == Derivation6 && (x.rowKindBad || !slices.Contains(rowKinds, x.RowKind)) {
 			return fmt.Errorf("deal %s: dispute row_kind %q", d.Deal, x.RowKind)
 		}
 	}
 	if derivation == Derivation6 {
+		if d.returnsErr != nil {
+			return d.returnsErr
+		}
 		if d.Returns == nil {
 			return fmt.Errorf("deal %s: returns is not an array", d.Deal)
 		}

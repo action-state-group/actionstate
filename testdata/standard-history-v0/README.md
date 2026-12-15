@@ -102,7 +102,8 @@ by `answers` (SH §15.1), a return and a receipt that name neither (one `buyer_o
 `seller_only`), a return the seller never received before a named pair, returns of a deal
 agreed before the window, a kind-less delivery row, condition claims and the holder's deliveries
 in every class), the same card without the deal entries (`counts-by-kind-without-shelf`) and with
-nothing beside it (`counts-by-kind-card-only`). Negative: `receipt-counted-as-return`,
+nothing beside it (`counts-by-kind-card-only`), and `return-without-time` (a return whose records hold
+no time: in the window, and its deal not put in `local_times`). Negative: `receipt-counted-as-return`,
 `receipts-on-second-return`, `unnamed-pair-counted-once`, `paired-by-position`, `seller-only-used-both`,
 `kindless-delivery-counted` and `seller-only-confirmed` (`counts_recompute`);
 `returns-not-partitioned` and `used-and-differs-above-both` (`denominator`);

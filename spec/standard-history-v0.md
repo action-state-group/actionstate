@@ -1350,8 +1350,9 @@ A `/6` card has the members of a `/5` card and four more, all REQUIRED:
 | `kind_not_stated` | tally over the rows of the counted deals: `of`, `count` (those of kind `not_stated`) |
 
 - **A return's window** is the return's own time, not its deal's `agreed_at`. A return result with
-  `at` `null` is in the window, as a record with no time exists (§11.1), and the deal's
-  `local_times` says so when it is counted.
+  `at` `null` is in the window, as a record with no time exists (§11.1). `local_times` stays a
+  count of deals from their rows and `no_witness_time` (§11.6, §12): a return without a time does not put its deal in
+  it.
 - **`used_both`** counts the returns in `returns.of` with `recorded_by` `both` and `condition`
   `used`: both sides' records state the item came back used. A return one side recorded alone is
   in `buyer_only` or `seller_only` whatever condition it states, and never in `used_both`, so one
@@ -1445,7 +1446,8 @@ later one inside it (out of the window); a delivery row with no kind (in `kind_n
 in `deliveries`); a condition claim the holder raised and lost beside a payment
 dispute on the same deal and a condition claim the other side raised; deliveries confirmed by the
 buyer, stated by the seller alone, stated by the buyer alone, in disagreement, with no statement,
-and with both sides stating `not_met`. Negatives, each failing the property named: a receipt
+and with both sides stating `not_met`; a return whose records hold no time (in the window, its deal
+not put in `local_times`). Negatives, each failing the property named: a receipt
 counted as a second return, both receipts paired with the second return, the unreceived return
 and the used one paired by position (one `differs` and one `buyer_only`, no `used_both`), the
 return and receipt that name neither counted as one pair, a seller-only used

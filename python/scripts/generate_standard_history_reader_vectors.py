@@ -155,6 +155,13 @@ def cases() -> list:
     out.append(checked("deal-malformed-not-read",
                        "The same malformed deal entry without as_of: the counts are not recomputed, so the "
                        "entries are not read", unread, props(as_of=NC, counts_recompute=NC)))
+    later = copy.deepcopy(one)
+    later["deals"][0]["returns"] = [{}]
+    next(d for d in later["deals"] if d["disputes"])["disputes"][0]["row_kind"] = 5
+    out.append(checked("deal-v6-members-under-1",
+                       "A /1 deal entry carrying /6 members /1 does not read (a returns member with an empty "
+                       "return, a dispute whose row_kind is not a string): the entry reads as it always has",
+                       later, props()))
     scaled = copy.deepcopy(one)
     priced = next(d for d in scaled["deals"] if "amount" in d)
     priced["amount"]["assetScale"] = float(priced["amount"]["assetScale"])

@@ -1126,6 +1126,12 @@ def _set(member: str, value) -> Any:
     return lambda c: c.update({member: value})
 
 
+def _with_return(deals: list, ref: str, r: dict) -> list:
+    out = copy.deepcopy(deals)
+    next(d for d in out if d["deal"] == ref)["returns"].append(r)
+    return out
+
+
 def cases_6() -> list:
     return [
         # Positive.
@@ -1143,6 +1149,10 @@ def cases_6() -> list:
              policy=POLICY_3M, as_of=AS_OF_3, derivation=SH6),
         case("counts-by-kind-card-only", "The same card, checked with nothing beside it", ["§15"], PERSON_3M_6,
              props(window_from_policy=NC, as_of=NC, counts_recompute=NC), derivation=SH6),
+        case("return-without-time", "deal-603 gains a return the buyer recorded alone whose records hold no "
+             "time: it is in the window (at null) and leaves local_times as it was",
+             ["§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(13, 7, 4, 2, 4, 1))),
+             props(), **{**FULL_6, "deals": _with_return(DEALS_6, "deal-603", ret(None, "buyer", "used"))}),
         # Negative: counts that agree with each other but not with the entries.
         case("receipt-counted-as-return", "deal-605's pair counted as a buyer return and a seller receipt",
              ["§15.1", "§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(13, 6, 4, 3, 4, 1))),

@@ -584,11 +584,24 @@ func TestV6EntryErrors(t *testing.T) {
 			require.Error(t, err)
 		})
 	}
+	// A /6 entry is not a /5 entry: /5 refuses its returns member and its
+	// rows' kind and stated_by, as the Python reference does.
 	tc := v6Case(t, "counts-by-kind")
-	tc.Inputs.Deals[0].Returns = nil
 	_, err := standardhistory.DeriveAs(standardhistory.Derivation5, "person", "person_declared",
 		*tc.Inputs.AsOf, *tc.Inputs.Policy, tc.Inputs.Deals)
-	require.NoError(t, err, "/5 reads no returns member")
+	require.ErrorContains(t, err, "carries no returns")
+	var stripped []standardhistory.Deal
+	require.NoError(t, json.Unmarshal([]byte(strings.ReplaceAll(mustJSON(t, tc.Inputs.Deals), `"returns":`, `"_r":`)), &stripped))
+	_, err = standardhistory.DeriveAs(standardhistory.Derivation5, "person", "person_declared",
+		*tc.Inputs.AsOf, *tc.Inputs.Policy, stripped)
+	require.ErrorContains(t, err, "carries no kind or stated_by")
+}
+
+func mustJSON(t *testing.T, v any) string {
+	t.Helper()
+	b, err := json.Marshal(v)
+	require.NoError(t, err)
+	return string(b)
 }
 
 // TestReturnWithoutAt: SH §15.2 writes at as null when no record has a
@@ -610,4 +623,37 @@ func TestReturnWithoutAt(t *testing.T) {
 	require.NoError(t, json.Unmarshal(octets, &card))
 	assert.Equal(t, map[string]any{"of": 13.0, "both": 7.0, "buyer_only": 4.0, "seller_only": 2.0,
 		"used_both": 4.0, "condition_differs": 1.0}, card["returns"])
+}
+
+// TestV6DecodedMembers: a /6 return result has exactly at, recorded_by and
+// condition, and /6 refuses a returns member or a dispute row_kind that
+// does not read; /1 reads the same entry as it always has (SH §15.2, the
+// Python reference's _check_entry).
+func TestV6DecodedMembers(t *testing.T) {
+	tc := v6Case(t, "counts-by-kind")
+	entry := func(t *testing.T, edit func(map[string]any)) []standardhistory.Deal {
+		t.Helper()
+		var raw []map[string]any
+		require.NoError(t, json.Unmarshal([]byte(mustJSON(t, tc.Inputs.Deals)), &raw))
+		edit(raw[0])
+		var deals []standardhistory.Deal
+		require.NoError(t, json.Unmarshal([]byte(mustJSON(t, raw)), &deals), "an entry always decodes")
+		return deals
+	}
+	for name, edit := range map[string]func(map[string]any){
+		"return with another member": func(d map[string]any) {
+			d["returns"] = []any{map[string]any{"at": nil, "recorded_by": "buyer", "condition": "used", "note": "x"}}
+		},
+		"empty return":         func(d map[string]any) { d["returns"] = []any{map[string]any{}} },
+		"returns not an array": func(d map[string]any) { d["returns"] = "none" },
+		"row_kind not a string": func(d map[string]any) {
+			d["disputes"] = []any{map[string]any{"side": "raised", "outcome": "open", "forum": "rail", "row_kind": 5}}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := standardhistory.DeriveAs(standardhistory.Derivation6, "person", "person_declared",
+				*tc.Inputs.AsOf, *tc.Inputs.Policy, entry(t, edit))
+			require.Error(t, err)
+		})
+	}
 }
