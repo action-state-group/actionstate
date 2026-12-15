@@ -161,3 +161,27 @@ func TestEveryValidRecordPassesAndRoundTrips(t *testing.T) {
 		})
 	}
 }
+
+// TestReturnAnswersAndRowKind: answers is allowed on a return or a receipt
+// only, and a row's kind is one of the five (PROFILE "A return",
+// standard-history §15.1).
+func TestReturnAnswersAndRowKind(t *testing.T) {
+	check := func(r Record) error {
+		t.Helper()
+		raw, err := json.Marshal(r)
+		require.NoError(t, err)
+		return Check(raw)
+	}
+	for _, act := range []string{ActReturnUsed, ActReturnUnused, ActReturnReceivedUsed, ActReturnReceivedUnused} {
+		require.NoError(t, check(record(inBook(TypePerform, 3), &PerformBody{Act: act, Observed: "self", Statements: []StatementItem{}, Answers: ref('9')})), act)
+	}
+	require.Error(t, check(record(inBook(TypePerform, 3), &PerformBody{Act: "deliver", Observed: "carrier_scan", Statements: []StatementItem{}, Answers: ref('9')})))
+
+	kinded := offerBody()
+	for _, k := range []string{RowKindDelivery, RowKindCondition, RowKindWarranty, RowKindPayment, RowKindOther} {
+		kinded.TermsRows.Rows[0].Kind = k
+		require.NoError(t, check(record(blk(TypePropose), kinded)), k)
+	}
+	kinded.TermsRows.Rows[0].Kind = "not_stated"
+	require.Error(t, check(record(blk(TypePropose), kinded)), "not_stated is a card's reading, never an offer's value")
+}

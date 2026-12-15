@@ -271,6 +271,73 @@ func TestStatusVectors(t *testing.T) {
 	assert.Equal(t, &StatusFirstAct{Time: NoTime}, firstAct("no-layer-untimed-act"))
 	assert.Nil(t, firstAct("appendix-a"), "a counterparty with the layer has no first act")
 
+	// row-kinds-and-returns (AAC standard-history §15.1, PROFILE "A
+	// return"): the offer's rows carry kinds, one left without; the buyer
+	// returns an item the seller never receives (A, unused), then another
+	// (B, used), whose receipt names it; the seller records a receipt that
+	// names nothing. B pairs with its receipt; A and the unnamed receipt are
+	// each one side's alone, never paired by position.
+	kinded := base
+	offer := *base.Offer.Body.(*ProposeBody)
+	offer.TermsRows.Rows = append([]Row(nil), offer.TermsRows.Rows...)
+	for i, k := range []string{RowKindPayment, RowKindDelivery} {
+		if i < len(offer.TermsRows.Rows) {
+			offer.TermsRows.Rows[i].Kind = k
+		}
+	}
+	kinded.Offer.Body = &offer
+	// Both agreements cite the changed offer and its rows digest.
+	offerDigest, err := Digest(kinded.Offer)
+	require.NoError(t, err)
+	rowsDigest, err := RowsDigest(offer.TermsRows)
+	require.NoError(t, err)
+	cite := func(book []StatusRecord) []StatusRecord {
+		out := append([]StatusRecord(nil), book...)
+		if len(out) > 0 {
+			ag := *out[0].Record.Body.(*AgreeBody)
+			ag.Offer, ag.RowsDigest = RefTo(offerDigest), rowsDigest
+			out[0].Record.Body = &ag
+		}
+		return out
+	}
+	perform := func(seq int64, at, act string, answers *Ref) Record {
+		b := journalBlock(TypePerform, at, true)
+		b.Seq = seq
+		return Record{Block: b, Body: &PerformBody{Act: act, Observed: "self", Statements: []StatementItem{}, Check: ref('1'), Answers: answers}}
+	}
+	kinded.Own, kinded.Counterpart = cite(base.Own), cite(base.Counterpart)
+	retA := perform(int64(len(kinded.Own))+1, "2026-11-15T09:00:00Z", ActReturnUnused, nil)
+	retB := perform(int64(len(kinded.Own))+2, "2026-11-16T09:00:00Z", ActReturnUsed, nil)
+	kinded.Own = append(kinded.Own,
+		StatusRecord{Record: retA, RecordID: label("buyer return A"), Time: KnownTime("2026-11-15T09:00:00Z")},
+		StatusRecord{Record: retB, RecordID: label("buyer return B"), Time: StampTime(8)})
+	dB, err := Digest(retB)
+	require.NoError(t, err)
+	named := RefTo(dB)
+	kinded.Counterpart = append(kinded.Counterpart,
+		StatusRecord{Record: perform(int64(len(kinded.Counterpart))+1, "2026-11-18T09:00:00Z", ActReturnReceivedUsed, &named),
+			RecordID: label("seller receipt of B"), Time: KnownTime("2026-11-18T09:00:00Z")},
+		StatusRecord{Record: perform(int64(len(kinded.Counterpart))+2, "2026-11-19T09:00:00Z", ActReturnReceivedUnused, nil),
+			RecordID: label("seller receipt naming nothing"), Time: NoTime})
+	add("row-kinds-and-returns", kinded, "2026-11-26T12:00:00Z", map[uint64]string{8: "2026-11-16T09:00:00Z"})
+	rk := cases[len(cases)-1].Status
+	kindsOf := map[string]string{}
+	for _, r := range rk.Rows {
+		kindsOf[r.ID] = r.Kind
+	}
+	for _, r := range offer.TermsRows.Rows {
+		assert.Equal(t, r.Kind, kindsOf[r.ID], r.ID)
+	}
+	assert.Equal(t, []StatusReturn{
+		{Buyer: &StatusReturnSide{Condition: "unused", Time: KnownTime("2026-11-15T09:00:00Z")}},
+		{Buyer: &StatusReturnSide{Condition: "used", Time: StampTime(8)},
+			Seller: &StatusReturnSide{Condition: "used", Time: KnownTime("2026-11-18T09:00:00Z")}},
+		{Seller: &StatusReturnSide{Condition: "unused", Time: NoTime}},
+	}, rk.Returns)
+	// The holder is the seller: the same pairs, read from the swapped books.
+	add("row-kinds-and-returns-held-by-the-seller", swapped(kinded), "2026-11-26T12:00:00Z", map[uint64]string{8: "2026-11-16T09:00:00Z"})
+	assert.Equal(t, rk.Returns, cases[len(cases)-1].Status.Returns)
+
 	got, err := json.MarshalIndent(map[string]any{
 		"description": "x-deal-v1 status values (evidencebook#461, docs/design/461-deal-profile.md §8.1): BuildStatus(books) must give status; for each row, rowstatus over the status row's input, with each {\"stamp\": n} resolved as stamps gives (untimed otherwise) at at, gives rows. Written by dealprofile/xdealv1's TestStatusVectors (EB_WRITE_DEAL_V1_VECTORS=1).",
 		"cases":       cases,

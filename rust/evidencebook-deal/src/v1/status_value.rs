@@ -274,6 +274,9 @@ pub struct StatusRowInput {
 #[serde(deny_unknown_fields)]
 pub struct StatusRow {
     pub id: String,
+    /// The agreed row's kind, empty when it states none (Go `StatusRow.Kind`).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub kind: String,
     pub input: StatusRowInput,
     pub statement_named_by_other: Vec<StatusTime>,
     pub ruling_against: Option<String>,
@@ -323,6 +326,27 @@ pub struct StatusValue {
     pub disputes: Vec<StatusDispute>,
     #[serde(default, skip_serializing_if = "is_zero_usize")]
     pub rulings_unnamed: usize,
+    /// The deal's returns, paired by `answers` (Go `StatusValue.Returns`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub returns: Vec<StatusReturn>,
+}
+
+/// One return: the buyer's return, the seller's receipt, or both when they
+/// pair (Go `StatusReturn`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StatusReturn {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub buyer: Option<StatusReturnSide>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seller: Option<StatusReturnSide>,
+}
+
+/// One side's record of a return: its condition and time (Go
+/// `StatusReturnSide`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StatusReturnSide {
+    pub condition: String,
+    pub time: StatusTime,
 }
 
 fn status_err(m: &str) -> Error {
@@ -438,6 +462,7 @@ pub fn build_status(b: &StatusBooks) -> Result<StatusValue, Error> {
         rows: Vec::new(),
         disputes: Vec::new(),
         rulings_unnamed: b.rulings_unnamed,
+        returns: Vec::new(),
     };
     let own_role = own.role.as_str();
     let other_role = if own_role == ROLE_BUYER {
@@ -455,12 +480,24 @@ pub fn build_status(b: &StatusBooks) -> Result<StatusValue, Error> {
             (&[], BookKind::Counterpart)
         }
     };
+    let kinds: BTreeMap<&str, &str> = of
+        .terms_rows
+        .rows
+        .iter()
+        .map(|r| (r.id.as_str(), r.kind.as_str()))
+        .collect();
+    v.returns = returns_of(book_of_role(ROLE_BUYER).0, book_of_role(ROLE_SELLER).0)?;
     for (k, input) in ins.iter().enumerate() {
         let src = &srcs[k];
         let res = row_status::compute(input).map_err(|e| Error::Invalid(e.to_string()))?;
         let kept = carried_statements(&input.statements, &res.window_end);
         let mut row = StatusRow {
             id: input.row.id.clone(),
+            kind: kinds
+                .get(input.row.id.as_str())
+                .copied()
+                .unwrap_or_default()
+                .to_string(),
             input: StatusRowInput {
                 parties: input.parties.clone(),
                 row: input.row.clone(),
@@ -653,6 +690,84 @@ pub(crate) fn effective_ruling<'a>(
         }
         _ => None,
     })
+}
+
+/// A deal's returns (Go `returnsOf`): the buyer's returns from the buyer's
+/// book and the seller's receipts from the seller's, each in book order, a
+/// return and a receipt paired when one names the other in `answers`. A
+/// record is in at most one pair, and records never pair by position. The
+/// buyer's records come first, each with its partner, then the seller's
+/// records that have none.
+fn returns_of(buyer: &[StatusRecord], seller: &[StatusRecord]) -> Result<Vec<StatusReturn>, Error> {
+    struct Ret {
+        side: StatusReturnSide,
+        digest: String,
+        answers: String,
+        partner: Option<usize>,
+    }
+    fn read(book: &[StatusRecord], buyers: bool) -> Result<Vec<Ret>, Error> {
+        let mut out = Vec::new();
+        for r in book {
+            let Body::Perform(p) = &r.record.body else {
+                continue;
+            };
+            let Some((is_buyers, condition)) = return_act(&p.act) else {
+                continue;
+            };
+            if is_buyers != buyers {
+                continue;
+            }
+            out.push(Ret {
+                side: StatusReturnSide {
+                    condition: condition.to_string(),
+                    time: r.time.clone(),
+                },
+                digest: super::check::record_digest(&r.record)?,
+                answers: p
+                    .answers
+                    .as_ref()
+                    .map(|a| a.digest.clone())
+                    .unwrap_or_default(),
+                partner: None,
+            });
+        }
+        Ok(out)
+    }
+    fn pair(from: &mut [Ret], to: &mut [Ret]) {
+        for i in 0..from.len() {
+            if from[i].answers.is_empty() || from[i].partner.is_some() {
+                continue;
+            }
+            if let Some(j) = to
+                .iter()
+                .position(|t| t.digest == from[i].answers && t.partner.is_none())
+            {
+                from[i].partner = Some(j);
+                to[j].partner = Some(i);
+            }
+        }
+    }
+    let mut returns = read(buyer, true)?;
+    let mut receipts = read(seller, false)?;
+    pair(&mut returns, &mut receipts);
+    pair(&mut receipts, &mut returns);
+    let mut out: Vec<StatusReturn> = returns
+        .iter()
+        .map(|r| StatusReturn {
+            buyer: Some(r.side.clone()),
+            seller: r.partner.map(|j| receipts[j].side.clone()),
+        })
+        .collect();
+    out.extend(
+        receipts
+            .iter()
+            .filter(|r| r.partner.is_none())
+            .map(|r| StatusReturn {
+                buyer: None,
+                seller: Some(r.side.clone()),
+            }),
+    );
+    Ok(out)
 }
 
 /// The time of the owing side's first remedy for the row (Go `remedyMade`).

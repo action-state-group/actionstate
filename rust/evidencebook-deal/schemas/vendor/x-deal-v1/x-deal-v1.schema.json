@@ -727,6 +727,16 @@
           "const": true,
           "description": "Present only as true: an optional member is absent rather than holding its zero value."
         },
+        "kind": {
+          "enum": [
+            "delivery",
+            "condition",
+            "warranty",
+            "payment",
+            "other"
+          ],
+          "description": "What the row is about, fixed at agreement (AAC standard-history §15.1). Absent: not stated."
+        },
         "remedies": {
           "type": "array",
           "items": {
@@ -1197,6 +1207,27 @@
         },
         "remedy_for": {
           "$ref": "#/$defs/remedy_for"
+        },
+        "answers": {
+          "$ref": "#/$defs/digest_ref",
+          "description": "On a return or a receipt only: the other side's return or receipt this one answers, which pairs them."
+        }
+      },
+      "if": {
+        "required": [
+          "answers"
+        ]
+      },
+      "then": {
+        "properties": {
+          "act": {
+            "enum": [
+              "return_used",
+              "return_unused",
+              "return_received_used",
+              "return_received_unused"
+            ]
+          }
         }
       }
     },

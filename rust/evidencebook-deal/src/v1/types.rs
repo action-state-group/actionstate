@@ -162,6 +162,10 @@ pub struct Row {
     pub recomputed: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub remedies: Option<Vec<RowRemedy>>,
+    /// What the row is about (AAC standard-history §15.1); empty when the
+    /// offer states none (Go `Row.Kind`).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub kind: String,
 }
 
 /// A record a row date hangs on: the side that writes it and its latest
@@ -308,6 +312,22 @@ pub struct PerformBody {
     pub check: Option<Ref>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub remedy_for: Option<RemedyFor>,
+    /// On a return or a receipt only: the other side's return or receipt
+    /// this one answers (Go `PerformBody.Answers`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answers: Option<Ref>,
+}
+
+/// Whether `act` is a return act, whether it is the buyer's return (else
+/// the seller's receipt), and the condition it states (Go `ReturnAct`).
+pub fn return_act(act: &str) -> Option<(bool, &'static str)> {
+    match act {
+        "return_used" => Some((true, "used")),
+        "return_unused" => Some((true, "unused")),
+        "return_received_used" => Some((false, "used")),
+        "return_received_unused" => Some((false, "unused")),
+        _ => None,
+    }
 }
 
 /// A settle record's body: a payment leg, a refund or another remedy that
