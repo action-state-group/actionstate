@@ -5,6 +5,7 @@ workflow dispatches the redeploy (evidencebook-skills#1115): the dispatch step r
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -169,7 +170,8 @@ def test_a_set_that_cannot_be_read_is_not_a_difference(monkeypatch, capsys):
     monkeypatch.setattr(check_skew.subprocess, "run", lambda *a, **k: sp.CompletedProcess(a, 1, "", "release-set/v2 has another digest"))
     with pytest.raises(SystemExit) as stop:
         check_skew.run(["https://a"])
-    assert stop.value.code == 2 and "could not read release set 2" in capsys.readouterr().out
+    pinned = re.search(r"^release_set=(\d+)$", (ROOT / "examples/release-set.pin").read_text(), re.M).group(1)  # whichever set the pin names
+    assert stop.value.code == 2 and f"could not read release set {pinned}" in capsys.readouterr().out
 
 
 def _dispatch(tmp_path, runs, release="2", lookup_fails=False, recheck=1):
