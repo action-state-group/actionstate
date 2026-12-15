@@ -22,8 +22,8 @@ from capsule_engine.report.result import SCHEMA_PATH, load_schema, validate_agai
 ROOT = Path(__file__).resolve().parent.parent
 VECTOR_DIR = ROOT / "tests" / "fixtures" / "evidence-result" / "aac-vectors"
 
-# The vendored schema: agent-action-capsule main 627dd8c:schemas/evidence-result-v0.json.
-VENDORED_SCHEMA_SHA256 = "cf46d273e0220a6a6e9cfa4e41b331b6a6a155d053ca81cc33f3c004dfa734a9"
+# The vendored schema: agent-action-capsule main f83c10c:schemas/evidence-result-v0.json.
+VENDORED_SCHEMA_SHA256 = "45f64c073b20dca3af35bc7ca38bca19dcf28d1780b939a2279536f7babb3c4e"
 
 VECTOR_SHA256 = {
     "pos-example-org-extended-result.json": "f194bcb3baa4c3db25e6b13b7d8996d4e00ef4fcc6f7dac187a059e68af4ebb7",

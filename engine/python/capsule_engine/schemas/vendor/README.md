@@ -8,15 +8,15 @@ here, never re-derived by hand.
 
 - **Owner:** agent-action-capsule, `schemas/evidence-result-v0.json` (spec:
   `spec/evidence-result-v0.md`)
-- **Copied from commit:** `627dd8c16f7eb0dd00169f199ba6b938fb179913` (agent-action-capsule
-  `main`, PR #157 merged: admits `x-` extension members on the document and on a claim, spec
-  section 8a, plus the PROPOSED `coverage_report` section, spec section 7.1, with lower-case
-  epistemic types). Byte-identical to the earlier copy from branch commit `b109a9e4`.
-- **Copied on:** 2026-10-17
-- **sha256:** `cf46d273e0220a6a6e9cfa4e41b331b6a6a155d053ca81cc33f3c004dfa734a9`
+- **Copied from commit:** `f83c10c4a5a37fd076c6c6b6e93b528643cc9135` (agent-action-capsule
+  `main` head, 2026-12-15, refreshed for evidencebook#1944: applicability, `applicability_as_of`,
+  calibration, dataset, reason, subject bundle and requirements-covered members, and evidence
+  required on every claim).
+- **Copied on:** 2026-12-15
+- **sha256:** `45f64c073b20dca3af35bc7ca38bca19dcf28d1780b939a2279536f7babb3c4e`
   (pinned by `tests/test_report_result_extension_slot.py`)
 - **Form:** byte-for-byte; the file carries no local additions. Check with
-  `git -C <agent-action-capsule checkout> cat-file blob 627dd8c16f7eb0dd00169f199ba6b938fb179913:schemas/evidence-result-v0.json | cmp - capsule_engine/schemas/vendor/evidence-result-v0.json`.
+  `git -C <agent-action-capsule checkout> cat-file blob f83c10c4a5a37fd076c6c6b6e93b528643cc9135:schemas/evidence-result-v0.json | cmp - capsule_engine/schemas/vendor/evidence-result-v0.json`.
 - **Why it is vendored:** the agent-action-capsule release this repository pins
   does not ship the schema as an importable resource. Drop this copy and import
   the schema from agent-action-capsule once it does (see
