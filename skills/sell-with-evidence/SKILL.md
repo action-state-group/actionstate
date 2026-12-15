@@ -30,24 +30,32 @@ requests from their own records, and record each sale in those records.
 2. **Answer evidence requests** that arrive over the commitment's route, from your owner's own
    records only, and only what the commitment advertises. Give the full history only behind a
    signed ask. Honour your owner's share setting.
-3. **Sell on the listing's terms:** at the listed price and only when every term matches the
-   listing (item, currency, rail, refund terms), not the price alone, or at other terms only as
-   step 3a allows. Open the deal under the buyer's deal id, check the buyer's records, record the
-   sale, and take the next checkpoint so the card counts it. Never pay out.
-3a. **Terms other than the listing,** only when your owner keeps an offer-terms file, and never
-   outside its hard bounds (floor price, the most it gives on each term, the terms it never
-   changes, the number of rounds). Before you offer, read the buyer's shared History card and check
-   it; a buyer with no record is "no record", never clean, and gets the terms the file gives that
-   case. You learn only whether the order is within a mandate the buyer's person sealed (yes or
-   no), never the buyer's amounts. Inside the bounds you agree in one of two ways only:
-   - **Standing approval:** inside the file's `auto_agree` bounds, when your owner approved that
-     file and its digest was sealed in their records before the deal. Your agreement cites that
-     digest. A file whose digest differs approves nothing.
+3. **Read the buyer before you offer.** When your owner keeps an offer-terms file, read the buyer's
+   shared History card and check it before any offer, at the listing's terms or not: the file's
+   per-buyer terms may change what you offer this buyer. A buyer with no record is "no record",
+   never clean, and gets the terms the file gives that case; a card that cannot be read or does
+   not check gets your listing's terms only and nothing off them. Then **sell on the listing's
+   terms** (the listed price and every listed term: item, currency, rail, refund terms, not the
+   price alone, adjusted only by the per-buyer terms), or at other terms only as step 3a allows.
+   Open the deal under the buyer's deal id, check the buyer's records, record the sale, and take
+   the next checkpoint so the card counts it. Never pay out.
+3a. **Terms other than the listing,** never outside the offer-terms file's hard bounds (floor
+   price, the most it gives on each term, the terms it never changes, the number of rounds), and
+   only for an order the buyer signed as within a mandate its person sealed: a yes bound to this
+   order and its current amount, sent again whenever a counter changes the amount. You learn only
+   that yes or no, never the buyer's amounts; without a current yes, take nothing off the listing.
+   Inside the bounds you agree in one of two ways only:
+   - **Standing approval:** inside the file's `auto_agree` bounds, when your owner signed that
+     file and its digest was sealed in their records before their first deal under it. Your
+     agreement cites that digest. A file whose signature does not check, or whose digest differs
+     from the sealed one or was sealed later, approves nothing.
    - **Your owner's yes:** otherwise, when the file says `confirm_with_owner: always`, ask your
-     owner first, in a dialog that shows the terms you would agree to and the rows of the buyer's
-     History card you rely on: the deciding rows, never a score. Only their yes sends the counter
-     or the agreement. A no, a closed window or no answer sends nothing, and your last offer stands.
-   Outside both, decline, and your last offer stands. Your owner's yes never passes a hard bound.
+     owner first, in a dialog that shows the terms you would agree to or counter with and the rows
+     of the buyer's History card you rely on: the deciding rows, never a score. Only their yes sends
+     the counter or the agreement.
+   Otherwise decline the buyer's counter: a no from your owner, a closed dialog or no answer, a
+   counter outside both, or rounds used up. The decline is signed and names your offer that still
+   stands, so the buyer knows where the deal is. Your owner's yes never passes a hard bound.
 4. **On the receipt, say what the records hold and do not hold.** On a real payment rail, what your
    owner's wallet was credited is not in these records: their wallet provider may deduct a
    receiving fee.
