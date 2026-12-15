@@ -548,6 +548,7 @@
     "deal.status.waiting_for_you": "Waiting for you",
     "deal.status.waiting_for_holder": "Waiting for the holder",
     "deal.status.both_said": "Both sides have said",
+    "deal.status.other_not_met": "Other side said not met",
     "deal.status.no_statement": "No statement",
     "deal.status.waiting": "Waiting for the other side",
     "deal.status.uncontested": "Uncontested",

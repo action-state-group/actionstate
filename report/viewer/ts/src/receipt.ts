@@ -117,6 +117,12 @@ type Draw = (model: unknown, host: PresentationHost) => void | Promise<void>;
 
 interface Core {
   createModule(kind: ReceiptKind, env: object): PresentationModule;
+  shownRows(model: unknown): {
+    term: string;
+    status: string;
+    shown: string;
+    words: string;
+  }[];
   WORDS: Record<string, string>;
   nameWitnesses(root: HTMLElement): void;
 }
@@ -335,6 +341,43 @@ export async function checkReceipt(
       options.candidateKeys,
     ),
   );
+}
+
+/**
+ * What a host that prints the receipt needs (capsule-viewer#845): the page's own result, the model `buildModel` built (the
+ * one the page draws from, never sealed), and for a deal receipt each term's status as the page shows it with its words.
+ * Nothing here the page does not show; a host prints it and decides nothing. `model` is null when no receipt was drawn.
+ */
+export interface ReceiptModelOutput {
+  readonly result: ReceiptResult;
+  readonly model: unknown;
+  readonly rows: readonly {
+    readonly term: string;
+    readonly status: string;
+    readonly shown: string;
+    readonly words: string;
+  }[];
+}
+
+/** Check a receipt bundle and return its model as JSON-able data, for a host that prints the receipt. */
+export async function receiptModel(
+  bundle: unknown,
+  options: ReceiptOptions = {},
+): Promise<ReceiptModelOutput> {
+  const found = await resolved(
+    bundle,
+    options.audience ?? "keep",
+    options.verifierReport,
+    options.candidateKeys,
+  );
+  const done = result(found);
+  if (done.kind !== "checked" || "result" in found)
+    return { result: done, model: null, rows: [] };
+  return {
+    result: done,
+    model: found.model,
+    rows: core.shownRows(found.model),
+  };
 }
 
 /**

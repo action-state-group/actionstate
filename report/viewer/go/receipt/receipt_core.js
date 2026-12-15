@@ -5370,7 +5370,15 @@
   // row status says. Fewer settled legs than terms the buyer owes means no term is picked: the page cannot tell
   // which one a leg is for.
   function settledTerms(model) {
-    return settledByTerm(model).map(function (t) { return t.id; });
+    return settledByTerm(model).map(function (t) { return t.id; }).filter(function (id) {
+      var row = (model.rows_state === "listed" ? model.rows : []).find(function (r) { return r.id === id; });
+      return !row || !otherSaidNotMet(model, row);
+    });
+  }
+  // A term the other side's own statement calls not met, on a row that still says nothing is due or nobody has said
+  // (Sherlock2, #845): a recorded payment does not answer it, so the term is never counted as settled, whatever the payment.
+  function otherSaidNotMet(model, row) {
+    return (row.status === "not_due" || row.status === "no_statement" || row.status === "waiting") && spoken(model).other[row.id] === "not_met";
   }
   // Each such term with the records of the one payment it is settled by.
   function settledByTerm(model) {
@@ -5416,6 +5424,8 @@
   function shownStatus(model, row) {
     // Only a status that says nothing is due yet or nobody has said gives way to the recorded payment: "agreed",
     // "in dispute" and "ruled" say more than it does.
+    // The other side said not met: that is what the row shows, with or without a recorded payment (it stays in the row's detail).
+    if (otherSaidNotMet(model, row)) return "other_not_met";
     if ((row.status === "not_due" || row.status === "no_statement" || row.status === "waiting") && settledTerms(model).indexOf(row.id) >= 0) return "payment_recorded";
     if (row.status === "waiting") {
       var said = spoken(model);
@@ -5425,6 +5435,23 @@
       if (own(said.other, row.id) && own(said.holder, row.id)) return "both_said";
     }
     return row.status;
+  }
+  // The deal receipt's rows as the page shows them (#845): each term with the status the report gives, the status the page
+  // shows (shownStatus) and its words. A host that prints the receipt reads these, never decides a status itself.
+  function shownRows(model) {
+    if (!model || model.rows_state !== "listed" || !Array.isArray(model.rows)) return [];
+    // The page says "you" only on the holder's own page; with no page drawn the model's audience says it (a counterparty
+    // copy reads "the holder"), never what the last page drawn left behind.
+    var before = ownRows;
+    ownRows = !!model.report && model.report.audience === "keep";
+    try {
+      return model.rows.map(function (row) {
+        var shown = shownStatus(model, row);
+        return { term: row.id, status: row.status, shown: shown, words: w("deal.status." + shown) };
+      });
+    } finally {
+      ownRows = before;
+    }
   }
   // The seal's mood and the top line, from the report's own facts (Sherlock2, 2026-11-26, buzz
   // 368bf508 and 12969602; the seal's meaning awaits Steven's ruling):
@@ -5466,6 +5493,14 @@
     }
     if (rows.some(function (r) { return r.status === "in_dispute"; })) return { mood: null, line: "in_dispute" };
     if (rows.some(function (r) { return r.status === "in_disagreement"; })) return { mood: null, line: "in_disagreement" };
+    // A term the other side called not met is the line, whatever state the other terms are in (it comes after a failure, a
+    // ruling and a dispute, which say more); the payment recorded for it does not answer it (Sherlock2, #845).
+    // The one whose window is still open comes first, as the Raise a problem row picks it, so the line and the action name the same term.
+    var calledList = rows.filter(function (r) { return otherSaidNotMet(model, r); });
+    var asOfMs = model.as_of && validUtcTime(model.as_of) ? Date.parse(model.as_of) : NaN;
+    var calledNotMet = calledList.find(function (r) { return validUtcTime(r.window_end) && !isNaN(asOfMs) && Date.parse(r.window_end) > asOfMs; }) || calledList[0];
+    // The deadline is said only while it is open at as_of; after it the line keeps what the other side said and no "until".
+    if (calledNotMet) return { mood: null, line: "other_not_met", term: calledNotMet.id, until: validUtcTime(calledNotMet.window_end) && !isNaN(asOfMs) && Date.parse(calledNotMet.window_end) > asOfMs ? calledNotMet.window_end : null };
     // The terms still to be said, those the copy does not record as settled or already agree on. Who has spoken
     // decides the line: "waiting for the seller" only when the holder has said, never when the seller already has (#680).
     var settledIds = settledTerms(model);
@@ -5474,8 +5509,6 @@
       var said = spoken(model);
       var theirs = open.filter(function (r) { return own(said.other, r.id); });
       var mine = open.filter(function (r) { return own(said.holder, r.id); });
-      var notMet = theirs.find(function (r) { return said.other[r.id] === "not_met"; });
-      if (notMet) return { mood: null, line: "other_not_met", term: notMet.id, until: notMet.window_end };
       if (theirs.length && !mine.length) return { mood: null, line: leg !== null ? "paid_other_said" : "other_said" };
       if (mine.length && !theirs.length) return { mood: null, line: leg !== null ? "paid_holder_said" : "holder_said" };
       if (!mine.length && !theirs.length && leg !== null) return { mood: null, line: "paid_none_said" };
@@ -6886,7 +6919,9 @@
     // Where nothing is ruled: v11's "Raise a problem" for the first term still open to dispute (no payment recorded as settled for it).
     if (model_ok && !this.guestRun && challengeRow === undefined && model.rows_state === "listed") {
       var settledIds = settledTerms(model);
-      var open = model.rows.find(function (r) { return r.status !== "ruled" && r.status !== "agreed" && settledIds.indexOf(r.id) < 0 && validUtcTime(r.window_end) && !isNaN(statusMs) && Date.parse(r.window_end) > statusMs; });
+      var candidates = model.rows.filter(function (r) { return r.status !== "ruled" && r.status !== "agreed" && settledIds.indexOf(r.id) < 0 && validUtcTime(r.window_end) && !isNaN(statusMs) && Date.parse(r.window_end) > statusMs; });
+      // The term the other side called not met first (the headline points at it), else the first still open.
+      var open = candidates.find(function (r) { return otherSaidNotMet(model, r); }) || candidates[0];
       if (open !== undefined) {
         out.push(row(w("deal.mark.challenge"), w("deal.problem.title"), w("deal.problem.until", { when: this.timeEl(open.window_end, at(open.src, "/window_end")) }),
           [this.note(w("deal.problem.sub"))].concat(cmd("deal.problem.note", w("deal.problem.cmd", { deal: this.val(model.deal_id, model.sources.deal_id, "shell"), row: this.val(open.id, at(open.src, "/id"), "shell") }))), { "data-surface": "problem" }));
@@ -7971,6 +8006,7 @@
     jcs: jcs,
     formatAmount: formatAmount,
     amountText: amountText,
+    shownRows: shownRows,
     bandFloorText: bandFloorText,
     providerAmount: providerAmount,
     providerUtc: providerUtc,

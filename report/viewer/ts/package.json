@@ -11,6 +11,9 @@
     "LICENSE",
     "LICENSE-BSD-3-Clause"
   ],
+  "bin": {
+    "capsule-viewer-words": "./dist/words-cli.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -19,6 +22,10 @@
     "./history-view": {
       "types": "./dist/history-view.d.ts",
       "import": "./dist/history-view.js"
+    },
+    "./plain-time": {
+      "types": "./dist/plain-time.d.ts",
+      "import": "./dist/plain-time.js"
     },
     "./receipt": {
       "types": "./dist/receipt.d.ts",

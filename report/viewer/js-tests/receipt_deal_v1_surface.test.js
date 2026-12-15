@@ -1467,7 +1467,10 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     const unlisted = await state([
       { kind: "unresolved-signer", name: null, at: null },
     ]);
-    expect(unlisted).toEqual(["not_checked", "Countersigned by an unlisted key"]);
+    expect(unlisted).toEqual([
+      "not_checked",
+      "Countersigned by an unlisted key",
+    ]);
     expect(unlisted[1]).not.toMatch(/independent|anyone else/i);
     expect(
       (await state([{ kind: "unverified", name: null, at: null }]))[0],
@@ -4137,6 +4140,177 @@ describe("the guest run's not-met line and the delivery count", () => {
   it("with guestRun false keeps the dated dispute sentence", async () => {
     expect(await page({ guestRun: false })).toMatch(
       /^The seller said delivery was not met\. You can raise a problem until .+\.$/u,
+    );
+  });
+});
+
+// #845, Sherlock2's rulings. A term the other side's own statement calls not met, on a row that is waiting, not due or has no
+// statement, shows "Other side said not met", with or without a recorded payment, and is never counted as settled: the top
+// line is the existing "was not met" line and the Raise a problem row lists it. Otherwise a waiting row with a settled payment
+// reads "Payment recorded".
+describe("the other side said not met, and a payment is recorded (#845)", () => {
+  const vof = (v) => (v && typeof v === "object" && "value" in v ? v.value : v);
+  // The copy drawn with its rows at *status* and the statements said as *said* = { other: {term: value}, holder: {...} }.
+  const drawSaid = async (
+    status,
+    said,
+    { audience = "keep", statuses = {}, reverse = false, windows = {} } = {},
+  ) => {
+    const bundle = bundleOf(SELLER, (c) => {
+      const all = rows({ status, window_end: "2099-01-01T00:00:00Z" })(c);
+      const edited = all.rows.map((r) => ({
+        ...r,
+        ...(r.id in statuses && { status: statuses[r.id] }),
+        ...(r.id in windows && { window_end: windows[r.id] }),
+      }));
+      return {
+        ...all,
+        rows: reverse ? edited.reverse() : edited,
+        audience,
+        settled: false,
+      };
+    });
+    // The model is built on a fresh script that has drawn no page, so the host rows below can only depend on the model.
+    const lib = loadScript("deal");
+    const builder = lib.api.createModule("deal", envOf());
+    const model = await builder.buildModel({
+      bundle,
+      records: bundle.records,
+      resolvedDisclosures: new Map(),
+      root: null,
+      completeness: { memberships: {} },
+    });
+    for (const side of ["holder", "other"]) {
+      const steps = model.sealed_steps.filter(
+        (x) =>
+          x.shown && vof(x.book) === side && Array.isArray(vof(x.statements)),
+      );
+      for (const step of steps) vof(step.statements).length = 0;
+      for (const [term, value] of Object.entries(said[side] ?? {})) {
+        const target = steps[0];
+        expect(
+          target,
+          `a ${side} statement record to say ${term}`,
+        ).toBeDefined();
+        vof(target.statements).push({ row: term, value });
+      }
+    }
+    const module = lib.api.createModule("deal", envOf());
+    // The host rows before any page is drawn: they must not depend on what a page drawn earlier left behind.
+    const rowsBefore = lib.api.shownRows(model);
+    const host = renderInto(lib, module, model, "L2");
+    return {
+      rowsBefore,
+      model,
+      host,
+      shown: Object.fromEntries(
+        [...host.L2.querySelectorAll("[data-row-shown]")].map((e) => [
+          e.getAttribute("data-row-term"),
+          e.getAttribute("data-row-shown"),
+        ]),
+      ),
+      top: q(host.L0, "[data-top-line]").textContent,
+      rows: lib.api.shownRows(model),
+    };
+  };
+  const PAY = "paid_as_agreed";
+  it("reads Payment recorded for a waiting term when the other side said met", async () => {
+    const out = await drawSaid("waiting", { other: { [PAY]: "met" } });
+    expect(out.shown[PAY]).toBe("payment_recorded");
+  });
+  for (const status of ["waiting", "not_due", "no_statement"]) {
+    it(`a ${status} row the other side called not met shows that, and the host rows say the same`, async () => {
+      const out = await drawSaid(status, { other: { [PAY]: "not_met" } });
+      expect(out.shown[PAY]).toBe("other_not_met");
+      expect(out.rows.find((r) => r.term === PAY)).toMatchObject({
+        shown: "other_not_met",
+        words: "Other side said not met",
+      });
+    });
+  }
+  it("the top line is the other side's not met in all three cases, never Payment recorded or Going as agreed", async () => {
+    const cases = {
+      "nobody else has said": { other: { [PAY]: "not_met" } },
+      "the buyer said delivery met": {
+        other: { [PAY]: "not_met", delivered: "met" },
+      },
+      "both said delivery met": {
+        other: { [PAY]: "not_met", delivered: "met" },
+        holder: { delivered: "met" },
+      },
+    };
+    for (const [name, said] of Object.entries(cases)) {
+      const out = await drawSaid("waiting", said);
+      expect(out.top, name).toMatch(/was not met/);
+      expect(out.top, name).not.toMatch(/Payment recorded|Going as agreed/);
+    }
+  });
+  it("the top line holds when the other terms are in another state, and the problem row follows the headline in either row order", async () => {
+    const said = { other: { [PAY]: "not_met" } };
+    const text = (o) =>
+      o.host.L0.textContent + o.host.L1.textContent + o.host.L2.textContent;
+    for (const reverse of [false, true]) {
+      const out = await drawSaid("waiting", said, {
+        statuses: { delivered: "not_reached" },
+        reverse,
+      });
+      expect(out.top, `reverse=${reverse}`).toMatch(/was not met/);
+      expect(out.shown[PAY]).toBe("other_not_met");
+      const both = await drawSaid("waiting", said, { reverse });
+      expect(text(both), `reverse=${reverse}`).toMatch(
+        /capsulectl deal dispute --deal \S+ --row paid_as_agreed/,
+      );
+      expect(text(both)).not.toMatch(
+        /capsulectl deal dispute --deal \S+ --row delivered/,
+      );
+    }
+  });
+  it("two terms called not met, the first's window ended: the line and the problem row name the open one", async () => {
+    const said = { other: { [PAY]: "not_met", delivered: "not_met" } };
+    const out = await drawSaid("waiting", said, {
+      windows: { [PAY]: "2000-01-01T00:00:00Z" },
+    });
+    const all =
+      out.host.L0.textContent +
+      out.host.L1.textContent +
+      out.host.L2.textContent;
+    expect(out.top).toMatch(/delivery/i);
+    expect(all).toMatch(/capsulectl deal dispute --deal \S+ --row delivered/);
+  });
+  it("a called-not-met term whose window ended keeps the line without an until", async () => {
+    const out = await drawSaid(
+      "waiting",
+      { other: { [PAY]: "not_met" } },
+      {
+        statuses: { delivered: "not_reached" },
+        windows: { [PAY]: "2000-01-01T00:00:00Z" },
+      },
+    );
+    expect(out.top).toMatch(/was not met\.$/);
+    expect(out.top).not.toMatch(/raise a problem|until/i);
+  });
+  it("the Raise a problem row lists the term the other side called not met", async () => {
+    const out = await drawSaid("waiting", { other: { [PAY]: "not_met" } });
+    expect(
+      out.host.L0.textContent +
+        out.host.L1.textContent +
+        out.host.L2.textContent,
+    ).toMatch(
+      /Raise a problem[\s\S]*capsulectl deal dispute --deal \S+ --row paid_as_agreed/,
+    );
+  });
+  it("on a shared copy the host rows say what the page says: waiting for the holder, not for you", async () => {
+    const out = await drawSaid(
+      "waiting",
+      { other: { delivered: "met" } },
+      { audience: "counterparty" },
+    );
+    expect(out.shown.delivered).toBe("waiting_for_holder");
+    expect(out.rows.find((r) => r.term === "delivered").shown).toBe(
+      "waiting_for_holder",
+    );
+    expect(out.rowsBefore.find((r) => r.term === "delivered").shown).toBe(
+      "waiting_for_holder",
     );
   });
 });

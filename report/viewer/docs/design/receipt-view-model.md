@@ -353,5 +353,28 @@ made to send. Sherlock2 confirmed this (Buzz 96da7920, ops ff15d23f).
 
 What the page shows when the demo gives it the statuses of Steven's run (the seller states only its delivery row, the buyer
 states nothing before Received or a dispute, so the report's payment row reads `not_due` or `waiting`): a payment the copy
-records as settled reads "Payment recorded" whatever the row says; with nobody having said, the headline reads "Neither side has
+records as settled reads "Payment recorded" whatever the row says, unless the other side called the term not met (section 10); with nobody having said, the headline reads "Neither side has
 said yet whether the other terms were met"; a payment with no settled leg in the copy keeps the row's own word.
+
+## 10. Words a host can print (#845)
+
+A Python or Go host cannot run `buildModel`, and the Go package has no JavaScript engine (`go/receipt/receipt.go` exports
+`ID`, `Module` and `Styles` only). Ruled (coordinator decision company-internal-all#261, option a): the viewer ships one
+small built command, `capsule-viewer-words` (`ts/src/words-cli.ts`), which the host runs as a subprocess and prints.
+
+- `receipt-model BUNDLE.json [--verify REPORT.json] [--audience NAME]` prints `{result, model, rows}` as JSON
+  (`receiptModel` in `ts/src/receipt.ts`). `model` is the one `buildModel` built, the model the page draws from, never
+  sealed; `rows` lists each deal term with its report `status`, the status the page `shown` (`shownStatus`) and its
+  `words`. It adds no fact the page does not show (Sherlock2's condition), and `ts/test/words-host.test.ts` compares every
+  `shown` with the `data-row-shown` of the page drawn from the same record.
+- `counts --reader owner|recipient --of N --not-met N --open N [--window]` prints the History card's counts line, chosen by
+  the input's `reader` from the card's own pack keys (`historyCountsLine`; the card page uses the same `countsParts`).
+- `time --zone ZONE (--ms EPOCH_MS | --iso RFC3339)` prints one fixed form with the zone the caller names, `2026-11-25
+  12:16:32 CST` (`plainTime`, `ts/src/plain-time.ts`); a shared copy's time stays UTC. The pages keep drawing a time in
+  the reader's own locale.
+
+`shownStatus` also changed here (Sherlock2): a term the other side's own statement calls not met, on a row that is
+waiting, not due or has no statement, reads "Other side said not met" (`deal.status.other_not_met`), whether or not a
+payment is recorded, and `settledTerms` no longer counts it, so the top line and the Raise a problem row see it. A waiting
+term with a settled payment and no such statement reads "Payment recorded". `shownRows` takes "you" or "the holder" from the
+model's audience, so the command prints what the page prints on a shared copy.

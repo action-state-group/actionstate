@@ -76,12 +76,15 @@ describe("the run's three receipts say what their rows say", () => {
     expect(tiles(root).join("|")).not.toMatch(/Due/u);
   });
 
-  it("paid, then the seller's 150-of-200 shipment: the seller's statement is the headline, the row waits for the holder, no Due tile", async () => {
+  it("paid, then the seller's 150-of-200 shipment: the seller's statement is the headline, the row says the seller said not met (Sherlock2, #845), no Due tile", async () => {
     const root = await drawPage(run("kestrel-paid-short"), null);
     expect(headline(root)).toMatch(
       /^The seller said delivery was not met\. You can raise a problem until /u,
     );
-    expect(rowWords(root)).toEqual(["Payment recorded", "Waiting for you"]);
+    expect(rowWords(root)).toEqual([
+      "Payment recorded",
+      "Other side said not met",
+    ]);
     expect(tiles(root).join("|")).not.toMatch(/Due/u);
     // The headline and the first screen carry no tally or prefix; "Where it stands" in Technical details keeps its form (#654)
     // but never says "not due" for the paid term.

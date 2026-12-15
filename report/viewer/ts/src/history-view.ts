@@ -3440,34 +3440,19 @@ function drawCardParts(f: CardFrame): CardParts {
   const oc = real;
   const counts = unsplit
     ? say("card.counts.sample_unsplit")
-    : oc.of === 0
-      ? say(
-          obj.shopPreauth === undefined
-            ? "card.counts.none"
-            : "card.counts.none.v5",
+    : countsParts(
+        oc,
+        owner ? "owner" : "recipient",
+        obj.shopPreauth !== undefined,
+      )
+        .map((p) =>
+          say(p.key, {
+            ...(p.n !== undefined && { n: cnt("of", p.n) }),
+            ...(p.k !== undefined && { k: cnt("didNotHold", p.k) }),
+            ...(p.u !== undefined && { u: cnt("undecided", p.u) }),
+          }),
         )
-      : plural(
-          obj.shopPreauth === undefined ? "card.counts" : "card.counts.v5",
-          oc.of,
-          {},
-          cnt("of", oc.of),
-        ) +
-        (oc.didNotHold === 0 && oc.undecided === 0
-          ? say(
-              oc.of === 1
-                ? owner
-                  ? "card.counts.all.one"
-                  : "card.counts.all.one.theirs"
-                : owner
-                  ? "card.counts.all"
-                  : "card.counts.all.theirs",
-            )
-          : say(owner ? "card.counts.didnt" : "card.counts.didnt.theirs", {
-              k: cnt("didNotHold", oc.didNotHold),
-            }) +
-            (oc.undecided > 0
-              ? say("card.counts.open", { u: cnt("undecided", oc.undecided) })
-              : ""));
+        .join("");
   const heroLines: (HistoryElement | null)[] = failed
     ? [
         el(
@@ -5517,6 +5502,82 @@ function fingerprintValue(input: unknown): HistoryElement | undefined {
     null,
     inputDerived("fingerprint", [""], sha256Hex(canonical)),
   );
+}
+
+/** One piece of a card's counts line: a pack key and the numbers its words hold. */
+interface CountsPart {
+  readonly key: string;
+  readonly n?: number;
+  readonly k?: number;
+  readonly u?: number;
+}
+
+/**
+ * The pieces of the counts line, selected by who reads the card: the holder's own card says "met" and "not met"
+ * (#597), a card someone was sent says Steven's "didn't go as agreed" (u704, u706, #937). The card page and a host
+ * that prints the line (historyCountsLine) both come from here, so they cannot drift (capsule-viewer#845).
+ */
+function countsParts(
+  c: {
+    readonly of: number;
+    readonly didNotHold: number;
+    readonly undecided: number;
+  },
+  reader: "owner" | "recipient",
+  windowed: boolean,
+): CountsPart[] {
+  const owner = reader === "owner";
+  if (c.of === 0)
+    return [{ key: windowed ? "card.counts.none.v5" : "card.counts.none" }];
+  const head: CountsPart = {
+    key: `${windowed ? "card.counts.v5" : "card.counts"}.${c.of === 1 ? "one" : "other"}`,
+    n: c.of,
+  };
+  if (c.didNotHold === 0 && c.undecided === 0)
+    return [
+      head,
+      {
+        key:
+          c.of === 1
+            ? owner
+              ? "card.counts.all.one"
+              : "card.counts.all.one.theirs"
+            : owner
+              ? "card.counts.all"
+              : "card.counts.all.theirs",
+      },
+    ];
+  return [
+    head,
+    {
+      key: owner ? "card.counts.didnt" : "card.counts.didnt.theirs",
+      k: c.didNotHold,
+    },
+    ...(c.undecided > 0 ? [{ key: "card.counts.open", u: c.undecided }] : []),
+  ];
+}
+
+/**
+ * The card's counts line as plain text, for a host that prints it (a chat, a terminal): the same words and the same
+ * choice by `reader` as the card page, with no marks. `windowed` is a card of a shop pre-authorization window.
+ */
+export function historyCountsLine(
+  counts: {
+    readonly of: number;
+    readonly didNotHold: number;
+    readonly undecided: number;
+  },
+  reader: "owner" | "recipient",
+  windowed = false,
+): string {
+  const number = (n: number | undefined): string => grouped(String(n ?? 0));
+  return countsParts(counts, reader, windowed)
+    .map((p) =>
+      (BASE[p.key] ?? `[${p.key}]`).replace(PLACEHOLDER, (_m, name: string) =>
+        number(name === "n" ? p.n : name === "k" ? p.k : p.u),
+      ),
+    )
+    .join("");
 }
 
 export function buildHistoryView(

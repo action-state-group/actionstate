@@ -305,7 +305,8 @@ export function headlineContradictions(h: HeadlineFacts): string[] {
   )
     out.push("waiting-for-the-other-side-but-a-term-waits-for-the-holder");
   if (
-    ["other_said", "paid_other_said", "other_not_met"].includes(h.line) &&
+    // "other_not_met" names one term; another term may still wait for the other side.
+    ["other_said", "paid_other_said"].includes(h.line) &&
     h.shown.includes("waiting")
   )
     out.push("the-other-side-has-said-but-a-term-waits-for-the-other-side");
