@@ -1635,7 +1635,7 @@ def ard_countersign(seller: str, deal: str = "") -> None:
         raise RuntimeError(str(exc)) from None
     with s.pay_lock:  # not while another of Maya's steps writes her book
         stamp = s.maya.countersign(target.deal_id, service)
-    print(f"Your deal {target.deal_id[5:13]} with {name}: " + receipt.countersign_line(stamp, receipt.YOU, name))
+    print(f"Your deal {target.deal_id[5:13]} with {name}: " + receipt.countersign_line(stamp, receipt.YOU))
 
 
 #: One ard_confirm collects a step's outcome at a time.

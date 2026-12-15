@@ -51,8 +51,7 @@ def test_it_countersigns_her_latest_deal_with_that_seller_and_says_the_receipts_
     out = ds.ard_countersign("Alder")
     assert maya.asked == [("deal-aaaa3333aaaa3333", SERVICE)]
     assert maya.looked == [cs.default_dir(tmp_path)]
-    assert out.strip() == "Your deal aaaa3333 with Alder Print Co.: " + receipt.countersign_line(STAMP, receipt.YOU,
-                                                                                                    "Alder Print Co.")
+    assert out.strip() == "Your deal aaaa3333 with Alder Print Co.: " + receipt.countersign_line(STAMP, receipt.YOU)
 
 
 def test_a_deal_prefix_picks_that_deal(maya):
@@ -103,8 +102,8 @@ def test_the_terminal_run_countersigns_deal_2_and_says_the_receipts_line(tmp_pat
     s.countersign(_deal("aaaa3333aaaa3333"))
     assert s.maya.asked == [("deal-aaaa3333aaaa3333", SERVICE)]
     assert capsys.readouterr().out.strip() == ("Maya's deal aaaa3333 with Alder Print Co.: "
-                                               + receipt.countersign_line(STAMP, "Maya", "Alder Print Co."))
-    assert f"""Maya's receipt says: "{STAMP['covers']}""""" in receipt.countersign_line(STAMP, "Maya", "Alder Print Co.")
+                                               + receipt.countersign_line(STAMP, "Maya"))
+    assert f"""Maya's receipt says: "{STAMP['covers']}""""" in receipt.countersign_line(STAMP, "Maya")
 
 
 def test_the_terminal_run_without_a_countersigner_says_how_to_start_it(tmp_path, monkeypatch, capsys):

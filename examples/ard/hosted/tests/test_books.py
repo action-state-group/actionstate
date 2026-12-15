@@ -29,6 +29,7 @@ def provider(tmp_path, store=None, **kw):
         make_home(tmp_path / "seed")
         state.Book(store, "alder", tmp_path / "seed").publish_base()
     root = kw.pop("root", tmp_path / "inst1")
+    kw.setdefault("mode", "fork")  # most of this file tests the per-guest book design
     return bk.BookProvider(store, "alder", root, FakeAgent, **kw), store
 
 
@@ -316,7 +317,7 @@ def test_a_stalled_load_wedges_instead_of_outliving_the_request(tmp_path, monkey
         def __init__(self, home):
             release.wait()
             super().__init__(home)
-    p = bk.BookProvider(store, "alder", tmp_path / "i", Slow, on_wedged=lambda: None)
+    p = bk.BookProvider(store, "alder", tmp_path / "i", Slow, mode="fork", on_wedged=lambda: None)
     # the agent is built in a lambda that calls make_agent: only that call is joined short, so restore and the first commit are not
     picked = short_join_for(monkeypatch, p, lambda fn: "make_agent" in getattr(getattr(fn, "__code__", None), "co_names", ()))
     with pytest.raises(bk.Wedge):

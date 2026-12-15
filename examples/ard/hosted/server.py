@@ -199,7 +199,7 @@ def public_hosts(origin: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys([u.hostname.lower(), *extra]))
 
 
-def build_app(seller: str, store: state.ObjectStore, root: Path, origin: str, mode: str = "fork"):
+def build_app(seller: str, store: state.ObjectStore, root: Path, origin: str, mode: str = "shared"):
     from endpoint import HostedEndpoint
 
     root = Path(root)

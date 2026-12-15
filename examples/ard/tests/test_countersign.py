@@ -60,7 +60,7 @@ def test_the_folder_is_inside_the_demo_home_so_reset_forgets_it(tmp_path):
 
 
 def test_countersigned_in_sherlock2s_words():
-    line = receipt.countersign_line(COUNTERSIGNED, "Maya", "Alder Print Co.")
+    line = receipt.countersign_line(COUNTERSIGNED, "Maya")
     # the line gives the local time: 18:46Z is already the next day east of UTC+5
     day = datetime.fromisoformat(COUNTERSIGNED["recomputed_at"].replace("Z", "+00:00")).astimezone().date()
     assert line.startswith(f"Countersigned by the demo's countersigner at {day.isoformat()} ")
@@ -69,8 +69,7 @@ def test_countersigned_in_sherlock2s_words():
                          "so it is not independent of them.")
     # to the person reading their own receipt, capsulectl's sentence as it is: it already says "your"
     whole = "The countersignature covers your deal book through record 3 of 3, as the records' digests."
-    own = receipt.countersign_line({**COUNTERSIGNED, "through_step": 3, "steps": 3, "covers": whole}, receipt.YOU,
-                                   "Alder Print Co.")
+    own = receipt.countersign_line({**COUNTERSIGNED, "through_step": 3, "steps": 3, "covers": whole}, receipt.YOU)
     assert f". {whole} In this demo" in own and "receipt says" not in own
     for old in ("amounts", "fees", "It signed", "does not cover"):  # the demo's own coverage prose, gone (#785)
         assert old not in own and old not in line
@@ -80,7 +79,7 @@ def test_countersigned_in_sherlock2s_words():
 @pytest.mark.parametrize("covers", [None, ""])
 def test_with_no_covers_from_capsulectl_the_line_says_nothing_about_coverage(covers):
     cs = {k: v for k, v in COUNTERSIGNED.items() if k != "covers"} | ({} if covers is None else {"covers": covers})
-    line = receipt.countersign_line(cs, receipt.YOU, "Alder Print Co.")
+    line = receipt.countersign_line(cs, receipt.YOU)
     assert line.startswith("Countersigned by ") and "covers" not in line and "receipt says" not in line
     assert line.endswith(". In this demo the operator runs it and every party, so it is not independent of them.")
 
@@ -88,12 +87,12 @@ def test_with_no_covers_from_capsulectl_the_line_says_nothing_about_coverage(cov
 def test_countersigned_in_part_names_the_records_after_it():
     covers = COUNTERSIGNED["covers"].replace("record 4 of 4", "record 4 of 6")
     part = {**COUNTERSIGNED, "rung": "countersigned_in_part", "through_step": 4, "steps": 6, "covers": covers}
-    line = receipt.countersign_line(part, "Maya", "Alder Print Co.")
+    line = receipt.countersign_line(part, "Maya")
     assert "record 4 of 6" in line and line.endswith(" Records 5 to 6 are not countersigned yet.")
 
 
 def test_before_the_step():
-    line = receipt.countersign_line({"finding": "not_countersigned", "directory": "/d"}, "Maya", "Alder Print Co.")
+    line = receipt.countersign_line({"finding": "not_countersigned", "directory": "/d"}, "Maya")
     assert line == "Not countersigned yet: no countersigner has signed Maya's records of this deal."
 
 
@@ -104,19 +103,19 @@ def test_before_the_step():
     ("unresolved_signer", "its signer is not listed in the countersigner directory, so who signed is unknown"),
     ("self_countersigned", "it is by Maya's own key, and a self-countersignature is not a check by anyone else")])
 def test_a_countersignature_that_does_not_count_is_never_a_rung_nor_nothing(finding, why):
-    line = receipt.countersign_line({"finding": finding}, "Maya", "Alder Print Co.")
+    line = receipt.countersign_line({"finding": finding}, "Maya")
     assert line == ("Not countersigned: a countersignature is held for Maya's records of this deal, but it does "
                     f"not count: {why}.")
     assert "Countersigned by" not in line and "_" not in line
 
 
 def test_no_report_yet():
-    assert "no report of Maya's records was given" in receipt.countersign_line(None, "Maya", "Alder Print Co.")
+    assert "no report of Maya's records was given" in receipt.countersign_line(None, "Maya")
 
 
 def test_a_refused_report_says_why_and_promises_no_time():
     import party as pt
-    line = receipt.countersign_line(pt.Refused("your deal book has records after its last checkpoint"), "Maya", "Alder")
+    line = receipt.countersign_line(pt.Refused("your deal book has records after its last checkpoint"), "Maya")
     assert "could not be read: it has records newer than its last stamp" in line and "minute" not in line
 
 
