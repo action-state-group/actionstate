@@ -294,6 +294,50 @@ except OSError as e:
 ' "$PAGE" "$OUT" "$1"
 }
 
+# resolve_holder_key: the profile's one trusted checkpoint key, from its configuration, when --holder-checkpoint-key was
+# not given. Whether it is the key the page's case set is anchored to is the page check's to say (evidencebook
+# report/caseset.go); a refusal there loses no judgment.
+resolve_holder_key() {
+  [[ -n "$HOLDER_KEY" ]] && return 0
+  HOLDER_KEY=$("$CAPSULECTL" profile show "$PROFILE" | jq -r '.Checkpoint.TrustedKeys // [] | if length == 1 then .[0] else empty end')
+  [[ -n "$HOLDER_KEY" ]] || fail "profile $PROFILE does not trust exactly one checkpoint key: give --holder-checkpoint-key; nothing was reported"
+}
+# case_books_count: how many case books the profile's shelf holds (a store that cannot be read stops the run, never
+# read as no shelf).
+case_books_count() {
+  "$CAPSULECTL" book case list --profile "$PROFILE" | jq -e '.cases | if type == "array" then length else error("no cases array") end' \
+    || fail "capsulectl book case list failed for profile $PROFILE (its output above says why); nothing was reported"
+}
+# case_set_report ARGS...: a profile with a case shelf (one case book per ticket, evidencebook#1209) is reported over
+# the range by judge/run_case_set.py, which cites each case through its case_bundle; ARGS are the arguments beside the
+# common ones. It builds the page, hands it to --out and exits.
+case_set_report() {
+  step "run_case_set.py: the case books of ${DATES[0]} to $LAST_DATE, one Result citing each case_bundle"
+  python3 "$REPO/judge/run_case_set.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
+    --from "${DATES[0]}" --to "$LAST_DATE" --date "$LAST_DATE" --generated-at "$GENERATED_AT" \
+    --holder-checkpoint-key "$HOLDER_KEY" --out "$WORK/case-set" "$@" >"$WORK/case-set.json" \
+    || { cat "$WORK/case-set.json" >&2
+         write_calendar_record "none: run_case_set.py built no page (its run.json in $WORK/case-set says why)"
+         # capsulectl's refusal of the set under the holder checkpoint key it was given: the key is not the
+         # bundle's anchor, or a case bundle is under another key (evidencebook report/caseset.go). Either way
+         # nothing judged is lost.
+         if grep -qE "not anchored under the|not the holder's" "$WORK/case-set.json"; then
+           fail "the page was not built: capsulectl refused the set under --holder-checkpoint-key $HOLDER_KEY (its message above says which key or case). The daily runs' judgments and Closes are kept in the case books; once the key or the case is right, a rerun judges nothing again"
+         fi
+         fail "run_case_set.py built no report (its output above says why)"; }
+  cat "$WORK/case-set.json"
+  [[ -s "$WORK/case-set/report.html" ]] || fail "run_case_set.py handed over no page"
+  stage_page
+  cp "$WORK/case-set/report.html" "$PAGE"
+  publish_page replace || {
+    write_calendar_record "none: the page was built but not handed over (--out was refused); it stays in $WORK/case-set/report.html"
+    fail "the page was not handed over (above); it stays in $WORK/case-set/report.html"; }
+  write_calendar_record "$(jq -r '.calendar // "none: run_case_set.py recorded no calendar"' "$WORK/case-set/run.json")"
+  if [[ "$SEAL" -eq 1 ]]; then printf 'sealed and checked: run_case_set.py checked the page against the book\n'; fi
+  printf '\nreport complete -- %s (%s bytes)\n' "$OUT" "$(stat -c%s "$OUT" 2>/dev/null || stat -f%z "$OUT")"
+  exit 0
+}
+
 # the day range this report covers. A plain command-substitution assignment
 # (not `mapfile < <(...)`, whose own exit status -- not the process
 # substitution's -- is what `set -e` would see, silently losing a failure
@@ -384,6 +428,21 @@ mkdir -p "$WORK/rollup"
 # Set on the judged path only: the pack's presentation.json and the card its wording pack selects.
 PRESENTATION_JSON= PACK_CARD=
 if [[ "$MODE" == "no-judge" ]]; then
+  # A profile with a case shelf keeps its conversations in case books, which report_spec.py's book reader does not
+  # see: judge/run_case_set.py reads them (check_spec_reads_a_case_set) and builds the same page, as for a judged pack.
+  # A profile without one keeps the legacy log path below.
+  CASE_BOOKS=$(case_books_count)
+  if [[ "$CASE_BOOKS" -gt 0 ]]; then
+    [[ "$ATTACH_ORIGINALS" -eq 0 && "$RECEIPTS_GIVEN" -eq 0 ]] \
+      || fail "--attach-input-originals and --receipts do not apply to a report over case books (judge/run_case_set.py builds it); nothing was reported"
+    resolve_holder_key
+    CASE_SET_ARGS=(--period-label "$PERIOD_LABEL")
+    if [[ -n "$CARD" ]]; then CASE_SET_ARGS+=(--card "$CARD"); fi
+    if [[ -n "$WORDING" ]]; then CASE_SET_ARGS+=(--wording "$WORDING" --wording-digest "$WORDING_DIGEST"); fi
+    if [[ -n "$TITLE_OVERRIDE" ]]; then CASE_SET_ARGS+=(--title "$TITLE_OVERRIDE"); fi
+    if [[ "$SEAL" -eq 1 ]]; then CASE_SET_ARGS+=(--seal); fi
+    case_set_report "${CASE_SET_ARGS[@]}"
+  fi
   step "report_spec.py: deterministic claims from the sealed records, no judge"
   python3 "$REPO/judge/report_spec.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
     --generated-at "$GENERATED_AT" --out "$WORK/rollup" --date-from "${DATES[0]}" --date-to "$LAST_DATE"
@@ -500,18 +559,11 @@ except jev_judge.JudgeError as e:
     || fail "could not read the calendar preflight; nothing was judged"
   # Which way the range is reported, settled before anything is judged or sealed, so a report that cannot be
   # built is refused before a judge is paid. A store that cannot be read stops here, never read as no shelf.
-  CASE_BOOKS=$("$CAPSULECTL" book case list --profile "$PROFILE" | jq -e '.cases | if type == "array" then length else error("no cases array") end') \
-    || fail "capsulectl book case list failed for profile $PROFILE (its output above says why); nothing was judged"
+  CASE_BOOKS=$(case_books_count)
   if [[ "$CASE_BOOKS" -gt 0 ]]; then
     [[ "$ATTACH_ORIGINALS" -eq 0 && "$RECEIPTS_GIVEN" -eq 0 ]] \
       || fail "--attach-input-originals and --receipts do not apply to a report over case books (judge/run_case_set.py builds it); nothing was judged"
-    if [[ -z "$HOLDER_KEY" ]]; then
-      # The profile's one trusted checkpoint key, from its configuration. Whether it is the key the page's case
-      # set is anchored to is the page check's to say (evidencebook report/caseset.go); a refusal there loses no
-      # judgment, below.
-      HOLDER_KEY=$("$CAPSULECTL" profile show "$PROFILE" | jq -r '.Checkpoint.TrustedKeys // [] | if length == 1 then .[0] else empty end')
-      [[ -n "$HOLDER_KEY" ]] || fail "profile $PROFILE does not trust exactly one checkpoint key: give --holder-checkpoint-key; nothing was judged"
-    fi
+    resolve_holder_key
   else
     [[ "$SUBJECT_TIER" != "shared" ]] \
       || fail "--subject-tier shared applies to a report over case books: this profile has none, and the rollup's bundle would carry each conversation's text with the customer's own id; nothing was judged"
@@ -543,30 +595,7 @@ except jev_judge.JudgeError as e:
     if [[ -n "$TITLE_OVERRIDE" ]]; then CASE_SET_ARGS+=(--title "$TITLE_OVERRIDE"); fi
     if [[ "$SEAL" -eq 1 ]]; then CASE_SET_ARGS+=(--seal); fi
     CASE_SET_ARGS+=(${SUBJECT_ARGS[@]+"${SUBJECT_ARGS[@]}"})
-    step "run_case_set.py: the case books of ${DATES[0]} to $LAST_DATE, one Result citing each case_bundle"
-    python3 "$REPO/judge/run_case_set.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
-      --from "${DATES[0]}" --to "$LAST_DATE" --date "$LAST_DATE" --generated-at "$GENERATED_AT" \
-      --holder-checkpoint-key "$HOLDER_KEY" --reuse-only --out "$WORK/case-set" "${CASE_SET_ARGS[@]}" >"$WORK/case-set.json" \
-      || { cat "$WORK/case-set.json" >&2
-           write_calendar_record "none: run_case_set.py built no page (its run.json in $WORK/case-set says why)"
-           # capsulectl's refusal of the set under the holder checkpoint key it was given: the key is not the
-           # bundle's anchor, or a case bundle is under another key (evidencebook report/caseset.go). Either way
-           # nothing judged is lost.
-           if grep -qE "not anchored under the|not the holder's" "$WORK/case-set.json"; then
-             fail "the page was not built: capsulectl refused the set under --holder-checkpoint-key $HOLDER_KEY (its message above says which key or case). The daily runs' judgments and Closes are kept in the case books; once the key or the case is right, a rerun judges nothing again"
-           fi
-           fail "run_case_set.py built no report (its output above says why)"; }
-    cat "$WORK/case-set.json"
-    [[ -s "$WORK/case-set/report.html" ]] || fail "run_case_set.py handed over no page"
-    stage_page
-    cp "$WORK/case-set/report.html" "$PAGE"
-    publish_page replace || {
-      write_calendar_record "none: the page was built but not handed over (--out was refused); it stays in $WORK/case-set/report.html"
-      fail "the page was not handed over (above); it stays in $WORK/case-set/report.html"; }
-    write_calendar_record "$(jq -r '.calendar // "none: run_case_set.py recorded no calendar"' "$WORK/case-set/run.json")"
-    if [[ "$SEAL" -eq 1 ]]; then printf 'sealed and checked: run_case_set.py checked the page against the book\n'; fi
-    printf '\nreport complete -- %s (%s bytes)\n' "$OUT" "$(stat -c%s "$OUT" 2>/dev/null || stat -f%z "$OUT")"
-    exit 0
+    case_set_report --reuse-only "${CASE_SET_ARGS[@]}"
   fi
   step "rollup_day.py: the all-required rollup, pin-scoped to the current compiled pack"
   # rollup_day.py recomputes the judge pin to scope the rollup to it, and the pin
