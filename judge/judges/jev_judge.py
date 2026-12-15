@@ -199,11 +199,11 @@ BACKENDS = ("mock", "jev")
 # in for the same hosted model, not a different one).
 MODEL_HOSTING = "hosted"
 
-# (A below-confidence not_evaluable answer also carries "evidence_state": "INSUFFICIENT", which this program adds after
-# the model has answered, as Evidence Result v0 section 1 requires: it is not part of the model's wire response format
-# this schema describes, so it is not in the schema and the instrument pin's schema_hash does not move.)
-# The canonical JSON answer schema every jev_judge mode's judge() answer
-# shape ({"verdict": ..., "rationale": ...}) must satisfy -- the wire response
+# (This schema is the adapter's base answer, before the enrichment its own code derives from the confidence: a
+# below-confidence not_evaluable answer also carries "evidence_state": "INSUFFICIENT" (Evidence Result v0 section 1).
+# That member is not in the schema, so the instrument pin's schema_hash does not move.)
+# The canonical JSON answer schema every jev_judge mode's base judge() answer
+# shape ({"verdict": ..., "rationale": ...}) satisfies -- the wire response
 # format, not the prompt. Both MODES share this one shape (MODES' own
 # CHOICE_OPTIONS differ in wording, never in this structure). Hashed by
 # answer_schema_digest() for instrument_pin.py's schema_hash: capsule-engine
