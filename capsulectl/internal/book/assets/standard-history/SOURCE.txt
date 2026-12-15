@@ -1,5 +1,5 @@
 capsule-viewer, History card module capsuleviewer.standard-history/v0.
-Files from standard-history-module-v0.32.0.tar.gz of capsule-viewer's release go/v0.32.0
-(https://github.com/action-state-group/capsule-viewer/releases/tag/go%2Fv0.32.0),
-bundle sha256 63a4c3f6fc3854fff6949a49cab398f232571b8951323274dddeeb7f73b5fa1f.
+Files from standard-history-module-v0.40.0.tar.gz of capsule-viewer's release go/v0.40.0
+(https://github.com/action-state-group/capsule-viewer/releases/tag/go%2Fv0.40.0, commit facc836faeeaab52f2cad301852c6e26a7d03162),
+bundle sha256 9df5267df2585f4e9114e305f62a7cf2f3d9522b3edef0d20eee0ba0dc59cd12.
 presentation.json is that bundle's own handshake entry, copied unchanged; manifest.json is its manifest.
