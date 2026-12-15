@@ -4,15 +4,15 @@
 //! of those parts of Go's `standardhistory.CheckAs`
 //! (evidencebook#1624), which Go's and Python's staple checks apply.
 //!
-//! [`check_staple`] is the crate's staple check with them: the store's own
-//! `check_staple` reads only the card's members
-//! ([`StapleCheck::card_form_checked`] is false), so a card with a malformed
-//! value passes it. Every verdict here is Go's for the same card octets,
+//! [`check_staple`] is the crate's staple check with them, through the
+//! store's `check_staple_with`: the store's own `check_staple` reads only the
+//! card's members ([`StapleCheck::card_form_checked`] is false), so a card
+//! with a malformed value passes it. Every verdict here is Go's for the same card octets,
 //! which the shared vectors `testdata/staple/card-check.json` hold. No policy,
 //! anchor or deals are taken, so `window_from_policy`, `as_of` and
 //! `counts_recompute` are never checked.
 
-use evidencebook::staple::{StapleCheck, StapleError};
+use evidencebook::staple::{CardCheckerError, CardState, CardVerdict, PropertyRow, StapleCheck};
 use serde_json::{Map, Value};
 
 use crate::check::no_reserved_members;
@@ -71,40 +71,146 @@ impl CardProperties {
     }
 }
 
-/// Why [`check_staple`] does not pass a staple.
-#[derive(Debug, thiserror::Error, PartialEq, Eq)]
-pub enum CardCheckError {
-    /// The store's staple check refused it.
-    #[error(transparent)]
-    Staple(#[from] StapleError),
-    /// The stapled card fails the named property.
-    #[error("staple: the stapled card fails {0}")]
-    Refused(&'static str),
+/// Why [`check_staple`] does not pass a staple: the store's own error type,
+/// where a card that fails a property is [`CardCheckError::CardRefused`] with
+/// the property rows [`card_checker`] reported.
+pub use evidencebook::staple::CardCheckError;
+
+/// The company card checker for the store's `check_staple_with`: for a
+/// `standard_history/1` or `/3` card, [`check_card`]'s three properties as
+/// rows named `card_form`, `counts_integral` and `denominator` (each `PASS`,
+/// `FAIL` or `NOT_CHECKED`), accepted only when none fails. A token it does
+/// not check is not checked, never a pass.
+pub fn card_checker(token: &str, card: &[u8]) -> Result<CardVerdict, CardCheckerError> {
+    // The store hands a checker the signed octets undecoded, so the card's
+    // canonical form is the checker's to enforce: a duplicate member, a number
+    // that is not an integer or is past 2^53 - 1, or text that is no JSON is
+    // refused here, before any property is read.
+    let p = if is_strict(card) {
+        check_card(token, card)
+    } else {
+        check_card(token, b"")
+    };
+    let Some(p) = p else {
+        return Ok(CardVerdict {
+            state: CardState::NotChecked,
+            properties: Vec::new(),
+        });
+    };
+    let row = |name: &str, ok: Option<bool>| PropertyRow {
+        name: name.to_string(),
+        status: match ok {
+            Some(true) => "PASS",
+            Some(false) => "FAIL",
+            None => "NOT_CHECKED",
+        }
+        .to_string(),
+    };
+    Ok(CardVerdict {
+        state: if p.pass() {
+            CardState::Accept
+        } else {
+            CardState::Refuse
+        },
+        properties: vec![
+            row("card_form", Some(p.card_form)),
+            row("counts_integral", Some(p.counts_integral)),
+            row("denominator", p.denominator),
+        ],
+    })
 }
 
-/// [`evidencebook::staple::check_staple`], and then, for a `standard_history/1`
-/// or `/3` card, [`check_card`]: a card that fails a property is refused, and
-/// one that passes is returned with `card_form_checked` true. Every other
+/// [`evidencebook::staple::check_staple_with`] with [`card_checker`]: the
+/// staple check this crate offers a reader. A `standard_history/1` or `/3`
+/// card that fails a property is refused, and one that passes is returned
+/// with `card_form_checked` true and its property rows. Every other
 /// derivation's result is the store's, unchanged.
 pub fn check_staple(
     request: &[u8],
     reply: &[u8],
     holder: &str,
 ) -> Result<StapleCheck, CardCheckError> {
-    let mut checked = evidencebook::staple::check_staple(request, reply, holder)?;
-    if let Some(properties) = check_card(&checked.derivation, &checked.artifact) {
-        if !properties.card_form {
-            return Err(CardCheckError::Refused("card_form"));
-        }
-        if !properties.counts_integral {
-            return Err(CardCheckError::Refused("counts_integral"));
-        }
-        if properties.denominator != Some(true) {
-            return Err(CardCheckError::Refused("denominator"));
-        }
-        checked.card_form_checked = true;
+    evidencebook::staple::check_staple_with(request, reply, holder, Some(&card_checker))
+}
+
+/// Whether `raw` is JSON whose objects have no duplicate member and whose
+/// numbers are integers written plainly (no fraction, exponent, `-0` or leading
+/// zero) of at most 2^53 - 1 in magnitude, as the store's strict decoder
+/// reads a card.
+fn is_strict(raw: &[u8]) -> bool {
+    if serde_json::from_slice::<Value>(raw).is_err() {
+        return false;
     }
-    Ok(checked)
+    // The text is valid JSON: scan it for the two things `Value` loses.
+    fn ws(raw: &[u8], mut i: usize) -> usize {
+        while matches!(raw.get(i), Some(b' ' | b'\t' | b'\n' | b'\r')) {
+            i += 1;
+        }
+        i
+    }
+    fn string(raw: &[u8], start: usize) -> (usize, String) {
+        let mut i = start + 1;
+        while raw[i] != b'"' {
+            i += if raw[i] == b'\\' { 2 } else { 1 };
+        }
+        let name = serde_json::from_slice(&raw[start..=i]).unwrap_or_default();
+        (i + 1, name)
+    }
+    fn value(raw: &[u8], i: usize) -> Option<usize> {
+        let i = ws(raw, i);
+        match raw[i] {
+            b'{' => {
+                let mut seen = std::collections::HashSet::new();
+                let mut i = ws(raw, i + 1);
+                if raw[i] == b'}' {
+                    return Some(i + 1);
+                }
+                loop {
+                    let (after, name) = string(raw, ws(raw, i));
+                    if !seen.insert(name) {
+                        return None;
+                    }
+                    i = value(raw, ws(raw, after) + 1)?;
+                    i = ws(raw, i);
+                    match raw[i] {
+                        b',' => i += 1,
+                        _ => return Some(i + 1),
+                    }
+                }
+            }
+            b'[' => {
+                let mut i = ws(raw, i + 1);
+                if raw[i] == b']' {
+                    return Some(i + 1);
+                }
+                loop {
+                    i = ws(raw, value(raw, i)?);
+                    match raw[i] {
+                        b',' => i += 1,
+                        _ => return Some(i + 1),
+                    }
+                }
+            }
+            b'"' => Some(string(raw, i).0),
+            b't' => Some(i + 4),
+            b'f' => Some(i + 5),
+            b'n' => Some(i + 4),
+            _ => {
+                let end = raw[i..]
+                    .iter()
+                    .position(|c| !matches!(c, b'-' | b'+' | b'.' | b'e' | b'E' | b'0'..=b'9'))
+                    .map_or(raw.len(), |n| i + n);
+                let n = std::str::from_utf8(&raw[i..end]).ok()?;
+                let digits = n.strip_prefix('-').unwrap_or(n);
+                let plain = !digits.is_empty()
+                    && digits.bytes().all(|c| c.is_ascii_digit())
+                    && (digits == "0" && n == "0" || !digits.starts_with('0'))
+                    && digits.parse::<u64>().ok()? <= MAX_COUNT;
+                plain.then_some(end)
+            }
+        }
+    }
+    value(raw, 0).is_some_and(|end| ws(raw, end) == raw.len())
 }
 
 /// The properties of a card under the token `derivation`, the one the request

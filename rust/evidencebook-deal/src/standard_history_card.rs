@@ -11,6 +11,7 @@
 //! [`standard_history_check`](crate::standard_history_check).
 
 use evidencebook::canonical::jcs;
+use evidencebook::respond::{CardDerivation, DeriveInput};
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 use std::fmt;
@@ -469,4 +470,33 @@ fn counts(
         .collect();
     card.insert("disputes".into(), Value::Object(disputes));
     Ok(())
+}
+
+/// What a host supplies to register the derivation: from what the store hands
+/// it (the anchor, its time, the first checkpoint's time and the servable
+/// records the anchor covers, in log order), the policy in force at the anchor
+/// and one deal entry per deal the stream holds. Its result must depend on its
+/// argument only, so the card does not depend on who asks (ER §5).
+pub type InputsFn =
+    Box<dyn Fn(&DeriveInput) -> Result<(Policy, Vec<Value>), StandardHistoryError> + Send + Sync>;
+
+/// The derivation to put in the store's `Responder::card_derivation`: it
+/// answers `standard_history/1` with [`derive_card`] over what `inputs`
+/// returns, for a holder of `holder_kind` (`person` or `node`). The store keeps
+/// the gate, the anchor, the envelope and the seal.
+pub fn card_derivation(
+    holder_kind: &str,
+    inputs: InputsFn,
+) -> Result<Box<CardDerivation>, StandardHistoryError> {
+    let holder_kind = holder_kind.to_string();
+    let class = controller_class(&holder_kind)?;
+    Ok(Box::new(move |input: &DeriveInput| {
+        let (policy, deals) = inputs(input)?;
+        let as_of = AsOf {
+            anchor: input.anchor.clone(),
+            anchor_time: input.anchor_time.clone(),
+            first_checkpoint_time: input.first_checkpoint_time.clone(),
+        };
+        Ok(derive_card(&holder_kind, class, &as_of, &policy, &deals)?)
+    }))
 }

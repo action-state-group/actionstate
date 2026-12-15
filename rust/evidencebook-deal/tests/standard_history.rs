@@ -224,7 +224,21 @@ fn a_holder_kind_is_person_or_node() {
 
 use ed25519_dalek::SigningKey;
 use evidence_request::envelope::{parse_reply, sign, Binding, EnvelopeParts, Reply};
-use evidencebook_deal::standard_history_check::{check_card, check_staple, CardCheckError};
+use evidencebook::staple::{check_staple_with, StapleCheck};
+use evidencebook_deal::standard_history_check::{
+    card_checker, check_card, check_staple, CardCheckError,
+};
+
+/// The first property row a refusal reports as failed.
+fn refused(result: &Result<StapleCheck, CardCheckError>) -> Option<&str> {
+    match result {
+        Err(CardCheckError::CardRefused { properties }) => properties
+            .iter()
+            .find(|p| p.status == "FAIL")
+            .map(|p| p.name.as_str()),
+        _ => None,
+    }
+}
 
 fn read(path: &str) -> Vec<Value> {
     let path = format!("{}/../../testdata/{path}", env!("CARGO_MANIFEST_DIR"));
@@ -331,18 +345,25 @@ fn the_entry_point_agrees_with_the_store_on_the_signed_vectors() {
             if v["members_only"] == true {
                 // The store reads the members only; the value is malformed.
                 assert!(!store.expect(&name).card_form_checked, "{name}");
-                assert_eq!(ours, Err(CardCheckError::Refused("card_form")), "{name}");
+                assert_eq!(refused(&ours), Some("card_form"), "{name}: {ours:?}");
                 continue;
             }
             assert_eq!(ours.is_ok(), v["pass"] == true, "{name}: {ours:?}");
             match (ours, store) {
-                (Ok(ours), Ok(mut store)) => {
-                    store.card_form_checked = true;
+                (Ok(mut ours), Ok(mut store)) => {
+                    // The checker adds the card's form and its rows.
+                    assert!(ours.card_form_checked, "{name}");
+                    ours.card_form_checked = store.card_form_checked;
+                    ours.properties = store.properties.clone();
+                    store.card_form_checked = ours.card_form_checked;
                     assert_eq!(ours, store, "{name}");
                 }
-                (Err(ours), Err(store)) => {
-                    assert_eq!(ours, CardCheckError::Staple(store), "{name}")
+                // The store refuses a card that is not the standard card's
+                // members by its own error, the checker by its rows.
+                (Err(CardCheckError::Staple(ours)), Err(store)) => {
+                    assert_eq!(ours, store, "{name}")
                 }
+                (Err(CardCheckError::CardRefused { .. }), Err(_)) => {}
                 (ours, store) => panic!("{name}: {ours:?} and {store:?}"),
             }
         }
@@ -435,7 +456,8 @@ fn a_signed_card_with_a_malformed_value_is_refused() {
         ] {
             let bad = card.replacen(from, &to, 1);
             assert_ne!(bad, card, "{from} is not in {card}");
-            assert_eq!(check(&bad), Err(CardCheckError::Refused(property)), "{to}");
+            let got = check(&bad);
+            assert_eq!(refused(&got), Some(property), "{to}: {got:?}");
         }
         // The store reads the reserved member as any other, escaped or not.
         for key in [
@@ -447,11 +469,8 @@ fn a_signed_card_with_a_malformed_value_is_refused() {
                 parsed["class_missing"]["count"]
             );
             let bad = card.replacen(&count, &object, 1);
-            assert_eq!(
-                check(&bad),
-                Err(CardCheckError::Refused("card_form")),
-                "{key}"
-            );
+            let got = check(&bad);
+            assert_eq!(refused(&got), Some("card_form"), "{key}: {got:?}");
         }
         // Bytes that are no JCS card are refused at decoding, before any
         // property is read.
@@ -463,12 +482,47 @@ fn a_signed_card_with_a_malformed_value_is_refused() {
             card.replacen(&count, r#""class_missing":{"count":9007199254740992"#, 1),
         ] {
             assert_ne!(bad, card);
-            match check(&bad) {
-                Err(CardCheckError::Staple(e)) => {
-                    assert!(e.to_string().contains("not JSON"), "{bad}: {e}")
-                }
-                other => panic!("{bad}: {other:?}"),
-            }
+            let got = check(&bad);
+            assert_eq!(refused(&got), Some("card_form"), "{bad}: {got:?}");
         }
+    }
+}
+
+/// The store's `check_staple_with` with no checker never passes a `/1` or `/3`
+/// staple, and with the company checker passes the same one with its rows.
+#[test]
+fn a_standard_history_staple_needs_the_checker_and_gets_its_rows() {
+    let one = read("staple/staples.json");
+    let three = read("staple/staple-3.json");
+    for v in [
+        named(&one, "standard_history/1"),
+        named(&three, "standard_history/3"),
+    ] {
+        let (request, reply, holder) = (
+            text(v, "request").as_bytes(),
+            text(v, "reply").as_bytes(),
+            text(v, "holder"),
+        );
+        assert_eq!(
+            check_staple_with(request, reply, holder, None),
+            Err(CardCheckError::NoCardChecker),
+            "{}",
+            v["name"]
+        );
+        let ok = check_staple_with(request, reply, holder, Some(&card_checker)).unwrap();
+        assert!(ok.card_form_checked);
+        let rows: Vec<_> = ok
+            .properties
+            .iter()
+            .map(|p| (p.name.as_str(), p.status.as_str()))
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                ("card_form", "PASS"),
+                ("counts_integral", "PASS"),
+                ("denominator", "PASS")
+            ]
+        );
     }
 }
