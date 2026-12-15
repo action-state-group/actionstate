@@ -1436,21 +1436,19 @@ type termField struct{ key, label, a, b string }
 // termFieldDiffs compares every field set in ref with the same field in got.
 // A field got leaves empty is not a difference: it is not being changed.
 func termFieldDiffs(ref, got dealTerms) []termField {
-	currency := got.Currency
-	if currency == "" {
-		currency = ref.Currency
-	}
 	var out []termField
 	add := func(key, label, a, b string) {
 		if a != "" && b != "" && !strings.EqualFold(strings.TrimSpace(a), strings.TrimSpace(b)) && !(key == "place" && samePlace(a, b)) {
 			out = append(out, termField{key, label, a, b})
 		}
 	}
-	money := func(v *int64) string {
+	// Each side's amount is said in its own currency (the other's when it
+	// names none): the same integer in two currencies is two amounts.
+	money := func(v *int64, own, other string) string {
 		if v == nil {
 			return ""
 		}
-		return formatMoney(*v, currency)
+		return formatMoney(*v, cli.FirstNonEmpty(own, other))
 	}
 	qty := func(v int64) string {
 		if v == 0 {
@@ -1460,8 +1458,8 @@ func termFieldDiffs(ref, got dealTerms) []termField {
 	}
 	add("item", "Item", ref.Item, got.Item)
 	add("quantity", "Quantity", qty(ref.Quantity), qty(got.Quantity))
-	add("price", "Price", money(ref.PriceMinor), money(got.PriceMinor))
-	add("deposit", "Deposit", money(ref.DepositMinor), money(got.DepositMinor))
+	add("price", "Price", money(ref.PriceMinor, ref.Currency, got.Currency), money(got.PriceMinor, got.Currency, ref.Currency))
+	add("deposit", "Deposit", money(ref.DepositMinor, ref.Currency, got.Currency), money(got.DepositMinor, got.Currency, ref.Currency))
 	add("currency", "Currency", ref.Currency, got.Currency)
 	add("when", "Dates", ref.When, got.When)
 	add("place", "Place", ref.Place, got.Place)
@@ -1655,15 +1653,27 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		askedFields[d.key] = true
 		add("asked", "not_asked", d.key, fmt.Sprintf("Not what you asked: %s %s → %s", strings.ToLower(d.label), d.a, d.b))
 	}
-	if intent.MaxTotalMinor != nil {
+	// The user's limit and floor are in the currency of their intent: the one
+	// they asked in, else the one the deal opened in. A proposal in another
+	// currency is not comparable by its integer: it is asked as a changed
+	// currency (not_asked), and the integers are not compared (#1865).
+	limitCur := strings.ToUpper(cli.FirstNonEmpty(intent.Asked.Currency, s.open.Terms.Currency))
+	propCur := strings.ToUpper(proposed.Currency)
+	comparable := limitCur == "" || propCur == "" || limitCur == propCur
+	if !comparable && !askedFields["currency"] {
+		askedFields["currency"] = true
+		add("asked", "not_asked", "currency", fmt.Sprintf("Not what you asked: currency %s → %s", limitCur, propCur))
+	}
+	limitCur, propCur = cli.FirstNonEmpty(limitCur, propCur), cli.FirstNonEmpty(propCur, limitCur)
+	if intent.MaxTotalMinor != nil && comparable {
 		total, field := limitBound(proposed, snap)
 		if total != nil && *total > *intent.MaxTotalMinor {
-			limit, amount := formatMoney(*intent.MaxTotalMinor, proposed.Currency), formatMoney(*total, proposed.Currency)
+			limit, amount := formatMoney(*intent.MaxTotalMinor, limitCur), formatMoney(*total, propCur)
 			text := fmt.Sprintf("Over your limit of %s (%s)", limit, amount)
 			if field == "authorized_max_minor" {
 				expected := ""
 				if snap.AmountMinor != nil {
-					expected = "; the expected charge is " + formatMoney(*snap.AmountMinor, proposed.Currency)
+					expected = "; the expected charge is " + formatMoney(*snap.AmountMinor, propCur)
 				}
 				text = fmt.Sprintf("Over your limit of %s: up to %s may be taken (the authorized maximum%s)", limit, amount, expected)
 			}
@@ -1679,14 +1689,14 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	}
 	// The floor: the lowest total the user will take. Below it, ask. Only
 	// the card shows the amount; records seal the rule (under_floor).
-	if intent.MinTotalMinor != nil {
+	if intent.MinTotalMinor != nil && comparable {
 		total := proposed.PriceMinor
 		if total == nil {
 			total = snap.AmountMinor
 		}
 		if total != nil && *total < *intent.MinTotalMinor {
 			add("asked", "under_floor", "price", fmt.Sprintf("Below the lowest price you will take, %s (%s)",
-				formatMoney(*intent.MinTotalMinor, proposed.Currency), formatMoney(*total, proposed.Currency)))
+				formatMoney(*intent.MinTotalMinor, limitCur), formatMoney(*total, propCur)))
 			askedFields["price"] = true
 		}
 	}

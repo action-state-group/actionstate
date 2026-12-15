@@ -1467,7 +1467,12 @@ func dealShareStepLine(e dealEvent, audience string, p dealPrivate, currency str
 		}
 		line := "About to " + e.Snapshot.Action
 		if e.Snapshot.AmountMinor != nil {
-			line += " " + formatMoney(*e.Snapshot.AmountMinor, currency)
+			// In the snapshot's own currency when it names one, else the deal's.
+			own := currency
+			if t := e.Snapshot.Terms; t != nil && t.Currency != "" {
+				own = t.Currency
+			}
+			line += " " + formatMoney(*e.Snapshot.AmountMinor, own)
 		}
 		return line
 	case "check":

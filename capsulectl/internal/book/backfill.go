@@ -22,6 +22,7 @@ import (
 	"github.com/action-state-group/capsule-cli/cli"
 	emit "github.com/action-state-group/capsule-emit/go"
 	"github.com/action-state-group/evidencebook"
+	"github.com/action-state-group/evidencebook/dealprofile"
 	"github.com/spf13/cobra"
 )
 
@@ -441,6 +442,30 @@ func (r backfillSourceRecord) sourceDigest() (string, error) {
 	return hex.EncodeToString(sum[:]), nil
 }
 
+// minorWords writes a non-negative minor amount at its currency's own scale
+// and names the currency: "1500 KRW", "1.500 KWD", "15.00 USD". The scale is
+// ISO 4217's (dealprofile.MinorUnits); BTC is counted in millisatoshi, a whole
+// number, and a code with no known scale has two decimals. It mirrors
+// package deal's currencyDecimals, which the two plugins cannot share
+// (capsulectl-book does not link capsulectl-deal's package).
+func minorWords(minor int64, currency string) string {
+	cur := strings.ToUpper(currency)
+	scale := 2
+	if cur == "BTC" {
+		scale = 0
+	} else if d, ok := dealprofile.MinorUnits(cur); ok {
+		scale = d
+	}
+	if scale == 0 {
+		return fmt.Sprintf("%d %s", minor, cur)
+	}
+	unit := int64(1)
+	for range scale {
+		unit *= 10
+	}
+	return fmt.Sprintf("%d.%0*d %s", minor/unit, scale, minor%unit, cur)
+}
+
 // backfillRecorded is the one plain line a Capsule's payload gives for what
 // the host recorded, in the host's own terms.
 func (r backfillSourceRecord) recorded() string {
@@ -457,7 +482,7 @@ func (r backfillSourceRecord) recorded() string {
 		parts = append(parts, "on "+r.MerchantDomain)
 	}
 	if r.ApprovedCeilingMinor != nil {
-		parts = append(parts, fmt.Sprintf("approved ceiling %d.%02d %s (a limit, not the charge)", *r.ApprovedCeilingMinor/100, *r.ApprovedCeilingMinor%100, r.Currency))
+		parts = append(parts, "approved ceiling "+minorWords(*r.ApprovedCeilingMinor, r.Currency)+" (a limit, not the charge)")
 	}
 	if r.Status != "" {
 		parts = append(parts, "status "+r.Status)
