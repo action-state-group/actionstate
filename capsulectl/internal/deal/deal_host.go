@@ -460,7 +460,7 @@ func (s *dealSession) refuseUnjoinable(ctx context.Context, p cli.Profile) error
 	// waiting, and the ones a retryable refusal marked for a re-anchor.
 	waiting, err := t.Log.PendingWitnesses(ctx, cli.Clock().Add(24*time.Hour), cll.MaxWitnesses)
 	if err == nil {
-		waiting, err = withReanchorDue(ctx, t.Log, waiting, p, service)
+		waiting, err = withReanchorDue(ctx, t.Log, waiting, service)
 	}
 	if err = errors.Join(err, t.Close()); err != nil {
 		return err

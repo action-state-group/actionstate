@@ -1171,3 +1171,34 @@ func TestAnAskedTickRetriesATimedOutDeliveryAtOnce(t *testing.T) {
 		})
 	}
 }
+
+// A stored delivery that is never sent again stops no later checkpoint behind it, and a
+// permanent row that is still pending (rearmable, or a re-anchor due) holds them, in the
+// cadence's stop rule and in withReanchorDue. Both read the core's own answer
+// (cli.WitnessNotRetried) instead of the pending text (evidencebook#1706).
+func TestStoredWitnessStatesNotRetried(t *testing.T) {
+	const tip = "; the witness last accepted mmr_size 5 root " + "aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00"
+	conflict := "witness returned HTTP 400: " + cli.WitnessFailureBody(409)
+	rearmed := "; re-armed once after a continuity refusal"
+	for _, tc := range []struct {
+		name  string
+		state cll.WitnessState
+		final bool
+	}{
+		{"failed for good", cll.WitnessState{Attempts: 1, Permanent: true, LastError: "witness returned HTTP 400: " + cli.WitnessFailureBody(422)}, true},
+		{"rearmable 403", cll.WitnessState{Attempts: 1, Permanent: true, LastError: "witness returned HTTP 403: " + cli.WitnessFailureBody(403)}, false},
+		{"rearmable first 409", cll.WitnessState{Attempts: 1, Permanent: true, LastError: conflict}, false},
+		{"re-anchor due", cll.WitnessState{Attempts: 2, Permanent: true, LastError: conflict + tip + rearmed}, false},
+		{"re-anchored", cll.WitnessState{Attempts: 2, Permanent: true, LastError: conflict + tip + rearmed + "; re-anchored from the checkpoint the witness last accepted, receipt not kept"}, true},
+		{"refused again, not re-anchored", cll.WitnessState{Attempts: 2, Permanent: true, LastError: conflict + rearmed + "; not re-anchored: the tip is unknown"}, true},
+		{"retried later (not permanent)", cll.WitnessState{Attempts: 1, LastError: "witness returned HTTP 429: " + cli.WitnessFailureBody(429)}, false},
+		{"not sent yet", cll.WitnessState{}, false},
+		// The one state the old text test read differently (no attempt, so a "not sent yet" text):
+		// the core's definition is that it is never retried.
+		{"permanent with no attempt", cll.WitnessState{Permanent: true}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.final, cli.WitnessNotRetried(tc.state))
+		})
+	}
+}
