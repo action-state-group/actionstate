@@ -264,7 +264,7 @@ fi
 # (the commit is printed), Go. Run when the root module's vector sets (testdata/) or ci.yml change, the paths that select
 # that job's workflow on a pull request (vectors/engine/ alone selects no root job). Each run clones into its own
 # temporary directory, so two pushes at once never share a checkout.
-if touches '^testdata/' '^\.github/workflows/ci\.yml$'; then
+if touches '^(testdata/|\.github/workflows/ci\.yml$)'; then
   step "AAC vectors" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && (cd \"\$d/aac/go\" && GOWORK=off go mod vendor) && python3 \"\$d/aac/scripts/run_vectors.py\" go"
 fi
 # The interop runner's macOS-only class, which CI (Linux) skips

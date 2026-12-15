@@ -24,8 +24,8 @@ with the case count and exits nonzero when a set fails. A set the Go side has no
 never omitted. The sets this repository holds copies of name their source in `VECTORS.md`; this job adds agent-action-capsule's own runner over its own sets, so a change on its side shows here.
 
 To run it locally, `scripts/pre-push.sh` runs the same steps when a change touches `testdata/` or `ci.yml`, in a fresh
-shallow clone of agent-action-capsule each time. A change confined to `vectors/engine/` selects no
-`ci.yml` job on a pull request, so it does not run this one; `engine.yml` holds those vectors.
+shallow clone of agent-action-capsule each time. A change confined to `vectors/engine/` skips
+`aac-vectors` on a pull request, so it does not run here either; `engine.yml` holds those vectors.
 
 ## One set changes, a required check goes red
 

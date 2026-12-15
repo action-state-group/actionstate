@@ -223,6 +223,12 @@ prepush_plan "pre-push: a change to capsulectl/cmd alone runs it once, with no e
   "$cc|capsulectl tests" capsulectl/cmd/help_groups_test.go
 prepush_plan "pre-push: a deal or book change also runs capsulectl/cmd's plain tests (evidencebook#1677)" \
   "$cc|capsulectl tests|capsulectl cmd tests" capsulectl/internal/book/book.go capsulectl/internal/packfile/packfile.go
+prepush_plan "pre-push: a ci.yml change alone runs the AAC vectors, as ci.yml's aac-vectors job (evidencebook#1290)" \
+  "AAC vectors|CI scripts tests" .github/workflows/ci.yml
+prepush_plan "pre-push: a testdata change runs the AAC vectors" \
+  "root gofmt|root go mod tidy|root go vet|root go test|root go test -race|AAC vectors" testdata/subject/x.json
+prepush_plan "pre-push: engine vectors alone run the engine check and not the AAC vectors" \
+  "engine check" vectors/engine/admission/x.json
 prepush_plan "pre-push: a cmd and a book change together add no second cmd step (evidencebook#1677)" \
   "$cc|capsulectl tests" capsulectl/internal/book/book.go capsulectl/cmd/help_groups_test.go
 prepush_plan "pre-push: a change outside capsulectl/internal/{deal,book} runs no capsulectl/cmd step" \
