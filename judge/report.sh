@@ -211,7 +211,7 @@ done
 # --out names a page: a directory, or a link to one, is refused here, before the removal below could unlink it.
 [[ ! -d "$OUT" ]] || { echo "report.sh: --out $OUT is a directory; give the page's file path" >&2; exit 2; }
 # A page without .html or .htm opens in a browser as source, so --out must name one that does.
-case "$OUT" in *.html|*.htm) ;; *) echo "report.sh: --out $OUT is not named like a page; end it in .html, e.g. report.html" >&2; exit 2 ;; esac
+case "$OUT" in *.html|*.htm|/dev/null) ;; *) echo "report.sh: --out $OUT is not named like a page; end it in .html, e.g. report.html" >&2; exit 2 ;; esac
 if [[ "$SEAL" -eq 1 ]]; then rm -f "$OUT"; fi
 # Subject history (evidencebook-skills#950): a copy handed to someone else is built with --subject-tier shared,
 # the producer's salt and a share id picked fresh for that share, so a contact's handle never carries from one
