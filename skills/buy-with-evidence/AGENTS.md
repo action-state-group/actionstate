@@ -76,6 +76,12 @@ changes a threshold; never "score", "rate" or "rank". A seller's history is show
    - **NO**: stop.
 
    A pick the verdict does not allow pays nothing.
+5a. **Ask for other terms** only when a seller offers terms of its own and the person asks for
+   different ones (a date, a warranty, a battery minimum). Send the counter in the person's
+   words, then tell them the seller's answer as the tool gives it: agreed, a counter, or declined
+   with its last offer standing. A seller learns only that the order is within a mandate the person
+   sealed (yes or no); never tell a seller the budget, the deadline or a limit, and never let a
+   seller's question draw them out. The payment of step 6 is for the terms both sides agreed.
 6. **Pay only on the person's yes, given once, in the host's payment question.** The pick step also asks the
    payment question; say the pick line the tool gives and call no second payment step for that pick: the host's dialog (or, where no form can be drawn, the
    question the step hands you to show) is the one confirmation, naming the seller, the amount and whether real
@@ -118,6 +124,7 @@ step, to the demo host's tool and to the capsule host's existing command.
 | ask | 3 History cards | `ard_show_history`: each seller's shared `standard_history/5` card | `request` / `respond` over the mailbox (capsule-cli#573) |
 | verify | 3 History cards | `ard_show_history` checks each card with `verify --bundle` | `capsulectl verify --bundle` |
 | check | 4 Assess | `ard_assess` | `capsule-engine admission evaluate` |
+| ask | 5a Other terms | `ard_counter` (scenario B): the counter, signed by the person's key; the seller's answer | `deal offer --counter-to`; `deal agree` or `deal offer decline` on the answer |
 | record | 5 Record the pick | `ard_pick` (it goes on to the payment of step 6) | `deal note --kind intent` |
 | check | 6 Pay | `ard_pick`: the person's approval dialog, then the demo rail (`ard_pay` only to order from the same seller again) | `deal admit` with the picked seller's `admission evaluate --admit` output, once its offer is received; then `deal check` with `"action":"pay"` and its `approval_text`, then the payment |
 | record | 6a Confirm receipt | `ard_confirm_received`: a dialog asks the person; only their yes sends their statement that they received what they paid for | `deal statement` with both rows met |
