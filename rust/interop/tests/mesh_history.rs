@@ -122,6 +122,7 @@ fn history_card(node: &mut Node) -> Vec<u8> {
         derivations: &derivations,
         policy: &policy,
         standard_history: None,
+        card_derivation: None,
     };
     let options = RespondOptions {
         authenticated_requester: Some("relying-party"),

@@ -1,7 +1,7 @@
 # evidencebook (Rust)
 
 Evidence semantics over an embedded Checkpointed Local Log. The store is the
-crate `capsule-emit-store` in
+crate `capsule-evidence-store` in
 [capsule-evidence](https://github.com/action-state-group/capsule-evidence/tree/main/rust/capsule-emit-store),
 which this crate re-exports under the same paths: records, epistemic types,
 typed links, retention states, disclosure records, the index classes, request

@@ -167,6 +167,7 @@ fn main() {
         derivations: &derivations,
         policy: &policy,
         standard_history: None,
+        card_derivation: None,
     };
     let mut exchanges = Vec::new();
     let mut ask = |name: &str, requester: &str, deal: &str, derivation: &str, pin: &str| {

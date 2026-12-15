@@ -4,8 +4,8 @@
 //! nodes); the shelf's other tests are the store's, in capsule-evidence.
 #![cfg(feature = "shelf")]
 
-use capsule_emit_artifact::sqlite::SqliteStore as ArtifactSqlite;
-use capsule_emit_artifact::Store as _;
+use capsule_evidence_artifact::sqlite::SqliteStore as ArtifactSqlite;
+use capsule_evidence_artifact::Store as _;
 use ed25519_dalek::SigningKey;
 use evidencebook::record::EpistemicType;
 use evidencebook::shelf::{BookEntry, HeldLock, Shelf, ShelfConfig, ShelfError};

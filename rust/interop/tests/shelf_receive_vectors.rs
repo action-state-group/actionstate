@@ -4,8 +4,8 @@
 //! fresh Rust shelf with the vector profile gives every step's `expect`, and
 //! the store's dump after it is `after.json`, byte for byte.
 
-use capsule_emit_artifact::sqlite::SqliteStore as ArtifactSqlite;
-use capsule_emit_artifact::Store as _;
+use capsule_evidence_artifact::sqlite::SqliteStore as ArtifactSqlite;
+use capsule_evidence_artifact::Store as _;
 use ed25519_dalek::SigningKey;
 use evidencebook::shelf::{
     ReceiveBounds, ReceiveConfig, ReceiveProfile, ReceivedRecord, Shelf, ShelfConfig, ShelfError,
