@@ -5,7 +5,7 @@ import unittest
 
 sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
-from safe_expr import ExprError, MissingField, eval_expr  # noqa: E402
+from safe_expr import ExprError, MissingField, RecordValueError, check_expr, eval_expr  # noqa: E402
 
 
 class Literals(unittest.TestCase):
@@ -174,6 +174,62 @@ class Refusals(unittest.TestCase):
     def test_lambda_is_refused(self):
         with self.assertRaises(ExprError):
             eval_expr("(lambda: 1)()", {})
+
+
+class RecordProblemsVersusSpecMistakes(unittest.TestCase):
+    """A value the row carries is a record problem (RecordValueError, naming the field and value);
+    an expression that fails on its own literals or grammar is a spec mistake (plain ExprError)."""
+
+    def record_error(self, expr, row):
+        with self.assertRaises(RecordValueError) as cm:
+            eval_expr(expr, row)
+        return cm.exception
+
+    def test_null_arithmetic_and_ordering_name_the_field(self):
+        e = self.record_error("n + 1", {"n": None})
+        self.assertEqual((e.field, e.value), ("n", None))
+        self.assertEqual(self.record_error("n > 1", {"n": None}).field, "n")
+
+    def test_incompatible_types_name_the_field_and_value(self):
+        e = self.record_error("n > 1", {"n": "bad"})
+        self.assertEqual((e.field, e.value), ("n", "bad"))
+        self.assertEqual(self.record_error("n * 2.5 + m", {"n": 1, "m": [1]}).field, "m")
+
+    def test_string_percent_is_incompatible_not_formatting(self):
+        self.assertEqual(self.record_error("n % 2", {"n": "%"}).field, "n")
+        self.assertEqual(self.record_error("n % 2", {"n": "%s"}).field, "n")
+
+    def test_division_by_a_zero_that_comes_from_a_field(self):
+        e = self.record_error("a / (d - d)", {"a": 1, "d": 3})
+        self.assertEqual((e.field, e.value, e.derived), ("d", 0, True))  # d is 3: the zero is what d - d computes
+        e = self.record_error("a % d", {"a": 1, "d": 0})
+        self.assertEqual((e.field, e.value, e.derived), ("d", 0, False))
+
+    def test_non_container_in(self):
+        self.assertEqual(self.record_error("x in y", {"x": 1, "y": 5}).field, "y")
+
+    def test_literal_only_mistakes_stay_spec_errors(self):
+        for expr in ("1 / 0", "1 % 0", "'a' > 1", "None + 1", "1 in 5"):
+            with self.assertRaises(ExprError) as cm:
+                eval_expr(expr, {})
+            self.assertNotIsInstance(cm.exception, RecordValueError, expr)
+
+    def test_missing_field_is_still_missing_field(self):
+        with self.assertRaises(MissingField):
+            eval_expr("n + 1", {})
+
+
+class CheckExpr(unittest.TestCase):
+    def test_returns_the_names_read(self):
+        self.assertEqual(check_expr("a / b + a"), ["a", "b"])
+
+    def test_refuses_what_eval_refuses_on_grammar_alone(self):
+        for expr in ("count ** 2", "a < b < c", "f(x)", "x.y", "x[0]", "+n", "a if b else c", "a +"):
+            with self.assertRaises(ExprError, msg=expr):
+                check_expr(expr)
+
+    def test_accepts_a_zero_divisor_that_only_evaluation_can_judge(self):
+        self.assertEqual(check_expr("1 / count"), ["count"])
 
 
 if __name__ == "__main__":

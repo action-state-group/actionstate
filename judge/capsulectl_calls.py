@@ -159,12 +159,21 @@ def check_agent_model(model):
     return model
 
 
+CASE_KEYS = ("benchmark", "domain", "task_id", "trial")
+
+
 def case_id_of(case):
     """The one case_id convention every reader of a sealed tau2 case shares
     (judge/run_daily.py, judge/rollup_day.py's per-case output filenames,
     judge/report_spec.py's own case rows) -- examples/quickstart/tau2_reader.py's own
     `case` block shape (benchmark/domain/task_id/trial, plus agent_model when
     sealed with --case-model), never redefined per-caller."""
+    if not isinstance(case, dict):
+        raise ValueError(f"case block must be an object, got {type(case).__name__}")
+    missing = [key for key in CASE_KEYS if key not in case]
+    if missing:  # a case block another writer sealed: named here, never a KeyError that stops a whole report
+        raise ValueError(f"case block has no {' or '.join(missing)}; a case id needs {', '.join(CASE_KEYS[:-1])} "
+                         f"and {CASE_KEYS[-1]}")
     model = case.get("agent_model")
     if model is not None:  # examples/quickstart/tau2_reader.py rows --case-model: one agent's run of a task+trial
         check_agent_model(model)

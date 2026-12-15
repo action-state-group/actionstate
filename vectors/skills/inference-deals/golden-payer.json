@@ -539,7 +539,7 @@
       "proofs": [],
       "presentation": {
         "kind": "disclosure",
-        "status": "INSUFFICIENT",
+        "status": "NOT_FOUND",
         "evidence": [
           {
             "digest_alg": "SHA-256",

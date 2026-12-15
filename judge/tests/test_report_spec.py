@@ -20,7 +20,7 @@ from unittest import mock
 sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "compiler"), str(pathlib.Path(__file__).resolve().parents[2] / "judge")]
 
 from report_spec import (UNREADABLE, MetricUnknown, ReportSpecError, _offset_matches, apply_field_projections,  # noqa: E402
-                          build_documents, build_rows, compute_metric, contract_ref,
+                          build_documents, build_rows, case_row, compute_metric, contract_ref,
                           evaluate_group, extract_flatten_rows, extract_tool_result_rows,
                           get_path, load_spec, render_title, safe_filename, select_case_rows, select_record_rows,
                           task_record_checks)
@@ -807,7 +807,7 @@ class EvaluateGroup(unittest.TestCase):
         with self.assertRaisesRegex(ReportSpecError, "unknown source"):
             evaluate_group(spec, "d1", {"conversations": []}, "day")
 
-    def test_division_by_zero_in_a_threshold_value_expression_fails_closed(self):
+    def test_division_by_zero_in_a_threshold_value_leaves_the_claim_not_evaluable(self):
         spec = {
             "sources": [{"name": "conversations", "kind": "case"}],
             "metrics": [
@@ -818,14 +818,206 @@ class EvaluateGroup(unittest.TestCase):
                         "value": "total / zero"}],
         }
         rows_by_name = {"conversations": [{"day": "d1", "__capsule_id": "c1"}]}
-        with self.assertRaises(ReportSpecError):
-            evaluate_group(spec, "d1", rows_by_name, "day")
+        reasons, states = {}, {}
+        verdicts, _, _ = evaluate_group(spec, "d1", rows_by_name, "day", reasons, states=states)
+        self.assertEqual((verdicts["x"], states["x"]), ("not_evaluable", "INSUFFICIENT"))
+        self.assertIn("'zero' holds 0", reasons["x"])
 
     def test_a_bad_where_clause_on_a_metric_fails_closed_with_context(self):
         spec = dict(self.SPEC, metrics=[{"name": "x", "source": "conversations", "op": "count",
                                           "where": "tool_call_count["}])
         with self.assertRaisesRegex(ReportSpecError, "where"):
             evaluate_group(spec, "d1", {"conversations": [{"day": "d1"}]}, "day")
+
+
+class CaseRowNamesAnUnreadableCaseRecord(unittest.TestCase):
+    def test_a_conversation_whose_case_block_has_no_benchmark_is_a_spec_error_naming_the_record(self):
+        # evidencebook#1908: this was a bare KeyError that stopped the whole no-judge report
+        body = {"case": {"domain": "airline", "task_id": "1", "trial": 0}, "agent_interaction": {"messages": []}}
+        with self.assertRaisesRegex(ReportSpecError, "case record " + "ab" * 32 + ": case block has no benchmark"):
+            case_row("ab" * 32, body, "2026-12-15", None)
+
+    def test_the_whole_selection_names_the_record_too(self):
+        body = {"case": {"domain": "airline", "task_id": "1", "trial": 0}, "agent_interaction": {"messages": []}}
+        entries = [{"capsule_id": "cd" * 32, "appended_at": "2026-12-15T10:00:00Z"}]
+        with mock.patch("report_spec.list_capsules", return_value=entries), \
+                mock.patch("report_spec.payload", return_value=body), \
+                mock.patch("report_spec.provenance_mode_of", return_value=None):
+            with self.assertRaisesRegex(ReportSpecError, "case record " + "cd" * 32):
+                select_case_rows("capsulectl", "tau2")
+
+
+class RecordProblems(unittest.TestCase):
+    """A value a record carries that an expression cannot use leaves that claim not_evaluable (INSUFFICIENT),
+    naming the field and a shortened value, and the rest of the report still builds; a spec mistake still
+    stops the report (Sherlock2's ruling on evidencebook#1906, 2026-12-15)."""
+
+    def spec(self, claim=None, metrics=None, ref=None):
+        spec = {
+            "sources": [{"name": "rows", "kind": "case"}],
+            "metrics": metrics if metrics is not None else [{"name": "n", "source": "rows", "op": "count"}],
+            "claims": [claim or {"id": "c", "kind": "forall", "source": "rows", "assert": "amount > 0"}],
+        }
+        spec.update(ref or {})
+        return spec
+
+    def run_group(self, spec, rows):
+        rows = [dict(r, day="d1", __capsule_id=f"k{i}") for i, r in enumerate(rows)]
+        reasons, states = {}, {}
+        verdicts, _, _ = evaluate_group(spec, "d1", {"rows": rows}, "day", reasons, states=states)
+        return verdicts, reasons, states
+
+    def assert_undecided(self, spec, rows, field):
+        verdicts, reasons, states = self.run_group(spec, rows)
+        self.assertEqual(verdicts["c"], "not_evaluable")
+        self.assertEqual(states["c"], "INSUFFICIENT")
+        self.assertIn(repr(field), reasons["c"])
+        return reasons["c"]
+
+    def test_a_wrong_type_or_null_in_the_assert_names_the_field_and_value(self):
+        reason = self.assert_undecided(self.spec(), [{"amount": 3}, {"amount": "abc"}], "amount")
+        self.assertIn("'abc'", reason)
+        self.assert_undecided(self.spec(), [{"amount": None}], "amount")
+
+    def test_a_long_value_is_shortened_in_the_reason(self):
+        reason = self.assert_undecided(self.spec(), [{"amount": "x" * 500}], "amount")
+        self.assertLess(len(reason), 200)
+        self.assertIn("...", reason)
+
+    def test_divide_by_a_zero_field_in_the_assert(self):
+        spec = self.spec({"id": "c", "kind": "forall", "source": "rows", "assert": "total / count > 1"})
+        self.assert_undecided(spec, [{"total": 5, "count": 0}], "count")
+
+    def test_the_claims_where_and_not_evaluable_when(self):
+        where = self.spec({"id": "c", "kind": "forall", "source": "rows", "where": "amount > 0", "assert": "True"})
+        self.assert_undecided(where, [{"amount": "bad"}], "amount")
+        nev = self.spec({"id": "c", "kind": "forall", "source": "rows", "not_evaluable_when": "amount > 0",
+                         "assert": "True"})
+        self.assert_undecided(nev, [{"amount": "bad"}], "amount")
+
+    def test_a_metric_where_leaves_the_claims_using_it_not_evaluable(self):
+        spec = self.spec({"id": "c", "kind": "threshold", "metric": "n", "op": "<=", "value": 5},
+                         metrics=[{"name": "n", "source": "rows", "op": "count", "where": "amount > 0"}])
+        self.assert_undecided(spec, [{"amount": 1}, {"amount": "bad"}], "amount")
+
+    def test_a_threshold_value_that_divides_by_zero(self):
+        spec = self.spec({"id": "c", "kind": "threshold", "metric": "n", "op": "<=", "value": "n / zero"},
+                         metrics=[{"name": "n", "source": "rows", "op": "count"},
+                                  {"name": "zero", "source": "rows", "op": "count", "where": "False"}])
+        self.assert_undecided(spec, [{"amount": 1}], "zero")
+
+    def test_a_threshold_with_no_records_stays_a_zero_rows_claim(self):
+        spec = self.spec({"id": "c", "kind": "threshold", "metric": "n", "op": "<=", "value": "1 / n"})
+        verdicts, reasons, states = self.run_group(spec, [])
+        self.assertEqual((verdicts["c"], states["c"]), ("not_evaluable", "GAP"))
+        self.assertIn("no record behind", reasons["c"])
+
+    def test_a_spec_mistake_still_stops_the_report(self):
+        for claim in ({"id": "c", "kind": "forall", "source": "rows", "assert": "amount ** 2 > 1"},
+                      {"id": "c", "kind": "forall", "source": "rows", "assert": "amount >"},
+                      {"id": "c", "kind": "forall", "source": "rows", "assert": "1 / 0 > amount"},
+                      {"id": "c", "kind": "forall", "source": "rows", "where": "a < b < c", "assert": "True"},
+                      {"id": "c", "kind": "threshold", "metric": "n", "op": "<=", "value": "n ** 2"},
+                      {"id": "c", "kind": "threshold", "metric": "n", "op": "<=", "value": "nope + 1"},
+                      {"id": "c", "kind": "threshold", "metric": "missing", "op": "<=", "value": 1}):
+            with self.assertRaises(ReportSpecError, msg=claim):
+                self.run_group(self.spec(claim), [{"amount": 3}])
+        with self.assertRaises(ReportSpecError):  # an unsupported operator in a threshold value, even with zero rows
+            self.run_group(self.spec({"id": "c", "kind": "threshold", "metric": "n", "op": "<=", "value": "n ** 2"}), [])
+        with self.assertRaises(ReportSpecError):
+            self.run_group(self.spec(metrics=[{"name": "n", "source": "rows", "op": "count", "where": "amount **"}]),
+                           [{"amount": 3}])
+
+    def test_row_order_does_not_change_the_verdict(self):
+        spec = self.spec({"id": "c", "kind": "forall", "source": "rows", "assert": "n > 0"})
+        for rows in ([{"n": 0}, {}], [{}, {"n": 0}], [{"n": 0}, {"n": "x"}], [{"n": "x"}, {"n": 0}]):
+            self.assertEqual(self.run_group(spec, rows)[0]["c"], "not_met", rows)
+        for rows in ([{"n": 1}, {}], [{}, {"n": 1}], [{"n": "x"}, {"n": 1}]):
+            self.assertEqual(self.run_group(spec, rows)[0]["c"], "not_evaluable", rows)
+
+    def test_a_legacy_spec_version_keeps_its_first_problem_verdicts(self):
+        spec = self.spec({"id": "c", "kind": "forall", "source": "rows", "assert": "n > 0"},
+                         ref={"id": "tau2-airline-no-judge", "version": 1})
+        self.assertEqual(self.run_group(spec, [{"n": 0}, {}])[0]["c"], "not_met")
+        self.assertEqual(self.run_group(spec, [{}, {"n": 0}])[0]["c"], "not_evaluable")
+
+    def test_a_row_that_fails_beats_an_unreadable_where(self):
+        spec = self.spec({"id": "c", "kind": "forall", "source": "rows", "where": "kind == 'a' and amount > 0",
+                          "assert": "ok"})
+        rows = [{"kind": "a", "amount": "bad", "ok": True}, {"kind": "a", "amount": 1, "ok": False}]
+        self.assertEqual(self.run_group(spec, rows)[0]["c"], "not_met")
+        self.assertEqual(self.run_group(spec, rows[:1])[0]["c"], "not_evaluable")
+
+    def test_one_unreadable_claim_does_not_stop_the_other_claims(self):
+        spec = self.spec()
+        spec["claims"].append({"id": "d", "kind": "forall", "source": "rows", "assert": "ok"})
+        rows = [{"amount": "bad", "ok": True}]
+        verdicts, _, _ = self.run_group(spec, rows)
+        self.assertEqual((verdicts["c"], verdicts["d"]), ("not_evaluable", "met"))
+
+    def test_a_row_the_not_evaluable_when_cannot_be_applied_to_is_not_judged_by_the_assert(self):
+        spec = self.spec({"id": "c", "kind": "forall", "source": "rows", "not_evaluable_when": "n < 0", "assert": "ok"})
+        verdicts, reasons, _ = self.run_group(spec, [{"n": "bad", "ok": False}])
+        self.assertEqual(verdicts["c"], "not_evaluable")
+        self.assertIn("'n'", reasons["c"])
+        self.assertEqual(self.run_group(spec, [{"n": "bad", "ok": False}, {"n": 1, "ok": False}])[0]["c"], "not_met")
+        self.assertEqual(self.run_group(spec, [{"n": "bad", "ok": False}, {"n": 1, "ok": True}])[0]["c"], "not_evaluable")
+
+    def test_an_undecided_claim_cites_the_rows_it_could_not_read_too(self):
+        spec = self.spec({"id": "c", "kind": "forall", "source": "rows", "where": "n > 0", "assert": "True"})
+        rows = [dict(n="bad", __capsule_id="k0"), dict(n=1, __capsule_id="k1")]
+        _, digests, _ = evaluate_group(spec, "d1", {"rows": [dict(r, day="d1") for r in rows]}, "day")
+        self.assertEqual(digests["c"], ["k0", "k1"])
+
+    def test_a_spec_mistake_past_a_record_problem_or_a_short_circuit_still_stops_the_report(self):
+        for claim in ({"id": "c", "kind": "forall", "source": "rows", "assert": "n > 0 and n ** 2 > 1"},
+                      {"id": "c", "kind": "forall", "source": "rows", "where": "n > 0 and n ** 2 > 1", "assert": "True"},
+                      {"id": "c", "kind": "forall", "source": "rows", "not_evaluable_when": "n ** 2", "assert": "True"}):
+            for rows in ([{"n": "bad"}], [], [{"n": 0}]):
+                with self.assertRaises(ReportSpecError, msg=(claim, rows)):
+                    self.run_group(self.spec(claim), rows)
+
+    def test_a_spec_mistake_is_found_even_when_a_source_row_is_unreadable(self):
+        spec = self.spec({"id": "c", "kind": "forall", "source": "rows", "assert": "n ** 2"})
+        rows = [{UNREADABLE: "a record the reader could not parse"}]
+        with self.assertRaises(ReportSpecError):
+            self.run_group(spec, rows)
+
+    def test_a_legacy_version_cites_only_the_rows_the_filter_kept(self):
+        # byte-pinned Results: an undecided claim of a legacy version cites what it always cited
+        spec = self.spec({"id": "c", "kind": "forall", "source": "rows", "where": "keep", "assert": "n > 0"},
+                         ref={"id": "agent-activity-starter", "version": 1})
+        rows = [dict(keep=False, day="d1", __capsule_id="k0"), dict(keep=True, day="d1", __capsule_id="k1")]
+        verdicts, digests, _ = evaluate_group(spec, "d1", {"rows": rows}, "day")
+        self.assertEqual((verdicts["c"], digests["c"]), ("not_evaluable", ["k1"]))
+        spec.pop("id"), spec.pop("version")
+        verdicts, digests, _ = evaluate_group(spec, "d1", {"rows": rows}, "day")
+        self.assertEqual((verdicts["c"], digests["c"]), ("not_evaluable", ["k0", "k1"]))
+
+    def test_the_reason_says_when_the_zero_is_computed_not_the_fields_own_value(self):
+        spec = self.spec({"id": "c", "kind": "forall", "source": "rows", "assert": "1 / (n - 3) > 0"})
+        _, reasons, _ = self.run_group(spec, [{"n": 3}])
+        self.assertIn("field 'n' makes a divisor 0, which cannot be calculated", reasons["c"])
+        self.assertNotIn("holds", reasons["c"])
+        spec = self.spec({"id": "c", "kind": "forall", "source": "rows", "assert": "'x' + n * 2 > 0"})
+        _, reasons, _ = self.run_group(spec, [{"n": 3}])
+        self.assertIn("field 'n' is used in a calculation that gives", reasons["c"])
+        self.assertIn("which the expression cannot use", reasons["c"])
+
+    def test_a_metric_that_cannot_be_computed_shows_unknown_in_a_formatted_title(self):
+        spec = self.spec(metrics=[{"name": "n", "source": "rows", "op": "count", "where": "amount > 0"}])
+        spec.update(id="stub", presentation={"title_template": "{n:.2f} rows on {period}"})
+        rows = [dict(amount="bad", day="d1", __capsule_id="k0")]
+        _, _, metrics = evaluate_group(spec, "d1", {"rows": rows}, "day")
+        self.assertIsNone(metrics["n"])
+        self.assertEqual(render_title(spec, "d1", metrics), "unknown rows on d1")
+
+    def test_a_flatten_where_over_a_bad_value_is_an_unreadable_row(self):
+        parent = [{"day": "d1", "__capsule_id": "k0", "__messages": []}]
+        rows = extract_flatten_rows([dict(r, items=[{"amount": -1}, {"amount": "bad"}]) for r in parent], "items",
+                                    where="amount < 0")
+        self.assertEqual([UNREADABLE in r for r in rows], [False, True])
+        self.assertIn("'amount'", rows[1][UNREADABLE])
 
 
 class BuildDocuments(unittest.TestCase):

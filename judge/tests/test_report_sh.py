@@ -178,6 +178,14 @@ print(json.dumps({"cases": 1, "reports_new": 0}))
 '''
 
 
+STUB_REPORT_SPEC = r'''#!/usr/bin/env python3
+import json, os, sys
+with open(os.environ["STUB_LOG"], "a") as f:
+    f.write(json.dumps({"script": "report_spec", "argv": sys.argv[1:]}) + "\n")
+print(json.dumps({"spec": "stub", "groups": []}))
+'''
+
+
 def _exe(path, text):
     path.write_text(text)
     path.chmod(path.stat().st_mode | stat.S_IXUSR)
@@ -207,7 +215,7 @@ class ReportShJudgedPath(unittest.TestCase):
         self.capture.mkdir()
         self.log = self.tmp / "stub.log"
 
-    def run_report(self, *args, days="2026-10-01,2026-10-02", env_extra=None, work=None, keep_out=False):
+    def run_report(self, *args, days="2026-10-01,2026-10-02", env_extra=None, work=None, keep_out=False, out=None):
         """report.sh with the stubs. Each call starts with no page at --out (as a fresh run does), unless
         keep_out: a page an earlier call left there stays."""
         if not keep_out:
@@ -218,7 +226,7 @@ class ReportShJudgedPath(unittest.TestCase):
                     "PATH": f"{pathlib.Path(sys.executable).parent}{os.pathsep}{env.get('PATH', '')}"})
         env.update(env_extra or {})
         cmd = [self.bash, str(self.tmp / "judge" / "report.sh"), "--spec", str(self.spec), "--profile", "p",
-               "--out", str(self.tmp / "report.html"), "--capsulectl", str(self.ctl),
+               "--out", str(out or self.tmp / "report.html"), "--capsulectl", str(self.ctl),
                "--work", str(work or self.tmp / "work"), *args]
         return subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=120)
 
@@ -1018,6 +1026,70 @@ class ReportShRealRollupOnAClauseWithoutCheckId(unittest.TestCase):
         self.assertEqual([c["id"] for c in claims], [f"{self.CASE}::policy-followed"])
         self.assertEqual(claims[0]["verdict"], "met")
         self.assertIn({"digest_alg": "SHA-256", "digest": self.REPORT_CAPSULE}, claims[0]["evidence"])
+
+
+@unittest.skipIf(BASH is None or shutil.which("jq") is None, "needs bash and jq")
+class ReportShNoJudgePath(unittest.TestCase):
+    """A report-spec/v1 (no judge) report: a profile with case books keeps its conversations there, which
+    report_spec.py's book reader does not see, so report.sh builds the page with judge/run_case_set.py as for a
+    judged pack (evidencebook#1908); a profile without them keeps the legacy-log path."""
+    bash = BASH
+    run_report = ReportShJudgedPath.run_report
+    calls = ReportShJudgedPath.calls
+
+    def setUp(self):  # the judged class's fixtures, then a no-judge spec and a report_spec.py stub
+        ReportShJudgedPath.setUp(self)
+        _exe(self.tmp / "judge" / "report_spec.py", STUB_REPORT_SPEC)
+        self.spec = self.tmp / "spec.yaml"
+        self.spec.write_text("spec_version: report-spec/v1\nid: stub\nversion: 1\n")
+
+    def test_an_out_not_named_like_a_page_is_refused_before_anything_runs(self):
+        # a page named without .html opens in a browser as source
+        proc = self.run_report("--date", "2026-10-01", "--seal", out=self.tmp / "nojudge-page",
+                               env_extra={"STUB_CASE_BOOKS": "urn:a"})
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertIn("end it in .html", proc.stderr)
+        self.assertFalse(self.log.exists() and self.log.read_text().strip(), "nothing was run")
+
+    def test_a_profile_with_case_books_is_reported_by_run_case_set_not_the_book_reader(self):
+        proc = self.run_report("--date", "2026-10-01", "--seal", "--title", "T", env_extra={"STUB_CASE_BOOKS": "urn:a,urn:b"})
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertEqual(self.calls("report_spec"), [], "the book reader sees no case book's conversation")
+        self.assertEqual(self.calls("run_daily"), [])
+        (call,) = self.calls("run_case_set")
+        argv = call["argv"]
+        given = {k: argv[argv.index(k) + 1] for k in ("--spec", "--from", "--to", "--date", "--generated-at",
+                                                      "--holder-checkpoint-key", "--period-label", "--title")}
+        self.assertEqual(given, {"--spec": str(self.spec), "--from": "2026-10-01", "--to": "2026-10-01",
+                                 "--date": "2026-10-01", "--generated-at": "2026-10-01T23:59:59Z",
+                                 "--holder-checkpoint-key": "cd" * 32, "--period-label": "2026-10-01 to 2026-10-01",
+                                 "--title": "T"})
+        self.assertIn("--seal", argv)
+        for judged_only in ("--reuse-only", "--judge-backend", "--judge-model-id", "--judge-cmd"):
+            self.assertNotIn(judged_only, argv)
+        self.assertEqual((self.tmp / "report.html").read_text(), "<html>case set</html>")
+
+    def test_a_profile_without_case_books_keeps_the_book_reader(self):
+        proc = self.run_report("--date", "2026-10-01")
+        self.assertIn("report_spec.py: deterministic claims", proc.stdout)
+        self.assertEqual(len(self.calls("report_spec")), 1)
+        self.assertEqual(self.calls("run_case_set"), [])
+
+    def test_case_books_refuse_what_run_case_set_cannot_carry_and_an_unclear_holder_key(self):
+        books = {"STUB_CASE_BOOKS": "urn:a"}
+        proc = self.run_report("--date", "2026-10-01", "--attach-input-originals", env_extra=books)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("do not apply to a report over case books", proc.stderr + proc.stdout)
+        proc = self.run_report("--date", "2026-10-01", env_extra=dict(books, STUB_TRUSTED=f"{'cd' * 32},{'ef' * 32}"))
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("does not trust exactly one checkpoint key", proc.stderr + proc.stdout)
+        self.assertFalse(self.log.exists() and (self.calls("run_case_set") or self.calls("report_spec")))
+
+    def test_a_shelf_that_cannot_be_read_is_not_taken_for_no_shelf(self):
+        proc = self.run_report("--date", "2026-10-01", env_extra={"STUB_CASE_LIST_FAILS": "1"})
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("book case list failed", proc.stderr + proc.stdout)
+        self.assertFalse(self.log.exists() and self.calls("report_spec"))
 
 
 @unittest.skipIf(BASH_3 is None or shutil.which("jq") is None, "needs /bin/bash 3.x (macOS) and jq")

@@ -140,6 +140,87 @@ class EvidenceStateOfAJudgedAnswer(unittest.TestCase):
             self.assertEqual(judge_bundle.ABSTENTION_STATE[reason], "GAP" if name in gap else "UNKNOWN", name)
 
 
+class PresentationStatusFollowsTheEvidenceState(unittest.TestCase):
+    """Sherlock2's table (evidencebook#1906, 2026-12-15): INSUFFICIENT and UNKNOWN as they are; GAP is WITHHELD when
+    the payload (or an absence over withheld payloads) is withheld, and NOT_FOUND when no record was found.
+    A withheld claim uses an `analysis` carrier (Result v0 section 2's gate) with her one sentence."""
+
+    SUMMARY = "This bundle withholds content this claim needs, so the claim couldn't be judged."
+
+    def presentations(self, document):
+        return {json.dumps(c["presentation"], sort_keys=True) for c in document["claims"]}
+
+    def assert_withheld(self, document, validate=True):
+        for claim in document["claims"]:
+            self.assertEqual(claim["presentation"], {"kind": "analysis", "status": "WITHHELD", "summary": self.SUMMARY})
+            self.assertEqual(claim["sufficiency"], "GAP")
+        if validate:  # a fixture whose root is not a 64-hex digest cannot pass the schema, whatever the carrier
+            RESULT_SCHEMA.validate(document)
+
+    def test_a_withheld_payload_is_withheld_with_the_analysis_carrier(self):
+        self.assert_withheld(judge_bundle.run(compiled_pack(), withheld_bundle(), None, None, "jev-1.13.0",
+                                              GENERATED_AT), validate=False)
+
+    def test_a_record_present_but_not_disclosed_is_withheld(self):
+        bundle = disclosed_bundle(FACTS)
+        bundle["completeness"]["payloads_mode"] = "selected"
+        bundle["disclosures"] = {}
+        self.assert_withheld(judge_bundle.run(compiled_pack(), bundle, None, CAPSULE_ID, "jev-1.13.0", GENERATED_AT))
+
+    def test_nothing_disclosed_from_a_bundle_that_holds_records_is_withheld(self):
+        bundle = disclosed_bundle({}, capsule_id="root-only", root="root-only")
+        bundle["disclosures"] = {}
+        self.assert_withheld(judge_bundle.run(compiled_pack(), bundle, None, None, "jev-1.13.0", GENERATED_AT),
+                             validate=False)
+
+    def test_nothing_disclosed_from_a_bundle_with_no_records_is_not_found_at_the_mapping(self):
+        # end to end a bundle with no record to cite is refused (test_a_bundle_with_no_records_has_nothing_to_cite)
+        self.assertTrue(judge_bundle.abstention_withheld(judge_bundle.REASON_NOTHING_DISCLOSED, True))
+        self.assertFalse(judge_bundle.abstention_withheld(judge_bundle.REASON_NOTHING_DISCLOSED, False))
+        answers = judge_bundle.not_evaluable_answers(rule9_clauses(), judge_bundle.REASON_NOTHING_DISCLOSED, False)
+        self.assertTrue(all("withheld" not in a for a in answers.values()))
+
+    def test_an_absence_set_aside_because_payloads_are_withheld_is_withheld(self):
+        bundle = disclosed_bundle(FACTS)
+        bundle["completeness"]["payloads_mode"] = "selected"
+        document = judge_bundle.run(compiled_pack(), bundle, ["9"], None, "jev-1.13.0", GENERATED_AT,
+                                    backend=fixed_backend("out_of_scope"))
+        (claim,) = judged_claims(document)
+        self.assertEqual(claim["presentation"], {"kind": "analysis", "status": "WITHHELD", "summary": self.SUMMARY})
+
+    def test_a_record_not_found_is_not_found(self):
+        bundle = {"bundle_version": "2", "bundle_kind": "evidence-bundle/v2", "root": OTHER_CAPSULE_ID,
+                  "records": [_record(OTHER_CAPSULE_ID)],
+                  "completeness": {"records_mode": "complete", "payloads_mode": "all", "missing": []},
+                  "disclosures": {}}
+        document = judge_bundle.run(compiled_pack(), bundle, None, "ghost-id", "jev-1.13.0", GENERATED_AT)
+        self.assertEqual({c["presentation"]["status"] for c in document["claims"]}, {"NOT_FOUND"})
+        self.assertEqual({c["presentation"]["kind"] for c in document["claims"]}, {"disclosure"})
+        RESULT_SCHEMA.validate(document)
+
+    def test_a_record_declared_missing_is_unknown(self):
+        bundle = {"bundle_version": "2", "bundle_kind": "evidence-bundle/v2", "root": OTHER_CAPSULE_ID,
+                  "records": [_record(OTHER_CAPSULE_ID)],
+                  "completeness": {"records_mode": "declared_incomplete", "payloads_mode": "all",
+                                   "missing": ["ghost-id"]}, "disclosures": {}}
+        document = judge_bundle.run(compiled_pack(), bundle, None, "ghost-id", "jev-1.13.0", GENERATED_AT)
+        self.assertEqual({c["presentation"]["status"] for c in document["claims"]}, {"UNKNOWN"})
+
+    def test_a_judge_that_could_not_decide_is_insufficient(self):
+        document, _ = judge_bundle.run_judged(compiled_pack(), disclosed_bundle(FACTS), ["9"], None, "jev-1.13.0",
+                                              GENERATED_AT, backend=fixed_backend("not_evaluable"))
+        (claim,) = judged_claims(document)
+        self.assertEqual(claim["presentation"]["status"], "INSUFFICIENT")
+        self.assertEqual(claim["presentation"]["kind"], "disclosure")
+
+    def test_a_rule_outside_the_selection_is_unknown(self):
+        document = judge_bundle.run(compiled_pack(), disclosed_bundle(FACTS, root=OTHER_CAPSULE_ID), ["9"], None,
+                                    "jev-1.13.0", GENERATED_AT, backend=fixed_backend("met"))
+        unselected = [c for c in document["claims"] if c["verdict"] == "not_evaluable"]
+        self.assertTrue(unselected)
+        self.assertEqual({c["presentation"]["status"] for c in unselected}, {"UNKNOWN"})
+
+
 def rule9_clauses():
     return judge_bundle.select_clauses(compiled_pack(), ["9"])
 

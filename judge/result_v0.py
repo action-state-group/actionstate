@@ -167,17 +167,47 @@ def contract_dates(contract_ref, generated_at=None):
 EVIDENCE_STATES = frozenset({"GAP", "INSUFFICIENT", "UNKNOWN"})
 
 
+#: What a withheld claim's `analysis` carrier says (Sherlock2's ruling on evidencebook#1906, 2026-12-15): the
+#: carrier may explain the gap, never repair it (Result v0 section 2), so it quotes nothing.
+WITHHELD_SUMMARY = "This bundle withholds content this claim needs, so the claim couldn't be judged."
+
+
 def split_state(extras):
     """(evidence_state or None, the other extras): a producer's extras may carry its evidence state beside
-    `grade` and the x- members; it is a claim argument, not a member."""
+    `grade` and the x- members; it is a claim argument, not a member. `withheld` (the producer established
+    that the evidence exists but is withheld, so a GAP reads WITHHELD, not NOT_FOUND) is a claim argument too:
+    use `is_withheld_extra`."""
     extras = dict(extras or {})
+    extras.pop("withheld", None)
     return extras.pop("evidence_state", None), extras
+
+
+def is_withheld_extra(extras):
+    return bool((extras or {}).get("withheld"))
+
+
+def presentation_for(verdict, sufficiency, withheld, evidence, contract_ref):
+    """The claim's presentation carrier (Result v0 sections 2 and 6). A met, not_met or out_of_scope claim shows
+    its evidence (`disclosure`, SATISFIED). A not_evaluable claim's status follows its evidence state:
+    INSUFFICIENT and UNKNOWN as they are, GAP as WITHHELD when the producer established the evidence is
+    withheld and as NOT_FOUND when no record was found. WITHHELD may not use `disclosure` (section 2's gate), so
+    it takes an `analysis` carrier. A legacy contract version keeps the INSUFFICIENT every not_evaluable claim
+    carried (its Results are byte-pinned)."""
+    if verdict != "not_evaluable":
+        return {"kind": "disclosure", "status": "SATISFIED", "evidence": evidence}
+    if legacy_ungranted(contract_ref):
+        return {"kind": "disclosure", "status": "INSUFFICIENT", "evidence": evidence}
+    if sufficiency != "GAP":
+        return {"kind": "disclosure", "status": sufficiency, "evidence": evidence}
+    if withheld:
+        return {"kind": "analysis", "status": "WITHHELD", "summary": WITHHELD_SUMMARY}
+    return {"kind": "disclosure", "status": "NOT_FOUND", "evidence": evidence}
 
 
 def claim_for(criterion_id, verdict, contract_ref, tier, report_digest=None, claim_id=None,
              judge_pin_digest=None, judge_pin=None, rule_id=None, source_capsule_id=None,
              grade="self-attested", extensions=None, out_of_scope_allowed=False, applies_from=None,
-             evidence_state=None):
+             evidence_state=None, withheld=False):
     """One requirement-type claim (PR #19's ClaimType default: absent == requirement)
     for one criterion. `tier` is that criterion's own tier ("judged" or
     "recomputed") from the compiled contract's clause -- required, never
@@ -248,6 +278,9 @@ def claim_for(criterion_id, verdict, contract_ref, tier, report_digest=None, cla
     not establish whether such records exist. The producer states it; None reads UNKNOWN, since nothing else is
     stated. It is refused on a claim that is not `not_evaluable` (its sufficiency is SATISFIED).
 
+    `withheld` (a GAP claim only): the evaluation established that the evidence exists but the bundle withholds it,
+    so the claim's presentation status is WITHHELD (an `analysis` carrier, section 2's gate) and not NOT_FOUND.
+
     `verdict` is one of Evidence Result v0's four: `met`/`not_met`/`not_evaluable`, or
     `out_of_scope` only when `out_of_scope_allowed` (section 4.2), the contract's switch
     for this requirement, which the claim then carries as `out_of_scope_allowed: true`
@@ -266,8 +299,10 @@ def claim_for(criterion_id, verdict, contract_ref, tier, report_digest=None, cla
     if evidence_state is not None and verdict != "not_evaluable":
         raise RollupError(f"criterion {criterion_id!r}: evidence_state {evidence_state!r} on a {verdict} claim; "
                           "only a not_evaluable claim has one")
+    if withheld and evidence_state != "GAP":
+        raise RollupError(f"criterion {criterion_id!r}: withheld on a claim whose evidence state is {evidence_state!r}; "
+                          "only a GAP claim can be withheld")
     sufficiency = (evidence_state or "UNKNOWN") if verdict == "not_evaluable" else "SATISFIED"
-    disclosure_status = "INSUFFICIENT" if verdict == "not_evaluable" else "SATISFIED"
     if not report_digest:
         digests = []
     elif isinstance(report_digest, (list, tuple, set)):
@@ -293,7 +328,7 @@ def claim_for(criterion_id, verdict, contract_ref, tier, report_digest=None, cla
         "verdict": verdict,
         "evidence": evidence,
         "proofs": [],
-        "presentation": {"kind": "disclosure", "status": disclosure_status, "evidence": evidence},
+        "presentation": presentation_for(verdict, sufficiency, withheld, evidence, contract_ref),
     }
     if out_of_scope_allowed:
         claim["out_of_scope_allowed"] = True
@@ -463,6 +498,7 @@ def build_result_v0(case_id, criterion_verdicts, report_digests, generated_at, a
         claim_id=f"{case_id}{CASE_SEPARATOR}{cid}" if case_scoped_ids else None,
         extensions=split_state((claim_extras or {}).get(cid))[1] or None, out_of_scope_allowed=allowed,
         evidence_state=split_state((claim_extras or {}).get(cid))[0],
+        withheld=is_withheld_extra((claim_extras or {}).get(cid)),
         applies_from=applies_from.get(cid)), contract_ref)
     _refuse_no_claims(claims, f"case {case_id!r}")
     document = {
@@ -629,6 +665,7 @@ def build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, co
                              claim_id=f"{case_id}{CASE_SEPARATOR}{cid}",
                              source_capsule_id=case_sources.get(cid), grade=grade, extensions=extras,
                              out_of_scope_allowed=allowed, applies_from=applies_from.get(cid), evidence_state=state,
+                             withheld=is_withheld_extra(case_extras.get(cid)),
                              judge_pin_digest=judge_pin_digest, judge_pin=judge_pin)
         case_claims, excluded = _claims_of_case(criterion_verdicts, all_criteria, granted, make_claim, contract_ref)
         _refuse_no_claims(case_claims, f"case {case_id!r}")
