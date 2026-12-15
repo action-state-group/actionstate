@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime/debug"
+	"strconv"
 	"strings"
 
 	"github.com/action-state-group/capsule-cli/cli"
@@ -67,6 +68,15 @@ func readWording(path, digest string) (*report.Wording, error) {
 	return &report.Wording{Pack: string(raw), SHA256: digest}, nil
 }
 
+// quotedKeys is each key quoted, comma separated, as report.Build names them.
+func quotedKeys(keys []string) string {
+	quoted := make([]string, len(keys))
+	for i, key := range keys {
+		quoted[i] = strconv.Quote(key)
+	}
+	return strings.Join(quoted, ", ")
+}
+
 type reportCheckWordingResult struct {
 	WordingSHA256 string `json:"wording_sha256"`
 	Entries       int    `json:"entries"`
@@ -113,6 +123,10 @@ func reportCheckWordingCommand() *cobra.Command {
 		entries, err := emitter.CheckWordingPack(emitter.Wording{Pack: wording.Pack, SHA256: wording.SHA256})
 		if err != nil {
 			return cli.Hint(cli.ErrInput, "--wording "+err.Error())
+		}
+		// The same refusal as report.Build: the page ignores such a key, with no sign it did.
+		if unread := emitter.UnreadReportViewKeys(entries); len(unread) > 0 {
+			return cli.Hint(cli.ErrInput, "--wording wording pack carries keys the report views do not read (check the spelling): "+quotedKeys(unread))
 		}
 		return cli.Output(c, reportCheckWordingResult{WordingSHA256: wording.SHA256, Entries: len(entries), CheckedBy: wordingChecker()})
 	}}
