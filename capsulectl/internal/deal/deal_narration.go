@@ -179,13 +179,21 @@ func intentAsk(w cli.Wording, inForce, proposed dealLimitSet, currency string) c
 	if !strings.EqualFold(from, to) {
 		// Another currency: each bound is said in its own, and one the note
 		// did not give again is asked for, never carried over (#1872).
+		// A limit whose currency was never named is said as the bare number:
+		// no scale can be read into it.
+		was := func(v int64) string {
+			if from == "" {
+				return strconv.FormatInt(v, 10) + " (no currency was named)"
+			}
+			return spokenMoney(v, from)
+		}
 		bound := func(what string, f, p *int64) {
 			switch {
 			case f == nil:
 			case p != nil:
-				changes = append(changes, w.Line("card.change.currency", cli.V{"what": what, "from": spokenMoney(*f, from), "to": spokenMoney(*p, to)}))
+				changes = append(changes, w.Line("card.change.currency", cli.V{"what": what, "from": was(*f), "to": spokenMoney(*p, to)}))
 			default:
-				changes = append(changes, w.Line("card.change.currency_ask", cli.V{"what": what, "currency": to, "from": spokenMoney(*f, from)}))
+				changes = append(changes, w.Line("card.change.currency_ask", cli.V{"what": what, "currency": to, "from": was(*f)}))
 			}
 		}
 		bound("limit", inForce.MaxTotalMinor, proposed.MaxTotalMinor)

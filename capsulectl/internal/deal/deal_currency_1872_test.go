@@ -306,5 +306,6 @@ func TestTheCardShowsAFirstStatedCurrencyOfALimit(t *testing.T) {
 	f := int64(1500)
 	card := intentAsk(cli.BuiltinWording(), dealLimitSet{MaxTotalMinor: &f}, dealLimitSet{MaxTotalMinor: &f, Currency: "KWD"}, "KWD")
 	assert.Contains(t, card.Say, "1.500 KWD")
+	assert.Contains(t, card.Say, "from 1500 (no currency was named)", "the old amount is not given a scale")
 	assert.NotContains(t, card.Say, "what you asked me to do")
 }
