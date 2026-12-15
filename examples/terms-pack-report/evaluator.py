@@ -91,6 +91,21 @@ def decide(rule, records):
     raise ValueError(f"unknown rule kind {rule['kind']!r}")
 
 
+def undecided_state(rule, records):
+    """The evidence state (Evidence Result v0 section 1) of a clause `decide` leaves not_evaluable: INSUFFICIENT
+    when the holder's answer holds a row of the rule's record type that cannot be read; UNKNOWN when it holds none
+    but a row names no record type, so that row may be one (existence not established); GAP when every row has a
+    type and none is the rule's (none found)."""
+    untyped = False
+    for r in records:
+        fields = r.get("fields")
+        kind = fields.get("record_type") if isinstance(fields, dict) else None
+        if kind == rule["record_type"]:
+            return "INSUFFICIENT"
+        untyped = untyped or not isinstance(kind, str)
+    return "UNKNOWN" if untyped else "GAP"
+
+
 def evaluate(pack, inputs, generated_at):
     missing = [k for k in ("derivation", "response", "records") if k not in inputs]
     if missing:
@@ -105,9 +120,9 @@ def evaluate(pack, inputs, generated_at):
     document, _ = build_result_v0(
         "goose", verdicts, {cid: inputs["response"] for cid in ids}, generated_at, tuple(ids),
         pack["contract_ref"], {cid: "recomputed" for cid in ids},
-        # Result v0 section 1: the rows are the holder's word and no proof shows none was left out, so a clause
-        # with no decision has always sealed GAP here (byte-pinned); stated rather than the silent UNKNOWN.
-        claim_extras={cid: {"evidence_state": "GAP"} for cid, v in verdicts.items() if v == "not_evaluable"})
+        # Result v0 section 1: why a clause has no decision, per undecided_state.
+        claim_extras={c["id"]: {"evidence_state": undecided_state(c["rule"], inputs["records"])}
+                      for c in pack["clauses"] if verdicts[c["id"]] == "not_evaluable"})
     document["view"]["title"] = pack["title"]
     return document
 

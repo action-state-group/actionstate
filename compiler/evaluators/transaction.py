@@ -162,6 +162,14 @@ def row_check(row):
     return fold, arg
 
 
+def undecided_state(deal, row):
+    """The evidence state (Evidence Result v0 section 1) of a row whose fold is not_evaluable on this deal: GAP when
+    a field the fold reads is absent (the record of it was not found), INSUFFICIENT when every field is there but
+    cannot be read or compared (found, not decidable: an unreadable time or amount, a currency on one side only)."""
+    name, _ = parse_check(row.get("check"))
+    return "GAP" if any(deal.get(field) is None for field in READS[name]) else "INSUFFICIENT"
+
+
 def evaluate(rows, deals):
     """{deal_id: {row_id: verdict}} for every transaction and every row."""
     folds = [(row["id"], *row_check(row)) for row in rows]

@@ -546,11 +546,43 @@ class Negatives(unittest.TestCase):
         doc, summary = run(payer + [unseen])
         states = {c["x-state"]: c["verdict"] for c in doc["claims"] if c["verdict"] != "out_of_scope"}
         self.assertEqual(states["no_settlement_seen"], "not_evaluable")
+        suff = {c["x-state"]: c["sufficiency"] for c in doc["claims"] if c["verdict"] == "not_evaluable"}
+        self.assertEqual(suff["no_settlement_seen"], "INSUFFICIENT")  # the invoice was found
         doc, _ = run(payer)
         states = {c["x-state"]: c["verdict"] for c in doc["claims"] if c["verdict"] != "out_of_scope"}
         self.assertEqual(states["outcome_not_reported"], "not_evaluable")
         self.assertEqual(states["terms_only"], "not_evaluable")
+        suff = {c["x-state"]: c["sufficiency"] for c in doc["claims"] if c["verdict"] == "not_evaluable"}
+        self.assertEqual(suff["outcome_not_reported"], "INSUFFICIENT")  # the invoice was found
+        self.assertEqual(suff["terms_only"], "GAP")  # no invoice and no settlement of any kind
         self.assertTrue(unreported)
+
+    def test_terms_only_with_an_unmatched_settlement_is_insufficient_not_a_gap(self):
+        payer = load("payer")
+        settlement = copy.deepcopy(next(c for c in deal_records(payer, "deal-settled")
+                                        if (observation(c) or {}).get("phase") == "input_settlement_observed"))
+        settlement["capsule_id"] = "e" * 64
+        observation(settlement)["exchange_id"] = "deal-terms"
+        doc, _ = run(deal_records(payer, "deal-terms") + [settlement])
+        rows = [c for c in doc["claims"] if c.get("x-state") == "terms_only"]
+        self.assertTrue(rows)
+        self.assertEqual({c["sufficiency"] for c in rows}, {"INSUFFICIENT"})  # a settlement was found, no invoice
+
+    def test_a_provider_deal_without_its_served_record_states_terms_2_and_3_apart(self):
+        provider = load("provider")
+
+        def without_served(exchange_id):
+            book = [c for c in deal_records(provider, exchange_id)
+                    if (deals._attestation(c).get(deals.EXCHANGE) or {}).get("role") != "served"]
+            doc, _ = run(book)
+            return {cid.split("::", 1)[1]: (c["verdict"], c["sufficiency"]) for cid, c in claims(doc).items()
+                    if c.get("x-state") == "no_served_record"}
+        # payment records were found: term 2 is undecided; term 3 needs the served record, none found
+        self.assertEqual(without_served("p-deal-settled"),
+                         {SERVED: ("not_evaluable", "INSUFFICIENT"), MODEL: ("not_evaluable", "GAP")})
+        # nothing of the payment found either: both are GAP
+        self.assertEqual(without_served("p-deal-terms"),
+                         {SERVED: ("not_evaluable", "GAP"), MODEL: ("not_evaluable", "GAP")})
 
     def test_the_peer_book_is_not_available_never_a_row(self):
         doc, _ = run(load("provider"))
@@ -578,6 +610,7 @@ class Negatives(unittest.TestCase):
                 del observation(c)["amount_msat"]
         row = claims(run(payer)[0])[f"d1::{PAID}"]
         self.assertEqual((row["verdict"], row["x-state"]), ("not_evaluable", "amount_missing"))
+        self.assertEqual(row["sufficiency"], "INSUFFICIENT")  # the invoice and its settlement were found
 
     def test_served_records_that_disagree_decide_nothing(self):
         provider = load("provider")
@@ -586,7 +619,8 @@ class Negatives(unittest.TestCase):
         other["capsule_id"] = "d" * 64
         deals._attestation(other)["invocation"]["resolved_model_id"] = "another-model"
         for book in (provider + [other], [other] + provider):  # either order
-            self.assertEqual(claims(run(book)[0])[f"d3::{MODEL}"]["verdict"], "not_evaluable")
+            row = claims(run(book)[0])[f"d3::{MODEL}"]
+            self.assertEqual((row["verdict"], row["sufficiency"]), ("not_evaluable", "INSUFFICIENT"))
 
     def test_a_contradiction_naming_the_other_half_is_corroborated_for_this_node(self):
         provider = load("provider")
@@ -599,6 +633,7 @@ class Negatives(unittest.TestCase):
         block["verdict"] = "contradicted:" + "7e" * 32  # a node outside the two halves
         row = claims(run(provider)[0])[f"d2::{MODEL}"]
         self.assertEqual((row["verdict"], row["x-adjudication"]), ("not_evaluable", "no_ruling"))
+        self.assertEqual(row["sufficiency"], "INSUFFICIENT")  # the ruling was found and decides nothing about this node
 
     def test_a_verdict_without_exactly_two_halves_decides_nothing(self):
         provider = load("provider")
@@ -628,6 +663,7 @@ class Negatives(unittest.TestCase):
         # conflict, so no row is graded from them, the payer row least of all.
         rows = [c for cid, c in claims(doc).items() if cid.startswith("d1::")]
         self.assertEqual({(c["verdict"], c["x-state"]) for c in rows}, {("not_evaluable", "conflicting_roles")})
+        self.assertEqual({c["sufficiency"] for c in rows}, {"INSUFFICIENT"})  # records found, they contradict
 
     def test_an_exchange_record_on_the_other_side_is_a_conflict(self):
         payer, provider = load("payer"), load("provider")
@@ -725,6 +761,7 @@ class PackDigestCited(unittest.TestCase):
             self.assertEqual((row["verdict"], row["x-reason"]), ("not_evaluable", deals.MISMATCH))
             self.assertEqual(row["x-cited-inference-deals-digests"], ["0" * 64])
             self.assertEqual(row["x-pack-digest"], compiled()["pack_source_digest"])
+            self.assertEqual(row["sufficiency"], "INSUFFICIENT")  # records found, judged under another pack
         self.assertEqual(doc["x-window"]["digest_mismatch_deals"], doc["x-window"]["deals_counted"])
         self.assertEqual(summary["states"], {deals.MISMATCH: doc["x-window"]["deals_counted"]})
 
@@ -1377,7 +1414,8 @@ class ReasonMember(unittest.TestCase):
                 self.assertEqual(self.errors(doc), [])
                 for c in doc["claims"]:
                     if "reason" in c and token in (deals.UNVERIFIED, deals.UNTRUSTED):
-                        self.assertEqual((c["sufficiency"], c["verdict"]), ("GAP", "not_evaluable"))
+                        # the token says a record the row needs was there but not used (Sherlock2, 2026-12-15)
+                        self.assertEqual((c["sufficiency"], c["verdict"]), ("INSUFFICIENT", "not_evaluable"))
                     elif "reason" in c:
                         self.assertEqual((c["verdict"], c["grade"]), ("met", "self-attested"))
                     self.assertNotIn("x-reason", c)

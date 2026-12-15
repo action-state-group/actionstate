@@ -630,7 +630,7 @@
       "requirement_ref": "come_through.paid_as_agreed",
       "tier": "recomputed",
       "grade": "self-attested",
-      "sufficiency": "GAP",
+      "sufficiency": "INSUFFICIENT",
       "verdict": "not_evaluable",
       "evidence": [
         {
