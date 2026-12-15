@@ -42,8 +42,13 @@ Each release has, for linux/amd64, linux/arm64 and darwin/arm64:
 - `capsulectl-book-$V-$OS-$ARCH`, `capsulectl-deal-$V-$OS-$ARCH` and
   `capsulectl-actionstate-$V-$OS-$ARCH`, the three launchers (the last answers
   capsule-cli's check-plugin/v0 contract with the published rules check, run by a
-  profile's `rules_checker` pin, and capsule-engine's `guard check` for a pin with
-  no `protocol`, which `deal check` reads; it installs like the others,
+  profile's `rules_checker` pin, capsule-engine's `guard check` for a pin with
+  no `protocol`, which `deal check` reads, and the verbs the actionstate.ai
+  install page calls: `rules list`, `rules compare`, `rules commit-envelope`,
+  `report`, `doctor --install-check`, `presentation install` and
+  `check --emit external-check-result/v0`. It has no limits, checkup, statement,
+  receipt, history or dispute verbs: if you installed through actionstate.ai, keep
+  the plugin that install placed, which has them. It installs like the others,
   `capsulectl plugin install ./capsulectl-actionstate-$V-$P`);
 - `standard-history-$V.tar.gz`, the History card's files, which `book card`
   pages read;

@@ -12,6 +12,7 @@ import (
 	"syscall"
 
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/evidencebook/capsulectl/internal/actionstate"
 	"github.com/action-state-group/evidencebook/capsulectl/internal/check"
 )
 
@@ -19,8 +20,13 @@ func main() {
 	// `guard check` answers as capsule-engine's command does: a failure is one
 	// stderr line, exit 2, and nothing on stdout, so it does not go through
 	// cli.Run, which prints an error object there.
-	if len(os.Args) > 2 && os.Args[1] == "guard" && os.Args[2] == "check" {
-		if err := check.GuardCheck(os.Args[3:], os.Stdin, os.Stdout); err != nil {
+	if len(os.Args) > 2 && (os.Args[1] == "guard" && os.Args[2] == "check" || os.Args[1] == "check") {
+		run := check.Check
+		args := os.Args[2:]
+		if os.Args[1] == "guard" {
+			run, args = check.GuardCheck, os.Args[3:]
+		}
+		if err := run(args, os.Stdin, os.Stdout); err != nil {
 			fmt.Fprintln(os.Stderr, "capsulectl-actionstate:", check.OneLine(err.Error()))
 			os.Exit(2)
 		}
@@ -30,7 +36,7 @@ func main() {
 	defer cancel()
 	// The error line on stderr, and an error object on stdout when the
 	// command printed nothing (capsule-cli#345).
-	code := cli.Run(ctx, cli.NewPluginCommand(check.Metadata, check.Commands()...), "capsulectl-actionstate")
+	code := cli.Run(ctx, cli.NewPluginCommand(actionstate.Metadata(), actionstate.Commands()...), "capsulectl-actionstate")
 	cancel()
 	os.Exit(code)
 }
