@@ -1,8 +1,7 @@
 """deliver_webhook: retry schedule, HMAC signing, never raises -- ported
 behavior, re-verified under this module's own types and header names.
 
-Also: validate_webhook_url -- the pre-delivery SSRF/egress guard
-([countersign-fixsoon-security] item 1, HARD GATE)."""
+Also: validate_webhook_url -- the pre-delivery SSRF/egress guard (item 1, HARD GATE)."""
 
 from __future__ import annotations
 
@@ -92,7 +91,7 @@ def test_network_exception_never_propagates():
     assert delivery.last_status_code is None
 
 
-# --- validate_webhook_url: SSRF/egress guard ([countersign-fixsoon-security] item 1) ---
+# --- validate_webhook_url: SSRF/egress guard (item 1) ---
 
 
 def test_non_https_scheme_is_refused():
@@ -180,7 +179,7 @@ def test_allowlist_never_overrides_the_blocked_address_check(monkeypatch):
 
 
 # --- _default_http_post: delivery-time SSRF (redirect + DNS-rebinding) ---
-# ([countersign-fixsoon-security] item 1, HARD GATE -- bounced twice for
+# (item 1, HARD GATE -- bounced twice for
 # validating only at admission and trusting the transport at delivery).
 
 
