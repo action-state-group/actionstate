@@ -192,6 +192,13 @@ for p in $capsulectl_pkgs; do
   if [[ "$p" == ./internal/deal ]]; then deal=1; else others+="${others:+ }$p"; fi
 done
 [[ -z "$others" ]] || step "capsulectl tests" "$(capsulectl_test "$others" 1/1)"
+# capsulectl/cmd imports internal/deal and internal/book and its tests read their
+# command trees (the help groups), so a change confined to either can break it
+# without touching the package; run its plain pass, not its importers' (evidencebook#1677).
+# A change that selects ./cmd itself already ran it above, both passes.
+if touches '^capsulectl/internal/(deal|book)/' && [[ " $capsulectl_pkgs " != *" ./cmd "* ]]; then
+  step "capsulectl cmd tests" "$(capsulectl_test ./cmd 1/1 plain)"
+fi
 if ((deal)); then
   for ((i = 1; i <= deal_shards; i++)); do
     step "internal/deal $i/$deal_shards" "$deal_env$(capsulectl_test ./internal/deal "$i/$deal_shards" plain)"
