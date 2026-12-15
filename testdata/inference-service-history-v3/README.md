@@ -32,7 +32,8 @@ Twelve positives:
   it; each counts once (§5.2);
 - a receipt beside the envelope over a checkpoint the card does not hold, or whose signature does
   not verify: shown not counted, with its reason, and the History still passes, since the node
-  signed none of the carriage (§5.2, §12);
+  signed none of the carriage (§5.2, §12); one over no checkpoint of the card is not one the
+  History carries, so "witness named, no receipt yet" still shows;
 - a Detailed History, witness named, no receipt yet;
 - models 1, 5 and 9 under `/3`, the total withheld (§6.2 item 6, as under `/2`);
 - a `/2` definition's own member named `witness_named`, declared: `/2` reserves no such name;

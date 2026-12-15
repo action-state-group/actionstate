@@ -919,7 +919,7 @@ shown where the History carries no receipt, or none.
 | `v3-no-witness` | accepted: no witness named, no receipt; shows "no witness named" |
 | `v3-receipt-not-counted` | accepted: witness named; one receipt, not counted (witness key not configured); no line |
 | `v3-receipt-beside` | accepted: the reply of `v3-witness-named-no-receipt` with one receipt beside it; 1 counted; no line |
-| `v3-receipt-beside-not-covering` | accepted: a receipt beside the envelope over a checkpoint the card does not hold, shown not counted |
+| `v3-receipt-beside-not-covering` | accepted: a receipt beside the envelope over a checkpoint the card does not hold, shown not counted; the History carries none, so "witness named, no receipt yet" shows |
 | `v3-receipt-beside-bad-signature` | accepted: a receipt beside the envelope whose signature does not verify, shown not counted |
 | `v3-receipts-repeated` | accepted: one receipt beside the envelope twice and a card receipt again beside it; each counts once, 3 counted, 1 not counted |
 | `v3-detailed-witness-named` | accepted: a Detailed History, witness named, no receipt; shows "witness named, no receipt yet" |

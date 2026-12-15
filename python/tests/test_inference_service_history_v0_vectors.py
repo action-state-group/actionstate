@@ -275,7 +275,7 @@ def witness_shown(case: dict, env: dict) -> dict:
             else:
                 not_counted.append({"checkpoint": at, "reason": "witness key not configured"})
     named = env["artifact"].get("witness_named")
-    carried = bool(env["beside"]) or any(h["receipts"] for h in history)
+    carried = any(r.get("checkpoint") in cps for r in env["beside"]) or any(h["receipts"] for h in history)
     shown["witness_named"] = named
     shown["no_receipt"] = None if carried else WITNESS_PENDING if named is True else NO_WITNESS
     return shown

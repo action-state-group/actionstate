@@ -171,7 +171,7 @@ def cases() -> list[dict]:
     history_case("v3-receipt-beside-not-covering", "A receipt beside the envelope over a checkpoint the "
                  "card does not hold: shown not counted, and the History still accepted", ["§5.2", "§9.7", "§12"],
                  "constructed: v3-receipt-beside with the receipt over checkpoint 4, past the anchor",
-                 wrong, witness(named=True, counted=0, not_counted=[None], carried=True))
+                 wrong, witness(named=True, counted=0, not_counted=[None], carried=False))
     forged = copy.deepcopy(pending)
     forged["witness_receipts"] = [dict(receipt(3), sig="00" * 64)]
     history_case("v3-receipt-beside-bad-signature", "A receipt beside the envelope whose signature does "

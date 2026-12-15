@@ -93,7 +93,9 @@ def test_each_line_is_the_packs_string():
             shown[c["id"]] = PACK["strings"][key]
     assert shown == {"v3-witness-named-no-receipt": "witness named, no receipt yet",
                      "v3-no-witness": "no witness named",
-                     "v3-detailed-witness-named": "witness named, no receipt yet"}
+                     "v3-detailed-witness-named": "witness named, no receipt yet",
+                     # a receipt over no checkpoint of the card is not one the History carries
+                     "v3-receipt-beside-not-covering": "witness named, no receipt yet"}
     assert "card.witness_pending" not in PACK_2["strings"]
 
 
