@@ -193,6 +193,12 @@ def per_buyer_terms(t: OfferTerms, r: BuyerRecord, sealed_digest: str | None, ma
     return dict(t.per_buyer[r.kind])
 
 
+def per_buyer_needs_owner(t: OfferTerms) -> bool:
+    """Whether offering the per-buyer terms needs the owner's yes: they are standing approval only in a file with
+    ``auto_agree`` (design note §3.3 step 3a); in any other file they are off-listing terms like a counter."""
+    return t.auto_agree is None
+
+
 # -- a counter ----------------------------------------------------------------------------------------------------
 
 @dataclass(frozen=True)

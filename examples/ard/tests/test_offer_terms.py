@@ -196,3 +196,7 @@ def test_the_rows_read_are_the_files_rows_in_its_order(sparrow):
 def test_per_buyer_terms_need_the_sealed_file_and_a_mandate_yes(sparrow, sealed, mandate):
     r = ot.record_of(_card(4, 3), "verified")
     assert ot.per_buyer_terms(sparrow, r, sparrow.digest if sealed == "ok" else sealed, mandate) is None
+
+
+def test_per_buyer_terms_are_standing_approval_only_in_a_file_with_auto_agree(summit, sparrow):
+    assert not ot.per_buyer_needs_owner(summit) and ot.per_buyer_needs_owner(sparrow)

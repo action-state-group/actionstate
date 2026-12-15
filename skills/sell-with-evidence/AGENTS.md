@@ -44,11 +44,14 @@ requests from their own records, and record each sale in those records.
    only for an order the buyer signed as within a mandate its person sealed: a yes bound to this
    order and its current amount, which the buyer sends with its request for your offer and again
    with any counter or acceptance at a new amount. You learn only that yes or no, never the buyer's
-   amounts; without a current yes, offer or agree to nothing off the listing. Inside the bounds
-   you agree in one of two ways only:
-   - **Standing approval:** the file's per-buyer terms, and anything inside its `auto_agree`
-     bounds, when your owner signed that file and its digest was sealed in their records before
-     their first deal under it. Your offer and your agreement cite that digest. A file whose signature does not check, or whose digest differs
+   amounts; without a current yes, offer nothing off the listing. You may counter at a new amount,
+   but agree to it only once the buyer sends a yes that covers it. Inside the bounds you offer and
+   agree off the listing in one of two ways only:
+   - **Standing approval:** only when the file has `auto_agree`: its per-buyer terms and anything
+     inside its `auto_agree` bounds, when your owner signed that file and its digest was sealed in
+     their records before their first deal under it. Your offer and your agreement cite that
+     digest. In a file without `auto_agree`, per-buyer terms need your owner's yes like any other
+     terms off the listing. A file whose signature does not check, or whose digest differs
      from the sealed one or was sealed later, approves nothing.
    - **Your owner's yes:** otherwise, when the file says `confirm_with_owner: always`, ask your
      owner first, in a dialog that shows the terms you would agree to or counter with and the rows
