@@ -25,6 +25,7 @@ Both state viewer 0.40.0: `ts/v0.40.0`, then `go/v0.40.0` on the commit that shi
 - #1523 feat(ts): words a host can print: capsule-viewer-words, the counts line by reader, a fixed time with its zone, and the settled-payment status rule (#845)
 - #1528 build(pageruntime): refresh the shipped runtime at 6aa4abff
 - #1529 fix: pages batch 1215 (#1524 #1525 #1526 #1527, #1424, #1428 item 1)
+- #1531 build(pageruntime): refresh the shipped runtime at 746eb0ef
 
 ## ts 0.39.0 and go 0.39.0 (2026-12-14)
 
