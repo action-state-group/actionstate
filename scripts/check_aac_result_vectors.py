@@ -138,14 +138,21 @@ def main(argv):
     for name, own in producers().items():
         print(f"{name}:")
         for rel in PRODUCED[name]:
-            errors = [e.message[:120] for doc in documents(ROOT / rel) for e in head.iter_errors(doc)]
+            found = [e for doc in documents(ROOT / rel) for e in head.iter_errors(doc)]
             known = rel in KNOWN_PRODUCED_DRIFT[name]
-            state = ("valid under AAC head" if not errors else
-                     ("INVALID (known, " + ISSUE + "): " if known else "INVALID: ") + errors[0])
-            if known and not errors:
+            # A listed output may fail only the one rule it is listed for: an empty `evidence` list.
+            expected = [e for e in found if known and e.validator == "minItems" and list(e.absolute_path)[-1:] == ["evidence"]]
+            other = [e for e in found if e not in expected]
+            if other:
+                state = "INVALID: " + other[0].message[:120]
+            elif expected:
+                state = f"known: an empty `evidence` list, owned by {ISSUE}"
+            elif known:
                 state = "STALE: valid under AAC head now, remove it from KNOWN_PRODUCED_DRIFT"
+            else:
+                state = "valid under AAC head"
             print(f"  produced {rel}: {state}")
-            failed += bool(errors) != known
+            failed += bool(other) or (known and not expected)
         disagree = set()
         for path in vectors:
             doc = json.loads(path.read_text(encoding="utf-8"))

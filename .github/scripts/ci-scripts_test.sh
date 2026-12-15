@@ -227,6 +227,8 @@ prepush_plan "pre-push: a ci.yml change alone runs the AAC vectors, as ci.yml's 
   "AAC vectors|AAC Result vectors|CI scripts tests" .github/workflows/ci.yml
 prepush_plan "pre-push: the Result producer check alone runs only that step and the CI scripts tests (evidencebook#1295)" \
   "AAC Result vectors|CI scripts tests" scripts/check_aac_result_vectors.py
+prepush_plan "pre-push: the referee's judge Results run the engine check and the Result producer check" \
+  "engine check|AAC Result vectors" vectors/engine/referee/v0/judge-results.json
 prepush_plan "pre-push: an engine Result fixture runs the Result producer check and the engine check" \
   "engine check|AAC Result vectors" engine/python/tests/fixtures/evidence-result/coverage-report-result.json
 prepush_plan "pre-push: a testdata change runs the AAC vectors" \
