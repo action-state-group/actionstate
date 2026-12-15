@@ -217,8 +217,8 @@ prepush_plan "pre-push: the presentation fixtures run the deal browser tests (ev
 prepush_plan "pre-push: a change that only reaches internal/deal does not run it" \
   "$cc|capsulectl tests" capsulectl/internal/packfile/packfile.go
 prepush_plan "pre-push: capsulectl's go.mod runs the module checks and the deal browser tests (the viewer pin)" \
-  "$cc|deal browser tests" capsulectl/go.mod
-prepush_plan "pre-push: capsulectl's go.sum runs the deal browser tests" "$cc|deal browser tests" capsulectl/go.sum
+  "$cc|deal browser tests|AAC Result vectors" capsulectl/go.mod
+prepush_plan "pre-push: capsulectl's go.sum runs the deal browser tests and the Result vectors of its pinned AAC" "$cc|deal browser tests|AAC Result vectors" capsulectl/go.sum
 prepush_plan "pre-push: a change to capsulectl/cmd alone runs it once, with no extra plain step (evidencebook#1677)" \
   "$cc|capsulectl tests" capsulectl/cmd/help_groups_test.go
 prepush_plan "pre-push: a deal or book change also runs capsulectl/cmd's plain tests (evidencebook#1677)" \

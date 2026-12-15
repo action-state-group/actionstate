@@ -76,7 +76,7 @@ jobs:
           # checks against AAC's head (report/, engine/, the judge's vectors and the deal package;
           # evidencebook#1295), which `root` leaves out because they have their own workflows.
           aac=$root
-          if matched -E '^(report/|engine/|vectors/|judge/|scripts/check_aac_result_vectors\.py$|capsulectl/internal/deal/|capsulectl/go\.(mod|sum)$)'; then
+          if matched -E '^(report/|engine/|vectors/|judge/|scripts/check_aac_result_vectors\.py$|capsulectl/internal/(book|deal)/|capsulectl/go\.(mod|sum)$)'; then
             aac=true
           fi
           goose=false
@@ -428,7 +428,8 @@ jobs:
     # builds; the runner prints PASS, FAIL or SKIP per set and exits nonzero on any FAIL. The same checkout then
     # runs AAC's Result vectors against the company's Result producers (evidencebook#1295): the engine's and the
     # judge's Result validators and committed Results (scripts/check_aac_result_vectors.py), and report/'s pinned
-    # evidenceresult over every positive and negative (report/aac_result_vectors_test.go).
+    # evidenceresult over every positive and negative (report/aac_result_vectors_test.go), and the same over
+    # capsulectl's pin (capsulectl/internal/book/aac_result_vectors_test.go), whose gate the book and the deal share.
     name: AAC vectors (agent-action-capsule's runner, and the company's Result producers)
     needs: [changes]
     if: needs.changes.outputs.aac == 'true'
@@ -486,6 +487,19 @@ jobs:
           go test -count=1 -run TestAACHeadResultVectors -v . | tee "$RUNNER_TEMP/aac-report.txt"
           # A skipped test is not a pass: AAC_DIR is set, so it must have run.
           grep -q -- '--- PASS: TestAACHeadResultVectors' "$RUNNER_TEMP/aac-report.txt"
+      - name: Set up Go for capsulectl/
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: evidencebook/capsulectl/go.mod
+          cache-dependency-path: evidencebook/capsulectl/go.sum
+      - name: capsulectl's pinned evidenceresult (the book's and the deal's Result gate) over AAC's Result vectors
+        working-directory: evidencebook/capsulectl
+        env:
+          AAC_DIR: ${{ github.workspace }}/agent-action-capsule
+        run: |
+          set -o pipefail
+          go test -count=1 -run TestAACHeadResultVectors -v ./internal/book | tee "$RUNNER_TEMP/aac-capsulectl.txt"
+          grep -q -- '--- PASS: TestAACHeadResultVectors' "$RUNNER_TEMP/aac-capsulectl.txt"
 
   personal-history:
     name: Personal-agent History vectors (reproduce the responder run, then the corpus test)
