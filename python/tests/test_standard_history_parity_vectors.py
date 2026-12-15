@@ -28,10 +28,24 @@ def run(mod, i: dict, derivation: str):
         return ("error", str(e))
 
 
+# standard_history/6 (SH §15) is this copy's alone: agent-action-capsule#992 teaches it to that
+# repository's Go and TS readers, not to its Python copy, which this step retires. Every other name
+# must still match, and a /6 name appearing there fails this test, so the list is dropped then.
+ONLY_HERE = {"standard_history/6", "DERIVATION_6", "COUNTS_ALL", "DELIVERY_PARTS", "RETURN_CONDITIONS",
+             "RETURN_PARTS", "RETURN_SIDES", "ROW_KINDS", "ROW_MEMBERS_6", "STATED_BY", "STATED_BY_STATUS"}
+
+
+def _shared(names) -> list:
+    return [n for n in names if n not in ONLY_HERE]
+
+
 def test_the_names_match() -> None:
-    assert ours.PROPERTIES == aac.PROPERTIES and ours.DERIVATIONS == aac.DERIVATIONS
-    assert ours.__all__ == aac.__all__
-    assert sorted(n for n in dir(aac) if not n.startswith("_")) == sorted(n for n in dir(ours) if not n.startswith("_"))
+    assert ours.PROPERTIES == aac.PROPERTIES and _shared(ours.DERIVATIONS) == list(aac.DERIVATIONS)
+    assert _shared(ours.__all__) == list(aac.__all__)
+    theirs = sorted(n for n in dir(aac) if not n.startswith("_"))
+    assert not ONLY_HERE & set(theirs) and not ONLY_HERE & set(aac.DERIVATIONS)
+    assert theirs == sorted(_shared(n for n in dir(ours) if not n.startswith("_")))
+    assert ONLY_HERE <= set(dir(ours)) | set(ours.DERIVATIONS)
 
 
 @pytest.mark.parametrize("f,c", CASES, ids=[f"{f}/{c['id']}" for f, c in CASES])
