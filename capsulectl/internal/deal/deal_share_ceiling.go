@@ -84,12 +84,13 @@ func amountIn(currency string, minor int64) dealAmount {
 }
 
 // dealCeilings are the bounds the user wrote, each in the currency its own
-// step was written in: the step's asked currency, else the one before it
-// (the deal's opening, to begin with).
+// step was written in: the step's asked currency, else the currency the
+// user's limits were in at that point (a held change of currency changes
+// nothing until confirmed, so a note after it is still read in the old one).
 func dealCeilings(events []sealedEvent) []dealCeiling {
 	var out []dealCeiling
-	currency := dealCurrency(events)
-	for _, se := range events {
+	opening := dealCurrency(events)
+	for i, se := range events {
 		e := se.Event
 		var intents []dealIntent
 		if e.Open != nil {
@@ -98,13 +99,22 @@ func dealCeilings(events []sealedEvent) []dealCeiling {
 		if e.Intent != nil {
 			intents = append(intents, *e.Intent)
 		}
-		for _, i := range intents {
-			currency = cli.FirstNonEmpty(i.Asked.Currency, currency)
-			if i.MaxTotalMinor != nil {
-				out = append(out, dealCeiling{*i.MaxTotalMinor, currency, false})
+		if len(intents) == 0 {
+			continue
+		}
+		inForce := opening
+		if i > 0 {
+			if st, err := foldDeal(events[:i]); err == nil {
+				inForce = st.boundCurrency()
 			}
-			if i.MinTotalMinor != nil {
-				out = append(out, dealCeiling{*i.MinTotalMinor, currency, true})
+		}
+		for _, in := range intents {
+			currency := cli.FirstNonEmpty(in.Asked.Currency, inForce)
+			if in.MaxTotalMinor != nil {
+				out = append(out, dealCeiling{*in.MaxTotalMinor, currency, false})
+			}
+			if in.MinTotalMinor != nil {
+				out = append(out, dealCeiling{*in.MinTotalMinor, currency, true})
 			}
 		}
 	}

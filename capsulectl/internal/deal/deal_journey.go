@@ -552,7 +552,7 @@ func dealJourney(events []sealedEvent, w cli.Wording) []dealJourneyStep {
 			if err != nil {
 				continue
 			}
-			m, err := intentMove(state, *e.Intent)
+			m, err := intentMove(state, gatedNote(*e.Intent, e.Journey))
 			if err != nil {
 				continue
 			}

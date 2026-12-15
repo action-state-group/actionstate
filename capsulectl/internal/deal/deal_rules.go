@@ -1286,7 +1286,18 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 					// A held change of currency applies whole: the note's own
 					// asked terms, then the bounds the user gave in them.
 					if note, ok := proposingNote(events, e.Approval.Check); ok && currencyChange(s.limits(), note) {
-						s.intent.Asked = overlayTerms(s.intent.Asked, note.Asked)
+						// The note applies whole, as it would have unheld (a
+						// switch of merchant, a pick); the amounts of the ask
+						// it does not restate were in the old currency and are
+						// dropped, the bounds follow below from the answer.
+						note.currencyGate = false
+						s.foldIntentJourney(note)
+						if note.Asked.PriceMinor == nil {
+							s.intent.Asked.PriceMinor = nil
+						}
+						if note.Asked.DepositMinor == nil {
+							s.intent.Asked.DepositMinor = nil
+						}
 					}
 					s.intent.MaxTotalMinor = e.Approval.Limits.New.MaxTotalMinor
 					s.intent.MinTotalMinor = e.Approval.Limits.New.MinTotalMinor

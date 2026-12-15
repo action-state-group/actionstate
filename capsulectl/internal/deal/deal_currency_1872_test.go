@@ -225,3 +225,50 @@ func TestACurrencyChangeIsConfirmedThroughTheCLI(t *testing.T) {
 	assert.Equal(t, "KWD", state.boundCurrency())
 	assert.EqualValues(t, 1500, *state.intent.MaxTotalMinor)
 }
+
+// A held change of currency changes nothing until confirmed, so a later note
+// that names no currency is a bound in the currency in force, and a shown
+// amount of the unconfirmed currency exempts nothing of it.
+func TestAHeldCurrencyDoesNotMoveLaterBounds(t *testing.T) {
+	shown, usd := int64(1234), int64(2000)
+	events := []sealedEvent{{CapsuleID: "open", Event: dealEvent{Kind: "open", Open: &dealOpen{
+		Intent: dealIntent{PartyRole: dealRoleBuyer, MaxTotalMinor: &usd, Asked: dealTerms{Currency: "USD"}},
+		Terms:  dealTerms{Currency: "KRW", PriceMinor: &shown}}}}}
+	events = append(events, currencyNote("n1", dealJourneyVersion, "KRW", nil))
+	events = append(events, sealedEvent{CapsuleID: "n2", Event: dealEvent{Kind: "intent", Journey: dealJourneyVersion, Intent: &dealIntent{Verbatim: "1234", MaxTotalMinor: &shown}}})
+	var got []dealCeiling
+	for _, c := range dealCeilings(events) {
+		if c.minor == 1234 {
+			got = append(got, c)
+		}
+	}
+	require.Len(t, got, 1)
+	assert.Equal(t, "USD", got[0].currency, "the held KRW is not in force yet")
+	assert.ErrorContains(t, dealCeilingGate([]byte("my limit is $12.34"), events, dealprofile.AudienceCounterparty), "spending limit")
+}
+
+// Confirming the held note applies it whole: its own terms replace the ask,
+// and an amount of the old ask the note does not restate is dropped rather
+// than read in the new currency.
+func TestConfirmingAHeldCurrencyAppliesTheNoteWhole(t *testing.T) {
+	price := int64(1000)
+	events := krwCeilingDeal(1500)
+	events[0].Event.Open.Intent.Asked = dealTerms{Item: "sticker", PriceMinor: &price, Currency: "KRW"}
+	events = append(events, currencyNote("n1", dealJourneyVersion, "KWD", minorPtr(1500)))
+	confirm := &dealApproval{Check: "n1", Choice: "confirm_limits", Said: "yes"}
+	require.NoError(t, judgeLimitsConfirmation(events, 1, confirm))
+	events = append(events, sealedEvent{CapsuleID: "a1", Event: dealEvent{Kind: "approval", Approval: confirm}})
+	state, err := foldDeal(events)
+	require.NoError(t, err)
+	assert.Equal(t, "KWD", state.intent.Asked.Currency)
+	assert.Nil(t, state.intent.Asked.PriceMinor, "1000 was a price in KRW")
+	assert.Equal(t, "sticker", state.intent.Asked.Item)
+}
+
+// A raise of a limit is said in the currency the limit is in, not the deal's.
+func TestALimitRaiseIsSaidInTheLimitsCurrency(t *testing.T) {
+	f, p := int64(1500), int64(2000)
+	card := intentAsk(cli.BuiltinWording(), dealLimitSet{MaxTotalMinor: &f, Currency: "KWD"}, dealLimitSet{MaxTotalMinor: &p, Currency: "KWD"}, "KRW")
+	assert.Contains(t, card.Say, "1.500 KWD")
+	assert.Contains(t, card.Say, "2 KWD")
+}

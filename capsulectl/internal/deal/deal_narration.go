@@ -186,11 +186,12 @@ func intentAsk(w cli.Wording, inForce, proposed dealLimitSet, currency string) c
 		bound("limit", inForce.MaxTotalMinor, proposed.MaxTotalMinor)
 		bound("lowest price", inForce.MinTotalMinor, proposed.MinTotalMinor)
 	} else {
+		// The bounds are in their own currency, not the deal's.
 		if p, f := proposed.MaxTotalMinor, inForce.MaxTotalMinor; p != nil && f != nil && *p > *f {
-			changes = append(changes, w.Line("card.change.limit", cli.V{"from": spokenMoney(*f, currency), "to": spokenMoney(*p, currency)}))
+			changes = append(changes, w.Line("card.change.limit", cli.V{"from": spokenMoney(*f, from), "to": spokenMoney(*p, from)}))
 		}
 		if p, f := proposed.MinTotalMinor, inForce.MinTotalMinor; p != nil && f != nil && *p < *f {
-			changes = append(changes, w.Line("card.change.floor", cli.V{"from": spokenMoney(*f, currency), "to": spokenMoney(*p, currency)}))
+			changes = append(changes, w.Line("card.change.floor", cli.V{"from": spokenMoney(*f, from), "to": spokenMoney(*p, from)}))
 		}
 	}
 	if actions := newlyAllowed(w, inForce, proposed); len(actions) > 0 {
