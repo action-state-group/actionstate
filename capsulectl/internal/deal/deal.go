@@ -1747,7 +1747,7 @@ func dealNoteCommand() *cobra.Command {
 				}
 				markNamedItem(ev.Intent, &state) // before the move: a recorded place is the pick
 				if gated := gatedNote(*ev.Intent, dealJourneyVersion); currencyChange(state.limits(), gated) && !currencyOnly(gated) {
-					return cli.InputError("this note changes the currency while a limit or floor stands, and says more: say the new currency and its limit or floor alone in one note (the user confirms it), and the rest in another")
+					return cli.InputError("this note changes the currency while a limit or floor stands, and says more: say the new currency and its limit or floor alone in one note first and have the user confirm it, then the rest in another: a price or an item said before that is read in the old currency")
 				}
 				move, err := intentMove(state, gatedNote(*ev.Intent, dealJourneyVersion))
 				if err != nil {
@@ -1974,6 +1974,11 @@ func dealNoteCommand() *cobra.Command {
 					out["next"] = "this note asks for a higher limit or a new action: it is recorded as a proposal and not applied. " +
 						"Ask the user; only on their explicit yes, seal deal note --kind approval --check " + se.CapsuleID +
 						" --choice confirm_limits --said \"<their words>\""
+					if missing := currencyAmountMissing(state.limits(), proposed); missing != "" {
+						out["next"] = "this note changes the currency of the user's " + missing + " and gives no amount in it: it is recorded as a proposal and not applied, " +
+							"and confirm_limits is refused until the amount is in a note. Ask the user what it is in " + proposed.Currency +
+							", seal their answer as an intent note with asked.currency and the bound, then confirm that note (deal note --kind approval --check <that note> --choice confirm_limits --said \"<their words>\")"
+					}
 				}
 			case "acceptance":
 				out["accepts"] = ev.Acceptance.Offer
@@ -2208,7 +2213,7 @@ func judgeLimitsConfirmation(events []sealedEvent, i int, a *dealApproval) error
 		// The old amounts are never the new ones: the user gives each bound
 		// again in the new currency, in a note, before this can confirm.
 		if cur.MaxTotalMinor != nil && proposed.MaxTotalMinor == nil {
-			return cli.InputError("the user's limit was " + boundSaid(*cur.MaxTotalMinor, cur.Currency) + ", in another currency than " + proposed.Currency +
+			return cli.InputError("the user's limit was " + boundSaid(cli.BuiltinWording(), *cur.MaxTotalMinor, cur.Currency) + ", in another currency than " + proposed.Currency +
 				": ask what it is in " + proposed.Currency + ", seal their answer as an intent note with asked.currency and max_total_minor, then confirm that note")
 		}
 		if cur.MinTotalMinor != nil && proposed.MinTotalMinor == nil {

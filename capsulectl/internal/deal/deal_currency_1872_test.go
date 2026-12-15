@@ -53,6 +53,8 @@ func TestANoteChangingTheCurrencyWaitsForConfirmation(t *testing.T) {
 			assert.Contains(t, card.Say, tc.wantBefore)
 			assert.Contains(t, card.Say, tc.to)
 			assert.NotContains(t, card.Say, "raise your limit")
+			assert.Contains(t, card.Say, "What is it in "+tc.to+"?", "a question of its own, not inside the changes sentence")
+			assert.NotContains(t, card.Say, "?.")
 
 			// Confirming it before the user gives the limit in the new currency is refused.
 			events[1].Event.Intent.Why = ""
@@ -208,6 +210,8 @@ func TestACurrencyChangeIsConfirmedThroughTheCLI(t *testing.T) {
 		"recourse":{"rail":"card","refundable":true}}`)
 	note := dealRun(t, "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"make it dinars","asked":{"currency":"KWD"}}`))
 	assert.NotNil(t, note["proposed"], "a change of currency while a limit stands is a proposal")
+	assert.Contains(t, note["next"], "gives no amount in it", "the agent is told to ask for the amount, not to confirm")
+	assert.NotContains(t, note["next"], "higher limit")
 
 	state, err := foldDeal(chainSteps(t, id))
 	require.NoError(t, err)
@@ -289,7 +293,8 @@ func TestACurrencyChangeWithOtherChangesIsRefused(t *testing.T) {
 		"recourse":{"rail":"card","refundable":true}}`)
 	_, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"a fox sticker, in dinars","asked":{"item":"fox sticker","currency":"KWD"}}`))
 	require.Error(t, err)
-	assert.Contains(t, cli.SafeError(err), "in one note")
+	assert.Contains(t, cli.SafeError(err), "in one note first")
+	assert.Contains(t, cli.SafeError(err), "read in the old currency")
 }
 
 // A raise of a limit is said in the currency the limit is in, not the deal's.
@@ -306,7 +311,9 @@ func TestTheCardShowsAFirstStatedCurrencyOfALimit(t *testing.T) {
 	f := int64(1500)
 	card := intentAsk(cli.BuiltinWording(), dealLimitSet{MaxTotalMinor: &f}, dealLimitSet{MaxTotalMinor: &f, Currency: "KWD"}, "KWD")
 	assert.Contains(t, card.Say, "1.500 KWD")
-	assert.Contains(t, card.Say, "from 1500 (no currency was named)", "the old amount is not given a scale")
+	assert.Contains(t, card.Say, "from 1500 (no currency was named) to 1.500 KWD", "the old amount is not given a scale")
+	asked := intentAsk(cli.BuiltinWording(), dealLimitSet{MaxTotalMinor: &f}, dealLimitSet{Currency: "KWD"}, "KWD")
+	assert.Contains(t, asked.Say, "Your limit was 1500 (no currency was named). What is it in KWD?")
 	assert.NotContains(t, card.Say, "what you asked me to do")
 }
 

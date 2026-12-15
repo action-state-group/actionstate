@@ -114,14 +114,11 @@ func approvalNarration(w cli.Wording, a dealApproval, events []sealedEvent, stat
 	}
 }
 
-// confirmedLimitsLine says what a confirmed change of limits changed: the
-// money limit and the lowest price only when they moved, and each action now
-// allowed that was not (evidencebook#1068).
 // boundSaid is a limit or floor in the currency it is in; one whose currency
 // was never named is the bare number, as no scale can be read into it.
-func boundSaid(v int64, currency string) string {
+func boundSaid(w cli.Wording, v int64, currency string) string {
 	if currency == "" {
-		return strconv.FormatInt(v, 10) + " (no currency was named)"
+		return w.Line("card.money.unnamed", cli.V{"amount": strconv.FormatInt(v, 10)})
 	}
 	return spokenMoney(v, currency)
 }
@@ -135,6 +132,9 @@ func snapshotCurrency(snap *dealSnapshot, dealCur string) string {
 	return dealCur
 }
 
+// confirmedLimitsLine says what a confirmed change of limits changed: the
+// money limit and the lowest price only when they moved, and each action now
+// allowed that was not (evidencebook#1068).
 func confirmedLimitsLine(w cli.Wording, l *dealLimits, before, currency string) cli.Narration {
 	var lines []string
 	// An amount in another currency is a change whatever its integer.
@@ -178,7 +178,7 @@ func newlyAllowed(w cli.Wording, before, after dealLimitSet) []string {
 func intentAsk(w cli.Wording, inForce, proposed dealLimitSet, currency string) cli.Narration {
 	// Every change the note asks for is on the card: confirming it applies
 	// them all.
-	var changes []string
+	var changes, asks []string
 	// The limits' own currencies: the deal's is no stand-in for a limit whose
 	// currency was never stated, when the proposal states one.
 	from, to := inForce.Currency, proposed.Currency
@@ -190,14 +190,14 @@ func intentAsk(w cli.Wording, inForce, proposed dealLimitSet, currency string) c
 		// did not give again is asked for, never carried over (#1872).
 		// A limit whose currency was never named is said as the bare number:
 		// no scale can be read into it.
-		was := func(v int64) string { return boundSaid(v, from) }
+		was := func(v int64) string { return boundSaid(w, v, from) }
 		bound := func(what string, f, p *int64) {
 			switch {
 			case f == nil:
 			case p != nil:
 				changes = append(changes, w.Line("card.change.currency", cli.V{"what": what, "from": was(*f), "to": spokenMoney(*p, to)}))
 			default:
-				changes = append(changes, w.Line("card.change.currency_ask", cli.V{"what": what, "currency": to, "from": was(*f)}))
+				asks = append(asks, w.Line("card.change.currency_ask", cli.V{"what": what, "currency": to, "from": was(*f)}))
 			}
 		}
 		bound("limit", inForce.MaxTotalMinor, proposed.MaxTotalMinor)
@@ -235,12 +235,18 @@ func intentAsk(w cli.Wording, inForce, proposed dealLimitSet, currency string) c
 			changes = append(changes, w.Line("card.change.tell_less", cli.V{"what": listWords(dropped, "and")}))
 		}
 	}
-	if len(changes) == 0 {
+	if len(changes) == 0 && len(asks) == 0 {
 		// More than the limits in force, in no way named above (what the
 		// buyer is told, say).
 		changes = append(changes, w.Line("card.change.other", nil))
 	}
-	question := w.Line("card.question.changes", cli.V{"changes": capitalize(listWords(changes, "and"))})
+	// An amount the note did not give again is a question of its own, outside
+	// the "{changes}?" sentence.
+	var parts []string
+	if len(changes) > 0 {
+		parts = append(parts, w.Line("card.question.changes", cli.V{"changes": capitalize(listWords(changes, "and"))}))
+	}
+	question := strings.Join(append(parts, asks...), " ")
 	ask := cli.Ask{Tag: w.Line("card.tag.ask", nil), Question: question, Reply: "words", HoldSay: w.Line("say.approval.limit_hold", nil),
 		Options: []cli.AskOption{{Label: w.Line("card.button.hold", nil), Choice: "hold"}}}
 	return cli.Narration{Voice: cli.VoiceAsk, Ask: &ask, Say: cli.AskText(w, ask)}

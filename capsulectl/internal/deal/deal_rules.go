@@ -619,6 +619,18 @@ func currencyChange(cur dealLimitSet, note dealIntent) bool {
 		note.Asked.Currency != "" && !strings.EqualFold(note.Asked.Currency, cur.Currency)
 }
 
+// currencyAmountMissing names the bound ("limit", "lowest price") a note that
+// changes the currency leaves without an amount in the new one, "" when none.
+func currencyAmountMissing(cur, proposed dealLimitSet) string {
+	switch {
+	case cur.MaxTotalMinor != nil && proposed.MaxTotalMinor == nil && !strings.EqualFold(cur.Currency, proposed.Currency):
+		return "limit"
+	case cur.MinTotalMinor != nil && proposed.MinTotalMinor == nil && !strings.EqualFold(cur.Currency, proposed.Currency):
+		return "lowest price"
+	}
+	return ""
+}
+
 // currencyOnly is whether a note says nothing but a currency, its bounds and
 // the user's words: a note that also switches the merchant, picks an item,
 // changes the ask, the actions or the delegation cannot wait whole for a
