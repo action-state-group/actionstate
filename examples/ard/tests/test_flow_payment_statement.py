@@ -67,6 +67,21 @@ def test_the_payee_leg_names_the_payment_as_the_buyers_leg_does(tmp_path, ref_ty
     assert [c[1] for c in a.party.calls if c[0] == "received_leg"] == [ref_type]
 
 
+def test_a_payer_leg_that_cannot_be_read_seals_nothing_and_the_retry_keeps_its_type(tmp_path, monkeypatch):
+    a = _agent(tmp_path, "kestrel", True)
+    real = pt.payment_ref_type
+
+    def fails(leg):
+        raise OSError("read failed")
+    monkeypatch.setattr(pt, "payment_ref_type", fails)
+    with pytest.raises(OSError):
+        _run(a, tmp_path, "acp.order_id")
+    assert not any(c[0] == "received_leg" for c in a.party.calls)
+    monkeypatch.setattr(pt, "payment_ref_type", real)
+    _run(a, tmp_path, "acp.order_id")
+    assert [c[1] for c in a.party.calls if c[0] == "received_leg"] == ["acp.order_id"]
+
+
 def test_a_seller_whose_delivery_record_states_its_row_says_only_the_payment_met(tmp_path):
     a = _agent(tmp_path, "kestrel", True)
     assert _run(a, tmp_path) == [{pt.PAID: "met"}]  # the delivery row keeps the one statement, in its own record

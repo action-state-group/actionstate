@@ -144,7 +144,9 @@ def test_the_payer_legs_reference_type_is_read_from_its_file(tmp_path):
     leg.write_text(json.dumps({"settlement": {"payment_ref": {"type": "acp.order_id", "value": "r"}}}))
     assert pt.payment_ref_type(leg) == "acp.order_id"
     leg.write_text("{}")
-    assert pt.payment_ref_type(leg) == "ln.payment_hash" == pt.payment_ref_type(tmp_path / "gone.json")
+    assert pt.payment_ref_type(leg) == "ln.payment_hash"
+    with pytest.raises(OSError):  # never a guess for a file that was not read
+        pt.payment_ref_type(tmp_path / "gone.json")
 
 
 def test_the_binding_is_written_once_for_the_buyer_only(tmp_path):

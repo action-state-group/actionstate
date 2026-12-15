@@ -685,11 +685,9 @@ _SETTLE_TAKES_RAIL: dict[str, bool] = {}
 
 
 def payment_ref_type(leg: str | Path) -> str:
-    """The reference type of the sealed payer leg file ``leg``; ``ln.payment_hash`` when it states none."""
-    try:
-        todo = [json.loads(Path(leg).read_text())]
-    except (OSError, ValueError):
-        todo = []
+    """The reference type of the sealed payer leg file ``leg``; ``ln.payment_hash`` when it states none. A file that
+    cannot be read raises, so the payee leg is not sealed under a guess and the step is tried again."""
+    todo = [json.loads(Path(leg).read_text())]
     while todo:
         o = todo.pop()
         if isinstance(o, dict):
