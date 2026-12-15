@@ -18,7 +18,7 @@ A set has an integer version `release_set`, its `components`, and `packs`.
 | Component | What it is |
 |---|---|
 | `capsule-cli` | the neutral core's release (`vX.Y.Z`), owned by capsule-cli |
-| `capsulectl` | the release this repository builds (`capsulectl/vX.Y.Z`) with the plugins, and the assets it ships (capsulectl, the book and deal plugins, the engine, the skill and module archives), each with its sha256: the one release a product installs. The presentation plugin (`capsulectl presentation`) is not in it: a product that builds pages takes it from the set's `capsule-cli` release, by that entry's digest |
+| `capsulectl` | the release this repository builds (`capsulectl/vX.Y.Z`) with the plugins, and the assets it ships (capsulectl, the book and deal plugins, from v0.1.15 the `capsulectl-actionstate` rules-check launcher, the engine, the skill and module archives), each with its sha256: the one release a product installs. The presentation plugin (`capsulectl presentation`) is not in it: a product that builds pages takes it from the set's `capsule-cli` release, by that entry's digest |
 | `capsule-engine` | the capsule-engine Go module the release's engine binaries are built from |
 | `capsule-viewer-go`, `capsule-viewer-ts` | the capsule-viewer Go module and the TypeScript page runtime |
 | `capsule-emit-go`, `checkpointed-local-log-go` | the Go modules the products link |
@@ -42,7 +42,7 @@ The pack digests come from the one existing catalog; the set records them only s
 the single source.
 
 A set must carry what each check needs, so a manifest cannot pass by leaving one out: every component a Go binary links names its
-exact `go_module` and `go_version`; `capsule-cli` and `capsulectl` are `release: true`, carry one version number and give an asset they both list one digest; `capsulectl` lists the core, book, deal and engine binaries for
+exact `go_module` and `go_version`; `capsule-cli` and `capsulectl` are `release: true`, carry one version number and give an asset they both list one digest; `capsulectl` lists the core, book, deal and engine binaries (and, from v0.1.15, the `capsulectl-actionstate` launcher) for
 linux-amd64, linux-arm64 and darwin-arm64, and `capsule-cli` lists the presentation plugin's for the same; `capsule-viewer-ts` names its npm package and the page script's digest
 (`dist/history-view.iife.js`). The committed manifest never has a `resolved` member; only a resolution writes one.
 
@@ -130,6 +130,15 @@ checkpointed-local-log and gate modules at their versions (the Collector's modul
 `report/go.mod` against the set. [`scripts/check-release-set.sh`](../scripts/check-release-set.sh) reads the manifest from the
 pinned set's release and runs `pins`, or with `--artifacts FILE...` runs `artifacts`: the Release set workflow runs the pins on every pull request,
 and the capsulectl release dry run and the release run both, over the built binaries and the core copied from capsule-cli.
+
+## Set 4
+
+Set 4 is capsule-cli v0.1.15 and capsulectl/v0.1.15 on capsule-viewer `go/v0.40.0` and `ts/v0.40.0`, capsule-emit commit
+`a5112f014c33`, checkpointed-local-log `go/v0.6.0` and agent-action-capsule `go/v0.28.0`: the modules capsule-cli v0.1.15 and
+capsulectl/v0.1.15 require, which the manifest check compares. capsulectl/v0.1.15 is the first release that carries the
+`capsulectl-actionstate` launcher, so from that version the check requires its three platform assets, and a set on an earlier
+capsulectl version needs none. capsule-engine and the packs are set 3's. `capsule-collector-go` is set 3's entry too, and a later
+set carries a Collector commit that moves its pins to set 4.
 
 ## Set 3
 

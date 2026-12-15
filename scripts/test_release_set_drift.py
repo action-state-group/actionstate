@@ -149,6 +149,42 @@ def test_an_invalid_manifest_is_refused(mutate, fragment):
     assert any(fragment in e for e in errs), errs
 
 
+def release_of(version: str, launcher: bool) -> dict:
+    """A set whose capsule-cli and capsulectl entries are the release of this version, with every asset the check requires
+    (and the launcher's, if asked), each a digest of its own name."""
+    d = doc()
+    ctl, cli = d["components"]["capsulectl"], d["components"]["capsule-cli"]
+    ctl["tag"], cli["tag"], cli["go_version"] = f"capsulectl/{version}", version, version
+    names = [f"{b}-{version}-{pl}" for b in rsd.CTL_BINARIES + ((rsd.LAUNCHER,) if launcher else ()) for pl in rsd.PLATFORMS]
+    ctl["assets"] = {n: hashlib.sha256(n.encode()).hexdigest() for n in names}
+    cli["assets"] = {n: hashlib.sha256(n.encode()).hexdigest()
+                     for n in (f"{b}-{version}-{pl}" for b in rsd.CLI_BINARIES for pl in rsd.PLATFORMS)}
+    return d
+
+
+def test_a_set_of_a_capsulectl_before_the_launcher_needs_no_launcher_asset():
+    """Sets 1 to 3 name capsulectl releases that never carried capsulectl-actionstate: they still pass without it."""
+    assert not rsd.ships_launcher("v0.1.14")
+    assert rsd.check_set(release_of("v0.1.14", launcher=False)) == []
+    assert rsd.check_set(doc()) == []  # set 1 as released (capsulectl v0.1.8)
+
+
+def test_a_set_of_capsulectl_v0_1_15_lists_the_launcher_for_every_platform():
+    assert all(rsd.ships_launcher(v) for v in ("v0.1.15", "v0.1.16", "v0.2.0", "v1.0.0", "v0.1.15-rc1"))
+    d = release_of("v0.1.15", launcher=True)
+    assert rsd.check_set(d) == []
+    for pl in rsd.PLATFORMS:
+        broken = copy.deepcopy(d)
+        broken["components"]["capsulectl"]["assets"].pop(f"capsulectl-actionstate-v0.1.15-{pl}")
+        errs = rsd.check_set(broken)
+        assert any(f"capsulectl: must list asset capsulectl-actionstate-v0.1.15-{pl}" in e for e in errs), errs
+
+
+def test_a_set_of_capsulectl_v0_1_15_without_any_launcher_asset_fails():
+    errs = rsd.check_set(release_of("v0.1.15", launcher=False))
+    assert [e for e in errs if "capsulectl-actionstate" in e].__len__() == len(rsd.PLATFORMS), errs
+
+
 def test_a_manifest_that_is_not_an_object_is_an_error_not_a_crash(tmp_path, capsys):
     f = tmp_path / "set.json"
     f.write_text("[]")
