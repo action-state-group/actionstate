@@ -1380,12 +1380,31 @@ jobs:
           npm ci
           npx vitest run test/standard-history-reader.test.ts test/card-registration-vectors.test.ts test/verification-states.test.ts
 
+  countersign:
+    name: Countersign extension (python/countersign, capsule-anchor#188)
+    needs: [changes]
+    if: needs.changes.outputs.root == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          # The package needs Python 3.11 or later (capsule-anchor's floor).
+          python-version: "3.12"
+      # capsule-anchor at the merge commit of its extension hook (capsule-anchor#192).
+      - name: Install capsule-anchor and the extension
+        run: python -m pip install "capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@2f98310bc3c11795ffcad516890991bc5adec914" "./python/countersign[dev]"
+      - name: The extension's tests
+        run: python -m pytest -q python/countersign/tests
+
   result:
     # One result to require in branch protection: the changes job succeeded and
     # no job failed or was cancelled (a job the changes skipped counts as passed).
     name: CI result
     if: always()
-    needs: [changes, ci-scripts, quality, unit, race, verifier-pack, release-helper, deal-profile, python-cll-interop, interop-profile, personal-history, shelf-interlock, row-status-diff, deal-v1-diff, subject-diff, goose, registry-conformance, python, company-specs]
+    needs: [changes, ci-scripts, quality, unit, race, verifier-pack, release-helper, deal-profile, python-cll-interop, interop-profile, personal-history, shelf-interlock, row-status-diff, deal-v1-diff, subject-diff, goose, registry-conformance, python, countersign, company-specs]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -1403,7 +1422,7 @@ jobs:
     # or comments on one issue. A cancelled run is not reported.
     name: report a red main or nightly run
     if: failure() && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule')
-    needs: [changes, ci-scripts, quality, unit, race, verifier-pack, release-helper, deal-profile, python-cll-interop, interop-profile, personal-history, shelf-interlock, row-status-diff, deal-v1-diff, subject-diff, goose, registry-conformance, python, company-specs]
+    needs: [changes, ci-scripts, quality, unit, race, verifier-pack, release-helper, deal-profile, python-cll-interop, interop-profile, personal-history, shelf-interlock, row-status-diff, deal-v1-diff, subject-diff, goose, registry-conformance, python, countersign, company-specs]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

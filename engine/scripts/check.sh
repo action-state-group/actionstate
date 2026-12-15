@@ -199,7 +199,7 @@ elif [[ "$(venv_version)" != 3.12 ]]; then
 fi
 py="$venv/bin/python"
 step "install (engine.yml python, packs, pack-sources; package build)"
-"$py" -m pip install -q -e "./python[dev]" "$anchor_pin" pyyaml rfc8785 build twine
+"$py" -m pip install -q -e "./python[dev]" "$anchor_pin" ../python/countersign pyyaml rfc8785 build twine
 
 # Every group below reads the checkout and writes only under its own temporary
 # or cache directory, so they run at the same time; each logs to its own file.

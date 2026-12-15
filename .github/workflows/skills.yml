@@ -15,7 +15,7 @@ name: skills
 on:
   push:
     branches: [main]
-    paths: [".github/workflows/skills.yml", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/paths-changed.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "vectors/skills/**", "docs/skills/**", "scripts/skills-check.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "capsulectl/**", "README.md", "python/examples/goose/**", ".github/workflows/hosted-sellers-deploy.yml", ".github/workflows/hosted-skew.yml"]
+    paths: [".github/workflows/skills.yml", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/paths-changed.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "vectors/skills/**", "docs/skills/**", "scripts/skills-check.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "python/countersign/**", "capsulectl/**", "README.md", "python/examples/goose/**", ".github/workflows/hosted-sellers-deploy.yml", ".github/workflows/hosted-skew.yml"]
   pull_request:
   schedule:
     - cron: "30 7 * * *"
@@ -633,7 +633,8 @@ jobs:
           [[ "$CAPSULE_ANCHOR_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::no capsule-anchor commit for this run (see the capsule-anchor job)"; exit 1; }
           python -m venv "$RUNNER_TEMP/countersigner"
           "$RUNNER_TEMP/countersigner/bin/python" -m pip install --quiet --no-cache-dir --disable-pip-version-check \
-            "capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@$CAPSULE_ANCHOR_SHA"
+            "capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@$CAPSULE_ANCHOR_SHA" \
+            "$GITHUB_WORKSPACE/python/countersign"
           # The commit pip installed, from its own record of the install (PEP 610), is the one the run resolved.
           got=$("$RUNNER_TEMP/countersigner/bin/python" -c 'import json, importlib.metadata as m
           print(json.loads(m.distribution("capsule-anchor").read_text("direct_url.json"))["vcs_info"]["commit_id"])')
