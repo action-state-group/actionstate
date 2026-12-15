@@ -131,7 +131,7 @@ step, to the demo host's tool and to the capsule host's existing command.
 | ask | 3 History cards | `ard_show_history`: each seller's shared `standard_history/5` card | `request` / `respond` over the mailbox (capsule-cli#573) |
 | verify | 3 History cards | `ard_show_history` checks each card with `verify --bundle` | `capsulectl verify --bundle` |
 | check | 4 Assess | `ard_assess` | `capsule-engine admission evaluate` |
-| ask | 5a Other terms | `ard_counter` (scenario B): the counter and the mandate yes, signed by the person's key; the seller's answer | `deal offer --counter-to`; on an answer, `deal admit` for that offer, then `deal agree` (or `deal offer decline`) |
+| ask | 5a Other terms | scenario B only: the counter and the mandate yes, signed by the person's key; the seller's answer | `deal offer --counter-to`; on an answer, `deal admit` for that offer, then `deal agree` (or `deal offer decline`) |
 | record | 5 Record the pick | `ard_pick` (it goes on to the payment of step 6) | `deal note --kind intent` |
 | check | 6 Pay | `ard_pick`: the person's approval dialog, then the demo rail (`ard_pay` only to order from the same seller again) | `deal admit` with the picked seller's `admission evaluate --admit` output, once its offer is received (once per deal: a deal agreed at step 5a already has it); then `deal check` with `"action":"pay"` and its `approval_text`, then the payment |
 | record | 6a Confirm receipt | `ard_confirm_received`: a dialog asks the person; only their yes sends their statement that they received what they paid for | `deal statement` with both rows met |
