@@ -1,0 +1,252 @@
+# SPDX-License-Identifier: Apache-2.0
+"""A seller's offer-terms file and the decisions made from it (scenario B, evidencebook#1818; design note
+``docs/skills/design/ard-buyer-seller-skills.md`` §3.3 step 3a).
+
+The file is the seller owner's own: Markdown a person reads, with exactly one fenced ``yaml`` block that this module reads.
+It says what the seller reads from a buyer's History card, the terms each kind of buyer record gets, the hard bounds the
+seller never passes, and how it agrees off its listing inside them: by standing approval (``auto_agree``, Summit) or by
+asking its owner (``confirm_with_owner: always``, Sparrow). Everything here is a pure function of the file, the buyer's
+verified card and the terms asked: no process, no file written, so each rule has a unit test.
+
+The card is ``standard_history/5`` (evidencebook spec/standard-history-v0.md §14), which carries purchases
+(``roles.bought``) and disputes decided against the holder (``disputes.raised`` and ``disputes.received``,
+``by_outcome.against``), but not purchases at list terms vs negotiated, returns or condition claims: those rows wait for
+evidencebook#1916, and this file names only what the card has.
+"""
+from __future__ import annotations
+
+import hashlib
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+import yaml
+
+#: The terms a counter may ask to change, each with the direction that favours the buyer, so a bound reads one way:
+#: ``min`` for a term the buyer wants lower (price, delivery days), ``max`` for one it wants higher (warranty days, the
+#: battery minimum, return days).
+TERMS = {"price_msat": "min", "delivery_days": "min", "warranty_days": "max", "battery_min_pct": "max",
+         "return_days": "max"}
+#: What a terms file may read from a buyer's card: the counts ``standard_history/5`` carries.
+CARD_ROWS = ("deals", "bought", "disputes_lost")
+#: The kinds of buyer record a file gives terms for. ``unavailable`` is not one: a card that could not be read or did not
+#: check gets no per-buyer terms and no agreement off the listing (decide_counter).
+RECORDS = ("no_record", "clean_record", "any_dispute_lost")
+PER_BUYER_TERMS = ("return_days", "restocking_fee_pct")
+#: What a counter can never change (design note §3.3 step 3a, "the terms it never changes").
+FIXED = ("currency", "rail", "adjudicator")
+YAML_BLOCK = re.compile(r"^```yaml\n(.*?)^```$", re.M | re.S)
+
+
+class TermsError(ValueError):
+    """A terms file this module refuses: the seller then offers its listing only."""
+
+
+@dataclass(frozen=True)
+class Bounds:
+    """One product's hard bounds: for each term, the furthest the seller goes toward the buyer."""
+    product: str
+    limits: dict[str, int]
+
+
+@dataclass(frozen=True)
+class OfferTerms:
+    seller: str
+    digest: str  # sha256 of the file's bytes: what the owner approved and what each auto-agreement cites
+    reads: tuple[str, ...]
+    per_buyer: dict[str, dict[str, int]]
+    bounds: dict[str, Bounds]
+    max_rounds: int
+    auto_agree: dict[str, int] | None  # the buyer-record conditions for standing approval; None: no standing approval
+    confirm_with_owner: bool
+    beyond_bounds: str  # "decline", or "counter" at the bound
+    never_changes: tuple[str, ...]
+
+
+def _int(v, what: str, low: int = 0) -> int:
+    if type(v) is not int or v < low:
+        raise TermsError(f"{what} must be a whole number of at least {low}")
+    return v
+
+
+def _keys(d, allowed: set[str], required: set[str], what: str) -> dict:
+    if not isinstance(d, dict):
+        raise TermsError(f"{what} must be a mapping")
+    if extra := set(d) - allowed:
+        raise TermsError(f"{what} has unknown keys: {', '.join(sorted(extra))}")
+    if missing := required - set(d):
+        raise TermsError(f"{what} is missing: {', '.join(sorted(missing))}")
+    return d
+
+
+def parse(raw: bytes, where: str = "the terms file") -> OfferTerms:
+    """The terms in ``raw`` (a file's bytes), refused unless its one ``yaml`` block has every member, no other, and each
+    of the right type."""
+    text = raw.decode("utf-8")
+    blocks = YAML_BLOCK.findall(text)
+    if len(blocks) != 1:
+        raise TermsError(f"{where}: needs exactly one ```yaml block, found {len(blocks)}")
+    try:
+        d = yaml.safe_load(blocks[0])
+    except yaml.YAMLError as exc:
+        raise TermsError(f"{where}: its yaml block does not read: {exc}") from None
+    top = {"seller", "reads_from_buyer_card", "per_buyer", "bounds", "max_rounds", "auto_agree", "confirm_with_owner",
+           "beyond_bounds", "never_changes"}
+    _keys(d, top, top - {"auto_agree"}, where)
+    if not isinstance(d["seller"], str) or not re.fullmatch(r"[a-z][a-z0-9-]*", d["seller"]):
+        raise TermsError(f"{where}: seller must be a name (a-z, 0-9, -)")
+    reads = d["reads_from_buyer_card"]
+    if not isinstance(reads, list) or not reads or any(r not in CARD_ROWS for r in reads) or len(set(reads)) != len(reads):
+        raise TermsError(f"{where}: reads_from_buyer_card lists some of {', '.join(CARD_ROWS)}, each once")
+    per_buyer = {}
+    for kind, terms in _keys(d["per_buyer"], set(RECORDS), set(RECORDS), f"{where}: per_buyer").items():
+        per_buyer[kind] = {k: _int(v, f"{where}: per_buyer.{kind}.{k}")
+                           for k, v in _keys(terms, set(PER_BUYER_TERMS), {"return_days"}, f"{where}: per_buyer.{kind}").items()}
+    bounds = {}
+    if not isinstance(d["bounds"], dict) or not d["bounds"]:
+        raise TermsError(f"{where}: bounds names at least one product")
+    for product, limits in d["bounds"].items():
+        if not isinstance(product, str) or not re.fullmatch(r"[a-z0-9-]+", product):
+            raise TermsError(f"{where}: bounds: {product!r} is not a product id")
+        _keys(limits, set(TERMS), set(), f"{where}: bounds.{product}")
+        if not limits:
+            raise TermsError(f"{where}: bounds.{product} bounds no term")
+        bounds[product] = Bounds(product, {k: _int(v, f"{where}: bounds.{product}.{k}") for k, v in limits.items()})
+    auto = d.get("auto_agree")
+    if auto is not None:
+        auto = {k: _int(v, f"{where}: auto_agree.{k}")
+                for k, v in _keys(auto, {"bought_min", "disputes_lost_max"}, {"bought_min", "disputes_lost_max"},
+                                  f"{where}: auto_agree").items()}
+        if "bought" not in reads or "disputes_lost" not in reads:
+            raise TermsError(f"{where}: auto_agree reads bought and disputes_lost, so reads_from_buyer_card lists both")
+    if d["confirm_with_owner"] not in ("always", "never"):
+        raise TermsError(f"{where}: confirm_with_owner is always or never")
+    if d["beyond_bounds"] not in ("decline", "counter"):
+        raise TermsError(f"{where}: beyond_bounds is decline or counter")
+    never = d["never_changes"]
+    if not isinstance(never, list) or set(never) != set(FIXED) or len(never) != len(FIXED):
+        raise TermsError(f"{where}: never_changes lists {', '.join(FIXED)}")
+    return OfferTerms(seller=d["seller"], digest=hashlib.sha256(raw).hexdigest(), reads=tuple(reads), per_buyer=per_buyer,
+                      bounds=bounds, max_rounds=_int(d["max_rounds"], f"{where}: max_rounds", 1), auto_agree=auto,
+                      confirm_with_owner=d["confirm_with_owner"] == "always", beyond_bounds=d["beyond_bounds"],
+                      never_changes=tuple(never))
+
+
+def load(path: Path) -> OfferTerms:
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise TermsError(f"{path}: cannot read it: {exc}") from None
+    return parse(raw, str(path))
+
+
+# -- the buyer's card ---------------------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class BuyerRecord:
+    """What a seller read from a buyer's card: ``state`` is ``verified`` (the card was read and checked), ``unavailable``
+    (no card came back) or ``invalid`` (a card came back and did not check). Counts only for a verified card."""
+    state: str
+    deals: int = 0
+    bought: int = 0
+    disputes_lost: int = 0
+
+    @property
+    def kind(self) -> str:
+        """The per-buyer case: a verified card with no counted deal is ``no_record``, never clean; any other card is
+        ``unavailable``, which gets no per-buyer case."""
+        if self.state != "verified":
+            return "unavailable"
+        if self.deals == 0:
+            return "no_record"
+        return "any_dispute_lost" if self.disputes_lost else "clean_record"
+
+
+def record_of(card: dict | None, state: str) -> BuyerRecord:
+    """The counts a seller reads from a ``standard_history/5`` card it verified. Disputes lost are those decided against
+    the holder, raised or received (spec §5.4)."""
+    if state != "verified":
+        return BuyerRecord(state)
+    if not isinstance(card, dict):
+        raise TermsError("a verified card must be a card")
+    try:
+        deals, bought = card["roles"]["of"], card["roles"]["bought"]
+        lost = sum(card["disputes"][side]["by_outcome"]["against"] for side in ("raised", "received"))
+    except (KeyError, TypeError):
+        raise TermsError("the card has no roles or disputes counts") from None
+    if not all(type(v) is int and v >= 0 for v in (deals, bought, lost)):
+        raise TermsError("the card's counts are not whole numbers")
+    return BuyerRecord("verified", deals, bought, lost)
+
+
+def rows_read(t: OfferTerms, r: BuyerRecord) -> list[tuple[str, int]]:
+    """The card rows this seller relies on, in its file's order, for the owner's dialog and the seller's line."""
+    return [(name, getattr(r, name)) for name in t.reads] if r.state == "verified" else []
+
+
+def per_buyer_terms(t: OfferTerms, r: BuyerRecord) -> dict[str, int] | None:
+    """The per-buyer terms for this record, or None for a card that was not verified (the seller then offers its
+    listing only)."""
+    return dict(t.per_buyer[r.kind]) if r.kind in t.per_buyer else None
+
+
+# -- a counter ----------------------------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Decision:
+    """What the seller does with a counter: ``agree`` (standing approval: ``cites`` is the terms digest), ``ask_owner``
+    (a dialog; ``terms`` is what a yes agrees to or counters with), ``counter`` (sent only after the owner's yes, so this
+    is always reached through ``ask_owner``) or ``decline`` (its last offer stands). ``reason`` is said in plain words."""
+    action: str
+    terms: dict[str, int]
+    reason: str
+    cites: str = ""
+    counter: bool = False  # True when ``terms`` differ from the buyer's ask: the seller's own counter at its bound
+
+
+def _within(term: str, value: int, bound: int) -> bool:
+    return value >= bound if TERMS[term] == "min" else value <= bound
+
+
+def _clamp(term: str, value: int, bound: int) -> int:
+    return max(value, bound) if TERMS[term] == "min" else min(value, bound)
+
+
+def decide_counter(t: OfferTerms, r: BuyerRecord, product: str, standing: dict[str, int], asked: dict[str, int],
+                   rounds: int, sealed_digest: str | None, mandate_ok: bool) -> Decision:
+    """The seller's answer to a buyer's counter ``asked`` against its standing offer ``standing`` (design note §3.3 step
+    3a). ``rounds`` counts the counters already answered in this negotiation; ``sealed_digest`` is the terms digest the
+    owner approved and sealed (None when none is); ``mandate_ok`` the buyer's signed yes that the order is within its
+    person's mandate. Hard bounds hold whatever the owner says: the owner is asked only about terms inside them."""
+    if set(asked) - set(TERMS) or not asked:
+        return Decision("decline", standing, "the counter asks for a term this file does not bound")
+    if not mandate_ok:
+        return Decision("decline", standing, "the buyer sent no yes that the order is within its person's mandate")
+    if r.state != "verified":
+        return Decision("decline", standing, "the buyer's History card could not be read and checked")
+    if rounds >= t.max_rounds:
+        return Decision("decline", standing, f"{t.max_rounds} rounds of counters have been answered")
+    b = t.bounds.get(product)
+    if b is None:
+        return Decision("decline", standing, "this product's terms are not negotiable")
+    unbounded = [k for k in asked if k not in b.limits and asked[k] != standing.get(k)]
+    if unbounded:
+        return Decision("decline", standing, f"{', '.join(unbounded)} is not negotiable")
+    beyond = [k for k, v in asked.items() if k in b.limits and not _within(k, v, b.limits[k])]
+    terms = {**standing, **asked}
+    counter = False
+    if beyond:
+        if t.beyond_bounds == "decline":
+            return Decision("decline", standing, f"{', '.join(beyond)} is beyond what the terms file allows")
+        terms = {**terms, **{k: _clamp(k, asked[k], b.limits[k]) for k in beyond}}
+        counter = True
+    if t.auto_agree is not None and not counter:
+        if sealed_digest != t.digest:
+            return Decision("decline", standing, "the terms file is not the one the owner approved and sealed")
+        if r.bought >= t.auto_agree["bought_min"] and r.disputes_lost <= t.auto_agree["disputes_lost_max"]:
+            return Decision("agree", terms, "inside the terms file's standing approval", cites=t.digest)
+        if not t.confirm_with_owner:
+            return Decision("decline", standing, "the buyer's record does not meet the terms file's standing approval")
+    if t.confirm_with_owner:
+        return Decision("ask_owner", terms, "terms other than the listing need the owner's yes", counter=counter)
+    return Decision("decline", standing, "terms other than the listing need a standing approval this file does not give")

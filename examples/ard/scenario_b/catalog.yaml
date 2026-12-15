@@ -1,0 +1,25 @@
+# Scenario B's catalog stand-in (evidencebook#1818): each seller's products with their listed terms. A seller's
+# offer-terms file (terms/<seller>.md) says how far it goes from these. Not a real store or platform.
+products:
+  summit:
+    dock-usb4:
+      title: USB4 laptop dock
+      condition: new
+      price_msat: 1500
+      delivery_days: 3
+      return_days: 14
+  sparrow:
+    dock-usb4:
+      title: USB4 laptop dock
+      condition: new
+      price_msat: 1500
+      delivery_days: 3
+      return_days: 30
+    laptop-x1-used:
+      title: Used business laptop
+      condition: used
+      price_msat: 8490
+      delivery_days: 3
+      warranty_days: 30
+      return_days: 30
+      battery_min_pct: 85
