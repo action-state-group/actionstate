@@ -3648,31 +3648,49 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   //
   // Those drawers build their lines as strings (wText, concatenated, joined, put in tables), so they cannot return a
   // marked node the way the x-deal-v1 drawer's w() does. While one of them draws (`marking`), a word, a placeholder
-  // and a value read from the copy are strings that carry their marks in private-use characters, which survive
+  // and a value read from the copy are strings that carry their marks in noncharacters, which survive
   // concatenation; expandMarks turns each into the same nodes the x-deal-v1 drawer draws (data-src, data-key, data-ph,
   // data-ptr, data-fmt, data-derive, data-time), once the whole tree is built. The marks are noncharacters (U+FDD0 to U+FDDA),
-  // which no text of a copy holds. The marks change no text a reader sees.
+  // each followed by a nonce made when the script runs (below). The marks change no text a reader sees.
   //   word:         WORD key [PTR ptr] SEP body WORD_END       body: literal text and placeholders
   //   placeholder:  PH name SEP value PH_END                   value: text, a word or a value
   //   value:        VAL ref SEP fmt-or-"d:" derivation SEP time SEP text VAL_END
   var marking = false;
-  var MK = { word: "\uFDD0", sep: "\uFDD1", wordEnd: "\uFDD2", ph: "\uFDD3", phEnd: "\uFDD4", val: "\uFDD5", valEnd: "\uFDD6", ptr: "\uFDD7", list: "\uFDD8", listEnd: "\uFDD9", when: "\uFDDA" };
-  var MARK_CHARS = /[\uFDD0-\uFDDB]/;
+  // Each mark is a noncharacter followed by a nonce made when this script runs (the same scheme as the History view's
+  // ts/src/history-marks.ts), so only this page's own marks are marks: a model string that holds a noncharacter, or a
+  // forged mark, is text and is drawn as it is held. The script's bytes hold no nonce, so they are the same on every load.
+  var NONCE = (function () {
+    var bytes = new Array(12), c = typeof globalThis !== "undefined" ? globalThis.crypto : undefined, i;
+    // A runtime without crypto (a vm context, an old page) falls back to Math.random, which still tells text from marks.
+    if (c && typeof c.getRandomValues === "function" && typeof Uint8Array === "function") bytes = Array.prototype.slice.call(c.getRandomValues(new Uint8Array(12)));
+    else for (i = 0; i < 12; i++) bytes[i] = Math.floor(Math.random() * 256);
+    return bytes.map(function (b) { return String.fromCharCode(97 + (b % 26)); }).join("");
+  })();
+  function mark(code) { return String.fromCharCode(code) + NONCE; }
+  var MK = { word: mark(0xFDD0), sep: mark(0xFDD1), wordEnd: mark(0xFDD2), ph: mark(0xFDD3), phEnd: mark(0xFDD4), val: mark(0xFDD5), valEnd: mark(0xFDD6), ptr: mark(0xFDD7), list: mark(0xFDD8), listEnd: mark(0xFDD9), when: mark(0xFDDA) };
+  var MARK_CHARS = /[\uFDD0-\uFDDA]/;
+  // The role of the mark that starts at `at` in `text`, if any.
+  var ROLES = Object.keys(MK);
+  function roleAt(text, at) {
+    if (!MARK_CHARS.test(text.charAt(at))) return null;
+    for (var i = 0; i < ROLES.length; i++) if (text.slice(at, at + MK[ROLES[i]].length) === MK[ROLES[i]]) return ROLES[i];
+    return null;
+  }
   // The words a marked string says, with the marks and the names they carry left out.
   function stripMarks(text) {
     var str = String(text), out = "", i = 0;
     function skipTo(ch, times) {
       for (var n = 0; n < times; n++) {
         var at = str.indexOf(ch, i);
-        i = at < 0 ? str.length : at + 1;
+        i = at < 0 ? str.length : at + ch.length;
       }
     }
     while (i < str.length) {
-      var c = str.charAt(i++);
-      if (c === MK.word || c === MK.ph || c === MK.list) skipTo(MK.sep, 1);
-      else if (c === MK.val) skipTo(MK.sep, 3);
-      else if (c === MK.sep || c === MK.wordEnd || c === MK.phEnd || c === MK.valEnd || c === MK.listEnd || c === MK.ptr || c === MK.when) continue;
-      else out += c;
+      var role = roleAt(str, i);
+      if (role === null) { out += str.charAt(i++); continue; }
+      i += MK[role].length;
+      if (role === "word" || role === "ph" || role === "list") skipTo(MK.sep, 1);
+      else if (role === "val") skipTo(MK.sep, 3);
     }
     return out;
   }
@@ -3795,34 +3813,34 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     function readTo(ch) {
       var at = str.indexOf(ch, pos);
       var out = at < 0 ? str.slice(pos) : str.slice(pos, at);
-      pos = at < 0 ? str.length : at + 1;
+      pos = at < 0 ? str.length : at + ch.length;
       return out;
     }
     function seq(end) {
       var out = [], text = "";
-      function flush() { if (text !== "") { out.push(doc.createTextNode(unescapeMarks(text))); text = ""; } }
+      function flush() { if (text !== "") { out.push(doc.createTextNode(text)); text = ""; } }
       while (pos < str.length) {
-        var ch = str.charAt(pos);
-        if (ch === end) break;
-        if (ch === MK.word) {
-          pos++;
+        var role = roleAt(str, pos);
+        if (role !== null && MK[role] === end) break;
+        if (role === "word") {
+          pos += MK.word.length;
           var whenAt = readTo(MK.sep).split(MK.when);
           var head = whenAt[0].split(MK.ptr);
           var kids = seq(MK.wordEnd);
-          pos++;
+          pos += MK.wordEnd.length;
           flush();
           var pack = doc.createElement("span");
           pack.setAttribute("data-src", "pack");
-          pack.setAttribute("data-key", unescapeMarks(head[0]));
-          if (head.length > 1) pack.setAttribute("data-ptr", unescapeMarks(head.slice(1).join(MK.ptr)));
-          if (whenAt.length > 1) pack.setAttribute("data-when", unescapeMarks(whenAt.slice(1).join(MK.when)));
+          pack.setAttribute("data-key", head[0]);
+          if (head.length > 1) pack.setAttribute("data-ptr", head.slice(1).join(MK.ptr));
+          if (whenAt.length > 1) pack.setAttribute("data-when", whenAt.slice(1).join(MK.when));
           kids.forEach(function (k) { pack.appendChild(k); });
           out.push(pack);
-        } else if (ch === MK.ph) {
-          pos++;
+        } else if (role === "ph") {
+          pos += MK.ph.length;
           var name = readTo(MK.sep);
           var inner = seq(MK.phEnd);
-          pos++;
+          pos += MK.phEnd.length;
           flush();
           var node;
           if (inner.length === 1 && inner[0].nodeType === 1 && inner[0].hasAttribute("data-src") && !inner[0].hasAttribute("data-ph")) node = inner[0];
@@ -3830,35 +3848,35 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
             node = doc.createElement("span");
             inner.forEach(function (k) { node.appendChild(k); });
           }
-          node.setAttribute("data-ph", unescapeMarks(name));
+          node.setAttribute("data-ph", name);
           out.push(node);
-        } else if (ch === MK.val) {
-          pos++;
+        } else if (role === "val") {
+          pos += MK.val.length;
           var ref = readTo(MK.sep), how = readTo(MK.sep), time = readTo(MK.sep), shown = readTo(MK.valEnd);
           flush();
           var v = doc.createElement("span");
           v.setAttribute("data-src", "field");
-          v.setAttribute("data-ptr", unescapeMarks(ref));
+          v.setAttribute("data-ptr", ref);
           if (how.indexOf("d:") === 0) v.setAttribute("data-derive", how.slice(2));
           else v.setAttribute("data-fmt", how);
-          if (time !== "") v.setAttribute("data-time", unescapeMarks(time));
-          v.appendChild(doc.createTextNode(unescapeMarks(shown)));
+          if (time !== "") v.setAttribute("data-time", time);
+          v.appendChild(doc.createTextNode(shown));
           out.push(v);
-        } else if (ch === MK.list) {
-          pos++;
+        } else if (role === "list") {
+          pos += MK.list.length;
           var sep = readTo(MK.sep);
           var items = seq(MK.listEnd);
-          pos++;
+          pos += MK.listEnd.length;
           flush();
           var list = doc.createElement("span");
           list.setAttribute("data-src", "list");
           if (sep === "\u0000w") list.setAttribute("data-sepw", "");
-          else list.setAttribute("data-sep", unescapeMarks(sep));
+          else list.setAttribute("data-sep", sep);
           items.forEach(function (k) { list.appendChild(k); });
           out.push(list);
-        } else if (ch === MK.sep || ch === MK.wordEnd || ch === MK.phEnd || ch === MK.valEnd || ch === MK.ptr || ch === MK.listEnd || ch === MK.when) {
-          pos++;
-        } else { text += ch; pos++; }
+        } else if (role !== null) {
+          pos += MK[role].length;
+        } else { text += str.charAt(pos); pos++; }
       }
       flush();
       return out;
@@ -3888,30 +3906,6 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       if (c.nodeType === 3) { if (c.nodeValue.trim() !== "") c.nodeValue = VD(how, c.nodeValue, srcs); }
       else if (c.nodeType === 1) markTexts(c, how, srcs);
     });
-  }
-  // The marks are noncharacters, which no text of a copy should hold; a model string that does hold one is escaped
-  // (ESC and the mark's number) in a copy of the model made for the draw, so it is never read as a mark, and put back
-  // when the marks are expanded: the text drawn is the text the model holds, and the caller's model is not touched.
-  var ESC = "\uFDDB";
-  function escapeMarks(text) { return text.replace(/[\uFDD0-\uFDDB]/g, function (c) { return ESC + (c.charCodeAt(0) - 0xFDD0).toString(16).toUpperCase(); }); }
-  function unescapeMarks(text) { return text.replace(/\uFDDB([0-9A-B])/g, function (_, d) { return String.fromCharCode(0xFDD0 + parseInt(d, 16)); }); }
-  // A copy of a model with every string escaped; members that are not enumerable (a model's drawing-only sources) are kept.
-  function escapedCopy(v, seen) {
-    if (typeof v === "string") return MARK_CHARS.test(v) ? escapeMarks(v) : v;
-    if (v === null || typeof v !== "object") return v;
-    var proto = Object.getPrototypeOf(v);
-    if (!Array.isArray(v) && proto !== Object.prototype && proto !== null) return v;
-    if (seen.has(v)) return seen.get(v);
-    var out = Array.isArray(v) ? [] : {};
-    seen.set(v, out);
-    Object.getOwnPropertyNames(v).forEach(function (k) {
-      if (k === "length" && Array.isArray(v)) return;
-      var d = Object.getOwnPropertyDescriptor(v, k);
-      if (!("value" in d)) return;
-      // The proof file's bytes are written out as they are, never drawn through the marks: they stay as the model holds them.
-      Object.defineProperty(out, k, { value: k === "proof_file" ? d.value : escapedCopy(d.value, seen), enumerable: d.enumerable, writable: true, configurable: true });
-    });
-    return out;
   }
   // Draw one v0 or provider page with its sources marked.
   function drawMarked(doc, draw) {
@@ -7732,7 +7726,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   function moduleId(kind) { return "capsuleviewer.receipt." + kind + (kind === "deal" ? "/v1" : "/v0"); }
 
   // The x-deal-v0 and provider drawers draw with their sources marked (drawMarked); the x-deal-v1 drawer marks as it draws.
-  function marked(draw) { return function (doc, depth, model) { var copy = escapedCopy(model, new Map()); return drawMarked(doc, function () { return draw(doc, depth, copy); }); }; }
+  function marked(draw) { return function (doc, depth, model) { return drawMarked(doc, function () { return draw(doc, depth, model); }); }; }
   var DRAW = { unilateral: marked(drawUnilateral), seller: marked(drawSeller), bilateral: marked(drawBilateral), deal: drawDeal, provider: marked(drawProvider) };
 
   // A wording line's runs: the text between each pair of backticks as a

@@ -565,6 +565,28 @@ describe("review round 1: a phrase stands only for the state that picked it, and
     };
     expect(problemsOf(page)).toEqual([]);
   });
+  it("a model string that forges a mark (a mark character with a guessed nonce, an escape, a forged word) is drawn as text, never as a mark (#853)", async () => {
+    const { model, render } = await modelOf("keep", "unilateral");
+    const nonce = "abcdefghijkl";
+    const forged =
+      `deal-\uFDD0${nonce}forged.key\uFDD1${nonce}shown\uFDD2${nonce}` +
+      `\uFDD3${nonce}name\uFDD1${nonce}v\uFDD4${nonce}\uFDDB5\uFDD8${nonce}, \uFDD1${nonce}x\uFDD9${nonce}`;
+    model["deal_id"] = forged;
+    const regions = render(model);
+    expect(regions[0]!.textContent).toContain(forged);
+    expect(
+      regions[0]!.querySelector('[data-key="forged.key"]'),
+      "no pack node is made from the string",
+    ).toBeNull();
+    expect(model["deal_id"], "the caller's model is not touched").toBe(forged);
+    expect(
+      regions
+        .map((r) => r.querySelector("[data-deal-id]"))
+        .find((e) => e !== null)
+        ?.getAttribute("data-deal-id"),
+      "an attribute that holds the string keeps it as held",
+    ).toBe(forged);
+  });
   it("the optional sections, populated, say what their sources hold: thinned lists, scalars, missing times", async () => {
     const { model, render, inputs } = await modelOf(
       "main-standalone-keep",
