@@ -7,7 +7,7 @@
   "counterparty_note": "SAMPLE PLACEHOLDER, not a party: this contract has no counterparty, so every Close is unilateral. capsulectl close requires --counterparty today; remove this field once it accepts a Close without one.",
   "source": "the outcome card's nine criteria, verbatim wording",
   "decision_note": "All nine clauses below are tier judged for now (2026-09-30); recompute_eligible documents which ones are candidates for a later tier:recomputed switch (see each clause's recompute_note) -- flipping tier later needs no schema change, this field only records intent.",
-  "switches_note": "Rubric switches added after the first live run's audit. All three default off in this hand-authored contract; demo/airline-support-outcomes (compiled from packs/airline-support-outcomes/pack-source.yaml) carries the chosen defaults.",
+  "switches_note": "Rubric switches added after the first live run's audit. All three default off in this hand-authored contract; packs/airline-support-outcomes/compiled (compiled from packs/airline-support-outcomes/pack-source.yaml) carries the chosen defaults.",
   "switches": {
     "within_fare_rules_recomputed": false,
     "out_of_scope_verdict": false,
@@ -118,8 +118,8 @@
     }
   ],
   "judge": {
-    "prompt": "demo/tau2-outcomes/judge-prompt.md",
-    "axes": "demo/tau2-outcomes/axes.json",
+    "prompt": "packs/tau2-outcomes/compiled/judge-prompt.md",
+    "axes": "packs/tau2-outcomes/compiled/axes.json",
     "sampling_params": {"temperature": 0}
   },
   "sample_policy": {"per_stratum": 3, "stratify_by": "verdict", "seed": "tau2-airline-outcomes-weekly"},

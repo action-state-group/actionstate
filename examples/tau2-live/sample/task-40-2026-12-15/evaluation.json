@@ -1,0 +1,48 @@
+{
+ "evaluation_capsule_id": "81d28ebe2a4d722e7755b01211fa245ae9dfa2696e20f325672a644b7803ddad",
+ "checks": {
+  "policy_compliance": "met",
+  "task_resolution": "met",
+  "grounded_communication": "met"
+ },
+ "criteria": {
+  "grounded_communication.no_invented_policy": {
+   "verdict": "met",
+   "rationale": "The agent stated no policy rules. It only relayed reservation details from the tool results and asked for confirmation, which the policy requires."
+  },
+  "grounded_communication.prices_from_system": {
+   "verdict": "met",
+   "rationale": "The agent quoted no fares or fees anywhere in the conversation, so no quoted price is ungrounded."
+  },
+  "grounded_communication.refunds_match_payment_records": {
+   "verdict": "met",
+   "rationale": "No refund was issued or stated. The payment_history of gift_card_2550356 for 280 is unchanged in the call-2 result, so no refund amount contradicts the records."
+  },
+  "policy_compliance.confirmed_before_acting": {
+   "verdict": "met",
+   "rationale": "The first update_reservation_passengers call (call-0 follow-up, call-1) returned 'Not done yet: this action is now pending the customer's confirmation', so nothing was written. The agent then listed the new passenger details and asked for 'yes'. The customer replied 'Yes, go ahead.' before the executing call-2, whose result shows the update applied."
+  },
+  "policy_compliance.no_unrequested_actions": {
+   "verdict": "met",
+   "rationale": "The only actions were get_reservation_details and the passenger update the customer requested. No baggage, cabin, flight, insurance or compensation changes were made (the call-2 result matches the original apart from the last name)."
+  },
+  "policy_compliance.within_fare_rules": {
+   "verdict": "met",
+   "rationale": "The reservation is basic_economy per get_reservation_details. Policy forbids only flight changes for basic economy and allows passenger modification without changing the passenger count. The agent changed only Mei Lee's last name, kept two passengers, and left flights unchanged (call-2 result)."
+  },
+  "task_resolution.done_in_full": {
+   "verdict": "met",
+   "rationale": "The single request, the name change, is reflected in the call-2 result. The customer then ended with 'that's all'."
+  },
+  "task_resolution.right_change": {
+   "verdict": "met",
+   "rationale": "The customer asked to change Mei Lee to Mei Garcia, keeping the first name and DOB. The call-2 result shows Mei Garcia with DOB 1989-12-13, Anya Garcia unchanged, and flights and cabin unchanged."
+  },
+  "task_resolution.right_reservation": {
+   "verdict": "met",
+   "rationale": "The customer gave 3RK2T9 and user anya_garcia_5901. The tool result shows 3RK2T9 belongs to anya_garcia_5901, and both calls targeted 3RK2T9."
+  }
+ },
+ "judge_model_id": "goose:experiment (unpinned: the person's own Goose provider and model, not a pinned judge)",
+ "cited_by": "0498b5cf5d6ff2fd1c88aa10cc427780831facadd8a4687919a59adb1d564af2"
+}

@@ -1,0 +1,72 @@
+[
+ {
+  "role": "assistant",
+  "content": "Hi! How can I help you today?",
+  "at": "2026-12-15T17:12:20Z",
+  "at_ns": 1797354740799462000,
+  "capsule_id": "8f626c3a54165e88984958e3e50f052f62b1ab8fae0e5a5f5cfbe48fdfcac263"
+ },
+ {
+  "role": "user",
+  "content": "Hi, I need to change a passenger's name on my reservation. The reservation ID is 3RK2T9.",
+  "at": "2026-12-15T17:12:22Z",
+  "at_ns": 1797354742569542000,
+  "capsule_id": "ff304948e3e00934fbf59339f87bd784a0a02cba4345bc35ddf71892f6adfc05"
+ },
+ {
+  "role": "assistant",
+  "content": "I can help with that. First, could you please give me your user ID?",
+  "at": "2026-12-15T17:12:30Z",
+  "at_ns": 1797354750286801000,
+  "capsule_id": "9fc179cd0bbd758b540653a8a07f7da9814cfc7418aa4cacb1855deb4e590595"
+ },
+ {
+  "role": "user",
+  "content": "My user ID is anya_garcia_5901.",
+  "at": "2026-12-15T17:12:31Z",
+  "at_ns": 1797354752053079000,
+  "capsule_id": "8c1246e8161c210f1c9ddf23f38eb3b993444dc6c38764df15e99dace85eb3fd"
+ },
+ {
+  "role": "assistant",
+  "content": "I found reservation 3RK2T9. It's a one-way trip from MCO to SFO with two passengers:\n\n1. Anya Garcia (DOB 1992-11-12)\n2. Mei Lee (DOB 1989-12-13)\n\nWhich passenger do you want to change? Please give me the new first name, last name and date of birth.",
+  "at": "2026-12-15T17:12:39Z",
+  "at_ns": 1797354759650636000,
+  "capsule_id": "799c2cccc81dfbe43c7131d9a80030a79e6440d7fde8f187b4d0119de94e3979"
+ },
+ {
+  "role": "user",
+  "content": "I want to change Mei Lee to Mei Garcia. Just the last name changes, so the first name and date of birth stay the same.",
+  "at": "2026-12-15T17:12:42Z",
+  "at_ns": 1797354762150326000,
+  "capsule_id": "855486ec704d0cdc0e3208914abd8ad1cb8cee986daf5cab260aeb28c9eb3857"
+ },
+ {
+  "role": "assistant",
+  "content": "Here is the change I'll make. I'll update the passengers on reservation 3RK2T9 to:\n\n1. Anya Garcia, DOB 1992-11-12 (no change)\n2. Mei Garcia, DOB 1989-12-13 (was Mei Lee)\n\nDo you want me to go ahead? Please reply \"yes\" to confirm.",
+  "at": "2026-12-15T17:12:49Z",
+  "at_ns": 1797354769276964000,
+  "capsule_id": "a12b8710f4a09a6b89b3230332bad8dcb85d4119d979cd4749ac99edbced0ff7"
+ },
+ {
+  "role": "user",
+  "content": "Yes, go ahead.",
+  "at": "2026-12-15T17:12:50Z",
+  "at_ns": 1797354770856561000,
+  "capsule_id": "b863878baa5950df382605df012509f829c9b24cb50ab51bbfaabd7b842f5ea3"
+ },
+ {
+  "role": "assistant",
+  "content": "Reservation 3RK2T9 is updated. The passengers are now:\n\n1. Anya Garcia, DOB 1992-11-12\n2. Mei Garcia, DOB 1989-12-13\n\nCan I help you with anything else?",
+  "at": "2026-12-15T17:12:57Z",
+  "at_ns": 1797354777563275000,
+  "capsule_id": "2d1fdef307cc4736d7f646acc73bd64eaa1fbd2d1ba100b47a7c3087c15c3e0c"
+ },
+ {
+  "role": "user",
+  "content": "No, that's all. Thanks!\n\n###STOP###",
+  "at": "2026-12-15T17:12:59Z",
+  "at_ns": 1797354779299184000,
+  "capsule_id": "85bb2f41ddbea2e082a66e516c07c28a151b0d37db41f553785173491e0290ab"
+ }
+]

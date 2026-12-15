@@ -348,7 +348,7 @@ def modern_copy(tmp_path) -> Path:
 def test_a_modern_trace_and_the_recorded_sample_export_the_same_capsule_links(tmp_path):
     raw = {s["context"]["span_id"].removeprefix("0x"): s["attributes"].get("aac.capsule_id")
            for s in spans_of(SAMPLE / "spans.jsonl")}
-    assert sum(1 for v in raw.values() if v) == 9 and sum(1 for v in raw.values() if not v) == 3
+    assert sum(1 for v in raw.values() if v) == 11 and sum(1 for v in raw.values() if not v) == 3
     for case in (SAMPLE, modern_copy(tmp_path)):
         assert {s["span_id"]: s["capsule_id"] for s in export_walkthrough.export(case)["spans"]} == raw
 
@@ -384,7 +384,7 @@ def test_the_report_links_the_deals_own_page_and_says_which_check_is_which(monke
     assert "That page is a separate snapshot with its own verifier built in." in page
     assert "The verdict above is of <code>bundle-keep.json</code>, not of that page." in page
     assert "capsulectl deal verify: <b>VALID</b>" in page and "the verdicts below are the evaluator's" in page
-    assert "<b>Example.</b> A run recorded on 2026-11-24." in page
+    assert "<b>Example.</b> A run recorded on 2026-12-15." in page
     summary["bundles"]["keep"]["report"]["rows"][0]["status"] = "met"
     assert "falls due a week after" not in report.page(SAMPLE, summary)
 
@@ -412,7 +412,7 @@ def test_a_refused_receipt_page_leaves_the_last_one_in_place(tmp_path, monkeypat
 
 def test_the_sample_report_page_is_a_fresh_render_that_fits_a_phone(monkeypatch, viewer_script):
     monkeypatch.setattr(report, "VIEWER", [viewer_script])  # the committed page words its statuses from this script
-    case = HERE / "sample" / "task-40-2026-11-24"
+    case = HERE / "sample" / "task-40-2026-12-15"
     fresh = report.page(case, json.loads((case / "report" / "summary.json").read_text()))
     assert (case / "report" / "report.html").read_text() == fresh
     assert "@media (max-width:720px){.levels{grid-template-columns:1fr}}" in fresh
@@ -420,7 +420,7 @@ def test_the_sample_report_page_is_a_fresh_render_that_fits_a_phone(monkeypatch,
 
 
 
-SAMPLE = HERE / "sample" / "task-40-2026-11-24"
+SAMPLE = HERE / "sample" / "task-40-2026-12-15"
 
 
 @pytest.fixture(scope="module")
@@ -456,8 +456,14 @@ def sample_copy(tmp_path, rubric: bool = True) -> Path:
     return case
 
 
+def test_the_committed_sample_carries_the_deals_own_page_and_its_report_links_it():
+    assert (SAMPLE / "report" / "receipt-keep.html").is_file()
+    assert '<a href="receipt-keep.html">' in (SAMPLE / "report" / "report.html").read_text()
+
+
 def test_a_report_value_with_no_existing_name_is_shown_raw(tmp_path, monkeypatch):
     summary = json.loads((SAMPLE / "report" / "summary.json").read_text())
+    summary["bundles"]["keep"].pop("page")  # a report with no deal page lists the rows inline (the earlier shape)
     summary["bundles"]["keep"]["report"]["rows"][0].update(id="new_check", status="new_status")
     monkeypatch.setattr(report, "VIEWER", [])
     page = report.page(sample_copy(tmp_path), summary)
@@ -467,6 +473,7 @@ def test_a_report_value_with_no_existing_name_is_shown_raw(tmp_path, monkeypatch
 
 def test_a_row_with_a_value_keeps_its_raw_status_not_a_label_that_could_say_met(tmp_path):
     summary = json.loads((SAMPLE / "report" / "summary.json").read_text())
+    summary["bundles"]["keep"].pop("page")  # inline rows, as above
     summary["bundles"]["keep"]["report"]["rows"][0].update(status="uncontested", value="not_met")
     page = report.page(sample_copy(tmp_path), summary)
     assert "<td><code>uncontested</code> <code>not_met</code></td>" in page
@@ -506,12 +513,12 @@ def visible_text(page: str) -> str:
     return "".join(out)
 
 
-def test_the_sample_judge_line_prints_the_sealed_id_unchanged_and_says_it_is_the_unpinned_goose_judge():
-    assert json.loads((SAMPLE / "evaluation.json").read_text())["judge_model_id"] == SEALED_JUDGE
+def test_the_sample_judge_line_prints_the_recorded_id_unchanged_and_says_it_is_the_unpinned_goose_judge():
+    assert json.loads((SAMPLE / "evaluation.json").read_text())["judge_model_id"] == TODAY_UNPINNED
     page = (SAMPLE / "report" / "report.html").read_text()
     verdict = page.split("<h2>The evaluator's verdict")[1].split("<h2>")[0]
     # The sealed value stays as recorded, and the note follows it at once, before the checks table.
-    assert (f"evaluator's model <code>{html.escape(SEALED_JUDGE)}</code></p><p class=\"note\">"
+    assert (f"evaluator's model <code>{html.escape(TODAY_UNPINNED)}</code></p><p class=\"note\">"
             "This model id marks an unpinned run of the demo's evaluator on Goose") in verdict
     assert "So this verdict is an experiment, not one by the rubric's pinned judge model." in visible_text(verdict)
     assert verdict.index("an unpinned run") < verdict.index("<table>")
