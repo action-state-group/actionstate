@@ -21,7 +21,11 @@ DEPLOY = yaml.safe_load((WORKFLOWS / "hosted-sellers-deploy.yml").read_text())
 
 def test_it_is_scheduled_through_the_day_and_never_runs_on_a_pull_request():
     on = FLOW[True]  # YAML reads the key `on` as true
-    assert set(on) == {"workflow_dispatch"}  # the hourly cron is added at cutover, when the old repository's is removed
+    assert set(on) == {"schedule", "workflow_dispatch"}  # never a pull_request or push trigger
+    assert on["schedule"] == [{"cron": "17 * * * *"}]
+    # the name before and after the rename (evidencebook#1296), and no other: the whole expression, so an `&&` would fail
+    assert FLOW["jobs"]["hosted-skew"]["if"] == (
+        "github.repository == 'action-state-group/evidencebook' || github.repository == 'action-state-group/actionstate'")
     assert "check_skew.py https://alder-svc.yzhang.io https://kestrel-svc.yzhang.io" in FLOW["jobs"]["hosted-skew"]["steps"][-1]["run"]
     assert "hosted-skew" not in yaml.safe_load((WORKFLOWS / "skills.yml").read_text())["jobs"]
 

@@ -7,14 +7,17 @@
 # GitHub may start a scheduled run hours late.
 name: hosted sellers version
 on:
-  # The hourly schedule (cron "17 * * * *") is added at cutover, after the same schedule in evidencebook-skills is removed, so two
-  # copies never dispatch a redeploy for one release set (evidencebook#1292); until then this runs by hand only.
+  # Hourly. The same schedule in evidencebook-skills was turned off first, so two copies never dispatch a redeploy for one release
+  # set (evidencebook#1290).
+  schedule:
+    - cron: "17 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   hosted-skew:
-    if: github.repository == 'action-state-group/evidencebook'
+    # The repository's name before and after its rename (evidencebook#1296).
+    if: github.repository == 'action-state-group/evidencebook' || github.repository == 'action-state-group/actionstate'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
