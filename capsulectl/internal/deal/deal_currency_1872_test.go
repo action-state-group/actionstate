@@ -309,3 +309,14 @@ func TestTheCardShowsAFirstStatedCurrencyOfALimit(t *testing.T) {
 	assert.Contains(t, card.Say, "from 1500 (no currency was named)", "the old amount is not given a scale")
 	assert.NotContains(t, card.Say, "what you asked me to do")
 }
+
+// Refusing a confirmation names the old limit as the user set it, not at a
+// scale made up for a currency that was never named.
+func TestRefusedConfirmationSaysAnUnnamedCurrencyLimitAsTheBareNumber(t *testing.T) {
+	events := krwCeilingDeal(1500)
+	events[0].Event.Open.Terms.Currency = ""
+	events = append(events, currencyNote("n1", dealJourneyVersion, "KWD", nil))
+	err := judgeLimitsConfirmation(events, 1, &dealApproval{Check: "n1", Choice: "confirm_limits", Said: "yes"})
+	require.Error(t, err)
+	assert.Contains(t, cli.SafeError(err), "limit was 1500 (no currency was named)")
+}

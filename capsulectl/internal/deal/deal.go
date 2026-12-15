@@ -2208,7 +2208,7 @@ func judgeLimitsConfirmation(events []sealedEvent, i int, a *dealApproval) error
 		// The old amounts are never the new ones: the user gives each bound
 		// again in the new currency, in a note, before this can confirm.
 		if cur.MaxTotalMinor != nil && proposed.MaxTotalMinor == nil {
-			return cli.InputError("the user's limit was " + spokenMoney(*cur.MaxTotalMinor, cur.Currency) + ", in another currency than " + proposed.Currency +
+			return cli.InputError("the user's limit was " + boundSaid(*cur.MaxTotalMinor, cur.Currency) + ", in another currency than " + proposed.Currency +
 				": ask what it is in " + proposed.Currency + ", seal their answer as an intent note with asked.currency and max_total_minor, then confirm that note")
 		}
 		if cur.MinTotalMinor != nil && proposed.MinTotalMinor == nil {

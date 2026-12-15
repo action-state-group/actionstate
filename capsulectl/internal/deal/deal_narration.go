@@ -117,6 +117,15 @@ func approvalNarration(w cli.Wording, a dealApproval, events []sealedEvent, stat
 // confirmedLimitsLine says what a confirmed change of limits changed: the
 // money limit and the lowest price only when they moved, and each action now
 // allowed that was not (evidencebook#1068).
+// boundSaid is a limit or floor in the currency it is in; one whose currency
+// was never named is the bare number, as no scale can be read into it.
+func boundSaid(v int64, currency string) string {
+	if currency == "" {
+		return strconv.FormatInt(v, 10) + " (no currency was named)"
+	}
+	return spokenMoney(v, currency)
+}
+
 // snapshotCurrency is the currency a snapshot's amount is in: its own terms',
 // else the deal's.
 func snapshotCurrency(snap *dealSnapshot, dealCur string) string {
@@ -181,12 +190,7 @@ func intentAsk(w cli.Wording, inForce, proposed dealLimitSet, currency string) c
 		// did not give again is asked for, never carried over (#1872).
 		// A limit whose currency was never named is said as the bare number:
 		// no scale can be read into it.
-		was := func(v int64) string {
-			if from == "" {
-				return strconv.FormatInt(v, 10) + " (no currency was named)"
-			}
-			return spokenMoney(v, from)
-		}
+		was := func(v int64) string { return boundSaid(v, from) }
 		bound := func(what string, f, p *int64) {
 			switch {
 			case f == nil:
