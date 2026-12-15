@@ -349,11 +349,21 @@ fn the_entry_point_agrees_with_the_store_on_the_signed_vectors() {
                 continue;
             }
             assert_eq!(ours.is_ok(), v["pass"] == true, "{name}: {ours:?}");
-            match (ours, store) {
-                (Ok(ours), Ok(store)) if !ours.derivation.starts_with("standard_history/") => {
-                    // Another derivation's result is the store's, unchanged.
-                    assert_eq!(ours, store, "{name}");
+            // Another derivation's result, error or not, is the store's
+            // unchanged; the request names the derivation.
+            let asked: Value = serde_json::from_str(text(&v, "request")).unwrap();
+            let token = asked["derivation"].as_str().unwrap_or_default();
+            if token != "standard_history/1" && token != "standard_history/3" {
+                match (ours, store) {
+                    (Ok(ours), Ok(store)) => assert_eq!(ours, store, "{name}"),
+                    (Err(CardCheckError::Staple(ours)), Err(store)) => {
+                        assert_eq!(ours, store, "{name}")
+                    }
+                    (ours, store) => panic!("{name}: {ours:?} and {store:?}"),
                 }
+                continue;
+            }
+            match (ours, store) {
                 (Ok(mut ours), Ok(mut store)) => {
                     // The checker adds the card's form and its rows.
                     assert!(ours.card_form_checked, "{name}");

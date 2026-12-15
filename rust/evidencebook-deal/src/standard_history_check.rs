@@ -222,8 +222,9 @@ fn is_strict(raw: &[u8]) -> bool {
 }
 
 /// The properties of a card under the token `derivation`, the one the request
-/// named. [`check_staple`] passes the signed octets the store's strict decode
-/// accepted; a direct caller gives the card's canonical (JCS) octets. For
+/// named. `card` is the card's canonical (JCS) octets: [`card_checker`] checks
+/// that of the signed octets the store hands it undecoded, and a direct caller
+/// gives such octets. For
 /// those, [`CardProperties::pass`] is Go's verdict. A card serde_json does not
 /// read (a member name it reserves, or nesting of 128 levels or more) reads
 /// `card_form` and `counts_integral` as failed and `denominator` as not
