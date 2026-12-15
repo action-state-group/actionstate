@@ -72,7 +72,7 @@ Find, and write down for the user in a few lines:
 capsule-emit offers six ways to produce capsules from an OpenTelemetry app. The
 [OpenTelemetry options page](https://github.com/action-state-group/capsule-emit/blob/main/docs/otel/README.md)
 compares them, with what each record proves and does not prove; the
-[quickstarts](https://github.com/action-state-group/capsule-examples/tree/main/otel) run each one on the same
+[quickstarts](https://github.com/action-state-group/capsule-evidence/tree/main/examples/otel) run each one on the same
 claims agent. In short:
 
 - **N, native `seal()`**: your code seals the decision and each effect where they happen, inside the open
@@ -228,7 +228,7 @@ default JSON encoding and no compression, and signs every effect span in it with
   the user where it lives, who can read it and how long it is kept, and keep it out of the repository.
 
 Changing the Collector's own configuration is the user's call; the
-[option 2 quickstart](https://github.com/action-state-group/capsule-examples/tree/main/otel/2-otlp-backfill)
+[option 2 quickstart](https://github.com/action-state-group/capsule-evidence/tree/main/examples/otel/2-otlp-backfill)
 shows the `file` exporter, and the Collector's own documentation covers its rotation and its receivers.
 
 Then add a script that seals the complete file it is given (a rotated file, never the one being written)
@@ -251,11 +251,11 @@ Sealing the same file again seals nothing new (`skipped_duplicate` counts them).
 
 ### Option 3: seal the export file's digest
 
-Follow its quickstart README in capsule-examples `otel/3-export-digest` and the options page. Its record
+Follow its quickstart README in capsule-evidence `examples/otel/3-export-digest` and the options page. Its record
 commits, by digest, to the file's name and SHA-256 and carries no OpenTelemetry block; verify it by
 recomputing the file's SHA-256 and passing the same input to `verify_input_digest`, as
-`env -u CAPSULE_EMIT_SPEC -u CAPSULE_SIGNING_KEY_PATH sh otel/run.sh 3`, run from a clone of
-[capsule-examples](https://github.com/action-state-group/capsule-examples), does.
+`env -u CAPSULE_EVIDENCE_SPEC -u CAPSULE_SIGNING_KEY_PATH sh examples/otel/run.sh 3`, run from a clone of
+[capsule-evidence](https://github.com/action-state-group/capsule-evidence), does.
 
 ## Step 4: verify what was sealed
 
@@ -266,7 +266,7 @@ For option 4 the Collector writes NDJSON records to the exporter's `output_path`
 Run the app once from a fresh ledger, with `CAPSULE_WITNESS=off` set for that run only (and for the sealing
 script, in option 2), so the test leaves no checkpoint at a witness. Then read the ledger back and check every
 record, the same checks the matching quickstart ends with
-(capsule-examples `otel/checks.py` and the option's `quickstart.py`). Put them in a test or a script in the
+(capsule-evidence `examples/otel/checks.py` and the option's `quickstart.py`). Put them in a test or a script in the
 app, so the user can run them again. `block_problems` checks a record's correlation block the way
 capsule-emit's own readers do. It is in capsule-emit 0.19.0 and later. With the 0.18.0 release, which
 lacks it, the snippet only checks that a block that is present is a JSON object; it looks for the function
@@ -331,11 +331,11 @@ And per option:
 
 If a check fails, fix the cause in the app's code and run again; never loosen the check.
 
-Also run the matching quickstart, as a reference that the released capsule-emit works on this machine:
-`env -u CAPSULE_EMIT_SPEC -u CAPSULE_SIGNING_KEY_PATH sh otel/run.sh N` (or `1`, `2`) from a clone of
-[capsule-examples](https://github.com/action-state-group/capsule-examples); it ends with the same checks, in
+Also run the matching quickstart, as a reference that the released capsule-evidence package, which the quickstarts install, works on this machine:
+`env -u CAPSULE_EVIDENCE_SPEC -u CAPSULE_SIGNING_KEY_PATH sh examples/otel/run.sh N` (or `1`, `2`) from a clone of
+[capsule-evidence](https://github.com/action-state-group/capsule-evidence); it ends with the same checks, in
 a fresh environment of its own, so it is a reference, not a check of the app. Report the capsule-emit version
-of the app's environment and of the reference run.
+of the app's environment and, separately, the capsule-evidence version of the reference run.
 
 ## Step 5: report
 
