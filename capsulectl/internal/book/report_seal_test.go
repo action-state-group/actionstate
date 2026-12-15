@@ -166,13 +166,13 @@ func TestReportCheckRefusesAFileThatIsNotAReportPage(t *testing.T) {
 	_, err := checkPageFile(t, p, bundle)
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.Equal(t, 2, cli.ExitCode(err))
-	assert.Contains(t, cli.SafeError(err), "--page is not a report page: it embeds no Evidence Bundle")
+	assert.Contains(t, cli.SafeError(err), "--page is not a report page: the page embeds no Evidence Bundle")
 
 	_, page, err := runReportBuild(t, bundle, "--card", "outcome")
 	require.NoError(t, err)
 	_, err = checkPageFile(t, p, editedPage(t, page, jsonElementOpen+"{", jsonElementOpen+"["))
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, cli.SafeError(err), "--page's embedded Evidence Bundle does not decode")
+	assert.Contains(t, cli.SafeError(err), "--page is not a report page: the page embeds no Evidence Bundle: the embedded text is not JSON")
 }
 
 func TestReportBuildSealNeedsABookProfile(t *testing.T) {
