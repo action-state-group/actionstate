@@ -28,6 +28,7 @@ import (
 	"io"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
@@ -58,6 +59,15 @@ func (r refusal) Error() string        { return string(r) }
 func (r refusal) Is(target error) bool { return target == ErrRefused }
 
 func refusef(format string, args ...any) error { return refusal(fmt.Sprintf(format, args...)) }
+
+// quotedList is each name quoted, comma separated.
+func quotedList(names []string) string {
+	quoted := make([]string, len(names))
+	for i, name := range names {
+		quoted[i] = strconv.Quote(name)
+	}
+	return strings.Join(quoted, ", ")
+}
 
 // refusedBy is an ErrRefused that keeps the error it was refused by, and
 // that error's message and class.
@@ -389,6 +399,12 @@ func Build(bundle []byte, view View) (*Page, error) {
 		entries, err := emitter.CheckWordingPack(*wording)
 		if err != nil {
 			return nil, refusal("wording: " + err.Error())
+		}
+		// The page ignores a calendar.* or lane.* key its views do not read,
+		// with no sign that it did, so such a pack is refused
+		// (evidencebook#1821).
+		if unread := emitter.UnreadReportViewKeys(entries); len(unread) > 0 {
+			return nil, refusef("wording: wording pack carries keys the report views do not read (check the spelling): %s", quotedList(unread))
 		}
 		wordedTitle = entries[emitter.WordingTitleKey] != ""
 	}
