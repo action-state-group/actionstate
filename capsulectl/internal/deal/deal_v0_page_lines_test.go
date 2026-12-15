@@ -118,7 +118,7 @@ func TestV0PageWithNoActDrawsNoAfterYesLine(t *testing.T) {
 // Synthetic preimage (deal_settlement_lightning_test.go).
 func TestV0PageStatesALightningSettlementAndItsBand(t *testing.T) {
 	chrome := chromeOrSkip(t)
-	const band = "Size: 0.000001 to under 0.00001 BTC."
+	const band = "Size: 100 sat tier."
 
 	id, _ := sellerDealWithDueDelivery(t)
 	terms, _ := newBuyerSide(t).lnTerms()
@@ -127,7 +127,7 @@ func TestV0PageStatesALightningSettlementAndItsBand(t *testing.T) {
 	assert.Equal(t, "capsuleviewer.receipt.seller/v0", got.Module)
 	assert.Equal(t, "proof", got.Settlement, "the page's own preimage check passes the sealed preimage")
 	assert.Contains(t, got.Rungs["settlement"][0], "settled on Lightning; this page checked its proof against its invoice")
-	assert.Contains(t, got.Rungs["settlement"][0], band, "495,000 msat credited plus the 5,000 msat fee is one 500 sat band, in BTC")
+	assert.Contains(t, got.Rungs["settlement"][0], band, "495,000 msat credited plus the 5,000 msat fee is one 500 sat band, said as its 100 sat floor tier (capsule-viewer 0.40.0)")
 
 	other, _ := sellerDealWithDueDelivery(t)
 	terms2, _ := newBuyerSide(t).lnTerms()
