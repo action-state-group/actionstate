@@ -755,7 +755,7 @@ def test_a_second_unguarded_binding_in_a_guarded_step_is_caught():
 
 
 def _term_workflows() -> list[str]:
-    paths = [LINT.parent / "workflows" / name for name in ("leak-lint.yml", "neutrality.yml")]
+    paths = [LINT.parent / "workflows" / name for name in ("leak-lint.yml", "neutrality-skills.yml")]
     texts = [p.read_text() for p in paths if p.exists()]
     return [t for t in texts if "bot_manifest_pr.py" in t]
 

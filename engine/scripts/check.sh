@@ -25,11 +25,12 @@
 # the longest group's; pytest runs in parallel too, the same tests as a serial
 # `pytest -q`. The full check's vendor-drift clones scitt-payload-binding and
 # tau2-bench (shallow, about 450 MB) at their default branches' heads. Not run
-# locally: neutrality.yml (its term list is a CI-only secret).
+# locally: neutrality-skills.yml (its term list is a CI-only secret).
 # The base the light selection compares with is CHECK_BASE (a ref or commit,
 # default origin/main). Changed paths are read as engine/ and vectors/engine/
 # paths and translated to the layout this script's rules name (the engine tree's
-# own root, and conformance-vectors/ for vectors/engine/).
+# own root, conformance-vectors/ for vectors/engine/, and repo-compiler/ for the
+# repository's compiler/, which only the pack-sources step reads).
 #
 # Needs Python 3.12, and 3.11 for the full check (with uv on PATH, `uv python install` fetches
 # them when missing; without uv, python3.12 and python3.11 on PATH), Go at
@@ -79,7 +80,7 @@ light_plan() {
         go/pack/registry_gen.go | go/guard/testdata/engine-definitions.json) gen=1 packs=1 ;;
     esac
     case "$path" in
-      *pack-source.yaml | scripts/check_pack_sources.py) sources=1 ;;
+      *pack-source.yaml | scripts/check_pack_sources.py | repo-compiler/*) sources=1 ;;
     esac
     case "$path" in
       python/capsule_engine/*) pytest=1 vectors=1 packs=1 ;;
@@ -103,7 +104,7 @@ light_plan() {
       conformance-vectors/*) gotest=1 pytest=1 ;;
       rust/*) cargo=1 ;;
       scripts/*vectors*.py) pytest=1 vectors=1 ;;
-      LICENSE | .gitignore | .asg-local-check) ;;
+      LICENSE | .gitignore | .asg-local-check | repo-compiler/*) ;;
       scripts/* | docs/* | examples/* | *.md) pytest=1 ;;
       *) pytest=1 gotest=1 cargo=1 vectors=1 packs=1 gen=1 ;;
     esac
@@ -137,8 +138,8 @@ if [[ "$mode" == light ]]; then
   # instead of selecting nothing.
   base="$(git merge-base HEAD "$check_base")"
   # Assigned first, so a failing diff fails the run instead of selecting nothing.
-  changed="$(git -c core.quotepath=off diff --no-relative --name-only --no-renames "$base" HEAD -- . ../vectors/engine)"
-  changed="$(sed -n -e 's#^engine/##p' -e 's#^vectors/engine/#conformance-vectors/#p' <<<"$changed")"
+  changed="$(git -c core.quotepath=off diff --no-relative --name-only --no-renames "$base" HEAD -- . ../vectors/engine ../compiler)"
+  changed="$(sed -n -e 's#^engine/##p' -e 's#^vectors/engine/#conformance-vectors/#p' -e 's#^compiler/#repo-compiler/#p' <<<"$changed")"
   plan="$(light_plan <<<"$changed")"
   step "light: tests selected for $check_base..HEAD"
   echo "${plan:-none (lint, vet and format only)}"
@@ -167,9 +168,7 @@ python_for() { # python_for 3.12 -> path of an interpreter of that version
 
 # The pins CI checks out, read from the workflows so there is one source.
 anchor_pin=$(grep -o 'capsule-anchor @ git+[^"]*' ../.github/workflows/engine.yml)
-skills_ref=$(awk '/repository: action-state-group\/evidencebook-skills/{getline; print $2; exit}' \
-  ../.github/workflows/engine.yml)
-[[ -n "$anchor_pin" && -n "$skills_ref" ]] || { echo "could not read the pins from the workflows" >&2; exit 1; }
+[[ -n "$anchor_pin" ]] || { echo "could not read the pins from the workflows" >&2; exit 1; }
 
 # clone_at DIR URL [REF]: a cached checkout at REF, or a fresh shallow clone
 # of the default branch's head when REF is empty (as actions/checkout does).
@@ -264,9 +263,8 @@ group_rust() {
 group_packs() {
   step "packs (engine.yml packs)"
   "$py" scripts/generate_go_packs.py --check
-  step "pack-sources (engine.yml pack-sources), evidencebook-skills at $skills_ref"
-  clone_at "$cache/evidencebook-skills" https://github.com/action-state-group/evidencebook-skills.git "$skills_ref"
-  "$py" scripts/check_pack_sources.py "$cache/evidencebook-skills"
+  step "pack-sources (engine.yml pack-sources), the in-tree compiler/"
+  "$py" scripts/check_pack_sources.py
   step "vectors (engine.yml vectors)"
   "$py" scripts/conformance_vectors.py --check
   "$py" scripts/referee_vectors.py --check
@@ -331,9 +329,8 @@ group_light_packs() {
     "$py" scripts/generate_go_packs.py --check
   fi
   if planned pack-sources >/dev/null; then
-    step "pack-sources, evidencebook-skills at $skills_ref"
-    clone_at "$cache/evidencebook-skills" https://github.com/action-state-group/evidencebook-skills.git "$skills_ref"
-    "$py" scripts/check_pack_sources.py "$cache/evidencebook-skills"
+    step "pack-sources, the in-tree compiler/"
+    "$py" scripts/check_pack_sources.py
   fi
   if planned vectors >/dev/null; then
     step "conformance and referee vectors"

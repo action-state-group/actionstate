@@ -248,7 +248,9 @@ if [[ -n "$python_changed" ]]; then
 fi
 # The engine's own light check, which reads the changed paths itself against the
 # same base.
-if touches '^(engine|vectors/engine)/'; then
+# compiler/ is read by the engine's pack-sources step (engine.yml pack-sources), which compiles every pack source
+# with it (evidencebook#1290).
+if touches '^(engine|vectors/engine|compiler)/'; then
   step "engine check" "CHECK_BASE=${base:-origin/main} bash engine/scripts/check.sh --light"
 fi
 # The skills tree's own light check, which reads the changed paths itself against the same base.
@@ -257,6 +259,11 @@ if touches '^(compiler|judge|packs|skills|examples|vectors/skills|docs/skills)/|
 fi
 if touches '^\.github/(neutrality_scan_skills|test_neutrality_scan_skills)\.py$'; then
   step "skills neutrality scanner tests" "python3 .github/neutrality_scan_skills.py --self-test && uv run -q --with pyyaml python .github/test_neutrality_scan_skills.py"
+fi
+# agent-action-capsule's own vectors with its own runner, as ci.yml's aac-vectors job runs them: AAC's default branch head
+# (the commit is printed), Go. Run when a vector set or fixture changes; the clone is a cache of that head.
+if touches '^(vectors|testdata)/'; then
+  step "AAC vectors" "d=\${XDG_CACHE_HOME:-\$HOME/.cache}/evidencebook-aac-vectors && { [ -d \"\$d/.git\" ] || git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d\"; } && git -C \"\$d\" fetch -q --depth 1 origin && git -C \"\$d\" reset -q --hard FETCH_HEAD && echo \"agent-action-capsule at \$(git -C \"\$d\" rev-parse HEAD)\" && (cd \"\$d/go\" && GOWORK=off go mod vendor) && python3 \"\$d/scripts/run_vectors.py\" go"
 fi
 # The interop runner's macOS-only class, which CI (Linux) skips
 # (evidencebook#1431).

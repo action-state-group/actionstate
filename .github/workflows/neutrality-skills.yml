@@ -8,6 +8,10 @@
 # suddenly goes red on this check, an unset or rotated NEUTRALITY_TERMS is the
 # first thing to look at.
 #
+# This is the one neutrality scan of the whole tree (evidencebook#1290): the engine's simpler scanner and its
+# workflow were removed once this one kept everything theirs guaranteed (the .rs and .sh suffixes, and
+# allow-phrase spans found on the original line).
+#
 # ---------------------------------------------------------------------------
 # WHY pull_request, AND WHAT CHANGED (evidencebook-skills#801)
 # ---------------------------------------------------------------------------

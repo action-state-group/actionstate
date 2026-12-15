@@ -845,6 +845,27 @@ for wf in ci capsulectl rust report engine; do
   done
 done
 
+# skills.yml is gated the same way, with one exception on purpose: obligations-report-part is not in `result`'s
+# needs, because obligations-report (always(), needs it) is the one job that turns red for a failed or skipped part
+# (evidencebook#1290, skills.yml: obligations-report). Every other job is in `result`'s needs, and a job that
+# is neither fails here, so a job added later is not left ungated.
+file="$here/../workflows/skills.yml"
+jobs=$(awk '/^jobs:/{j=1; next} j && /^  [a-z0-9-]+:$/{sub(/:$/,""); sub(/^  /,""); print}' "$file" |
+  grep -vxE 'result|report-failure|obligations-report-part' | sort)
+needs=$(awk '$0 == "  result:" {f=1; next} f && /^  [a-z0-9-]+:$/ {f=0} f && /^    needs:/ {print; exit}' "$file" |
+  sed -E 's/^    needs: \[(.*)\]$/\1/' | tr -d ' ' | tr ',' '\n' | sort)
+if [[ "$needs" == "$jobs" ]]; then printf 'ok   skills.yml: result needs every job but obligations-report-part\n'; else
+  printf 'FAIL skills.yml: result needs differ from the jobs:\n%s\n' "$(diff <(echo "$jobs") <(echo "$needs"))"
+  fails=$((fails + 1))
+fi
+if grep -qE '^    needs: \[changes, obligations-report-part\]$' <(awk '$0 == "  obligations-report:" {f=1; next} f && /^  [a-z0-9-]+:$/ {f=0} f' "$file") &&
+  awk '$0 == "  obligations-report:" {f=1; next} f && /^  [a-z0-9-]+:$/ {f=0} f && /always\(\)/ {ok=1} END {exit !ok}' "$file"; then
+  printf 'ok   skills.yml: obligations-report needs obligations-report-part and runs always()\n'
+else
+  printf 'FAIL skills.yml: obligations-report must need obligations-report-part and run always() (it stands in for the part in result)\n'
+  fails=$((fails + 1))
+fi
+
 # Every Python test beside the helpers in .github runs on pull_request: an
 # active run step (not a YAML comment) of a workflow triggered by pull_request
 # (never pull_request_target, which holds secrets) names it as a file or a

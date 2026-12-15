@@ -25,7 +25,7 @@ Fail-closed: if ``LEAK_LINT_TERMS`` is unset, empty, malformed or carries no ter
 exits 2 rather than passing on the public rule alone -- a missing list must never read as
 "clean".
 
-Output redaction (same model as the sibling ``neutrality_scan.py``): unless
+Output redaction (same model as the sibling ``neutrality_scan_skills.py``): unless
 ``LEAK_LINT_REVEAL`` is truthy, a run on which any term matched prints one constant verdict --
 no path, line, class or count -- because the scanned content may be a submitter's and detailed
 output would reveal what matched. A maintainer sets the variable for a local run to see the

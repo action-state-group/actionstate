@@ -61,7 +61,7 @@ import tempfile
 from pathlib import Path
 
 SCAN_SUFFIXES = (
-    ".html", ".py", ".go", ".md", ".rst", ".txt", ".xml", ".toml", ".cfg",
+    ".html", ".py", ".go", ".rs", ".sh", ".md", ".rst", ".txt", ".xml", ".toml", ".cfg",
     ".yml", ".yaml", ".json",
 )
 
@@ -103,7 +103,7 @@ def _load_config() -> tuple[re.Pattern[str], tuple[str, ...]]:
             raise SystemExit(2)
         fields[key] = tuple(value)
     substring, word = fields["substring"], fields["word"]
-    allow = tuple(p.lower() for p in fields["allow_phrases"])
+    allow = fields["allow_phrases"]  # kept verbatim: matching is case-insensitive, on the original line
     if not substring and not word:
         print("error: NEUTRALITY_TERMS carries no terms.", file=sys.stderr)
         raise SystemExit(2)
@@ -116,23 +116,21 @@ def _line_offenders(line: str, pattern: re.Pattern[str], allow: tuple[str, ...])
     """Return reserved-vocabulary hits in *line* that are NOT inside an allow-phrase span.
 
     Each allow-phrase match creates a character span [start, end) over the
-    lowercased line.  A vocabulary hit is exempt only when its entire span falls
+    line itself.  A vocabulary hit is exempt only when its entire span falls
     inside one of those allow-phrase spans.  Two occurrences of the same term on
     one line are therefore handled correctly: one inside a phrase → exempt, one
-    outside → flagged.
+    outside → flagged.  The spans are found on the original string, never a
+    lowered copy: lowering can change a line's length (U+0130 becomes two
+    characters) and shift every later offset (evidencebook#1290, imported from
+    capsule-engine's scanner).
     """
-    line_lower = line.lower()
-
-    # Collect all allow-phrase spans (case-insensitive, over lowercased line).
-    allow_spans: list[tuple[int, int]] = []
-    for phrase in allow:
-        start = 0
-        while True:
-            pos = line_lower.find(phrase, start)
-            if pos < 0:
-                break
-            allow_spans.append((pos, pos + len(phrase)))
-            start = pos + 1  # allow overlapping phrase matches
+    # Overlapping phrase matches are included by the lookahead.
+    allow_spans = [
+        (m.start(), m.start() + len(m.group(1)))
+        for phrase in allow
+        if phrase
+        for m in re.finditer("(?=(" + re.escape(phrase) + "))", line, re.IGNORECASE)
+    ]
 
     hits: list[str] = []
     for m in pattern.finditer(line):
