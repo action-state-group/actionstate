@@ -208,16 +208,21 @@ OPTIONAL. No other member. A decline is signed by the
 key the offer was sent `to`; a cancellation by the offer's signer (section 7).
 
 **`perform`.** `act`, `observed`, `detail_commitment`, `statements`, `check` (the passing journal
-check it rests on), `remedy_for`.
+check it rests on), `remedy_for`, `answers` (OPTIONAL, a return or receipt only: the record it
+answers).
 
 - **A return** is a `perform` on the deal it returns from, sealed after the agreement. Only the
   buyer seals a return, in its deal book: `act` `return_used` or `return_unused`, the condition
   it states (`observed` keeps its meaning, how the act was observed). Only the seller seals a
   receipt, in its own: `act` `return_received_used` or `return_received_unused`, the condition it
-  found (`capsulectl deal perform --act`). Neither changes the agreement or a row. The buyer's
-  returns and the seller's receipts of a deal pair by position in their books' order, so each
-  receipt confirms exactly one return and one return counts once, whichever side recorded first;
-  one with no partner is recorded by that side alone. Both carry the deal's id, so
+  found (`capsulectl deal perform --act`). Neither changes the agreement or a row. Whichever
+  side records second names the other side's record it answers in `answers` (`--answers`): a
+  receipt names the return it confirms, a return the receipt it follows. A return and a receipt
+  pair when one names the other, and a record is in at most one pair, the first record in the
+  book's order that names it; so one return counts once, whichever side recorded first. A record
+  with no partner, one that names nothing or names a record that is not the other side's return
+  or receipt on the deal, is recorded by that side alone. Records never pair by position. A
+  `perform` that is not a return or a receipt carries no `answers`. Both carry the deal's id, so
   `capsulectl verify` on either book shows the return on the original deal. AAC
   standard-history-v0 §15 counts returns from them.
 
