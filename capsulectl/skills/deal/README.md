@@ -598,7 +598,7 @@ The page also has a **What this does not claim** block: it is
 tamper-evident, not non-repudiation; it records what the agent reported; it
 does not prove the merchant shipped. It names its countersign rung: "Not
 countersigned" unless the file carries a countersignature that capsulectl
-verified, and NOT INDEPENDENT for one by the producer's own key (see
+verified, and NOT INDEPENDENT for one by the producer's own key or a key that signs a record in the bundle (see
 [COUNTERSIGN.md](COUNTERSIGN.md)). And it gives one command anyone can run on
 the file, offline: `capsulectl deal verify --bundle receipt.html` (`verify
 --bundle` reads the page's embedded bundle). `deal report` prints the scope

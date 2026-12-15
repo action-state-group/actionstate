@@ -23,7 +23,8 @@ import (
 // renders the receipt from that same file, so the signature covers what the
 // receipt shows. A countersignature by the producer's own key (a key in the
 // profile's trusted_keys, or the one the bundle's producer-key/v1 extension
-// declares) is shown as NOT INDEPENDENT, never as a countersignature.
+// declares), or by a key that signs a record in the bundle, is shown as
+// NOT INDEPENDENT, never as a countersignature.
 
 // dealCountersignView is the countersign line on the receipt, the report JSON
 // and the page. The page renders it as written: it spells no rung of its
