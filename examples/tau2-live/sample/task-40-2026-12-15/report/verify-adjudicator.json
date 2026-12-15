@@ -1,7 +1,7 @@
 {
- "bundle_digest": "069818f2a6c42d4fd864b06592683cad44c70c59a3e93d7c21e5b2ad8715f09f",
+ "bundle_digest": "cbc4b105af6a63a6e6731278fc7394797e6a338df7a985eabf893df580d8760f",
  "checked_against": {
-  "bundle_draft": "draft-mih-zhang-agent-disclosure-bundle-01",
+  "bundle_draft": "draft-mih-zhang-agent-disclosure-bundle-03",
   "checks": "aac-strict"
  },
  "checkpoint": {
@@ -11,12 +11,12 @@
  "countersignatures": [],
  "disclosures": [
   {
-   "capsule_id": "6b874db0159ebb4cc487b842e8ecd2f51ade6d28549510bdd2e70cd240da7004",
+   "capsule_id": "48e2c3befcff4c296297956b9ec3b9943c0a4632a5b1f952cf154ce734ffe565",
    "member": "agent_input",
    "status": "disclosure_match"
   },
   {
-   "capsule_id": "e38364a9b02df06683bd8e2d94591d29f609c1806654bcbdd41305ad3a8a2e15",
+   "capsule_id": "987d86504b3854a539d79c7afa5c90efb454a4785b8e51986f965a2de3bdc7d2",
    "member": "agent_input",
    "status": "disclosure_match"
   }
@@ -31,12 +31,12 @@
    "status": "uninterpreted"
   },
   {
-   "as_of": "as of 2026-11-24T07:34:26Z (the holder's time, when it computed the report; no witness attests it)",
+   "as_of": "as of 2026-12-15T17:13:23Z (the holder's time, when it computed the report; no witness attests it)",
    "claims": [],
    "kind": "x-deal-v1",
    "read_by": "capsulectl-deal",
    "report": "standalone",
-   "sealed_report": "5dc797ac8fcbea09bd5a0637783d60b3c5e8c6ca1cf0f6b8906a82012d7f5c6e",
+   "sealed_report": "e33bce20e9a4cd651bd743f3e7d3508cc8504aabf69ed81412675a79057dd296",
    "status": "pass"
   }
  ],
@@ -57,12 +57,12 @@
   "findings": []
  },
  "record_identity": {
-  "6b874db0159ebb4cc487b842e8ecd2f51ade6d28549510bdd2e70cd240da7004": "passed",
-  "e38364a9b02df06683bd8e2d94591d29f609c1806654bcbdd41305ad3a8a2e15": "passed"
+  "48e2c3befcff4c296297956b9ec3b9943c0a4632a5b1f952cf154ce734ffe565": "passed",
+  "987d86504b3854a539d79c7afa5c90efb454a4785b8e51986f965a2de3bdc7d2": "passed"
  },
  "record_signatures": {
-  "6b874db0159ebb4cc487b842e8ecd2f51ade6d28549510bdd2e70cd240da7004": "authored",
-  "e38364a9b02df06683bd8e2d94591d29f609c1806654bcbdd41305ad3a8a2e15": "authored"
+  "48e2c3befcff4c296297956b9ec3b9943c0a4632a5b1f952cf154ce734ffe565": "authored",
+  "987d86504b3854a539d79c7afa5c90efb454a4785b8e51986f965a2de3bdc7d2": "authored"
  },
  "spec_version": "capsule-cli-result/v1",
  "verdict": "VALID",

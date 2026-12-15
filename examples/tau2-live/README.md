@@ -143,8 +143,7 @@ time: the agents are models.
 
 The airline's own column links `report/receipt-keep.html`, capsulectl's own report page for the
 deal (`deal report --html`). That page is a separate snapshot with its own verifier built in;
-the verdict beside the link is of `bundle-keep.json`. The sample was recorded before this page, so its
-column still lists the rows.
+the verdict beside the link is of `bundle-keep.json`.
 
 `report.py` stamps the store first, because a report rests on a checkpoint that covers the
 whole case; the store is made with `--no-witness`, so the stamp is a local checkpoint only and no outside party sees it. Ctrl-C during `roleplay.py` (or a Goose error) stops the case: the turns said so far stay sealed, the case is
@@ -269,6 +268,6 @@ checks both. What it does not show:
 | `report.py` | The sealed report, the two bundles, verify, the deal's own report page (`receipt-keep.html`), and `report.html`. |
 | `export_walkthrough.py`, `walkthrough/` | The walkthrough's data file and page. |
 | `goose_judge.py` | The default judge command: `judge/judges/goose_judge.py`, as an unpinned experiment unless pinned with `--provider`, `--model` and `--goose-version`. |
-| `sample/task-40-2026-11-24/` | One recorded case from a run of the steps above, laid out as the scripts write it: the offer and agreement, the rubric the offer cites (`rubric.json`), transcript, tool calls, spans, the evaluator's verdict, and under `report/` the sealed report, both bundles, their verify results and `report.html`. `walkthrough/data.js` is exported from it. |
+| `sample/task-40-2026-12-15/` | One recorded case from a run of the steps above, laid out as the scripts write it: the offer and agreement, the rubric the offer cites (`rubric.json`), transcript, tool calls, spans, the evaluator's verdict, and under `report/` the sealed report, both bundles, their verify results and `report.html`. `walkthrough/data.js` is exported from it. |
 | `../../packs/airline-support-admission/pack-definition.json` | The demo admission pack: one row, the customer is not deny-listed. Demo only. |
 | `tests/` | Unit tests (`uv run --group dev pytest -q tests`). |
