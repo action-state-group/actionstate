@@ -11,6 +11,21 @@ here. The format follows
 
 ## Unreleased
 
+## ts 0.40.0 and go 0.40.0 (2026-12-14)
+
+Both state viewer 0.40.0: `ts/v0.40.0`, then `go/v0.40.0` on the commit that ships its page runtime. Everything merged to main after ts 0.39.0. The pull requests in this release:
+
+- #1516 build(pageruntime): refresh the shipped runtime at 1257156e
+- #1515 feat(history-view): the owner's deals page drawn from the signed card (#843)
+- #1518 fix(history-view): a row's line gives the reason for the result above it (#843)
+- #1519 build(pageruntime): refresh the shipped runtime at 0d7b15e6
+- #1520 refactor(ts): one amount formatter and one value-band formatter on the TypeScript side (#844)
+- #1522 build(pageruntime): refresh the shipped runtime at 531c14e8
+- #1521 refactor(receipt): the receipt says amounts and value bands with the one formatter, generated from amount-format.js (#844)
+- #1523 feat(ts): words a host can print: capsule-viewer-words, the counts line by reader, a fixed time with its zone, and the settled-payment status rule (#845)
+- #1528 build(pageruntime): refresh the shipped runtime at 6aa4abff
+- #1529 fix: pages batch 1215 (#1524 #1525 #1526 #1527, #1424, #1428 item 1)
+
 ## ts 0.39.0 and go 0.39.0 (2026-12-14)
 
 Both state viewer 0.39.0: `ts/v0.39.0`, then `go/v0.39.0` on the commit that ships its page runtime. Everything merged to main after ts 0.38.0. The pull requests in this release:
