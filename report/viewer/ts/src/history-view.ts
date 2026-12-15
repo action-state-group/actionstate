@@ -33,6 +33,9 @@ import {
   stripMarks,
 } from "./history-marks.js";
 import { DEALING_WORDING } from "./dealing-wording.js";
+import { amountText, bandFloorText, grouped } from "./amount-format.js";
+// The package exports this entry (`@action-state-group/capsule-viewer/history-view`): `amountText` stays importable from it.
+export { amountText };
 import { dealResult, type DealResultOf } from "./history-deal-result.js";
 import { HISTORY_TOKENS_CSS } from "./history-view-tokens.generated.js";
 import { ballShapes, sealShapes } from "./seal-shapes.js";
@@ -1614,81 +1617,6 @@ function readAmount(
     return undefined;
   }
   return { value, code, scale, ...(at !== undefined ? { at } : {}) };
-}
-
-/** "1,000" for "1000": thousands with commas. */
-function grouped(digits: string): string {
-  return digits.replace(/\B(?=(\d{3})+(?!\d))/gu, ",");
-}
-
-/**
- * An amount in words: bitcoin amounts as sat, or msat when not a whole sat;
- * any other asset as its decimal value and code.
- */
-export function amountText(a: {
-  readonly value: string;
-  readonly code: string;
-  readonly scale: number;
-}): string {
-  if (a.code === "BTC" && a.scale <= 11) {
-    const msat = a.value === "0" ? "0" : a.value + "0".repeat(11 - a.scale);
-    if (msat === "0") return "0 sat";
-    if (msat.length > 3 && msat.endsWith("000"))
-      return `${grouped(msat.slice(0, -3))} sat`;
-    return `${grouped(msat)} msat`;
-  }
-  if (a.scale === 0) return `${grouped(a.value)} ${a.code}`;
-  const padded = a.value.padStart(a.scale + 1, "0");
-  const whole = padded.slice(0, padded.length - a.scale);
-  return `${grouped(whole)}.${padded.slice(padded.length - a.scale)} ${a.code}`;
-}
-
-/**
- * A deal row's amount in words (#815 item 4, #713 R5): a bitcoin amount in msat first, then the same amount in sat beside it
- * (one thousand msat beside one sat; a thousandth of a sat is a decimal, never rounded), any other asset as `amountText` says it.
- */
-export function rowAmountText(a: {
-  readonly value: string;
-  readonly code: string;
-  readonly scale: number;
-}): string {
-  if (a.code !== "BTC") return amountText(a);
-  // A scale finer than msat is said in msat only when no digit is lost, else as the decimal it is.
-  const finer = a.scale - 11;
-  if (finer > 0 && !(a.value === "0" || a.value.endsWith("0".repeat(finer))))
-    return amountText(a);
-  const msat =
-    a.value === "0"
-      ? "0"
-      : finer > 0
-        ? a.value.slice(0, -finer)
-        : a.value + "0".repeat(-finer);
-  const whole = msat.length > 3 ? msat.slice(0, -3) : "0";
-  const thousandths = msat.slice(-3).padStart(3, "0").replace(/0+$/u, "");
-  const sat =
-    thousandths === "" ? grouped(whole) : `${grouped(whole)}.${thousandths}`;
-  return `${grouped(msat)} msat · ${sat} sat`;
-}
-
-/**
- * A value band's floor in words (#692): `decade` is the power of ten of the band's floor in the asset's own unit
- * (the book's `value_band`; decade -8 of BTC is 1 sat). Bitcoin as sat or msat, USD with its symbol, any other asset as
- * its decimal and code.
- */
-export function tierFloorText(currency: string, decade: number): string {
-  if (currency === "BTC")
-    return amountText({
-      value: "1" + "0".repeat(decade + 11),
-      code: "BTC",
-      scale: 11,
-    });
-  const power =
-    decade >= 0
-      ? "1" + "0".repeat(decade)
-      : "0." + "0".repeat(-decade - 1) + "1";
-  const [whole, frac] = power.split(".") as [string, string | undefined];
-  const num = grouped(whole) + (frac === undefined ? "" : "." + frac);
-  return currency === "USD" ? "$" + num : num + " " + currency;
 }
 
 /** The sample deals' own outcome split, as the caller states it (not read from the sealed card). */
@@ -6294,9 +6222,9 @@ function drawRowsPage(
     const a = x.amount;
     if (a === undefined) return undefined;
     const ptr = `input:${x.at}/amount`;
-    // A band's floor keeps one unit ("1,500 msat or more"); an exact amount reads msat first, then sat (#815 item 4).
-    if (!x.floor) return markedDerived("amount_pair", [ptr], rowAmountText(a));
+    // One exact form (#844): "1,500 sat", and the floor of a band beside "or more" in the same unit.
     const text = markedDerived("amount", [ptr], amountText(a));
+    if (!x.floor) return text;
     return say(
       "row.amount.floor",
       { amount: text },
@@ -8188,12 +8116,12 @@ function drawRowsPage(
       const floor = inputDerived(
         "tier:floor",
         [at],
-        tierFloorText(b.currency, b.decade),
+        bandFloorText(b.currency, b.decade),
       );
       const ceiling = inputDerived(
         "tier:ceiling",
         [at],
-        tierFloorText(b.currency, b.decade + 1),
+        bandFloorText(b.currency, b.decade + 1),
       );
       return el(
         "span",

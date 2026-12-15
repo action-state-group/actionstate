@@ -53,7 +53,7 @@
     "deals.unpriced": "Counted deals with no agreed amount",
     "band": "Value band {currency}, {decade}",
     "band.zero": "zero amount",
-    "band.decade": "around 10^{n}",
+    "band.tier": "{floor} tier",
     "band.value": "{held} went as agreed, {did_not_hold} didn't, {undecided} we couldn't tell, of {of}",
     "count.of": "{n} of {of}",
     "card.statement.short": "The holder's own counts, not recounted here.",

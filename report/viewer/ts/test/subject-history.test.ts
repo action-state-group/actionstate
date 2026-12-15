@@ -19,7 +19,6 @@ import { contractReportWords } from "../src/contract-report-wording.js";
 import {
   readSubjectHistory,
   renderSubjectHistory,
-  usdRange,
   type SubjectConversation,
 } from "../src/subject-history.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
@@ -243,12 +242,6 @@ describe("subject-history reader (the producer's fixtures)", () => {
     ).toBeUndefined();
     expect(readSubjectHistory({ result_version: "x" })).toBeUndefined();
   });
-
-  it("writes a band as a dollar range, never e+N", () => {
-    expect(usdRange(0)).toBe("$1-9");
-    expect(usdRange(1)).toBe("$10-99");
-    expect(usdRange(3)).toBe("$1,000-9,999");
-  });
 });
 
 describe("subject-history page", () => {
@@ -339,7 +332,7 @@ describe("subject-history page", () => {
       s.querySelector<HTMLElement>(".sh-link")!.dataset.followUp,
     );
     expect(s.querySelectorAll("details.sh-conv")).toHaveLength(4);
-    expect(text).toContain("USD $100-999");
+    expect(text).toContain("$100 tier");
     expect(text).not.toMatch(/e\+\d/u);
     expect(text).toContain("no band");
     expect(text).toContain("cancellation, compensation");
@@ -719,7 +712,7 @@ describe("subject-history drawer", () => {
     expect(link.dataset.of).toBe("c2");
     expect(link.textContent).toBe("5 days to the follow-up");
     expect(s.textContent).toContain("October 9 · 16:40");
-    expect(s.textContent).toContain("USD $10-99");
+    expect(s.textContent).toContain("$10 tier");
     // the card of a missed conversation names the term, the wording, the judge's words
     check("subject-history-spread", s.outerHTML);
   });

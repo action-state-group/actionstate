@@ -176,7 +176,7 @@ caller passes is drawn as text, never parsed as HTML.
   answers with a signed refusal is `refused`, drawn with its reason; "The node
   declined to answer" stays.
 - `rows`: deals, newest first, each `asked`, `outcome`, `amount` (the raw
-  `{value, assetCode, assetScale}` of the card path's `deals[].amount`, optional; the view says it with `amountText`,
+  `{value, assetCode, assetScale}` of the card path's `deals[].amount`, optional; the view says it with `amountText` (`ts/src/amount-format.ts`, the one exact form: a whole sat as "1,500 sat", else msat; #844),
   never a host-formatted string, #841), `amount_is_floor` (only `true`, only beside `amount`: the amount is a value
   band's floor and is drawn "<amount> or more"; absent means exact), `money` (the retired host text, at most 200
   characters: drawn as given only when `amount` is absent, never beside it; refused once evidencebook-skills#772 sends

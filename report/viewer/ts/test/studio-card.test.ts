@@ -194,6 +194,45 @@ describe("the History card in two forms", () => {
     expect((await cardFacts(bytes(make([-6, -6])))).ok).toBe(false);
   });
 
+  it("says every accepted decade as its floor tier and refuses one beyond 30 places (#844)", async () => {
+    const band = (currency: string, decade: number) => ({
+      currency,
+      decade,
+      did_not_hold: 0,
+      held: 1,
+      of: 1,
+      undecided: 0,
+    });
+    const make = (b: ReturnType<typeof band>) => {
+      const c = card();
+      c["bands"] = [b];
+      c["outcomes"] = { did_not_hold: 0, held: 1, of: 1, undecided: 0 };
+      c["in_window"] = { counted: 1, not_counted: 0, of: 1 };
+      c["class_missing"] = { count: 0, of: 1 };
+      c["roles"] = { bought: 0, of: 1, provided: 1 };
+      c["happened"] = {
+        no_record: 0,
+        of: 1,
+        receipt_only: 0,
+        stamped_by_both: 1,
+      };
+      return c;
+    };
+    for (const [currency, decade, tier] of [
+      ["USD", 1, "$10 tier"],
+      ["BTC", -12, "0.000000000001 BTC tier"],
+      ["BTC", -8, "1 sat tier"],
+    ] as const) {
+      const r = await cardFacts(bytes(make(band(currency, decade))));
+      if (!r.ok) throw new Error(r.reasons.join(";"));
+      expect(cardViewHtml(r.card)).toContain(tier);
+    }
+    for (const decade of [31, -31, Number.MAX_SAFE_INTEGER])
+      expect((await cardFacts(bytes(make(band("USD", decade))))).ok).toBe(
+        false,
+      );
+  });
+
   it("shows which dispute outcomes and forums the card holds, not only the totals", async () => {
     const c = card();
     c["disputes"].raised = {

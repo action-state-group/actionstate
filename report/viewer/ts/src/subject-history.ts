@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { bandFloorText } from "./amount-format.js";
 import type { Words } from "./contract-report-wording.js";
 import { levelToggle, type Tone } from "./report-levels.js";
 
@@ -191,13 +192,6 @@ export function readSubjectHistory(
   };
 }
 
-/** `10^n` to `10^(n+1) - 1`, as dollars: `e+1` is `$10-99`. */
-export function usdRange(exponent: number): string {
-  const low = 10n ** BigInt(exponent);
-  const high = 10n ** BigInt(exponent + 1) - 1n;
-  return `$${low.toLocaleString("en-US")}-${high.toLocaleString("en-US")}`;
-}
-
 /** The conversation as the Outcomes grouping read it: what this view draws, built by outcome-report-view.ts. */
 export interface SubjectConversation {
   readonly id: string;
@@ -262,7 +256,9 @@ const requestOf = (e: SubjectEntry, w: Words): string =>
 const bandOf = (e: SubjectEntry, w: Words): string =>
   e.bandExponent === undefined
     ? w.t("lines.subject.band.none")
-    : w.t("lines.subject.band", { range: usdRange(e.bandExponent) });
+    : w.t("lines.subject.band", {
+        floor: bandFloorText("USD", e.bandExponent),
+      });
 
 const halvesOf = (e: SubjectEntry, w: Words): string =>
   e.halves === undefined

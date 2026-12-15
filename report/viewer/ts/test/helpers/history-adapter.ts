@@ -131,40 +131,23 @@ function amountWords(v: unknown): string | null {
   )
     return null;
   const { value, assetCode: code, assetScale: scale } = a;
-  if (code === "BTC" && scale <= 11) {
-    const msat = value === "0" ? "0" : value + "0".repeat(11 - scale);
-    if (msat === "0") return "0 sat";
-    if (msat.length > 3 && msat.endsWith("000"))
-      return `${grouped(msat.slice(0, -3))} sat`;
-    return `${grouped(msat)} msat`;
+  if (code === "BTC") {
+    // Bitcoin is counted in msat; worked out here with integers (not the formatter's string edits): the msat count is
+    // value x 10^11 / 10^scale when that divides exactly, and a scale that loses a digit falls through to the decimal.
+    const n = BigInt(value);
+    const num = n * 10n ** 11n;
+    const den = 10n ** BigInt(scale);
+    if (num % den === 0n) {
+      const msat = num / den;
+      if (msat === 0n) return "0 sat";
+      return msat >= 1000n && msat % 1000n === 0n
+        ? `${grouped(String(msat / 1000n))} sat`
+        : `${grouped(String(msat))} msat`;
+    }
   }
   if (scale === 0) return `${grouped(value)} ${code}`;
   const padded = value.padStart(scale + 1, "0");
   return `${grouped(padded.slice(0, padded.length - scale))}.${padded.slice(padded.length - scale)} ${code}`;
-}
-
-/** A deal row's amount: bitcoin as msat then sat beside it (#815 item 4), any other asset as amountWords says it. */
-function amountPairWords(v: unknown): string | null {
-  const a = v as { value?: unknown; assetCode?: unknown; assetScale?: unknown };
-  if (
-    typeof a?.value !== "string" ||
-    typeof a.assetCode !== "string" ||
-    typeof a.assetScale !== "number"
-  )
-    return null;
-  if (a.assetCode !== "BTC") return amountWords(v);
-  const finer = a.assetScale - 11;
-  if (finer > 0 && !(a.value === "0" || a.value.endsWith("0".repeat(finer))))
-    return amountWords(v);
-  const msat =
-    a.value === "0"
-      ? "0"
-      : finer > 0
-        ? a.value.slice(0, -finer)
-        : a.value + "0".repeat(-finer);
-  const whole = msat.length > 3 ? msat.slice(0, -3) : "0";
-  const frac = msat.slice(-3).padStart(3, "0").replace(/0+$/u, "");
-  return `${grouped(msat)} msat · ${grouped(whole)}${frac === "" ? "" : "." + frac} sat`;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -402,8 +385,6 @@ export function deriveHistory(
         : null;
     case "amount":
       return amountWords(v);
-    case "amount_pair":
-      return amountPairWords(v);
     case "nth": {
       // The n-th numbered term label of its side within the deal's row, when the deal has that many terms on that side.
       const mark = el?.closest("[data-key]");

@@ -3,6 +3,7 @@
 // The History view's card page (capsule-viewer#384): drawn from the signed
 // object it carries, bound to capsulectl verify's answer by the bundle digest,
 // in the receipt's look and words, with the reader's own times when scripted.
+import { amountText } from "../src/amount-format.js";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -11,7 +12,6 @@ import { jcs } from "@action-state-group/agent-action-capsule";
 import { describe, expect, it } from "vitest";
 import {
   HISTORY_VIEW_WORDING,
-  amountText,
   type HistoryCardInput,
   buildHistoryView,
   historyViewHtml,

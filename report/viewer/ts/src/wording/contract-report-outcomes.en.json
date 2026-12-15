@@ -799,7 +799,7 @@
     "lines.subject.col.halves": "Halves",
     "lines.subject.col.outcome": "Outcome",
     "lines.subject.request.none": "not stated",
-    "lines.subject.band": "USD {range}",
+    "lines.subject.band": "{floor} tier",
     "lines.subject.band.none": "no band",
     "lines.subject.halves": "{present} of {of}",
     "lines.subject.halves.none": "not stated",

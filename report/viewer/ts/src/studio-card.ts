@@ -12,6 +12,7 @@
  * different digest. This module draws and checks the card's own counting
  * rules; it does not verify a signature or a checkpoint.
  */
+import { bandFloorText } from "./amount-format.js";
 import {
   decodeStrictJson,
   jcs,
@@ -187,7 +188,10 @@ function bandTallies(v: unknown, reasons: string[]): Band[] | undefined {
       /^([A-Z]{3}|[-a-z0-9]{3,8}:[-a-zA-Z0-9]{1,32}\/[a-z0-9]{3,8}:[-.%a-zA-Z0-9]{1,128})$/u.test(
         b["currency"],
       ) &&
-      (b["decade"] === null || Number.isSafeInteger(b["decade"])) &&
+      (b["decade"] === null ||
+        (Number.isSafeInteger(b["decade"]) &&
+          (b["decade"] as number) >= -30 &&
+          (b["decade"] as number) <= 30)) &&
       ["of", "held", "did_not_hold", "undecided"].every((k) => count(b[k]));
     if (!ok) {
       reasons.push(`bands[${String(i)}] is not a band tally`);
@@ -420,7 +424,12 @@ export async function cardFacts(bytes: Uint8Array): Promise<CardResult> {
           decade:
             b["decade"] === null
               ? w("band.zero")
-              : w("band.decade", { n: String(b["decade"]) }),
+              : w("band.tier", {
+                  floor: bandFloorText(
+                    String(b["currency"]),
+                    Number(b["decade"]),
+                  ),
+                }),
         }),
         w("band.value", {
           held: String(b["held"]),
