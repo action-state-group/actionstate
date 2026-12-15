@@ -122,6 +122,46 @@ class ClaimFor(unittest.TestCase):
             self.assertEqual(claim["sufficiency"], "INSUFFICIENT")
             self.assertNotIn("evidence_state", claim)
 
+    def test_a_not_evaluable_claims_status_follows_its_evidence_state(self):
+        # evidencebook#1906: INSUFFICIENT and UNKNOWN as they are, GAP is NOT_FOUND unless the producer says withheld
+        def presentation(state, **kw):
+            return claim_for("x", "not_evaluable", CONTRACT_REF, "judged", "ab" * 32, evidence_state=state,
+                             **kw)["presentation"]
+        evidence = [{"digest_alg": "SHA-256", "digest": "ab" * 32}]
+        self.assertEqual(presentation("INSUFFICIENT"), {"kind": "disclosure", "status": "INSUFFICIENT", "evidence": evidence})
+        self.assertEqual(presentation("UNKNOWN"), {"kind": "disclosure", "status": "UNKNOWN", "evidence": evidence})
+        self.assertEqual(presentation(None)["status"], "UNKNOWN")
+        self.assertEqual(presentation("GAP"), {"kind": "disclosure", "status": "NOT_FOUND", "evidence": evidence})
+        self.assertEqual(presentation("GAP", withheld=True), {
+            "kind": "analysis", "status": "WITHHELD",
+            "summary": "This bundle withholds content this claim needs, so the claim couldn't be judged."})
+
+    def test_withheld_is_refused_unless_the_state_is_gap(self):
+        for state in ("INSUFFICIENT", "UNKNOWN", None):
+            with self.assertRaisesRegex(RollupError, "only a GAP claim can be withheld"):
+                claim_for("x", "not_evaluable", CONTRACT_REF, "judged", "ab" * 32, evidence_state=state, withheld=True)
+
+    def test_a_legacy_contract_keeps_insufficient_on_every_not_evaluable_claim(self):
+        for state, withheld in (("GAP", False), ("GAP", True), ("UNKNOWN", False), ("INSUFFICIENT", False)):
+            c = claim_for("x", "not_evaluable", LEGACY_REF, "judged", "ab" * 32, evidence_state=state, withheld=withheld)
+            self.assertEqual((c["presentation"]["kind"], c["presentation"]["status"]), ("disclosure", "INSUFFICIENT"))
+            self.assertEqual(c["sufficiency"], state)
+
+    def test_the_withheld_extra_reaches_the_claim_by_the_case_and_the_day_rollup_and_is_no_member(self):
+        crit = "policy_compliance.confirmed_before_acting"
+        extras = {crit: {"evidence_state": "GAP", "withheld": True}}
+        case, _ = build_result_v0("c1", dict(ALL_MET, **{crit: "not_evaluable"}), DIGESTS, "2026-09-30T00:00:00Z",
+                                  ALL_CRITERIA, CONTRACT_REF, ALL_JUDGED, claim_extras=extras)
+        day = build_result_v0_for_day("2026-09-30", [("c1", dict(ALL_MET, **{crit: "not_evaluable"}), DIGESTS,
+                                                      ALL_JUDGED)], "2026-09-30T23:59:59Z", ALL_CRITERIA,
+                                      CONTRACT_REF, claim_extras={"c1": extras})
+        for doc in (case, day):
+            claim = next(c for c in doc["claims"] if c["requirement_ref"] == crit)
+            self.assertEqual(claim["presentation"]["kind"], "analysis")
+            self.assertEqual(claim["presentation"]["status"], "WITHHELD")
+            self.assertNotIn("withheld", claim)
+            RESULT_SCHEMA.validate(doc)
+
     def test_no_claim_carries_a_reconcile_or_close_body(self):
         # ClaimType absent == "requirement" (PR #19's binding rule): neither key present.
         c = claim_for("policy_compliance.confirmed_before_acting", "met", CONTRACT_REF, "judged", "ab" * 32)
@@ -947,9 +987,11 @@ class UndatedOutputUnchanged(unittest.TestCase):
                                       claim_extras={"case-b": gap})
         merged = merge_result_v0_documents([case, day], "two", "2026-10-01T00:00:00Z")
         sha = [hashlib.sha256(json.dumps(d, indent=2).encode()).hexdigest() for d in (case, day, merged)]
-        self.assertEqual(sha, ["af0194133f6cdd03759e69259f201c54c0fcc41e72e26ff2964704cb8f1b868d",
-                               "4d9f6dd649ba15ccdf2ad115ac4144554bc34458aa70e8768c64d411d68f44f2",
-                               "a19705bbcadac826ab30555bfe128e5c13ab4d1b504379595145d3e2ebfabcc3"])
+        # The one change since: the GAP claim's presentation status is NOT_FOUND (no record found), no longer the
+        # INSUFFICIENT every not_evaluable claim carried (evidencebook#1906).
+        self.assertEqual(sha, ["d5604337bb1bc366999d51a3f194a7e1a61d32eeed6306db26c00fa1a519c958",
+                               "df4778ac1888a5fc09fa239e82674ac35cf5d6b4346fa20c22acd89b088b1670",
+                               "9336ed3c86cb913996e7af508e76546ea97c56bf7a05a93e545a35cd452a3c3b"])
 
 
 def _provenance_day(cases, modes, period="day:2026-09-23"):

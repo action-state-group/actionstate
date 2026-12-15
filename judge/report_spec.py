@@ -156,7 +156,7 @@ from capsulectl_calls import case_id_of, list_capsules, parse_rfc3339, payload, 
 from result_v0 import (PROVENANCE_MODES, build_result_v0_for_day, coverage_report_from_records,  # noqa: E402
                        legacy_ungranted, report_title)
 from rollup import RollupError  # noqa: E402
-from safe_expr import ExprError, MissingField, eval_expr  # noqa: E402
+from safe_expr import ExprError, MissingField, RecordValueError, check_expr, eval_expr  # noqa: E402
 
 _SCALAR_TYPES = (str, int, float, bool, type(None))
 
@@ -543,10 +543,10 @@ def extract_flatten_rows(parent_rows, path, match_offsets_field=None, where=None
                 row["__has_offset_match"] = offset_matches[i]
             try:
                 keep = where is None or eval_expr(where, row)
-            except MissingField as e:
+            except (MissingField, RecordValueError) as e:
                 # The filter can't be decided for this entry, so it can't be
                 # filtered out either: kept, unreadable.
-                out.append(_unreadable_row(carried, f"{path}[{i}]: where {where!r}: {e}"))
+                out.append(_unreadable_row(carried, f"{path}[{i}]: {_problem_text('where', where, e)}"))
                 continue
             except ExprError as e:
                 raise ReportSpecError(f"flatten source {path!r}: where {where!r}: {e}") from e
@@ -622,8 +622,8 @@ def metric_rows(metric, rows):
         try:
             if metric.get("where") is None or eval_expr(metric["where"], r):
                 kept.append(r)
-        except MissingField as e:
-            raise MetricUnknown(f"metric {metric['name']!r}: where {metric['where']!r}: {e}") from e
+        except (MissingField, RecordValueError) as e:
+            raise MetricUnknown(f"metric {metric['name']!r}: {_problem_text('where', metric['where'], e)}") from e
     return kept
 
 
@@ -651,6 +651,35 @@ def _short(v):
     """repr(v), cut short: a 400-digit int never fills a rationale."""
     text = repr(v)
     return text if len(text) <= 40 else text[:37] + "..."
+
+
+def _problem_text(what, expr, e):
+    """Why an expression could not be decided over a record: the field and a
+    shortened value for a record problem (safe_expr.RecordValueError), the
+    missing-field message otherwise. `what` names the spec key (assert, where)."""
+    if isinstance(e, RecordValueError):
+        return f"{what} {expr!r}: field {e.field!r} holds {_short(e.value)}, which it cannot use"
+    return f"{what} {expr!r}: {e}"
+
+
+UNREAD = object()  # one row's result when an expression could not be decided over it
+
+
+def _eval_rows(what, expr, rows, problems, stop_at_problem):
+    """[(row, value or UNREAD)] for `expr` (the spec key `what`) over `rows`. A record problem (a missing field,
+    or a value the expression cannot use) leaves that row UNREAD and its reason is appended to `problems`;
+    a spec mistake raises.
+    `stop_at_problem` (a legacy spec version, whose verdicts are byte-pinned) ends at the first problem."""
+    out = []
+    for r in rows:
+        try:
+            out.append((r, eval_expr(expr, r)))
+        except (MissingField, RecordValueError) as e:
+            problems.append(_problem_text(what, expr, e))
+            out.append((r, UNREAD))
+            if stop_at_problem:
+                break
+    return out
 
 
 def compute_metric(metric, rows):
@@ -695,10 +724,9 @@ def compute_metric(metric, rows):
 def _expr_names(expr):
     """The metric names a threshold claim's `value` expression reads."""
     try:
-        tree = ast.parse(expr, mode="eval")
-    except SyntaxError as e:
+        return check_expr(expr)
+    except ExprError as e:
         raise ReportSpecError(f"not a valid expression: {expr!r}: {e}") from e
-    return sorted({n.id for n in ast.walk(tree) if isinstance(n, ast.Name)})
 
 
 def _cited(rows):
@@ -846,17 +874,23 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
                 states[cid] = "INSUFFICIENT"
                 continue
             left = metric_values[metric_name]
-            try:
-                right = value if isinstance(value, (int, float)) else eval_expr(value, metric_values)
-            except ExprError as e:
-                raise ReportSpecError(f"claim {cid!r}: value {value!r}: {e}") from e
             if not cited:
+                # no record behind it: a zero-rows claim, even when the value would divide by zero
                 metric_sources = [spec_metric(spec, n)["source"] for n in used]
                 zero_rows(claim, "no record behind any metric this claim uses", metric_sources)
                 if verdicts[cid] == "not_evaluable" and any(
                         metric_rows(spec_metric(spec, n), group_rows[spec_metric(spec, n)["source"]]) for n in used):
                     states[cid] = "UNKNOWN"  # rows exist but cite no record: whether any backs the claim is not established
                 continue
+            try:
+                right = value if isinstance(value, (int, float)) else eval_expr(value, metric_values)
+            except RecordValueError as e:
+                verdicts[cid] = "not_evaluable"
+                reasons[cid] = _problem_text("value", value, e)
+                states[cid] = "INSUFFICIENT"
+                continue
+            except ExprError as e:
+                raise ReportSpecError(f"claim {cid!r}: value {value!r}: {e}") from e
             verdicts[cid] = "met" if _OPS[op](left, right) else "not_met"
         elif kind == "forall":
             if claim["source"] not in group_rows:
@@ -869,27 +903,47 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
                 reasons[cid] = f"{len(unreadable)} unreadable row(s), e.g. {unreadable[0]}"
                 states[cid] = "INSUFFICIENT"
                 continue
-            try:
-                # `not_evaluable_when`: a row it matches cannot be told either way (a record
-                # the reader could not parse), so the claim is not_evaluable, never "no".
-                unknown = claim.get("not_evaluable_when")
-                if unknown is not None and any(eval_expr(unknown, r) for r in source_rows):
-                    verdicts[cid] = "not_evaluable"
-                    reasons[cid] = f"a row matches not_evaluable_when {unknown!r}"
-                    states[cid] = "INSUFFICIENT"
-                    continue
-                # `where`: rows it rejects do not apply to this claim (a task that made no call).
-                if claim.get("where") is not None:
-                    source_rows = [r for r in source_rows if eval_expr(claim["where"], r)]
-                    digests[cid] = sorted(_cited(source_rows))
-            except MissingField as e:
+            def rows_of(what, expr, rows, found):
+                try:
+                    return _eval_rows(what, expr, rows, found, legacy)
+                except ExprError as e:  # a spec mistake: syntax, an operator the language refuses
+                    raise ReportSpecError(f"claim {cid!r}: {'filter' if what != 'assert' else what} {expr!r}: {e}") from e
+
+            def undecided(reason):
                 verdicts[cid] = "not_evaluable"
-                reasons[cid] = f"claim filter: {e}"
+                reasons[cid] = reason
                 states[cid] = "INSUFFICIENT"
-                continue
-            except ExprError as e:
-                raise ReportSpecError(f"claim {cid!r}: filter: {e}") from e
+
+            # A record problem (a missing field, a value an expression cannot use) leaves that row unreadable, never
+            # a verdict by itself: a row that fails the assert makes the claim not_met whatever the other rows hold,
+            # else an unreadable row makes it not_evaluable, so row order never changes the verdict. A legacy spec
+            # version's verdicts are byte-pinned, so it stops at the first problem as it always did.
+            problems = []
+            # `not_evaluable_when`: a row it matches cannot be told either way (a record
+            # the reader could not parse), so the claim is not_evaluable, never "no".
+            unknown = claim.get("not_evaluable_when")
+            if unknown is not None:
+                results = rows_of("not_evaluable_when", unknown, source_rows, problems)
+                if any(v is not UNREAD and v for _, v in results):
+                    undecided(f"a row matches not_evaluable_when {unknown!r}")
+                    continue
+                if legacy and problems:
+                    undecided(f"claim filter: {problems[0]}")
+                    continue
+            # `where`: rows it rejects do not apply to this claim (a task that made no call).
+            if claim.get("where") is not None:
+                where_problems = []
+                results = rows_of("where", claim["where"], source_rows, where_problems)
+                if legacy and where_problems:
+                    undecided(f"claim filter: {where_problems[0]}")
+                    continue
+                problems += where_problems
+                source_rows = [r for r, v in results if v is not UNREAD and v]
+                digests[cid] = sorted(_cited(source_rows))
             if not source_rows:
+                if problems:
+                    undecided(problems[0])
+                    continue
                 why = (f"no {claim['source']!r} row matches where {claim['where']!r}: nothing to check"
                        if claim.get("where") is not None and group_rows[claim["source"]]
                        else f"no {claim['source']!r} rows in this group: nothing to check")
@@ -900,16 +954,13 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
                 reasons[cid] = f"{claim['source']!r} rows cite no record"
                 states[cid] = "UNKNOWN"
                 continue
-            try:
-                ok = all(eval_expr(claim["assert"], r) for r in source_rows)
-            except MissingField as e:
-                verdicts[cid] = "not_evaluable"
-                reasons[cid] = f"assert {claim['assert']!r}: {e}"
-                states[cid] = "INSUFFICIENT"
-                continue
-            except ExprError as e:
-                raise ReportSpecError(f"claim {cid!r}: assert {claim['assert']!r}: {e}") from e
-            verdicts[cid] = "met" if ok else "not_met"
+            results = rows_of("assert", claim["assert"], source_rows, problems)
+            if any(v is not UNREAD and not v for _, v in results):
+                verdicts[cid] = "not_met"
+            elif problems:
+                undecided(problems[0])
+            else:
+                verdicts[cid] = "met"
         else:
             raise ReportSpecError(f"claim {cid!r}: unknown kind {kind!r}")
     scanned = sorted(_cited(base_rows))

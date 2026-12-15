@@ -411,9 +411,21 @@ ABSTENTION_STATE = {
 }
 
 
-def not_evaluable_answers(clauses, reason):
-    return {c["id"]: {"verdict": "not_evaluable", "rationale": reason, "evidence_state": ABSTENTION_STATE[reason]}
-            for c in clauses}
+def abstention_withheld(reason, bundle_has_records):
+    """Whether an abstention means the evidence exists but is withheld (the claim's status WITHHELD), not that
+    none was found (NOT_FOUND), for the reasons whose state is GAP (Sherlock2, evidencebook#1906, 2026-12-15):
+    a withheld payload, an absence set aside because payloads are withheld, and nothing disclosed from a bundle
+    that does hold records."""
+    if reason in (REASON_PAYLOAD_WITHHELD, REASON_ABSENCE_WITHHELD):
+        return True
+    return reason == REASON_NOTHING_DISCLOSED and bundle_has_records
+
+
+def not_evaluable_answers(clauses, reason, bundle_has_records=False):
+    answer = {"verdict": "not_evaluable", "rationale": reason, "evidence_state": ABSTENTION_STATE[reason]}
+    if abstention_withheld(reason, bundle_has_records):
+        answer["withheld"] = True
+    return {c["id"]: dict(answer) for c in clauses}
 
 
 def allows_out_of_scope(pack):
@@ -510,7 +522,7 @@ def judge_bundle(bundle, clauses, capsule_id, judge_model_id, allow_out_of_scope
     else:
         facts_by_id = disclosed_records(bundle)
         if not facts_by_id:
-            return not_evaluable_answers(clauses, REASON_NOTHING_DISCLOSED), [], False
+            return not_evaluable_answers(clauses, REASON_NOTHING_DISCLOSED, bool(_bundle_records(bundle))), [], False
 
     target_ids = sorted(facts_by_id)
     request = {
@@ -622,7 +634,7 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
         for cid in selected_ids:
             if answers[cid]["verdict"] == "out_of_scope":
                 answers[cid] = {"verdict": "not_evaluable", "rationale": REASON_ABSENCE_WITHHELD,
-                                "evidence_state": ABSTENTION_STATE[REASON_ABSENCE_WITHHELD]}
+                                "evidence_state": ABSTENTION_STATE[REASON_ABSENCE_WITHHELD], "withheld": True}
     answers.update(not_evaluable_answers(unselected, REASON_NOT_SELECTED))
     all_clauses = list(clauses) + unselected
     # A judge that was handed the records and answered not_evaluable states no more: the evaluation found the
@@ -630,8 +642,8 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
     for cid in selected_ids:
         if actually_judged and answers[cid]["verdict"] == "not_evaluable" and "evidence_state" not in answers[cid]:
             answers[cid] = {**answers[cid], "evidence_state": "INSUFFICIENT"}
-    claim_extras = {cid: {"evidence_state": a["evidence_state"]} for cid, a in answers.items()
-                    if a["verdict"] == "not_evaluable" and a.get("evidence_state")}
+    claim_extras = {cid: {"evidence_state": a["evidence_state"], **({"withheld": True} if a.get("withheld") else {})}
+                    for cid, a in answers.items() if a["verdict"] == "not_evaluable" and a.get("evidence_state")}
 
     all_criteria = tuple(c["id"] for c in all_clauses)
     criterion_verdicts = {cid: answers[cid]["verdict"] for cid in all_criteria}
