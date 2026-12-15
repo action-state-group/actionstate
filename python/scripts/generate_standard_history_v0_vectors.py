@@ -1052,10 +1052,12 @@ def deals6() -> list:
               [row6(H, "agreed", MET), row6(C, "agreed", MET, "delivery")], "receipt_only", "business_agent",
               returns=(ret("2026-10-13T10:00:00Z", "both", "used"), ret("2026-10-14T10:00:00Z", "both", "used"))),
         # held: the seller's receipt recorded before the buyer's return, which names it: one pair, at the
-        # receipt's time.
+        # receipt's time. Then a return and a receipt each recorded before its side held the other's, so
+        # neither names the other: one buyer_only and one seller_only, not a pair.
         deal6("deal-605", "2026-10-06T10:00:00Z", "bought", amount("3000", "USD", 2),
               [row6(H, "agreed", MET), row6(C, "agreed", MET, "delivery")], "no_record", "person_agent",
-              returns=(ret("2026-10-15T10:00:00Z", "both", "unused"),)),
+              returns=(ret("2026-10-15T10:00:00Z", "both", "unused"), ret("2026-10-19T10:00:00Z", "buyer", "unused"),
+                       ret("2026-10-19T11:00:00Z", "seller", "unused"))),
         # held: a return the seller never received, then a used return the seller's receipt names: one
         # buyer_only and one pair in used_both. Pairing by position would pair the receipt with the first.
         deal6("deal-606", "2026-10-07T10:00:00Z", "bought", amount("3500", "USD", 2),
@@ -1106,7 +1108,7 @@ PERSON_3M_6 = card6(
     in_window=tally(22, counted=22, not_counted=0), class_missing=tally(22, count=1),
     outcomes=outs(22, held=9, did_not_hold=5, undecided=8), local_times=tally(22, count=5),
     shop_preauth=tally(22, count=2),
-    returns=returns_tally(10, 7, 2, 1, 4, 1), condition_claims={"of": 2, "lost": 1},
+    returns=returns_tally(12, 7, 3, 2, 4, 1), condition_claims={"of": 2, "lost": 1},
     deliveries=deliveries_tally(12, 4, 1, 7), kind_not_stated=tally(47, count=1),
     bands=[band("BTC", -7, 1, did_not_hold=1), band("EUR", 0, 1, did_not_hold=1),
            band("EUR", 1, 2, held=1, did_not_hold=1), band("USD", None, 1, undecided=1),
@@ -1129,7 +1131,7 @@ def cases_6() -> list:
         # Positive.
         case("counts-by-kind", "The /5 shelf with row kinds, and six more deals: returns recorded by both as "
              "used, by both in conditions that differ, by the buyer alone and by the seller alone; two returns "
-             "each named by its receipt; a receipt recorded before the return that names it; a return the seller "
+             "each named by its receipt; a receipt recorded before the return that names it, then a return and a receipt neither naming the other; a return the seller "
              "never received before a used return its receipt names; a return in the window of a deal agreed "
              "before it, and a pair whose earlier record is before the window; a delivery row with no kind; a "
              "condition claim the holder raised and lost beside a payment dispute, and one the other side raised; "
@@ -1143,18 +1145,22 @@ def cases_6() -> list:
              props(window_from_policy=NC, as_of=NC, counts_recompute=NC), derivation=SH6),
         # Negative: counts that agree with each other but not with the entries.
         case("receipt-counted-as-return", "deal-605's pair counted as a buyer return and a seller receipt",
-             ["§15.1", "§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(11, 6, 3, 2, 4, 1))),
+             ["§15.1", "§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(13, 6, 4, 3, 4, 1))),
+             props(counts_recompute="FAIL"), **FULL_6),
+        case("unnamed-pair-counted-once", "deal-605's later return and receipt, neither naming the other, "
+             "counted as one pair", ["§15.1", "§15.3"],
+             mutate(PERSON_3M_6, _set("returns", returns_tally(11, 8, 2, 1, 4, 1))),
              props(counts_recompute="FAIL"), **FULL_6),
         case("receipts-on-second-return", "deal-604's two receipts both paired with its second return: one buyer "
              "return, one pair and one seller receipt",
-             ["§15.1", "§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(11, 6, 3, 2, 3, 1))),
+             ["§15.1", "§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(13, 6, 4, 3, 3, 1))),
              props(counts_recompute="FAIL"), **FULL_6),
         case("paired-by-position", "deal-606's receipt paired by position with the return the seller never "
              "received: one pair that differs and one buyer return, no used return",
-             ["§15.1", "§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(10, 7, 2, 1, 3, 2))),
+             ["§15.1", "§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(12, 7, 3, 2, 3, 2))),
              props(counts_recompute="FAIL"), **FULL_6),
         case("seller-only-used-both", "deal-603's receipt the seller recorded alone counted in used_both",
-             ["§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(10, 7, 2, 1, 5, 1))),
+             ["§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(12, 7, 3, 2, 5, 1))),
              props(counts_recompute="FAIL"), **FULL_6),
         case("kindless-delivery-counted", "deal-311's row, with no kind, counted as a delivery the buyer "
              "confirmed", ["§15.3"], mutate(PERSON_3M_6, _set("deliveries", deliveries_tally(13, 5, 1, 7))),
@@ -1164,10 +1170,10 @@ def cases_6() -> list:
              props(counts_recompute="FAIL"), **FULL_6),
         # Negative: counts that do not agree with each other.
         case("returns-not-partitioned", "returns' both, buyer_only and seller_only do not add up to its of",
-             ["§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(11, 7, 2, 1, 4, 1))),
+             ["§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(13, 7, 3, 2, 4, 1))),
              props(denominator="FAIL", counts_recompute=NC), **FULL_6),
         case("used-and-differs-above-both", "used_both and condition_differs together exceed returns.both",
-             ["§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(10, 7, 2, 1, 6, 2))),
+             ["§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(12, 7, 3, 2, 6, 2))),
              props(denominator="FAIL", counts_recompute=NC), **FULL_6),
         case("v5-card-for-v6-request", "A /5 card answering a /6 request", ["§15.3"], PERSON_3M_5,
              props(card_form="FAIL", denominator=NC, counts_recompute=NC), **FULL_6),

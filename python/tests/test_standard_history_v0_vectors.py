@@ -647,5 +647,5 @@ def test_v6_return_without_time_is_in_the_window() -> None:
     """SH §15.3: a return result with ``at`` null is in the window."""
     c = _v6()
     _deal(c["inputs"]["deals"], "deal-603")["returns"].append({"at": None, "recorded_by": "buyer", "condition": "used"})
-    assert _derive(c)["returns"] == {"of": 11, "both": 7, "buyer_only": 3, "seller_only": 1, "used_both": 4,
+    assert _derive(c)["returns"] == {"of": 13, "both": 7, "buyer_only": 4, "seller_only": 2, "used_both": 4,
                                      "condition_differs": 1}

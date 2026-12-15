@@ -98,11 +98,12 @@ Negative: `shop-purchases-dropped`, `shop-dispute-dropped` and `shop-preauth-unc
 
 In `vectors-6.json`, positive: `counts-by-kind` (`/5`'s shelf with row kinds, and deal-600 to
 deal-606: returns recorded by both sides, by the buyer alone and by the seller alone, pairs named
-by `answers` (SH §15.1), a return the seller never received before a named pair, returns of a deal
+by `answers` (SH §15.1), a return and a receipt that name neither (one `buyer_only`, one
+`seller_only`), a return the seller never received before a named pair, returns of a deal
 agreed before the window, a kind-less delivery row, condition claims and the holder's deliveries
 in every class), the same card without the deal entries (`counts-by-kind-without-shelf`) and with
 nothing beside it (`counts-by-kind-card-only`). Negative: `receipt-counted-as-return`,
-`receipts-on-second-return`, `paired-by-position`, `seller-only-used-both`,
+`receipts-on-second-return`, `unnamed-pair-counted-once`, `paired-by-position`, `seller-only-used-both`,
 `kindless-delivery-counted` and `seller-only-confirmed` (`counts_recompute`);
 `returns-not-partitioned` and `used-and-differs-above-both` (`denominator`);
 `v5-card-for-v6-request` and `v6-card-for-v5-request` (`card_form`).

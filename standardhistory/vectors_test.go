@@ -608,6 +608,6 @@ func TestReturnWithoutAt(t *testing.T) {
 	require.NoError(t, err)
 	var card map[string]any
 	require.NoError(t, json.Unmarshal(octets, &card))
-	assert.Equal(t, map[string]any{"of": 11.0, "both": 7.0, "buyer_only": 3.0, "seller_only": 1.0,
+	assert.Equal(t, map[string]any{"of": 13.0, "both": 7.0, "buyer_only": 4.0, "seller_only": 2.0,
 		"used_both": 4.0, "condition_differs": 1.0}, card["returns"])
 }

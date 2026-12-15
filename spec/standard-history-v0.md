@@ -1295,15 +1295,19 @@ where each comes from (SH-2); for x-deal-v1 they are:
   the seller records its receipt, a `perform` with `act` `return_received_used` or
   `return_received_unused` (the condition it found) in its own. Each record carries the deal's id,
   so both books hold the return on the original deal.
-- **Pairing.** Whichever side records second names the record it answers: a receipt names the
-  buyer's return it confirms, or a return names the seller's receipt it follows, in the
-  `perform`'s `answers`. A return and a receipt pair when one names the other. Each pair is one
-  return, whichever side recorded first. A record is in at most one pair: when two records name
-  the same one, the first in the holder's book's order pairs with it and the other has no
-  partner. A return or a receipt with no partner, one that names nothing or names a record that
-  is not the other side's return or receipt on the deal, is a return recorded by that side alone.
-  Pairs never form by position, so a return the seller never received leaves every later pair as
-  it is.
+- **Pairing.** Whichever side records second names the record it answers in the `perform`'s
+  `answers`, by its record id (as `seen` names a record): a receipt names the buyer's return it
+  confirms, or a return names the seller's receipt it follows. A record pairs with the record its
+  `answers` names when that record is the other side's return or receipt on the deal and carries
+  no `answers` itself; when two records name the same one, the first in their book's order pairs
+  with it and the other has no partner. So a record that answers another is never claimed by a
+  record that names it: when receipt R1 names return A and return B then names R1, R1 pairs with
+  A and B has no partner. Each pair is one return, whichever side recorded first. A return or a
+  receipt with no partner is a return recorded by that side alone. One return counts once only
+  when the second record names the first: when each side records before it holds the other's
+  record, or the second leaves `answers` off, the one return shows as one `buyer_only` and one
+  `seller_only`. Pairs never form by position, so a return the seller never received leaves
+  every later pair as it is.
 
 ### 15.2 The deal entry
 
@@ -1402,11 +1406,12 @@ anyone else checked it.
 **The holder's levers** (§9, §11.9): a row's kind is fixed in the offer both sides agreed to, so
 the holder cannot move a row between kinds afterwards. A row agreed without a kind is out of
 `deliveries` and `condition_claims`, and in `kind_not_stated.count`, which a verifier shows. A
-buyer that does not record a return, or does not keep the seller's record of it, shows fewer
-returns, or shows one as `buyer_only`. A buyer that states `unused` where the seller found the
-item used does not reach `used_both`, and the pair is in `condition_differs`, which a verifier
-shows. The card alone does not reveal that; the seller's own
-record of the deal does.
+buyer that states `unused` where the seller found the item used does not reach `used_both`, and
+the pair is in `condition_differs`, which a verifier shows. A buyer that does not record a
+return, or does not keep the seller's record of it, shows fewer returns, or shows one as
+`buyer_only`; and a side that records its return or receipt without naming the other side's
+shows one return as one `buyer_only` and one `seller_only`. The card alone does not reveal that;
+the other side's own record of the deal does.
 
 **Differencing** (§11.9): a holder key that serves Standard Histories under
 `inference-service-history/0`, `/1` or `/2` MUST NOT serve a `standard_history/6` card either.
@@ -1432,7 +1437,9 @@ return recorded by both sides as used, one recorded by both with the sides' cond
 `seller_only`, not in `used_both`); two returns then two receipts on one deal, each receipt
 naming its return (two pairs, both in `used_both`); a return the seller never received followed
 by a used return the seller's receipt names (one `buyer_only`, one pair in `used_both`); a
-receipt recorded before the buyer's return, which names it (one pair, one return); a return in
+receipt recorded before the buyer's return, which names it (one pair, one return); a return and
+a receipt each recorded before its side held the other's, neither naming the other (one
+`buyer_only` and one `seller_only`); a return in
 the window of a deal agreed before it; a pair whose earlier record is before the window and its
 later one inside it (out of the window); a delivery row with no kind (in `kind_not_stated`, not
 in `deliveries`); a condition claim the holder raised and lost beside a payment
@@ -1440,7 +1447,8 @@ dispute on the same deal and a condition claim the other side raised; deliveries
 buyer, stated by the seller alone, stated by the buyer alone, in disagreement, with no statement,
 and with both sides stating `not_met`. Negatives, each failing the property named: a receipt
 counted as a second return, both receipts paired with the second return, the unreceived return
-and the used one paired by position (one `differs` and one `buyer_only`, no `used_both`), a seller-only used
+and the used one paired by position (one `differs` and one `buyer_only`, no `used_both`), the
+return and receipt that name neither counted as one pair, a seller-only used
 return counted in `used_both`, a kind-less delivery row counted in `deliveries`, and a seller-only
 delivery counted as confirmed (each `counts_recompute`); `returns` parts that do not partition its
 `of`, and `used_both` with `condition_differs` above `returns.both` (each `denominator`); a `/5` card answering a `/6` request and the reverse (`card_form`).
