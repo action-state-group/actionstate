@@ -1601,24 +1601,28 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
       completeness: { memberships: {} },
     };
     const host = renderInto(lib, module, await module.buildModel(ctx), "L0");
-    // R7 is one chevron row in Checks (#814 item 6); it opens to the withheld words, never to "None reported.".
+    // R7 is one chevron row in Checks (#814 item 6); it reads "not shown" and opens to the withheld words, never to "None reported." and never
+    // with a count of 0 (#1488, Sherlock2).
+    expect(q(host.L0, "[data-problems-row] summary").textContent).toBe(
+      "Problems spotted: not shown",
+    );
     expect(
       q(host.L0, '[data-problems-row] [data-else="problems"]').textContent,
     ).toBe("Not shown: each term's status is withheld from this reader");
   });
 
-  it("R7: Checks ends with one chevron row, Problems spotted, that opens to None reported. on a clean copy and to the ruling on a ruled one (#814 item 6)", async () => {
+  it("R7: Checks ends with one row, Problems spotted, a plain none-reported row on a clean copy (#814 item 6, #1488)", async () => {
     const clean = await draw(bundleOf(SELLER, asKeep));
     const rows = clean.host.L0.querySelectorAll("[data-problems-row]");
     expect(rows.length).toBe(1);
     expect(rows[0].parentElement.lastElementChild).toBe(rows[0]);
     expect(rows[0].closest('[data-section="trust"]')).not.toBeNull();
-    expect(rows[0].querySelector("summary").textContent).toBe(
-      "Problems spotted",
-    );
-    expect(rows[0].querySelector('[data-else="problems"]').textContent).toBe(
-      "None reported.",
-    );
+    // #1488 (Sherlock2): no problems reads "none reported", with no chevron and nothing to open; no mark either.
+    expect(rows[0].textContent).toBe("Problems spotted: none reported");
+    expect(rows[0].querySelector("summary")).toBeNull();
+    expect(rows[0].querySelector("details")).toBeNull();
+    expect(rows[0].querySelector('[data-else="problems"]')).toBeNull();
+    expect(rows[0].querySelector(".cv-rcpt-mark").textContent).toBe("");
     // Not repeated in Technical details.
     expect(clean.host.L2.querySelector('[data-else="problems"]')).toBeNull();
   });
@@ -1643,6 +1647,38 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     const text = rows[0].querySelector('[data-else="problems"]').textContent;
     expect(text).not.toBe("None reported.");
     expect(text.length).toBeGreaterThan(0);
+    // #1488: the row's number counts the terms the opened list names (one filter, problemList), and it keeps its chevron.
+    expect(rows[0].querySelector("summary").textContent).toBe(
+      "Problems spotted: 1",
+    );
+  });
+
+  it("R7: the row's count is the number of terms its opened list names (a dispute and a not-met ruling make 2) (#1488)", async () => {
+    const two = (c) => ({
+      ...asKeep(c),
+      settled: false,
+      rows: [
+        { ...c.rows[0], status: "in_dispute" },
+        {
+          ...c.rows[1],
+          status: "ruled",
+          remedy: "none",
+          ruling: { final: true, value: "not_met", against: "seller" },
+        },
+      ],
+    });
+    const { host } = await draw(bundleOf(SELLER, two));
+    const row = host.L0.querySelector("[data-problems-row]");
+    expect(row.querySelector("summary").textContent).toBe(
+      "Problems spotted: 2",
+    );
+    // The opened list names both terms: two items, joined as the page joins a list.
+    const opened = row.querySelector('[data-else="problems"]');
+    expect(
+      opened.querySelectorAll(
+        '[data-key="deal.term_value"], [data-key="deal.problem.ruled"], [data-key="deal.problem.ruled.bare"]',
+      ).length,
+    ).toBe(2);
   });
 
   it("R7: a failed copy has no problems row in Checks, and its Technical details keep the summary, ruling included", async () => {

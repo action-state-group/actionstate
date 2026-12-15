@@ -6252,11 +6252,15 @@
   };
 
   // Problems spotted (R7): the rows in dispute or in disagreement and the not-met rulings, said once; "None reported." when nothing is
-  // listed, and the withheld words when the copy withholds its rows. One chevron row in Checks (problemsRow); Technical details repeats it
+  // listed, and the withheld words when the copy withholds its rows. One row in Checks (problemsRow; a chevron row except when nothing is listed); Technical details repeats it
   // only on a failed copy, whose Checks has no such row (elseHere).
-  P.problemText = function (model) {
+  // The terms problemText lists, and the Checks row counts (#1488: the row's number is this list's length, never a second filter).
+  P.problemList = function (model) {
     var rows = model.rows_state === "listed" ? model.rows : [];
-    var problems = rows.filter(function (r) { return r.status === "in_dispute" || r.status === "in_disagreement" || (r.ruling !== null && r.ruling.value === "not_met"); });
+    return rows.filter(function (r) { return r.status === "in_dispute" || r.status === "in_disagreement" || (r.ruling !== null && r.ruling.value === "not_met"); });
+  };
+  P.problemText = function (model) {
+    var problems = this.problemList(model);
     var self = this;
     return model.rows_state === "withheld" ? w("deal.else.problems.withheld") : problems.length
       ? this.joined(problems.map(function (r) {
@@ -6272,14 +6276,24 @@
       }), "list")
       : w("deal.else.problems.none");
   };
-  // The row itself: a chevron row at the end of the Checks list that opens to problemText (#814 item 6).
+  // The row itself, at the end of the Checks list (#814 item 6): a chevron row that opens to problemText, or a plain one that says "none reported" when nothing is listed (#1488).
   P.problemsRow = function (model) {
     var d = this.d;
+    // The row says what it holds (#1488, Sherlock2): "none reported" with no chevron (it would open to the same words), the count of listed
+    // terms, or "not shown" where the copy withholds its rows (a count of 0 would be false). No mark: these are facts from the records, not a check.
+    var withheld = model.rows_state === "withheld";
+    var list = this.problemList(model);
+    var n = list.length;
+    var label = withheld ? w("deal.problems.row.withheld") : n === 0 ? w("deal.problems.row.none") : w("deal.problems.row.count", { n: derivedNode(d, "count", n, list.map(function (r) { return at(r.src, "/status"); })) });
+    var text = d.el("span", { class: "cv-rcpt-proof__text" }, [d.el("span", { class: "cv-rcpt-proof__label" }, [label])]);
+    var mark = d.el("span", { class: "cv-rcpt-mark", "aria-hidden": "true" }, []);
+    if (!withheld && n === 0) return d.el("li", { class: "cv-rcpt-proof__row cv-rcpt-proof__row--problems", "data-problems-row": "" }, [d.el("div", { class: "cv-rcpt-proof__static" }, [mark, text])]);
     return d.el("li", { class: "cv-rcpt-proof__row cv-rcpt-proof__row--problems", "data-problems-row": "" }, [d.el("details", { class: "cv-rcpt-proof__details" }, [
-      d.el("summary", { class: "cv-rcpt-proof__summary" }, [d.el("span", { class: "cv-rcpt-mark", "aria-hidden": "true" }, []), d.el("span", { class: "cv-rcpt-proof__text" }, [d.el("span", { class: "cv-rcpt-proof__label" }, [w("deal.else.problems")])])]),
+      d.el("summary", { class: "cv-rcpt-proof__summary" }, [mark, text]),
       d.el("div", { class: "cv-rcpt-proof__more", "data-else": "problems" }, [this.note(this.problemText(model))]),
     ])]);
   };
+
   // The other side's half as a page of its own (capsule-viewer#708): a link to a section of this document that fills the
   // screen while it is the link's target (no script, so it works offline), holding the half's agreement, whose book it is and
   // the checks drawn for the half: each passed only where this page ran it, failed where the page found the half wrong

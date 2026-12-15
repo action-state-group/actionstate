@@ -195,8 +195,10 @@ async function ruledLines(edit: (m: Obj) => void) {
       text(host.L0, '[data-tile="state"] .cv-rcpt-card__label'),
       text(host.L0, '[data-tile="state"] .cv-rcpt-card__value'),
     ].join(" "),
-    // Problems spotted is one chevron row in Checks (#814 item 6); its detail is the text.
+    // Problems spotted is one row in Checks (#814 item 6); a chevron row whose detail is the text, or a plain "none reported" row (#1488).
     problems: text(host.L0, '[data-problems-row] [data-else="problems"]'),
+    // The row's own words (#1488): "none reported" with nothing to open, or a count.
+    problemsRow: text(host.L0, "[data-problems-row]"),
     // Technical details have no "Where it stands" row (#693 step 5).
     stands: host.L2.querySelector("[data-where-it-stands]"),
   };
@@ -219,11 +221,13 @@ describe("a ruled deal's page says the outcome on the two lines under its headli
   });
 
   it("does not list a term ruled met as a problem", async () => {
-    const { problems } = await ruledLines((m) => {
+    const { problems, problemsRow } = await ruledLines((m) => {
       for (const r of m["rows"] as { ruling: { value: unknown } | null }[])
         if (r.ruling !== null) r.ruling.value = "met";
     });
-    expect(problems).toBe("None reported.");
+    // Nothing to open: the row itself says "none reported" (#1488, Sherlock2).
+    expect(problems).toBeNull();
+    expect(problemsRow).toBe("Problems spotted: none reported");
   });
 });
 
