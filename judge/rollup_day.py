@@ -72,7 +72,7 @@ from capsulectl_calls import (EvidenceUnavailable, case_books, list_capsules, pa
                               provenance_mode_of, run)
 from case_shelf import judge_pin_digest, read_shelf  # noqa: E402
 from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input  # noqa: E402
-from result_v0 import (CASE_SEPARATOR, build_result_v0, build_result_v0_for_day, contract_dates,  # noqa: E402
+from result_v0 import (CASE_SEPARATOR, EVIDENCE_STATES, build_result_v0, build_result_v0_for_day, contract_dates,  # noqa: E402
                        headline_from_result, report_title, resolve_contract_ref)
 from rollup import (RollupError, all_criteria_from_clauses, all_required_met,  # noqa: E402
                     checks_from_clauses, check_verdicts, informational_from_clauses,
@@ -383,12 +383,38 @@ def report_gate_records(capsule_bodies, gated_clauses):
             and body.get("checker_ref") == "recompute.applies_gate"}
 
 
-def gate_extras(clause_verdicts, gate_records):
-    """criterion_id -> {"x-gate": the gate record} for one case's clauses whose report a gate
-    decided: the claim states which branch applied, and whether the declaration is the pack's
-    sample, beside citing that report."""
-    return {cid: {"x-gate": dict(gate_records[entry[1]])} for cid, entry in clause_verdicts.items()
-            if entry[1] in (gate_records or {})}
+def report_evidence_states(capsule_bodies):
+    """capsule_id -> the `evidence_state` a not_evaluable clause report sealed (INSUFFICIENT, GAP or UNKNOWN,
+    Evidence Result v0 section 1). A report sealed with a judge pin before the member existed was a judge handed the
+    case record that could not decide: INSUFFICIENT (Sherlock2, 2026-12-15). Any other report with none is absent:
+    its claim reads UNKNOWN (result_v0.claim_for). Never inferred from whether the report cites a record."""
+    out = {}
+    for capsule_id, body in capsule_bodies:
+        if not is_clause_report(body) or body.get("verdict") != "not_evaluable":
+            continue
+        state = body.get("evidence_state")
+        if isinstance(state, str) and state in EVIDENCE_STATES:
+            out[capsule_id] = state
+        elif state is None and body.get("judge_pin_digest"):
+            out[capsule_id] = "INSUFFICIENT"
+    return out
+
+
+def gate_extras(clause_verdicts, gate_records, evidence_states=None):
+    """criterion_id -> {"x-gate": the gate record, "evidence_state": the state} for one case's clauses:
+    `x-gate` for a clause whose report a gate decided (the claim states which branch applied, and whether the
+    declaration is the pack's sample, beside citing that report), `evidence_state` for a not_evaluable one
+    whose report states it."""
+    out = {}
+    for cid, entry in clause_verdicts.items():
+        extra = {}
+        if entry[1] in (gate_records or {}):
+            extra["x-gate"] = dict(gate_records[entry[1]])
+        if entry[1] in (evidence_states or {}):
+            extra["evidence_state"] = evidence_states[entry[1]]
+        if extra:
+            out[cid] = extra
+    return out
 
 
 def case_tiers(clause_verdicts, tiers, determinations=None):
@@ -426,7 +452,8 @@ def partition_stale(clause_verdicts, all_criteria):
 
 def rollup_case(case_id, clause_verdicts, generated_at, checks, all_criteria, contract_ref, tiers,
                 allow_out_of_scope=False, never_out_of_scope=frozenset(), determinations=None,
-                informational=frozenset(), out_of_scope_allowed=frozenset(), gate_records=None):
+                informational=frozenset(), out_of_scope_allowed=frozenset(), gate_records=None,
+                evidence_states=None):
     tiers = case_tiers(clause_verdicts, tiers, determinations)
     verdicts = {cid: v for cid, (v, _, _) in clause_verdicts.items()}
     digests = {cid: cap_id for cid, (_, cap_id, _) in clause_verdicts.items()}
@@ -437,7 +464,7 @@ def rollup_case(case_id, clause_verdicts, generated_at, checks, all_criteria, co
                                                  tiers, allow_out_of_scope, never_out_of_scope,
                                                  source_capsule_ids=source_capsule_ids, informational=informational,
                                                  out_of_scope_allowed=out_of_scope_allowed,
-                                                 claim_extras=gate_extras(clause_verdicts, gate_records))
+                                                 claim_extras=gate_extras(clause_verdicts, gate_records, evidence_states))
     assert resolved == resolved_again  # same rollup, computed twice on purpose: must agree
     return {
         "case_id": case_id,
@@ -454,7 +481,8 @@ REASON_CONFLICTING = "conflicting verdicts under one pin"
 def day_document(period, day_cases, generated_at, all_criteria, contract_ref, tiers,
                  allow_out_of_scope=False, never_out_of_scope=frozenset(), determinations=None,
                  conflicting=None, informational=frozenset(), case_provenance=None,
-                 out_of_scope_allowed=frozenset(), gate_records=None, judge_pin=None, pinned_reports=None):
+                 out_of_scope_allowed=frozenset(), gate_records=None, judge_pin=None, pinned_reports=None,
+                 evidence_states=None):
     """Pure: one day's Result v0 over every case that can be rolled up, plus the
     list of cases left out and why -- nothing is dropped silently. Returns
     (document or None, skipped). `determinations` (report_determinations())
@@ -485,7 +513,7 @@ def day_document(period, day_cases, generated_at, all_criteria, contract_ref, ti
         verdicts = {cid: v for cid, (v, _, _) in current.items()}
         digests = {cid: cap_id for cid, (_, cap_id, _) in current.items()}
         case_sources = {cid: src for cid, (_, _, src) in current.items() if src}
-        case_extras = gate_extras(current, gate_records)
+        case_extras = gate_extras(current, gate_records, evidence_states)
         try:
             this_case_tiers = case_tiers(current, tiers, determinations)
             if pin_digest and pinned_reports is not None:
@@ -584,7 +612,8 @@ def conflicting_cases_by_day(capsule_bodies, contract, expected_pin, expected_pa
 def day_results(capsule_bodies, contract, expected_pin, expected_pack, conflicts, generated_at, all_criteria,
                 contract_ref, tiers, allow_out_of_scope=False, never_out_of_scope=frozenset(),
                 determinations=None, informational=frozenset(), case_provenance=None,
-                out_of_scope_allowed=frozenset(), gate_records=None, judge_pin=None, pinned_reports=None):
+                out_of_scope_allowed=frozenset(), gate_records=None, judge_pin=None, pinned_reports=None,
+                evidence_states=None):
     """Pure: [(period, day document or None, cases_skipped)] for every period
     the book carries an in-scope report for. `conflicts` is the record
     collect_reports() already filled (per case, across days); the per-day
@@ -597,7 +626,7 @@ def day_results(capsule_bodies, contract, expected_pin, expected_pack, conflicts
         doc, skipped = day_document(period, by_day.get(period, {}), generated_at, all_criteria, contract_ref,
                                     tiers, allow_out_of_scope, never_out_of_scope, determinations,
                                     conflicted.get(period), informational, case_provenance, out_of_scope_allowed,
-                                    gate_records, judge_pin, pinned_reports)
+                                    gate_records, judge_pin, pinned_reports, evidence_states)
         out.append((period, doc, skipped))
     return out
 
@@ -696,11 +725,12 @@ def main(argv):
                                           conflicts)
         determinations = report_determinations(bodies)
         gate_records = report_gate_records(bodies, {c["id"] for c in spec["clauses"] if c.get("applies_if")})
+        evidence_states = report_evidence_states(bodies)
         days = day_results(bodies, contract, expected_pin, expected_pack, conflicts, args.generated_at,
                            all_criteria, contract_ref, tiers, allow_out_of_scope, never_oos, determinations, informational,
                            case_provenance_of(args.capsulectl, args.profile, by_case), granted, gate_records,
                            (expected_pin, expected_pin_input) if expected_pin else None,
-                           report_pins(bodies, expected_pin))
+                           report_pins(bodies, expected_pin), evidence_states)
     except (EvidenceUnavailable, RollupError) as e:
         print(json.dumps({"evidence_unavailable": str(e)}, indent=2))
         return 2
@@ -718,7 +748,7 @@ def main(argv):
         try:
             case_rollup = rollup_case(case_id, current, args.generated_at, checks, all_criteria, contract_ref, tiers,
                                       allow_out_of_scope, never_oos, determinations, informational, granted,
-                                      gate_records)
+                                      gate_records, evidence_states)
         except RollupError as e:
             incomplete.append({"case_id": case_id, "error": str(e)})
             continue

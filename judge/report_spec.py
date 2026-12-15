@@ -741,7 +741,7 @@ def _examined(spec, group_rows, name):
     return set()
 
 
-def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out_of_scope=None):
+def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out_of_scope=None, states=None):
     """One group's (criterion_verdicts, report_digests, metric_values) --
     every claim in the spec, evaluated over only this group's own rows.
 
@@ -770,9 +770,13 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
     records scanned to find it could not be evaluated: every Result claim cites
     at least one record (agent-action-capsule#353). `reasons`, when
     given, is filled with {claim id: why it is not_evaluable}; `out_of_scope`
-    with {claim id: {"reason", "scanned"}}; metric_values holds None for an
-    unknown metric."""
+    with {claim id: {"reason", "scanned"}}; `states`, when given, with {claim id:
+    the evidence state of a not_evaluable claim} (Evidence Result v0 section 1: GAP when
+    no record was found to check, INSUFFICIENT when records were found but cannot be
+    read or decided on, UNKNOWN when whether any record backs the claim was not
+    established); metric_values holds None for an unknown metric."""
     reasons = {} if reasons is None else reasons
+    states = {} if states is None else states
     out_of_scope = {} if out_of_scope is None else out_of_scope
     group_rows = {name: [r for r in rows if r.get(group_field) == group_key] for name, rows in rows_by_name.items()}
 
@@ -812,6 +816,7 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
         else:
             verdicts[cid] = "not_evaluable"
             reasons[cid] = why
+            states[cid] = "GAP"
 
     for claim in spec["claims"]:
         cid = claim["id"]
@@ -838,6 +843,7 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
             if unknown:
                 verdicts[cid] = "not_evaluable"
                 reasons[cid] = metric_unknown[unknown[0]]
+                states[cid] = "INSUFFICIENT"
                 continue
             left = metric_values[metric_name]
             try:
@@ -845,8 +851,11 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
             except ExprError as e:
                 raise ReportSpecError(f"claim {cid!r}: value {value!r}: {e}") from e
             if not cited:
-                zero_rows(claim, "no record behind any metric this claim uses",
-                          [spec_metric(spec, n)["source"] for n in used])
+                metric_sources = [spec_metric(spec, n)["source"] for n in used]
+                zero_rows(claim, "no record behind any metric this claim uses", metric_sources)
+                if verdicts[cid] == "not_evaluable" and any(
+                        metric_rows(spec_metric(spec, n), group_rows[spec_metric(spec, n)["source"]]) for n in used):
+                    states[cid] = "UNKNOWN"  # rows exist but cite no record: whether any backs the claim is not established
                 continue
             verdicts[cid] = "met" if _OPS[op](left, right) else "not_met"
         elif kind == "forall":
@@ -858,6 +867,7 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
             if unreadable:
                 verdicts[cid] = "not_evaluable"
                 reasons[cid] = f"{len(unreadable)} unreadable row(s), e.g. {unreadable[0]}"
+                states[cid] = "INSUFFICIENT"
                 continue
             try:
                 # `not_evaluable_when`: a row it matches cannot be told either way (a record
@@ -866,6 +876,7 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
                 if unknown is not None and any(eval_expr(unknown, r) for r in source_rows):
                     verdicts[cid] = "not_evaluable"
                     reasons[cid] = f"a row matches not_evaluable_when {unknown!r}"
+                    states[cid] = "INSUFFICIENT"
                     continue
                 # `where`: rows it rejects do not apply to this claim (a task that made no call).
                 if claim.get("where") is not None:
@@ -874,6 +885,7 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
             except MissingField as e:
                 verdicts[cid] = "not_evaluable"
                 reasons[cid] = f"claim filter: {e}"
+                states[cid] = "INSUFFICIENT"
                 continue
             except ExprError as e:
                 raise ReportSpecError(f"claim {cid!r}: filter: {e}") from e
@@ -886,12 +898,14 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
             if not digests[cid]:
                 verdicts[cid] = "not_evaluable"
                 reasons[cid] = f"{claim['source']!r} rows cite no record"
+                states[cid] = "UNKNOWN"
                 continue
             try:
                 ok = all(eval_expr(claim["assert"], r) for r in source_rows)
             except MissingField as e:
                 verdicts[cid] = "not_evaluable"
                 reasons[cid] = f"assert {claim['assert']!r}: {e}"
+                states[cid] = "INSUFFICIENT"
                 continue
             except ExprError as e:
                 raise ReportSpecError(f"claim {cid!r}: assert {claim['assert']!r}: {e}") from e
@@ -902,6 +916,10 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
     for cid, verdict in verdicts.items():
         if verdict == "not_evaluable" and not digests.get(cid):
             digests[cid] = scanned
+    if legacy:
+        # a legacy spec version's Results are byte-pinned: every undecided claim there has always sealed GAP
+        for cid in states:
+            states[cid] = "GAP"
     return verdicts, digests, metric_values
 
 
@@ -994,15 +1012,19 @@ def build_documents(spec, rows_by_name, generated_at):
 
     docs, group_results = {}, []
     for group_key in group_keys:
-        reasons, oos = {}, {}
-        verdicts, digests, metric_values = evaluate_group(spec, group_key, rows_by_name, group_field, reasons, oos)
+        reasons, oos, states = {}, {}, {}
+        verdicts, digests, metric_values = evaluate_group(spec, group_key, rows_by_name, group_field, reasons, oos,
+                                                          states)
         try:
             doc = build_result_v0_for_day(
                 f"{group_field}:{group_key}", [(str(group_key), verdicts, digests, tiers)],
                 generated_at, all_claims, cref,
                 allow_out_of_scope=bool((spec.get("switches") or {}).get("out_of_scope_verdict")),
                 never_out_of_scope=frozenset(c["id"] for c in spec["claims"] if c.get("never_out_of_scope")),
-                out_of_scope_allowed=frozenset(c["id"] for c in spec["claims"] if grants_out_of_scope(spec, c)))
+                out_of_scope_allowed=frozenset(c["id"] for c in spec["claims"] if grants_out_of_scope(spec, c)),
+                # Result v0 section 1: why each undecided claim has no verdict (evaluate_group's `states`)
+                claim_extras={str(group_key): {cid: {"evidence_state": states[cid]}
+                                               for cid, v in verdicts.items() if v == "not_evaluable"}})
         except RollupError as e:
             raise ReportSpecError(f"group {group_key!r}: {e}") from e
         doc["view"]["title"] = render_title(spec, group_key, metric_values)

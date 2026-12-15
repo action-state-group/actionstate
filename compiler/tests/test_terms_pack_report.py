@@ -99,6 +99,25 @@ class Verdicts(unittest.TestCase):
         v, _ = verdicts(answer(row))
         self.assertEqual(v["record_keeping.no_declared_gaps"], "not_evaluable")
 
+    def states(self, inputs):
+        doc = evaluator.evaluate(PACK, inputs, GENERATED_AT)
+        return {c["requirement_ref"]: c["sufficiency"] for c in doc["claims"] if c["verdict"] == "not_evaluable"}
+
+    def test_the_evidence_state_of_an_undecided_clause_says_why(self):
+        # Evidence Result v0 section 1: none found is GAP, found but not decidable is INSUFFICIENT
+        self.assertEqual(set(self.states(answer(other_row())).values()), {"GAP"})
+        self.assertEqual(set(self.states(answer()).values()), {"GAP"})
+        row = import_row()
+        del row["fields"]["statement"]["gaps"]
+        self.assertEqual(self.states(answer(row)), {"record_keeping.no_declared_gaps": "INSUFFICIENT"})
+        row = import_row()
+        row["fields"]["statement"]["anomalies"] = "none"
+        self.assertEqual(self.states(answer(row)), {"record_keeping.no_late_or_refused_rows": "INSUFFICIENT"})
+        # a row that names no record type may be the rule's kind of record: existence not established
+        untyped = {"digest": "f" * 64, "leaf_index": 2, "fields": {}}
+        self.assertEqual(set(self.states(answer(untyped)).values()), {"UNKNOWN"})
+        self.assertEqual(set(self.states(answer(other_row(), untyped)).values()), {"UNKNOWN"})
+
     def test_not_met_outranks_not_evaluable(self):
         broken = import_row()
         del broken["fields"]["statement"]["anomalies"]

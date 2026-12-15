@@ -1380,6 +1380,19 @@ class RerunCommands(unittest.TestCase):
                   ("foreign-malformed", dict(decided, contract="another/v1", clause_id=[]))]
         self.assertEqual(rollup_day.report_gate_records(bodies, {"art9.eu_09"}), {"gated": gate})
 
+    def test_a_not_evaluable_reports_state_becomes_its_claims_state_and_nothing_else_does(self):
+        base = {"record_type": "clause-report/v1", "verdict": "not_evaluable"}
+        bodies = [("a", dict(base, evidence_state="INSUFFICIENT")), ("b", dict(base)),
+                  ("c", dict(base, evidence_state="MAYBE")), ("d", dict(base, verdict="met", evidence_state="GAP")),
+                  ("e", dict(base, evidence_state=[])), ("f", dict(base, evidence_state={}))]
+        states = rollup_day.report_evidence_states(bodies)
+        self.assertEqual(states, {"a": "INSUFFICIENT"})
+        # a report sealed with a judge pin before the member existed was a judge that could not decide
+        old = [("p", dict(base, judge_pin_digest="ab" * 32)), ("q", dict(base))]
+        self.assertEqual(rollup_day.report_evidence_states(old), {"p": "INSUFFICIENT"})
+        verdicts = {"x": ("not_evaluable", "a", None), "y": ("not_evaluable", "b", None)}
+        self.assertEqual(rollup_day.gate_extras(verdicts, None, states), {"x": {"evidence_state": "INSUFFICIENT"}})
+
     def test_a_report_a_current_one_replaces_is_not_listed(self):
         def report(clause, digest, verdict="met"):
             return {"record_type": "clause-report/v1", "contract": "c", "case_id": "k", "clause_id": clause,

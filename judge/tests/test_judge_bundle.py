@@ -121,6 +121,25 @@ def fixed_backend(verdict):
     return jevals.MockBackend(fn=lambda qid, q, state: verdict)
 
 
+class EvidenceStateOfAJudgedAnswer(unittest.TestCase):
+    """Evidence Result v0 section 1 (Sherlock2, 2026-12-15): a judge that was handed the records and said
+    not_evaluable could not decide on them (INSUFFICIENT); every abstention has a state of its own."""
+
+    def test_a_judge_that_could_not_decide_is_insufficient_not_unknown(self):
+        document, _ = judge_bundle.run_judged(compiled_pack(), disclosed_bundle(FACTS), ["9"], None, "jev-1.13.0",
+                                              GENERATED_AT, backend=fixed_backend("not_evaluable"))
+        (claim,) = judged_claims(document)
+        self.assertEqual((claim["verdict"], claim["sufficiency"]), ("not_evaluable", "INSUFFICIENT"))
+
+    def test_every_abstention_reason_states_one_state_of_the_ruled_two_groups(self):
+        reasons = {name: getattr(judge_bundle, name) for name in dir(judge_bundle) if name.startswith("REASON_")}
+        self.assertEqual(set(judge_bundle.ABSTENTION_STATE), set(reasons.values()))
+        gap = {"REASON_PAYLOAD_WITHHELD", "REASON_NOTHING_DISCLOSED", "REASON_RECORD_NOT_FOUND",
+               "REASON_ABSENCE_WITHHELD"}
+        for name, reason in reasons.items():
+            self.assertEqual(judge_bundle.ABSTENTION_STATE[reason], "GAP" if name in gap else "UNKNOWN", name)
+
+
 def rule9_clauses():
     return judge_bundle.select_clauses(compiled_pack(), ["9"])
 
@@ -233,6 +252,7 @@ class Withheld(unittest.TestCase):
         self.assertTrue(all(c["verdict"] == "not_evaluable" for c in document["claims"]))
         self.assertTrue(all("x-judge-pin" not in c or "pin_digest" not in c["x-judge-pin"] for c in document["claims"]))
         self.assertTrue(all(c["x-rationale"] == judge_bundle.REASON_PAYLOAD_WITHHELD for c in document["claims"]))
+        self.assertTrue(all(c["sufficiency"] == "GAP" for c in document["claims"]))  # Result v0 section 1
         # A fail-closed abstention cites only the bundle it was asked about,
         # never a record it read (it read none): a claim cites at least one
         # record (agent-action-capsule#353).
@@ -249,6 +269,7 @@ class Withheld(unittest.TestCase):
         document = judge_bundle.run(pack, bundle, None, None, "jev-1.13.0", GENERATED_AT)
         self.assertTrue(all(c["verdict"] == "not_evaluable" for c in document["claims"]))
         self.assertTrue(all(c["x-rationale"] == judge_bundle.REASON_PAYLOAD_WITHHELD for c in document["claims"]))
+        self.assertTrue(all(c["sufficiency"] == "GAP" for c in document["claims"]))  # Result v0 section 1
 
     def test_real_multi_record_bundle_withheld_is_all_not_evaluable(self):
         # Same withholding rule, over the real 10-record capsulectl deal
@@ -261,6 +282,7 @@ class Withheld(unittest.TestCase):
         self.assertEqual(len(document["claims"]), 13)
         self.assertTrue(all(c["verdict"] == "not_evaluable" for c in document["claims"]))
         self.assertTrue(all(c["x-rationale"] == judge_bundle.REASON_PAYLOAD_WITHHELD for c in document["claims"]))
+        self.assertTrue(all(c["sufficiency"] == "GAP" for c in document["claims"]))  # Result v0 section 1
         root = [{"digest_alg": "SHA-256", "digest": bundle["root"]}]
         self.assertTrue(all(c["evidence"] == root for c in document["claims"]))
 
@@ -293,6 +315,7 @@ class AbstentionCitesTheBundle(unittest.TestCase):
         document = judge_bundle.run(compiled_pack(), bundle, None, CAPSULE_ID, "jev-1.13.0", GENERATED_AT)
         cited = [{"digest_alg": "SHA-256", "digest": CAPSULE_ID}]
         self.assertTrue(all(c["x-rationale"] == judge_bundle.REASON_PAYLOAD_WITHHELD for c in document["claims"]))
+        self.assertTrue(all(c["sufficiency"] == "GAP" for c in document["claims"]))  # Result v0 section 1
         self.assertTrue(all(c["evidence"] == cited for c in document["claims"]))
 
     def test_a_narrowed_partial_run_cites_the_asked_for_record_on_unselected_rules(self):
@@ -303,6 +326,8 @@ class AbstentionCitesTheBundle(unittest.TestCase):
         unselected = [c for c in document["claims"] if c.get("x-rationale") == judge_bundle.REASON_NOT_SELECTED]
         self.assertTrue(unselected)
         self.assertTrue(all(c["evidence"] == cited for c in unselected))
+        # a rule this run did not select: existence of its record was not established (Result v0 section 1)
+        self.assertTrue(all(c["sufficiency"] == "UNKNOWN" for c in unselected))
 
     def test_a_full_run_with_no_root_still_judges_every_rule(self):
         bundle = disclosed_bundle(FACTS, root=CAPSULE_ID)
@@ -345,6 +370,7 @@ class MissingRecord(unittest.TestCase):
         document = judge_bundle.run(pack, bundle, None, OTHER_CAPSULE_ID, "jev-1.13.0", GENERATED_AT)
         self.assertTrue(all(c["verdict"] == "not_evaluable" for c in document["claims"]))
         self.assertTrue(all(c["x-rationale"] == judge_bundle.REASON_RECORD_DECLARED_MISSING for c in document["claims"]))
+        self.assertTrue(all(c["sufficiency"] == "UNKNOWN" for c in document["claims"]))  # Result v0 section 1
         # The asked-for record is not held, so the claims cite the root record.
         root = [{"digest_alg": "SHA-256", "digest": "missing-declared"}]
         self.assertTrue(all(c["evidence"] == root for c in document["claims"]))
@@ -387,6 +413,7 @@ class MissingRecord(unittest.TestCase):
         document = judge_bundle.run(pack, bundle, None, None, "jev-1.13.0", GENERATED_AT)
         self.assertTrue(all(c["verdict"] == "not_evaluable" for c in document["claims"]))
         self.assertTrue(all(c["x-rationale"] == judge_bundle.REASON_NOTHING_DISCLOSED for c in document["claims"]))
+        self.assertTrue(all(c["sufficiency"] == "GAP" for c in document["claims"]))  # Result v0 section 1
         root = [{"digest_alg": "SHA-256", "digest": "root-only"}]
         self.assertTrue(all(c["evidence"] == root for c in document["claims"]))
 
@@ -470,6 +497,7 @@ class DisclosedBundleJudged(unittest.TestCase):
         (claim,) = judged_claims(document)
         self.assertEqual((claim["verdict"], claim["x-rationale"]),
                          ("not_evaluable", judge_bundle.REASON_ABSENCE_WITHHELD))
+        self.assertEqual(claim["sufficiency"], "GAP")  # an absence set aside because payloads are withheld
         self.assertEqual(selection["out_of_scope"], [claim["requirement_ref"]])  # what the judge answered
         # with every payload readable, the same answer is the claim
         bundle["disclosures"]["test-bundle-disclosed"] = FACTS
@@ -703,6 +731,7 @@ class WholeBundleDefault(unittest.TestCase):
                                     GENERATED_AT)
         self.assertTrue(all(c["verdict"] == "not_evaluable" for c in document["claims"]))
         self.assertTrue(all(c["x-rationale"] == judge_bundle.REASON_RECORD_NOT_FOUND for c in document["claims"]))
+        self.assertTrue(all(c["sufficiency"] == "GAP" for c in document["claims"]))  # Result v0 section 1
 
 
 class JudgePin(unittest.TestCase):
@@ -1249,6 +1278,7 @@ class PartialDisclosureIsNeverJudgedSilently(unittest.TestCase):
         for claim in document["claims"]:
             self.assertEqual(claim["verdict"], "not_evaluable")
             self.assertEqual(claim["x-rationale"], judge_bundle.REASON_BUNDLE_INCOMPLETE)
+            self.assertEqual(claim["sufficiency"], "UNKNOWN")  # the bundle declares records missing
             self.assertNotIn("pin", claim["x-judge-pin"])
             self.assertEqual(claim["evidence"], [{"digest_alg": "SHA-256", "digest": cited}])
 

@@ -157,7 +157,7 @@ class Script:
         except (cs.CountersignerError, pt.Refused) as exc:
             print(f"REFUSED: {exc}")
             return
-        print(f"Maya's deal {deal.deal_id[5:13]} with {name}: " + receipt.countersign_line(stamp, "Maya", name))
+        print(f"Maya's deal {deal.deal_id[5:13]} with {name}: " + receipt.countersign_line(stamp, "Maya"))
 
     def pause(self, prompt: str) -> None:
         if not self.auto:

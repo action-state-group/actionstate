@@ -10,7 +10,9 @@ Known, flagged gaps against the schema:
     witnessed or countersigned by any other party; only a deterministic
     evaluator that cites the counterparty's own signed record sets another
     (claim_for's `grade`).
-  - `sufficiency` maps met/not_met -> SATISFIED, not_evaluable -> GAP, per the
+  - `sufficiency` maps met/not_met -> SATISFIED; not_evaluable -> the evidence state the producer reached
+    (INSUFFICIENT, GAP or UNKNOWN, agent-action-capsule spec/evidence-result-v0.md section 1, ruling
+    2026-12-13, #756), UNKNOWN when it states none; per the
     schema's Claim.allOf rule (sufficiency SATISFIED <-> verdict in {met,
     not_met}; otherwise verdict MUST be not_evaluable).
   - `contract_ref` is the compiled contract's own `contract_ref` field when present
@@ -161,9 +163,21 @@ def contract_dates(contract_ref, generated_at=None):
     return dates
 
 
+#: The sufficiency values a not_evaluable claim may carry (Evidence Result v0 section 1).
+EVIDENCE_STATES = frozenset({"GAP", "INSUFFICIENT", "UNKNOWN"})
+
+
+def split_state(extras):
+    """(evidence_state or None, the other extras): a producer's extras may carry its evidence state beside
+    `grade` and the x- members; it is a claim argument, not a member."""
+    extras = dict(extras or {})
+    return extras.pop("evidence_state", None), extras
+
+
 def claim_for(criterion_id, verdict, contract_ref, tier, report_digest=None, claim_id=None,
              judge_pin_digest=None, judge_pin=None, rule_id=None, source_capsule_id=None,
-             grade="self-attested", extensions=None, out_of_scope_allowed=False, applies_from=None):
+             grade="self-attested", extensions=None, out_of_scope_allowed=False, applies_from=None,
+             evidence_state=None):
     """One requirement-type claim (PR #19's ClaimType default: absent == requirement)
     for one criterion. `tier` is that criterion's own tier ("judged" or
     "recomputed") from the compiled contract's clause -- required, never
@@ -228,6 +242,12 @@ def claim_for(criterion_id, verdict, contract_ref, tier, report_digest=None, cla
     `x-` members for the claim (section 8a), and the registered `reason` member (section 4.4),
     each name checked here.
 
+    `evidence_state` is the sufficiency a `not_evaluable` claim carries (spec section 1, ruling 2026-12-13,
+    agent-action-capsule#756): INSUFFICIENT when the evaluation found the records the requirement needs but its rule
+    or judge could not decide on them, GAP when it established that no such record was found, UNKNOWN when it could
+    not establish whether such records exist. The producer states it; None reads UNKNOWN, since nothing else is
+    stated. It is refused on a claim that is not `not_evaluable` (its sufficiency is SATISFIED).
+
     `verdict` is one of Evidence Result v0's four: `met`/`not_met`/`not_evaluable`, or
     `out_of_scope` only when `out_of_scope_allowed` (section 4.2), the contract's switch
     for this requirement, which the claim then carries as `out_of_scope_allowed: true`
@@ -240,7 +260,13 @@ def claim_for(criterion_id, verdict, contract_ref, tier, report_digest=None, cla
         raise RollupError(f"not a verdict: {verdict!r}")
     if verdict == "out_of_scope" and not out_of_scope_allowed:
         raise RollupError(f"criterion {criterion_id!r}: out_of_scope, but its requirement does not allow it")
-    sufficiency = "GAP" if verdict == "not_evaluable" else "SATISFIED"
+    if evidence_state is not None and not (isinstance(evidence_state, str) and evidence_state in EVIDENCE_STATES):
+        raise RollupError(f"criterion {criterion_id!r}: evidence_state {evidence_state!r} is not one of "
+                          f"{sorted(EVIDENCE_STATES)}")
+    if evidence_state is not None and verdict != "not_evaluable":
+        raise RollupError(f"criterion {criterion_id!r}: evidence_state {evidence_state!r} on a {verdict} claim; "
+                          "only a not_evaluable claim has one")
+    sufficiency = (evidence_state or "UNKNOWN") if verdict == "not_evaluable" else "SATISFIED"
     disclosure_status = "INSUFFICIENT" if verdict == "not_evaluable" else "SATISFIED"
     if not report_digest:
         digests = []
@@ -435,7 +461,8 @@ def build_result_v0(case_id, criterion_verdicts, report_digests, generated_at, a
         judge_pin_digest=judge_pin_digests.get(cid), judge_pin=judge_pins.get(cid),
         rule_id=rule_ids.get(cid), source_capsule_id=source_capsule_ids.get(cid),
         claim_id=f"{case_id}{CASE_SEPARATOR}{cid}" if case_scoped_ids else None,
-        extensions=(claim_extras or {}).get(cid), out_of_scope_allowed=allowed,
+        extensions=split_state((claim_extras or {}).get(cid))[1] or None, out_of_scope_allowed=allowed,
+        evidence_state=split_state((claim_extras or {}).get(cid))[0],
         applies_from=applies_from.get(cid)), contract_ref)
     _refuse_no_claims(claims, f"case {case_id!r}")
     document = {
@@ -596,12 +623,12 @@ def build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, co
         case_extras = claim_extras.get(case_id) or {}
 
         def make_claim(cid, allowed):
-            extras = dict(case_extras.get(cid) or {})
+            state, extras = split_state(case_extras.get(cid))
             grade = extras.pop("grade", "self-attested")
             return claim_for(cid, criterion_verdicts[cid], contract_ref, tiers[cid], report_digests.get(cid),
                              claim_id=f"{case_id}{CASE_SEPARATOR}{cid}",
                              source_capsule_id=case_sources.get(cid), grade=grade, extensions=extras,
-                             out_of_scope_allowed=allowed, applies_from=applies_from.get(cid),
+                             out_of_scope_allowed=allowed, applies_from=applies_from.get(cid), evidence_state=state,
                              judge_pin_digest=judge_pin_digest, judge_pin=judge_pin)
         case_claims, excluded = _claims_of_case(criterion_verdicts, all_criteria, granted, make_claim, contract_ref)
         _refuse_no_claims(case_claims, f"case {case_id!r}")

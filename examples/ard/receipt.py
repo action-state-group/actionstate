@@ -179,13 +179,12 @@ def sealed_seller(copy: dict, *, domain: bool = True) -> str:
     return f"{name} ({site})" if name and site and domain else name
 
 
-def countersign_line(cs: dict | Exception | None, name: str, counterparty: str) -> str:
+def countersign_line(cs: dict | Exception | None, name: str) -> str:
     """The receipt's countersign line from capsulectl's report of the deal (``countersign``, the stamp evidencebook
     states from its stored countersignatures, ``deal_grade.go`` ``storedCountersignOf``), never computed here: the rung
     ``countersigned`` or ``countersigned_in_part`` with the signer, its time and capsulectl's own ``covers`` sentence
     (quoted as the party's receipt's when ``name`` is not the person reading, since it says "your"); with no rung,
-    ``finding`` says why. Sherlock2's words on #383 (Buzz f903059c), coverage as capsulectl words it (#785).
-    ``counterparty`` is no longer read: its caller in desktop_server.py is held by another open PR (#1231)."""
+    ``finding`` says why. Sherlock2's words on #383 (Buzz f903059c), coverage as capsulectl words it (#785)."""
     if isinstance(cs, Exception):
         return f"No countersign line: the report of {whose(name)} records could not be read: {unreadable(cs, whose(name))}."
     if cs is None:

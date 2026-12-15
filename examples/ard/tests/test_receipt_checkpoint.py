@@ -76,10 +76,10 @@ def test_another_refusal_points_to_the_log_and_cuts_no_checkpoint(tmp_path):
 
 
 def test_a_countersign_read_that_refuses_says_why():
-    line = receipt.countersign_line(pt.Refused(REFUSAL), "Maya", "Alder")
+    line = receipt.countersign_line(pt.Refused(REFUSAL), "Maya")
     assert "could not be read: it has records newer than its last stamp" in line and "minute" not in line
 
 
 def test_the_countersign_answer_never_names_or_speaks_of_her_665():
-    line = receipt.countersign_line(None, receipt.YOU, "Alder Print Co.")
+    line = receipt.countersign_line(None, receipt.YOU)
     assert not re.search(r"Maya|\bshe\b|\bher\b", line) and "your records" in line, line

@@ -221,7 +221,7 @@ def test_a_sellers_countersign_lines_say_your_book(monkeypatch, finding):
     # in the v0.1.3 rerun's seller receipt (#456); the buyer's receipt still names her
     cs = None if finding is None else {"finding": finding}
     for name, own in ((receipt.YOU, True), ("Kestrel Print", False)):
-        lines = [receipt.countersign_line(cs, name, "the other side")]
+        lines = [receipt.countersign_line(cs, name)]
         text = "\n".join(lines)
         assert ("your" in text and "Kestrel Print's" not in text) if own else ("Kestrel Print's" in text), text
         if own:

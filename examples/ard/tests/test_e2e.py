@@ -565,12 +565,12 @@ def test_the_countersign_upgrade_after_deal_2(world, tmp_path):
     try:
         env = cs.start(d, parties)
         before = maya.countersigned(deal2.deal_id)
-        assert receipt.countersign_line(before, receipt.YOU, "Alder Print Co.") == \
+        assert receipt.countersign_line(before, receipt.YOU) == \
             "Not countersigned yet: no countersigner has signed your records of this deal."
         stamp = maya.countersign(deal2.deal_id, env)
         assert stamp["rung"] == "countersigned", stamp
         assert stamp["signer"] == cs.NAME and stamp["through_step"] == stamp["steps"]
-        text = receipt.countersign_line(maya.countersigned(deal2.deal_id), receipt.YOU, "Alder Print Co.")
+        text = receipt.countersign_line(maya.countersigned(deal2.deal_id), receipt.YOU)
         assert "Countersigned by the demo's countersigner at " in text and "not independent of them" in text
         # evidencebook-skills#560: Maya's own keep copy of the real deal carries the sealed seller name
         named = receipt.sealed_seller(json.loads(maya.bundle(deal2.deal_id).read_text()))

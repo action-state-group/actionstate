@@ -342,6 +342,16 @@ class Folds(unittest.TestCase):
         fold, _ = transaction.CHECKS["delivered_within_days"]
         self.assertEqual(fold({"paid_at": "2026-11-01T10:00:00Z"}, 1), "not_evaluable")
 
+    def test_an_undecided_row_of_the_sealed_result_is_insufficient_whatever_is_missing(self):
+        # Evidence Result v0 section 1 (Sherlock2): the sale is the record and it was found
+        source = terms.load_pack(SOURCE)
+        for sale in ({"deal_id": "s1"}, {"deal_id": "s1", "paid_at": "2026-11-01T10:00:00Z"},
+                     {"deal_id": "s1", "paid_at": "2026-11-01T10:00:00Z", "delivered_at": "soon"}):
+            result = terms.build_result(source, [sale], "2026-11-02T00:00:00Z", False)
+            undecided = [c for c in result["claims"] if c["verdict"] == "not_evaluable"]
+            self.assertTrue(undecided, sale)
+            self.assertEqual({c["sufficiency"] for c in undecided}, {"INSUFFICIENT"}, sale)
+
     def test_delivered_within_days_is_inclusive_and_reads_whole_days(self):
         fold, _ = transaction.CHECKS["delivered_within_days"]
         sale = lambda d: {"paid_at": "2026-11-01T10:00:00Z", "delivered_at": d}  # noqa: E731

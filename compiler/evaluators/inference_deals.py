@@ -204,6 +204,8 @@ ACCEPTED_EARLIER_DIGESTS = {
 # Why a capsule or a deal is evidence unavailable before any term is read: the
 # capsule's signature did not verify (possible tampering), or its signer is not
 # among the reader's trusted keys (trust not established, no claim of tampering).
+# Evidence Result v0 section 1: the evidence state of a not_evaluable row, per row (Sherlock2, 2026-12-15)
+GAP, INSUFFICIENT = "GAP", "INSUFFICIENT"
 UNVERIFIED = "capsule_signature_did_not_verify"
 UNTRUSTED = "capsule_signer_not_trusted"
 
@@ -424,6 +426,13 @@ def _amount(m):
     return v if isinstance(v, int) and not isinstance(v, bool) else None
 
 
+def _payment_records(observations):
+    """Whether the observations hold an invoice or a wallet-reported settlement (the records a payment row reads)."""
+    return any(m.get("phase") in INVOICE_PHASES
+               or (m.get("phase") in SETTLEMENT_PHASES and m.get("source") == "wallet_reported")
+               for _, m in observations)
+
+
 def payment_state(observations, side):
     """(verdict, state, unmatched settlement count, settled payment hashes) over
     one side's observations of one deal (evidence_panes/settlement.rs order,
@@ -602,7 +611,7 @@ def judge_deal(deal, legs, own_keys, pack_digest=None, bad_legs=()):
         reason = UNVERIFIED if UNVERIFIED in deal.unverified.values() else UNTRUSTED
         for c in verdicts:
             verdicts[c] = "not_evaluable"
-            extras[c] = {"x-state": reason, "reason": reason,
+            extras[c] = {"x-state": reason, "reason": reason, "evidence_state": INSUFFICIENT,
                          "x-unverified-capsules": sorted(deal.unverified)}
             cited[c] = [cid for cid, _ in deal.records] + sorted(deal.unverified)
         return verdicts, extras, cited, reason, 0
@@ -611,7 +620,7 @@ def judge_deal(deal, legs, own_keys, pack_digest=None, bad_legs=()):
     if pack_digest is not None and any(d not in accepted for d in cites):
         for c in verdicts:
             verdicts[c] = "not_evaluable"
-            extras[c] = {"x-state": MISMATCH, "x-reason": MISMATCH,
+            extras[c] = {"x-state": MISMATCH, "x-reason": MISMATCH, "evidence_state": INSUFFICIENT,
                          "x-cited-inference-deals-digests": cites, "x-pack-digest": pack_digest}
             cited[c] = [cid for cid, _ in deal.records]
         return verdicts, extras, cited, MISMATCH, 0
@@ -620,7 +629,7 @@ def judge_deal(deal, legs, own_keys, pack_digest=None, bad_legs=()):
         # One node is never both sides of one exchange: the records conflict.
         for c in verdicts:
             verdicts[c] = "not_evaluable"
-            extras[c] = {"x-state": "conflicting_roles"}
+            extras[c] = {"x-state": "conflicting_roles", "evidence_state": INSUFFICIENT}
             cited[c] = [cid for cid, _ in deal.records]
         return verdicts, extras, cited, "conflicting_roles", 0
     side = roles.pop()
@@ -642,23 +651,31 @@ def judge_deal(deal, legs, own_keys, pack_digest=None, bad_legs=()):
     if side == "payer":
         verdicts[PAID] = verdict
         extras[PAID] = dict(grade_extras)
+        if verdict == "not_evaluable":
+            extras[PAID]["evidence_state"] = GAP if state == "terms_only" and not unmatched else INSUFFICIENT
         cited[PAID] = sorted(set(_cited(deal, legs, hashes) + legs_cited))
         return verdicts, extras, cited, state, unmatched
     served = [(cid, body, m) for cid, body, m in deal.exchanges if m.get("role") == "served"]
     if not served:
         verdicts[SERVED] = verdicts[MODEL] = "not_evaluable"
-        extras[SERVED] = {"x-state": "no_served_record"}
-        extras[MODEL] = {"x-state": "no_served_record"}
+        # the served record is the one the SERVED row needs: found payment records leave it undecided
+        extras[SERVED] = {"x-state": "no_served_record",
+                          "evidence_state": INSUFFICIENT if _payment_records(deal.observations) else GAP}
+        extras[MODEL] = {"x-state": "no_served_record", "evidence_state": GAP}
         cited[SERVED] = cited[MODEL] = _cited(deal, legs, hashes)
         return verdicts, extras, cited, state, unmatched
     verdicts[SERVED] = verdict
     extras[SERVED] = dict(grade_extras)
+    if verdict == "not_evaluable":
+        extras[SERVED]["evidence_state"] = INSUFFICIENT  # the served record exists; the payment cannot be decided
     cited[SERVED] = sorted(set(_cited(deal, legs, hashes) + legs_cited))
     own_nodes = {(m.get("serving_provenance") or {}).get("served_by_node_id") for _, _, m in served}
     adjudicated = _adjudication(deal, own_nodes.pop() if len(own_nodes) == 1 else None)
     if adjudicated is not None:
         verdicts[MODEL], reading, cited[MODEL] = adjudicated
         extras[MODEL] = {"x-reading": "adjudicated", "x-adjudication": reading}
+        if verdicts[MODEL] == "not_evaluable":
+            extras[MODEL]["evidence_state"] = INSUFFICIENT  # the ruling was found and decides nothing about this node
         return verdicts, extras, cited, state, unmatched
     answers = set()
     for _, body, _ in served:
@@ -671,6 +688,8 @@ def judge_deal(deal, legs, own_keys, pack_digest=None, bad_legs=()):
     # Served records that disagree decide nothing.
     verdicts[MODEL] = answers.pop() if len(answers) == 1 else "not_evaluable"
     extras[MODEL] = {"x-reading": "provider_states"}
+    if verdicts[MODEL] == "not_evaluable":
+        extras[MODEL]["evidence_state"] = INSUFFICIENT  # served records found, no model id or ids that disagree
     cited[MODEL] = sorted(cid for cid, _, _ in served)
     return verdicts, extras, cited, state, unmatched
 
@@ -764,6 +783,7 @@ def build_result(records, compiled, date, generated_at, policy=None, unverified=
         # contract that grants it may say (#798): the switch is part of this evaluator's contract.
         raise DealsError("this evaluator answers the other side of each deal out_of_scope: the pack needs "
                          "switches.out_of_scope_verdict true")
+    legacy = legacy_ungranted(compiled["contract_ref"])  # a pack before 0.1.4 keeps its sealed bytes: GAP throughout
     window = compiled["window"]
     policy = policy or window["period_policy"]
     start, to, periods = window_bounds(date, window["months"], policy)
@@ -789,6 +809,11 @@ def build_result(records, compiled, date, generated_at, policy=None, unverified=
             counts["class_conflicting"] += int(conflicting)
         verdicts, extras, cited, state, unmatched = judge_deal(deal, legs, own_keys, compiled.get("pack_source_digest"), bad_legs)
         counts["unmatched_settlements"] += unmatched
+        if legacy:
+            # the 0.1.3 pack's Results are byte-pinned: every undecided row there has always sealed GAP
+            for c, v in verdicts.items():
+                if v == "not_evaluable":
+                    extras[c] = dict(extras.get(c) or {}, evidence_state="GAP")
         counts["adjudicated_deals"] += int((extras.get(MODEL) or {}).get("x-reading") == "adjudicated")
         counts["states"][state] = counts["states"].get(state, 0) + 1
         for e in extras.values():

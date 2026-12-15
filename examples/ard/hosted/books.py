@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """One request at one guest's book (DESIGN.md 3): the lock, the load, the work, the snapshot, then the answer.
 
-``BookProvider`` is the seam between the two designs Sherlock2 ruled on: ``fork`` (default) gives each guest their own book,
-``shared`` gives every guest the seller's one book. Both run the same request path, so the limits, the snapshot and the
+``BookProvider`` is the seam between the two designs Sherlock2 ruled on: ``shared`` (default, the one ``server.py`` serves) gives every guest the seller's one book,
+``fork`` gives each guest their own; it is kept for the tests of that design. Both run the same request path, so the limits, the snapshot and the
 round are written once. Nothing leaves a request before its state is committed to the bucket, and nothing runs after the
 response (Cloud Run gives a container no CPU then)."""
 from __future__ import annotations
@@ -115,7 +115,7 @@ class BookProvider:
     """Which book a signing key reaches: its own (``mode="fork"``) or the seller's one (``mode="shared"``)."""
 
     def __init__(self, store: state.ObjectStore, seller: str, root: Path, make_agent: Callable[[Path], Agent],
-                 mode: str = "fork", clock: Callable[[], float] = time.monotonic,
+                 mode: str = "shared", clock: Callable[[], float] = time.monotonic,
                  new_book_allowed: Callable[[str], bool] = lambda _addr: True,
                  new_book_refund: Callable[[str], None] = lambda _addr: None,
                  on_wedged: Callable[[], None] = lambda: threading.Timer(1.0, os._exit, (3,)).start()):

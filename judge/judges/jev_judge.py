@@ -199,8 +199,11 @@ BACKENDS = ("mock", "jev")
 # in for the same hosted model, not a different one).
 MODEL_HOSTING = "hosted"
 
-# The canonical JSON answer schema every jev_judge mode's judge() answer
-# shape ({"verdict": ..., "rationale": ...}) must satisfy -- the wire response
+# (This schema is the adapter's base answer, before the enrichment its own code derives from the confidence: a
+# below-confidence not_evaluable answer also carries "evidence_state": "INSUFFICIENT" (Evidence Result v0 section 1).
+# That member is not in the schema, so the instrument pin's schema_hash does not move.)
+# The canonical JSON answer schema every jev_judge mode's base judge() answer
+# shape ({"verdict": ..., "rationale": ...}) satisfies -- the wire response
 # format, not the prompt. Both MODES share this one shape (MODES' own
 # CHOICE_OPTIONS differ in wording, never in this structure). Hashed by
 # answer_schema_digest() for instrument_pin.py's schema_hash: capsule-engine
@@ -644,7 +647,8 @@ def _answer_from_result(result, allow_out_of_scope, min_confidence=None):
         return {"verdict": "not_evaluable",
                 "rationale": f"jev choice {result.answer} at confidence={confidence} is below the pinned "
                              f"min_confidence={min_confidence}: recorded not_evaluable, not taken "
-                             f"(probabilities={probs})."}
+                             f"(probabilities={probs}).",
+                "evidence_state": "INSUFFICIENT"}  # the judge had the records and could not decide on them
     rationale = (
         f"jev choice: {result.answer} (probabilities={probs}, confidence={confidence}). "
         "No free-text reasoning is available from jevals' ChoiceEval wire format "

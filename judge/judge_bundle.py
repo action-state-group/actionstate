@@ -399,8 +399,21 @@ def resolve_target(bundle, capsule_id):
     return None, reason
 
 
+#: The evidence state each abstention reaches (Evidence Result v0 section 1; Sherlock2, evidence-network, 2026-12-15):
+#: GAP when the evaluation established that no record the rule needs was found (a withheld payload, nothing
+#: disclosed, a record not in the bundle, an absence set aside because payloads are withheld); UNKNOWN when it could
+#: not establish whether such a record exists (declared missing, a bundle that declares missing records, a rule
+#: this run did not select).
+ABSTENTION_STATE = {
+    REASON_PAYLOAD_WITHHELD: "GAP", REASON_NOTHING_DISCLOSED: "GAP", REASON_RECORD_NOT_FOUND: "GAP",
+    REASON_ABSENCE_WITHHELD: "GAP", REASON_RECORD_DECLARED_MISSING: "UNKNOWN",
+    REASON_BUNDLE_INCOMPLETE: "UNKNOWN", REASON_NOT_SELECTED: "UNKNOWN",
+}
+
+
 def not_evaluable_answers(clauses, reason):
-    return {c["id"]: {"verdict": "not_evaluable", "rationale": reason} for c in clauses}
+    return {c["id"]: {"verdict": "not_evaluable", "rationale": reason, "evidence_state": ABSTENTION_STATE[reason]}
+            for c in clauses}
 
 
 def allows_out_of_scope(pack):
@@ -608,9 +621,17 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
         # section 4.2); with committed payloads withheld, the judge saw only part of it.
         for cid in selected_ids:
             if answers[cid]["verdict"] == "out_of_scope":
-                answers[cid] = {"verdict": "not_evaluable", "rationale": REASON_ABSENCE_WITHHELD}
+                answers[cid] = {"verdict": "not_evaluable", "rationale": REASON_ABSENCE_WITHHELD,
+                                "evidence_state": ABSTENTION_STATE[REASON_ABSENCE_WITHHELD]}
     answers.update(not_evaluable_answers(unselected, REASON_NOT_SELECTED))
     all_clauses = list(clauses) + unselected
+    # A judge that was handed the records and answered not_evaluable states no more: the evaluation found the
+    # records and the judge could not decide on them (section 1: INSUFFICIENT).
+    for cid in selected_ids:
+        if actually_judged and answers[cid]["verdict"] == "not_evaluable" and "evidence_state" not in answers[cid]:
+            answers[cid] = {**answers[cid], "evidence_state": "INSUFFICIENT"}
+    claim_extras = {cid: {"evidence_state": a["evidence_state"]} for cid, a in answers.items()
+                    if a["verdict"] == "not_evaluable" and a.get("evidence_state")}
 
     all_criteria = tuple(c["id"] for c in all_clauses)
     criterion_verdicts = {cid: answers[cid]["verdict"] for cid in all_criteria}
@@ -660,6 +681,7 @@ def run_judged(pack, bundle, rule_ids, capsule_id, judge_model_id, generated_at,
         judge_pins=judge_pins,
         rule_ids=rule_ids_by_clause,
         case_scoped_ids=True,
+        claim_extras=claim_extras,
     )
     for claim in document["claims"]:
         # x-rationale: Result v0 admits a claim member beyond its own only with the x- prefix (#797)

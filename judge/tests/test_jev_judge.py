@@ -554,6 +554,9 @@ class ConfidenceThreshold(unittest.TestCase):
         low = jev_judge._answer_from_result(self._backend(0.55), False, min_confidence=0.8)
         self.assertEqual(low["verdict"], "not_evaluable")
         self.assertIn("below the pinned min_confidence", low["rationale"])
+        self.assertEqual(low["evidence_state"], "INSUFFICIENT")  # it had the records and could not decide on them
+        self.assertNotIn("evidence_state", jev_judge._answer_from_result(self._backend(0.95), False,
+                                                                           min_confidence=0.8))
         high = jev_judge._answer_from_result(self._backend(0.95), False, min_confidence=0.8)
         self.assertEqual(high["verdict"], "met")
         with self.assertRaisesRegex(jev_judge.JudgeError, "not a verdict"):
