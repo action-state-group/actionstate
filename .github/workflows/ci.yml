@@ -1393,10 +1393,9 @@ jobs:
         with:
           # The package needs Python 3.11 or later (capsule-anchor's floor).
           python-version: "3.12"
-      # capsule-anchor at the commit of its extension hook (capsule-anchor#192); the pin moves to
-      # main's merge commit once that merges.
+      # capsule-anchor at the merge commit of its extension hook (capsule-anchor#192).
       - name: Install capsule-anchor and the extension
-        run: python -m pip install "capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@b1abde62b7a85373cc099f98c151635b96b6b126" "./python/countersign[dev]"
+        run: python -m pip install "capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@2f98310bc3c11795ffcad516890991bc5adec914" "./python/countersign[dev]"
       - name: The extension's tests
         run: python -m pytest -q python/countersign/tests
 

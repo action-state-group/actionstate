@@ -89,10 +89,10 @@ jobs:
         run: pip install -e "./python[dev]"
       # test_countersign_anchor.py runs the countersign module through the real
       # recompute_statement of capsule-countersign (python/countersign, moved out of
-      # capsule-anchor, capsule-anchor#188); capsule-anchor, at the commit of its extension hook
-      # (capsule-anchor#192; the pin moves to main's merge commit once that merges), is its declared dependency.
+      # capsule-anchor, capsule-anchor#188); capsule-anchor, at the merge commit of its extension hook
+      # (capsule-anchor#192), is its declared dependency.
       - name: capsule-countersign (countersign compat test)
-        run: pip install "capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@b1abde62b7a85373cc099f98c151635b96b6b126" ../python/countersign
+        run: pip install "capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@2f98310bc3c11795ffcad516890991bc5adec914" ../python/countersign
       - name: ruff
         run: ruff check --config python/pyproject.toml .
       # Parallel (pytest-xdist). tests/test_generate_go_packs.py (about 4
