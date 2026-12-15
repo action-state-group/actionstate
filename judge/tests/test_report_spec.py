@@ -977,6 +977,23 @@ class RecordProblems(unittest.TestCase):
                 with self.assertRaises(ReportSpecError, msg=(claim, rows)):
                     self.run_group(self.spec(claim), rows)
 
+    def test_a_spec_mistake_is_found_even_when_a_source_row_is_unreadable(self):
+        spec = self.spec({"id": "c", "kind": "forall", "source": "rows", "assert": "n ** 2"})
+        rows = [{UNREADABLE: "a record the reader could not parse"}]
+        with self.assertRaises(ReportSpecError):
+            self.run_group(spec, rows)
+
+    def test_a_legacy_version_cites_only_the_rows_the_filter_kept(self):
+        # byte-pinned Results: an undecided claim of a legacy version cites what it always cited
+        spec = self.spec({"id": "c", "kind": "forall", "source": "rows", "where": "keep", "assert": "n > 0"},
+                         ref={"id": "agent-activity-starter", "version": 1})
+        rows = [dict(keep=False, day="d1", __capsule_id="k0"), dict(keep=True, day="d1", __capsule_id="k1")]
+        verdicts, digests, _ = evaluate_group(spec, "d1", {"rows": rows}, "day")
+        self.assertEqual((verdicts["c"], digests["c"]), ("not_evaluable", ["k1"]))
+        spec.pop("id"), spec.pop("version")
+        verdicts, digests, _ = evaluate_group(spec, "d1", {"rows": rows}, "day")
+        self.assertEqual((verdicts["c"], digests["c"]), ("not_evaluable", ["k0", "k1"]))
+
     def test_the_reason_says_when_the_zero_is_computed_not_the_fields_own_value(self):
         spec = self.spec({"id": "c", "kind": "forall", "source": "rows", "assert": "1 / (n - 3) > 0"})
         _, reasons, _ = self.run_group(spec, [{"n": 3}])

@@ -902,6 +902,13 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
         elif kind == "forall":
             if claim["source"] not in group_rows:
                 raise ReportSpecError(f"claim {cid!r}: unknown source {claim['source']!r}")
+            for what in ("not_evaluable_when", "where", "assert"):
+                if claim.get(what) is not None:  # a spec mistake is found whichever rows are read, or none, unreadable ones included
+                    try:
+                        check_expr(claim[what])
+                    except ExprError as e:
+                        raise ReportSpecError(f"claim {cid!r}: {'filter' if what != 'assert' else what} "
+                                              f"{claim[what]!r}: {e}") from e
             source_rows = group_rows[claim["source"]]
             digests[cid] = sorted(_cited(source_rows))
             unreadable = [r[UNREADABLE] for r in source_rows if UNREADABLE in r]
@@ -910,13 +917,6 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
                 reasons[cid] = f"{len(unreadable)} unreadable row(s), e.g. {unreadable[0]}"
                 states[cid] = "INSUFFICIENT"
                 continue
-            for what in ("not_evaluable_when", "where", "assert"):
-                if claim.get(what) is not None:  # a spec mistake is found whichever rows are read, or none
-                    try:
-                        check_expr(claim[what])
-                    except ExprError as e:
-                        raise ReportSpecError(f"claim {cid!r}: {'filter' if what != 'assert' else what} "
-                                              f"{claim[what]!r}: {e}") from e
             all_rows = source_rows
 
             def rows_of(what, expr, rows, found):
@@ -929,7 +929,7 @@ def evaluate_group(spec, group_key, rows_by_name, group_field, reasons=None, out
                 verdicts[cid] = "not_evaluable"
                 reasons[cid] = reason
                 states[cid] = "INSUFFICIENT"
-                if problems:  # the records that could not be read are evidence of why it is undecided
+                if problems and not legacy:  # the records that could not be read are evidence of why it is undecided
                     digests[cid] = sorted(_cited(all_rows))
 
             # A record problem (a missing field, a value an expression cannot use) leaves that row unreadable, never
