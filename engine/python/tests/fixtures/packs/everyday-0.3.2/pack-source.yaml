@@ -417,3 +417,5 @@ fixtures:
       outcome: escalate
 
 bootstrap: AI-BOOTSTRAP.md
+
+zz_demo_unknown_key: 1
