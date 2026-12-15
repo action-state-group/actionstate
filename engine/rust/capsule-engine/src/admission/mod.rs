@@ -54,8 +54,8 @@ pub use decision::{
 pub use evaluate::evaluate;
 pub use inference_service_history::{
     inference_service_history_counts, inference_service_history_counts_for, CardCheckpoint, CardCheckpoints,
-    CoverageAsk, InferenceServiceHistoryError, Served, ServedPeriod, INFERENCE_SERVICE_HISTORY_PROPERTIES,
-    SUPPRESSED_BELOW_FLOOR, SUPPRESSED_COMPLEMENTARY,
+    ContradictedPeriod, CoverageAsk, InferenceServiceHistoryError, Served, ServedPeriod,
+    INFERENCE_SERVICE_HISTORY_PROPERTIES, SUPPRESSED_BELOW_FLOOR, SUPPRESSED_COMPLEMENTARY,
 };
 pub use pack::{Pack, RailPin, COMPILED_FORMAT};
 pub use standard_history::{standard_history_3_counts, standard_history_5_counts, standard_history_counts};

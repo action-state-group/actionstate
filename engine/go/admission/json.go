@@ -62,6 +62,13 @@ type wireInputs struct {
 				Total      *int64 `json:"total"`
 				Suppressed string `json:"suppressed"`
 			} `json:"verdicts"`
+			Contradicted *[]struct {
+				From           string `json:"from"`
+				To             string `json:"to"`
+				Total          *int64 `json:"total"`
+				Suppressed     string `json:"suppressed"`
+				OtherPublished bool   `json:"other_published"`
+			} `json:"contradicted"`
 			VerdictsOnly bool `json:"verdicts_only"`
 		} `json:"served"`
 		Receipts *Receipts `json:"receipts"`
@@ -180,6 +187,14 @@ func DecodeInputs(raw []byte) (Inputs, error) {
 			for _, p := range *v.Card.Served.Verdicts {
 				in.Card.Served.Verdicts = append(in.Card.Served.Verdicts, ServedPeriod{From: at(p.From), To: at(p.To),
 					Total: p.Total, Suppressed: p.Suppressed})
+			}
+		}
+		if v.Card.Served.Contradicted != nil {
+			in.Card.Served.Contradicted = []ContradictedPeriod{}
+			for _, p := range *v.Card.Served.Contradicted {
+				in.Card.Served.Contradicted = append(in.Card.Served.Contradicted, ContradictedPeriod{
+					Cell:           ServedPeriod{From: at(p.From), To: at(p.To), Total: p.Total, Suppressed: p.Suppressed},
+					OtherPublished: p.OtherPublished})
 			}
 		}
 		in.Card.Served.VerdictsOnly = v.Card.Served.VerdictsOnly

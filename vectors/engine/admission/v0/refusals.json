@@ -1123,6 +1123,37 @@
     }
    ],
    "want": "a row with on_unread carries no ask"
+  },
+  {
+   "case": "a verdicts_corroborated row decides NO",
+   "base": "packs/mesh-verdicts.json",
+   "ops": [
+    {
+     "set": [
+      "rows",
+      2,
+      "on_fail"
+     ],
+     "value": "NO"
+    }
+   ],
+   "want": "a card row may not decide NO"
+  },
+  {
+   "case": "a verdicts_contradicted row takes min_periods",
+   "base": "packs/mesh-verdicts.json",
+   "ops": [
+    {
+     "set": [
+      "rows",
+      3,
+      "params",
+      "min_periods"
+     ],
+     "value": 2
+    }
+   ],
+   "want": "takes no params.min_periods"
   }
  ],
  "raw": [

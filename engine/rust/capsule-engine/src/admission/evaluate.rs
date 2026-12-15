@@ -384,6 +384,70 @@ fn referee_verdicts(r: &Row, input: &Inputs) -> RowResult {
     }
 }
 
+/// evaluate.go weeklyFloor5: the period policy the verdict rows read, a week
+/// and a floor of 5, so a below_floor cell means fewer than 5 in the week.
+fn weekly_floor_5(s: &Served) -> bool {
+    s.length_s == 7 * 24 * 60 * 60 && s.floor == 5
+}
+
+/// evaluate.go verdictsCorroborated: whether the node published a
+/// corroborated total above zero in the last `window` closed weeks
+/// (Sherlock2's ruling on capsules-plugin#289; a zero reads as unpublished, as
+/// referee_verdicts reads it). Pass when one is published, never a fail,
+/// not_read when none is. The corroborated class only; nothing is added.
+fn verdicts_corroborated(r: &Row, input: &Inputs) -> RowResult {
+    let (Some(Served { verdicts: Some(v), .. }), true) = (&input.card.served, input.card.state == CARD_VERIFIED) else {
+        return result(RowStatus::NotRead);
+    };
+    if !weekly_floor_5(input.card.served.as_ref().unwrap()) {
+        return result(RowStatus::NotRead);
+    }
+    let window = param(r, "window");
+    let v = &v[v.len().saturating_sub(window as usize)..];
+    let n = v.iter().filter(|p| p.total.is_some_and(|t| t > 0)).count() as i64;
+    if n == 0 {
+        return result(RowStatus::NotRead);
+    }
+    counted(RowStatus::Pass, n, window)
+}
+
+/// evaluate.go verdictsContradicted: the contradicted class over the last
+/// `window` closed weeks. Fail when a contradicted total is published; pass
+/// when another class has a published total and every listed period's
+/// contradicted cell is suppressed below_floor (fewer than 5 in the week,
+/// not none); not_read for anything else, a complementary suppression and a
+/// period with no such cell included. A published zero reads as below the
+/// floor, as referee_verdicts reads it. Classes are never added.
+fn verdicts_contradicted(r: &Row, input: &Inputs) -> RowResult {
+    let (Some(Served { contradicted: Some(v), .. }), true) = (&input.card.served, input.card.state == CARD_VERIFIED)
+    else {
+        return result(RowStatus::NotRead);
+    };
+    if !weekly_floor_5(input.card.served.as_ref().unwrap()) {
+        return result(RowStatus::NotRead);
+    }
+    let window = param(r, "window");
+    let v = &v[v.len().saturating_sub(window as usize)..];
+    let (mut published, mut other, mut clean) = (0i64, 0i64, true);
+    for p in v {
+        match (p.cell.total, p.cell.suppressed.as_str()) {
+            (Some(t), _) if t > 0 => published += 1,
+            (Some(0), _) | (None, SUPPRESSED_BELOW_FLOOR) => {}
+            _ => clean = false,
+        }
+        if p.other_published {
+            other += 1;
+        }
+    }
+    if published > 0 {
+        counted(RowStatus::Fail, published, window)
+    } else if clean && other > 0 {
+        counted(RowStatus::Pass, other, window)
+    } else {
+        result(RowStatus::NotRead)
+    }
+}
+
 /// evaluate.go periodsCounted.
 fn periods_counted(r: &Row, periods: &[ServedPeriod]) -> RowResult {
     let (window, need) = (param(r, "window"), param(r, "min_periods"));
@@ -588,6 +652,8 @@ fn read_row(r: &Row, input: &Inputs, p: &Pack) -> RowResult {
         },
         "card.self_reported_served_periods" => served_periods(r, input),
         "card.referee_verdicts" => referee_verdicts(r, input),
+        "card.verdicts_corroborated" => verdicts_corroborated(r, input),
+        "card.verdicts_contradicted" => verdicts_contradicted(r, input),
         // Receipts count checkpoints, never exchanges, and stand beside the
         // served periods: no figure adds them (ISH §5.1).
         "card.witness_receipts" => match (&input.card.receipts, verified) {
@@ -611,4 +677,144 @@ fn read_row(r: &Row, input: &Inputs, p: &Pack) -> RowResult {
     };
     res.row = r.id.clone();
     res
+}
+
+#[cfg(test)]
+mod verdict_row_tests {
+    //! evaluate_test.go TestVerdictRows: the two record-only rows over a
+    //! peer's published verdict counts (evidencebook#1954).
+    use super::*;
+    use crate::admission::pack::OnFail;
+    use crate::admission::{ContradictedPeriod, SUPPRESSED_COMPLEMENTARY};
+
+    fn cell(total: Option<i64>, why: &str) -> ServedPeriod {
+        let t = Timestamp::parse_rfc3339("2026-01-05T00:00:00Z").unwrap();
+        ServedPeriod { from: t, to: t, total, suppressed: why.to_string() }
+    }
+    fn cp(c: ServedPeriod, other: bool) -> ContradictedPeriod {
+        ContradictedPeriod { cell: c, other_published: other }
+    }
+    fn served(length_s: i64, floor: i64) -> Served {
+        Served { length_s, floor, ..Served::default() }
+    }
+    fn week(f: impl FnOnce(&mut Served)) -> Served {
+        let mut s = served(604800, 5);
+        f(&mut s);
+        s
+    }
+    fn row(check: &str) -> Row {
+        Row {
+            id: "r".into(),
+            source: "card".into(),
+            check: check.into(),
+            params: BTreeMap::from([("window".to_string(), 4)]),
+            from: 0,
+            on_fail: OnFail::Record,
+            ask: None,
+            record_unread: false,
+            lift: None,
+        }
+    }
+    fn verified(s: Served) -> Inputs {
+        let mut input = Inputs::at(Timestamp::parse_rfc3339("2026-01-30T00:00:00Z").unwrap());
+        input.card.state = CARD_VERIFIED.to_string();
+        input.card.served = Some(s);
+        input
+    }
+    fn read(check: &str, input: &Inputs) -> (RowStatus, Option<i64>) {
+        let r = row(check);
+        let res = match check {
+            "card.verdicts_corroborated" => verdicts_corroborated(&r, input),
+            _ => verdicts_contradicted(&r, input),
+        };
+        (res.result, res.count)
+    }
+
+    const COR: &str = "card.verdicts_corroborated";
+    const CON: &str = "card.verdicts_contradicted";
+    const BF: &str = SUPPRESSED_BELOW_FLOOR;
+    const CO: &str = SUPPRESSED_COMPLEMENTARY;
+
+    #[test]
+    fn corroborated_row() {
+        use RowStatus::{NotRead, Pass};
+        let v = |l: Vec<ServedPeriod>| verified(week(|s| s.verdicts = Some(l)));
+        let none = || cell(None, "");
+        for (name, input, want, count) in [
+            ("published", v(vec![cell(None, BF), cell(Some(7), "")]), Pass, Some(1)),
+            ("published twice", v(vec![cell(Some(6), ""), cell(Some(7), "")]), Pass, Some(2)),
+            ("zero only", v(vec![cell(Some(0), "")]), NotRead, None),
+            ("zero and published", v(vec![cell(Some(0), ""), cell(Some(7), "")]), Pass, Some(1)),
+            ("only suppressed", v(vec![cell(None, BF), cell(None, CO)]), NotRead, None),
+            ("outside the window", v(vec![cell(Some(9), ""), none(), none(), none(), none()]), NotRead, None),
+            ("none listed", v(vec![]), NotRead, None),
+            ("no verdict counts", verified(week(|_| {})), NotRead, None),
+            (
+                "not weekly",
+                verified(Served { verdicts: Some(vec![cell(Some(7), "")]), ..served(86400, 5) }),
+                NotRead,
+                None,
+            ),
+            (
+                "floor 10",
+                verified(Served { verdicts: Some(vec![cell(Some(7), "")]), ..served(604800, 10) }),
+                NotRead,
+                None,
+            ),
+        ] {
+            assert_eq!(read(COR, &input), (want, count), "{name}");
+        }
+        let mut unanswered = v(vec![cell(Some(7), "")]);
+        unanswered.card.state = "unanswered".to_string();
+        assert_eq!(read(COR, &unanswered), (NotRead, None));
+    }
+
+    #[test]
+    fn contradicted_row() {
+        use RowStatus::{Fail, NotRead, Pass};
+        let c = |l: Vec<ContradictedPeriod>| verified(week(|s| s.contradicted = Some(l)));
+        let mut late = vec![cp(cell(Some(9), ""), true)];
+        late.extend((0..4).map(|_| cp(cell(None, BF), true)));
+        for (name, input, want, count) in [
+            ("published", c(vec![cp(cell(Some(6), ""), true), cp(cell(None, BF), true)]), Fail, Some(1)),
+            (
+                "published beats a complementary cell",
+                c(vec![cp(cell(Some(5), ""), false), cp(cell(None, CO), false)]),
+                Fail,
+                Some(1),
+            ),
+            (
+                "all below floor, other published",
+                c(vec![cp(cell(None, BF), true), cp(cell(None, BF), false), cp(cell(None, BF), true)]),
+                Pass,
+                Some(2),
+            ),
+            ("zero reads as below the floor", c(vec![cp(cell(Some(0), ""), true)]), Pass, Some(1)),
+            ("below floor but no other class", c(vec![cp(cell(None, BF), false)]), NotRead, None),
+            ("complementary", c(vec![cp(cell(None, CO), true), cp(cell(None, BF), true)]), NotRead, None),
+            ("negative total", c(vec![cp(cell(Some(-1), ""), true)]), NotRead, None),
+            ("unknown suppression reason", c(vec![cp(cell(None, "other"), true)]), NotRead, None),
+            ("cell absent", c(vec![cp(cell(None, ""), true), cp(cell(None, BF), true)]), NotRead, None),
+            ("published outside the window", c(late), Pass, Some(4)),
+            ("none listed", c(vec![]), NotRead, None),
+            ("not carried", verified(week(|_| {})), NotRead, None),
+            (
+                "not weekly",
+                verified(Served { contradicted: Some(vec![cp(cell(None, BF), true)]), ..served(86400, 5) }),
+                NotRead,
+                None,
+            ),
+            (
+                "floor 10",
+                verified(Served { contradicted: Some(vec![cp(cell(None, BF), true)]), ..served(604800, 10) }),
+                NotRead,
+                None,
+            ),
+        ] {
+            assert_eq!(read(CON, &input), (want, count), "{name}");
+        }
+        let mut unanswered = c(vec![cp(cell(Some(6), ""), true)]);
+        unanswered.card.state = "unanswered".to_string();
+        assert_eq!(read(CON, &unanswered), (NotRead, None));
+    }
 }

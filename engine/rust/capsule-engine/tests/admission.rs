@@ -12,9 +12,9 @@ use std::path::{Path, PathBuf};
 use capsule_engine::admission::{
     evaluate, inference_service_history_counts_for, standard_history_3_counts, standard_history_5_counts,
     standard_history_counts, AdjudicationVerdict, AdmitError, AdmitRefs, BandCount, Card, CardCheckpoint,
-    CardCheckpoints, Checkpoint, Claims, CoverageAsk, Decided, Decision, Disputes, Inputs, Judgement, Operator,
-    OwnHistory, Pack, PackRef, Pin, Platform, RailPin, Receipts, Selection, Served, ServedPeriod, Stake, Streams,
-    Timestamp, Verdict, Vouch, INFERENCE_SERVICE_HISTORY_PROPERTIES,
+    CardCheckpoints, Checkpoint, Claims, ContradictedPeriod, CoverageAsk, Decided, Decision, Disputes, Inputs,
+    Judgement, Operator, OwnHistory, Pack, PackRef, Pin, Platform, RailPin, Receipts, Selection, Served, ServedPeriod,
+    Stake, Streams, Timestamp, Verdict, Vouch, INFERENCE_SERVICE_HISTORY_PROPERTIES,
 };
 use capsule_engine::canon;
 use serde_json::{Map, Value};
@@ -64,7 +64,7 @@ fn null_or<'a>(m: &'a Map<String, Value>, k: &str) -> Option<&'a Value> {
 /// inference_service_history_test.go servedOf: served periods as a vector
 /// writes them.
 fn served(v: &Value) -> Served {
-    let v = object(v, &["length_s", "floor", "periods", "verdicts", "verdicts_only"], "served");
+    let v = object(v, &["length_s", "floor", "periods", "verdicts", "contradicted", "verdicts_only"], "served");
     let periods = |list: &Value| -> Vec<ServedPeriod> {
         list.as_array()
             .unwrap()
@@ -85,6 +85,25 @@ fn served(v: &Value) -> Served {
         floor: int(v, "floor"),
         periods: periods(&v["periods"]),
         verdicts: null_or(v, "verdicts").map(periods),
+        contradicted: null_or(v, "contradicted").map(|list| {
+            list.as_array()
+                .unwrap()
+                .iter()
+                .map(|p| {
+                    let p =
+                        object(p, &["from", "to", "total", "suppressed", "other_published"], "served.contradicted[]");
+                    ContradictedPeriod {
+                        cell: ServedPeriod {
+                            from: time(&text(p, "from")),
+                            to: time(&text(p, "to")),
+                            total: null_or(p, "total").map(|t| t.as_i64().unwrap()),
+                            suppressed: text(p, "suppressed"),
+                        },
+                        other_published: opt_bool(p, "other_published").unwrap_or(false),
+                    }
+                })
+                .collect()
+        }),
         verdicts_only: v.get("verdicts_only").and_then(Value::as_bool).unwrap_or(false),
     }
 }

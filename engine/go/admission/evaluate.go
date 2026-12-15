@@ -667,6 +667,8 @@ var predicates = map[string]predicate{
 	"card.disputes_against":             {SourceCard, []string{"max"}},
 	"card.self_reported_served_periods": {SourceCard, []string{"window", "min_periods"}},
 	"card.referee_verdicts":             {SourceCard, []string{"window", "min_periods"}},
+	"card.verdicts_corroborated":        {SourceCard, []string{"window"}},
+	"card.verdicts_contradicted":        {SourceCard, []string{"window"}},
 	"card.witness_receipts":             {SourceCard, []string{"min"}},
 	"card.not_stapled":                  {SourceCard, nil},
 	"judged":                            {SourceJudged, nil},
@@ -773,6 +775,77 @@ func refereeVerdicts(r Row, c Card) RowResult {
 		}
 	}
 	return periodsCounted(r, periods)
+}
+
+// weeklyFloor5 is the period policy the verdict rows read: a week and a
+// floor of 5, so a below_floor cell means fewer than 5 in the week.
+func weeklyFloor5(s *Served) bool {
+	return s.LengthS == 7*24*60*60 && s.Floor == 5
+}
+
+// verdictsCorroborated records whether the node published a corroborated
+// total above zero in the last window closed weeks (Sherlock2's ruling on
+// capsules-plugin#289; a zero reads as unpublished, as refereeVerdicts reads
+// it): pass when one is published, never a fail, not_read when none is. It
+// reads the corroborated class only and adds nothing.
+func verdictsCorroborated(r Row, c Card) RowResult {
+	if c.State != CardVerified || c.Served == nil || c.Served.Verdicts == nil || !weeklyFloor5(c.Served) {
+		return RowResult{Result: NotRead}
+	}
+	window := r.Params["window"]
+	periods := c.Served.Verdicts
+	if int64(len(periods)) > window {
+		periods = periods[int64(len(periods))-window:]
+	}
+	var n int64
+	for _, p := range periods {
+		if p.Total != nil && *p.Total > 0 {
+			n++
+		}
+	}
+	if n == 0 {
+		return RowResult{Result: NotRead}
+	}
+	return counted(Pass, n, window)
+}
+
+// verdictsContradicted records the contradicted class over the last window
+// closed weeks: fail when a contradicted total is published; pass when
+// another class has a published total and every listed period's
+// contradicted cell is suppressed below_floor (fewer than 5 in the week, not
+// none); not_read for anything else, a complementary suppression and a
+// period with no such cell included. A published zero reads as below the
+// floor, as refereeVerdicts reads it. Classes are never added.
+func verdictsContradicted(r Row, c Card) RowResult {
+	if c.State != CardVerified || c.Served == nil || c.Served.Contradicted == nil || !weeklyFloor5(c.Served) {
+		return RowResult{Result: NotRead}
+	}
+	window := r.Params["window"]
+	periods := c.Served.Contradicted
+	if int64(len(periods)) > window {
+		periods = periods[int64(len(periods))-window:]
+	}
+	var published, other int64
+	clean := true
+	for _, p := range periods {
+		switch {
+		case p.Cell.Total != nil && *p.Cell.Total > 0:
+			published++
+		case p.Cell.Total != nil && *p.Cell.Total == 0, p.Cell.Total == nil && p.Cell.Suppressed == SuppressedBelowFloor:
+		default:
+			clean = false
+		}
+		if p.OtherPublished {
+			other++
+		}
+	}
+	switch {
+	case published > 0:
+		return counted(Fail, published, window)
+	case clean && other > 0:
+		return counted(Pass, other, window)
+	}
+	return RowResult{Result: NotRead}
 }
 
 func periodsCounted(r Row, periods []ServedPeriod) RowResult {
@@ -1043,6 +1116,10 @@ func readRow(r Row, in Inputs, accept map[string]Unit, roots TrustRoots) RowResu
 			return servedPeriods(r, in.Card)
 		case "card.referee_verdicts":
 			return refereeVerdicts(r, in.Card)
+		case "card.verdicts_corroborated":
+			return verdictsCorroborated(r, in.Card)
+		case "card.verdicts_contradicted":
+			return verdictsContradicted(r, in.Card)
 		case "card.witness_receipts":
 			// Receipts count checkpoints, never exchanges, and stand beside
 			// the served periods: no figure adds them (ISH §5.1).

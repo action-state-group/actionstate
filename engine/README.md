@@ -205,6 +205,18 @@ and the node's corroborated referee verdicts when its answer carries them
 counts and only the corroborated one is read). A Mesh answer carries no referee verdicts,
 so a larger deal with a Mesh node is limited. A count that cannot be read limits and never passes.
 
+Two more card rows read a peer's published verdict counts over the last `window` closed weeks
+(https://github.com/action-state-group/evidencebook/issues/1954): `card.verdicts_corroborated`
+passes when a corroborated total above zero is published and is never a fail, and `card.verdicts_contradicted`
+fails when a contradicted total above zero is published and passes when another class has a
+published total and every listed week's contradicted cell is suppressed `below_floor` (fewer than
+5 in the week, not none). Anything else, a `complementary` suppression, a week with no cell, or a
+period policy that is not a week with floor 5, is `not_read`. The classes are never added. The
+caller fills `Served.Contradicted` (the `/0` reader leaves it empty); a pack sets both rows to
+`record`, and only an operator's `on_fail: LIMIT` makes a row decide, as a card row never decides NO.
+Set to `LIMIT`, a row also limits when it reads `not_read`, so a peer that publishes no counts is limited too.
+The counts are the peer's own statement.
+
 For the parts you can use on their own (the Evidence Contract schema and
 validator, the obligation register format and its sample compiler, and the
 examples, including the Evidence Contracts in `examples/contracts/`), see
