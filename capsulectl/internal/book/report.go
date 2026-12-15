@@ -110,7 +110,7 @@ func wordingChecker() string {
 // of a wording pack, so a caller can refuse one before it writes anything. It
 // reads the pack file only and selects no profile.
 func reportCheckWordingCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "check-wording", Short: "Check a wording pack against its digest and shape, as `report build --wording` does; writes nothing", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+	cmd := &cobra.Command{Use: "check-wording", Short: "Check a wording pack against its digest, shape and the report view keys, as `report build --wording` does; writes nothing", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		path, _ := c.Flags().GetString("wording")
 		digest, _ := c.Flags().GetString("wording-digest")
 		if path == "" && digest == "" {
