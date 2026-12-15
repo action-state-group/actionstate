@@ -20,8 +20,8 @@ This revision defines two History levels:
 - the **Detailed level**: a recipient-specific projection [IP §6.5] that carries the exchanges the
   node had with one recipient, each with the node's signed half and, where held, the other party's.
 
-**Revisions.** This document defines three revisions of the profile, named by a definition's
-`profile` (§4.1). `inference-service-history/0` and `/1` are frozen: their rules, counting tables,
+**Revisions.** This document defines four revisions of the profile, named by a definition's
+`profile` (§4.1). `inference-service-history/0`, `/1` and `/2` are frozen: their rules, counting tables,
 wording packs and vectors keep their bytes. `inference-service-history/1` is `/0` with §6.1 item 9 (no `/0`
 Standard History under the same key, beside or before it) and §6.2 item 5: a cell is
 listed only for a value the period counted, and a total that pins two or more cells withheld under
@@ -31,8 +31,12 @@ since verdict counts are period counts (§5.3) (SH-8); everything else is the sa
 the same key, beside or before it) and §6.2 item 6: where a table's total stands beside one cell
 withheld `below_floor` and its `complementary` partner, and the bounds those cells must keep leave
 one value for the withheld cell, the total is withheld `complementary` too, and a total with no
-dimension cell beside it is not summed (SH-8). A verifier
-checks a History under the revision its definition names.
+dimension cell beside it is not summed (SH-8).
+`inference-service-history/3` is `/2` with the artifact member `witness_named` (§8.2): the node's
+signed statement of whether it names a witness for its checkpoints, so that a verifier shows
+"witness named, no receipt yet" rather than "no witness named" before the first receipt (§5.2,
+§8.5). Its counting table and wording pack add that member and that string; every rule of `/2`
+applies to it. A verifier checks a History under the revision its definition names.
 
 The personal-agent History profile (`spec/personal-agent-history-profile-v0.md`) is a sibling host
 profile. The two families are separate subjects. They compose only by an explicit, evidence-backed
@@ -81,7 +85,7 @@ requires (§6.1, §8.4) are statements about policy and are `policy_declined` un
 definitions, the History and its members do not depend on the identifier, and neither do theirs:
 `inference-service-history/0`, `history_card/1` and every definition digest are the same under both.
 Only the `profile` of a request and of an envelope differs. The vectors hold one set per identifier
-(§9.4). `inference-service-history/1` and `/2` are served under `evidence-interop/1` only.
+(§9.4). `inference-service-history/1`, `/2` and `/3` are served under `evidence-interop/1` only.
 
 **Does not define:** any record format, any identity scheme, any trust policy, who may receive a
 History, or what a recipient should conclude. It defines no figure that combines units, labels or
@@ -93,7 +97,7 @@ History stays the node's statement, not the requester's conclusion.
 
 ## Instance of the History frame
 
-This profile, in each of its revisions `inference-service-history/0`, `/1` and `/2`, is an instance of the History frame (HF), with its
+This profile, in each of its revisions `inference-service-history/0` to `/3`, is an instance of the History frame (HF), with its
 two levels as the two ISH columns of HF §6.1. This section names its values; it changes no
 member, value, identifier, digest or vector of this profile, and neither of the example
 definitions' digests (§9).
@@ -114,8 +118,11 @@ definitions' digests (§9).
   `spec/history-frame/inference-service-history-1-table.json`, digest
   `591090aab054e05bec51d823c2d36645c637cd09baf81366af9bdb02ea9f5e7f`, and for `/2`
   `spec/history-frame/inference-service-history-2-table.json`, digest
-  `ed9d7e391d6b4a6118e4f6416b117bd1eb86250fb03a6ac8d0beee5503ca3ea6`, each of which differs from `/0`'s only in its
-  `instance` and fixed `profile`: the definition frame and its
+  `ed9d7e391d6b4a6118e4f6416b117bd1eb86250fb03a6ac8d0beee5503ca3ea6`, and for `/3`
+  `spec/history-frame/inference-service-history-3-table.json`, digest
+  `7ef77065c13b95ab9ae69092042be8001fcea06265554407fefdc5f957566b17`. Those of `/1` and `/2` differ
+  from `/0`'s only in their `instance` and fixed `profile`, and `/3`'s from `/2`'s only in those and
+  `witness_named` among the artifact members (§8.2). Each lists: the definition frame and its
   fixed values (§4.1), the member entry, the units (§5.1), the labels from weakest to strongest
   (§7.1), the verdict counts (§5.3), the period policy's members and the suppression reasons (§6),
   the artifact and exchange-entry members (§8.2, §7.2), and the History properties of each level
@@ -126,13 +133,16 @@ definitions' digests (§9).
   `spec/history-frame/inference-service-history-1-pack.json`, digest
   `d5f5c2f807335fdc8d003ae04fecc87bcdcbaad1ed54cb30f1c496901826718b`, and for `/2`
   `spec/history-frame/inference-service-history-2-pack.json`, digest
-  `3c45ea22064380e4b8e67a52375fdaa68edfe4e7722f4f6e0ba68485295a8c79`: how each exchange is shown
-  (§7.2), "no witness named" (§5.2) and "agreement present; ordering not established" (§10). The
+  `3c45ea22064380e4b8e67a52375fdaa68edfe4e7722f4f6e0ba68485295a8c79`, and for `/3`
+  `spec/history-frame/inference-service-history-3-pack.json`, digest
+  `9e9158817caffb4a2edf6581493b94c2141a5254dc34a12ee5bebc8afdf8b8f2`: how each exchange is shown
+  (§7.2), "no witness named" (§5.2) and "agreement present; ordering not established" (§10), and in
+  `/3` also "witness named, no receipt yet" (§5.2). The
   labels `self_reported`, `peer_confirmed` and `corroborated` are checked by `labels` (§7.3), so
   they are counting-table strings, never pack strings (HF §5.3). A `claims.label` is a host
   definition's member, not this profile's wording.
 - **Pinning.** The definitions' `profile` pins its revision's two documents' bytes (HF §5.4):
-  `inference-service-history/0` the `-0` files, `/1` the `-1` files and `/2` the `-2` files. Any change to either is a
+  `inference-service-history/0` the `-0` files, `/1` the `-1` files, `/2` the `-2` files and `/3` the `-3` files. Any change to either is a
   new revision. Neither digest is a
   member of a definition, so no definition digest moves. Where a document and this text
   disagree, HF §6.3 applies.
@@ -206,7 +216,7 @@ definition conforms to this profile by its digest [SH-2]:
 
 | Member | Value |
 |---|---|
-| `profile` | `"inference-service-history/0"`, `"inference-service-history/1"` or `"inference-service-history/2"` (the three revisions; **Revisions** at the top) |
+| `profile` | `"inference-service-history/0"`, `"inference-service-history/1"`, `"inference-service-history/2"` or `"inference-service-history/3"` (the four revisions; **Revisions** at the top) |
 | `name` | a text string of lowercase ASCII letters, digits and `_`, then `/` and a version number |
 | `kind` | `"projection"` |
 | `level` | `"standard"` or `"detailed"` |
@@ -222,7 +232,8 @@ definition conforms to this profile by its digest [SH-2]:
 
 No other member is allowed. Each `members` entry is an object with:
 
-- `name`: unique in the list;
+- `name`: unique in the list, and under `inference-service-history/3` never `witness_named`, which
+  is the artifact's own member (§8.2);
 - `required`: a boolean. `history_card` is present at both levels and is required;
 - `derivation`: for an embedded derivation, its identifier. For `history_card` it is
   `"history_card/1"`;
@@ -331,7 +342,7 @@ Every count states its unit, from this closed list [SH-5]:
 ### 5.2 Checkpoints and witness receipts
 
 `checkpoints` and `witness_receipts` are not stated by the node. A verifier counts them in the
-embedded history card:
+embedded history card, and under `inference-service-history/3` also beside it:
 
 - The embedded `history_card` MUST be byte-identical to the `history_card/1` artifact the node
   serves for the same subject and anchor. Because JCS is compositional, UTF-8 of JCS of the
@@ -345,7 +356,15 @@ embedded history card:
   party's policy configures. A receipt under a key the policy does not configure is shown and not counted,
   with that reason. A key accepted on first contact is labelled as such, apart from a configured
   key.
-- A History whose card carries no receipt is shown as "no witness named", not as a failure.
+- Under `inference-service-history/3`, a reply MAY carry witness receipts for the card's
+  checkpoints beside the envelope rather than in the card. A verifier checks and counts such a
+  receipt as it does one in the card. A History carries a receipt when its card, or under `/3` its
+  reply, carries one for any of its checkpoints, whether or not the verifier counts it.
+- A History that carries no receipt is shown as "no witness named", not as a failure. Under
+  `inference-service-history/3`, one whose `witness_named` is `true` (§8.2) is shown instead as
+  "witness named, no receipt yet", also not as a failure. `witness_named` is the node's own
+  statement: it never counts as a receipt, and it shows nothing a witness did. A History that
+  carries a receipt shows the receipts counted and not counted, and neither line.
 - A witness receipt shows that a later rewrite of the checkpoint is detectable. It shows nothing
   about the records' content.
 
@@ -450,13 +469,14 @@ A record is in a period by the time the node's stream committed it.
    `inference-service-history/0` under the same node key, and MUST NOT serve `/1` ones under a
    key that has served `/0` ones: a `/0` answer publishes the totals §6.2 item 5 withholds, over
    the same periods (item 6), and a period's cells are fixed once produced (item 4).
-10. **No `/0` or `/1` beside `/2`** (`inference-service-history/2` only). A node that serves
-   Standard Histories under `inference-service-history/2` MUST NOT serve Standard Histories under
-   `inference-service-history/0` or `/1` under the same node key, and MUST NOT serve `/2` ones
-   under a key that has served `/0` or `/1` ones: those answers publish totals §6.2 item 6
+10. **No `/0` or `/1` beside `/2` or `/3`** (`inference-service-history/2` and `/3`). A node that
+   serves Standard Histories under `inference-service-history/2` or `/3` MUST NOT serve Standard
+   Histories under `inference-service-history/0` or `/1` under the same node key, and MUST NOT
+   serve `/2` or `/3` ones under a key that has served `/0` or `/1` ones: those answers publish totals §6.2 item 6
    withholds, over the same periods (§6.1 item 6), and a period's cells are fixed once produced
-   (§6.1 item 4). A node moving to `/2` therefore starts a new History under a new key (SH-1); what the
-   old key served stays as served.
+   (§6.1 item 4). A node moving to `/2` or `/3` from `/0` or `/1` therefore starts a new History
+   under a new key (SH-1); what the old key served stays as served. `/2` and `/3` withhold the same
+   cells, so one key MAY serve both, and a node MAY move from `/2` to `/3` under its key.
 
 ### 6.2 Floor and complementary suppression
 
@@ -490,7 +510,7 @@ A record is in a period by the time the node's stream committed it.
    Floor 5: two models of 4 each withhold their total of 8, and five models of 1 each their total
    of 5; models of 3 and 4 leave their total of 7 published. A `/0` History is checked under
    item 3 alone.
-6. **A total that leaves one value** (`inference-service-history/2` only). Under `/2`, item 5
+6. **A total that leaves one value** (`inference-service-history/2` and `/3`). Under `/2` and `/3`, item 5
    applies, and a total is withheld `complementary` by its rule or by this item. Item 5's sums
    apply to a table that lists a dimension cell; a total with none beside it is not summed. Take a table
    (item 5) with exactly two dimension cells withheld: one `below_floor`, holding `x`, and item
@@ -521,7 +541,7 @@ Each is reported in the IP §7.1 vocabulary:
 |---|---|
 | `period_alignment` | every period of every counts member is aligned to the policy's epoch, has exactly the policy's length, is closed at the anchor, and starts at the end of the period before it; where a checkpoint of the card commits a record, the first starts before the time of the first such checkpoint, and the last ends at the latest period boundary at or before the anchor; where none does, the member lists no period (§6.1 item 3); the member names the policy's digest |
 | `period_anchor` | the anchor's checkpoint time is a period boundary (§6.1 item 2) |
-| `period_floor` | no published cell is below the floor, every suppressed cell has no value and the reason `below_floor` or `complementary`, and §6.2 item 3 holds, and under `inference-service-history/1` item 5 too, and under `/2` items 5 and 6, over every table of the counts members and of verdict counts |
+| `period_floor` | no published cell is below the floor, every suppressed cell has no value and the reason `below_floor` or `complementary`, and §6.2 item 3 holds, and under `inference-service-history/1` item 5 too, and under `/2` and `/3` items 5 and 6, over every table of the counts members and of verdict counts |
 | `period_fixed` | over two or more Histories under one definition held by one verifier, every period of a History is carried, with the same cells, by every History at the same or a later anchor |
 
 `period_fixed` is reported only by a verifier that holds two or more such Histories. A verifier
@@ -622,9 +642,14 @@ The artifact is UTF-8 of JCS of one JSON object:
 | `history_card` | the embedded card (§5.2) |
 | `history_card_digest` | SHA-256 of UTF-8 of JCS of `history_card` |
 | `coverage_declaration` | Standard level only: the anchor-dependent declaration of §4.2 |
+| `witness_named` | `inference-service-history/3` only, at both levels: `true` when the node's witness configuration in effect when it cut the anchor's checkpoint named at least one witness it offers its checkpoints to, a witness it uses by default included; otherwise `false`. Never in `declared` |
 | each declared member | its content |
 
-A member is present if and only if `declared` names it. No other member is allowed. Which members
+A member the definition lists is present if and only if `declared` names it. No other member is
+allowed. `witness_named` is the node's statement about its own configuration, signed with the
+artifact (§8.1); it is not a receipt and is never counted as one (§5.2). The node keeps the value
+it held when it cut each checkpoint, so a History at one anchor carries the same value whenever it
+is answered, and a change of configuration shows only at later anchors. Which members
 are declared depends only on (subject, anchor, definition), never on who asks or when. When a
 required member cannot be served under the node's current policy, the History is refused whole,
 never served with the member dropped.
@@ -637,7 +662,7 @@ Each is reported in the IP §7.1 vocabulary [SH-11 for the list]:
 |---|---|---|
 | `definition_form` | both | the definition carries exactly the members of §4.1 for its level, with the values §4.1 fixes, its `coverage_declaration` is §4.2's for its level, and `reads` is the union of its members' `reads` |
 | `definition_binding` | both | the envelope's `derivation` equals the SHA-256 of UTF-8 of JCS of the definition the requester holds |
-| `artifact_form` | both | the artifact is §8.2's object for the definition's level; at the Detailed level every entry's `half` verifies under the node key, names the entry's `client_nonce` and records a role |
+| `artifact_form` | both | the artifact is §8.2's object for the definition's level and revision, with `witness_named` a boolean under `inference-service-history/3` and absent under the others; at the Detailed level every entry's `half` verifies under the node key, names the entry's `client_nonce` and records a role |
 | `history_card_content` | both | §5.2: the card's digest, its anchor, its checkpoints' signatures and order, and every receipt's coverage of its checkpoint |
 | `units` | both | every count's unit is in §5.1 and is a unit its member declares; at the Detailed level each entry's unit is the one its half's role gives |
 | `labels` | both | §7.3 |
@@ -669,7 +694,11 @@ The node refuses with a signed refusal [IP §6.3]:
   for a digest it does not hold, where it would otherwise answer `derivation_unsupported`
   [HF §4.9];
 - a History whose required member cannot be served: the refusal the member's own derivation
-  would give, and never a History with the member dropped.
+  would give, and never a History with the member dropped;
+- a request under an `inference-service-history/3` definition at an anchor for which the node
+  does not hold the `witness_named` value it had when it cut that checkpoint, such as one cut
+  before it kept that value: `policy_declined`, the same for every requester. It never guesses the
+  value from its configuration now.
 
 ### 8.5 What a verifier shows
 
@@ -682,7 +711,9 @@ A verifier showing an accepted History shows, in this order:
    with its reason; each `claims` value under its member's `label`, as the node's statement;
    the policy's `length_s` and `floor`;
 3. the checkpoints and the witness receipts counted, and each receipt not counted with its reason,
-   or "no witness named";
+   or, where the History carries no receipt, "no witness named", or under
+   `inference-service-history/3` "witness named, no receipt yet" where `witness_named` is `true`
+   (§5.2);
 4. at the Detailed level, per exchange: the label derived, how it is shown (§7.2) and
    `issuer_independence` where reported, beside the label the node claimed;
 5. which checks ran and which did not, including `anchor_inclusion`,
@@ -712,7 +743,10 @@ and both generated by `python/scripts/generate_inference_service_history_v2_vect
 for the second) and checked by `python/tests/test_inference_service_history_v2_vectors.py` (§9.6):
 `vectors/inference-service-history-v2/`, and `vectors/inference-service-history-v2-base/`, the
 cases of `vectors/inference-service-history-v0-interop-v1/` with `/2` definitions; the `/0` and
-`/1` sets are unchanged.
+`/1` sets are unchanged. `inference-service-history/3` (§5.2, §8.2) has its own set,
+`vectors/inference-service-history-v3/` (`evidence-interop/1`), generated by
+`python/scripts/generate_inference_service_history_v3_vectors.py` and checked by
+`python/tests/test_inference_service_history_v3_vectors.py` (§9.7); the earlier sets are unchanged.
 
 These formats are fixed for the vectors only and are not registered [SH-12]:
 
@@ -861,6 +895,34 @@ verdict counts member.
 | `v2-verdict-one-value` | accepted: a verdict result's table of 1 and 5, its total withheld `complementary` |
 | `mutant-v2-verdict-one-value` | `period_floor` `FAIL`: the same table with its total of 6 published |
 
+### 9.7 The `/3` cases
+
+The definitions `service_history_example/3` and `service_history_detail_example/3` are the `/0`
+examples naming `inference-service-history/3`. Each History is §9.1's at 4 October's anchor,
+with `witness_named` (§8.2) and the receipts the case names. Receipts a reply carries beside the
+envelope are in the case's `inputs.witness_receipts`, in the card's receipt shape. What a verifier
+shows of the witness (§8.5 item 3) adds `witness_named` and `no_receipt`: the pack key of the line
+shown where the History carries no receipt, or none.
+
+| Case | Expected |
+|---|---|
+| `v3-standard-served` | accepted: witness named; 2 receipts counted, 1 not counted (witness key not configured); no line |
+| `v3-witness-named-no-receipt` | accepted: witness named, no receipt; shows "witness named, no receipt yet" |
+| `v3-no-witness` | accepted: no witness named, no receipt; shows "no witness named" |
+| `v3-receipt-not-counted` | accepted: witness named; one receipt, not counted (witness key not configured); no line |
+| `v3-receipt-beside` | accepted: the reply of `v3-witness-named-no-receipt` with one receipt beside it; 1 counted; no line |
+| `mutant-v3-receipt-beside-not-covering` | `history_card_content` `FAIL`: a receipt beside the envelope over a checkpoint the card does not hold |
+| `v3-detailed-witness-named` | accepted: a Detailed History, witness named, no receipt; shows "witness named, no receipt yet" |
+| `v3-one-value` | accepted: models 1, 5 and 9, total withheld `complementary` (§6.2 item 6 under `/3`) |
+| `mutant-v3-one-value` | `period_floor` `FAIL`: the same table with its total of 15 published |
+| `mutant-v3-witness-named-missing` | `artifact_form` `FAIL`: no `witness_named` |
+| `mutant-v3-witness-named-not-boolean` | `artifact_form` `FAIL`: `witness_named` is the text `"yes"` |
+| `mutant-v3-witness-named-declared` | `artifact_form` `FAIL`: `declared` lists `witness_named` |
+| `mutant-v2-witness-named` | `artifact_form` `FAIL`: a `/2` artifact carrying `witness_named` |
+| `mutant-v3-member-named-witness-named` | `definition_form` `FAIL`: a definition member named `witness_named` (§4.1) |
+| `refused-v3-witness-state-unknown` | refused `policy_declined`: the node does not hold the anchor's `witness_named` value (§8.4) |
+| `v3-two-anchors` | accepted, `period_fixed` `PASS`: `false` at 4 October's anchor, the same artifact when asked again after the next boundary, and `true` at that boundary |
+
 ## 10. Session agreements
 
 One accepted record MAY cover a bounded session of exchanges, so that each exchange cites the
@@ -918,7 +980,7 @@ the same octets whatever the requester, nonce or carriage [ER §5]; each envelop
   the partner lies between 5 and 5. (Before `/2`, this text gave the second example as the most
   the two can hold; that end is 4 + 5 = 9, and the rest is 8.) At a floor of 2 every listed
   `below_floor` cell is 1, whatever is published.
-- **The floor's promise** (`inference-service-history/2`). Within one table, the floor hides the
+- **The floor's promise** (`inference-service-history/2` and `/3`). Within one table, the floor hides the
   exact value of a cell withheld `below_floor`; it does not hide every bound on it. Floor 5:
   models 3, 6 and 6 publish a 6 and a total of 15, and a reader learns that the withheld model is
   3 or 4. A `complementary` total beside one `below_floor` cell tells a reader that §6.2 item 6
@@ -930,7 +992,7 @@ the same octets whatever the requester, nonce or carriage [ER §5]; each envelop
   would. The promise is per table: a cell one definition withholds can be published by another
   definition of the same node with a lower floor, or derived from another counts member of the
   same unit and period, under every revision (agent-action-capsule#720). A key's earlier `/0` or
-  `/1` answers keep the disclosure they had when served; moving to `/2` under a new key
+  `/1` answers keep the disclosure they had when served; moving to `/2` or `/3` under a new key
   (§6.1 item 10) withdraws nothing already served (SH-8).
 - **Verdicts held.** The ask by digest (§5.3) is answered per verdict, outside the period counts
   and with no floor. It tells a requester that knows the digest whether the node holds that verdict,
@@ -957,6 +1019,11 @@ the same octets whatever the requester, nonce or carriage [ER §5]; each envelop
   recipient; the node releases it only under the peer's and its own policy.
 - **Claims stay claims.** A model name, weights digest, hardware or execution-environment claim is
   the node's statement, shown as such, and never "ran" or "verified".
+- **A witness named.** Under `inference-service-history/3`, `witness_named` is the node's statement
+  about its configuration. It shows neither that a witness received a checkpoint nor that one will
+  sign; only a receipt the verifier checks shows that a rewrite is detectable (§5.2). A node that
+  names a witness and never obtains a receipt reads "witness named, no receipt yet" at every anchor.
+  The member says whether a witness is named, not which one, so it discloses no witness endpoint.
 - **No ordering.** This profile defines no score, rank or ordering of nodes, providers or
   exchanges, and a verifier that follows it shows none and outputs none. A requester's own
   admission policy may read a History to decide on one candidate node on its own ([Dependency

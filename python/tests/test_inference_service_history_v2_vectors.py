@@ -121,7 +121,7 @@ def test_the_rule_is_the_revisions():
 
 def test_every_case_is_listed_in_the_spec():
     spec = (ROOT / DATA["spec"]).read_text(encoding="utf-8")
-    section = spec.split("### 9.6", 1)[1].split("\n## ", 1)[0]
+    section = spec.split("### 9.6", 1)[1].split("\n## ", 1)[0].split("\n### 9.7", 1)[0]
     assert set(re.findall(r"^\| `([a-z0-9-]+)` \|", section, re.M)) == {c["id"] for c in CASES}
 
 

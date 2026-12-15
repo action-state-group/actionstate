@@ -73,6 +73,13 @@
       "pack": "spec/history-frame/inference-service-history-2-pack.json",
       "table_digest": "ed9d7e391d6b4a6118e4f6416b117bd1eb86250fb03a6ac8d0beee5503ca3ea6",
       "pack_digest": "3c45ea22064380e4b8e67a52375fdaa68edfe4e7722f4f6e0ba68485295a8c79"
+    },
+    {
+      "instance": "inference-service-history/3",
+      "table": "spec/history-frame/inference-service-history-3-table.json",
+      "pack": "spec/history-frame/inference-service-history-3-pack.json",
+      "table_digest": "7ef77065c13b95ab9ae69092042be8001fcea06265554407fefdc5f957566b17",
+      "pack_digest": "9e9158817caffb4a2edf6581493b94c2141a5254dc34a12ee5bebc8afdf8b8f2"
     }
   ],
   "properties": [
@@ -80,7 +87,7 @@
     "pack_binding",
     "pack_form"
   ],
-  "count": 15,
+  "count": 16,
   "cases": [
     {
       "id": "standard-history-as-pinned",
@@ -1873,6 +1880,167 @@
           "language": "en",
           "strings": {
             "card.no_witness": "no witness named",
+            "exchange.not_joinable": "not joinable",
+            "exchange.one_sided": "one-sided",
+            "exchange.peer_confirmed": "peer-confirmed; not corroborating (independence not established)",
+            "exchange.peer_untrusted": "peer half not verified under a trusted key",
+            "exchange.redundant": "redundant, not corroborating",
+            "session.ordering_not_established": "agreement present; ordering not established"
+          }
+        }
+      },
+      "expected": {
+        "properties": {
+          "table_binding": "PASS",
+          "pack_binding": "PASS",
+          "pack_form": "PASS"
+        },
+        "accepted": true,
+        "fails": []
+      }
+    },
+    {
+      "id": "inference-service-history-3-as-pinned",
+      "description": "The counting table and wording pack of inference-service-history/3, as spec/history-frame/ holds them",
+      "sections": [
+        "§5",
+        "§6"
+      ],
+      "inputs": {
+        "instance": "inference-service-history/3",
+        "listed": {
+          "table": "7ef77065c13b95ab9ae69092042be8001fcea06265554407fefdc5f957566b17",
+          "pack": "9e9158817caffb4a2edf6581493b94c2141a5254dc34a12ee5bebc8afdf8b8f2"
+        },
+        "table": {
+          "document": "counting_table",
+          "frame": "history-frame/0",
+          "instance": "inference-service-history/3",
+          "definition_members": [
+            "profile",
+            "name",
+            "kind",
+            "level",
+            "embeds",
+            "subjects",
+            "members",
+            "reads",
+            "excludes",
+            "coverage_declaration",
+            "period_policy",
+            "recipient",
+            "spec"
+          ],
+          "definition_fixed": {
+            "profile": "inference-service-history/3",
+            "kind": "projection",
+            "embeds": [
+              "history_card/1"
+            ],
+            "subjects": [
+              "full_history"
+            ]
+          },
+          "levels": [
+            "standard",
+            "detailed"
+          ],
+          "member_entry": [
+            "name",
+            "required",
+            "derivation",
+            "reads",
+            "units",
+            "claims"
+          ],
+          "member_claims": [
+            "asserted_by",
+            "label",
+            "where"
+          ],
+          "units": [
+            "exchanges_served",
+            "exchanges_requested",
+            "exchanges_unattributed",
+            "checkpoints",
+            "witness_receipts",
+            "referee_verdicts",
+            "records"
+          ],
+          "labels": [
+            "self_reported",
+            "peer_confirmed",
+            "corroborated"
+          ],
+          "verdict_counts": [
+            "corroborated",
+            "contradicted",
+            "inconclusive",
+            "not_comparable"
+          ],
+          "period_policy": [
+            "epoch",
+            "length_s",
+            "min_length_s",
+            "floor",
+            "suppression"
+          ],
+          "suppression": [
+            "complementary"
+          ],
+          "suppressed_reasons": [
+            "below_floor",
+            "complementary"
+          ],
+          "artifact_members": [
+            "anchor",
+            "derivation",
+            "subject",
+            "evidence_stream",
+            "declared",
+            "history_card",
+            "history_card_digest",
+            "coverage_declaration",
+            "witness_named"
+          ],
+          "exchange_entry": [
+            "client_nonce",
+            "half",
+            "peer_half",
+            "unit",
+            "label"
+          ],
+          "properties": {
+            "standard": [
+              "definition_form",
+              "definition_binding",
+              "artifact_form",
+              "history_card_content",
+              "units",
+              "labels",
+              "period_alignment",
+              "period_anchor",
+              "period_floor"
+            ],
+            "detailed": [
+              "definition_form",
+              "definition_binding",
+              "artifact_form",
+              "history_card_content",
+              "units",
+              "labels"
+            ]
+          },
+          "may_be_not_checked": []
+        },
+        "pack": {
+          "document": "wording_pack",
+          "frame": "history-frame/0",
+          "instance": "inference-service-history/3",
+          "language": "en",
+          "strings": {
+            "card.no_witness": "no witness named",
+            "card.witness_pending": "witness named, no receipt yet",
             "exchange.not_joinable": "not joinable",
             "exchange.one_sided": "one-sided",
             "exchange.peer_confirmed": "peer-confirmed; not corroborating (independence not established)",

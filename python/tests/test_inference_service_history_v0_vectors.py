@@ -85,8 +85,10 @@ RANK = {"self_reported": 0, "peer_confirmed": 1, "corroborated": 2}
 PEER_SHOWN = "peer-confirmed; not corroborating (independence not established)"
 ROLE_UNIT = {"served": "exchanges_served", "requested": "exchanges_requested"}
 # §8.2.
-# §4.1: the frozen revision and the one that adds §6.2 item 5's rule for two or more withheld cells.
-PROFILES = ("inference-service-history/0", "inference-service-history/1", "inference-service-history/2")
+# §4.1: the revisions. /1 adds §6.2 item 5, /2 item 6, and /3 the artifact member witness_named (§8.2).
+PROFILES = ("inference-service-history/0", "inference-service-history/1", "inference-service-history/2",
+            "inference-service-history/3")
+WITNESS_PENDING, NO_WITNESS = "card.witness_pending", "card.no_witness"  # the /3 pack's keys (§5.2)
 FIXED = {"anchor", "declared", "derivation", "evidence_stream", "history_card", "history_card_digest", "subject"}
 MUST_PASS = ("profile_version", "envelope_signature", "responder_trust", "issued_at_form", "request_binding",
              "subject_binding", "artifact_digest", "anchor_match")
@@ -140,11 +142,16 @@ def run_reply(case: dict, h: dict) -> tuple[dict, Any]:
                    claim={"evidence": r.evidence, "proofs": r.proofs})
         return out, None
     env = json.loads(h["reply"]["octets_text"])
+    d = h.get("definition")
+    # Under /3 a reply may carry receipts beside the envelope (§5.2); a vector carries them in
+    # inputs.witness_receipts.
+    revision = PROFILES.index(d["profile"]) if isinstance(d, dict) and d.get("profile") in PROFILES else 0
     accepted = (all(props[k] == "PASS" for k in MUST_PASS) and props["anchor_inclusion"] == "NOT_CHECKED"
                 and "verification" not in env)
     out.update(subject=env["subject"], properties=props, accepted=accepted, requirements=reqs,
                claim={"evidence": r.evidence, "proofs": r.proofs})
-    return out, {**env, "artifact": json.loads(r.artifact)}
+    return out, {**env, "artifact": json.loads(r.artifact), "revision": revision,
+                 "beside": h.get("witness_receipts", []) if revision >= 3 else []}
 
 
 # ---------------------------------------------------------------------------
@@ -162,6 +169,8 @@ def definition_form(d: Any) -> bool:
         return False
     members = d["members"]
     names = [m.get("name") for m in members]
+    if PROFILES.index(d["profile"]) >= 3 and "witness_named" in names:
+        return False  # §4.1: the artifact's own member under /3 (§8.2)
     if len(set(names)) != len(names) or not any(m["name"] == "history_card" and m.get("required") is True
                                                 and m.get("derivation") == "history_card/1" for m in members):
         return False
@@ -190,6 +199,10 @@ def artifact_form(d: dict, env: dict) -> bool:
     if not {m["name"] for m in d["members"] if m["required"]} <= set(declared):
         return False
     extra = {"coverage_declaration"} if d["level"] == "standard" else set()
+    if PROFILES.index(d["profile"]) >= 3:  # §8.2: a boolean, at both levels, never declared
+        if not isinstance(a.get("witness_named"), bool) or "witness_named" in declared:
+            return False
+        extra.add("witness_named")
     if set(a) != FIXED | extra | set(declared):
         return False
     if (a["anchor"], a["derivation"], a["subject"]) != (env["anchor"]["digest"], env["derivation"], env["subject"]):
@@ -222,6 +235,9 @@ def card_content(case: dict, env: dict) -> bool:
             if r["checkpoint"] != digest(cp) or not signed_ok(r, "witness"):
                 return False
         prev = cp
+    covered = {digest(h["checkpoint"]) for h in c["history"]}
+    if any(r.get("checkpoint") not in covered or not signed_ok(r, "witness") for r in env["beside"]):
+        return False  # §5.2: a receipt beside the envelope is checked as one in the card
     return digest(c["history"][-1]["checkpoint"]) == a["anchor"]
 
 
@@ -235,7 +251,25 @@ def witness_shown(case: dict, env: dict) -> dict:
                 counted += 1
             else:
                 not_counted.append({"checkpoint": i, "reason": "witness key not configured"})
-    return {"checkpoints": len(history), "witness_receipts_counted": counted, "witness_receipts_not_counted": not_counted}
+    shown: dict[str, Any] = {"checkpoints": len(history), "witness_receipts_counted": counted,
+                             "witness_receipts_not_counted": not_counted}
+    if env["revision"] < 3:
+        return shown
+    # §5.2, §8.5 item 3 under /3: receipts beside the envelope count as the card's, and a History that
+    # carries none shows the line its witness_named selects.
+    cps = [digest(h["checkpoint"]) for h in history]
+    for r in env["beside"]:
+        if r.get("checkpoint") not in cps:
+            not_counted.append({"checkpoint": None, "reason": "covers no checkpoint of the card"})
+        elif r["witness"] in keys:
+            shown["witness_receipts_counted"] += 1
+        else:
+            not_counted.append({"checkpoint": cps.index(r["checkpoint"]), "reason": "witness key not configured"})
+    named = env["artifact"].get("witness_named")
+    carried = bool(env["beside"]) or any(h["receipts"] for h in history)
+    shown["witness_named"] = named
+    shown["no_receipt"] = None if carried else WITNESS_PENDING if named is True else NO_WITNESS
+    return shown
 
 
 def cells(env: dict) -> list[dict]:

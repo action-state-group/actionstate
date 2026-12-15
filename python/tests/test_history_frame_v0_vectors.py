@@ -80,7 +80,7 @@ def test_instances_match_documents_and_spec() -> None:
         "standard_history/1", "standard_history/2", "standard_history/3", "standard_history/4", "standard_history/5",
         "personal_history_basic/1",
         "personal_history_outcome/1", "inference-service-history/0", "inference-service-history/1",
-        "inference-service-history/2"]
+        "inference-service-history/2", "inference-service-history/3"]
     for x in DATA["instances"]:
         table = json.loads((ROOT / x["table"]).read_text(encoding="utf-8"))
         pack = json.loads((ROOT / x["pack"]).read_text(encoding="utf-8"))
