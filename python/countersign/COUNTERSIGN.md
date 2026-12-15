@@ -25,10 +25,10 @@ reconciliation, rejected 100% of `capsulectl`'s real output).
 
 ## 1. What this is, and what it is not
 
-The witness (see `OPERATOR_GUIDE.md`) answers one question: *does an entry exist in
+The witness (see capsule-anchor's `OPERATOR_GUIDE.md`) answers one question: *does an entry exist in
 this log at this tree size, and has the log been consistent since?* In RFC 9943 terms
 it is a Transparency Service registering checkpoint statements under a published
-Registration Policy (`OPERATOR_GUIDE.md` §1, "Registration Policy"). On
+Registration Policy (capsule-anchor's `OPERATOR_GUIDE.md` §1, "Registration Policy"). On
 `POST /checkpoints`, the checkpoint must be well-formed and its signature must verify,
 and, when it carries a consistency proof, its previous size and root must match the
 last checkpoint registered for that log and the proof must verify. The older
@@ -58,7 +58,7 @@ this module checks. It is:
 renamed call a foreign-accumulator checkpoint `countersigned-observed` (now
 `observed-only`). That was the witness's ordinary signing and receipting of a
 checkpoint on `POST /checkpoints`, under its own published Registration Policy
-(`OPERATOR_GUIDE.md` §1), without verifying the submitter's accumulator. It is not
+(capsule-anchor's `OPERATOR_GUIDE.md` §1), without verifying the submitter's accumulator. It is not
 this module: this document is the only place in this codebase where **Countersign**
 (capitalized) names a service.
 
@@ -140,7 +140,7 @@ requires a Transparency Service to authenticate a Signed Statement's issuer unde
 Registration Policy, and to publish that policy. This section is that publication
 for `POST /countersign/register`. The witness's checkpoint paths run under a
 different published policy, a consistency check with open submission
-(`OPERATOR_GUIDE.md` §1, "Registration Policy").
+(capsule-anchor's `OPERATOR_GUIDE.md` §1, "Registration Policy").
 
 Under `CAPSULE_ANCHOR_REGISTRATION_POLICY=strict`, every registration is checked
 against exactly this, in order — anything failing any step is refused before the
@@ -209,7 +209,7 @@ raised during it, and is also HTTP 422):
 The witness's other surfaces (`/checkpoints`, `/register`) make none of these four
 claims: they accept a self-asserted key for any unenrolled identity, by design, and
 that design is correct for what they are. Their own Registration Policy is published
-in `OPERATOR_GUIDE.md` §1 (the checkpoint paths) and in `README.md`, "Registration
+in capsule-anchor's `OPERATOR_GUIDE.md` §1 (the checkpoint paths) and in capsule-anchor's `README.md`, "Registration
 Policy and Issuer Binding" (the open policy for `/register`). Only an instance
 running under strict policy, with an issuer allowlist actually configured, satisfies
 this section.
@@ -333,7 +333,7 @@ holding the bundle could rewrite `failed` as `established` and the signature wou
 verify. Leaving `signer` out would let anyone rewrite `signer.id` to borrow another
 countersigner's name. An entry with no `type` is verified as `countersign/v1`, so the
 signing input always binds a type.
-`packages/tests/countersign/vectors/countersign-v1.json` is the golden vector for the
+`tests/vectors/countersign-v1.json` is the golden vector for the
 signing input and the receipt, with negative cases (a rewritten result, a digest-only
 signature, a rewritten `signer.id`, a signature made without `signer`, a receipt for a different statement with and without its `entry_hash`);
 its bundle is a v2 Evidence Bundle that `parse_bundle` accepts;
@@ -396,7 +396,7 @@ three retries on a 1s/4s/16s backoff.
 
 ## 12. Tests
 
-`packages/tests/countersign/` builds genuinely self-consistent v2 Evidence Bundles
+`tests/` builds genuinely self-consistent v2 Evidence Bundles
 (real AAC Capsule records, real CLL #13 range/inclusion proofs via
 `cll.checkpoint.core`) rather than hand-typed stand-ins, and exercises: a bundle with
 any payload present, or carrying a `disclosures` overlay that discloses anything but a
