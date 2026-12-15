@@ -160,9 +160,9 @@ func TestAChargeInAnotherCurrencyExemptsNothing(t *testing.T) {
 	charge := func(currency string) sealedEvent {
 		return sealedEvent{Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{Email: &merchantEmail{Parsed: merchantEmailParsed{TotalMinor: &total, Currency: currency}}}}}
 	}
-	assert.True(t, dealShownAmounts([]sealedEvent{open, charge("USD")})[6400])
-	assert.True(t, dealShownAmounts([]sealedEvent{open, charge("")})[6400], "an email that names no currency is read in the deal's")
-	assert.False(t, dealShownAmounts([]sealedEvent{open, charge("JPY")})[6400])
+	assert.True(t, dealShownAmounts([]sealedEvent{open, charge("USD")})[amountIn("USD", 6400)])
+	assert.True(t, dealShownAmounts([]sealedEvent{open, charge("")})[amountIn("USD", 6400)], "an email that names no currency is read in the deal's")
+	assert.False(t, dealShownAmounts([]sealedEvent{open, charge("JPY")})[amountIn("USD", 6400)])
 	assert.ErrorContains(t, dealCeilingGate([]byte("my max is $64.00"), []sealedEvent{open, charge("JPY")}, dealprofile.AudienceCounterparty), "your spending limit")
 }
 
@@ -215,8 +215,8 @@ func TestAnAmountInAnotherCurrencyExemptsNoBound(t *testing.T) {
 	act := func(currency string) []sealedEvent {
 		return append(slices.Clone(events), sealedEvent{Event: dealEvent{Kind: "act", Act: &dealAct{Action: "pay", AmountMinor: &paid, Currency: currency}}})
 	}
-	assert.True(t, dealShownAmounts(act("KRW"))[1500])
-	assert.False(t, dealShownAmounts(act("USD"))[1500])
+	assert.True(t, dealShownAmounts(act("KRW"))[amountIn("KRW", 1500)])
+	assert.False(t, dealShownAmounts(act("USD"))[amountIn("KRW", 1500)])
 	assert.ErrorContains(t, dealCeilingGate([]byte("max 1500 KRW"), act("USD"), dealprofile.AudienceCounterparty), "your spending limit")
 }
 

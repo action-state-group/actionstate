@@ -78,14 +78,25 @@ func approvalNarration(w cli.Wording, a dealApproval, events []sealedEvent, stat
 	}
 	switch a.Choice {
 	case "confirm_limits":
-		return confirmedLimitsLine(w, a.Limits, state.terms.Currency)
+		// The limits are said in the currency each was in: the one before
+		// this answer, and the one it put in force.
+		before, after := state.boundCurrency(), state.boundCurrency()
+		if len(events) > 0 {
+			if st, err := foldDeal(events[:len(events)-1]); err == nil {
+				before = st.boundCurrency()
+			}
+			if st, err := foldDeal(events); err == nil {
+				after = st.boundCurrency()
+			}
+		}
+		return confirmedLimitsLine(w, a.Limits, before, after)
 	case "proceed":
 		action, amount := "", ""
 		if check, _, ok := checkedCard(events, a.Check); ok {
 			action = check.Event.Check.Action
 			for _, se := range events {
 				if se.CapsuleID == check.Event.Check.Snapshot && se.Event.Snapshot != nil && se.Event.Snapshot.AmountMinor != nil {
-					amount = spokenMoney(*se.Event.Snapshot.AmountMinor, state.terms.Currency)
+					amount = spokenMoney(*se.Event.Snapshot.AmountMinor, snapshotCurrency(se.Event.Snapshot, state.terms.Currency))
 				}
 			}
 		}
@@ -106,13 +117,24 @@ func approvalNarration(w cli.Wording, a dealApproval, events []sealedEvent, stat
 // confirmedLimitsLine says what a confirmed change of limits changed: the
 // money limit and the lowest price only when they moved, and each action now
 // allowed that was not (evidencebook#1068).
-func confirmedLimitsLine(w cli.Wording, l *dealLimits, currency string) cli.Narration {
+// snapshotCurrency is the currency a snapshot's amount is in: its own terms',
+// else the deal's.
+func snapshotCurrency(snap *dealSnapshot, dealCur string) string {
+	if snap != nil && snap.Terms != nil && snap.Terms.Currency != "" {
+		return snap.Terms.Currency
+	}
+	return dealCur
+}
+
+func confirmedLimitsLine(w cli.Wording, l *dealLimits, before, currency string) cli.Narration {
 	var lines []string
+	// An amount in another currency is a change whatever its integer.
+	moved := !strings.EqualFold(before, currency)
 	if l != nil {
-		if n, p := l.New.MaxTotalMinor, l.Previous.MaxTotalMinor; n != nil && (p == nil || *n != *p) {
+		if n, p := l.New.MaxTotalMinor, l.Previous.MaxTotalMinor; n != nil && (p == nil || moved || *n != *p) {
 			lines = append(lines, w.Line("say.approval.confirm_limits", cli.V{"limit": spokenMoney(*n, currency)}))
 		}
-		if n, p := l.New.MinTotalMinor, l.Previous.MinTotalMinor; n != nil && (p == nil || *n != *p) {
+		if n, p := l.New.MinTotalMinor, l.Previous.MinTotalMinor; n != nil && (p == nil || moved || *n != *p) {
 			lines = append(lines, w.Line("say.approval.confirm_limits.floor", cli.V{"floor": spokenMoney(*n, currency)}))
 		}
 		if actions := newlyAllowed(w, l.Previous, l.New); len(actions) > 0 {
@@ -148,11 +170,28 @@ func intentAsk(w cli.Wording, inForce, proposed dealLimitSet, currency string) c
 	// Every change the note asks for is on the card: confirming it applies
 	// them all.
 	var changes []string
-	if p, f := proposed.MaxTotalMinor, inForce.MaxTotalMinor; p != nil && f != nil && *p > *f {
-		changes = append(changes, w.Line("card.change.limit", cli.V{"from": spokenMoney(*f, currency), "to": spokenMoney(*p, currency)}))
-	}
-	if p, f := proposed.MinTotalMinor, inForce.MinTotalMinor; p != nil && f != nil && *p < *f {
-		changes = append(changes, w.Line("card.change.floor", cli.V{"from": spokenMoney(*f, currency), "to": spokenMoney(*p, currency)}))
+	from, to := cli.FirstNonEmpty(inForce.Currency, currency), cli.FirstNonEmpty(proposed.Currency, inForce.Currency, currency)
+	if !strings.EqualFold(from, to) {
+		// Another currency: each bound is said in its own, and one the note
+		// did not give again is asked for, never carried over (#1872).
+		bound := func(what string, f, p *int64) {
+			switch {
+			case f == nil:
+			case p != nil:
+				changes = append(changes, w.Line("card.change.currency", cli.V{"what": what, "from": spokenMoney(*f, from), "to": spokenMoney(*p, to)}))
+			default:
+				changes = append(changes, w.Line("card.change.currency_ask", cli.V{"what": what, "currency": to, "from": spokenMoney(*f, from)}))
+			}
+		}
+		bound("limit", inForce.MaxTotalMinor, proposed.MaxTotalMinor)
+		bound("lowest price", inForce.MinTotalMinor, proposed.MinTotalMinor)
+	} else {
+		if p, f := proposed.MaxTotalMinor, inForce.MaxTotalMinor; p != nil && f != nil && *p > *f {
+			changes = append(changes, w.Line("card.change.limit", cli.V{"from": spokenMoney(*f, currency), "to": spokenMoney(*p, currency)}))
+		}
+		if p, f := proposed.MinTotalMinor, inForce.MinTotalMinor; p != nil && f != nil && *p < *f {
+			changes = append(changes, w.Line("card.change.floor", cli.V{"from": spokenMoney(*f, currency), "to": spokenMoney(*p, currency)}))
+		}
 	}
 	if actions := newlyAllowed(w, inForce, proposed); len(actions) > 0 {
 		changes = append(changes, w.Line("card.change.permission", cli.V{"action": listWords(actions, "and")}))
@@ -211,11 +250,14 @@ func receiptLines(w cli.Wording, events []sealedEvent) []string {
 	item := shortTitle(state.terms.Item)
 	// Money as the receipt states it (buildDealMoney): the net paid in the
 	// deal's currency. An act in another currency is never added to it, and
-	// then the limit, set in the deal's currency, is not compared.
+	// the limit, in the currency it was set in, is compared only with an
+	// amount in that currency.
 	if m := buildDealMoney(events, state.terms.Currency); m != nil && m.PaidMinor > 0 {
 		amount := spokenMoney(m.NetMinor, m.Currency)
 		limit := state.intent.MaxTotalMinor
-		sameCurrency := m.Other == 0 && strings.EqualFold(m.Currency, state.terms.Currency)
+		// The limit is in its own currency, which the paid amount must match.
+		boundCur := state.boundCurrency()
+		sameCurrency := m.Other == 0 && strings.EqualFold(m.Currency, boundCur)
 		switch {
 		case item != "" && limit != nil && sameCurrency && m.NetMinor <= *limit:
 			lines = append(lines, w.Line("say.receipt.done.within", cli.V{"item": item, "amount": amount, "limit": limitPhrase(spokenMoney(*limit, m.Currency), perOrderKind)}))
@@ -238,7 +280,7 @@ func receiptLines(w cli.Wording, events []sealedEvent) []string {
 				key = "say.receipt.what.pay"
 				for _, se := range events {
 					if snap := se.Event.Snapshot; se.CapsuleID == check.Event.Check.Snapshot && snap != nil && snap.AmountMinor != nil {
-						amount = spokenMoney(*snap.AmountMinor, state.terms.Currency)
+						amount = spokenMoney(*snap.AmountMinor, snapshotCurrency(snap, state.terms.Currency))
 					}
 				}
 				if amount == "" {

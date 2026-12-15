@@ -33,6 +33,8 @@
     "card.button.sign": "Sign",
     "card.button.sign.anyway": "Sign anyway",
     "card.button.verify_contact": "Call {phone} first",
+    "card.change.currency": "change your {what} from {from} to {to}",
+    "card.change.currency_ask": "give me your {what} in {currency} (it was {from})",
     "card.change.floor": "lower the lowest price you'll take from {from} to {to}",
     "card.change.limit": "raise your limit from {from} to {to}",
     "card.change.other": "change what you asked me to do",

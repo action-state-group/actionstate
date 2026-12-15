@@ -158,6 +158,10 @@ type dealIntent struct {
 	// boundsCommit is the bounds_commitment of the floor in force, set
 	// while folding the deal (never stored).
 	boundsCommit string
+	// currencyGate is set, while folding, on a note sealed under journey
+	// version 2 or later: only such a note's change of currency is held for
+	// the user's confirmation, so a record sealed before rebuilds as it was.
+	currencyGate bool
 	// Allowed absent (nil) means no restriction; present and empty means
 	// nothing is allowed yet ("show me options, don't book").
 	Allowed []string `json:"allowed"`
@@ -563,6 +567,9 @@ type dealLimitSet struct {
 	OrderedRepresentations *[]string `json:"ordered_representations,omitempty"`
 	// Delegated is the intent's, as in dealIntent; absent when nothing is.
 	Delegated []string `json:"delegated,omitempty"`
+	// Currency is what the bounds are in, worked out from the steps (never
+	// stored): a proposal in another currency than the limits in force.
+	Currency string `json:"-"`
 }
 
 // String is a version of the limits in plain words, for the trail.
@@ -583,8 +590,40 @@ func (l dealLimitSet) String() string {
 	return limit + ", " + strings.Join(l.Allowed, ", ")
 }
 
+// boundCurrency is the currency the user's limit and floor are in: the one
+// they asked in, else the deal's opening one. A bound has no currency of its
+// own (the one resolver of the card, narration, reconciliation and the
+// shared-copy gate).
+func (s dealState) boundCurrency() string {
+	return cli.FirstNonEmpty(s.intent.Asked.Currency, s.open.Terms.Currency)
+}
+
+// limits are the limits in force, with the currency their bounds are in.
+func (s dealState) limits() dealLimitSet {
+	l := s.intent.limits()
+	l.Currency = s.boundCurrency()
+	return l
+}
+
 func (i dealIntent) limits() dealLimitSet {
 	return dealLimitSet{MaxTotalMinor: i.MaxTotalMinor, MinTotalMinor: i.MinTotalMinor, BoundsCommitment: i.boundsCommit, Allowed: i.Allowed, OrderedRepresentations: i.OrderedRepresentations, Delegated: i.Delegated}
+}
+
+// currencyChange is whether a note changes the currency of bounds in force:
+// a gated note (journey version 2 or later) that names another currency than
+// the one the limits are in, while a limit or floor stands. Such a note waits
+// whole for the user's confirmation: the asked currency stays and so do the
+// bounds, never one without the other.
+func currencyChange(cur dealLimitSet, note dealIntent) bool {
+	return note.currencyGate && (cur.MaxTotalMinor != nil || cur.MinTotalMinor != nil) &&
+		note.Asked.Currency != "" && cur.Currency != "" && !strings.EqualFold(note.Asked.Currency, cur.Currency)
+}
+
+// gatedNote marks a note as sealed under the journey version that holds a
+// change of currency for confirmation.
+func gatedNote(i dealIntent, journey string) dealIntent {
+	i.currencyGate = journey >= dealCurrencyGateJourney
+	return i
 }
 
 // proposedLimits is what an intent note asks for beyond the limits in force,
@@ -593,7 +632,22 @@ func (i dealIntent) limits() dealLimitSet {
 // one in force.
 func proposedLimits(cur dealLimitSet, note dealIntent) (dealLimitSet, bool) {
 	out, more := cur, false
-	if note.MaxTotalMinor != nil {
+	if currencyChange(cur, note) {
+		// The old integers are in the old currency and there is no rate to
+		// compare them by: a note that changes the currency proposes the
+		// bounds it states in the new one, and never carries a bound over.
+		// The user is asked for the rest (judgeLimitsConfirmation).
+		out.Currency, out.MaxTotalMinor, out.MinTotalMinor, out.BoundsCommitment = note.Asked.Currency, nil, nil, ""
+		if note.MaxTotalMinor != nil {
+			limit := *note.MaxTotalMinor
+			out.MaxTotalMinor = &limit
+		}
+		if note.MinTotalMinor != nil {
+			floor := *note.MinTotalMinor
+			out.MinTotalMinor, out.BoundsCommitment = &floor, note.boundsCommit
+		}
+		more = true
+	} else if note.MaxTotalMinor != nil {
 		if cur.MaxTotalMinor != nil && *note.MaxTotalMinor > *cur.MaxTotalMinor {
 			more = true
 		}
@@ -1165,7 +1219,7 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 		case "intent":
 			s.words += " " + e.Intent.Verbatim
 			if e.Journey != "" {
-				s.foldIntentJourney(withBoundsCommit(*e.Intent, se.Event.Nonces))
+				s.foldIntentJourney(gatedNote(withBoundsCommit(*e.Intent, se.Event.Nonces), e.Journey))
 				continue
 			}
 			s.intent = laterIntent(s.intent, withBoundsCommit(*e.Intent, se.Event.Nonces))
@@ -1229,6 +1283,11 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 			// them; the note it answers stays sealed as the proposal.
 			if e.Approval.Limits != nil {
 				if e.Approval.Proceed && e.Approval.Reason == "" {
+					// A held change of currency applies whole: the note's own
+					// asked terms, then the bounds the user gave in them.
+					if note, ok := proposingNote(events, e.Approval.Check); ok && currencyChange(s.limits(), note) {
+						s.intent.Asked = overlayTerms(s.intent.Asked, note.Asked)
+					}
 					s.intent.MaxTotalMinor = e.Approval.Limits.New.MaxTotalMinor
 					s.intent.MinTotalMinor = e.Approval.Limits.New.MinTotalMinor
 					s.intent.boundsCommit = e.Approval.Limits.New.BoundsCommitment

@@ -1213,7 +1213,8 @@ func approvedAmount(events []sealedEvent, state dealState) (amount *int64, curre
 		return snap.Event.Snapshot.AmountMinor, currency, basis, []string{snap.CapsuleID, check.CapsuleID, events[i].CapsuleID}, false
 	}
 	if state.intent.MaxTotalMinor != nil {
-		return state.intent.MaxTotalMinor, currency, dealBasisYourLimit, []string{events[0].CapsuleID}, true
+		// The limit is in the currency the user set it in, not the agreed one.
+		return state.intent.MaxTotalMinor, state.boundCurrency(), dealBasisYourLimit, []string{events[0].CapsuleID}, true
 	}
 	if state.agreed.PriceMinor != nil && cardAt < 0 {
 		return state.agreed.PriceMinor, currency, "the agreed price", []string{events[0].CapsuleID}, false
@@ -1232,6 +1233,12 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 		anomalies = append(anomalies, dealReportItem{Side: "counterparty", Kind: kind, Text: text, Steps: appendNew(nil, steps...)})
 	}
 	approved, approvedCur, basis, approvedSteps, limit := approvedAmount(events, state)
+	// An act that names no currency is in the deal's, whichever currency the
+	// approved amount is in (a limit may be set in another).
+	actCur := approvedCur
+	if limit {
+		actCur = state.agreed.Currency
+	}
 	var agentPaid []sealedEvent
 	for _, se := range events {
 		if a := se.Event.Act; a != nil && a.Action == "pay" && a.AmountMinor != nil {
@@ -1272,7 +1279,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 		}
 		if len(agentPaid) > 0 {
 			last := agentPaid[len(agentPaid)-1].Event.Act
-			row.AgentReported = actText(*last, approvedCur)
+			row.AgentReported = actText(*last, actCur)
 		}
 		if p.TotalMinor != nil {
 			row.Charged = formatMoney(*p.TotalMinor, p.Currency)
@@ -1323,7 +1330,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 		for j := i + 1; j < len(agentPaid); j++ {
 			a, b := agentPaid[i].Event.Act, agentPaid[j].Event.Act
 			if *a.AmountMinor == *b.AmountMinor && a.Currency == b.Currency {
-				flag("duplicate_charge", "Possible duplicate charge: the agent reported paying "+actText(*a, approvedCur)+" twice", agentPaid[i].CapsuleID, agentPaid[j].CapsuleID)
+				flag("duplicate_charge", "Possible duplicate charge: the agent reported paying "+actText(*a, actCur)+" twice", agentPaid[i].CapsuleID, agentPaid[j].CapsuleID)
 			}
 		}
 	}

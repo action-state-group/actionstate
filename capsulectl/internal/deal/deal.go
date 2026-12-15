@@ -1962,12 +1962,12 @@ func dealNoteCommand() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				if proposed, more := proposedLimits(state.intent.limits(), withBoundsCommit(*ev.Intent, se.Event.Nonces)); more {
+				if proposed, more := proposedLimits(state.limits(), gatedNote(withBoundsCommit(*ev.Intent, se.Event.Nonces), se.Event.Journey)); more {
 					cli.Speak(out, s.p, func(w cli.Wording) cli.Narration {
-						return intentAsk(w, state.intent.limits(), proposed, state.terms.Currency)
+						return intentAsk(w, state.limits(), proposed, state.terms.Currency)
 					})
 					out["proposed"] = proposed
-					out["in_force"] = state.intent.limits()
+					out["in_force"] = state.limits()
 					out["next"] = "this note asks for a higher limit or a new action: it is recorded as a proposal and not applied. " +
 						"Ask the user; only on their explicit yes, seal deal note --kind approval --check " + se.CapsuleID +
 						" --choice confirm_limits --said \"<their words>\""
@@ -2187,8 +2187,9 @@ func judgeLimitsConfirmation(events []sealedEvent, i int, a *dealApproval) error
 	if err != nil {
 		return err
 	}
-	cur := state.intent.limits()
-	proposed, more := proposedLimits(cur, withBoundsCommit(*events[i].Event.Intent, events[i].Event.Nonces))
+	cur := state.limits()
+	note := gatedNote(withBoundsCommit(*events[i].Event.Intent, events[i].Event.Nonces), events[i].Event.Journey)
+	proposed, more := proposedLimits(cur, note)
 	for _, later := range events[i+1:] {
 		switch {
 		case later.Event.Kind == "intent":
@@ -2199,6 +2200,18 @@ func judgeLimitsConfirmation(events []sealedEvent, i int, a *dealApproval) error
 	}
 	if a.Reason == "" && !more {
 		return cli.InputError("this intent note asks for no higher limit and no new action: there is nothing to confirm")
+	}
+	if a.Reason == "" && currencyChange(cur, note) {
+		// The old amounts are never the new ones: the user gives each bound
+		// again in the new currency, in a note, before this can confirm.
+		if cur.MaxTotalMinor != nil && proposed.MaxTotalMinor == nil {
+			return cli.InputError("the user's limit was " + spokenMoney(*cur.MaxTotalMinor, cur.Currency) + ", in another currency than " + proposed.Currency +
+				": ask what it is in " + proposed.Currency + ", seal their answer as an intent note with asked.currency and max_total_minor, then confirm that note")
+		}
+		if cur.MinTotalMinor != nil && proposed.MinTotalMinor == nil {
+			return cli.InputError("the user's lowest price was set in " + cur.Currency + ", another currency than " + proposed.Currency +
+				": ask what it is in " + proposed.Currency + ", seal their answer as an intent note with asked.currency and min_total_minor, then confirm that note")
+		}
 	}
 	a.Limits = &dealLimits{Previous: cur, New: proposed}
 	a.Proceed = a.Reason == ""

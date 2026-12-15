@@ -72,6 +72,20 @@ func dealCurrency(events []sealedEvent) string {
 	return ""
 }
 
+// dealAmount is an amount with the currency it is read in, upper-cased: the
+// same integer in two currencies is two amounts (KRW 1500 is not KWD 1.500).
+type dealAmount struct {
+	currency string
+	minor    int64
+}
+
+func amountIn(currency string, minor int64) dealAmount {
+	return dealAmount{strings.ToUpper(currency), minor}
+}
+
+// dealCeilings are the bounds the user wrote, each in the currency its own
+// step was written in: the step's asked currency, else the one before it
+// (the deal's opening, to begin with).
 func dealCeilings(events []sealedEvent) []dealCeiling {
 	var out []dealCeiling
 	currency := dealCurrency(events)
@@ -85,6 +99,7 @@ func dealCeilings(events []sealedEvent) []dealCeiling {
 			intents = append(intents, *e.Intent)
 		}
 		for _, i := range intents {
+			currency = cli.FirstNonEmpty(i.Asked.Currency, currency)
 			if i.MaxTotalMinor != nil {
 				out = append(out, dealCeiling{*i.MaxTotalMinor, currency, false})
 			}
@@ -98,23 +113,21 @@ func dealCeilings(events []sealedEvent) []dealCeiling {
 
 // dealShownAmounts are the amounts a counterparty copy may carry: what the
 // seller asked and what was paid, which the seller knows already, among them
-// the total the merchant's own email says it charged.
-func dealShownAmounts(events []sealedEvent) map[int64]bool {
-	shown := map[int64]bool{}
+// the total the merchant's own email says it charged. Each is in its own
+// currency, so an amount shown in one currency never exempts a bound of the
+// same integer in another; an amount that names no currency, or a deal with
+// none, is read in the deal's.
+func dealShownAmounts(events []sealedEvent) map[dealAmount]bool {
+	shown := map[dealAmount]bool{}
 	currency := dealCurrency(events)
-	// An amount in another currency shows a different amount, whatever its
-	// minor units: ¥6,400 is not $64.00. An amount that names no currency,
-	// or a deal with none, is read in the deal's.
-	inDeal := func(c string) bool {
-		return c == "" || currency == "" || strings.EqualFold(c, currency)
-	}
+	add := func(c string, v int64) { shown[amountIn(cli.FirstNonEmpty(c, currency), v)] = true }
 	terms := func(t *dealTerms) {
-		if t == nil || !inDeal(t.Currency) {
+		if t == nil {
 			return
 		}
 		for _, v := range []*int64{t.PriceMinor, t.DepositMinor} {
 			if v != nil {
-				shown[*v] = true
+				add(t.Currency, *v)
 			}
 		}
 	}
@@ -132,16 +145,16 @@ func dealShownAmounts(events []sealedEvent) map[int64]bool {
 			if e.Snapshot.Terms != nil {
 				snapCurrency = e.Snapshot.Terms.Currency
 			}
-			if e.Snapshot.AmountMinor != nil && inDeal(snapCurrency) {
-				shown[*e.Snapshot.AmountMinor] = true
+			if e.Snapshot.AmountMinor != nil {
+				add(snapCurrency, *e.Snapshot.AmountMinor)
 			}
 		}
-		if e.Act != nil && e.Act.AmountMinor != nil && inDeal(e.Act.Currency) {
-			shown[*e.Act.AmountMinor] = true
+		if e.Act != nil && e.Act.AmountMinor != nil {
+			add(e.Act.Currency, *e.Act.AmountMinor)
 		}
 		if e.Evidence != nil && e.Evidence.Email != nil {
-			if total, cur := e.Evidence.Email.total(currency); total != nil && inDeal(cur) {
-				shown[*total] = true
+			if total, cur := e.Evidence.Email.total(currency); total != nil {
+				add(cur, *total)
 			}
 		}
 	}
@@ -323,7 +336,7 @@ func dealCeilingGate(data []byte, events []sealedEvent, audience string, own ...
 	}
 	shown := dealShownAmounts(events)
 	for _, c := range dealCeilings(events) {
-		if shown[c.minor] || (!c.floor && !counterparty) {
+		if shown[amountIn(c.currency, c.minor)] || (!c.floor && !counterparty) {
 			continue
 		}
 		if statesForm(money, c) {

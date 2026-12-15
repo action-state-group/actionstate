@@ -272,16 +272,13 @@ func moneyReadings(num string, decimals, exp int) []int64 {
 // party is shown anyway (the price asked, an offer, a payment) is not
 // protected.
 func statesBound(text string, events []sealedEvent, limitToo bool) string {
-	amounts := moneyAmounts(text, currencyDecimals(dealCurrency(events)))
-	if len(amounts) == 0 {
-		return ""
-	}
 	shown := dealShownAmounts(events)
 	for _, c := range dealCeilings(events) {
-		if shown[c.minor] || !c.floor && !limitToo {
+		if shown[amountIn(c.currency, c.minor)] || !c.floor && !limitToo {
 			continue
 		}
-		for _, a := range amounts {
+		// Each bound is read at its own currency's decimals.
+		for _, a := range moneyAmounts(text, currencyDecimals(c.currency)) {
 			if a == c.minor {
 				if c.floor {
 					return "intent.min_total_minor"

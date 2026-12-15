@@ -400,7 +400,12 @@ func blankShownNumbers(object []byte, shown map[int64]bool) []byte {
 // clear: what was asked, approved and paid, and a received close's price.
 // Never the user's limit or floor, which the ceiling gate keeps.
 func wrappedShownAmounts(events []sealedEvent) map[int64]bool {
-	shown := dealShownAmounts(events)
+	// A wrapped object's number carries no currency, so it is blanked when
+	// any currency shows it: the object's own bytes are held, not read.
+	shown := map[int64]bool{}
+	for a := range dealShownAmounts(events) {
+		shown[a.minor] = true
+	}
 	for _, se := range events {
 		if c := se.Event.Close; c != nil && c.Delivered != nil && c.Delivered.PriceMinor != nil {
 			shown[*c.Delivered.PriceMinor] = true

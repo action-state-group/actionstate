@@ -34,7 +34,12 @@ import (
 // dealJourneyVersion marks a step sealed with the journey records, kept
 // with the step like Producer: an intent sealed before it carries no move,
 // and folds its asked terms whole, as it always did.
-const dealJourneyVersion = "1"
+const dealJourneyVersion = "2"
+
+// dealCurrencyGateJourney is the first journey version whose intent notes hold
+// a change of the asked currency for the user's confirmation while a bound
+// stands (evidencebook#1872); a step sealed under "1" rebuilds as it did.
+const dealCurrencyGateJourney = "2"
 
 // Agent moves, one note kind each.
 const (
@@ -297,7 +302,7 @@ func termsEqual(a, b dealTerms) bool {
 // words that change nothing (an answer, a route choice) are a message.
 func intentMove(s dealState, note dealIntent) (dealIntentMove, error) {
 	var m dealIntentMove
-	_, m.Proposed = proposedLimits(s.intent.limits(), note)
+	_, m.Proposed = proposedLimits(s.limits(), note)
 	if note.Who != nil {
 		// The merchant in play, as it first appeared or as it has changed
 		// its details since: a change of its own is its record (a change
@@ -403,6 +408,11 @@ func (s *dealState) adoptPick(item string, price *int64) {
 // foldIntentJourney folds a journey-era intent note into the state.
 func (s *dealState) foldIntentJourney(note dealIntent) {
 	m, err := intentMove(*s, note)
+	if currencyChange(s.limits(), note) {
+		// The whole note waits for confirm_limits (judgeLimitsConfirmation):
+		// the asked currency, its terms and the bounds stay as they were.
+		return
+	}
 	opt, onList := s.pickedOption(note)
 	item, price := note.Asked.Item, note.Asked.PriceMinor
 	if onList && m.Move == movePicked {
@@ -680,7 +690,7 @@ func dealJourney(events []sealedEvent, w cli.Wording) []dealJourneyStep {
 				vals := cli.V{"amount": spokenMoney(*a.AmountMinor, cur)}
 				key := "journey.agent.act.pay"
 				if state, err := foldDeal(events[:i]); err == nil && state.intent.MaxTotalMinor != nil &&
-					strings.EqualFold(cur, currency) && *a.AmountMinor <= *state.intent.MaxTotalMinor {
+					strings.EqualFold(cur, state.boundCurrency()) && *a.AmountMinor <= *state.intent.MaxTotalMinor {
 					// The value stops before "limit": the sentence says it, here
 					// and on capsule-viewer's page (evidencebook#1288).
 					key, vals["limit"] = "journey.agent.act.pay.within", spokenMoney(*state.intent.MaxTotalMinor, cur)+" "+perOrderKind
@@ -735,6 +745,16 @@ func sealedJourney(steps []dealJourneyStep) []interface{} {
 }
 
 // proposingIntent is the intent note a confirm_limits approval answers.
+// proposingNote is the intent note a check names, as folded: with its gate.
+func proposingNote(events []sealedEvent, check string) (dealIntent, bool) {
+	for _, se := range events {
+		if se.CapsuleID == check && se.Event.Kind == "intent" && se.Event.Intent != nil {
+			return gatedNote(withBoundsCommit(*se.Event.Intent, se.Event.Nonces), se.Event.Journey), true
+		}
+	}
+	return dealIntent{}, false
+}
+
 func proposingIntent(events []sealedEvent, check string) *dealIntent {
 	for _, se := range events {
 		if se.CapsuleID == check && se.Event.Kind == "intent" {
