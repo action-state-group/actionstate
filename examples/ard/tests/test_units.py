@@ -654,17 +654,6 @@ def test_the_limit_is_read_from_the_sealed_check():
     assert limits.read({"rules": {"status": "not_configured"}}, limits.Limits()) is None  # no limit set
     with pytest.raises(limits.LimitError, match="was not checked"):
         limits.read({"rules": {"status": "not_evaluated", "reason": "the rules checker refused the record"}}, limits.Limits(2000, 2000))
-    # evidencebook-skills#589: an engine without --unchecked-caps (go/v0.8.0) answers with its usage text: the person is told
-    # the engine is too old and what to do, not the usage; any other checker failure keeps its own reason
-    usage = "capsule-engine: usage: capsule-engine guard check [--pack ID] [--limits PROFILE.json] < external-check-input.json"
-    with pytest.raises(limits.LimitError) as old:
-        limits.read({"rules": {"status": "not_evaluated", "reason": usage}}, limits.Limits(2000))
-    assert str(old.value).startswith("Nothing was paid: your spending limit was not checked, because this capsule-engine is too old")
-    assert "--unchecked-caps" in str(old.value) and "Build capsule-engine from main and set CAPSULE_ENGINE" in str(old.value)
-    assert "usage" not in str(old.value)
-    with pytest.raises(limits.LimitError) as both:  # both set: no flag was passed, so the usage text is not about it
-        limits.read({"rules": {"status": "not_evaluated", "reason": usage}}, limits.Limits(2000, 2000))
-    assert "too old" not in str(both.value) and "usage: capsule-engine guard check" in str(both.value)
     with pytest.raises(limits.LimitError, match="the rules checker refused the record; nothing was paid"):
         limits.read({"rules": {"status": "not_evaluated", "reason": "the rules checker refused the record"}}, limits.Limits(2000))
     with pytest.raises(limits.LimitError, match="did not apply your spending limit"):
@@ -1660,9 +1649,9 @@ def test_the_pinned_limits_file_and_the_sealed_intent_carry_the_two_different_fi
 
     import limits
     import party as pt
-    engine = tmp_path / "engine"
-    engine.write_text("#!/bin/sh\n")
-    monkeypatch.setenv("CAPSULE_ENGINE", str(engine))
+    launcher = tmp_path / "capsulectl-actionstate"
+    launcher.write_text("#!/bin/sh\n")
+    monkeypatch.setenv("CAPSULECTL_ACTIONSTATE", str(launcher))
     ran, wrote = [], {}
 
     def write(name, obj):
@@ -1674,7 +1663,11 @@ def test_the_pinned_limits_file_and_the_sealed_intent_carry_the_two_different_fi
     assert caps == {"caps_minor": {"money.purchase": 5000}, "per_action_minor": {"money.purchase": 2000}}
     assert ran == [("profile", "update", "--rules-checker", str(tmp_path / "rules-checker.json"))]
     command = wrote["rules-checker.json"]["command"]
-    assert command[1:] == ["guard", "check", "--limits", str(tmp_path / "spending-limit.json")]  # both set: no flag
+    # the public launcher, its pack explicit (it defaults a buyer to a newer one) and its definition digest pinned; both set: no flag
+    import pathlib
+    assert pathlib.Path(command[0]).name == "capsulectl-actionstate" and pathlib.Path(command[0]).parent == tmp_path / ".local/lib/capsulectl/plugins"
+    assert command[1:] == ["guard", "check", "--pack", "asg/everyday/0.3.8", "--limits", str(tmp_path / "spending-limit.json")]
+    assert wrote["rules-checker.json"]["definition_digest"] == limits.DEFINITION_DIGEST
     # one sealed per-order limit leads to the 7-day period being left unchecked; one sealed 7-day limit, the per-order one
     limits.pin(maya, limits.Limits(per_order=2000))
     assert wrote["rules-checker.json"]["command"][-2:] == ["--unchecked-caps", "window"]
@@ -1702,9 +1695,9 @@ def test_the_limits_checker_is_pinned_by_the_verb_the_build_takes_1221(tmp_path,
 
     import limits
     import party as pt
-    engine = tmp_path / "engine"
-    engine.write_text("#!/bin/sh\n")
-    monkeypatch.setenv("CAPSULE_ENGINE", str(engine))
+    launcher = tmp_path / "capsulectl-actionstate"
+    launcher.write_text("#!/bin/sh\n")
+    monkeypatch.setenv("CAPSULECTL_ACTIONSTATE", str(launcher))
     ran = []
 
     def run(*args):
@@ -1724,14 +1717,16 @@ def test_the_limits_checker_is_pinned_by_the_verb_the_build_takes_1221(tmp_path,
     assert logged == ([f"rules checker pinned with `{logged_verb}`"] if logged_verb else [])
 
 
-def test_the_engine_text_names_the_flag_not_a_release(monkeypatch):
-    """evidencebook-skills#589: a limit set alone needs ``guard check --unchecked-caps``, which go/v0.8.0 lacks."""
+def test_the_launcher_is_named_by_its_variable_and_a_limit_without_it_is_refused(monkeypatch, tmp_path):
+    """evidencebook#1816: the limits run through the public launcher, which CAPSULECTL_ACTIONSTATE names (setup.sh installs it)."""
     import limits
-    monkeypatch.delenv("CAPSULE_ENGINE", raising=False)
-    with pytest.raises(limits.LimitError) as err:
-        limits.engine()
-    assert limits.UNCHECKED_CAPS_FLAG in str(err.value) and "capsule-engine main; not in go/v0.8.0" in str(err.value)
-    assert "only one of the two limits" in str(err.value)
+    monkeypatch.delenv("CAPSULECTL_ACTIONSTATE", raising=False)
+    with pytest.raises(limits.LimitError, match="set CAPSULECTL_ACTIONSTATE to the capsulectl-actionstate launcher"):
+        limits.launcher()
+    exe = tmp_path / "capsulectl-actionstate"
+    exe.write_text("#!/bin/sh\n")
+    monkeypatch.setenv("CAPSULECTL_ACTIONSTATE", str(exe))
+    assert limits.launcher() == str(exe.resolve())
 
 
 def test_a_received_tally_the_page_refuses_is_not_counted_in_the_chat_829():

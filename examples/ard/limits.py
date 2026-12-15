@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The buyer's spending limit on x-deal-v1 deals: capsule-engine's Everyday Rules (``guard check --limits``; with one
-limit set alone, ``--unchecked-caps`` too, which only capsule-engine main has) pinned as her profile's rules checker, so
-capsulectl's ``deal check`` runs them on every payment and seals what they said in the check's verdict (evidencebook#890).
+"""The buyer's spending limit on x-deal-v1 deals: the Everyday Rules 0.3.8 (``guard check --pack --limits``; with one
+limit set alone, ``--unchecked-caps`` too) run by the public ``capsulectl-actionstate`` launcher, pinned as her profile's
+rules checker, so capsulectl's ``deal check`` runs them on every payment and seals what they said in the check's verdict
+(evidencebook#890, #1816).
 
 The limits are the ones the person confirmed (evidencebook-skills#361, #562): her agent proposes the most she said she
 will pay on one order and the most over a rolling week, and only her yes to an amount makes it a limit, sealed in her own
@@ -11,7 +12,7 @@ the agent's reading of her words. A book from before #562 holds one record with 
 limits at that figure. A limit she has not set is left unchecked, not defaulted: the checker is told so (:func:`unchecked_args`), and the
 demo's lines say so ("You haven't set a 7-day limit, so your total over 7 days isn't checked.").
 Until she confirms one, no checker is pinned and the demo behaves as before. The limits file is Maya's own configuration, read at each check: the pin hashes
-the engine alone, and the ruleset's digest is the pack's with or without it. So what shows her limit was applied is each
+the launcher alone, and the ruleset's digest is the pack's with or without it. So what shows her limit was applied is each
 caps finding's ``limit``, which :func:`read` holds to her figure, refusing an order whose findings carry another.
 
 A failing caps finding on a person-set limit holds the order for the person's OK (Steven, ops u325, 2026-10-12), and
@@ -122,8 +123,6 @@ def limits_profile(limits: Limits) -> dict:
 #: capsule-engine's names for the two caps periods in ``guard check --unchecked-caps`` (capsule-engine#340): the one
 #: place that depends on how the engine is told to leave a period unchecked.
 UNCHECKED_CAPS_FLAG = "--unchecked-caps"
-#: How an engine without the flag refuses it: the first words of its usage text (capsule-engine go/v0.8.0 prints them).
-ENGINE_USAGE = "usage: capsule-engine guard check"
 UNCHECKED_CAPS_NAMES = {PER_ORDER: "per_action", WEEKLY: "window"}
 #: In the words a capsulectl-deal whose core no longer pins a rules checker without a protocol refuses it with
 #: (``profile update``, capsule-cli#838): that build pins it with the plugin's own ``pin`` (evidencebook#1675),
@@ -138,11 +137,20 @@ def unchecked_args(limits: Limits) -> list[str]:
     return [UNCHECKED_CAPS_FLAG, ",".join(unset)] if unset else []
 
 
-def engine() -> str:
-    path = os.environ.get("CAPSULE_ENGINE", "")
+#: The pack the demo's limits run under, and the definition digest it reports (engine/go/packs/everyday-0.3.8/PROVENANCE.json).
+#: ``--pack`` selects by id alone, so the digest is pinned too: ``deal check`` refuses an answer under another definition
+#: (``ruleset_changed``) instead of sealing it. The launcher's own default for a buyer is a newer pack.
+PACK_ID = "asg/everyday/0.3.8"
+DEFINITION_DIGEST = "ac7697061fd1c50177000648e2458f6236068679fc67ae924870ee8fb1cd8488"
+
+
+def launcher() -> str:
+    """The ``capsulectl-actionstate`` launcher (the public rules check of the capsulectl release), which ``CAPSULECTL_ACTIONSTATE``
+    names; setup.sh installs it into ``~/ard-demo/bin``, beside the engine and never as a plugin."""
+    path = os.environ.get("CAPSULECTL_ACTIONSTATE", "")
     if not path or not Path(path).is_file():
-        raise LimitError("set CAPSULE_ENGINE to a capsule-engine binary to use a spending limit; with only one of the two "
-                         f"limits set, its guard check must accept {UNCHECKED_CAPS_FLAG} (capsule-engine main; not in go/v0.8.0)")
+        raise LimitError("set CAPSULECTL_ACTIONSTATE to the capsulectl-actionstate launcher (setup.sh installs it into "
+                         "~/ard-demo/bin) to use a spending limit")
     return str(Path(path).resolve())
 
 
@@ -150,20 +158,21 @@ def pin(maya: pt.Party, limits: Limits) -> None:
     """Pin the Everyday Rules with Maya's limits as her profile's rules checker (``profile update --rules-checker``, or
     ``pin --rules-checker`` where ``profile update`` says the deal plugin pins it, :data:`PINNED_BY_DEAL_PLUGIN`).
     capsulectl runs a checker only from a trusted plugin root, and runs Maya's profile with her folder as its home, so
-    the engine is copied into her own root (``<her folder>/.local/lib/capsulectl/plugins``); the limits file goes in
+    the launcher is copied into her own root (``<her folder>/.local/lib/capsulectl/plugins``); the limits file goes in
     her folder too, at an absolute path, written fresh with ``limits``."""
     root = maya.dir / ".local" / "lib" / "capsulectl" / "plugins"
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
     for d in (maya.dir / ".local", maya.dir / ".local" / "lib", maya.dir / ".local" / "lib" / "capsulectl", root):
         d.chmod(0o700)
-    copy = root / "capsule-engine"
-    shutil.copyfile(engine(), copy)
+    copy = root / "capsulectl-actionstate"
+    shutil.copyfile(launcher(), copy)
     copy.chmod(0o700)
     limits_file = (maya.dir / "spending-limit.json").resolve()
     limits_file.write_text(json.dumps(limits_profile(limits)))
     limits_file.chmod(0o600)
-    pin_file = maya.write("rules-checker.json", {"command": [str(copy.resolve()), "guard", "check", "--limits", str(limits_file),
-                                                           *unchecked_args(limits)]})
+    pin_file = maya.write("rules-checker.json", {"command": [str(copy.resolve()), "guard", "check", "--pack", PACK_ID, "--limits", str(limits_file),
+                                                           *unchecked_args(limits)],
+                                           "definition_digest": DEFINITION_DIGEST})
     from party import Refused  # not at the top: party needs the evidencebook checkout
 
     try:
@@ -245,11 +254,6 @@ def read(check: dict, limits: Limits | None) -> Held | None:
     if not limits:
         return None
     if rules.get("status") != "evaluated":
-        reason = str(rules.get("reason") or "")
-        if ENGINE_USAGE in reason and unchecked_args(limits):  # an engine that does not know the flag answers with its usage text
-            raise LimitError("Nothing was paid: your spending limit was not checked, because this capsule-engine is too old "
-                             f"to check one limit set alone (its guard check has no {UNCHECKED_CAPS_FLAG}). Build "
-                             "capsule-engine from main and set CAPSULE_ENGINE to it.")
         raise LimitError(f"your spending limit was not checked: {rules.get('reason') or 'no rules checker answered'}; "
                          "nothing was paid")
     findings = rules.get("findings") or []

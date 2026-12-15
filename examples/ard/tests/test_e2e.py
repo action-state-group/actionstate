@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """The whole story, end to end, with the real binaries: capsulectl-deal (``CAPSULECTL_DEAL``), capsule-engine
-(``CAPSULE_ENGINE``); capsulectl-deal also rules as the adjudicator's own profile) and a witness every agreement names:
+(``CAPSULE_ENGINE``), and the capsulectl-actionstate launcher a spending limit runs through (``CAPSULECTL_ACTIONSTATE``); capsulectl-deal also rules as the adjudicator's own profile) and a witness every agreement names:
 the one ``ARD_E2E_WITNESS_URL`` and ``ARD_E2E_WITNESS_KEY`` name (scripts/skills-check.sh and CI's local leg start one;
 :func:`_local_witness`), or Action State's hosted one only with ``ARD_E2E_WITNESS=hosted`` (CI's hosted leg); with
 neither it refuses (:mod:`_e2ewitness`, evidencebook-skills#453). It seeds a home (about a minute), then runs
@@ -25,8 +25,8 @@ import _e2ewitness
 from _stampwait import stamp_wait, try_tick
 
 pytestmark = pytest.mark.skipif(os.environ.get("ARD_E2E") != "1" or not all(
-    os.environ.get(v) for v in ("CAPSULECTL_DEAL", "CAPSULE_ENGINE", "ARD_EVIDENCEBOOK")),
-    reason="ARD_E2E=1 with CAPSULECTL_DEAL, CAPSULE_ENGINE and ARD_EVIDENCEBOOK set")
+    os.environ.get(v) for v in ("CAPSULECTL_DEAL", "CAPSULE_ENGINE", "CAPSULECTL_ACTIONSTATE", "ARD_EVIDENCEBOOK")),
+    reason="ARD_E2E=1 with CAPSULECTL_DEAL, CAPSULE_ENGINE, CAPSULECTL_ACTIONSTATE and ARD_EVIDENCEBOOK set")
 
 
 def _local_witness(mp: pytest.MonkeyPatch) -> None:
@@ -792,8 +792,8 @@ def test_a_checkpoint_the_witness_did_not_get_is_delivered_by_a_later_tick_after
 
 def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, monkeypatch):
     """evidencebook#890: with a spending limit she confirmed, sealed in her own book (evidencebook-skills#361), Maya's
-    profile pins capsule-engine's Everyday Rules
-    (``guard check --limits``) as its rules checker, and capsulectl's ``deal check`` runs them on the payment, checked on
+    profile pins the Everyday Rules 0.3.8 as run by the public ``capsulectl-actionstate`` launcher
+    (``guard check --pack --limits``, evidencebook#1816) as its rules checker, and capsulectl's ``deal check`` runs them on the payment, checked on
     her offer before it is sent. Over her limit, the order is held: one question that lists every reason, with
     capsulectl's card under it. Don't buy seals her no and cancels the unsent
     offer, so Alder's book is as it was; Buy anyway seals her yes on the card she saw, and the order is sent and paid."""
@@ -812,7 +812,7 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
     a = _assess(w, w["maya"])["alder"][1]
     assert a.verdict == "GO"
     limit = a.price_msat // 2  # this order alone is over it
-    _, reports = _record_reports(w["maya"], monkeypatch)
+    checks, reports = _record_reports(w["maya"], monkeypatch)
     # her confirmed limit, read back from her own book by the payment path. Last in this module: it stays in her book.
     limits.seal(w["maya"], limit, f"Set your spending limit to {limit:,} msat?\nAnswer: Set limit")
     deals, offers = len(seller.deals()), wire.pending(w["home"], "alder", "offer")
@@ -851,6 +851,13 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
     # evidencebook main, which has the flag; asking the probe here would let a probe that always says no pass
     assert [json.loads(n[n.index("--shown-options") + 1]) for n in noted] == [{"hold": "Don't buy", "proceed": "Buy anyway"}] * 2
     _rules_results(reports, "not_met", "not_met")  # evidencebook-skills#971: Don't buy's check and Buy anyway's
+    # evidencebook#1816: through the launcher, each finding stays sealed per rule with the ruleset and its definition digest,
+    # which is the pinned pack's (``--pack`` explicit), and the per-order figure is the limit she confirmed
+    for c in checks:
+        rules = c["rules"]
+        assert rules["status"] == "evaluated" and rules["definition_digest"] == limits.DEFINITION_DIGEST, rules
+        assert rules["ruleset_id"] and rules["tier"] and rules["findings"], rules
+        assert all(f["id"] and f["verdict"] for f in rules["findings"])
     _report_and_a_verb_wait_for_the_store(w["maya"], made[0], reports[-1]["check_id"])
     assert over in asked[-1].held.reasons
     # her own pick (#454): capsulectl's card no longer says the agent picked it

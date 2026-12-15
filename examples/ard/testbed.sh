@@ -31,10 +31,11 @@ main() {
     ARD_SETUP_WITNESS=testbed /bin/bash "$skills/examples/ard/setup.sh" ${setup_args[@]+"${setup_args[@]}"}
     ARD_TESTBED_SET_UP_DONE=1 exec /bin/bash "$skills/examples/ard/testbed.sh" ${args[@]+"${args[@]}"}
   fi
-  # The three paths every demo command needs (RUNBOOK.md, "In every terminal"): the set-up just put them there.
+  # The paths every demo command needs (RUNBOOK.md, "In every terminal"): the set-up just put them there.
   export ARD_EVIDENCEBOOK="$demo/evidencebook" \
     CAPSULECTL_DEAL="$HOME/.local/lib/capsulectl/plugins/capsulectl-deal" \
-    CAPSULE_ENGINE="$demo/bin/capsule-engine"
+    CAPSULE_ENGINE="$demo/bin/capsule-engine" \
+    CAPSULECTL_ACTIONSTATE="$demo/bin/capsulectl-actionstate"
   cd "$skills"
   exec "$skills/.venv/bin/python" "$skills/examples/ard/testbed.py" up "$@"
 }
