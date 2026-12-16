@@ -200,3 +200,81 @@ func TestTheV6CardCountsADisputedRow(t *testing.T) {
 		assert.Equal(t, 1, disputed, "%+v", d.Rows)
 	})
 }
+
+// A return recorded on both sides through `deal perform`: whichever side
+// records second names the other's record_id in --answers, and each side's
+// /6 card then carries one return recorded by both; the conditions differ
+// when the seller found the item used and the buyer said unused (SH §15.1,
+// §15.2).
+func TestTheV6CardPairsAReturnAnsweredThroughPerform(t *testing.T) {
+	for _, buyerFirst := range []bool{true, false} {
+		t.Run(map[bool]string{true: "buyer first", false: "seller first"}[buyerFirst], func(t *testing.T) {
+			h, buyerCheck := buyerCommitted(t)
+			h.seller.act(t)
+			dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1Intent), "--opening", writeJSON(t, v1Opening))
+			out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"item":"lamp","price_minor":4500,"currency":"USD"}}`))
+			require.Equal(t, "pass", out["verdict"], "%v", out)
+			var sellerCheck string
+			withSession(t, func(s *dealSession) {
+				journal, err := s.v1DealJournal(t.Context(), h.dealID)
+				require.NoError(t, err)
+				sellerCheck = checkDigest(t, journal)
+			})
+			buyerAct := func(answers string) (string, string) {
+				h.buyer.act(t)
+				file := filepath.Join(t.TempDir(), "return.json")
+				args := []string{"perform", "--deal", h.dealID, "--check", buyerCheck, "--act", xdealv1.ActReturnUnused, "--observed", "self", "--out", file}
+				if answers != "" {
+					args = append(args, "--answers", answers)
+				}
+				return dealRun(t, args...)["record_id"].(string), file
+			}
+			sellerAct := func(answers string) (string, string) {
+				h.seller.act(t)
+				file := filepath.Join(t.TempDir(), "receipt.json")
+				args := []string{"perform", "--deal", h.dealID, "--check", sellerCheck, "--act", xdealv1.ActReturnReceivedUsed, "--observed", "self", "--out", file}
+				if answers != "" {
+					args = append(args, "--answers", answers)
+				}
+				return dealRun(t, args...)["record_id"].(string), file
+			}
+			if buyerFirst {
+				id, file := buyerAct("")
+				h.seller.act(t)
+				dealRun(t, "receive", file)
+				_, file = sellerAct(id)
+				h.buyer.act(t)
+				dealRun(t, "receive", file)
+			} else {
+				id, file := sellerAct("")
+				h.buyer.act(t)
+				dealRun(t, "receive", file)
+				_, file = buyerAct(id)
+				h.seller.act(t)
+				dealRun(t, "receive", file)
+			}
+			at := time.Date(2026, 11, 3, 9, 0, 0, 0, time.UTC)
+			for _, side := range []v1Side{h.buyer, h.seller} {
+				side.act(t)
+				card := cardFile(t, standardhistory.Derivation6, at)
+				withSession(t, func(s *dealSession) {
+					got, err := s.standardHistoryV1(t.Context(), 0, standardhistory.Derivation6)
+					require.NoError(t, err)
+					require.Len(t, got.Deals, 1)
+					require.NotNil(t, got.Deals[0].Returns)
+					require.Len(t, *got.Deals[0].Returns, 1, "one return, paired")
+					r := (*got.Deals[0].Returns)[0]
+					assert.Equal(t, "both", r.RecordedBy)
+					assert.Equal(t, "differs", r.Condition)
+				})
+				if side == h.buyer {
+					returns := card["returns"].(map[string]any)
+					assert.EqualValues(t, 1, returns["of"], "%v", returns)
+					assert.EqualValues(t, 1, returns["both"], "%v", returns)
+					assert.EqualValues(t, 1, returns["condition_differs"], "%v", returns)
+				}
+				at = at.Add(2 * time.Hour)
+			}
+		})
+	}
+}

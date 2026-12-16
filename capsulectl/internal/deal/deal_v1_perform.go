@@ -314,9 +314,12 @@ A return is an act too: the buyer's --act return_used or return_unused, the
 seller's --act return_received_used or return_received_unused, the
 condition stated or found. Whichever side records second passes --answers
 with the record_id the other side's perform printed for its return or
-receipt; that pairs them, so the History card (standard_history/6) counts
-the return once, as recorded by both. A record that answers none is one
-side's alone.
+receipt. The two pair when the named record is the other side's return or
+receipt on this deal and answers none itself, and no earlier record of this
+book already names it; the History card (standard_history/6) then shows one
+return recorded by both. A record that pairs with none is one side's alone.
+The card's returns tally counts the deals the holder bought; a seller's card
+carries its receipts in the deal entries only.
 
 Run again with the same flags, it rewrites the
 same file and seals nothing new. An --out file that already exists is
