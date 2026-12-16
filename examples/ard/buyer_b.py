@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
+import adjudicator as adj
 import authorize as az
 import buyer as by
 import feeds
@@ -229,3 +230,21 @@ def pay_agreed(home: Path, p: pt.Party, deal: by.Deal, item: str, who: str, rail
                   payment.reference, rail.SEALED)
     by.pay(home, p, deal, check, payment.reference, simulated=simulated)
     return payment
+
+
+def claim_warranty(home: Path, p: pt.Party, deal: by.Deal, battery_pct: int, say: Callable[[str], None]) -> dict:
+    """Becket's warranty claim on an agreed deal (#1818 Act 2): his statement that the warranty row was not met, then
+    ``deal dispute`` on that row, sent to the seller with what the battery reads now, and to the adjudicator the
+    agreement names. The seller's owner then accepts it or not (:meth:`seller_b.SellerB.claim_answer`); the ruling
+    rests on the seller's own signed statement, never on the number he gives."""
+    if by.disputed(p, deal):
+        raise pt.Refused("This deal's claim was already sent: it stands, and nothing more was sent")
+    rows = {sb.WARRANTY: "not_met", **({pt.PAID: "met"} if by.paid(home, deal) else {})}
+    link.send(home, p.name, deal.seller, deal.deal_id, "statement", p.statement(deal.deal_id, rows))
+    d = p.dispute(deal.deal_id, sb.WARRANTY)
+    link.send(home, p.name, deal.seller, deal.deal_id, "dispute", d["file"])
+    link.send_json(home, p.name, deal.seller, deal.deal_id, sb.CLAIM, {"row": sb.WARRANTY, "battery_pct": int(battery_pct)})
+    adj.send_dispute(home, Path(d["file"]), deal.deal_id, buyer=deal.me, seller=deal.seller)
+    p.note(flow.CASE, {"deal_id": deal.deal_id})
+    say("warranty claim sent to the seller and to the adjudicator")
+    return d

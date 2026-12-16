@@ -126,3 +126,46 @@ def test_no_yes_to_the_payment_pays_nothing(world):
     assert bb.pay_agreed(home, becket, deal, "USB4 laptop dock", "Summit", rail, "Pay?", lambda q: "no",
                          simulated=True, payee={}) is None
     assert rail.paid == [] and not wire.path(home, "summit", deal.deal_id, "paid").exists()
+
+
+def _paid_laptop(home, becket, sellers):
+    sparrow = sellers["sparrow"].p
+    thread, opening = bb.ask_offer(home, becket, "sparrow", sparrow.key_id, "laptop-x1-used", 8490, seconds=30)
+    counter_id, held = bb.counter(home, becket, "sparrow", sparrow.key_id, thread, opening, {"warranty_days": 90},
+                                  "c" * 64, seconds=30)
+    sellers["sparrow"].owner_answer(counter_id, True)
+    agreed = bb.answer_to(home, becket, "sparrow", counter_id, held.mine, seconds=30)
+    bb.confirm(home, becket, "sparrow", agreed, _opening(8490))
+    deal = bb.agreed_deal("sparrow", sparrow.key_id, agreed, rails.FakeRail.SEALED, becket.name)
+    assert bb.pay_agreed(home, becket, deal, "Used business laptop", "Sparrow Refurb", rails.FakeRail(),
+                         "Pay?", lambda q: "yes", simulated=True, payee={}) is not None
+    return deal, agreed
+
+
+def _claim_seen(seller):
+    for _ in range(50):
+        if seller.claims():
+            return seller.claims()
+        threading.Event().wait(0.2)
+    assert seller.claims(), seller.lines  # what the seller said instead
+    return seller.claims()
+
+
+@pytest.mark.parametrize("yes", [True, False])
+def test_a_warranty_claim_waits_for_the_owner_who_signs_only_on_yes(world, yes):
+    # Sherlock2 on #1818 Act 2 (Buzz 7830dfab): the owner accepts the claim; a yes signs the shop's statement that the
+    # warranty was not met; a no signs nothing and the case needs a person
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    deal, agreed = _paid_laptop(home, becket, sellers)
+    said = []
+    bb.claim_warranty(home, becket, deal, 70, said.append)
+    assert said == ["warranty claim sent to the seller and to the adjudicator"]
+    [c] = _claim_seen(sellers["sparrow"])
+    assert c == {"deal_id": deal.deal_id, "buyer": "becket", "reads_pct": 70, "floor_pct": agreed.terms["battery_min_pct"],
+                 "days": 90, "shipped_pct": 91}
+    assert sellers["sparrow"].claim_answer(deal.deal_id, yes) == ("accepted" if yes else "not accepted")
+    assert wire.path(home, "becket", deal.deal_id, "statement").is_file() == yes
+    assert sellers["sparrow"].claims() == []
+    with pytest.raises(pt.Refused):  # one claim per deal
+        bb.claim_warranty(home, becket, deal, 70, said.append)

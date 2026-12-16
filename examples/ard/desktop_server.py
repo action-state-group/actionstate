@@ -1914,6 +1914,17 @@ def _owner_dialog(q: dict) -> tuple[str, str]:
 _watched = 0
 
 
+def _claim_dialog(c: dict) -> tuple[str, str]:
+    """The owner's question about a warranty claim, in Sherlock2's words (#1818 Act 2, Buzz 7830dfab), its numbers from
+    the records: what the buyer says it reads, what the shop shipped, the agreed floor and days, and what a yes does."""
+    who = label(c["buyer"])
+    shipped = f"You shipped it at {c['shipped_pct']}% and agreed" if c.get("shipped_pct") is not None else "You agreed"
+    return (f"{who}'s warranty claim",
+            f"{who} says the battery now reads {c['reads_pct']}%. {shipped} it would stay at {c['floor_pct']}% or above "
+            f"for {c['days']} days. Accept the claim? If you say yes, you sign that the warranty was not met, and the "
+            "adjudicator can rule against you on that.")
+
+
 @_tool(*_B_SELLERS, plain=True)
 def ard_seller_watch() -> None:
     """What your owner's shop did since this was last called, one line per event (the buyer found, the card read, an
@@ -1926,6 +1937,12 @@ def ard_seller_watch() -> None:
     for line in lines[_watched:]:
         print(line)
     _watched = len(lines)
+    for c in (agent.b.claims() if agent.b is not None else []):
+        how = dialog_answer(*_claim_dialog(c), "Accept", "Don't accept")
+        agent.b.claim_answer(c["deal_id"], how == "yes")
+        print(f"You accepted {label(c['buyer'])}'s warranty claim: your shop signed that the warranty was not met, and "
+              "the adjudicator can rule against you on that." if how == "yes" else
+              f"You did not accept {label(c['buyer'])}'s warranty claim: nothing was signed, and the case needs a person.")
     questions = agent.b.owner_questions() if agent.b is not None else []
     if not questions:
         print("No counter is waiting for your yes.")
@@ -1937,6 +1954,23 @@ def ard_seller_watch() -> None:
         print({"agreed": "You said yes: your shop agreed and signed.",
                "countered": "You said yes: your shop sent its signed counter.",
                "declined": "Your shop declined the counter, signed; your offer stands."}[done])
+
+
+@_tool(*_B_BUYER)
+def ard_claim_warranty(seller: str, battery_pct: int) -> None:
+    """Claim the warranty on the deal paid to ``seller``: the person's word for what the battery reads now, as a whole
+    percent, and their statement that the warranty was not met, sent to the seller and to the adjudicator. The seller's
+    owner then accepts the claim or not; a ruling rests only on the seller's own signed answer."""
+    s = session()
+    key = _seller_key(seller)
+    deal = s.latest(key)
+    if deal is None:
+        raise RuntimeError(f"No deal with {SELLERS[key]['label']} is paid in this window. Nothing was sent.")
+    try:
+        buyer_b.claim_warranty(s.home, s.maya, deal, battery_pct, print)
+    except pt.Refused as exc:
+        raise Said(f"{exc}.") from None
+    print(f"{SELLERS[key]['label']}'s owner is asked to accept it.")
 
 
 #: The product each seller's negotiation in this window is about.

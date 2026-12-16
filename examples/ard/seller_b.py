@@ -32,9 +32,12 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
 
+import re
+
 import yaml
 
 import authorize as az
+from cast import SHIPS_B
 import flow
 import offer_terms as ot
 import party as pt
@@ -46,6 +49,9 @@ CATALOG = HERE / "scenario_b" / "catalog.yaml"
 TERMS_DIR = HERE / "scenario_b" / "terms"
 
 ASK, ANSWER, COUNTER, ACCEPT, AGREE = "ask", "answer", "counter", "accept", "agree"
+#: A buyer's warranty claim beside its dispute: the row and what the buyer says it reads now (Sherlock2 on #1818 Act 2,
+#: Buzz 7830dfab: the owner accepts it, and the adjudicator rules on the seller's own signed statement).
+CLAIM = "claim"
 #: The terms an offer carries as numbers: the listing's, which a counter may move inside the file's bounds.
 NUMERIC = ("price_msat", *[k for k in ot.TERMS if k != "price_msat"], "restocking_fee_pct")
 #: The battery-floor warranty row (Sherlock2, 2026-12-15, evidencebook#1818 issuecomment-7742495225): the floor holds for
@@ -122,6 +128,7 @@ class Thread:
     standing: str = ""  # the deal id of the seller offer that stands
     mandates: list[int] = field(default_factory=list)  # the amounts the buyer's checked yes covers
     agreed: str = ""
+    agreed_terms: dict[str, int] = field(default_factory=dict)  # the terms both sides agreed (a warranty claim reads them)
 
 
 class SellerB:
@@ -183,7 +190,8 @@ class SellerB:
 
     def step(self) -> None:
         """Take every ask, counter and acceptance waiting, each once."""
-        for kind, take in ((ASK, self._ask), (COUNTER, self._counter), (ACCEPT, self._accept), (AGREE, self._confirmed)):
+        for kind, take in ((ASK, self._ask), (COUNTER, self._counter), (ACCEPT, self._accept), (AGREE, self._confirmed),
+                           (CLAIM, self._claim)):
             if kind == AGREE and not self.keeps_agreements:
                 continue
             for deal_id, f in wire.pending(self.home, self.p.name, kind):
@@ -325,7 +333,7 @@ class SellerB:
         self.p.admit(deal_id, flow.seller_decision(terms["price_msat"]))
         self.p.intent(deal_id, f"sell {th.product} on the agreed terms", "service", ["commit"], None, "the buyer")
         done = self.p.agree(digest)
-        th.agreed = deal_id
+        th.agreed, th.agreed_terms = deal_id, dict(terms)
         self._answer(th, under, {"kind": "agree", "file": json.loads(Path(done["file"]).read_text()), "deal_id": deal_id,
                                  "terms": terms, "why": why})
         self.say(f"agreed with {th.buyer}: {terms}" + (f", citing the sealed terms file {why['cites'][:12]}"
@@ -366,6 +374,46 @@ class SellerB:
         self._save(th)
         f.unlink()
         return "agreed" if yes and not q["counter_terms"] else "countered" if yes else "declined"
+
+    # -- a warranty claim ----------------------------------------------------------------------------------
+
+    def _claim(self, deal_id: str, doc: dict) -> None:
+        """A buyer's warranty claim on an agreed deal: held for the owner, with the agreed floor and days, what the shop
+        shipped and what the buyer says it reads now. Nothing is signed until the owner says yes."""
+        th = self.thread_of(deal_id)
+        if th is None or th.agreed != deal_id or doc["row"] != WARRANTY:
+            raise ValueError("a claim names an agreed deal's warranty row")
+        terms = th.agreed_terms
+        shipped = re.search(r"battery_(\d+)", SHIPS_B.get(self.p.name, ("",))[0])
+        q = {"deal_id": deal_id, "buyer": th.buyer, "reads_pct": int(doc["battery_pct"]),
+             "floor_pct": int(terms["battery_min_pct"]), "days": int(terms["warranty_days"]),
+             "shipped_pct": int(shipped.group(1)) if shipped else None}
+        wire.write_atomic(self.dir / "claims" / f"{deal_id}.json", json.dumps(q).encode())
+        self.say(f"{th.buyer} claims the warranty on deal {deal_id[5:13]}: the battery reads {q['reads_pct']}% now; "
+                 "your owner is asked")
+
+    def claims(self) -> list[dict]:
+        """The warranty claims waiting for the owner's answer, oldest first."""
+        d = self.dir / "claims"
+        files = sorted(d.glob("deal-*.json"), key=lambda f: f.stat().st_mtime) if d.is_dir() else []
+        return [json.loads(f.read_text()) for f in files]
+
+    def claim_answer(self, deal_id: str, yes: bool) -> str:
+        """The owner's answer to a claim. A yes signs the shop's statement that the warranty row was not met and hands
+        it to the buyer; the adjudicator then rules on that statement. A no (or none) signs nothing, and nothing is
+        ruled automatically: the case needs a person."""
+        f = self.dir / "claims" / f"{deal_id}.json"
+        q = json.loads(f.read_text())
+        if yes:
+            st = self.p.statement(deal_id, {WARRANTY: "not_met"})
+            wire.hand_to_buyer(self.home, self.p.name, q["buyer"], deal_id, "statement", st)
+            self.say(f"your owner accepted the warranty claim on deal {deal_id[5:13]}: your shop signed that the "
+                     "warranty was not met")
+        else:
+            self.say(f"your owner did not accept the warranty claim on deal {deal_id[5:13]}: nothing was signed, and "
+                     "the case needs a person")
+        f.unlink()
+        return "accepted" if yes else "not accepted"
 
     # -- the buyer accepts a seller offer ------------------------------------------------------------------
 

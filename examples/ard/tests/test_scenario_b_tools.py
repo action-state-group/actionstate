@@ -82,3 +82,11 @@ def test_accept_agrees_at_the_offer_as_it_stands(becket):
     out = ds.ard_accept("Summit")
     assert "Summit agreed:" in out and "price (msat) 1,500" in out
     assert "already agreed" in ds.ard_accept("Summit")
+
+
+def test_the_claim_dialog_says_sherlock2s_words_with_the_records_numbers():
+    c = {"deal_id": "deal-1", "buyer": "becket", "reads_pct": 70, "shipped_pct": 91, "floor_pct": 88, "days": 90}
+    title, text = ds._claim_dialog(c)
+    assert text == ("becket says the battery now reads 70%. You shipped it at 91% and agreed it would stay at 88% or "
+                    "above for 90 days. Accept the claim? If you say yes, you sign that the warranty was not met, and "
+                    "the adjudicator can rule against you on that.")
