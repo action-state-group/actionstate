@@ -26,7 +26,7 @@ import {
   type PackagingTarget,
 } from "../../src/presentation-builder.js";
 import { type DisclosureScope } from "../../src/presentation-fragment.js";
-import { sealEvidenceBundle } from "./sealed-bundle.js";
+import { sealSignedBundle as sealEvidenceBundle } from "./sealed-bundle.js";
 import { WAIT_CEILING_MS } from "./hang-ceiling.js";
 
 // this file keeps the node environment and gives the embedded packaging a

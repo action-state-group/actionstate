@@ -84,7 +84,7 @@ describe("the page shell", () => {
     // The first screen's counts line is the one place the page says the counts besides this section: no copy in the banner.
     expect(bar.querySelector("[data-verify-summary]")).toBeNull();
     expect(folded.querySelector(":scope > summary")!.textContent).toContain(
-      "4 passed · 0 failed · 3 not checked",
+      "5 passed · 0 failed · 2 not checked",
     );
     // Never "N of M" (u672 item 1).
     expect(folded.querySelector(":scope > summary")!.textContent).not.toContain(
@@ -110,7 +110,7 @@ describe("the page shell", () => {
       folded.querySelector(':scope > [data-page="verification"]'),
     ).not.toBeNull();
     expect(folded.querySelector(":scope > summary")!.textContent).toBe(
-      `Technical details · 4 passed · 0 failed · 3 not checked`,
+      `Technical details · 5 passed · 0 failed · 2 not checked`,
     );
   });
 
@@ -147,6 +147,26 @@ describe("the page shell", () => {
     expect(folded.querySelector("summary")!.textContent).toBe(
       `${CHECKED_SECTION_TITLE} · 1 check on this page failed · 5 top-level records`,
     );
+  });
+
+  // Sherlock2, #1534: under an unsigned checkpoint interval coverage and membership are withheld (they ran, and rest on a
+  // checkpoint nobody signed); the failed page says so in the words used elsewhere, never "not run".
+  it("says which checks hold only against an unauthenticated checkpoint on a page that did not verify", async () => {
+    const edited = JSON.parse(
+      JSON.stringify(bundle()).replace(
+        '"verdict":"not_met"',
+        '"verdict":"met"',
+      ),
+    ) as { checkpoint: { cose?: string } } & Obj;
+    delete edited.checkpoint.cose;
+    const root = await render(edited);
+    const folded = root.querySelector('[data-region="L2-core"]')!
+      .firstElementChild as HTMLDetailsElement;
+    const line = folded.querySelector("summary")!.textContent;
+    expect(line).toContain(
+      "2 hold only against a checkpoint this page could not authenticate (Interval coverage, Per-record membership)",
+    );
+    expect(line).not.toContain("not run");
   });
 });
 
@@ -258,6 +278,21 @@ describe("checkedSummaryLine", () => {
         perRecordMembership: none,
       }).map((c) => c.status),
     ).toEqual(["pass", "fail", "pass"]);
+  });
+
+  it("moves a withheld check only when its one finding is the unverified checkpoint (agent-action-capsule 0.21.0, #1534)", () => {
+    const rows = [
+      { name: "Interval coverage", status: "withheld", result: "" },
+      { name: "Per-record membership", status: "withheld", result: "" },
+    ];
+    const moved = withUnanchoredChecks(rows, {
+      intervalCoverage: {
+        findings: ["selection_not_checkable", "checkpoint_unverified"],
+      },
+      perRecordMembership: { findings: ["checkpoint_unverified"] },
+    });
+    // A producer selection's interval cannot be checked at all: it did not run, so it stays withheld.
+    expect(moved.map((c) => c.status)).toEqual(["withheld", "unanchored"]);
   });
 
   it("counts the checks and records and names each signature check not run", () => {

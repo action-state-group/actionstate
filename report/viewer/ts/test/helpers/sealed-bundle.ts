@@ -345,3 +345,15 @@ export async function sealEvidenceBundle(
     },
   };
 }
+
+/**
+ * `sealEvidenceBundle` with the checkpoint signed: for a test that needs a bundle that verifies. Since agent-action-capsule
+ * 0.21.0 a bundle with an unsigned checkpoint is no longer "verified" (it is drawn as incomplete), so the pages and builders
+ * that rely on a verified bundle need this one; a test of the unsigned reading keeps `sealEvidenceBundle`.
+ */
+export async function sealSignedBundle(
+  source: Obj,
+  options: SealOptions = {},
+): Promise<SealedBundle> {
+  return sealEvidenceBundle(source, { signCheckpoint: true, ...options });
+}

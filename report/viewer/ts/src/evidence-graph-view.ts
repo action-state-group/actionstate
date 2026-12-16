@@ -971,8 +971,11 @@ export function checkedSummaryLine(
         ? `${passed} of ${total} checks passed${notRunNote}`
         : SUMMARY_NOT_VERIFIED,
     );
-  if (failed === 0 && (pageFailed > 0 || !verified) && notRun > 0)
-    leads.push(`${notRun} of ${total} checks not run`);
+  if (failed === 0 && (pageFailed > 0 || !verified)) {
+    if (notRun > 0) leads.push(`${notRun} of ${total} checks not run`);
+    // A failed page still says which checks hold only against an unauthenticated checkpoint, in the words used elsewhere.
+    if (unanchoredNote !== "") leads.push(unanchoredNote.slice(2));
+  }
   // "Top-level": the count is the file's own records, each checked and
   // checkpointed on its own. Capsules a record carries inside it (a History's
   // picked deals, say) are not separate records here, and the bare word read
@@ -1074,8 +1077,18 @@ export function withUnanchoredChecks<
   return checks.map((check) => {
     const claim = claimOf(check.name);
     const result = (check as { result?: string }).result ?? "";
-    return check.status === "pass" &&
-      claim?.findings.includes("checkpoint_unverified") === true
+    // "pass" before agent-action-capsule 0.21.0; since then the library withholds both checks once their proofs hold, with the
+    // same finding. Both ran and rest on a checkpoint nobody signed, so both carry the caveat (#758).
+    // A withheld check with any other finding (a producer selection whose interval cannot be checked, say) did not run, and
+    // keeps its status.
+    const ranOnUnanchored =
+      check.status === "pass"
+        ? claim?.findings.includes("checkpoint_unverified") === true
+        : check.status === "withheld" &&
+          claim !== undefined &&
+          claim.findings.length > 0 &&
+          claim.findings.every((f) => f === "checkpoint_unverified");
+    return ranOnUnanchored
       ? { ...check, status: UNANCHORED, result: UNANCHORED_RESULT }
       : { ...check, result };
   });

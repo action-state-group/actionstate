@@ -24,6 +24,7 @@
 import { checkpointNotChecked } from "./checkpoint-checked.js";
 import {
   buildVerifiedBundleContext,
+  bundleDrawable,
   bundleVerified,
   jcs,
   sha256Hex,
@@ -288,12 +289,14 @@ export async function checkCounterpartyHalfLines(
   // Nobody checked the half's checkpoint, and nothing else is wrong with the
   // half as a bundle (#1407). Its agreement is still compared below: a
   // mismatch is a failure whatever the checkpoint.
+  // bundleDrawable, not bundleVerified: since agent-action-capsule 0.21.0 a bundle whose checkpoint was not verified is no
+  // longer "verified", and what this reads is that nothing failed (the library's doc: verified, or only an unchecked checkpoint).
   const unchecked =
-    bundleVerified(half.verification) && checkpointNotChecked(half);
+    bundleDrawable(half.verification) && checkpointNotChecked(half);
   // A record whose ML-DSA signature this page could not check leaves the half incomplete, never failed (#1428): its
   // agreement is then not read (authenticated says absent), so no line of it is claimed.
   const signatureNotChecked =
-    bundleVerified(half.verification) &&
+    bundleDrawable(half.verification) &&
     half.strict.records.some((r) => r.signature === "unchecked");
   if (
     !unchecked &&

@@ -64,7 +64,7 @@ const { source } = await chartBundleSource({
   headers: viewHeaders(),
   recordTypes: VIEW_RECORD_TYPES,
 });
-const sealed = `${JSON.stringify((await sealEvidenceBundle(source)).bundle)}\n`;
+const sealed = `${JSON.stringify((await sealEvidenceBundle(source, { signCheckpoint: true })).bundle)}\n`;
 const generated = viewSpecs();
 const viewsText = `${JSON.stringify(
   [

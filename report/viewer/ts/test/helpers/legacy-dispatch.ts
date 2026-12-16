@@ -35,9 +35,19 @@ export const REFUSAL = "<refusal>";
 // The pre-registry verification gate, copied as it stood in
 // evidence-graph-view.ts, since moved to capsule-viewer (the registry now owns
 // its own copy).
+// agent-action-capsule 0.21.0 reports interval coverage and membership under an unchecked checkpoint as withheld
+// (`checkpoint_unverified`); before it they passed. The old chain this transcribes drew such a bundle, so both read as passed.
+const unverifiedCheckpointOnly = (claim: {
+  status: string;
+  findings: readonly string[];
+}): boolean =>
+  claim.status === "withheld" &&
+  claim.findings.every((f) => f === "checkpoint_unverified");
+
 function membershipProvenOrUnbound(result: BundleVerificationResult): boolean {
   return (
     result.perRecordMembership.status === "pass" ||
+    unverifiedCheckpointOnly(result.perRecordMembership) ||
     (result.perRecordMembership.status === "fail" &&
       result.perRecordMembership.findings.length > 0 &&
       result.perRecordMembership.findings.length ===
@@ -50,7 +60,8 @@ export function legacyBundleVerified(
 ): boolean {
   return (
     result.graphClosure.status === "pass" &&
-    result.intervalCoverage.status === "pass" &&
+    (result.intervalCoverage.status === "pass" ||
+      unverifiedCheckpointOnly(result.intervalCoverage)) &&
     membershipProvenOrUnbound(result) &&
     Object.values(result.capsuleResults).every((capsule) => capsule.ok) &&
     result.disclosures.every(

@@ -80,8 +80,9 @@ describe("without SubtleCrypto", () => {
     const expected = await verifyBundle(bundle);
     expect(expected.bundleDigest).toMatch(/^[0-9a-f]{64}$/);
     expect(expected.graphClosure.status).toBe("pass");
-    expect(expected.intervalCoverage.status).toBe("pass");
-    expect(expected.perRecordMembership.status).toBe("pass");
+    // The fixture's checkpoint is unsigned: since agent-action-capsule 0.21.0 both checks are withheld, not passed.
+    expect(expected.intervalCoverage.status).toBe("withheld");
+    expect(expected.perRecordMembership.status).toBe("withheld");
     withoutWebCrypto();
     expect(await verifyBundle(bundle)).toEqual(expected);
   });

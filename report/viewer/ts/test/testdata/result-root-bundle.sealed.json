@@ -312,9 +312,15 @@
             "unknown_count": 0
           },
           "buckets": {
-            "met": ["claim-1"],
-            "not_met": ["claim-2"],
-            "not_evaluable": ["claim-3"]
+            "met": [
+              "claim-1"
+            ],
+            "not_met": [
+              "claim-2"
+            ],
+            "not_evaluable": [
+              "claim-3"
+            ]
           }
         }
       }
@@ -446,7 +452,11 @@
     }
   },
   "checkpoint": {
+    "log_id": "sealed-fixture-log",
     "root": "4e7995d97423cc4cfaa8cd9ba10b977e78d5f50c7c28978e483b62ddaced2690",
-    "mmr_size": 8
+    "mmr_size": 8,
+    "key_id": "8320a51977d8c38ca8a4927c670df5821e449761945e15e9efb26a1509d230ea",
+    "timestamp": "2026-09-14T00:00:00Z",
+    "cose": "0oRYcqQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCDIKUZd9jDjKikknxnDfWCHkSXYZReFenvsmoVCdIw6g-iAXJzZWFsZWQtZml4dHVyZS1sb2cCcnNlYWxlZC1maXh0dXJlLWxvZ6BYrKZka2luZG5jbGwtY2hlY2twb2ludGhsb2dfc2l6ZQhpaXNzdWVkX2F0dDIwMjYtMDktMTRUMDA6MDA6MDBaaXByZXZfc2l6ZQBqY29tbWl0bWVudFhFglggn2snJ8JWYvOBVSkXVxuvfC56JcrwabZGe32HOtDj3ytYIFSpt7G1RX8MVA5MDTfVGAYZIaSZYuN-sa7EkLayC2ivb3ByZXZfY29tbWl0bWVudEBYQDFTVjRr7iKkn-jlSlMzRhRlOQrlz7_mYqR3ueZuT72tquIjTMMtf3gUC_KNsgzcfjTvZOMlFg_4hC51tg-ihgI"
   }
 }

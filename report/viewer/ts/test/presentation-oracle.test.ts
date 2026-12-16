@@ -21,7 +21,7 @@ import {
   EvidenceGraphError,
 } from "@action-state-group/agent-action-capsule";
 import {
-  bundleVerified,
+  bundleDrawable,
   describeContext,
 } from "../src/presentation-registry.js";
 import {
@@ -138,7 +138,7 @@ it("the descriptor picks the old control flow's module for every fixture and eve
   for (const [name, bundle] of await fixtureBundles()) {
     cases.push([name, bundle]);
     const context = await buildVerifiedBundleContext(bundle);
-    if (!bundleVerified(context.verification)) continue;
+    if (!bundleDrawable(context.verification)) continue;
     for (const [o, outcome] of OUTCOME_CHOICES)
       for (const [m, composed] of COMPOSED_CHOICES)
         cases.push([
@@ -153,7 +153,7 @@ it("the descriptor picks the old control flow's module for every fixture and eve
   const seen = new Map<string, number>();
   for (const [name, bundle] of cases) {
     const context = await buildVerifiedBundleContext(bundle);
-    expect(bundleVerified(context.verification), name).toBe(
+    expect(bundleDrawable(context.verification), name).toBe(
       legacyBundleVerified(context.verification),
     );
     let want: string;

@@ -44,7 +44,7 @@ async function renderHtml(html: string): Promise<HTMLElement> {
  * TestEmitResultRootHTMLMatchesTypeScript reads the same two files.
  *
  * To regenerate both after an intentional fixture change: seal
- * result-root-bundle.json with sealEvidenceBundle, write it pretty-printed to
+ * result-root-bundle.json with sealEvidenceBundle (signCheckpoint: true), write it pretty-printed to
  * result-root-bundle.sealed.json, and write emitEvidenceGraphHtml(sealed,
  * "/*IIFE_MARKER*\/") to go/emitter/testdata/expected-result-root.html.
  */
@@ -52,6 +52,7 @@ describe("Result-root bundle through the emitter", () => {
   it("the committed sealed bundle is the seal of the readable fixture", async () => {
     const { bundle } = await sealEvidenceBundle(
       fixture("result-root-bundle.json"),
+      { signCheckpoint: true },
     );
     expect(bundle).toEqual(fixture("result-root-bundle.sealed.json"));
   });

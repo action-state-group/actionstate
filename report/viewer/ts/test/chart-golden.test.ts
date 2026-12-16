@@ -47,7 +47,7 @@ const SPECS = join(TESTDATA, "charts", "specs.json");
 const write = process.env.UPDATE_GOLDENS === "1";
 
 const { source } = await chartBundleSource();
-const sealed = `${JSON.stringify((await sealEvidenceBundle(source)).bundle)}\n`;
+const sealed = `${JSON.stringify((await sealEvidenceBundle(source, { signCheckpoint: true })).bundle)}\n`;
 const { cases } = await chartVectors();
 const specs = cases
   .filter((c) => c.dataset === "book" && "valid" in c.expect)

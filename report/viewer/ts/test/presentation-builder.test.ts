@@ -45,7 +45,7 @@ import {
 import { withCarriedCapsule } from "./helpers/carried-capsule.js";
 import { buildPresentation } from "./helpers/eu-build.js";
 import { packifyEuWith } from "./helpers/eu-pack.js";
-import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { sealSignedBundle as sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import {
   openDom,
   type Obj,

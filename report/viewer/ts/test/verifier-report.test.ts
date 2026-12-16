@@ -10,7 +10,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { VERIFICATION_BANNER_LINES } from "@action-state-group/agent-action-capsule";
+import {
+  VERIFICATION_BANNER_LINES,
+  verifyBundle,
+} from "@action-state-group/agent-action-capsule";
 import {
   createPresentationRegistry,
   renderEvidenceGraph,
@@ -123,6 +126,25 @@ describe("capsulectl's report of an x-deal-v1 copy, in the receipt API (#405)", 
     expect(
       (await checkReceipt(bundle(), { verifierReport: invalid })).kind,
     ).toBe("did_not_verify");
+  });
+});
+
+describe("capsulectl's report is relied on only for a verified bundle (#1534)", () => {
+  // A bundle whose checkpoint is not signed is the page's own incomplete finding: neither capsulectl's pass nor its fail
+  // is adopted, on the receipt entry as on the full page.
+  it("ignores a report, passing or failing, bound to a bundle with an unsigned checkpoint", async () => {
+    const unsigned = bundle() as { checkpoint: { cose?: string } } & Obj;
+    delete unsigned.checkpoint.cose;
+    const digest = (await verifyBundle(unsigned)).bundleDigest;
+    const cannot = { kind: "cannot_check", reason: "report_rule" };
+    for (const status of ["pass", "fail"]) {
+      const bound = report();
+      bound["bundle_digest"] = digest;
+      v1Entry(bound)["status"] = status;
+      expect(await checkReceipt(unsigned, { verifierReport: bound })).toEqual(
+        cannot,
+      );
+    }
   });
 });
 
