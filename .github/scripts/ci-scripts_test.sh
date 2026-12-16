@@ -251,6 +251,9 @@ prepush_plan "pre-push: the vector index tests alone run the vector index check"
 prepush_plan "pre-push: the display terms spec runs the spec terms check" "spec terms" spec/verification-display-v0.md
 prepush_plan "pre-push: a judge schema fixture runs the judge schema check and the vector index check" \
   "root gofmt|root go mod tidy|root go vet|root go test|root go test -race|AAC vectors|vector index|judge schemas" testdata/judge/x.json
+prepush_plan "pre-push: the display terms checker runs the spec terms check" "spec terms" spec/check-verification-display-terms.py
+prepush_plan "pre-push: another spec does not run the spec terms check" "" spec/contract-report-v1.md
+prepush_plan "pre-push: a judge schema file runs the judge schema check" "$rootgo|judge schemas" schemas/judge/x.schema.json
 prepush_plan "pre-push: the judge schema checker alone runs only its check" "$rootgo|judge schemas" schemas/check_judge_record_examples.py
 prepush_plan "pre-push: the judge types alone run the judge schema check" "$rootgo|judge schemas" schemas/_judge_types.py
 prepush_plan "pre-push: a vendored schema runs the judge schema check" "$rootgo|judge schemas" schemas/vendor/epistemic-types.json

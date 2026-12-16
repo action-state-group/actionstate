@@ -45,15 +45,15 @@
 #   - the fast checks of ci.yml's company-specs job (evidencebook#1988), each in
 #     under a second: the vector sets' checksums, case counts and VECTORS.md rows
 #     (scripts/check_vector_index.py and its tests) when testdata/, VECTORS.md or
-#     those scripts change; the verification display spec's terms when spec/
-#     changes; the judge record schemas' examples when their inputs change. That
+#     those scripts change; the verification display spec's terms when that spec
+#     or its checker changes; the judge record schemas' examples when their inputs change. That
 #     job's other steps stay in CI: the installed-distribution assertion, the two
 #     other schema checkers and the judge fixture generator (they read an
 #     agent-action-capsule checkout), Standard History parity, the TS tests and
 #     the moved sets' Python tests;
 #   - CI scripts and workflows: .github/scripts/ci-scripts_test.sh;
 #   - changelog.d/: the fragment check.
-# A path with no step here (docs, testdata outside a Go package) is checked by
+# A path with no step here (docs, testdata none of the steps above reads) is checked by
 # the pull request. scripts/ci-local.sh still reproduces a pull request's CI
 # here when wanted.
 #
@@ -287,7 +287,7 @@ fi
 if touches '^(testdata/|VECTORS\.md$|scripts/(check_vector_index|test_check_vector_index)\.py$)'; then
   step "vector index" "python3 scripts/check_vector_index.py && uv run -q --no-project --with pytest python -m pytest -q -p no:cacheprovider scripts/test_check_vector_index.py"
 fi
-if touches '^spec/'; then
+if touches '^spec/(verification-display-v0\.md|check-verification-display-terms\.py)$'; then
   step "spec terms" "python3 spec/check-verification-display-terms.py"
 fi
 if touches '^(schemas/(check_judge_record_examples|_judge_types)\.py$|schemas/(judge|vendor)/|testdata/judge/)'; then
