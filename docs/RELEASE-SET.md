@@ -134,7 +134,7 @@ and the capsulectl release dry run and the release run both, over the built bina
 ## Set 6
 
 Set 6 is set 5 with the `packs` entry moved from the archived `evidencebook-skills` repository to this one (evidencebook#1987):
-repo `action-state-group/evidencebook`, commit `62cddff06fd9`, the last commit on `main` whose `packs/catalog.json` is
+repo `action-state-group/evidencebook`, commit `62cddff06fd9`, a commit on `main` whose `packs/catalog.json` is
 byte-identical to set 5's `catalog_sha256`, so the 17 pack ids and digests are unchanged. Every other entry is set 5's. It is committed
 and not cut or published yet. `scripts/release_set_drift.py` reads the packs from the repository the entry names, so from this set
 `resolve --main` and the drift check see a pack change made here; `packs` and `capsulectl` now share a repository and get one commit.
