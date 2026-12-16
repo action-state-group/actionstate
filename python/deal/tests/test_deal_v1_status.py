@@ -303,3 +303,27 @@ def test_returns_as_of_with_every_record_held_is_the_status_values():
         returns = case["status"].get("returns", [])
         role = case["status"]["role"]
         assert v1.returns_as_of(returns, role, lambda t: True) == returns, case["name"]
+
+
+def test_returns_follow_the_holders_book():
+    """The two seller's-card examples of the ruling on standard-history §15.2's order (Go
+    TestReturnsFollowTheHoldersBook)."""
+    def side(cond, day, index, answers=None):
+        s = {"condition": cond, "time": f"2026-11-{day}T09:00:00Z", "index": index}
+        if answers is not None:
+            s["answers"] = answers
+        return s
+
+    def every(_):
+        return True
+
+    a, b = side("used", 10, 0), side("used", 11, 1)
+    r1, r2 = side("used", 12, 0, 0), side("unused", 13, 1)
+    returns = [{"buyer": a, "seller": r1}, {"buyer": b}, {"seller": r2}]
+    assert status.returns_as_of(returns, "seller", every) == [{"buyer": a, "seller": r1}, {"seller": r2}, {"buyer": b}]
+    assert status.returns_as_of(returns, "buyer", every) == [{"buyer": a, "seller": r1}, {"buyer": b}, {"seller": r2}]
+
+    rb, ra = side("used", 12, 0, 1), side("used", 13, 1, 0)
+    crossed = [{"buyer": a, "seller": ra}, {"buyer": b, "seller": rb}]
+    assert status.returns_as_of(crossed, "seller", every) == [{"buyer": b, "seller": rb}, {"buyer": a, "seller": ra}]
+    assert status.returns_as_of(crossed, "buyer", every) == [{"buyer": a, "seller": ra}, {"buyer": b, "seller": rb}]

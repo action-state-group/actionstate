@@ -449,3 +449,31 @@ func TestReturnsAsOfPairsOnlyHeldRecords(t *testing.T) {
 	assert.Equal(t, []StatusReturn{{Buyer: retA, Seller: recUntimed}}, ReturnsAsOf(returns, RoleSeller, held))
 	assert.Empty(t, ReturnsAsOf(nil, RoleBuyer, held))
 }
+
+// TestReturnsFollowTheHoldersBook is the two seller's-card examples of the
+// ruling on standard-history §15.2's order (Sherlock2, 2026-12-16): results
+// with a record of the holder's side at that record's place in the holder's
+// book, then the other side's lone records in that side's book's order.
+func TestReturnsFollowTheHoldersBook(t *testing.T) {
+	all := func(StatusTime) bool { return true }
+	at := func(s string) StatusTime { return KnownTime("2026-11-" + s + "T09:00:00Z") }
+	ptr := func(i int) *int { return &i }
+
+	// The buyer returns A then B; the seller receipts R1, answering A, then
+	// R2, answering nothing.
+	a := &StatusReturnSide{Condition: "used", Time: at("10"), Index: 0}
+	b := &StatusReturnSide{Condition: "used", Time: at("11"), Index: 1}
+	r1 := &StatusReturnSide{Condition: "used", Time: at("12"), Index: 0, Answers: ptr(0)}
+	r2 := &StatusReturnSide{Condition: "unused", Time: at("13"), Index: 1}
+	returns := []StatusReturn{{Buyer: a, Seller: r1}, {Buyer: b}, {Seller: r2}}
+	assert.Equal(t, []StatusReturn{{Buyer: a, Seller: r1}, {Seller: r2}, {Buyer: b}}, ReturnsAsOf(returns, RoleSeller, all))
+	assert.Equal(t, []StatusReturn{{Buyer: a, Seller: r1}, {Buyer: b}, {Seller: r2}}, ReturnsAsOf(returns, RoleBuyer, all))
+
+	// Crossed receipts: the buyer returns A then B; the seller receipts B
+	// first, then A. The seller's card lists B's pair first.
+	rb := &StatusReturnSide{Condition: "used", Time: at("12"), Index: 0, Answers: ptr(1)}
+	ra := &StatusReturnSide{Condition: "used", Time: at("13"), Index: 1, Answers: ptr(0)}
+	crossed := []StatusReturn{{Buyer: a, Seller: ra}, {Buyer: b, Seller: rb}}
+	assert.Equal(t, []StatusReturn{{Buyer: b, Seller: rb}, {Buyer: a, Seller: ra}}, ReturnsAsOf(crossed, RoleSeller, all))
+	assert.Equal(t, []StatusReturn{{Buyer: a, Seller: ra}, {Buyer: b, Seller: rb}}, ReturnsAsOf(crossed, RoleBuyer, all))
+}
