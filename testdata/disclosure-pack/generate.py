@@ -263,6 +263,10 @@ SHAPES = [
     shape("mesh plugin, all off", mesh(share_history_segments="off", share_record_at_completion="off",
                                        share_adjudications="off", share_exchange_corroboration="off"),
           stranger=STRANGER, identified=[], counterparty=[CORROBORATION], kept_as_settings=["advertise_evidence_requests"]),
+    # The counterparty of these two shapes is what the migration table reads, not the full signed tier: a
+    # counterparty is answered the Service History the responder serves with the switch off too, and a member
+    # lists those in counterparty (profile section 3), but an earlier policy does not say which definitions the
+    # key serves, so `reads` does not claim them (evidencebook#1907, Sherlock2).
     # Sharing Service History reads the Service History definitions into identified, and no other
     # definition a reader holds: not the settlement count, which no earlier member states.
     shape("mesh plugin sharing Service History", mesh(share_standard_history="on"), served=[SERVICE_3, SERVICE_4],
