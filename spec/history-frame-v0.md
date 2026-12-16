@@ -9,14 +9,14 @@ it leaves open are listed under [Open points](#9-open-points) (HF-1, HF-2, …).
 This document defines one **History frame**: the rules every History shares, a closed set of
 **frame parameters**, and two documents each instance supplies, a **counting table** and a
 **wording pack**. A History is an instance of the frame: it sets its values of the parameters and
-pins one table and one pack. Twelve instances exist, defined by four documents:
+pins one table and one pack. Thirteen instances exist, defined by four documents:
 
 | Tag | Document | Instance identifier |
 |---|---|---|
 | SH | `spec/standard-history-v0.md` | `standard_history/1` to `standard_history/6` |
 | PH | `spec/personal-agent-history-profile-v0.md`, Basic level | `personal_history_basic/1` |
 | PO | `spec/personal-agent-history-outcome-v0.md`, Outcome level | `personal_history_outcome/1` |
-| ISH | `spec/inference-service-history-profile-v0.md`, Standard and Detailed levels | `inference-service-history/0` to `inference-service-history/3` |
+| ISH | `spec/inference-service-history-profile-v0.md`, Standard and Detailed levels | `inference-service-history/0` to `inference-service-history/4` |
 
 Restating them as instances moves no wire byte. Every request, envelope, card, artifact,
 definition and refusal of the four is what its own document already says, and so is every
@@ -195,7 +195,7 @@ together, by sharing a label, or by both verifying.
 Two counts over overlapping intervals can be subtracted, and the difference can be one deal or
 one exchange. ISH's period rules bound that for its own Standard level (ISH §6). The frame
 restates ISH §6.1 item 8 as it stands, and does not extend it: a node that serves Standard
-Histories under `inference-service-history/0`, `/1`, `/2` or `/3` MUST NOT serve a `standard_history/1` or
+Histories under `inference-service-history/0`, `/1`, `/2`, `/3` or `/4` MUST NOT serve a `standard_history/1` or
 `standard_history/2` card under the same key, because two such cards at consecutive checkpoints could be subtracted to isolate one
 exchange the periods protect. A subject key that serves both is out of conformance by ISH's text
 already; SH states the same exposure for its own cards (SH §9 "Differencing").
@@ -330,11 +330,12 @@ already signs (the token, the definition's `name`, or the definition's `profile`
 | `policy_digest` | `policy_octets` | `none` | `none` | `period_policy_jcs` | `none` |
 | `container` | `none` | `one_file` | `one_file` | `none` | `none` |
 
-ISH's two levels share one identifier, one counting table and one wording pack, in each of its four
-revisions, `inference-service-history/0` to `/3`. The documents of `/0`, `/1` and `/2` differ only in
+ISH's two levels share one identifier, one counting table and one wording pack, in each of its five
+revisions, `inference-service-history/0` to `/4`. The documents of `/0`, `/1` and `/2` differ only in
 their `instance` and fixed `profile`; `/3`'s are `/2`'s with `witness_named` added to the counting
 table's `artifact_members` and the string `card.witness_pending` added to the wording pack (ISH §5.2,
-§8.2). SH's six tokens
+§8.2); `/4`'s are `/3`'s with the unit `receipt_audits` added to the counting table's `units` and its list
+`receipt_audit_counts` (`passed`, `failed`), the wording pack unchanged (ISH §5.4). SH's six tokens
 share the SH column, and each pins its own counting table and wording pack. Each instance's
 documents and digests:
 
@@ -352,6 +353,7 @@ documents and digests:
 | `inference-service-history/1` | `spec/history-frame/inference-service-history-1-table.json`: `591090aab054e05bec51d823c2d36645c637cd09baf81366af9bdb02ea9f5e7f` | `spec/history-frame/inference-service-history-1-pack.json`: `d5f5c2f807335fdc8d003ae04fecc87bcdcbaad1ed54cb30f1c496901826718b` |
 | `inference-service-history/2` | `spec/history-frame/inference-service-history-2-table.json`: `ed9d7e391d6b4a6118e4f6416b117bd1eb86250fb03a6ac8d0beee5503ca3ea6` | `spec/history-frame/inference-service-history-2-pack.json`: `3c45ea22064380e4b8e67a52375fdaa68edfe4e7722f4f6e0ba68485295a8c79` |
 | `inference-service-history/3` | `spec/history-frame/inference-service-history-3-table.json`: `7ef77065c13b95ab9ae69092042be8001fcea06265554407fefdc5f957566b17` | `spec/history-frame/inference-service-history-3-pack.json`: `9e9158817caffb4a2edf6581493b94c2141a5254dc34a12ee5bebc8afdf8b8f2` |
+| `inference-service-history/4` | `spec/history-frame/inference-service-history-4-table.json`: `811bcc541ed83d178cb0e6222f49dbd0b62c9374c9ddfa520fe2bc5659f7fa88` | `spec/history-frame/inference-service-history-4-pack.json`: `ae1a6cd8348b94a088c8252eda688ac1621458c7f91abe5b1b1b2fbc3392fa39` |
 
 This table names this repository's identifiers only. A host's own definition under an instance
 (for example an ISH definition a host publishes, which conforms by its digest, ISH §4.1) is not an

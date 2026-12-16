@@ -5,6 +5,11 @@
   "generator": "python/scripts/generate_inference_service_history_verdicts_v0_vectors.py",
   "files": [
     {
+      "path": "receipt-audit-vectors.json",
+      "sha256": "26ef73a33f31eb87bafc71c94e15b50a50ef6727edfb5cebc53f01643482db39",
+      "count": 31
+    },
+    {
       "path": "vectors.json",
       "sha256": "102609bec7c5a1fc496d4dde63bdd0ca64994175b6321e156e0f568ed038554b",
       "count": 15
