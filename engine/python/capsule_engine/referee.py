@@ -104,6 +104,7 @@ from agent_action_capsule.contracts import ReferenceEntry
 from agent_action_capsule.settlement import amount_ok as _settlement_amount_ok
 from capsule_evidence import seal
 from capsule_evidence import settlement as _settlement
+from capsule_evidence.keys import cose_keys
 from capsule_evidence.signing import AuthorshipVerdict, verify_capsule_signature_tristate
 from capsule_evidence.verification import verify_capsule
 
@@ -413,7 +414,8 @@ def _rail(legs: Sequence[object], buyer: Party, seller: Party) -> _Rail:
         if found:
             picked[kind] = found[-1] if kind.endswith("_observed") else found[0]
     report = _settlement.verify_settlements([terms[chosen], *picked.values()],
-                                            key_policy={"payer": payer, "payee": payee})
+                                            key_policy={"payer": payer, "payee": payee},
+                                            keys=cose_keys(buyer.keys + seller.keys) or None)
     entry = next((e for e in report.settlements if e.get("terms") == chosen), {})
     return _Rail(terms=terms[chosen], legs=picked, entry=entry)
 

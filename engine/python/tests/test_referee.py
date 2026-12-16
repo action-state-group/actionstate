@@ -510,3 +510,14 @@ def test_an_ml_dsa_record_is_authentic_only_under_its_public_key(tmp_path):
     assert not referee._authentic(record)
     assert referee._authentic(record, ledger_public_keys(book))
     assert not referee._authentic(record, (b"\x01" * 1952,))
+
+
+def test_the_cli_reads_a_partys_public_keys_as_hex(tmp_path):
+    from capsule_engine.cli.referee_cmd import _party
+
+    entry = {"half": {"capsule_id": "x"}, "public_keys": [("ab" * 8)]}
+    assert _party(entry, tmp_path, "buyer").keys == (bytes.fromhex("ab" * 8),)
+    assert _party({"half": {}}, tmp_path, "buyer").keys == ()
+    for bad in ("zz", ["zz"], [1]):
+        with pytest.raises(ValueError, match="public_keys"):
+            _party({"half": {}, "public_keys": bad}, tmp_path, "buyer")
