@@ -138,8 +138,12 @@ func TestParityWithAAC(t *testing.T) {
 				}
 				if d == standardhistory.Derivation6 && !aacReads6() {
 					// go.mod pins an agent-action-capsule release from before
-					// its /6 reader (agent-action-capsule#992); CI's
-					// company-specs job compares /6 against its main.
+					// its /6 reader (agent-action-capsule#992). CI's
+					// company-specs job compares /6 against its main and sets
+					// EB_REQUIRE_AAC_SH6, so a /6 regression there fails.
+					if os.Getenv("EB_REQUIRE_AAC_SH6") != "" {
+						t.Fatal("EB_REQUIRE_AAC_SH6 is set, and agent-action-capsule does not read standard_history/6")
+					}
 					t.Skip("the pinned agent-action-capsule does not read standard_history/6")
 				}
 				both(t, d, tc.Inputs)

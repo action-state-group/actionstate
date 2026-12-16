@@ -54,9 +54,7 @@ def test_case(c):
 
 def test_every_token_and_both_outcomes_are_covered():
     tokens = {c["inputs"]["derivation"] for c in CASES}
-    # CI also runs this corpus through agent-action-capsule's Go and TypeScript readers, which do
-    # not read standard_history/6 yet, so /6 joins it when they do.
-    assert set(sh.DERIVATIONS) - {sh.DERIVATION_6} <= tokens
+    assert set(sh.DERIVATIONS) <= tokens
     assert any(c["expected"].get("error") for c in CASES)
     assert any(not c["expected"].get("error") for c in CASES)
 

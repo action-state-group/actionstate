@@ -1437,7 +1437,8 @@ jobs:
           dir=$(cd evidencebook && go list -m -f '{{.Dir}}' github.com/action-state-group/agent-action-capsule/go)
           test "$dir" = "$GITHUB_WORKSPACE/agent-action-capsule/go" || { echo "resolved $dir, not the checkout"; exit 1; }
           echo "parity against agent-action-capsule at $(git -C agent-action-capsule rev-parse HEAD)"
-          (cd evidencebook && go test ./standardhistory -run TestParityWithAAC -count=1)
+          # AAC's default branch reads standard_history/6, so its /6 cases run here and are not skipped.
+          (cd evidencebook && EB_REQUIRE_AAC_SH6=1 go test ./standardhistory -run TestParityWithAAC -count=1)
       - name: The schema checkers of the moved specs
         env:
           # schemas/evidence_dataset.py stays in agent-action-capsule.
