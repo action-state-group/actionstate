@@ -1,13 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The evidence report over the cases capsule-emit's own tests drew it for
+"""The evidence report over the cases capsule-emit's (now capsule-evidence's) own tests drew it for
 (moved here with the page from ``test_evidence_file.py``,
 ``test_evidence_file_vectors.py`` and ``test_evidence_file_witnesses.py``),
 and over the tamper, withholding and injection cases a third party's page has
-to report. Each bundle is checked live by capsule-emit's
+to report. Each bundle is checked live by capsule-evidence's
 ``check_evidence_file``; the page shows what it found.
 
 The bundles come from ``tests/testdata/evidence-report`` (see
-``test_evidence_report_golden.py``), so every case is the same bytes each run.
+``test_evidence_report_golden.py``), so every case is the same bytes each run,
+except the witnessed bundle ``witnessed_bundle`` builds in the one test that
+needs a valid checkpoint with a witness receipt.
 """
 from __future__ import annotations
 
@@ -18,8 +20,8 @@ import re
 from pathlib import Path
 
 import pytest
-from capsule_emit.evidence_file import Check, check_evidence_file
-from evidence_report_helpers import banner_class, no_link_or_script
+from capsule_evidence.evidence_file import Check, check_evidence_file
+from evidence_report_helpers import banner_class, no_link_or_script, witnessed_bundle
 
 from capsule_viewer.evidence_report import check_and_render, main, render_report_html
 from capsule_viewer.shell import NOT_WITNESSED
@@ -77,18 +79,23 @@ def test_an_unanchored_file_is_incomplete_and_names_no_log():
 
 
 def test_a_live_evidence_file_renders():
+    # A live two-node run's file: capsule-evidence 0.23 refuses its checkpoint for the
+    # order of its claims, a signature that holds over claims out of order.
     live = bundle("live-provider")
     check, page = check_and_render(live, source="two-node-provider.json")
-    assert "Evidence report" in page and live["checkpoint"]["log_id"] in page
+    assert check.verdict == "INVALID"
+    assert "Evidence report" in page and "deterministic CBOR order" in html.unescape(page)
     assert verdict_class(page) == banner_class(check)
 
 
 def test_a_witness_receipt_shows_as_the_verifier_judged_it(tmp_path, capsys):
-    directory = GOLDENS / "witnessed" / "witnesses.json"
+    witnessed, directory = witnessed_bundle(tmp_path)
     path = tmp_path / "file.json"
-    path.write_text((GOLDENS / "witnessed" / "bundle.json").read_text(encoding="utf-8"))
+    path.write_text(json.dumps(witnessed))
+    named = tmp_path / "witnesses.json"
+    named.write_text(json.dumps(directory))
     out = tmp_path / "r.html"
-    main([str(path), "--witness-directory", str(directory), "-o", str(out)])
+    main([str(path), "--witness-directory", str(named), "-o", str(out)])
     # The directory names the witness (capsule-viewer#505).
     assert "test witness (witness.example): verified" in out.read_text(encoding="utf-8")
     main([str(path), "-o", str(out)])  # no directory: no witness is trusted

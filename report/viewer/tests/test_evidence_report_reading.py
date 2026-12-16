@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 
 import pytest
-from capsule_emit.evidence_file import Check, EvidenceFileCheck
+from capsule_evidence.evidence_file import Check, EvidenceFileCheck
 from evidence_report_helpers import frozen_check
 
 from capsule_viewer.evidence_report import render_report_html

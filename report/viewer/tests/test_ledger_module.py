@@ -3,7 +3,7 @@
 here (its HTML assertions came from capsule-emit's ``test_viewer.py``), under
 agent-action-capsule's presentation contract.
 
-Every record is built and signed by ``capsule_emit.produce``. Its evidence
+Every record is built and signed by ``capsule_evidence.produce``. Its evidence
 file is the one its producer hands over: agent-action-capsule's unproven
 bundle of every record (these records carry no checkpoint), or its
 ``build_evidence_bundle`` over a checkpointed CLL log. Every result is
@@ -20,7 +20,7 @@ from pathlib import Path
 import jsonschema
 import pytest
 from agent_action_capsule.bundle import build_unproven_bundle
-from capsule_emit.evidence_file import Check, check_evidence_file
+from capsule_evidence.evidence_file import Check, check_evidence_file
 from evidence_report_helpers import (
     capsule_input,
     exported_bundle,
@@ -154,7 +154,7 @@ def test_the_cli_writes_the_page_and_exits_with_the_verdict(ledger, tmp_path, ca
     assert _rows(page) == 3 and "AmountUnderCap" in page
 
 
-def test_the_cli_draws_a_bundle_capsule_emit_proved_as_verified(tmp_path, capsys):
+def test_the_cli_draws_a_bundle_capsule_evidence_proved_as_verified(tmp_path, capsys):
     """A bundle proving the whole log under its signed checkpoint: the page
     is verified and the command exits 0."""
     path, _ = exported_bundle(tmp_path)
@@ -365,7 +365,7 @@ def test_the_module_never_verifies():
         ({}, "agent"),
     ],
 )
-def test_the_actor_lineage_labels_are_capsule_emits(record, actor):
+def test_the_actor_lineage_labels_are_the_verifiers(record, actor):
     """Labels from older ledgers' chain relations too (capsule-emit's
     ``viewer._actor``, which its terminal table keeps)."""
     assert row(record).actor == actor

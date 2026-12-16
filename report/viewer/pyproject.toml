@@ -22,19 +22,18 @@ Homepage = "https://github.com/action-state-group/capsule-viewer"
 Source = "https://github.com/action-state-group/capsule-viewer"
 
 [project.optional-dependencies]
-# The evidence report page renders capsule-emit's verifier result; the check
-# itself is capsule-emit's (capsule_emit.evidence_file.check_evidence_file).
-# 0.12: the ledger page draws a bundle `capsule-emit bundle` wrote (#338).
-evidence = ["capsule-emit>=0.12,<0.14"]
-# The tests build and sign their records with capsule_emit.produce, which no
-# release has yet (PyPI 0.13.0 predates it): pinned to the merged capsule-emit
-# main revision (version 0.13.0, inside the evidence range) until the next
-# release, so CI tests 0.13.
+# The evidence report page renders capsule-evidence's verifier result; the
+# check itself is capsule-evidence's
+# (capsule_evidence.evidence_file.check_evidence_file).
+# 0.23.0: the release the tests run against, an exact pin
+# (a bump is a pull request); it carries capsule_evidence.produce,
+# which the tests use to build and sign their records.
+evidence = ["capsule-evidence==0.23.0"]
 dev = [
     "pytest>=7.0",
     "ruff>=0.4",
     "jsonschema>=4.18",
-    "capsule-emit @ git+https://github.com/action-state-group/capsule-emit@e233c51438d84b9b0e1ed734f5a0554ced0d0ff3#subdirectory=python",
+    "capsule-evidence==0.23.0",
 ]
 
 [tool.setuptools.packages.find]

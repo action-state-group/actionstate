@@ -39,7 +39,8 @@
 # changed). Without it, every deal id is random as in the release.
 #
 # Keys and capsule ids are fresh on every run, so a rebuild rewrites every
-# fixture. Needs bash, go, git, jq, perl and python3. Writes only the
+# fixture. Needs bash, go, git, jq, perl and python3 (and, with SETTLED=1, the
+# network, for the capsule-evidence module). Writes only the
 # fixtures' directory and its own temp directory.
 set -euo pipefail
 
@@ -61,8 +62,10 @@ grep -q CAPSULE_FIXTURE_DEAL_ID "$work/src/internal/cli/deal.go" || { echo "the 
 capsulectl() { "$work/capsulectl" "$@"; }
 settled="${SETTLED:-}"
 if [ -n "$settled" ]; then
-mkdir -p "$work/src/cmd/zzterms"
-cat >"$work/src/cmd/zzterms/main.go" <<'GO'
+# Built as a module of its own: capsule-cli's go.mod pins the old capsule-emit
+# module, so importing capsule-evidence from inside its checkout does not resolve.
+mkdir -p "$work/terms"
+cat >"$work/terms/main.go" <<'GO'
 package main
 
 import (
@@ -72,7 +75,7 @@ import (
 	"os"
 	"time"
 
-	emit "github.com/action-state-group/capsule-emit/go"
+	emit "github.com/action-state-group/capsule-evidence/go"
 )
 
 func main() {
@@ -96,7 +99,9 @@ func main() {
 	json.NewEncoder(os.Stdout).Encode(c)
 }
 GO
-(cd "$work/src" && go run ./cmd/zzterms >"$work/terms.json")
+(cd "$work/terms" && go mod init zzterms >/dev/null 2>&1 &&
+  go get github.com/action-state-group/capsule-evidence/go@v0.8.0 &&
+  go run . >"$work/terms.json")
 fi
 mkdir -p "$out"
 export CAPSULE_DEAL_CHECK_URL=

@@ -3,7 +3,7 @@
 donated libraries only (capsule-emit, agent-action-capsule,
 checkpointed-local-log); nothing here checks one.
 
-Records are built and signed in memory with ``capsule_emit.produce``; no
+Records are built and signed in memory with ``capsule_evidence.produce``; no
 ledger is written.
 
 * :func:`signed_record`: one record and its Producer Envelope, the envelope
@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import base64
 import dataclasses
+import hashlib
 import json
 import re
 from datetime import datetime, timezone
@@ -31,11 +32,11 @@ from pathlib import Path
 from agent_action_capsule import compute_capsule_id
 from agent_action_capsule.bundle import build_evidence_bundle, proof_source_from_cll
 from agent_action_capsule.canonical import jcs
-from capsule_emit import LocalKeypairSigner
-from capsule_emit.artifact import Record
-from capsule_emit.artifact.memory import MemoryArtifactStore
-from capsule_emit.evidence_file import Check, EvidenceFileCheck, RecordCheck
-from capsule_emit.produce import (
+from capsule_evidence import LocalKeypairSigner
+from capsule_evidence.artifact import Record
+from capsule_evidence.artifact.memory import MemoryArtifactStore
+from capsule_evidence.evidence_file import Check, EvidenceFileCheck, RecordCheck
+from capsule_evidence.produce import (
     Chain,
     ComputeAttestation,
     Disposition,
@@ -47,7 +48,7 @@ from capsule_emit.produce import (
     new_ed25519_signing_identity,
     sign,
 )
-from capsule_emit.produce.model import BuiltPayload
+from capsule_evidence.produce.model import BuiltPayload
 from cll.checkpoint import (
     CheckpointRecord,
     MemoryNodeStore,
@@ -60,7 +61,15 @@ from cll.checkpoint import (
 )
 from cll.log import AppendInput, CheckpointState, CllState
 from cll.log.memory import MemoryStore
-from cryptography.hazmat.primitives.serialization import load_pem_private_key
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import (
+    Encoding,
+    NoEncryption,
+    PrivateFormat,
+    PublicFormat,
+    load_pem_private_key,
+)
+from scitt_cose import build_receipt
 
 TIMESTAMP = "2026-10-01T00:00:00Z"
 CHECKS = [{"name": "AmountUnderCap", "passed": True, "reason": None}]
@@ -68,9 +77,11 @@ OVER_CAP = [{"name": "AmountUnderCap", "passed": False, "reason": "over cap"}]
 
 
 def node_key(path: Path) -> tuple[LocalKeypairSigner, SigningIdentity]:
-    """One Ed25519 key as both signers: capsule-emit's, which signs a
+    """One Ed25519 key as both signers: capsule-evidence's, which signs a
     checkpoint, and the produce identity that signs Producer Envelopes."""
-    signer = LocalKeypairSigner(path)  # writes the key file when it is missing
+    # Writes the key file when it is missing; capsule-evidence 0.23 generates
+    # ML-DSA-65 unless told otherwise, and the identity below is Ed25519.
+    signer = LocalKeypairSigner(path, algorithm="EdDSA")
     return signer, new_ed25519_signing_identity(load_pem_private_key(path.read_bytes(), password=None))
 
 
@@ -78,7 +89,7 @@ def _built(capsule: Input, gate_checks: list | None) -> BuiltPayload:
     built = build(capsule)
     if gate_checks is None:
         return built
-    # capsule_emit.produce has no member for gate checks; the Ledger module
+    # capsule_evidence.produce has no member for gate checks; the Ledger module
     # reads them from compute_attestation, where seal()'s extra_compute put
     # them. Add the member and derive the id again before signing.
     value = json.loads(built.json)
@@ -281,3 +292,33 @@ def banner_class(check: EvidenceFileCheck) -> str:
     if check.verdict == "VALID" and (check.witness is None or check.witness.status != "pass"):
         return "withheld"
     return {"VALID": "pass", "INCOMPLETE": "withheld", "INVALID": "fail"}[check.verdict]
+
+
+WITNESS_URL = "https://witness.example"
+
+
+def witnessed_bundle(tmp_path: Path) -> tuple[dict, dict]:
+    """``(bundle, witness directory)``: :func:`whole_log_bundle` with one
+    witness receipt over its checkpoint, signed by a throwaway witness key the
+    directory names. Built live, since the frozen live-provider bundle's
+    checkpoint is refused for its claims' order (capsule-evidence 0.23)."""
+    bundle = whole_log_bundle(tmp_path)
+    checkpoint = bundle["checkpoint"]
+    # capsule-anchor's entry_hash: sha256 of the checkpoint's own digest.
+    entry_hash = hashlib.sha256(bytes.fromhex(CheckpointRecord.from_dict(checkpoint).digest())).hexdigest()
+    key = Ed25519PrivateKey.generate()
+    receipt = build_receipt(
+        leaf_entry_hex=entry_hash,
+        leaf_index=0,
+        tree_entries_hex=[entry_hash],
+        alg="EdDSA",
+        log_private_key_pem=key.private_bytes(Encoding.PEM, PrivateFormat.PKCS8, NoEncryption()),
+    )
+    checkpoint["witnesses"] = [{
+        "ts_url": WITNESS_URL, "entry_hash": entry_hash,
+        "receipt_b64": base64.b64encode(receipt).decode(), "leaf_index": "0", "tree_size": "1",
+    }]
+    raw = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+    directory = {"directory_version": "1",
+                 "witnesses": [{"name": "test witness", "endpoint": WITNESS_URL, "since": "2026-01-01", "key_ids": [raw]}]}
+    return bundle, directory

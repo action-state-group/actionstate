@@ -3,7 +3,7 @@
 
 Each case directory holds an evidence file (``bundle.json``, the unproven
 bundle agent-action-capsule's producer makes of records with no checkpoint,
-built and signed in memory by ``capsule_emit.produce``),
+built and signed in memory by ``capsule_evidence.produce``),
 capsule-emit's ``check_evidence_file`` result for it (``check.json``) and the
 page :func:`capsule_viewer.ledger.ledger_page` drew (``page.html``). Rerun it
 only for an intended change to the page, and review the diff. Each run makes
@@ -20,7 +20,7 @@ import tempfile
 from pathlib import Path
 
 from agent_action_capsule.bundle import build_unproven_bundle
-from capsule_emit.evidence_file import check_evidence_file
+from capsule_evidence.evidence_file import check_evidence_file
 
 from capsule_viewer.ledger import ledger_page
 

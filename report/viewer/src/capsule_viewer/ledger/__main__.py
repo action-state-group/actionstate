@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("-o", "--out", metavar="OUTPUT.html", default=None, help="write the page here (default: stdout)")
     args = parser.parse_args(argv)
 
-    from capsule_emit.evidence_file import load_evidence_file
+    from capsule_evidence.evidence_file import load_evidence_file
 
     try:
         bundle = load_evidence_file(args.path)

@@ -17,7 +17,7 @@ import json
 import re
 
 import pytest
-from capsule_emit.evidence_file import Check, check_evidence_file
+from capsule_evidence.evidence_file import Check, check_evidence_file
 from evidence_report_helpers import banner_class, exported_bundle, whole_log_bundle
 
 from capsule_viewer import evidence_report
@@ -174,7 +174,7 @@ def _with_float(bundle: dict) -> dict:
     return edited
 
 
-def test_a_file_with_no_digest_renders_as_capsule_emit_renders_it(exported, tmp_path, capsys):
+def test_a_file_with_no_digest_renders_as_capsule_evidence_renders_it(exported, tmp_path, capsys):
     bundle = _with_float(exported[1])
     check, page = check_and_render(bundle)
     assert check.bundle_digest is None and check.kind_ok

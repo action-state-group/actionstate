@@ -40,7 +40,7 @@ from ..shell import NOT_WITNESSED, WITNESS_UNREPORTED, notice, present
 from .module import MANIFEST, LedgerModule
 
 if TYPE_CHECKING:
-    from capsule_emit.evidence_file import EvidenceFileCheck
+    from capsule_evidence.evidence_file import EvidenceFileCheck
 
 VERIFIER = "capsule-emit check_evidence_file"
 _VERDICT = {"VALID": "verified", "INCOMPLETE": "incomplete", "INVALID": "failed"}
@@ -123,7 +123,7 @@ def witness_notice(check: EvidenceFileCheck) -> tuple:
 def check_and_render(bundle: Any, *, source: str = "", depth: str = "L1") -> tuple[EvidenceFileCheck, str]:
     """capsule-emit's check of the ledger's evidence file *bundle*, and the
     page drawn from it."""
-    from capsule_emit.evidence_file import check_evidence_file
+    from capsule_evidence.evidence_file import check_evidence_file
 
     check = check_evidence_file(bundle)
     return check, ledger_page(bundle, check, source=source, depth=depth)

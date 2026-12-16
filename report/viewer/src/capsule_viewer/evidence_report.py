@@ -4,7 +4,7 @@
 The page half of capsule-emit's ``evidence_report``, moved here; the checking
 stays in capsule-emit. The page is rendered from the file and from the result
 of capsule-emit's own verifier,
-:func:`capsule_emit.evidence_file.check_evidence_file`. Nothing here checks a
+:func:`capsule_evidence.evidence_file.check_evidence_file`. Nothing here checks a
 record, a signature, a checkpoint, a proof or a witness receipt: every status
 on the page is one the verifier reported, read unchanged.
 
@@ -45,7 +45,7 @@ from typing import TYPE_CHECKING, Any
 from .shell import NOT_WITNESSED, WITNESS_UNREPORTED
 
 if TYPE_CHECKING:
-    from capsule_emit.evidence_file import EvidenceFileCheck
+    from capsule_evidence.evidence_file import EvidenceFileCheck
 
 __all__ = ["BundleMismatch", "bind_result", "check_and_render", "main", "render_report_html"]
 
@@ -305,7 +305,7 @@ def _cannot_show(check: EvidenceFileCheck) -> str:
     """What the failing items would have shown, from the verifier's own
     sentence for each of them when it passes. A check the verifier has no
     sentence for is left out."""
-    from capsule_emit.evidence_file import Check
+    from capsule_evidence.evidence_file import Check
 
     claims = [Check(c.name, "pass").plain for c in check.checks if c.status == "fail"]
     if check.witness is not None and check.witness.status == "fail":
@@ -336,7 +336,7 @@ def _witness_name(ts_url: str, witness_directory: Any) -> str:
     host = _e(ts_url.split("://", 1)[-1])
     if witness_directory is None:
         return host
-    from capsule_emit.witness_directory import row_for
+    from capsule_evidence.witness_directory import row_for
 
     try:
         row = row_for(witness_directory, ts_url)
@@ -493,7 +493,7 @@ def check_and_render(
     returns. The result is computed here from this same object, so it is
     bound to it by construction: a file the verifier gives no digest (one
     holding a float, say) still renders as capsule-emit renders it."""
-    from capsule_emit.evidence_file import check_evidence_file
+    from capsule_evidence.evidence_file import check_evidence_file
 
     check = check_evidence_file(bundle, require_signature=require_signature, witness_directory=witness_directory)
     return check, _page(bundle, check, source, witness_directory)
@@ -518,8 +518,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    from capsule_emit.evidence_file import load_evidence_file
-    from capsule_emit.witness_directory import load_directory
+    from capsule_evidence.evidence_file import load_evidence_file
+    from capsule_evidence.witness_directory import load_directory
 
     try:
         bundle = load_evidence_file(args.bundle_path)
