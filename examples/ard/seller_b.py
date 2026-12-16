@@ -302,7 +302,7 @@ class SellerB:
             self._agree(th, deal_id, digest, d.terms, under=deal_id, why={"cites": d.cites, "reason": d.reason,
                                                                           "rows": self.rows_line(th)})
         elif d.action == "ask_owner":
-            q = {"thread": th.thread, "counter": deal_id, "digest": digest, "answered": answered, "terms": d.terms,
+            q = {"thread": th.thread, "buyer": th.buyer, "counter": deal_id, "digest": digest, "answered": answered, "terms": d.terms,
                  "counter_terms": d.counter, "rows": self.rows_line(th), "reason": d.reason}
             wire.write_atomic(self.dir / "owner" / f"{deal_id}.json", json.dumps(q).encode())
             self._answer(th, deal_id, {"kind": "held", "deal_id": deal_id, "terms": d.terms,

@@ -57,6 +57,7 @@ except ImportError:  # mcp < 2
 import adjudicator as adj  # noqa: E402
 import ard  # noqa: E402
 import buyer  # noqa: E402
+import buyer_b  # noqa: E402
 import dnsaid  # noqa: E402
 import finder  # noqa: E402
 import flow  # noqa: E402
@@ -67,14 +68,15 @@ import party as pt  # noqa: E402
 import pay  # noqa: E402
 import reset  # noqa: E402
 import screens  # noqa: E402
+import seller_b  # noqa: E402
 import stage  # noqa: E402
 import wire  # noqa: E402
 import wording  # noqa: E402
-from cast import ADJUDICATOR, BUYER, HELD_FROM, SAMPLE_DEALS, SELLERS  # noqa: E402
+from cast import ADJUDICATOR, BUYER, HELD_FROM, SAMPLE_DEALS, SCENARIO, SELLERS, label  # noqa: E402
 
-ROLE = os.environ.get("ARD_ROLE", "maya")
+ROLE = os.environ.get("ARD_ROLE", BUYER)
 if ROLE not in (BUYER, ADJUDICATOR, *SELLERS):
-    raise SystemExit(f"ARD_ROLE must be maya, alder, kestrel or adjudicator, not {ROLE!r}")
+    raise SystemExit(f"ARD_ROLE must be {', '.join((BUYER, *SELLERS))} or {ADJUDICATOR}, not {ROLE!r}")
 
 DEFAULT_HOME = "~/.config/ard-commerce-demo"
 
@@ -942,6 +944,11 @@ def _until_paused_or_done(job: _Job):
 STALE_ROUND = "That question ended before it was answered."
 
 
+#: Scenario B (evidencebook#1818) casts Becket and Summit and Sparrow in the parts scenario A's tools name: Maya's
+#: tools are the buyer's, and Alder's and Kestrel's the sellers'.
+_CAST_ROLE = {"maya": BUYER, "alder": tuple(SELLERS)[0], "kestrel": tuple(SELLERS)[-1]}
+
+
 def _tool(*roles: str, description: str | None = None, plain: bool = False):
     """Register a tool for these roles. A tool returns the text it printed; a refusal is a line starting
     ``REFUSED:`` and changes nothing. ``plain``: the result is the printed text alone, with no structured copy
@@ -974,7 +981,7 @@ def _tool(*roles: str, description: str | None = None, plain: bool = False):
         run.__signature__ = sig.replace(parameters=[*sig.parameters.values(), request], return_annotation=str)
         run.__annotations__ = {**fn.__annotations__, "ard_request": Context, "return": str}
         del run.__wrapped__
-        if ROLE in roles:
+        if ROLE in (_CAST_ROLE.get(r, r) for r in roles):
             return server.tool(description=description, structured_output=False if plain else None)(run)
         return run
     return deco
@@ -1457,6 +1464,8 @@ def ard_pay(seller: str = "") -> None:
         raise RuntimeError("Say which seller to pay, Alder or Kestrel. Nothing was paid.")
     s = session()
     key = _seller_key(seller)
+    if SCENARIO == "b":  # the deal was agreed before the payment (ard_accept, ard_counter): pay that one
+        return _pay_b(s, key)
     with _state_lock:  # the pick, its assessment and its words as of the search this call started under (#929)
         gen = _generation
         if key not in s.picked:
@@ -1726,6 +1735,216 @@ def ard_dispute(seller: str, deal: str = "") -> None:
     with s.pay_lock:  # read again: a delivery record can arrive while the dialog waits (Codex on #464)
         observed = buyer.take_delivery(s.home, s.maya, target)
     print(screens.dispute_stated(name, buyer.shipped(observed) if observed is not None else None))
+
+
+# -- scenario B: asking a seller for its offer, countering, agreeing (evidencebook#1818) --------------------------------
+
+#: Scenario B's tools are the buyer's and the sellers' only when the cast is scenario B (``ARD_SCENARIO=b``).
+_B_BUYER = (BUYER,) if SCENARIO == "b" else ()
+_B_SELLERS = tuple(SELLERS) if SCENARIO == "b" else ()
+#: Each seller's negotiation in this window: its thread id and the seller offer that stands now.
+_b_offers: dict[str, tuple[str, "buyer_b.Answer"]] = {}
+#: What a counter may ask for, in the words a person reads.
+_B_TERM_WORDS = {"price_msat": "price (msat)", "delivery_days": "delivery (days)", "warranty_days": "warranty (days)",
+                 "battery_min_pct": "battery at least (%)", "return_days": "returns (days)",
+                 "restocking_fee_pct": "restocking fee (%)"}
+
+
+def _b_terms(terms: dict) -> str:
+    return "; ".join(f"{_B_TERM_WORDS.get(k, k)} {v:,}" for k, v in terms.items())
+
+
+def _b_answer_lines(key: str, a: "buyer_b.Answer") -> None:
+    """The seller's answer as the buyer reads it: the terms, and what the seller said it relied on."""
+    name = SELLERS[key]["label"]
+    if a.kind == "offer":
+        print(f"{name} offers: {_b_terms(a.terms)}.")
+    elif a.kind == "agree":
+        print(f"{name} agreed: {_b_terms(a.terms)}. Both sides signed the agreement.")
+    elif a.kind == "decline":
+        print(f"{name} declined your counter, signed. Its offer still stands: {_b_terms((a.stands or {}).get('terms', {}))}.")
+    elif a.kind == "held":
+        print(f"{name} is asking its owner about your counter. Ask for its answer again in a minute.")
+    if a.why.get("rows"):
+        print(f"It read {a.why['rows']}.")
+    if a.why.get("cites"):
+        print(f"Under its owner's sealed terms file {a.why['cites'][:12]}.")
+    if a.why.get("reason") and a.kind == "decline":
+        print(f"Why: {a.why['reason']}.")
+
+
+def _b_negotiation(key: str) -> tuple[str, "buyer_b.Answer"]:
+    if key not in _b_offers:
+        raise RuntimeError(f"No offer from {SELLERS[key]['label']} yet. Ask it for its offer first. Nothing was sent.")
+    return _b_offers[key]
+
+
+def _b_opening(s, key: str) -> "buyer_b.Opening":
+    a = s.assessed.get(key)
+    if a is None:
+        raise RuntimeError(f"{SELLERS[key]['label']} is not assessed yet. Assess it first. Nothing was sent.")
+    return buyer_b.Opening(a.decision, s.ask, SELLERS[key]["label"], s.rail.SEALED, buyer.payee(BUYER, key))
+
+
+@_tool(*_B_BUYER)
+def ard_ask_offer(seller: str, product: str = "") -> None:
+    """Ask ``seller`` for its offer on ``product`` (its listed product when empty; Sparrow also lists
+    ``laptop-x1-used``). Becket's shared History card goes with it, and his signed yes that the listed price is within
+    the per-order limit he set, when it is. Prints the seller's offer, the card rows it read and the terms file it cites."""
+    s = session()
+    key = _seller_key(seller)
+    if key not in s.keys:
+        raise RuntimeError("Find sellers first. Nothing was sent.")
+    product = product.strip() or SELLERS[key]["product"]
+    listed = seller_b.listed(key, product)
+    thread, a = buyer_b.ask_offer(s.home, s.maya, key, s.keys[key], product, listed["price_msat"])
+    _b_offers[key], _b_products[key] = (thread, a), product
+    _b_held.pop(key, None)
+    _b_answer_lines(key, a)
+
+
+@_tool(*_B_BUYER)
+def ard_counter(seller: str, price_msat: int | None = None, delivery_days: int | None = None,
+                warranty_days: int | None = None, battery_min_pct: int | None = None, return_days: int | None = None) -> None:
+    """Counter ``seller``'s offer with only the terms the person asked to change (each left out stays as offered).
+    Nothing else goes: never the person's words, reasons, budget, deadline or limits. Sends nothing when the new price
+    is outside the per-order limit. Prints the seller's answer: agreed, its own counter, a signed decline with the offer
+    that still stands, or that it is asking its owner."""
+    s = session()
+    key = _seller_key(seller)
+    thread, offer = _b_negotiation(key)
+    change = {k: v for k, v in (("price_msat", price_msat), ("delivery_days", delivery_days),
+                                ("warranty_days", warranty_days), ("battery_min_pct", battery_min_pct),
+                                ("return_days", return_days)) if v is not None}
+    if not change:
+        raise RuntimeError("Say which term to change. Nothing was sent.")
+    a = s.assessed.get(key)
+    if a is None:
+        raise RuntimeError(f"{SELLERS[key]['label']} is not assessed yet. Assess it first. Nothing was sent.")
+    try:
+        _, answer = buyer_b.counter(s.home, s.maya, key, s.keys[key], thread, offer, change, a.pack_digest)
+    except buyer_b.NotCovered as exc:
+        raise Said(str(exc)) from None
+    _b_after(s, key, thread, offer, answer)
+
+
+def _b_after(s, key: str, thread: str, offer: "buyer_b.Answer", answer: "buyer_b.Answer") -> None:
+    if answer.kind == "agree" and answer.mine:
+        buyer_b.confirm(s.home, s.maya, key, answer, _b_opening(s, key))
+    if answer.kind in ("offer", "agree"):
+        _b_offers[key] = (thread, answer)
+    elif answer.kind == "held":
+        _b_held[key] = answer
+    _b_answer_lines(key, answer)
+
+
+#: A counter a seller holds while its owner is asked: the buyer asks again for the answer.
+_b_held: dict[str, "buyer_b.Answer"] = {}
+
+
+@_tool(*_B_BUYER)
+def ard_counter_answer(seller: str) -> None:
+    """The seller's answer to a counter it is asking its owner about. Prints it as ard_counter does."""
+    s = session()
+    key = _seller_key(seller)
+    thread, offer = _b_negotiation(key)
+    held = _b_held.get(key)
+    if held is None:
+        raise RuntimeError(f"No counter is waiting for {SELLERS[key]['label']}'s owner.")
+    answer = buyer_b.answer_to(s.home, s.maya, key, held.under, held.mine, seconds=30)
+    if answer.kind != "held":
+        _b_held.pop(key, None)
+    _b_after(s, key, thread, offer, answer)
+
+
+@_tool(*_B_BUYER)
+def ard_accept(seller: str) -> None:
+    """Agree to ``seller``'s offer as it stands, with Becket's signed yes for its price: Becket agrees first, then the
+    seller. Nothing is paid; ard_pay pays the agreed deal on the person's yes."""
+    s = session()
+    key = _seller_key(seller)
+    thread, offer = _b_negotiation(key)
+    if offer.kind != "offer":
+        raise RuntimeError(f"The deal with {SELLERS[key]['label']} is already agreed. Pay it with ard_pay.")
+    try:
+        answer = buyer_b.accept(s.home, s.maya, key, s.keys[key], thread, offer, _b_opening(s, key))
+    except buyer_b.NotCovered as exc:
+        raise Said(str(exc)) from None
+    _b_after(s, key, thread, offer, answer)
+
+
+def _pay_b(s, key: str) -> None:
+    """Scenario B's payment: the agreed deal's, on its own item and price, on the person's yes."""
+    thread, agreed = _b_negotiation(key)
+    if agreed.kind != "agree":
+        raise RuntimeError(f"No deal with {SELLERS[key]['label']} is agreed yet. Nothing was paid.")
+    name = SELLERS[key]["label"]
+    item = seller_b.catalog()[key][_b_product(key)]["title"]  # the agreed offer's item, by the product asked about
+    words = _RAIL_WORDS[1] if not _real() else _RAIL_WORDS[0].format(shared=name)
+    deal = buyer_b.agreed_deal(key, s.keys[key], agreed, s.rail.SEALED, BUYER)
+    summary = f"Pay {name} {screens.msat(deal.price_msat)} {words}."
+    with s.pay_lock:
+        def ask(q: buyer.Question) -> str:
+            how = "yes" if gate_off() else dialog_answer(q.title, q.text, q.yes, q.no)
+            q.shown = how in ("yes", "no")
+            return how
+        payment = buyer_b.pay_agreed(s.home, s.maya, deal, item, name, s.rail, summary, ask, simulated=not _real(),
+                                     payee=buyer.payee(BUYER, key), rail_words=words)
+        if payment is None:
+            raise Said(f"You did not approve the payment, so nothing was paid to {name}.")
+        s.deals.append(deal)
+        s.maya.note(buyer.DEAL_OPENED, {"deal_id": deal.deal_id, "seller": deal.seller_key, "seller_name": key,
+                                        "price_msat": deal.price_msat, "offer": "", "rail": deal.rail, "me": BUYER})
+        print(f"invoice {screens.msat(payment.invoice_msat)}: {payment.status}{screens.fee_note(payment.fee_msat, _real())}")
+        print(f"waiting for {name}'s delivery")
+
+
+def _owner_dialog(q: dict) -> tuple[str, str]:
+    """The owner's question about a buyer's counter (design note §3.3 step 3a): the terms it would agree to or counter
+    with, the card rows it relies on (never a score), and what a yes does. Words for Sherlock2's check (#1818)."""
+    terms, buyer_name = _b_terms(q["terms"]), label(q["buyer"])
+    does = (f"your shop sends {buyer_name} a signed counter at these terms" if q["counter_terms"] else
+            f"your shop signs an agreement with {buyer_name} at these terms")
+    return (f"{buyer_name}'s counter", f"{buyer_name} asks for terms other than your listing. Your terms file allows "
+            f"{terms}. Your shop read {q['rows']}. If you say yes, {does}. If you say no, or don't answer, your shop "
+            f"declines the counter, signed, and your offer stands.")
+
+
+#: How many of the seller agent's activity lines this window's ard_seller_watch has shown.
+_watched = 0
+
+
+@_tool(*_B_SELLERS, plain=True)
+def ard_seller_watch() -> None:
+    """What your owner's shop did since this was last called, one line per event (the buyer found, the card read, an
+    offer, a counter, an agreement), then each buyer's counter waiting for the owner's yes, one dialog each: a yes
+    agrees (or counters at the terms file's bound); a no, a closed dialog or no answer declines the counter, signed, and
+    the shop's offer stands. Prints what was sent."""
+    global _watched
+    agent = seller()
+    lines = list(agent.log)
+    for line in lines[_watched:]:
+        print(line)
+    _watched = len(lines)
+    questions = agent.b.owner_questions() if agent.b is not None else []
+    if not questions:
+        print("No counter is waiting for your yes.")
+        return
+    for q in questions:
+        title, text = _owner_dialog(q)
+        how = dialog_answer(title, text, "Yes", "No")
+        done = agent.b.owner_answer(q["counter"], how == "yes")
+        print({"agreed": "You said yes: your shop agreed and signed.",
+               "countered": "You said yes: your shop sent its signed counter.",
+               "declined": "Your shop declined the counter, signed; your offer stands."}[done])
+
+
+#: The product each seller's negotiation in this window is about.
+_b_products: dict[str, str] = {}
+
+
+def _b_product(key: str) -> str:
+    return _b_products.get(key, SELLERS[key]["product"])
 
 
 # -- the sellers --------------------------------------------------------------------------------------

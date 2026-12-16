@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Scenario B's window tools (evidencebook#1818): Becket's ard_ask_offer, ard_counter, ard_counter_answer and ard_accept,
+and the Sparrow owner's ard_owner_review, run against real :mod:`seller_b` sellers over the wire. The tools are called
+as functions: the server registers them only under ``ARD_SCENARIO=b``."""
+from __future__ import annotations
+
+import pytest
+
+import buyer
+import desktop_server as ds
+import flow
+import pay as rails
+from test_buyer_b import _limit, world  # noqa: F401  (world is a fixture)
+
+LABELS = {"summit": "Summit", "sparrow": "Sparrow Refurb"}
+
+
+@pytest.fixture
+def becket(world, monkeypatch):  # noqa: F811
+    home, p, sellers = world
+    _limit(p, 10_000)
+    cast = {n: {"label": LABELS[n], "product": "dock-usb4" if n == "summit" else "laptop-x1-used"} for n in sellers}
+    monkeypatch.setattr(ds, "SELLERS", cast)
+    monkeypatch.setattr(ds, "_watched", 0)
+    for name in ("_b_offers", "_b_held", "_b_products"):  # each test's own negotiations
+        monkeypatch.setattr(ds, name, {})
+    s = type("S", (), {})()
+    s.home, s.maya, s.ask = home, p, "a USB4 dock by Friday"
+    s.keys = {n: x.p.key_id for n, x in sellers.items()}
+    s.assessed = {n: type("A", (), {"decision": flow.sample_buyer_decision(8490), "pack_digest": "c" * 64})()
+                  for n in sellers}
+    s.rail = rails.FakeRail()
+    monkeypatch.setattr(ds, "session", lambda: s)
+    monkeypatch.setattr(buyer, "payee", lambda me, seller: {})
+    return s, sellers
+
+
+def test_ask_then_a_counter_the_seller_declines_keeps_the_offer_that_stands(becket):
+    s, sellers = becket
+    out = ds.ard_ask_offer("Summit")
+    assert "Summit offers:" in out and "price (msat) 1,500" in out and "sealed terms file" in out
+    out = ds.ard_counter("Summit", delivery_days=2)
+    assert "Summit declined your counter, signed. Its offer still stands:" in out
+
+
+def test_a_counter_with_no_term_and_one_before_any_offer_send_nothing(becket):
+    assert "Ask it for its offer first" in ds.ard_counter("Summit", delivery_days=2)
+    ds.ard_ask_offer("Summit")
+    assert "Say which term to change" in ds.ard_counter("Summit")
+
+
+def test_the_owners_yes_agrees_and_becket_confirms(becket, monkeypatch):
+    s, sellers = becket
+    ds.ard_ask_offer("Sparrow")
+    assert "asking its owner" in ds.ard_counter("Sparrow", warranty_days=60)
+    asked = []
+    monkeypatch.setattr(ds, "seller", lambda: type("Agent", (), {"b": sellers["sparrow"], "log": ["found becket"]})())
+    monkeypatch.setattr(ds, "dialog_answer", lambda title, text, yes, no: asked.append((title, text)) or "yes")
+    out = ds.ard_seller_watch()
+    assert out.startswith("found becket") and "You said yes: your shop agreed and signed." in out
+    title, text = asked[0]
+    assert title == "becket's counter"  # the cast here is scenario A's, whose label() knows no Becket and "warranty (days) 60" in text and "declines the counter, signed" in text
+    out = ds.ard_counter_answer("Sparrow")
+    assert "Sparrow Refurb agreed:" in out and "warranty (days) 60" in out
+    assert ds._b_offers["sparrow"][1].kind == "agree"
+
+
+def test_the_owners_no_declines_and_nothing_else_waits(becket, monkeypatch):
+    s, sellers = becket
+    ds.ard_ask_offer("Sparrow")
+    ds.ard_counter("Sparrow", warranty_days=60)
+    monkeypatch.setattr(ds, "seller", lambda: type("Agent", (), {"b": sellers["sparrow"], "log": ["found becket"]})())
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a: ds.NO_ANSWER)
+    assert "declined the counter, signed; your offer stands" in ds.ard_seller_watch()
+    again = ds.ard_seller_watch()  # the cursor: an activity line is shown once
+    assert "No counter is waiting for your yes." in again and "found becket" not in again
+    assert "declined your counter, signed" in ds.ard_counter_answer("Sparrow")
+
+
+def test_accept_agrees_at_the_offer_as_it_stands(becket):
+    ds.ard_ask_offer("Summit")
+    out = ds.ard_accept("Summit")
+    assert "Summit agreed:" in out and "price (msat) 1,500" in out
+    assert "already agreed" in ds.ard_accept("Summit")
