@@ -155,24 +155,21 @@ func jcs(t *testing.T, value interface{}) string {
 }
 
 // The payload-form fixture carries no checkpoint signature and no producer
-// signatures: `verify --bundle` calls it INCOMPLETE, so no page is written
-// (the viewer's banner would say it passed). The result is still reported,
-// with the verdict, and nothing is on disk.
+// signatures. Since agent-action-capsule go/v0.31.0 (its changelog, #910) plain
+// verification no longer passes interval coverage or per-record membership
+// over a checkpoint with no signature: both read `withheld`, and the report's
+// acceptance rule, which needs both to pass, refuses the bundle before the page
+// gate can call it INCOMPLETE. No page is written and the refusal names the
+// claims; the INCOMPLETE reading (exit 3, with the verdict and unmet claims)
+// that a v0.28 build gave is gone for this input.
 func TestReportBuildWritesNoPageForAnIncompleteBundle(t *testing.T) {
-	result, out, err := runReportBuild(t, sealedResultFixture, "--card", "outcome", "--permalink")
-	require.ErrorIs(t, err, cli.ErrPartial)
-	assert.Equal(t, 3, cli.ExitCode(err))
-	assert.Contains(t, cli.SafeError(err), "no page written")
+	_, out, err := runReportBuild(t, sealedResultFixture, "--card", "outcome", "--permalink")
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.Equal(t, 2, cli.ExitCode(err))
+	assert.Contains(t, cli.SafeError(err), "the bundle does not verify")
+	assert.Contains(t, cli.SafeError(err), "interval_coverage=withheld")
+	assert.Contains(t, cli.SafeError(err), "nothing was rendered")
 	assert.NoFileExists(t, out)
-	assert.Equal(t, "not written", result.Page)
-	assert.Equal(t, "INCOMPLETE", result.Verdict)
-	assert.Equal(t, []string{"checkpoint withheld", "producer_signatures withheld"}, result.UnmetClaims)
-	assert.Equal(t, "payload", result.Form)
-	assert.Equal(t, "agent_input", result.Member)
-	assert.Equal(t, 3, result.Claims)
-	assert.Equal(t, []string{"ec:airline-week:2026-09-14@1"}, result.ContractRefs)
-	assert.Empty(t, result.Report)
-	assert.Empty(t, result.Permalink, "no page, no permalink")
 }
 
 // A book's bundle whose records carry no producer signatures is
