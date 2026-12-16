@@ -56,18 +56,26 @@ OWNER = "github.com/action-state-group"
 GO_MODULES = {"capsule-cli": f"{OWNER}/capsule-cli", "capsule-engine": f"{OWNER}/capsule-engine/go",
               "capsule-viewer-go": f"{OWNER}/capsule-viewer/go", "capsule-emit-go": f"{OWNER}/capsule-emit/go",
               "capsule-evidence-go": f"{OWNER}/capsule-evidence/go",
+              "capsule-evidence-capsulectl": f"{OWNER}/capsule-evidence/capsulectl",
               "checkpointed-local-log-go": f"{OWNER}/checkpointed-local-log/go", "gate": f"{OWNER}/agent-action-capsule/go"}
 # capsule-evidence/go is the module capsule-emit/go moved to (evidencebook#1940). A set may carry it beside capsule-emit-go while
 # the released builders still link the old path, so no builder is required to require it; one that does must require the set's version.
-OPTIONAL_MODULES = ("capsule-evidence-go",)
-RELEASED = {"capsule-cli", "capsulectl"}
+# capsule-evidence/capsulectl is the capsulectl core, which capsulectl's release carries from capsule-evidence's own release instead of
+# capsule-cli's (evidencebook#1950, Steven's ruling u1669): a set that carries it names the core's own version, which capsulectl's
+# go.mod must require, and capsulectl is then numbered by itself. A set without it (sets 1 to 5) keeps the core in capsulectl's assets.
+OPTIONAL_MODULES = ("capsule-evidence-go", "capsule-evidence-capsulectl")
+CORE = "capsule-evidence-capsulectl"
+RELEASED = {"capsule-cli", "capsulectl", "capsule-evidence-capsulectl"}
 # The set's Go modules capsule-cli is built from (the engine is linked by capsulectl's release, not by capsule-cli).
 CLI_REQUIRES = ("capsule-viewer-go", "capsule-emit-go", "checkpointed-local-log-go", "gate")
 PLATFORMS = ("linux-amd64", "linux-arm64", "darwin-arm64")
 # One capsulectl release carries the engine and the plugins; the presentation plugin is a capsule-cli release asset.
 CTL_BINARIES = ("capsulectl", "capsulectl-book", "capsulectl-deal", "capsule-engine")
 CLI_BINARIES = ("capsulectl-presentation",)
-REQUIRED_ASSETS = {"capsulectl": CTL_BINARIES, "capsule-cli": CLI_BINARIES}
+REQUIRED_ASSETS = {"capsulectl": CTL_BINARIES, "capsule-cli": CLI_BINARIES, CORE: ("capsulectl",)}
+# A set that carries CORE: the core binary is CORE's asset, not capsulectl's, and capsule-cli's release carries the result launcher too.
+CTL_BINARIES_SPLIT = tuple(b for b in CTL_BINARIES if b != "capsulectl")
+CLI_BINARIES_SPLIT = CLI_BINARIES + ("capsulectl-result",)
 # The public rules-check launcher ships with capsulectl from v0.1.15 (evidencebook#1298): a set whose capsulectl is that version
 # or later must list it for every platform; sets 1 to 3 name older capsulectl releases, which never carried it.
 LAUNCHER = "capsulectl-actionstate"
@@ -224,7 +232,9 @@ def check_set(doc, committed: bool = False) -> list[str]:
             errs.append(f"{at}: must be a published release (release: true)")
         if name in REQUIRED_ASSETS and "tag" in c and not from_main:
             ver = c["tag"].rsplit("/", 1)[-1]
-            binaries = REQUIRED_ASSETS[name] + ((LAUNCHER,) if name == "capsulectl" and ships_launcher(ver) else ())
+            split = CORE in doc["components"]
+            binaries = {"capsulectl": CTL_BINARIES_SPLIT, "capsule-cli": CLI_BINARIES_SPLIT}.get(name) if split else None
+            binaries = (binaries or REQUIRED_ASSETS[name]) + ((LAUNCHER,) if name == "capsulectl" and ships_launcher(ver) else ())
             want = [f"{b}-{ver}-{pl}" for b in binaries for pl in PLATFORMS]
             errs += [f"{at}: must list asset {a}" for a in want if a not in c.get("assets", {})]
         if name == "capsule-viewer-ts" and not from_main and PAGE_SCRIPT not in c.get("npm", {}).get("files", {}):
@@ -254,11 +264,13 @@ def check_set(doc, committed: bool = False) -> list[str]:
 
 
 def _release_errs(components: dict) -> list[str]:
-    """What holds across entries: capsulectl and capsule-cli are released as one version (a plugin is refused by a core of
-    another), and an asset name listed twice has one digest, since `artifacts` compares a file by its name."""
+    """What holds across entries: a set without CORE has capsulectl and capsule-cli released as one version (a plugin is refused
+    by a core of another); a set with CORE numbers capsulectl by itself and holds the core pin instead (capsulectl's go.mod
+    must require CORE's version, checked when the set is cut and in every build), so no two numbers need to match. An asset
+    name listed twice has one digest, since `artifacts` compares a file by its name."""
     errs: list[str] = []
     versions = {n: components[n]["tag"].rsplit("/", 1)[-1] for n in RELEASED if "tag" in components.get(n, {})}
-    if len(set(versions.values())) > 1:
+    if CORE not in components and len(set(versions.values())) > 1:
         errs.append(f"components: capsule-cli {versions['capsule-cli']} and capsulectl {versions['capsulectl']} are not one version")
     seen: dict[str, str] = {}
     for name, c in components.items():
@@ -389,6 +401,8 @@ def _component_modules_online(components: dict, remote: Remote) -> list[str]:
     errs: list[str] = []
     for builder, (path, required) in AHEAD_COMPONENTS.items():
         b = components[builder]
+        if builder == "capsulectl" and CORE in components:
+            required = required + (CORE,)  # the set that carries the core holds capsulectl's go.mod to it
         text = remote.file(b["repo"], b["commit"], path).decode("utf-8", "replace")
         for name, c in components.items():
             if name == builder or "go_module" not in c:
@@ -602,7 +616,7 @@ def check_component(doc: dict, cfg: dict) -> str | None:
     if "resolved" in doc:
         raise Cannot("a component compares with a published set, not a resolved one")
     for pin in cfg["pins"]:
-        if pin["kind"] != "gomod":
+        if pin["kind"] != "gomod" or (pin.get("optional") and pin["component"] not in doc["components"]):
             continue
         entry = doc["components"].get(pin["component"], {})
         if "field" in pin or entry.get("go_module") != pin["module"]:
@@ -659,6 +673,8 @@ def check_pins(doc: dict, cfg: dict, root: Path, set_sha256: str = "", remote: R
     sp = cfg["set_pin"]
     covered = {p["file"] for p in cfg["pins"]}
     for pin in cfg["pins"]:
+        if pin.get("optional") and pin["component"] not in doc["components"]:
+            continue  # a component the pinned set does not carry yet (the set that adds it is cut after the release that needs it)
         got = read_pin(root, pin)
         want = want_value(doc, pin, got)
         # A component's go.mod pin that is no version fails even when the set carries the same string.

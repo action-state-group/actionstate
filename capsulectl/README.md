@@ -26,19 +26,25 @@ contract it implements is capsule-cli's
 
 ## Install a release
 
-One release carries capsulectl. It holds the core and the three plugin launchers at
-one version `$V`, and it is tagged `capsulectl/$V` on this repository
-([RELEASING.md](RELEASING.md)). The core in it is capsule-cli's own published
-build, carried unchanged. The launchers are plugins that the core installs.
-A release whose assets include `capsulectl-$V-$OS-$ARCH` carries the core.
-Releases made before this change do not. For one of those, take the core of
-the same version from
-[capsule-cli](https://github.com/action-state-group/capsule-cli#prebuilt-binaries).
+One release carries capsulectl. It is tagged `capsulectl/$V` on this repository
+([RELEASING.md](RELEASING.md)) and has its own version `$V`. It holds the core
+(capsule-evidence's published capsulectl release, carried unchanged, with its own
+version `$C`), the book, deal and actionstate launchers at `$V`, and capsule-cli's
+result and presentation launchers (carried unchanged, with capsule-cli's version
+`$L`). Every launcher reports `$C` as its `core_version`: that is the number that
+must match, not `$V`. The launchers are plugins that the core installs. The
+core's version is in the release notes and in the names of the core's files.
+A release whose assets include `capsulectl-$C-$OS-$ARCH` carries the core.
+Releases made before this change name the core `capsulectl-$V-$OS-$ARCH`, a
+capsule-cli build of the same version as the release.
 
 Each release has, for linux/amd64, linux/arm64 and darwin/arm64:
 
-- `capsulectl-$V-$OS-$ARCH`, the core, with its own attestation bundle
-  `capsulectl-$V.sigstore.json` (built by capsule-cli);
+- `capsulectl-$C-$OS-$ARCH`, the core, with its own attestation bundle
+  `capsulectl-$C.sigstore.json` (built by capsule-evidence);
+- `capsulectl-result-$L-$OS-$ARCH` and `capsulectl-presentation-$L-$OS-$ARCH`, the
+  result and presentation launchers, with their attestation bundle
+  `capsulectl-plugins-$L.sigstore.json` (built by capsule-cli);
 - `capsulectl-book-$V-$OS-$ARCH`, `capsulectl-deal-$V-$OS-$ARCH` and
   `capsulectl-actionstate-$V-$OS-$ARCH`, the three launchers (the last answers
   capsule-cli's check-plugin/v0 contract with the published rules check, run by a
@@ -54,11 +60,7 @@ Each release has, for linux/amd64, linux/arm64 and darwin/arm64:
   pages read;
 - `deal-view-$V.tar.gz`, the files of the receipt modules `capsulectl-deal`
   offers `capsulectl presentation build` (capsule-viewer's x-deal-v0 receipt
-  modules). The `presentation` commands are not in this release: they are
-  capsule-cli's `capsulectl-presentation` plugin, which you
-  [download from capsule-cli's release and install](https://github.com/action-state-group/capsule-cli#prebuilt-binaries):
-  save it as `capsulectl-presentation`, then
-  `capsulectl plugin install ./capsulectl-presentation`;
+  modules);
 - `deal-skill-$V.tar.gz`, the `skills/deal` tree, which is the one agent
   skill for both plugins' commands that an agent's host reads. The commands below do not need it, and
   [actionstate.ai/install](https://actionstate.ai/install) places it for an agent;
@@ -70,20 +72,28 @@ Each release has, for linux/amd64, linux/arm64 and darwin/arm64:
 Download the files, check them, then install:
 
 ```bash
-# V: the release actionstate.ai/install names, e.g. v0.1.1. P: linux-amd64, linux-arm64 or darwin-arm64.
+# V: the release actionstate.ai/install names, e.g. v0.1.1. C and L: the core's and capsule-cli's versions, from the
+# release notes. P: linux-amd64, linux-arm64 or darwin-arm64.
 REL=https://github.com/action-state-group/evidencebook/releases/download/capsulectl/$V
-curl -fsSLO "$REL/capsulectl-$V-$P"
+curl -fsSLO "$REL/capsulectl-$C-$P"
+curl -fsSLO "$REL/capsulectl-result-$L-$P"
+curl -fsSLO "$REL/capsulectl-presentation-$L-$P"
 curl -fsSLO "$REL/capsulectl-book-$V-$P"
 curl -fsSLO "$REL/capsulectl-deal-$V-$P"
 curl -fsSLO "$REL/capsulectl-actionstate-$V-$P"   # optional: the rules check a profile's rules_checker pin runs
 curl -fsSLO "$REL/standard-history-$V.tar.gz"
 curl -fsSLO "$REL/deal-view-$V.tar.gz"
 curl -fsSLO "$REL/SHA256SUMS"
-curl -fsSLO "$REL/capsulectl-$V.sigstore.json"
+curl -fsSLO "$REL/capsulectl-$C.sigstore.json"
+curl -fsSLO "$REL/capsulectl-plugins-$L.sigstore.json"
 curl -fsSLO "$REL/capsulectl-book-$V.sigstore.json"
 sha256sum --ignore-missing -c SHA256SUMS   # macOS: shasum -a 256 --ignore-missing -c SHA256SUMS
-# Provenance, with no GitHub account (with --bundle). The core, built by capsule-cli:
-gh attestation verify "capsulectl-$V-$P" --bundle "capsulectl-$V.sigstore.json" \
+# Provenance, with no GitHub account (with --bundle). The core, built by capsule-evidence:
+gh attestation verify "capsulectl-$C-$P" --bundle "capsulectl-$C.sigstore.json" \
+  --repo action-state-group/capsule-evidence \
+  --signer-workflow action-state-group/capsule-evidence/.github/workflows/capsulectl-release.yml
+# The result and presentation launchers, built by capsule-cli:
+gh attestation verify "capsulectl-result-$L-$P" --bundle "capsulectl-plugins-$L.sigstore.json" \
   --repo action-state-group/capsule-cli \
   --signer-workflow action-state-group/capsule-cli/.github/workflows/release.yml
 # The plugins and archives, built here, each with the plugins' bundle:
@@ -91,12 +101,14 @@ gh attestation verify "capsulectl-book-$V-$P" --bundle "capsulectl-book-$V.sigst
   --repo action-state-group/evidencebook \
   --signer-workflow action-state-group/evidencebook/.github/workflows/release.yml
 # ...and the same for capsulectl-deal-$V-$P, capsulectl-actionstate-$V-$P, standard-history-$V.tar.gz and deal-view-$V.tar.gz.
-mkdir -p ~/.local/bin && install -m 0755 "capsulectl-$V-$P" ~/.local/bin/capsulectl
+mkdir -p ~/.local/bin && install -m 0755 "capsulectl-$C-$P" ~/.local/bin/capsulectl
 export PATH="$HOME/.local/bin:$PATH"   # add this line to ~/.bashrc or ~/.zshrc to keep it
-capsulectl --version                    # capsulectl $V (commit <40-hex commit>)
-chmod +x "capsulectl-book-$V-$P" "capsulectl-deal-$V-$P" "capsulectl-actionstate-$V-$P"
+capsulectl --version                    # capsulectl $C (commit <40-hex commit>)
+chmod +x "capsulectl-book-$V-$P" "capsulectl-deal-$V-$P" "capsulectl-actionstate-$V-$P" "capsulectl-result-$L-$P" "capsulectl-presentation-$L-$P"
 capsulectl plugin install "./capsulectl-book-$V-$P"
 capsulectl plugin install "./capsulectl-deal-$V-$P"
+capsulectl plugin install "./capsulectl-result-$L-$P"
+capsulectl plugin install "./capsulectl-presentation-$L-$P"
 capsulectl plugin install "./capsulectl-actionstate-$V-$P"   # optional; skip it if you installed through actionstate.ai: it replaces that plugin. The reverse order replaces too: the actionstate.ai installer, run later, replaces this launcher, and a rules_checker pin naming the file then stops the check with an error; the actionstate.ai plugin does not answer the rules check, so pinning it does not restore the check: reinstall this launcher (which replaces the actionstate.ai plugin again) and pin it again if its version changed
 # After the installs, which create the plugin folder, the archives unpack into it
 # beside the launchers (standard-history-module/ and capsulectl-deal.d/):
