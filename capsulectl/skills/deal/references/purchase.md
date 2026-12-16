@@ -18,6 +18,20 @@ A retail checkout is almost always the second shape.
 
 1. **Find what they asked for.** Search and show options. Nothing is sealed
    yet: the deal starts with the offer.
+   **Before the offer: the user's admission rules pack.** The offer needs the
+   digest of an admission rules pack the user chose, and step 4 needs a
+   decision from it. Check now that the user has one. If they have none,
+   stop here: write no offer, seal nothing, and type none of the user's
+   details into the checkout. Say, in plain words and without an invented pack
+   or digest: "I can't place this order for you yet. Before I agree to a
+   purchase, I check the seller against a set of rules you chose, and you
+   don't have one. Nothing was ordered or paid. You can place the order
+   yourself, or give me a rules pack you already use." This holds for a known
+   shop at a fixed price too: the final review has no exception for who the
+   seller is. Never name a pack to fetch, and never write, edit or pick a pack
+   yourself, least of all one that admits this shop. If the user has a pack
+   and step 4's output does not admit the deal (`"admits_deal": false`), say
+   which rule stopped it and that nothing was ordered or paid.
 2. **The offer.** Write the offer's members to a file (the role, the other
    side's key in `to`, the terms, the admission pack's digest, `agree_by`,
    the rows each side owes, who referees a dispute and where) and run:

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // A passing `deal check` is `voice: silent`, which an agent once read as
@@ -35,4 +36,33 @@ func TestDealSkillShowsApprovalTextOnAPassTheUserActsOn(t *testing.T) {
 
 	cancel := flat(readSkillText(t, "references/cancellation.md"))
 	assert.Contains(t, cancel, "When the cancel button is the user's to press after a check that passed, ask them with the check's `approval_text`, exactly as returned; after a pause they said yes to, its card was already shown, so just name the button.")
+}
+
+// A buyer with no admission rules pack stops before the offer, whoever the shop
+// is (evidencebook#1715): the offer needs a pack digest and `deal agree` an
+// admission decision, so the skill says so before step 2 and never has the agent
+// write or pick a pack.
+func TestDealSkillStopsBeforeTheOfferWithoutAnAdmissionPack(t *testing.T) {
+	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	purchase := flat(section(t, readSkillText(t, "references/purchase.md"), "Purchase"))
+
+	step1 := strings.Index(purchase, "1. **Find what they asked for.**")
+	gate := strings.Index(purchase, "**Before the offer: the user's admission rules pack.**")
+	step2 := strings.Index(purchase, "2. **The offer.**")
+	require.True(t, step1 >= 0 && gate > step1 && step2 > gate, "the no-pack stop sits between steps 1 and 2")
+
+	for _, want := range []string{
+		"If they have none, stop here: write no offer, seal nothing, and type none of the user's details into the checkout.",
+		"I can't place this order for you yet.",
+		"Nothing was ordered or paid.",
+		"This holds for a known shop at a fixed price too",
+		"Never name a pack to fetch, and never write, edit or pick a pack yourself",
+		"(`\"admits_deal\": false`), say which rule stopped it and that nothing was ordered or paid.",
+	} {
+		assert.Contains(t, purchase[gate:step2], want)
+	}
+
+	skill := flat(readSkillText(t, "SKILL.md"))
+	assert.Contains(t, skill, "a buyer with none stops before the offer and is told so")
+	assert.Contains(t, flat(readSkillText(t, "references/setup.md")), "with none, a purchase stops before the offer")
 }

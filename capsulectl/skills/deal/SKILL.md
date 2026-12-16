@@ -95,6 +95,9 @@ saved card, a price nobody negotiated) gets the same final review as a
 stranger on a marketplace. "There is no one to verify" is not a reason to
 skip it: when nothing differs, the check passes quietly and the record is
 still made.
+The one thing a known shop does not change is the admission rules pack: a buyer
+with none stops before the offer and is told so
+([references/purchase.md](references/purchase.md#purchase), step 1).
 
 The book commands apply when the user asks you to request evidence from a
 party, answer a request one sent, compare a period with a counterparty's, or
