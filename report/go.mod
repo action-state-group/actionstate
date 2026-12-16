@@ -7,7 +7,7 @@ require (
 	github.com/action-state-group/capsule-cli v0.1.15-0.20261213084936-f34d7ab3e3e4
 	github.com/action-state-group/capsule-emit/go v0.7.1-0.20261211120500-9f5cd6ce9748
 	github.com/action-state-group/capsule-engine/go v0.9.1-0.20261208021541-11c53a5988ec
-	github.com/action-state-group/capsule-viewer/go v0.40.0
+	github.com/action-state-group/capsule-viewer/go v0.41.0
 	github.com/action-state-group/checkpointed-local-log/go v0.6.0
 	github.com/action-state-group/evidencebook v0.26.1-0.20261205085256-f714872240e7
 	github.com/fxamacker/cbor/v2 v2.9.0
