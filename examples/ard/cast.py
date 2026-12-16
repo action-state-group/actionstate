@@ -40,6 +40,9 @@ STATES = {"kestrel": {"delivered": "not_met"}}
 #: figure its warranty row is held to (evidencebook#1818 issuecomment-7742495225). Neither states a row unmet.
 SHIPS_B = {"summit": ("delivered:dock_1_of_1", "1 of 1 dock"),
            "sparrow": ("delivered:laptop_1_of_1_battery_91", "1 used laptop, battery at 91%")}
+#: What a scenario B seller ships of each product it lists: Sparrow also lists the dock, and a dock sold ships a dock
+#: (Codex on #1920). A product not named here ships as SHIPS_B says.
+SHIPS_B_PRODUCT = {("sparrow", "dock-usb4"): SHIPS_B["summit"]}
 #: Scenario B's catalog stand-in, with the terms each listing carries beside its title and price.
 CATALOG_B = Path(__file__).resolve().parent / "scenario_b" / "catalog.yaml"
 DISCLOSES = ("pack", "subjects", "derivations", "human_gated", "answers_within")

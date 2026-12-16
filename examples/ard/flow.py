@@ -24,7 +24,7 @@ import link
 import party as pt
 import screens
 import wire
-from cast import BUYER, FULL_SHIP, HELD_FROM, SCENARIO, SELLERS, catalog_b, label
+from cast import BUYER, FULL_SHIP, HELD_FROM, SCENARIO, SELLERS, SHIPS_B_PRODUCT, catalog_b, label
 
 _paths_setup = pt._paths  # party already put the Goose reference on the path
 import commitment as cm  # noqa: E402
@@ -221,12 +221,16 @@ class SellerAgent:
     #: Where :meth:`say` keeps its lines for the next window; None: they are not kept.
     activity: Path | None = None
 
-    def delivery(self) -> dict:
+    def delivery(self, deal_id: str = "") -> dict:
         """What this seller's delivery record says and states: the cast's story on the local run (Kestrel's short delivery and
         its dispute, RUNBOOK.md Run 6); in full, stating nothing of its own on the delivered row, for a hosted seller, whose
-        guest cannot dispute (cast.FULL_SHIP)."""
+        guest cannot dispute (cast.FULL_SHIP). In scenario B, what the deal agreed to sell (cast.SHIPS_B_PRODUCT)."""
         if self.hosted:
             return {"observed": FULL_SHIP[0], "shipped": FULL_SHIP[1], "states": {}}
+        th = self.b.thread_of(deal_id) if deal_id and self.b is not None else None
+        ships = SHIPS_B_PRODUCT.get((self.name, th.product)) if th is not None else None
+        if ships is not None:
+            return {"observed": ships[0], "shipped": ships[1], "states": {}}
         return {k: SELLERS[self.name][k] for k in ("observed", "shipped", "states")}
 
     def say(self, line: str, once: str = "") -> None:
@@ -489,7 +493,7 @@ class SellerAgent:
                 self._pay_one(deal_id, f)
 
     def _pay_one(self, deal_id: str, f: Path) -> None:
-        p, info = self.party, self.delivery()
+        p, info = self.party, self.delivery(deal_id)
         ref = json.loads(wire.path(self.home, self.name, deal_id, "ref").read_text())
         to = self.buyer_of(deal_id)
         if not self._done(deal_id, "paid-kept"):

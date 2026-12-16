@@ -67,6 +67,17 @@ def _write(p: pt.Party, name: str, doc: dict) -> Path:
     return f
 
 
+def _not_covered(p: pt.Party, amount: int) -> NotCovered | None:
+    """Why the person's sealed limits do not cover ``amount`` now (per order, then what is left of 7 days), or None."""
+    sealed = limits.sealed(p)
+    if az.mandate_covers(sealed.per_order, amount, sealed.weekly,
+                         az.committed(p) if sealed.weekly is not None else 0):
+        return None
+    if az.mandate_covers(sealed.per_order, amount):  # the per-order limit covers it: the 7-day limit is the reason
+        return NotCovered(f"{amount:,} msat is more than is left of your 7-day limit: nothing was sent to the seller")
+    return NotCovered(f"{amount:,} msat is outside the limit you set: nothing was sent to the seller")
+
+
 def _yes(p: pt.Party, thread: str, seller_key: str, amount: int) -> dict:
     """The person's signed yes for ``amount``, under the limits they sealed (:func:`limits.sealed`): per order, and what
     is left of their 7-day limit after what they paid in it (:func:`authorize.committed`). The mandate is theirs, never a
@@ -74,9 +85,8 @@ def _yes(p: pt.Party, thread: str, seller_key: str, amount: int) -> dict:
     sealed = limits.sealed(p)
     f = az.mandate_yes(p, thread, seller_key, amount, sealed.per_order, Path(p.tmp("mandate-yes.json")), sealed.weekly)
     if f is None:
-        if az.mandate_covers(sealed.per_order, amount):  # the per-order limit covers it: the 7-day limit is the reason
-            raise NotCovered(f"{amount:,} msat is more than is left of your 7-day limit: nothing was sent to the seller")
-        raise NotCovered(f"{amount:,} msat is outside the limit you set: nothing was sent to the seller")
+        raise _not_covered(p, amount) or NotCovered(
+            f"{amount:,} msat is outside the limit you set: nothing was sent to the seller")
     return json.loads(f.read_text())
 
 
@@ -186,6 +196,10 @@ def confirm(home: Path, p: pt.Party, seller: str, agreed: Answer, o: Opening) ->
     both hold the agreement before the payment."""
     if agreed.kind != "agree" or not agreed.mine:
         raise pt.Refused("only a seller's agreement to this buyer's own counter is confirmed")
+    # the yes went with the counter; a payment made while the seller's owner answered may have used the 7-day limit since
+    # (Codex on #1920): Becket agrees only to what his limits still cover
+    if (refused := _not_covered(p, agreed.terms["price_msat"])) is not None:
+        raise refused
     mine = _agree(p, agreed.deal_id, agreed.mine, o, agreed.terms)
     link.send(home, p.name, seller, agreed.deal_id, sb.AGREE, mine["file"])
 

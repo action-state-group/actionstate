@@ -38,6 +38,7 @@ import re
 
 import yaml
 
+import adjudicator as adj
 import authorize as az
 import cast
 from cast import SHIPS_B
@@ -111,15 +112,18 @@ def offer_members(to_key: str, item: str, terms: dict[str, int], pack_digest: st
     warranty. The other numeric terms are the offer's conditions, as text."""
     now = datetime.now(timezone.utc)
     due, end = _iso(now + timedelta(seconds=due_s)), _iso(now + timedelta(seconds=window_s))
+    # the delivery is due within the agreed delivery days, and a warranty runs from then (Codex on #1920)
+    ships = now + timedelta(days=terms["delivery_days"]) if "delivery_days" in terms else now + timedelta(seconds=due_s)
     price = terms["price_msat"]
     rows = [{"id": pt.PAID, "owed_by": "buyer", "owed": {"amount_minor": price, "currency": pt.CURRENCY},
              "due": {"at": due}, "window_end": {"at": end}},
-            {"id": pt.DELIVERED, "owed_by": "seller", "owed": terms_pack, "due": {"at": due}, "window_end": {"at": end}}]
+            {"id": pt.DELIVERED, "owed_by": "seller", "owed": terms_pack, "due": {"at": _iso(ships)},
+             "window_end": {"at": max(end, _iso(ships))}}]
     if "battery_min_pct" in terms and "warranty_days" in terms:
         rows.append({"id": WARRANTY, "owed_by": "seller",
                      "owed": {"battery_min_pct": terms["battery_min_pct"], "days": terms["warranty_days"]},
-                     "due": {"at": due},
-                     "window_end": {"at": _iso(now + timedelta(seconds=due_s, days=terms["warranty_days"]))}})
+                     "due": {"at": _iso(ships)},
+                     "window_end": {"at": _iso(ships + timedelta(days=terms["warranty_days"]))}})
     return {"role": "seller", "to": to_key,
             "terms": {"item": item, "price_minor": price, "currency": pt.CURRENCY,
                       "conditions": {k: str(v) for k, v in terms.items() if k != "price_msat"}},
@@ -431,6 +435,9 @@ class SellerB:
         f = self.dir / "owner" / f"{counter}.json"
         q = json.loads(f.read_text())
         th = self.thread(q["thread"])
+        if th.agreed:  # the buyer accepted a standing offer meanwhile: one agreement per thread (Codex on #1920)
+            f.unlink()
+            return "closed"
         why = {"rows": q["rows"], "owner": "yes" if yes else "no"}
         if not yes:
             self._decline(th, counter, q["digest"], "the owner didn't say yes",
@@ -483,7 +490,7 @@ class SellerB:
             st = self.p.statement(deal_id, {WARRANTY: "not_met"})
             wire.hand_to_buyer(self.home, self.p.name, q["buyer"], deal_id, "statement", st)
             # the adjudicator's request is answered again, with this statement in the book (adjudicator.needs_person)
-            (self.p.dir / "handled" / f"{deal_id}.adjanswer").unlink(missing_ok=True)
+            adj.answer_again(self.p, deal_id)
             self.tell_as(f"your owner accepted the warranty claim on deal {deal_id[5:13]}: your shop signed that the "
                          "warranty was not met",
                          "My owner accepted the claim, so I signed that the warranty was not met.")

@@ -52,7 +52,7 @@ def mandate_covers(per_order_msat: int | None, amount_msat: int, weekly_msat: in
 def committed(buyer: pt.Party, now: float | None = None) -> int:
     """What the buyer paid in the last 7 days: each payment it sent, noted in its own node book when it sent it
     (:func:`note_paid`). A yes then covers only what is left of the person's 7-day limit (Sherlock2 on #1920, Buzz
-    a40f1faf: after the 1,500 msat dock, 7,500 of a 9,000 limit is left). An offer asked for and never paid commits
+    a40f1faf). An offer asked for and never paid commits
     nothing. A payment whose time cannot be read counts."""
     import calendar
     import time

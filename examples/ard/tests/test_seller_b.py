@@ -192,3 +192,53 @@ def test_the_buyer_agrees_first_to_a_seller_offer_and_the_seller_then_agrees(wor
     a = _answer(home, becket, deal_id)
     assert a["kind"] == "agree"
     becket.receive(Path(becket.write("seller-agree.json", a["file"])))
+
+
+def test_an_owner_yes_after_the_buyer_accepted_the_standing_offer_agrees_nothing_more(world):
+    # one agreement per thread (Codex on #1920): Becket accepts Sparrow's offer while its owner is still asked
+    home, becket, _, sparrow, *_ = world
+    opening = _ask(home, becket, sparrow, "laptop-x1-used")
+    c = _counter(home, becket, sparrow, opening, {"warranty_days": 60})
+    assert c["answer"]["kind"] == "held"
+    f = Path(becket.tmp("seller-offer.json"))
+    f.write_text(json.dumps(opening["file"]))
+    becket.receive(f)
+    deal_id = opening["deal_id"]
+    becket.admit(deal_id, flow.sample_buyer_decision(opening["terms"]["price_msat"]))
+    mine = becket.agree(flow.digest_of(opening["file"]))
+    yes = az.mandate_yes(becket, THREAD, sparrow.p.key_id, opening["terms"]["price_msat"], 10_000,
+                         Path(becket.tmp("yes4.json")))
+    wire.send_json(home, "sparrow", deal_id, sb.ACCEPT, {"file": json.loads(Path(mine["file"]).read_text()),
+                                                        "mandate": json.loads(yes.read_text())})
+    sparrow.step()
+    assert _answer(home, becket, deal_id)["kind"] == "agree"
+    assert sparrow.owner_answer(c["deal_id"], True) == "closed"
+    assert sparrow.owner_questions() == [] and sparrow.thread(THREAD).agreed == deal_id
+    assert not wire.path(home, becket.name, c["deal_id"], sb.ANSWER).exists() or \
+        _answer(home, becket, c["deal_id"])["kind"] == "held"
+
+
+def test_the_delivery_is_due_after_the_agreed_delivery_days_and_the_warranty_runs_from_then():
+    from datetime import datetime, timedelta, timezone
+
+    def at(s):
+        return datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    terms = {"price_msat": 8000, "delivery_days": 3, "warranty_days": 90, "battery_min_pct": 88}
+    rows = {r["id"]: r for r in sb.offer_members("k", "Used business laptop", terms, "c" * 64, {}, {})["terms_rows"]["rows"]}
+    now = datetime.now(timezone.utc)
+    shipped = at(rows[pt.DELIVERED]["due"]["at"])
+    assert timedelta(days=3) - timedelta(minutes=1) < shipped - now <= timedelta(days=3)
+    assert at(rows[pt.DELIVERED]["window_end"]["at"]) >= shipped
+    assert at(rows[sb.WARRANTY]["window_end"]["at"]) - shipped == timedelta(days=90)
+    assert at(rows[pt.PAID]["due"]["at"]) - now <= timedelta(days=1)
+
+
+def test_a_seller_ships_the_product_its_deal_sold(monkeypatch):
+    # Codex on #1920: Sparrow lists the dock too, and a dock sold is a dock shipped, not its laptop
+    monkeypatch.setattr(flow, "SELLERS", {"sparrow": {"observed": "delivered:laptop_1_of_1_battery_91",
+                                                      "shipped": "1 used laptop, battery at 91%", "states": {}}})
+    products = {"d-dock": "dock-usb4", "d-laptop": "laptop-x1-used"}
+    agent = type("A", (), {"hosted": False, "name": "sparrow", "b": type("B", (), {
+        "thread_of": lambda self, deal_id: type("T", (), {"product": products[deal_id]})()})()})()
+    assert flow.SellerAgent.delivery(agent, "d-dock")["shipped"] == "1 of 1 dock"
+    assert flow.SellerAgent.delivery(agent, "d-laptop")["shipped"] == "1 used laptop, battery at 91%"

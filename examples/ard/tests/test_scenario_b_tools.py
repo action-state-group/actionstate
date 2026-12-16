@@ -15,6 +15,11 @@ from test_buyer_b import _limit, world  # noqa: F401  (world is a fixture)
 LABELS = {"summit": "Summit", "sparrow": "Sparrow Refurb"}
 
 
+def _assessed(price_msat: int, verdict: str = "GO"):
+    return type("A", (), {"decision": flow.sample_buyer_decision(price_msat), "pack_digest": "c" * 64,
+                          "price_msat": price_msat, "verdict": verdict})()
+
+
 @pytest.fixture
 def becket(world, monkeypatch):  # noqa: F811
     home, p, sellers = world
@@ -22,13 +27,19 @@ def becket(world, monkeypatch):  # noqa: F811
     cast = {n: {"label": LABELS[n], "product": "dock-usb4" if n == "summit" else "laptop-x1-used"} for n in sellers}
     monkeypatch.setattr(ds, "SELLERS", cast)
     monkeypatch.setattr(ds, "_watched", 0)
-    for name in ("_b_offers", "_b_held", "_b_products"):  # each test's own negotiations
+    for name in ("_b_offers", "_b_held", "_b_products", "_b_asked", "_b_words"):  # each test's own negotiations
         monkeypatch.setattr(ds, name, {})
     s = type("S", (), {})()
     s.home, s.maya, s.ask = home, p, "a USB4 dock by Friday"
     s.keys = {n: x.p.key_id for n, x in sellers.items()}
-    s.assessed = {n: type("A", (), {"decision": flow.sample_buyer_decision(8490), "pack_digest": "c" * 64})()
-                  for n in sellers}
+    s.assessed = {n: _assessed(1500 if n == "summit" else 8490) for n in sellers}
+    s.evidence, s.pack, s.reassessed = {n: f"ev-{n}" for n in sellers}, "pack", []
+
+    def assess(maya, ev, key, price_msat, pack):  # the negotiated amount assessed again (Codex on #1920)
+        s.reassessed.append((ev, price_msat))
+        return _assessed(price_msat, s.verdicts.get(price_msat, "GO"))
+    s.verdicts = {}
+    monkeypatch.setattr(buyer, "assess", assess)
     s.rail = rails.FakeRail()
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(buyer, "payee", lambda me, seller: {})
@@ -188,3 +199,40 @@ def test_summits_approval_question_names_every_limit_its_file_sets():
             "buyer. It agrees to a counter on the USB4 laptop dock if delivery is 2 days or more, the price is 1,500 "
             "msat or more, and the buyer has 5 or more purchases on record and no disputes lost. It answers up to 2 "
             "counters in one negotiation and declines anything else.") in text
+
+
+def test_an_agreement_is_assessed_at_its_own_amount_and_only_a_go_agrees(becket):
+    # Codex on #1920: the assessment of one listing is not the assessment of another item's price
+    s, sellers = becket
+    s.assessed["summit"] = _assessed(900)  # an earlier assessment at another amount
+    s.verdicts[1500] = "LIMIT"
+    ds.ard_ask_offer("Summit")
+    out = ds.ard_accept("Summit")
+    assert s.reassessed == [("ev-summit", 1500)]
+    assert "do not say Good to buy for Summit at 1,500 msat, so nothing was agreed" in out
+    assert ds._b_offers["summit"][1].kind == "offer"  # nothing agreed
+
+
+def test_the_persons_own_words_for_another_item_are_what_its_deal_seals(becket, monkeypatch):
+    s, sellers = becket
+    sealed = []
+    monkeypatch.setattr(ds.buyer_b, "Opening", lambda *a: sealed.append(a[1]) or (_ for _ in ()).throw(RuntimeError("x")))
+    ds.ard_ask_offer("Sparrow", said="Ask it for its offer on the used laptop.")
+    ds.ard_accept("Sparrow")
+    ds.ard_ask_offer("Summit")
+    ds.ard_accept("Summit")
+    assert sealed == ["Ask it for its offer on the used laptop.", "a USB4 dock by Friday"]
+
+
+def test_no_accept_while_the_sellers_owner_answers_a_counter(becket):
+    ds.ard_ask_offer("Sparrow")
+    assert "asking its owner" in ds.ard_counter("Sparrow", warranty_days=60)
+    assert "still asking its owner about your counter" in ds.ard_accept("Sparrow")
+
+
+def test_a_pick_in_scenario_b_pays_the_agreed_deal(becket, monkeypatch):
+    paid = []
+    monkeypatch.setattr(ds, "SCENARIO", "b")
+    monkeypatch.setattr(ds, "_pay_b", lambda s, key: paid.append(key))
+    ds.ard_pick("Summit")
+    assert paid == ["summit"]

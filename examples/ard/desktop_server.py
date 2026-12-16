@@ -1358,6 +1358,8 @@ def ard_pick(seller: str, said: str = "") -> None:
     says."""
     s = session()
     key = _seller_key(seller)
+    if SCENARIO == "b":  # the deal agreed at step 5a is what is paid: there is no pick (Codex on #1920)
+        return _pay_b(s, key)
     with _state_lock:
         gen, assessed, keys, dropped = _generation, dict(s.assessed), s.keys, s.picked.get(key)
         meta = getattr(s, "assess_meta", {}).get(key, {})
@@ -1469,7 +1471,7 @@ _PAY = ("Step 6: pay the picked seller on the {rail}. ard_pick already does this
 @_tool("maya", description=_PAY.format(rail="real Lightning rail: THIS MOVES REAL MONEY" if _real() else "SIMULATED rail: no money moves"))
 def ard_pay(seller: str = "") -> None:
     if not seller.strip():  # a call with no seller reads as a plain line, not the framework's error (#1136)
-        raise RuntimeError("Say which seller to pay, Alder or Kestrel. Nothing was paid.")
+        raise RuntimeError(f"Say which seller to pay, {' or '.join(v['label'] for v in SELLERS.values())}. Nothing was paid.")
     s = session()
     key = _seller_key(seller)
     if SCENARIO == "b":  # the deal was agreed before the payment (ard_accept, ard_counter): pay that one
@@ -1784,24 +1786,37 @@ def _b_negotiation(key: str) -> tuple[str, "buyer_b.Answer"]:
     return _b_offers[key]
 
 
-def _b_opening(s, key: str) -> "buyer_b.Opening":
+def _b_opening(s, key: str, price_msat: int) -> "buyer_b.Opening":
+    """What Becket's agreement at ``price_msat`` seals: the assessment of that amount, never of another (the listing
+    assessed is not always the item agreed: Codex on #1920), which must be GO; the person's words for this ask; what
+    they asked for."""
     a = s.assessed.get(key)
     if a is None:
         raise RuntimeError(f"{SELLERS[key]['label']} is not assessed yet. Assess it first. Nothing was sent.")
+    if a.price_msat != price_msat:
+        a = buyer.assess(s.maya, s.evidence[key], s.keys[key], price_msat, s.pack)
+    if a.verdict != "GO":
+        raise Said(f"The assessment rules do not say Good to buy for {SELLERS[key]['label']} at "
+                   f"{screens.msat(price_msat)}, so nothing was agreed.")
     item = seller_b.catalog()[key][_b_product(key)]["title"]  # the item the person asked about (ard_ask_offer)
     asked = {"item": item, "conditions": {k: str(v) for k, v in _b_asked.get(key, {}).items() if k != "price_msat"}}
-    return buyer_b.Opening(a.decision, s.ask, SELLERS[key]["label"], s.rail.SEALED, buyer.payee(BUYER, key), asked)
+    return buyer_b.Opening(a.decision, _b_words.get(key) or s.ask, SELLERS[key]["label"], s.rail.SEALED,
+                           buyer.payee(BUYER, key), asked)
 
 
 #: The terms the person asked to change with each seller, from their own counters (ard_counter): sealed as theirs.
 _b_asked: dict[str, dict[str, int]] = {}
+#: The person's own words for each seller's ask, when they asked about another item than their search's (ard_ask_offer).
+_b_words: dict[str, str] = {}
 
 
 @_tool(*_B_BUYER)
-def ard_ask_offer(seller: str, product: str = "") -> None:
+def ard_ask_offer(seller: str, product: str = "", said: str = "") -> None:
     """Ask ``seller`` for its offer on ``product`` (its listed product when empty; Sparrow also lists
-    ``laptop-x1-used``). Becket's shared History card goes with it, and his signed yes that the listed price is within
-    the per-order limit he set, when it is. Prints the seller's offer, the card rows it read and the terms file it cites."""
+    ``laptop-x1-used``). When Becket asks for another item than his search's, pass his words that asked for it as
+    ``said``, word for word ("Ask it for its offer on the used laptop."): a deal on it seals those words as his, not his
+    search's. Becket's shared History card goes with it, and his signed yes that the listed price is within the
+    per-order limit he set, when it is. Prints the seller's offer, the card rows it read and the terms file it cites."""
     s = session()
     key = _seller_key(seller)
     if key not in s.keys:
@@ -1812,6 +1827,7 @@ def ard_ask_offer(seller: str, product: str = "") -> None:
     _b_offers[key], _b_products[key] = (thread, a), product
     _b_held.pop(key, None)
     _b_asked[key] = {}  # a new negotiation: only what the person asks in it
+    _b_words[key] = said.strip()
     _b_answer_lines(key, a)
 
 
@@ -1843,7 +1859,10 @@ def ard_counter(seller: str, price_msat: int | None = None, delivery_days: int |
 
 def _b_after(s, key: str, thread: str, offer: "buyer_b.Answer", answer: "buyer_b.Answer") -> None:
     if answer.kind == "agree" and answer.mine:
-        buyer_b.confirm(s.home, s.maya, key, answer, _b_opening(s, key))
+        try:
+            buyer_b.confirm(s.home, s.maya, key, answer, _b_opening(s, key, answer.terms["price_msat"]))
+        except buyer_b.NotCovered as exc:
+            raise Said(str(exc)) from None
     if answer.kind in ("offer", "agree"):
         _b_offers[key] = (thread, answer)
     elif answer.kind == "held":
@@ -1879,8 +1898,12 @@ def ard_accept(seller: str) -> None:
     thread, offer = _b_negotiation(key)
     if offer.kind != "offer":
         raise RuntimeError(f"The deal with {SELLERS[key]['label']} is already agreed. Pay it with ard_pay.")
+    if key in _b_held:  # one answer at a time: the seller's owner may still agree to the counter (Codex on #1920)
+        raise RuntimeError(f"{SELLERS[key]['label']} is still asking its owner about your counter. Get its answer first "
+                           "(ard_counter_answer). Nothing was agreed.")
     try:
-        answer = buyer_b.accept(s.home, s.maya, key, s.keys[key], thread, offer, _b_opening(s, key))
+        answer = buyer_b.accept(s.home, s.maya, key, s.keys[key], thread, offer,
+                                _b_opening(s, key, offer.terms["price_msat"]))
     except buyer_b.NotCovered as exc:
         raise Said(str(exc)) from None
     _b_after(s, key, thread, offer, answer)
@@ -2051,7 +2074,8 @@ def ard_seller_watch() -> None:
         done = agent.b.owner_answer(q["counter"], how == "yes")
         print({"agreed": "You said yes: your shop agreed and signed.",
                "countered": "You said yes: your shop sent its signed counter.",
-               "declined": "Your shop declined the counter, signed; your offer stands."}[done])
+               "declined": "Your shop declined the counter, signed; your offer stands.",
+               "closed": "That counter was already settled: the deal is agreed, so nothing was sent."}[done])
 
 
 @_tool(*_B_BUYER)

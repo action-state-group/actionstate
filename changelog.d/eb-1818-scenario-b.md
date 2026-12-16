@@ -12,4 +12,4 @@
 
 - A seller's payment and delivery lines name their deal, so two deals at one price read as two lines.
 - A dispute is dated by the try that sealed it, so a card cut before a later try is said to leave it out.
-- "You approved this held order. Paying now." is said when the person approves, before the payment, not after it.
+- "You approved this held order. Paying now." comes before the payment's lines in the payment's answer, not after them.

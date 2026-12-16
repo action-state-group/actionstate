@@ -430,13 +430,14 @@ class Adjudicator:
                                    {"no_offer": True, "answers": answers})
                     continue
                 else:
+                    digests = answer_digests(answers)  # before the check reads them: a later change is decided again
                     d = self._decide(case, answers)
                     if d.get("decisive"):  # the remedy's due time counts from this decision, kept with it
                         k = d["decisive"]
                         d["decided_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now))
                         d["remedy"] = remedy(case_row(case), k["value"], k["against"], epoch(d["decided_at"]))
                     wire.send_json(self.home, ADJUDICATOR, case["deal_id"], "decision",
-                                   {**d, "answers": answers, "digests": answer_digests(answers)})
+                                   {**d, "answers": answers, "digests": digests})
                 if not d.get("decisive"):
                     continue
                 k = d["decisive"]
@@ -587,10 +588,12 @@ def answer_requests(home: Path, p: pt.Party, me: str, side: str, say) -> list[st
     done = []
     for deal_id, f in wire.pending(home, me, "adjrequest"):
         mark = p.dir / "handled" / f"{deal_id}.adjanswer"
-        if mark.exists():
+        again = mark.parent / f"{deal_id}.adjanswer.again"  # answer_again: the book changed since an answer began (Codex on #1920)
+        if mark.exists() and not again.exists():
             if _asks_about(f, deal_id):
                 _send_offer_late(home, p, deal_id, side, say)
             continue
+        again.unlink(missing_ok=True)  # before the book is read: a change after this asks for another answer
         out = p.tmp("answer.json")
         # An answer rests on a checkpoint, as a report does, and the records it carries are timed only by a stamp the
         # witness took before it was made. So it waits for a taken stamp, retried on later rounds, for up to
@@ -630,6 +633,13 @@ def answer_requests(home: Path, p: pt.Party, me: str, side: str, say) -> list[st
         mark.touch()
         done.append(deal_id)
     return done
+
+
+def answer_again(p: pt.Party, deal_id: str) -> None:
+    """Have the adjudicator's request for ``deal_id`` answered again, with what this party's book now holds: an answer
+    under way when this is called still leaves the next round to answer (:func:`answer_requests`)."""
+    (p.dir / "handled").mkdir(exist_ok=True)
+    (p.dir / "handled" / f"{deal_id}.adjanswer.again").touch()
 
 
 def _asks_about(request: Path, deal_id: str) -> bool:

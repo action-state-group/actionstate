@@ -265,3 +265,20 @@ def test_a_side_that_answers_again_with_other_records_is_checked_again(tmp_path)
     seller.write_text("with the statement")
     assert not adj.needs_person(d, answers)
     assert adj.needs_person({**needs, "answers": answers}, answers)  # a decision kept before digests: as before
+
+
+def test_a_request_asked_again_during_an_answer_is_answered_again(home, sent, monkeypatch):
+    # Codex on #1920: the owner accepts the claim while an answer is under way; that answer's mark must not keep the new
+    # book from being sent
+    ask(home)
+    p, said = Answering(home), []
+    real = p.run
+
+    def run(*args):  # the owner's yes lands while this answer is made, from the book as it was
+        if args[0] == "respond" and p.steps.count("respond") == 0:
+            adj.answer_again(p, DEAL)
+        return real(*args)
+    monkeypatch.setattr(p, "run", run)
+    assert answer(home, p, said) == [DEAL]
+    assert answer(home, p, said) == [DEAL] and p.steps.count("respond") == 2  # answered again with the new book
+    assert answer(home, p, said) == [] and p.steps.count("respond") == 2  # and then not again

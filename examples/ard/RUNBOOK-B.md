@@ -23,7 +23,7 @@ Paste this into each terminal you use for the steps below:
 export ARD_EVIDENCEBOOK=$HOME/ard-demo/evidencebook CAPSULECTL_DEAL=$HOME/.local/lib/capsulectl/plugins/capsulectl-deal CAPSULE_ENGINE=$HOME/ard-demo/bin/capsule-engine CAPSULECTL_ACTIONSTATE=$HOME/ard-demo/bin/capsulectl-actionstate ARD_SCENARIO=b
 ```
 
-For the video, add `ARD_NARRATE=1` to the same line. Each party then narrates each step in first person, and each seller's lines read "I offered Becket …" in place of "offered USB4 laptop dock to Becket: …".
+For the video, add `ARD_NARRATE=1` to the same line. Becket and each seller then narrate each step in first person (the adjudicator's window does not narrate), and each seller's lines read "I offered Becket …" in place of "offered USB4 laptop dock to Becket: …".
 
 **Expect:** nothing printed.
 

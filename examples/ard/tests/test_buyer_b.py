@@ -282,7 +282,21 @@ def test_a_yes_refused_over_the_7_day_limit_says_that_limit(monkeypatch):
 
     monkeypatch.setattr(buyer_b.az, "mandate_yes", lambda *a, **k: None)
     monkeypatch.setattr(limits, "sealed", lambda p: limits.Limits(per_order=10_000, weekly=10_000))
+    monkeypatch.setattr(buyer_b.az, "committed", lambda p: 2_000)  # paid in the last 7 days: 8,000 left
     with pytest.raises(buyer_b.NotCovered, match=r"^8,490 msat is more than is left of your 7-day limit: nothing was sent"):
         buyer_b._yes(type("P", (), {"tmp": lambda self, n: n})(), "t", "k", 8490)
     with pytest.raises(buyer_b.NotCovered, match=r"^12,000 msat is outside the limit you set"):
         buyer_b._yes(type("P", (), {"tmp": lambda self, n: n})(), "t", "k", 12_000)
+
+
+def test_a_seller_agreement_to_a_counter_is_confirmed_only_within_what_is_left(monkeypatch):
+    # Codex on #1920: Becket's counter went with a yes, then a payment used the 7-day limit while the owner answered
+    import buyer_b
+    import limits
+
+    monkeypatch.setattr(limits, "sealed", lambda p: limits.Limits(per_order=10_000, weekly=10_000))
+    monkeypatch.setattr(buyer_b.az, "committed", lambda p: 5_000)
+    agreed = buyer_b.Answer("agree", "deal-x", {"price_msat": 8490}, {}, mine="d" * 64)
+    monkeypatch.setattr(buyer_b, "_agree", lambda *a, **k: pytest.fail("agreed past the limit"))
+    with pytest.raises(buyer_b.NotCovered, match=r"^8,490 msat is more than is left of your 7-day limit"):
+        buyer_b.confirm(None, None, "sparrow", agreed, None)
