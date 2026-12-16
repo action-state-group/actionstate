@@ -68,6 +68,7 @@ import party as pt  # noqa: E402
 import pay  # noqa: E402
 import reset  # noqa: E402
 import screens  # noqa: E402
+import authorize as az  # noqa: E402
 import seller_b  # noqa: E402
 import stage  # noqa: E402
 import wire  # noqa: E402
@@ -233,15 +234,18 @@ def dialog_answer(title: str, text: str, yes: str, no: str = "Cancel") -> str:
     before it was shown). The form goes from the server to the window (MCP elicitation) and its answer straight back:
     the window's agent neither sees the answer before the tool returns nor has any tool that gives one. It is asked
     once: Goose ends a form after 5 minutes (:data:`FORM_LIMIT_S`) and fails the call, so it cannot be shown again.
-    Where the window cannot show a form, Maya's dialog is asked by typed reply instead (:func:`_typed_answer`)."""
+    Where the window cannot show a form, Maya's dialog is asked by typed reply instead (:func:`_typed_answer`), and so is
+    a scenario B seller owner's (evidencebook#1818: Claude Code ACP draws no form, and a counter or claim not shown
+    would read as the owner's no)."""
     job = getattr(_call, "job", None)
-    if job is not None and job.typed_window and ROLE == BUYER:
+    typed_role = ROLE == BUYER or ROLE in _B_SELLERS
+    if job is not None and job.typed_window and typed_role:
         # An earlier dialog of this same call showed no form: the next one is asked by typed reply at once. Asking the
         # form again would go to a request the call has already answered (no back-channel), and the client would be
         # handed a form it cannot draw (#562: the 7-day dialog after the per-order one).
         return _typed_answer(title, text, yes, no)
     how = _form_answer(title, text, yes, no)
-    if how == NOT_SHOWN and ROLE == BUYER and job is not None:  # ard_confirm is Maya's
+    if how == NOT_SHOWN and typed_role and job is not None:  # ard_confirm is Maya's and the scenario B sellers'
         job.typed_window = True
         return _typed_answer(title, text, yes, no)
     return how
@@ -948,6 +952,10 @@ STALE_ROUND = "That question ended before it was answered."
 #: tools are the buyer's, and Alder's and Kestrel's the sellers'.
 _CAST_ROLE = {"maya": BUYER, "alder": tuple(SELLERS)[0], "kestrel": tuple(SELLERS)[-1]}
 
+#: Scenario B's tools are the buyer's and the sellers' only when the cast is scenario B (``ARD_SCENARIO=b``).
+_B_BUYER = (BUYER,) if SCENARIO == "b" else ()
+_B_SELLERS = tuple(SELLERS) if SCENARIO == "b" else ()
+
 
 def _tool(*roles: str, description: str | None = None, plain: bool = False):
     """Register a tool for these roles. A tool returns the text it printed; a refusal is a line starting
@@ -1653,7 +1661,7 @@ _collect = threading.Lock()
 CONFIRM_WAIT_S = 6
 
 
-@_tool("maya")
+@_tool("maya", *_B_SELLERS)
 def ard_confirm() -> None:
     """Only after you showed the person a question a step asked them to answer by typing in this chat, word for word,
     and they replied: the outcome of that step. Their reply is read from this chat's own record, never from you, so
@@ -1739,9 +1747,6 @@ def ard_dispute(seller: str, deal: str = "") -> None:
 
 # -- scenario B: asking a seller for its offer, countering, agreeing (evidencebook#1818) --------------------------------
 
-#: Scenario B's tools are the buyer's and the sellers' only when the cast is scenario B (``ARD_SCENARIO=b``).
-_B_BUYER = (BUYER,) if SCENARIO == "b" else ()
-_B_SELLERS = tuple(SELLERS) if SCENARIO == "b" else ()
 #: Each seller's negotiation in this window: its thread id and the seller offer that stands now.
 _b_offers: dict[str, tuple[str, "buyer_b.Answer"]] = {}
 #: What a counter may ask for, in the words a person reads.
@@ -1768,7 +1773,7 @@ def _b_answer_lines(key: str, a: "buyer_b.Answer") -> None:
     if a.why.get("cites"):
         print(f"Under its owner's sealed terms file {a.why['cites'][:12]}.")
     if a.why.get("reason") and a.kind == "decline":
-        print(f"Why: {a.why['reason']}.")
+        print(f"Why: {seller_b.reason_words(a.why['reason'])}.")
 
 
 def _b_negotiation(key: str) -> tuple[str, "buyer_b.Answer"]:
@@ -1895,6 +1900,12 @@ def _pay_b(s, key: str) -> None:
                                         "price_msat": deal.price_msat, "offer": "", "rail": deal.rail, "me": BUYER})
         print(f"invoice {screens.msat(payment.invoice_msat)}: {payment.status}{screens.fee_note(payment.fee_msat, _real())}")
         print(f"waiting for {name}'s delivery")
+        try:  # as scenario A's payment: the delivery is taken under the lock, and said in the cast's words
+            observed = buyer.await_delivery(s.home, s.maya, deal)
+        except pt.Refused as exc:
+            print(f"{exc}.")
+            return
+    print(f"{name}'s delivery record says it shipped {flow.buyer_words(observed)}.")  # one item: never "were shipped"
 
 
 def _owner_dialog(q: dict) -> tuple[str, str]:
@@ -1916,8 +1927,45 @@ def _owner_dialog(q: dict) -> tuple[str, str]:
             "you say no, or don't answer, your shop signs a decline and your offer stands.")
 
 
-#: How many of the seller agent's activity lines this window's ard_seller_watch has shown.
+#: How many of the seller agent's activity lines this window's ard_seller_watch (or ard_seller_activity) has shown.
 _watched = 0
+#: How long one ard_seller_watch call waits for something new before it returns, and how often it looks: the recipe has
+#: the agent call it again, so the window shows each event as it happens (Sherlock2's long poll, #1819 §3), well inside
+#: Goose's tool timeout.
+WATCH_S, WATCH_EVERY_S = 50, 1.0
+
+
+#: Whether this window has asked its owner to approve the shop's offer-terms file (once per window: a no is not asked
+#: again on every watch).
+_approval_asked = False
+
+
+def _approval_dialog(t) -> tuple[str, str]:
+    """The owner's standing approval of a terms file with ``auto_agree`` (design note §3.3 step 3a (i) and (ii);
+    Steven's "yes auto", evidencebook#1818 issuecomment-7699248172): what a yes seals and does, and what a no leaves."""
+    return ("Your offer-terms file",
+            "Approve your offer-terms file as standing approval for your shop? If you say yes, your shop seals it in "
+            "its records, offers each buyer the file's terms for that buyer's record, and agrees to a buyer's counter "
+            "inside the file's auto-agree bounds without asking you, citing the file each time. If you say no, or "
+            "don't answer, your shop offers only its listing and agrees to nothing off it.")
+
+
+def _standing_approval(agent) -> None:
+    """Scenario B: before its shop serves a deal under a terms file with ``auto_agree`` (Summit's), the owner approves
+    the file in a dialog, and only their yes seals its digest in the shop's records (:func:`authorize.seal_terms`): a
+    file never sealed approves nothing. Asked once per window; nothing for a file already sealed or with no standing
+    approval."""
+    global _approval_asked
+    b = getattr(agent, "b", None)
+    if b is None or b.t.auto_agree is None or _approval_asked or az.sealed_digest(b.p, b.t):
+        return
+    _approval_asked = True
+    if dialog_answer(*_approval_dialog(b.t), "Approve", "Not now") == "yes":
+        az.seal_terms(b.p, b.t)
+        print(f"You approved your offer-terms file {b.t.digest[:12]}: your shop sealed it, and agrees inside its bounds "
+              "without asking you.")
+    else:
+        print("You did not approve your offer-terms file, so your shop offers only its listing and agrees to nothing off it.")
 
 
 def _claim_dialog(c: dict) -> tuple[str, str]:
@@ -1936,9 +1984,15 @@ def ard_seller_watch() -> None:
     """What your owner's shop did since this was last called, one line per event (the buyer found, the card read, an
     offer, a counter, an agreement), then each buyer's counter waiting for the owner's yes, one dialog each: a yes
     agrees (or counters at the terms file's bound); a no, a closed dialog or no answer declines the counter, signed, and
-    the shop's offer stands. Prints what was sent."""
+    the shop's offer stands. Waits up to 50 seconds for something new first, so call it again each time it returns.
+    Prints what was sent."""
     global _watched
     agent = seller()
+    _standing_approval(agent)
+    stop = time.monotonic() + WATCH_S
+    while (len(agent.log) <= _watched and time.monotonic() < stop
+           and not (agent.b is not None and (agent.b.claims() or agent.b.owner_questions()))):
+        time.sleep(WATCH_EVERY_S)
     lines = list(agent.log)
     for line in lines[_watched:]:
         print(line)
@@ -2033,6 +2087,7 @@ def ard_seller_activity() -> None:
     payment, their delivery, a dispute and a ruling, then each ruling entered as their records hold it now (the
     outcome, when Action State's witness stamped it, and any refund), and their own History card now."""
     sel = seller()
+    _standing_approval(sel)  # scenario B: before the shop serves a deal under its terms file
     stop = time.monotonic() + ENTRY_WAIT_S  # one bound for the entry, the checkpoint and the ruling's stamp together
     # a ruling that has already arrived is waited for until this window's agent has entered it, so a first answer after
     # a reopen does not miss one a second behind (evidencebook-skills#1127)
@@ -2044,8 +2099,11 @@ def ard_seller_activity() -> None:
         sel.party.log(f"stamp for the activity: {exc!r}")
     entered = _await_ruling_stamps(sel.party, stop)
     print("Your own profile, keys and records (this window only)")  # no shop name: the agent echoes a name it is handed (#456, u263)
-    for line in list(sel.log):
+    global _watched
+    lines = list(sel.log)
+    for line in lines:
         print("  " + line)
+    _watched = max(_watched, len(lines))  # ard_seller_watch then shows only what came after these
     ruled = set()  # the deals whose ruling lines are printed below
     shown = []  # when each ruling whose lines are printed below was entered: the lag line speaks of those only
     # the note's own commit time, not the witness's stamp of the ruling, which can come later than the entry (Codex on #474)

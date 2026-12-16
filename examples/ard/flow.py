@@ -565,7 +565,7 @@ class SellerAgent:
                     now = repr(time.time())
                     kept = self.party.receive(f)
                     sealing = first if (kept or {}).get("record") == "already kept" else now
-                    self.event(dispute_line(deal_id))
+                    self.event(dispute_line(deal_id, _dispute_row(f)))
                     self._mark(deal_id, "dispute", sealing)
 
     def _ruling_narrated(self, short: str) -> str:
@@ -680,9 +680,20 @@ def delivered_line(shipped: str, not_met: bool, deal_id: str) -> str:
     return f"shipped to the buyer: {shipped} (your delivery record says so{states}) (deal {deal_id[5:13]})"
 
 
-def dispute_line(deal_id: str) -> str:
-    return (f"dispute received: the buyer disputed the delivery of deal {deal_id[5:13]}; the adjudicator asks for your "
+def dispute_line(deal_id: str, row: str = pt.DELIVERED) -> str:
+    """The seller's line for a dispute it received, naming the disputed row (scenario B's warranty row, #1818)."""
+    what = screens.ROW_WORDS.get(row, screens.ROW_WORDS[pt.DELIVERED])
+    return (f"dispute received: the buyer disputed the {what} of deal {deal_id[5:13]}; the adjudicator asks for your "
             "books, which your shop answers in full")
+
+
+def _dispute_row(f: Path) -> str:
+    """The row a dispute file disputes (its record's ``payload.body.row``); the delivery row when it does not say."""
+    try:
+        row = json.loads(f.read_text())["record"]["payload"]["body"]["row"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return pt.DELIVERED
+    return row if isinstance(row, str) else pt.DELIVERED
 
 
 def digest_of(offer: dict) -> str:
@@ -922,7 +933,13 @@ def case_view(case: dict, names: dict[str, str]) -> Case:
 
 
 def buyer_words(observed: str) -> str:
+    """A delivery record's token in words. Scenario B's tokens carry more than a count (Sparrow's battery), so each is
+    read as its cast says it (cast.SHIPS_B); every other one as buyer.shipped reads it."""
     import buyer
+    if SCENARIO == "b":
+        for s in SELLERS.values():
+            if s.get("observed") == observed:
+                return s["shipped"]
     return buyer.shipped(observed)
 
 

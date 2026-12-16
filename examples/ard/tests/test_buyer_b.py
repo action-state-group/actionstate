@@ -105,6 +105,10 @@ def test_becket_agrees_first_then_pays_the_agreed_offer_on_the_persons_yes(world
             break
         threading.Event().wait(0.2)
     assert any("agreed too" in line for line in sellers["sparrow"].lines)
+    # the shop's own check at delivery reads the agreed terms as its owner's, not as picks it would pause on (the
+    # end-to-end run of #1818 found every scenario B delivery held)
+    check = sparrow.check(agreed.deal_id, "commit", "Used business laptop", 8490, "the buyer")
+    assert check["proceed"], check.get("card")
     deal = bb.agreed_deal("sparrow", sparrow.key_id, agreed, rails.FakeRail.SEALED, becket.name)
     asked = []
     payment = bb.pay_agreed(home, becket, deal, "Used business laptop", "Sparrow Refurb", rails.FakeRail(),
@@ -254,3 +258,18 @@ def test_the_ruling_is_narrated_only_when_it_rests_on_the_sellers_own_statement(
     monkeypatch.setenv("ARD_NARRATE", "0")
     wire.send_json(tmp_path, adj.ADJUDICATOR, "deal-0123456789abcdef", "ruling", rec)
     assert agent._ruling_narrated("01234567") == ""
+
+
+def test_a_second_counter_to_the_offer_that_still_stands_is_answered(world):
+    # the seller marked a counter handled by the offer's deal id alone, so a second counter to the same standing offer
+    # (Wednesday declined, then Thursday) was never taken (the end-to-end run of #1818)
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    summit = sellers["summit"].p
+    thread, opening = bb.ask_offer(home, becket, "summit", summit.key_id, "dock-usb4", 1500, seconds=30)
+    _, first = bb.counter(home, becket, "summit", summit.key_id, thread, opening, {"delivery_days": 1}, "c" * 64, seconds=30)
+    assert first.kind == "decline"
+    _, second = bb.counter(home, becket, "summit", summit.key_id, thread, opening, {"delivery_days": 2}, "c" * 64,
+                           seconds=30)
+    assert second.kind in ("agree", "decline") and second.deal_id != first.deal_id
+    assert sum("declined" in line or "agreed" in line for line in sellers["summit"].lines) == 2

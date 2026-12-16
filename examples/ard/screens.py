@@ -205,7 +205,8 @@ NO_REFUND = "No refund: this deal was agreed as not refundable."
 
 #: How a deal row reads to a person, by id: the one table the ruled line and the receipt share (#483). A row whose id is
 #: not here is left off the sentences that name rows rather than printed raw.
-ROW_WORDS = {pt.PAID: "payment", pt.DELIVERED: "delivery"}
+ROW_WORDS = {pt.PAID: "payment", pt.DELIVERED: "delivery",
+             "warranty_battery": "battery warranty"}  # scenario B's warranty row (seller_b.WARRANTY, evidencebook#1818)
 #: What a row reads as where a sentence must name it and :data:`ROW_WORDS` does not know its id: never the raw id (#487).
 UNKNOWN_ROW = "another part of the deal"
 

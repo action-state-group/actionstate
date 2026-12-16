@@ -64,8 +64,12 @@ KEY_ID = re.compile(r"[0-9a-f]{64}")
 def offer_signer(doc: dict) -> str | None:
     """The key an offer file says it is signed under: the ``key_id`` of its ``record`` (evidencebook
     ``xdealv1.Pair``: ``{"record": {..., "signature", "key_id"}, "agent_input": ...}``, the key ``deal receive`` has the
-    Capsule verified under). It is the full Ed25519 public key in hex."""
+    Capsule verified under). It is the full Ed25519 public key in hex. A stamped file (``deal agree --out``, scenario
+    B's acceptance: ``{"record": {"header", "payload", "record": {..., "key_id"}}, "stamp_proof"}``) carries the signed
+    record one level down."""
     record = doc.get("record")
+    if isinstance(record, dict) and isinstance(record.get("record"), dict) and "key_id" not in record:
+        record = record["record"]
     key = record.get("key_id") if isinstance(record, dict) else None
     return key if isinstance(key, str) else None
 

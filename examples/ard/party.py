@@ -480,9 +480,13 @@ class Party:
             return ""
 
     def intent(self, deal_id: str, words: str, kind: str, allowed: list[str], limit_msat: int | None,
-               who: str, refundable: bool = False, rail: str = "lightning", domain: str = "", profile_id: str = "") -> str:
-        """Seal what the person asked for this deal (``deal note --kind intent``)."""
+               who: str, refundable: bool = False, rail: str = "lightning", domain: str = "", profile_id: str = "",
+               asked: dict | None = None) -> str:
+        """Seal what the person asked for this deal (``deal note --kind intent``). ``asked`` is what they named, as the
+        check's terms carry it (``item``, ``conditions``): the check then counts those as theirs, not the agent's picks."""
         said: dict = {"verbatim": words, "allowed": allowed}
+        if asked:
+            said["asked"] = asked
         if limit_msat is not None:
             said["max_total_minor"] = limit_msat
         opening = {"type": kind, "who": _who(who, domain, profile_id),

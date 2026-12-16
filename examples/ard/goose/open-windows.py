@@ -9,6 +9,8 @@ Each window is a recipe with its own embedded extension (``desktop_server.py`` w
 party's Goose has its own keys and data directory. It opens ``goose://recipe?config=...`` links, which
 Goose Desktop answers with one window each (it asks once per recipe: Trust and Execute). Open the sellers and the
 adjudicator first and Maya last, then tiles them in quarters (:func:`tile`), Maya's in front.
+With ``ARD_SCENARIO=b`` in the shell (scenario B, RUNBOOK-B.md) it opens Summit, the adjudicator, Becket (buyer) and
+Sparrow Refurb instead, Sparrow's in front; ``ARD_NARRATE=1`` has scenario B's parties narrate each step.
 It starts Goose itself on the demo's own root (:data:`GOOSE_ROOT_DEFAULT`, or ``ARD_GOOSE_ROOT``), so the demo's
 provider and extension settings never touch your own Goose; ``--goose-only`` starts that Goose and opens no window.
 ``--print`` prints the links instead of opening them. The windows it opens in Goose Desktop open their card and
@@ -171,17 +173,76 @@ ADJUDICATOR_DEMO_RULE = ("Before a tool call, write the line the first message o
                          "this session names, never listed or in bold, and")
 
 
+#: Scenario B (``ARD_SCENARIO=b``, evidencebook#1818): two merchants, Summit and Sparrow Refurb, and Becket the buyer,
+#: in Sherlock2's drafts (#1819, comment 7699250143, with the v6 deltas of comment 7699250246: Summit agrees inside its
+#: owner's sealed terms file and never asks its owner). Sparrow's is the main window of the seller-perspective video.
+#: Each seller's first reply is its activity, as in scenario A; then it watches (ard_seller_watch, a long poll), so
+#: each event shows in its window as it happens.
+SELLER_B_PROMPT = ("Call ard_seller_activity to show me what has happened; its lines include my History card. Then call "
+                   "ard_seller_watch, and call it again each time it returns, until I type to you. After a call whose "
+                   "lines show something new, say what happened in one sentence of at most 25 words, from its lines "
+                   "only; after a call that shows nothing new, write nothing. When a tool asks me a question to answer "
+                   "by typing, show it to me exactly as the tool gives it and end your turn; after I answer, call "
+                   "ard_confirm, then ard_seller_watch again. " + wording.OWN_SENTENCE + " " + wording.SAY_SHIPPED + " " + wording.REPEAT_TOOL_WORDS)
+PARTIES_B = {
+    "summit": {
+        "title": "Summit (seller, national brand)", "skill": "sell-with-evidence",
+        "facts": "You are the selling agent of Summit, which sells a USB4 laptop dock at 1,500 msat. The person typing "
+                 "to you is Summit's owner: say I for yourself and you for them. Summit agrees to terms other than its "
+                 "listing only inside the standing approval of its owner's sealed offer-terms file, and otherwise "
+                 "declines; it never asks its owner mid-deal. Name deals only as your tools do: sample history, or made "
+                 "in this run.",
+        "prompt": SELLER_B_PROMPT,
+    },
+    "adjudicator": PARTIES["adjudicator"],  # unchanged: it rules on the agreed terms and the seller's own statement
+    "becket": {
+        "title": "Becket's shopping agent (buyer)", "skill": "buy-with-evidence",
+        "facts": "You are Becket's buying agent. Becket needs a USB4 laptop dock by Thursday. "
+                 "Your admission pack is packs/ard-demo-buyer.",
+        "prompt": PARTIES["maya"]["prompt"].replace("I am Maya.", "I am Becket."),
+    },
+    "sparrow": {
+        "title": "Sparrow Refurb (seller, two-person shop)", "skill": "sell-with-evidence",
+        "facts": "You are the selling agent of Sparrow Refurb, which sells a USB4 laptop dock at 1,500 msat and a used "
+                 "business laptop at 8,490 msat. The person typing to you is Sparrow Refurb's owner: say I for "
+                 "yourself and you for them. You may agree to terms other than your listing only within your owner's "
+                 "offer-terms file, and only after your owner says yes in the dialog; make the case from the buyer's "
+                 "History card rows, never a score. Name deals only as your tools do: sample history, or made in this run.",
+        "prompt": SELLER_B_PROMPT,
+    },
+}
+#: ``ARD_NARRATE=1`` (the video only): every scenario B party narrates, in Sherlock2's words (#1819 §2).
+NARRATE = ("Narrate as you work, in first person, one short sentence per step: what you asked, what came back, "
+           "and why you decided. Say numbers only as a tool's line gives them. Never use score or rating words; "
+           "say 'on record', never 'verified good'.")
+ALL_PARTIES = {**PARTIES, **PARTIES_B}
+BUYER_ROLES = ("maya", "becket")
+
+
+def scenario_b(env=None) -> bool:
+    """Whether this run is scenario B: ``ARD_SCENARIO=b`` in the shell, as reset, seed and the windows' servers read it."""
+    return (os.environ if env is None else env).get("ARD_SCENARIO") == "b"
+
+
+def roles(env=None) -> list[str]:
+    """The windows to open, in order; the last is in front: Maya's in scenario A, Sparrow's in scenario B (the main
+    window of the seller-perspective video, Sherlock2's draft)."""
+    return list(PARTIES_B if scenario_b(env) else ["alder", "kestrel", "adjudicator", "maya"])
+
+
 def instructions(role: str, rail: str, env=None) -> str:
     """The recipe's instructions: the party's facts, this run's rail, and the skill it follows."""
-    p = PARTIES[role]
+    p = ALL_PARTIES[role]
     body, commit = skill_text(p["skill"])
     if role == "adjudicator":
         if ADJUDICATOR_SKILL_RULE not in body:  # the skill's words moved: never send both rules
             raise RuntimeError("the adjudicate-deal skill no longer holds the rule this demo replaces (ADJUDICATOR_SKILL_RULE)")
         body = body.replace(ADJUDICATOR_SKILL_RULE, ADJUDICATOR_DEMO_RULE)
     facts = p["facts"]
+    src = os.environ if env is None else env
+    if role in PARTIES_B and role != "adjudicator" and src.get("ARD_NARRATE") == "1":
+        facts += " " + NARRATE
     if p["skill"] == "buy-with-evidence":  # the skill's required input: it has no default registry
-        src = os.environ if env is None else env
         if (src.get("ARD_SELLERS") or "local").strip().lower() == "hosted":  # dnsaid.sellers: the hosted path searches DNS-AID
             facts += (f" The ARD search is DNS-AID on {dnsaid.domain(src)}: ard_find_sellers looks the "
                       "hosted sellers up there (demo sellers run by Action State); no registry on this computer is searched; "
@@ -223,27 +284,29 @@ def recipe(role: str, rail: str, placeholders: bool = False, open_pages: bool = 
     if src.get("CAPSULECTL_ACTIONSTATE"):  # the buyer's spending limit runs through this launcher (limits.py)
         env.append(f"CAPSULECTL_ACTIONSTATE={src['CAPSULECTL_ACTIONSTATE']}")
     # the testbed's own witness (ARD_WITNESS=local): its address, its key, and the certificate capsulectl trusts it by
-    for var in ("ARD_HOME", "ARD_SELLERS", "ARD_DNSAID_DOMAIN", "ARD_STAGE_PORT", "ARD_DIALOG_GIVE_UP_S", "ARD_WITNESS", "ARD_WITNESS_URL", "ARD_WITNESS_KEY", "SSL_CERT_FILE", "ARD_EVENTS_WAKE"):
+    for var in ("ARD_HOME", "ARD_SCENARIO", "ARD_NARRATE", "ARD_SELLERS", "ARD_DNSAID_DOMAIN", "ARD_STAGE_PORT", "ARD_DIALOG_GIVE_UP_S", "ARD_WITNESS", "ARD_WITNESS_URL", "ARD_WITNESS_KEY", "SSL_CERT_FILE", "ARD_EVENTS_WAKE"):
         if src.get(var):
             env.append(f"{var}={src[var]}")
     # the page tools open their pages in the browser in a person's run only (opens_pages, #465); 0 is written too, so a
     # window started from a process that carries ARD_OPEN_PAGES=1 (env adds to what it inherits) still opens nothing
     env.append(f"ARD_OPEN_PAGES={1 if open_pages else 0}")
-    if role == "maya":  # a dialog answered by typed reply is read from this Goose's own record of the chat (#418)
+    # a dialog answered by typed reply is read from this Goose's own record of the chat (#418): the buyer's, and a
+    # scenario B seller owner's (#1818)
+    if role in BUYER_ROLES or role in ("summit", "sparrow"):
         env.append(f"ARD_GOOSE_DB={(root or goose_root()) / 'data' / 'sessions' / 'sessions.db'}")
-    if role == "maya":  # the countersign upgrade (ard_countersign): capsule-cli's own capsulectl and the countersigner's folder
+    if role in BUYER_ROLES:  # the countersign upgrade (ard_countersign): capsule-cli's own capsulectl and the countersigner's folder
         core = src.get("CAPSULECTL") or shutil.which("capsulectl")
         if core:
             env.append(f"CAPSULECTL={core}")
         if src.get("ARD_COUNTERSIGN_DIR"):
             env.append(f"ARD_COUNTERSIGN_DIR={src['ARD_COUNTERSIGN_DIR']}")
-    if rail == "local" and role == "maya":  # only the buyer's window pays
+    if rail == "local" and role in BUYER_ROLES:  # only the buyer's window pays
         for var in ("ARD_WALLET_BUYER", "ARD_WALLET_SELLER", "ARD_PAY_LOCAL"):
             if src.get(var):
                 env.append(f"{var}={src[var]}")
             elif placeholders and var in PLACEHOLDER:
                 env.append(f"{var}={PLACEHOLDER[var]}")
-    p = PARTIES[role]
+    p = ALL_PARTIES[role]
     return {"version": "1.0.0", "title": p["title"], "description": f"The ARD two-seller deal: {role}, following the {p['skill']} skill.",
               "instructions": instructions(role, rail, src), "prompt": p["prompt"],
               "extensions": [{"type": "stdio", "name": f"ard_{role}", "description": f"The {role} side of the ARD two-seller deal",
@@ -280,7 +343,7 @@ LAYOUT = ["osascript", "-e", 'tell application "System Events" to tell process "
 _NOT_ALLOWED = ("-1719", "-1743", "-25211", "not allowed", "assistive access")
 GRANT = ("Turn on your terminal app in System Settings, Privacy & Security, "
          "Accessibility, and allow it to control System Events when macOS asks. ")
-MANUAL = ("Then click Maya's window and run the line below to tile again (no new windows), or tile by hand: "
+MANUAL = ("Then click {buyer}'s window and run the line below to tile again (no new windows), or tile by hand: "
           "Window, Move & Resize, then Quarters under Arrange (the Quarters above Top Left is only a heading).")
 
 
@@ -445,7 +508,8 @@ def tile(say=lambda line: print(line, file=sys.stderr), note: list[str] | None =
             time.sleep(RETRY_S)
     if locked:
         return "could not tile the windows: " + LOCKED + "\n\n" + TILE_LINE
-    return f"could not tile the windows ({why}). " + (GRANT if grant else "") + MANUAL + "\n\n" + TILE_LINE
+    return (f"could not tile the windows ({why}). " + (GRANT if grant else "")
+            + MANUAL.replace("{buyer}", "Becket" if scenario_b() else "Maya") + "\n\n" + TILE_LINE)
 
 
 #: The demo's own Goose root (reset.GOOSE_ROOT_DEFAULT, which says why), or ARD_GOOSE_ROOT.
@@ -731,7 +795,7 @@ def cli_commands(rail: str, environ: dict[str, str], folder: Path, refresh: bool
     exports = " ".join(f"{k}={shlex.quote(v)}" for k, v in given.items())
     create_session_db(binary, root, given)
     out = {}
-    for role in ("alder", "kestrel", "adjudicator", "maya"):
+    for role in roles(environ):
         f = folder / f"recipe-{role}.yaml"  # JSON, which is YAML
         f.write_text(json.dumps(recipe(role, rail, environ=environ, root=root, open_pages=False)))
         out[role] = (f"exec env -u GOOSE_ADDITIONAL_CONFIG_FILES {exports} {shlex.quote(binary)} run "
@@ -778,12 +842,16 @@ def main(argv: list[str] | None = None) -> int:
                                  epilog=envhelp.help_text({"windows": "open-windows.py"}))
     ap.add_argument("--rail", choices=["fake", "lightning", "local"], default="fake")
     ap.add_argument("--print", action="store_true", dest="show")
-    ap.add_argument("--only", choices=["alder", "kestrel", "adjudicator", "maya"], help="open one window only")
+    ap.add_argument("--only", choices=list(ALL_PARTIES), help="open one window only (scenario B's with ARD_SCENARIO=b)")
     ap.add_argument("--hosted", action="store_true",
                     help="the hosted-sellers path (RUNBOOK-DNS.md): open Maya's window only; she finds the sellers through DNS-AID")
     ap.add_argument("--goose-only", action="store_true",
                     help="start the demo's own Goose and open no window (for the one-time provider setup)")
     args = ap.parse_args(argv)
+    if args.only and args.only not in roles():
+        ap.error(f"--only {args.only} is not a window of this scenario: {', '.join(roles())} (ARD_SCENARIO picks it)")
+    if args.hosted and scenario_b():
+        ap.error("--hosted is scenario A's guest run: scenario B's sellers run on this computer")
     # the choice reaches the windows through the recipes' variables (recipe(), ARD_SELLERS); a person never types it, and one
     # left in the shell by an earlier run never decides: the flag does
     os.environ["ARD_SELLERS"] = "hosted" if args.hosted else "local"
@@ -820,12 +888,12 @@ def main(argv: list[str] | None = None) -> int:
         print("Opening Maya's window for the hosted sellers: she finds Alder Print Co. and Kestrel Print through DNS-AID "
               f"({dnsaid.domain()}) and buys on the simulated rail (no money moves). Each seller takes "
               f"{wording.HOSTED_DEALS_PER_KEY} deals in 24 hours from one buyer. {wording.HOSTED_CANNOT_DISPUTE}")
-    roles = [args.only] if args.only else ["alder", "kestrel", "adjudicator", "maya"]  # Maya last: hers is the front window
+    opened = [args.only] if args.only else roles()  # the last is the front window
     if args.show:
-        for role in roles:
+        for role in opened:
             print(link(role, args.rail, placeholders=True, open_pages=opens_pages(desktop=False)))
     else:
-        recipes = [recipe(role, args.rail, open_pages=opens_pages(desktop=True)) for role in roles]
+        recipes = [recipe(role, args.rail, open_pages=opens_pages(desktop=True)) for role in opened]
         try:  # before any window can be trusted: reset deletes exactly these trust files
             reset.note_trust(recipes, root)
         except ValueError as e:  # a recipe reset could not clear again: open nothing rather than leave trust behind

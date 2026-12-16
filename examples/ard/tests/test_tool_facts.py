@@ -328,3 +328,24 @@ def test_a_dispute_an_earlier_try_kept_keeps_that_tries_time(tmp_path, monkeypat
         clock[0] = at
         agent._disputes()
     assert float((agent.party.dir / "handled" / f"{KESTREL.deal_id}.dispute").read_text()) == 5_000.0
+
+
+def test_a_sellers_dispute_line_names_the_row_disputed(tmp_path):
+    # scenario B's warranty claim is a dispute on the battery warranty row, never "the delivery" (#1818 end-to-end run)
+    f = tmp_path / "d.json"
+    f.write_text(json.dumps({"record": {"payload": {"body": {"row": "warranty_battery"}}}}))
+    assert flow._dispute_row(f) == "warranty_battery"
+    assert "disputed the battery warranty of deal 01234567;" in flow.dispute_line("deal-0123456789abcdef", "warranty_battery")
+    assert "disputed the delivery of deal 01234567;" in flow.dispute_line("deal-0123456789abcdef")
+    f.write_text("{}")
+    assert flow._dispute_row(f) == flow.pt.DELIVERED  # a file that does not say: the delivery row, as before
+    assert screens.ROW_WORDS["warranty_battery"] == "battery warranty"
+
+
+def test_scenario_b_reads_a_delivery_token_as_its_cast_says_it(monkeypatch):
+    monkeypatch.setattr(flow, "SCENARIO", "b")
+    monkeypatch.setattr(flow, "SELLERS", {"sparrow": {"observed": "delivered:laptop_1_of_1_battery_91",
+                                                      "shipped": "1 used laptop, battery at 91%"}})
+    assert flow.buyer_words("delivered:laptop_1_of_1_battery_91") == "1 used laptop, battery at 91%"
+    monkeypatch.setattr(flow, "SCENARIO", "a")
+    assert flow.buyer_words("partial:badges_150_of_200") == "150 of 200 badges"  # scenario A unchanged

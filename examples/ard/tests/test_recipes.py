@@ -260,3 +260,65 @@ def test_the_adjudicator_copies_the_independence_line_and_both_agents_say_shippe
     assert f'the line that begins "{start}", once' in adj
     for role in ("adjudicator", "alder", "kestrel"):
         assert wording.SAY_SHIPPED in _recipe(ow.link(role, "fake"))["prompt"], role
+
+
+# -- scenario B (evidencebook#1818): Summit, the adjudicator, Becket and Sparrow Refurb, Sherlock2's drafts (#1819) --
+
+@pytest.fixture
+def b(monkeypatch):
+    monkeypatch.setenv("ARD_SCENARIO", "b")
+
+
+def test_scenario_b_opens_its_own_four_windows_sparrows_in_front(b, monkeypatch):
+    assert ow.roles() == ["summit", "adjudicator", "becket", "sparrow"]
+    monkeypatch.delenv("ARD_SCENARIO")
+    assert ow.roles() == ["alder", "kestrel", "adjudicator", "maya"]  # scenario A unchanged
+
+
+def test_scenario_b_recipes_carry_the_scenario_and_their_skills(b):
+    for role, skill in (("summit", "sell-with-evidence"), ("sparrow", "sell-with-evidence"),
+                        ("becket", "buy-with-evidence"), ("adjudicator", "adjudicate-deal")):
+        r = _recipe(ow.link(role, "fake"))
+        args = r["extensions"][0]["args"]
+        assert f"ARD_ROLE={role}" in args and "ARD_SCENARIO=b" in args, args
+        assert f"Follow the {skill} skill below" in r["instructions"]
+        if role != "adjudicator":  # the adjudicator's body swaps one rule for the window's (ADJUDICATOR_DEMO_RULE)
+            assert _skill_body(skill) in r["instructions"]
+    becket = _recipe(ow.link("becket", "fake"))
+    assert any(a.startswith("ARD_GOOSE_DB=") for a in becket["extensions"][0]["args"])  # typed answers, as Maya's
+    assert "I am Becket." in becket["prompt"] and "Do not search until I ask" in becket["prompt"]
+    assert "ard_show_limit" in becket["prompt"]
+
+
+def test_scenario_b_sellers_watch_and_narrate_only_when_asked(b, monkeypatch):
+    for role in ("summit", "sparrow"):
+        r = _recipe(ow.link(role, "fake"))
+        assert "ard_seller_activity" in r["prompt"] and "ard_seller_watch" in r["prompt"]
+        assert "each of at most 25 words" not in r["prompt"] and "at most 25 words" in r["prompt"]
+        assert ow.NARRATE not in r["instructions"]
+        assert "demo" not in " ".join([r["title"], r["description"], r["prompt"]]).lower()
+    assert "after your owner says yes in the dialog" in _recipe(ow.link("sparrow", "fake"))["instructions"]
+    assert "never asks its owner mid-deal" in _recipe(ow.link("summit", "fake"))["instructions"]
+    monkeypatch.setenv("ARD_NARRATE", "1")
+    for role in ("summit", "sparrow", "becket"):
+        r = _recipe(ow.link(role, "fake"))
+        assert ow.NARRATE in r["instructions"] and "ARD_NARRATE=1" in r["extensions"][0]["args"]
+    assert ow.NARRATE not in _recipe(ow.link("adjudicator", "fake"))["instructions"]
+
+
+def test_only_opens_a_window_of_the_scenario_the_shell_names(b, capsys):
+    with pytest.raises(SystemExit):
+        ow.main(["--print", "--only", "maya"])
+    assert "not a window of this scenario" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        ow.main(["--print", "--hosted"])
+
+
+def test_scenario_b_sellers_take_a_typed_answer_where_no_form_is_drawn(b):
+    # Claude Code ACP draws no form: the owner's counter, claim and terms-file questions are asked by typed reply,
+    # which is read from the window's own Goose record (#1818)
+    for role in ("summit", "sparrow"):
+        r = _recipe(ow.link(role, "fake"))
+        assert any(a.startswith("ARD_GOOSE_DB=") for a in r["extensions"][0]["args"])
+        assert "call ard_confirm, then ard_seller_watch again" in r["prompt"]
+    assert not any(a.startswith("ARD_GOOSE_DB=") for a in _recipe(ow.link("adjudicator", "fake"))["extensions"][0]["args"])

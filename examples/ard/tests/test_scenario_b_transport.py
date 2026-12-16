@@ -76,3 +76,35 @@ def test_a_deal_the_seller_bound_is_not_rebound_to_another_buyer(tmp_path, signe
         signed.bind(COUNTER, B, "becket")
     with pytest.raises(Refused, match="another key or buyer name"):
         signed.bind(COUNTER, A, "someone-else")
+
+
+def test_an_acceptance_is_bound_by_the_key_its_stamped_record_carries(tmp_path, signed):
+    # `deal agree --out` writes {"record": {"header", "payload", "record": {..., "key_id"}}, "stamp_proof"}: the signer
+    # is one level down (the end-to-end run of #1818 found every acceptance refused over MCP)
+    stamped = lambda key_id: {"record": {"header": {}, "payload": {}, "record": {"key_id": key_id}}, "stamp_proof": {}}
+    assert seller_mcp.offer_signer(stamped(A)) == A and seller_mcp.offer_signer(_file(B)) == B
+    a, b = _link(tmp_path, signed, KEY_A), _link(tmp_path, signed, KEY_B, me="intruder")
+    a.put("summit", THREAD, "ask", _ask(A))
+    signed.bind(OFFER, A, "becket")
+    assert a.put("summit", OFFER, "accept", json.dumps({"file": stamped(A), "mandate": None}).encode())
+    with pytest.raises(Refused):
+        b.put("summit", OFFER, "accept", json.dumps({"file": stamped(B), "mandate": None}).encode())
+
+
+def test_a_held_answer_the_seller_replaces_is_fetched_again(tmp_path, signed, monkeypatch):
+    # the owner's answer replaces the held one under the same deal id: answer_to brings the inbox up to date (#1818)
+    import buyer_b as bb
+
+    a = _link(tmp_path, signed, KEY_A)
+    a.put("summit", THREAD, "ask", _ask(A))
+    signed.bind(COUNTER, A, "becket")
+    src = tmp_path / "answer.json"
+    src.write_text(json.dumps({"kind": "held", "deal_id": COUNTER, "terms": {}}))
+    wire.hand_to_buyer(tmp_path, "summit", "becket", COUNTER, "answer", src)
+    monkeypatch.setitem(link.links, "becket", a)
+    me = type("P", (), {"name": "becket"})()
+    assert bb.answer_to(tmp_path, me, "summit", COUNTER, seconds=1).kind == "held"
+    src.write_text(json.dumps({"kind": "offer", "deal_id": "deal-" + "66" * 8, "terms": {"price_msat": 8490}}))
+    wire.hand_to_buyer(tmp_path, "summit", "becket", COUNTER, "answer", src)
+    got = bb.answer_to(tmp_path, me, "summit", COUNTER, "m" * 64, seconds=5)
+    assert got.kind == "offer" and got.terms == {"price_msat": 8490} and got.mine == "m" * 64

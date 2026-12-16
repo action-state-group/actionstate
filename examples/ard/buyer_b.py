@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
@@ -125,8 +126,14 @@ def counter(home: Path, p: pt.Party, seller: str, seller_key: str, thread: str, 
 
 def answer_to(home: Path, p: pt.Party, seller: str, under: str, mine: str = "", seconds: float = WAIT_S) -> Answer:
     """The seller's answer to a counter it held for its owner (``mine``: that counter's digest), read again until it
-    comes."""
-    a = _read(home, p, seller, under, seconds)
+    comes: the held answer is replaced under the same deal id, so the inbox is brought up to date each time."""
+    stop = time.monotonic() + seconds
+    while True:
+        link.refresh(p.name, (seller,))
+        a = _read(home, p, seller, under, max(0.0, stop - time.monotonic()))
+        if a.kind != "held" or time.monotonic() >= stop:
+            break
+        time.sleep(0.5)
     a.mine = mine
     return a
 

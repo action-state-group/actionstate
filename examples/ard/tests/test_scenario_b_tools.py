@@ -74,6 +74,7 @@ def test_the_owners_no_declines_and_nothing_else_waits(becket, monkeypatch):
     monkeypatch.setattr(ds, "seller", lambda: type("Agent", (), {"b": sellers["sparrow"], "log": ["found becket"]})())
     monkeypatch.setattr(ds, "dialog_answer", lambda *a: ds.NO_ANSWER)
     assert "declined the counter, signed; your offer stands" in ds.ard_seller_watch()
+    monkeypatch.setattr(ds, "WATCH_S", 0.2)
     again = ds.ard_seller_watch()  # the cursor: an activity line is shown once
     assert "No counter is waiting for your yes." in again and "found becket" not in again
     assert "declined your counter, signed" in ds.ard_counter_answer("Sparrow")
@@ -111,3 +112,64 @@ def test_the_owners_counter_dialog_says_sherlock2s_words(counter):
                     "and your offer stands.")
     assert ds._owner_dialog({**q, "card": "bought 7, disputes lost 0"})[1].count(
         "becket's History card shows: bought 7, disputes lost 0.") == 1
+
+
+def test_the_watch_waits_for_the_next_event_and_shows_it_once(monkeypatch):
+    # Sherlock2's long poll (#1819 §3): a call returns when a new line comes, not before, and at most WATCH_S later
+    import threading
+    import time as _time
+
+    log = ["published"]
+    monkeypatch.setattr(ds, "seller", lambda: type("Agent", (), {"b": None, "log": log})())
+    monkeypatch.setattr(ds, "_watched", 1)  # the window's first reply (ard_seller_activity) showed "published"
+    monkeypatch.setattr(ds, "WATCH_EVERY_S", 0.05)
+    threading.Timer(0.3, lambda: log.append("becket found my listing and asked for my offer.")).start()
+    t0 = _time.monotonic()
+    out = ds.ard_seller_watch()
+    assert _time.monotonic() - t0 >= 0.25 and "becket found my listing" in out and "published" not in out
+    monkeypatch.setattr(ds, "WATCH_S", 0.2)
+    t0 = _time.monotonic()
+    out = ds.ard_seller_watch()
+    assert _time.monotonic() - t0 < 2 and "becket found" not in out and "No counter is waiting for your yes." in out
+
+
+def test_summits_owner_approves_its_terms_file_once_and_only_a_yes_seals_it(world, monkeypatch):  # noqa: F811
+    # design note §3.3 step 3a: a file with auto_agree approves nothing until its owner's yes seals its digest; the
+    # end-to-end run of #1818 found no step that asked, so Summit never offered per-buyer terms or agreed on its own
+    import authorize as az
+
+    home, p, sellers = world
+    summit, sparrow = sellers["summit"], sellers["sparrow"]
+    monkeypatch.setattr(ds, "_approval_asked", False)
+    asked = []
+    monkeypatch.setattr(ds, "dialog_answer", lambda title, text, yes, no: asked.append((title, text, yes)) or ds.NO)
+    sealed_before = az.sealed_digest(summit.p, summit.t)  # the world fixture seals it: start from a fresh party
+    fresh = type("Agent", (), {"b": type("B", (), {"p": sparrow.p, "t": summit.t})(), "log": []})()
+    assert az.sealed_digest(sparrow.p, summit.t) is None and sealed_before == summit.t.digest
+    ds._standing_approval(fresh)
+    assert asked and asked[0][0] == "Your offer-terms file" and asked[0][2] == "Approve"
+    assert az.sealed_digest(sparrow.p, summit.t) is None  # a no seals nothing
+    ds._standing_approval(fresh)
+    assert len(asked) == 1  # asked once per window
+    monkeypatch.setattr(ds, "_approval_asked", False)
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a: "yes")
+    ds._standing_approval(fresh)
+    assert az.sealed_digest(sparrow.p, summit.t) == summit.t.digest
+    no_auto = type("Agent", (), {"b": type("B", (), {"p": sparrow.p, "t": sparrow.t})(), "log": []})()
+    monkeypatch.setattr(ds, "_approval_asked", False)
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a: pytest.fail("a file with no auto_agree asks nothing"))
+    ds._standing_approval(no_auto)
+
+
+def test_a_seller_owners_question_falls_back_to_a_typed_reply(monkeypatch):
+    # a seller's dialog that no form shows is asked by typed reply in scenario B, never read as the owner's no (#1818)
+    monkeypatch.setattr(ds, "ROLE", "sparrow")
+    monkeypatch.setattr(ds, "_B_SELLERS", ("summit", "sparrow"))
+    job = type("J", (), {"typed_window": False})()
+    monkeypatch.setattr(ds._call, "job", job, raising=False)
+    monkeypatch.setattr(ds, "_form_answer", lambda *a: ds.NOT_SHOWN)
+    monkeypatch.setattr(ds, "_typed_answer", lambda *a: "yes")
+    assert ds.dialog_answer("Becket's counter", "…", "Yes", "No") == "yes" and job.typed_window
+    monkeypatch.setattr(ds, "_B_SELLERS", ())  # scenario A's sellers have no owner question: not shown stays not shown
+    job.typed_window = False
+    assert ds.dialog_answer("t", "…", "Yes", "No") == ds.NOT_SHOWN

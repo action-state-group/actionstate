@@ -26,6 +26,7 @@ for the amount, and either under the file's standing approval (sealed digest, ci
 (:meth:`SellerB.owner_answer`). Without either, the seller declines the counter and its offer stands."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from dataclasses import asdict, dataclass, field
@@ -218,7 +219,10 @@ class SellerB:
             if kind == AGREE and not self.keeps_agreements:
                 continue
             for deal_id, f in wire.pending(self.home, self.p.name, kind):
-                if self._done(f"{deal_id}.{kind}"):
+                # by its content too: a second counter to the offer that still stands has that offer's file name
+                # (the buyer counters again after a decline, within max_rounds)
+                mark = f"{deal_id}.{kind}.{hashlib.sha256(f.read_bytes()).hexdigest()[:16]}"
+                if self._done(mark):
                     continue
                 try:
                     take(deal_id, json.loads(f.read_text()))
@@ -227,7 +231,7 @@ class SellerB:
                     # holds up the files after it (as flow.SellerAgent._guard)
                     self.p.log(f"a {kind} for {deal_id} was not taken: {exc!r}")
                     self.say(f"the buyer's {kind} for {deal_id[5:13]} could not be taken")
-                self._mark(f"{deal_id}.{kind}")
+                self._mark(mark)
 
     # -- reading the buyer ---------------------------------------------------------------------------------
 
@@ -310,18 +314,19 @@ class SellerB:
         extra = ot.per_buyer_terms(self.t, record, sealed, mandate) if not ot.per_buyer_needs_owner(self.t) else None
         terms = {**base, **(extra or {})}
         o = self._offer(th, terms)
+        who = cast.label(th.buyer)
         why = {"rows": self.rows_line(th)}
         if extra is not None:
             why |= {"cites": self.t.digest, "per_buyer": record.kind}
         self._answer(th, thread, {"kind": "offer", "file": o["file"], "deal_id": o["deal_id"], "terms": terms, "why": why})
         self._save(th)
-        who, rows = cast.label(th.buyer), self.card_rows(th)
+        rows = self.card_rows(th)
         if NARRATE:
             self.say(f"{who} found my listing and asked for my offer.")
             self.say(f"I read {who}'s History card: {rows}." if rows else
                      f"I have no History card from {who} that I could check, so I treat {who} as having no record.")
-        self.tell_as(f"offered {th.product} to {th.buyer}: {terms}" + (f", per-buyer terms ({record.kind}) under the "
-                                                                       f"sealed terms file" if extra else ", the listing"),
+        self.tell_as(f"offered {catalog()[self.p.name][th.product]['title']} to {who}: {terms_words(terms)}"
+                     + (" (per-buyer terms under the sealed terms file)" if extra else " (the listing)"),
                      f"I offered {who} {terms_words(terms)}.")
 
     # -- a counter -----------------------------------------------------------------------------------------
@@ -358,7 +363,7 @@ class SellerB:
             wire.write_atomic(self.dir / "owner" / f"{deal_id}.json", json.dumps(q).encode())
             self._answer(th, deal_id, {"kind": "held", "deal_id": deal_id, "terms": d.terms,
                                        "why": {"reason": "the seller is asking its owner"}})
-            self.tell_as(f"asked the owner about {th.buyer}'s counter: {d.terms}", f"{asked_words} I asked my owner.")
+            self.tell_as(f"asked you about {who}'s counter: {terms_words(asked)}", f"{asked_words} I asked my owner.")
         else:
             self._decline(th, deal_id, digest, d.reason,
                           narrated=f"{asked_words} I declined because {reason_words(d.reason)}; my offer stands.")
@@ -371,19 +376,25 @@ class SellerB:
         self._answer(th, deal_id, {"kind": "decline", "file": json.loads(Path(out).read_text()), "deal_id": deal_id,
                                    "stands": {"deal_id": th.standing, "digest": stands["digest"], "terms": stands["terms"]},
                                    "why": {"reason": reason}})
-        self.tell_as(f"declined {th.buyer}'s counter ({reason}); the offer at {stands['terms']} stands",
+        self.tell_as(f"declined {cast.label(th.buyer)}'s counter ({reason_words(reason)}); the offer stands: "
+                     f"{terms_words(stands['terms'])}",
                      narrated or f"I declined because {reason_words(reason)}; my offer stands.")
 
     def _agree(self, th: Thread, deal_id: str, digest: str, terms: dict[str, int], under: str, why: dict,
                narrated: str = "") -> None:
         self.p.admit(deal_id, flow.seller_decision(terms["price_msat"]))
-        self.p.intent(deal_id, f"sell {th.product} on the agreed terms", "service", ["commit"], None, "the buyer")
+        # the agreed terms are the owner's (its terms file's standing approval, or its yes), so the shop's own check
+        # at delivery reads them as asked, not as the agent's picks it would pause on
+        item = catalog()[self.p.name][th.product]["title"]
+        self.p.intent(deal_id, f"sell {item} on the agreed terms: {terms_words(terms)}", "service", ["commit"], None,
+                      "the buyer", asked={"item": item, "conditions": {k: str(v) for k, v in terms.items()
+                                                                       if k != "price_msat"}})
         done = self.p.agree(digest)
         th.agreed, th.agreed_terms = deal_id, dict(terms)
         self._answer(th, under, {"kind": "agree", "file": json.loads(Path(done["file"]).read_text()), "deal_id": deal_id,
                                  "terms": terms, "why": why})
-        self.tell_as(f"agreed with {th.buyer}: {terms}" + (f", citing the sealed terms file {why['cites'][:12]}"
-                                                            if why.get("cites") else ""),
+        self.tell_as(f"agreed with {cast.label(th.buyer)}: {terms_words(terms)}"
+                     + (f", citing the sealed terms file {why['cites'][:12]}" if why.get("cites") else ""),
                      narrated or f"I agreed to {terms_words(terms)}.")
 
     def _confirmed(self, deal_id: str, doc: dict) -> None:
@@ -392,7 +403,7 @@ class SellerB:
         if th is None or th.agreed != deal_id:
             raise pt.Refused("an agreement to a deal this seller did not agree")
         self.p.receive(self._bundle(doc, "buyer-agree.json"))
-        self.say(f"{th.buyer} agreed too: the deal is agreed by both")
+        self.say(f"{cast.label(th.buyer)} agreed too: the deal is agreed by both")
 
     # -- the owner -----------------------------------------------------------------------------------------
 
@@ -416,7 +427,7 @@ class SellerB:
             o = self._offer(th, q["terms"], counter_to=q["digest"])
             self._answer(th, counter, {"kind": "offer", "file": o["file"], "deal_id": o["deal_id"], "terms": q["terms"],
                                        "why": why})
-            self.tell_as(f"countered {th.buyer} with the owner's yes: {q['terms']}",
+            self.tell_as(f"countered {cast.label(th.buyer)} with your yes: {terms_words(q['terms'])}",
                          f"My owner said yes, so I sent {cast.label(th.buyer)} a signed counter: {terms_words(q['terms'])}.")
         else:
             self._agree(th, counter, q["digest"], q["terms"], under=counter, why=why,
@@ -439,7 +450,7 @@ class SellerB:
              "floor_pct": int(terms["battery_min_pct"]), "days": int(terms["warranty_days"]),
              "shipped_pct": int(shipped.group(1)) if shipped else None}
         wire.write_atomic(self.dir / "claims" / f"{deal_id}.json", json.dumps(q).encode())
-        self.tell_as(f"{th.buyer} claims the warranty on deal {deal_id[5:13]}: the battery reads {q['reads_pct']}% now; "
+        self.tell_as(f"{cast.label(th.buyer)} claims the warranty on deal {deal_id[5:13]}: the battery reads {q['reads_pct']}% now; "
                      "your owner is asked",
                      f"{cast.label(th.buyer)} says the battery now reads {q['reads_pct']}% and claims the warranty. I "
                      "asked my owner.")
