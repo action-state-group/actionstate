@@ -3,12 +3,12 @@ module github.com/action-state-group/evidencebook/capsulectl
 go 1.27.0
 
 require (
-	github.com/action-state-group/agent-action-capsule/go v0.28.0
+	github.com/action-state-group/agent-action-capsule/go v0.30.0
 	github.com/action-state-group/capsule-cli v0.1.15
 	github.com/action-state-group/capsule-emit/go v0.7.1-0.20261211140545-a5112f014c33
 	github.com/action-state-group/capsule-engine/go v0.9.1-0.20261213074512-0d2596332441
 	github.com/action-state-group/capsule-viewer/go v0.41.0
-	github.com/action-state-group/checkpointed-local-log/go v0.6.0
+	github.com/action-state-group/checkpointed-local-log/go v0.8.0
 	github.com/action-state-group/evidencebook v0.27.0
 	github.com/action-state-group/evidencebook/report v0.9.1-0.20261215061555-bd7d8042f56d
 	github.com/emersion/go-msgauth v0.7.0
