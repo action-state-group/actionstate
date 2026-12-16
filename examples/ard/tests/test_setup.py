@@ -10,6 +10,7 @@ import io
 import json
 import os
 import re
+import shlex
 import shutil
 import stat
 import subprocess
@@ -250,7 +251,8 @@ def _config(provider: str | None, on: bool) -> str:
     lines = ["extensions:"]
     for name in EXTENSIONS:
         lines += [f"  {name}:", f"    enabled: {'true' if on else 'false'}", "    type: builtin"]
-    lines += ["scheduler:", "  enabled: true"]
+    # the scheduler sits among the extensions, as in Goose's own file, so the tests see set-up leave it on (#1898 F2)
+    lines += ["  scheduler:", "    enabled: true"]
     if provider:
         lines.append(f"active_provider: {provider}")
     return "\n".join(lines) + "\n"
@@ -782,7 +784,7 @@ def test_extensions_still_on_are_turned_off_once(mac):
     import yaml
     doc = yaml.safe_load(mac.goose_config.read_text())
     assert all(doc["extensions"][e]["enabled"] is False for e in EXTENSIONS)
-    assert doc["scheduler"] == {"enabled": True}
+    assert doc["extensions"]["scheduler"]["enabled"] is True
     assert doc["active_provider"] == "openai" and doc["GOOSE_MODEL"] == "gpt-5"
     after = mac.goose_config.read_bytes()
     run = mac.run()
@@ -1511,7 +1513,8 @@ def test_a_checkout_just_downloaded_is_not_said_to_be_already_at_its_commit(tmp_
     at_commit = text[text.index("at_commit() {"):]
     at_commit = at_commit[:at_commit.index("\n}\n") + 3]
     script = ('set -eu\nsay() { echo "$*"; }\nalready() { echo "  $*"; }\nstop() { echo "$*" >&2; exit 1; }\nrun() { "$@"; }\n'
-              f'DEMO={tmp_path / "examples"}\nORG={tmp_path}\n{at_commit}\nat_commit origin "$1"\n')
+              f'DEMO={shlex.quote(str(tmp_path / "examples"))}\nORG={shlex.quote(str(tmp_path))}\n{at_commit}\n'
+              'at_commit origin "$1"\n')
     first = subprocess.run(["bash", "-c", script, "bash", tip], env=env, capture_output=True, text=True)
     assert first.returncode == 0, first.stderr
     assert "Downloading origin" in first.stdout and "already at" not in first.stdout, first.stdout
