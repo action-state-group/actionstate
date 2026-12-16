@@ -10,6 +10,7 @@ read as :func:`.check.decode` reads it. A refusal raises
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -524,7 +525,7 @@ def build_status(books: Any) -> dict:
     # As Go reads them: rows null are none, and a role no book holds reads as an empty book.
     kinds = {r["id"]: r.get("kind") or "" for r in b.offer.body["terms_rows"]["rows"] or []}
     returns = _returns_of(sbooks.get(book_of_role.get(ROLE_BUYER), []),
-                          sbooks.get(book_of_role.get(ROLE_SELLER), []))
+                          sbooks.get(book_of_role.get(ROLE_SELLER), []), own_role)
 
     def time_of(ref: tuple[str, int]) -> Any:
         book, i = ref
@@ -589,45 +590,92 @@ _RETURN_ACTS = {"return_used": (True, "used"), "return_unused": (True, "unused")
                 "return_received_used": (False, "used"), "return_received_unused": (False, "unused")}
 
 
-def _returns_of(buyer: list[TimedRecord], seller: list[TimedRecord]) -> list[dict]:
+def _returns_of(buyer: list[TimedRecord], seller: list[TimedRecord], role: str) -> list[dict]:
     """A deal's returns (PROFILE "A return"; Go ``returnsOf``): the buyer's
     returns from the buyer's book and the seller's receipts from the seller's,
-    each in book order. A record pairs with the one its ``answers`` names by
-    record id when that one is the other side's return or receipt and carries
-    no ``answers`` itself; when two records name the same one, the first in
-    their book's order pairs. A record that answers is never claimed by a
-    record naming it, and records never pair by position. The buyer's records
-    come first, each with its partner, then the seller's records that have
-    none."""
-    def read(book: list[TimedRecord], buyers: bool) -> list[dict]:
+    each in book order, paired and ordered by ``_pair_returns`` for the holder
+    of ``role``. Each side carries book-local places only, since a status
+    opening carries no record id: ``index``, its place in its own book;
+    ``answers``, the place in the other side's book of the return or receipt
+    its ``answers`` names; and ``answers_other``, set when it names a record
+    that is none of them."""
+    def read(book: list[TimedRecord], buyers: bool) -> list[tuple[dict, str, str]]:
         out = []
-        for r in book:
+        for index, r in enumerate(book):
             act = r.record.body.get("act") if r.record.record_type == TYPE_PERFORM else None
             if act not in _RETURN_ACTS or _RETURN_ACTS[act][0] is not buyers:
                 continue
-            out.append({"side": {"condition": _RETURN_ACTS[act][1], "time": r.time}, "id": r.record_id,
-                        "answers": r.record.body.get("answers") or "", "partner": None})
+            out.append(({"condition": _RETURN_ACTS[act][1], "time": r.time, "index": index}, r.record_id,
+                        r.record.body.get("answers") or ""))
         return out
 
-    def pair(src: list[dict], dst: list[dict]) -> None:
-        for i, x in enumerate(src):
-            if not x["answers"]:
-                continue
-            for j, y in enumerate(dst):
-                if y["id"] == x["answers"] and not y["answers"] and y["partner"] is None:
-                    x["partner"], y["partner"] = j, i
-                    break
+    # Each answers is resolved to the named record's place in the other side's book here, while
+    # the record ids are at hand; none is kept.
+    def resolve(src: list[tuple[dict, str, str]], dst: list[tuple[dict, str, str]]) -> list[dict]:
+        place = {rid: side["index"] for side, rid, _ in dst}
+        out = []
+        for side, _, answers in src:
+            side = dict(side)
+            if answers:
+                if answers in place:
+                    side["answers"] = place[answers]
+                else:
+                    side["answers_other"] = True
+            out.append(side)
+        return out
 
     returns, receipts = read(buyer, True), read(seller, False)
-    pair(returns, receipts)
-    pair(receipts, returns)
+    return _pair_returns(resolve(returns, receipts), resolve(receipts, returns), role)
+
+
+def returns_as_of(returns: list[dict], role: str, held: Callable[[Any], bool]) -> list[dict]:
+    """A status value's returns as of a reader's time (Go ``ReturnsAsOf``,
+    standard-history §15.2): the records ``held`` says exist (called with
+    each record's status time), paired again by ``_pair_returns``, so a
+    record that does not yet exist is in no pair and a record it kept from
+    pairing pairs in its place. ``role`` is the status value's (the holder's)
+    role."""
+    buyer = sorted((r["buyer"] for r in returns if "buyer" in r and held(r["buyer"]["time"])), key=lambda s: s["index"])
+    seller = sorted((r["seller"] for r in returns if "seller" in r and held(r["seller"]["time"])),
+                    key=lambda s: s["index"])
+    return _pair_returns(buyer, seller, role)
+
+
+def _pair_returns(returns: list[dict], receipts: list[dict], role: str) -> list[dict]:
+    """The buyer's returns and the seller's receipts, each in its book's order,
+    paired (Go ``pairReturns``): a record pairs with the one its ``answers``
+    names (by its place in the other side's book) when that one carries no
+    ``answers`` itself; when two records name the same one,
+    the first in their book's order pairs. A record that answers is never
+    claimed by a record naming it, and records never pair by position. The
+    results are in the holder's book's order: each result with a record of
+    the holder's side (``role``) at that record's place, then the results the
+    other side recorded alone, in its book's order."""
+    rp: list[int | None] = [None] * len(returns)
+    sp: list[int | None] = [None] * len(receipts)
+
+    def pair(src: list[dict], dst: list[dict], src_p: list[int | None], dst_p: list[int | None]) -> None:
+        for i, x in enumerate(src):
+            if "answers" not in x:
+                continue
+            for j, y in enumerate(dst):
+                if (y["index"] == x["answers"] and "answers" not in y and not y.get("answers_other")
+                        and dst_p[j] is None):
+                    src_p[i], dst_p[j] = j, i
+                    break
+
+    pair(returns, receipts, rp, sp)
+    pair(receipts, returns, sp, rp)
+    seller = role == ROLE_SELLER
+    own, other, own_p, other_p = (receipts, returns, sp, rp) if seller else (returns, receipts, rp, sp)
+    own_key, other_key = ("seller", "buyer") if seller else ("buyer", "seller")
     out = []
-    for r in returns:
-        x = {"buyer": r["side"]}
-        if r["partner"] is not None:
-            x["seller"] = receipts[r["partner"]]["side"]
+    for o, p in zip(own, own_p):
+        x = {own_key: o}
+        if p is not None:
+            x[other_key] = other[p]
         out.append(x)
-    out += [{"seller": r["side"]} for r in receipts if r["partner"] is None]
+    out += [{other_key: o} for o, p in zip(other, other_p) if p is None]
     return out
 
 

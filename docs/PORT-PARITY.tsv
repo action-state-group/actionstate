@@ -582,6 +582,7 @@ dealprofile/xdealv1	func	ReportPair	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	ReportPayload	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	ResolveRow	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	ReturnAct	x-deal-v1	ported	not needed
+dealprofile/xdealv1	func	ReturnsAsOf	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	RowInputs	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	RowsDigest	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	RulesUnevaluated	x-deal-v1	ported	ported
