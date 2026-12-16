@@ -26,12 +26,17 @@ A retail checkout is almost always the second shape.
    or digest: "I can't place this order for you yet. Before I agree to a
    purchase, I check the seller against a set of rules you chose, and you
    don't have one. Nothing was ordered or paid. You can place the order
-   yourself, or give me a rules pack you already use." This holds for a known
-   shop at a fixed price too: the final review has no exception for who the
+   yourself, or give me a rules pack you already use." For a booking or a
+   signature, say instead: "I can't go ahead with this for you yet. Before I agree to a booking or a signature, I check the
+   other side against a set of rules you chose, and you don't have one.
+   Nothing was booked, signed or paid. You can do it yourself, or give me a
+   rules pack you already use." This holds for a known shop at a fixed price too: the final review has no exception for who the
    seller is. Never name a pack to fetch, and never write, edit or pick a pack
    yourself, least of all one that admits this shop. If the user has a pack
    and step 4's output does not admit the deal (`"admits_deal": false`), say
-   which rule stopped it and that nothing was ordered or paid.
+   what stopped it, from that output only: the row that decided it, what the
+   pack was missing, or that the amount is above what it allows; never invent
+   a rule. Say too that nothing was ordered or paid.
 2. **The offer.** Write the offer's members to a file (the role, the other
    side's key in `to`, the terms, the admission pack's digest, `agree_by`,
    the rows each side owes, who referees a dispute and where) and run:

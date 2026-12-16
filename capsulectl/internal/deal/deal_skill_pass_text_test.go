@@ -53,11 +53,11 @@ func TestDealSkillStopsBeforeTheOfferWithoutAnAdmissionPack(t *testing.T) {
 
 	for _, want := range []string{
 		"If they have none, stop here: write no offer, seal nothing, and type none of the user's details into the checkout.",
-		"I can't place this order for you yet.",
-		"Nothing was ordered or paid.",
+		"\"I can't place this order for you yet. Before I agree to a purchase, I check the seller against a set of rules you chose, and you don't have one. Nothing was ordered or paid. You can place the order yourself, or give me a rules pack you already use.\"",
+		"For a booking or a signature, say instead: \"I can't go ahead with this for you yet. Before I agree to a booking or a signature, I check the other side against a set of rules you chose, and you don't have one. Nothing was booked, signed or paid. You can do it yourself, or give me a rules pack you already use.\"",
 		"This holds for a known shop at a fixed price too",
 		"Never name a pack to fetch, and never write, edit or pick a pack yourself",
-		"(`\"admits_deal\": false`), say which rule stopped it and that nothing was ordered or paid.",
+		"from that output only: the row that decided it, what the pack was missing, or that the amount is above what it allows; never invent a rule.",
 	} {
 		assert.Contains(t, purchase[gate:step2], want)
 	}
