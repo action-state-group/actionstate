@@ -22,6 +22,7 @@ The keys are test keys. Never use them for anything else.
 from __future__ import annotations
 
 import hashlib
+import json
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -176,10 +177,52 @@ def main(directory: str, out_path: str, profile: str = eb.PROFILE) -> None:
     respond(via_a2a.message, "alice")
     absence_after_window(via_a2a)
 
+    out["peers_narrowing"] = peers_narrowing(open_book, request, profile)
+
     # Go writes its maps in key order.
-    for name in ("exchanges", "invariance_artifacts_hex", "invariance_record_set_artifacts_hex", "other_requests"):
+    for name in ("exchanges", "invariance_artifacts_hex", "invariance_record_set_artifacts_hex", "other_requests", "peers_narrowing"):
         out[name] = dict(sorted(out[name].items()))
     Path(out_path).write_bytes(marshal_indent(out, " "))
+
+
+def peers_narrowing(open_book, request, profile: str) -> dict:
+    """The history_segments "peers" case Go's run writes (peers_narrowing in
+    test/interop/responder/main.go): "peers" is read as "counterparties", so a
+    record, exchange or correlation subject is answered only to a requester
+    every record it names names as its counterparty. For an exchange and for
+    a correlation subject: a named counterparty (answered); an authenticated
+    outsider, an unauthenticated requester and an empty-string requester
+    (refused; Go's requester is a string, so its last two are one request);
+    a counterparty of only some of the records (refused)."""
+    book = open_book("responder")
+
+    def add(ref: str, counterparty: str, *cites: str) -> str:
+        return book.append(eb.Entry("observation", eb.OBSERVED_EVENT, subject_ref=ref, counterparty_ref=counterparty,
+                                    links=tuple(eb.Link(eb.CITES, c) for c in cites))).record_id
+
+    # p0 is cited by alice's records only; q0 by alice's and bob's.
+    p0 = add("deal-alice", "alice")
+    add("p1", "alice", p0)
+    q0 = add("q0", "alice")
+    add("deal-mixed", "alice", q0)
+    add("deal-mixed", "bob", q0)
+    pin = book.checkpoint().anchor_digest
+    sharing = eb.SharePolicy(history_segments="peers")
+    subjects = {"exchange": (eb.Subject("exchange", p0), eb.Subject("exchange", q0)),
+                "correlation": (eb.Subject("correlation", "deal-alice"), eb.Subject("correlation", "deal-mixed"))}
+    out: dict = {}
+    for kind, (own, mixed) in subjects.items():
+        for name, requester, subject in (("counterparty", "alice", own), ("outsider", "carol", own),
+                                         ("unauthenticated", None, own), ("empty-requester", "", own),
+                                         ("mixed", "alice", mixed)):
+            m = request(subject, pin, "2026-10-12T00:00:10Z/c", profile, eb.MEDIA_TYPE_JSON)
+            reply = book.respond(m, eb.RespondOptions(authenticated_requester=requester, policy=sharing))[0]
+            if (reply.envelope is not None) != (name == "counterparty"):
+                raise SystemExit(f"peers {kind} {name}: answered={reply.envelope is not None}")
+            if reply.envelope is None and json.loads(reply.message.octets)["reason"] != "not_authorized":
+                raise SystemExit(f"peers {kind} {name}: refusal is not not_authorized")
+            out[f"{kind}-{name}"] = {"requests": [carry(m)], "replies": [carry(reply.message)]}
+    return dict(sorted(out.items()))
 
 
 def absence_statement(record: eb.Record) -> bytes:

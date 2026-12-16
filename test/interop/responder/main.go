@@ -160,7 +160,10 @@ type output struct {
 	Invariance   map[string]string   `json:"invariance_artifacts_hex"`
 	RecordSet    map[string]string   `json:"invariance_record_set_artifacts_hex"`
 	Requests     map[string]carried  `json:"other_requests"`
-	Manifests    []json.RawMessage   `json:"manifests"`
+	// PeersNarrowing holds the replies of a book answering history_segments
+	// "peers", which is read as "counterparties": see peersNarrowing.
+	PeersNarrowing map[string]exchange `json:"peers_narrowing"`
+	Manifests      []json.RawMessage   `json:"manifests"`
 	// Carriage holds the carriage vectors' exchanges: "invariance" (R over
 	// the native stream, A2A and MCP), and "a2a-absence" and "mcp-absence"
 	// (a requester's request over A2A or MCP, and its absence record once
@@ -563,6 +566,10 @@ func run(ctx context.Context, dir, out, profile string) error {
 	a2aAbsenceRecord := carry(evidencebook.Message{Octets: a2aAbsence.Header.Statement, MediaType: evidencebook.MediaTypeJSON})
 	o.Carriage["a2a-absence"] = carriage{Request: carry(viaA2A.Message()), A2A: &absentTask, AbsenceRecord: &a2aAbsenceRecord}
 
+	if o.PeersNarrowing, err = peersNarrowing(ctx, dir, profile, &clock); err != nil {
+		return err
+	}
+
 	// The manifest after every answer above is the one served before them:
 	// it carries nothing that grows with history.
 	last, err := book.Manifest(manifest)
@@ -589,4 +596,96 @@ func rawResult(ctx context.Context, server *evidencebook.MCPServer, id int, meth
 func hexDigest(b []byte) string {
 	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:])
+}
+
+// peersNarrowing is the history_segments "peers" case the Rust and Python
+// runs repeat on the same book and compare byte for byte. "peers" is read as
+// "counterparties" (go/store/interop_respond.go, SharePolicy; docs/design.md,
+// Relationship gating): a record, exchange or correlation subject is answered
+// only to a requester that every record it names names as its counterparty.
+// For an exchange and for a correlation subject it asks: a named counterparty
+// (answered); an authenticated outsider, an unauthenticated requester and an
+// empty-string requester (refused; Go's AuthenticatedRequester is a string,
+// so the last two are one request); and a counterparty of only some of the
+// records the subject names (refused).
+func peersNarrowing(ctx context.Context, dir, profile string, clock *time.Time) (map[string]exchange, error) {
+	book, err := open(ctx, filepath.Join(dir, "peers"), evidencebook.ResponderPolicy{RefusalPolicy: evidencebook.RefusalPolicySpecific}, clock)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = book.Release() }()
+	add := func(ref, counterparty string, cites ...string) (string, error) {
+		e := evidencebook.Entry{RecordType: "observation", EpistemicType: evidencebook.ObservedEvent, SubjectRef: ref, CounterpartyRef: counterparty}
+		for _, c := range cites {
+			e.Links = append(e.Links, evidencebook.Link{Type: evidencebook.Cites, Target: c})
+		}
+		r, err := book.Append(ctx, e)
+		return r.RecordID, err
+	}
+	// p0 is cited by alice's records only; q0 by alice's and bob's.
+	p0, err := add("deal-alice", "alice")
+	if err != nil {
+		return nil, err
+	}
+	if _, err = add("p1", "alice", p0); err != nil {
+		return nil, err
+	}
+	q0, err := add("q0", "alice")
+	if err != nil {
+		return nil, err
+	}
+	for _, c := range []string{"alice", "bob"} {
+		if _, err = add("deal-mixed", c, q0); err != nil {
+			return nil, err
+		}
+	}
+	anchor, err := book.Checkpoint(ctx)
+	if err != nil {
+		return nil, err
+	}
+	pin := hexDigest(anchor.Statement)
+	sharing := evidencebook.DefaultSharePolicy()
+	sharing.HistorySegments = "peers"
+	subjects := map[string]struct{ own, mixed evidencebook.Subject }{
+		"exchange":    {evidencebook.Subject{Kind: evidencebook.SubjectExchange, Digest: p0}, evidencebook.Subject{Kind: evidencebook.SubjectExchange, Digest: q0}},
+		"correlation": {evidencebook.Subject{Kind: evidencebook.SubjectCorrelation, Correlation: "deal-alice"}, evidencebook.Subject{Kind: evidencebook.SubjectCorrelation, Correlation: "deal-mixed"}},
+	}
+	out := map[string]exchange{}
+	for _, kind := range []string{"exchange", "correlation"} {
+		for _, c := range []struct {
+			name, requester string
+			mixed           bool
+		}{
+			{"counterparty", "alice", false}, {"outsider", "carol", false},
+			{"unauthenticated", "", false}, {"empty-requester", "", false}, {"mixed", "alice", true},
+		} {
+			s := subjects[kind].own
+			if c.mixed {
+				s = subjects[kind].mixed
+			}
+			octets, err := evidencebook.EncodeRequest(evidencebook.EvidenceRequest{Subject: s, Coverage: evidencebook.Coverage{ExpectedPin: pin}, Nonce: "2026-10-12T00:00:10Z/c", Profile: profile}, evidencebook.MediaTypeJSON)
+			if err != nil {
+				return nil, err
+			}
+			m := evidencebook.Message{Octets: octets, MediaType: evidencebook.MediaTypeJSON}
+			reply, _, err := book.Respond(ctx, m, evidencebook.RespondOptions{AuthenticatedRequester: c.requester, Policy: sharing})
+			if err != nil {
+				return nil, err
+			}
+			if answered := reply.Envelope != nil; answered != (c.name == "counterparty") {
+				return nil, fmt.Errorf("peers %s %s: answered=%v", kind, c.name, answered)
+			}
+			if reply.Envelope == nil {
+				// The refusal's shape is Go's: a signed not_authorized.
+				var refusal struct {
+					Reason string `json:"reason"`
+				}
+				if err := json.Unmarshal(reply.Message.Octets, &refusal); err != nil || refusal.Reason != "not_authorized" {
+					return nil, fmt.Errorf("peers %s %s: refusal %q (%v), want not_authorized", kind, c.name, refusal.Reason, err)
+				}
+			}
+			out[kind+"-"+c.name] = exchange{Requests: []carried{carry(m)}, Replies: []carried{carry(reply.Message)}}
+		}
+	}
+	return out, nil
 }

@@ -461,6 +461,8 @@ fn main() {
         absence_after_window(&mut requester, &sent);
     }
 
+    let peers = peers_narrowing(&open_book, &signer, &derivations, &default_policy, profile);
+
     // Go writes its maps in key order.
     let sorted = |m: Map<String, Value>| {
         Value::Object(
@@ -477,9 +479,116 @@ fn main() {
         "invariance_artifacts_hex": sorted(invariance),
         "invariance_record_set_artifacts_hex": sorted(record_sets),
         "other_requests": sorted(others),
+        "peers_narrowing": sorted(peers),
     });
     if profile != PROFILE {
         out["profile"] = json!(profile);
     }
     std::fs::write(out_path, go_marshal_indent(&out, " ")).unwrap();
+}
+
+/// The `history_segments` "peers" case Go's run writes (`peersNarrowing` in
+/// `test/interop/responder/main.go`): "peers" is read as "counterparties",
+/// so a record, exchange or correlation subject is answered only to a
+/// requester every record it names names as its counterparty. For an
+/// exchange and for a correlation subject: a named counterparty (answered);
+/// an authenticated outsider, an unauthenticated requester and an
+/// empty-string requester (refused; Go's requester is a string, so its last
+/// two are one request); a counterparty of only some of the records
+/// (refused).
+fn peers_narrowing(
+    open_book: &dyn Fn(&str) -> MemBook,
+    signer: &ed25519_dalek::SigningKey,
+    derivations: &Derivations,
+    policy: &ResponderPolicy,
+    profile: &str,
+) -> Map<String, Value> {
+    let mut book = open_book("responder");
+    let mut add = |subject_ref: &str, counterparty: &str, cites: &[&String]| -> String {
+        let entry = Entry {
+            record_type: "observation".into(),
+            epistemic_type: EpistemicType::ObservedEvent,
+            links: cites
+                .iter()
+                .map(|c| Link {
+                    link_type: LinkType::Cites,
+                    target: (*c).clone(),
+                })
+                .collect(),
+            statement: Value::Null,
+        };
+        book.append_with(&entry, |h| {
+            h.subject_ref = Some(subject_ref.into());
+            h.counterparty_ref = Some(counterparty.into());
+        })
+        .unwrap()
+        .record_id
+    };
+    // p0 is cited by alice's records only; q0 by alice's and bob's.
+    let p0 = add("deal-alice", "alice", &[]);
+    add("p1", "alice", &[&p0]);
+    let q0 = add("q0", "alice", &[]);
+    add("deal-mixed", "alice", &[&q0]);
+    add("deal-mixed", "bob", &[&q0]);
+    let pin = anchor_digest(&book.cut().unwrap());
+    let sharing = SharePolicy {
+        history_segments: "peers".into(),
+        ..SharePolicy::default()
+    };
+    let responder = Responder {
+        signer,
+        derivations,
+        policy,
+        standard_history: None,
+        card_derivation: None,
+    };
+    let mut out = Map::new();
+    for (kind, own, mixed) in [
+        ("exchange", json!({"exchange": p0}), json!({"exchange": q0})),
+        (
+            "correlation",
+            json!({"correlation": "deal-alice"}),
+            json!({"correlation": "deal-mixed"}),
+        ),
+    ] {
+        for (name, requester, subject) in [
+            ("counterparty", Some("alice"), &own),
+            ("outsider", Some("carol"), &own),
+            ("unauthenticated", None, &own),
+            ("empty-requester", Some(""), &own),
+            ("mixed", Some("alice"), &mixed),
+        ] {
+            let m = request(
+                subject.clone(),
+                &pin,
+                "2026-10-12T00:00:10Z/c",
+                profile,
+                MEDIA_TYPE_JSON,
+            );
+            let opts = RespondOptions {
+                authenticated_requester: requester,
+                policy: sharing.clone(),
+            };
+            let (octets, _) =
+                respond(&mut book, &responder, &m.octets, m.binding(), &opts).expect("respond");
+            let answered = matches!(
+                parse_reply(&octets, m.binding()).expect("a reply"),
+                Reply::Envelope(_)
+            );
+            assert_eq!(answered, name == "counterparty", "peers {kind} {name}");
+            if !answered {
+                let refusal: Value = serde_json::from_slice(&octets).expect("a JSON refusal");
+                assert_eq!(refusal["reason"], "not_authorized", "peers {kind} {name}");
+            }
+            let reply = Message {
+                octets,
+                media_type: m.media_type,
+            };
+            out.insert(
+                format!("{kind}-{name}"),
+                json!({"requests": [m.carry()], "replies": [reply.carry()]}),
+            );
+        }
+    }
+    out
 }
