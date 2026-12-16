@@ -59,14 +59,14 @@ const text = (e: Element | null): string => e?.textContent ?? "";
 describe("H2 goldens: a headline or closing line claims only what its row says (#619)", () => {
   it("every golden has the pages it is checked over", () => {
     expect(pages.length).toBeGreaterThan(10);
-    expect(cards.length).toBe(15);
+    expect(cards.length).toBe(16);
   });
   it("the cards with and without badges are the ones named", () => {
     for (const n of NO_BADGE_CARDS)
       expect(golden(n).querySelector("[data-badge]"), n).toBeNull();
     for (const n of badged)
       expect(golden(n).querySelector("[data-badge]"), n).not.toBeNull();
-    expect(badged.length).toBe(13);
+    expect(badged.length).toBe(14);
     expect(Object.keys(REASONS).every((n) => cards.includes(n))).toBe(true);
   });
   // A static golden ran no check in the page, so none of its lines claims one (#1272: each golden's `data-claims` is

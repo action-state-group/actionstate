@@ -40,8 +40,20 @@ const DERIVATION_4 = "standard_history/4";
 // /5 is /4 but for a shop purchase paid up front: counted too, the card saying how many counted deals were one in the
 // top-level `shop_preauth` tally; `in_window.not_counted` is 0 on every /5 card (SH 14).
 const DERIVATION_5 = "standard_history/5";
+// /6 is /5 with counts by kind added: returns by who recorded them, condition claims lost, deliveries by who confirmed
+// them, and the rows whose kind the deal does not state (SH 15).
+const DERIVATION_6 = "standard_history/6";
 export function shelf(d: unknown): boolean {
-  return d === DERIVATION_3 || d === DERIVATION_4 || d === DERIVATION_5;
+  return (
+    d === DERIVATION_3 ||
+    d === DERIVATION_4 ||
+    d === DERIVATION_5 ||
+    d === DERIVATION_6
+  );
+}
+// Tokens whose card counts a shop purchase paid up front (SH 14, 15).
+function countsAll(d: unknown): boolean {
+  return d === DERIVATION_5 || d === DERIVATION_6;
 }
 
 /** The six card properties of SH 6, in order. */
@@ -118,7 +130,39 @@ const ENTRY_MEMBERS_4 = [
   "happened",
   "disputes",
 ];
+const ENTRY_MEMBERS_6 = ENTRY_MEMBERS_4.concat(["returns"]);
 const ROW_MEMBERS = ["owed_by", "status", "value", "remedy", "local"];
+// SH 15.1, 15.2: a /6 row result's kind (not_stated for a row agreed without one), whose statements its status rests
+// on, and a return result's sides and conditions.
+const ROW_KINDS = [
+  "delivery",
+  "condition",
+  "warranty",
+  "payment",
+  "other",
+  "not_stated",
+];
+const ROW_MEMBERS_6 = ROW_MEMBERS.concat(["kind", "stated_by"]);
+const STATED_BY = ["none", "holder", "counterparty", "both"];
+const STATED_BY_STATUS: Record<string, string[]> = {
+  not_due: ["none"],
+  no_statement: ["none"],
+  waiting: ["holder", "counterparty"],
+  uncontested: ["holder", "counterparty"],
+  agreed_so_far: ["both"],
+  agreed: ["both"],
+};
+const RETURN_SIDES = ["both", "buyer", "seller"];
+const RETURN_CONDITIONS = ["used", "unused", "differs"];
+// SH 15.3: the /6 tallies' parts.
+const RETURN_PARTS = [
+  "both",
+  "buyer_only",
+  "seller_only",
+  "used_both",
+  "condition_differs",
+];
+const DELIVERY_PARTS = ["confirmed_by_buyer", "seller_only", "other"];
 const BASE_TALLIES: [string, string[]][] = [
   ["in_window", ["counted", "not_counted"]],
   ["class_missing", ["count"]],
@@ -138,7 +182,15 @@ function talliesOf(derivation: string): [string, string[]][] {
   return BASE_TALLIES.concat(
     derivation === DERIVATION_3 ? [["not_counted", NOT_COUNTED_3]] : [],
     rest,
-    derivation === DERIVATION_5 ? [["shop_preauth", ["count"]]] : [],
+    countsAll(derivation) ? [["shop_preauth", ["count"]]] : [],
+    derivation === DERIVATION_6
+      ? [
+          ["returns", RETURN_PARTS],
+          ["condition_claims", ["lost"]],
+          ["deliveries", DELIVERY_PARTS],
+          ["kind_not_stated", ["count"]],
+        ]
+      : [],
   );
 }
 function membersOf(derivation: string): string[] {
@@ -161,6 +213,19 @@ function membersOf(derivation: string): string[] {
       "remedied",
       "not_honoured",
       "local_times",
+    ]);
+  if (derivation === DERIVATION_6)
+    return base.concat([
+      "unpriced",
+      "coverage_start",
+      "remedied",
+      "not_honoured",
+      "local_times",
+      "shop_preauth",
+      "returns",
+      "condition_claims",
+      "deliveries",
+      "kind_not_stated",
     ]);
   if (derivation === DERIVATION_5)
     return base.concat([
@@ -403,7 +468,7 @@ export function dealLeftOutBy(
   if (!inWindow(time(deal.agreed_at), window, time(anchorTime)))
     return "window";
   // SH 14: under /5 a shop purchase is counted.
-  if (deal.counterparty_class === NOT_COUNTED && derivation !== DERIVATION_5)
+  if (deal.counterparty_class === NOT_COUNTED && !countsAll(derivation))
     return "shop";
   return undefined;
 }
@@ -422,13 +487,22 @@ function decade(amount: Json): number | null {
 }
 
 // SH 11.2: a row result, with value and remedy exactly where the status carries them, and local only as true.
-function checkRow(ref: string, row: Json): void {
+function checkRow(ref: string, row: Json, derivation: string): void {
   const bad = (what: string) =>
     new InputError(`deal ${ref}: ${what} ${JSON.stringify(row)}`);
-  if (!isObj(row) || !subset(keys(row), ROW_MEMBERS))
+  const six = derivation === DERIVATION_6;
+  if (!isObj(row) || !subset(keys(row), six ? ROW_MEMBERS_6 : ROW_MEMBERS))
     throw bad("malformed row result");
   if (!has(OWED_BY, row.owed_by) || !has(ROW_STATUSES, row.status))
     throw bad("malformed row result");
+  // SH 15.2: under /6 a row result also carries its kind and whose statements its status rests on.
+  if (
+    six &&
+    (!has(ROW_KINDS, row.kind) ||
+      !has(STATED_BY, row.stated_by) ||
+      !has(STATED_BY_STATUS[row.status] ?? STATED_BY, row.stated_by))
+  )
+    throw bad("row kind or stated_by");
   if (
     own(row, "value") !== has(VALUED, row.status) ||
     (own(row, "value") && !has(ROW_VALUES, row.value))
@@ -455,11 +529,17 @@ function checkEntry(deal: Json, derivation: string): void {
     v3 &&
     !subset(
       keys(deal),
-      derivation === DERIVATION_3 ? ENTRY_MEMBERS_3 : ENTRY_MEMBERS_4,
+      derivation === DERIVATION_3
+        ? ENTRY_MEMBERS_3
+        : derivation === DERIVATION_6
+          ? ENTRY_MEMBERS_6
+          : ENTRY_MEMBERS_4,
     )
   )
     throw new InputError(
-      `deal ${deal.deal}: a member a /3 or /4 entry does not have`,
+      derivation === DERIVATION_6
+        ? `deal ${deal.deal}: a member a /6 entry does not have`
+        : `deal ${deal.deal}: a member a /3 or /4 entry does not have`,
     );
   time(deal.agreed_at);
   if (
@@ -494,7 +574,7 @@ function checkEntry(deal: Json, derivation: string): void {
       );
     if (!Array.isArray(deal.rows) || deal.rows.length === 0)
       throw new InputError(`deal ${deal.deal}: rows is not a non-empty array`);
-    for (const r of deal.rows) checkRow(deal.deal, r);
+    for (const r of deal.rows) checkRow(deal.deal, r, derivation);
   }
   if (own(deal, "amount") || derivation === DERIVATION) {
     const amount = deal.amount;
@@ -518,6 +598,32 @@ function checkEntry(deal: Json, derivation: string): void {
       throw new InputError(
         `deal ${deal.deal}: malformed dispute ${JSON.stringify(d)}`,
       );
+  if (derivation === DERIVATION_6) {
+    for (const d of deal.disputes)
+      if (!has(ROW_KINDS, d.row_kind))
+        throw new InputError(
+          `deal ${deal.deal}: dispute row_kind ${JSON.stringify(d)}`,
+        );
+    if (!Array.isArray(deal.returns))
+      throw new InputError(`deal ${deal.deal}: returns is not an array`);
+    for (const x of deal.returns) {
+      if (
+        !isObj(x) ||
+        !sameSet(keys(x), ["at", "recorded_by", "condition"]) ||
+        !has(RETURN_SIDES, x.recorded_by) ||
+        !has(RETURN_CONDITIONS, x.condition)
+      )
+        throw new InputError(
+          `deal ${deal.deal}: malformed return result ${JSON.stringify(x)}`,
+        );
+      // SH 15.2: a return one side recorded alone states one condition.
+      if (x.condition === "differs" && x.recorded_by !== "both")
+        throw new InputError(
+          `deal ${deal.deal}: a return recorded by one side cannot differ`,
+        );
+      if (x.at !== null) time(x.at);
+    }
+  }
 }
 
 /**
@@ -601,6 +707,22 @@ function bandOrder(a: Json, b: Json): number {
   return x < y ? -1 : x > y ? 1 : 0;
 }
 
+// SH 15.3: the class of a delivery row the holder owed as a seller.
+function deliveryClass(row: Json): string {
+  if (
+    row.value === "met" &&
+    (row.status === "agreed" || row.status === "agreed_so_far")
+  )
+    return "confirmed_by_buyer";
+  if (
+    row.value === "met" &&
+    (row.status === "waiting" || row.status === "uncontested") &&
+    row.stated_by === "holder"
+  )
+    return "seller_only";
+  return "other";
+}
+
 // The tallies SH 5 (under /3, 11) derives from the deal entries.
 function counts(
   deals: Json[],
@@ -623,13 +745,26 @@ function counts(
     };
   for (const deal of deals) {
     checkEntry(deal, derivation);
+    if (derivation === DERIVATION_6 && deal.role === "bought") {
+      // SH 15.3: a return counts by its own time, so a deal agreed before the window is read for its returns too; a
+      // return with no time is in the window (SH 11.1).
+      for (const x of deal.returns) {
+        if (x.at !== null && !inWindow(time(x.at), window, anchor)) continue;
+        t["returns"].of += 1;
+        if (x.recorded_by === "both") {
+          t["returns"].both += 1;
+          if (x.condition === "used") t["returns"].used_both += 1;
+          if (x.condition === "differs") t["returns"].condition_differs += 1;
+        } else t["returns"][`${x.recorded_by}_only`] += 1;
+      }
+    }
     if (!inWindow(time(deal.agreed_at), window, anchor)) continue;
     t["in_window"].of += 1;
     // SH 11.2: under /3 a deal left out is not counted either.
     const shop = deal.counterparty_class === NOT_COUNTED;
     // SH 14: under /5 a shop purchase is counted, and tallied in `shop_preauth`.
     if (
-      (shop && derivation !== DERIVATION_5) ||
+      (shop && !countsAll(derivation)) ||
       (derivation === DERIVATION_3 && own(deal, "left_out"))
     ) {
       t["in_window"].not_counted += 1;
@@ -642,9 +777,28 @@ function counts(
     t["in_window"].counted += 1;
     t["class_missing"].of += 1;
     if (!own(deal, "counterparty_class")) t["class_missing"].count += 1;
-    if (derivation === DERIVATION_5) {
+    if (countsAll(derivation)) {
       t["shop_preauth"].of += 1;
       if (shop) t["shop_preauth"].count += 1;
+    }
+    if (derivation === DERIVATION_6) {
+      for (const row of deal.rows) {
+        t["kind_not_stated"].of += 1;
+        if (row.kind === "not_stated") t["kind_not_stated"].count += 1;
+        if (
+          deal.role === "provided" &&
+          row.owed_by === "holder" &&
+          row.kind === "delivery"
+        ) {
+          t["deliveries"].of += 1;
+          t["deliveries"][deliveryClass(row)] += 1;
+        }
+      }
+      for (const x of deal.disputes)
+        if (x.side === "raised" && x.row_kind === "condition") {
+          t["condition_claims"].of += 1;
+          if (x.outcome === "against") t["condition_claims"].lost += 1;
+        }
     }
     let result = deal.outcome;
     if (v3) {
@@ -855,9 +1009,19 @@ function denominator(card: Json, derivation: string): boolean {
       name === "remedied" ||
       name === "not_honoured" ||
       name === "local_times" ||
-      name === "shop_preauth"
+      name === "shop_preauth" ||
+      name === "kind_not_stated"
     ) {
       if (big(t.count) > big(t.of)) return false;
+    } else if (name === "returns") {
+      // SH 15.3: three parts partition it; used_both and condition_differs are among both.
+      if (
+        !partitions(t, RETURN_PARTS.slice(0, 3)) ||
+        big(t.used_both) + big(t.condition_differs) > big(t.both)
+      )
+        return false;
+    } else if (name === "condition_claims") {
+      if (big(t.lost) > big(t.of)) return false;
     } else if (!partitions(t, parts)) return false;
   }
   const counted = big(card.in_window.counted);
@@ -869,10 +1033,17 @@ function denominator(card: Json, derivation: string): boolean {
     return false;
   // SH 14: every deal in the window is counted, and a shop purchase carries a class, so it is not in class_missing.
   if (
-    derivation === DERIVATION_5 &&
+    countsAll(derivation) &&
     (big(card.in_window.not_counted) !== 0n ||
       big(card.shop_preauth.of) !== counted ||
       big(card.shop_preauth.count) + big(card.class_missing.count) > counted)
+  )
+    return false;
+  // SH 15.3: a condition claim the holder raised is one of its raised disputes.
+  if (
+    derivation === DERIVATION_6 &&
+    own(card.disputes.raised, "of") &&
+    big(card.condition_claims.of) > big(card.disputes.raised.of)
   )
     return false;
   if (
@@ -947,7 +1118,14 @@ export function checkCard(
 ): CardProperties {
   if (
     !has(
-      [DERIVATION, DERIVATION_2, DERIVATION_3, DERIVATION_4, DERIVATION_5],
+      [
+        DERIVATION,
+        DERIVATION_2,
+        DERIVATION_3,
+        DERIVATION_4,
+        DERIVATION_5,
+        DERIVATION_6,
+      ],
       derivation,
     )
   )

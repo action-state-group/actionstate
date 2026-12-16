@@ -130,6 +130,7 @@ const VECTOR_SETS = [
   "vectors-3",
   "vectors-4",
   "vectors-5",
+  "vectors-6",
 ].map((n) => ({
   name: n,
   set: readJson(join(ROOT, "vectors", "standard-history-v0", `${n}.json`)),

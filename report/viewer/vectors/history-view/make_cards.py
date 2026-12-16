@@ -102,6 +102,14 @@ def main() -> None:
     cases["card-theirs-v1-unwitnessed"] = base("recipient", "Kestrel Print") | {
         "machine": {"file": "kestrel.json", "text": t1, "verify": verify(d1)}}
 
+    # standard_history/6 (SH 15, capsule-viewer#1561): the card and deal entries of evidencebook's vector
+    # `counts-by-kind` (vectors/standard-history-v0/vectors-6.json), as a card someone was sent.
+    v6 = json.loads((ROOT / "vectors" / "standard-history-v0" / "vectors-6.json").read_text())
+    in6 = copy.deepcopy(next(c for c in v6["cases"] if c["id"] == "counts-by-kind")["inputs"])
+    t6, d6 = bundle(in6["card"], {"as_of": in6["as_of"], "policy": in6["policy"]}, "2026-11-27T03:12:30Z")
+    cases["card-theirs-v6"] = base("recipient", "Alder Print Co.") | {
+        "machine": {"file": "alder-history-card-v6.json", "text": t6, "verify": verify(d6, witness=witness)}}
+
     # Your History: the holder's own copy, one row per deal entry.
     own_text, own_digest = bundle(card3, {"as_of": as_of, "policy": case.get("policy", {}), "deals": deals3},
                                   "2026-11-27T03:12:30Z")

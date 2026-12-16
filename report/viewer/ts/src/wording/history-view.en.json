@@ -567,6 +567,15 @@
     "deals.share.hint": "A separate copy with no names, items or prices. Don't send this page.",
     "deals.seller.site.bare": "{site} · nothing proves who runs it",
     "deals.tier": "{floor} tier",
-    "deals.tier.tip": "The price was at least {floor} and under {ceiling}. The card shows the tier, not the price."
+    "deals.tier.tip": "The price was at least {floor} and under {ceiling}. The card shows the tier, not the price.",
+    "card.kind.returns.shared": "Returns recorded on things the holder bought: {of}. By both sides: {both} of {of}. Only by the holder: {buyer_only} of {of}. Only by the seller: {seller_only} of {of}.",
+    "card.kind.returns.own": "Returns recorded on things you bought: {of}. By both sides: {both} of {of}. Only by you: {buyer_only} of {of}. Only by the seller: {seller_only} of {of}.",
+    "card.kind.returns.used_both": "Both sides recorded the returned item as used: {used_both} of {of} returns.",
+    "card.kind.returns.condition_differs": "The two sides recorded different conditions: {condition_differs} of {of} returns.",
+    "card.kind.condition_claims.shared": "Disputes the holder raised: {raised}. About an item's condition: {claims} of {raised}. Of those, ruled against the holder: {lost} of {claims}.",
+    "card.kind.condition_claims.own": "Disputes you raised: {raised}. About an item's condition: {claims} of {raised}. Of those, ruled against you: {lost} of {claims}.",
+    "card.kind.deliveries.shared": "Deliveries the holder owed as a seller: {of}. Confirmed by the buyer: {confirmed_by_buyer} of {of}. Stated only by the holder: {seller_only} of {of}. All others: {other} of {of}, such as not due yet, not met or disputed.",
+    "card.kind.deliveries.own": "Deliveries you owed as a seller: {of}. Confirmed by the buyer: {confirmed_by_buyer} of {of}. Stated only by you: {seller_only} of {of}. All others: {other} of {of}, such as not due yet, not met or disputed.",
+    "card.kind.kind_not_stated": "Deal terms that don't say what they cover: {count} of {of}. The delivery and condition counts leave these out."
   }
 }

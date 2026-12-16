@@ -1641,6 +1641,92 @@ interface SampleSplit {
   readonly undecided: number;
 }
 
+/** The tallies a `standard_history/6` card adds (SH 15.3), read after the card's own check held their form and sums. */
+interface CardKinds {
+  readonly returns: {
+    readonly of: number;
+    readonly both: number;
+    readonly buyerOnly: number;
+    readonly sellerOnly: number;
+    readonly usedBoth: number;
+    readonly conditionDiffers: number;
+  };
+  readonly conditionClaims: {
+    readonly of: number;
+    readonly lost: number;
+    /** The holder's raised disputes (`disputes.raised.of`): the total a condition claim is one of (SH 15.3). */
+    readonly raised: number;
+  };
+  readonly deliveries: {
+    readonly of: number;
+    readonly confirmedByBuyer: number;
+    readonly sellerOnly: number;
+    readonly other: number;
+  };
+  readonly kindNotStated: { readonly of: number; readonly count: number };
+}
+
+/** A /6 card's tallies, from a card whose own check passed (every member is a count). */
+function readKinds(card: Record<string, Json>): CardKinds {
+  const t = (name: string): Record<string, Json> =>
+    isObj(card[name]) ? card[name] : {};
+  const n = (o: Record<string, Json>, k: string): number => count(o[k]) ?? 0;
+  const r = t("returns");
+  const c = t("condition_claims");
+  const d = t("deliveries");
+  const k = t("kind_not_stated");
+  return {
+    returns: {
+      of: n(r, "of"),
+      both: n(r, "both"),
+      buyerOnly: n(r, "buyer_only"),
+      sellerOnly: n(r, "seller_only"),
+      usedBoth: n(r, "used_both"),
+      conditionDiffers: n(r, "condition_differs"),
+    },
+    conditionClaims: {
+      of: n(c, "of"),
+      lost: n(c, "lost"),
+      raised: n(
+        isObj(card["disputes"]) && isObj(card["disputes"]["raised"])
+          ? card["disputes"]["raised"]
+          : {},
+        "of",
+      ),
+    },
+    deliveries: {
+      of: n(d, "of"),
+      confirmedByBuyer: n(d, "confirmed_by_buyer"),
+      sellerOnly: n(d, "seller_only"),
+      other: n(d, "other"),
+    },
+    kindNotStated: { of: n(k, "of"), count: n(k, "count") },
+  };
+}
+
+/** The source reference of each /6 count, by the name the page's marks use. */
+function kindRefs(cardP: string): Record<string, string> {
+  const at = (name: string, part: string): string =>
+    `card:${cardP}/${name}/${part}`;
+  return {
+    retOf: at("returns", "of"),
+    retBoth: at("returns", "both"),
+    retBuyer: at("returns", "buyer_only"),
+    retSeller: at("returns", "seller_only"),
+    retUsed: at("returns", "used_both"),
+    retDiffers: at("returns", "condition_differs"),
+    ccOf: at("condition_claims", "of"),
+    ccLost: at("condition_claims", "lost"),
+    ccRaised: at("disputes", "raised/of"),
+    delOf: at("deliveries", "of"),
+    delConfirmed: at("deliveries", "confirmed_by_buyer"),
+    delSeller: at("deliveries", "seller_only"),
+    delOther: at("deliveries", "other"),
+    knsOf: at("kind_not_stated", "of"),
+    knsCount: at("kind_not_stated", "count"),
+  };
+}
+
 /** What the card page reads from the signed object; refusals go to `r`. */
 interface CardObject {
   /** Source references into the card, by what they are (absent on a module page's card). */
@@ -1659,6 +1745,8 @@ interface CardObject {
   readonly waiting: number;
   /** Under /5 (SH 14): how many counted deals were shop purchases paid up front, of how many counted. */
   readonly shopPreauth?: { readonly of: number; readonly count: number };
+  /** Under /6 (SH 15): the card's counts by kind, each beside its total. */
+  readonly kinds?: CardKinds;
   readonly asOf: Instant | undefined;
   readonly deals: readonly CardDeal[] | undefined;
   /** The ids of the records the card's file holds, with their places in it (absent on a module page's card). */
@@ -1791,14 +1879,18 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
   const derivation = card["derivation"];
   if (
     typeof derivation !== "string" ||
-    !/^standard_history\/[1-5]$/u.test(derivation)
+    !/^standard_history\/[1-6]$/u.test(derivation)
   )
     return bad("its card is not a standard_history card");
   // Under /5 the card's own check (standard-history-card.ts, SH 14) holds what `verify` does not read: every deal in
   // the window is counted (`in_window.not_counted` is 0) and `shop_preauth` is a tally of them. A card that fails it
   // is refused here, never drawn as a passing card.
   let shopPreauth: CardObject["shopPreauth"];
-  if (derivation === "standard_history/5") {
+  let kinds: CardKinds | undefined;
+  if (
+    derivation === "standard_history/5" ||
+    derivation === "standard_history/6"
+  ) {
     const props = checkCard(card, null, null, null, derivation);
     if (
       props.card_form !== "PASS" ||
@@ -1806,7 +1898,9 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
       props.denominator !== "PASS"
     )
       return bad(
-        "its standard_history/5 card does not pass the card's own check",
+        derivation === "standard_history/6"
+          ? "its standard_history/6 card does not pass the card's own check"
+          : "its standard_history/5 card does not pass the card's own check",
       );
     // The card's check holds `shop_preauth` a tally of the counted deals (form, integers, count <= of, of = counted).
     const sp = card["shop_preauth"];
@@ -1814,6 +1908,7 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
       of: (isObj(sp) ? count(sp["of"]) : undefined) ?? 0,
       count: (isObj(sp) ? count(sp["count"]) : undefined) ?? 0,
     };
+    if (derivation === "standard_history/6") kinds = readKinds(card);
   }
   const oc = card["outcomes"];
   if (
@@ -1967,6 +2062,7 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
       waiting: `card:${cardP}/not_counted/no_witness_time`,
       shopCount: `card:${cardP}/shop_preauth/count`,
       shopOf: `card:${cardP}/shop_preauth/of`,
+      ...(kinds === undefined ? {} : kindRefs(cardP)),
       ...Object.fromEntries(
         DISPUTE_OUTCOMES.map((k) => [
           `dr:${k}`,
@@ -1981,6 +2077,7 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
     outcomes: { of, held, didNotHold, undecided },
     waiting,
     ...(shopPreauth === undefined ? {} : { shopPreauth }),
+    ...(kinds === undefined ? {} : { kinds }),
     ...dr,
     asOf,
     deals,
@@ -3231,6 +3328,79 @@ function drawCardParts(f: CardFrame): CardParts {
       ? grouped(String(n))
       : markedDerived("grouped", [ref], grouped(String(n)));
   };
+  // Under /6 (SH 15.3, 15.4): the counts by kind, each beside its total, as one sentence of the viewer's own words
+  // each (see kindNotes); no figure is a share. Hidden when the page sets sample
+  // deals apart, as the shop line is: the figures are the whole card's.
+  const kindNum = (ref: string, n: number): string => {
+    const r = obj.refs?.[ref];
+    return r === undefined
+      ? grouped(String(n))
+      : markedDerived("grouped", [r], grouped(String(n)));
+  };
+  // Each line is one sentence of the viewer's own words with every count beside its total (Sherlock2's wording for the
+  // /6 card, #1561); the holder's own page says "you" where the shared copy says "the holder", as the shop line does.
+  const kindNotes = (): HistoryElement[] => {
+    const k = obj.kinds;
+    if (k === undefined || sampleN > 0) return [];
+    const line = (
+      name: string,
+      key: string,
+      values: Record<string, string>,
+      who = true,
+    ): HistoryElement =>
+      el(
+        "p",
+        { class: "cvh-hero-note", "data-history": `kind-${name}` },
+        say(who ? `${key}.${owner ? "own" : "shared"}` : key, values),
+      );
+    const r = k.returns;
+    const d = k.deliveries;
+    const c = k.conditionClaims;
+    const retOf = kindNum("retOf", r.of);
+    return [
+      line("returns", "card.kind.returns", {
+        of: retOf,
+        both: kindNum("retBoth", r.both),
+        buyer_only: kindNum("retBuyer", r.buyerOnly),
+        seller_only: kindNum("retSeller", r.sellerOnly),
+      }),
+      line(
+        "returns-used-both",
+        "card.kind.returns.used_both",
+        { used_both: kindNum("retUsed", r.usedBoth), of: retOf },
+        false,
+      ),
+      line(
+        "returns-condition-differs",
+        "card.kind.returns.condition_differs",
+        {
+          condition_differs: kindNum("retDiffers", r.conditionDiffers),
+          of: retOf,
+        },
+        false,
+      ),
+      line("condition-claims", "card.kind.condition_claims", {
+        raised: kindNum("ccRaised", c.raised),
+        claims: kindNum("ccOf", c.of),
+        lost: kindNum("ccLost", c.lost),
+      }),
+      line("deliveries", "card.kind.deliveries", {
+        of: kindNum("delOf", d.of),
+        confirmed_by_buyer: kindNum("delConfirmed", d.confirmedByBuyer),
+        seller_only: kindNum("delSeller", d.sellerOnly),
+        other: kindNum("delOther", d.other),
+      }),
+      line(
+        "kind-not-stated",
+        "card.kind.kind_not_stated",
+        {
+          count: kindNum("knsCount", k.kindNotStated.count),
+          of: kindNum("knsOf", k.kindNotStated.of),
+        },
+        false,
+      ),
+    ];
+  };
   const slotNum = (s: Slot, which: "k" | "n"): string =>
     s.src === undefined || s.through === undefined
       ? String(s.through?.[which])
@@ -3527,6 +3697,7 @@ function drawCardParts(f: CardFrame): CardParts {
                 },
               ),
             ),
+        ...kindNotes(),
         obj.waiting > 0
           ? el(
               "p",
@@ -5203,7 +5374,8 @@ function moduleCardObject(mc: ModuleCard): CardObject {
   const byRows =
     card["derivation"] === "standard_history/3" ||
     card["derivation"] === "standard_history/4" ||
-    card["derivation"] === "standard_history/5";
+    card["derivation"] === "standard_history/5" ||
+    card["derivation"] === "standard_history/6";
   const num = (v: unknown): number => (typeof v === "number" ? v : 0);
   const oc = isObj(card["outcomes"]) ? card["outcomes"] : {};
   const nc = isObj(card["not_counted"]) ? card["not_counted"] : {};
@@ -5270,7 +5442,8 @@ function moduleCardObject(mc: ModuleCard): CardObject {
     },
     waiting: num(nc["no_witness_time"]),
     // The card's check (SH 14) already held `shop_preauth` a tally of the counted deals under /5.
-    ...(card["derivation"] === "standard_history/5" &&
+    ...((card["derivation"] === "standard_history/5" ||
+      card["derivation"] === "standard_history/6") &&
     isObj(card["shop_preauth"])
       ? {
           shopPreauth: {
@@ -5278,6 +5451,9 @@ function moduleCardObject(mc: ModuleCard): CardObject {
             count: num(card["shop_preauth"]["count"]),
           },
         }
+      : {}),
+    ...(card["derivation"] === "standard_history/6"
+      ? { kinds: readKinds(card) }
       : {}),
     asOf: typeof asOf === "string" ? parseInstant(asOf) : undefined,
     deals,

@@ -4427,6 +4427,45 @@
           "status": "not_run"
         }
       ]
+    },
+    "card-theirs-v6": {
+      "view": "history-view/v0",
+      "kind": "deal",
+      "surface": "neutral",
+      "reader": "recipient",
+      "holder": {
+        "name": "Alder Print Co."
+      },
+      "audience": {
+        "kind": "shared"
+      },
+      "built_at": "2026-11-27T03:15:00Z",
+      "checked": {
+        "where": "builder",
+        "by": "capsulectl verify, on the card this page carries"
+      },
+      "rows": [],
+      "checks": [],
+      "machine": {
+        "file": "alder-history-card-v6.json",
+        "text": "{\"disclosures\":{\"3b408601b466f189f50e07f49d45d65b35a49527f96016a932edd64698276839\":{\"agent_input\":{\"anchor\":\"0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212\",\"bands\":[{\"currency\":\"BTC\",\"decade\":-7,\"did_not_hold\":1,\"held\":0,\"of\":1,\"undecided\":0},{\"currency\":\"EUR\",\"decade\":0,\"did_not_hold\":1,\"held\":0,\"of\":1,\"undecided\":0},{\"currency\":\"EUR\",\"decade\":1,\"did_not_hold\":1,\"held\":1,\"of\":2,\"undecided\":0},{\"currency\":\"USD\",\"decade\":null,\"did_not_hold\":0,\"held\":0,\"of\":1,\"undecided\":1},{\"currency\":\"USD\",\"decade\":0,\"did_not_hold\":0,\"held\":1,\"of\":1,\"undecided\":0},{\"currency\":\"USD\",\"decade\":1,\"did_not_hold\":1,\"held\":5,\"of\":10,\"undecided\":4},{\"currency\":\"USD\",\"decade\":2,\"did_not_hold\":1,\"held\":1,\"of\":3,\"undecided\":1},{\"currency\":\"USD\",\"decade\":3,\"did_not_hold\":0,\"held\":0,\"of\":1,\"undecided\":1}],\"class_missing\":{\"count\":1,\"of\":22},\"condition_claims\":{\"lost\":1,\"of\":2},\"controller_class\":\"person_declared\",\"coverage_start\":\"2026-04\",\"deliveries\":{\"confirmed_by_buyer\":4,\"of\":12,\"other\":7,\"seller_only\":1},\"derivation\":\"standard_history/6\",\"disputes\":{\"raised\":{\"by_forum\":{\"auto\":0,\"external\":0,\"network\":1,\"of\":4,\"rail\":3},\"by_outcome\":{\"against\":1,\"for\":1,\"no_finding\":0,\"of\":4,\"open\":2,\"split\":0,\"withdrawn\":0},\"of\":4},\"received\":{\"by_forum\":{\"auto\":0,\"external\":1,\"network\":2,\"of\":4,\"rail\":1},\"by_outcome\":{\"against\":1,\"for\":1,\"no_finding\":0,\"of\":4,\"open\":2,\"split\":0,\"withdrawn\":0},\"of\":4}},\"happened\":{\"no_record\":5,\"of\":22,\"receipt_only\":10,\"stamped_by_both\":7},\"holder_kind\":\"person\",\"in_window\":{\"counted\":22,\"not_counted\":0,\"of\":22},\"kind_not_stated\":{\"count\":1,\"of\":47},\"local_times\":{\"count\":5,\"of\":22},\"not_honoured\":{\"count\":1,\"of\":5},\"outcomes\":{\"did_not_hold\":5,\"held\":9,\"of\":22,\"undecided\":8},\"policy\":\"2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec\",\"remedied\":{\"count\":1,\"of\":5},\"returns\":{\"both\":7,\"buyer_only\":3,\"condition_differs\":1,\"of\":12,\"seller_only\":2,\"used_both\":4},\"roles\":{\"bought\":12,\"of\":22,\"provided\":10},\"shop_preauth\":{\"count\":2,\"of\":22},\"since\":\"2026-03\",\"unpriced\":{\"did_not_hold\":0,\"held\":1,\"of\":2,\"undecided\":1},\"window\":{\"months\":3}}}},\"extensions\":{\"x-standard-history/v0\":{\"as_of\":{\"anchor\":\"0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212\",\"anchor_time\":\"2026-10-28T12:00:00Z\",\"coverage_start_time\":\"2026-04-10T08:00:00Z\",\"first_checkpoint_time\":\"2026-03-04T09:00:00Z\"},\"policy\":{\"digest\":\"2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec\",\"window\":{\"months\":3}}}},\"records\":[{\"capsule_id\":\"3b408601b466f189f50e07f49d45d65b35a49527f96016a932edd64698276839\",\"key_id\":\"5b0d2c1f0a9e8d7c6b5a49382716051f4e3d2c1b0a99887766554433221100ff\",\"timestamp\":\"2026-11-27T03:12:30Z\"}]}",
+        "verify": {
+          "verdict": "VALID",
+          "bundle_digest": "6ff2b81b3f9f788a5bc68c6ecc40a35b10a829b448c257611627ff5df5e6903f",
+          "checks": {
+            "producer_signatures": "pass",
+            "interval_coverage": "pass",
+            "graph_closure": "pass",
+            "per_record_membership": "pass",
+            "checkpoint": "pass",
+            "witnesses": "pass"
+          },
+          "witness": {
+            "by": "Action State's witness",
+            "at": "2026-11-27T03:13:00Z"
+          }
+        }
+      }
     }
   }
 }

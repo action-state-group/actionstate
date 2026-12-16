@@ -196,6 +196,11 @@ const HISTORY_GAPS: Record<string, readonly GapPair[]> = {
     pair(".cvh-trust-block", ".cvh-rows-block"),
     pair("details.cvh-samples", ".cvh-share"),
   ],
+  // A card someone was sent has no rows block: the outcome section, then the checks card, then the footer.
+  "history-card-v6": [
+    pair(".cvh-outcome", ".cvh-trust-block"),
+    pair(".cvh-main", ".cvh-wide"),
+  ],
   "history-card": [
     pair(".cvh-rows-block", ".cvh-trust-block"),
     // The checks card's callout and technical details are sections of one card (a divider each),
@@ -362,6 +367,12 @@ export function visualPages(): VisualPage[] {
         [
           "history-card",
           "card-yours",
+          '[data-history="view"][data-layout="card"]',
+        ],
+        // A standard_history/6 card someone was sent: the by-kind lines under the outcomes (capsule-viewer#1561).
+        [
+          "history-card-v6",
+          "card-theirs-v6",
           '[data-history="view"][data-layout="card"]',
         ],
       ] as const
@@ -688,6 +699,23 @@ export function visualPages(): VisualPage[] {
       ],
       html: async () => standardHistoryPage("person-shared"),
     },
+    {
+      // The same module drawing a standard_history/6 card (capsule-viewer#1561): the counts by kind under the outcomes.
+      id: "history-card-standalone-v6",
+      template: "history",
+      fixture:
+        "vectors/standard-history-v0/vectors-6.json counts-by-kind, in tests/testdata/standard-history/person-shared.{bundle,verify}.json",
+      host: "the standard_history_card.js module on a bare kit page (js-tests/standard_history_6_card.test.js's host)",
+      region: '[data-level="L0"] .cv-sh',
+      schemes: ["light"],
+      widths: WIDTHS,
+      probe: "none",
+      gaps: [
+        pair('[data-level="L0"] .cv-sh', '[data-sh-level="L1"]'),
+        pair('[data-sh-level="L1"]', '[data-sh-level="L2"]'),
+      ],
+      html: async () => standardHistoryPage("person-shared", true),
+    },
   ];
   return pages;
 }
@@ -823,7 +851,7 @@ export const RECEIPT_ANCHORS: Record<string, { header: string; card: string }> =
  * draws it on: a bare kit page with three level hosts, the module's script
  * inlined, and the model built from a stand-in verified context.
  */
-function standardHistoryPage(name: string): string {
+function standardHistoryPage(name: string, as6?: boolean): string {
   const dir = resolve(
     process.cwd(),
     "..",
@@ -844,7 +872,23 @@ function standardHistoryPage(name: string): string {
     ),
     "utf8",
   );
-  const ctx = standInContext(JSON.parse(read(`${name}.bundle.json`)) as Obj, {
+  const bundle = JSON.parse(read(`${name}.bundle.json`)) as Obj;
+  // A /6 page: evidencebook's vector `counts-by-kind` card and its block (vectors/standard-history-v0/vectors-6.json) in the
+  // committed bundle, in memory and not re-sealed, as the root js-tests make (js-tests/standard_history_6_card.test.js).
+  const six = as6
+    ? (
+        repoJson("vectors", "standard-history-v0", "vectors-6.json") as {
+          cases: { id: string; inputs: Obj }[];
+        }
+      ).cases.find((c) => c.id === "counts-by-kind")?.inputs
+    : undefined;
+  if (as6 && six === undefined) throw new Error("no vector counts-by-kind");
+  if (six !== undefined)
+    (bundle["extensions"] as Obj)["x-standard-history/v0"] = {
+      policy: six["policy"],
+      as_of: six["as_of"],
+    };
+  const ctx = standInContext(bundle, {
     verify: JSON.parse(read("verify", `${name}.json`)) as Obj,
   }) as {
     bundle: Obj;
@@ -852,6 +896,13 @@ function standardHistoryPage(name: string): string {
     verification: unknown;
     resolvedDisclosures: Map<unknown, unknown>;
   };
+  if (six !== undefined) {
+    const r = ctx.resolvedDisclosures.get(ctx.root) as Obj;
+    ctx.resolvedDisclosures.set(ctx.root, {
+      ...r,
+      agent_input: { state: "disclosed", payload: six["card"] },
+    });
+  }
   const data = JSON.stringify({
     bundle: ctx.bundle,
     root: ctx.root,

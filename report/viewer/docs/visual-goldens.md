@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # Pixel goldens of the page kinds
 
-CI compares screenshots of the fifteen page kinds the viewer ships with checked-in
+CI compares screenshots of the twenty-one page kinds the viewer ships with checked-in
 goldens, pixel by pixel, so a layout drift from the designs fails a pull request
 (capsule-viewer#879). The other PNGs in the repository stay review pictures
 (tests/goldens/README.md).
@@ -24,9 +24,11 @@ goldens, pixel by pixel, so a layout drift from the designs fails a pull request
 | report-airline-week-notice-first | the same quickstart week with the case-set notice before `#app`, the layout of the #963 mockup, where the notice sits directly above the title band (capsule-viewer#1078) | the report-airline-week page with `div.aac-banner[data-case-set]` before `#app` | `[data-page="outcome-report"][data-level="L0"]` | light |
 | report-outcomes-witnessed | `ts/test/testdata/outcome-report-bundle.json` sealed with a signed checkpoint and no witness receipt, with the case-set notice after `#app`: the seal bar draws its detail line and the not-witnessed notice (capsule-viewer#1078) | emitted page, no module, depth L0 | `[data-page="outcome-report"][data-level="L0"]` | light |
 | history-card-standalone | `tests/testdata/standard-history/person-shared.{bundle,verify}.json` | the standalone `standard_history_card.js` module on a bare kit page, the host of `js-tests/standard_history_card.test.js` | `[data-level="L0"] .cv-sh` | light |
+| history-card-v6 | `vectors/history-view/cases.json` `card-theirs-v6`: a `standard_history/6` card someone was sent (evidencebook's vector `counts-by-kind`, capsule-viewer#1561) | `historyViewDocument` | `[data-history="view"][data-layout="card"]` | light, dark |
+| history-card-standalone-v6 | the same `/6` card in `tests/testdata/standard-history/person-shared.{bundle,verify}.json`, in memory and not re-sealed | the standalone `standard_history_card.js` module on a bare kit page, the host of `js-tests/standard_history_6_card.test.js` | `[data-level="L0"] .cv-sh` | light |
 
 Each is drawn at 393 and 1280 px, and a report at 1440 px too, the design
-target's wide screen (capsule-viewer#942), full page, every toggle closed: 51
+target's wide screen (capsule-viewer#942), full page, every toggle closed: 99
 goldens in `ts/test/goldens/visual/<page>-<width>-<scheme>.png`. A page's
 widths are one list (`widths` in `ts/test/helpers/visual-pages.ts`) for its
 goldens and its geometry rules alike. A receipt is dark only in
