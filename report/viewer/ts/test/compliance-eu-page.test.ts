@@ -404,7 +404,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     )!;
     expect(pane.querySelector("article[data-obligation]")).toBeNull();
     const counts = pane.querySelector<HTMLElement>(".vs-counts")!;
-    expect(text(counts)).toMatch(/^Not decided \d+$/u);
+    expect(text(counts)).toMatch(/^Could not decide \d+$/u);
     const href = counts.querySelector("a")!.getAttribute("href")!;
     expect(root.querySelector(href), href).not.toBeNull();
   });

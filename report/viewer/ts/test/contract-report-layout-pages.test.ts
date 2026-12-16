@@ -135,7 +135,12 @@ describe("case 6: a layout that cannot draw the Result", () => {
       registryOf(r),
     );
     const note = root.querySelector('[data-notice="layout-set-aside"]');
-    expect(note?.textContent).toContain("layout-no-home");
+    // the card says it in words; the raw reason code stays in Technical details (Sherlock2 on #1572)
+    expect(note?.textContent).toContain("could not use");
+    expect(note?.textContent).not.toContain("layout-no-home");
+    expect(
+      root.querySelector("[data-technical-details]")?.textContent,
+    ).toContain("layout-no-home");
     // the host pack's words are dropped as a whole; the page reads the default pack's
     expect(root.textContent).toContain("test.renamed/v1");
     expect(root.textContent).toContain("aac.contract-report.generic/v1");

@@ -209,16 +209,19 @@ describe("the line under a report's trust statement (#1299)", () => {
     expect(checkedLine("unfinished", { checkedAt: at })).toBeUndefined();
   });
 
-  it("a shared copy says once what it leaves out, after any line, and prints UTC", () => {
+  it("a shared copy says once what it leaves out, after any line, and prints the reader's zone, named (#1568)", () => {
     const note = "This copy leaves out names, payees and contact.";
     for (const check of ["passed", "not-run", "unfinished"] as const) {
       const text = checkedLine(check, { checkedAt: at, copy: "shared" })!;
       expect(text.endsWith(note)).toBe(true);
       expect(text.split(note)).toHaveLength(2);
     }
-    expect(checkedLine("passed", { checkedAt: at, copy: "shared" })).toContain(
-      "18:30 UTC",
+    // A report runs in the reader's browser: its time is theirs, never a fixed UTC.
+    const said = checkedLine("passed", { checkedAt: at, copy: "shared" })!;
+    expect(said).toMatch(
+      /Checked by this page [A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d\d [AP]M [A-Z]{2,5}|GMT[+-]\d+/u,
     );
+    expect(said).not.toContain("18:30 UTC");
   });
 
   it("a private copy names the reader's zone", () => {
@@ -341,6 +344,7 @@ describe.each([
     const sharedKicker = (await page(file, { copy: "shared" })).querySelector(
       "[data-core-kicker]",
     )!.textContent!;
+    // A shared copy's "generated" stays UTC until Steven rules (Sherlock2 on #1572).
     expect(sharedKicker).toMatch(
       /generated [A-Z][a-z]{2} \d{1,2}, \d{4}, \d\d:\d\d UTC/u,
     );

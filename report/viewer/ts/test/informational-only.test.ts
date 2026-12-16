@@ -151,7 +151,7 @@ describe("a conversation with only informational rules that applied", () => {
       expect(card.textContent).toContain("only informational rules applied");
       expect(card.textContent).not.toContain("no rule applied");
       expect(card.querySelector('[data-why="none-counted"]')?.textContent).toBe(
-        "Only informational rules applied to this conversation, so it counts as neither resolved nor missed.",
+        "Only informational rules applied to this conversation, so it counts as neither met nor missed.",
       );
       // Its own line of the result table, with the words Sherlock2 gave it.
       const line = root.querySelector<HTMLElement>(
@@ -165,7 +165,7 @@ describe("a conversation with only informational rules that applied", () => {
       expect(headline(root)).toContain(
         "1 had only informational rules that applied.",
       );
-      // The table lines sum to the total: neither resolved nor missed.
+      // The table lines sum to the total: neither met nor missed.
       const all = counts(root);
       const total = Object.entries(all)
         .filter(([k]) => !["held", "added"].includes(k))
@@ -254,7 +254,7 @@ describe("a contract whose drawn rules are all must-have", () => {
     expect(root.querySelector(".rtier[data-requirement-tier]")).toBeNull();
     expect(root.querySelector("[data-requirement-tier]")).toBeNull();
     expect(root.querySelector('[data-footnote="resolved"]')?.textContent).toBe(
-      "² Resolved means every rule that applied was met, and at least one applied.",
+      "² Met means every rule that applied was met, and at least one applied.",
     );
     expect(
       root.querySelector<HTMLElement>("[data-must-have-totals]")?.textContent,

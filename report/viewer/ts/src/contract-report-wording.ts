@@ -690,6 +690,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "technical.about.layout.value",
   "technical.about.layout.set-aside",
   "technical.about.layout.unfit",
+  "technical.about.layout.missing",
   "card.layout.set-aside",
   "card.layout.missing",
   // What the page says when the pack's contract text is missing or another
@@ -742,6 +743,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "lines.rtier.totals.informational.one",
   "lines.rtier.totals.informational.other",
   "lines.rtier.every-must-have",
+  "lines.rtier.totals.unchecked",
   "lines.rtier.totals.out-of-scope",
   "lines.rtier.totals.unstated",
   "lines.rtier.totals.failed",
@@ -784,6 +786,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.rtier.totals.must-have.other",
   "groups.rtier.totals.informational.one",
   "groups.rtier.totals.informational.other",
+  "groups.rtier.totals.unchecked",
   "groups.rtier.totals.out-of-scope",
   "groups.rtier.totals.unstated",
   "groups.rtier.totals.failed",
@@ -799,6 +802,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "generic.rtier.totals.must-have.other",
   "generic.rtier.totals.informational.one",
   "generic.rtier.totals.informational.other",
+  "generic.rtier.totals.unchecked",
   "generic.rtier.totals.out-of-scope",
   "generic.rtier.totals.unstated",
   "generic.rtier.totals.failed",
@@ -1771,9 +1775,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "e4e2ce87c1e14c03ee7197ae3a6142cbfe77cf742ac00cbbd96914d0844e91a7",
-  groups: "b153c9362078cb12abcbce23cc6647a2d9c3f3e7a48a81012145de6d08ffec27",
-  generic: "d1e625c367cc44410d51baf6ee92234093b64215f547a9c8f7bdd1a7d0b918a5",
+  lines: "e7d89babd684f4a67d4553434263bb5753db1119183ab94eda33a0e9ef607864",
+  groups: "4e27ed550fa81145d9b6a8f68b569a39257b34b619b4d221cebb380fb9774fb0",
+  generic: "c91c65fb3afa3d96ca64da5cc307229869c2beec2dc3ab0d626e7b5411067504",
 });
 
 export interface Words {

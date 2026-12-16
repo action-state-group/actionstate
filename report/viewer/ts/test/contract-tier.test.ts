@@ -176,7 +176,7 @@ describe("the Outcomes report (lines)", () => {
   it("with the contract, footnote 2 adds that an informational rule never changes the answer", async () => {
     const root = await render(bundle, contract);
     expect(root.querySelector('[data-footnote="resolved"]')?.textContent).toBe(
-      "² Resolved means every rule that applied was met, and at least one applied. A rule the contract marks informational never changes the answer.",
+      "² Met means every rule that applied was met, and at least one applied. A rule the contract marks informational never changes the answer.",
     );
   });
 
@@ -386,7 +386,7 @@ describe("the Outcomes report (lines)", () => {
     );
     expect(root.querySelector("[data-must-have-totals]")?.textContent).toMatch(
       new RegExp(
-        `: 0 Met · 0 Not met · 0 Not decided, of 0 must-have rule checks\\. 0 informational rule checks are reported apart\\. Rule checks this contract gives no tier, in neither count: ${evaluated}\\.$`,
+        `: 0 Met · 0 Not met · 0 Could not decide, of 0 must-have rule checks\\. 0 informational rule checks are reported apart\\. Rule checks this contract gives no tier, in neither count: ${evaluated}\\.$`,
         "u",
       ),
     );
@@ -421,7 +421,7 @@ describe("the EU AI Act Results (groups)", () => {
     const withContract = totals(await render(bundle, contract));
     expect(withContract).not.toBeNull();
     expect(withContract!.textContent).toMatch(
-      /^Must-have only, under contract \S+: \d+ Met · \d+ Not met · \d+ Not decided(?: · \d+ Out of scope)?, of \d+ must-have rule checks\. \d+ informational rule checks are reported apart\./u,
+      /^Must-have only, under contract \S+: \d+ Met · \d+ Not met · \d+ Could not decide(?: · \d+ Could not be checked)?(?: · \d+ Out of scope)?, of \d+ must-have rule checks\. \d+ informational rule checks are reported apart\./u,
     );
     // The figures add up: the decided counts sum to the must-have total, and
     // must-have + informational + unstated is the core strip's own population.
@@ -431,7 +431,8 @@ describe("the EU AI Act Results (groups)", () => {
     expect(
       n(/: (\d+) Met/u) +
         n(/(\d+) Not met/u) +
-        n(/(\d+) Not decided/u) +
+        n(/(\d+) Could not decide/u) +
+        (n(/(\d+) Could not be checked/u) || 0) +
         (n(/(\d+) Out of scope/u) || 0),
     ).toBe(must);
     const evaluated = Number(
@@ -791,12 +792,23 @@ describe("mustHaveTotals", () => {
       met: 1,
       notMet: 1,
       notEvaluable: 1,
+      notChecked: 0,
       outOfScope: 1,
       evaluations: 4,
       informational: 2,
       unstated: 1,
       failed: 1,
     });
+  });
+
+  it("counts the must-have rows this page recomputed and could not check apart, inside the sealed could-not-decide figure (#1568)", () => {
+    const r = result() as unknown as {
+      claims: { id: string; tier?: string }[];
+    };
+    r.claims.find((c) => c.id === "c")!.tier = "recomputed";
+    const totals = mustHaveTotals(r as never, tierOf);
+    expect(totals?.notEvaluable).toBe(1);
+    expect(totals?.notChecked).toBe(1);
   });
 
   it("leaves the out-of-scope count undefined when the Result has no out-of-scope bucket, and states nothing without a contract", () => {

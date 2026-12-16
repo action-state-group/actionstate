@@ -381,7 +381,7 @@ describe.skipIf(executablePath === undefined)(
         expect(seen.tiles.total).toBe("50");
         const tiles = new Map(seen.tiles.items.map((t) => [t.status, t]));
         expect(tiles.get("resolved")!.text).toMatch(
-          /^\d+ Resolved · of 50 conversations$/u,
+          /^\d+ Met · of 50 conversations$/u,
         );
         expect(tiles.get("missed")!.text).toMatch(
           /^\d+ Missed · of 50 conversations$/u,

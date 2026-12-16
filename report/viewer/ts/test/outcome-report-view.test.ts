@@ -242,7 +242,7 @@ it("ends the sheet with the canvas's footnotes 1-3, the record and conversation 
     ],
     [
       "resolved",
-      "² Resolved means every rule that applied was met, and at least one applied.",
+      "² Met means every rule that applied was met, and at least one applied.",
     ],
     [
       "readonly",
@@ -598,7 +598,7 @@ it("renders the terms from the bundle: unstated terms marked, the resolution rul
   const { bundle } = await sealedOutcomeReportBundle();
   const root = await render(bundle);
   const terms = root.querySelector<HTMLElement>('[data-section="terms"]')!;
-  expect(terms.textContent).toContain("what counts as resolved");
+  expect(terms.textContent).toContain("what counts as met");
   // nothing in the bundle states an agreement or a lock date: the terms
   // draw neither, rather than a standing "not stated"
   expect(terms.textContent).not.toContain("Agreed with the counterparty");
@@ -1496,7 +1496,7 @@ it("drill-down: the resolved line opens into exactly its conversations, and a re
   open(convs[0]!);
   expect(
     convs[0]!.querySelector('[data-why="resolved"]')!.textContent,
-  ).toContain("Resolved: all 9 rules that applied were met.");
+  ).toContain("Met: all 9 rules that applied were met.");
 });
 
 /** The fixture judged on only its first n criteria, with its first
@@ -1622,7 +1622,7 @@ it("a resolved conversation counts the criteria its pack judged, not a fixed nin
   );
   open(conv);
   expect(conv.querySelector('[data-why="resolved"]')!.textContent).toBe(
-    "Resolved: all 4 rules that applied were met.",
+    "Met: all 4 rules that applied were met.",
   );
   const box = proofsNotes(conv);
   expect(box.textContent).toContain("take the AND of its four verdicts");
@@ -1684,7 +1684,7 @@ it("a resolved conversation with an out_of_scope criterion splits the header cou
   );
   open(conv);
   expect(conv.querySelector('[data-why="resolved"]')!.textContent).toBe(
-    "Resolved: all 3 rules that applied were met. 1 judged out of scope (did not arise).",
+    "Met: all 3 rules that applied were met. 1 judged out of scope (did not arise).",
   );
 });
 
@@ -1696,7 +1696,7 @@ it("a conversation judged on one criterion says so in the singular", async () =>
   )!;
   open(conv);
   expect(conv.querySelector('[data-why="resolved"]')!.textContent).toBe(
-    "Resolved: the 1 rule that applied was met.",
+    "Met: the 1 rule that applied was met.",
   );
   const box = proofsNotes(conv);
   expect(box.textContent).toContain("take the AND of its one verdict");
@@ -2380,7 +2380,7 @@ it("the proofs say how to read the judge's notes once, after the last case: deri
   );
 });
 
-it("an undecided rule whose report is withheld reads 'not decided', with the note that the report is withheld, never 'not checked'", async () => {
+it("an undecided rule whose report is withheld reads 'could not decide', with the note that the report is withheld, never 'not checked'", async () => {
   const source = fixture("outcome-report-bundle.json");
   const resultDoc = ((source.disclosures as Obj).result as Obj)
     .agent_input as Obj;
@@ -2401,7 +2401,7 @@ it("an undecided rule whose report is withheld reads 'not decided', with the not
     'details.conv tr[data-crit-verdict="not_evaluable"]',
   )!;
   const pill = row.querySelector<HTMLElement>("[data-pill]")!;
-  expect(pill.textContent).toBe("not decided");
+  expect(pill.textContent).toBe("could not decide");
   expect(row.textContent).toContain("the judge's report is withheld");
   for (const p of root.querySelectorAll("details.conv [data-pill]"))
     expect(p.textContent).not.toBe("not checked");

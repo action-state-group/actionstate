@@ -73,7 +73,7 @@ export const CORE_STRIP_CSS =
 .cv-counts .counts-failed{margin:0;padding:0 0 0 20px;font-size:13.5px}
 .cv-counts .counts-failed:empty{padding:0}
 .cv-counts .counts-failed li{margin:0 0 4px;overflow-wrap:anywhere}
-@media (max-width:640px){.cv-strip .agg-buckets{grid-template-columns:minmax(0,1fr)}.cv-strip .agg-bucket{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.cv-strip .agg-bucket b{font-size:22px;min-width:2.5rem}.cv-strip .agg-cap{flex:1 1 0;min-width:0}@supports (grid-template-columns:subgrid){.cv-strip .agg-buckets{grid-template-columns:max-content minmax(0,1fr)}.cv-strip .agg-bucket{display:grid;grid-column:1 / -1;grid-template-columns:subgrid}.cv-strip .agg-bucket b{min-width:0}.cv-strip .agg-bucket>:not(b):not(.agg-cap){grid-column:1 / -1;contain:inline-size}}.cv-strip .agg-buckets:has([data-bucket=not_checked]){gap:6px}.cv-strip .agg-buckets:has([data-bucket=not_checked]) .agg-bucket{padding-block:6px}}
+@media (max-width:640px){.cv-strip .agg-buckets{grid-template-columns:minmax(0,1fr)}.cv-strip .agg-bucket{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.cv-strip .agg-bucket b{font-size:22px;min-width:2.5rem}.cv-strip .agg-cap{flex:1 1 0;min-width:0}@supports (grid-template-columns:subgrid){.cv-strip .agg-buckets{grid-template-columns:max-content minmax(0,1fr)}.cv-strip .agg-bucket{display:grid;grid-column:1 / -1;grid-template-columns:subgrid;align-items:center}.cv-strip .agg-bucket b{min-width:0}.cv-strip .agg-bucket>:not(b):not(.agg-cap){grid-column:1 / -1;contain:inline-size}}.cv-strip .agg-buckets:has([data-bucket=not_checked]){gap:6px}.cv-strip .agg-buckets:has([data-bucket=not_checked]) .agg-bucket{padding-block:6px}}
 @media print{.cv-strip,.cv-counts,.cv-core-id{break-inside:avoid}}
 header[data-presentation="header"] .cv-band-label{display:none}
 header[data-presentation="header"] h1[data-presentation-field="title"]{display:inline;margin:0;font:inherit;font-weight:bold}
@@ -906,7 +906,7 @@ ${S} .cv-strip .agg-bucket.met b{color: var(--rpt-ok);}
 ${S} .cv-strip .agg-bucket.not_met b{color: var(--rpt-bad);}
 ${S} .cv-strip .agg-bucket.not_evaluable b{color: var(--rpt-open-num);}
 ${S} .cv-strip :is(.agg-fact, .agg-note){font-size: var(--rpt-fs-2xs); color: var(--rpt-muted); line-height: 1.5;}
-${S} .cv-counts{margin: 0 0 var(--rpt-gap); padding: 0 4px; font-size: var(--rpt-fs-sm); color: var(--rpt-ink-2);}
+${S} .cv-counts{margin: 0 0 var(--rpt-gap); font-size: var(--rpt-fs-sm); color: var(--rpt-ink-2);}
 ${S} .cv-counts p{margin: 0 0 var(--rpt-gap-sm);}
 ${S} .cv-counts .counts-notmet{margin: 0 0 var(--rpt-gap-sm); font-size: var(--rpt-fs-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rpt-bad);}
 ${S} .cv-counts .counts-failed{display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none;}
@@ -915,8 +915,8 @@ ${S} .cv-counts .counts-failed a{display: inline-block; padding: 4px 12px; borde
 ${S} .cv-counts .counts-failed a:hover{border-color: var(--rpt-bad);}
 ${S} .cv-trust-glyph,${S} .cv-trust-seal{flex:none;vertical-align:middle}
 ${S} .cv-shell-bar{margin: 0 0 var(--rpt-gap-sm); border-radius: var(--rpt-radius-card); box-shadow: var(--rpt-shadow);}
-${S} .cv-banner-detail{margin: 0 0 var(--rpt-gap-sm); padding: 0 4px; font-size: var(--rpt-fs-xs);}
-${S} .cv-core-id{margin: 0 0 var(--rpt-gap); padding: 0 4px;}
+${S} .cv-banner-detail{margin: 0 0 var(--rpt-gap-sm); font-size: var(--rpt-fs-xs);}
+${S} .cv-core-id{margin: 0 0 var(--rpt-gap);}
 ${S} .cv-core-id .agg-note{font-size: var(--rpt-fs-2xs); margin: 0 0 var(--rpt-gap-sm);}
 ${S} .cv-core-id .agg-note:last-child{margin-bottom: 0;}
 ${S} details.cv-checked{border-radius: var(--rpt-radius-card); box-shadow: var(--rpt-shadow); background: var(--rpt-surface);}
@@ -934,7 +934,7 @@ ${S} .cv-strip .agg-bucket{display: block;}
 ${S} .cv-strip .agg-bucket b{display: inline-block; min-width: 2.5rem; margin-right: 12px;}
 ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}
 @supports (grid-template-columns: subgrid){${S} .cv-strip .agg-buckets{grid-template-columns: max-content minmax(0, 1fr);}
-${S} .cv-strip .agg-bucket{display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; column-gap: 12px;}
+${S} .cv-strip .agg-bucket{display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: 12px;}
 ${S} .cv-strip .agg-bucket b{min-width: 0; margin-right: 0;}
 ${S} .cv-strip .agg-bucket > :not(b):not(.agg-cap){grid-column: 1 / -1; contain: inline-size;}}}
 `;

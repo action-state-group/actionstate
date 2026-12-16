@@ -81,7 +81,7 @@ it("says the report declares no quality sampling when it has no protocol (#541.4
   );
 });
 
-it("explains an unknown result against Not decided beside the coverage line (#541.2), and says no more than the zero when there is none", async () => {
+it("explains an unknown result against Could not decide beside the coverage line (#541.2), and says no more than the zero when there is none", async () => {
   const none = await page();
   const line = none.querySelector("[data-unknown]")?.textContent;
   expect(line).toContain("0 rule checks with an unknown result");
@@ -90,7 +90,7 @@ it("explains an unknown result against Not decided beside the coverage line (#54
   for (const grouping of ["lines", "groups", "generic"] as const) {
     const entries = DEFAULT_PACKS[grouping].entries;
     expect(entries["front.agg.unknown.other"]).toContain(
-      "the producer marked its evidence as unknown; not the same as Not decided",
+      'the producer marked its evidence as unknown; not the same as "Could not decide"',
     );
     // Each grouping counts its own unit: rule checks on the Outcomes page.
     expect(entries["front.agg.unknown.none"]).toBe(

@@ -94,22 +94,15 @@ describe.skipIf(executablePath === undefined)(
       return { page, close: () => context.close() };
     }
 
-    it("on a phone the level's hint takes no room but stays in the accessibility tree, and the findings line on Summary is shown", async () => {
+    it("on a phone the control's label and the level's hint are shown, and the findings line on Summary is shown (#1568)", async () => {
       const { page, close } = await open("eu-case-set-week");
       try {
         await page.setViewportSize({ width: 393, height: 852 });
         await page.getByRole("button", { name: "Summary" }).click();
         const hint = page.locator("[data-depth-hint]");
-        const box = (await hint.boundingBox())!;
-        expect(box.width).toBeLessThanOrEqual(1);
-        expect(box.height).toBeLessThanOrEqual(1);
-        // Not display:none and not hidden: assistive tech still reads it (#1362).
-        expect(
-          await hint.evaluate((node) => {
-            const style = getComputedStyle(node);
-            return [style.display, style.visibility, node.textContent !== ""];
-          }),
-        ).toEqual(["block", "visible", true]);
+        expect(await hint.isVisible()).toBe(true);
+        expect(((await hint.textContent()) ?? "").trim()).not.toBe("");
+        expect(await page.locator(".cv-depth-label").isVisible()).toBe(true);
         expect(await page.locator("body").ariaSnapshot()).toContain(
           (await hint.textContent())!.trim().slice(0, 20),
         );

@@ -54,7 +54,7 @@
     "claims.verdict.met": "met",
     "claims.verdict.not_met": "not met",
     "claims.verdict.not_evaluable.recomputed": "could not be checked",
-    "claims.verdict.not_evaluable.judged": "not decided",
+    "claims.verdict.not_evaluable.judged": "could not decide",
     "claims.verdict.out_of_scope": "out of scope",
     "claims.verdict.failed": "failed verification",
     "claims.verdict.unsupported": "evidence missing",

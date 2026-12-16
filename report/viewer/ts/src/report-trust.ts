@@ -190,9 +190,16 @@ function el(tag: string, className: string, text?: string): HTMLElement {
  * a private copy in the reader's own zone, named; never seconds. The one
  * owner of the format for the strip, the closing line and the trust section.
  */
-export function copyTime(at: Date, copy: "private" | "shared"): string {
+export function copyTime(
+  at: Date,
+  copy: "private" | "shared",
+  reader = false,
+): string {
   try {
-    return copy === "shared"
+    // A report page always runs its script in the reader's browser, so it
+    // says a sealed instant in the reader's zone, named, even in a shared
+    // copy (R6; the shared copy's UTC is the x-deal-v1 receipt's, D1).
+    return copy === "shared" && !reader
       ? `${new Intl.DateTimeFormat("en-US", {
           year: "numeric",
           month: "short",
@@ -251,7 +258,8 @@ export function checkedLine(
           ? CHECKED_LINE_WORDS.untimed
           : CHECKED_LINE_WORDS.timed.replace(
               "{time}",
-              copyTime(options.checkedAt, copy),
+              // Only a report draws this line: its times are the reader's.
+              copyTime(options.checkedAt, copy, true),
             );
   const note = copy === "shared" ? CHECKED_LINE_WORDS.copyNote : undefined;
   const line = [said, note].filter((part) => part !== undefined).join(" ");

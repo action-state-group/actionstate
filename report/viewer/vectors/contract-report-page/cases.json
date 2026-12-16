@@ -506,7 +506,7 @@
               "bucket": "not_evaluable",
               "count": "0",
               "of": "3",
-              "label": "Not decided"
+              "label": "Could not decide"
             },
             {
               "bucket": "not_checked",
@@ -1030,7 +1030,7 @@
               "bucket": "not_evaluable",
               "count": "0",
               "of": "2",
-              "label": "Not decided"
+              "label": "Could not decide"
             }
           ]
         },
@@ -2078,7 +2078,7 @@
               "bucket": "not_evaluable",
               "count": "0",
               "of": "9",
-              "label": "Not decided"
+              "label": "Could not decide"
             },
             {
               "bucket": "not_checked",

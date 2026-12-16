@@ -3030,8 +3030,13 @@ async function renderVerificationPage(
   // A receipt page says its checks once, in the check lists below (#489).
   const pageChecks = withUnanchoredChecks(model.checks, verified);
   // Technical details says UTC on a copy made for others, and on a page that
-  // runs no script, which cannot know the reader's zone (R6).
-  const utc = shared || receipt?.shared === true || noScript;
+  // runs no script, which cannot know the reader's zone (R6). A contract report
+  // runs in the reader's browser, so its times are the reader's like the strip's
+  // and the checked line (#1568); only a receipt's shared copy says UTC.
+  const utc =
+    tail === "report"
+      ? noScript
+      : shared || receipt?.shared === true || noScript;
   // Technical details says what an envelope and a capsule are once, above its
   // records; each record then shows only its own values (#1281).
   const sayAnatomyOnce =
@@ -5867,7 +5872,20 @@ function layoutRow(
             namedSha256: said.named.layout.sha256,
             reason: said.reason,
           });
-  return [[w.t("technical.about.layout"), value]];
+  // The obligation a drawn layout leaves out is named here: the card's line gives no raw id.
+  const left =
+    plan.outcome.kind === "layout" ? plan.outcome.missing : undefined;
+  return [
+    [w.t("technical.about.layout"), value],
+    ...(left === undefined
+      ? []
+      : [
+          [
+            w.t("technical.about.layout.missing"),
+            left.obligation ?? left.code,
+          ] as const,
+        ]),
+  ];
 }
 
 /** The plan for the page this render draws, when its chosen module is the contract report; none for any other page. */

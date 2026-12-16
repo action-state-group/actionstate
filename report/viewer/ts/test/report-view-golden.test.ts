@@ -255,7 +255,7 @@ describe("the calendar's cells (lanes with a role)", () => {
       [...root.querySelectorAll(".cv-legend li")].map((li) => li.textContent),
     ).toEqual([
       " all, or all but one, met",
-      " some not met or undecided",
+      " some not met or could not decide",
       " most not met",
       "◆ adjudications recorded that day",
     ]);

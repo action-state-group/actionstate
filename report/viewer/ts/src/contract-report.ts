@@ -226,6 +226,8 @@ export interface MustHaveTotals {
   readonly met: number;
   readonly notMet: number;
   readonly notEvaluable: number;
+  /** Of `notEvaluable`, the recomputed rows this page could not check: the strip's own "Could not be checked" tile counts them apart. */
+  readonly notChecked: number;
   readonly outOfScope: number | undefined;
   readonly evaluations: number;
   readonly informational: number;
@@ -272,6 +274,15 @@ export function mustHaveTotals(
     met: inList(met, "must_have"),
     notMet: inList(notMet, "must_have"),
     notEvaluable: inList(notEvaluable, "must_have"),
+    notChecked: notEvaluable.filter((id) => {
+      const claim = byId.get(id);
+      return (
+        claim !== undefined &&
+        claim.type !== "calibration" &&
+        claim.tier === "recomputed" &&
+        tierOf(claim.contractRef, claim.requirementRef) === "must_have"
+      );
+    }).length,
     outOfScope:
       outOfScope === undefined ? undefined : inList(outOfScope, "must_have"),
     evaluations: ofTier("must_have").length,
@@ -570,7 +581,13 @@ export async function renderContractReport(
           digest: contract.sha256,
           met: fmtCount(totals.met),
           not_met: fmtCount(totals.notMet),
-          undecided: fmtCount(totals.notEvaluable),
+          undecided: fmtCount(totals.notEvaluable - totals.notChecked),
+          unchecked:
+            totals.notChecked === 0
+              ? ""
+              : w.t(`${frame.words}.rtier.totals.unchecked`, {
+                  n: fmtCount(totals.notChecked),
+                }),
           out_of_scope:
             totals.outOfScope === undefined
               ? ""

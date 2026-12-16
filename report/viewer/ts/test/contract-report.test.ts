@@ -301,11 +301,14 @@ it("every locked line is a default entry, and every default line that states wha
   // Sherlock2 ruled conversations "could not decide" everywhere (#1454 F4, #1457 F3): the lines that count conversations by it
   // are verdict words too.
   expect(unlocked.sort()).toEqual([
+    "calendar.class.open",
     "calendar.legend.informational",
+    "calendar.legend.some",
     "card.dating.sealed",
     "front.agg.bucket.not_checked",
     "generic.tier.recomputed",
     "generic.verdict.failed",
+    "generic.verdict.not_evaluable",
     "groups.eu.day.not_evaluable",
     "groups.eu.day.undecided",
     "groups.eu.judge.reason.undecided",
@@ -317,11 +320,16 @@ it("every locked line is a default entry, and every default line that states wha
     "groups.session.undecided",
     "groups.tier.recomputed",
     "groups.verdict.failed",
+    "groups.verdict.not_evaluable.judged",
     "groups.verdict.not_evaluable.recomputed",
+    "groups.verdict.not_evaluable.unavailable",
+    "groups.verdict.not_evaluable.unjudged",
+    "groups.verdict.not_evaluable.withheld",
     "groups.verdict.unsupported",
     "lines.headline.undecided",
     "lines.line.undecided",
     "lines.pf.verdict.failed",
+    "lines.pf.verdict.not_evaluable",
     "lines.rules.col.undecided",
     "lines.rules.col.unverified",
     "lines.rules.lede",
@@ -337,7 +345,11 @@ it("every locked line is a default entry, and every default line that states wha
     "lines.subject.tile.undecided",
     "lines.tier.recomputed",
     "lines.verdict.failed",
+    "lines.verdict.not_evaluable.judged",
     "lines.verdict.not_evaluable.recomputed",
+    "lines.verdict.not_evaluable.unavailable",
+    "lines.verdict.not_evaluable.unjudged",
+    "lines.verdict.not_evaluable.withheld",
     "lines.verdict.unsupported",
     "lines.why.undecided",
   ]);
@@ -1055,12 +1067,12 @@ it("a clean word and a not-clean word must not read alike, across any set (43396
   // lines.verdict.* against lines.status.*/lines.line.* (different arrays),
   // so only this check catches a not-met verdict reading it -- and it names
   // both keys.
-  expect(check({ "lines.verdict.not_met": "resolved" })).toMatch(
-    /lines\.(line|status)\.resolved and lines\.verdict\.not_met read alike/u,
+  expect(check({ "lines.verdict.not_met": "met" })).toMatch(
+    /lines\.verdict\.not_met and lines\.verdict\.met read alike|lines\.verdict\.met and lines\.verdict\.not_met read alike/u,
   );
   // case, spacing and punctuation still do not make it a different word
-  expect(check({ "lines.verdict.not_met": "resolved." })).toMatch(
-    /lines\.(line|status)\.resolved and lines\.verdict\.not_met read alike/u,
+  expect(check({ "lines.verdict.not_met": "met." })).toMatch(
+    /lines\.verdict\.not_met and lines\.verdict\.met read alike|lines\.verdict\.met and lines\.verdict\.not_met read alike/u,
   );
   // a judged-tier label set to the recomputed tier's label is refused too
   expect(check({ "lines.tier.judged": "recomputed" })).toMatch(
@@ -1120,12 +1132,12 @@ it("a pack word of one GUARDED_CATEGORY must not read like a word of a different
       {
         id: "test/category@1",
         locale: "en",
-        entries: { "lines.verdict.failed": "resolved" },
+        entries: { "lines.verdict.failed": "met" },
       },
       DEFAULT_PACKS.lines,
     ).join("\n"),
   ).toMatch(
-    /lines\.(line|status)\.resolved and lines\.verdict\.failed read alike/u,
+    /lines\.(line|status)\.resolved and lines\.verdict\.failed read alike|lines\.verdict\.(failed and lines\.verdict\.met|met and lines\.verdict\.failed) read alike/u,
   );
   const SIX_KEYS = [
     ["lines", "lines.verdict.failed"],
@@ -1135,17 +1147,27 @@ it("a pack word of one GUARDED_CATEGORY must not read like a word of a different
     ["lines", "lines.pf.verdict.failed"],
     ["lines", "lines.pf.verdict.unsupported"],
   ] as const;
-  // each given a clean word from a DIFFERENT set ("met" would already collide
-  // with its own set's met verdict in DISTINCT), so only the category check
-  // can catch it
-  const CLEAN_WORD = { lines: "resolved", groups: "0 Not met" } as const;
+  // each given a clean word (here "met", the lines pack's clean word since
+  // #1568; DISTINCT also reports the collision with the met verdict), and the
+  // category check must name it too
+  const CLEAN_WORD = { lines: "met", groups: "0 Not met" } as const;
   for (const [grouping, key] of SIX_KEYS)
     expect(
       wordingProblems(
         {
           id: "test/category@1",
           locale: "en",
-          entries: { [key]: CLEAN_WORD[grouping] },
+          entries: {
+            [key]: CLEAN_WORD[grouping],
+            // the lines pack's met verdicts are renamed away from "met", so DISTINCT
+            // (same array) cannot report the collision and only the category check can
+            ...(grouping === "lines"
+              ? {
+                  "lines.verdict.met": "satisfied",
+                  "lines.pf.verdict.met": "satisfied",
+                }
+              : {}),
+          },
         },
         DEFAULT_PACKS[grouping],
       ).join("\n"),
@@ -1165,12 +1187,15 @@ it("a pack word of one GUARDED_CATEGORY must not read like a word of a different
         entries: {
           "lines.line.resolved": "Completed",
           "lines.status.resolved": "completed",
-          "lines.verdict.not_met": "resolved",
+          "lines.verdict.not_met": "met",
+          // DISTINCT (same array) cannot report it once the met verdicts are renamed
+          "lines.verdict.met": "satisfied",
+          "lines.pf.verdict.met": "satisfied",
         },
       },
       DEFAULT_PACKS.lines,
     ).join("\n"),
-  ).toMatch(/read alike/u);
+  ).toMatch(/a met\/clean result must not read like/u);
   // the other way round: a clean entry taking a renamed not-clean entry's
   // old default word ("failed verification") is refused just the same
   expect(
@@ -1995,7 +2020,7 @@ it("the none-counted words cannot read as resolved, as no rule applied, or be re
     ).join("\n");
   // a pack rewording the status as "Resolved" is refused, here and in the table
   for (const key of ["lines.status.none-counted", "lines.line.none-counted"])
-    for (const word of ["Resolved", "resolved", "Missed"])
+    for (const word of ["Met", "met", "Missed"])
       expect(refused({ [key]: word }), `${key} as ${word}`).not.toBe("");
   // it keeps its own word beside the status of a conversation no rule applied to
   expect(
@@ -2334,4 +2359,20 @@ it("no pack words the not-applicable status as 'did not apply' (#1494, #1497)", 
     "lines.rules.not_applied": "not applicable in {k}",
     "lines.sentence.na": "{n} not applicable.",
   });
+});
+
+it("each default must-have totals line has a slot for the could-not-be-checked count, and its own words for it (#1568)", () => {
+  for (const [grouping, prefix] of [
+    ["lines", "lines"],
+    ["groups", "groups"],
+    ["generic", "generic"],
+  ] as const) {
+    const entries = DEFAULT_PACKS[grouping].entries;
+    expect(entries[`${prefix}.rtier.totals.line`], grouping).toContain(
+      "{undecided} Could not decide{unchecked}{out_of_scope}",
+    );
+    expect(entries[`${prefix}.rtier.totals.unchecked`], grouping).toBe(
+      " · {n} Could not be checked",
+    );
+  }
 });

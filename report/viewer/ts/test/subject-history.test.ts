@@ -466,14 +466,14 @@ describe("subject-history tiles under a contract", () => {
 
   it("without a contract the tiles say every term", async () => {
     const c = captions(await page(bundleWith(operator)));
-    expect(c).toContain("resolved · every term met");
+    expect(c).toContain("met · every term met");
     expect(c).toContain("missed · one or more terms not met");
   });
 
   it("with a contract that supplies tiers the tiles say must-have", async () => {
     const root = await page(bundleWith(operator), airlineContract());
     const c = captions(root);
-    expect(c).toContain("resolved · every must-have met");
+    expect(c).toContain("met · every must-have met");
     expect(c).toContain("missed · one or more required terms not met");
     expect(c.join("\n")).not.toContain("every term met");
     const gap = section(root)!.querySelector(".sh-gap")!.textContent;
@@ -518,7 +518,7 @@ describe("subject-history tiles under a contract", () => {
       [...section(root)!.querySelectorAll(".sh-tile span")].map(
         (e) => e.textContent,
       ),
-    ).toContain("resolved · every term met");
+    ).toContain("met · every term met");
     expect(section(root)!.querySelector(".sh-gap")!.textContent).toContain(
       "which terms are must-have",
     );
