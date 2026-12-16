@@ -1,110 +1,91 @@
 #!/usr/bin/env python3
-"""Check an aac.wording-pack/v0 file and its pinned digest before report.sh hands it to capsulectl.
+"""Check an aac.wording-pack/v0 file and its pinned digest with capsulectl's own verb.
 
-    wording_pack.py check --pack FILE --digest SHA256
+    check(path, digest, capsulectl=None)  -> the parsed pack, or PackError
 
-`capsulectl book report build --wording` refuses a digest that does not match the
-pack's bytes, but report.sh writes the Result, a checkpoint and a bundle into the
-book before it builds the page, so a bad pack is refused here first, with nothing
-written. It checks only what makes a pack unusable (agent-action-capsule's
-spec/presentation-contract-v0.md section 7.4): the digest is the lowercase hex
-SHA-256 of the exact bytes; the pack is a JSON object with
-wording_pack_version "aac.wording-pack/v0", an id, a locale (a language tag such as "en"
-or "en-US") and an `entries` object of non-empty strings under lowercase keys. The page's own rules (placeholders, distinct verdict words)
-are the viewer's, and a pack failing them is dropped there and shows default
-words, so the committed pack's own test checks them (compiler/tests/test_report_wording.py).
+The check is `capsulectl book report check-wording --wording FILE --wording-digest HEX`, the viewer's
+own check of a wording pack (evidencebook#1541): the digest is the lowercase hex SHA-256 of the exact bytes,
+the pack is an aac.wording-pack/v0 object, and its keys and words are the ones the page reads. The pack
+compiler (validate, compile, the catalog), judge/report.sh and judge/run_case_set.py all ask it, so a pack
+the page would refuse is refused first, with nothing written, and there is no second copy of the rules here
+to drift from the viewer's (evidencebook#1786).
+
+Which capsulectl: the `capsulectl` argument, else $CAPSULECTL, else `capsulectl` on PATH (the same
+selection judge/report.sh's --capsulectl makes). Without one that has the verb, check raises PackError
+saying so; nothing is guessed.
 """
 from __future__ import annotations
 
-import argparse
-import hashlib
 import json
+import os
 import pathlib
-import re
-import sys
-import unicodedata
+import subprocess
+import tempfile
 
 VERSION = "aac.wording-pack/v0"
-# capsule-viewer ts/src/contract-report-wording.ts readWordingPack: the same shape, key and
-# reserved-prefix rules, so a pack the viewer would refuse at load is refused here first.
-# Always applied with fullmatch: JavaScript's `$` ends the string, Python's `$` also
-# matches before a final newline.
-KEY = re.compile(r"[a-z0-9][a-z0-9._-]*")
-LOCALE = re.compile(r"[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*")
-MEMBERS = {"wording_pack_version", "id", "locale", "entries"}
+VERB = ("book", "report", "check-wording")
+# The verb reads one small file and writes nothing; a minute is far beyond a healthy run.
+TIMEOUT_SECONDS = 60
+
+# (bytes, digest, capsulectl) the verb already accepted: validating a pack source and compiling it, the
+# catalog and every test ask for the same bytes again, and the answer cannot change for the same
+# bytes and the same binary within a run.
+_ACCEPTED = set()
 
 
 class PackError(Exception):
     pass
 
 
-# The viewer's INVISIBLE is [\p{Cf}\p{Default_Ignorable_Code_Point}]. Python has no property for the
-# second, so its code points outside Cf are listed (Unicode DerivedCoreProperties).
-_DEFAULT_IGNORABLE = (
-    (0x034F, 0x034F), (0x115F, 0x1160), (0x17B4, 0x17B5), (0x180B, 0x180F), (0x2065, 0x2065), (0x3164, 0x3164),
-    (0xFE00, 0xFE0F), (0xFFA0, 0xFFA0), (0xFFF0, 0xFFF8), (0xE0000, 0xE0FFF),
-)
+def selected_capsulectl(capsulectl=None):
+    return capsulectl or os.environ.get("CAPSULECTL") or "capsulectl"
 
 
-def invisible(text):
-    """Bidi and other format controls, and default-ignorable code points: refused, as the viewer does."""
-    return any(unicodedata.category(c) == "Cf" or any(lo <= ord(c) <= hi for lo, hi in _DEFAULT_IGNORABLE)
-               for c in text)
+def check_bytes(raw, digest, capsulectl=None, name="wording.json"):
+    """Return the parsed pack for `raw`, once capsulectl's check-wording accepts those exact bytes under `digest`.
+
+    The verb is handed a copy of `raw`, and the pack is parsed from `raw` too, so a file replaced while the verb
+    runs cannot make the caller read bytes that were not checked."""
+    binary = selected_capsulectl(capsulectl)
+    key = (raw, digest, binary)
+    if key not in _ACCEPTED:
+        with tempfile.TemporaryDirectory(prefix="wording-pack-") as tmp:
+            copy = pathlib.Path(tmp) / pathlib.Path(name).name
+            copy.write_bytes(raw)
+            try:
+                proc = subprocess.run([binary, *VERB, "--wording", str(copy), "--wording-digest", digest],
+                                      stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                                      timeout=TIMEOUT_SECONDS)
+            except OSError as e:
+                raise PackError(f"cannot run {binary} to check the wording pack ({e}): the pack check is "
+                                f"`capsulectl {' '.join(VERB)}`, so put a capsulectl that has it on PATH "
+                                "or set CAPSULECTL") from None
+            except subprocess.TimeoutExpired:
+                raise PackError(f"{binary} {' '.join(VERB)} did not answer within {TIMEOUT_SECONDS} s") from None
+        if proc.returncode != 0:
+            detail = (proc.stderr.strip() or proc.stdout.strip()
+                      or f"exited {proc.returncode} with no message")
+            raise PackError(f"{name}: {detail}".replace(str(copy), name))
+        # A capsulectl without the verb may print its parent's help and exit 0; the verb's own answer names the digest.
+        try:
+            answered = json.loads(proc.stdout).get("wording_sha256") == digest
+        except (ValueError, AttributeError):
+            answered = False
+        if not answered:
+            raise PackError(f"{binary} has no `capsulectl {' '.join(VERB)}` (it printed no check result): "
+                            "use capsulectl v0.1.15 or later, on PATH or through CAPSULECTL")
+        _ACCEPTED.add(key)
+    try:
+        return json.loads(raw)
+    except ValueError as e:  # the verb accepted it, so this is not expected; never a traceback
+        raise PackError(f"{name} is not JSON: {e}") from None
 
 
-def sha256_of(path):
-    return hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
-
-
-def check(path, digest):
-    """Return the parsed pack, or raise PackError saying what is wrong."""
+def check(path, digest, capsulectl=None):
+    """Return the parsed pack at `path`, or raise PackError saying what is wrong."""
     path = pathlib.Path(path)
     try:
         raw = path.read_bytes()
     except OSError as e:
-        raise PackError(f"cannot read the wording pack: {e}")
-    if digest != digest.lower() or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
-        raise PackError("--wording-digest must be 64 lowercase hex characters (the SHA-256 of the pack's bytes)")
-    actual = hashlib.sha256(raw).hexdigest()
-    if actual != digest:
-        raise PackError(f"{path} hashes to {actual}, not the pinned {digest}")
-    try:
-        pack = json.loads(raw)
-    except json.JSONDecodeError as e:
-        raise PackError(f"{path} is not JSON: {e}")
-    if not isinstance(pack, dict) or pack.get("wording_pack_version") != VERSION or set(pack) - MEMBERS:
-        raise PackError(f"{path} is not an {VERSION} pack (members: {sorted(MEMBERS)} and nothing else)")
-    if not isinstance(pack.get("id"), str) or not pack["id"] or invisible(pack["id"]) \
-            or not isinstance(pack.get("locale"), str) or not LOCALE.fullmatch(pack["locale"]):
-        raise PackError(f"{path} needs an id (no invisible format characters) and a locale such as \"en\"")
-    entries = pack.get("entries")
-    if not isinstance(entries, dict) or not entries \
-            or not all(isinstance(v, str) and v for v in entries.values()) \
-            or not all(KEY.fullmatch(k) for k in entries):
-        raise PackError(f"{path} needs an `entries` object of non-empty strings under lowercase keys")
-    hidden = sorted(k for k, v in entries.items() if invisible(v))
-    if hidden:
-        raise PackError(f"{path}: {hidden[0]!r} carries a bidi or other invisible format character; the page refuses such a pack")
-    reserved = sorted(k for k in entries if k.startswith("core."))
-    if reserved:
-        raise PackError(f"{path} carries the reserved key {reserved[0]!r}: `core.` is the core's own text")
-    return pack
-
-
-def main(argv):
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["check"])
-    ap.add_argument("--pack", required=True)
-    ap.add_argument("--digest", required=True)
-    args = ap.parse_args(argv)
-    try:
-        pack = check(args.pack, args.digest)
-    except PackError as e:
-        print(f"wording_pack.py: {e}", file=sys.stderr)
-        return 1
-    print(json.dumps({"id": pack["id"], "entries": len(pack["entries"]), "sha256": args.digest}))
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+        raise PackError(f"cannot read the wording pack: {e}") from None
+    return check_bytes(raw, digest, capsulectl, name=str(path))

@@ -674,6 +674,83 @@ reports "report: an older duplicate takes our run and ours closes" \
   "create;edit 42;comment 41;edit 41;close 42" \
   CREATED=42 SECOND_LIST=$'41\n42' LABELS=ci-red
 
+# skills-result.sh, the decision of skills.yml's `skills result` (evidencebook#1939), against a fake gh that
+# answers the jobs API from a file: macos-bash3 cancelled with no runner and no step passes; everything else it
+# cannot establish fails closed.
+sr=$(mktemp -d)
+mkdir "$sr/bin"
+cat > "$sr/bin/gh" <<'FAKE'
+#!/usr/bin/env bash
+[[ "${SR_GH_RC:-0}" == 0 ]] || { echo "gh: HTTP 500" >&2; exit "$SR_GH_RC"; }
+jq -c '.jobs[]' "$SR_JOBS"
+FAKE
+chmod +x "$sr/bin/gh"
+sr_needs() { # macos result [other-job result]
+  jq -nc --arg m "$1" --arg o "${2:-success}" '{changes: {result: "success"}, unit: {result: $o}, "macos-bash3": {result: $m}, "add-only": {result: "skipped"}}'
+}
+sr_jobs() { # name status conclusion runner_id(json) steps(json)
+  jq -nc --arg n "$1" --arg s "$2" --arg c "$3" --argjson r "$4" --argjson st "$5" \
+    '{jobs: [{name: $n, status: $s, conclusion: $c, runner_id: $r, steps: $st}]}' > "$sr/jobs.json"
+}
+sr_expect() { # description, want exit (0 or 1), needs json, [env...]
+  local what=$1 want=$2 needs=$3 rc=0
+  shift 3
+  env NEEDS_JSON="$needs" SR_JOBS="$sr/jobs.json" PATH="$sr/bin:$PATH" GH_REPO=o/r RUN_ID=1 RUN_ATTEMPT=1 "$@" \
+    bash "$here/skills-result.sh" > "$sr/out" 2>&1 || rc=$?
+  if [[ "$rc" == "$want" ]]; then printf 'ok   %s\n' "$what"; else
+    printf 'FAIL %s: want exit %s, got %s\n' "$what" "$want" "$rc"; sed 's/^/  /' "$sr/out"
+    fails=$((fails + 1))
+  fi
+}
+sr_jobs macos-bash3 completed cancelled null '[]'
+sr_expect "skills-result: every job passed or skipped" 0 "$(sr_needs success)"
+sr_expect "skills-result: a cancelled macos-bash3 with no runner and no step passes" 0 "$(sr_needs cancelled)"
+sr_expect "skills-result: the same with another job red fails" 1 "$(sr_needs cancelled failure)"
+sr_expect "skills-result: another job cancelled fails" 1 "$(sr_needs success cancelled)"
+sr_expect "skills-result: macos-bash3 failed fails" 1 "$(sr_needs failure)"
+sr_jobs macos-bash3 completed cancelled 7 '[]'
+sr_expect "skills-result: cancelled with a runner assigned fails" 1 "$(sr_needs cancelled)"
+sr_jobs macos-bash3 completed cancelled null '[{"name":"Set up job","status":"completed","conclusion":"success"}]'
+sr_expect "skills-result: cancelled after a step ran fails" 1 "$(sr_needs cancelled)"
+sr_jobs macos-bash3 completed failure null '[]'
+sr_expect "skills-result: a record that is not cancelled fails" 1 "$(sr_needs cancelled)"
+sr_jobs macos-bash3 queued null null '[]'
+sr_expect "skills-result: a job still queued fails" 1 "$(sr_needs cancelled)"
+jq -nc '{jobs: [{name: "macos-bash3", status: "completed", conclusion: "cancelled", steps: []}]}' > "$sr/jobs.json"
+sr_expect "skills-result: a record with no runner_id field fails" 1 "$(sr_needs cancelled)"
+jq -nc '{jobs: [{name: "macos-bash3", status: "completed", conclusion: "cancelled", runner_id: null}]}' > "$sr/jobs.json"
+sr_expect "skills-result: a record with no steps field fails" 1 "$(sr_needs cancelled)"
+jq -nc '{jobs: [{name: "other", status: "completed", conclusion: "cancelled", runner_id: null, steps: []}]}' > "$sr/jobs.json"
+sr_expect "skills-result: no record for macos-bash3 fails" 1 "$(sr_needs cancelled)"
+jq -nc '{jobs: [{name: "macos-bash3", status: "completed", conclusion: "cancelled", runner_id: null, steps: []}, {name: "macos-bash3", status: "completed", conclusion: "cancelled", runner_id: null, steps: []}]}' > "$sr/jobs.json"
+sr_expect "skills-result: two records for macos-bash3 fail" 1 "$(sr_needs cancelled)"
+sr_jobs macos-bash3 completed cancelled null '[]'
+sr_expect "skills-result: a jobs API error fails" 1 "$(sr_needs cancelled)" SR_GH_RC=1
+sr_expect "skills-result: needs that is not JSON fails" 1 "not json"
+sr_expect "skills-result: changes not successful fails" 1 "$(sr_needs success | jq -c '.changes.result = "failure"')"
+sr_expect "skills-result: a job with no result fails" 1 "$(sr_needs success | jq -c 'del(.unit.result)')"
+rm -rf "$sr"
+# The workflow wires it so: result keeps always(), a cancelled run never passes, and a red aggregate on main still
+# reaches the reporter, which a cancelled run does not.
+file="$here/../workflows/skills.yml"
+job_of() { awk -v job="  $1:" '$0 == job {f=1; print; next} f && /^  [a-z0-9-]+:$/ {f=0} f' "$file"; }
+wired() { # description, job, regex
+  if job_of "$2" | grep -qE -- "$3"; then printf 'ok   skills.yml: %s\n' "$1"; else
+    printf 'FAIL skills.yml: %s\n' "$1"; fails=$((fails + 1))
+  fi
+}
+wired "result runs always()" result '^    if: always\(\)$'
+wired "result fails a cancelled run in its own step" result '^        if: cancelled\(\)$'
+wired "result runs skills-result.sh, with the needs, only when not cancelled" result 'run: bash \.github/scripts/skills-result\.sh'
+wired "result reads the jobs API and the checkout (actions: read, contents: read)" result '^      actions: read$'
+wired "result checks out the scripts" result 'actions/checkout@'
+wired "result passes the needs by name" result 'NEEDS_JSON: \$\{\{ toJSON\(needs\) \}\}'
+wired "report-failure needs result" report-failure '^    needs: \[.*, result\]$'
+wired "report-failure skips a cancelled run" report-failure '^    if: failure\(\) && !cancelled\(\) && '
+if grep -qF '".github/scripts/skills-result.sh"' "$file"; then printf 'ok   skills.yml: its push paths name skills-result.sh\n'; else
+  printf 'FAIL skills.yml: its push paths do not name skills-result.sh\n'; fails=$((fails + 1))
+fi
+
 # paths-changed.sh
 paths() { # description, want, workflow, paths...
   local what=$1 want=$2 wf=$3 got
@@ -690,6 +767,7 @@ paths "paths: a shelf fixture reaches Rust CI" true rust testdata/shelf/after-co
 paths "paths: docs reach no module workflow" false rust docs/GUIDE.md
 paths "paths: report/ reaches report" true report report/report.go
 paths "paths: capsulectl/ does not reach report" false report capsulectl/go.mod
+paths "paths: skills-result.sh reaches skills" true skills .github/scripts/skills-result.sh
 paths "paths: engine/ reaches report (evidencebook#1295)" true report engine/go/go.mod
 paths "paths: vectors/ reaches report (evidencebook#1295)" true report vectors/engine/README.md
 paths "paths: packs/ reaches report (it reads packs/*/compiled)" true report packs/admission-baseline/compiled/contract.json

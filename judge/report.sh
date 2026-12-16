@@ -102,7 +102,7 @@
 # --wording FILE --wording-digest SHA256 lays an aac.wording-pack/v0 wording pack
 # over the page's words (capsulectl book report build --wording; the two flags
 # come together, and the digest is the lowercase hex SHA-256 of the pack's exact
-# bytes). compiler/wording_pack.py checks the file and the digest before anything
+# bytes). capsulectl's `book report check-wording` (compiler/wording_pack.py asks it too) checks the file and the digest before anything
 # is written to the book, so a bad pack stops the run with nothing sealed. The
 # settlement pack is compiler/wording/inference-deals-settlement-en.json (its digest is in
 # compiler/wording/inference-deals-settlement-en.sha256). On the evaluator path the pack
@@ -244,8 +244,12 @@ if [[ "$RECEIPTS_GIVEN" -eq 1 ]]; then
     || { echo "report.sh: --receipts needs a capsulectl whose 'book report build' takes --receipts (this one, $CAPSULECTL, does not)" >&2; exit 2; }
 fi
 if [[ -n "$WORDING" ]]; then
-  python3 "$(dirname "${BASH_SOURCE[0]}")/../compiler/wording_pack.py" check --pack "$WORDING" --digest "$WORDING_DIGEST" >/dev/null \
-    || exit 2
+  # capsulectl's own check of the pack and its digest (the one `report build --wording` runs), before anything is written to the book. A
+  # capsulectl without the verb may print its parent's help and exit 0, so the answer must name the digest.
+  WORDING_CHECK=$("$CAPSULECTL" book report check-wording --wording "$WORDING" --wording-digest "$WORDING_DIGEST" 2>&1 </dev/null) \
+    || { printf '%s\n' "$WORDING_CHECK" >&2; echo "report.sh: capsulectl ($CAPSULECTL) refused the wording pack; nothing was written" >&2; exit 2; }
+  jq -e --arg d "$WORDING_DIGEST" '.wording_sha256 == $d' <<<"$WORDING_CHECK" >/dev/null 2>&1 \
+    || { echo "report.sh: --wording needs a capsulectl that has 'book report check-wording' (this one, $CAPSULECTL, does not)" >&2; exit 2; }
 fi
 if [[ "$JUDGE_BACKEND" == "live" && -z "$JUDGE_CMD" ]]; then
   [[ -n "${TYPESAFE_API_KEY:-}" || -n "${OPENROUTER_API_KEY:-}" ]] || { echo "report.sh: --judge-backend live needs TYPESAFE_API_KEY (or OPENROUTER_API_KEY) set" >&2; exit 2; }
@@ -536,7 +540,7 @@ except jev_judge.JudgeError as e:
     PRESENTATION_JSON="$candidate"
     WORDING_CHECK_ARGS=()
     if [[ -n "$WORDING" ]]; then WORDING_CHECK_ARGS=(--wording "$WORDING" --wording-digest "$WORDING_DIGEST"); fi
-    PAGE_JSON=$(python3 "$REPO/compiler/wire_presentation.py" check --presentation "$PRESENTATION_JSON" \
+    PAGE_JSON=$(python3 "$REPO/compiler/wire_presentation.py" check --presentation "$PRESENTATION_JSON" --capsulectl "$CAPSULECTL" \
       ${WORDING_CHECK_ARGS[@]+"${WORDING_CHECK_ARGS[@]}"}) \
       || { echo "report.sh: the pack's page cannot be built (above); nothing was judged" >&2; exit 2; }
     PACK_CARD=$(jq -er '.card' <<<"$PAGE_JSON") || fail "could not read the page check; nothing was judged"

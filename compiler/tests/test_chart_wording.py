@@ -85,11 +85,11 @@ class DeclaredWordingIsInThePageWordingPack(unittest.TestCase):
 
     def test_a_key_or_word_the_page_would_refuse_is_refused(self):
         source = source_of("airline-support-outcomes")
-        for key, word, why in (("Calendar.Bad", "{n}", "not a wording key"),
-                               ("calendar.activity.other", "{n}\u200b sessions", "invisible"),
-                               ("core.foo", "x", "reserved"),
-                               ("calendar.activity.one", "", "non-empty"),
-                               ("calendar.activity.one", ["x"], "non-empty")):
+        for key, word, why in (("Calendar.Bad", "{n}", "wording pack"),  # the viewer's check says only that the pack is refused
+                               ("calendar.activity.other", "{n}\u200b sessions", "wording pack"),
+                               ("core.foo", "x", "reserved key"),
+                               ("calendar.activity.one", "", "blank"),
+                               ("calendar.activity.one", ["x"], "wording pack")):
             with self.subTest(key, word=word), declaring("airline-support-outcomes", {key: word}):
                 with self.assertRaisesRegex(ValueError, why):
                     pack_compile.build_wording_pack(source, "x@1")

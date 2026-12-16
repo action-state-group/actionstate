@@ -120,7 +120,7 @@ class Wording(unittest.TestCase):
     def test_bytes_that_do_not_match_the_pinned_digest_are_refused(self):
         pack, digest = write_pack_files(self.dir, {"layout.grouping": "lines"})
         pack.write_text(pack.read_text() + " ")
-        with self.assertRaisesRegex(WireError, "not the pinned"):
+        with self.assertRaisesRegex(WireError, "do not hash"):
             card_of(pack, digest)
 
     def test_a_missing_pack_or_digest_file_is_refused(self):

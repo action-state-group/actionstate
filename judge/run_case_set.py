@@ -820,7 +820,7 @@ def pack_page(args, spec_path):
         wire_presentation.check_presentation(json.loads(candidate.read_text()))
         if args.wording is None:
             args.wording, args.wording_digest = wire_presentation.default_wording(candidate)
-        card = wire_presentation.page_card(candidate, args.wording, args.wording_digest)
+        card = wire_presentation.page_card(candidate, args.wording, args.wording_digest, args.capsulectl)
     except (OSError, json.JSONDecodeError, wire_presentation.WireError) as e:
         raise EvidenceUnavailable(f"the pack's page cannot be built from {candidate}: {e}") from e
     return candidate, args.card or card
@@ -1065,7 +1065,7 @@ def main(argv):
         ap.error("--wording and --wording-digest come together")
     if args.wording:
         try:  # every path hands it to the page build, so a bad one is refused before anything is written
-            wording_pack.check(args.wording, args.wording_digest)
+            wording_pack.check(args.wording, args.wording_digest, args.capsulectl)
         except wording_pack.PackError as e:
             ap.error(str(e))
     if bool(args.period_from) != bool(args.period_to):

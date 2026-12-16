@@ -309,7 +309,7 @@ class CaseSetPage(unittest.TestCase):
     own wording unless one is given, and refuses before judging."""
 
     def args(self, wording=None, digest=None):
-        return argparse.Namespace(card=None, wording=wording, wording_digest=digest)
+        return argparse.Namespace(card=None, wording=wording, wording_digest=digest, capsulectl=None)
 
     def test_the_packs_own_wording_is_the_default(self):
         args = self.args()
