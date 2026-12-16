@@ -1494,6 +1494,11 @@ def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -
             if answer["how"] == "yes":  # the search, pick or assessment changed while she answered: nothing is sent or paid (#929)
                 with _state_lock:  # her Don't buy or no answer sends nothing, and is recorded and told as it was
                     _still(s, gen, key, assessed=a, picked=picked)
+                if q.held is not None:  # said before the payment it announces, not after it (evidencebook#1832)
+                    print(screens.rules_approved(q.held.over_limit))
+                    # the skill asks for the reasons after an approval too, and without these lines the agent left them
+                    # out (#591); what to do with them is ard_pay's description, never a line of the result (#1146)
+                    print("\n".join([HELD_REASONS] + screens.reason_lines(q.held.reasons)))
             return answer["how"]
         with _state_lock:  # waiting for the lock above may have taken as long as another payment's dialog: the pick must
             _still(s, gen)
@@ -1513,11 +1518,6 @@ def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -
                 raise cls(screens.HELD_NOT_APPROVED + f" {not_yes(how, HELD_NOT_YES)}, so nothing was sent to {screens.stop(name)}"
                            + declined_next(name, held.reasons, usable_other(s, key)))
             raise Said(f"{not_yes(how, NOT_YES)}, so the order was not placed: nothing was sent to the seller." + declined_next(name, other=usable_other(s, key)))
-        if held is not None:
-            print(screens.rules_approved(held.over_limit))
-            # the skill asks for the reasons after an approval too, and without these lines the agent left them out (#591);
-            # what to do with them is ard_pay's description, never a line of the result (#1146)
-            print("\n".join([HELD_REASONS] + screens.reason_lines(held.reasons)))
         deal, payment = made
         s.deals.append(deal)
         who = ("the simulated rail paid it (no money moved)" if not _real() else "your wallet paid it")
@@ -1971,9 +1971,9 @@ def _disputes_after(party_dir: Path, at: str | None) -> list[tuple[str, str]]:
     (evidencebook-skills#871: "0 open" beside a dispute that came after the card read as no dispute). One it rejected
     was never kept (its mark says so). With no card time nothing is claimed. The time is the one just before the seller
     sealed it into its book, so a card that counts it is never said to leave it out, and one that arrived while the
-    window was closed, and was sealed only after the reopened window cut its card, is named. It errs to silence: when
-    a first try to seal failed and a later one succeeded, a dispute the card leaves out may go unnamed; a counted one is
-    never called uncounted."""
+    window was closed, and was sealed only after the reopened window cut its card, is named, and so is one a failed
+    try left unsealed (its time is the try that sealed it, evidencebook#1832). It errs to silence: when the book says
+    an earlier try already kept it, the first try's time stands, so a counted one is never called uncounted."""
     if not at:
         return []
     found = []

@@ -219,11 +219,20 @@ def test_a_dispute_kept_after_the_cards_time_is_named_and_a_rejected_one_is_not(
     assert ds._disputes_after(p.dir, None) == []
 
 
+def test_two_deals_at_one_price_read_as_two_lines():
+    # evidencebook#1833: the payment and delivery lines name their deal, as the agreement line does
+    ref = {"amount_msat": 1000, "simulated": True}
+    one, two = flow.paid_line(ref, "deal-1111111111111111"), flow.paid_line(ref, "deal-2222222222222222")
+    assert one != two and one.endswith("(deal 11111111)")
+    assert flow.delivered_line("200 badges", False, "deal-2222222222222222") == (
+        "shipped to the buyer: 200 badges (your delivery record says so) (deal 22222222)")
+
+
 def test_two_deals_that_read_the_same_line_each_keep_it(tmp_path, monkeypatch):
-    """A payment and a delivery line name no deal: a second order at the same price keeps its own, and a step tried
-    again adds none."""
+    """A line that reads the same for two deals (here one payment line kept under two deals' marks): a second deal
+    keeps its own, and a step tried again adds none."""
     first = _window(tmp_path, monkeypatch)
-    paid = flow.paid_line({"amount_msat": 1000, "simulated": True})
+    paid = flow.paid_line({"amount_msat": 1000, "simulated": True}, "deal-1111111111111111")
     for deal_id in ("deal-1111111111111111", "deal-2222222222222222", "deal-2222222222222222"):
         first.event(paid, once=f"{deal_id}.paid-kept")
     assert _words(first.log) == [paid, paid]
@@ -272,3 +281,50 @@ def test_a_dispute_that_arrived_while_the_window_was_closed_is_dated_when_it_is_
     agent._disputes()
     mark = agent.party.dir / "handled" / f"{KESTREL.deal_id}.dispute"
     assert float(mark.read_text()) == 5_000.0
+
+
+def test_a_dispute_a_failed_try_left_unsealed_is_dated_by_the_try_that_sealed_it(tmp_path, monkeypatch):
+    """evidencebook#1832: a try that failed before the book kept the dispute leaves no time behind it, so a card cut
+    before the try that sealed it does not count it, and its line names it."""
+    agent = _window(tmp_path, monkeypatch)
+    f = wire.path(tmp_path, "kestrel", KESTREL.deal_id, "dispute")
+    wire.write_atomic(f, b"{}")
+    tries = []
+
+    def receive(file):
+        tries.append(clock[0])
+        if len(tries) == 1:
+            raise OSError("cut short")
+        return {"record": "kept"}
+
+    agent.party.receive = receive
+    clock = [5_000.0]
+    monkeypatch.setattr(flow.time, "time", lambda: clock[0])
+    for at in (5_000.0, 6_000.0):
+        clock[0] = at
+        agent._disputes()
+    assert tries == [5_000.0, 6_000.0]
+    assert float((agent.party.dir / "handled" / f"{KESTREL.deal_id}.dispute").read_text()) == 6_000.0
+
+
+def test_a_dispute_an_earlier_try_kept_keeps_that_tries_time(tmp_path, monkeypatch):
+    """A try that failed after the book kept it (the mark was not written): the book says already kept, so the first
+    try's time stands, and a card that counts it is never said to leave it out."""
+    agent = _window(tmp_path, monkeypatch)
+    f = wire.path(tmp_path, "kestrel", KESTREL.deal_id, "dispute")
+    wire.write_atomic(f, b"{}")
+    answers = iter([OSError("cut short after keeping it"), {"record": "already kept"}])
+
+    def receive(file):
+        a = next(answers)
+        if isinstance(a, Exception):
+            raise a
+        return a
+
+    agent.party.receive = receive
+    clock = [5_000.0]
+    monkeypatch.setattr(flow.time, "time", lambda: clock[0])
+    for at in (5_000.0, 6_000.0):
+        clock[0] = at
+        agent._disputes()
+    assert float((agent.party.dir / "handled" / f"{KESTREL.deal_id}.dispute").read_text()) == 5_000.0

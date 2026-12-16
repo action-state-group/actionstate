@@ -496,7 +496,7 @@ class SellerAgent:
             p.receive(f)
             # what this seller knows: the buyer's word; its own wallet is not read by this process (#337, Sherlock2:
             # "if the rail can't show that, it says the buyer says paid")
-            self.event(paid_line(ref), once=f"{deal_id}.paid-kept")
+            self.event(paid_line(ref, deal_id), once=f"{deal_id}.paid-kept")
             self._mark(deal_id, "paid-kept")
         leg = self._step(deal_id, "received", lambda: p.received_leg(
             deal_id, ref["amount_msat"], ref["payment_ref"],
@@ -533,7 +533,7 @@ class SellerAgent:
         rows = {pt.PAID: "met", **({} if not_met else {pt.DELIVERED: "met"})}
         st = self._step(deal_id, "statement-sent", lambda: p.statement(deal_id, rows))
         wire.hand_to_buyer(self.home, self.name, to, deal_id, "statement", st)
-        self.say(delivered_line(shipped, not_met), once=f"{deal_id}.delivered")
+        self.say(delivered_line(shipped, not_met, deal_id), once=f"{deal_id}.delivered")
         self._mark(deal_id, "paid")
 
     def _held_statement(self, deal_id: str, to: str) -> None:
@@ -557,10 +557,13 @@ class SellerAgent:
         for deal_id, f in wire.pending(self.home, self.name, "dispute"):
             if not self._done(deal_id, "dispute"):
                 with self._guard("keeping the dispute", deal_id, "dispute"):
-                    # the time just before it is first sealed into the book, so a card as of an earlier time cannot
-                    # count it (desktop_server._disputes_after); kept first, so a step tried again keeps that time
-                    sealing = self._step(deal_id, "dispute-sealing", lambda: repr(time.time()))
-                    self.party.receive(f)
+                    # the time just before it is sealed into the book, so a card as of an earlier time cannot count it
+                    # (desktop_server._disputes_after): this try's, unless the book says an earlier try already kept
+                    # it, which may have been sealed then: the first try's time (evidencebook#1832)
+                    first = self._step(deal_id, "dispute-sealing", lambda: repr(time.time()))
+                    now = repr(time.time())
+                    kept = self.party.receive(f)
+                    sealing = first if (kept or {}).get("record") == "already kept" else now
                     self.event(dispute_line(deal_id))
                     self._mark(deal_id, "dispute", sealing)
 
@@ -643,16 +646,18 @@ def deals_made(p: pt.Party) -> int:
     return len(list(handled.glob("*.agree"))) if handled.is_dir() else 0
 
 
-def paid_line(ref: dict) -> str:
+def paid_line(ref: dict, deal_id: str) -> str:
     """The payment, in what this seller knows: the buyer's word; its own wallet is not read by this process (#337,
-    Sherlock2: "if the rail can't show that, it says the buyer says paid")."""
+    Sherlock2: "if the rail can't show that, it says the buyer says paid"). It names its deal as the agreement line
+    does, so two deals at one price read as two (evidencebook#1833)."""
     return (f"paid: the buyer says it paid {ref['amount_msat']:,} msat"
-            + (" (simulated rail: no money moved)" if ref.get("simulated") else "; your own wallet is not checked here"))
+            + (" (simulated rail: no money moved)" if ref.get("simulated") else "; your own wallet is not checked here")
+            + f" (deal {deal_id[5:13]})")
 
 
-def delivered_line(shipped: str, not_met: bool) -> str:
+def delivered_line(shipped: str, not_met: bool, deal_id: str) -> str:
     states = ", and says the delivery was not met" if not_met else ""
-    return f"shipped to the buyer: {shipped} (your delivery record says so{states})"
+    return f"shipped to the buyer: {shipped} (your delivery record says so{states}) (deal {deal_id[5:13]})"
 
 
 def dispute_line(deal_id: str) -> str:
