@@ -1022,7 +1022,9 @@ def test_scenario_b_end_to_end():
     if os.environ.get("ARD_SCENARIO") == "b":
         pytest.skip("the outer run of scenario B: test_scenario_b_story is the story")
     here = Path(__file__).resolve()
-    env = {**os.environ, "ARD_SCENARIO": "b", "ARD_ROLE": "becket", "ARD_RAIL": "fake"}
+    # the stage's ports are read when stage.py is imported, before the story runs: set here, never the demo's own 47481
+    env = {**os.environ, "ARD_SCENARIO": "b", "ARD_ROLE": "becket", "ARD_RAIL": "fake",
+           "ARD_STAGE_PORT": os.environ.get("ARD_STAGE_PORT_B", "47781")}
     r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-s",
                         f"{here}::test_scenario_b_story"], cwd=here.parents[1], env=env, stdin=subprocess.DEVNULL,
                        capture_output=True, text=True, timeout=1800)
@@ -1044,8 +1046,11 @@ def test_scenario_b_story(tmp_path_factory):
         _local_witness(mp)
         home = tmp_path_factory.mktemp("ard-e2e-b")
         mp.setenv("ARD_HOME", str(home))
-        mp.setenv("ARD_STAGE_PORT", os.environ.get("ARD_STAGE_PORT_B", "47781"))
+        import ard
         import desktop_server as ds
+
+        # the stage and its sellers listen on ports of this test's own, never the person's demo's (ard.DEFAULT_STAGE_PORT)
+        assert stage.HTTP_PORT == int(os.environ["ARD_STAGE_PORT"]) != ard.DEFAULT_STAGE_PORT
 
         assert ds.ROLE == "becket" and set(SELLERS) == {"summit", "sparrow"}
         answers: list[str] = []

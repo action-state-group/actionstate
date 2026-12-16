@@ -1848,6 +1848,9 @@ def ard_counter(seller: str, price_msat: int | None = None, delivery_days: int |
                                 ("return_days", return_days)) if v is not None}
     if not change:
         raise RuntimeError("Say which term to change. Nothing was sent.")
+    if key in _b_held:  # one answer at a time (Codex on #1920)
+        raise RuntimeError(f"{SELLERS[key]['label']} is still asking its owner about your counter. Get its answer first "
+                           "(ard_counter_answer). Nothing was sent.")
     _b_asked.setdefault(key, {}).update(change)
     a = s.assessed.get(key)
     if a is None:

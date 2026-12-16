@@ -258,3 +258,23 @@ def test_a_buyer_acceptance_after_the_owner_agreed_to_a_counter_agrees_nothing_m
     with pytest.raises(pt.Refused, match="already agreed on other terms"):
         sparrow._accept(opening["deal_id"], {"file": json.loads(Path(mine["file"]).read_text())})
     assert sparrow.thread(THREAD).agreed == c["deal_id"]
+
+
+def test_a_counter_in_an_agreed_negotiation_is_not_taken(world):
+    # Codex on #1920: a second counter must not reopen or overwrite an agreement
+    home, becket, _, sparrow, *_ = world
+    opening = _ask(home, becket, sparrow, "laptop-x1-used")
+    c = _counter(home, becket, sparrow, opening, {"warranty_days": 60})
+    assert sparrow.owner_answer(c["deal_id"], True) == "agreed"
+    with pytest.raises(pt.Refused, match="already agreed"):
+        sparrow._counter(opening["deal_id"], {"file": opening["file"]})
+    assert sparrow.thread(THREAD).agreed == c["deal_id"] and sparrow.owner_questions() == []
+
+
+def test_every_negotiation_step_holds_the_lock_the_owners_answer_takes(world, monkeypatch):
+    home, becket, _, sparrow, *_ = world
+    held = []
+    monkeypatch.setattr(sparrow, "_ask", lambda deal_id, doc: held.append(sparrow._agreeing()._is_owned()))
+    wire.send_json(home, "sparrow", "deal-" + "a" * 32, sb.ASK, {})
+    sparrow.step()
+    assert held == [True]

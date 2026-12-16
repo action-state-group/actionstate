@@ -264,3 +264,9 @@ def test_a_file_still_queued_for_a_seller_is_found_by_its_deal_and_kind(tmp_path
     assert ds.link.still_queued(tmp_path, "becket", "sparrow", "deal-x", "agree")
     assert not ds.link.still_queued(tmp_path, "becket", "sparrow", "deal-y", "agree")
     assert not ds.link.still_queued(tmp_path, "maya", "sparrow", "deal-x", "agree")  # the file transport: handed over
+
+
+def test_no_second_counter_while_the_sellers_owner_answers_the_first(becket):
+    ds.ard_ask_offer("Sparrow")
+    assert "asking its owner" in ds.ard_counter("Sparrow", warranty_days=60)
+    assert "still asking its owner about your counter" in ds.ard_counter("Sparrow", warranty_days=90)

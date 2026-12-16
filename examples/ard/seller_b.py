@@ -235,7 +235,8 @@ class SellerB:
                 if self._done(mark):
                     continue
                 try:
-                    take(deal_id, json.loads(f.read_text()))
+                    with self._agreeing():  # every negotiation step, against the owner's answer (Codex on #1920)
+                        take(deal_id, json.loads(f.read_text()))
                 except (ValueError, KeyError, IndexError, TypeError, AttributeError, pt.Refused) as exc:
                     # a file that is not what its kind is, or one capsulectl refused, is not taken, once: it never
                     # holds up the files after it (as flow.SellerAgent._guard)
@@ -350,6 +351,8 @@ class SellerB:
         th = self.thread_of(answered)
         if th is None or answered not in th.offers:
             raise pt.Refused("a counter to an offer this seller did not make")
+        if th.agreed:  # one agreement per thread: nothing is countered after it (Codex on #1920)
+            raise pt.Refused("a counter in a negotiation already agreed")
         f = self._bundle(doc["file"], "buyer-counter.json")
         got = self.p.receive(f)
         deal_id = got.get("deal_id") or doc["file"]["agent_input"]["body"].get("deal_id", "")
@@ -437,8 +440,8 @@ class SellerB:
             return self._owner_answer(counter, yes)
 
     def _agreeing(self) -> threading.RLock:
-        """Held while a thread may become agreed: the owner's answer and a buyer's acceptance run in different threads of
-        the seller's window, and only the first of them agrees (Codex on #1920)."""
+        """Held while a negotiation changes: the owner's answer runs in another thread of the seller's window than the
+        buyer's ask, counter and acceptance (:meth:`step`), and each reads and saves the whole thread (Codex on #1920)."""
         return self.__dict__.setdefault("_agreeing_lock", threading.RLock())
 
     def _owner_answer(self, counter: str, yes: bool) -> str:

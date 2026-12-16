@@ -93,3 +93,32 @@ def test_a_root_that_is_a_symbolic_link_is_guarded_under_both_names(tmp_path):
 def test_an_unset_variable_gets_a_folder_of_its_own(tmp_path):
     made = conftest.demo_homes({}, make=lambda var: str(tmp_path / var))
     assert made == {var: str(tmp_path / var) for var in conftest.DEMO_HOMES}
+
+
+@pytest.mark.parametrize("present", [True, False], ids=["seeded", "absent"])
+def test_the_demo_folder_itself_is_never_listed_removed_or_renamed_but_its_checkouts_stay_open(tmp_path, present):
+    # ~/ard-demo vanished while a test ran (#1920): no test lists, removes or renames the folder itself, while the
+    # RUNBOOK's checkouts inside it stay open (the tests run from them)
+    demo = tmp_path / "ard-demo"
+    if present:
+        (demo / "evidencebook").mkdir(parents=True)
+    guard = conftest._Guard([], [demo])
+    for event, args in (("os.listdir", (str(demo),)), ("os.scandir", (demo,)), ("os.rmdir", (str(demo), None)),
+                        ("shutil.rmtree", (str(demo) + os.sep, None, None)), ("os.rename", (str(demo), str(tmp_path / "x"), None, None)),
+                        ("os.replace", (str(tmp_path / "x"), str(demo), None, None)), ("open", (str(demo), "r", 0))):
+        with pytest.raises(conftest.RealFolderTouched):
+            guard(event, args)
+    for event, args in (("open", (str(demo / "evidencebook" / "go.mod"), "r", 0)),
+                        ("os.listdir", (str(demo / "evidencebook"),)), ("os.mkdir", (str(demo), 0o777, None)),
+                        ("shutil.rmtree", (str(demo / "evidencebook" / "build"), None, None)),
+                        ("os.listdir", (str(tmp_path / "ard-demo-other"),))):
+        guard(event, args)
+    assert len(guard.take()) == 7
+
+
+def test_the_guard_holds_the_persons_own_ard_demo_folder_exactly():
+    demo = conftest.REAL_FOLDERS_EXACT[0]
+    assert demo == conftest.REAL_FOLDERS[2].parent  # ~/ard-demo, beside the testbed
+    with pytest.raises(conftest.RealFolderTouched):
+        conftest.GUARD("os.listdir", (str(demo),))
+    assert conftest.GUARD.take() == [f"os.listdir {demo}"]
