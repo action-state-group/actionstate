@@ -26,7 +26,7 @@ func packWith(keys ...string) string {
 func TestWordingKeysTheViewsDoNotRead(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	bundlePath := filepath.Join(presentationDir, "4-monthly-outcome", "bundle.json")
-	prefix := `--wording wording pack carries keys the report views do not read (check the spelling): `
+	prefix := `--wording: the pack carries keys the report views do not read (check the spelling): `
 	for name, tc := range map[string]struct {
 		keys []string
 		want string // the named keys; empty: accepted
@@ -55,6 +55,7 @@ func TestWordingKeysTheViewsDoNotRead(t *testing.T) {
 			require.ErrorIs(t, build, cli.ErrInput)
 			assert.Contains(t, check.Error(), prefix+tc.want)
 			assert.Equal(t, build.Error(), check.Error())
+			assert.NotContains(t, check.Error(), "wording wording")
 		})
 	}
 }

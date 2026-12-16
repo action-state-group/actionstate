@@ -30,8 +30,9 @@ before a real judge run spends any quota.
 
 Nothing on this page is pinned: step 1 asks GitHub for the latest `capsulectl`
 release when you run it (the newest one that both capsule-cli and evidencebook
-have published) and installs that, with the book plugin of the same release,
-and it takes the current `main` of this repository. If a step fails on a
+have published) and installs that, with the book plugin of the same release and
+capsule-cli's own plugins (`judge`, `contract`, `result` and the rest) from that
+capsule-cli release, and it takes the current `main` of this repository. If a step fails on a
 release newer than the one this page was last run on, say so in an issue on
 this repository instead of trying an older release by hand.
 
@@ -80,7 +81,9 @@ if you want to.
 
 The script checks the tools above, clones this repository into
 `~/outcome-report/evidencebook-skills` (or moves that checkout to the current
-`main`), installs `capsulectl` and its book plugin into `~/.local/bin` with
+`main`), installs `capsulectl` into `~/.local/bin` and its book plugin and capsule-cli's own
+plugins (`judge`, `contract`, `result` and the rest, each checked against its release's
+`SHA256SUMS`) where capsulectl loads plugins from, `~/.local/lib/capsulectl/plugins`, with
 [`install_capsulectl.sh`](install_capsulectl.sh) and makes the checkout's own
 Python environment, `.venv`, with the packages the scripts import (`pyyaml`,
 `rfc8785`, `jsonschema`, `jevals`). The default set-up installs the latest

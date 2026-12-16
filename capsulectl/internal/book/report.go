@@ -39,7 +39,7 @@ func refused(err error) error {
 		return err
 	}
 	message := err.Error()
-	for _, flag := range [][2]string{{"presentation ", "--presentation "}, {"wording: ", "--wording "}, {"contract ", "--contract "}, {"card ", "--card "}, {"not a report page", "--page is not a report page"}, {"the page's ", "--page's "}} {
+	for _, flag := range [][2]string{{"presentation ", "--presentation "}, {"wording: wording pack carries keys ", "--wording: the pack carries keys "}, {"wording: ", "--wording "}, {"contract ", "--contract "}, {"card ", "--card "}, {"not a report page", "--page is not a report page"}, {"the page's ", "--page's "}} {
 		if rest, ok := strings.CutPrefix(message, flag[0]); ok {
 			message = flag[1] + rest
 			break
@@ -126,13 +126,29 @@ func reportCheckWordingCommand() *cobra.Command {
 		}
 		// The same refusal as report.Build: the page ignores such a key, with no sign it did.
 		if unread := emitter.UnreadReportViewKeys(entries); len(unread) > 0 {
-			return cli.Hint(cli.ErrInput, "--wording wording pack carries keys the report views do not read (check the spelling): "+quotedKeys(unread))
+			return refuseUnreadWordingKeys(c, unread)
 		}
 		return cli.Output(c, reportCheckWordingResult{WordingSHA256: wording.SHA256, Entries: len(entries), CheckedBy: wordingChecker()})
 	}}
 	cmd.Flags().String("wording", "", "The aac.wording-pack/v0 wording pack file to check; needs --wording-digest")
 	cmd.Flags().String("wording-digest", "", "Lowercase hex SHA-256 of the --wording file's bytes")
 	return cmd
+}
+
+// refuseUnreadWordingKeys is the refusal of a pack with keys the report views
+// do not read. Its error line is report.Build's, as refused() words it. The
+// core's own error object says only "Something in the request was not right.",
+// so the command prints its own, which names the cause and the keys (the same
+// ones the error line quotes), and the core, finding stdout written, adds none.
+func refuseUnreadWordingKeys(c *cobra.Command, unread []string) error {
+	err := cli.Hint(cli.ErrInput, "--wording: the pack carries keys the report views do not read (check the spelling): "+quotedKeys(unread))
+	narration := cli.NarrateWith(c, func(w cli.Wording) cli.Narration {
+		return cli.Narration{Voice: cli.VoiceError, Hold: true, Say: w.Line("say.report.check_wording.unread_keys", cli.V{"keys": quotedKeys(unread)})}
+	})
+	if werr := cli.Output(c, cli.Narrate(map[string]any{"error": cli.SafeError(err)}, narration)); werr != nil {
+		return errors.Join(err, werr)
+	}
+	return err
 }
 
 // readContract reads --contract, a compiled Evidence Contract v0, with the

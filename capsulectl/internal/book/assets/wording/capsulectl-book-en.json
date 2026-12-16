@@ -1,0 +1,8 @@
+{
+  "wording_pack_version": "aac.wording-pack/v0",
+  "id": "capsulectl.book-wording/v0",
+  "locale": "en",
+  "entries": {
+    "say.report.check_wording.unread_keys": "The wording pack was refused: it carries keys the report pages do not read, {keys}. Check their spelling."
+  }
+}
