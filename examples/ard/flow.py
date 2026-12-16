@@ -505,7 +505,9 @@ class SellerAgent:
         wire.hand_to_buyer(self.home, self.name, to, deal_id, "received", leg)
 
         def deliver() -> str:
-            check = p.check(deal_id, "commit", self.item_of(deal_id), ref["amount_msat"], "the buyer")
+            th = self.b.thread_of(deal_id) if self.b is not None else None  # scenario B: as the deal was agreed
+            check = p.check(deal_id, "commit", self.item_of(deal_id), ref["amount_msat"], "the buyer",
+                            **({"refundable": True} if th and th.agreed_terms.get("return_days", 0) > 0 else {}))
             if not check.get("proceed"):
                 raise pt.Refused(f"delivery held by your own check: {check.get('verdict')}")
             return p.perform(deal_id, check["check_id"], info["observed"], info["states"])
@@ -995,7 +997,10 @@ def ruling_lines(c: Case, names: dict[str, str]) -> list[str]:
             what = _row_words(c.row)
             return [f"Ruled without a person: {who} stated in its own signed record that {what} was not met"
                     + (f" (its record says {said} shipped)." if said else ".")
-                    + f" Against {screens.stop(who)} Either side may challenge it within {adj.CHALLENGE_DAYS} days. "
+                    + f" Against {screens.stop(who)}"
+                    + "".join(f" {w}" for w in [screens.remedy_words(c.row, (c.ruling.get("remedy") or {}).get("due"),
+                                                                       who)] if w)
+                    + f" Either side may challenge it within {adj.CHALLENGE_DAYS} days. "
                     "A challenge is recorded beside the ruling and never replaces it.",
                     f"ruling {c.ruling['ruling'][:8]}…"]
         found = "not met" if c.ruling["value"] == "not_met" else "met"

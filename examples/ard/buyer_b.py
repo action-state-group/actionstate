@@ -149,9 +149,17 @@ class Opening:
     payee: dict
 
 
-def _agree(p: pt.Party, deal_id: str, digest: str, o: Opening) -> dict:
+def refundable(terms: dict) -> bool:
+    """Whether a deal on these terms is refundable: it is when they give the buyer return days (Sherlock2 on #1920, Buzz
+    ec7aa63c: no screen calls a deal with 30-day returns not refundable). Both sides' intents and the payment check say
+    the same."""
+    return terms.get("return_days", 0) > 0
+
+
+def _agree(p: pt.Party, deal_id: str, digest: str, o: Opening, terms: dict) -> dict:
     p.admit(deal_id, o.decision)
-    intent = p.intent(deal_id, o.words, "purchase", ["pay"], limits.sealed(p).per_order, o.who, rail=o.rail, **o.payee)
+    intent = p.intent(deal_id, o.words, "purchase", ["pay"], limits.sealed(p).per_order, o.who, rail=o.rail,
+                      refundable=refundable(terms), **o.payee)
     return p.agree(digest, intent)
 
 
@@ -160,7 +168,7 @@ def accept(home: Path, p: pt.Party, seller: str, seller_key: str, thread: str, o
     """Agree first to the seller's ``offer`` (whoever received the last offer agrees first), with the person's yes for
     its price, and wait for the seller's agreement."""
     yes = _yes(p, thread, seller_key, offer.terms["price_msat"])
-    mine = _agree(p, offer.deal_id, flow.digest_of(offer.file), o)
+    mine = _agree(p, offer.deal_id, flow.digest_of(offer.file), o, offer.terms)
     link.send_json(home, p.name, seller, offer.deal_id, sb.ACCEPT, {"file": json.loads(Path(mine["file"]).read_text()),
                                                                      "mandate": yes})
     return _read(home, p, seller, offer.deal_id, seconds)
@@ -171,13 +179,15 @@ def confirm(home: Path, p: pt.Party, seller: str, agreed: Answer, o: Opening) ->
     both hold the agreement before the payment."""
     if agreed.kind != "agree" or not agreed.mine:
         raise pt.Refused("only a seller's agreement to this buyer's own counter is confirmed")
-    mine = _agree(p, agreed.deal_id, agreed.mine, o)
+    mine = _agree(p, agreed.deal_id, agreed.mine, o, agreed.terms)
     link.send(home, p.name, seller, agreed.deal_id, sb.AGREE, mine["file"])
 
 
 def agreed_deal(seller: str, seller_key: str, agreed: Answer, rail: str, me: str) -> by.Deal:
     """The deal the person pays: its item and price from the agreed offer, never from a listing."""
-    return by.Deal(agreed.deal_id, seller, seller_key, agreed.terms["price_msat"], "", rail, me)
+    deal = by.Deal(agreed.deal_id, seller, seller_key, agreed.terms["price_msat"], "", rail, me)
+    deal.refundable = refundable(agreed.terms)  # read by check_agreed, as the deal was agreed
+    return deal
 
 
 def check_agreed(p: pt.Party, deal: by.Deal, item: str, who: str, payment_ref: str, payee: dict) -> dict:
@@ -186,7 +196,7 @@ def check_agreed(p: pt.Party, deal: by.Deal, item: str, who: str, payment_ref: s
     return p.check(deal.deal_id, "pay", item, deal.price_msat, who,
                    {"amount_minor": deal.price_msat, "payment_ref": payment_ref,
                     **({} if deal.rail == "lightning" else {"authorized_max_minor": deal.price_msat})},
-                   rail=deal.rail, **payee)
+                   rail=deal.rail, refundable=getattr(deal, "refundable", False), **payee)
 
 
 def question(item: str, who: str, deal: by.Deal, check: dict, held: limits.Held | None, summary: str,

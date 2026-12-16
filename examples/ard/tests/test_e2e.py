@@ -992,6 +992,25 @@ def test_a_sellers_published_card_opens_as_a_page_headed_by_a_name_only_when_the
 # test_scenario_b_end_to_end starts test_scenario_b_story there with ARD_SCENARIO=b and ARD_ROLE=becket. The story calls
 # each window's tools as the person's typed lines make the agents call them (RUNBOOK-B.md), the dialogs answered here.
 
+def _find(doc, key: str):
+    """The first value of ``key`` anywhere in ``doc`` (a signed record's nested body)."""
+    if isinstance(doc, dict):
+        if key in doc:
+            return doc[key]
+        doc = list(doc.values())
+    if isinstance(doc, list):
+        for v in doc:
+            if (got := _find(v, key)) is not None:
+                return got
+    return None
+
+
+def screens_no_refund() -> str:
+    import screens
+
+    return screens.NO_REFUND
+
+
 #: Words no line a person sees in scenario B may carry (design note §3.3: the case is made from card rows, never a score).
 B_BANNED = re.compile(r"\b(score|rating|rated|trusted|trustworthy|verified good)\b", re.I)
 
@@ -1057,6 +1076,15 @@ def test_scenario_b_story(tmp_path_factory):
             cursor[n] = ds._watched
             return out
 
+        def watch(n: str, until) -> str:
+            """The seller window's loop (its recipe): ard_seller_watch again until ``until`` holds of what it showed."""
+            got = ""
+            for _ in range(24):
+                got += window(n, ds.ard_seller_watch)
+                if until(got):
+                    break
+            return got
+
         try:
             # Run 0: each seller window's first reply; Summit's owner approves its terms file (standing approval)
             answers[:] = ["yes"]
@@ -1066,42 +1094,46 @@ def test_scenario_b_story(tmp_path_factory):
             window("sparrow", ds.ard_seller_activity)
             assert len(shown) == 1  # Sparrow's file has no auto_agree: its owner is asked per counter instead
             # Becket: his limits, the search, the cards and the assessment
-            answers[:] = ["yes"]
-            out = tool(ds.ard_find_sellers, "I need a USB4 laptop dock by Thursday.", per_order_msat=10000)
+            answers[:] = ["yes", "yes"]
+            out = tool(ds.ard_find_sellers, "I need a USB4 laptop dock by Thursday.", per_order_msat=10000,
+                       weekly_msat=9000)
             assert "Summit" in out and "Sparrow Refurb" in out
             tool(ds.ard_show_history)
             assert "Good to buy" in tool(ds.ard_assess)
             # Summit offers its per-buyer terms under the sealed file, from Becket's card rows
             out = tool(ds.ard_ask_offer, "Summit")
             assert "Summit offers:" in out and "returns (days) 30" in out and "Under its owner's sealed terms file" in out
-            assert "deals 7, bought 7, disputes lost 0" in out
+            assert "deals 7, bought 7, disputes lost 0 (sample history, backfilled by the demo operator)" in out
             # Act 1: Wednesday is outside auto_agree: a signed decline, the offer standing; Thursday is inside: agreed
             out = tool(ds.ard_counter, "Summit", delivery_days=1)
             assert "Summit declined your counter, signed. Its offer still stands:" in out
             assert "Why: delivery (days) is beyond what the terms file allows." in out
             out = tool(ds.ard_counter, "Summit", delivery_days=2)
             assert "Summit agreed:" in out and "delivery (days) 2" in out and "sealed terms file" in out
+            assert ("It agreed on your record: 7 purchases on record in the last 3 months, no disputes lost "
+                    "(sample history, backfilled by the demo operator).") in out  # Sherlock2 on #1920
             n_dialogs = len(shown)
-            out = window("summit", ds.ard_seller_watch)
+            out = watch("summit", lambda o: "agreed with Becket" in o)
             assert len(shown) == n_dialogs  # Summit never asks its owner mid-deal
             assert "declined Becket's counter" in out and "agreed with Becket" in out and "citing the sealed terms file" in out
             answers[:] = ["yes"]
             out = tool(ds.ard_pay, "Summit")
             assert "Summit's delivery record says it shipped 1 of 1 dock." in out, out
+            assert "· refundable ·" in shown[-1][1] and "not refundable" not in shown[-1][1]  # 30-day returns
             # the pivot: the used laptop from Sparrow; Becket counters past the file; the owner says no, then yes
             out = tool(ds.ard_ask_offer, "Sparrow", "laptop-x1-used")
             assert "Sparrow Refurb offers: price (msat) 8,490" in out and "battery at least (%) 85" in out
             assert "asking its owner" in tool(ds.ard_counter, "Sparrow", warranty_days=90, battery_min_pct=90)
             answers[:] = ["no"]
-            out = window("sparrow", ds.ard_seller_watch)
+            out = watch("sparrow", lambda o: "Your shop declined the counter" in o)
             title, text = shown[-1]
-            assert title == "Becket's counter" and "Becket's History card shows: deals 7, bought 7, disputes lost 0." in text
+            assert title == "Becket's counter" and "Becket's History card shows: deals 7, bought 7, disputes lost 0 (sample history, backfilled by the demo operator)." in text
             assert "battery at least (%) 85 → 90; warranty (days) 30 → 90" in text and "Your shop declined the counter" in out
             out = tool(ds.ard_counter_answer, "Sparrow")
             assert "Sparrow Refurb declined your counter, signed. Its offer still stands:" in out and "warranty (days) 30" in out
             assert "asking its owner" in tool(ds.ard_counter, "Sparrow", warranty_days=90, battery_min_pct=90)
             answers[:] = ["yes"]
-            out = window("sparrow", ds.ard_seller_watch)
+            out = watch("sparrow", lambda o: "your shop sent its signed counter" in o)
             assert "your shop sent its signed counter" in out
             out = tool(ds.ard_counter_answer, "Sparrow")
             assert "Sparrow Refurb offers:" in out and "warranty (days) 90" in out and "battery at least (%) 88" in out
@@ -1110,20 +1142,49 @@ def test_scenario_b_story(tmp_path_factory):
             assert "already agreed" in tool(ds.ard_accept, "Sparrow")  # the offer is taken exactly once
             answers[:] = ["yes"]
             out = tool(ds.ard_pay, "Sparrow")
+            # the 7-day limit counts the run's own two payments, never the operator's backfilled sample purchases
+            # (#1818's run read 16,990 msat: 1,500 + 8,490 + 7 backfilled at 1,000)
+            assert "Over your 9,000 msat 7-day limit: 9,990 msat in 7 days with this order" in shown[-1][1], shown[-1]
             assert "Sparrow Refurb's delivery record says it shipped 1 used laptop, battery at 91%." in out, out
-            out = window("sparrow", ds.ard_seller_watch)
+            out = watch("sparrow", lambda o: "shipped to the buyer" in o)
             assert "shipped to the buyer: 1 used laptop, battery at 91%" in out
             # Act 2's claim: the owner accepts, the shop signs not met, and the adjudicator rules on that statement
             assert "warranty claim sent" in tool(ds.ard_claim_warranty, "Sparrow", 70)
             answers[:] = ["yes"]
-            out = window("sparrow", ds.ard_seller_watch)
+            out = watch("sparrow", lambda o: "your shop signed that the warranty was not met" in o)
             assert shown[-1][0] == "Becket's warranty claim" and "You shipped it at 91%" in shown[-1][1]
             assert "disputed the battery warranty" in out and "your shop signed that the warranty was not met" in out
             mp.setattr(ds, "ROLE", "adjudicator")
-            out = tool(ds.ard_case)
+            for _ in range(30):  # the case says to ask again until the ruling has gone out to both parties
+                out = tool(ds.ard_case)
+                if "Sent to both parties" in out:
+                    break
+                time.sleep(2)
             assert "the battery warranty: disputed by Becket" in out
             assert "Ruled without a person: Sparrow Refurb stated in its own signed record that the battery warranty was not met." in out
             assert "Sent to both parties" in out
+            assert "Against Sparrow Refurb. It orders Sparrow Refurb to make a repair by " in out  # script v6 run 11
+            import adjudicator as adj
+
+            ruled = [c["ruling"] for c in adj.Adjudicator(home).cases() if c["ruling"]]
+            assert len(ruled) == 1 and ruled[0]["remedy"]["kind"] == "repair"
+            sealed = _find(json.loads(Path(ruled[0]["file"]).read_text()), "remedy")  # the signed ruling's own remedy
+            assert sealed["kind"] == "repair", sealed
+            import screens
+
+            # the signed due time is 14 days after the ruling was decided, and both windows show that same time
+            shown_due = screens.local_time(sealed["due"], date=True)
+            assert f"It orders Sparrow Refurb to make a repair by {shown_due}." in out
+            ruled_deal = next(c["deal_id"] for c in adj.Adjudicator(home).cases() if c["ruling"])
+            decided = adj.decision(home, ruled_deal)["decided_at"]  # the decision the due time counts from
+            assert adj.epoch(sealed["due"]) - adj.epoch(decided) == adj.REMEDY_DAYS * 86400, (sealed, decided)
+            mp.setattr(ds, "ROLE", "sparrow")
+            for _ in range(30):  # the ruling reaches Sparrow's records on its loop's next round
+                out = window("sparrow", ds.ard_seller_activity)
+                if "It orders you to make a repair by " in out:
+                    break
+            assert "The adjudicator ruled against you" in out and f"It orders you to make a repair by {shown_due}." in out, out
+            assert screens_no_refund() not in out
             # two deals with distinct ids, and nothing a person saw scores anyone
             deals = {d.deal_id for d in ds.session().deals}
             assert len(deals) == 2

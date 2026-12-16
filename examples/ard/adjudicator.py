@@ -42,6 +42,21 @@ from cast import ADJUDICATOR
 CONFLICT = "the operator runs this adjudicator and every party here, so it is not independent of the parties"
 #: The challenge window: 7 days (Steven, ops u214, 2026-11-24: "was 30; agents act fast").
 CHALLENGE_DAYS = 7
+#: The remedy a ruling against the seller orders, by the row it rules not met, and the days it is due in from the ruling
+#: (evidencebook#1818, script v6 run 11: inside the battery warranty the ruling orders a repair). A row not named here
+#: gets no remedy in the ruling. Read by the screens that say the ruling (screens.remedy_words), so they name what the
+#: ruling ordered and never another remedy.
+REMEDIES = {"warranty_battery": "repair"}
+REMEDY_DAYS = 14
+
+
+def remedy(row: str, value: str, against: str, now: float) -> dict | None:
+    """The remedy a ruling of ``value`` against ``against`` on ``row`` orders (``deal ruling --remedy-kind
+    --remedy-due``): its kind from :data:`REMEDIES`, due :data:`REMEDY_DAYS` days after ``now``; None for any other."""
+    kind = REMEDIES.get(row)
+    if kind is None or value != "not_met" or against != "seller":
+        return None
+    return {"kind": kind, "due": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now + REMEDY_DAYS * 86400))}
 #: The rules the agreements name: what the adjudicator rules on. The stage serves the page; its SHA-256 is the agreement's
 #: ``rules_digest``.
 RULES_TEXT = f"""Adjudicator: rules
@@ -352,7 +367,7 @@ class Adjudicator:
         return self._run_with_offer(case["deal_id"], args)
 
     def rule(self, case: dict, row: str, value: str, against: str, decided_by: str = "",
-             answers: dict[str, str] | None = None) -> dict:
+             answers: dict[str, str] | None = None, ordered: dict | None = None) -> dict:
         """Record the ruling with ``deal ruling`` over ``answers`` (by default the answers that came back), final for the
         row; with ``decided_by``, only as ``deal ruling check`` decides it on that record. The same ruling again seals
         nothing and writes the file again with the receipts the shelf holds by then. The record keeps the answers and
@@ -367,6 +382,8 @@ class Adjudicator:
                 args += ["--answer", answers[side]]
         if decided_by:
             args += ["--decided-by", decided_by]
+        if ordered:  # the remedy (:func:`remedy`), its due time fixed when first decided so a resend seals nothing new
+            args += ["--remedy-kind", ordered["kind"], "--remedy-due", ordered["due"]]
         out = p.tmp("ruling.json")
         try:
             done = self._run_with_offer(case["deal_id"], [*args, "--out", out])
@@ -374,7 +391,7 @@ class Adjudicator:
             raise AdjudicatorError(str(exc)) from None
         record = {"ruling": done.get("ruling", ""), "sealed": done.get("sealed"), "row": row, "value": value,
                   "against": against, "file": out, "books": done.get("books", {}), "answers": answers,
-                  "decided_by": decided_by}
+                  "decided_by": decided_by, "remedy": ordered}
         wire.send_json(self.home, ADJUDICATOR, case["deal_id"], "ruling", record)
         return record
 
@@ -410,6 +427,10 @@ class Adjudicator:
                     continue
                 else:
                     d = self._decide(case, answers)
+                    if d.get("decisive"):  # the remedy's due time counts from this decision, kept with it
+                        k = d["decisive"]
+                        d["decided_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now))
+                        d["remedy"] = remedy(case_row(case), k["value"], k["against"], epoch(d["decided_at"]))
                     wire.send_json(self.home, ADJUDICATOR, case["deal_id"], "decision",
                                    {**d, "answers": answers, "digests": answer_digests(answers)})
                 if not d.get("decisive"):
@@ -417,7 +438,7 @@ class Adjudicator:
                 k = d["decisive"]
                 try:  # a seal that fails is tried again next round: a decisive check is never cached as done
                     r = self.rule(case, case_row(case), k["value"], k["against"], decided_by=k["record_id"],
-                                  answers=answers)
+                                  answers=answers, ordered=d.get("remedy"))
                 except AdjudicatorError as exc:
                     self.party.log(f"sealing the ruling on {case['deal_id']}: {exc}")
                     continue
@@ -507,7 +528,8 @@ class Adjudicator:
         record = case["ruling"]
         with self.party._lock:
             again = self.rule(case, record["row"], record["value"], record["against"],
-                              decided_by=record.get("decided_by", ""), answers=record.get("answers"))
+                              decided_by=record.get("decided_by", ""), answers=record.get("answers"),
+                              ordered=record.get("remedy"))
             for side in ("buyer", "seller"):
                 wire.send(self.home, case["parties"][side], case["deal_id"], "ruling", again["file"])
             self._send_binding(case)

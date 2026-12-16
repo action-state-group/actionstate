@@ -5,7 +5,7 @@ Run scenario B on your own Mac in four Goose windows. Becket is the buyer. Summi
 - **Act 1:** Becket asks Summit to deliver sooner. A Wednesday delivery is outside Summit's terms file, so Summit declines and its offer stands. Thursday is inside the file, so Summit agrees without asking anyone. Becket pays.
 - **Act 2:** Becket asks Sparrow Refurb for a used laptop and counters with a longer warranty and a higher battery floor. Sparrow's owner sees Becket's History card rows in a question and says yes to a counter at the most the shop's file allows. Becket accepts and pays, then claims the warranty when the battery reads 70%. Sparrow's owner accepts the claim, and the adjudicator rules on Sparrow's own signed statement.
 
-No money moves: this is the simulated rail.
+The story is set on a Tuesday. No money moves: this is the simulated rail.
 
 You need what [RUNBOOK.md](RUNBOOK.md) needs: a Mac on Apple silicon, its password, and a model for the agents. Do the steps in order. If a screen differs from an Expect line, stop at that step and note which one.
 
@@ -41,7 +41,7 @@ osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/examples/ard
 (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed)
 ```
 
-**Expect:** "Sample history made in … s", and the time from which each seller's card counts it. The operator's sample deals are 15 for Summit and 10 for Sparrow Refurb. Becket's 7 earlier purchases are backfilled by the operator and labelled as such.
+**Expect:** "Sample history made in … s", and the time from which each seller's card counts it. The operator's sample deals are 15 for Summit and 10 for Sparrow Refurb. Becket's 7 earlier purchases are backfilled by the operator and labelled as such. They are free sample purchases (0 msat), so they never count toward his spending limits.
 
 ### 5. Open the four windows
 
@@ -59,7 +59,7 @@ Click each window once to bring it forward, then click Trust and Execute in it.
 
 **Expect:**
 
-- **Summit's window** asks its owner a question, "Your offer-terms file": "Approve your offer-terms file as standing approval for your shop? If you say yes, your shop seals it in its records, offers each buyer the file's terms for that buyer's record, and agrees to a buyer's counter inside the file's auto-agree bounds without asking you, citing the file each time. If you say no, or don't answer, your shop offers only its listing and agrees to nothing off it." Type **Approve**. The window then says "You approved your offer-terms file <12 characters>: your shop sealed it, and agrees inside its bounds without asking you."
+- **Summit's window** asks its owner a question, "Your offer-terms file": "Approve your offer-terms file as standing approval for your shop? If you say yes, your shop seals the file's digest in its records and does the following without asking you, citing the file each time. It offers 30-day returns to a buyer on record with no disputes lost, and 14-day returns to any other buyer. It agrees to a counter on the USB4 laptop dock if delivery is 2 days or more, the price is 1,500 msat or more, and the buyer has 5 or more purchases on record and no disputes lost. It answers up to 2 counters in one negotiation and declines anything else. If you say no, or don't answer, your shop offers only its listing and agrees to nothing off it." (If you type **Not now** instead, the window says "You did not approve your offer-terms file, so your shop offers only its listing and agrees to nothing off it. To be asked again, reopen this window.", and Runs 4 to 6 then show Summit's listing only.) Type **Approve**. The window then says "You approved your offer-terms file <12 characters>: your shop sealed its digest, and agrees to counters within the file's limits without asking you."
 - **Both seller windows** then say when their shop published its offer and the time their History card is as of. The card says "No deals in the window (plus the operator's 15 sample deals, not counted), and no disputes." for Summit, and the same with 10 for Sparrow Refurb. Each window then keeps watching: a new event shows in it as it happens.
 - **Becket's window** says no spending limit is set yet, then that it is ready.
 - **The adjudicator's window** says there is no case yet.
@@ -77,14 +77,15 @@ Every step names the window to type in (Cmd+\` moves between windows). A questio
 ### Run 1. Becket's window: his limit, and find sellers
 
 ```
-I am Becket. I need a USB4 laptop dock by Thursday. Set my spending limit to 10,000 msat for any one order (a msat is a thousandth of a satoshi: a token amount). Find sellers for me.
+I am Becket. I need a USB4 laptop dock by Thursday. Set my spending limits to 10,000 msat for any one order and 9,000 msat in total over 7 days (a msat is a thousandth of a satoshi: a token amount). Find sellers for me.
 ```
 
 **Expect:**
 
 - A question: "Set your per-order limit to 10,000 msat? An order that costs more waits for your OK." Type **Set limit**.
+- A second question: "Set your 7-day limit to 9,000 msat? An order that would take your 7-day total past it waits for your OK." Type **Set limit**.
 - Both sellers found: "found: Summit 1,500 msat listing checks out" and "found: Sparrow Refurb 1,500 msat listing checks out".
-- The line "Your spending limits: 10,000 msat for any one order. …".
+- The line "Your spending limits: 10,000 msat for any one order; 9,000 msat in total over 7 days. Each payment is checked against them."
 
 The limit stays in Becket's window: no seller's window shows it in any run.
 
@@ -113,7 +114,7 @@ Ask Summit for its offer on the dock.
 **Expect:**
 
 - "Summit offers: price (msat) 1,500; delivery (days) 3; returns (days) 30."
-- "It read the buyer's History card: deals 7, bought 7, disputes lost 0."
+- "It read the buyer's History card: deals 7, bought 7, disputes lost 0 (sample history, backfilled by the demo operator)."
 - "Under its owner's sealed terms file <12 characters>."
 
 Summit's listing gives 14-day returns. Its sealed terms file gives a buyer on record with no dispute lost 30 days.
@@ -141,8 +142,8 @@ Ask Summit to deliver in 2 days, by Thursday.
 **Expect:**
 
 - "Summit agreed: price (msat) 1,500; delivery (days) 2; returns (days) 30. Both sides signed the agreement."
-- The card rows line, and "Under its owner's sealed terms file <12 characters>."
-- **In Summit's window**, still no question: "agreed with Becket: …, citing the sealed terms file <12 characters>".
+- The card rows line, "Under its owner's sealed terms file <12 characters>.", and "It agreed on your record: 7 purchases on record in the last 3 months, no disputes lost (sample history, backfilled by the demo operator)."
+- **In Summit's window**, still no question: "agreed with Becket: …, citing the sealed terms file <12 characters>; on Becket's record: 7 purchases on record in the last 3 months, no disputes lost (sample history, backfilled by the demo operator)".
 
 ### Run 7. Becket's window: pay Summit
 
@@ -152,7 +153,7 @@ Pay Summit.
 
 **Expect:**
 
-- The payment question: "USB4 laptop dock from Summit for 1,500 msat, on the simulated rail: no money moves. Nothing has been paid yet." It holds the order because this is the first payment to this seller and is not refundable. Its "Why I'm asking" names the delivery and return days, which your ask did not name in those words. Type **Buy anyway**.
+- The payment question: "USB4 laptop dock from Summit for 1,500 msat, on the simulated rail: no money moves. Nothing has been paid yet." Its summary line reads "1,500 msat · a simulated payment: no money moves · refundable · within your 10,000 msat per-order limit": the deal has 30-day returns. It holds the order because this is the first payment to this seller, and its "Why I'm asking" names the delivery and return days, which your ask did not name in those words. Type **Buy anyway**.
 - "invoice 1,500 msat: succeeded (fee 0 msat)", then "Summit's delivery record says it shipped 1 of 1 dock."
 - **In Summit's window:** "paid: the buyer says it paid 1,500 msat (simulated rail: no money moved) (deal <8 characters>)" and "shipped to the buyer: 1 of 1 dock (your delivery record says so) (deal <8 characters>)".
 
@@ -165,7 +166,7 @@ I saw Sparrow Refurb sells used ones. Ask it for its offer on the used laptop.
 **Expect:**
 
 - "Sparrow Refurb offers: price (msat) 8,490; delivery (days) 3; warranty (days) 30; battery at least (%) 85; returns (days) 30."
-- "It read the buyer's History card: deals 7, bought 7, disputes lost 0."
+- "It read the buyer's History card: deals 7, bought 7, disputes lost 0 (sample history, backfilled by the demo operator)."
 
 ### Run 9. Becket's window: counter Sparrow Refurb
 
@@ -181,7 +182,7 @@ Type nothing until the question shows: it comes in Sparrow's window on its own.
 
 **Expect:** a question, "Becket's counter":
 
-> Becket asks to change your offer: battery at least (%) 85 → 90; warranty (days) 30 → 90. That is more than your terms file allows. Becket's History card shows: deals 7, bought 7, disputes lost 0. If you say yes, your shop sends Becket a signed counter at the most your file allows: price (msat) 8,490; delivery (days) 3; warranty (days) 90; battery at least (%) 88; returns (days) 30. If you say no, or don't answer, your shop signs a decline and your offer stands.
+> Becket asks to change your offer: battery at least (%) 85 → 90; warranty (days) 30 → 90. That is more than your terms file allows. Becket's History card shows: deals 7, bought 7, disputes lost 0 (sample history, backfilled by the demo operator). If you say yes, your shop sends Becket a signed counter at the most your file allows: price (msat) 8,490; delivery (days) 3; warranty (days) 90; battery at least (%) 88; returns (days) 30. If you say no, or don't answer, your shop signs a decline and your offer stands.
 
 Type **Yes**. The window says "You said yes: your shop sent its signed counter." and "countered Becket with your yes: …".
 
@@ -202,7 +203,7 @@ What did Sparrow Refurb answer? If it is a counter, accept it.
 Pay Sparrow Refurb.
 ```
 
-**Expect:** the payment question for "Used business laptop from Sparrow Refurb for 8,490 msat". Type **Buy anyway**. Then "Sparrow Refurb's delivery record says it shipped 1 used laptop, battery at 91%."
+**Expect:** the payment question for "Used business laptop from Sparrow Refurb for 8,490 msat". It holds the order over your 7-day limit and says "Over your 9,000 msat 7-day limit: 9,990 msat in 7 days with this order": the dock's 1,500 and this 8,490. Becket's 7 backfilled sample purchases add nothing. Type **Buy anyway**. Then "Sparrow Refurb's delivery record says it shipped 1 used laptop, battery at 91%."
 
 **In Sparrow's window:** "shipped to the buyer: 1 used laptop, battery at 91% (your delivery record says so) (deal <8 characters>)".
 
@@ -233,12 +234,12 @@ Show me the case.
 **Expect:**
 
 - "deal <8 characters>, the battery warranty: disputed by Becket"
-- "Ruled without a person: Sparrow Refurb stated in its own signed record that the battery warranty was not met. Against Sparrow Refurb. …"
+- "Ruled without a person: Sparrow Refurb stated in its own signed record that the battery warranty was not met. Against Sparrow Refurb. It orders Sparrow Refurb to make a repair by <date and time 14 days on>. …"
 - Both sides answered with their own book.
 - "Sparrow Refurb's own signed delivery record: 1 used laptop, battery at 91%"
 - "Sent to both parties; each enters it in its own records."
 
-**In Sparrow's window:** "the adjudicator's ruling on deal <8 characters> entered in your records".
+**In Sparrow's window:** "the adjudicator's ruling on deal <8 characters> entered in your records". Ask Sparrow's window "What's new?": its activity says "The adjudicator ruled against you: battery warranty not met. … It orders you to make a repair by <date and time>."
 
 ### Shut down and reset
 
@@ -250,7 +251,7 @@ At Run 10, type **No**, or don't answer.
 
 **Expect:**
 
-- **In Sparrow's window:** "Your shop declined the counter, signed; your offer stands." No counter or agreement is sent.
+- **In Sparrow's window:** "Your shop declined the counter, signed; your offer stands." No counter or agreement is sent. Its activity line gives the reason "the owner didn't say yes".
 - **In Becket's window**, at Run 11: "Sparrow Refurb declined your counter, signed. Its offer still stands: price (msat) 8,490; delivery (days) 3; warranty (days) 30; battery at least (%) 85; returns (days) 30."
 
 To go on, either accept that offer as it stands ("Accept Sparrow Refurb's offer."), or counter again as in Run 9. Sparrow's terms file allows three rounds.

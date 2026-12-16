@@ -513,10 +513,11 @@ class Party:
         return {**done, "file": out}
 
     def check(self, deal_id: str, action: str, item: str, price_msat: int, who: str, extra: dict | None = None,
-              rail: str = "lightning", domain: str = "", profile_id: str = "") -> dict:
-        """The final review of an act (``deal check``): ``proceed``, or a pause with the card the person must see."""
+              rail: str = "lightning", domain: str = "", profile_id: str = "", refundable: bool = False) -> dict:
+        """The final review of an act (``deal check``): ``proceed``, or a pause with the card the person must see.
+        ``refundable`` as the deal was agreed: a scenario B deal with return days is (evidencebook#1818)."""
         body = {"action": action, "terms": {"item": item, "price_minor": price_msat, "currency": CURRENCY},
-                "who": _who(who, domain, profile_id), "recourse": {"rail": rail, "refundable": False},
+                "who": _who(who, domain, profile_id), "recourse": {"rail": rail, "refundable": refundable},
                 **(extra or {})}
         return self.run("check", "--deal", deal_id, "--input", self.write("check.json", body))
 

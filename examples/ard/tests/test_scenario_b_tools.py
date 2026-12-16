@@ -173,3 +173,18 @@ def test_a_seller_owners_question_falls_back_to_a_typed_reply(monkeypatch):
     monkeypatch.setattr(ds, "_B_SELLERS", ())  # scenario A's sellers have no owner question: not shown stays not shown
     job.typed_window = False
     assert ds.dialog_answer("t", "…", "Yes", "No") == ds.NOT_SHOWN
+
+
+def test_summits_approval_question_names_every_limit_its_file_sets():
+    # Sherlock2 on #1920 (Buzz ec7aa63c): the question shows what a yes approves, each value read from the terms file
+    import offer_terms as ot
+
+    import seller_b
+
+    t = ot.load(seller_b.TERMS_DIR / "summit.md")
+    title, text = ds._approval_dialog(t)
+    assert title == "Your offer-terms file"
+    assert ("It offers 30-day returns to a buyer on record with no disputes lost, and 14-day returns to any other "
+            "buyer. It agrees to a counter on the USB4 laptop dock if delivery is 2 days or more, the price is 1,500 "
+            "msat or more, and the buyer has 5 or more purchases on record and no disputes lost. It answers up to 2 "
+            "counters in one negotiation and declines anything else.") in text

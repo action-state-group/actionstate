@@ -107,7 +107,7 @@ def test_becket_agrees_first_then_pays_the_agreed_offer_on_the_persons_yes(world
     assert any("agreed too" in line for line in sellers["sparrow"].lines)
     # the shop's own check at delivery reads the agreed terms as its owner's, not as picks it would pause on (the
     # end-to-end run of #1818 found every scenario B delivery held)
-    check = sparrow.check(agreed.deal_id, "commit", "Used business laptop", 8490, "the buyer")
+    check = sparrow.check(agreed.deal_id, "commit", "Used business laptop", 8490, "the buyer", refundable=True)  # 30-day returns: agreed as refundable
     assert check["proceed"], check.get("card")
     deal = bb.agreed_deal("sparrow", sparrow.key_id, agreed, rails.FakeRail.SEALED, becket.name)
     asked = []

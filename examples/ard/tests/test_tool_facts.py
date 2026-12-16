@@ -349,3 +349,23 @@ def test_scenario_b_reads_a_delivery_token_as_its_cast_says_it(monkeypatch):
     assert flow.buyer_words("delivered:laptop_1_of_1_battery_91") == "1 used laptop, battery at 91%"
     monkeypatch.setattr(flow, "SCENARIO", "a")
     assert flow.buyer_words("partial:badges_150_of_200") == "150 of 200 badges"  # scenario A unchanged
+
+
+def test_a_warranty_ruling_against_the_seller_orders_a_repair_and_says_so():
+    # script v6 run 11 (#1818): inside the battery warranty the ruling orders a repair, and Sparrow reads its duty
+    import adjudicator as adj
+
+    r = adj.remedy("warranty_battery", "not_met", "seller", 0)
+    assert r == {"kind": "repair", "due": "1970-01-15T00:00:00Z"}  # REMEDY_DAYS after the ruling
+    assert adj.remedy("warranty_battery", "met", "seller", 0) is None
+    assert adj.remedy("warranty_battery", "not_met", "buyer", 0) is None
+    assert adj.remedy(flow.pt.DELIVERED, "not_met", "seller", 0) is None  # scenario A's delivery ruling orders none
+    report = {"rows": [{"id": "warranty_battery", "status": "ruled",
+                        "ruling": {"value": "not_met", "against": "seller", "remedy_due": "2026-12-30T12:00:00Z"}}]}
+    line = screens.ruled_for_seller(report, "")[0]
+    assert "battery warranty not met" in line and "It orders you to make a repair by " in line
+    assert screens.NO_REFUND not in line
+    report["rows"][0] = {**report["rows"][0], "id": flow.pt.DELIVERED}
+    report["rows"][0]["ruling"] = {"value": "not_met", "against": "seller", "remedy_due": None}
+    assert screens.ruled_for_seller(report, "")[0].endswith(screens.NO_REFUND)  # scenario A unchanged
+    assert screens.remedy_words("warranty_battery", None, "you") == ""

@@ -1772,6 +1772,8 @@ def _b_answer_lines(key: str, a: "buyer_b.Answer") -> None:
         print(f"It read {a.why['rows']}.")
     if a.why.get("cites"):
         print(f"Under its owner's sealed terms file {a.why['cites'][:12]}.")
+    if a.why.get("standing") and a.kind == "agree":  # why the standing approval covers this buyer (Sherlock2, Buzz ec7aa63c)
+        print(f"It agreed on your record: {a.why['standing']}.")
     if a.why.get("reason") and a.kind == "decline":
         print(f"Why: {seller_b.reason_words(a.why['reason'])}.")
 
@@ -1940,14 +1942,41 @@ WATCH_S, WATCH_EVERY_S = 50, 1.0
 _approval_asked = False
 
 
+#: How a bound of the terms file reads in the owner's approval question (Sherlock2 on #1920, Buzz ec7aa63c): the term,
+#: then its bound and the side of it a counter may fall on (offer_terms.TERMS: "min" terms the buyer wants lower).
+_BOUND_WORDS = {"delivery_days": "delivery is {v:,} days", "price_msat": "the price is {v:,} msat",
+                "warranty_days": "the warranty is {v:,} days", "battery_min_pct": "the battery floor is {v:,}%",
+                "return_days": "returns are {v:,} days"}
+
+
 def _approval_dialog(t) -> tuple[str, str]:
     """The owner's standing approval of a terms file with ``auto_agree`` (design note §3.3 step 3a (i) and (ii);
-    Steven's "yes auto", evidencebook#1818 issuecomment-7699248172): what a yes seals and does, and what a no leaves."""
+    Steven's "yes auto", evidencebook#1818 issuecomment-7699248172): what a yes seals and does, every limit filled from
+    the file, and what a no leaves (Sherlock2's words on #1920, Buzz ec7aa63c)."""
+    pb = t.per_buyer
+    clean, other = pb.get("clean_record", {}), [pb[k] for k in ("no_record", "any_dispute_lost") if k in pb]
+    offers = []
+    if "return_days" in clean:
+        offers.append(f"{clean['return_days']}-day returns to a buyer on record with no disputes lost")
+    if other and all(o.get("return_days") == other[0].get("return_days") for o in other) and "return_days" in other[0]:
+        offers.append(f"{other[0]['return_days']}-day returns to any other buyer")
+    items = seller_b.catalog()[t.seller]
+    agrees = []
+    for product, b in t.bounds.items():
+        bounds = [_BOUND_WORDS[k].format(v=v) + (" or more" if seller_b.ot.TERMS[k] == "min" else " or less")
+                  for k, v in b.limits.items()]
+        agrees.append(f"a counter on the {items[product]['title']} if {', '.join(bounds)}")
+    a = t.auto_agree
+    lost = "no disputes lost" if a["disputes_lost_max"] == 0 else f"at most {a['disputes_lost_max']} disputes lost"
+    record = f"the buyer has {a['bought_min']} or more purchases on record and {lost}"
+    rounds = f"up to {t.max_rounds} counter{'s' if t.max_rounds != 1 else ''}"
     return ("Your offer-terms file",
-            "Approve your offer-terms file as standing approval for your shop? If you say yes, your shop seals it in "
-            "its records, offers each buyer the file's terms for that buyer's record, and agrees to a buyer's counter "
-            "inside the file's auto-agree bounds without asking you, citing the file each time. If you say no, or "
-            "don't answer, your shop offers only its listing and agrees to nothing off it.")
+            "Approve your offer-terms file as standing approval for your shop? If you say yes, your shop seals the "
+            "file's digest in its records and does the following without asking you, citing the file each time. "
+            + (f"It offers {', and '.join(offers)}. " if offers else "")
+            + f"It agrees to {'; and to '.join(agrees)}, and {record}. "
+            f"It answers {rounds} in one negotiation and declines anything else. If you say no, or don't answer, your "
+            "shop offers only its listing and agrees to nothing off it.")
 
 
 def _standing_approval(agent) -> None:
@@ -1962,10 +1991,11 @@ def _standing_approval(agent) -> None:
     _approval_asked = True
     if dialog_answer(*_approval_dialog(b.t), "Approve", "Not now") == "yes":
         az.seal_terms(b.p, b.t)
-        print(f"You approved your offer-terms file {b.t.digest[:12]}: your shop sealed it, and agrees inside its bounds "
-              "without asking you.")
+        print(f"You approved your offer-terms file {b.t.digest[:12]}: your shop sealed its digest, and agrees to counters "
+              "within the file's limits without asking you.")
     else:
-        print("You did not approve your offer-terms file, so your shop offers only its listing and agrees to nothing off it.")
+        print("You did not approve your offer-terms file, so your shop offers only its listing and agrees to nothing off "
+              "it. To be asked again, reopen this window.")
 
 
 def _claim_dialog(c: dict) -> tuple[str, str]:

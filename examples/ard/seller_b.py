@@ -64,6 +64,11 @@ TERM_WORDS = {"price_msat": "price (msat)", "delivery_days": "delivery (days)", 
               "restocking_fee_pct": "restocking fee (%)"}
 
 
+def _sample(th: "Thread") -> str:
+    """The label a backfilled buyer history carries wherever its rows are shown (#1818; Sherlock2 on #1920)."""
+    return f" ({cast.BACKFILL_LABEL})" if th.buyer in cast.BACKFILL else ""
+
+
 def terms_words(terms: dict) -> str:
     return "; ".join(f"{TERM_WORDS.get(k, k)} {v:,}" for k, v in terms.items())
 
@@ -275,14 +280,19 @@ class SellerB:
         r = ot.BuyerRecord(**th.record)
         if r.state != "verified":
             return ""
-        return ", ".join(f"{name.replace('_', ' ')} {n}" for name, n in ot.rows_read(self.t, r))
+        return ", ".join(f"{name.replace('_', ' ')} {n}" for name, n in ot.rows_read(self.t, r)) + _sample(th)
 
     def rows_line(self, th: Thread) -> str:
         r = ot.BuyerRecord(**th.record)
         if r.state != "verified":
             return "no checked History card from the buyer, so no record"
         rows = ", ".join(f"{name.replace('_', ' ')} {n}" for name, n in ot.rows_read(self.t, r))
-        return f"the buyer's History card: {rows}"
+        return f"the buyer's History card: {rows}{_sample(th)}"
+
+    def standing_words(self, th: Thread) -> str:
+        """Why the file's standing approval covers this buyer, as both windows say it when the shop agrees (Sherlock2 on
+        #1920, Buzz ec7aa63c): the purchases on record in the card's window, labelled when they are sample history."""
+        return ot.standing_line(ot.BuyerRecord(**th.record), th.months or 0) + _sample(th)
 
     # -- making offers -------------------------------------------------------------------------------------
 
@@ -352,7 +362,8 @@ class SellerB:
         asked_words = f"{who} asked for {terms_words(asked)}."
         if d.action == "agree":
             self._agree(th, deal_id, digest, d.terms, under=deal_id, why={"cites": d.cites, "reason": d.reason,
-                                                                          "rows": self.rows_line(th)},
+                                                                          "rows": self.rows_line(th),
+                                                                          "standing": self.standing_words(th)},
                         narrated=f"{asked_words} I agreed, within my owner's sealed terms.")
         elif d.action == "ask_owner":
             # what the buyer asked, from the offer it answered (the owner's dialog shows each change; Sherlock2 on
@@ -387,14 +398,15 @@ class SellerB:
         # at delivery reads them as asked, not as the agent's picks it would pause on
         item = catalog()[self.p.name][th.product]["title"]
         self.p.intent(deal_id, f"sell {item} on the agreed terms: {terms_words(terms)}", "service", ["commit"], None,
-                      "the buyer", asked={"item": item, "conditions": {k: str(v) for k, v in terms.items()
+                      "the buyer", refundable=terms.get("return_days", 0) > 0, asked={"item": item, "conditions": {k: str(v) for k, v in terms.items()
                                                                        if k != "price_msat"}})
         done = self.p.agree(digest)
         th.agreed, th.agreed_terms = deal_id, dict(terms)
         self._answer(th, under, {"kind": "agree", "file": json.loads(Path(done["file"]).read_text()), "deal_id": deal_id,
                                  "terms": terms, "why": why})
         self.tell_as(f"agreed with {cast.label(th.buyer)}: {terms_words(terms)}"
-                     + (f", citing the sealed terms file {why['cites'][:12]}" if why.get("cites") else ""),
+                     + (f", citing the sealed terms file {why['cites'][:12]}" if why.get("cites") else "")
+                     + (f"; on {cast.label(th.buyer)}'s record: {why['standing']}" if why.get("standing") else ""),
                      narrated or f"I agreed to {terms_words(terms)}.")
 
     def _confirmed(self, deal_id: str, doc: dict) -> None:
@@ -421,7 +433,7 @@ class SellerB:
         th = self.thread(q["thread"])
         why = {"rows": q["rows"], "owner": "yes" if yes else "no"}
         if not yes:
-            self._decline(th, counter, q["digest"], "the owner said no",
+            self._decline(th, counter, q["digest"], "the owner didn't say yes",
                           narrated="My owner didn't say yes, so I signed a decline; my offer stands.")
         elif q["counter_terms"]:
             o = self._offer(th, q["terms"], counter_to=q["digest"])

@@ -173,7 +173,7 @@ def test_the_owners_no_declines_and_the_offer_stands(world):
     c = _counter(home, becket, sparrow, opening, {"warranty_days": 60})
     assert sparrow.owner_answer(c["deal_id"], False) == "declined"
     a = _answer(home, becket, c["deal_id"])
-    assert a["kind"] == "decline" and a["stands"]["deal_id"] == opening["deal_id"] and a["why"]["reason"] == "the owner said no"
+    assert a["kind"] == "decline" and a["stands"]["deal_id"] == opening["deal_id"] and a["why"]["reason"] == "the owner didn't say yes"
 
 
 def test_the_buyer_agrees_first_to_a_seller_offer_and_the_seller_then_agrees(world):
