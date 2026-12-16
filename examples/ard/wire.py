@@ -30,8 +30,10 @@ TRANSPORT_ENV = "ARD_TRANSPORT"
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 DEAL = re.compile(r"deal-[0-9a-f]{8,64}")
 #: Buyer to seller files, and seller to buyer files, the two directions an endpoint carries.
-TO_SELLER = ("from", "offer", "agree", "ref", "paid", "statement", "dispute", "named")
-TO_BUYER = ("agree", "received", "act", "statement", "named")
+#: Scenario B adds the negotiation's files (:mod:`seller_b`): ``ask``, ``counter`` and ``accept`` to the seller,
+#: ``answer`` to the buyer.
+TO_SELLER = ("from", "offer", "agree", "ref", "paid", "statement", "dispute", "named", "ask", "counter", "accept")
+TO_BUYER = ("agree", "received", "act", "statement", "named", "answer")
 
 
 def transport() -> str:
