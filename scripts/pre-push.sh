@@ -42,6 +42,15 @@
 #     changed files, the published contracts, and the tests the change touches (the source's own light check);
 #   - the skills neutrality scanner's tests, when the scanner or its tests change;
 #   - test/interop's parallel runner, on macOS: its pipe memory pressure test;
+#   - the fast checks of ci.yml's company-specs job (evidencebook#1988), each in
+#     under a second: the vector sets' checksums, case counts and VECTORS.md rows
+#     (scripts/check_vector_index.py and its tests) when testdata/, VECTORS.md or
+#     those scripts change; the verification display spec's terms when spec/
+#     changes; the judge record schemas' examples when their inputs change. That
+#     job's other steps stay in CI: the installed-distribution assertion, the two
+#     other schema checkers and the judge fixture generator (they read an
+#     agent-action-capsule checkout), Standard History parity, the TS tests and
+#     the moved sets' Python tests;
 #   - CI scripts and workflows: .github/scripts/ci-scripts_test.sh;
 #   - changelog.d/: the fragment check.
 # A path with no step here (docs, testdata outside a Go package) is checked by
@@ -272,6 +281,17 @@ fi
 # copies or the Results it reads, report/ or ci.yml change.
 if touches '^(scripts/check_aac_result_vectors\.py$|report/|engine/python/(capsule_engine/(schemas|report)/|tests/fixtures/evidence-result/)|capsulectl/(go\.(mod|sum)|internal/book/aac_result_vectors_test\.go)$|vectors/skills/(evidence-result-v0\.json|subject-history/|inference-deals/)|vectors/engine/referee/v0/judge-results\.json$|\.github/workflows/ci\.yml$)'; then
   step "AAC Result vectors" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && uv run -q --no-project --with jsonschema --with ./engine/python python scripts/check_aac_result_vectors.py \"\$d/aac\" && (cd report && AAC_DIR=\"\$d/aac\" go test -count=1 -run TestAACHeadResultVectors -v . | tee \"\$d/report.txt\" && grep -q -- '--- PASS: TestAACHeadResultVectors' \"\$d/report.txt\") && (cd capsulectl && AAC_DIR=\"\$d/aac\" go test -count=1 -run TestAACHeadResultVectors -v ./internal/book | tee \"\$d/capsulectl.txt\" && grep -q -- '--- PASS: TestAACHeadResultVectors' \"\$d/capsulectl.txt\")"
+fi
+# The company-specs job's seconds-fast steps (evidencebook#1988); stdlib or one
+# uv-provided package, no checkout of another repository.
+if touches '^(testdata/|VECTORS\.md$|scripts/(check_vector_index|test_check_vector_index)\.py$)'; then
+  step "vector index" "python3 scripts/check_vector_index.py && uv run -q --no-project --with pytest python -m pytest -q -p no:cacheprovider scripts/test_check_vector_index.py"
+fi
+if touches '^spec/'; then
+  step "spec terms" "python3 spec/check-verification-display-terms.py"
+fi
+if touches '^(schemas/(check_judge_record_examples|_judge_types)\.py$|schemas/(judge|vendor)/|testdata/judge/)'; then
+  step "judge schemas" "uv run -q --no-project --with jsonschema python schemas/check_judge_record_examples.py"
 fi
 # The interop runner's macOS-only class, which CI (Linux) skips
 # (evidencebook#1431).

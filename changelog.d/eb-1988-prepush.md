@@ -1,0 +1,1 @@
+- `scripts/pre-push.sh` now runs three of CI's seconds-fast company-specs checks when their inputs change: the vector sets' checksums, case counts and `VECTORS.md` rows, the verification display spec's terms, and the judge record schemas' examples (evidencebook#1988).
