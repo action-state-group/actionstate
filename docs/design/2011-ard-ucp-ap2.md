@@ -24,7 +24,7 @@ build adds it).
 | The extension's schema, example generator and checker | agent-action-capsule `schemas/ucp-extension-v1.json`, `schemas/generate_ucp_extension_examples.py`, `schemas/check_ucp_extension_examples.py`, `vectors/ucp-extension/` (AAC PR 1001) | Acceptance 2 needs the completed checkout validated by UCP's own validator with our member in it; the AAC checker is the starting point, UCP's validator is not yet run anywhere in this repository. |
 | Recording an AP2 mandate or checkout in a deal | `capsulectl/internal/deal/deal_wrapped.go:80-86` already wraps `ap2.checkout-mandate`, `ap2.payment-mandate` and the two receipts | Nothing signs or verifies a mandate in the demo. |
 | History card, evidence requests, rules limits | `examples/ard/flow.py` (`fetch_card`), `limits.py`, `adjudicator.py` (evidence request wire form) | Limits and sample deals are in msat. |
-| Witness stamps | `examples/ard/party.py` (cadence 1m, `CADENCE_INTERVAL`), `capsulectl/internal/deal/deal_cadence.go`, `witness_check.py`, `countersigner.py` | One witness endpoint per profile (`p.Checkpoint.Endpoint`, `deal.go:1282`); on-demand stamps in the agreement and ruling paths (group 6). The cadence's tick leaves are salted per-log checkpoints (`go/store/cadence.go:648-680`), not the proof-file form of AAC §13 (stamps with an inclusion proof of the record's `capsule_id`, and `record-proofs/1` countersignatures). No builder of that file is in this repository: `record-proofs/1` appears only in agent-action-capsule's vectors and schema. |
+| Witness stamps | `examples/ard/party.py` (cadence 1m, `CADENCE_INTERVAL`), `capsulectl/internal/deal/deal_cadence.go`, `witness_check.py`, `countersigner.py` | One witness endpoint per profile (`p.Checkpoint.Endpoint`, `deal.go:1282`); on-demand stamps in the agreement and ruling paths (group 6). The cadence's tick leaves are salted per-log checkpoints (`go/store/cadence.go:648-680`), not the proof-file form of AAC §13 (stamps with an inclusion proof of the record's `capsule_id`, and `record-proofs/1` countersignatures). No builder of that file is in this repository: `record-proofs/1` appears in agent-action-capsule's vectors, schema and its example generator and checker (`stamp`, `countersign` and `proof_file` in `schemas/generate_ucp_extension_examples.py:288-300`), which are the reference to assess before specifying the builder. |
 
 Nothing new is invented where a row names an owner: the build reuses the adapter and the AAC
 checker, and the gaps above are the work.
@@ -76,9 +76,9 @@ Why:
   single-use limits, so the single-use rule is the demo seller's own policy and is tested by the
   second-use refusal.
 
-If the first implementing PR finds the discount extension cannot carry a code bound to one deal,
-it stops and asks Steven for a new extension version; nothing else in the build depends on the
-answer.
+If the negotiated-price PR (3b) finds the discount extension cannot carry a code bound to one deal,
+it stops and asks Steven for a new extension version. Only group 5 depends on the answer: the
+listed-price checkout (PR 3), AP2 (PR 4) and everything after it proceed without it.
 
 ### 3.2 HTTPS for local sellers
 
@@ -90,9 +90,15 @@ person's system trust store. Maya's UCP profile is a fixed file served over HTTP
 side (Sherlock's plan, open point "Maya's agent needs a UCP profile").
 
 Why: the AAC extension schema requires `https://` for `terms.uri` and `document_uri`
-(`ucp-extension-v1.json:70-78`), and UCP requires HTTPS, so a plain-`http` loopback exception would
-fail the schema check that acceptance 2 names. A local self-signed certificate has a precedent in
-this directory and needs no root install.
+(`ucp-extension-v1.json:70-78`), and a local self-signed certificate has a precedent in this
+directory and needs no root install.
+
+**Two runs, two claims.** AAC §3's fetch rule also forbids special-use addresses, with the resolved
+address checked (`docs/interop/ucp-extension.md:392-398`), so a reader following it rejects a
+localhost seller. The protocol conformance claims (acceptance 2's validator pass, and the fetch
+rules) are therefore made on the hosted sellers over public HTTPS. The all-on-one-Mac run is a
+labelled local exception: its buyer allows loopback only when the run says so, and the screen says
+"local demo seller". The hand run covers both.
 
 ### 3.3 Disputes on hosted sellers
 
@@ -120,8 +126,12 @@ public key goes in the profile's key set.
 - **Real verification is new work.** The adapter does not verify the mandate (section 1), and AAC
   §12 used synthetic JWS (lines 656-659), so PR 4 first reads the AP2 specification's mandate
   structure (`docs/specification` in the AP2 repository; this note did not read it) and writes
-  `ap2_signer.py` and `ap2_check.py` to it. The buyer verifies the seller's
-  `merchant_authorization`; the seller verifies both mandates.
+  `ap2_signer.py` and `ap2_check.py` to it. Roles follow the pinned UCP
+  AP2 extension (`ap2-mandates.md` at `87dd4b1f`, lines 411-452): the merchant verifies the checkout
+  mandate against its own signed checkout, and the payment handler verifies the payment mandate and
+  its binding to that signed checkout, so the demo's `ucp_pay.py` (the simulated handler) owns the
+  second check, and the buyer verifies the merchant's `merchant_authorization` before presenting
+  the checkout for consent.
 - A capsule-evidence issue asks the adapter to verify the mandate signature, so the demo's check can
   later become the shared one.
 
@@ -143,8 +153,10 @@ adjacent profile's label, the cited record's identifier and a digest of its exac
 objects carry no shared action digest, so the join is the cross-reference. The check: the deal record
 (AAC §6) already commits to the AP2 checkout mandate and the completed checkout; test that its signed
 payload covers label, identifier and exact-bytes digest for each, on a completed purchase from the
-run. The buyer's agent makes the capsule because it alone holds Maya's approval record (WHO), the
-mandate (CAN), the deal record (WHAT) and the stamp or ruling (AUDIT).
+run. The slot mapping is provisional: the draft's AUDIT slot asks for evidence of runtime enforcement,
+which a witness stamp or ruling alone may not give, so the check reports each slot as met, partly met
+or open. If it passes, PR 10b (filed only then) makes the buyer's agent produce the capsule, because
+it alone holds Maya's approval record (WHO), the mandate (CAN) and the deal record (WHAT).
 
 ### 3.6 The second witness
 
@@ -172,14 +184,19 @@ format gap is real: the AAC proof file wants, per stamp, a checkpoint, an inclus
 record's `capsule_id` and receipts (AAC §13.1), while our tick leaves are salted per-log
 checkpoints (section 1). So:
 
-1. PR W1 (spike, no demo change): build one AAC §13 stamp for a record, register it as a Signed
-   Statement on a test instance of the service with the issuer key we would use, and read the receipt
-   back with a verifier written from RFC 9162. The result decides W2.
+1. PR W1 (spike, no demo change): follow AAC §13 (lines 735-739, 782-788, 796-805): submit only
+   the checkpoint digest of a test record's log to a test instance of the service as a Signed
+   Statement under the issuer key we would use, then verify the receipt against that digest with a
+   verifier written from RFC 9162, including the protected-header restrictions. Success is a stamp
+   AAC §13.2 accepts, not only a registered statement. AAC's `schemas/generate_ucp_extension_examples.py`
+   (`stamp`, `countersign`, `proof_file`, lines 288-300) and its checker are the reference to start
+   from. The result decides W2.
 2. PR W2 (the adapter, if W1 works): the actual code PR into the service or into our side that makes
    its receipts verify as stamps. An issue to Laurent is not a substitute; if his side must change,
    W2 is the PR into his repository the ruling asks for.
-3. Until W2 lands the demo runs one witness; group 7's two-witness boxes stay open and the screens
-   still show witness and countersign separately.
+3. Until W2 lands the demo runs one witness and everything else in group 7 ships (PR 7a: the
+   countersign, the proof link with one stamp, the buyer's copies, the screens); only the
+   two-witness boxes wait for PR 7b, the second-witness activation.
 
 Neither screen calls a witness independent while Action State runs it.
 
@@ -196,20 +213,23 @@ Hand runs are in Goose Desktop only.
 | # | PR | Files | Acceptance boxes | Hand-run steps | Depends on |
 |---|---|---|---|---|---|
 | 0 | Move to the neutral names | the `go.mod` pins (`go.mod`, `capsulectl/go.mod`) that pick up the capsule-evidence reader; no schema copy, the demo reads AAC's published `ucp-extension-v1.json` | Whole build: names from AAC PR 1001 | none | [capsule-evidence#940](https://github.com/action-state-group/capsule-evidence/issues/940) |
-| 1 | Dollars; frozen msat run kept | `seed.py`, `limits.py`, `flow.py`, `pay.py`, `party.py` (`CURRENCY` at `:84`, the offer amounts at `:455-459,514`), `buyer.py` (the msat decision input at `:266-283`), `sellers/*.yaml`, `screens.py` | none alone; sample deals and her limits in dollars so a dollar deal counts | fresh setup; find sellers; check limits in dollars | 0 |
+| 1 | Dollars, a new default rail and the frozen msat run kept | `seed.py`, `limits.py`, `flow.py`, `pay.py`, `party.py` (`CURRENCY` at `:84`, the offer amounts at `:455-459,514`), `buyer.py` (the msat decision input at `:266-283`), `desktop_server.py` (the limit and assessment tools, `:1018-1053,1217-1228,1303`), the rail choice in `demo.py:39` and `goose/open-windows.py:779` (a new `ucp` default beside `fake`, `lightning`, `local`), `sellers/*.yaml`, `screens.py` | none alone; sample deals and her limits in dollars so a dollar deal counts | fresh setup; find sellers; check limits in dollars | 0 |
 | 2 | UCP profile and catalog | `ard.py`, `cast.py`, `stage.py`, `seller_mcp.py`, `hosted/endpoint.py`, `hosted/server.py`, `buyer.py`, `desktop_server.py`, `sellers/*.yaml`, new `ucp_profile.py`, `ucp_catalog.py`, Maya's profile file | Group 1 (both boxes), group 8 box 1; a same-price different-product test for group 1; demo-seller label | find a product she was not told about; read the price; confirm `catalog.yaml` was not read | 1 |
-| 3 | UCP checkout and negotiated price | `seller_mcp.py`, `buyer.py`, `buyer_b.py`, `seller_b.py`, `flow.py`, new `ucp_checkout.py`, `ucp_pay.py` | Group 2 (both boxes), group 5; simulated-payment label | order at the listed price; order at a counter-offered price; change each of total, agreement, approval; use the code twice | 2, #1920 |
-| 4 | AP2 mandates | new `ap2_signer.py`, `ap2_check.py`; `buyer.py`, `desktop_server.py`, `seller_mcp.py`; a capsule-evidence issue for the adapter | Group 3 (all three) | approve and complete; deny; run with the dialog off and see the signer refuse; tamper total, deal id, drop a mandate | 3 |
+| 3 | UCP checkout at the listed price | `seller_mcp.py`, `buyer.py`, `flow.py`, new `ucp_checkout.py`, `ucp_pay.py` (the simulated handler) | Group 2 (both boxes); simulated-payment label | order at the listed price; change each of total, agreement, approval | 2 |
+| 3b | Negotiated price | `buyer_b.py`, `seller_b.py`, `seller_mcp.py`, `ucp_checkout.py` | Group 5 | order at a counter-offered price; use the code twice; any other total is refused | 3, #1920, section 3.1 |
+| 4 | AP2 mandates | new `ap2_signer.py`, `ap2_check.py`; `ucp_pay.py` (payment mandate check); `buyer.py`, `desktop_server.py`, `seller_mcp.py`; a capsule-evidence issue for the adapter | Group 3 (all three) | approve and complete; deny; run with the dialog off and see the signer refuse; tamper total, deal id, drop a mandate | 3 |
 | 5 | Delivery, `get_order` and dispute | `seller_mcp.py`, `buyer.py`, `flow.py`, new `ucp_order.py`, `hosted/endpoint.py` (refusal line); produces the order record and the proof link PR 7 uses | Group 4 (both boxes); Whole build: one purchase once on the History card | deliver, read `get_order`, swap a record, run the 150-of-200 dispute to a ruling | 4 |
-| 6 | Stamps on the schedule only | `deal/open.go`, `capsulectl/internal/deal/deal_cadence.go`, `deal_v1_agree.go`, `deal_v1_ruling.go`; demo `party.py`, `flow.py`, `desktop_server.py`, `receipt.py`, `seed.py`, `adjudicator.py`, `RUNBOOK.md` | Group 6 (all five) | run a purchase with a clock reading the stamp times; the agent's wait message; leave the demo open past 2 hours | none (can run beside 2 to 5) |
-| 7 | Second witness, countersign and proof link | upstream: the proof-file builder and reader (capsule-evidence) and a witness list in the profile config; `capsulectl/internal/deal`; demo `party.py`, `countersigner.py`, `screens.py`, `receipt.py` | Group 7 (all five) | one purchase with both stamps and the countersign; take one witness down; the owner's opt-in; delete the seller's copy and still dispute | 5, 6, W2, the upstream proof-file issue |
-| 8 | Evidence request before buying | buyer side `buyer.py`, `limits.py`, `flow.py`, `screens.py`, `desktop_server.py`; seller side `seller_mcp.py`, `hosted/endpoint.py` | Group 8 boxes 2 to 4 | normal run sends none; the strict-rules run sends one and goes on; refusal and silence each stop the purchase with a reason | 2 |
-| 9 | Runbook, deprecations and labels | `RUNBOOK.md`, `README.md`, `reset.py`, `catalog.yaml`, `stage.py` | Whole build: the runbook's main path uses no deprecated piece; Lightning run passes | the whole RUNBOOK from a fresh setup, and the Lightning run | 2 to 8 |
+| 6 | Stamps on the schedule only | `deal/open.go`, `capsulectl/internal/deal/deal_cadence.go`, `deal_v1_agree.go`, `deal_v1_ruling.go`; demo `party.py`, `flow.py`, `desktop_server.py`, `receipt.py`, `seed.py`, `adjudicator.py`, `RUNBOOK.md`; setup stamps (`setup.sh:667-677`, `hosted/server.py:258-269`) are named and excluded | Group 6 (all five): the guarantee covers a purchase's steps from the first deal step onward, not setup or hosted seeding, and the timing test checks that boundary | run a purchase with a clock reading the stamp times; the agent's wait message; leave the demo open past 2 hours | none (can run beside 2 to 5) |
+| 7a | Countersign, proof link and copies (one witness) | upstream: the proof-file builder and reader (capsule-evidence); demo `party.py`, `countersigner.py`, `screens.py`, `receipt.py` | Group 7 boxes 3 to 5 and the proof-link part of box 1 | one purchase with one stamp and the countersign through the proof link; the owner's opt-in; delete the seller's copy and still dispute | 5, 6, the upstream proof-file issue |
+| 7b | Second witness activation | a witness list in the profile config (capsule-evidence `cli/profile.go`), `capsulectl/internal/deal`, `party.py`, `screens.py` | Group 7 boxes 1 and 2 | one purchase with both stamps; take one witness down | 7a, W2 |
+| 8 | Evidence request before buying (pre-purchase subject: the seller's own records its disclosure pack lists, `sellers/*.yaml` `discloses.subjects`; responder authorized by that disclosure policy, not the adjudicator; evaluated by re-running her rules on the answer; reuses only the request wire form of `adjudicator.py:99-103`) | buyer side `buyer.py`, `limits.py`, `flow.py`, `screens.py`, `desktop_server.py`; seller side `seller_mcp.py`, `hosted/endpoint.py` | Group 8 boxes 2 to 4 | normal run sends none; the strict-rules run sends one and goes on; refusal and silence each stop the purchase with a reason | 2 |
+| 9 | Runbook, deprecations and labels | `RUNBOOK.md`, `README.md`, `reset.py`, `catalog.yaml`, `stage.py` | Whole build: the runbook's main path uses no deprecated piece; Lightning run passes | the whole RUNBOOK from a fresh setup, and the Lightning run | 2 to 8, 7a |
 | 10 | Composition check (check only) | a test and a short doc | none; Sherlock's plan, "composition capsule" | none | 5, section 3.5 |
+| 10b | Composition capsule maker, filed only if PR 10 passes | `buyer.py`, `receipt.py` | none; Sherlock's plan | one purchase ends with one capsule | 10 |
 | W1 | Witness spike | none in the demo | prerequisite of group 7 | one test statement and receipt | none |
 | W2 | Witness adapter (the PR into the service, or our side) | decided by W1 | prerequisite of group 7's two-witness boxes | the receipt verifies as a stamp | W1 |
 
-Files outside `examples/ard/`: PR 0 (pins), PR 6, PR 7 and the upstream issues. The demo PRs 1 to 5, 8
+Files outside `examples/ard/`: PR 0 (pins), PR 6, PR 7b and the upstream issues. The demo PRs 1 to 5, 8
 and 9 stay inside `examples/ard/`.
 
 ## 5. The Lightning run: frozen pieces
