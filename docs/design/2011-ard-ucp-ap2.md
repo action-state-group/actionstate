@@ -9,7 +9,7 @@ Read at evidencebook `536b9f03b` (main). Scenario B
 ([#2017](https://github.com/action-state-group/evidencebook/pull/2017)) are open, so their files
 are marked **pending** below and must be re-read once they merge. Sources: Steven's ruling and
 acceptance list in #2011, Sherlock's plan
-(`action-state-ops` `neutral/_work/goose-ard-ucp/GOOSE_DEMO_ARD_UCP_AP2.md`), and
+(a private working document, cited here as "Sherlock's plan"), and
 `agent-action-capsule` `docs/interop/ucp-extension.md` at `9964193c` (the protocol-neutral names,
 AAC PR 1001), cited here as "AAC §n".
 
@@ -176,7 +176,7 @@ What I found:
   issuance (the vectors README says so). Our witness, `witness.agentactioncapsule.org`, is listed
   there as another log holding the one-chain records.
 - **Fabio Ramos (Infoblox)**: I found no public repository or service, and the meeting records only
-  name Fabio as a contact (`company-internal-all` `meetings/ethan-steven-2026nov24.md`, spelling
+  name Fabio as a contact (an internal meeting record from 2026-11-24; the spelling of the name is
   unconfirmed). That is "not found", not "does not exist": question 1 in section 6.
 
 **Choice: ts.isoluce.net first, with the ruling's fallback of one witness until it lands.** The
