@@ -246,6 +246,22 @@ def test_the_resealed_copy_reads_complete(keys):
     assert _findings(_relog(_produced(), keys)) == set()
 
 
+def test_a_missing_or_wrong_public_key_never_reads_complete(keys, tmp_path):
+    """An ML-DSA record names its key only by thumbprint: without the producer's or
+    the checkpoint's key, or with another key in their place, the copy reads with
+    findings, never as complete."""
+    producer, checkpoint = keys
+    bundle = _relog(_produced(), keys)
+    stranger = LocalKeypairSigner(tmp_path / "stranger.pem")
+    for given in (
+        (),
+        signer_public_keys(producer),
+        signer_public_keys(checkpoint),
+        signer_public_keys(stranger),
+    ):
+        assert read_sale_bundle(bundle, keys=given).findings != ()
+
+
 # -- each check of standaloneReportEntry -------------------------------------------
 
 

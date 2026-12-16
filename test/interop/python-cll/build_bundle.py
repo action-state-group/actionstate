@@ -66,7 +66,7 @@ def build() -> dict:
     )
     records = [first, second, third]
 
-    signer = LocalKeypairSigner(pathlib.Path(tempfile.mkdtemp()) / "checkpoint-key.pem")
+    signer = LocalKeypairSigner(pathlib.Path(tempfile.mkdtemp()) / "checkpoint-key.pem", algorithm="EdDSA")
     mmr = MmrLedger(_Log())
     for record in records:
         mmr.append({"capsule_id": record["capsule_id"]})

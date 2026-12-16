@@ -81,7 +81,8 @@ class Snippet(unittest.TestCase):
             "capsule_evidence.otel": otel,
             "capsule_evidence.otel.block": block_mod,
             "capsule_evidence.ledger": mod("capsule_evidence.ledger", read_ledger=lambda path: records),
-            "capsule_evidence.signing": mod("capsule_evidence.signing", verify_capsule_signature=lambda r: True),
+            "capsule_evidence.signing": mod("capsule_evidence.signing", verify_capsule_signature=lambda r, keys=(): True),
+            "capsule_evidence.keys": mod("capsule_evidence.keys", ledger_public_keys=lambda path: ()),
             "capsule_evidence.verification": mod(
                 "capsule_evidence.verification",
                 verify_capsule=lambda r: types.SimpleNamespace(ok=True, findings=[])),

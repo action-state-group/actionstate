@@ -496,3 +496,17 @@ def test_an_in_scope_na_is_a_gap_claim_and_an_out_of_scope_one_is_excluded():
     assert referee._not_settled(outcome(in_scope=False)) is None
     assert referee._not_settled(outcome(in_scope=True, missing_field="spend_minor")) == ("NOT_FOUND", "GAP")
     assert referee._not_settled(outcome(in_scope=True)) == ("UNKNOWN", "UNKNOWN")
+
+
+def test_an_ml_dsa_record_is_authentic_only_under_its_public_key(tmp_path):
+    """capsule-evidence's default signer is ML-DSA-65, which names itself only by
+    thumbprint: the referee reads such a record when it is given the key, and
+    refuses it, never passes it, when it is not."""
+    from capsule_evidence.keys import ledger_public_keys
+
+    book = str(tmp_path / "book")
+    seal({"k": "v"}, ledger=book)
+    (record,) = read_ledger(book)
+    assert not referee._authentic(record)
+    assert referee._authentic(record, ledger_public_keys(book))
+    assert not referee._authentic(record, (b"\x01" * 1952,))

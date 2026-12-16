@@ -276,6 +276,7 @@ and does not compare version numbers.
 import hashlib
 import capsule_evidence.otel.block
 from capsule_evidence.ledger import read_ledger
+from capsule_evidence.keys import ledger_public_keys
 from capsule_evidence.otel import OTEL_BLOCK_KEY
 from capsule_evidence.signing import verify_capsule_signature
 from capsule_evidence.verification import verify_capsule
@@ -286,13 +287,14 @@ if block_problems is None:  # capsule-emit 0.18.0
         return [] if isinstance(block, dict) else ["block_not_object"]
 
 records = read_ledger(LEDGER)  # an empty list when the ledger does not exist
+keys = ledger_public_keys(LEDGER)  # an ML-DSA signature names its key only by thumbprint
 if len(records) != EXPECTED:  # the number of records this run should seal
     raise SystemExit(f"{len(records)} records, expected {EXPECTED}")
 for record in records:
     result = verify_capsule(record)  # well formed; capsule_id is the digest of the content
     if not result.ok:
         raise SystemExit(f"{record['capsule_id']}: {[f.detail for f in result.findings]}")
-    if not verify_capsule_signature(record):  # signed by the key it names
+    if not verify_capsule_signature(record, keys=keys):  # signed by the key it names
         raise SystemExit(f"{record['capsule_id']}: the signature does not verify")
     compute = record["model_attestation"]["compute_attestation"]
     block = compute.get(OTEL_BLOCK_KEY)

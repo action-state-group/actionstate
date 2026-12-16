@@ -25,10 +25,10 @@
       "module": "github.com/action-state-group/capsule-viewer/go"
     },
     {
-      "component": "capsule-emit-go",
+      "component": "capsule-evidence-go",
       "file": "capsulectl/go.mod",
       "kind": "gomod",
-      "module": "github.com/action-state-group/capsule-emit/go"
+      "module": "github.com/action-state-group/capsule-evidence/go"
     },
     {
       "component": "checkpointed-local-log-go",
@@ -61,10 +61,10 @@
       "module": "github.com/action-state-group/capsule-viewer/go"
     },
     {
-      "component": "capsule-emit-go",
+      "component": "capsule-evidence-go",
       "file": "report/go.mod",
       "kind": "gomod",
-      "module": "github.com/action-state-group/capsule-emit/go"
+      "module": "github.com/action-state-group/capsule-evidence/go"
     },
     {
       "component": "checkpointed-local-log-go",
