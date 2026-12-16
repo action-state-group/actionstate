@@ -718,6 +718,11 @@ class InstallSkip(unittest.TestCase):
         self.assertEqual((self.home / ".local/bin/capsulectl").read_text(), before)
 
 
+# What a fake `go` answers to the commands that resolve capsule-evidence's capsulectl module at main (evidencebook#2002).
+RESOLVE_ANSWERS = ('case "$1" in get) exit 0;; list) echo v0.1.18-0.20261216130224-7ccc962fbc76; exit 0;; '
+                   'mod) echo \'{"Origin":{"Hash":"7ccc962fbc768f4e1cd48b1038f36f9979743834"}}\'; exit 0;; esac; ')
+
+
 @unittest.skipUnless(BASH and GIT and JQ, "needs bash, git and jq")
 class InstallFromMain(unittest.TestCase):
     """install_capsulectl.sh --main, where a build fails: the installed capsulectl stays, and nothing is downloaded.
@@ -733,6 +738,8 @@ class InstallFromMain(unittest.TestCase):
             (repo / "capsulectl").mkdir(parents=True)
             (repo / "capsulectl" / "go.mod").write_text("module x\n")
             (repo / "capsulectl" / "go.sum").write_text("")
+            (repo / "go.mod").write_text("module y\n")  # capsule-cli's own, which the main resolution copies
+            (repo / "go.sum").write_text("")
             write_exe(repo / "scripts" / "pageruntime.sh", f'[ ! -f "{self.t}/stage-fails" ]\n')
             git("init", "-q", "-b", "main", cwd=repo)
             git("add", ".", cwd=repo)
@@ -743,7 +750,7 @@ class InstallFromMain(unittest.TestCase):
         self.installed = self.home / ".local/bin/capsulectl"
         self.installed.parent.mkdir(parents=True)
         self.installed.write_text("the one before\n")
-        write_exe(self.t / "bin" / "go", f'echo "go $* token=${{GH_TOKEN:-none}}" >>"{self.t}/log"; exit 1\n')
+        write_exe(self.t / "bin" / "go", f'echo "go $* token=${{GH_TOKEN:-none}}" >>"{self.t}/log"; {RESOLVE_ANSWERS}exit 1\n')
         write_exe(self.t / "bin" / "gh", f'echo "gh $*" >>"{self.t}/log"; exit 1\n')
         (self.t / "log").write_text("")
 
@@ -766,6 +773,38 @@ class InstallFromMain(unittest.TestCase):
         (self.t / "stage-fails").write_text("")
         self.assert_failed(self.install(), "capsule-viewer main (")
 
+    def test_capsule_evidence_main_is_resolved_first_and_its_commit_printed(self):
+        run = self.install()
+        self.assertIn("capsule-evidence main at 7ccc962fbc768f4e1cd48b1038f36f9979743834", run.stdout)
+        lines = (self.t / "log").read_text().splitlines()
+        get = next(i for i, l in enumerate(lines) if l.startswith("go get ") and "capsule-evidence/capsulectl@main" in l)
+        build = next(i for i, l in enumerate(lines) if l.startswith("go build"))
+        self.assertLess(get, build)
+        # the change is made in a copy of the module files: the checkout setup.sh requires clean stays clean, and the
+        # dispatcher is the build that reads the copy
+        self.assertIn("-modfile=", lines[get])
+        self.assertIn("-modfile=", lines[build])
+        download = next(l for l in lines if l.startswith("go mod download"))
+        self.assertIn("-modfile=", download)
+        self.assertEqual(git("status", "--porcelain", cwd=self.dir / "capsule-cli"), "")
+
+    def test_resolution_comes_before_the_page_runtime_build(self):
+        write_exe(self.dir / "capsule-viewer" / "scripts" / "pageruntime.sh", f'echo runtime >>"{self.t}/log"\n')
+        git("add", ".", cwd=self.dir / "capsule-viewer")
+        git("commit", "-q", "-m", "two", cwd=self.dir / "capsule-viewer")
+        self.install()
+        log = (self.t / "log").read_text()
+        self.assertLess(log.index("go get "), log.index("runtime"))
+
+    def test_a_capsule_evidence_main_that_does_not_resolve_stops_the_install_before_any_build(self):
+        write_exe(self.t / "bin" / "go", f'echo "go $*" >>"{self.t}/log"; [ "$1" = get ] && exit 1; exit 0\n')
+        self.assert_failed(self.install(), "could not resolve capsule-evidence's capsulectl module at main")
+        self.assertNotIn("go build", (self.t / "log").read_text())
+
+    def test_a_download_that_names_no_commit_stops_the_install(self):
+        write_exe(self.t / "bin" / "go", RESOLVE_ANSWERS.replace('{"Origin":{"Hash":"7ccc962fbc768f4e1cd48b1038f36f9979743834"}}', '{"Origin":{}}') + 'exit 1\n')
+        self.assert_failed(self.install(), "names no commit")
+
     def test_a_capsule_cli_that_does_not_build_is_named(self):
         self.assert_failed(self.install(), "capsule-cli main (")
 
@@ -774,7 +813,7 @@ class InstallFromMain(unittest.TestCase):
         write_exe(self.dir / "capsule-viewer" / "scripts" / "pageruntime.sh", 'printf "npm notice no newline"\n')
         git("add", ".", cwd=self.dir / "capsule-viewer")
         git("commit", "-q", "-m", "two", cwd=self.dir / "capsule-viewer")
-        write_exe(self.t / "bin" / "go", 'echo "go: downloading example.com/m v1.0.0"; for i in 1 2 3; do echo "go: boom" >&2; done; exit 1\n')
+        write_exe(self.t / "bin" / "go", RESOLVE_ANSWERS + 'echo "go: downloading example.com/m v1.0.0"; for i in 1 2 3; do echo "go: boom" >&2; done; exit 1\n')
 
         run = self.install()
         logs = list(self.tmp.glob("evidencebook-setup.*/build.log"))
@@ -794,7 +833,7 @@ class InstallFromMain(unittest.TestCase):
         self.assertIn(str(log), run.stderr)
 
     def test_a_repeated_diagnostic_stays_visible_at_the_end_of_the_summary(self):
-        write_exe(self.t / "bin" / "go", 'echo "go: boom" >&2; for i in $(seq 1 41); do echo "line $i" >&2; done; echo "go: boom" >&2; exit 1\n')
+        write_exe(self.t / "bin" / "go", RESOLVE_ANSWERS + 'echo "go: boom" >&2; for i in $(seq 1 41); do echo "line $i" >&2; done; echo "go: boom" >&2; exit 1\n')
         run = self.install()
         self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
         shown = run.stderr.splitlines()

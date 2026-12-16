@@ -107,6 +107,20 @@ install_main() {
   exec 3>"$BUILD_LOG"
   echo "  The builds' own output (go and npm downloads, notices) goes to $BUILD_LOG; a failed step prints its last 40 distinct lines here."
   D=$(mktemp -d)
+  trap 'rm -rf "$D"' EXIT  # replaced below by the one that also removes the viewer's work tree
+  # capsule-cli's go.mod pins capsule-evidence's capsulectl module to an old commit; our own runs follow its main (asg-rules
+  # standing rule 3, evidencebook#2002) and print the full commit they got. The change is made in a copy of capsule-cli's
+  # module files in $D (go -modfile), so the checkout, which setup.sh requires clean, is never touched. Only capsulectl
+  # itself is built with it; capsule-cli's own plugins and capsulectl-book build as before.
+  ce=github.com/action-state-group/capsule-evidence/capsulectl
+  CE_MODFILE="$D/capsule-cli-main.mod"
+  cp "$dir/capsule-cli/go.mod" "$CE_MODFILE" && cp "$dir/capsule-cli/go.sum" "${CE_MODFILE%.mod}.sum" || die "could not copy capsule-cli's module files"
+  logged bash -c 'cd "$1" && go get -modfile="$3" "$2@main"' _ "$dir/capsule-cli" "$ce" "$CE_MODFILE" || die "could not resolve capsule-evidence's capsulectl module at main"
+  ce_version=$(cd "$dir/capsule-cli" && go list -modfile="$CE_MODFILE" -m -f '{{.Version}}' "$ce") || die "could not read the capsule-evidence version it resolved"
+  ce_json=$(cd "$dir/capsule-cli" && go mod download -modfile="$CE_MODFILE" -json "$ce@$ce_version") || die "could not download capsule-evidence $ce_version"
+  ce_commit=$(jq -er '.Origin.Hash' <<<"$ce_json") || die "capsule-evidence $ce_version names no commit"
+  [[ "$ce_commit" =~ ^[0-9a-f]{40}$ ]] || die "capsule-evidence main resolved to no full commit ($ce_commit)"
+  echo "  capsule-evidence main at $ce_commit (capsulectl $ce_version)"
   # the page runtime is brought up to the viewer's ts/ in a work tree of its own, so the checkout is never changed
   VIEWER_CHECKOUT="$dir/capsule-viewer"
   VIEWER_BUILD=$(mktemp -d "$dir/.viewer-build.XXXXXX")
@@ -118,7 +132,7 @@ install_main() {
   (cd "$VIEWER_BUILD" && logged scripts/pageruntime.sh --stage) || die "capsule-viewer main ($viewer) did not build its page runtime"
   mkdir -p "$D/bin" "$D/home" "$D/standard-history-module"
   echo "  Building capsulectl from capsule-cli ${CAPSULE_CLI_COMMIT:0:7} ..."
-  (cd "$dir/capsule-cli" && logged go build -trimpath -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT" \
+  (cd "$dir/capsule-cli" && logged go build -modfile="$CE_MODFILE" -trimpath -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT" \
     -o "$D/bin/capsulectl" ./cmd/capsulectl) || die "capsule-cli main ($CAPSULE_CLI_COMMIT) did not build"
   echo "  Building capsule-cli ${CAPSULE_CLI_COMMIT:0:7}'s own plugins (judge, contract, result, ...) ..."
   PLUGIN_LDFLAGS="-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT" \
