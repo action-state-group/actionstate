@@ -18,7 +18,7 @@ import (
 // the store's tests that hold them to the producer run in capsule-evidence.
 // This holds the copies here to the pinned module's.
 func TestStoreFixturesAreThePinnedModules(t *testing.T) {
-	dir, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/action-state-group/capsule-emit/go").Output()
+	dir, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/action-state-group/capsule-evidence/go").Output()
 	require.NoError(t, err)
 	for _, set := range []string{"derived-report", "settlement-receipts"} {
 		theirs := filepath.Join(strings.TrimSpace(string(dir)), "store", "testdata", set)

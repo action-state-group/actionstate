@@ -16,7 +16,7 @@ import (
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	upstreamenvelope "github.com/action-state-group/agent-action-capsule/go/envelope"
-	emit "github.com/action-state-group/capsule-emit/go"
+	emit "github.com/action-state-group/capsule-evidence/go"
 	evidencebook "github.com/action-state-group/evidencebook"
 	"github.com/action-state-group/evidencebook/dealprofile"
 )

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	store "github.com/action-state-group/capsule-emit/go/store"
+	store "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

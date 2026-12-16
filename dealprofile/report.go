@@ -11,7 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
-	emit "github.com/action-state-group/capsule-emit/go"
+	emit "github.com/action-state-group/capsule-evidence/go"
 	"golang.org/x/text/unicode/norm"
 )
 

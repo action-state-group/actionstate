@@ -29,7 +29,7 @@ import (
 	"time"
 
 	aacwitness "github.com/action-state-group/agent-action-capsule/go/witness"
-	artifactsqlite "github.com/action-state-group/capsule-emit/go/artifact/sqlite"
+	artifactsqlite "github.com/action-state-group/capsule-evidence/go/artifact/sqlite"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
 
 	evidencebook "github.com/action-state-group/evidencebook"

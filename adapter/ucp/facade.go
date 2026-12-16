@@ -5,7 +5,7 @@
 package ucp
 
 import (
-	storeucp "github.com/action-state-group/capsule-emit/go/store/adapter/ucp"
+	storeucp "github.com/action-state-group/capsule-evidence/go/store/adapter/ucp"
 )
 
 // Types of storeucp.
