@@ -62,7 +62,7 @@
     "period_anchor",
     "period_floor"
   ],
-  "count": 31,
+  "count": 36,
   "cases": [
     {
       "id": "audit-stream-held",
@@ -71,321 +71,321 @@
         "§5.4",
         "§6.1"
       ],
-      "source": "constructed: the counted records, one record repeating a counted attempt, one contradicting it, an unverified one and one by a requesting node that is not a party",
+      "source": "constructed: the counted records, one record repeating a counted attempt, one contradicting it, an unverified one and one signed by another party",
       "kind": "counting",
       "inputs": {
         "period_policy": "a0ee3985ee4440cd0c12384e7a6d20c512893850caa9c20d53bc3951b50f1600",
         "records": [
           {
+            "attempt": "u1",
+            "committed_at": "2026-10-01T07:00:00Z",
+            "exchange": "x-u1",
+            "result": "unverified",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
             "attempt": "p1-passed-0",
             "committed_at": "2026-10-01T09:00:00Z",
             "exchange": "x-p1-passed-0",
-            "party": true,
             "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p1-passed-1",
-            "committed_at": "2026-10-01T10:01:00Z",
-            "exchange": "x-p1-passed-1",
-            "party": true,
-            "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p1-passed-2",
-            "committed_at": "2026-10-01T11:02:00Z",
-            "exchange": "x-p1-passed-2",
-            "party": true,
-            "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p1-passed-3",
-            "committed_at": "2026-10-01T12:03:00Z",
-            "exchange": "x-p1-passed-3",
-            "party": true,
-            "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p1-passed-4",
-            "committed_at": "2026-10-01T13:04:00Z",
-            "exchange": "x-p1-passed-4",
-            "party": true,
-            "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p1-passed-5",
-            "committed_at": "2026-10-01T14:05:00Z",
-            "exchange": "x-p1-passed-5",
-            "party": true,
-            "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p1-passed-6",
-            "committed_at": "2026-10-01T15:06:00Z",
-            "exchange": "x-p1-passed-6",
-            "party": true,
-            "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p1-passed-7",
-            "committed_at": "2026-10-01T16:07:00Z",
-            "exchange": "x-p1-passed-7",
-            "party": true,
-            "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p1-passed-8",
-            "committed_at": "2026-10-01T09:08:00Z",
-            "exchange": "x-p1-passed-8",
-            "party": true,
-            "result": "passed",
+            "signer": "requester",
             "trusted": true
           },
           {
             "attempt": "p1-failed-0",
             "committed_at": "2026-10-01T09:00:00Z",
             "exchange": "x-p1-failed-0",
-            "party": true,
             "result": "failed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p1-passed-8",
+            "committed_at": "2026-10-01T09:08:00Z",
+            "exchange": "x-p1-passed-8",
+            "result": "passed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p1-passed-1",
+            "committed_at": "2026-10-01T10:01:00Z",
+            "exchange": "x-p1-passed-1",
+            "result": "passed",
+            "signer": "requester",
             "trusted": true
           },
           {
             "attempt": "p1-failed-1",
             "committed_at": "2026-10-01T10:01:00Z",
             "exchange": "x-p1-failed-1",
-            "party": true,
             "result": "failed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p1-passed-2",
+            "committed_at": "2026-10-01T11:02:00Z",
+            "exchange": "x-p1-passed-2",
+            "result": "passed",
+            "signer": "requester",
             "trusted": true
           },
           {
             "attempt": "p1-failed-2",
             "committed_at": "2026-10-01T11:02:00Z",
             "exchange": "x-p1-failed-2",
-            "party": true,
             "result": "failed",
+            "signer": "requester",
             "trusted": true
           },
           {
-            "attempt": "p2-passed-0",
-            "committed_at": "2026-10-02T09:00:00Z",
-            "exchange": "x-p2-passed-0",
-            "party": true,
+            "attempt": "p1-passed-3",
+            "committed_at": "2026-10-01T12:03:00Z",
+            "exchange": "x-p1-passed-3",
             "result": "passed",
+            "signer": "requester",
             "trusted": true
           },
           {
-            "attempt": "p2-passed-1",
-            "committed_at": "2026-10-02T10:01:00Z",
-            "exchange": "x-p2-passed-1",
-            "party": true,
+            "attempt": "p1-passed-4",
+            "committed_at": "2026-10-01T13:04:00Z",
+            "exchange": "x-p1-passed-4",
             "result": "passed",
+            "signer": "requester",
             "trusted": true
           },
           {
-            "attempt": "p2-passed-2",
-            "committed_at": "2026-10-02T11:02:00Z",
-            "exchange": "x-p2-passed-2",
-            "party": true,
+            "attempt": "p1-passed-5",
+            "committed_at": "2026-10-01T14:05:00Z",
+            "exchange": "x-p1-passed-5",
             "result": "passed",
+            "signer": "requester",
             "trusted": true
           },
           {
-            "attempt": "p2-passed-3",
-            "committed_at": "2026-10-02T12:03:00Z",
-            "exchange": "x-p2-passed-3",
-            "party": true,
+            "attempt": "p1-passed-6",
+            "committed_at": "2026-10-01T15:06:00Z",
+            "exchange": "x-p1-passed-6",
             "result": "passed",
+            "signer": "requester",
             "trusted": true
           },
           {
-            "attempt": "p2-passed-4",
-            "committed_at": "2026-10-02T13:04:00Z",
-            "exchange": "x-p2-passed-4",
-            "party": true,
+            "attempt": "p1-passed-7",
+            "committed_at": "2026-10-01T16:07:00Z",
+            "exchange": "x-p1-passed-7",
             "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p3-passed-0",
-            "committed_at": "2026-10-03T09:00:00Z",
-            "exchange": "x-p3-passed-0",
-            "party": true,
-            "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p3-passed-1",
-            "committed_at": "2026-10-03T10:01:00Z",
-            "exchange": "x-p3-passed-1",
-            "party": true,
-            "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p3-passed-2",
-            "committed_at": "2026-10-03T11:02:00Z",
-            "exchange": "x-p3-passed-2",
-            "party": true,
-            "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p3-passed-3",
-            "committed_at": "2026-10-03T12:03:00Z",
-            "exchange": "x-p3-passed-3",
-            "party": true,
-            "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p3-passed-4",
-            "committed_at": "2026-10-03T13:04:00Z",
-            "exchange": "x-p3-passed-4",
-            "party": true,
-            "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p3-passed-5",
-            "committed_at": "2026-10-03T14:05:00Z",
-            "exchange": "x-p3-passed-5",
-            "party": true,
-            "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p3-passed-6",
-            "committed_at": "2026-10-03T15:06:00Z",
-            "exchange": "x-p3-passed-6",
-            "party": true,
-            "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p3-passed-7",
-            "committed_at": "2026-10-03T16:07:00Z",
-            "exchange": "x-p3-passed-7",
-            "party": true,
-            "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p3-passed-8",
-            "committed_at": "2026-10-03T09:08:00Z",
-            "exchange": "x-p3-passed-8",
-            "party": true,
-            "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p3-passed-9",
-            "committed_at": "2026-10-03T10:09:00Z",
-            "exchange": "x-p3-passed-9",
-            "party": true,
-            "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p3-passed-10",
-            "committed_at": "2026-10-03T11:10:00Z",
-            "exchange": "x-p3-passed-10",
-            "party": true,
-            "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p3-passed-11",
-            "committed_at": "2026-10-03T12:11:00Z",
-            "exchange": "x-p3-passed-11",
-            "party": true,
-            "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p3-failed-0",
-            "committed_at": "2026-10-03T09:00:00Z",
-            "exchange": "x-p3-failed-0",
-            "party": true,
-            "result": "failed",
-            "trusted": true
-          },
-          {
-            "attempt": "p3-failed-1",
-            "committed_at": "2026-10-03T10:01:00Z",
-            "exchange": "x-p3-failed-1",
-            "party": true,
-            "result": "failed",
-            "trusted": true
-          },
-          {
-            "attempt": "p3-failed-2",
-            "committed_at": "2026-10-03T11:02:00Z",
-            "exchange": "x-p3-failed-2",
-            "party": true,
-            "result": "failed",
-            "trusted": true
-          },
-          {
-            "attempt": "p3-failed-3",
-            "committed_at": "2026-10-03T12:03:00Z",
-            "exchange": "x-p3-failed-3",
-            "party": true,
-            "result": "failed",
-            "trusted": true
-          },
-          {
-            "attempt": "p3-failed-4",
-            "committed_at": "2026-10-03T13:04:00Z",
-            "exchange": "x-p3-failed-4",
-            "party": true,
-            "result": "failed",
-            "trusted": true
-          },
-          {
-            "attempt": "p3-failed-5",
-            "committed_at": "2026-10-03T14:05:00Z",
-            "exchange": "x-p3-failed-5",
-            "party": true,
-            "result": "failed",
-            "trusted": true
-          },
-          {
-            "attempt": "p1-passed-0",
-            "committed_at": "2026-10-02T08:00:00Z",
-            "exchange": "x-p1-passed-0",
-            "party": true,
-            "result": "passed",
-            "trusted": true
-          },
-          {
-            "attempt": "p1-passed-1",
-            "committed_at": "2026-10-02T08:01:00Z",
-            "exchange": "x-p1-passed-1",
-            "party": true,
-            "result": "failed",
-            "trusted": true
-          },
-          {
-            "attempt": "u1",
-            "committed_at": "2026-10-01T07:00:00Z",
-            "exchange": "x-u1",
-            "party": true,
-            "result": "unverified",
+            "signer": "requester",
             "trusted": true
           },
           {
             "attempt": "np1",
             "committed_at": "2026-10-02T07:00:00Z",
             "exchange": "x-np1",
-            "party": false,
             "result": "passed",
+            "signer": "other",
+            "trusted": true
+          },
+          {
+            "attempt": "p1-passed-0",
+            "committed_at": "2026-10-02T08:00:00Z",
+            "exchange": "x-p1-passed-0",
+            "result": "passed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p1-passed-1",
+            "committed_at": "2026-10-02T08:01:00Z",
+            "exchange": "x-p1-passed-1",
+            "result": "failed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p2-passed-0",
+            "committed_at": "2026-10-02T09:00:00Z",
+            "exchange": "x-p2-passed-0",
+            "result": "passed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p2-passed-1",
+            "committed_at": "2026-10-02T10:01:00Z",
+            "exchange": "x-p2-passed-1",
+            "result": "passed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p2-passed-2",
+            "committed_at": "2026-10-02T11:02:00Z",
+            "exchange": "x-p2-passed-2",
+            "result": "passed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p2-passed-3",
+            "committed_at": "2026-10-02T12:03:00Z",
+            "exchange": "x-p2-passed-3",
+            "result": "passed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p2-passed-4",
+            "committed_at": "2026-10-02T13:04:00Z",
+            "exchange": "x-p2-passed-4",
+            "result": "passed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p3-passed-0",
+            "committed_at": "2026-10-03T09:00:00Z",
+            "exchange": "x-p3-passed-0",
+            "result": "passed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p3-failed-0",
+            "committed_at": "2026-10-03T09:00:00Z",
+            "exchange": "x-p3-failed-0",
+            "result": "failed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p3-passed-8",
+            "committed_at": "2026-10-03T09:08:00Z",
+            "exchange": "x-p3-passed-8",
+            "result": "passed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p3-passed-1",
+            "committed_at": "2026-10-03T10:01:00Z",
+            "exchange": "x-p3-passed-1",
+            "result": "passed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p3-failed-1",
+            "committed_at": "2026-10-03T10:01:00Z",
+            "exchange": "x-p3-failed-1",
+            "result": "failed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p3-passed-9",
+            "committed_at": "2026-10-03T10:09:00Z",
+            "exchange": "x-p3-passed-9",
+            "result": "passed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p3-passed-2",
+            "committed_at": "2026-10-03T11:02:00Z",
+            "exchange": "x-p3-passed-2",
+            "result": "passed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p3-failed-2",
+            "committed_at": "2026-10-03T11:02:00Z",
+            "exchange": "x-p3-failed-2",
+            "result": "failed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p3-passed-10",
+            "committed_at": "2026-10-03T11:10:00Z",
+            "exchange": "x-p3-passed-10",
+            "result": "passed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p3-passed-3",
+            "committed_at": "2026-10-03T12:03:00Z",
+            "exchange": "x-p3-passed-3",
+            "result": "passed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p3-failed-3",
+            "committed_at": "2026-10-03T12:03:00Z",
+            "exchange": "x-p3-failed-3",
+            "result": "failed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p3-passed-11",
+            "committed_at": "2026-10-03T12:11:00Z",
+            "exchange": "x-p3-passed-11",
+            "result": "passed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p3-passed-4",
+            "committed_at": "2026-10-03T13:04:00Z",
+            "exchange": "x-p3-passed-4",
+            "result": "passed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p3-failed-4",
+            "committed_at": "2026-10-03T13:04:00Z",
+            "exchange": "x-p3-failed-4",
+            "result": "failed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p3-passed-5",
+            "committed_at": "2026-10-03T14:05:00Z",
+            "exchange": "x-p3-passed-5",
+            "result": "passed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p3-failed-5",
+            "committed_at": "2026-10-03T14:05:00Z",
+            "exchange": "x-p3-failed-5",
+            "result": "failed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p3-passed-6",
+            "committed_at": "2026-10-03T15:06:00Z",
+            "exchange": "x-p3-passed-6",
+            "result": "passed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "p3-passed-7",
+            "committed_at": "2026-10-03T16:07:00Z",
+            "exchange": "x-p3-passed-7",
+            "result": "passed",
+            "signer": "requester",
             "trusted": true
           }
         ]
@@ -428,16 +428,16 @@
             "attempt": "a1",
             "committed_at": "2026-10-01T10:00:00Z",
             "exchange": "x-a1",
-            "party": true,
             "result": "passed",
+            "signer": "requester",
             "trusted": true
           },
           {
             "attempt": "a2",
             "committed_at": "2026-10-01T11:00:00Z",
             "exchange": "x-a2",
-            "party": true,
             "result": "failed",
+            "signer": "requester",
             "trusted": true
           }
         ]
@@ -480,8 +480,8 @@
             "attempt": "a1",
             "committed_at": "2026-10-01T10:00:00Z",
             "exchange": "x-a1",
-            "party": true,
             "result": "unverified",
+            "signer": "requester",
             "trusted": true
           }
         ]
@@ -525,16 +525,16 @@
             "attempt": "a1",
             "committed_at": "2026-10-01T23:00:00Z",
             "exchange": "x-a1",
-            "party": true,
             "result": "unverified",
+            "signer": "requester",
             "trusted": true
           },
           {
             "attempt": "a1",
             "committed_at": "2026-10-02T01:00:00Z",
             "exchange": "x-a1",
-            "party": true,
             "result": "passed",
+            "signer": "requester",
             "trusted": true
           }
         ]
@@ -578,16 +578,16 @@
             "attempt": "a1",
             "committed_at": "2026-10-01T10:00:00Z",
             "exchange": "x-a1",
-            "party": true,
             "result": "passed",
+            "signer": "requester",
             "trusted": true
           },
           {
             "attempt": "a1",
             "committed_at": "2026-10-02T10:00:00Z",
             "exchange": "x-a1",
-            "party": true,
             "result": "failed",
+            "signer": "requester",
             "trusted": true
           }
         ]
@@ -631,16 +631,16 @@
             "attempt": "a1",
             "committed_at": "2026-10-01T10:00:00Z",
             "exchange": "x-a1",
-            "party": true,
             "result": "passed",
+            "signer": "requester",
             "trusted": true
           },
           {
             "attempt": "a1",
             "committed_at": "2026-10-03T10:00:00Z",
             "exchange": "x-a1",
-            "party": true,
             "result": "passed",
+            "signer": "requester",
             "trusted": true
           }
         ]
@@ -684,8 +684,8 @@
             "attempt": "a1",
             "committed_at": "2026-10-02T00:00:10Z",
             "exchange": "x-a1",
-            "party": true,
             "result": "passed",
+            "signer": "requester",
             "trusted": true,
             "sealed_at": "2026-10-01T23:59:50Z"
           }
@@ -729,16 +729,16 @@
             "attempt": "a1",
             "committed_at": "2026-10-01T10:00:00Z",
             "exchange": "x-1",
-            "party": true,
             "result": "passed",
+            "signer": "requester",
             "trusted": true
           },
           {
             "attempt": "a1",
             "committed_at": "2026-10-01T11:00:00Z",
             "exchange": "x-2",
-            "party": true,
             "result": "passed",
+            "signer": "requester",
             "trusted": true
           }
         ]
@@ -781,16 +781,16 @@
             "attempt": "a1",
             "committed_at": "2026-10-01T10:00:00Z",
             "exchange": "x-1",
-            "party": true,
             "result": "passed",
+            "signer": "requester",
             "trusted": true
           },
           {
             "attempt": "a2",
             "committed_at": "2026-10-01T11:00:00Z",
             "exchange": "x-1",
-            "party": true,
             "result": "passed",
+            "signer": "requester",
             "trusted": true
           }
         ]
@@ -833,8 +833,8 @@
             "attempt": "a1",
             "committed_at": "2026-10-01T10:00:00Z",
             "exchange": "x-a1",
-            "party": true,
             "result": "passed",
+            "signer": "requester",
             "trusted": false
           }
         ]
@@ -877,8 +877,8 @@
             "attempt": null,
             "committed_at": "2026-10-01T10:00:00Z",
             "exchange": "x-1",
-            "party": true,
             "result": "passed",
+            "signer": "requester",
             "trusted": true
           }
         ]
@@ -921,8 +921,8 @@
             "attempt": "a1",
             "committed_at": "2026-10-01T10:00:00Z",
             "exchange": null,
-            "party": true,
             "result": "passed",
+            "signer": "requester",
             "trusted": true
           }
         ]
@@ -951,12 +951,12 @@
       }
     },
     {
-      "id": "audit-not-a-party-not-counted",
-      "title": "An audit by a requesting node that is not a party to the exchange",
+      "id": "audit-not-the-requester-not-counted",
+      "title": "An audit signed by a party other than the one that made the request",
       "cites": [
         "§5.4 item 1"
       ],
-      "source": "constructed: one record with party false",
+      "source": "constructed: one record signed by an other party",
       "kind": "counting",
       "inputs": {
         "period_policy": "a0ee3985ee4440cd0c12384e7a6d20c512893850caa9c20d53bc3951b50f1600",
@@ -965,8 +965,8 @@
             "attempt": "a1",
             "committed_at": "2026-10-01T10:00:00Z",
             "exchange": "x-a1",
-            "party": false,
             "result": "passed",
+            "signer": "other",
             "trusted": true
           }
         ]
@@ -983,6 +983,242 @@
             "from": "2026-10-02T00:00:00Z",
             "to": "2026-10-03T00:00:00Z",
             "passed": 0,
+            "failed": 0
+          },
+          {
+            "from": "2026-10-03T00:00:00Z",
+            "to": "2026-10-04T00:00:00Z",
+            "passed": 0,
+            "failed": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "audit-signed-by-the-audited-node-not-counted",
+      "title": "An audit the audited node signed itself",
+      "cites": [
+        "§5.4 item 1"
+      ],
+      "source": "constructed: one passed record signed by the audited node",
+      "kind": "counting",
+      "inputs": {
+        "period_policy": "a0ee3985ee4440cd0c12384e7a6d20c512893850caa9c20d53bc3951b50f1600",
+        "records": [
+          {
+            "attempt": "a1",
+            "committed_at": "2026-10-01T10:00:00Z",
+            "exchange": "x-a1",
+            "result": "passed",
+            "signer": "audited_node",
+            "trusted": true
+          }
+        ]
+      },
+      "expected": {
+        "counts": [
+          {
+            "from": "2026-10-01T00:00:00Z",
+            "to": "2026-10-02T00:00:00Z",
+            "passed": 0,
+            "failed": 0
+          },
+          {
+            "from": "2026-10-02T00:00:00Z",
+            "to": "2026-10-03T00:00:00Z",
+            "passed": 0,
+            "failed": 0
+          },
+          {
+            "from": "2026-10-03T00:00:00Z",
+            "to": "2026-10-04T00:00:00Z",
+            "passed": 0,
+            "failed": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "audit-not-drawn-not-counted",
+      "title": "A record whose status is not_drawn, which is not a result",
+      "cites": [
+        "§5.4 item 3"
+      ],
+      "source": "constructed: one not_drawn record",
+      "kind": "counting",
+      "inputs": {
+        "period_policy": "a0ee3985ee4440cd0c12384e7a6d20c512893850caa9c20d53bc3951b50f1600",
+        "records": [
+          {
+            "attempt": "a1",
+            "committed_at": "2026-10-01T10:00:00Z",
+            "exchange": "x-a1",
+            "result": "not_drawn",
+            "signer": "requester",
+            "trusted": true
+          }
+        ]
+      },
+      "expected": {
+        "counts": [
+          {
+            "from": "2026-10-01T00:00:00Z",
+            "to": "2026-10-02T00:00:00Z",
+            "passed": 0,
+            "failed": 0
+          },
+          {
+            "from": "2026-10-02T00:00:00Z",
+            "to": "2026-10-03T00:00:00Z",
+            "passed": 0,
+            "failed": 0
+          },
+          {
+            "from": "2026-10-03T00:00:00Z",
+            "to": "2026-10-04T00:00:00Z",
+            "passed": 0,
+            "failed": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "audit-not-audited-not-counted",
+      "title": "A record whose status is not_audited, which is not a result",
+      "cites": [
+        "§5.4 item 3"
+      ],
+      "source": "constructed: one not_audited record",
+      "kind": "counting",
+      "inputs": {
+        "period_policy": "a0ee3985ee4440cd0c12384e7a6d20c512893850caa9c20d53bc3951b50f1600",
+        "records": [
+          {
+            "attempt": "a1",
+            "committed_at": "2026-10-01T10:00:00Z",
+            "exchange": "x-a1",
+            "result": "not_audited",
+            "signer": "requester",
+            "trusted": true
+          }
+        ]
+      },
+      "expected": {
+        "counts": [
+          {
+            "from": "2026-10-01T00:00:00Z",
+            "to": "2026-10-02T00:00:00Z",
+            "passed": 0,
+            "failed": 0
+          },
+          {
+            "from": "2026-10-02T00:00:00Z",
+            "to": "2026-10-03T00:00:00Z",
+            "passed": 0,
+            "failed": 0
+          },
+          {
+            "from": "2026-10-03T00:00:00Z",
+            "to": "2026-10-04T00:00:00Z",
+            "passed": 0,
+            "failed": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "audit-log-order-not-timestamp-order",
+      "title": "Two qualifying records of one attempt: the log holds the failed one first, and the later passed one carries an earlier committed_at; the first in log order counts",
+      "cites": [
+        "§5.4"
+      ],
+      "source": "constructed: attempt a1, failed then passed, both signed by the requester",
+      "kind": "counting",
+      "inputs": {
+        "period_policy": "a0ee3985ee4440cd0c12384e7a6d20c512893850caa9c20d53bc3951b50f1600",
+        "records": [
+          {
+            "attempt": "a1",
+            "committed_at": "2026-10-02T10:00:01Z",
+            "exchange": "x-a1",
+            "result": "failed",
+            "signer": "requester",
+            "trusted": true
+          },
+          {
+            "attempt": "a1",
+            "committed_at": "2026-10-02T10:00:00Z",
+            "exchange": "x-a1",
+            "result": "passed",
+            "signer": "requester",
+            "trusted": true
+          }
+        ]
+      },
+      "expected": {
+        "counts": [
+          {
+            "from": "2026-10-01T00:00:00Z",
+            "to": "2026-10-02T00:00:00Z",
+            "passed": 0,
+            "failed": 0
+          },
+          {
+            "from": "2026-10-02T00:00:00Z",
+            "to": "2026-10-03T00:00:00Z",
+            "passed": 0,
+            "failed": 1
+          },
+          {
+            "from": "2026-10-03T00:00:00Z",
+            "to": "2026-10-04T00:00:00Z",
+            "passed": 0,
+            "failed": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "audit-first-record-meeting-the-items-counts",
+      "title": "A failed record under a key the policy does not accept, then a passed one under an accepted key: the passed one counts",
+      "cites": [
+        "§5.4"
+      ],
+      "source": "constructed: attempt a1, failed untrusted on 1 October, passed trusted on 2 October",
+      "kind": "counting",
+      "inputs": {
+        "period_policy": "a0ee3985ee4440cd0c12384e7a6d20c512893850caa9c20d53bc3951b50f1600",
+        "records": [
+          {
+            "attempt": "a1",
+            "committed_at": "2026-10-01T10:00:00Z",
+            "exchange": "x-a1",
+            "result": "failed",
+            "signer": "requester",
+            "trusted": false
+          },
+          {
+            "attempt": "a1",
+            "committed_at": "2026-10-02T10:00:00Z",
+            "exchange": "x-a1",
+            "result": "passed",
+            "signer": "requester",
+            "trusted": true
+          }
+        ]
+      },
+      "expected": {
+        "counts": [
+          {
+            "from": "2026-10-01T00:00:00Z",
+            "to": "2026-10-02T00:00:00Z",
+            "passed": 0,
+            "failed": 0
+          },
+          {
+            "from": "2026-10-02T00:00:00Z",
+            "to": "2026-10-03T00:00:00Z",
+            "passed": 1,
             "failed": 0
           },
           {

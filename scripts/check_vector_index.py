@@ -30,7 +30,7 @@ EXPECTED = {
     "personal-history-basic-v0": 23,
     "inference-service-history-v0": 27,
     "inference-service-history-v0-interop-v1": 28,
-    "inference-service-history-verdicts-v0": 46,
+    "inference-service-history-verdicts-v0": 51,
     "inference-service-history-v1": 13,
     "inference-service-history-v2": 28,
     "inference-service-history-v2-base": 28,

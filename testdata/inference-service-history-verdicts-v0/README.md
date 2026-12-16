@@ -44,15 +44,15 @@ The member (a format fixed for these vectors, SH-12): `{"check": "receipt_audit"
 a table of one cell, so the floor of §6.2 item 1 is the only suppression that acts. The two kinds of check are
 two members and are never added to each other (§5.3, §5.4).
 
-Two kinds of case, 31 in all:
+Two kinds of case, 36 in all:
 
-- **Counting** (13, `kind: counting`): the audit records a node's log holds, `{attempt, exchange, party, trusted,
+- **Counting** (18, `kind: counting`): the audit records a node's log holds, `{attempt, exchange, signer, trusted,
   result, committed_at, sealed_at?}`, and the counts per closed period that §5.4 gives. They cover what a History alone cannot show
   (SH-17): each attempt counts once, by its first `passed` or `failed` record, in the period the node's log
   committed it (a record sealed before a boundary and committed after it counts after it); an `unverified`
   record never counts, and one before a result does not stop the result counting; a later record of a counted
   attempt, repeating or contradicting it, does not count; the same attempt identifier on another exchange is
-  another attempt; two attempts of one exchange are two attempts; and an audit by a requesting node that is not a party to the exchange, signed under a key the policy does not accept, or stating no attempt or no exchange never counts.
+  another attempt; two attempts of one exchange are two attempts; and an audit signed by a party other than the one that made the request (the audited node itself included), signed under a key the policy does not accept, stating no attempt or no exchange, or whose status is not `passed` or `failed` (`unverified`, `not_drawn`, `not_audited`) never counts, and does not stop a later record that does.
 - **History** (18, `kind: history`): Standard Histories under `/4`, one with audit counts alone, one with the referee counts alone (the member is unchanged by `/4`), one with both
   member kinds, and fifteen negatives, each failing one History property: a cell under the floor, a withheld cell
   stating a value, a count signed by the node or by a referee's `checker`, one naming the referee check or a kind

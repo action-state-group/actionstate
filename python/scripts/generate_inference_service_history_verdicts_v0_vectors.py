@@ -264,14 +264,14 @@ def period_of(committed_at: str) -> int:
 
 
 def count_audits(records: list[dict]) -> list[dict[str, int]]:
-    """§5.4 by hand, over the three closed periods: a record counts when the requesting node is a party to the
-    exchange and its result is passed or failed; one attempt (its exchange and attempt identifier) counts once, by
-    the first such record the node's log committed, in the period that committed it."""
+    """§5.4 by hand, over the three closed periods: a record counts when the party that made the request signed it
+    under a trusted key, it states an exchange and an attempt, and its status is passed or failed; one attempt (its exchange and attempt identifier) counts once, by
+    the first such record in the order the node's log holds them, in the period that committed it."""
     out = [dict.fromkeys(AUDIT_RESULTS, 0) for _ in range(3)]
     seen: set[tuple[str, str]] = set()
-    for r in sorted(records, key=lambda r: r["committed_at"]):
+    for r in records:  # the records are in log order, the order the node's stream committed them
         key = (r["exchange"], r["attempt"])
-        if (not r["party"] or not r["trusted"] or not r["attempt"] or not r["exchange"]
+        if (r["signer"] != "requester" or not r["trusted"] or not r["attempt"] or not r["exchange"]
                 or r["result"] not in AUDIT_RESULTS or key in seen):
             continue
         seen.add(key)
@@ -280,12 +280,13 @@ def count_audits(records: list[dict]) -> list[dict[str, int]]:
     return out
 
 
-def rec(attempt: str | None, result: str, at: str, *, exchange: str | None = "", party: bool = True,
+def rec(attempt: str | None, result: str, at: str, *, exchange: str | None = "", signer: str = "requester",
         trusted: bool = True, sealed_at: str | None = None) -> dict:
-    """An audit record of the node's log: ``party`` is whether the requesting node is a party to the exchange the
-    record cites, ``trusted`` whether it is signed under a key the policy accepts (§5.4 item 1)."""
+    """An audit record of the node's log (§5.4): ``signer`` is who signed it, the ``requester`` (the party that made
+    the request), the ``audited_node`` or an ``other`` party; ``trusted`` is whether the key is one the policy
+    accepts (item 1); ``result`` is the record's status, of which only passed and failed are results (item 3)."""
     r = {"attempt": attempt, "committed_at": at, "exchange": f"x-{attempt}" if exchange == "" else exchange,
-         "party": party, "result": result, "trusted": trusted}
+         "result": result, "signer": signer, "trusted": trusted}
     if sealed_at:
         r["sealed_at"] = sealed_at
     return r
@@ -306,8 +307,8 @@ def audit_stream() -> list[dict]:
     out.append(rec("p1-passed-0", "passed", "2026-10-02T08:00:00Z", exchange="x-p1-passed-0"))        # repeat
     out.append(rec("p1-passed-1", "failed", "2026-10-02T08:01:00Z", exchange="x-p1-passed-1"))        # conflict
     out.append(rec("u1", "unverified", "2026-10-01T07:00:00Z"))                                       # never
-    out.append(rec("np1", "passed", "2026-10-02T07:00:00Z", party=False))                             # not a party
-    return out
+    out.append(rec("np1", "passed", "2026-10-02T07:00:00Z", signer="other"))                          # not the requester
+    return sorted(out, key=lambda r: r["committed_at"])  # log order: committed_at never goes back
 
 
 HELD_AUDITS = count_audits(audit_stream())
@@ -388,7 +389,7 @@ def _audit_cases(v2: Any, v3: Any) -> dict:
     counting("audit-stream-held", "The audit stream the History cases count: each attempt once, by its first "
              "passed or failed record", ["§5.4", "§6.1"],
              "constructed: the counted records, one record repeating a counted attempt, one contradicting it, "
-             "an unverified one and one by a requesting node that is not a party", stream, HELD_AUDITS)
+             "an unverified one and one signed by another party", stream, HELD_AUDITS)
     counting("audit-first-terminal-counts-once", "A passed and a failed attempt, one record each",
              ["§5.4"], "constructed: two attempts of two exchanges",
              [rec("a1", "passed", "2026-10-01T10:00:00Z"), rec("a2", "failed", "2026-10-01T11:00:00Z")],
@@ -432,9 +433,28 @@ def _audit_cases(v2: Any, v3: Any) -> dict:
     counting("audit-without-an-exchange-not-counted", "An audit that cites no exchange",
              ["§5.4 item 2"], "constructed: one record with no exchange",
              [rec("a1", "passed", "2026-10-01T10:00:00Z", exchange=None)], periods(dict(z)))
-    counting("audit-not-a-party-not-counted", "An audit by a requesting node that is not a party to the exchange",
-             ["§5.4 item 1"], "constructed: one record with party false",
-             [rec("a1", "passed", "2026-10-01T10:00:00Z", party=False)], periods(dict(z)))
+    counting("audit-not-the-requester-not-counted", "An audit signed by a party other than the one that made the request",
+             ["§5.4 item 1"], "constructed: one record signed by an other party",
+             [rec("a1", "passed", "2026-10-01T10:00:00Z", signer="other")], periods(dict(z)))
+    counting("audit-signed-by-the-audited-node-not-counted", "An audit the audited node signed itself",
+             ["§5.4 item 1"], "constructed: one passed record signed by the audited node",
+             [rec("a1", "passed", "2026-10-01T10:00:00Z", signer="audited_node")], periods(dict(z)))
+    counting("audit-not-drawn-not-counted", "A record whose status is not_drawn, which is not a result",
+             ["§5.4 item 3"], "constructed: one not_drawn record", [rec("a1", "not_drawn", "2026-10-01T10:00:00Z")],
+             periods(dict(z)))
+    counting("audit-not-audited-not-counted", "A record whose status is not_audited, which is not a result",
+             ["§5.4 item 3"], "constructed: one not_audited record", [rec("a1", "not_audited", "2026-10-01T10:00:00Z")],
+             periods(dict(z)))
+    counting("audit-log-order-not-timestamp-order", "Two qualifying records of one attempt: the log holds the failed one "
+             "first, and the later passed one carries an earlier committed_at; the first in log order counts",
+             ["§5.4"], "constructed: attempt a1, failed then passed, both signed by the requester",
+             [rec("a1", "failed", "2026-10-02T10:00:01Z"), rec("a1", "passed", "2026-10-02T10:00:00Z")],
+             periods(dict(z), {"passed": 0, "failed": 1}))
+    counting("audit-first-record-meeting-the-items-counts", "A failed record under a key the policy does not accept, "
+             "then a passed one under an accepted key: the passed one counts",
+             ["§5.4"], "constructed: attempt a1, failed untrusted on 1 October, passed trusted on 2 October",
+             [rec("a1", "failed", "2026-10-01T10:00:00Z", trusted=False), rec("a1", "passed", "2026-10-02T10:00:00Z")],
+             periods(dict(z), {"passed": 1, "failed": 0}))
 
     def case(cid: str, title: str, cites: list[str], source: str, h: dict, fail: str | None) -> None:
         hprops = g.props(g.STANDARD_PROPS, **({fail: "FAIL"} if fail else {}))

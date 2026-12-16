@@ -21,7 +21,7 @@ This revision defines two History levels:
   node had with one recipient, each with the node's signed half and, where held, the other party's.
 
 **Revisions.** This document defines five revisions of the profile, named by a definition's
-`profile` (§4.1). `inference-service-history/0`, `/1` and `/2` are frozen: their rules, counting tables,
+`profile` (§4.1). `inference-service-history/0`, `/1`, `/2` and `/3` are frozen: their rules, counting tables,
 wording packs and vectors keep their bytes. `inference-service-history/1` is `/0` with §6.1 item 9 (no `/0`
 Standard History under the same key, beside or before it) and §6.2 item 5: a cell is
 listed only for a value the period counted, and a total that pins two or more cells withheld under
@@ -312,7 +312,7 @@ that completeness is not established because the counts were not checked against
 | `history_card` | yes | the `history_card/1` artifact for the same subject and anchor (§5.2) |
 | counts | at least one | one or more members of period counts (§6), each declaring its units |
 | verdict counts | no | referee verdicts about the node's own exchanges, whoever asked, under §5.3 |
-| receipt audit counts | no, `inference-service-history/4` only | receipt audits that a requesting node sealed about exchanges the node served, under §5.4; never added to the verdict counts |
+| receipt audit counts | no, `inference-service-history/4` only | receipt audits that a requesting node sealed about exchanges the node served, under §5.4; a counts member (§6, §8.3) that is never added to the verdict counts |
 
 The counts members' shapes are the host's. Their rules are §5 to §7, §10 and §5.3. The vectors fix
 one shape for themselves only (§9).
@@ -438,44 +438,48 @@ the checker and never by the node it concerns. The kinds of check a History coun
 list: `referee_verdict` (this section, the member `verdict_counts`, signed by `checker`) and, under
 `inference-service-history/4`, `receipt_audit` (§5.4, the member `receipt_audit_counts`, signed by
 `requesting_node`). Each kind has its own member, unit and cells, is counted separately and is
-never added to the other. A count that names any other kind of check is refused. `verdict_counts`
+never added to the other. A History MUST NOT carry a count of any other kind of check. `verdict_counts`
 is unchanged by `/4`, so a definition that carries only it keeps its digest [SH-16].
 
 ### 5.4 Receipt audits
 
 Under `inference-service-history/4` the node MAY declare the member `receipt_audit_counts`. A receipt
-audit is the result a node (the **requesting node**) reached when it checked the receipt of an
-exchange in which it asked the node (the **audited node**) to serve: `passed`, `failed` or
-`unverified`. The requesting node is a party to the exchange, not an independent referee, so this is
-not a referee verdict (§5.3) and is never counted as one. The requesting node seals the audit as a
-record of its own, which cites the exchange by digest and states an **attempt**: the one check of that
-exchange's receipt, by an attempt identifier unique among the requesting node's audits of that
-exchange. A later record of the same attempt MAY follow an earlier one, for example a result after
-an `unverified`. These are rules for the audited node, applied under its own policy when it counts;
-the count is its statement and is labelled `self_reported`. A receipt audit counts only when [SH-17]:
+audit is the record a node (the **requesting node**) seals when it checks the receipt of an exchange
+in which it asked another node (the **audited node**) to serve. It states a status: `passed` and
+`failed` are results; any other status the requesting node seals, such as `unverified`, `not_drawn` or
+`not_audited`, is not a result. The requesting node made the request, so it is a party to the
+exchange and not an independent referee: this is not a referee verdict (§5.3) and is never counted as
+one. The record cites the exchange by digest and states an **attempt**, one check of that exchange's
+receipt, by an attempt identifier unique among the requesting node's audits of that exchange. A later
+record of the same attempt MAY follow an earlier one, for example a result after an `unverified`.
+These are rules for the audited node, applied under its own policy when it counts; the count is its
+statement and is labelled `self_reported`. A receipt audit counts only when [SH-17]:
 
-1. it is signed by the requesting node under a key the policy accepts, and the requesting node is a
-   party to the exchange the audit cites, as that exchange's own record shows;
+1. it is signed, under a key the policy accepts, by the party that made the request, as the exchange's
+   own record shows, and that party is not the audited node;
 2. it cites the exchange and states its attempt; and
-3. its result is `passed` or `failed`.
+3. its status is `passed` or `failed`.
 
-The node counts each attempt once: the first record of the attempt that its own log holds with a
-result under item 3, in the period that committed it (§6.1: a record is in a period by the time the
-node's stream committed it, and a record committed later is never counted in an earlier period). An
-`unverified` record never counts, and one that precedes a `passed` or `failed` of its attempt does
-not stop that result counting. Every later record of an attempt that has already counted, whether it
-repeats or contradicts the result, is not counted, and is not shown apart or in any other figure. The
-node counts from its log, never from a list it keeps apart from it, as §5.3 says of verdicts.
+The node counts each attempt once: the first record of the attempt, in the order its own log holds the
+records (the order it committed them), that meets items 1 to 3, in the period that committed it (§6.1: a record is in a period by
+the time the node's stream committed it, and a record committed later is never counted in an earlier
+period). A record that does not meet them never counts and does not stop a later one that does, such
+as a result that follows an `unverified`. Every later record of an attempt that has already counted,
+whether it repeats or contradicts the result, is not counted, and is not shown apart or in any other
+figure. The node counts from its log, never from a list it keeps apart from it, and a host's
+derivation can ask the node to confirm or deny holding a receipt audit named by its digest, as §5.3
+says of verdicts, so that an audit the node confirms holding but left out of its counts can be found
+by whoever holds it; what follows from a denial is the host's [SH-15].
 
-The audited node states the counts; the requesting node signed each audit counted. The counts are two, `passed` then `failed`, in the order the audit results are listed by this
-profile's counting table (`receipt_audit_counts`), each in the unit `receipt_audits`, labelled
-`self_reported`, with no dimension but the result and no total across the results (§5.1). They are
-period counts (§6), floor included; a result's table has one cell, so §6.2 items 3, 5 and 6 have
-nothing to act on. The member carries `check` `"receipt_audit"`, `signed_by` `"requesting_node"` and
-the period policy's digest (§6.1 item 7), and its shape is the host's (§4.3; the vectors fix one, §9).
-These counts are never added to the referee verdict counts, to each other or to any other unit, and
-`signed_by` names who signed the audits counted, the requesting node, never the audited node, and a count of
-audits is not a count of independent checks.
+The audited node states the counts. They are two, `passed` then `failed`, each in the unit
+`receipt_audits`, labelled `self_reported`, with no dimension but the status and no total across the
+two (§5.1). They are period counts (§6), floor included: a result's table has one cell, so §6.2 items
+3, 5 and 6 have nothing to act on. The audits counted are signed by the requesting node, and the count is of the one kind of check
+`receipt_audit`, whatever shape the host gives the member and its period policy's digest (§6.1 item 7)
+(§4.3). The vectors fix one shape, in which the member names them as `check` `"receipt_audit"` and
+`signed_by` `"requesting_node"` (§9; no History property checks them, SH-16). These counts are never added to the referee
+verdict counts, to each other or to any other unit. A count of audits is not a count of independent
+checks.
 
 ## 6. Period counts
 
@@ -611,7 +615,7 @@ Each is reported in the IP §7.1 vocabulary:
 |---|---|
 | `period_alignment` | every period of every counts member is aligned to the policy's epoch, has exactly the policy's length, is closed at the anchor, and starts at the end of the period before it; where a checkpoint of the card commits a record, the first starts before the time of the first such checkpoint, and the last ends at the latest period boundary at or before the anchor; where none does, the member lists no period (§6.1 item 3); the member names the policy's digest |
 | `period_anchor` | the anchor's checkpoint time is a period boundary (§6.1 item 2) |
-| `period_floor` | no published cell is below the floor, every suppressed cell has no value and the reason `below_floor` or `complementary`, and §6.2 item 3 holds, and under `inference-service-history/1` item 5 too, and under `/2`, `/3` and `/4` items 5 and 6, over every table of the counts members and of verdict counts |
+| `period_floor` | no published cell is below the floor, every suppressed cell has no value and the reason `below_floor` or `complementary`, and §6.2 item 3 holds, and under `inference-service-history/1` item 5 too, and under `/2`, `/3` and `/4` items 5 and 6, over every table of the counts members, of verdict counts and of receipt audit counts |
 | `period_fixed` | over two or more Histories under one definition held by one verifier, every period of a History is carried, with the same cells, by every History at the same or a later anchor |
 
 `period_fixed` is reported only by a verifier that holds two or more such Histories. A verifier
@@ -843,10 +847,10 @@ These formats are fixed for the vectors only and are not registered [SH-12]:
   `service_history_receipt_audits_example/4`: `{"check": "receipt_audit", "signed_by": "requesting_node", "policy",
   "periods": [{"from", "to", "cells": [...]}]}`, whose cells are `period_counts` cells in the unit `receipt_audits`
   with `dimension` `{"result"}`, `passed` and then `failed`, one cell each; and, for the record-level cases, an audit
-  record of the audited node's log `{attempt, exchange, party, trusted, result, committed_at, sealed_at?}`: `attempt` and
-  `exchange` the identifiers §5.4 item 2 asks for, either null where the record states none; `party` false where the
-  requesting node is not a party to the exchange and `trusted` false where the audit is signed under a key the policy
-  does not accept (item 1); `committed_at` the time the node's stream committed the record (§6.1) and `sealed_at`,
+  record of the audited node's log `{attempt, exchange, signer, trusted, result, committed_at, sealed_at?}`: `attempt` and
+  `exchange` the identifiers §5.4 item 2 asks for, either null where the record states none; `signer` `requester`,
+  `audited_node` or `other` (item 1), and `trusted` false where the audit is signed under a key the policy does not
+  accept (item 1); `result` the record's status (item 3); `committed_at` the time the node's stream committed the record (§6.1) and `sealed_at`,
   when given, the time the requesting node sealed it, which no rule reads. The records carry no signature in the
   vectors [SH-12, SH-17].
 
@@ -1078,11 +1082,11 @@ the same octets whatever the requester, nonce or carriage [ER §5]; each envelop
   same unit and period, under every revision (agent-action-capsule#720). A key's earlier `/0` or
   `/1` answers keep the disclosure they had when served; moving to `/2`, `/3` or `/4` under a new key
   (§6.1 item 10) withdraws nothing already served (SH-8).
-- **Verdicts held.** The ask by digest (§5.3) is answered per verdict, outside the period counts
-  and with no floor. It tells a requester that knows the digest whether the node holds that verdict,
-  and no verdict body; who may ask is the host's. Where one
+- **Verdicts and audits held.** The ask by digest (§5.3, §5.4) is answered per verdict or per receipt audit,
+  outside the period counts and with no floor, so a count under the floor does not hide whether one is held. It
+  tells a requester that knows the digest whether the node holds that verdict or audit, and no body; who may ask is the host's. Where one
   party's own asks make up a verdict count, that party can infer from the published count that
-  the count is of its asks.
+  the count is of its asks (and, for audits, of its own audits).
 - **Another derivation of the same stream.** §6 bounds only this profile's answers. A
   `standard_history/1` or `standard_history/2` card counts the holder's deals over a window ending
   at any anchor, with no floor: two such cards under the node key, at consecutive checkpoints, differ by what was
@@ -1103,7 +1107,7 @@ the same octets whatever the requester, nonce or carriage [ER §5]; each envelop
   recipient; the node releases it only under the peer's and its own policy.
 - **Claims stay claims.** A model name, weights digest, hardware or execution-environment claim is
   the node's statement, shown as such, and never "ran" or "verified".
-- **Receipt audits are a party's.** A receipt audit counted under §5.4 is signed by the requesting node, a party to the exchange, so the count is the audited node's statement of the party's own checks and not of independent ones; it is labelled `self_reported`, shows only `passed` and `failed`, and is never added to the referee verdict counts, whose underlying verdicts a referee that is party to neither half signs (§5.3). The audited node counts it from its own log, so an audit sealed but not yet delivered to it is counted when its log commits it, in that later period (§6.1 item 4).
+- **Receipt audits are a party's.** A receipt audit counted under §5.4 is signed by the requesting node, a party to the exchange (never by the audited node), so the count is the audited node's statement of the party's own checks and not of independent ones; it is labelled `self_reported`, shows only `passed` and `failed`, shows no more than the counts (one requesting node can make several attempts on one exchange, so they say nothing of how many nodes or exchanges are behind them), and is never added to the referee verdict counts, whose underlying verdicts a referee that is party to neither half signs (§5.3). The audited node counts it from its own log, so an audit sealed but not yet delivered to it is counted when its log commits it, in that later period (§6.1 item 4).
 - **A witness named.** Under `inference-service-history/3` and `/4`, `witness_named` is the node's statement
   about its configuration. It shows neither that a witness received a checkpoint nor that one will
   sign; only a receipt the verifier checks shows that a rewrite is detectable (§5.2). A node that
@@ -1137,6 +1141,6 @@ the same octets whatever the requester, nonce or carriage [ER §5]; each envelop
 | SH-12 | The vector-only formats of §9. |
 | SH-13 | A host's definition conforms by its digest (§4.1). A host definition fixed before it carries `profile`, `coverage_declaration` and `period_policy` conforms only as a new version. |
 | SH-14 | No vectors in this revision for: session coverage (§10); `definition_form`, `definition_binding`, `history_card_content`, `coverage_declaration_form` or `coverage_declaration_anchor` failing; a key accepted on first contact; a count that mixes units under a registered unit, which needs the records to detect; a node that also serves `standard_history/1` or `/2` under its key (§6.1 item 8), or `/0` Standard Histories beside or before `/1` ones under one key (§6.1 item 9), or `/0` or `/1` ones beside or before `/2` ones (§6.1 item 10), which a verifier sees only when it holds answers of both; a pinning total under the floor withheld `below_floor` rather than `complementary` (§6.2 item 5), which no verifier can see, since a withheld total has no value: the reason is the producer's; under `/2`, a total withheld `complementary` beside one `below_floor` cell and its partner when §6.2 item 6 leaves two or more values, which no verifier can see either: a verifier checks only that the table has item 6's shape; a floor other than 5, so none for a floor of 2; a stream whose card commits no record. The verdict counts member has its own set, `testdata/inference-service-history-verdicts-v0/`, whose shape is fixed for it alone (§9, SH-12, SH-16); it has cases for `artifact_form` failing, and none for a published total that differs from its published cells, two or more models withheld under the floor beside a published total under `/0` (SH-8; `/1`'s are in `testdata/inference-service-history-v1/`), or the delivery of a verdict and the ask by digest (SH-15). |
-| SH-15 | Verdicts the node received without asking (§5.3): the delivery that puts such a verdict in the node's log, and the ask by digest, are the host's; this profile fixes only what counts and that the count is over the node's own log. Because the ask is the host's, one implementation cannot yet check another's omissions; interoperable omission checking is open. |
+| SH-15 | Verdicts the node received without asking (§5.3), and receipt audits the requesting node delivered (§5.4): the delivery that puts such a verdict or audit in the node's log, and the ask by digest, are the host's; this profile fixes only what counts and that the count is over the node's own log. Because the ask is the host's, one implementation cannot yet check another's omissions; interoperable omission checking is open. |
 | SH-16 | §5.3's rules that the result being counted is signed by the checker and never by the node it concerns, that a verdict count is the count of one kind of check, a referee verdict, and that the four results stay separate counts, have no History property in §8.3. The verdict counts vectors pin them through their vector-only shape (§9, SH-12), so a host that uses another shape can break them and pass every property. The same holds for §5.4's rules that the audits a count holds are signed by the requesting node, that it is a count of the one kind of check `receipt_audit`, and is never added to the referee counts: the receipt audit vectors pin them through their vector-only shape. |
-| SH-17 | Receipt audits (§5.4). The attempt identifier and the form of the requesting node's signature are the host's; a verifier sees only the counts, so which records a node counted, and that a later record of a counted attempt was not, is the producer's and is pinned by the record-level vectors only. A later record of a counted attempt, whether it repeats or contradicts the result, is absent from every figure and is not shown apart; whether it should be shown, as "not adjudicated" is for referee verdicts (§5.3), is open. A count that adds the requesting node's role to a referee verdict's checker, or an audit by a party that is not a party to the exchange, is outside this revision. The names `receipt_audit_counts`, `receipt_audits` and `requesting_node` are this revision's own (§5.4), and the cell order `passed`, `failed` is the order `/4`'s counting table lists the results in. |
+| SH-17 | Receipt audits (§5.4). The attempt identifier and the form of the requesting node's signature are the host's; a verifier sees only the counts, so which records a node counted, and that a later record of a counted attempt was not, is the producer's and is pinned by the record-level vectors only. A later record of a counted attempt, whether it repeats or contradicts the result, is absent from every figure and is not shown apart; whether it should be shown apart, as §5.3 shows a verdict not adjudicated, is open. The labels `check` and `signed_by` of the member are vector-only (SH-12, SH-16), as `verdict_counts`'s are: no History property in §8.3 checks them, and §5.3's closed list of kinds is a rule for the producer. The names `receipt_audit_counts`, `receipt_audits` and `requesting_node` are this revision's own (§5.4); `passed` before `failed` follows the order in which a host lists the results, where the referee cells are alphabetical, and is pinned by `/4`'s counting table. |

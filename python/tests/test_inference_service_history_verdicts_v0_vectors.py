@@ -167,9 +167,9 @@ def recount(records: list[dict]) -> list[dict]:
     identifier) counts once, by the first such record the log committed, on the day it committed it."""
     days = [{"passed": 0, "failed": 0} for _ in range(3)]
     counted: set[tuple[str, str]] = set()
-    for r in sorted(records, key=lambda r: r["committed_at"]):
+    for r in records:  # log order
         key = (r["exchange"], r["attempt"])
-        if (r["party"] is not True or r["trusted"] is not True or not r["attempt"] or not r["exchange"]
+        if (r["signer"] != "requester" or r["trusted"] is not True or not r["attempt"] or not r["exchange"]
                 or r["result"] not in AUDIT_RESULTS or key in counted):
             continue
         counted.add(key)
@@ -218,12 +218,15 @@ def test_the_referee_verdict_vectors_keep_their_bytes():
 
 def test_every_receipt_audit_case_agrees_with_the_independent_evaluation():
     data = audits()
-    assert data["count"] == len(data["cases"]) == 31
+    assert data["count"] == len(data["cases"]) == 36
     assert data["history_profile"] == "inference-service-history/4" and data["unit"] == "receipt_audits"
     kinds = {c["kind"] for c in data["cases"]}
     assert kinds == {"counting", "history"}
     for case in data["cases"]:
         if case["kind"] == "counting":
+            times = [r["committed_at"] for r in case["inputs"]["records"]]
+            if case["id"] != "audit-log-order-not-timestamp-order":  # the one case that pins log order over time
+                assert times == sorted(times), case["id"]
             got = recount(case["inputs"]["records"])
             want = [{k: p[k] for k in AUDIT_RESULTS} for p in case["expected"]["counts"]]
             assert got == want, case["id"]
@@ -259,7 +262,7 @@ def test_the_held_audit_cells_are_the_recount_of_the_stream():
     # A record that is committed after a period's end never counts in it, a requesting node that is not a
     # party never counts, and unverified never counts: the stream holds each kind, and none changes a figure.
     results = {r["result"] for r in stream}
-    assert "unverified" in results and any(not r["party"] for r in stream)
+    assert "unverified" in results and any(r["signer"] != "requester" for r in stream)
 
 
 def test_the_two_counts_are_kept_apart_in_one_history():

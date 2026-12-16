@@ -6,8 +6,8 @@
   "files": [
     {
       "path": "receipt-audit-vectors.json",
-      "sha256": "26ef73a33f31eb87bafc71c94e15b50a50ef6727edfb5cebc53f01643482db39",
-      "count": 31
+      "sha256": "5d921ca777f41b06362756170daad39c0e154b40da37166917ea7af32925dc2f",
+      "count": 36
     },
     {
       "path": "vectors.json",
