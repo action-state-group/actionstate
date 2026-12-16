@@ -107,9 +107,9 @@ its source. capsule-emit's OpenTelemetry helpers are Python only, so for an app 
 ## Step 3: apply the option
 
 For N and 1, install the release into the app's own environment, the way the app installs its
-dependencies: `capsule-emit[otel]` (pip: `python -m pip install "capsule-emit[otel]"`). For 2 and 3, the
+dependencies: `capsule-evidence[otel]` (pip: `python -m pip install "capsule-evidence[otel]"`). For 2 and 3, the
 sealing script gets a Python environment of its own on a machine that can read the export file, whatever
-language the app is in; install the same `capsule-emit[otel]` release into it. Every option names an `operator`
+language the app is in; install the same `capsule-evidence[otel]` release into it. Every option names an `operator`
 (the organisation that runs the app) and a `developer` (the agent or service and its version): ask the user
 for both, or use the app's own service name and version. Every option writes records to a ledger directory,
 with its signing key beside it: put both where the app keeps its data, outside the repository or in
@@ -123,8 +123,8 @@ is in capsule-emit 0.19.0 and later; 0.18.0 does not export it, so importing it 
 the span will name its record after an upgrade; the record's correlation block still ties it to the span.
 
 ```python
-from capsule_emit import seal
-from capsule_emit.otel import OTEL_BLOCK_KEY, build_otel_block, stamp_capsule_reference
+from capsule_evidence import seal
+from capsule_evidence.otel import OTEL_BLOCK_KEY, build_otel_block, stamp_capsule_reference
 
 
 def otel_block(span, name):
@@ -199,7 +199,7 @@ Where the app builds its `TracerProvider`, add one processor; leave every other 
 
 ```python
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
-from capsule_emit.otel import CapsuleOTelSpanExporter
+from capsule_evidence.otel import CapsuleOTelSpanExporter
 
 provider.add_span_processor(
     BatchSpanProcessor(CapsuleOTelSpanExporter(operator=OPERATOR, developer=DEVELOPER, ledger=LEDGER))
@@ -237,7 +237,7 @@ and fails when any span could not be sealed:
 ```python
 import sys
 
-from capsule_emit.otel import seal_otlp_file
+from capsule_evidence.otel import seal_otlp_file
 
 report = seal_otlp_file(sys.argv[1], operator=OPERATOR, developer=DEVELOPER, ledger=LEDGER)
 print(len(report.sealed), "sealed;", report.skipped_observation, "observations;",
@@ -274,13 +274,13 @@ and does not compare version numbers.
 
 ```python
 import hashlib
-import capsule_emit.otel.block
-from capsule_emit.ledger import read_ledger
-from capsule_emit.otel import OTEL_BLOCK_KEY
-from capsule_emit.signing import verify_capsule_signature
-from capsule_emit.verification import verify_capsule
+import capsule_evidence.otel.block
+from capsule_evidence.ledger import read_ledger
+from capsule_evidence.otel import OTEL_BLOCK_KEY
+from capsule_evidence.signing import verify_capsule_signature
+from capsule_evidence.verification import verify_capsule
 
-block_problems = getattr(capsule_emit.otel.block, "block_problems", None)
+block_problems = getattr(capsule_evidence.otel.block, "block_problems", None)
 if block_problems is None:  # capsule-emit 0.18.0
     def block_problems(block):
         return [] if isinstance(block, dict) else ["block_not_object"]
@@ -313,7 +313,7 @@ And per option:
   has no `stamp_capsule_reference`; read the ended spans with the app's own
   exporter, or an `InMemorySpanExporter` added in the test); the decision
   record's input digest matches the decision, which the check needs in hand:
-  `verify_input_digest(record, decision).reason is VerifyReason.VERIFIED` (both from `capsule_emit.verify`);
+  `verify_input_digest(record, decision).reason is VerifyReason.VERIFIED` (both from `capsule_evidence.verify`);
   a payment record's `effect` is the type and status you set.
 - **1**: exactly one record for each effect span of the run and none for a read: the set of the records'
   (`trace_id`, `span_id`) digest pairs equals the set computed from the run's effect spans; each record's
@@ -322,7 +322,7 @@ And per option:
   sealed depends on the installed version: capsule-emit after 0.18.0
   ([capsule-emit#516](https://github.com/action-state-group/capsule-emit/issues/516)) classifies a model
   call that names no tool as an observation and does not seal it; 0.18.0 seals it by its fail-safe default.
-  `capsule_emit.otel.signal` has `GENAI_INFERENCE_OPERATIONS` only in the versions with that rule.
+  `capsule_evidence.otel.signal` has `GENAI_INFERENCE_OPERATIONS` only in the versions with that rule.
 - **2**: exactly one record for each effect span in the file, under the same version rule as option 1,
   matched by its (`trace_id`, `span_id`) digest pair to its span in the file; each is marked
   `backfilled` (`record["provenance_mode"]["mode"]`) with `time_rung` `self_attested`, and its

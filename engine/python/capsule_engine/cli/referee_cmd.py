@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 from agent_action_capsule.canonical import jcs
-from capsule_emit.signing import resolve_signer
+from capsule_evidence.signing import resolve_signer
 
 from .. import referee
 from ..report.replay import load_disclosed, load_records, load_withheld

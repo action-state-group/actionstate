@@ -10,7 +10,7 @@ dependencies = [
     "tau2 @ git+https://github.com/sierra-research/tau2-bench@768f3d8fe8528b4f32a5096f9ed008ae50f48ead",
     "mcp>=1.2,<2",
     "opentelemetry-sdk>=1.20",
-    "capsule-emit[otel]>=0.18.0",
+    "capsule-evidence[otel]>=0.23.0",
     "jevals==0.1.4",
 ]
 

@@ -52,7 +52,7 @@ def test_dataset_replays_to_known_counts(dataset, tmp_path):
 def test_run_dataset_makes_no_network_connection(tmp_path):
     """The module docstring promises "entirely offline, no network". Force
     any socket connection attempt to raise, so a regression that drops
-    ``witness=False`` from the ``capsule_emit.seal()`` call (which would
+    ``witness=False`` from the ``capsule_evidence.seal()`` call (which would
     silently POST to the live witness endpoint) fails CI instead of
     quietly phoning home."""
 
@@ -73,12 +73,12 @@ def test_run_dataset_makes_no_network_connection(tmp_path):
 def test_run_dataset_never_arms_witnessing(monkeypatch, tmp_path):
     """The socket-guard test above is defense in depth, but capsule-emit's
     checkpoint/witness dispatch is cadence-gated (every 100 entries or 900s
-    -- see capsule_emit.witness.DEFAULT_CADENCE_ENTRIES/SECONDS) and async,
+    -- see capsule_evidence.witness.DEFAULT_CADENCE_ENTRIES/SECONDS) and async,
     so a low-volume replay would pass that test even with witnessing armed.
     The reference seals with capsule-emit's storage-free ``produce.seal``,
     which never reaches the ledger layer's checkpoint/witness dispatch; this
     asserts deterministically that the dispatch is never entered."""
-    import capsule_emit.witness as emit_witness
+    import capsule_evidence.witness as emit_witness
 
     seen_enabled: list[object] = []
     original_maybe_checkpoint = emit_witness.maybe_checkpoint

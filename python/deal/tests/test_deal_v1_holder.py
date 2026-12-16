@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 from agent_action_capsule.canonical import jcs
-from capsule_emit.artifact.sqlite import SqliteArtifactStore
+from capsule_evidence.artifact.sqlite import SqliteArtifactStore
 
 from evidencebook.cadence import CadenceConfig
 from evidencebook_deal.v1 import holder, naming as v1_name_rulings, sent
@@ -415,7 +415,7 @@ def test_naming_returns_a_statement_committed_by_a_retry(tmp_path, monkeypatch):
     # it, and its id is still returned.
     from cll.log import ContentionError
 
-    from capsule_emit_store.book import Book
+    from capsule_evidence_store.book import Book
 
     parties, pair, _ = _seller_before_the_ruling(tmp_path)
     seller = parties["seller"]
@@ -453,7 +453,7 @@ def test_naming_returns_a_statement_the_last_try_commits(tmp_path, monkeypatch):
     # with the id beside the error.
     from cll.log import ContentionError
 
-    from capsule_emit_store.book import Book
+    from capsule_evidence_store.book import Book
     from evidencebook.errors import BusyError
 
     parties, pair, _ = _seller_before_the_ruling(tmp_path)
@@ -514,7 +514,7 @@ def test_naming_does_not_claim_a_statement_another_writer_has_pending(tmp_path, 
     # log; this one's append fails to commit it, so it stored nothing.
     from cll.log import ContentionError
 
-    from capsule_emit_store.book import Book
+    from capsule_evidence_store.book import Book
     from evidencebook.errors import BusyError
 
     parties, pair, _ = _seller_before_the_ruling(tmp_path)

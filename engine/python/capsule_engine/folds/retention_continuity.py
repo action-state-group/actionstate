@@ -4,7 +4,7 @@ were retained for at least six months" as an unbroken checkpoint chain,
 witness receipts present for the witnessed grade.
 
 This is a WINDOW + RETENTION judgment layered on top of
-``capsule_emit.chain_segment.verify_chain_segment`` — reused UNCHANGED, per
+``capsule_evidence.chain_segment.verify_chain_segment`` — reused UNCHANGED, per
 the batch spec's "reuse the history-card ``continuity`` property windowed."
 The continuity check itself (signature verify, prev_root/prev_size chain,
 consistency-proof bridging, first-broken-link reporting) is never
@@ -18,7 +18,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from capsule_emit.chain_segment import ChainSegment, verify_chain_segment
+from capsule_evidence.chain_segment import ChainSegment, verify_chain_segment
 
 __all__ = ["RetentionContinuityResult", "evaluate_retention_continuity"]
 
@@ -51,12 +51,16 @@ def evaluate_retention_continuity(
     window_days: int = SIX_MONTHS_DAYS,
     require_witnessed: bool = False,
     trust_anchor: dict | None = None,
+    keys: tuple[bytes, ...] = (),
 ) -> RetentionContinuityResult:
     """``segment`` must already cover the caller's intended range (built via
-    ``capsule_emit.chain_segment.chain_segment`` over the retention window's
+    ``capsule_evidence.chain_segment.chain_segment`` over the retention window's
     lower bound through the log's latest checkpoint) — this function verifies
     it, it does not select the range itself.
 
+    ``keys`` are the public keys of the ML-DSA checkpoints (capsule-evidence signs
+    with ML-DSA-65 by default); a checkpoint its signature cannot be resolved for
+    with them breaks the chain, so a missing key is ``not_met``, never a pass.
     ``not_met`` when the chain is broken anywhere in the segment.
     ``not_evaluable`` when the chain is sound but has not yet
     accumulated ``window_days`` of history (a young log is never graded a
@@ -64,7 +68,7 @@ def evaluate_retention_continuity(
     at least one witnessed checkpoint in the segment when
     ``require_witnessed=True``.
     """
-    verify = verify_chain_segment(segment, trust_anchor=trust_anchor)
+    verify = verify_chain_segment(segment, trust_anchor=trust_anchor, keys=keys)
     if not verify.ok:
         return RetentionContinuityResult(
             verdict="not_met",

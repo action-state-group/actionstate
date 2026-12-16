@@ -3,10 +3,10 @@
 
 The definition-as-DATA + ``definition_digest`` + replay/verify contracts, and
 the ``deterministic`` / ``model_assisted`` split, are OWNED by
-``capsule_emit.account`` (merged to capsule-emit ``main`` in #132). capsule-ledger
+``capsule_evidence.account`` (merged to capsule-emit ``main`` in #132). capsule-ledger
 consumes that neutral core through its public interface rather than forking the
 contracts — exactly as ``mmr/checkpoint.py`` and ``conversation/merkle.py``
-consume ``capsule_emit.checkpoint``.
+consume ``capsule_evidence.checkpoint``.
 
 What re-imports here (the core contracts — NOT re-implemented in the ledger):
 
@@ -34,7 +34,7 @@ one implementation of the neutral ``definition_digest`` in the stack.
 """
 from __future__ import annotations
 
-from capsule_emit.account import (
+from capsule_evidence.account import (
     DERIVATION_CLASSES,
     DERIVATION_DETERMINISTIC,
     DERIVATION_MODEL_ASSISTED,
@@ -54,7 +54,7 @@ from capsule_emit.account import (
     build_account,
     verify_account,
 )
-from capsule_emit.account import (
+from capsule_evidence.account import (
     parse_definition as parse_account_definition,
 )
 

@@ -7,7 +7,7 @@ ledger order and never re-sorted — the same determinism discipline
 does not go through ``FoldDefinition``/``reducers.py``: the closed reducer
 set (count/sum/min/max/last) cannot express a structural "A before B"
 relation, so this is a bespoke replay function in the same spirit as
-``capsule_emit.chain_segment`` — a purpose-built verifier, not a forced fit
+``capsule_evidence.chain_segment`` — a purpose-built verifier, not a forced fit
 into the numeric-accumulation engine.
 
 One fold, four obligations, parameterised by ``before``/``after``

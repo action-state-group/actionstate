@@ -162,7 +162,7 @@ def verify_stored(history: History, capsule_id: str) -> tuple[str, VerificationR
     A record the artifact store refuses to read (a capsule or producer
     envelope that no longer verifies, an untrusted signer) is a failed
     verification, never an error."""
-    from capsule_emit.artifact.record import ArtifactError
+    from capsule_evidence.artifact.record import ArtifactError
 
     ids = getattr(history, "capsule_ids", None)
     if ids is not None and len(capsule_id) < 64:
@@ -312,10 +312,10 @@ class NotAStoreError(FileNotFoundError):
 
 class StoreHistory:
     """A :class:`History` over a CLL entry log (``cll.log``) and capsule-emit's
-    artifact store (``capsule_emit.artifact``), which must implement the index
+    artifact store (``capsule_evidence.artifact``), which must implement the index
     extension. It declares :data:`INDEX_PATHS` on the store's namespace,
     indexing the records already stored. ``identity`` (a
-    ``capsule_emit.produce.SigningIdentity``) signs each written record's
+    ``capsule_evidence.produce.SigningIdentity``) signs each written record's
     producer envelope; without one the history only reads. ``sync``, when
     given, makes a put durable; it runs before the log append, so the log
     never commits a record the artifact store could lose."""
@@ -440,9 +440,9 @@ class StoreHistory:
         the log (the commit). A capsule the log already holds is refused, as
         :class:`MemoryHistory` refuses it; one put but not appended (a write
         that stopped between the two) is appended."""
-        from capsule_emit.artifact.record import Record
-        from capsule_emit.produce import sign
-        from capsule_emit.produce.model import BuiltPayload
+        from capsule_evidence.artifact.record import Record
+        from capsule_evidence.produce import sign
+        from capsule_evidence.produce.model import BuiltPayload
         from cll.log import AppendInput
 
         if self._identity is None:
@@ -487,7 +487,7 @@ def producer_identity(signer: Signer) -> Any:
     the digest of this plain label never is.
     ``tests/test_history.py`` pins that; a KDF over the secret itself would
     not need it."""
-    from capsule_emit.produce import new_ed25519_signing_identity
+    from capsule_evidence.produce import new_ed25519_signing_identity
 
     label = hashlib.sha256(PRODUCER_KEY_LABEL.encode("ascii")).hexdigest()
     seed = hashlib.sha256(PRODUCER_KEY_LABEL.encode("ascii") + b"\0" + signer.sign(label).encode("utf-8")).digest()
@@ -510,7 +510,7 @@ def open_store(
     :func:`producer_identity`, whose public key is added to ``trusted_keys``
     when it is not listed; without one it only reads. ``create`` makes a
     missing directory and log; otherwise the log must exist."""
-    from capsule_emit.artifact.jsonl import JsonlArtifactStore
+    from capsule_evidence.artifact.jsonl import JsonlArtifactStore
     from cll.log import jsonl as cll_jsonl
 
     directory = Path(directory)

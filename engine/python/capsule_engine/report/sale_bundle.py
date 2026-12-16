@@ -35,7 +35,7 @@ not hold is named in ``findings`` and leaves the sale incomplete; no thread
 is skipped:
 
 - the sale's bundle, and each carried thread's, verifies VALID as an
-  Evidence Bundle (``capsule_emit.evidence_file``);
+  Evidence Bundle (``capsule_evidence.evidence_file``);
 - each is the whole of its own log, ``deal/<its id>``, at its checkpoint:
   its completeness certificate runs from the first record to the last the
   checkpoint holds, and it carries that many records;
@@ -139,7 +139,8 @@ from pathlib import Path
 from agent_action_capsule import json_digest
 from agent_action_capsule.disclosure_envelope import verify_disclosure_envelope
 from agent_action_capsule.producer_envelope import verify_record_signature
-from capsule_emit.evidence_file import EvidenceFileCheck, check_evidence_file
+from capsule_evidence.evidence_file import EvidenceFileCheck, check_evidence_file
+from capsule_evidence.keys import cose_keys
 
 from ..guards.history import History
 from .live_history import history_ledger
@@ -244,15 +245,19 @@ class SaleBundle:
 
 
 # Reads the file the caller names: the module's decoding boundary.
-def load_sale_bundle(path: str | Path) -> SaleBundle:
+def load_sale_bundle(path: str | Path, *, keys: tuple[bytes, ...] = ()) -> SaleBundle:
     """``read_sale_bundle`` of the JSON file at ``path``."""
-    return read_sale_bundle(json.loads(Path(path).read_text(encoding="utf-8")))
+    return read_sale_bundle(json.loads(Path(path).read_text(encoding="utf-8")), keys=keys)
 
 
-def read_sale_bundle(bundle: dict) -> SaleBundle:
-    """Verify ``bundle`` as a sale bundle (module docstring)."""
+def read_sale_bundle(bundle: dict, *, keys: tuple[bytes, ...] = ()) -> SaleBundle:
+    """Verify ``bundle`` as a sale bundle (module docstring). ``keys`` are the raw
+    public keys of its ML-DSA records and checkpoints (capsule-evidence signs with
+    ML-DSA-65 by default; a signature names its key only by thumbprint), given out
+    of band; a signature no key resolves does not verify, so a missing key reads
+    as a finding, never as a pass."""
     findings: list[str] = []
-    sale = check_evidence_file(bundle)
+    sale = check_evidence_file(bundle, keys=keys)
     if sale.verdict != "VALID":
         findings.append("sale_bundle_not_valid")
     disclosed = _disclosed(bundle)
@@ -302,7 +307,7 @@ def read_sale_bundle(bundle: dict) -> SaleBundle:
         thread_bundle = carried.get(thread_id)
         if not isinstance(thread_bundle, dict):
             continue
-        checked = check_evidence_file(thread_bundle)
+        checked = check_evidence_file(thread_bundle, keys=keys)
         if checked.verdict != "VALID":
             findings.append("thread_not_valid")
         if not _covers_its_log(thread_bundle, checked.checkpoint, thread_id):
@@ -313,7 +318,7 @@ def read_sale_bundle(bundle: dict) -> SaleBundle:
         times.append(_checkpoint_time(checked.checkpoint))
         shown = _disclosed(thread_bundle)
         held = tuple(r for r in thread_bundle.get("records") or [] if isinstance(r, dict))
-        report, unverified = _thread_report(thread_bundle, held, shown, checked)
+        report, unverified = _thread_report(thread_bundle, held, shown, checked, keys)
         if unverified:
             findings.append("sealed_report_unverified")
         why, authority = _thread_binding(held, shown, report, thread_id, registration, key)
@@ -526,7 +531,7 @@ def _last_record_digest(thread_bundle: dict) -> str | None:
 
 
 def _thread_report(thread_bundle: dict, records: tuple[dict, ...], shown: dict[str, dict],
-                   checked: EvidenceFileCheck) -> tuple[dict, bool]:
+                   checked: EvidenceFileCheck, keys: tuple[bytes, ...] = ()) -> tuple[dict, bool]:
     """The report a thread's copy carries, as capsulectl's ``DealSealedReport``
     finds it, and whether it is a standalone report that does not verify. A
     copy that carries ``x-deal-report/v0`` is read through it alone
@@ -535,7 +540,7 @@ def _thread_report(thread_bundle: dict, records: tuple[dict, ...], shown: dict[s
     when there is no report to read."""
     extensions = thread_bundle.get("extensions") if isinstance(thread_bundle.get("extensions"), dict) else {}
     if _STANDALONE_REPORT in extensions:
-        report = _standalone_report(thread_bundle, extensions, records, checked)
+        report = _standalone_report(thread_bundle, extensions, records, checked, keys)
         return (report, False) if report is not None else ({}, True)
     return _in_log_report(extensions, records, shown), False
 
@@ -555,7 +560,7 @@ def _in_log_report(extensions: dict, records: tuple[dict, ...], shown: dict[str,
 
 
 def _standalone_report(thread_bundle: dict, extensions: dict, records: tuple[dict, ...],
-                       checked: EvidenceFileCheck) -> dict | None:
+                       checked: EvidenceFileCheck, keys: tuple[bytes, ...] = ()) -> dict | None:
     """A copy's standalone report (capsule-cli#299), or ``None`` when it does
     not hold as capsulectl's ``verify --bundle`` holds it. Each check below
     is one of ``DealReportEntry``'s (the sections) or
@@ -575,7 +580,7 @@ def _standalone_report(thread_bundle: dict, extensions: dict, records: tuple[dic
             or record.get("capsule_id") != pointer or record.get("action_id") != _REPORT_ACTION_ID):
         return None
     # 2. Its producer signature verifies under its key_id, the key of the deal's last step.
-    verdict, _ = verify_record_signature(record)
+    verdict, _ = verify_record_signature(record, cose_keys(keys) or None)
     if verdict != "authored" or record.get("key_id") != _last_step_key(thread_bundle, checked):
         return None
     # 3. Its agent_input is what the Capsule commits to, and the Capsule verifies.

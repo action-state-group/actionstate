@@ -4,11 +4,11 @@
     python build_bundle.py <bundle.json> <tampered.json>
 
 A test-only producer, independent of this module: the records are sealed by
-the Python Agent Action Capsule library (`capsule_emit.builder.build_capsule`), and
+the Python Agent Action Capsule library (`capsule_evidence.builder.build_capsule`), and
 the log, the signed checkpoint (COSE), the interval range proof and every
 record's inclusion proof are built by the Python Checkpointed Local Log
 (`cll`). The checkpoint is signed with an Ed25519 key through
-`capsule_emit.signing.LocalKeypairSigner`, used only as a signer. CI runs
+`capsule_evidence.signing.LocalKeypairSigner`, used only as a signer. CI runs
 `go run ./test/interop/verify` on both outputs: the bundle must fully
 verify, and the tampered copy (one record changed) must not.
 """
@@ -21,8 +21,8 @@ import sys
 import tempfile
 from types import SimpleNamespace
 
-from capsule_emit.builder import build_capsule
-from capsule_emit.signing import LocalKeypairSigner
+from capsule_evidence.builder import build_capsule
+from capsule_evidence.signing import LocalKeypairSigner
 from cll.checkpoint import MmrLedger, checkpoint_to_cose, emit_checkpoint
 
 LOG_ID = "interop/python-producer"

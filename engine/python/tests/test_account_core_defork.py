@@ -4,7 +4,7 @@
 Pins the §7 cross-repo replay property and the class-marker mapping:
 
   * the SAME definition document, evaluated by the ledger (via its
-    FoldDefinition projection) and directly by ``capsule_emit.account``, yields
+    FoldDefinition projection) and directly by ``capsule_evidence.account``, yields
     the IDENTICAL core ``definition_digest`` and identical deterministic result;
   * the compiler's MODEL-ASSISTED verdict maps onto the core's
     ``model_assisted`` derivation_class;
@@ -17,9 +17,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from capsule_emit.account import AccountDefinition
-from capsule_emit.account import parse_definition as core_parse
-from capsule_emit.account import verify_account as core_verify
+from capsule_evidence.account import AccountDefinition
+from capsule_evidence.account import parse_definition as core_parse
+from capsule_evidence.account import verify_account as core_verify
 
 from capsule_engine.folds import (
     DERIVATION_DETERMINISTIC,
@@ -61,7 +61,7 @@ def test_cross_repo_replay_identical_definition_digest():
     # the CORE for the digest (it never re-implements the core digest).
     ledger_side = fold.core_definition_digest()
 
-    # The SAME definition document, parsed directly by capsule_emit.account.
+    # The SAME definition document, parsed directly by capsule_evidence.account.
     core_side_def = core_parse(
         {
             "name": "spend.weekly/1.0.0",
@@ -137,7 +137,7 @@ def test_unknown_derivation_class_is_refused():
 def test_ledger_reimports_core_and_does_not_refork_derivation_classes():
     """The derivation-class vocabulary the ledger exposes IS the core's — same
     object identity, not a ledger-local copy."""
-    import capsule_emit.account as core
+    import capsule_evidence.account as core
 
     assert DERIVATION_DETERMINISTIC is core.DERIVATION_DETERMINISTIC
     assert DERIVATION_MODEL_ASSISTED is core.DERIVATION_MODEL_ASSISTED

@@ -30,9 +30,9 @@ from pathlib import Path
 
 import pytest
 from agent_action_capsule import json_digest
-from capsule_emit import LocalKeypairSigner
-from capsule_emit.canonicalization import compute_capsule_id
-from capsule_emit.signing import sign_producer_envelope
+from capsule_evidence import LocalKeypairSigner
+from capsule_evidence.canonicalization import compute_capsule_id
+from capsule_evidence.signing import sign_producer_envelope
 from cll.checkpoint import (
     CheckpointRecord,
     MemoryNodeStore,
@@ -49,6 +49,8 @@ from capsule_engine.guards.checks import RUNNABLE_CHECKS
 from capsule_engine.guards.history_state import RULES_HISTORY_DAYS
 from capsule_engine.packs import install_pack, load_pack_dir
 from capsule_engine.report.replay import replay
+from capsule_evidence.keys import signer_public_keys
+
 from capsule_engine.report.sale_bundle import SALE_EXTENSION, read_sale_bundle, sale_checks
 
 HERE = Path(__file__).parent
@@ -82,14 +84,30 @@ def _first(bundle: dict) -> dict:
 
 
 def _findings(bundle: dict) -> set[str]:
-    return set(read_sale_bundle(bundle).findings)
+    return set(read_sale_bundle(bundle, keys=_PUBLIC_KEYS).findings)
+
+
+_PUBLIC_KEYS: tuple[bytes, ...] = ()
+
+
+def _another_signer(path):
+    """A further test key, whose public key the reader is given too."""
+    global _PUBLIC_KEYS
+    signer = LocalKeypairSigner(path)
+    _PUBLIC_KEYS += signer_public_keys(signer)
+    return signer
 
 
 @pytest.fixture(scope="module")
 def keys(tmp_path_factory):
     """One test producer key and one test checkpoint key."""
     root = tmp_path_factory.mktemp("keys")
-    return LocalKeypairSigner(root / "producer.pem"), LocalKeypairSigner(root / "checkpoint.pem")
+    signers = LocalKeypairSigner(root / "producer.pem"), LocalKeypairSigner(root / "checkpoint.pem")
+    # The signers sign with ML-DSA-65, whose public key a record names only by
+    # thumbprint: the reader is given the keys, as a verifier is in use.
+    global _PUBLIC_KEYS
+    _PUBLIC_KEYS = tuple(k for signer in signers for k in signer_public_keys(signer))
+    return signers
 
 
 # -- re-sealing a copy under test keys ---------------------------------------------
@@ -212,7 +230,7 @@ def test_capsulectls_copy_is_read_through_its_standalone_reports():
                for t in _threads(bundle).values())
     assert not any(r.get("action_id") == "capsulectl-deal-report" for t in _threads(bundle).values()
                    for r in t["records"])
-    assert read_sale_bundle(bundle).findings == ()
+    assert read_sale_bundle(bundle, keys=_PUBLIC_KEYS).findings == ()
 
 
 def test_an_rc14_copy_seals_its_reports_in_its_logs_and_reads_as_before():
@@ -221,7 +239,7 @@ def test_an_rc14_copy_seals_its_reports_in_its_logs_and_reads_as_before():
         assert REPORT not in thread["extensions"]
         pointer = thread["extensions"]["x-deal-v0"]["sealed_report"]
         assert any(r["capsule_id"] == pointer for r in thread["records"])
-    assert read_sale_bundle(bundle).findings == ()
+    assert read_sale_bundle(bundle, keys=_PUBLIC_KEYS).findings == ()
 
 
 def test_the_resealed_copy_reads_complete(keys):
@@ -365,7 +383,7 @@ def test_a_step_whose_record_type_is_not_a_string_is_not_a_step(keys):
 
 
 def test_a_report_signed_by_another_key_than_the_last_steps_opens_nothing(keys, tmp_path):
-    other = LocalKeypairSigner(tmp_path / "other.pem")
+    other = _another_signer(tmp_path / "other.pem")
     assert _findings(_relog(_produced(), keys, report_signer=other)) == UNVERIFIED
 
 
@@ -382,7 +400,7 @@ def test_the_report_key_is_the_last_steps(keys, tmp_path, report_by_second_key, 
     """Only the first thread's last step is signed by a second key (one of
     the sale's records too, so the sale names it): the report must be
     signed by that key, not by the key of the steps before it."""
-    second = LocalKeypairSigner(tmp_path / "second.pem")
+    second = _another_signer(tmp_path / "second.pem")
     bundle = _produced()
     named = {_by_seq(_first(bundle))[-1]["capsule_id"], bundle["records"][-1]["capsule_id"]}
     resealed = _relog(bundle, keys, signer_of=lambda cid: second if cid in named else None,
@@ -399,7 +417,7 @@ def test_a_record_after_the_last_step_that_is_no_step_does_not_name_the_key(
     """The first thread's last record made a non-step (another header type)
     and signed by a second key the sale names: the last step is the one
     before it, and only its key signs the report."""
-    second = LocalKeypairSigner(tmp_path / "second.pem")
+    second = _another_signer(tmp_path / "second.pem")
     bundle = _produced()
     last = _by_seq(_first(bundle))[-1]
     last["evidence_record_header"]["record_type"] = "deal_note"
@@ -500,7 +518,7 @@ def test_s13_reads_the_acceptance_only_in_its_window_and_s11_always(keys, offset
         return _stamp(sealed - by) if sealed < at else None
 
     moved = _relog(bundle, keys, move=move)
-    sale = read_sale_bundle(moved)
+    sale = read_sale_bundle(moved, keys=_PUBLIC_KEYS)
     assert sale.findings == ()
     (kept,) = [r for t in sale.threads for r in t.records if r["timestamp"] == share["timestamp"]
                and r["action_id"] == share["action_id"]]

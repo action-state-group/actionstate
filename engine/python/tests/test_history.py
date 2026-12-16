@@ -9,9 +9,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
-from capsule_emit.artifact.record import Record
-from capsule_emit.produce import sign
-from capsule_emit.produce.model import BuiltPayload
+from capsule_evidence.artifact.record import Record
+from capsule_evidence.produce import sign
+from capsule_evidence.produce.model import BuiltPayload
 from cll.log import AppendInput
 
 from capsule_engine.events.capsule import build_event_capsule

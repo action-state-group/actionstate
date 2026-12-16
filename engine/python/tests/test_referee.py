@@ -18,9 +18,9 @@ from pathlib import Path
 import pytest
 from agent_action_capsule.canonical import jcs
 from agent_action_capsule.contracts import ReferenceEntry
-from capsule_emit import read_ledger, seal, settlement
-from capsule_emit.bilateral import seal_action, seal_request
-from capsule_emit.signing import resolve_signer
+from capsule_evidence import read_ledger, seal, settlement
+from capsule_evidence.bilateral import seal_action, seal_request
+from capsule_evidence.signing import LocalKeypairSigner, resolve_signer
 
 from capsule_engine import referee
 from capsule_engine.cli.main import main
@@ -49,7 +49,13 @@ def _offline(monkeypatch):
 
 
 def _book(tmp_path: Path, name: str) -> str:
-    return str(tmp_path / name / "book")
+    """A book signing with an Ed25519 key: the referee reads a half under the key
+    it carries, and an ML-DSA key (capsule-evidence's default) names itself only
+    by thumbprint, which the referee has no key for, so such a half is refused."""
+    book = tmp_path / name / "book"
+    book.parent.mkdir(parents=True, exist_ok=True)
+    LocalKeypairSigner(Path(f"{book}.signing_key.pem"), algorithm="EdDSA")
+    return str(book)
 
 
 def _key(ledger: str) -> str:

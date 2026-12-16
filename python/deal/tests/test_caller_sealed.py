@@ -12,9 +12,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from agent_action_capsule.canonical import jcs
-from capsule_emit import produce
-from capsule_emit.artifact import NEVER_RETAINED, PAYLOAD_DIGEST, PRESENT, Artifact
-from capsule_emit.artifact.memory import MemoryArtifactStore
+from capsule_evidence import produce
+from capsule_evidence.artifact import NEVER_RETAINED, PAYLOAD_DIGEST, PRESENT, Artifact
+from capsule_evidence.artifact.memory import MemoryArtifactStore
 
 import evidencebook as eb
 import evidencebook_deal as deal

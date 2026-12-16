@@ -102,10 +102,10 @@ import jsonschema
 from agent_action_capsule.canonical import jcs
 from agent_action_capsule.contracts import ReferenceEntry
 from agent_action_capsule.settlement import amount_ok as _settlement_amount_ok
-from capsule_emit import seal
-from capsule_emit import settlement as _settlement
-from capsule_emit.signing import AuthorshipVerdict, verify_capsule_signature_tristate
-from capsule_emit.verification import verify_capsule
+from capsule_evidence import seal
+from capsule_evidence import settlement as _settlement
+from capsule_evidence.signing import AuthorshipVerdict, verify_capsule_signature_tristate
+from capsule_evidence.verification import verify_capsule
 
 from .guards.checks import RUNNABLE_CHECKS
 from .packs import install_pack, is_pack_dir, load_pack_dir, obligation_results

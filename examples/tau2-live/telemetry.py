@@ -22,7 +22,7 @@ import json
 import os
 from pathlib import Path
 
-from capsule_emit.otel import processor as _processor
+from capsule_evidence.otel import processor as _processor
 from opentelemetry import trace
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider

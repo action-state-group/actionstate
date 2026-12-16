@@ -23,9 +23,9 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from capsule_emit import produce
-from capsule_emit.artifact import PAYLOAD_DIGEST, PRESENT, Artifact
-from capsule_emit.artifact.sqlite import SqliteArtifactStore
+from capsule_evidence import produce
+from capsule_evidence.artifact import PAYLOAD_DIGEST, PRESENT, Artifact
+from capsule_evidence.artifact.sqlite import SqliteArtifactStore
 
 from evidencebook import CITES, RECORD_HEADER_MEMBER, Entry, Link
 import evidencebook_deal as deal
