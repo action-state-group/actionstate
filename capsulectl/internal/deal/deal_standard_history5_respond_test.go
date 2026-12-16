@@ -14,8 +14,8 @@ import (
 	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
-	"github.com/action-state-group/agent-action-capsule/go/standardhistory"
 	"github.com/action-state-group/evidencebook"
+	"github.com/action-state-group/evidencebook/standardhistory"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -236,7 +236,7 @@ func TestRespondStandardHistory5KeepsTheFirstCardForAPin(t *testing.T) {
 	withSession(t, func(s *dealSession) {
 		cadence, _, err := s.cadenceOf(t.Context())
 		require.NoError(t, err)
-		stored, ok, err := s.storedV1Card(t.Context(), mustTick(t, cadence, 0))
+		stored, ok, err := s.storedV1Card(t.Context(), mustTick(t, cadence, 0), standardhistory.Derivation5)
 		require.NoError(t, err)
 		require.True(t, ok, "the first reply kept its card")
 		assert.Equal(t, first.Envelope.Artifact, stored.Card)
@@ -285,7 +285,7 @@ func TestRespondStandardHistory5KeepsTheFirstCardForAPin(t *testing.T) {
 	withSession(t, func(s *dealSession) {
 		cadence, cp, err := s.cadenceOf(t.Context())
 		require.NoError(t, err)
-		stored, ok, err := s.storedV1Card(t.Context(), mustTick(t, cadence, 0))
+		stored, ok, err := s.storedV1Card(t.Context(), mustTick(t, cadence, 0), standardhistory.Derivation5)
 		require.NoError(t, err)
 		require.True(t, ok)
 		again, err := json.Marshal(stored.Handover)

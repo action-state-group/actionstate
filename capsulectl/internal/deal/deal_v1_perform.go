@@ -308,7 +308,17 @@ the act is sealed and the output says no stamp proof came.
 --statement row=value says how a row went (met, not_met or cannot_tell, with
 :remedy for a remedy the row allows); --mark names the offer's named record
 this act is, so a row whose date hangs on it starts; --remedy-row makes the
-act a remedy for that row. Run again with the same flags, it rewrites the
+act a remedy for that row.
+
+A return is an act too: the buyer's --act return_used or return_unused, the
+seller's --act return_received_used or return_received_unused, the
+condition stated or found. Whichever side records second passes --answers
+with the record_id the other side's perform printed for its return or
+receipt; that pairs them, so the History card (standard_history/6) counts
+the return once, as recorded by both. A record that answers none is one
+side's alone.
+
+Run again with the same flags, it rewrites the
 same file and seals nothing new. An --out file that already exists is
 refused for a new record.`
 
@@ -326,6 +336,7 @@ func dealPerformCommand() *cobra.Command {
 			statements, _ := c.Flags().GetStringArray("statement")
 			marks, _ := c.Flags().GetStringArray("mark")
 			remedyRow, _ := c.Flags().GetString("remedy-row")
+			answers, _ := c.Flags().GetString("answers")
 			out, _ := c.Flags().GetString("out")
 			if !dealIDPattern.MatchString(dealID) {
 				return cli.InputError("--deal must be a deal id as printed by `deal offer`: deal- followed by 16 hex characters")
@@ -335,6 +346,9 @@ func dealPerformCommand() *cobra.Command {
 			}
 			if strings.TrimSpace(act) == "" || strings.TrimSpace(observed) == "" {
 				return cli.InputError("--act and --observed are required: what you did (deliver, ship, ...) and how it was observed (carrier_scan, ...)")
+			}
+			if answers != "" && !cli.Hex64.MatchString(answers) {
+				return cli.InputError("--answers must be the record_id (64 hex characters) the other side's perform printed for its return or receipt")
 			}
 			// The output says which signatures of the person the act still
 			// waits on, so the file to send goes to --out, never standard
@@ -357,7 +371,7 @@ func dealPerformCommand() *cobra.Command {
 					return err
 				}
 				res, err := st.Perform(ctx, dealID, dealapi.PerformIn{
-					Check: check, Act: act, Observed: observed, Statements: stmts, Marks: marks, RemedyRow: remedyRow,
+					Check: check, Act: act, Observed: observed, Statements: stmts, Marks: marks, RemedyRow: remedyRow, Answers: answers,
 					Before: func(_ xdealv1.Record, auth *xdealv1.ActAuthorization) error {
 						// An old command run again must not seal a record
 						// only to fail on its file.
@@ -381,7 +395,7 @@ func dealPerformCommand() *cobra.Command {
 						return err
 					}
 				}
-				result := map[string]any{"deal_id": dealID, "record": xdealv1.TypePerform, "digest": res.Digest, "seq": res.Seq}
+				result := map[string]any{"deal_id": dealID, "record": xdealv1.TypePerform, "digest": res.Digest, "record_id": res.RecordID, "seq": res.Seq}
 				actResult(result, res.Gate, res.Authorization)
 				return writePush(c, res.Pair, out, result)
 			})
@@ -394,6 +408,7 @@ func dealPerformCommand() *cobra.Command {
 	cmd.Flags().StringArray("statement", nil, "row=value[:remedy], how a row went (repeatable)")
 	cmd.Flags().StringArray("mark", nil, "A named record of the offer that this act is (repeatable)")
 	cmd.Flags().String("remedy-row", "", "Make the act a remedy for this row")
+	cmd.Flags().String("answers", "", "On a return or a receipt: the record_id of the other side's return or receipt this one answers")
 	cmd.Flags().String("out", "", "Where to write the file to send (required)")
 	return cmd
 }

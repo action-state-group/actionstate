@@ -21,7 +21,6 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
-	"github.com/action-state-group/agent-action-capsule/go/standardhistory"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
@@ -675,7 +674,7 @@ func dealRespond(c *cobra.Command, p cli.Profile, raw []byte, requester, path st
 	if json.Unmarshal(raw, &members) == nil && isAdjudicatorCopyRequest(members) {
 		return s.respondAdjudicatorCopy(c, p, raw, requester, path, signer)
 	}
-	if json.Unmarshal(members["derivation"], &derivation) == nil && (derivation == evidencebook.DerivationStandardHistory || derivation == standardhistory.Derivation5) {
+	if json.Unmarshal(members["derivation"], &derivation) == nil && (derivation == evidencebook.DerivationStandardHistory || keptCard(derivation)) {
 		check := evidencerequest.ParseRequest(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
 		check.Request.Derivation = derivation
 		return s.respondStandardHistory(c, check, raw, requester, path, signer)

@@ -50,8 +50,9 @@ func respondCommand() *cobra.Command {
 	cmd.Long += `
 
 A request for the History card names derivation standard_history/5 (your
-x-deal-v1 deals, over the full_history subject; standard_history/1 counts
-x-deal-v0 deals) and is answered with the card as a signed reply, as of your
+x-deal-v1 deals, over the full_history subject), standard_history/6 (the same
+deals, also counted by row kind, with returns and deliveries; SH §15) or
+standard_history/1 (which counts x-deal-v0 deals), and is answered with the card as a signed reply, as of your
 newest checkpoint: a request pinned to an older one is refused with
 coverage_unsatisfiable. Your declaration (deal standard-history declare)
 decides who is answered. With a witness configured, the answer waits until every
