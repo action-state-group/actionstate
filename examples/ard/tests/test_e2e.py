@@ -71,6 +71,11 @@ def world(tmp_path_factory):
     import stage
     from cast import SELLERS
 
+    import ard
+    # stage reads its ports when first imported: a test run earlier in this process may have imported it on the demo's
+    # own 47481 (#1920), so this run fails rather than serve beside a person's demo
+    assert stage.HTTP_PORT != ard.DEFAULT_STAGE_PORT, "stage was imported on the demo's own port: set ARD_STAGE_PORT"
+
     with pytest.MonkeyPatch.context() as mp:  # undone however the fixture ends, a failed set-up too
         mp.setenv("ARD_WITNESS", "public")
         mp.setenv("ARD_TRANSPORT", "mcp")  # the demo's own transport: the sellers' MCP endpoints carry the deal files
