@@ -113,8 +113,16 @@ describe("vectors/standard-history-v0", () => {
       for (const c of strict) expectCase(c, true);
     });
   }
-  it("covers the 103 cases VECTORS.md counts", () => {
-    expect(total).toBe(103);
+  // The set's manifest records each file's case count (the generator writes
+  // it, and check_vector_index.py checks VECTORS.md against it): every
+  // file it names is run, and every case of them.
+  it("covers every case the set's manifest counts", () => {
+    const manifest = JSON.parse(
+      readFileSync(resolve(SH, "manifest.json"), "utf8"),
+    ) as { files: { path: string; count: number | null }[] };
+    const sets = manifest.files.filter((f) => f.count !== null);
+    expect(sets.map((f) => f.path).sort()).toEqual([...FILES].sort());
+    expect(total).toBe(sets.reduce((n, f) => n + (f.count ?? 0), 0));
   });
 });
 
