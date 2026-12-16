@@ -4,9 +4,9 @@
 [CLI judge](cli-judge.md) with Goose as the transport: the same request shapes (single,
 batch, `{"describe": true}`), the same prompt, verdict options and `out_of_scope` rule,
 the same identity check and the same answer checks, imported from `cli_judge.py`, not
-copied. This page says what differs. Steven's ruling of 2026-12-01 (ops u687) accepts
-Goose as the judge harness and model, pinned and named in the Result
-(asg-agent-team-ethan#705, evidencebook-skills#711).
+copied. This page says what differs. Goose is accepted as the judge harness and model
+when it is pinned and named in the Result
+(asg-agent-team-ethan#705, and #711 in the archived evidencebook-skills repository).
 
 ## Use it, pinned
 

@@ -23,7 +23,7 @@ A set has an integer version `release_set`, its `components`, and `packs`.
 | `capsule-viewer-go`, `capsule-viewer-ts` | the capsule-viewer Go module and the TypeScript page runtime |
 | `capsule-emit-go`, `capsule-evidence-go` (from set 5), `checkpointed-local-log-go` | the Go modules the products link |
 | `gate` | the agent-action-capsule Go module that holds the one Result gate (`evidenceresult`), as a commit on its `main` |
-| `packs` | the products' pack catalog in `evidencebook-skills`, not a shared component: its commit, the sha256 of its `packs/catalog.json`, and each pack's `definition_digest` from that catalog |
+| `packs` | the products' pack catalog, not a shared component: the commit and sha256 of its `packs/catalog.json` and each pack's `definition_digest` from that catalog. The catalog now lives at `packs/catalog.json` in this repository; the pin in `release-set.json` is a snapshot taken from the archived `evidencebook-skills` repository and stays as it was until the set is next updated |
 
 An entry is one of two things, always an exact commit and never a moving reference:
 
