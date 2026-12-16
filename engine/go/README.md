@@ -122,20 +122,17 @@ GOWORK=off go vet ./...
 GOWORK=off go test ./...
 ```
 
-From the repository root, `python scripts/generate_go_packs.py --check`
+From `engine/`, `python scripts/generate_go_packs.py --check`
 checks the embedded tree against the catalog, and
 `python scripts/conformance_vectors.py --check` holds the Python engine to the
 shared vectors that `guard/conformance_test.go` holds this module to.
 `guard/report_golden_test.go` holds the per-rule report's wording to
 `guard/testdata/report-goldens.json`. After a deliberate wording change, run
 `go test ./guard -run TestReportGoldens -update-report-goldens` and review the
-diff. CI runs `go test ./...` (which includes `guard/conformance_test.go` and
-`guard/report_golden_test.go`) and `generate_go_packs.py --check` on every push
-to `main` and every pull request that touches `go/`, `python/`, `rust/`,
-`scripts/`, the vectors or the workflow (`.github/workflows/conformance.yml`),
-and `conformance_vectors.py --check` nightly, on manual runs, and on pushes to
-`main` and pull requests that touch its inputs
-(`.github/workflows/slow-suites.yml`).
+diff. CI (`.github/workflows/engine.yml`, which runs on pull requests, on pushes to `main` that touch `engine/` or
+`vectors/engine/`, and nightly) runs `go test ./...` (which includes
+`guard/conformance_test.go` and `guard/report_golden_test.go`), `generate_go_packs.py --check` and
+`conformance_vectors.py --check`.
 
 ## Versions
 
