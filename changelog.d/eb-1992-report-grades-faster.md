@@ -1,0 +1,1 @@
+- Judge scripts: `get` and `verify` start capsulectl with no plugin roots (each start handshakes every plugin, about ten times the cost of the call itself), and the weekly run reads the book's own capsules eight at a time, in the listing's order. The report and guide CI jobs run faster; no output changes (evidencebook#1992, #1993).
