@@ -1,0 +1,2 @@
+- ARD demo RUNBOOK: Run 2 sets a 1,500 msat limit for one order, so Alder's 2,000 msat order shows the "Needs your OK" line in Runs 4 and 13 and is held in Run 14 (#1844); Run 8 expects the seller's short reply and says the event list is in Goose's folded tool lines (#1898).
+- ARD demo set-up: says the scheduler stays on when it turns the Goose extensions off, asks to maximize the demo's Goose window before choosing the model, and no longer calls a checkout it has just downloaded "already at" its commit (#1898).
