@@ -341,10 +341,15 @@ lives in the plugin.
     card's verified derivation: `StandardHistoryCounts` for `/1`, `StandardHistory3Counts` for `/3`,
     `StandardHistory5Counts` for `/5` (engine/go/admission/standard_history.go:36-62). There is no way to
     pass "failed" as "not shown". With no `--card`, `Card.Received` is false;
-  - **a card once received stays received.** The `admission` event of every evaluation on the deal
-    keeps whether a card was received and its result. A later `deal admit --pack` on the same deal
-    without `--card`, after one that received a card, refuses; only a card that now passes every
-    check replaces a failed one.
+  - **a failed card is remembered per shop.** The `admission` event of every evaluation keeps
+    whether a card was received and each card row's result, in the person's journal. Once the
+    journal shows a card from a shop that failed any card row, a later `deal admit --pack` with that
+    shop, on this deal or any later one, refuses without `--card` until a card from it passes every
+    card row; a new offer does not reset it (the checkout hold itself sends the agent to a new
+    offer). The shop is matched the way the final review matches the payee: the plugin's
+    counterparty resolver, by a per-party identifier or a non-marketplace domain (section 8). A
+    deal whose shop cannot be matched to any earlier one carries nothing over (Sherlock2, round 2,
+    buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=6a20091d3a2e03dcaf2df64a2ccab84b946e063355f29b025d377035bd4ec6ef&thread=ac79114a082d59be9f6dc11747ae9d95cf67be3764c63ac6df1751ad3c20accf).
   It runs `admission.Evaluate` in process (capsulectl/go.mod:8 already requires `capsule-engine/go`).
   It refuses an offer whose `price_minor` is absent or 0 first.
 - **What it cannot see.** The plugin cannot tell that the shop showed a card the agent did not
@@ -547,6 +552,9 @@ real offer, opening and intent records:
 | Limit in EUR on a USD offer; limit in JPY on a USD offer | not admitted; never read as dollars |
 | A card answer with `card_form`, `counts_integral` or `denominator` not passing, a malformed card with no error, a card for another shop | `card-verified` fails |
 | A failed `--card`, then `deal admit --pack` again without `--card` on the same deal | refused |
+| A failed card on deal 1, then deal 2 with the same shop and no card | refused (not admitted) |
+| The same, then deal 3 with a card from that shop that passes | GO; later deals need no card again |
+| A failed card from one marketplace seller, then another seller on the same marketplace domain with no card | not carried over |
 | A passing pay check under the retail pack, agent presses the button | `say` shows payment type, refundable, limit and the sentence |
 | Opening and checkout with no identifier that matches (no `profile_id`, email, phone, relay address or non-marketplace domain in common) | held |
 | Two sellers on one marketplace domain, or conflicting `profile_id`s | held |
