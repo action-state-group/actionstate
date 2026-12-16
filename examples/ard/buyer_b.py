@@ -74,6 +74,8 @@ def _yes(p: pt.Party, thread: str, seller_key: str, amount: int) -> dict:
     sealed = limits.sealed(p)
     f = az.mandate_yes(p, thread, seller_key, amount, sealed.per_order, Path(p.tmp("mandate-yes.json")), sealed.weekly)
     if f is None:
+        if az.mandate_covers(sealed.per_order, amount):  # the per-order limit covers it: the 7-day limit is the reason
+            raise NotCovered(f"{amount:,} msat is more than is left of your 7-day limit: nothing was sent to the seller")
         raise NotCovered(f"{amount:,} msat is outside the limit you set: nothing was sent to the seller")
     return json.loads(f.read_text())
 
@@ -201,7 +203,9 @@ def check_agreed(p: pt.Party, deal: by.Deal, item: str, who: str, payment_ref: s
     return p.check(deal.deal_id, "pay", item, deal.price_msat, who,
                    {"amount_minor": deal.price_msat, "payment_ref": payment_ref,
                     **({} if deal.rail == "lightning" else {"authorized_max_minor": deal.price_msat})},
-                   rail=deal.rail, refundable=getattr(deal, "refundable", False), **payee)
+                   rail=deal.rail, refundable=getattr(deal, "refundable", False),
+                   picker_unknown=True,  # the seller set the terms Becket did not name, not his agent (Sherlock2, 211bead5)
+                   **payee)
 
 
 def question(item: str, who: str, deal: by.Deal, check: dict, held: limits.Held | None, summary: str,

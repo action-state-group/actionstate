@@ -1121,7 +1121,8 @@ def test_scenario_b_story(tmp_path_factory):
             assert "Summit's delivery record says it shipped 1 of 1 dock." in out, out
             assert "· refundable ·" in shown[-1][1] and "not refundable" not in shown[-1][1]  # 30-day returns
             # Becket named the dock and the 2-day delivery himself, sealed as his: only Summit's returns are a pick
-            assert "I picked return days 30, which you didn't name." in shown[-1][1], shown[-1][1]
+            assert "I have no record that you named return days 30." in shown[-1][1], shown[-1][1]  # Summit set it
+            assert "I picked" not in shown[-1][1]
             assert "delivery days 2" not in shown[-1][1] and "named USB4 laptop dock" not in shown[-1][1]
             # the pivot: the used laptop from Sparrow; Becket counters past the file; the owner says no, then yes
             out = tool(ds.ard_ask_offer, "Sparrow", "laptop-x1-used")

@@ -203,6 +203,17 @@ def takes_shown_options(binary: str) -> bool:
     return out.returncode == 0 and b"--shown-options" in out.stdout  # bytes: help text that does not decode never raises
 
 
+def takes_picker_unknown(binary: str) -> bool:
+    """Whether this ``capsulectl-deal`` takes ``deal check --picker-unknown`` (released since v0.1.10): the check then
+    says it has no record of the person naming a term, rather than that the agent picked it. Asked at each check, as
+    :func:`takes_shown_options`; no answer counts as no."""
+    try:
+        out = subprocess.run([binary, "check", "--help"], capture_output=True, stdin=subprocess.DEVNULL, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return out.returncode == 0 and b"--picker-unknown" in out.stdout
+
+
 #: The deal verbs that write to a party's book (capsulectl-deal's Record and Ask groups): one of these is a deal step, whoever
 #: took it (a payment, a late delivery, a seller's statement, a dispute), and starts the cadence's routine ticks again
 #: (:attr:`Party.wrote_at`, desktop_server.Session.tick).
@@ -513,13 +524,17 @@ class Party:
         return {**done, "file": out}
 
     def check(self, deal_id: str, action: str, item: str, price_msat: int, who: str, extra: dict | None = None,
-              rail: str = "lightning", domain: str = "", profile_id: str = "", refundable: bool = False) -> dict:
+              rail: str = "lightning", domain: str = "", profile_id: str = "", refundable: bool = False,
+              picker_unknown: bool = False) -> dict:
         """The final review of an act (``deal check``): ``proceed``, or a pause with the card the person must see.
-        ``refundable`` as the deal was agreed: a scenario B deal with return days is (evidencebook#1818)."""
+        ``refundable`` as the deal was agreed: a scenario B deal with return days is (evidencebook#1818).
+        ``picker_unknown``: a term the person did not name was set by the other side, not picked by this agent, so the
+        check says only that there is no record of the person naming it (``--picker-unknown``, where it is taken)."""
         body = {"action": action, "terms": {"item": item, "price_minor": price_msat, "currency": CURRENCY},
                 "who": _who(who, domain, profile_id), "recourse": {"rail": rail, "refundable": refundable},
                 **(extra or {})}
-        return self.run("check", "--deal", deal_id, "--input", self.write("check.json", body))
+        flags = ["--picker-unknown"] if picker_unknown and takes_picker_unknown(self.ctl.binary) else []
+        return self.run("check", "--deal", deal_id, "--input", self.write("check.json", body), *flags)
 
     def approve(self, deal_id: str, check: dict, choice: str, said: str, shown: dict[str, str] | None = None) -> dict:
         """The person's answer to a check that paused, sealed with the card they were shown and, when this capsulectl
