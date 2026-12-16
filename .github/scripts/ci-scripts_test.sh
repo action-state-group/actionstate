@@ -232,7 +232,7 @@ prepush_plan "pre-push: the referee's judge Results run the engine check and the
 prepush_plan "pre-push: an engine Result fixture runs the Result producer check and the engine check" \
   "engine check|AAC Result vectors" engine/python/tests/fixtures/evidence-result/coverage-report-result.json
 prepush_plan "pre-push: a testdata change runs the AAC vectors" \
-  "root gofmt|root go mod tidy|root go vet|root go test|root go test -race|AAC vectors" testdata/subject/x.json
+  "root gofmt|root go mod tidy|root go vet|root go test|root go test -race|AAC vectors|vector index" testdata/subject/x.json
 prepush_plan "pre-push: engine vectors alone run the engine check and not the AAC vectors" \
   "engine check" vectors/engine/admission/x.json
 prepush_plan "pre-push: a cmd and a book change together add no second cmd step (evidencebook#1677)" \
@@ -243,6 +243,23 @@ prepush_plan "pre-push: a change outside those paths runs no browser step" "$cc|
 prepush_plan "pre-push: the plan needs no Chrome" "$cc|capsulectl cmd tests|internal/deal 1/1|deal browser tests" capsulectl/internal/deal/deal.go
 prepush_plan "pre-push: a fixture alone runs its package and the module checks" \
   "$cc|capsulectl tests|capsulectl cmd tests" capsulectl/internal/book/testdata/x.json
+# The company-specs job's seconds-fast steps (evidencebook#1988), each by its own inputs.
+rootgo='root gofmt|root go mod tidy|root go vet|root go test|root go test -race' # schemas/ also selects the root module
+prepush_plan "pre-push: VECTORS.md alone runs the vector index check" "vector index" VECTORS.md
+prepush_plan "pre-push: the vector index script alone runs the vector index check" "vector index|CI scripts tests" scripts/check_vector_index.py
+prepush_plan "pre-push: the vector index tests alone run the vector index check" "vector index|CI scripts tests" scripts/test_check_vector_index.py
+prepush_plan "pre-push: a moved set's TS test file runs the TS tests" "$rootgo|TS tests" ts/test/standard-history-reader.test.ts
+prepush_plan "pre-push: a moved set's corpus runs the TS tests and the vector index check" "$rootgo|AAC vectors|vector index|TS tests" testdata/standard-history-v0/vectors-6.json
+prepush_plan "pre-push: the display terms spec runs the spec terms check" "spec terms" spec/verification-display-v0.md
+prepush_plan "pre-push: a judge schema fixture runs the judge schema check and the vector index check" \
+  "root gofmt|root go mod tidy|root go vet|root go test|root go test -race|AAC vectors|vector index|judge schemas" testdata/judge/x.json
+prepush_plan "pre-push: the display terms checker runs the spec terms check" "$rootgo|spec terms" spec/check-verification-display-terms.py
+prepush_plan "pre-push: another spec does not run the spec terms check" "" spec/contract-report-v1.md
+prepush_plan "pre-push: a judge schema file runs the judge schema check" "$rootgo|judge schemas" schemas/judge/x.schema.json
+prepush_plan "pre-push: the judge schema checker alone runs only its check" "$rootgo|judge schemas" schemas/check_judge_record_examples.py
+prepush_plan "pre-push: the judge types alone run the judge schema check" "$rootgo|judge schemas" schemas/_judge_types.py
+prepush_plan "pre-push: a vendored schema runs the judge schema check" "$rootgo|judge schemas" schemas/vendor/epistemic-types.json
+prepush_plan "pre-push: an unrelated doc runs none of the three" "" docs/GUIDE.md
 # A list longer than a pipe's buffer, the matching paths first: no step is lost.
 many=()
 for ((i = 0; i < 3000; i++)); do many+=("rust/evidencebook-deal/src/a-rather-long-file-name-$i.rs"); done

@@ -42,9 +42,19 @@
 #     changed files, the published contracts, and the tests the change touches (the source's own light check);
 #   - the skills neutrality scanner's tests, when the scanner or its tests change;
 #   - test/interop's parallel runner, on macOS: its pipe memory pressure test;
+#   - the fast checks of ci.yml's company-specs job (evidencebook#1988), each in
+#     seconds: the vector sets' checksums, case counts and VECTORS.md rows
+#     (scripts/check_vector_index.py and its tests) when testdata/, VECTORS.md or
+#     those scripts change; the verification display spec's terms when that spec
+#     or its checker changes; the judge record schemas' examples when their inputs change; the TS tests of the
+#     moved sets, in an agent-action-capsule clone, when those sets or ts/ change. That
+#     job's other steps stay in CI: the installed-distribution assertion, the two
+#     other schema checkers and the judge fixture generator (they read an
+#     agent-action-capsule checkout), Standard History parity and
+#     the moved sets' Python tests;
 #   - CI scripts and workflows: .github/scripts/ci-scripts_test.sh;
 #   - changelog.d/: the fragment check.
-# A path with no step here (docs, testdata outside a Go package) is checked by
+# A path with no step here (docs, testdata none of the steps above reads) is checked by
 # the pull request. scripts/ci-local.sh still reproduces a pull request's CI
 # here when wanted.
 #
@@ -272,6 +282,23 @@ fi
 # copies or the Results it reads, report/ or ci.yml change.
 if touches '^(scripts/check_aac_result_vectors\.py$|report/|engine/python/(capsule_engine/(schemas|report)/|tests/fixtures/evidence-result/)|capsulectl/(go\.(mod|sum)|internal/book/aac_result_vectors_test\.go)$|vectors/skills/(evidence-result-v0\.json|subject-history/|inference-deals/)|vectors/engine/referee/v0/judge-results\.json$|\.github/workflows/ci\.yml$)'; then
   step "AAC Result vectors" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && uv run -q --no-project --with jsonschema --with ./engine/python python scripts/check_aac_result_vectors.py \"\$d/aac\" && (cd report && AAC_DIR=\"\$d/aac\" go test -count=1 -run TestAACHeadResultVectors -v . | tee \"\$d/report.txt\" && grep -q -- '--- PASS: TestAACHeadResultVectors' \"\$d/report.txt\") && (cd capsulectl && AAC_DIR=\"\$d/aac\" go test -count=1 -run TestAACHeadResultVectors -v ./internal/book | tee \"\$d/capsulectl.txt\" && grep -q -- '--- PASS: TestAACHeadResultVectors' \"\$d/capsulectl.txt\")"
+fi
+# The company-specs job's seconds-fast steps (evidencebook#1988); stdlib or one
+# uv-provided package, no checkout of another repository.
+if touches '^(testdata/|VECTORS\.md$|scripts/(check_vector_index|test_check_vector_index)\.py$)'; then
+  step "vector index" "python3 scripts/check_vector_index.py && uv run -q --no-project --with pytest python -m pytest -q -p no:cacheprovider scripts/test_check_vector_index.py"
+fi
+# The job's TS tests: this repository's four corpora and ts/test copied into a fresh
+# agent-action-capsule clone (AAC's default branch head, printed), as ci.yml does;
+# about 3 s with npm's cache warm.
+if touches '^(testdata/(standard-history-v0|standard-history-reader|card-registration-v0|viewer-core-text)/|ts/)'; then
+  step "TS tests" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && for s in standard-history-v0 standard-history-reader card-registration-v0 viewer-core-text; do rm -rf \"\$d/aac/vectors/\$s\" && cp -R \"testdata/\$s\" \"\$d/aac/vectors/\$s\" || exit 1; done && mkdir -p \"\$d/aac/ts/test/helpers\" && cp ts/test/*.test.ts \"\$d/aac/ts/test/\" && cp ts/test/helpers/viewer-core-text-vectors.ts \"\$d/aac/ts/test/helpers/\" && cd \"\$d/aac/ts\" && npm ci --silent && npx vitest run test/standard-history-reader.test.ts test/card-registration-vectors.test.ts test/verification-states.test.ts"
+fi
+if touches '^spec/(verification-display-v0\.md|check-verification-display-terms\.py)$'; then
+  step "spec terms" "python3 spec/check-verification-display-terms.py"
+fi
+if touches '^(schemas/(check_judge_record_examples|_judge_types)\.py$|schemas/(judge|vendor)/|testdata/judge/)'; then
+  step "judge schemas" "uv run -q --no-project --with jsonschema python schemas/check_judge_record_examples.py"
 fi
 # The interop runner's macOS-only class, which CI (Linux) skips
 # (evidencebook#1431).
