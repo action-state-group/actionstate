@@ -204,7 +204,7 @@ jobs:
           (cd engine/go && go build -o "$RUNNER_TEMP/bin/capsule-engine" ./cmd/capsule-engine)
       - name: the admission sample, decided by the engine
         run: |
-          CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" \
+          CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" CAPSULECTL_ACTIONSTATE="$RUNNER_TEMP/bin/capsulectl-actionstate" \
             PYTHONPATH=compiler/tests:judge/tests python -m unittest test_pack_schema.RealAdmissionEngine -v
 
   live-engine:
@@ -625,6 +625,8 @@ jobs:
           go version -m "$RUNNER_TEMP/bin/capsulectl-deal" | grep -F "$GITHUB_WORKSPACE/.deps/capsule-viewer/go"
           git diff --exit-code -- capsulectl/go.mod capsulectl/go.sum
           (cd engine/go && go build -o "$RUNNER_TEMP/bin/capsule-engine" ./cmd/capsule-engine)
+          # the public rules-check launcher a buyer's spending limit runs through (evidencebook#1816), from this commit
+          (cd capsulectl && go build -o "$RUNNER_TEMP/bin/capsulectl-actionstate" ./cmd/capsulectl-actionstate)
           viewer_history_bundle "$GITHUB_WORKSPACE/.deps/capsule-viewer" "$RUNNER_TEMP/viewer-main"
           echo "ARD_VIEWER_MAIN=$RUNNER_TEMP/viewer-main" >> "$GITHUB_ENV"
       - name: the demo's countersigner, installed fresh from the run's capsule-anchor commit
@@ -657,7 +659,7 @@ jobs:
         # the same in both legs: run once; gated on the build and the pinned shellcheck, as they need no capsule-anchor
         if: ${{ matrix.witness == 'local' && !cancelled() && steps.build.outcome == 'success' && steps.shellcheck.outcome == 'success' }}
         run: |
-          ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" \
+          ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" CAPSULECTL_ACTIONSTATE="$RUNNER_TEMP/bin/capsulectl-actionstate" \
             CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
             python -m pytest -q -rs --durations=20 -n 4 --dist loadfile examples/ard/tests --ignore examples/ard/tests/test_e2e.py
       - name: the local witness's source and start script, the run's capsule-anchor commit (local leg)
@@ -686,7 +688,7 @@ jobs:
           ARD_E2E_WITNESS_KEY: ${{ steps.witness.outputs.public-key }}
           SSL_CERT_FILE: ${{ steps.witness.outputs.ca-bundle }}
         run: |
-          ARD_E2E=1 ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" \
+          ARD_E2E=1 ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" CAPSULECTL_ACTIONSTATE="$RUNNER_TEMP/bin/capsulectl-actionstate" \
             CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
             python -m pytest -v examples/ard/tests/test_e2e.py
       - name: the local witness took the run's stamps
@@ -717,7 +719,7 @@ jobs:
         run: |
           # ARD_E2E_WITNESS=hosted: the one automated run that stamps on Action State's witness (capsule-anchor#109, #453)
           ARD_E2E=1 ARD_E2E_WITNESS=hosted ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" \
-            CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" \
+            CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" CAPSULECTL_ACTIONSTATE="$RUNNER_TEMP/bin/capsulectl-actionstate" \
             CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
             python -m pytest -v -rf examples/ard/tests/test_e2e.py | tee "$RUNNER_TEMP/hosted-e2e.txt"
       - name: report a failed hosted end-to-end test to its ci-red issue

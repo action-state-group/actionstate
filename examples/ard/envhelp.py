@@ -37,6 +37,9 @@ VARS = (
         "/path/to/capsulectl-deal", ("seed", "run", "windows"), "program"),
     Var("CAPSULE_ENGINE", "the capsule-engine binary (setup.sh installs it from the capsulectl release into ~/ard-demo/bin; --main builds it from capsule-engine main)",
         "/path/to/capsule-engine", ("seed", "run", "windows"), "program"),
+    Var("CAPSULECTL_ACTIONSTATE", "the capsulectl-actionstate launcher, the public rules check a buyer's spending limit runs through "
+        "(setup.sh installs it from the capsulectl release into ~/ard-demo/bin; --main builds it with the plugins). Needed only "
+        "when a spending limit is set", "/path/to/capsulectl-actionstate", (), "program"),
     Var("ARD_WALLET_BUYER", "the buyer's wallet directory (ln-pay-local init --wallet <dir>; fund it)",
         "/path/to/buyer-wallet", ("local",), "dir"),
     Var("ARD_WALLET_SELLER", "the sellers' wallet directory (ln-pay-local init --wallet <dir>)",

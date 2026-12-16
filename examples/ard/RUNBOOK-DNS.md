@@ -10,7 +10,7 @@ You choose this path with `--hosted` on the command that opens Maya's window. Wi
 
 ## Set up
 
-Do steps 1 to 3 of [RUNBOOK.md](RUNBOOK.md) (set-up, the three paths, quit Goose and reset), with the release set-up in step 1: its first command, without `--main`, on every Mac, Action State's included. The hosted sellers run the released deal software, and they refuse a payment made by another build, such as a `--main` set-up's. Then, instead of RUNBOOK.md step 4, make Maya's profile:
+Do steps 1 to 3 of [RUNBOOK.md](RUNBOOK.md) (set-up, the paths, quit Goose and reset), with the release set-up in step 1: its first command, without `--main`, on every Mac, Action State's included. The hosted sellers run the released deal software, and they refuse a payment made by another build, such as a `--main` set-up's. Then, instead of RUNBOOK.md step 4, make Maya's profile:
 
 ```
 (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed --hosted)

@@ -38,12 +38,12 @@ The script asks `Type 1 or 2, then press Return:`: **1** with a Claude Code subs
 
 **Expect:** the last lines say `Set-up is done at evidencebook-skills <commit>` and end `provider <the one you chose>`, then `Next: "In every terminal" in the RUNBOOK.` The line names evidencebook twice because the set-up keeps two checkouts of it: `evidencebook-skills` holds this runbook and the demo's files (at main), and `evidencebook` is the commit the plugins are built from (the release set's, or main with `--main`), which can differ. If it stops with a message instead, fix what it says and run the same line again: it skips what is already done.
 
-### 2. In every terminal: set the three paths
+### 2. In every terminal: set the paths
 
 Paste into each terminal you use for the steps below.
 
 ```
-export ARD_EVIDENCEBOOK=$HOME/ard-demo/evidencebook CAPSULECTL_DEAL=$HOME/.local/lib/capsulectl/plugins/capsulectl-deal CAPSULE_ENGINE=$HOME/ard-demo/bin/capsule-engine
+export ARD_EVIDENCEBOOK=$HOME/ard-demo/evidencebook CAPSULECTL_DEAL=$HOME/.local/lib/capsulectl/plugins/capsulectl-deal CAPSULE_ENGINE=$HOME/ard-demo/bin/capsule-engine CAPSULECTL_ACTIONSTATE=$HOME/ard-demo/bin/capsulectl-actionstate
 ```
 
 **Expect:** nothing printed.
@@ -458,7 +458,7 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
    ```
    ~/ard-demo/evidencebook-skills/examples/ard/testbed.sh --witness local
    ```
-3. Quit and re-entry. Quit Goose (Cmd+Q), then open the windows again on the same home and witness, without reset (needs the three paths of step 2 exported; with the local witness it refuses once that witness has stopped, after a restart of the Mac say: bring the testbed up again). Each window opens on its own records, as a new chat:
+3. Quit and re-entry. Quit Goose (Cmd+Q), then open the windows again on the same home and witness, without reset (needs the paths of step 2 exported; with the local witness it refuses once that witness has stopped, after a restart of the Mac say: bring the testbed up again). Each window opens on its own records, as a new chat:
 
    ```
    (cd ~/ard-demo/evidencebook-skills && .venv/bin/python examples/ard/testbed.py reopen)
@@ -487,4 +487,4 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
 
 ## Versions
 
-This guide runs evidencebook-skills main. The other repositories are not pinned here: for a person outside Action State the set-up installs the newest published release set when it runs (capsulectl, its plugins, the evidencebook checkout, capsule-engine and the History page's script of capsule-viewer, each file checked against the digest the set names, nothing cloned or built beyond evidencebook), and records what it resolved in `~/ard-demo/resolved.txt`. The page descriptions above are for capsule-viewer main, the build `--main` installs; the release set-up's pages word and lay out the same facts differently. Versions the guide was checked at: capsule-anchor e117b23 (the demo's countersigner), Goose Desktop 1.59.2, Claude Code ACP adapter 0.108.0 (Claude Code ACP only), real rail: ln-pay-local 4b936bb.
+This guide runs evidencebook-skills main. The other repositories are not pinned here: for a person outside Action State the set-up installs the newest published release set when it runs (capsulectl, its plugins, the evidencebook checkout, capsule-engine, the capsulectl-actionstate launcher that runs a spending limit's rules check, and the History page's script of capsule-viewer, each file checked against the digest the set names, nothing cloned or built beyond evidencebook), and records what it resolved in `~/ard-demo/resolved.txt`. The page descriptions above are for capsule-viewer main, the build `--main` installs; the release set-up's pages word and lay out the same facts differently. Versions the guide was checked at: capsule-anchor e117b23 (the demo's countersigner), Goose Desktop 1.59.2, Claude Code ACP adapter 0.108.0 (Claude Code ACP only), real rail: ln-pay-local 4b936bb.

@@ -61,6 +61,8 @@ rel=${url#https://github.com/action-state-group/}; rel=${rel/\/releases\/downloa
 case "$url" in https://registry.npmjs.org/*) f="$STUB_DIR/npm-registry/${url##*/}"; [ -f "$f" ] && { cp "$f" "$out"; exit 0; }; echo "curl: (6) no such package" >&2; exit 6 ;; esac
 # $STUB_DIR/curl-fail holds a URL fragment that cannot be reached (no network); -w asks for the status code of a probe
 [ ! -s "$STUB_DIR/curl-fail" ] || case "$url" in *"$(cat "$STUB_DIR/curl-fail")"*) echo "curl: (6) Could not resolve host" >&2; exit 6 ;; esac
+# $STUB_DIR/curl-interrupt holds a URL fragment whose download the person stops with Ctrl-C: SIGINT to the whole process group
+[ ! -s "$STUB_DIR/curl-interrupt" ] || case "$url" in *"$(cat "$STUB_DIR/curl-interrupt")"*) kill -INT 0; sleep 1; exit "$(cat "$STUB_DIR/curl-interrupt-status" 2>/dev/null || echo 130)" ;; esac
 case "$args" in *" -w "*) if [ "$rel" != "$url" ] && [ -f "$STUB_DIR/releases/$rel" ]; then printf 200; else printf 404; fi; exit 0 ;; esac
 if [ "$rel" != "$url" ] && [ -f "$STUB_DIR/releases/$rel" ]; then cp "$STUB_DIR/releases/$rel" "${out:-/dev/stdout}"; exit 0; fi
 echo "curl: (6) Could not resolve host" >&2; exit 6''',
@@ -179,6 +181,10 @@ def _engine_body(v: str) -> str:
     return f"#!/bin/bash\n# capsule-engine asset of capsulectl {v}\n"
 
 
+def _launcher_body(v: str) -> str:
+    return f"#!/bin/bash\n# capsulectl-actionstate asset of capsulectl {v}\n"
+
+
 def _engine_digest(v: str = CORE_V) -> str:
     """The SHA-256 the stand-in release's SHA256SUMS lists for its darwin-arm64 capsule-engine asset."""
     return hashlib.sha256(_engine_body(v).encode()).hexdigest()
@@ -195,6 +201,7 @@ def _release(stubs: Path, v: str = CORE_V, cli: str = PIN["CAPSULE_CLI_PIN"], eb
             f"standard-history-{v}.tar.gz": _tgz("standard-history-module"),
             f"deal-view-{v}.tar.gz": _tgz("capsulectl-deal.d"),
             f"deal-skill-{v}.tar.gz": _tgz("skills"),  # in the release, not installed
+            f"capsulectl-actionstate-{v}-darwin-arm64": _launcher_body(v),
             f"capsule-engine-{v}-darwin-arm64": _engine_body(v),
             f"capsule-engine-{v}-linux-amd64": "#!/bin/bash\n# not this machine's\n",
         },
@@ -298,6 +305,9 @@ exec {sys.executable} "$@"''')
     # a release set-up's engine is the release's asset: this file is that asset's content (the digest is what is compared)
     (demo / "bin" / "capsule-engine").write_text(_engine_body(CORE_V))
     (demo / "bin" / "capsule-engine").chmod(0o755)
+    # and the rules-check launcher is the release's asset beside it, never one of the plugins
+    (demo / "bin" / "capsulectl-actionstate").write_text(_launcher_body(CORE_V))
+    (demo / "bin" / "capsulectl-actionstate").chmod(0o755)
     (demo / "viewer-set").mkdir()  # the History script a release set-up put there, from the set at the start
     (demo / "viewer-set" / "history-view.iife.js").write_bytes(_viewer_body(CORE_V))
     (demo / "viewer-set" / "history-view.iife.js.sha256").write_text(
@@ -371,10 +381,10 @@ exec {sys.executable} "$@"''')
         _set(stubs, number, ver, cli, eb)  # a newer set that carries it
     m.add_release = add_release
 
-    def run(stdin: str | None = None, *args: str, script: Path = SCRIPT, extra_env: dict | None = None) -> subprocess.CompletedProcess:
+    def run(stdin: str | None = None, *args: str, script: Path = SCRIPT, extra_env: dict | None = None, **kw) -> subprocess.CompletedProcess:
         log.write_text("")
         return subprocess.run(["/bin/bash", str(script), *args], env={**env, **(extra_env or {})}, capture_output=True, text=True, timeout=120,
-                              input=stdin if stdin is not None else "")
+                              input=stdin if stdin is not None else "", **kw)
     m.run = run
     m.calls = lambda: log.read_text().splitlines()
     return m
@@ -477,7 +487,7 @@ def _release_urls() -> list[str]:
     cli, eb = f"{ORG}/capsule-cli/releases/download/{CORE_V}", f"{ORG}/evidencebook/releases/download/capsulectl/{CORE_V}"
     return [f"{cli}/capsulectl-{CORE_V}-darwin-arm64"] + [
         f"{eb}/{f}" for f in (f"capsulectl-book-{CORE_V}-darwin-arm64", f"capsulectl-deal-{CORE_V}-darwin-arm64",
-                              f"standard-history-{CORE_V}.tar.gz", f"deal-view-{CORE_V}.tar.gz")]
+                              f"capsulectl-actionstate-{CORE_V}-darwin-arm64", f"standard-history-{CORE_V}.tar.gz", f"deal-view-{CORE_V}.tar.gz")]
 
 
 def _installed(mac) -> list[str]:
@@ -552,6 +562,33 @@ def test_a_release_file_that_does_not_check_out_installs_nothing(mac, fault):
     assert _installed(mac) == before
     assert not [c for c in mac.calls() if c.startswith("capsulectl plugin install")]
     assert not (mac.plugins / "standard-history-module" / "view.css").exists()
+
+
+@pytest.mark.parametrize("status", ["130", "1", "0"])  # the command dies of the signal, fails on it, or swallows it
+def test_ctrl_c_during_set_up_says_it_was_interrupted_and_keeps_no_log_to_send(mac, status):
+    """A person who stops the set-up (the step's command exits 130) is told it was interrupted, not that a step failed or
+    that a main may not build, and is not asked to send a log to a helper."""
+    _old_pins(mac)
+    (mac.stubs / "curl-interrupt").write_text(f"capsulectl-deal-{CORE_V}-darwin-arm64")
+    (mac.stubs / "curl-interrupt-status").write_text(status)
+    run = mac.run(start_new_session=True)  # its own process group: the stub's SIGINT to the group reaches the script, not pytest
+    assert run.returncode == 130, run.stderr
+    assert f"Set-up was interrupted while downloading the capsulectl {CORE_V} release." in run.stderr, run.stderr
+    assert "Run this again when you are ready" in run.stderr
+    assert "send that file" not in run.stderr and "does not build" not in run.stderr and "Set-up stopped" not in run.stderr
+
+
+@pytest.mark.parametrize("body, code", [("kill -INT $$; return 0", 130), ("kill -INT $$; return 1", 130), ("return 143", 1), ("return 1", 1),
+                                         ("return 0", 0)])
+def test_run_counts_a_sigint_that_a_step_swallowed_as_an_interruption(tmp_path, body, code):
+    """setup.sh's run() itself: the SIGINT a step receives and then returns 0 or 1 on still ends the set-up as interrupted; a
+    bare 143 (a kill that was not Ctrl-C) and ordinary failures are failures; success is silent."""
+    src = SCRIPT.read_text().split("\nrun() {\n", 1)[1].split("\n}\n", 1)[0]
+    prog = f"run() {{\n{src}\n}}\nLOG={tmp_path}/log; DOING=probing\nprobe() {{ {body}; }}\nrun probe\n"
+    done = subprocess.run(["/bin/bash", "-c", prog], capture_output=True, text=True, timeout=30)
+    assert done.returncode == code, done.stderr
+    assert ("Set-up was interrupted while probing." in done.stderr) == (code == 130)
+    assert ("Set-up stopped while probing." in done.stderr) == (code == 1)
 
 
 def test_a_release_set_up_gets_the_engine_from_the_release_and_never_clones_or_builds_it(mac):
@@ -882,7 +919,7 @@ echo "release-build GOFLAGS=$GOFLAGS" >>"$STUB_LOG"
 # with capsule-viewer replaced (GOFLAGS names the alternate modfile), the build fails when capsule-viewer main does not compile
 [ ! -f "$STUB_DIR/fail-build-capsule-viewer" ] || case "$GOFLAGS" in *-modfile=*) echo "release-build: capsule-viewer/go does not compile with evidencebook" >&2; exit 1 ;; esac
 v=$1; c=$2; o=$3; mkdir -p "$o"
-for n in book deal; do printf '#!/bin/bash\necho "capsulectl-%s %s (commit %s)"\n' $n "$v" "$c" >"$o/capsulectl-$n-$v-darwin-arm64"
+for n in book deal actionstate; do printf '#!/bin/bash\necho "capsulectl-%s %s (commit %s)"\n' $n "$v" "$c" >"$o/capsulectl-$n-$v-darwin-arm64"
   chmod +x "$o/capsulectl-$n-$v-darwin-arm64"; done
 cp "$STUB_DIR/views/standard-history.tgz" "$o/standard-history-$v.tar.gz"; cp "$STUB_DIR/views/deal-view.tgz" "$o/deal-view-$v.tar.gz"''')
 
@@ -1184,7 +1221,8 @@ def test_the_default_is_the_latest_release_and_says_so_in_its_record(mac):
     assert mac.run().returncode == 0
     assert _resolved(mac) == {"mode": "release", "release-set": "2", "capsulectl": CORE_V, "capsule-engine-asset": f"capsule-engine-{CORE_V}-darwin-arm64",
                               "capsule-engine-sha256": _engine_digest(), "evidencebook": PIN["EVIDENCEBOOK_PIN"],
-                              "capsule-cli": PIN["CAPSULE_CLI_PIN"]}
+                              "capsule-cli": PIN["CAPSULE_CLI_PIN"], "capsulectl-actionstate-asset": f"capsulectl-actionstate-{CORE_V}-darwin-arm64",
+                              "capsulectl-actionstate-sha256": hashlib.sha256(_launcher_body(CORE_V).encode()).hexdigest()}
 
 
 def test_the_newest_release_set_is_resolved_when_it_runs(fresh):
@@ -1405,3 +1443,50 @@ def test_a_branch_is_tried_by_its_name_alone_as_well(tmp_path, ref):
     done = subprocess.run(["bash", "-c", script, "bash", ref], env=env, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
     assert git(tmp_path / "examples" / "repo", "rev-parse", "HEAD") == tip
+
+
+# evidencebook#1816: the rules-check launcher (capsulectl-actionstate) is installed beside the engine, checked against the
+# release set's digest, and never put in the plugin root, where the actionstate.ai plugin of the same name lives.
+def _launcher(mac) -> Path:
+    return mac.demo / "bin" / "capsulectl-actionstate"
+
+
+def test_a_release_set_up_installs_the_launcher_checked_against_the_set_and_leaves_a_plugin_of_that_name_alone(mac):
+    _launcher(mac).unlink()
+    other = mac.plugins / "capsulectl-actionstate"
+    other.write_bytes(b"the actionstate.ai plugin\n")  # a person's own plugin of the same name: never replaced
+    run = mac.run()
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert hashlib.sha256(_launcher(mac).read_bytes()).hexdigest() == hashlib.sha256(_launcher_body(CORE_V).encode()).hexdigest()
+    assert os.access(_launcher(mac), os.X_OK)
+    assert other.read_bytes() == b"the actionstate.ai plugin\n"
+    assert any(u.endswith(f"capsulectl-actionstate-{CORE_V}-darwin-arm64") for u in _downloads(mac))
+    run = mac.run()
+    assert run.returncode == 0 and _downloads(mac) == [] and f"already installed ({CORE_V})" in run.stdout
+
+
+def test_a_launcher_that_is_not_the_one_the_set_names_is_replaced(mac):
+    _launcher(mac).write_text("#!/bin/bash\n# another build\n")
+    run = mac.run()
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert _launcher(mac).read_text() == _launcher_body(CORE_V)
+
+
+def test_a_launcher_the_set_does_not_list_stops_the_set_up(mac):
+    _unlist(mac, "capsulectl", f"capsulectl-actionstate-{CORE_V}-darwin-arm64")
+    run = mac.run()
+    assert run.returncode != 0 and f"lists no capsulectl-actionstate-{CORE_V}-darwin-arm64" in run.stderr
+
+
+def test_main_installs_the_launcher_the_plugin_build_made_and_repairs_a_missing_one(mainmac):
+    mac = mainmac
+    other = mac.plugins / "capsulectl-actionstate"
+    other.write_bytes(b"the actionstate.ai plugin\n")
+    assert mac.run(None, "--main").returncode == 0
+    built = next((mac.demo / "dist").glob("main-*/capsulectl-actionstate-main-*-darwin-arm64"))
+    assert _launcher(mac).read_bytes() == built.read_bytes() and os.access(_launcher(mac), os.X_OK)
+    assert other.read_bytes() == b"the actionstate.ai plugin\n"
+    _launcher(mac).unlink()  # a missing launcher sends the next run back to the build
+    run = mac.run(None, "--main")
+    assert run.returncode == 0 and "Building the book and deal plugins" in run.stdout, run.stdout + run.stderr
+    assert _launcher(mac).read_bytes() == built.read_bytes()
