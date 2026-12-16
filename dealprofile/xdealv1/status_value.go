@@ -141,16 +141,23 @@ type StatusReturn struct {
 }
 
 // StatusReturnSide is one side's record of a return: the condition it
-// states (used or unused), the record's time, and what pairing reads: its
-// record id, the record id its answers names (empty for none) and its index
-// in its own book (the status value's book, in book order).
+// states (used or unused), the record's time, and what pairing reads, in
+// book-local places only, since a status opening carries no record id
+// (design §8.1 "No shared identifier"): Index, its place in its own book;
+// Answers, the place in the other side's book of the return or receipt its
+// answers names (nil when it names none of them); and AnswersOther, set
+// when its answers names a record that is none of the other side's returns
+// or receipts, so it answers (and is never claimed) but pairs with none.
 type StatusReturnSide struct {
-	Condition string     `json:"condition"`
-	Time      StatusTime `json:"time"`
-	Record    string     `json:"record"`
-	Answers   string     `json:"answers,omitempty"`
-	Index     int        `json:"index"`
+	Condition    string     `json:"condition"`
+	Time         StatusTime `json:"time"`
+	Index        int        `json:"index"`
+	Answers      *int       `json:"answers,omitempty"`
+	AnswersOther bool       `json:"answers_other,omitempty"`
 }
+
+// answers says whether the record names another in its answers.
+func (s StatusReturnSide) answers() bool { return s.Answers != nil || s.AnswersOther }
 
 // ValueBand is the agreed price's currency and power of ten (AAC
 // standard-history §5.3: digits(value) - assetScale - 1), or null for a zero
@@ -416,8 +423,13 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 // buyer's book, and the seller's receipts, from the seller's, each in its
 // book's order, paired and ordered by pairReturns for the holder of role.
 func returnsOf(buyer, seller []StatusRecord, role string) []StatusReturn {
-	read := func(book []StatusRecord, buyers bool) []StatusReturnSide {
-		var out []StatusReturnSide
+	type rec struct {
+		side    StatusReturnSide
+		id      string
+		answers string
+	}
+	read := func(book []StatusRecord, buyers bool) []rec {
+		var out []rec
 		for i, r := range book {
 			p, ok := bodyOf[PerformBody](r.Record.Body)
 			if !ok {
@@ -427,11 +439,33 @@ func returnsOf(buyer, seller []StatusRecord, role string) []StatusReturn {
 			if !isReturn || isBuyers != buyers {
 				continue
 			}
-			out = append(out, StatusReturnSide{Condition: condition, Time: r.Time, Record: r.RecordID, Answers: p.Answers, Index: i})
+			out = append(out, rec{side: StatusReturnSide{Condition: condition, Time: r.Time, Index: i}, id: r.RecordID, answers: p.Answers})
 		}
 		return out
 	}
-	return pairReturns(read(buyer, true), read(seller, false), role)
+	// Each answers is resolved to the named record's place in the other
+	// side's book here, while the record ids are at hand; none is kept.
+	resolve := func(from, to []rec) []StatusReturnSide {
+		place := make(map[string]int, len(to))
+		for _, t := range to {
+			place[t.id] = t.side.Index
+		}
+		out := make([]StatusReturnSide, len(from))
+		for i, f := range from {
+			out[i] = f.side
+			if f.answers == "" {
+				continue
+			}
+			if j, ok := place[f.answers]; ok {
+				out[i].Answers = &j
+			} else {
+				out[i].AnswersOther = true
+			}
+		}
+		return out
+	}
+	returns, receipts := read(buyer, true), read(seller, false)
+	return pairReturns(resolve(returns, receipts), resolve(receipts, returns), role)
 }
 
 // ReturnsAsOf is a status value's returns as of a reader's time (standard-
@@ -457,8 +491,8 @@ func ReturnsAsOf(returns []StatusReturn, role string, held func(StatusTime) bool
 
 // pairReturns pairs the buyer's returns and the seller's receipts, each in
 // its book's order (PROFILE "A return", standard-history §15.1). A record
-// pairs with the one its answers names by record id when that one is the
-// other side's return or receipt and carries no answers itself; when two
+// pairs with the one its answers names (by its place in the other side's
+// book) when that one carries no answers itself; when two
 // records name the same one, the first in their book's order pairs. A
 // record that answers is never claimed by a record naming it, so the pairs
 // do not depend on which book is read first. Records never pair by
@@ -477,11 +511,11 @@ func pairReturns(returns, receipts []StatusReturnSide, role string) []StatusRetu
 	}
 	pair := func(from, to []StatusReturnSide, fromP, toP []int) {
 		for i := range from {
-			if from[i].Answers == "" {
+			if from[i].Answers == nil {
 				continue
 			}
 			for j := range to {
-				if to[j].Record == from[i].Answers && to[j].Answers == "" && toP[j] < 0 {
+				if to[j].Index == *from[i].Answers && !to[j].answers() && toP[j] < 0 {
 					fromP[i], toP[j] = j, i
 					break
 				}

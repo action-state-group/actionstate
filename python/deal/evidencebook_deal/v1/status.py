@@ -594,21 +594,38 @@ def _returns_of(buyer: list[TimedRecord], seller: list[TimedRecord], role: str) 
     """A deal's returns (PROFILE "A return"; Go ``returnsOf``): the buyer's
     returns from the buyer's book and the seller's receipts from the seller's,
     each in book order, paired and ordered by ``_pair_returns`` for the holder
-    of ``role``. Each side carries its record id, the record id its
-    ``answers`` names (left out for none) and its index in its own book."""
-    def read(book: list[TimedRecord], buyers: bool) -> list[dict]:
+    of ``role``. Each side carries book-local places only, since a status
+    opening carries no record id: ``index``, its place in its own book;
+    ``answers``, the place in the other side's book of the return or receipt
+    its ``answers`` names; and ``answers_other``, set when it names a record
+    that is none of them."""
+    def read(book: list[TimedRecord], buyers: bool) -> list[tuple[dict, str, str]]:
         out = []
         for index, r in enumerate(book):
             act = r.record.body.get("act") if r.record.record_type == TYPE_PERFORM else None
             if act not in _RETURN_ACTS or _RETURN_ACTS[act][0] is not buyers:
                 continue
-            side = {"condition": _RETURN_ACTS[act][1], "time": r.time, "record": r.record_id, "index": index}
-            if r.record.body.get("answers"):
-                side["answers"] = r.record.body["answers"]
+            out.append(({"condition": _RETURN_ACTS[act][1], "time": r.time, "index": index}, r.record_id,
+                        r.record.body.get("answers") or ""))
+        return out
+
+    # Each answers is resolved to the named record's place in the other side's book here, while
+    # the record ids are at hand; none is kept.
+    def resolve(src: list[tuple[dict, str, str]], dst: list[tuple[dict, str, str]]) -> list[dict]:
+        place = {rid: side["index"] for side, rid, _ in dst}
+        out = []
+        for side, _, answers in src:
+            side = dict(side)
+            if answers:
+                if answers in place:
+                    side["answers"] = place[answers]
+                else:
+                    side["answers_other"] = True
             out.append(side)
         return out
 
-    return _pair_returns(read(buyer, True), read(seller, False), role)
+    returns, receipts = read(buyer, True), read(seller, False)
+    return _pair_returns(resolve(returns, receipts), resolve(receipts, returns), role)
 
 
 def returns_as_of(returns: list[dict], role: str, held: Callable[[Any], bool]) -> list[dict]:
@@ -627,8 +644,8 @@ def returns_as_of(returns: list[dict], role: str, held: Callable[[Any], bool]) -
 def _pair_returns(returns: list[dict], receipts: list[dict], role: str) -> list[dict]:
     """The buyer's returns and the seller's receipts, each in its book's order,
     paired (Go ``pairReturns``): a record pairs with the one its ``answers``
-    names by record id when that one is the other side's return or receipt
-    and carries no ``answers`` itself; when two records name the same one,
+    names (by its place in the other side's book) when that one carries no
+    ``answers`` itself; when two records name the same one,
     the first in their book's order pairs. A record that answers is never
     claimed by a record naming it, and records never pair by position. The
     results are in the holder's book's order: each result with a record of
@@ -639,10 +656,11 @@ def _pair_returns(returns: list[dict], receipts: list[dict], role: str) -> list[
 
     def pair(src: list[dict], dst: list[dict], src_p: list[int | None], dst_p: list[int | None]) -> None:
         for i, x in enumerate(src):
-            if not x.get("answers"):
+            if "answers" not in x:
                 continue
             for j, y in enumerate(dst):
-                if y["record"] == x["answers"] and not y.get("answers") and dst_p[j] is None:
+                if (y["index"] == x["answers"] and "answers" not in y and not y.get("answers_other")
+                        and dst_p[j] is None):
                     src_p[i], dst_p[j] = j, i
                     break
 

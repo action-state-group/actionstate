@@ -341,23 +341,23 @@ func TestStatusVectors(t *testing.T) {
 	// Each record by its label and its place among the return records of
 	// its book: buyer records are the own book's, seller records the
 	// counterpart's, after the base books' records.
-	side := func(cond string, tm StatusTime, name, answers string, index int) *StatusReturnSide {
-		named := ""
-		if answers != "" {
-			named = label(answers)
+	side := func(cond string, tm StatusTime, index int, answers ...int) *StatusReturnSide {
+		x := &StatusReturnSide{Condition: cond, Time: tm, Index: index}
+		if len(answers) == 1 {
+			x.Answers = &answers[0]
 		}
-		return &StatusReturnSide{Condition: cond, Time: tm, Record: label(name), Answers: named, Index: index}
+		return x
 	}
-	retA := side("unused", KnownTime("2026-11-15T09:00:00Z"), "buyer return A", "", ownBase+0)
-	retB := side("used", StampTime(8), "buyer return B", "", ownBase+1)
-	recB := side("used", KnownTime("2026-11-18T09:00:00Z"), "seller receipt of B", "buyer return B", otherBase+0)
-	recB2 := side("used", KnownTime("2026-11-18T10:00:00Z"), "seller second receipt of B", "buyer return B", otherBase+1)
-	recN := side("unused", NoTime, "seller receipt naming nothing", "", otherBase+2)
-	retC := side("unused", KnownTime("2026-11-20T09:00:00Z"), "buyer return C", "", ownBase+2)
-	recR1 := side("unused", KnownTime("2026-11-21T09:00:00Z"), "seller receipt R1 of C", "buyer return C", otherBase+3)
-	retD := side("unused", KnownTime("2026-11-22T09:00:00Z"), "buyer return D naming R1", "seller receipt R1 of C", ownBase+3)
-	recE := side("used", KnownTime("2026-11-23T09:00:00Z"), "seller receipt E", "", otherBase+4)
-	retF := side("used", KnownTime("2026-11-24T09:00:00Z"), "buyer return F naming E", "seller receipt E", ownBase+4)
+	retA := side("unused", KnownTime("2026-11-15T09:00:00Z"), ownBase+0)
+	retB := side("used", StampTime(8), ownBase+1)
+	recB := side("used", KnownTime("2026-11-18T09:00:00Z"), otherBase+0, ownBase+1)
+	recB2 := side("used", KnownTime("2026-11-18T10:00:00Z"), otherBase+1, ownBase+1)
+	recN := side("unused", NoTime, otherBase+2)
+	retC := side("unused", KnownTime("2026-11-20T09:00:00Z"), ownBase+2)
+	recR1 := side("unused", KnownTime("2026-11-21T09:00:00Z"), otherBase+3, ownBase+2)
+	retD := side("unused", KnownTime("2026-11-22T09:00:00Z"), ownBase+3, otherBase+3)
+	recE := side("used", KnownTime("2026-11-23T09:00:00Z"), otherBase+4)
+	retF := side("used", KnownTime("2026-11-24T09:00:00Z"), ownBase+4, otherBase+4)
 	// The holder is the buyer: its returns in its book's order, each with
 	// its partner, then the seller's receipts with none.
 	assert.Equal(t, []StatusReturn{
@@ -374,6 +374,17 @@ func TestStatusVectors(t *testing.T) {
 	// Read again with every record held, ReturnsAsOf gives the status
 	// value's returns for either holder.
 	all := func(StatusTime) bool { return true }
+	// No shared identifier (design §8.1): no return record's id is in either
+	// holder's status value.
+	for _, c := range cases[len(cases)-2:] {
+		raw, err := json.Marshal(c.Status)
+		require.NoError(t, err)
+		for _, rs := range [][]StatusRecord{kinded.Own, kinded.Counterpart} {
+			for _, r := range rs {
+				assert.NotContains(t, string(raw), r.RecordID)
+			}
+		}
+	}
 	assert.Equal(t, rk.Returns, ReturnsAsOf(rk.Returns, RoleBuyer, all))
 	assert.Equal(t, cases[len(cases)-1].Status.Returns, ReturnsAsOf(cases[len(cases)-1].Status.Returns, RoleSeller, all))
 
@@ -427,10 +438,11 @@ func TestStatusVectorsReplay(t *testing.T) {
 func TestReturnsAsOfPairsOnlyHeldRecords(t *testing.T) {
 	const at = "2026-11-20T00:00:00Z"
 	held := func(tm StatusTime) bool { return tm.Known == "" || tm.Known <= at }
-	retA := &StatusReturnSide{Condition: "used", Time: KnownTime("2026-11-10T00:00:00Z"), Record: "a", Index: 3}
-	recLate := &StatusReturnSide{Condition: "used", Time: KnownTime("2026-11-25T00:00:00Z"), Record: "r1", Answers: "a", Index: 4}
-	recUntimed := &StatusReturnSide{Condition: "unused", Time: NoTime, Record: "r2", Answers: "a", Index: 5}
-	retLate := &StatusReturnSide{Condition: "unused", Time: KnownTime("2026-11-26T00:00:00Z"), Record: "b", Index: 6}
+	a := 3
+	retA := &StatusReturnSide{Condition: "used", Time: KnownTime("2026-11-10T00:00:00Z"), Index: a}
+	recLate := &StatusReturnSide{Condition: "used", Time: KnownTime("2026-11-25T00:00:00Z"), Index: 4, Answers: &a}
+	recUntimed := &StatusReturnSide{Condition: "unused", Time: NoTime, Index: 5, Answers: &a}
+	retLate := &StatusReturnSide{Condition: "unused", Time: KnownTime("2026-11-26T00:00:00Z"), Index: 6}
 	returns := []StatusReturn{{Buyer: retA, Seller: recLate}, {Buyer: retLate}, {Seller: recUntimed}}
 
 	assert.Equal(t, []StatusReturn{{Buyer: retA, Seller: recUntimed}}, ReturnsAsOf(returns, RoleBuyer, held))

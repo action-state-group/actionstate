@@ -286,10 +286,10 @@ def test_returns_as_of_pairs_only_held_records():
     def held(t):
         return not isinstance(t, str) or t <= at
 
-    a = {"condition": "used", "time": "2026-11-10T00:00:00Z", "record": "a", "index": 3}
-    r1 = {"condition": "used", "time": "2026-11-25T00:00:00Z", "record": "r1", "answers": "a", "index": 4}
-    r2 = {"condition": "unused", "time": None, "record": "r2", "answers": "a", "index": 5}
-    b = {"condition": "unused", "time": "2026-11-26T00:00:00Z", "record": "b", "index": 6}
+    a = {"condition": "used", "time": "2026-11-10T00:00:00Z", "index": 3}
+    r1 = {"condition": "used", "time": "2026-11-25T00:00:00Z", "index": 4, "answers": 3}
+    r2 = {"condition": "unused", "time": None, "index": 5, "answers": 3}
+    b = {"condition": "unused", "time": "2026-11-26T00:00:00Z", "index": 6}
     returns = [{"buyer": a, "seller": r1}, {"buyer": b}, {"seller": r2}]
     want = [{"buyer": a, "seller": r2}]
     assert v1.returns_as_of(returns, "buyer", held) == want

@@ -342,16 +342,27 @@ pub struct StatusReturn {
 }
 
 /// One side's record of a return: its condition and time, and what pairing
-/// reads: its record id, the record id its `answers` names (empty for none)
-/// and its index in its own book (Go `StatusReturnSide`).
+/// reads, in book-local places only (a status opening carries no record id):
+/// `index`, its place in its own book; `answers`, the place in the other
+/// side's book of the return or receipt its `answers` names; and
+/// `answers_other`, set when it names a record that is none of them (Go
+/// `StatusReturnSide`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StatusReturnSide {
     pub condition: String,
     pub time: StatusTime,
-    pub record: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub answers: String,
     pub index: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answers: Option<usize>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub answers_other: bool,
+}
+
+impl StatusReturnSide {
+    /// Whether the record names another in its `answers`.
+    fn answers_any(&self) -> bool {
+        self.answers.is_some() || self.answers_other
+    }
 }
 
 fn status_err(m: &str) -> Error {
@@ -703,9 +714,14 @@ pub(crate) fn effective_ruling<'a>(
 
 /// A deal's returns (Go `returnsOf`): the buyer's returns from the buyer's
 /// book and the seller's receipts from the seller's, each in book order,
-/// paired and ordered by [`pair_returns`] for the holder of `role`.
+/// paired and ordered by `pair_returns` for the holder of `role`.
 fn returns_of(buyer: &[StatusRecord], seller: &[StatusRecord], role: &str) -> Vec<StatusReturn> {
-    fn read(book: &[StatusRecord], buyers: bool) -> Vec<StatusReturnSide> {
+    struct Rec {
+        side: StatusReturnSide,
+        id: String,
+        answers: String,
+    }
+    fn read(book: &[StatusRecord], buyers: bool) -> Vec<Rec> {
         let mut out = Vec::new();
         for (index, r) in book.iter().enumerate() {
             let Body::Perform(p) = &r.record.body else {
@@ -717,22 +733,49 @@ fn returns_of(buyer: &[StatusRecord], seller: &[StatusRecord], role: &str) -> Ve
             if is_buyers != buyers {
                 continue;
             }
-            out.push(StatusReturnSide {
-                condition: condition.to_string(),
-                time: r.time.clone(),
-                record: r.record_id.clone(),
+            out.push(Rec {
+                side: StatusReturnSide {
+                    condition: condition.to_string(),
+                    time: r.time.clone(),
+                    index,
+                    ..Default::default()
+                },
+                id: r.record_id.clone(),
                 answers: p.answers.clone(),
-                index,
             });
         }
         out
     }
-    pair_returns(&read(buyer, true), &read(seller, false), role)
+    // Each `answers` is resolved to the named record's place in the other
+    // side's book here, while the record ids are at hand; none is kept.
+    fn resolve(from: &[Rec], to: &[Rec]) -> Vec<StatusReturnSide> {
+        let place: BTreeMap<&str, usize> =
+            to.iter().map(|t| (t.id.as_str(), t.side.index)).collect();
+        from.iter()
+            .map(|f| {
+                let mut side = f.side.clone();
+                if !f.answers.is_empty() {
+                    match place.get(f.answers.as_str()) {
+                        Some(&j) => side.answers = Some(j),
+                        None => side.answers_other = true,
+                    }
+                }
+                side
+            })
+            .collect()
+    }
+    let returns = read(buyer, true);
+    let receipts = read(seller, false);
+    pair_returns(
+        &resolve(&returns, &receipts),
+        &resolve(&receipts, &returns),
+        role,
+    )
 }
 
 /// A status value's returns as of a reader's time (Go `ReturnsAsOf`,
 /// standard-history §15.2): the records `held` says exist, paired again by
-/// [`pair_returns`], so a record that does not yet exist is in no pair and a
+/// the status value's pairing (`pair_returns`), so a record that does not yet exist is in no pair and a
 /// record it kept from pairing pairs in its place. `role` is the status
 /// value's (the holder's) role.
 pub fn returns_as_of(
@@ -757,8 +800,8 @@ pub fn returns_as_of(
 
 /// The buyer's returns and the seller's receipts, each in its book's order,
 /// paired (Go `pairReturns`): a record pairs with the one its `answers`
-/// names by record id when that one is the other side's return or receipt
-/// and carries no `answers` itself; when two records name the same one, the
+/// names (by its place in the other side's book) when that one carries no
+/// `answers` itself; when two records name the same one, the
 /// first in their book's order pairs. A record that answers is never claimed
 /// by a record naming it, and records never pair by position. The results
 /// are in the holder's book's order: each result with a record of the
@@ -776,12 +819,12 @@ fn pair_returns(
         to_p: &mut [Option<usize>],
     ) {
         for (i, f) in from.iter().enumerate() {
-            if f.answers.is_empty() {
+            let Some(target) = f.answers else {
                 continue;
-            }
-            if let Some(j) = (0..to.len()).find(|&j| {
-                to[j].record == f.answers && to[j].answers.is_empty() && to_p[j].is_none()
-            }) {
+            };
+            if let Some(j) = (0..to.len())
+                .find(|&j| to[j].index == target && !to[j].answers_any() && to_p[j].is_none())
+            {
                 from_p[i] = Some(j);
                 to_p[j] = Some(i);
             }
@@ -1086,16 +1129,15 @@ mod returns_tests {
     fn side(
         cond: &str,
         time: StatusTime,
-        record: &str,
-        answers: &str,
         index: usize,
+        answers: Option<usize>,
     ) -> StatusReturnSide {
         StatusReturnSide {
             condition: cond.into(),
             time,
-            record: record.into(),
-            answers: answers.into(),
             index,
+            answers,
+            answers_other: false,
         }
     }
 
@@ -1112,24 +1154,21 @@ mod returns_tests {
         let ret_a = side(
             "used",
             StatusTime::Known("2026-11-10T00:00:00Z".into()),
-            "a",
-            "",
             3,
+            None,
         );
         let rec_late = side(
             "used",
             StatusTime::Known("2026-11-25T00:00:00Z".into()),
-            "r1",
-            "a",
             4,
+            Some(3),
         );
-        let rec_untimed = side("unused", StatusTime::None, "r2", "a", 5);
+        let rec_untimed = side("unused", StatusTime::None, 5, Some(3));
         let ret_late = side(
             "unused",
             StatusTime::Known("2026-11-26T00:00:00Z".into()),
-            "b",
-            "",
             6,
+            None,
         );
         let returns = vec![
             StatusReturn {
