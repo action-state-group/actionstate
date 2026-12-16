@@ -1745,9 +1745,7 @@ _B_SELLERS = tuple(SELLERS) if SCENARIO == "b" else ()
 #: Each seller's negotiation in this window: its thread id and the seller offer that stands now.
 _b_offers: dict[str, tuple[str, "buyer_b.Answer"]] = {}
 #: What a counter may ask for, in the words a person reads.
-_B_TERM_WORDS = {"price_msat": "price (msat)", "delivery_days": "delivery (days)", "warranty_days": "warranty (days)",
-                 "battery_min_pct": "battery at least (%)", "return_days": "returns (days)",
-                 "restocking_fee_pct": "restocking fee (%)"}
+_B_TERM_WORDS = seller_b.TERM_WORDS
 
 
 def _b_terms(terms: dict) -> str:

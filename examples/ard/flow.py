@@ -533,7 +533,8 @@ class SellerAgent:
         rows = {pt.PAID: "met", **({} if not_met else {pt.DELIVERED: "met"})}
         st = self._step(deal_id, "statement-sent", lambda: p.statement(deal_id, rows))
         wire.hand_to_buyer(self.home, self.name, to, deal_id, "statement", st)
-        self.say(delivered_line(shipped, not_met, deal_id), once=f"{deal_id}.delivered")
+        self.say(f"I shipped {shipped} on deal {deal_id[5:13]}." if narrated() else delivered_line(shipped, not_met, deal_id),
+                 once=f"{deal_id}.delivered")
         self._mark(deal_id, "paid")
 
     def _held_statement(self, deal_id: str, to: str) -> None:
@@ -567,6 +568,19 @@ class SellerAgent:
                     self.event(dispute_line(deal_id))
                     self._mark(deal_id, "dispute", sealing)
 
+    def _ruling_narrated(self, short: str) -> str:
+        """Under ``ARD_NARRATE=1``, the ruling's first-person line, only for a ruling that rests on this seller's own
+        signed statement that the warranty was not met (Sherlock2, Buzz 45cda9fa); ``""`` for any other."""
+        if not narrated():
+            return ""
+        for deal_id, f in wire.pending(self.home, adj.ADJUDICATOR, "ruling"):
+            if deal_id[5:13] != short:
+                continue
+            r = json.loads(f.read_text())
+            if r.get("row") == "warranty_battery" and r.get("value") == "not_met" and r.get("decided_by"):
+                return "The adjudicator ruled against me on my own signed statement that the warranty was not met."
+        return ""
+
     def _requests(self) -> None:
         def say(line: str) -> None:  # the books going to the adjudicator is an event (#336)
             if line.startswith("the adjudicator asked for your books"):
@@ -578,7 +592,8 @@ class SellerAgent:
     def _rulings(self) -> None:
         def say(line: str) -> None:  # the ruling entered is the event; its book and stamp lines are activity only
             if line.startswith("the adjudicator's ruling on deal"):  # one entry per deal, whatever its stamp says then
-                self.event(line, once=line.split(" entered", 1)[0])
+                once = line.split(" entered", 1)[0]
+                self.event(self._ruling_narrated(once.rsplit(" ", 1)[-1]) or line, once=once)
             else:
                 self.say(line, once=line if " deal " in line else "")
         enter_rulings(self.home, self.party, "seller", self.buyer_of, say)
@@ -644,6 +659,11 @@ def deals_made(p: pt.Party) -> int:
     ``handled`` agree mark, as :meth:`SellerAgent.earlier` reads them), never the sample history ``demo.py seed`` made."""
     handled = p.dir / "handled"
     return len(list(handled.glob("*.agree"))) if handled.is_dir() else 0
+
+
+def narrated() -> bool:
+    """Scenario B's first-person seller lines (``ARD_NARRATE=1``, evidencebook#1818); scenario A never narrates."""
+    return SCENARIO == "b" and os.environ.get("ARD_NARRATE") == "1"
 
 
 def paid_line(ref: dict, deal_id: str) -> str:

@@ -215,3 +215,42 @@ def test_a_signed_pair_is_written_back_byte_for_byte():
     # as Go's encoding/json writes it: compact, <, > and & and U+2028 escaped, other non-ASCII as itself
     go = r'{"record":{"payload":{"said":"a \u0026 b \u003cc\u003e \u2028 café"},"n":[1,2]}}'
     assert wire.signed_bytes(json.loads(go)) == go.encode()
+
+
+def test_with_narration_each_seller_event_is_one_first_person_line(world, monkeypatch):
+    # ARD_NARRATE=1, in Sherlock2's words (#1920, Buzz 45cda9fa); unset, the plain lines (the tests above)
+    monkeypatch.setattr(sb, "NARRATE", True)
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    summit = sellers["summit"].p
+    thread, opening = bb.ask_offer(home, becket, "summit", summit.key_id, "dock-usb4", 1500, seconds=30)
+    bb.counter(home, becket, "summit", summit.key_id, thread, opening, {"delivery_days": 1}, "c" * 64, seconds=30)
+    lines = sellers["summit"].lines
+    assert lines[:2] == ["becket found my listing and asked for my offer.",
+                         "I read becket's History card: deals 0, bought 0, disputes lost 0."]
+    assert lines[2].startswith("I offered becket price (msat) 1,500;")
+    assert lines[3] == ("becket asked for delivery (days) 1. I declined because delivery (days) is beyond what the terms "
+                        "file allows; my offer stands.")
+    sparrow = sellers["sparrow"]
+    thread, opening = bb.ask_offer(home, becket, "sparrow", sparrow.p.key_id, "laptop-x1-used", 8490, seconds=30)
+    counter_id, _ = bb.counter(home, becket, "sparrow", sparrow.p.key_id, thread, opening, {"warranty_days": 60},
+                               "c" * 64, seconds=30)
+    sparrow.owner_answer(counter_id, False)
+    assert sparrow.lines[-2:] == ["becket asked for warranty (days) 60. I asked my owner.",
+                                  "My owner didn't say yes, so I signed a decline; my offer stands."]
+
+
+def test_the_ruling_is_narrated_only_when_it_rests_on_the_sellers_own_statement(tmp_path, monkeypatch):
+    monkeypatch.setattr(flow, "SCENARIO", "b")
+    monkeypatch.setenv("ARD_NARRATE", "1")
+    agent = flow.SellerAgent.__new__(flow.SellerAgent)
+    agent.home = tmp_path
+    rec = {"row": "warranty_battery", "value": "not_met", "against": "seller", "decided_by": "r" * 64}
+    wire.send_json(tmp_path, adj.ADJUDICATOR, "deal-0123456789abcdef", "ruling", rec)
+    assert agent._ruling_narrated("01234567") == ("The adjudicator ruled against me on my own signed statement that the "
+                                                  "warranty was not met.")
+    wire.send_json(tmp_path, adj.ADJUDICATOR, "deal-0123456789abcdef", "ruling", {**rec, "decided_by": ""})
+    assert agent._ruling_narrated("01234567") == ""  # a person's ruling: the plain line
+    monkeypatch.setenv("ARD_NARRATE", "0")
+    wire.send_json(tmp_path, adj.ADJUDICATOR, "deal-0123456789abcdef", "ruling", rec)
+    assert agent._ruling_narrated("01234567") == ""
