@@ -286,7 +286,7 @@ func (s *dealSession) dealEntry3(ctx context.Context, bookID string, v xdealv1.S
 		Happened: happened3(v), Disputes: disputes,
 	}
 	if six {
-		returns := returns6(v.Returns, at, stamps)
+		returns := returns6(v.Returns, v.Role, at, stamps)
 		deal.Returns = &returns
 	}
 	if a, ok := bandAmount(v.ValueBand); ok {
@@ -547,17 +547,18 @@ func returnTimes(v xdealv1.StatusValue) []xdealv1.StatusTime {
 	return out
 }
 
-// returns6 is a deal's /6 return results as of at (SH §15.2): of each return,
-// the records that exist as of at (§11.1 "One card, one time": a record whose
-// time is after at does not yet exist, one with no time exists). A pair whose
-// later record is after at is the earlier side's alone; a return none of
-// whose records exist is no result. The results keep the status value's
-// order, the buyer's returns in its book's order and then the seller's
-// receipts with no partner; the card counts them, so their order changes no
-// count.
-func returns6(returns []xdealv1.StatusReturn, at string, stamps map[uint64]string) []standardhistory.Return {
+// returns6 is a deal's /6 return results as of at (SH §15.2), for the holder
+// of role: xdealv1.ReturnsAsOf pairs the records that exist as of at (§11.1
+// "One card, one time": a record whose time is after at does not yet exist,
+// one with no time exists), so a record a later one kept from pairing pairs
+// in its place, and orders the results by the holder's book: those with a
+// record of the holder's side at that record's place, then the other side's
+// lone records in that side's book's order. Each result is at its earliest
+// record's time, and a pair whose sides state different conditions differs.
+func returns6(returns []xdealv1.StatusReturn, role, at string, stamps map[uint64]string) []standardhistory.Return {
+	held := func(t xdealv1.StatusTime) bool { return heldAt(resolvedTime(t, stamps), at) }
 	out := []standardhistory.Return{}
-	for _, r := range returns {
+	for _, r := range xdealv1.ReturnsAsOf(returns, role, held) {
 		var by, conditions []string
 		var earliest *string
 		for _, s := range []struct {
@@ -567,18 +568,11 @@ func returns6(returns []xdealv1.StatusReturn, at string, stamps map[uint64]strin
 			if s.side == nil {
 				continue
 			}
-			t := resolvedTime(s.side.Time, stamps)
-			if !heldAt(t, at) {
-				continue
-			}
 			by = append(by, s.name)
 			conditions = append(conditions, s.side.Condition)
-			if t != nil && (earliest == nil || *t < *earliest) {
+			if t := resolvedTime(s.side.Time, stamps); t != nil && (earliest == nil || *t < *earliest) {
 				earliest = t
 			}
-		}
-		if len(by) == 0 {
-			continue
 		}
 		res := standardhistory.Return{At: earliest, RecordedBy: by[0], Condition: conditions[0]}
 		if len(by) == 2 {

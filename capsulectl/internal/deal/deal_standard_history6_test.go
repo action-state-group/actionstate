@@ -105,23 +105,39 @@ func sp(s string) *string { return &s }
 func TestReturns6AsOf(t *testing.T) {
 	at := "2026-11-05T00:00:00Z"
 	stamps := map[uint64]string{7: "2026-11-04T00:00:00Z"}
-	side := func(cond string, t xdealv1.StatusTime) *xdealv1.StatusReturnSide {
-		return &xdealv1.StatusReturnSide{Condition: cond, Time: t}
+	side := func(cond string, tm xdealv1.StatusTime, index int, answers ...int) *xdealv1.StatusReturnSide {
+		s := &xdealv1.StatusReturnSide{Condition: cond, Time: tm, Index: index}
+		if len(answers) == 1 {
+			s.Answers = &answers[0]
+		}
+		return s
 	}
-	got := returns6([]xdealv1.StatusReturn{
-		{Buyer: side("used", xdealv1.KnownTime("2026-11-02T00:00:00Z")), Seller: side("used", xdealv1.StampTime(7))},
-		{Buyer: side("unused", xdealv1.KnownTime("2026-11-03T00:00:00Z")), Seller: side("used", xdealv1.KnownTime("2026-11-01T00:00:00Z"))},
-		{Buyer: side("used", xdealv1.KnownTime("2026-11-03T00:00:00Z")), Seller: side("used", xdealv1.KnownTime("2026-11-09T00:00:00Z"))},
-		{Seller: side("unused", xdealv1.KnownTime("2026-11-09T00:00:00Z"))},
-		{Seller: side("unused", xdealv1.StampTime(8))},
-	}, at, stamps)
-	assert.Equal(t, []standardhistory.Return{
-		{At: sp("2026-11-02T00:00:00Z"), RecordedBy: "both", Condition: "used"},
-		{At: sp("2026-11-01T00:00:00Z"), RecordedBy: "both", Condition: "differs"},
-		{At: sp("2026-11-03T00:00:00Z"), RecordedBy: "buyer", Condition: "used"},
-		{At: nil, RecordedBy: "seller", Condition: "unused"},
-	}, got)
-	assert.Equal(t, []standardhistory.Return{}, returns6(nil, at, stamps))
+	known := xdealv1.KnownTime
+	// The buyer's book: returns A to D. The seller's: receipts naming A, B, C
+	// (after at) and D (after at), then D again with no time, and two lone
+	// receipts, one after at and one whose stamp is not resolved.
+	a, b := side("used", known("2026-11-02T00:00:00Z"), 0), side("unused", known("2026-11-03T00:00:00Z"), 1)
+	c, d := side("used", known("2026-11-03T00:00:00Z"), 2), side("used", known("2026-11-04T00:00:00Z"), 3)
+	rA, rB := side("used", xdealv1.StampTime(7), 0, 0), side("used", known("2026-11-01T00:00:00Z"), 1, 1)
+	rC, rD := side("used", known("2026-11-09T00:00:00Z"), 2, 2), side("used", known("2026-11-09T00:00:00Z"), 3, 3)
+	rLate, rUnresolved := side("unused", known("2026-11-09T00:00:00Z"), 4), side("unused", xdealv1.StampTime(8), 5)
+	rD2 := side("unused", xdealv1.NoTime, 6, 3)
+	value := []xdealv1.StatusReturn{
+		{Buyer: a, Seller: rA}, {Buyer: b, Seller: rB}, {Buyer: c, Seller: rC}, {Buyer: d, Seller: rD},
+		{Seller: rLate}, {Seller: rUnresolved}, {Seller: rD2},
+	}
+	pairA := standardhistory.Return{At: sp("2026-11-02T00:00:00Z"), RecordedBy: "both", Condition: "used"}
+	pairB := standardhistory.Return{At: sp("2026-11-01T00:00:00Z"), RecordedBy: "both", Condition: "differs"}
+	aloneC := standardhistory.Return{At: sp("2026-11-03T00:00:00Z"), RecordedBy: "buyer", Condition: "used"}
+	// D's receipt after at does not yet exist, so D pairs with the untimed one.
+	pairD := standardhistory.Return{At: sp("2026-11-04T00:00:00Z"), RecordedBy: "both", Condition: "differs"}
+	unresolved := standardhistory.Return{At: nil, RecordedBy: "seller", Condition: "unused"}
+
+	assert.Equal(t, []standardhistory.Return{pairA, pairB, aloneC, pairD, unresolved},
+		returns6(value, xdealv1.RoleBuyer, at, stamps), "the buyer's book's order, then the seller's lone receipts")
+	assert.Equal(t, []standardhistory.Return{pairA, pairB, unresolved, pairD, aloneC},
+		returns6(value, xdealv1.RoleSeller, at, stamps), "the seller's book's order, then the buyer's lone returns")
+	assert.Equal(t, []standardhistory.Return{}, returns6(nil, xdealv1.RoleBuyer, at, stamps))
 }
 
 func TestRowKind6(t *testing.T) {
