@@ -1471,7 +1471,8 @@ _PAY = ("Step 6: pay the picked seller on the {rail}. ard_pick already does this
 @_tool("maya", description=_PAY.format(rail="real Lightning rail: THIS MOVES REAL MONEY" if _real() else "SIMULATED rail: no money moves"))
 def ard_pay(seller: str = "") -> None:
     if not seller.strip():  # a call with no seller reads as a plain line, not the framework's error (#1136)
-        raise RuntimeError(f"Say which seller to pay, {' or '.join(v['label'] for v in SELLERS.values())}. Nothing was paid.")
+        names = " or ".join(v["label"] for v in SELLERS.values()) if SCENARIO == "b" else "Alder or Kestrel"  # A unchanged
+        raise RuntimeError(f"Say which seller to pay, {names}. Nothing was paid.")
     s = session()
     key = _seller_key(seller)
     if SCENARIO == "b":  # the deal was agreed before the payment (ard_accept, ard_counter): pay that one

@@ -324,3 +324,10 @@ def test_the_owner_answering_a_counter_already_closed_is_told_the_deal_stands_on
     out = ds.ard_seller_watch()
     assert (f"{ds.label(ds.BUYER)} had already accepted your earlier offer, so this counter is closed and nothing was sent. "
             "The deal stands on that offer's terms.") in out
+
+
+def test_a_payment_naming_no_seller_names_scenario_bs_sellers(monkeypatch):
+    # Sherlock2's line for B (#1920); scenario A keeps "Alder or Kestrel" (test_pick.py)
+    monkeypatch.setattr(ds, "SCENARIO", "b")
+    monkeypatch.setattr(ds, "SELLERS", {"tallbrook": {"label": "Tallbrook"}, "sparrow": {"label": "Sparrow Refurb"}})
+    assert "Say which seller to pay, Tallbrook or Sparrow Refurb. Nothing was paid." in ds.ard_pay("")
