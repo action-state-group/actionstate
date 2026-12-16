@@ -66,7 +66,7 @@ def test_a_whole_log_file_says_what_it_shows_and_where_to_check_it():
     _, page = check_and_render(bundle("whole-log"), source="b.json")
     assert html.escape(NOT_WITNESSED) in page  # no witness directory, so no receipt is checked
     assert "The request and response text" in page
-    assert "capsule-emit verify --bundle b.json" in page
+    assert "capsule-evidence verify --bundle b.json" in page
 
 
 def test_an_unanchored_file_is_incomplete_and_names_no_log():
@@ -161,7 +161,7 @@ def test_a_withheld_payload_is_said_to_be_withheld_and_never_shown():
 
 def test_a_failed_disclosure_claim_is_drawn_as_a_failure():
     """Render only: a result whose disclosure claim failed, in the shape
-    capsule-emit reports a claim. The page reads the verifier's statuses and
+    capsule-evidence reports a claim. The page reads the verifier's statuses and
     has no disclosure logic of its own."""
     b = bundle("whole-log")
     cid = b["records"][0]["capsule_id"]
@@ -204,7 +204,7 @@ def test_a_hostile_file_name_is_text():
 
 @pytest.mark.parametrize("case", sorted(p.name for p in GOLDENS.iterdir() if p.is_dir()))
 def test_the_banner_never_claims_more_than_the_verdict(case):
-    """agent-action-capsule#196: the banner and ``capsule-emit verify --bundle``
+    """agent-action-capsule#196: the banner and ``capsule-evidence verify --bundle``
     agree, because the banner is that verdict: pass only on VALID, and only
     when a witness receipt was checked (evidencebook#209)."""
     check, page = check_and_render(bundle(case))

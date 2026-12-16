@@ -2,8 +2,8 @@
 """One readable page from an evidence file (``evidence-bundle/v2``).
 
 The page half of capsule-emit's ``evidence_report``, moved here; the checking
-stays in capsule-emit. The page is rendered from the file and from the result
-of capsule-emit's own verifier,
+stays in capsule-evidence. The page is rendered from the file and from the result
+of capsule-evidence's own verifier,
 :func:`capsule_evidence.evidence_file.check_evidence_file`. Nothing here checks a
 record, a signature, a checkpoint, a proof or a witness receipt: every status
 on the page is one the verifier reported, read unchanged.
@@ -50,7 +50,7 @@ if TYPE_CHECKING:
 __all__ = ["BundleMismatch", "bind_result", "check_and_render", "main", "render_report_html"]
 
 #: Where a reader re-runs the check without this package: the donated verifier.
-RERUN_COMMAND = "capsule-emit verify --bundle"
+RERUN_COMMAND = "capsule-evidence verify --bundle"
 
 _MARK = {"pass": "✓", "withheld": "–", "fail": "✗", "none": "–"}
 _WORD = {"pass": "Checks", "withheld": "Not shown", "fail": "Fails", "none": "Covers nothing"}
@@ -109,7 +109,7 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertic
 th{color:var(--muted);font-weight:600}
 """
 
-# The verifier's verdicts and this CLI's exit codes, as capsule-emit's.
+# The verifier's verdicts and this CLI's exit codes, as capsule-evidence's.
 _VERDICT_EXIT = {"VALID": 0, "INVALID": 1, "INCOMPLETE": 2}
 
 
@@ -135,7 +135,7 @@ def bind_result(bundle: Any, check: EvidenceFileCheck) -> None:
     The digest is the bundle digest the verifier reports (it leaves out
     ``countersignatures``, so a result's countersignature count is not bound).
     A result that says the file is not an evidence bundle is accepted only in
-    the shape capsule-emit gives one: no digest and no records, so nothing of
+    the shape capsule-evidence gives one: no digest and no records, so nothing of
     another file's can be drawn under it."""
     if not check.kind_ok:
         if check.bundle_digest is not None or check.records:
@@ -375,7 +375,7 @@ def _witness_fact(check: EvidenceFileCheck, witness_directory: Any = None) -> st
 def render_report_html(
     bundle: Any, check: EvidenceFileCheck, *, source: str = "", witness_directory: Any = None
 ) -> str:
-    """The report page for ``bundle`` given capsule-emit's ``check`` of it.
+    """The report page for ``bundle`` given capsule-evidence's ``check`` of it.
     ``witness_directory``, the parsed ``witnesses.json`` the check was given,
     only names each receipt's witness; nothing is checked against it here.
 
@@ -486,13 +486,13 @@ evidence-bundle/v2 verifier. Anyone can check it; no account is needed.</p>
 def check_and_render(
     bundle: Any, *, require_signature: bool = False, witness_directory: Any = None, source: str = ""
 ) -> tuple[EvidenceFileCheck, str]:
-    """Run capsule-emit's verifier on ``bundle`` and render its result.
+    """Run capsule-evidence's verifier on ``bundle`` and render its result.
 
-    The check is capsule-emit's :func:`check_evidence_file`, called as is;
+    The check is capsule-evidence's :func:`check_evidence_file`, called as is;
     this function only passes its arguments through and renders what it
     returns. The result is computed here from this same object, so it is
     bound to it by construction: a file the verifier gives no digest (one
-    holding a float, say) still renders as capsule-emit renders it."""
+    holding a float, say) still renders as capsule-evidence renders it."""
     from capsule_evidence.evidence_file import check_evidence_file
 
     check = check_evidence_file(bundle, require_signature=require_signature, witness_directory=witness_directory)
@@ -503,14 +503,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m capsule_viewer.evidence_report",
         description="Render one readable HTML page from an evidence file (evidence-bundle/v2), offline. "
-        "The file is checked by capsule-emit's verifier; this only draws the page.",
+        "The file is checked by capsule-evidence's verifier; this only draws the page.",
     )
     parser.add_argument("bundle_path", metavar="FILE.json", help="the evidence file")
     parser.add_argument(
         "--witness-directory",
         metavar="WITNESSES.json",
         default=None,
-        help="the witnesses (and keys) whose receipts capsule-emit checks (default: none, so no receipt is checked)",
+        help="the witnesses (and keys) whose receipts capsule-evidence checks (default: none, so no receipt is checked)",
     )
     parser.add_argument("-o", "--out", metavar="OUTPUT.html", default=None, help="write the page here (default: stdout)")
     parser.add_argument(

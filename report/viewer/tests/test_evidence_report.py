@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The evidence report page: capsule-emit's verifier checks, this renders.
+"""The evidence report page: capsule-evidence's verifier checks, this renders.
 
 Every bundle here is produced by the donated libraries (capsule-emit,
-checkpointed-local-log) and every result by capsule-emit's
+checkpointed-local-log) and every result by capsule-evidence's
 ``check_evidence_file``. These tests hold the page to three things: it shows
 the verifier's statuses and not its own (a result altered after the check
 renders as altered); it never renders one bundle's result over another
@@ -77,7 +77,7 @@ def test_an_exported_bundle_renders_exactly_what_the_verifier_reported(exported)
     for c in check.checks:
         assert f'<li class="{c.status}">' in page and html.escape(c.plain) in page
     assert "example-org/node-1" in page
-    assert "capsule-emit verify --bundle bundle.json" in page
+    assert "capsule-evidence verify --bundle bundle.json" in page
 
 
 def test_a_tampered_record_renders_as_the_verifier_failed_it(exported):
@@ -216,7 +216,7 @@ def test_the_page_is_offline_and_escapes_what_it_shows(exported):
 def test_the_cli_writes_the_page_and_exits_with_the_verifiers_verdict(exported, tmp_path, capsys):
     path, _ = exported
     out = tmp_path / "report.html"
-    assert main([str(path), "-o", str(out)]) == 0  # VALID, as capsule-emit exits
+    assert main([str(path), "-o", str(out)]) == 0  # VALID, as capsule-evidence exits
     assert "report: VALID" in capsys.readouterr().out
     assert _verdict_class(out.read_text(encoding="utf-8")) == "withheld"  # the page's reading, not the exit code
     tampered = tmp_path / "tampered.json"
@@ -231,4 +231,16 @@ def test_this_module_runs_no_check_of_its_own():
     text = open(source, encoding="utf-8").read()
     for name in ("verify_bundle", "verify_capsule_signature", "checkpoint_from_cose", "inclusion_proof", "hashlib"):
         assert name not in text, name
-    assert evidence_report.RERUN_COMMAND == "capsule-emit verify --bundle"
+    assert evidence_report.RERUN_COMMAND == "capsule-evidence verify --bundle"
+
+
+def test_the_help_names_capsule_evidence(capsys):
+    """The command-line help of both pages names the tool that checks the file."""
+    from capsule_viewer.ledger.__main__ import main as ledger_main
+
+    for entry in (main, ledger_main):
+        with pytest.raises(SystemExit):
+            entry(["--help"])
+        text = " ".join(capsys.readouterr().out.split())
+        assert "capsule-evidence's verifier" in text
+        assert "capsule-emit" not in text

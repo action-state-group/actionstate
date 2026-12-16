@@ -4,10 +4,10 @@
 contract.
 
 The page is drawn over an evidence file (``evidence-bundle/v2``) of the
-ledger that its producer made, for example with ``capsule-emit bundle LEDGER
---all``, or any ``evidence-bundle/v2``, such as one ``capsulectl bundle
+ledger that its producer made, for example with ``capsule-evidence bundle LEDGER
+--all -o FILE``, or any ``evidence-bundle/v2``, such as one ``capsulectl bundle
 --profile NAME --root CAPSULE_ID --out bundle.json`` writes from a CLL entry
-log plus artifact store; the viewer never builds one and holds no key. capsule-emit's
+log plus artifact store; the viewer never builds one and holds no key. capsule-evidence's
 verifier, ``check_evidence_file``, checks that file; its result becomes the
 page's verification (:func:`verification_of`) and the context the module
 reads, after :func:`~capsule_viewer.evidence_report.bind_result` has shown the
@@ -42,13 +42,13 @@ from .module import MANIFEST, LedgerModule
 if TYPE_CHECKING:
     from capsule_evidence.evidence_file import EvidenceFileCheck
 
-VERIFIER = "capsule-emit check_evidence_file"
+VERIFIER = "capsule-evidence verify --bundle"
 _VERDICT = {"VALID": "verified", "INCOMPLETE": "incomplete", "INVALID": "failed"}
 _STATUS = {"pass": "verified", "withheld": "not_checked", "fail": "failed"}
 
 
 def verification_of(check: EvidenceFileCheck) -> VerificationResult:
-    """capsule-emit's result, read unchanged: its verdict as the outcome; each
+    """capsule-evidence's result, read unchanged: its verdict as the outcome; each
     of its checks and its witness-receipt check in their own plain words with
     their findings; what the file carries that nothing checked
     (countersignatures, extension blocks, cited records not in the file); and
@@ -64,7 +64,7 @@ def verification_of(check: EvidenceFileCheck) -> VerificationResult:
     if check.missing:
         checks.append(Check(f"{len(check.missing)} cited record(s) not in the file", "not_checked", ", ".join(check.missing)))
     # A record's position is the file's claim until the verifier proved
-    # membership; capsule-emit reports it either way.
+    # membership; capsule-evidence reports it either way.
     proven = any(c.name == "per_record_membership" and c.status == "pass" for c in check.checks)
     for r in check.records:
         if not r.identity_ok or r.signature == "invalid":
@@ -81,19 +81,19 @@ def verification_of(check: EvidenceFileCheck) -> VerificationResult:
 
 
 def context_from_check(bundle: Any, check: EvidenceFileCheck) -> VerifiedBundleContext:
-    """The context for *bundle* from capsule-emit's *check* of it. Raises
+    """The context for *bundle* from capsule-evidence's *check* of it. Raises
     :class:`~capsule_viewer.evidence_report.BundleMismatch` when the result is
     not for this bundle."""
     bind_result(bundle, check)
     if not isinstance(bundle, dict):
         raise TypeError("bundle must be a JSON object")
-    # capsule-emit reports no per-member disclosure results, so every member
+    # capsule-evidence reports no per-member disclosure results, so every member
     # is withheld here; the Ledger module shows no payload.
     return build_context(bundle, verification_of(check), {})
 
 
 def ledger_page(bundle: Any, check: EvidenceFileCheck, *, source: str = "", depth: str = "L1") -> str:
-    """The page for *bundle* given capsule-emit's *check* of it. *source* names
+    """The page for *bundle* given capsule-evidence's *check* of it. *source* names
     the ledger on the page; *depth* is the opening level (contract section 9):
     at L0 the rows are closed, at L1 and L2 open. The verifier's checks are the
     shell's, after the rows, at every depth."""
@@ -121,7 +121,7 @@ def witness_notice(check: EvidenceFileCheck) -> tuple:
 
 
 def check_and_render(bundle: Any, *, source: str = "", depth: str = "L1") -> tuple[EvidenceFileCheck, str]:
-    """capsule-emit's check of the ledger's evidence file *bundle*, and the
+    """capsule-evidence's check of the ledger's evidence file *bundle*, and the
     page drawn from it."""
     from capsule_evidence.evidence_file import check_evidence_file
 

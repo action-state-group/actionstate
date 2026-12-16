@@ -516,10 +516,10 @@ through `CapsuleViewerShowEvidence.resolve(result, claim)` and
 
 `capsule_viewer.evidence_report` renders one readable, offline HTML page from
 an evidence file (`evidence-bundle/v2`). It is the page capsule-emit's
-`capsule-emit report` drew, moved here; the checking stays in capsule-emit.
+`capsule-emit report` drew, moved here; the checking stays in capsule-evidence.
 
-- **It never checks.** The page is drawn from the result of capsule-emit's
-  `capsule_emit.evidence_file.check_evidence_file`, read unchanged
+- **It never checks.** The page is drawn from the result of capsule-evidence's
+  `capsule_evidence.evidence_file.check_evidence_file`, read unchanged
   (`render_report_html(bundle, check)`), or `check_and_render(bundle)` calls
   that verifier and renders what it returns. A result altered after the check
   renders as altered (`tests/test_evidence_report.py`).
@@ -530,13 +530,14 @@ an evidence file (`evidence-bundle/v2`). It is the page capsule-emit's
   countersignature count is not bound). `check_and_render` and the command
   below run the verifier on the very file they render.
 - **Check it yourself** points at the donated verifier,
-  `capsule-emit verify --bundle FILE.json`, which needs nothing from this
+  `capsule-evidence verify --bundle FILE.json`, which needs nothing from this
   package.
-- **The page is the one capsule-emit drew.** `tests/testdata/evidence-report/`
-  freezes, per case, a bundle, capsule-emit's result for it and the page
-  capsule-emit's own renderer drew from the two (capsule-emit 0.9.1, the
-  renderer at capsule-emit main `35b2b42`). The page drawn here from the same
-  pair must be byte-identical (`tests/test_evidence_report_golden.py`).
+- **The page is held to frozen pages.** `tests/testdata/evidence-report/`
+  freezes, per case, a bundle, the verifier's result for it (frozen from
+  capsule-emit 0.9.1) and the page this package draws from the two. The page
+  drawn here from the same pair must be byte-identical
+  (`tests/test_evidence_report_golden.py`). Until #505 the frozen page was the
+  one capsule-emit's own renderer drew (capsule-emit main `35b2b42`).
   `tests/test_evidence_report_cases.py` checks the same files live: tampered
   signatures, proofs and roots, a withheld payload, a malformed oversized
   `bundle_ref` and injected markup.
@@ -547,7 +548,7 @@ an evidence file (`evidence-bundle/v2`). It is the page capsule-emit's
 python -m capsule_viewer.evidence_report bundle.json -o report.html
 ```
 
-It exits as `capsule-emit verify --bundle` does: 0 VALID, 2 INCOMPLETE,
+It exits as `capsule-evidence verify --bundle` does: 0 VALID, 2 INCOMPLETE,
 1 INVALID or unreadable.
 
 ## Ledger module (`capsuleviewer.ledger/v0`)
@@ -558,7 +559,7 @@ label, the verdict, the effect, the chain label, each gate check and the time;
 refusals are marked and counted.
 
 - **The page is drawn over the ledger's evidence file.** The ledger's
-  producer makes the file (`evidence-bundle/v2`), for example `capsule-emit
+  producer makes the file (`evidence-bundle/v2`), for example `capsule-evidence
   bundle LEDGER --all -o bundle.json`, which proves every record under the
   log's signed checkpoint (and refuses a log with none); this package never
   builds one and holds no key. That file reads VALID only when every leaf up
@@ -571,7 +572,7 @@ refusals are marked and counted.
   shows the records the file carries: with `--all`, every record up to the
   newest checkpoint, so records appended since then appear once the next
   checkpoint covers them.
-  `check_and_render(bundle)` runs capsule-emit's `check_evidence_file` on it;
+  `check_and_render(bundle)` runs capsule-evidence's `check_evidence_file` on it;
   `ledger_page(bundle, check)` binds that result to the file as the report
   does, builds the context from it, and draws the page through the shell
   (`capsule_viewer.shell.present`) with the module resolved from its
@@ -603,7 +604,7 @@ refusals are marked and counted.
 - Needs the `evidence` extra.
 
 ```
-capsule-emit bundle ledger.jsonl --all -o bundle.json
+capsule-evidence bundle ledger.jsonl --all -o bundle.json
 python -m capsule_viewer.ledger bundle.json -o ledger.html
 ```
 

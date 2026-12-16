@@ -2,7 +2,7 @@
 """The Ledger presentation module (``capsuleviewer.ledger/v0``) and its page:
 capsule-emit's ``ledger view --html``, moved here. ``python -m
 capsule_viewer.ledger BUNDLE.json -o OUTPUT.html`` writes the page over an
-evidence file of the ledger, such as ``capsule-emit bundle LEDGER --all``
+evidence file of the ledger, such as ``capsule-evidence bundle LEDGER --all -o FILE``
 writes; any ``evidence-bundle/v2`` works, for example one ``capsulectl bundle
 --profile NAME --root CAPSULE_ID --out bundle.json`` writes from a CLL entry
 log plus artifact store."""
