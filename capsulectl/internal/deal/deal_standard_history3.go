@@ -123,7 +123,7 @@ func (s *dealSession) standardHistoryV1(ctx context.Context, tick uint64, deriva
 	if err != nil {
 		return standardHistoryCard{}, err
 	}
-	asOf := standardhistory.AsOf(anchor.AsOf)
+	asOf := standardhistory.AsOf{Anchor: anchor.Anchor, AnchorTime: anchor.AnchorTime, FirstCheckpointTime: anchor.FirstCheckpointTime}
 	asOf.CoverageStartTime = coverage
 
 	deals, err := s.dealEntries3(ctx, replay.Latest, asOf.AnchorTime, derivation)
@@ -182,7 +182,7 @@ func (s *dealSession) coverageStartTime(ctx context.Context, c *evidencebook.Cad
 		if err != nil {
 			return "", err
 		}
-		return a.AsOf.AnchorTime, nil
+		return a.AnchorTime, nil
 	}
 	return "", fmt.Errorf("%w: no finished checkpoint ends the format switch's stamp (shelf log entry %d)", evidencebook.ErrCorrupt, coverageEntries)
 }

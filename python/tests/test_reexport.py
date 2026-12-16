@@ -20,22 +20,34 @@ from book_support import PEERS, Clock, book, keys_of
 MODULES = sorted(m.name for m in pkgutil.iter_modules(capsule_evidence_store.__path__))
 
 
+# What the host owns instead of the store (docs/design/standard-history-home.md §4): the staple
+# module, whose card check is evidencebook's own, and the names that carry the card's meaning.
+OWN_MODULES = {"staple"}
+OWN_NAMES = {"staple", "check_staple", "StandardHistorySource", "derive_standard_history"}
+
+
 def test_every_store_module_is_this_packages_too() -> None:
     assert MODULES
     for name in MODULES:
         module = importlib.import_module(f"evidencebook.{name}")
+        if name in OWN_MODULES:
+            assert module.__file__.endswith(f"evidencebook/{name}.py"), name
+            continue
         assert module is importlib.import_module(f"capsule_evidence_store.{name}"), name
 
 
 def test_every_store_name_is_this_packages_too() -> None:
     for name in capsule_evidence_store.__all__:
+        if name in OWN_NAMES:
+            assert getattr(eb, name) is not getattr(capsule_evidence_store, name), name
+            continue
         assert getattr(eb, name) is getattr(capsule_evidence_store, name), name
     assert callable(eb.staple) and eb.evidence.__name__ == "evidencebook.evidence"
 
 
 def test_no_store_module_is_copied_here() -> None:
     here = Path(eb.__file__).parent
-    assert sorted(p.stem for p in here.glob("*.py")) == ["__init__", "evidence", "row_status", "standard_history"]
+    assert sorted(p.stem for p in here.glob("*.py")) == ["__init__", "evidence", "row_status", "standard_history", "standard_history_host", "staple"]
 
 
 def many() -> eb.Book:

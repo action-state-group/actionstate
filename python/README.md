@@ -48,10 +48,15 @@ reply, answered = book.respond(eb.Message(request_octets, eb.MEDIA_TYPE_JSON),
 
 A book answers `standard_history/1` (the standard card over `full_history`) to any
 authenticated requester when it is opened with
-`standard_history=eb.StandardHistorySource("person", inputs)`, where
-`inputs(anchor, records)` returns the policy in force at the anchor (`{"digest", "window"}`)
-and one deal entry per deal in `records`; `eb.staple(book, eb.DERIVATION_STANDARD_HISTORY)`
-then staples it. Without a source the derivation is `derivation_unsupported`.
+`card_derivations=eb.StandardHistorySource("person", inputs).card_derivations()`, where
+`inputs(anchor, records)` gets the anchor (a `DeriveInput`: its `anchor` digest, `anchor_time` and
+`first_checkpoint_time`) and the book's servable records, and returns the policy in force at the anchor
+(`{"digest", "window"}`) and one deal entry per deal in them; the card is derived and
+checked by `evidencebook.standard_history`, and `eb.staple(book, eb.DERIVATION_STANDARD_HISTORY)`
+then staples it. `eb.check_staple` (and `evidence.history`) check a stapled `/1` or `/3`
+card with the same module: a `FAIL` property is refused with its rows, and a card that is
+not checked is never accepted. Without a registration the derivation is
+`derivation_unsupported`.
 
 The records it seals:
 

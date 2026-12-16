@@ -20,12 +20,12 @@ import (
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
-	"github.com/action-state-group/agent-action-capsule/go/standardhistory"
 	emit "github.com/action-state-group/capsule-evidence/go"
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	artifactsqlite "github.com/action-state-group/capsule-evidence/go/artifact/sqlite"
 	"github.com/action-state-group/evidencebook"
 	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/standardhistory"
 	_ "modernc.org/sqlite"
 )
 
@@ -458,11 +458,12 @@ func Example_staple() {
 	}
 	deals := []standardhistory.Deal{entry}
 	policy := standardhistory.Policy{Digest: digestOf("the Goose agent's disclosure policy"), Window: standardhistory.Window{Months: 3}}
-	card, err := evidencebook.DeriveStandardHistory("person", anchor.AsOf, policy, deals)
+	asOf := standardhistory.AsOf{Anchor: anchor.Anchor, AnchorTime: anchor.AnchorTime, FirstCheckpointTime: anchor.FirstCheckpointTime}
+	card, err := evidencebook.DeriveStandardHistory("person", asOf, policy, deals)
 	if err != nil {
 		log.Fatal(err)
 	}
-	properties, err := standardhistory.Check(card, &policy, &anchor.AsOf, deals)
+	properties, err := standardhistory.Check(card, &policy, &asOf, deals)
 	if err != nil {
 		log.Fatal(err)
 	}

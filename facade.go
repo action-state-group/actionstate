@@ -17,7 +17,6 @@ import (
 	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
-	"github.com/action-state-group/agent-action-capsule/go/standardhistory"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	store "github.com/action-state-group/capsule-evidence/go/store"
@@ -95,7 +94,6 @@ type (
 	CoverageOptions              = store.CoverageOptions
 	DealCoverage                 = store.DealCoverage
 	DealHalf                     = store.DealHalf
-	DealMapping                  = store.DealMapping
 	DealReconcile                = store.DealReconcile
 	DealReconcileInput           = store.DealReconcileInput
 	DealReconcileResult          = store.DealReconcileResult
@@ -257,8 +255,6 @@ type (
 	StandardHistoryAnchor        = store.StandardHistoryAnchor
 	StandardHistoryBundleRequest = store.StandardHistoryBundleRequest
 	StandardHistoryCheck         = store.StandardHistoryCheck
-	StandardHistoryMaterial      = store.StandardHistoryMaterial
-	StandardHistorySource        = store.StandardHistorySource
 	Staple                       = store.Staple
 	StapleCheck                  = store.StapleCheck
 	StatusInput                  = store.StatusInput
@@ -638,16 +634,6 @@ func CheckHistoryCard2(artifact []byte, anchor string) error {
 	return store.CheckHistoryCard2(artifact, anchor)
 }
 
-// CheckStandardHistoryMaterial is store.CheckStandardHistoryMaterial.
-func CheckStandardHistoryMaterial(m store.StandardHistoryMaterial) (store.StandardHistoryCheck, error) {
-	return store.CheckStandardHistoryMaterial(m)
-}
-
-// CheckStaple is store.CheckStaple.
-func CheckStaple(s store.Staple, holder string) (store.StapleCheck, error) {
-	return store.CheckStaple(s, holder)
-}
-
 // DefaultDisclosurePolicy is store.DefaultDisclosurePolicy.
 func DefaultDisclosurePolicy(holder string) (store.DisclosurePolicy, error) {
 	return store.DefaultDisclosurePolicy(holder)
@@ -656,11 +642,6 @@ func DefaultDisclosurePolicy(holder string) (store.DisclosurePolicy, error) {
 // DefaultSharePolicy is store.DefaultSharePolicy.
 func DefaultSharePolicy() store.SharePolicy {
 	return store.DefaultSharePolicy()
-}
-
-// DeriveStandardHistory is store.DeriveStandardHistory.
-func DeriveStandardHistory(holderKind string, asOf standardhistory.AsOf, policy standardhistory.Policy, deals []standardhistory.Deal) ([]byte, error) {
-	return store.DeriveStandardHistory(holderKind, asOf, policy, deals)
 }
 
 // DerivedFillers is store.DerivedFillers.
