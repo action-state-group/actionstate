@@ -1449,6 +1449,8 @@ def test_a_set_without_the_core_keeps_one_version_for_capsule_cli_and_capsulectl
     (lambda d: d["components"][rsd.CORE].pop("release"), f"{rsd.CORE}: must be a published release"),
     (lambda d: d["components"][rsd.CORE].update(go_version="v0.1.17"), "is not the tag's version v0.1.18"),
     (lambda d: d["components"][rsd.CORE].update(go_module="github.com/other/core"), "go_module must be " + CORE_MOD),
+    (lambda d: d["components"][rsd.CORE].update(repo="action-state-group/capsule-cli"), "the core is action-state-group/capsule-evidence's release"),
+    (lambda d: d["components"][rsd.CORE].update(tag="v0.1.18"), "with the tag capsulectl/<go_version>"),
     (lambda d: d["components"]["capsulectl"]["assets"].update({"capsulectl-v0.1.20-linux-amd64": "1" * 64,
                                                                "capsulectl-v0.1.18-linux-amd64": "2" * 64}), "listed with another digest elsewhere"),
 ])
@@ -1492,3 +1494,20 @@ def test_a_component_pin_file_may_carry_an_optional_pin_the_pinned_set_lacks(tmp
     cfg["pins"][-1].pop("optional")
     with pytest.raises(rsd.Cannot):
         _run(tmp_path, cfg, remote, lister)
+
+
+def test_a_set_that_carries_the_core_no_longer_requires_the_builders_to_link_capsule_emit():
+    """capsule-cli and capsulectl moved to capsule-evidence/go: the set that adds the core is cut against their real go.mod files."""
+    d = split_set()
+    remote = FakeRemote(d)
+    remote.go_mod = cli_go_mod(d, capsule_emit_go=None)
+    remote.ctl_go_mod = ctl_go_mod(d, capsule_emit_go=None)
+    assert rsd.verify_online(d, remote) == []
+    still_linked = ctl_go_mod(d, capsule_emit_go="v0.0.1")
+    remote.ctl_go_mod = still_linked
+    assert any("capsule-emit-go: capsulectl" in e for e in rsd.verify_online(d, remote)), "a go.mod that still names it must match the set"
+    # without the core (sets 1 to 5) the module stays required
+    old = doc()
+    old_remote = FakeRemote(old)
+    old_remote.go_mod = cli_go_mod(old, capsule_emit_go=None)
+    assert any("capsule-emit-go: " in e and "not at all" in e for e in rsd.verify_online(old, old_remote))

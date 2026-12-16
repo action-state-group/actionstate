@@ -65,6 +65,7 @@ GO_MODULES = {"capsule-cli": f"{OWNER}/capsule-cli", "capsule-engine": f"{OWNER}
 # go.mod must require, and capsulectl is then numbered by itself. A set without it (sets 1 to 5) keeps the core in capsulectl's assets.
 OPTIONAL_MODULES = ("capsule-evidence-go", "capsule-evidence-capsulectl")
 CORE = "capsule-evidence-capsulectl"
+CORE_REPO = "action-state-group/capsule-evidence"
 RELEASED = {"capsule-cli", "capsulectl", "capsule-evidence-capsulectl"}
 # The set's Go modules capsule-cli is built from (the engine is linked by capsulectl's release, not by capsule-cli).
 CLI_REQUIRES = ("capsule-viewer-go", "capsule-emit-go", "checkpointed-local-log-go", "gate")
@@ -228,6 +229,8 @@ def check_set(doc, committed: bool = False) -> list[str]:
             errs.append(f"{at}: go_module must be {GO_MODULES[name]}")
         if name in GO_MODULES and "go_version" not in c and not from_main:
             errs.append(f"{at}: must name the exact go_version a build links")
+        if name == CORE and not from_main and (c.get("repo") != CORE_REPO or ("tag" in c and c["tag"] != f"capsulectl/{c.get('go_version')}")):
+            errs.append(f"{at}: the core is {CORE_REPO}'s release with the tag capsulectl/<go_version>, not {c.get('repo')} {c.get('tag')}")
         if name in RELEASED and not c.get("release") and not from_main:
             errs.append(f"{at}: must be a published release (release: true)")
         if name in REQUIRED_ASSETS and "tag" in c and not from_main:
@@ -401,8 +404,10 @@ def _component_modules_online(components: dict, remote: Remote) -> list[str]:
     errs: list[str] = []
     for builder, (path, required) in AHEAD_COMPONENTS.items():
         b = components[builder]
-        if builder == "capsulectl" and CORE in components:
-            required = required + (CORE,)  # the set that carries the core holds capsulectl's go.mod to it
+        if CORE in components:
+            # The set that carries the core holds capsulectl's go.mod to it, and the builders no longer link capsule-emit/go
+            # (they moved to capsule-evidence/go), so that module is compared only where a go.mod still names it.
+            required = tuple(n for n in required if n != "capsule-emit-go") + ((CORE,) if builder == "capsulectl" else ())
         text = remote.file(b["repo"], b["commit"], path).decode("utf-8", "replace")
         for name, c in components.items():
             if name == builder or "go_module" not in c:

@@ -145,7 +145,7 @@ A set that carries `capsule-evidence-capsulectl` (the module `github.com/action-
 `capsulectl/vX.Y.Z`, release assets the core binaries `capsulectl-vX.Y.Z-OS-ARCH`) is a set whose capsulectl core is capsule-evidence's own
 release. The capsulectl release then has its own version number, which no longer matches capsule-cli's or the core's. What is checked
 in its place is the core pin: capsulectl's `go.mod` at the commit the set names must require `capsule-evidence/capsulectl` at the set's
-version (the cut fails otherwise, as it does for every other set module), the pin file's `capsule-evidence-capsulectl` pin must equal the
+version (the cut requires equality, as it does for every other set module; a build between sets may run ahead of the set, as every component's pin may), the pin file's `capsule-evidence-capsulectl` pin must equal the
 set once the set that carries it is pinned (until then it is skipped, `optional`), and `capsulectl` no longer lists the core binary while
 `capsule-cli` also lists `capsulectl-result`. The release workflow and `release-core-assets.sh` check each launcher's handshake
 `core_version` against that version.

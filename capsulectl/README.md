@@ -96,6 +96,9 @@ gh attestation verify "capsulectl-$C-$P" --bundle "capsulectl-$C.sigstore.json" 
 gh attestation verify "capsulectl-result-$L-$P" --bundle "capsulectl-plugins-$L.sigstore.json" \
   --repo action-state-group/capsule-cli \
   --signer-workflow action-state-group/capsule-cli/.github/workflows/release.yml
+gh attestation verify "capsulectl-presentation-$L-$P" --bundle "capsulectl-plugins-$L.sigstore.json" \
+  --repo action-state-group/capsule-cli \
+  --signer-workflow action-state-group/capsule-cli/.github/workflows/release.yml
 # The plugins and archives, built here, each with the plugins' bundle:
 gh attestation verify "capsulectl-book-$V-$P" --bundle "capsulectl-book-$V.sigstore.json" \
   --repo action-state-group/evidencebook \
