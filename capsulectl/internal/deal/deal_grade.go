@@ -12,7 +12,7 @@ import (
 	"time"
 
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
-	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
 // A deal's grade, as the user's own report states it (evidencebook-deal#64,

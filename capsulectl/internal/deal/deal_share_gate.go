@@ -13,7 +13,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/capsule-viewer/go/pageruntime"
 	"github.com/action-state-group/capsule-viewer/go/receipt"
 	"github.com/action-state-group/evidencebook/dealprofile/xdealv1"

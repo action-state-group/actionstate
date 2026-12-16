@@ -3,11 +3,12 @@
 
 The dispute file is JSON::
 
-    {"buyer":  {"half": <capsule>, "action": <text>, "terms": {...}, "bundles": [<path>, ...]},
-     "seller": {"half": <capsule>, "action": <text>, "terms": {...}, "bundles": [<path>, ...]},
+    {"buyer":  {"half": <capsule>, "action": <text>, "terms": {...}, "bundles": [<path>, ...], "public_keys": [<hex>, ...]},
+     "seller": {"half": <capsule>, "action": <text>, "terms": {...}, "bundles": [<path>, ...], "public_keys": [<hex>, ...]},
      "rail":   [<settlement leg capsule>, ...]}
 
-``bundles`` are the party's own deal bundles, relative to the dispute file.
+``bundles`` are the party's own deal bundles, relative to the dispute file;
+``public_keys`` its signers' raw public keys in hex (an ML-DSA record names its key only by thumbprint).
 The referee judges under the key of ``--ledger`` (its own book), seals the
 Result there, and writes the Result's JCS bytes to ``--out``. It prints one
 JSON object: ``{"ok": true, "result_digest", "capsule_id"}``, or
@@ -24,7 +25,8 @@ import sys
 from pathlib import Path
 
 from agent_action_capsule.canonical import jcs
-from capsule_emit.signing import resolve_signer
+from capsule_evidence.keys import checked_keys
+from capsule_evidence.signing import resolve_signer
 
 from .. import referee
 from ..report.replay import load_disclosed, load_records, load_withheld
@@ -54,7 +56,17 @@ def _party(entry: object, base: Path, role: str) -> referee.Party:
     if not isinstance(bundles, list) or not all(isinstance(b, str) for b in bundles):
         raise ValueError(f"{role}: bundles must be a list of paths")
     paths = [base / b for b in bundles]
+    # An ML-DSA signature (capsule-evidence's default) names its key only by
+    # thumbprint: the party's raw public keys, hex, say what verifies its records.
+    raw = entry.get("public_keys") or []
+    if not isinstance(raw, list) or not all(isinstance(k, str) for k in raw):
+        raise ValueError(f"{role}: public_keys must be a list of hex strings")
+    try:
+        public_keys = checked_keys(bytes.fromhex(k) for k in raw)
+    except ValueError as exc:
+        raise ValueError(f"{role}: public_keys must be hex public keys: {exc}") from exc
     return referee.Party(
+        keys=public_keys,
         half=entry["half"],
         action=str(entry.get("action", "")),
         terms=entry.get("terms") if isinstance(entry.get("terms"), dict) else {},

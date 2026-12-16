@@ -5,7 +5,7 @@
 package adapter
 
 import (
-	storeadapter "github.com/action-state-group/capsule-emit/go/store/adapter"
+	storeadapter "github.com/action-state-group/capsule-evidence/go/store/adapter"
 )
 
 // Types of storeadapter.

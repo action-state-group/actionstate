@@ -15,7 +15,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/capsule-viewer/go/emitter"
 	"github.com/action-state-group/capsule-viewer/go/pageruntime"
 	"github.com/action-state-group/capsule-viewer/go/receipt"
@@ -189,7 +189,7 @@ func (s *dealSession) dealAssemble(ctx context.Context, events []sealedEvent, wi
 	// Cut locally: a report, like every deal event, never queues anything
 	// for the witness; only a due tick does.
 	if !offLog && !s.shared {
-		if _, err := cli.CutCheckpoint(ctx, localOnly(s.dp), s.t.Log); err != nil {
+		if _, err := cutCheckpoint(ctx, localOnly(s.dp), s.t.Log); err != nil {
 			return nil, nil, err
 		}
 	}

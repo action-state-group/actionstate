@@ -15,8 +15,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/action-state-group/capsule-cli/cli"
-	emit "github.com/action-state-group/capsule-emit/go"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	emit "github.com/action-state-group/capsule-evidence/go"
 	"github.com/action-state-group/capsule-viewer/go/presentation"
 	"github.com/action-state-group/evidencebook"
 	"github.com/spf13/cobra"

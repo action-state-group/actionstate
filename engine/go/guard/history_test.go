@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	emit "github.com/action-state-group/capsule-emit/go"
-	"github.com/action-state-group/capsule-emit/go/artifact"
-	artifactmemory "github.com/action-state-group/capsule-emit/go/artifact/memory"
+	emit "github.com/action-state-group/capsule-evidence/go"
+	"github.com/action-state-group/capsule-evidence/go/artifact"
+	artifactmemory "github.com/action-state-group/capsule-evidence/go/artifact/memory"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
 	cllmemory "github.com/action-state-group/checkpointed-local-log/go/store/memory"
 )

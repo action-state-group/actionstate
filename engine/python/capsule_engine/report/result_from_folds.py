@@ -2,7 +2,7 @@
 """Adapters: real deterministic-fold outputs -> Result v0 ``Claim``s.
 
 Every adapter here reads ``tier``/``grade``/``evidence``/``proofs`` off REAL
-objects the fold call already produced -- ``capsule_emit``'s own
+objects the fold call already produced -- ``capsule_evidence``'s own
 ``CheckpointRecord.grade()`` (the two-rung ladder position: ``self-attested``
 until a real, non-stub, offline-verified witness stamp lands, then
 ``witnessed`` -- see that method's docstring) for ``grade``, and
@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from agent_action_capsule import json_digest
-from capsule_emit.chain_segment import ChainSegment
+from capsule_evidence.chain_segment import ChainSegment
 
 from ..folds.record_type_coverage import RecordTypeCoverageResult
 from ..folds.retention_continuity import RetentionContinuityResult

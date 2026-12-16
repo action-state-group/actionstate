@@ -9,7 +9,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
 // An approval binds only to what its card showed (capsule-cli#380). A check

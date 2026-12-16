@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
 	"github.com/action-state-group/evidencebook"
 	"github.com/spf13/cobra"

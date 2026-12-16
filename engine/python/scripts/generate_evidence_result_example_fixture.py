@@ -4,7 +4,7 @@
 the synthetic example Evidence Result the ``report/`` emitter produces.
 
 Every claim is a REAL ``evaluate_retention_continuity`` verdict over a REAL
-signed ``capsule_emit`` chain (three checkpoints, ``CAPSULE_WITNESS=stub`` --
+signed ``capsule_evidence`` chain (three checkpoints, ``CAPSULE_WITNESS=stub`` --
 the same fixture shape ``tests/test_fold_retention_continuity.py`` uses),
 projected through ``result_from_folds.claim_from_retention_continuity`` --
 nothing here is invented data; see that module's docstring. The one
@@ -26,9 +26,9 @@ from pathlib import Path
 
 os.environ.setdefault("CAPSULE_WITNESS", "stub")
 
-from capsule_emit import seal, witness  # noqa: E402
-from capsule_emit.chain_segment import ChainSegment, chain_segment  # noqa: E402
-from capsule_emit.ledger import read_ledger_entries  # noqa: E402
+from capsule_evidence import seal, witness  # noqa: E402
+from capsule_evidence.chain_segment import ChainSegment, chain_segment  # noqa: E402
+from capsule_evidence.ledger import read_ledger_entries  # noqa: E402
 
 from capsule_engine.folds.record_type_coverage import evaluate_record_type_coverage  # noqa: E402
 from capsule_engine.folds.retention_continuity import evaluate_retention_continuity  # noqa: E402

@@ -28,12 +28,6 @@ updates:
         - "github.com/action-state-group/*"
     allow:
       - dependency-name: "github.com/action-state-group/*"
-    # Temporary (evidencebook#1925): capsule-emit/go v0.8.0 declares the module
-    # path capsule-evidence/go, which makes the updater fail with
-    # go_module_path_mismatch. Remove with evidencebook#1903, which moves this
-    # module to the new path.
-    ignore:
-      - dependency-name: "github.com/action-state-group/capsule-emit/go"
   - package-ecosystem: "cargo"
     directory: "/rust"
     multi-ecosystem-group: "asg-libraries"
@@ -83,12 +77,6 @@ updates:
         - "github.com/action-state-group/*"
     allow:
       - dependency-name: "github.com/action-state-group/*"
-    # Temporary (evidencebook#1925): capsule-emit/go v0.8.0 declares the module
-    # path capsule-evidence/go, which makes the updater fail with
-    # go_module_path_mismatch. Remove with evidencebook#1903, which moves this
-    # module to the new path.
-    ignore:
-      - dependency-name: "github.com/action-state-group/capsule-emit/go"
     groups:
       capsule-viewer:
         patterns:
@@ -113,12 +101,6 @@ updates:
         - "github.com/action-state-group/*"
     allow:
       - dependency-name: "github.com/action-state-group/*"
-    # Temporary (evidencebook#1925): capsule-emit/go v0.8.0 declares the module
-    # path capsule-evidence/go, which makes the updater fail with
-    # go_module_path_mismatch. Remove with evidencebook#1903, which moves this
-    # module to the new path.
-    ignore:
-      - dependency-name: "github.com/action-state-group/capsule-emit/go"
     groups:
       capsule-viewer:
         patterns:

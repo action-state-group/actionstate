@@ -21,7 +21,7 @@ does not do). Each fold-mode row is instead projected onto a SYNTHETIC,
 report-local ``folds.FoldDefinition`` (an invented ``reducer``/``emit``/
 ``fold_id`` -- there is no real, registered fold behind an outcome that has
 never been compiled into one) purely so its digest can be computed through
-the real de-fork seam (``folds/account_core.py`` -> ``capsule_emit.account``,
+the real de-fork seam (``folds/account_core.py`` -> ``capsule_evidence.account``,
 the same seam the account fold uses) rather than a
 hand-rolled one. The COMPUTATION is real and cross-repo-checkable; what it
 is computed OVER is this report's own invented stand-in, not the pack's
@@ -116,7 +116,7 @@ class MeasurabilityRow:
     detail: str
     # Fold-mode rows only -- the digest of THIS REPORT'S OWN synthetic
     # FoldDefinition projection for the row (see _fold_definition_for),
-    # computed through folds/account_core.py -> capsule_emit.account. Named
+    # computed through folds/account_core.py -> capsule_evidence.account. Named
     # projection_digest deliberately: it identifies the projection, NOT the
     # pack's real fold definition (no such registered fold exists for an
     # outcome that's never been compiled into one). None for

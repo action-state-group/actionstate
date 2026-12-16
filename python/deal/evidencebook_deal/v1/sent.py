@@ -23,7 +23,7 @@ from typing import Any
 
 from agent_action_capsule import cosekey
 from agent_action_capsule.canonical import jcs
-from capsule_emit.produce import verify_capsule, verify_envelope
+from capsule_evidence.produce import verify_capsule, verify_envelope
 
 from ..check import StageError, _go_quote
 from . import exact, golenient, goscan, gotypes, rawjson

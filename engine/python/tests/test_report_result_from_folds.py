@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """``result_from_folds`` adapters, exercised over REAL signed
-``capsule_emit`` chain data (same real-not-mocked discipline
+``capsule_evidence`` chain data (same real-not-mocked discipline
 ``test_fold_retention_continuity.py`` uses), plus the committed example fixture
 these adapters produce.
 
@@ -24,9 +24,10 @@ from pathlib import Path
 
 import jsonschema
 import pytest
-from capsule_emit import seal, witness
-from capsule_emit.chain_segment import ChainSegment, chain_segment
-from capsule_emit.ledger import read_ledger_entries
+from capsule_evidence import seal, witness
+from capsule_evidence.chain_segment import ChainSegment, chain_segment
+from capsule_evidence.keys import ledger_public_keys
+from capsule_evidence.ledger import read_ledger_entries
 
 from capsule_engine.folds.record_type_coverage import evaluate_record_type_coverage
 from capsule_engine.folds.retention_continuity import evaluate_retention_continuity
@@ -76,6 +77,13 @@ def three_checkpoint_segment(tmp_path, stub_witness):
     return chain_segment(entries, from_size=0, to_size=checkpoints[-1].mmr_size), checkpoints
 
 
+@pytest.fixture
+def ledger_keys(tmp_path, three_checkpoint_segment):
+    """The public keys of the ledger's ML-DSA checkpoints, which a verifier is
+    given out of band: the checkpoints do not carry them."""
+    return ledger_public_keys(tmp_path / "ledger")
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -83,9 +91,9 @@ def _now() -> str:
 # --- claim_from_retention_continuity: real data, every verdict path -------
 
 
-def test_met_fold_verdict_projects_to_satisfied_met_recomputed_claim(three_checkpoint_segment):
+def test_met_fold_verdict_projects_to_satisfied_met_recomputed_claim(three_checkpoint_segment, ledger_keys):
     segment, _ = three_checkpoint_segment
-    result = evaluate_retention_continuity(segment, as_of=_now(), window_days=0)
+    result = evaluate_retention_continuity(segment, as_of=_now(), window_days=0, keys=ledger_keys)
     assert result.verdict == "met"
 
     claim = claim_from_retention_continuity(
@@ -99,10 +107,10 @@ def test_met_fold_verdict_projects_to_satisfied_met_recomputed_claim(three_check
     assert claim.presentation.kind == "disclosure"
 
 
-def test_not_met_fold_verdict_projects_to_satisfied_not_met_claim(three_checkpoint_segment):
+def test_not_met_fold_verdict_projects_to_satisfied_not_met_claim(three_checkpoint_segment, ledger_keys):
     segment, checkpoints = three_checkpoint_segment
     tampered = ChainSegment(v=segment.v, links=(segment.links[0], segment.links[2]))
-    result = evaluate_retention_continuity(tampered, as_of=_now(), window_days=0)
+    result = evaluate_retention_continuity(tampered, as_of=_now(), window_days=0, keys=ledger_keys)
     assert result.verdict == "not_met"
 
     claim = claim_from_retention_continuity(
@@ -112,9 +120,9 @@ def test_not_met_fold_verdict_projects_to_satisfied_not_met_claim(three_checkpoi
     assert claim.verdict == "not_met"
 
 
-def test_not_evaluable_fold_verdict_projects_to_insufficient_not_evaluable_claim(three_checkpoint_segment):
+def test_not_evaluable_fold_verdict_projects_to_insufficient_not_evaluable_claim(three_checkpoint_segment, ledger_keys):
     segment, _ = three_checkpoint_segment
-    result = evaluate_retention_continuity(segment, as_of=_now(), window_days=183)
+    result = evaluate_retention_continuity(segment, as_of=_now(), window_days=183, keys=ledger_keys)
     assert result.verdict == "not_evaluable"
 
     claim = claim_from_retention_continuity(
@@ -124,12 +132,12 @@ def test_not_evaluable_fold_verdict_projects_to_insufficient_not_evaluable_claim
     assert claim.verdict == "not_evaluable"
 
 
-def test_legacy_insufficient_evidence_spelling_still_projects_to_not_evaluable(three_checkpoint_segment):
+def test_legacy_insufficient_evidence_spelling_still_projects_to_not_evaluable(three_checkpoint_segment, ledger_keys):
     """A fold result carrying the retired spelling (written before the
     rename) is read as its alias and projected under the one canonical
     spelling, never refused and never passed through."""
     segment, _ = three_checkpoint_segment
-    current = evaluate_retention_continuity(segment, as_of=_now(), window_days=183)
+    current = evaluate_retention_continuity(segment, as_of=_now(), window_days=183, keys=ledger_keys)
     legacy = dataclasses.replace(current, verdict="insufficient_evidence")
 
     claim = claim_from_retention_continuity(
@@ -139,20 +147,20 @@ def test_legacy_insufficient_evidence_spelling_still_projects_to_not_evaluable(t
     assert claim.verdict == "not_evaluable"
 
 
-def test_mutant_dropping_the_middle_checkpoint_flips_the_projected_claim_from_met_to_not_met(three_checkpoint_segment):
+def test_mutant_dropping_the_middle_checkpoint_flips_the_projected_claim_from_met_to_not_met(three_checkpoint_segment, ledger_keys):
     """The report's own mutant, one level up: the SAME tamper
     ``test_fold_retention_continuity``'s mutant test uses must flip the
     PROJECTED claim's verdict too, not just the fold's own result -- proves
     the adapter doesn't silently drop or reinterpret the fold's verdict."""
     segment, _ = three_checkpoint_segment
-    base = evaluate_retention_continuity(segment, as_of=_now(), window_days=0)
+    base = evaluate_retention_continuity(segment, as_of=_now(), window_days=0, keys=ledger_keys)
     base_claim = claim_from_retention_continuity(
         base, segment, claim_id="c", contract_ref=CONTRACT_REF, requirement_ref="req"
     )
     assert base_claim.verdict == "met"
 
     tampered = ChainSegment(v=segment.v, links=(segment.links[0], segment.links[2]))
-    mutant = evaluate_retention_continuity(tampered, as_of=_now(), window_days=0)
+    mutant = evaluate_retention_continuity(tampered, as_of=_now(), window_days=0, keys=ledger_keys)
     mutant_claim = claim_from_retention_continuity(
         mutant, tampered, claim_id="c", contract_ref=CONTRACT_REF, requirement_ref="req"
     )
@@ -172,12 +180,12 @@ def test_mutant_is_excluded_not_applicable_false_once_kinds_are_registered():
 # --- live end-to-end build, fresh data every run ---------------------------
 
 
-def test_live_build_produces_a_schema_valid_three_bucket_result(three_checkpoint_segment):
+def test_live_build_produces_a_schema_valid_three_bucket_result(three_checkpoint_segment, ledger_keys):
     segment, _ = three_checkpoint_segment
     as_of = _now()
 
     met_claim = claim_from_retention_continuity(
-        evaluate_retention_continuity(segment, as_of=as_of, window_days=0),
+        evaluate_retention_continuity(segment, as_of=as_of, window_days=0, keys=ledger_keys),
         segment,
         claim_id="claim-1",
         contract_ref=CONTRACT_REF,
@@ -185,14 +193,14 @@ def test_live_build_produces_a_schema_valid_three_bucket_result(three_checkpoint
     )
     tampered = ChainSegment(v=segment.v, links=(segment.links[0], segment.links[2]))
     not_met_claim = claim_from_retention_continuity(
-        evaluate_retention_continuity(tampered, as_of=as_of, window_days=0),
+        evaluate_retention_continuity(tampered, as_of=as_of, window_days=0, keys=ledger_keys),
         tampered,
         claim_id="claim-2",
         contract_ref=CONTRACT_REF,
         requirement_ref="req-retention-continuity-unbroken",
     )
     not_evaluable_claim = claim_from_retention_continuity(
-        evaluate_retention_continuity(segment, as_of=as_of, window_days=183),
+        evaluate_retention_continuity(segment, as_of=as_of, window_days=183, keys=ledger_keys),
         segment,
         claim_id="claim-3",
         contract_ref=CONTRACT_REF,

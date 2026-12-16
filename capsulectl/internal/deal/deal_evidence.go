@@ -23,9 +23,9 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	"github.com/action-state-group/agent-action-capsule/go/standardhistory"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
-	"github.com/action-state-group/capsule-cli/cli"
-	emit "github.com/action-state-group/capsule-emit/go"
-	"github.com/action-state-group/capsule-emit/go/artifact"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	emit "github.com/action-state-group/capsule-evidence/go"
+	"github.com/action-state-group/capsule-evidence/go/artifact"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
 	"github.com/action-state-group/evidencebook"
 	"github.com/action-state-group/evidencebook/dealprofile"
@@ -188,7 +188,7 @@ func (s *dealSession) recordExchange(ctx context.Context, dealID, kind, cites st
 	if _, err = s.db.ExecContext(ctx, `UPDATE deal_requests SET cll_sequence=? WHERE deal_id=? AND n=?`, entry.Seq, dealID, n); err != nil {
 		return "", err
 	}
-	if _, err = cli.CutCheckpoint(ctx, lp, t.Log); err != nil {
+	if _, err = cutCheckpoint(ctx, lp, t.Log); err != nil {
 		return "", err
 	}
 	return digest, nil
@@ -1341,7 +1341,7 @@ func (s *dealSession) sealComposition(ctx context.Context, dealID, digest string
 	if err != nil {
 		return nil, err
 	}
-	if _, err = cli.CutCheckpoint(ctx, localOnly(lp), t.Log); err != nil {
+	if _, err = cutCheckpoint(ctx, localOnly(lp), t.Log); err != nil {
 		return nil, err
 	}
 	b, err := cli.AssembleBundle(ctx, t.Artifacts, t.Log, lp.LogID, cli.BundleOptions{CandidateKeys: s.coseKeys, Root: pub.CapsuleID, Payloads: "selected", WithDisclosure: true})

@@ -1,15 +1,15 @@
 # The Python stack for scripts/interop-resolved.sh. It follows the scripts of the evidencebook
-# release capsulectl/go.mod resolves (v0.14.2), whose build_bundle.py uses
-# capsule_emit.builder.build_capsule: agent-action-capsule 0.16.0, capsule-emit 0.17.0 and
-# checkpointed-local-log 0.9.0 (the CLL -02 checkpoint, whose `sub` is the bare log id).
+# release capsulectl/go.mod resolves (the root pin in go.mod), whose build_bundle.py uses
+# capsule_evidence.builder.build_capsule: agent-action-capsule 0.22.0, capsule-evidence 0.23.0 and
+# checkpointed-local-log 0.13.0 (the CLL -02 checkpoint, whose `sub` is the bare log id).
 # Locked with hashes, transitively, in interop-requirements.txt:
 #   uv pip compile scripts/interop-requirements.in --generate-hashes --no-emit-package checkpointed-local-log \
 #     --python-version 3.12 --python-platform x86_64-unknown-linux-gnu -o scripts/interop-requirements.txt
 # checkpointed-local-log itself is installed FIRST from its pinned commit with --no-deps (a
 # git checkout cannot be hash-pinned); its runtime dependencies are listed here so
 # the lock covers them: cbor2, scitt-cose, agent-action-capsule, cryptography.
-agent-action-capsule==0.16.0
-capsule-emit==0.17.0
+agent-action-capsule==0.22.0
+capsule-evidence==0.23.0
 cbor2>=5.5
 scitt-cose>=0.2.0
 cryptography>=42.0

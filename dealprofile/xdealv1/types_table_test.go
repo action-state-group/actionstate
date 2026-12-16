@@ -75,7 +75,7 @@ func goTypeName(t reflect.Type) string {
 	path := t.PkgPath()
 	// The store's types are declared in capsule-evidence; the table keys them
 	// by the evidencebook names it re-exports them under.
-	if path == "github.com/action-state-group/capsule-emit/go/store" {
+	if path == "github.com/action-state-group/capsule-evidence/go/store" {
 		path = "github.com/action-state-group/evidencebook"
 	}
 	return strings.TrimPrefix(path, "github.com/action-state-group/evidencebook/") + "." + t.Name()

@@ -142,7 +142,7 @@ class FoldDefinition:
         return frozenset(r.path for r in self.reads)
 
     def to_account_definition(self) -> AccountDefinition:
-        """Project this fold onto a neutral ``capsule_emit.account.AccountDefinition``.
+        """Project this fold onto a neutral ``capsule_evidence.account.AccountDefinition``.
 
         This is the de-fork bridge: the SAME definition document,
         evaluated by the ledger or via the core, yields the identical CORE
@@ -170,7 +170,7 @@ class FoldDefinition:
     def core_definition_digest(self) -> str:
         """The neutral ``definition_digest`` for cross-repo replay — computed by
         the core over ``to_account_definition()``. There is exactly one
-        implementation of this digest (in ``capsule_emit.account``); the ledger
+        implementation of this digest (in ``capsule_evidence.account``); the ledger
         never re-implements it."""
         return self.to_account_definition().definition_digest()
 

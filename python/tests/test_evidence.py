@@ -49,7 +49,10 @@ def test_ask_a_refusal_is_a_refusal(responder: eb.Book) -> None:
     q = book(Clock(), "requester")
     req = eb.EvidenceRequest(eb.Subject("record", "c" * 64), eb.Coverage(expected_pin=responder.checkpoints()[-1].anchor_digest))
     out = evidence.ask(q, req, "r", keys_of(responder), lambda m: responder.respond(m, PEERS)[0].message)
-    assert (out.state, out.reason) == (evidence.REFUSAL, "no_such_subject")
+    # PEERS reads as counterparties (store 0.0.3, evidencebook#1532): a record subject is
+    # answered only to a counterparty it names, so an unnamed requester is refused
+    # as unauthorized whether or not the record exists.
+    assert (out.state, out.reason) == (evidence.REFUSAL, "not_authorized")
 
 
 @pytest.mark.parametrize("reason", ["capacity_exceeded", "request_unauthenticated"])

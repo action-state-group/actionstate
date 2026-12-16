@@ -15,7 +15,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
 // Usage is the command line the plugin is pinned with. The flags are the

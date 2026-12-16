@@ -248,7 +248,7 @@ func TestAdaptUCP(t *testing.T) {
 // module, where the adapters and their fixtures live.
 func adapterFixtures(t *testing.T, name string) string {
 	t.Helper()
-	dir, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/action-state-group/capsule-emit/go").Output()
+	dir, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/action-state-group/capsule-evidence/go").Output()
 	if err != nil {
 		t.Fatalf("find the capsule-evidence module: %v", err)
 	}

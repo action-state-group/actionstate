@@ -4,7 +4,7 @@
 dated 2026-07-06, see ``tests/fixtures/sample_ledger.jsonl``).
 
 The pure calendar math (``period_bounds``/``apply_period``) moved to
-``capsule_emit.period`` and is unit-tested there;
+``capsule_evidence.period`` and is unit-tested there;
 this file keeps only the integration tests that are genuinely this
 package's own -- they exercise ``capsule bundle``, not the sugar in
 isolation.
@@ -22,7 +22,7 @@ FIXTURE_LEDGER = Path(__file__).parent / "fixtures" / "sample_ledger.jsonl"
 
 
 def test_bundle_period_including_the_fixture_records_matches_them(tmp_path, monkeypatch):
-    import capsule_emit.period as period_mod
+    import capsule_evidence.period as period_mod
 
     # The fixture ledger's records are dated 2026-07-06 -- pin --period month
     # to July 2026 so the sugar resolves to bounds that include them.
@@ -42,7 +42,7 @@ def test_bundle_period_including_the_fixture_records_matches_them(tmp_path, monk
 
 
 def test_bundle_period_excluding_the_fixture_records_matches_none(tmp_path, monkeypatch):
-    import capsule_emit.period as period_mod
+    import capsule_evidence.period as period_mod
 
     monkeypatch.setattr(
         period_mod,
@@ -57,7 +57,7 @@ def test_bundle_period_excluding_the_fixture_records_matches_none(tmp_path, monk
 
 
 def test_bundle_explicit_since_wins_over_period(tmp_path, monkeypatch):
-    import capsule_emit.period as period_mod
+    import capsule_evidence.period as period_mod
 
     # Even though --period would resolve to August (excluding the fixture),
     # an explicit --since inside July must win and the records must match.

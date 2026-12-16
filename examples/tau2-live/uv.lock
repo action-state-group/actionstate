@@ -18,11 +18,11 @@ wheels = [
 
 [[package]]
 name = "agent-action-capsule"
-version = "0.19.0"
+version = "0.23.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/d8/87/6d48d4d718845a10b1fbbde95d397105d3a843b105ed2c6e376af7011267/agent_action_capsule-0.19.0.tar.gz", hash = "sha256:89ac4ccc60006eeea3675914458be0ee031be5fa4d585adae3bdca9c70b8cd97", size = 531695, upload-time = "2026-11-22T03:43:32.326Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1d/0c/ff286a89c04a4f3334a8e2e8a59964322c9a6a2e1877801cf090c3589c83/agent_action_capsule-0.23.0.tar.gz", hash = "sha256:1b3e0c188bd45ac709d1a05079589576a2e831b76f8acf61eac314f5afd76daf", size = 551389, upload-time = "2026-12-15T11:08:50.209Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/21/25/959b3b4e864fbdcb8df41c6606df6c94d3e2cba20a4f417e79d74b028f06/agent_action_capsule-0.19.0-py3-none-any.whl", hash = "sha256:48a3997444d590b21506f549ffd0e5d9df8a57f3bad4bf7718180fa41a6c3dd1", size = 256653, upload-time = "2026-11-22T03:43:30.97Z" },
+    { url = "https://files.pythonhosted.org/packages/fb/26/4b43a4564e43b462673d22fa24a70caffdfa51a9fbd7369cf0166c3ca73b/agent_action_capsule-0.23.0-py3-none-any.whl", hash = "sha256:c619126289a15f0d2b7597350c06a464b32a73df5745e02fe07c679e13d5cad7", size = 287157, upload-time = "2026-12-15T11:08:48.905Z" },
 ]
 
 [package.optional-dependencies]
@@ -30,6 +30,7 @@ anchor = [
     { name = "scitt-cose" },
 ]
 envelope = [
+    { name = "cryptography" },
     { name = "scitt-cose" },
 ]
 
@@ -158,17 +159,18 @@ wheels = [
 ]
 
 [[package]]
-name = "capsule-emit"
-version = "0.18.0"
+name = "capsule-evidence"
+version = "0.23.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "agent-action-capsule", extra = ["anchor", "envelope"] },
     { name = "checkpointed-local-log" },
     { name = "cryptography" },
+    { name = "scitt-cose" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ac/22/1cd52ec733bfeec50bda275be1350b9608d6e7a468a5d89c3939ccb77f7c/capsule_emit-0.18.0.tar.gz", hash = "sha256:cfc75c783d16b70fd6219252686588de27f267e5898046f99f3d6c79748a63a0", size = 883990, upload-time = "2026-11-21T06:50:16.785Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a4/92/690f6fac7c7f6f4cca366199397246989ca56ff85bca6397575e4a07e1c2/capsule_evidence-0.23.0.tar.gz", hash = "sha256:c6954d96de5b989f960576ca73683f52130e60ac3d62bc94c857aa86a90b4171", size = 1110886, upload-time = "2026-12-15T09:42:36.491Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5c/86/adfc5049216f5f47423a58d35da9ac59989575c75e6c3667e35037fd99f4/capsule_emit-0.18.0-py3-none-any.whl", hash = "sha256:858f80e06bc6500c737aa251ab6da3b0bb7489d69fd491aeb7ed2e16f828384d", size = 521913, upload-time = "2026-11-21T06:50:14.771Z" },
+    { url = "https://files.pythonhosted.org/packages/74/c3/157f0539ef1f2ece172463fec50b5015097cf273005b62f292fd841ac66f/capsule_evidence-0.23.0-py3-none-any.whl", hash = "sha256:24330aa02256fe3415dba9ef38a91d55ec9c20678722cbd45851a3aaa81765fe", size = 636899, upload-time = "2026-12-15T09:42:34.774Z" },
 ]
 
 [package.optional-dependencies]
@@ -267,7 +269,7 @@ wheels = [
 
 [[package]]
 name = "checkpointed-local-log"
-version = "0.9.0"
+version = "0.13.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "agent-action-capsule" },
@@ -275,9 +277,9 @@ dependencies = [
     { name = "cryptography" },
     { name = "scitt-cose" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/1b/26/b38595f1fc3db25f138e609ac747927308b7906fe1fae0c3d695e1af4dff/checkpointed_local_log-0.9.0.tar.gz", hash = "sha256:94095fb8106e99d7695c8a34619abaa2ea70566499d9d14436522082a4931c82", size = 138524, upload-time = "2026-11-16T22:20:45.187Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/65/f7/3dde260d08c3867b8552d77343788c67cddcf3520e1a4bd14248ca1d2064/checkpointed_local_log-0.13.0.tar.gz", hash = "sha256:08a852e0e661fe4e0c8ebf05263e0f40c94753b40d1b5ea487ce8456bb9a46e2", size = 178532, upload-time = "2026-12-14T08:00:20.734Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/73/c6/61367a132e97d2c71d6315aff0351a03eca08dc9ef77f677ea3908e1bbd4/checkpointed_local_log-0.9.0-py3-none-any.whl", hash = "sha256:57177a24554398a2d4db42092f277b2c4ba3253afb30a77d8b947c293acb2c88", size = 156924, upload-time = "2026-11-16T22:20:43.701Z" },
+    { url = "https://files.pythonhosted.org/packages/d7/a1/392497058acded92058541017990fbad92476bc9382bb69152f8481e1bb4/checkpointed_local_log-0.13.0-py3-none-any.whl", hash = "sha256:e5890694c0dce56638f17abee418fe3d99afb3d02e1e936fd44d445230be8c77", size = 199073, upload-time = "2026-12-14T08:00:19.346Z" },
 ]
 
 [[package]]
@@ -1259,15 +1261,15 @@ wheels = [
 
 [[package]]
 name = "scitt-cose"
-version = "0.5.0"
+version = "0.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cbor2" },
     { name = "cryptography" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5e/11/8b5afd456b55f5a89abea90f59c8c83f5c86f8d3a42ada343953e4d8f164/scitt_cose-0.5.0.tar.gz", hash = "sha256:2e4dedf29ff1f72b6154a515caf19a9d23fc96f5ecdeb63563bc8a46d7fe1d1d", size = 168559, upload-time = "2026-10-21T17:32:55.285Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3d/5e/3e29ded00d7422d10374eeb1c14a23f3d038cb9a5e4db43d526e29ba2adc/scitt_cose-0.6.0.tar.gz", hash = "sha256:0821d8fde0e9b4c350c76a2cbd64c4f42f905ea27411093038f1310e93b894d7", size = 355629, upload-time = "2026-12-08T09:53:10.7Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ab/8b/0e3770c782f2cdf3e29aeddbd622bb1ffa463c35283506cf432d36d7b8ff/scitt_cose-0.5.0-py3-none-any.whl", hash = "sha256:35d97ccd07d78ecb95e5ea409a40bfdf1e78c24c7cbcf7d2a6669fd5fa033ed2", size = 60403, upload-time = "2026-10-21T17:32:53.63Z" },
+    { url = "https://files.pythonhosted.org/packages/0d/a1/cb68a0d192ad9c13f436d089840ae579a9b1f16df5e5d2de156987ca614e/scitt_cose-0.6.0-py3-none-any.whl", hash = "sha256:00aa2ea18d00bca55762398be1215efc5798d346804751237c2847e2fc5fc687", size = 69092, upload-time = "2026-12-08T09:53:09.632Z" },
 ]
 
 [[package]]
@@ -1355,7 +1357,7 @@ name = "tau2-live-demo"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
-    { name = "capsule-emit", extra = ["otel"] },
+    { name = "capsule-evidence", extra = ["otel"] },
     { name = "jevals" },
     { name = "mcp" },
     { name = "opentelemetry-sdk" },
@@ -1369,7 +1371,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "capsule-emit", extras = ["otel"], specifier = ">=0.18.0" },
+    { name = "capsule-evidence", extras = ["otel"], specifier = ">=0.23.0" },
     { name = "jevals", specifier = "==0.1.4" },
     { name = "mcp", specifier = ">=1.2,<2" },
     { name = "opentelemetry-sdk", specifier = ">=1.20" },

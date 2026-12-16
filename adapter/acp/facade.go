@@ -5,7 +5,7 @@
 package acp
 
 import (
-	storeacp "github.com/action-state-group/capsule-emit/go/store/adapter/acp"
+	storeacp "github.com/action-state-group/capsule-evidence/go/store/adapter/acp"
 )
 
 // Types of storeacp.

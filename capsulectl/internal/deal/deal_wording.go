@@ -3,7 +3,7 @@ package deal
 import (
 	_ "embed"
 
-	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
 // dealWordingBytes is the deal plugin's own built-in wording pack: every key

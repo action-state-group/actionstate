@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
 	"github.com/action-state-group/evidencebook"
@@ -823,4 +823,14 @@ func withReanchorDue(ctx context.Context, log cll.Backend, waiting []cll.Witness
 	}
 	slices.SortStableFunc(out, func(a, b cll.WitnessState) int { return cmp.Compare(a.CheckpointSize, b.CheckpointSize) })
 	return out, nil
+}
+
+// cutCheckpoint signs a checkpoint of a deal's own log for the plugin that
+// owns its store and holds its writer lock. The core's cli.CutCheckpoint
+// refuses a profile whose store a plugin owns, as a guard against a core command
+// writing to it; the owner's own cut is the write that guard leaves to it, so the
+// profile is shown to the core as a plain CLL one for this call.
+func cutCheckpoint(ctx context.Context, p cli.Profile, log cll.Backend) (*cll.CheckpointState, error) {
+	p.Log = cli.LogCLL
+	return cli.CutCheckpoint(ctx, p, log)
 }

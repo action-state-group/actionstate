@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/envelope"
-	"github.com/action-state-group/capsule-cli/cli"
-	emit "github.com/action-state-group/capsule-emit/go"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	emit "github.com/action-state-group/capsule-evidence/go"
 	"github.com/fxamacker/cbor/v2"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"

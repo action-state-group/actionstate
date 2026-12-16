@@ -22,7 +22,7 @@ import export_walkthrough  # noqa: E402
 import records  # noqa: E402
 import report  # noqa: E402
 import telemetry  # noqa: E402
-from capsule_emit.otel import processor  # noqa: E402
+from capsule_evidence.otel import processor  # noqa: E402
 
 #: The attribute the installed capsule-emit writes, read from the package itself, not from telemetry.py.
 INSTALLED_REFERENCE = "receipt.digest" if hasattr(processor, "stamp_capsule_reference") else "aac.capsule_id"
@@ -233,7 +233,7 @@ def spans_of(path: Path) -> list[dict]:
     return [json.loads(x) for x in path.read_text().splitlines()]
 
 
-def test_each_turn_span_carries_the_installed_capsule_emits_reference(tmp_path, monkeypatch):
+def test_each_turn_span_carries_the_installed_capsule_evidence_reference(tmp_path, monkeypatch):
     # The real stamp of whichever capsule-emit is installed: 0.18.0 writes aac.capsule_id,
     # a capsule-emit with stamp_capsule_reference writes receipt.digest and action.verb.
     run_roleplay(tmp_path, monkeypatch, ["Please change the passenger name.", "###STOP###"])
@@ -310,7 +310,7 @@ def test_the_tool_stamp_names_the_tool_and_no_decision(tmp_path, monkeypatch):
     assert calls == [{"capsule_id": _DoneCase.ACT, "action_verb": "update_reservation_passengers"}]
 
 
-def test_the_write_span_carries_the_installed_capsule_emits_reference(tmp_path):
+def test_the_write_span_carries_the_installed_capsule_evidence_reference(tmp_path):
     assert '"3RK2T9"' in done_write(tmp_path)
     span, = spans_of(tmp_path / "spans.jsonl")
     assert span["attributes"][INSTALLED_REFERENCE] == _DoneCase.ACT

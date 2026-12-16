@@ -6,7 +6,7 @@ TIME (speaker role, turn-content digest -- never the content itself),
 chained turn-to-turn so there is no unsigned window between a turn
 happening and the ledger holding a signed record of it, plus one
 session-close capsule binding every turn's digest into a single session
-digest (Merkle-style, via ``capsule_emit.checkpoint`` -- the neutral CLL/MMR
+digest (Merkle-style, via ``capsule_evidence.checkpoint`` -- the neutral CLL/MMR
 core capsule-ledger consumes rather than forks) for selective disclosure at
 TURN granularity.
 

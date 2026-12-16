@@ -29,7 +29,7 @@ from capsule_engine.report.result import (
 )
 
 CONTRACT_PATH = Path(__file__).resolve().parents[2] / "examples" / "contracts" / "ai-act-human-oversight.json"
-OTEL_BLOCK_KEY = "org.agentactioncapsule.otel"  # capsule_emit.otel.OTEL_BLOCK_KEY
+OTEL_BLOCK_KEY = "org.agentactioncapsule.otel"  # capsule_evidence.otel.OTEL_BLOCK_KEY
 
 
 def _contract() -> dict:
@@ -268,7 +268,7 @@ def test_spans_from_two_services_of_one_exporter_are_still_one_producer():
 
 
 def test_real_otel_block_records_are_correlated():
-    otel = pytest.importorskip("capsule_emit.otel")
+    otel = pytest.importorskip("capsule_evidence.otel")
     records = []
     for i, src in enumerate(["review-events", "override-events", "exception-events"]):
         block = otel.build_otel_block(

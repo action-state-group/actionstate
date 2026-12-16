@@ -4,7 +4,7 @@ skills/otel-capsules/SKILL.md tells a coding agent to read every sealed record b
 `org.agentactioncapsule.otel` block, when the key is there, must pass capsule-emit's `block_problems` (on
 capsule-emit main since 9f98d02, capsule-emit#590), and an explicit JSON null is a malformed block, not an
 absent one. capsule-emit 0.18.0 has no `block_problems`, so the snippet falls back to checking that a present
-block is a JSON object. This test runs the snippet as SKILL.md prints it, with stand-in capsule_emit modules
+block is a JSON object. This test runs the snippet as SKILL.md prints it, with stand-in capsule_evidence modules
 for the parts it does not test: one with `block_problems` (a recording stub, so the test sees what the snippet
 hands it) and one without (0.18.0). Runs against the real library, main and 0.18.0, are recorded on the PR.
 
@@ -58,7 +58,7 @@ def record(block):
 class Snippet(unittest.TestCase):
     def run_snippet(self, block, problems=None, block_module_error=None):
         """Run the snippet on one record. problems is the stub block_problems's answer, or None for 0.18.0's
-        module, which has no block_problems; block_module_error is raised while capsule_emit.otel.block
+        module, which has no block_problems; block_module_error is raised while capsule_evidence.otel.block
         initializes, as a missing dependency of that module would be."""
         self.calls = []
         records = [record(block)]
@@ -68,32 +68,33 @@ class Snippet(unittest.TestCase):
             m.__dict__.update(attrs)
             return m
 
-        block_mod = mod("capsule_emit.otel.block")
+        block_mod = mod("capsule_evidence.otel.block")
         if problems is not None:
             def block_problems(b):
                 self.calls.append(b)
                 return list(problems)
             block_mod.block_problems = block_problems
-        otel = mod("capsule_emit.otel", OTEL_BLOCK_KEY=KEY, block=block_mod, __path__=[])
-        root = mod("capsule_emit", otel=otel, __path__=[])
+        otel = mod("capsule_evidence.otel", OTEL_BLOCK_KEY=KEY, block=block_mod, __path__=[])
+        root = mod("capsule_evidence", otel=otel, __path__=[])
         modules = {
-            "capsule_emit": root,
-            "capsule_emit.otel": otel,
-            "capsule_emit.otel.block": block_mod,
-            "capsule_emit.ledger": mod("capsule_emit.ledger", read_ledger=lambda path: records),
-            "capsule_emit.signing": mod("capsule_emit.signing", verify_capsule_signature=lambda r: True),
-            "capsule_emit.verification": mod(
-                "capsule_emit.verification",
+            "capsule_evidence": root,
+            "capsule_evidence.otel": otel,
+            "capsule_evidence.otel.block": block_mod,
+            "capsule_evidence.ledger": mod("capsule_evidence.ledger", read_ledger=lambda path: records),
+            "capsule_evidence.signing": mod("capsule_evidence.signing", verify_capsule_signature=lambda r, keys=(): bool(tuple(keys))),
+            "capsule_evidence.keys": mod("capsule_evidence.keys", ledger_public_keys=lambda path: (b"k",)),
+            "capsule_evidence.verification": mod(
+                "capsule_evidence.verification",
                 verify_capsule=lambda r: types.SimpleNamespace(ok=True, findings=[])),
         }
         finder = None
         if block_module_error is not None:
-            del modules["capsule_emit.otel.block"], otel.block
-            finder = FailingInit("capsule_emit.otel.block", block_module_error)
+            del modules["capsule_evidence.otel.block"], otel.block
+            finder = FailingInit("capsule_evidence.otel.block", block_module_error)
             sys.meta_path.insert(0, finder)
-        names = list(modules) + ["capsule_emit.otel.block"]
+        names = list(modules) + ["capsule_evidence.otel.block"]
         saved = {name: sys.modules.get(name, ABSENT) for name in names}
-        sys.modules.pop("capsule_emit.otel.block", None)
+        sys.modules.pop("capsule_evidence.otel.block", None)
         sys.modules.update(modules)
         try:
             exec(step4_snippet(), {"LEDGER": "ledger", "EXPECTED": 1, "__name__": "step4"})

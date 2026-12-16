@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	emit "github.com/action-state-group/capsule-emit/go"
-	"github.com/action-state-group/capsule-emit/go/artifact"
-	artifactjsonl "github.com/action-state-group/capsule-emit/go/artifact/jsonl"
+	emit "github.com/action-state-group/capsule-evidence/go"
+	"github.com/action-state-group/capsule-evidence/go/artifact"
+	artifactjsonl "github.com/action-state-group/capsule-evidence/go/artifact/jsonl"
 	"github.com/action-state-group/evidencebook"
 	"github.com/action-state-group/evidencebook/dealprofile/xdealv1"
 	"github.com/action-state-group/evidencebook/internal/detrand"

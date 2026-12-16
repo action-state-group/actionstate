@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -202,7 +202,7 @@ func TestAPinnedRequestForACoverageReportIsRefused(t *testing.T) {
 		ext["witness_coverage"] = map[string]any{"steps_witnessed": json.Number("1"), "steps": json.Number("2")}
 		_, err = s.dealSealReport(ctx, id, dealCopyAudience, "", ext)
 		require.NoError(t, err)
-		cp, err := cli.CutCheckpoint(ctx, localOnly(s.dp), s.t.Log)
+		cp, err := cutCheckpoint(ctx, localOnly(s.dp), s.t.Log)
 		require.NoError(t, err)
 		record, err := checkpoint.ParseRecord(cp.Bytes)
 		require.NoError(t, err)

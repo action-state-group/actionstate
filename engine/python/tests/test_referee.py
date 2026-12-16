@@ -18,9 +18,9 @@ from pathlib import Path
 import pytest
 from agent_action_capsule.canonical import jcs
 from agent_action_capsule.contracts import ReferenceEntry
-from capsule_emit import read_ledger, seal, settlement
-from capsule_emit.bilateral import seal_action, seal_request
-from capsule_emit.signing import resolve_signer
+from capsule_evidence import read_ledger, seal, settlement
+from capsule_evidence.bilateral import seal_action, seal_request
+from capsule_evidence.signing import LocalKeypairSigner, resolve_signer
 
 from capsule_engine import referee
 from capsule_engine.cli.main import main
@@ -49,7 +49,13 @@ def _offline(monkeypatch):
 
 
 def _book(tmp_path: Path, name: str) -> str:
-    return str(tmp_path / name / "book")
+    """A book signing with an Ed25519 key: the referee reads a half under the key
+    it carries, and an ML-DSA key (capsule-evidence's default) names itself only
+    by thumbprint, which the referee has no key for, so such a half is refused."""
+    book = tmp_path / name / "book"
+    book.parent.mkdir(parents=True, exist_ok=True)
+    LocalKeypairSigner(Path(f"{book}.signing_key.pem"), algorithm="EdDSA")
+    return str(book)
 
 
 def _key(ledger: str) -> str:
@@ -490,3 +496,28 @@ def test_an_in_scope_na_is_a_gap_claim_and_an_out_of_scope_one_is_excluded():
     assert referee._not_settled(outcome(in_scope=False)) is None
     assert referee._not_settled(outcome(in_scope=True, missing_field="spend_minor")) == ("NOT_FOUND", "GAP")
     assert referee._not_settled(outcome(in_scope=True)) == ("UNKNOWN", "UNKNOWN")
+
+
+def test_an_ml_dsa_record_is_authentic_only_under_its_public_key(tmp_path):
+    """capsule-evidence's default signer is ML-DSA-65, which names itself only by
+    thumbprint: the referee reads such a record when it is given the key, and
+    refuses it, never passes it, when it is not."""
+    from capsule_evidence.keys import ledger_public_keys
+
+    book = str(tmp_path / "book")
+    seal({"k": "v"}, ledger=book)
+    (record,) = read_ledger(book)
+    assert not referee._authentic(record)
+    assert referee._authentic(record, ledger_public_keys(book))
+    assert not referee._authentic(record, (b"\x01" * 1952,))
+
+
+def test_the_cli_reads_a_partys_public_keys_as_hex(tmp_path):
+    from capsule_engine.cli.referee_cmd import _party
+
+    entry = {"half": {"capsule_id": "x"}, "public_keys": [("ab" * 32)]}
+    assert _party(entry, tmp_path, "buyer").keys == (bytes.fromhex("ab" * 32),)
+    assert _party({"half": {}}, tmp_path, "buyer").keys == ()
+    for bad in ("zz", ["zz"], [1], ["ab" * 8]):
+        with pytest.raises(ValueError, match="public_keys"):
+            _party({"half": {}, "public_keys": bad}, tmp_path, "buyer")

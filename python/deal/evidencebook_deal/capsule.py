@@ -95,13 +95,13 @@ def rfc3339_seconds(at: datetime) -> str:
 
 
 def emit_input(capsule: Capsule, *extensions: Extension) -> Any:
-    """``capsule`` as ``capsule_emit.produce.Input``, with ``extensions``
+    """``capsule`` as ``capsule_evidence.produce.Input``, with ``extensions``
     after its own (a book record's ``evidence_record_header``, say): what
     Go's ``dealprofile`` hands ``emit.Seal``. Sealing it stays the
     producer's, with its own key."""
     import json
 
-    from capsule_emit import produce
+    from capsule_evidence import produce
 
     disposition = effect = chain = None
     if capsule.disposition is not None:

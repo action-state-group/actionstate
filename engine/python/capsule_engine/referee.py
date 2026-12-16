@@ -102,10 +102,11 @@ import jsonschema
 from agent_action_capsule.canonical import jcs
 from agent_action_capsule.contracts import ReferenceEntry
 from agent_action_capsule.settlement import amount_ok as _settlement_amount_ok
-from capsule_emit import seal
-from capsule_emit import settlement as _settlement
-from capsule_emit.signing import AuthorshipVerdict, verify_capsule_signature_tristate
-from capsule_emit.verification import verify_capsule
+from capsule_evidence import seal
+from capsule_evidence import settlement as _settlement
+from capsule_evidence.keys import cose_keys
+from capsule_evidence.signing import AuthorshipVerdict, verify_capsule_signature_tristate
+from capsule_evidence.verification import verify_capsule
 
 from .guards.checks import RUNNABLE_CHECKS
 from .packs import install_pack, is_pack_dir, load_pack_dir, obligation_results
@@ -172,6 +173,10 @@ class Party:
     records: Sequence[dict] = ()
     disclosed: dict[str, dict] = field(default_factory=dict)
     withheld: frozenset[str] = frozenset()
+    # Raw public keys of the party's signers. An ML-DSA signature (capsule-evidence's
+    # default) carries no key, so without its key a record is not authentic; they say
+    # nothing about trust (``capsule_evidence.keys``).
+    keys: tuple[bytes, ...] = ()
 
 
 def action_digest(action: str, terms: Any) -> str:
@@ -190,10 +195,10 @@ def _compute(capsule: dict) -> dict:
     return ca if isinstance(ca, dict) else {}
 
 
-def _authentic(capsule: object) -> bool:
+def _authentic(capsule: object, keys: tuple[bytes, ...] = ()) -> bool:
     """The capsule recomputes and its signature verifies under the key_id it carries."""
     return (isinstance(capsule, dict) and verify_capsule(capsule).ok
-            and verify_capsule_signature_tristate(capsule)[0] is AuthorshipVerdict.AUTHORED)
+            and verify_capsule_signature_tristate(capsule, keys=keys)[0] is AuthorshipVerdict.AUTHORED)
 
 
 def _instant(value: object) -> datetime | None:
@@ -226,7 +231,7 @@ def _hex(value: object, what: str) -> str:
 
 
 def _check_half(role: str, party: Party) -> None:
-    if not _authentic(party.half):
+    if not _authentic(party.half, party.keys):
         raise RefereeError("half_unverified", f"the {role}'s half does not verify under the key it carries")
     if not isinstance(party.terms, dict) or not isinstance(party.terms.get(role), dict):
         raise RefereeError("terms_malformed", f"the {role}'s terms name no {role}")
@@ -277,7 +282,7 @@ def _own_records(role: str, party: Party) -> tuple[list[dict], set[str]]:
     for rec in party.records:
         if not isinstance(rec, dict) or rec.get("key_id") != key:
             raise RefereeError("records_foreign", f"a {role} record is not signed by the {role}'s book key")
-        if not _authentic(rec):
+        if not _authentic(rec, party.keys):
             raise RefereeError("records_unverified", f"a {role} record does not verify")
         if rec["capsule_id"] not in seen:
             seen.add(rec["capsule_id"])
@@ -363,9 +368,9 @@ class _Rail:
     entry: dict = field(default_factory=dict)
 
 
-def _usable(c: object) -> bool:
+def _usable(c: object, keys: tuple[bytes, ...] = ()) -> bool:
     """An authentic capsule whose settlement member passes the draft's structure checks."""
-    return (_authentic(c) and isinstance(c.get(_LEG), dict)
+    return (_authentic(c, keys) and isinstance(c.get(_LEG), dict)
             and not _settlement.structure_failures(c[_LEG]))
 
 
@@ -375,7 +380,7 @@ def _rail(legs: Sequence[object], buyer: Party, seller: Party) -> _Rail:
     payee observations (pending, then settled) and the first for each delivery."""
     payer, payee = buyer.half["key_id"], seller.half["key_id"]
     halves = {buyer.half["capsule_id"], seller.half["capsule_id"]}
-    usable = [c for c in legs if _usable(c)]
+    usable = [c for c in legs if _usable(c, buyer.keys + seller.keys)]
     terms = {
         c["capsule_id"]: c for c in usable
         if c[_LEG]["leg"] == "terms" and c.get("key_id") == payee and _cited(c) & halves
@@ -409,7 +414,8 @@ def _rail(legs: Sequence[object], buyer: Party, seller: Party) -> _Rail:
         if found:
             picked[kind] = found[-1] if kind.endswith("_observed") else found[0]
     report = _settlement.verify_settlements([terms[chosen], *picked.values()],
-                                            key_policy={"payer": payer, "payee": payee})
+                                            key_policy={"payer": payer, "payee": payee},
+                                            keys=cose_keys(buyer.keys + seller.keys) or None)
     entry = next((e for e in report.settlements if e.get("terms") == chosen), {})
     return _Rail(terms=terms[chosen], legs=picked, entry=entry)
 
@@ -653,14 +659,16 @@ def seal_result(
 
 
 def verify_referee_result(capsule: dict, doc: dict, *, buyer_half: dict, seller_half: dict,
-                          buyer_terms: dict, seller_terms: dict) -> None:
-    """A receiving party's check of a sealed Result: it verifies, it is signed by
+                          buyer_terms: dict, seller_terms: dict,
+                          keys: tuple[bytes, ...] = ()) -> None:
+    """A receiving party's check of a sealed Result: it verifies (an ML-DSA one under
+    the referee's public key in *keys*), it is signed by
     the referee both halves' terms name, its block and its references name exactly
     these halves, and *doc* is the Result it names. Raises :class:`RefereeError`."""
-    if not _authentic(capsule):
+    if not _authentic(capsule, keys):
         raise RefereeError("result_unverified", "the Result capsule does not verify under the key it carries")
-    keys = {(t.get("referee") or {}).get("key_id") for t in (buyer_terms, seller_terms)}
-    if len(keys) != 1 or capsule.get("key_id") not in keys:
+    named = {(t.get("referee") or {}).get("key_id") for t in (buyer_terms, seller_terms)}
+    if len(named) != 1 or capsule.get("key_id") not in named:
         raise RefereeError("not_named_referee", "the Result is not signed by the referee the deal terms name")
     block = _compute(capsule).get(RESULT_BLOCK)
     if not isinstance(block, dict) or block.get("schema") != RESULT_SCHEMA:

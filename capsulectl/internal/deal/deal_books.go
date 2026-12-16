@@ -15,9 +15,9 @@ import (
 	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
-	"github.com/action-state-group/capsule-cli/cli"
-	emit "github.com/action-state-group/capsule-emit/go"
-	"github.com/action-state-group/capsule-emit/go/artifact"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	emit "github.com/action-state-group/capsule-evidence/go"
+	"github.com/action-state-group/capsule-evidence/go/artifact"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
 	"github.com/action-state-group/evidencebook"
 	"github.com/action-state-group/evidencebook/dealprofile"
@@ -940,7 +940,7 @@ func (s *dealSession) cutMilestone(ctx context.Context) (uint64, error) {
 		cp, err := s.book.Checkpoint(ctx)
 		return cp.TreeSize, err
 	}
-	cp, err := cli.CutCheckpoint(ctx, localOnly(s.dp), s.t.Log)
+	cp, err := cutCheckpoint(ctx, localOnly(s.dp), s.t.Log)
 	if err != nil {
 		return 0, err
 	}

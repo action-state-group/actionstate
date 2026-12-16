@@ -37,8 +37,8 @@ import tempfile
 from pathlib import Path
 
 from agent_action_capsule.canonical import jcs
-from capsule_emit import seal
-from capsule_emit.bilateral import seal_action, seal_request
+from capsule_evidence import seal
+from capsule_evidence.bilateral import seal_action, seal_request
 
 from capsule_engine import referee
 from capsule_engine.referee import RefereeError

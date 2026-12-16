@@ -63,9 +63,9 @@ def main() -> None:
     from importlib.metadata import distribution
     # The run's own record of which capsule-emit it tested (its version, and the git commit when installed
     # from one, since main can carry a released version number), and the attribute that one writes.
-    dist = distribution("capsule-emit")
+    dist = distribution("capsule-evidence")
     source = json.loads(dist.read_text("direct_url.json") or "{}").get("vcs_info", {}).get("commit_id", "PyPI")
-    print(f"capsule-emit {dist.version} ({source}): spans carry {telemetry.CAPSULE_REFERENCE_ATTRIBUTE}", flush=True)
+    print(f"capsule-evidence {dist.version} ({source}): spans carry {telemetry.CAPSULE_REFERENCE_ATTRIBUTE}", flush=True)
     state = Path(sys.argv[1]).resolve()
     state.mkdir(parents=True, exist_ok=True)
     store = records.Store(state=state)

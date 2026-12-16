@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package evidencebook is the store core, which lives in capsule-evidence
-// (github.com/action-state-group/capsule-emit/go/store): this package
+// (github.com/action-state-group/capsule-evidence/go/store): this package
 // re-exports it so that this repository's packages and existing importers keep
 // their import path. A change to the store is made there; evidencebook then
 // moves its pin and adds any new name here.
@@ -19,8 +19,8 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/agent-action-capsule/go/standardhistory"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
-	"github.com/action-state-group/capsule-emit/go/artifact"
-	store "github.com/action-state-group/capsule-emit/go/store"
+	"github.com/action-state-group/capsule-evidence/go/artifact"
+	store "github.com/action-state-group/capsule-evidence/go/store"
 )
 
 // Types of store.

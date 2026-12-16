@@ -47,7 +47,7 @@ from pathlib import Path
 
 import cbor2
 from agent_action_capsule.witness import checkpoint_digest
-from capsule_emit.artifact.sqlite import SqliteArtifactStore
+from capsule_evidence.artifact.sqlite import SqliteArtifactStore
 from cll.checkpoint.cose_wire import verify_checkpoint_cose_offline
 from cll.log import AppendInput
 

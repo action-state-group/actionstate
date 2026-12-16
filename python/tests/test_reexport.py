@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """The store under this package's names (capsule-evidence#537): every module of
-capsule_emit_store is the one ``evidencebook.<module>``, none is a copy here,
+capsule_evidence_store is the one ``evidencebook.<module>``, none is a copy here,
 a range of checkpoints is asked and answered as ``checkpoint_range``, and the
 distribution can be published: it requires no direct reference."""
 from __future__ import annotations
@@ -11,25 +11,25 @@ import json
 import pkgutil
 from pathlib import Path
 
-import capsule_emit_store
+import capsule_evidence_store
 import pytest
 
 import evidencebook as eb
 from book_support import PEERS, Clock, book, keys_of
 
-MODULES = sorted(m.name for m in pkgutil.iter_modules(capsule_emit_store.__path__))
+MODULES = sorted(m.name for m in pkgutil.iter_modules(capsule_evidence_store.__path__))
 
 
 def test_every_store_module_is_this_packages_too() -> None:
     assert MODULES
     for name in MODULES:
         module = importlib.import_module(f"evidencebook.{name}")
-        assert module is importlib.import_module(f"capsule_emit_store.{name}"), name
+        assert module is importlib.import_module(f"capsule_evidence_store.{name}"), name
 
 
 def test_every_store_name_is_this_packages_too() -> None:
-    for name in capsule_emit_store.__all__:
-        assert getattr(eb, name) is getattr(capsule_emit_store, name), name
+    for name in capsule_evidence_store.__all__:
+        assert getattr(eb, name) is getattr(capsule_evidence_store, name), name
     assert callable(eb.staple) and eb.evidence.__name__ == "evidencebook.evidence"
 
 

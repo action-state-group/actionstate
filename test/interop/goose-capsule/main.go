@@ -16,7 +16,7 @@ import (
 	"fmt"
 	"os"
 
-	emit "github.com/action-state-group/capsule-emit/go"
+	emit "github.com/action-state-group/capsule-evidence/go"
 )
 
 func main() {

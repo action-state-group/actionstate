@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/action-state-group/capsule-cli/cli"
 	"github.com/action-state-group/capsule-cli/settlement"
 	"github.com/action-state-group/capsule-cli/settlementplugin"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/evidencebook/dealprofile"
 	"github.com/spf13/cobra"
 )

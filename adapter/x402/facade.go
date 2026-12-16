@@ -5,8 +5,8 @@
 package x402
 
 import (
-	"github.com/action-state-group/capsule-emit/go/store/adapter"
-	storex402 "github.com/action-state-group/capsule-emit/go/store/adapter/x402"
+	"github.com/action-state-group/capsule-evidence/go/store/adapter"
+	storex402 "github.com/action-state-group/capsule-evidence/go/store/adapter/x402"
 )
 
 // Types of storex402.

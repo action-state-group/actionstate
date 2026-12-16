@@ -14,8 +14,8 @@ import (
 	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
-	"github.com/action-state-group/capsule-cli/cli"
-	emit "github.com/action-state-group/capsule-emit/go"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	emit "github.com/action-state-group/capsule-evidence/go"
 	"github.com/action-state-group/evidencebook/dealprofile"
 	"github.com/spf13/cobra"
 )
@@ -237,7 +237,7 @@ func (s *dealSession) historyBundle(ctx context.Context, audience, recipient str
 	if err != nil {
 		return nil, "", err
 	}
-	if _, err = cli.CutCheckpoint(ctx, localOnly(s.dp), s.t.Log); err != nil {
+	if _, err = cutCheckpoint(ctx, localOnly(s.dp), s.t.Log); err != nil {
 		return nil, "", err
 	}
 	b, err := cli.AssembleBundle(ctx, s.t.Artifacts, s.t.Log, s.dp.LogID, cli.BundleOptions{CandidateKeys: s.coseKeys,

@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	emit "github.com/action-state-group/capsule-emit/go"
+	emit "github.com/action-state-group/capsule-evidence/go"
 )
 
 // Each step of a deal is sealed as one Capsule (PROFILE.md §1) whose payload

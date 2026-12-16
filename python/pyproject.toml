@@ -19,14 +19,14 @@ classifiers = [
     "Topic :: Security :: Cryptography",
     "Development Status :: 2 - Pre-Alpha",
 ]
-# The store is capsule-emit-store (capsule-evidence); this package re-exports
+# The store is capsule-evidence-store (capsule-evidence); this package re-exports
 # it. Every dependency is a PyPI release: PyPI refuses a distribution with a
 # direct reference.
 dependencies = [
-    "capsule-emit-store>=0.0.2,<0.1",
-    "agent-action-capsule>=0.20,<0.21",
-    "checkpointed-local-log>=0.10,<0.11",
-    "capsule-emit>=0.21,<0.22",
+    "capsule-evidence-store>=0.0.4,<0.1",
+    "agent-action-capsule>=0.21,<0.23",
+    "checkpointed-local-log>=0.13,<0.14",
+    "capsule-evidence>=0.23,<0.24",
     # The checkpoint reader decodes with cbor2's strict mode and keeps every
     # tag cbor2 6.1 decodes semantically raw (_cll.SEMANTIC_TAGS), so cbor2 is
     # pinned to the minor version that list was taken from.

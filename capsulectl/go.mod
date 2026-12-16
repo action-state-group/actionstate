@@ -4,13 +4,14 @@ go 1.27.0
 
 require (
 	github.com/action-state-group/agent-action-capsule/go v0.28.0
-	github.com/action-state-group/capsule-cli v0.1.15
-	github.com/action-state-group/capsule-emit/go v0.7.1-0.20261211140545-a5112f014c33
+	github.com/action-state-group/capsule-cli v0.1.17-0.20261216045455-b6b816abf69d
 	github.com/action-state-group/capsule-engine/go v0.9.1-0.20261213074512-0d2596332441
+	github.com/action-state-group/capsule-evidence/capsulectl v0.1.18-0.20261215232232-c9f6f34e0aad
+	github.com/action-state-group/capsule-evidence/go v0.8.1-0.20261215185825-e422e6e8be4d
 	github.com/action-state-group/capsule-viewer/go v0.41.0
 	github.com/action-state-group/checkpointed-local-log/go v0.6.0
-	github.com/action-state-group/evidencebook v0.27.0
-	github.com/action-state-group/evidencebook/report v0.9.1-0.20261215061555-bd7d8042f56d
+	github.com/action-state-group/evidencebook v0.27.1-0.20261216054807-97580582dbcd
+	github.com/action-state-group/evidencebook/report v0.9.1-0.20261216060401-3c34068cf189
 	github.com/emersion/go-msgauth v0.7.0
 	github.com/fxamacker/cbor/v2 v2.9.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
@@ -25,6 +26,7 @@ require (
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
+	github.com/action-state-group/capsule-emit/go v0.7.1 // indirect
 	github.com/btcsuite/btcd/btcec/v2 v2.5.1 // indirect
 	github.com/btcsuite/btcd/chainhash/v2 v2.0.0 // indirect
 	github.com/datatrails/go-datatrails-merklelog/mmr v0.4.2-0.20250428132117-275103a34a08 // indirect

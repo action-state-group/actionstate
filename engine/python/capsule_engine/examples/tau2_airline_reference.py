@@ -80,7 +80,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from capsule_emit import produce
+from capsule_evidence import produce
 
 from capsule_engine.cli.format import format_coverage_footnote
 from capsule_engine.folds.engine import EvaluationTrace, evaluate_one
