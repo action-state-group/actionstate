@@ -10,7 +10,7 @@ require (
 	github.com/action-state-group/capsule-evidence/go v0.8.1-0.20261215185825-e422e6e8be4d
 	github.com/action-state-group/capsule-viewer/go v0.41.0
 	github.com/action-state-group/checkpointed-local-log/go v0.6.0
-	github.com/action-state-group/evidencebook v0.27.1-0.20261216054807-97580582dbcd
+	github.com/action-state-group/evidencebook v0.27.1-0.20261216103100-40925ac0a05b
 	github.com/fxamacker/cbor/v2 v2.9.0
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/net v0.65.0
