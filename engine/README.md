@@ -36,8 +36,8 @@ pip install capsule-engine
 To work on it, install it from source:
 
 ```
-git clone https://github.com/action-state-group/capsule-engine.git
-cd capsule-engine
+git clone https://github.com/action-state-group/evidencebook.git
+cd evidencebook/engine
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ./python
 ```
