@@ -23,7 +23,7 @@ EXPECTED = {
     "evidence-dataset": 32,
     "viewer-core-text": 24,
     "history-frame-v0": 18,
-    "standard-history-v0": 103,
+    "standard-history-v0": 105,
     "standard-history-reader": 28,
     "card-registration-v0": 49,
     "personal-history-outcome-v0": 29,

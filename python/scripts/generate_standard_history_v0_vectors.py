@@ -1130,8 +1130,21 @@ def _set(member: str, value) -> Any:
 
 
 def _with_return(deals: list, ref: str, r: dict) -> list:
+    """``deals`` with the return ``r`` the holder's side recorded alone added to ``ref``: after the results
+    that have a record of the holder's side, before those the other side recorded alone (SH §15.2)."""
     out = copy.deepcopy(deals)
-    next(d for d in out if d["deal"] == ref)["returns"].append(r)
+    d = next(d for d in out if d["deal"] == ref)
+    holder = "buyer" if d["role"] == "bought" else "seller"
+    assert r["recorded_by"] == holder, r
+    other = next((i for i, x in enumerate(d["returns"]) if x["recorded_by"] not in ("both", holder)),
+                 len(d["returns"]))
+    d["returns"].insert(other, r)
+    return out
+
+
+def _with_returns(deals: list, ref: str, returns: tuple) -> list:
+    out = copy.deepcopy(deals)
+    next(d for d in out if d["deal"] == ref)["returns"] = list(returns)
     return out
 
 
@@ -1156,6 +1169,23 @@ def cases_6() -> list:
              "time: it is in the window (at null) and leaves local_times as it was",
              ["§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(13, 7, 4, 2, 4, 1))),
              props(), **{**FULL_6, "deals": _with_return(DEALS_6, "deal-603", ret(None, "buyer", "used"))}),
+        # SH §15.2's order on the seller's card (deal-601, provided; returns count only on bought deals, so
+        # the counts stay PERSON_3M_6's). The buyer returns A (10-10, used) then B (10-11, used); the seller
+        # receipts R1 (10-12, used), naming A, then R2 (10-13, unused), naming none: A's pair at R1's place,
+        # then R2, then B, which only the buyer's book holds.
+        case("seller-card-return-order", "deal-601, the holder's sale, lists its returns in the seller's "
+             "book's order: the pair at the seller's receipt, the seller's lone receipt, then the buyer's "
+             "lone return", ["§15.2"], PERSON_3M_6, props(),
+             **{**FULL_6, "deals": _with_returns(DEALS_6, "deal-601", (
+                 ret("2026-10-10T10:00:00Z", "both", "used"), ret("2026-10-13T10:00:00Z", "seller", "unused"),
+                 ret("2026-10-11T10:00:00Z", "buyer", "used")))}),
+        # Crossed receipts: the buyer returns A (10-10) then B (10-11); the seller receipts B (10-12) first,
+        # then A (10-13). The seller's card lists B's pair first: the order is not a timeline.
+        case("seller-card-crossed-receipts", "deal-601's two pairs in the seller's book's order: B's receipt "
+             "came first, so B's pair is listed before A's although A was returned first",
+             ["§15.2"], PERSON_3M_6, props(),
+             **{**FULL_6, "deals": _with_returns(DEALS_6, "deal-601", (
+                 ret("2026-10-11T10:00:00Z", "both", "used"), ret("2026-10-10T10:00:00Z", "both", "used")))}),
         # Negative: counts that agree with each other but not with the entries.
         case("receipt-counted-as-return", "deal-605's pair counted as a buyer return and a seller receipt",
              ["§15.1", "§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(13, 6, 4, 3, 4, 1))),

@@ -1315,7 +1315,7 @@ A `/6` deal entry is `/5`'s (§14) with this member added:
 
 | Member | Presence | Value | Filled from |
 |---|---|---|---|
-| `returns` | REQUIRED | an array, possibly empty, of return results (below), each pair at its earlier record's place in the holder's book's order (§15.1) | the deal's returns and receipts held as of `T` (§11.1 "One card, one time"): a record whose time is after `T` does not yet exist, and is in no pair |
+| `returns` | REQUIRED | an array, possibly empty, of return results (below). Results that have a record of the holder's side come first, each at that record's place in the holder's book. Results the other side recorded alone follow, in that side's book's order. The order is not a timeline: `at` gives each result's time | the deal's returns and receipts held as of `T` (§11.1 "One card, one time"): a record whose time is after `T` does not yet exist, and is in no pair |
 
 A **row result** (§11.2) has two more members, both REQUIRED:
 
