@@ -322,7 +322,7 @@ describe("the per-deal rules", () => {
     );
     expect(standardHistoryDealReadable(null, "standard_history/2")).toBe(false);
     expect(() =>
-      standardHistoryDealReadable(deal, "standard_history/6"),
+      standardHistoryDealReadable(deal, "standard_history/7"),
     ).toThrow(StandardHistoryInputError);
   });
 

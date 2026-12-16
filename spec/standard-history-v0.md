@@ -20,7 +20,10 @@ This document defines three things:
   `standard_history/4` (§12) is `/3` except that it leaves no deal out for want of a witness time;
   `/1` to `/3` are unchanged by it. Its revision `standard_history/5` (§14) is `/4` except that it
   counts every deal in the window, shop purchases paid up front included, and says how many of
-  them it counted; `/1` to `/4` are unchanged by it;
+  them it counted; `/1` to `/4` are unchanged by it. Its revision `standard_history/6` (§15) is
+  `/5` with the counts by kind added: returns and who recorded them, condition claims lost, and
+  deliveries confirmed by the buyer or stated by the seller alone; `/1` to `/5` are unchanged by
+  it;
 - the deal member `counterparty_class` (§7), which under `/1` to `/4` decides whether a deal is
   counted, and under `/5` is disclosed in a count of its own;
 - the record kind `receipt_document` (§8): a document the holder holds, sealed by its digest;
@@ -33,10 +36,10 @@ month (§4).
 
 ## Dependency boundary
 
-**Owns:** the derivation tokens `standard_history/1` to `standard_history/5` and their registry
+**Owns:** the derivation tokens `standard_history/1` to `standard_history/6` and their registry
 rows (`spec/REGISTRY.md` §16),
-the deal entry and the counting rules (§5, §11, §12, §14), the card and its members (§4, §11.6,
-§12, §14), the card properties (§6, §11.7, §12, §14), the member `counterparty_class` and its three values (§7), the record
+the deal entry and the counting rules (§5, §11, §12, §14, §15), the card and its members (§4, §11.6,
+§12, §14, §15), the card properties (§6, §11.7, §12, §14, §15), the member `counterparty_class` and its three values (§7), the record
 kind `receipt_document` (§8), and the card statement and the check `card_registered` (§13).
 
 **Uses unchanged:**
@@ -173,18 +176,18 @@ a warning: the holder signed the counts, and recomputing them needs the whole st
 
 ## 3. The derivation
 
-`standard_history/1`, `standard_history/2`, `standard_history/3`, `standard_history/4` and
-`standard_history/5` are registered derivation tokens [ER "Derivation"; `spec/REGISTRY.md` §16]. A request for any of them is the IP request
+`standard_history/1`, `standard_history/2`, `standard_history/3`, `standard_history/4`,
+`standard_history/5` and `standard_history/6` are registered derivation tokens [ER "Derivation"; `spec/REGISTRY.md` §16]. A request for any of them is the IP request
 [IP §6.1] with:
 
 - `subject` `{"full_history": null}` [ER §3.1]: the holder's stream;
 - `coverage` `{"expected_pin": <the anchor>}`;
 - `derivation` `"standard_history/1"`, `"standard_history/2"`, `"standard_history/3"`,
-  `"standard_history/4"` or `"standard_history/5"`;
+  `"standard_history/4"`, `"standard_history/5"` or `"standard_history/6"`;
 - `profile` `"evidence-interop/0"`.
 
 Everything §1 to §9 say of a card holds under `/1` and `/2` unless it names one, under `/3`
-as §11 says, under `/4` as §12 says, and under `/5` as §14 says. A responder answers a request with a card of the token the request names, never of
+as §11 says, under `/4` as §12 says, under `/5` as §14 says, and under `/6` as §15 says. A responder answers a request with a card of the token the request names, never of
 another one. A
 responder whose records do not give a deal's agreed amount cannot fill that deal's `/1` entry
 (§5.2), so it cannot answer `/1`: it refuses the request with reason `no_such_subject` [IP §6.3,
@@ -1264,3 +1267,191 @@ left out of `disputes.raised`, and the two shop purchases counted but not in `sh
 `shop_preauth` tally over another `of` than the counted deals, and `shop_preauth.count` and
 `class_missing.count` together above the counted deals (each `denominator`); a `/4` card answering
 a `/5` request and the reverse (`card_form`).
+
+## 15. `standard_history/6`
+
+`standard_history/6` is `/5` with counts added that say of what kind the counted deals' events
+were: the holder's returns and who recorded each, its condition claims and how many it lost, its
+deliveries as a seller and who confirmed them, and the rows whose kind the deal does not state. Each is a tally beside the total it is part of; none is a bare total (§2).
+Everything §14 says of `/5` holds of `/6`, `/5`'s rules wherever they name a token, except where
+this section says otherwise. `/1` to `/5` are unchanged by it, in every member, value, rule,
+document and vector.
+
+Where it applies, `/6` takes the place of `/5` as the commerce card: a holder that serves it
+answers a `/5` request with a `/5` card as before, and a requester that wants the counts by kind
+names `/6`.
+
+### 15.1 What the records give
+
+`/6` reads two things from a deal's records that `/1` to `/5` do not. A host profile states
+where each comes from (SH-2); for x-deal-v1 they are:
+
+- **The row's kind.** A term row MAY carry `kind`, one of `delivery`, `condition`, `warranty`,
+  `payment` or `other`: what the row is about, stated in the offer and fixed at agreement with the
+  rest of the row. A row without it is of kind `not_stated`, which the card counts (§15.3).
+- **Returns.** A return is an act on the deal it returns from, recorded after the agreement and
+  changing nothing the agreement fixed. In x-deal-v1 only the buyer records a return, a `perform`
+  with `act` `return_used` or `return_unused` (the condition it states) in its deal book, and only
+  the seller records its receipt, a `perform` with `act` `return_received_used` or
+  `return_received_unused` (the condition it found) in its own. Each record carries the deal's id,
+  so both books hold the return on the original deal.
+- **Pairing.** Whichever side records second names the record it answers in the `perform`'s
+  `answers`, by its record id (as `seen` names a record): a receipt names the buyer's return it
+  confirms, or a return names the seller's receipt it follows. A record pairs with the record its
+  `answers` names when that record is the other side's return or receipt on the deal and carries
+  no `answers` itself; when two records name the same one, the first in their book's order pairs
+  with it and the other has no partner. So a record that answers another is never claimed by a
+  record that names it: when receipt R1 names return A and return B then names R1, R1 pairs with
+  A and B has no partner. Each pair is one return, whichever side recorded first. A return or a
+  receipt with no partner is a return recorded by that side alone. One return counts once only
+  when the second record names the first: when each side records before it holds the other's
+  record, or the second leaves `answers` off, the one return shows as one `buyer_only` and one
+  `seller_only`. Pairs never form by position, so a return the seller never received leaves
+  every later pair as it is.
+
+### 15.2 The deal entry
+
+A `/6` deal entry is `/5`'s (§14) with this member added:
+
+| Member | Presence | Value | Filled from |
+|---|---|---|---|
+| `returns` | REQUIRED | an array, possibly empty, of return results (below), each pair at its earlier record's place in the holder's book's order (§15.1) | the deal's returns and receipts held as of `T` (§11.1 "One card, one time"): a record whose time is after `T` does not yet exist, and is in no pair |
+
+A **row result** (§11.2) has two more members, both REQUIRED:
+
+| Member | Value |
+|---|---|
+| `kind` | the row's kind (§15.1): `delivery`, `condition`, `warranty`, `payment`, `other` or `not_stated` |
+| `stated_by` | `none`, `holder`, `counterparty` or `both`: whose statements the row's status rests on, as EBL's rule reads them as of `T` (the sides of the statements it compares). It is `none` for `not_due` and `no_statement`, `holder` or `counterparty` for `waiting` and `uncontested`, and `both` for `agreed_so_far` and `agreed` |
+
+A **dispute** (§5.4) has one more member, REQUIRED: `row_kind`, the kind of the row it is about.
+
+A **return result** is `{"at", "recorded_by", "condition"}`:
+
+| Member | Value |
+|---|---|
+| `at` | the earliest time among its records, as §11.1 reads a record's time; `null` when none of them has a time |
+| `recorded_by` | `both` for a pair, `buyer` or `seller` for a record with no partner |
+| `condition` | `used` when every record of it states `used`, `unused` when every one states `unused`, and `differs` when the two sides state different conditions |
+
+A deal entry is carried for every deal the holder holds whose agreement or any return is in the
+window: a deal agreed before the window and returned inside it is carried for its returns, and is
+in no other count.
+
+### 15.3 The card
+
+A `/6` card has the members of a `/5` card and four more, all REQUIRED:
+
+| Member | Value |
+|---|---|
+| `returns` | tally over the return results whose `at` is in the window (§5.1, read as `agreed_at` is), of the deals whose `role` is `bought`, counted or not: `of`, `both`, `buyer_only`, `seller_only`, `used_both`, `condition_differs` |
+| `condition_claims` | tally over the disputes of counted deals with `side` `raised` and `row_kind` `condition`: `of`, `lost` (those whose `outcome` is `against`) |
+| `deliveries` | tally over the rows of kind `delivery` that the holder owed, of the counted deals whose `role` is `provided`: `of`, `confirmed_by_buyer`, `seller_only`, `other` |
+| `kind_not_stated` | tally over the rows of the counted deals: `of`, `count` (those of kind `not_stated`) |
+
+- **A return's window** is the return's own time, not its deal's `agreed_at`. A return result with
+  `at` `null` is in the window, as a record with no time exists (§11.1). `local_times` stays a
+  count of deals from their rows and `no_witness_time` (§11.6, §12): a return without a time does not put its deal in
+  it.
+- **`used_both`** counts the returns in `returns.of` with `recorded_by` `both` and `condition`
+  `used`: both sides' records state the item came back used. A return one side recorded alone is
+  in `buyer_only` or `seller_only` whatever condition it states, and never in `used_both`, so one
+  side cannot add a used return to the other's card by itself; a pair whose sides state different
+  conditions is `differs`, and not in `used_both` either.
+- **`condition_differs`** counts the returns in `returns.of` with `recorded_by` `both` and
+  `condition` `differs`: the seller's record states another condition than the buyer's. A buyer
+  that always states `unused` never reaches `used_both`, and `condition_differs` shows each time
+  the seller found otherwise.
+- **`deliveries`.** A row is `confirmed_by_buyer` when its status is `agreed` or `agreed_so_far`
+  with value `met`; `seller_only` when its status is `waiting` or `uncontested` with value `met`
+  and `stated_by` `holder`; and `other` in every other case: a statement of the buyer's alone,
+  statements that differ, a dispute, a ruling, a value `not_met`, no statement, or a row not due
+  or not reached.
+- **`kind_not_stated`** shows the rows the by-kind counts cannot read: a delivery row agreed
+  without a kind is in `kind_not_stated.count`, not in `deliveries`, and a dispute on it is not
+  in `condition_claims`.
+- **Deliveries and `happened`.** `happened` (§5.5) is one value per deal, over every counted deal
+  in either role: whether the holder's book holds the other party's half of the whole deal.
+  `deliveries` is per row, over the delivery rows the holder owed as a seller: whether the buyer
+  stated that this delivery was met. A deal can be `stamped_by_both` while its delivery row is
+  `seller_only`: the buyer's half of the agreement is held, but the buyer never stated on the
+  delivery.
+- **Disputes lost** are `/5`'s `disputes.raised.by_outcome.against` and
+  `disputes.received.by_outcome.against` (§5.4), unchanged.
+
+Its `derivation` is `"standard_history/6"`. No other member is allowed in a `/6` card, at any
+level. Any change to a member, a value list or a counting rule of `/6` is a new token, and `/6`
+stays as it is.
+
+**Denominators** (§14, as it holds them), and also: `returns`'s `both`, `buyer_only` and
+`seller_only` partition its `of`, and `used_both` and `condition_differs` together are at most
+`returns.both`;
+`condition_claims.lost` is at most its `of`, and its `of` is at most `disputes.raised.of`;
+`deliveries`'s three parts partition its `of`; `kind_not_stated.count` is at most its `of`.
+
+**Card properties** (§11.7, as §14 holds them): `card_form` checks this section's members. A `/6`
+card answering a `/1` to `/5` request, or a `/1` to `/5` card answering a `/6` request, fails
+`card_form`. `counts_recompute` derives the counts by this section's rule from the deal entries,
+whose row results carry `kind` and `stated_by` and whose disputes carry `row_kind`. A verifier
+that does not implement `/6`, given a `/6` card, reports its `derivation` as unknown, checks no
+property of it and shows none of its counts: never `PASS`.
+
+**What a verifier shows** (§11.8, as §14 holds it), each count beside its total and as the
+records state it, never as a grade of the holder: its returns in the window, how many both sides
+recorded and how many only the buyer or only the seller did, how many both sides recorded as
+used, and how many the two sides recorded in different conditions; its condition claims and how many it lost; of its deliveries as a seller, how many the
+buyer confirmed, how many only the seller stated, and how many are neither (`deliveries.other`);
+and how many rows of the counted deals state no kind. A return or a row kind is the recording sides' statement; a verifier never says
+anyone else checked it.
+
+**The holder's levers** (§9, §11.9): a row's kind is fixed in the offer both sides agreed to, so
+the holder cannot move a row between kinds afterwards. A row agreed without a kind is out of
+`deliveries` and `condition_claims`, and in `kind_not_stated.count`, which a verifier shows. A
+buyer that states `unused` where the seller found the item used does not reach `used_both`, and
+the pair is in `condition_differs`, which a verifier shows. A buyer that does not record a
+return, or does not keep the seller's record of it, shows fewer returns, or shows one as
+`buyer_only`; and a side that records its return or receipt without naming the other side's
+shows one return as one `buyer_only` and one `seller_only`. The card alone does not reveal that;
+the other side's own record of the deal does.
+
+**Differencing** (§11.9): a holder key that serves Standard Histories under
+`inference-service-history/0`, `/1` or `/2` MUST NOT serve a `standard_history/6` card either.
+
+**Documents.** The counting table `spec/history-frame/standard-history-6-table.json` and the
+wording pack `spec/history-frame/standard-history-6-pack.json`, with their digests, are `/5`'s
+with the deal entry's and row result's new members, the dispute's `row_kind`, the return result,
+the card members and tallies `returns`, `condition_claims`, `deliveries` and
+`kind_not_stated` added after `shop_preauth`, and the units `returns` and `rows` added after
+`deals` and `disputes`, as those tallies count return results and row results; and in the pack the strings `deals.returns`,
+`deals.returns.used_both`, `deals.returns.condition_differs`, `deals.condition_claims`, `deals.deliveries` and
+`deals.kind_not_stated` added.
+
+**Why a new token.** `/5` fixes its members and counting rules (§14), and HF §5.4 pins its
+documents' bytes. Adding members, and counting returns by their own time, cannot be made to `/5`
+in place.
+
+### 15.4 Vectors
+
+`testdata/standard-history-v0/vectors-6.json` holds the `/6` cases, each naming its token in
+`inputs.derivation`: `/5`'s shelf with row kinds added, a holder that both bought and provided; a
+return recorded by both sides as used, one recorded by both with the sides' conditions differing
+(`differs`, in `condition_differs`), one recorded by the buyer only, and one by the seller only stating used (in
+`seller_only`, not in `used_both`); two returns then two receipts on one deal, each receipt
+naming its return (two pairs, both in `used_both`); a return the seller never received followed
+by a used return the seller's receipt names (one `buyer_only`, one pair in `used_both`); a
+receipt recorded before the buyer's return, which names it (one pair, one return); a return and
+a receipt each recorded before its side held the other's, neither naming the other (one
+`buyer_only` and one `seller_only`); a return in
+the window of a deal agreed before it; a pair whose earlier record is before the window and its
+later one inside it (out of the window); a delivery row with no kind (in `kind_not_stated`, not
+in `deliveries`); a condition claim the holder raised and lost beside a payment
+dispute on the same deal and a condition claim the other side raised; deliveries confirmed by the
+buyer, stated by the seller alone, stated by the buyer alone, in disagreement, with no statement,
+and with both sides stating `not_met`; a return whose records hold no time (in the window, its deal
+not put in `local_times`). Negatives, each failing the property named: a receipt
+counted as a second return, both receipts paired with the second return, the unreceived return
+and the used one paired by position (one `differs` and one `buyer_only`, no `used_both`), the
+return and receipt that name neither counted as one pair, a seller-only used
+return counted in `used_both`, a kind-less delivery row counted in `deliveries`, and a seller-only
+delivery counted as confirmed (each `counts_recompute`); `returns` parts that do not partition its
+`of`, and `used_both` with `condition_differs` above `returns.both` (each `denominator`); a `/5` card answering a `/6` request and the reverse (`card_form`).

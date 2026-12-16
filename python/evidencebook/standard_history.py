@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: BSD-3-Clause
-"""The ``standard_history/1`` to ``standard_history/5`` derivations (the company copy of ``standard-history-v0.md``,
+"""The ``standard_history/1`` to ``standard_history/6`` derivations (the company copy of ``standard-history-v0.md``,
 cited as SH; ``/3`` is SH §11, ``/4`` is SH §12 and ``/5`` is SH §14).
 
 These derive a company card: agent-action-capsule's ``REGISTRY.md`` registers none of these tokens, and the
@@ -32,6 +32,7 @@ __all__ = [
     "DERIVATION_3",
     "DERIVATION_4",
     "DERIVATION_5",
+    "DERIVATION_6",
     "DERIVATIONS",
     "PROPERTIES",
     "COUNTERPARTY_CLASSES",
@@ -53,9 +54,14 @@ DERIVATION_4 = "standard_history/4"
 #: SH §14: /5 is /4 except that it counts every deal in the window, shop purchases paid up front
 #: included, and tallies them in ``shop_preauth``.
 DERIVATION_5 = "standard_history/5"
-DERIVATIONS = (DERIVATION, DERIVATION_2, DERIVATION_3, DERIVATION_4, DERIVATION_5)
+#: SH §15: /5 with the counts by kind added: returns by who recorded them, condition claims lost,
+#: deliveries by who confirmed them, and rows whose kind is not stated.
+DERIVATION_6 = "standard_history/6"
+DERIVATIONS = (DERIVATION, DERIVATION_2, DERIVATION_3, DERIVATION_4, DERIVATION_5, DERIVATION_6)
+#: The tokens that count every deal in the window, shop purchases paid up front included (SH §14, §15).
+COUNTS_ALL = (DERIVATION_5, DERIVATION_6)
 #: The tokens that count a shelf log's deals from their term rows (SH §11, §12, §14).
-SHELF = (DERIVATION_3, DERIVATION_4, DERIVATION_5)
+SHELF = (DERIVATION_3, DERIVATION_4, DERIVATION_5, DERIVATION_6)
 
 #: SH §6, in the order a verifier reports them.
 PROPERTIES = ("card_form", "counts_integral", "denominator", "window_from_policy", "as_of",
@@ -88,6 +94,18 @@ LEFT_OUT = ("no_witness_time",)
 SIDES = ("raised", "received")
 DISPUTE_OUTCOMES = ("open", "for", "against", "split", "no_finding", "withdrawn")
 FORUMS = ("auto", "network", "rail", "external")
+# SH §15.1, §15.2: a /6 row result's kind (not_stated for a row agreed without one), whose statements
+# its status rests on, and a return result's sides and conditions.
+ROW_KINDS = ("delivery", "condition", "warranty", "payment", "other", "not_stated")
+STATED_BY = ("none", "holder", "counterparty", "both")
+STATED_BY_STATUS = {"not_due": ("none",), "no_statement": ("none",),
+                    "waiting": ("holder", "counterparty"), "uncontested": ("holder", "counterparty"),
+                    "agreed_so_far": ("both",), "agreed": ("both",)}
+RETURN_SIDES = ("both", "buyer", "seller")
+RETURN_CONDITIONS = ("used", "unused", "differs")
+# SH §15.3: the /6 tallies' parts.
+RETURN_PARTS = ("both", "buyer_only", "seller_only", "used_both", "condition_differs")
+DELIVERY_PARTS = ("confirmed_by_buyer", "seller_only", "other")
 
 # SH §4: each tally's parts. `of` is every tally's denominator.
 TALLIES = {
@@ -106,7 +124,10 @@ MEMBERS = {DERIVATION: CARD_MEMBERS, DERIVATION_2: CARD_MEMBERS | {"unpriced"},
            DERIVATION_4: CARD_MEMBERS | {"unpriced", "coverage_start", "remedied", "not_honoured",
                                          "local_times"},
            DERIVATION_5: CARD_MEMBERS | {"unpriced", "coverage_start", "remedied", "not_honoured",
-                                         "local_times", "shop_preauth"}}
+                                         "local_times", "shop_preauth"},
+           DERIVATION_6: CARD_MEMBERS | {"unpriced", "coverage_start", "remedied", "not_honoured",
+                                         "local_times", "shop_preauth", "returns", "condition_claims",
+                                         "deliveries", "kind_not_stated"}}
 BAND_KEYS = ("currency", "decade")
 MAX_COUNT = 2 ** 53 - 1
 
@@ -127,8 +148,13 @@ def _tallies(derivation: str) -> dict:
         t["remedied"] = ("count",)
         t["not_honoured"] = ("count",)
         t["local_times"] = ("count",)
-    if derivation == DERIVATION_5:
+    if derivation in COUNTS_ALL:
         t["shop_preauth"] = ("count",)
+    if derivation == DERIVATION_6:
+        t["returns"] = RETURN_PARTS
+        t["condition_claims"] = ("lost",)
+        t["deliveries"] = DELIVERY_PARTS
+        t["kind_not_stated"] = ("count",)
     return t
 
 
@@ -180,18 +206,26 @@ def _decade(amount: Mapping[str, Any]) -> int | None:
 _ENTRY_MEMBERS = frozenset(("deal", "agreed_at", "counterparty_class", "role", "amount", "rows",
                             "happened", "disputes"))
 ENTRY_MEMBERS = {DERIVATION_3: _ENTRY_MEMBERS | {"left_out"}, DERIVATION_4: _ENTRY_MEMBERS | {"no_witness_time"},
-                 DERIVATION_5: _ENTRY_MEMBERS | {"no_witness_time"}}
+                 DERIVATION_5: _ENTRY_MEMBERS | {"no_witness_time"},
+                 DERIVATION_6: _ENTRY_MEMBERS | {"no_witness_time", "returns"}}
 ROW_MEMBERS = frozenset(("owed_by", "status", "value", "remedy", "local"))
+ROW_MEMBERS_6 = ROW_MEMBERS | {"kind", "stated_by"}
 
 
-def _check_row(ref: str, row: Any) -> None:
+def _check_row(ref: str, row: Any, derivation: str = DERIVATION_3) -> None:
     """SH §11.2: a row result, with ``value`` and ``remedy`` exactly where the status carries them,
-    and ``local`` only as ``true``."""
-    if not isinstance(row, Mapping) or not set(row) <= ROW_MEMBERS:
+    and ``local`` only as ``true``; under /6 (SH §15.2) also its ``kind`` and ``stated_by``."""
+    six = derivation == DERIVATION_6
+    if not isinstance(row, Mapping) or not set(row) <= (ROW_MEMBERS_6 if six else ROW_MEMBERS):
         raise ValueError(f"deal {ref}: malformed row result {row!r}")
+    # The status first: a value that is not a string (a list, an object) would fail the lookup below
+    # with a TypeError, not the ValueError a malformed input raises.
     status = row.get("status")
     if row.get("owed_by") not in OWED_BY or status not in ROW_STATUSES:
         raise ValueError(f"deal {ref}: malformed row result {row!r}")
+    if six and (row.get("kind") not in ROW_KINDS or row.get("stated_by") not in STATED_BY
+                or row["stated_by"] not in STATED_BY_STATUS.get(status, STATED_BY)):
+        raise ValueError(f"deal {ref}: row kind or stated_by {row!r}")
     if ("value" in row) != (status in VALUED) or ("value" in row and row["value"] not in ROW_VALUES):
         raise ValueError(f"deal {ref}: row value {row!r}")
     unmet = status in UNMET_STATUSES and row.get("value") == "not_met"
@@ -229,7 +263,7 @@ def _check_entry(deal: Mapping[str, Any], derivation: str) -> None:
         if not isinstance(rows, list) or not rows:
             raise ValueError(f"deal {deal['deal']}: rows is not a non-empty array")
         for row in rows:
-            _check_row(deal["deal"], row)
+            _check_row(deal["deal"], row, derivation)
     if "amount" in deal or derivation == DERIVATION:
         amount = deal.get("amount")
         if (not isinstance(amount, Mapping) or not isinstance(amount.get("assetCode"), str)
@@ -243,6 +277,46 @@ def _check_entry(deal: Mapping[str, Any], derivation: str) -> None:
         if (not isinstance(d, Mapping) or d.get("side") not in SIDES
                 or d.get("outcome") not in DISPUTE_OUTCOMES or d.get("forum") not in FORUMS):
             raise ValueError(f"deal {deal['deal']}: malformed dispute {d!r}")
+        if derivation == DERIVATION_6 and d.get("row_kind") not in ROW_KINDS:
+            raise ValueError(f"deal {deal['deal']}: dispute row_kind {d!r}")
+    if derivation == DERIVATION_6:
+        returns = deal.get("returns")
+        if not isinstance(returns, list):
+            raise ValueError(f"deal {deal['deal']}: returns is not an array")
+        for x in returns:
+            if (not isinstance(x, Mapping) or set(x) != {"at", "recorded_by", "condition"}
+                    or x["recorded_by"] not in RETURN_SIDES or x["condition"] not in RETURN_CONDITIONS):
+                raise ValueError(f"deal {deal['deal']}: malformed return result {x!r}")
+            # SH §15.2: a return one side recorded alone states one condition.
+            if x["condition"] == "differs" and x["recorded_by"] != "both":
+                raise ValueError(f"deal {deal['deal']}: a return recorded by one side cannot differ")
+            if x["at"] is not None:
+                _time(x["at"])
+
+
+def _delivery(row: Mapping[str, Any]) -> str:
+    """SH §15.3: the class of a delivery row the holder owed as a seller."""
+    if row.get("value") == "met" and row["status"] in ("agreed", "agreed_so_far"):
+        return "confirmed_by_buyer"
+    if row.get("value") == "met" and row["status"] in ("waiting", "uncontested") and row["stated_by"] == "holder":
+        return "seller_only"
+    return "other"
+
+
+def _count_returns(t: dict, returns: Sequence[Mapping[str, Any]], window: Mapping[str, Any],
+                   anchor_time: datetime) -> None:
+    """SH §15.3 ``returns``: a bought deal's return results whose own time is in the window,
+    whatever the deal's agreed_at; a return with no time is in the window (SH §11.1)."""
+    for x in returns:
+        if x["at"] is not None and not _in_window(_time(x["at"]), window, anchor_time):
+            continue
+        t["of"] += 1
+        if x["recorded_by"] == "both":
+            t["both"] += 1
+            t["used_both"] += int(x["condition"] == "used")
+            t["condition_differs"] += int(x["condition"] == "differs")
+        else:
+            t[x["recorded_by"] + "_only"] += 1
 
 
 def outcome(rows: Sequence[Mapping[str, Any]]) -> tuple[str, str | None]:
@@ -285,13 +359,17 @@ def _counts(deals: Sequence[Mapping[str, Any]], window: Mapping[str, Any], ancho
                 for side in SIDES}
     for deal in deals:
         _check_entry(deal, derivation)
+        if derivation == DERIVATION_6 and deal["role"] == "bought":
+            # SH §15.3: a return counts by its own time, so a deal agreed before the window is read
+            # for its returns too.
+            _count_returns(t["returns"], deal["returns"], window, anchor_time)
         if not _in_window(_time(deal["agreed_at"]), window, anchor_time):
             continue
         t["in_window"]["of"] += 1
         # SH §11.2: under /3 a deal left out is not counted either; /4 leaves none out (SH §12), and
         # /5 counts shop purchases too (SH §14).
         shop = deal.get("counterparty_class") == NOT_COUNTED
-        if (shop and derivation != DERIVATION_5) or (derivation == DERIVATION_3 and "left_out" in deal):
+        if (shop and derivation not in COUNTS_ALL) or (derivation == DERIVATION_3 and "left_out" in deal):
             t["in_window"]["not_counted"] += 1
             if derivation == DERIVATION_3:
                 reason = "shop_preauth" if shop else "no_witness_time"
@@ -302,9 +380,20 @@ def _counts(deals: Sequence[Mapping[str, Any]], window: Mapping[str, Any], ancho
         t["class_missing"]["of"] += 1
         if "counterparty_class" not in deal:
             t["class_missing"]["count"] += 1
-        if derivation == DERIVATION_5:
+        if derivation in COUNTS_ALL:
             t["shop_preauth"]["of"] += 1
             t["shop_preauth"]["count"] += int(shop)
+        if derivation == DERIVATION_6:
+            for row in deal["rows"]:
+                t["kind_not_stated"]["of"] += 1
+                t["kind_not_stated"]["count"] += int(row["kind"] == "not_stated")
+                if deal["role"] == "provided" and row["owed_by"] == "holder" and row["kind"] == "delivery":
+                    t["deliveries"]["of"] += 1
+                    t["deliveries"][_delivery(row)] += 1
+            for d in deal["disputes"]:
+                if d["side"] == "raised" and d["row_kind"] == "condition":
+                    t["condition_claims"]["of"] += 1
+                    t["condition_claims"]["lost"] += int(d["outcome"] == "against")
         if derivation in SHELF:
             result, detail = outcome(deal["rows"])
             if result == "did_not_hold":
@@ -351,7 +440,7 @@ def derive_card(*, holder_kind: str, controller_class: str, anchor: str, anchor_
                 coverage_start_time: str | None = None) -> dict:
     """The card of the token ``derivation`` that SH §4 (under /3, §11.6) states for these inputs.
     ``policy`` is ``{"digest", "window"}`` (SH §5.1). ``coverage_start_time`` is the time of the
-    shelf log's coverage start (SH §11.5), required under /3, /4 and /5 only.
+    shelf log's coverage start (SH §11.5), required under /3 to /6 only.
 
     Raises ``ValueError`` on a malformed input, a /1 deal entry without an amount included.
     """
@@ -492,8 +581,15 @@ def _denominator(card: Mapping[str, Any], derivation: str) -> bool:
         t = card[name]
         if "of" not in t:
             return False
-        if name in ("class_missing", "remedied", "not_honoured", "local_times", "shop_preauth"):
+        if name in ("class_missing", "remedied", "not_honoured", "local_times", "shop_preauth", "kind_not_stated"):
             if t["count"] > t["of"]:
+                return False
+        elif name == "returns":
+            # SH §15.3: three parts partition it; used_both and condition_differs are among both.
+            if not _partitions(t, RETURN_PARTS[:3]) or t["used_both"] + t["condition_differs"] > t["both"]:
+                return False
+        elif name == "condition_claims":
+            if t["lost"] > t["of"]:
                 return False
         elif not _partitions(t, parts):
             return False
@@ -506,9 +602,12 @@ def _denominator(card: Mapping[str, Any], derivation: str) -> bool:
         return False
     # SH §14: /5 counts every deal in the window, so none is not counted, and a deal with the class
     # shop_preauth carries a class, so it is never in class_missing.
-    if derivation == DERIVATION_5 and (
+    if derivation in COUNTS_ALL and (
             card["in_window"]["not_counted"] != 0 or card["shop_preauth"]["of"] != counted
             or card["shop_preauth"]["count"] + card["class_missing"]["count"] > counted):
+        return False
+    # SH §15.3: a condition claim the holder raised is one of its raised disputes.
+    if derivation == DERIVATION_6 and card["condition_claims"]["of"] > card["disputes"]["raised"]["of"]:
         return False
     for band in card["bands"]:
         if not _partitions(band, OUTCOMES) or band["of"] < 1:
@@ -550,7 +649,7 @@ def check_card(card: Any, *, policy: Mapping[str, Any] | None = None,
     ``derivation``, the one the request named.
 
     ``policy`` is ``{"digest", "window"}`` (SH §5.1); ``as_of`` is ``{"anchor", "anchor_time",
-    "first_checkpoint_time"}``, and under /3, /4 and /5 also ``"coverage_start_time"`` (SH §11.7); ``deals`` is every deal entry the stream holds at the anchor, passed only when the verifier has
+    "first_checkpoint_time"}``, and under /3 to /6 also ``"coverage_start_time"`` (SH §11.7); ``deals`` is every deal entry the stream holds at the anchor, passed only when the verifier has
     shown coverage and no payload member the mapping reads is withheld (SH §6 "Handing the
     material"); the counts are recomputed over the card's own
     window, so the policy is not needed for them. Each is optional; a property that needs a missing one is ``NOT_CHECKED``. Raises ``ValueError`` on a

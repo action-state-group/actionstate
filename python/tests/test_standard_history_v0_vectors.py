@@ -10,7 +10,7 @@ Every case runs from its inputs alone through ``evidencebook.standard_history``:
 
 ``vectors.json`` holds the ``standard_history/1`` cases, ``vectors-2.json`` the
 ``standard_history/2`` ones, ``vectors-3.json`` the ``standard_history/3`` ones (SH §11),
-``vectors-4.json`` the ``standard_history/4`` ones (SH §12) and ``vectors-5.json`` the
+``vectors-4.json`` the ``standard_history/4`` ones (SH §12), ``vectors-6.json`` the ``standard_history/7`` ones (SH §15) and ``vectors-5.json`` the
 ``standard_history/5`` ones (SH §14); a case's ``inputs.derivation`` names the token it is checked under,
 ``/1`` when absent.
 
@@ -20,6 +20,7 @@ which must disagree with at least one case.
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import shutil
@@ -41,12 +42,14 @@ DATA_2 = json.loads((VECTORS / "vectors-2.json").read_text(encoding="utf-8"))
 DATA_3 = json.loads((VECTORS / "vectors-3.json").read_text(encoding="utf-8"))
 DATA_4 = json.loads((VECTORS / "vectors-4.json").read_text(encoding="utf-8"))
 DATA_5 = json.loads((VECTORS / "vectors-5.json").read_text(encoding="utf-8"))
+DATA_6 = json.loads((VECTORS / "vectors-6.json").read_text(encoding="utf-8"))
 CASES = DATA["cases"]
 CASES_2 = DATA_2["cases"]
 CASES_3 = DATA_3["cases"]
 CASES_4 = DATA_4["cases"]
 CASES_5 = DATA_5["cases"]
-ALL_CASES = CASES + CASES_2 + CASES_3 + CASES_4 + CASES_5
+CASES_6 = DATA_6["cases"]
+ALL_CASES = CASES + CASES_2 + CASES_3 + CASES_4 + CASES_5 + CASES_6
 
 
 def _check(c: dict) -> dict:
@@ -69,7 +72,7 @@ def _derive(c: dict) -> dict:
 
 
 def test_corpus_header() -> None:
-    for data in (DATA, DATA_2, DATA_3, DATA_4, DATA_5):
+    for data in (DATA, DATA_2, DATA_3, DATA_4, DATA_5, DATA_6):
         assert data["spec"] == "spec/standard-history-v0.md"
         assert tuple(data["properties"]) == sh.PROPERTIES
         assert data["count"] == len(data["cases"])
@@ -77,6 +80,7 @@ def test_corpus_header() -> None:
     assert DATA_3["derivation"] == sh.DERIVATION_3
     assert DATA_4["derivation"] == sh.DERIVATION_4
     assert DATA_5["derivation"] == sh.DERIVATION_5
+    assert DATA_6["derivation"] == sh.DERIVATION_6
     assert all(c["inputs"]["derivation"] in sh.DERIVATIONS for c in CASES_2 + CASES_3 + CASES_4 + CASES_5)
     assert not any("derivation" in c["inputs"] for c in CASES)
     spec = (ROOT / DATA["spec"]).read_text(encoding="utf-8")
@@ -345,7 +349,7 @@ def test_v2_amount_present_must_be_an_amount(amount) -> None:
 
 def test_unknown_token_raises() -> None:
     with pytest.raises(ValueError):
-        sh.check_card(CASES[0]["inputs"]["card"], derivation="standard_history/6")
+        sh.check_card(CASES[0]["inputs"]["card"], derivation="standard_history/7")
 
 
 def test_counts_integral_reads_the_value() -> None:
@@ -602,3 +606,55 @@ def test_sha256sums() -> None:
     assert set(listed) == files
     for rel, digest in listed.items():
         assert hashlib.sha256((VECTORS / rel).read_bytes()).hexdigest() == digest, rel
+
+
+def _v6(cid: str = "counts-by-kind") -> dict:
+    return copy.deepcopy(next(c for c in CASES_6 if c["id"] == cid))
+
+
+def _deal(deals: list, ref: str) -> dict:
+    return next(d for d in deals if d["deal"] == ref)
+
+
+V6_ERRORS = {
+    "row without kind": lambda d: d[0]["rows"][0].pop("kind"),
+    "row kind unknown": lambda d: d[0]["rows"][0].update(kind="shipping"),
+    "row without stated_by": lambda d: d[0]["rows"][0].pop("stated_by"),
+    "agreed stated by one": lambda d: d[0]["rows"][0].update(stated_by="holder"),
+    "no_statement by holder": lambda d: _deal(d, "deal-316")["rows"][0].update(stated_by="holder"),
+    "waiting stated by both": lambda d: _deal(d, "deal-601")["rows"][1].update(stated_by="both"),
+    "dispute without row_kind": lambda d: _deal(d, "deal-602")["disputes"][0].pop("row_kind"),
+    "no returns": lambda d: d[0].pop("returns"),
+    "return one side differs": lambda d: _deal(d, "deal-603")["returns"][1].update(condition="differs"),
+    "return recorded_by unknown": lambda d: _deal(d, "deal-603")["returns"][1].update(recorded_by="witness"),
+    "return at not a time": lambda d: _deal(d, "deal-603")["returns"][1].update(at="2026-10-11"),
+    "return without at": lambda d: _deal(d, "deal-603")["returns"][1].pop("at"),
+}
+
+
+@pytest.mark.parametrize("name", sorted(V6_ERRORS))
+def test_v6_entry_errors(name: str) -> None:
+    """SH §15.2: a /6 entry whose row, dispute or return result is malformed is the caller's error."""
+    c = _v6()
+    V6_ERRORS[name](c["inputs"]["deals"])
+    with pytest.raises(ValueError):
+        _check(c)
+    with pytest.raises(ValueError):
+        _derive(c)
+
+
+def test_v6_return_without_time_is_in_the_window() -> None:
+    """SH §15.3: a return result with ``at`` null is in the window."""
+    c = _v6()
+    _deal(c["inputs"]["deals"], "deal-603")["returns"].append({"at": None, "recorded_by": "buyer", "condition": "used"})
+    assert _derive(c)["returns"] == {"of": 13, "both": 7, "buyer_only": 4, "seller_only": 2, "used_both": 4,
+                                     "condition_differs": 1}
+
+
+@pytest.mark.parametrize("status", [[], {}], ids=["list", "object"])
+def test_v6_row_status_not_a_string_is_a_value_error(status) -> None:
+    """A malformed row status is the caller's ValueError, never a TypeError (SH §11.2)."""
+    c = _v6()
+    c["inputs"]["deals"][0]["rows"][0]["status"] = status
+    with pytest.raises(ValueError):
+        _derive(c)

@@ -321,7 +321,12 @@ fn a_card_nested_past_the_json_reader_is_refused() {
 
 #[test]
 fn another_token_is_no_verdict() {
-    for token in ["standard_history/2", "standard_history/5", "history_card/1"] {
+    for token in [
+        "standard_history/2",
+        "standard_history/5",
+        "standard_history/6",
+        "history_card/1",
+    ] {
         assert_eq!(check_card(token, b"{}"), None, "{token}");
     }
 }

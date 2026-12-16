@@ -175,7 +175,10 @@ counterparty with no layer), `counter_to`, `terms`, `pack_digest`, `pack_url`, `
 `agree_by`, `terms_rows`, `adjudicator` (or `null`), `forums`, `witnesses`, `ask`, `profiles`,
 `listing_digest`.
 
-- `terms_rows` holds `rows` and `named`. A row id is given once. A date is an instant (`at`) or
+- `terms_rows` holds `rows` and `named`. A row id is given once. A row MAY carry `kind`, one of
+  `delivery`, `condition`, `warranty`, `payment` or `other`: what the row is about (AAC
+  standard-history-v0 §15.1). It is part of the row, so the rows digest covers it and the
+  agreement fixes it; a row without it reads as `not_stated`, which a card counts. A date is an instant (`at`) or
   hangs on a named record (`after`, with `seconds`), and a named record a row hangs on MUST be in
   `named`.
 - `forums` is the recourse clause: the forums the offerer accepts for a dispute. It is empty
@@ -205,7 +208,31 @@ OPTIONAL. No other member. A decline is signed by the
 key the offer was sent `to`; a cancellation by the offer's signer (section 7).
 
 **`perform`.** `act`, `observed`, `detail_commitment`, `statements`, `check` (the passing journal
-check it rests on), `remedy_for`.
+check it rests on), `remedy_for`, `answers` (OPTIONAL, a return or receipt only: the record id of the record it
+answers, as `seen` names a record).
+
+- **A return** is a `perform` on the deal it returns from, sealed after the agreement. Only the
+  buyer seals a return, in its deal book: `act` `return_used` or `return_unused`, the condition
+  it states (`observed` keeps its meaning, how the act was observed). Only the seller seals a
+  receipt, in its own: `act` `return_received_used` or `return_received_unused`, the condition it
+  found (`capsulectl deal perform --act`). Neither changes the agreement or a row. Whichever
+  side records second names, in `answers` (`--answers`), the record id of the other side's record
+  it answers: a receipt names the return it confirms, a return the receipt it follows. A record
+  pairs with the one it names when that one is the other side's return or receipt on the deal
+  and carries no `answers` itself; when two records name the same one, the first in their book's
+  order pairs with it. So a record that answers is never claimed by a record naming it (receipt
+  R1 names return A, then return B names R1: R1 pairs with A, and B is the buyer's alone). A
+  record with no partner is recorded by that side alone. One return counts once only when the
+  second record names the first: when both sides record before holding the other's record, or
+  the second leaves `answers` off, it shows as one return recorded by the buyer alone and one by
+  the seller alone. Records never pair by position. A
+  `perform` that is not a return or a receipt carries no `answers`. Both carry the deal's id, so
+  `capsulectl verify` on either book shows the return on the original deal. AAC
+  standard-history-v0 §15 counts returns from them.
+
+  x-deal-v1 records are closed, so a reader from before row `kind` and `answers` refuses an
+  offer whose rows carry `kind` and a return or receipt that carries `answers`: a party that
+  writes either deals only with a counterparty whose reader accepts them.
 
 **`settle`.** `leg` (`payer` or `payee`), `statements`, `check` (REQUIRED on a payer leg),
 `supersedes`, `reverses` (the leg a refund reverses), `remedy_for` (`{"row", "ruling"?}`; a

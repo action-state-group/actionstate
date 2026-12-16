@@ -103,16 +103,16 @@ def nested(depth: int) -> Any:
 def cases() -> list:
     out = []
     one = base(sh.SH1)
-    for token in ("standard_history/0", "standard_history/6", "", "Standard_History/1", "standard_history/1 "):
+    for token in ("standard_history/0", "standard_history/7", "", "Standard_History/1", "standard_history/1 "):
         out.append(refused(f"token-not-known-{token.replace('/', '-').replace(' ', '_') or 'empty'}",
                            f"The request names {token!r}, which is not a standard_history token",
                            {**copy.deepcopy(one), "derivation": token}))
     for token in TOKENS:
         card = copy.deepcopy(base(token)["card"])
-        card["derivation"] = "standard_history/6"
+        card["derivation"] = "standard_history/7"
         n = token.rsplit("/", 1)[1]
         out.append(checked(f"card-derivation-unknown-under-{n}",
-                           f"A {token} card whose own derivation says standard_history/6, checked under {token}",
+                           f"A {token} card whose own derivation says standard_history/7, checked under {token}",
                            card_only(token, card), NOT_A_CARD))
     card = copy.deepcopy(base(sh.SH2)["card"])
     del card["derivation"]
@@ -155,6 +155,13 @@ def cases() -> list:
     out.append(checked("deal-malformed-not-read",
                        "The same malformed deal entry without as_of: the counts are not recomputed, so the "
                        "entries are not read", unread, props(as_of=NC, counts_recompute=NC)))
+    later = copy.deepcopy(one)
+    later["deals"][0]["returns"] = [{}]
+    next(d for d in later["deals"] if d["disputes"])["disputes"][0]["row_kind"] = 5
+    out.append(checked("deal-v6-members-under-1",
+                       "A /1 deal entry carrying /6 members /1 does not read (a returns member with an empty "
+                       "return, a dispute whose row_kind is not a string): the entry reads as it always has",
+                       later, props()))
     scaled = copy.deepcopy(one)
     priced = next(d for d in scaled["deals"] if "amount" in d)
     priced["amount"]["assetScale"] = float(priced["amount"]["assetScale"])
