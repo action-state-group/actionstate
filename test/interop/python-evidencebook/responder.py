@@ -22,6 +22,7 @@ The keys are test keys. Never use them for anything else.
 from __future__ import annotations
 
 import hashlib
+import json
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -218,6 +219,8 @@ def peers_narrowing(open_book, request, profile: str) -> dict:
             reply = book.respond(m, eb.RespondOptions(authenticated_requester=requester, policy=sharing))[0]
             if (reply.envelope is not None) != (name == "counterparty"):
                 raise SystemExit(f"peers {kind} {name}: answered={reply.envelope is not None}")
+            if reply.envelope is None and json.loads(reply.message.octets)["reason"] != "not_authorized":
+                raise SystemExit(f"peers {kind} {name}: refusal is not not_authorized")
             out[f"{kind}-{name}"] = {"requests": [carry(m)], "replies": [carry(reply.message)]}
     return dict(sorted(out.items()))
 

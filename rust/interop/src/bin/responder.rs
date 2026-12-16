@@ -576,6 +576,10 @@ fn peers_narrowing(
                 Reply::Envelope(_)
             );
             assert_eq!(answered, name == "counterparty", "peers {kind} {name}");
+            if !answered {
+                let refusal: Value = serde_json::from_slice(&octets).expect("a JSON refusal");
+                assert_eq!(refusal["reason"], "not_authorized", "peers {kind} {name}");
+            }
             let reply = Message {
                 octets,
                 media_type: m.media_type,

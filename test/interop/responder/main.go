@@ -675,6 +675,15 @@ func peersNarrowing(ctx context.Context, dir, profile string, clock *time.Time) 
 			if answered := reply.Envelope != nil; answered != (c.name == "counterparty") {
 				return nil, fmt.Errorf("peers %s %s: answered=%v", kind, c.name, answered)
 			}
+			if reply.Envelope == nil {
+				// The refusal's shape is Go's: a signed not_authorized.
+				var refusal struct {
+					Reason string `json:"reason"`
+				}
+				if err := json.Unmarshal(reply.Message.Octets, &refusal); err != nil || refusal.Reason != "not_authorized" {
+					return nil, fmt.Errorf("peers %s %s: refusal %q (%v), want not_authorized", kind, c.name, refusal.Reason, err)
+				}
+			}
 			out[kind+"-"+c.name] = exchange{Requests: []carried{carry(m)}, Replies: []carried{carry(reply.Message)}}
 		}
 	}
