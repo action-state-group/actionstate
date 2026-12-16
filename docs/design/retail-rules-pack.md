@@ -6,11 +6,9 @@ is to `main` at c0c7bcbcd.
 
 ## 1. The ruling
 
-Steven ruled on 2026-12-16 at 14:45 UTC ("yes recommendation on 7",
-buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=12b72af293f5e1584893cf6629e0c71a212acb58d9adf69c21295d9780819bb8&thread=4e4cc04c7a2dcd464e4ecab2fd8170f781728b83c30c1fcb4df6a16ab80a0dad).
-The recommendation he accepted is Sherlock2's
-(buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=f41f62e994bdeefca1ae3846d49a9579d224c049f82a2c236d4365ed5eb1443f&thread=4e4cc04c7a2dcd464e4ecab2fd8170f781728b83c30c1fcb4df6a16ab80a0dad),
-and the acceptance points are Sherlock2's comment on the issue
+Steven ruled on 2026-12-16 at 14:45 UTC ("yes recommendation on 7") on Sherlock2's
+recommendation, both recorded in Sherlock2's comment on the issue, which also holds the
+acceptance points
 ([#1715 comment](https://github.com/action-state-group/evidencebook/issues/1715#issuecomment-7774678258)):
 a retail rules pack that a person approves once lets their agent place a first order with a shop
 that has no History card.
@@ -196,7 +194,7 @@ How each point lands:
   were it unread, the evaluator's `missing` default, LIMIT, would land at T0 (evaluate.go:507-512),
   which admits no priced order.
 - **No conflicting deal.** Kept from Steven's 11-17 ruling, which this ruling narrows only by
-  dropping the 3-settled-deals condition (Sherlock2, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=96df3743aa41778ab9e1972012cc12be115d2a2b421c2ad51ae5d8f16ff2fe50&thread=ac79114a082d59be9f6dc11747ae9d95cf67be3764c63ac6df1751ad3c20accf).
+  dropping the 3-settled-deals condition (Sherlock2, [round 1](https://github.com/action-state-group/evidencebook/pull/2010#issuecomment-7775476283)).
   A first order has no deal with the shop, so it never fails this row.
 - **Point 1.** `buyer-limit` fails when the amount is above the buyer's limit and lowers the tier
   to T0: LIMIT, not admitted. It is a `LIMIT` row, not `NO`, because a `deal` row may not decide NO
@@ -349,7 +347,7 @@ lives in the plugin.
     offer). The shop is matched the way the final review matches the payee: the plugin's
     counterparty resolver, by a per-party identifier or a non-marketplace domain (section 8). A
     deal whose shop cannot be matched to any earlier one carries nothing over (Sherlock2, round 2,
-    buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=6a20091d3a2e03dcaf2df64a2ccab84b946e063355f29b025d377035bd4ec6ef&thread=ac79114a082d59be9f6dc11747ae9d95cf67be3764c63ac6df1751ad3c20accf).
+    [round 2](https://github.com/action-state-group/evidencebook/pull/2010#issuecomment-7775818533)).
   It runs `admission.Evaluate` in process (capsulectl/go.mod:8 already requires `capsule-engine/go`).
   It refuses an offer whose `price_minor` is absent or 0 first.
 - **What it cannot see.** The plugin cannot tell that the shop showed a card the agent did not
@@ -496,7 +494,7 @@ Doors:
   Sherlock2 confirmed the what (below).
 
 Sherlock2's answers
-(buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=96df3743aa41778ab9e1972012cc12be115d2a2b421c2ad51ae5d8f16ff2fe50&thread=ac79114a082d59be9f6dc11747ae9d95cf67be3764c63ac6df1751ad3c20accf),
+([round 1](https://github.com/action-state-group/evidencebook/pull/2010#issuecomment-7775476283)),
 each applied above:
 
 1. **Approval by the person's own approver key:** confirmed. The build adds approver-key setup
