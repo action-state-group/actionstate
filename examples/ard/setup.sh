@@ -78,7 +78,19 @@ stop() {
 }
 # Run one command of the current step with its output in the log. On a failure: which step, and where the details are.
 run() {
-  if ! "$@" >>"$LOG" 2>&1; then
+  local status=0 interrupted=0
+  # Ctrl-C reaches this script as well as the command (the whole foreground group gets it): note it, since the step's own
+  # code may turn the command's death into a plain failure status.
+  trap 'interrupted=1' INT
+  "$@" >>"$LOG" 2>&1 || status=$?
+  trap - INT
+  # The person stopping the set-up is not a step that failed: no log to send to a helper, and no main to blame. The flag
+  # counts whatever the status (a step may swallow the signal and return 0); a bare 143 without it is an ordinary failure.
+  if [ "$interrupted" = 1 ] || [ "$status" = 130 ]; then
+    printf '\nSet-up was interrupted while %s.\nRun this again when you are ready: it skips everything already done.\n' "$DOING" >&2
+    exit 130
+  fi
+  if [ "$status" -ne 0 ]; then
     KEEP_LOG=1
     printf '\nSet-up stopped while %s.\nThe details are in %s; send that file to whoever helps you.\n' "$DOING" "$LOG" >&2
     printf 'Once it is fixed, run this again: it skips everything already done.\n' >&2

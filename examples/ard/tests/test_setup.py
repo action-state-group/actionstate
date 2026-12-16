@@ -61,6 +61,8 @@ rel=${url#https://github.com/action-state-group/}; rel=${rel/\/releases\/downloa
 case "$url" in https://registry.npmjs.org/*) f="$STUB_DIR/npm-registry/${url##*/}"; [ -f "$f" ] && { cp "$f" "$out"; exit 0; }; echo "curl: (6) no such package" >&2; exit 6 ;; esac
 # $STUB_DIR/curl-fail holds a URL fragment that cannot be reached (no network); -w asks for the status code of a probe
 [ ! -s "$STUB_DIR/curl-fail" ] || case "$url" in *"$(cat "$STUB_DIR/curl-fail")"*) echo "curl: (6) Could not resolve host" >&2; exit 6 ;; esac
+# $STUB_DIR/curl-interrupt holds a URL fragment whose download the person stops with Ctrl-C: SIGINT to the whole process group
+[ ! -s "$STUB_DIR/curl-interrupt" ] || case "$url" in *"$(cat "$STUB_DIR/curl-interrupt")"*) kill -INT 0; sleep 1; exit "$(cat "$STUB_DIR/curl-interrupt-status" 2>/dev/null || echo 130)" ;; esac
 case "$args" in *" -w "*) if [ "$rel" != "$url" ] && [ -f "$STUB_DIR/releases/$rel" ]; then printf 200; else printf 404; fi; exit 0 ;; esac
 if [ "$rel" != "$url" ] && [ -f "$STUB_DIR/releases/$rel" ]; then cp "$STUB_DIR/releases/$rel" "${out:-/dev/stdout}"; exit 0; fi
 echo "curl: (6) Could not resolve host" >&2; exit 6''',
@@ -379,10 +381,10 @@ exec {sys.executable} "$@"''')
         _set(stubs, number, ver, cli, eb)  # a newer set that carries it
     m.add_release = add_release
 
-    def run(stdin: str | None = None, *args: str, script: Path = SCRIPT, extra_env: dict | None = None) -> subprocess.CompletedProcess:
+    def run(stdin: str | None = None, *args: str, script: Path = SCRIPT, extra_env: dict | None = None, **kw) -> subprocess.CompletedProcess:
         log.write_text("")
         return subprocess.run(["/bin/bash", str(script), *args], env={**env, **(extra_env or {})}, capture_output=True, text=True, timeout=120,
-                              input=stdin if stdin is not None else "")
+                              input=stdin if stdin is not None else "", **kw)
     m.run = run
     m.calls = lambda: log.read_text().splitlines()
     return m
@@ -560,6 +562,33 @@ def test_a_release_file_that_does_not_check_out_installs_nothing(mac, fault):
     assert _installed(mac) == before
     assert not [c for c in mac.calls() if c.startswith("capsulectl plugin install")]
     assert not (mac.plugins / "standard-history-module" / "view.css").exists()
+
+
+@pytest.mark.parametrize("status", ["130", "1", "0"])  # the command dies of the signal, fails on it, or swallows it
+def test_ctrl_c_during_set_up_says_it_was_interrupted_and_keeps_no_log_to_send(mac, status):
+    """A person who stops the set-up (the step's command exits 130) is told it was interrupted, not that a step failed or
+    that a main may not build, and is not asked to send a log to a helper."""
+    _old_pins(mac)
+    (mac.stubs / "curl-interrupt").write_text(f"capsulectl-deal-{CORE_V}-darwin-arm64")
+    (mac.stubs / "curl-interrupt-status").write_text(status)
+    run = mac.run(start_new_session=True)  # its own process group: the stub's SIGINT to the group reaches the script, not pytest
+    assert run.returncode == 130, run.stderr
+    assert f"Set-up was interrupted while downloading the capsulectl {CORE_V} release." in run.stderr, run.stderr
+    assert "Run this again when you are ready" in run.stderr
+    assert "send that file" not in run.stderr and "does not build" not in run.stderr and "Set-up stopped" not in run.stderr
+
+
+@pytest.mark.parametrize("body, code", [("kill -INT $$; return 0", 130), ("kill -INT $$; return 1", 130), ("return 143", 1), ("return 1", 1),
+                                         ("return 0", 0)])
+def test_run_counts_a_sigint_that_a_step_swallowed_as_an_interruption(tmp_path, body, code):
+    """setup.sh's run() itself: the SIGINT a step receives and then returns 0 or 1 on still ends the set-up as interrupted; a
+    bare 143 (a kill that was not Ctrl-C) and ordinary failures are failures; success is silent."""
+    src = SCRIPT.read_text().split("\nrun() {\n", 1)[1].split("\n}\n", 1)[0]
+    prog = f"run() {{\n{src}\n}}\nLOG={tmp_path}/log; DOING=probing\nprobe() {{ {body}; }}\nrun probe\n"
+    done = subprocess.run(["/bin/bash", "-c", prog], capture_output=True, text=True, timeout=30)
+    assert done.returncode == code, done.stderr
+    assert ("Set-up was interrupted while probing." in done.stderr) == (code == 130)
+    assert ("Set-up stopped while probing." in done.stderr) == (code == 1)
 
 
 def test_a_release_set_up_gets_the_engine_from_the_release_and_never_clones_or_builds_it(mac):
