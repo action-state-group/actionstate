@@ -2,7 +2,7 @@
 
 Status: design for [evidencebook#1715](https://github.com/action-state-group/evidencebook/issues/1715),
 step 1 of 2. It settles what the build makes and where; the build is step 2. Every file reference
-is to `main` at 0b3970f72.
+is to `main` at c0c7bcbcd.
 
 ## 1. The ruling
 
@@ -71,16 +71,16 @@ People who have not approved the retail pack keep the stop-and-tell text of
 - **Above the top tier** a deal whose band no tier holds is LIMIT at the top tier
   (evaluate.go:531-535), which does not admit it.
 - **The admit record** requires `card_digest`, "the SHA-256 of the JCS bytes of the counterparty's
-  card document the decision read" (dealprofile/x-deal-v1/PROFILE.md:316-323), and the engine
+  card document the decision read" (dealprofile/x-deal-v1/PROFILE.md:334-341), and the engine
   refuses an `--admit` file without one (engine/go/cmd/capsule-engine/main.go:335-337;
   engine/go/admission/admit.go:49-51). An admission that read no card cannot be sealed today.
 - **A person's approval.** `deal note --kind approval` seals a person's answer to a check's card
   with their own words; with no words it is sealed `agent_card`, never `user`
   (capsulectl/internal/deal/deal.go:1534-1552). Where the agent could otherwise approve its own
   act, x-deal-v1 requires the person's signature from their own key over the record's digest,
-  carried beside the record (dealprofile/x-deal-v1/PROFILE.md:530-557). The final review's own
+  carried beside the record (dealprofile/x-deal-v1/PROFILE.md:548-575). The final review's own
   approval already needs it: the record's Capsule is signed by the agent's key, "which never
-  stands for the person's" (PROFILE.md:533-535). That signature cannot travel yet: where it goes is
+  stands for the person's" (PROFILE.md:550-552). That signature cannot travel yet: where it goes is
   being defined in agent-action-capsule#627, and the plugin only lists the digests to sign
   (capsulectl/internal/deal/deal_v1_perform.go:283-296). A held payment resumes today only with a
   person's signed answer from an approver key the profile's pin lists (`capsulectl record answer`,
@@ -294,7 +294,7 @@ journal record, capsulectl/internal/deal/deal_v1_events.go:161-190), and the ope
 
 **Who signs.** The person, with their own key, so the agent cannot make it (point 4). x-deal-v1
 already requires the person's own signature where the agent could otherwise approve for itself
-(dealprofile/x-deal-v1/PROFILE.md:530-557), but that signature cannot travel yet: where it goes is
+(dealprofile/x-deal-v1/PROFILE.md:548-575), but that signature cannot travel yet: where it goes is
 still being defined in agent-action-capsule#627, and the plugin today only lists the digests to
 sign (capsulectl/internal/deal/deal_v1_perform.go:283-296). The mechanism that works today is
 capsule-cli's: a person's signed answer, from a key the profile's pin lists as an approver,
