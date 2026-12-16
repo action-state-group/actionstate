@@ -2,6 +2,7 @@
 
 This page lists the self-contained pieces of this repository that you can use
 on their own, and shows how to run each one. Everything here is Apache-2.0.
+Paths and commands below are relative to `engine/` in the evidencebook repository.
 
 ## Evidence Contract schema
 
@@ -129,4 +130,4 @@ See [the README](../README.md#install). `python/tests/test_evidence_contract_sch
 
 ## License
 
-Apache-2.0. See [`LICENSE`](../LICENSE).
+Apache-2.0. See [`LICENSE`](../../LICENSE).

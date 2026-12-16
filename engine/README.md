@@ -33,18 +33,18 @@ capsule-engine is on PyPI:
 pip install capsule-engine
 ```
 
-To work on it, install it from source:
+To work on it, install it from source, from a checkout of this repository (Python 3.11 or later):
 
 ```
-git clone https://github.com/action-state-group/capsule-engine.git
-cd capsule-engine
+git clone https://github.com/action-state-group/evidencebook.git
+cd evidencebook
 python3 -m venv .venv && source .venv/bin/activate
-pip install -e ./python
+pip install -e "./engine/python[dev]"
 ```
 
-`agent-action-capsule` (0.11.0 or later) comes from PyPI. `checkpointed-local-log` and `capsule-emit`
-are installed from their GitHub repositories at a pinned revision until their next releases. With these steps
-the test suite passes (`pip install pytest "mcp<2"`, then `python -m pytest` in `python/`).
+The dependencies, `agent-action-capsule`, `checkpointed-local-log` and `capsule-emit` among them, come from
+PyPI (`engine/python/pyproject.toml`). The `[dev]` extra adds the test tools: run `python -m pytest` in
+`engine/python/`.
 
 ## The `capsule-engine` command
 
