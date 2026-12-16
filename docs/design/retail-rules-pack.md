@@ -80,10 +80,22 @@ People who have not approved the retail pack keep the stop-and-tell text of
   act, x-deal-v1 requires the person's signature from their own key over the record's digest,
   carried beside the record (dealprofile/x-deal-v1/PROFILE.md:530-557). The final review's own
   approval already needs it: the record's Capsule is signed by the agent's key, "which never
-  stands for the person's" (PROFILE.md:533-535).
-- **Money.** `dealprofile.MinorUnits` gives a currency's ISO 4217 minor units
-  (dealprofile/standard_history.go:360-371). The evaluator's band never converts between units:
-  a sat band and a USD band are never compared (profile §3).
+  stands for the person's" (PROFILE.md:533-535). That signature cannot travel yet: where it goes is
+  being defined in agent-action-capsule#627, and the plugin only lists the digests to sign
+  (capsulectl/internal/deal/deal_v1_perform.go:283-296). A held payment resumes today only with a
+  person's signed answer from an approver key the profile's pin lists (`capsulectl record answer`,
+  capsulectl/skills/deal/SKILL.md:444).
+- **Money.** An offer's currency is three upper-case letters (x-deal-v0 `terms`,
+  dealprofile/x-deal-v0/x-deal-v0.schema.json:225). `dealprofile.AssetScale` gives the scale of its
+  `price_minor`: BTC in millisatoshi, otherwise the ISO 4217 minor units
+  (dealprofile/standard_history.go:339-371). The evaluator's band never converts between units: a
+  sat band and a USD band are never compared (profile §3).
+- **The opening is the plugin's.** The opening (its `who` and `recourse`) is a local event the
+  plugin seals in its own log; it makes no journal record, and the x-deal-v1 intent record does not
+  carry the recourse (capsulectl/internal/deal/deal_v1_events.go:161-190).
+- **Who may decide NO.** NO comes only from platform facts, the person's own adjudicated history
+  or the operator's config; the lint refuses it on any other row (profile §1, "What the lint
+  refuses", Steven's u126 and u137).
 - **Not found elsewhere.** No admission predicate over payment refundability or a buyer's limit,
   and no record of a person approving a rules pack, was found in the organization's repositories
   or Mesh-LLM/capsules-plugin. The guard's refundability class (engine/go/guard/engine.go:715) is
@@ -96,249 +108,340 @@ People who have not approved the retail pack keep the stop-and-tell text of
 no shop (point 3) and keeps no allow list.
 
 ```yaml
+pack_id: asg/admission_retail/1.0.0
+pack_version: 1.0.0
+scope: {kind: admission}
+source: "evidencebook#1715; Steven's ruling 2026-12-16 (u857)"
 outcomes: ["GO", "LIMIT", "NO"]
-missing: "NO"
+missing: "LIMIT"
 accept:
-  msat: {band: sat, scale: -3}
-  sat: {band: sat, scale: 0}
   USD: {band: USD, scale: 0}
-  USDC: {band: USD, scale: 0}
-  USDT: {band: USD, scale: 0}
+  BTC: {band: sat, scale: 8}
 tiers:
   - id: T0   # a free deal only: a LIMIT here admits no priced order
     max_decade: {}
-  - id: T1   # under $10: the most an irreversible payment may be
+  - id: T1   # under $10, or under 10,000 sat: the most an irreversible payment may be
     max_decade: {sat: 3, USD: 0}
-  - id: T2   # a refundable payment: no cap of the pack's own
+  - id: T2   # a refundable card payment: no cap of the pack's own
     max_decade: {USD: 60}
+budget: {max_asks: 0, deadline_s: 86400}
+trust_roots: {controllers: [placeholder-controller], witnesses: [placeholder-witness], judges: [placeholder-judge]}
 rows:
-  - {id: deny-list, check: operator.not_deny_listed, from: T0, on_fail: "NO"}
-  - {id: adverse-adjudication, check: own.no_adverse_adjudication, params: {window_days: 180}, from: T0, on_fail: "NO"}
-  - {id: buyer-limit, check: deal.within_buyer_limit, from: T0, on_fail: "NO"}
-  - {id: card-verified, check: card.verified, from: T1, on_fail: "LIMIT", on_unread: record}
-  - {id: payment-refundable, check: deal.payment_refundable, from: T2, on_fail: "LIMIT"}
+  - id: deny-list
+    statement: The shop is not on the person's deny list.
+    source: operator
+    check: operator.not_deny_listed
+    from: T0
+    on_fail: "NO"
+  - id: adverse-adjudication
+    statement: No ruling in the person's own records went against the shop in the last 180 days.
+    source: own_history
+    check: own.no_adverse_adjudication
+    params: {window_days: 180}
+    from: T0
+    on_fail: "NO"
+  - id: buyer-limit
+    statement: The order is within the limit the buyer stated for it, in the same currency.
+    source: deal
+    check: deal.within_buyer_limit
+    from: T1
+    on_fail: "LIMIT"
+  - id: card-verified
+    statement: A History card the shop showed verifies.
+    source: card
+    check: card.verified
+    from: T1
+    on_fail: "LIMIT"
+    on_unread: "record"
+  - id: refundable-card
+    statement: The order is paid by a card payment recorded as refundable.
+    source: deal
+    check: deal.refundable_card
+    from: T2
+    on_fail: "LIMIT"
 ```
 
 How each point lands:
 
-- **Point 3.** `deny-list` and `adverse-adjudication` decide NO, as in the Muse pack. The person's
-  own book must be read: a book that was not read is a missing input and decides NO (below).
-- **Point 1.** `buyer-limit` decides NO when the amount is above the buyer's limit. The buyer
-  stating no limit is a missing input, and with `missing: "NO"` that decides NO *(Sherlock2's
-  reading)*. The Muse pack's `missing: "LIMIT"` would instead admit a tiny order as a LIMIT at its
-  lowest tier.
-- **Point 2.** `payment-refundable` is read only from T2, so an order under $10 never reads it. At
-  $10 or more, a payment that is not refundable fails it and lowers the tier to T1, which does not
-  hold the deal: LIMIT, not admitted. A payment whose refundability is not recorded reads
-  `not_read`, which lowers the tier the same way *(Sherlock2's reading)*.
+- **Point 3.** `deny-list` and `adverse-adjudication` decide NO, as in the Muse pack: NO comes only
+  from the operator's config and the person's own history (profile §1, "What the lint refuses",
+  Steven's u126 and u137). The person's own book must be read: a book that was not read is a
+  missing input, and the `missing` default, LIMIT, lands at T0 (evaluate.go:507-512), which admits
+  no priced order.
+- **Point 1.** `buyer-limit` fails when the amount is above the buyer's limit and lowers the tier
+  to T0: LIMIT, not admitted. It is a `LIMIT` row, not `NO`, because a `deal` row may not decide NO
+  under the same rule. The buyer stating no limit reads `not_read`, which lowers the tier the same
+  way *(Sherlock2's reading)*.
+- **Point 2.** `refundable-card` is read only from T2, so an order under $10 never reads it. At $10
+  or more, any payment that is not a card payment recorded as refundable fails it (Lightning,
+  stablecoin, bank transfer, a card recorded as not refundable, or a non-card rail recorded as
+  refundable) and lowers the tier to T1, which does not hold the deal: LIMIT, not admitted. A
+  payment whose rail or refundability is not recorded reads `not_read` and lowers it the same way
+  *(Sherlock2's reading)*.
 - **"No fixed cap".** T2's USD ceiling is decade 60, the highest the profile allows
-  (engine/go/admission/pack.go:535-539). The deal's amount comes from the offer's `price_minor`, an
-  int64 (dealprofile/types.go:69), so no order it can state reaches decade 17: no order meets the
-  above-top-tier LIMIT of evaluate.go:531-535, and the buyer's limit is the only cap.
+  (engine/go/admission/pack.go:535-539). The deal's amount comes from the offer's `price_minor`, at
+  most 2^53 − 1 minor units (`safe_uint`, dealprofile/x-deal-v0/x-deal-v0.schema.json:223), so no
+  order it can state reaches decade 14: no order meets the above-top-tier LIMIT of
+  evaluate.go:531-535, and the buyer's limit is the only cap.
 - **T0.** It names no band unit, so it holds only a free deal (profile §3: a zero amount sits in
-  the lowest tier). It exists so that a row lowering the tier below T1 lands somewhere that admits
-  nothing: the evaluator turns a LIMIT below the lowest tier into a LIMIT at the lowest tier
-  (evaluate.go:510-512), which without T0 would be T1 and would admit an order under $10.
+  the lowest tier). A row that lowers the tier below T1 lands there and admits nothing. Without
+  it, the evaluator's floor would be T1 (a LIMIT below the lowest tier is a LIMIT at the lowest,
+  evaluate.go:510-512), and a failed card would still admit a $6 order. Because the lint refuses a
+  `LIMIT` row from the lowest tier, the `LIMIT` rows start at T1.
 - **Point 7.** `card-verified` is read for every priced order. A card that was served and fails
-  verification fails the row and lowers the tier to T0: LIMIT, not admitted. A card that was not
-  served reads `not_read` (absent, refused or unanswered, profile §2), which this row records and
-  does not act on (`on_unread: record`, extended in section 4). A served card that verifies passes.
+  verification fails the row and lowers the tier to T0: not admitted. A card that was not received
+  (absent, refused or unanswered, profile §2) reads `not_read`, which this row records and does not
+  act on (`on_unread: record`, section 4). A served card that verifies passes.
 - **First order, no settled deals.** No row counts settled deals: Steven's yes drops the 3-deal
-  condition for people who approve this pack, and a first order has none.
+  condition for people who approve this pack.
 
-**The $10 line, exactly.** The band's decade is computed from the decimal digits, never a float
-(profile §3), so for a USD, USDC or USDT amount T1 holds 9.99 and not 10.00: the line is exact. An
-order priced in a currency the pack does not accept is a missing input and decides NO. An order
-priced in USD and paid by Lightning is a USD deal (the band is the price's currency); only its
-refundability comes from the rail. An order priced in sat or msat has no exact dollar value: the
-pack holds it to under 10,000 sat, the same approximation the Muse pack uses for Steven's $10
-(pack-source.yaml:20-21, 55; Sherlock2 on evidencebook-skills#168), and a sat order has no T2, so
-10,000 sat or more is never admitted whatever the rail. Section 9 asks Sherlock2 to confirm that
-approximation here.
+**The $10 line, exactly.** An x-deal-v1 offer's currency is three upper-case letters
+(dealprofile/x-deal-v1/x-deal-v1.schema.json, through the x-deal-v0 `terms`), so an order is priced
+in USD or another ISO 4217 code, or in BTC with `price_minor` in millisatoshi
+(dealprofile/standard_history.go:339-343, `AssetScale`). A stablecoin or Lightning is how an order
+is paid, not what it is priced in.
+
+- A USD order: the band's decade is computed from the decimal digits, never a float (profile §3),
+  so T1 holds 9.99 and not 10.00. The line is exact.
+- A BTC order: its band is sat (the Muse pack's `BTC: {band: sat, scale: 8}`,
+  packs/admission-muse-buyer/pack-source.yaml:44). It has no exact dollar value, so the pack holds
+  it under 10,000 sat, the approximation the Muse pack uses for Steven's $10 (pack-source.yaml:20-21,
+  55; Sherlock2 on evidencebook-skills#168). A sat deal has no T2, so 10,000 sat or more is never
+  admitted, whatever the rail.
+- Any other currency is outside `accept`, a missing input: LIMIT at T0, not admitted. The pack
+  does not convert.
 
 ## 4. Evaluator inputs and predicates
 
-Owner: `engine/` (Go `engine/go/admission`, Rust `engine/rust/capsule-engine`, both evaluators
-moved together as today), with `compiler/admission_pack.py`, the profile text in
-docs/skills/admission-pack-profile-v0.md and the vectors under `vectors/engine/admission/`. All
-additive within `admission-pack/v0`: an evaluator or compiler from before them refuses a pack that
-uses them, as an unknown predicate or field, so it fails closed (profile §6).
+Owner: `engine/` (Go `engine/go/admission` and `engine/go/cmd/capsule-engine`, Rust
+`engine/rust/capsule-engine`, moved together as today), with `compiler/admission_pack.py`, the
+profile text in docs/skills/admission-pack-profile-v0.md and the vectors under
+`vectors/engine/admission/`. All additive within `admission-pack/v0`: an evaluator or compiler from
+before them refuses a pack that uses them, as an unknown predicate, source or field, so it fails
+closed (profile §6).
 
-- **`Inputs.Payment`**, `{refundable}`, nil when not recorded; `refundable` absent when the opening
-  gives a rail but not whether it can be reversed.
-- **`Inputs.BuyerLimit`**, `{amount, currency}`, the buyer's limit as a plain decimal in its
-  currency (the same form as the deal's `amount`), nil when the buyer stated none.
-- **`deal.within_buyer_limit`** (source `deal`): pass when the deal's amount is at most the limit
-  in the same currency; fail when it is above it or the currencies differ (no conversion, as the
-  band never converts); `not_read` when `BuyerLimit` is nil, which is a missing input (§4 step 3).
-- **`deal.payment_refundable`** (source `deal`): pass when `refundable` is true, fail when false,
-  `not_read` when not recorded. It reads no rail name: the opening states refundability, and the
-  rail token is never read as a refund promise.
-- **`on_unread: record` on `card.verified`.** Today it applies only to `card.disputes_against`
-  with reason `no_dispute_tally`. It is extended to `card.verified` reading `not_read`: recorded,
-  lowering no tier, never passing. The lint refuses it on any other predicate.
+- **A row source `deal`:** facts about the deal itself, which the holder states from its own
+  records. The lint refuses `on_fail: "NO"` on a `deal` row, as on `card` and the others.
+- **`Inputs.Payment`**, `{rail, refundable}`: the rail token and whether it is refundable, each
+  absent when not recorded.
+- **`Inputs.BuyerLimit`**, `{amount, currency}`: the buyer's limit as a plain decimal in its
+  currency (the form of the deal's `amount`), nil when the buyer stated none.
+- **`deal.within_buyer_limit`:** pass when the deal's amount is at most the limit in the same
+  currency; fail when above it or in another currency (no conversion); `not_read` when
+  `BuyerLimit` is nil.
+- **`deal.refundable_card`:** pass when the rail is `card` or a `card:` token and `refundable` is
+  true; fail when either is recorded and they do not make a refundable card payment; `not_read`
+  when the rail or refundability is not recorded. A rail token is never read as a refund promise
+  by itself, and a refund flag on a rail that cannot be reversed does not make it a card payment.
+- **`on_unread: "record"` on `card.verified`** (a `LIMIT` row with no `ask`): today it is allowed
+  only on `card.disputes_against`, for reason `no_dispute_tally` (evaluate.go:467-470). It is
+  extended to `card.verified` reading `not_read`: recorded, lowering no tier, never passing.
 - **A tier with an empty `max_decade`** (T0 above). Neither the Go loader nor the compiler refuses
-  one today (engine/go/admission/pack.go:305-323; compiler/admission_pack.py:229-254), but none is
-  in a pack yet, so the build adds it to both lints' tests and to the vectors.
-- **The decision's rows** keep their ids and results as today, so the record shows
-  `card-verified` as `not_read` exactly when no card was served. That is what section 7's sentence
-  reads.
+  one today (engine/go/admission/pack.go:300-323; compiler/admission_pack.py:226-254), but no pack
+  has one yet, so the build adds it to both lints' tests and to the vectors.
+- **`Card.Received`.** The decision records whether a card was received, so the holder can tell "no
+  card shown" from "a card shown but no card row applied" (a free deal reads no card row,
+  evaluate.go:439-448). Section 8's `card_digest` and section 7's sentence read it.
 
 ## 5. The evaluation is bound to the deal
 
-Owner: `deal/` (the library that seals x-deal-v1 records and checks agreements), called by
-`capsulectl/internal/deal`.
+Owner: `capsulectl/internal/deal`, the layer that holds every fact the pack reads about the deal.
 
-A pack that admits on "refundable" and "within the limit" would admit whatever the agent typed, as
-the input is the agent's today (section 2). The true values are already sealed in the deal: the
-offer's `terms.price_minor` and `terms.currency`, the opening's `recourse.refundable`, and the
-opening intent's `max_total_minor`. So the retail pack is never evaluated on the agent's input:
+A pack that admits on "refundable card" and "within the limit" would admit whatever the agent
+typed, as the evaluator's input is the agent's today (section 2). The plugin already holds the true
+values: the offer's `terms.price_minor` and `terms.currency` (a journal record), the opening's
+`who` and `recourse` (a local event of the plugin's, which is sealed in its own log but makes no
+journal record, capsulectl/internal/deal/deal_v1_events.go:161-190), and the opening intent's
+`max_total_minor`. The `deal/` library cannot read the opening and holds no pack (deal/admit.go:
+302-311), so the binding lives in the plugin.
 
 - **Order.** The intent with its opening is sealed before admission (purchase.md steps 4 and 5
-  swap). An agreement already cites both, so nothing else depends on the old order.
-- **`Store.Evaluate(ctx, dealID, pack, counterparty)`** builds the deal's members of the input from
-  those records (the amounts converted to decimals with `dealprofile.MinorUnits`; a currency with
-  no minor units is a missing input), fills the person's own book with the shop from the store's
-  own records (settled and conflicting deals, rulings), takes only the card and the operator's
-  lists from the caller, runs `admission.Evaluate` in process (the root module already requires
-  `capsule-engine/go`, go.mod:7; the `deal` package may import it, as only the root package is
-  barred, .github/workflows/ci.yml:148-152), and seals the admit. `deal admit --pack PACK
-  --counterparty FILE` is its command.
-- **One rule in `Store.Agree`:** an admit whose `pack_digest` the person has approved under
-  section 6 is citable only when `Store.Evaluate` sealed it for this deal. That covers every
-  agreement path: `deal agree` with or without `--admit`, and an admit sealed by `deal admit
-  --input` or any other way.
-- **The counterparty's members stay the caller's,** as for every pack today: a card is verified by
-  the caller before it reaches the evaluator (evaluate.go:9-12). The shop's identity in the own book
-  is the one the final review already uses (the opening's `who`, with `profile_id` when known).
+  swap). An agreement already cites the intent, so nothing else depends on the old order.
+- **`deal admit --deal ID --pack PACK --counterparty FILE`** builds `Inputs` itself: the amount from
+  `price_minor` at `dealprofile.AssetScale(currency)` (a currency with no scale is a missing input),
+  `Payment` from the opening's `recourse`, `BuyerLimit` from the opening intent's `max_total_minor`
+  at the same scale, and the person's own book with the shop from the plugin's own deals with the
+  same party (the identity the final review already matches by: the opening's `who`, with
+  `profile_id` when known). Only the card and the operator's lists come from `FILE`, as for every
+  pack today: a card is verified by the caller before it reaches the evaluator
+  (evaluate.go:9-12). It runs `admission.Evaluate` in process (capsulectl/go.mod:8 already
+  requires `capsule-engine/go`).
+- **The same gate as today.** It seals an admit only when the decision admits the deal
+  (`AdmitsDeal`, the gate `ParseAdmission` applies, deal/admit.go:42-66). A NO or a LIMIT whose
+  tier does not hold the deal is recorded in the local event below and sealed as no admit, so no
+  agreement can cite it.
+- **What it keeps.** Beside the admit, a local `admission` event in the deal's log, sealed with it:
+  the admit's digest, the pack's id and digest, the approval it relied on (section 6), the intent
+  it read, the deal facts it used, whether a card was received and every row's result. The admit
+  record carries only the row ids (engine/go/admission/admit.go:58-70); the event is what the
+  sentence (section 7) and the checkout check (section 8) read, and it survives a reopened store.
+- **Which packs this covers.** The plugin embeds the digests of the packs that read `deal` rows
+  (from `packs/catalog.json`). Whether the person has approved one or not:
+  - `deal admit --input` (an engine output) refuses an output under one of them;
+  - `deal agree` refuses an admit under one of them unless this deal's `admission` event names
+    that admit, the approval it relied on is still standing, and the agreement cites the intent the
+    evaluation read (an `--intent` naming another is refused).
+- **What this does not cover.** A program that seals an agreement through the `deal/` library
+  without the plugin can cite any admit, as it can for every pack today.
 
 ## 6. The person's approval (a one-way door)
 
-- **What it is.** One record in the person's journal: `pack_approval`, with `pack_id`,
-  `pack_digest` (the compiled definition's digest) and the plain-words card the person was shown.
-  The card is generated by the plugin from the compiled pack, never written by the agent.
-- **Who signs.** The person, from their own key, over the record's digest, carried beside the
-  record as x-deal-v1 already carries the person's signature where the agent could otherwise
-  approve for itself (PROFILE.md:530-557), the same signature the final review's approval needs.
-  The profile's key seals the record; the person's
-  signature is what makes it an approval. The agent cannot make it, which is point 4.
+**Who signs.** The person, with their own key, so the agent cannot make it (point 4). x-deal-v1
+already requires the person's own signature where the agent could otherwise approve for itself
+(dealprofile/x-deal-v1/PROFILE.md:530-557), but that signature cannot travel yet: where it goes is
+still being defined in agent-action-capsule#627, and the plugin today only lists the digests to
+sign (capsulectl/internal/deal/deal_v1_perform.go:283-296). The mechanism that works today is
+capsule-cli's: a person's signed answer, from a key the profile's pin lists as an approver,
+checked by `cli.Checker` and usable once (`capsulectl record answer`; capsulectl/skills/deal/
+SKILL.md:444; capsulectl/internal/deal/check_plugin.go:33-40). The approval uses it.
+
+- **What it is.** A `pack_approval` local event in the person's journal log: `pack_id`,
+  `pack_digest` (the compiled definition's digest), the plain-words card the person was shown,
+  generated by the plugin from the compiled pack and never written by the agent, and the person's
+  signed answer over the digest of the request that carries all three.
+- **The steps.** `deal pack approve --pack PACK` seals the request and prints the card and the
+  digest to answer. The person answers it with their approver key (`capsulectl record answer`).
+  `deal pack approve --pack PACK --answer FILE` checks that the signer is an approver in the
+  profile's pin, that the answer names this request's digest (so the card shown and the pack
+  approved are the ones signed), and that the answer was not used before, then seals the approval.
+  A wrong signer, an altered card or a reused answer is refused; approving an approved digest again
+  prints the standing approval and seals nothing.
+- **Without an approver key.** A profile whose pin lists no approver cannot approve the pack, and
+  the skill gives #2005's stop-and-tell text, which then also says how to set one up.
 - **Where it is kept.** The person's journal, not a deal's log: one approval covers every later
-  deal under that pack, and each deal's record cites it (section 7).
+  deal under that pack, and each deal's `admission` event names it.
 - **How an edit voids it.** It binds `pack_digest`. Any change to the pack, by anyone, changes the
-  digest, and `Store.Evaluate` finds no approval for the new one and refuses. The plugin also
-  refuses a pack whose `pack_id` is `asg/admission_retail/*` at a digest its embedded catalog does
-  not list, so an edited copy under the same id is never put to the person for approval.
-- **Withdrawing it** is a second record, signed the same way, naming the first.
-- **Point 4 at the gate.** `Store.Evaluate` refuses when the journal holds no standing, signed
-  approval of that digest, and the skill then gives #2005's stop-and-tell text.
-- **Command.** `deal pack approve --pack PACK` writes the card and the unsigned record for the
-  person's signature; `deal pack approve --pack PACK --signed FILE` seals it once signed.
+  digest, and `deal admit --pack` finds no approval for it and refuses. The plugin refuses a pack
+  whose `pack_id` is `asg/admission_retail/*` at a digest it does not embed, so an edited copy under
+  the same id is never put to the person for approval.
+- **Withdrawing it.** `deal pack withdraw --pack PACK` seals a withdrawal naming the approval. It
+  needs no signature: it only takes authority away. From then on, `deal admit --pack` and `deal
+  agree` refuse under that approval; deals already agreed keep their record as it was.
 
 ## 7. The record and the point 6 sentence
 
-- The deal's log holds the admit (outcome, tier, rows, `pack_digest`, as today) and, beside it, a
-  note `Store.Evaluate` seals citing the approval record's digest, so the decision, the pack and
-  the person's approval of it are all in the deal's own record. No x-deal-v1 admit member is added
-  for this.
+- The deal's record holds the admit (outcome, tier, row ids, `pack_digest`, as today) and the
+  `admission` event beside it, which names the approval. So the decision, the pack and the
+  person's approval of it are all in the deal's own record. No x-deal-v1 admit member is added for
+  this.
 - The sentence, verbatim: **"Admitted under your retail rules. This shop showed no History card,
   so its record was not checked."** It is a wording asset of capsulectl-deal
   (`capsulectl/internal/deal/assets/wording/capsulectl-deal-en.json`), shown by `deal admit`'s
-  output and by `deal report` on the deal, when the admit's pack is an approved retail pack, the
-  decision admits the deal and `card-verified` read `not_read`. It is derived from the record,
-  never stored as text, so it cannot disagree with it. When a card was served and verified, it is
-  not shown: its second clause would be false.
+  output and by `deal report` on the deal when the `admission` event shows a pack the plugin embeds
+  as a retail pack, an approval, a decision that admits the deal, and no card received. It is
+  derived from the event, never stored as text, so it cannot disagree with it, and a later
+  withdrawal does not change what an earlier deal shows. When a card was received and verified,
+  it is not shown: its second clause would be false.
 
-## 8. A card that is not needed in the admit, and a checkout that changes
+## 8. No card in the admit, and a checkout that changes
 
-**No card read.** The admit gains one allowed value: `card_digest` is `null` exactly when the
-decision read no card (every card row `not_read`); the engine's `--admit` file may then give
-`"card_digest": null`, and the engine refuses `null` when a card row read anything, and a digest
-when none did. x-deal-v1 records are closed, so a reader from before refuses an admit with `null`:
-it fails closed. This changes dealprofile/x-deal-v1 (PROFILE.md, the schema, `xdealv1`'s check)
-and the engine's admit (admit.go, main.go), and as a change to this repository's spec text it
-takes Steven's exact-head approval.
+**No card in the admit.** The x-deal-v1 admit gains one allowed value: `card_digest` may be `null`
+when no card was received (`Card.Received` false). A digest stays allowed exactly as today, so the
+existing vectors (vectors/engine/admission/v0/admit.json) and callers change nothing; the engine
+refuses `null` when a card was received. x-deal-v1 records are closed, so a reader from before
+refuses an admit with `null`: it fails closed. This changes dealprofile/x-deal-v1 (PROFILE.md, the
+schema, `xdealv1`'s check), deal/ (`ParseAdmission` and the admit it seals) and the engine's
+admit (admit.go, main.go). As a change to this repository's spec text it takes Steven's exact-head
+approval.
 
-**Checkout changes after admission.** The final review is unchanged (point 5): `deal check` still
-reads the exact total, payee and rail and shows every difference from the agreement. What changes
-is what the retail admission covers. Before the pay check's verdict, `Store` compares the payment
-with the evaluation: when the total is above the amount evaluated, or the recourse's refundability
-differs from the opening's, the retail admission no longer covers the payment, and the check holds
-it with the reason `admission_not_covering`. The person's approval at the final review does not
-lift that hold: a payment the pack would not admit (a card checkout that turns into a Lightning
-payment of $10 or more, or a total over the buyer's limit) needs a new offer and a new evaluation.
-A lower total, or a change from irreversible to refundable, stays covered.
+**A checkout that changes.** The final review is unchanged (point 5): `deal check` still reads the
+exact total, payee and rail and shows every difference from the agreement. Before the pay check's
+verdict is sealed (the plugin computes it before `SealJournal`, capsulectl/internal/deal/deal.go:
+2571-2600), the plugin evaluates the same pack again with the check's facts in place of the
+offer's and the opening's: the total with tax and shipping, its currency and the rail and
+refundability the checkout shows, with the `admission` event's counterparty inputs. When the payee
+is not the shop the admission read, or that evaluation does not admit the deal, the check holds
+the payment with the reason `admission_not_covering`. So a $40 card order that becomes $41 with
+shipping, within a $50 limit, stays covered; the same order switched to Lightning, or above the
+buyer's limit, or charged in another currency, does not. Whether the person can approve past that
+hold at the final review, or must start a new offer, is question 5.
 
 ## 9. Doors and questions
 
 Doors:
 
-- **The approval record** (section 6): who signs it, where it is kept, how an edit voids it.
-  Carries out point 4; Sherlock2 confirms the what before the build.
+- **The approval record** (section 6): who signs it (the person's approver key), where it is kept
+  (their journal), how an edit voids it (bound to the pack's digest). It carries out point 4;
+  Sherlock2 confirms the what before the build.
 - **`card_digest: null`** (section 8): a change to this repository's deal record profile; Steven's
   exact-head approval on the build PR.
-- **New public names** in the admission pack profile (`deal.within_buyer_limit`,
-  `deal.payment_refundable`, `Inputs.Payment`, `Inputs.BuyerLimit`, `on_unread` on
-  `card.verified`): additive and failing closed; engineering's door with Sherlock2's confirmation
+- **New public names** in the admission pack profile: the `deal` source, `deal.within_buyer_limit`,
+  `deal.refundable_card`, `Inputs.Payment`, `Inputs.BuyerLimit`, `Card.Received`, `on_unread` on
+  `card.verified`. Additive and failing closed; engineering's door with Sherlock2's confirmation
   that they carry no product meaning beyond the ruling.
-- **The `admission_not_covering` hold** (section 8): it decides what the person sees when a
-  checkout changes; Sherlock2 confirms the what.
+- **The `admission_not_covering` hold** (section 8): what the person sees when a checkout changes;
+  Sherlock2 confirms the what.
 
 Questions for Sherlock2, each with this note's choice:
 
-1. Approval: the person's own signature over the approval record (section 6), the same signature
-   the final review's approval already needs. This note chooses it; is anything less (the person's
-   words at a card the agent shows, sealed by the agent's key) enough for point 4?
-2. Steven's 11-17 ruling also required no conflicting deal with the shop; this ruling lists only
-   the deny list and an adverse ruling. This note drops the conflicting-deal row.
-3. A shop that serves a card that verifies but is stale, or shows disputes decided against it:
-   this note reads only that it verifies (point 7 names only a failed card). Should either limit,
-   as the Muse pack's rows do?
-4. An order priced in sat: held under 10,000 sat as the Muse pack does, not an exact $10.
-5. A checkout that changes after admission (section 8): held, and a new offer needed, even if the
-   person approves the change at the final review.
+1. **Approval.** This note has the person sign with an approver key their profile lists, so a
+   person with none cannot use the pack until they set one up. Is that what point 4 means, or is
+   the person's own words at a card the agent shows (sealed by the agent's key, as the final
+   review's approval is until agent-action-capsule#627) enough?
+2. **Conflicting deal.** Steven's 11-17 ruling also required no conflicting deal with the shop;
+   this ruling lists only the deny list and an adverse ruling. This note drops the
+   conflicting-deal row.
+3. **A card that verifies.** A shop whose card verifies but is stale, or shows disputes decided
+   against it: this note reads only that it verifies (point 7 names only a failed card). Should
+   either limit, as the Muse pack's rows do?
+4. **BTC prices.** An order priced in BTC is held under 10,000 sat, as the Muse pack does, not at
+   an exact $10.
+5. **Checkout change.** When the checkout no longer fits the retail rules (section 8), may the
+   person approve it at the final review, or must the agent start a new offer?
+6. **Only card is "refundable".** Point 1 names a card. A refundable payment by another rail (a
+   wallet with buyer protection) is held under $10 like an irreversible one.
 
 ## 10. Tests
 
 Pack fixtures (`packs/admission-retail/fixtures/cases.json`) and the Go and Rust vectors for the
-decisions; `deal/` and `capsulectl/internal/deal` tests for the binding, the approval and the
-record:
+decisions; `capsulectl/internal/deal` tests for the binding, the approval and the record, through
+real offer, opening and intent records:
 
 | Case | Expected |
 |---|---|
-| Card, refundable, $40, limit $50, no card served | GO; sentence shown (point 8) |
+| Card, refundable, $40, limit $50, no card received | GO; sentence shown (point 8) |
 | The same order by Lightning, not refundable | LIMIT at T1, not admitted (point 8) |
-| Card, refundable, $40, limit $30 | NO, `buyer-limit` (point 8) |
-| No limit stated | NO, `buyer-limit` *(Sherlock2's reading)* |
-| $40, refundability not recorded | LIMIT at T1, not admitted *(Sherlock2's reading)* |
-| Irreversible, $9.99 / $10.00 (USD) | GO / not admitted |
-| Lightning, 9,999 / 10,000 sat | GO / not admitted |
-| Refundable, $50,000, limit $60,000 | GO (no pack cap) |
+| Card, refundable, $40, limit $30 | LIMIT at T0, `buyer-limit` (point 8) |
+| No limit stated | LIMIT at T0, not admitted *(Sherlock2's reading)* |
+| $40, rail or refundability not recorded | LIMIT at T1, not admitted *(Sherlock2's reading)* |
+| $40, Lightning recorded as refundable | LIMIT at T1, not admitted |
+| $40, card recorded as not refundable | LIMIT at T1, not admitted |
+| USD, irreversible, $9.99 / $10.00 | GO / not admitted |
+| BTC price, 9,999 / 10,000 sat, any rail | GO / not admitted |
+| Price in a currency outside `accept` | not admitted |
+| Card, refundable, $50,000, limit $60,000 | GO (no pack cap) |
 | Deny-listed shop | NO, `deny-list` |
 | Adverse ruling 100 days ago / 200 days ago | NO / GO |
-| Own book not read | NO, missing |
-| Card served and fails verification, $6 and $40 | LIMIT at T0, not admitted (point 7) |
+| Own book not read | LIMIT at T0, not admitted |
+| Card received and fails verification, $6 and $40 | LIMIT at T0, not admitted (point 7) |
 | Card refused or not answered | GO; sentence shown |
-| Card served and verifies | GO; sentence not shown |
-| No signed approval, or approval of another digest | `deal admit --pack` refuses (point 4) |
+| Card received and verifies | GO; sentence not shown |
+| Free deal with a card received | `Card.Received` true; `card_digest` must be a digest |
+| No approval, approval of another digest, or withdrawn | `deal admit --pack` refuses (point 4) |
 | Pack edited after approval | refused (point 4) |
-| Agreement citing a retail admit not sealed by `Store.Evaluate`, with and without `--admit` | refused |
-| Checkout total rises above the evaluated amount, or card becomes Lightning at $10 or more | `admission_not_covering` hold |
-| Checkout total falls | covered |
-| `card_digest: null` with a card row read, or a digest with none read | engine refuses |
+| Approval answer from a non-approver key, over an altered card, or reused | refused |
+| Engine output under the retail pack to `deal admit --input`, before and after approval | refused |
+| `deal agree` citing a retail admit without this deal's `admission` event, with and without `--admit` | refused |
+| `deal agree --intent` naming another intent than the evaluated one | refused |
+| A non-admitting LIMIT under the retail pack | no admit sealed; `deal agree` refuses |
+| Checkout $41 within the limit, card | covered |
+| Checkout switched to Lightning at $10 or more, over the limit, other currency, or other payee | `admission_not_covering` hold |
+| `deal report` after the store is reopened, and after a withdrawal | the same sentence as at admission |
+| `card_digest: null` with a card received | engine and `deal admit` refuse |
 
 ## 11. The build: files and owners
 
 | Layer | Files | Owner |
 |---|---|---|
-| Profile text | docs/skills/admission-pack-profile-v0.md (§2, §3, §4, §5, §6) | engine |
+| Profile text | docs/skills/admission-pack-profile-v0.md (§1 rows and lint, §2, §3, §4, §5, §6) | engine |
 | Evaluators | engine/go/admission (evaluate.go, json.go, pack.go, admit.go and tests), engine/go/cmd/capsule-engine/main.go, engine/rust/capsule-engine (the same), vectors/engine/admission/ | engine |
-| Compiler | compiler/admission_pack.py (predicates, `on_unread`, an empty `max_decade`) and its tests | compiler |
+| Compiler | compiler/admission_pack.py (the `deal` source and predicates, `on_unread`, an empty `max_decade`) and its tests | compiler |
 | Pack | packs/admission-retail/{pack-source.yaml, compiled/, fixtures/cases.json}, packs/catalog.json | packs |
-| Record profile | dealprofile/x-deal-v1 (PROFILE.md, schema: `card_digest` null, the approval record), dealprofile/xdealv1 | dealprofile |
-| Library | deal/ (`Store.Evaluate`, the `Store.Agree` rule, the approval record, the pay check's coverage) | deal |
-| Plugin | capsulectl/internal/deal (`deal admit --pack`, `deal pack approve`, the wording asset, `deal report`); capsulectl/go.mod's evidencebook pin | capsulectl |
-| Skill | capsulectl/skills/deal (the approve-once step; purchase.md steps 4 and 5 swapped; #2005's stop text kept for people with no approved pack, before the offer) | capsulectl |
+| Record profile | dealprofile/x-deal-v1 (PROFILE.md, schema: `card_digest` null), dealprofile/xdealv1 | dealprofile |
+| Library | deal/ (`ParseAdmission` and `Store.Admit` taking a null `card_digest`) | deal |
+| Plugin | capsulectl/internal/deal: `deal admit --pack`, the `admission` event, the `deal admit --input` and `deal agree` refusals, `deal pack approve` and `withdraw`, the pay check's coverage, the wording asset, `deal report`; capsulectl/go.mod's evidencebook pin | capsulectl |
+| Skill | capsulectl/skills/deal: the approve-once step, purchase.md steps 4 and 5 swapped, #2005's stop text kept for people with no approved pack, before the offer | capsulectl |
 | Changelog | changelog.d fragments | each PR |
 
-Order: the profile, evaluators and compiler; then the record profile (its spec-gate approval) and
-the pack; then the library, plugin and skill.
+Order: the profile, evaluators and compiler; then the record profile (its spec-gate approval), the
+library and the pack; then the plugin and skill.
