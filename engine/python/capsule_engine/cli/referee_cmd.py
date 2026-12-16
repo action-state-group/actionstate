@@ -25,6 +25,7 @@ import sys
 from pathlib import Path
 
 from agent_action_capsule.canonical import jcs
+from capsule_evidence.keys import checked_keys
 from capsule_evidence.signing import resolve_signer
 
 from .. import referee
@@ -61,9 +62,9 @@ def _party(entry: object, base: Path, role: str) -> referee.Party:
     if not isinstance(raw, list) or not all(isinstance(k, str) for k in raw):
         raise ValueError(f"{role}: public_keys must be a list of hex strings")
     try:
-        public_keys = tuple(bytes.fromhex(k) for k in raw)
+        public_keys = checked_keys(bytes.fromhex(k) for k in raw)
     except ValueError as exc:
-        raise ValueError(f"{role}: public_keys must be hex") from exc
+        raise ValueError(f"{role}: public_keys must be hex public keys: {exc}") from exc
     return referee.Party(
         keys=public_keys,
         half=entry["half"],

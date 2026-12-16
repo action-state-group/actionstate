@@ -515,9 +515,9 @@ def test_an_ml_dsa_record_is_authentic_only_under_its_public_key(tmp_path):
 def test_the_cli_reads_a_partys_public_keys_as_hex(tmp_path):
     from capsule_engine.cli.referee_cmd import _party
 
-    entry = {"half": {"capsule_id": "x"}, "public_keys": [("ab" * 8)]}
-    assert _party(entry, tmp_path, "buyer").keys == (bytes.fromhex("ab" * 8),)
+    entry = {"half": {"capsule_id": "x"}, "public_keys": [("ab" * 32)]}
+    assert _party(entry, tmp_path, "buyer").keys == (bytes.fromhex("ab" * 32),)
     assert _party({"half": {}}, tmp_path, "buyer").keys == ()
-    for bad in ("zz", ["zz"], [1]):
+    for bad in ("zz", ["zz"], [1], ["ab" * 8]):
         with pytest.raises(ValueError, match="public_keys"):
             _party({"half": {}, "public_keys": bad}, tmp_path, "buyer")
