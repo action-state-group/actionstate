@@ -460,6 +460,8 @@
                   "card.not_stapled",
                   "card.self_reported_served_periods",
                   "card.referee_verdicts",
+                  "card.verdicts_corroborated",
+                  "card.verdicts_contradicted",
                   "card.witness_receipts",
                   "judged"
                 ]

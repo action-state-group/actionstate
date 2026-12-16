@@ -1,0 +1,1 @@
+- The admission pack lint, its source schema and the profile doc accept the two card checks `card.verdicts_corroborated` and `card.verdicts_contradicted` (parameter `window`), so a pack can use the engine's coming rows (which record or limit and never decide NO) over a peer's verdict counts (evidencebook#1955, for evidencebook#1954).

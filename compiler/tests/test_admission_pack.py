@@ -205,6 +205,34 @@ class Ladder(unittest.TestCase):
             "params: {window: 4, min_periods: 3}\n    from: T1\n    on_fail: \"NO\"")))
         self.assertTrue(any("a card row may not decide NO" in i for i in issues), issues)
 
+    def test_verdicts_corroborated_and_contradicted(self):
+        # The two rows (record or limit, never NO) over a peer's published verdict counts
+        # (evidencebook#1954): window only, and a card row never decides NO.
+        rows = """  - id: verdicts-corroborated
+    statement: The node published a corroborated verdict total in the last 4 weeks.
+    source: card
+    check: card.verdicts_corroborated
+    params: {window: 4}
+    from: T1
+    on_fail: record
+  - id: verdicts-contradicted
+    statement: The node published no contradicted verdict total in the last 4 weeks.
+    source: card
+    check: card.verdicts_contradicted
+    params: {window: 4}
+    from: T1
+    on_fail: record
+"""
+        text = ladder_text().replace("rows:\n", "rows:\n" + rows, 1)
+        self.assertEqual(pack_compile.validate_source(load(text)), [])
+        for old, new, want in [("{window: 4}\n    from: T1\n    on_fail: record\n  - id: verdicts-contradicted",
+                                "{window: 4, min_periods: 2}\n    from: T1\n    on_fail: record\n  - id: verdicts-contradicted",
+                                "takes no params.min_periods"),
+                               ("on_fail: record\n  - id: verdicts-contradicted",
+                                "on_fail: \"NO\"\n  - id: verdicts-contradicted", "a card row may not decide NO")]:
+            issues = pack_compile.validate_source(load(text.replace(old, new, 1)))
+            self.assertTrue(any(want in i for i in issues), (new, issues))
+
     def test_referee_verdicts_and_witness_receipts(self):
         # The units of a Mesh node's card beside its served periods
         # (capsule-engine#276).
