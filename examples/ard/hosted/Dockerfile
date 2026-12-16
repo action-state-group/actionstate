@@ -5,7 +5,8 @@
 # or on Cloud Build: see cloudbuild.yaml.
 # The image holds no key, no seed and no state: those come from the private bucket at run time.
 
-FROM python:3.12-slim
+# The base image comes from mirror.gcr.io, not Docker Hub, whose anonymous pulls CI hits 429/401 on (evidencebook#2023).
+FROM mirror.gcr.io/library/python:3.12-slim
 RUN apt-get update && apt-get install -y --no-install-recommends curl git ca-certificates jq coreutils && rm -rf /var/lib/apt/lists/*
 RUN useradd --create-home --uid 10001 ard && mkdir -p /srv/ard /app && chown ard /srv/ard
 COPY examples/release-set.pin /app/examples/release-set.pin
