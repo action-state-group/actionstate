@@ -538,12 +538,15 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     carried = json.loads(re.search(r"capsulectlDealPage = Object\.freeze\((.*?)\);\n", html).group(1))
     assert checked["bundle_digest"] == carried["verifier_report"]["bundle_digest"]
     # #990: the same deal's page offers a dispute to the local demo's Maya, and a guest run's page offers and announces none
-    local = _text(_drawn(page))
-    guest = _text(_drawn(receipt.receipt_page(w["maya"], "Maya", deal2.deal_id, rail="simulated", seller=False, guest=True)))
+    # the offer is the viewer's problem row (data-surface="problem"), whatever its heading says (capsule-viewer#1583 renamed
+    # "Raise a problem" to "Dispute a term"; evidencebook#2013)
+    local_dom = _drawn(page)
+    guest_dom = _drawn(receipt.receipt_page(w["maya"], "Maya", deal2.deal_id, rail="simulated", seller=False, guest=True))
+    local, guest = _text(local_dom), _text(guest_dom)
     import wording
-    offers = re.compile(r"raise a problem|(can|could|may) dispute|About the adjudicator", re.I)
-    assert re.search(r"raise a problem", local, re.I) and "Either side can dispute until" in local, local
-    assert not offers.search(guest), guest
+    offers = re.compile(r"raise a problem|dispute a term|(can|could|may) dispute|About the adjudicator", re.I)
+    assert 'data-surface="problem"' in local_dom and "Either side can dispute until" in local, local
+    assert 'data-surface="problem"' not in guest_dom and not offers.search(guest), guest
     assert wording.HOSTED_CANNOT_DISPUTE in guest, guest
 
 @pytest.mark.skipif(not os.environ.get("CAPSULECTL"), reason="CAPSULECTL names capsule-cli's capsulectl (countersign request)")
