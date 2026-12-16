@@ -77,12 +77,11 @@ def bind_openings(buyer: dict, seller: dict) -> None:
         raise RefereeError("halves_unpaired", "both halves are signed by one key")
 
 
-#: Cases the Go receiver decides differently on purpose. Python is frozen on the Evidence Result
-#: revision it vendors; ``go/referee`` holds a Result to AAC's schema (capsule-engine#318), which
-#: refuses an empty ``evidence`` list and takes ``$`` as the end of the text, so a digest with a
-#: trailing newline is refused. Each case keeps Python's ``expected`` and gains ``go_expected``.
+#: Cases the Go receiver decides differently on purpose. Python vendors AAC's Evidence Result
+#: schema too, but its regex accepts a trailing newline after ``$``; ``go/referee`` takes ``$`` as
+#: the end of the text (capsule-engine#318), so a digest with a trailing newline is refused. Each
+#: case keeps Python's ``expected`` and gains ``go_expected``.
 KNOWN_GO_DIFFERENCES = {
-    "claim-with-empty-evidence": {"code": "result_invalid"},
     "evidence-digest-with-trailing-newline": {"code": "result_invalid"},
 }
 

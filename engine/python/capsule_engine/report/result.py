@@ -48,6 +48,7 @@ from .errors import (
     INVALID_SUFFICIENCY,
     INVALID_TIER,
     INVALID_VERDICT,
+    SCHEMA_VALIDATION_FAILED,
     SUFFICIENCY_VERDICT_MISMATCH,
     ResultError,
 )
@@ -246,6 +247,10 @@ class Claim:
             raise ResultError(INVALID_TIER, f"tier must be one of {sorted(TIER_VALUES)}, got {self.tier!r}")
         if self.grade not in GRADE_VALUES:
             raise ResultError(INVALID_GRADE, f"grade must be one of {sorted(GRADE_VALUES)}, got {self.grade!r}")
+        if not self.evidence:
+            # spec section 1, Traceability: every claim cites at least one digest; a claim about
+            # a recorded absence cites the absence record. The schema's minItems 1 says the same.
+            raise ResultError(SCHEMA_VALIDATION_FAILED, f"claim {self.id!r} cites no evidence")
         if self.sufficiency not in SUFFICIENCY_VALUES:
             raise ResultError(INVALID_SUFFICIENCY, f"sufficiency must be one of {sorted(SUFFICIENCY_VALUES)}, got {self.sufficiency!r}")
         if self.verdict not in VERDICT_VALUES:

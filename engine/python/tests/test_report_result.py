@@ -129,6 +129,25 @@ def test_mutant_non_satisfied_sufficiency_with_met_is_rejected(sufficiency):
     assert exc.value.reason == "sufficiency_verdict_mismatch"
 
 
+@pytest.mark.parametrize(("sufficiency", "verdict"), [("SATISFIED", "met"), ("UNKNOWN", "not_evaluable"), ("GAP", "not_evaluable")])
+def test_mutant_claim_with_no_evidence_is_rejected(sufficiency, verdict):
+    # spec section 1, Traceability: every claim cites at least one digest, whatever its sufficiency.
+    with pytest.raises(ResultError, match="cites no evidence") as exc:
+        Claim(
+            id="c",
+            contract_ref="ec:x@1",
+            requirement_ref="r",
+            tier="recomputed",
+            grade="self-attested",
+            sufficiency=sufficiency,
+            verdict=verdict,
+            evidence=(),
+            proofs=(),
+            presentation=AnalysisCarrier(status="UNKNOWN", summary="s"),
+        )
+    assert exc.value.reason == "schema_validation_failed"
+
+
 def test_mutant_unknown_tier_is_rejected():
     with pytest.raises(ResultError) as exc:
         Claim(

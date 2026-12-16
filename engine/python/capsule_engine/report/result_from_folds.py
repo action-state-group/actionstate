@@ -250,14 +250,22 @@ def claim_from_guard_constraint(
     Grade is read off the capsule's own ``assurance.attestation_mode``; only
     ``self_attested`` maps today, and anything else is refused rather than
     guessed. Evidence is the constraint's own ``evidence_digest``
-    when it has one; the proof is the decision capsule's ``capsule_id``."""
+    when it has one (also when it matches no facts object); the proof is the
+    decision capsule's ``capsule_id``.
+
+    Every claim cites at least one digest (spec/evidence-result-v0.md section 1), so a
+    constraint with no ``evidence_digest`` cites the ``capsule_id`` instead, never beside
+    a digest it has. Two meanings, neither of them "the rule was evaluated": for an n/a
+    (a recording defect, UNKNOWN) the decision record is in the run and does not say why
+    the rule did not settle; for a pass or fail the decision record states the result and
+    no separate evidence was sealed."""
     projected = project_guard_constraint(record, candidate_fields=candidate_fields)
     if projected.excluded:
         return None
     attestation_mode = (capsule.get("assurance") or {}).get("attestation_mode")
     if attestation_mode not in _GRADE_BY_ATTESTATION_MODE:
         raise ValueError(f"no Result grade is defined for attestation_mode {attestation_mode!r}")
-    evidence = (DigestRef(digest=record["evidence_digest"]),) if record.get("evidence_digest") else ()
+    evidence = (DigestRef(digest=record.get("evidence_digest") or capsule["capsule_id"]),)
     return Claim(
         id=claim_id,
         contract_ref=contract_ref,

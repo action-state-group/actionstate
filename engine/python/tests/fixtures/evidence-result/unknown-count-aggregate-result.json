@@ -55,7 +55,12 @@
     },
     {
       "contract_ref": "ec:example-org-unknown-sufficiency:2026-10-04@1",
-      "evidence": [],
+      "evidence": [
+        {
+          "digest": "dbbd752d7fb177598a3f65209a892a07267de32965bff9d226f7adefab0f5d1e",
+          "digest_alg": "SHA-256"
+        }
+      ],
       "grade": "self-attested",
       "id": "claim-2",
       "presentation": {
@@ -71,7 +76,12 @@
     },
     {
       "contract_ref": "ec:example-org-unknown-sufficiency:2026-10-04@1",
-      "evidence": [],
+      "evidence": [
+        {
+          "digest": "d097a67bac2fe7e7cc3942635c70dbb090013ce41509f704bdf043ad29c9f1b4",
+          "digest_alg": "SHA-256"
+        }
+      ],
       "grade": "self-attested",
       "id": "claim-3",
       "presentation": {
@@ -119,7 +129,12 @@
     },
     {
       "contract_ref": "ec:example-org-unknown-sufficiency:2026-10-04@1",
-      "evidence": [],
+      "evidence": [
+        {
+          "digest": "9d17656246f11eec45eadd05b82ec782d58ac66ecfa653e47a2f3c9d747937d4",
+          "digest_alg": "SHA-256"
+        }
+      ],
       "grade": "self-attested",
       "id": "claim-5",
       "presentation": {

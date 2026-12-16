@@ -52,46 +52,13 @@ PRODUCED = {
     ],
 }
 
-# Committed outputs AAC's head refuses today, owned by ISSUE: the engine writes a claim with an
-# empty `evidence` list, which AAC's head schema rejects (neg-claim-evidence-empty).
-KNOWN_PRODUCED_DRIFT = {
-    "engine": {
-        "engine/python/tests/fixtures/evidence-result/unknown-claim-result.json",
-        "engine/python/tests/fixtures/evidence-result/unknown-count-aggregate-result.json",
-    },
-    "judge": set(),
-}
+# Committed outputs AAC's head refuses today, owned by ISSUE (none).
+KNOWN_PRODUCED_DRIFT = {"engine": set(), "judge": set()}
 
 # Disagreements between a producer's vendored schema and AAC's head, removed by refreshing the
 # vendored copy (ISSUE below). Keys are producer names; values are vector file names.
 ISSUE = "https://github.com/action-state-group/evidencebook/issues/1944"
-KNOWN_DRIFT = {
-    "engine": {
-        "neg-claim-evidence-empty.json",
-        "pos-example-org-applicability-as-of-boundary-result.json",
-        "pos-example-org-applicability-as-of-result.json",
-        "pos-example-org-applicability-as-of-undated-result.json",
-        "pos-example-org-applicability-boundary-result.json",
-        "pos-example-org-applicability-in-force-result.json",
-        "pos-example-org-applicability-result.json",
-        "pos-example-org-calibration-result.json",
-        "pos-example-org-close-switched-on-result.json",
-        "pos-example-org-coverage-declaration-result.json",
-        "pos-example-org-dataset-result.json",
-        "pos-example-org-out-of-scope-empty-result.json",
-        "pos-example-org-out-of-scope-result.json",
-        "pos-example-org-reason-result.json",
-        "pos-example-org-reason-unregistered-result.json",
-        "pos-example-org-reconcile-later-result.json",
-        "pos-example-org-requirements-covered-result.json",
-        "pos-example-org-subject-bundle-result.json",
-    },
-    "judge": {
-        "pos-example-org-applicability-as-of-boundary-result.json",
-        "pos-example-org-applicability-as-of-result.json",
-        "pos-example-org-applicability-as-of-undated-result.json",
-    },
-}
+KNOWN_DRIFT = {"engine": set(), "judge": set()}
 
 
 def validator(schema_path):

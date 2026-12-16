@@ -77,7 +77,7 @@ def _gap(claim_id: str, requirement_ref: str) -> Claim:
         grade="self-attested",
         sufficiency="GAP",
         verdict="not_evaluable",
-        evidence=(),
+        evidence=(DigestRef(_hex(f"{claim_id}/searched-source")),),
         proofs=(),
         presentation=AnalysisCarrier(status="NOT_FOUND", summary="The required source has no record in the range."),
     )
@@ -113,7 +113,7 @@ def _unknown(claim_id: str, requirement_ref: str, *, story: bool = False) -> Cla
         grade="self-attested",
         sufficiency="UNKNOWN",
         verdict="not_evaluable",
-        evidence=(),
+        evidence=(DigestRef(_hex(f"{claim_id}/action-record")),),
         proofs=(),
         presentation=presentation,
     )

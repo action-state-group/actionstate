@@ -33,8 +33,8 @@ type vector struct {
 		Code string `json:"code"`
 	} `json:"expected"`
 	// GoExpected is set where Go decides differently on purpose: the Result is
-	// held to AAC's Evidence Result schema, which Python's vendored one is older than
-	// (capsule-engine#318).
+	// held to AAC's Evidence Result schema, where `$` ends the text and a digest with
+	// a trailing newline is refused, as Python's regex does not (capsule-engine#318).
 	GoExpected *struct {
 		OK   bool   `json:"ok"`
 		Code string `json:"code"`
