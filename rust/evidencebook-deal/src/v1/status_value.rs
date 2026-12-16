@@ -341,12 +341,17 @@ pub struct StatusReturn {
     pub seller: Option<StatusReturnSide>,
 }
 
-/// One side's record of a return: its condition and time (Go
-/// `StatusReturnSide`).
+/// One side's record of a return: its condition and time, and what pairing
+/// reads: its record id, the record id its `answers` names (empty for none)
+/// and its index in its own book (Go `StatusReturnSide`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StatusReturnSide {
     pub condition: String,
     pub time: StatusTime,
+    pub record: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub answers: String,
+    pub index: usize,
 }
 
 fn status_err(m: &str) -> Error {
@@ -486,7 +491,11 @@ pub fn build_status(b: &StatusBooks) -> Result<StatusValue, Error> {
         .iter()
         .map(|r| (r.id.as_str(), r.kind.as_str()))
         .collect();
-    v.returns = returns_of(book_of_role(ROLE_BUYER).0, book_of_role(ROLE_SELLER).0);
+    v.returns = returns_of(
+        book_of_role(ROLE_BUYER).0,
+        book_of_role(ROLE_SELLER).0,
+        own_role,
+    );
     for (k, input) in ins.iter().enumerate() {
         let src = &srcs[k];
         let res = row_status::compute(input).map_err(|e| Error::Invalid(e.to_string()))?;
@@ -693,23 +702,12 @@ pub(crate) fn effective_ruling<'a>(
 }
 
 /// A deal's returns (Go `returnsOf`): the buyer's returns from the buyer's
-/// book and the seller's receipts from the seller's, each in book order. A
-/// record pairs with the one its `answers` names by record id when that one
-/// is the other side's return or receipt and carries no `answers` itself;
-/// when two records name the same one, the first in their book's order
-/// pairs. A record that answers is never claimed by a record naming it, and
-/// records never pair by position. The buyer's records come first, each
-/// with its partner, then the seller's records that have none.
-fn returns_of(buyer: &[StatusRecord], seller: &[StatusRecord]) -> Vec<StatusReturn> {
-    struct Ret {
-        side: StatusReturnSide,
-        id: String,
-        answers: String,
-        partner: Option<usize>,
-    }
-    fn read(book: &[StatusRecord], buyers: bool) -> Vec<Ret> {
+/// book and the seller's receipts from the seller's, each in book order,
+/// paired and ordered by [`pair_returns`] for the holder of `role`.
+fn returns_of(buyer: &[StatusRecord], seller: &[StatusRecord], role: &str) -> Vec<StatusReturn> {
+    fn read(book: &[StatusRecord], buyers: bool) -> Vec<StatusReturnSide> {
         let mut out = Vec::new();
-        for r in book {
+        for (index, r) in book.iter().enumerate() {
             let Body::Perform(p) = &r.record.body else {
                 continue;
             };
@@ -719,51 +717,110 @@ fn returns_of(buyer: &[StatusRecord], seller: &[StatusRecord]) -> Vec<StatusRetu
             if is_buyers != buyers {
                 continue;
             }
-            out.push(Ret {
-                side: StatusReturnSide {
-                    condition: condition.to_string(),
-                    time: r.time.clone(),
-                },
-                id: r.record_id.clone(),
+            out.push(StatusReturnSide {
+                condition: condition.to_string(),
+                time: r.time.clone(),
+                record: r.record_id.clone(),
                 answers: p.answers.clone(),
-                partner: None,
+                index,
             });
         }
         out
     }
-    fn pair(from: &mut [Ret], to: &mut [Ret]) {
-        for (i, f) in from.iter_mut().enumerate() {
+    pair_returns(&read(buyer, true), &read(seller, false), role)
+}
+
+/// A status value's returns as of a reader's time (Go `ReturnsAsOf`,
+/// standard-history §15.2): the records `held` says exist, paired again by
+/// [`pair_returns`], so a record that does not yet exist is in no pair and a
+/// record it kept from pairing pairs in its place. `role` is the status
+/// value's (the holder's) role.
+pub fn returns_as_of(
+    returns: &[StatusReturn],
+    role: &str,
+    held: impl Fn(&StatusTime) -> bool,
+) -> Vec<StatusReturn> {
+    let mut buyer: Vec<StatusReturnSide> = returns
+        .iter()
+        .filter_map(|r| r.buyer.clone())
+        .filter(|s| held(&s.time))
+        .collect();
+    let mut seller: Vec<StatusReturnSide> = returns
+        .iter()
+        .filter_map(|r| r.seller.clone())
+        .filter(|s| held(&s.time))
+        .collect();
+    buyer.sort_by_key(|s| s.index);
+    seller.sort_by_key(|s| s.index);
+    pair_returns(&buyer, &seller, role)
+}
+
+/// The buyer's returns and the seller's receipts, each in its book's order,
+/// paired (Go `pairReturns`): a record pairs with the one its `answers`
+/// names by record id when that one is the other side's return or receipt
+/// and carries no `answers` itself; when two records name the same one, the
+/// first in their book's order pairs. A record that answers is never claimed
+/// by a record naming it, and records never pair by position. The results
+/// are in the holder's book's order: each result with a record of the
+/// holder's side (`role`) at that record's place, then the results the other
+/// side recorded alone, in its book's order.
+fn pair_returns(
+    returns: &[StatusReturnSide],
+    receipts: &[StatusReturnSide],
+    role: &str,
+) -> Vec<StatusReturn> {
+    fn pair(
+        from: &[StatusReturnSide],
+        to: &[StatusReturnSide],
+        from_p: &mut [Option<usize>],
+        to_p: &mut [Option<usize>],
+    ) {
+        for (i, f) in from.iter().enumerate() {
             if f.answers.is_empty() {
                 continue;
             }
-            if let Some(j) = to
-                .iter()
-                .position(|t| t.id == f.answers && t.answers.is_empty() && t.partner.is_none())
-            {
-                f.partner = Some(j);
-                to[j].partner = Some(i);
+            if let Some(j) = (0..to.len()).find(|&j| {
+                to[j].record == f.answers && to[j].answers.is_empty() && to_p[j].is_none()
+            }) {
+                from_p[i] = Some(j);
+                to_p[j] = Some(i);
             }
         }
     }
-    let mut returns = read(buyer, true);
-    let mut receipts = read(seller, false);
-    pair(&mut returns, &mut receipts);
-    pair(&mut receipts, &mut returns);
-    let mut out: Vec<StatusReturn> = returns
+    let mut rp = vec![None; returns.len()];
+    let mut sp = vec![None; receipts.len()];
+    pair(returns, receipts, &mut rp, &mut sp);
+    pair(receipts, returns, &mut sp, &mut rp);
+    let seller = role == ROLE_SELLER;
+    let (own, other, own_p, other_p) = if seller {
+        (receipts, returns, &sp, &rp)
+    } else {
+        (returns, receipts, &rp, &sp)
+    };
+    let result = |own_side: Option<StatusReturnSide>, other_side: Option<StatusReturnSide>| {
+        if seller {
+            StatusReturn {
+                buyer: other_side,
+                seller: own_side,
+            }
+        } else {
+            StatusReturn {
+                buyer: own_side,
+                seller: other_side,
+            }
+        }
+    };
+    let mut out: Vec<StatusReturn> = own
         .iter()
-        .map(|r| StatusReturn {
-            buyer: Some(r.side.clone()),
-            seller: r.partner.map(|j| receipts[j].side.clone()),
-        })
+        .zip(own_p)
+        .map(|(o, p)| result(Some(o.clone()), p.map(|j| other[j].clone())))
         .collect();
     out.extend(
-        receipts
+        other
             .iter()
-            .filter(|r| r.partner.is_none())
-            .map(|r| StatusReturn {
-                buyer: None,
-                seller: Some(r.side.clone()),
-            }),
+            .zip(other_p)
+            .filter(|(_, p)| p.is_none())
+            .map(|(o, _)| result(None, Some(o.clone()))),
     );
     out
 }
@@ -1020,4 +1077,80 @@ fn carried_statements(stmts: &[row_status::Statement], window_end: &str) -> Vec<
         .filter(|(_, k)| **k)
         .map(|(i, _)| i)
         .collect()
+}
+
+#[cfg(test)]
+mod returns_tests {
+    use super::*;
+
+    fn side(
+        cond: &str,
+        time: StatusTime,
+        record: &str,
+        answers: &str,
+        index: usize,
+    ) -> StatusReturnSide {
+        StatusReturnSide {
+            condition: cond.into(),
+            time,
+            record: record.into(),
+            answers: answers.into(),
+            index,
+        }
+    }
+
+    /// Go's TestReturnsAsOfPairsOnlyHeldRecords: two receipts name return A,
+    /// the first dated after T and the second untimed; as of T, A pairs with
+    /// the second, and a return none of whose records exist is no result.
+    #[test]
+    fn returns_as_of_pairs_only_held_records() {
+        let at = "2026-11-20T00:00:00Z";
+        let held = |t: &StatusTime| match t {
+            StatusTime::Known(k) => k.as_str() <= at,
+            _ => true,
+        };
+        let ret_a = side(
+            "used",
+            StatusTime::Known("2026-11-10T00:00:00Z".into()),
+            "a",
+            "",
+            3,
+        );
+        let rec_late = side(
+            "used",
+            StatusTime::Known("2026-11-25T00:00:00Z".into()),
+            "r1",
+            "a",
+            4,
+        );
+        let rec_untimed = side("unused", StatusTime::None, "r2", "a", 5);
+        let ret_late = side(
+            "unused",
+            StatusTime::Known("2026-11-26T00:00:00Z".into()),
+            "b",
+            "",
+            6,
+        );
+        let returns = vec![
+            StatusReturn {
+                buyer: Some(ret_a.clone()),
+                seller: Some(rec_late),
+            },
+            StatusReturn {
+                buyer: Some(ret_late),
+                seller: None,
+            },
+            StatusReturn {
+                buyer: None,
+                seller: Some(rec_untimed.clone()),
+            },
+        ];
+        let want = vec![StatusReturn {
+            buyer: Some(ret_a),
+            seller: Some(rec_untimed),
+        }];
+        assert_eq!(returns_as_of(&returns, ROLE_BUYER, held), want);
+        assert_eq!(returns_as_of(&returns, ROLE_SELLER, held), want);
+        assert!(returns_as_of(&[], ROLE_BUYER, held).is_empty());
+    }
 }

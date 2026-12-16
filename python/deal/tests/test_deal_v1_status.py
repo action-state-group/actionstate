@@ -275,3 +275,31 @@ def test_a_list_keeps_what_an_earlier_spelling_decoded(later, kept):
     b["Conflicting_Final_Rulings"] = [None, None]
     flags = [r["input"].get("conflicting_final_rulings", False) for r in v1.build_status(b)["rows"]]
     assert flags[0] is kept
+
+
+def test_returns_as_of_pairs_only_held_records():
+    # Go's TestReturnsAsOfPairsOnlyHeldRecords: two receipts name return A, the first dated
+    # after T and the second untimed; as of T, A pairs with the second, and a return none of
+    # whose records exist is no result (standard-history §15.2).
+    at = "2026-11-20T00:00:00Z"
+
+    def held(t):
+        return not isinstance(t, str) or t <= at
+
+    a = {"condition": "used", "time": "2026-11-10T00:00:00Z", "record": "a", "index": 3}
+    r1 = {"condition": "used", "time": "2026-11-25T00:00:00Z", "record": "r1", "answers": "a", "index": 4}
+    r2 = {"condition": "unused", "time": None, "record": "r2", "answers": "a", "index": 5}
+    b = {"condition": "unused", "time": "2026-11-26T00:00:00Z", "record": "b", "index": 6}
+    returns = [{"buyer": a, "seller": r1}, {"buyer": b}, {"seller": r2}]
+    want = [{"buyer": a, "seller": r2}]
+    assert v1.returns_as_of(returns, "buyer", held) == want
+    assert v1.returns_as_of(returns, "seller", held) == want
+    assert v1.returns_as_of([], "buyer", held) == []
+
+
+def test_returns_as_of_with_every_record_held_is_the_status_values():
+    # Read again with every record held, returns_as_of gives each case's returns.
+    for case in json.loads(VECTORS.read_text())["cases"]:
+        returns = case["status"].get("returns", [])
+        role = case["status"]["role"]
+        assert v1.returns_as_of(returns, role, lambda t: True) == returns, case["name"]

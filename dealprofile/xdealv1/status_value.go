@@ -133,17 +133,23 @@ type StatusValue struct {
 
 // StatusReturn is one return of a deal: the buyer's return record, the
 // seller's receipt, or both when they pair. A reader takes, as of its time,
-// the sides whose records exist (AAC standard-history §15.2).
+// the records that exist and pairs them again (ReturnsAsOf, standard-history
+// §15.2).
 type StatusReturn struct {
 	Buyer  *StatusReturnSide `json:"buyer,omitempty"`
 	Seller *StatusReturnSide `json:"seller,omitempty"`
 }
 
 // StatusReturnSide is one side's record of a return: the condition it
-// states (used or unused) and the record's time.
+// states (used or unused), the record's time, and what pairing reads: its
+// record id, the record id its answers names (empty for none) and its index
+// in its own book (the status value's book, in book order).
 type StatusReturnSide struct {
 	Condition string     `json:"condition"`
 	Time      StatusTime `json:"time"`
+	Record    string     `json:"record"`
+	Answers   string     `json:"answers,omitempty"`
+	Index     int        `json:"index"`
 }
 
 // ValueBand is the agreed price's currency and power of ten (AAC
@@ -352,7 +358,7 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 	for _, r := range of.TermsRows.Rows {
 		kinds[r.ID] = r.Kind
 	}
-	v.Returns = returnsOf(books[bookOfRole[RoleBuyer]], books[bookOfRole[RoleSeller]])
+	v.Returns = returnsOf(books[bookOfRole[RoleBuyer]], books[bookOfRole[RoleSeller]], ownRole)
 
 	for k, in := range ins {
 		src := srcs[k]
@@ -406,27 +412,13 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 	return v, nil
 }
 
-// returnsOf pairs a deal's returns (PROFILE "A return"): the buyer's
-// returns, read from the buyer's book, and the seller's receipts, from the
-// seller's, each in its book's order. A record pairs with the one its
-// answers names by record id when that one is the other side's return or
-// receipt and carries no answers itself; when two records name the same
-// one, the first in their book's order pairs. A record that answers is
-// never claimed by a record naming it, so the pairs do not depend on which
-// book is read first. Records never pair by position, and a record with no
-// partner is one side's alone. The result lists the buyer's records in
-// book order, each with its partner, then the seller's records that have
-// none.
-func returnsOf(buyer, seller []StatusRecord) []StatusReturn {
-	type ret struct {
-		side    StatusReturnSide
-		id      string
-		answers string
-		partner int
-	}
-	read := func(book []StatusRecord, buyers bool) []ret {
-		var out []ret
-		for _, r := range book {
+// returnsOf is the deal's returns: the buyer's returns, read from the
+// buyer's book, and the seller's receipts, from the seller's, each in its
+// book's order, paired and ordered by pairReturns for the holder of role.
+func returnsOf(buyer, seller []StatusRecord, role string) []StatusReturn {
+	read := func(book []StatusRecord, buyers bool) []StatusReturnSide {
+		var out []StatusReturnSide
+		for i, r := range book {
 			p, ok := bodyOf[PerformBody](r.Record.Body)
 			if !ok {
 				continue
@@ -435,40 +427,93 @@ func returnsOf(buyer, seller []StatusRecord) []StatusReturn {
 			if !isReturn || isBuyers != buyers {
 				continue
 			}
-			out = append(out, ret{side: StatusReturnSide{Condition: condition, Time: r.Time}, id: r.RecordID, answers: p.Answers, partner: -1})
+			out = append(out, StatusReturnSide{Condition: condition, Time: r.Time, Record: r.RecordID, Answers: p.Answers, Index: i})
 		}
 		return out
 	}
-	returns, receipts := read(buyer, true), read(seller, false)
-	pair := func(from, to []ret, link func(i, j int)) {
+	return pairReturns(read(buyer, true), read(seller, false), role)
+}
+
+// ReturnsAsOf is a status value's returns as of a reader's time (standard-
+// history §15.2, §11.1 "One card, one time"): the records held says exist,
+// paired again by pairReturns, so a record that does not yet exist is in no
+// pair and a record it kept from pairing pairs in its place. role is the
+// status value's (the holder's) role.
+func ReturnsAsOf(returns []StatusReturn, role string, held func(StatusTime) bool) []StatusReturn {
+	var buyer, seller []StatusReturnSide
+	for _, r := range returns {
+		if r.Buyer != nil && held(r.Buyer.Time) {
+			buyer = append(buyer, *r.Buyer)
+		}
+		if r.Seller != nil && held(r.Seller.Time) {
+			seller = append(seller, *r.Seller)
+		}
+	}
+	byIndex := func(a, b StatusReturnSide) int { return a.Index - b.Index }
+	slices.SortStableFunc(buyer, byIndex)
+	slices.SortStableFunc(seller, byIndex)
+	return pairReturns(buyer, seller, role)
+}
+
+// pairReturns pairs the buyer's returns and the seller's receipts, each in
+// its book's order (PROFILE "A return", standard-history §15.1). A record
+// pairs with the one its answers names by record id when that one is the
+// other side's return or receipt and carries no answers itself; when two
+// records name the same one, the first in their book's order pairs. A
+// record that answers is never claimed by a record naming it, so the pairs
+// do not depend on which book is read first. Records never pair by
+// position, and a record with no partner is one side's alone.
+//
+// The results are in the holder's book's order (§15.2): each result with a
+// record of the holder's side (role) at that record's place, then the
+// results the other side recorded alone, in its book's order.
+func pairReturns(returns, receipts []StatusReturnSide, role string) []StatusReturn {
+	rp, sp := make([]int, len(returns)), make([]int, len(receipts))
+	for i := range rp {
+		rp[i] = -1
+	}
+	for i := range sp {
+		sp[i] = -1
+	}
+	pair := func(from, to []StatusReturnSide, fromP, toP []int) {
 		for i := range from {
-			if from[i].answers == "" {
+			if from[i].Answers == "" {
 				continue
 			}
 			for j := range to {
-				if to[j].id == from[i].answers && to[j].answers == "" && to[j].partner < 0 {
-					link(i, j)
+				if to[j].Record == from[i].Answers && to[j].Answers == "" && toP[j] < 0 {
+					fromP[i], toP[j] = j, i
 					break
 				}
 			}
 		}
 	}
-	pair(returns, receipts, func(i, j int) { returns[i].partner, receipts[j].partner = j, i })
-	pair(receipts, returns, func(i, j int) { receipts[i].partner, returns[j].partner = j, i })
-	var out []StatusReturn
-	for _, r := range returns {
-		b := r.side
-		x := StatusReturn{Buyer: &b}
-		if r.partner >= 0 {
-			s := receipts[r.partner].side
-			x.Seller = &s
-		}
-		out = append(out, x)
+	pair(returns, receipts, rp, sp)
+	pair(receipts, returns, sp, rp)
+	own, other, ownP, otherP := returns, receipts, rp, sp
+	if role == RoleSeller {
+		own, other, ownP, otherP = receipts, returns, sp, rp
 	}
-	for _, r := range receipts {
-		if r.partner < 0 {
-			s := r.side
-			out = append(out, StatusReturn{Seller: &s})
+	result := func(ownSide, otherSide *StatusReturnSide) StatusReturn {
+		if role == RoleSeller {
+			return StatusReturn{Buyer: otherSide, Seller: ownSide}
+		}
+		return StatusReturn{Buyer: ownSide, Seller: otherSide}
+	}
+	var out []StatusReturn
+	for i := range own {
+		o := own[i]
+		var p *StatusReturnSide
+		if ownP[i] >= 0 {
+			x := other[ownP[i]]
+			p = &x
+		}
+		out = append(out, result(&o, p))
+	}
+	for j := range other {
+		if otherP[j] < 0 {
+			x := other[j]
+			out = append(out, result(nil, &x))
 		}
 	}
 	return out
