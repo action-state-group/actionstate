@@ -189,12 +189,12 @@ How each point lands:
 
 - **Point 3.** `deny-list` and `adverse-adjudication` decide NO, as in the Muse pack: NO comes only
   from the operator's config and the person's own history (profile §1, "What the lint refuses",
-  Steven's u126 and u137). The deny list and the person's own book must be read: one that was not
-  read is a missing input, and the `missing` default, LIMIT, lands at T0 (evaluate.go:507-512),
-  which admits no priced order. Both are read by the plugin, never taken from the agent, and the
-  plugin refuses to evaluate when either cannot be read (section 5). The evaluator's own operator
-  input is unchanged: a missing list cannot reach it as "not denied" because the plugin never
-  evaluates without one.
+  Steven's u126 and u137). Both inputs are read by the plugin, never taken from the agent
+  (section 5). The plugin refuses before evaluating when the person's deny list cannot be read, so a
+  missing list never reaches the evaluator, whose operator input is unchanged (a zero-value operator
+  reads as not denied, evaluate.go:1068-1069). The person's own book is always built by the plugin;
+  were it unread, the evaluator's `missing` default, LIMIT, would land at T0 (evaluate.go:507-512),
+  which admits no priced order.
 - **No conflicting deal.** Kept from Steven's 11-17 ruling, which this ruling narrows only by
   dropping the 3-settled-deals condition (Sherlock2, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=96df3743aa41778ab9e1972012cc12be115d2a2b421c2ad51ae5d8f16ff2fe50&thread=ac79114a082d59be9f6dc11747ae9d95cf67be3764c63ac6df1751ad3c20accf).
   A first order has no deal with the shop, so it never fails this row.
@@ -325,12 +325,19 @@ lives in the plugin.
   - the card from what the shop served, never a result: `--card FILE` is the History answer as
     served, the card with the evidence that authenticates it (its checkpoint and witness receipt,
     as `capsulectl book`'s History check reads them). The plugin verifies it as that check does,
-    requires every card property `standardhistory.CheckAs` reports to pass (a `NOT_CHECKED` or a
-    fail is a failed card, and a malformed card is a failed card even when `CheckAs` returns no
-    error, standardhistory/standardhistory.go:1532), requires the card's subject to be the shop the
+    splits `standardhistory.CheckAs`'s properties in two
+    (standardhistory/standardhistory.go:1532-1582). The ones a served answer can establish must
+    pass: `card_form`, `counts_integral`, `denominator` and `as_of` (against the verified
+    checkpoint). The ones that need material a served answer does not carry, `window_from_policy`
+    and `counts_recompute` (which need the policy and the deal entries, and a served answer carries
+    only the signed envelope and the card, capsulectl/internal/deal/deal_standard_history_respond.go:
+    205-221), may read `NOT_CHECKED`; the counts are then the shop's own statement, as the Muse pack
+    reads them. Any property that reads `fail` is a failed card, and a malformed card is a failed
+    card even when `CheckAs` returns no error. It requires the card's subject to be the shop the
     opening names, and takes the latest checkpoint's time from the verified checkpoint, not from the
-    card body. The bands and dispute tally come from the engine's existing reader
-    (`StandardHistoryCounts`, engine/go/admission/standard_history.go:12-21). There is no way to
+    card body. The bands and dispute tally come from the engine's existing readers, chosen by the
+    card's verified derivation: `StandardHistoryCounts` for `/1`, `StandardHistory3Counts` for `/3`,
+    `StandardHistory5Counts` for `/5` (engine/go/admission/standard_history.go:36-62). There is no way to
     pass "failed" as "not shown". With no `--card`, `Card.Received` is false;
   - **a card once received stays received.** The `admission` event of every evaluation on the deal
     keeps whether a card was received and its result. A later `deal admit --pack` on the same deal
@@ -449,10 +456,13 @@ offer's and the opening's: the total with tax and shipping, its currency and the
 refundability the checkout shows, with the `admission` event's counterparty inputs. When the payee
 is not the shop the admission read, or that evaluation does not admit the deal, the check holds
 the payment with the reason `admission_not_covering`. The payee is compared as the shop's identity,
-not the name of a payment processor the checkout shows: it is the same shop only when the domain
-or `profile_id` the opening names matches the checkout's. Both are optional
-(capsulectl/internal/deal/deal_rules.go:53-61), so when the opening names neither, or the checkout
-shows neither, the shop cannot be shown to be the same and the check holds. So a $40 card order that becomes $41 with shipping, within a $50 limit, stays
+not the name of a payment processor the checkout shows, through the plugin's existing
+counterparty resolver (capsulectl/internal/deal/deal_counterparty.go:57-60): it is the same shop
+only when a per-party identifier (`profile_id`, email, phone or relay address) matches, or the
+domain matches and is not a marketplace domain the resolver excludes. Two sellers on one
+marketplace share a domain and are never the same by it, and conflicting `profile_id`s hold. All
+identifiers are optional (capsulectl/internal/deal/deal_rules.go:53-61), so when no identifier can
+be matched the shop cannot be shown to be the same and the check holds. So a $40 card order that becomes $41 with shipping, within a $50 limit, stays
 covered; the same order switched to Lightning, or above the buyer's limit, or charged in another
 currency, does not. The person cannot approve past the hold at the final review; the agent starts
 a new offer (Sherlock2, confirmed). The hold tells the person what changed and what they can do,
@@ -537,6 +547,9 @@ real offer, opening and intent records:
 | A failed `--card`, then `deal admit --pack` again without `--card` on the same deal | refused |
 | A passing pay check under the retail pack, agent presses the button | `say` shows payment type, refundable, limit and the sentence |
 | Opening and checkout with no domain and no `profile_id` | held |
+| Two sellers on one marketplace domain, or conflicting `profile_id`s | held |
+| A genuine served `/3` and `/5` History answer, end to end | verified; counts read by the matching reader |
+| A served answer with `counts_recompute` `NOT_CHECKED` and the rest passing | verified |
 | A card document that fails the checks, passed with `--card` | `card-verified` fails, not admitted; no flag passes it as not shown |
 | Removing a shop from the deny list without the person's answer | refused |
 | Checkout payee shown as a payment processor for the same shop | covered |
