@@ -1340,3 +1340,70 @@ def test_a_cut_whose_builder_requires_another_capsule_evidence_version_fails(who
     remote.ctl_go_mod = ctl_go_mod(d, capsule_evidence_go="v0.7.0")
     errs = rsd.verify_online(d, remote)
     assert any(e.startswith(f"capsule-evidence-go: {who}") and "v0.7.0" in e for e in errs)
+
+
+# ---- the packs entry names this repository (evidencebook#1987) -----------------------------------------------------------
+class RepoRemote(FakeRemote):
+    """A FakeRemote whose files are keyed by (repo, commit, path), so a read from the wrong repository or commit fails, and
+    whose file reads are recorded."""
+
+    def __init__(self, d: dict, files: dict):
+        super().__init__(d)
+        self.files, self.file_reads = files, []
+
+    def file(self, repo, commit, path):
+        self.file_reads.append((repo, commit, path))
+        if (repo, commit, path) not in self.files:
+            raise rsd.Cannot(f"no {path} at {repo}@{commit[:12]}")
+        return self.files[(repo, commit, path)]
+
+
+def test_the_committed_set_takes_its_packs_from_this_repository_not_the_archived_skills_repository():
+    committed = json.loads(rsd.MANIFEST.read_text())
+    assert committed["packs"]["repo"] == EB
+    assert "evidencebook-skills" not in json.dumps(committed)
+    assert rsd.check_set(committed, committed=True) == []
+
+
+def test_a_pack_change_in_this_repository_is_caught_by_the_resolved_main_set(tmp_path, capsys):
+    """packs and capsulectl share this repository: one read gives both its head, and the packs are the catalog at that head,
+    so a pack compiled from the pinned digest no longer matches once a pack changes here."""
+    d = doc()
+    d["packs"]["repo"] = EB
+    assert d["components"]["capsulectl"]["repo"] == EB
+    old_pid, old_digest = next(iter(d["packs"]["packs"].items()))
+    head = "a" * 40
+    new_catalog = json.dumps({"packs": [
+        *({"id": i, "definition_digest": g} for i, g in d["packs"]["packs"].items() if i != old_pid),
+        {"id": old_pid, "definition_digest": "1" * 64},
+        {"id": "a-new-pack", "definition_digest": "2" * 64},
+    ]}).encode()
+    r = RepoRemote(d, {(EB, head, d["packs"]["catalog"]): new_catalog})
+    for key in list(r.heads):
+        r.heads[key] = "e" * 40
+    r.heads[(EB, "main")] = head
+    got = rsd.resolve_main(r, d)
+    assert r.reads.count(EB) == 1, "packs and capsulectl are read once"
+    assert got["packs"]["commit"] == got["components"]["capsulectl"]["commit"] == head
+    assert got["packs"]["packs"][old_pid] == "1" * 64 and got["packs"]["packs"]["a-new-pack"] == "2" * 64
+    assert r.file_reads == [(EB, head, d["packs"]["catalog"])], "the catalog is read from this repository only"
+    assert rsd.check_set(got) == []
+    resolved = tmp_path / "resolved.json"
+    resolved.write_text(json.dumps(got))
+    printed = tmp_path / "printed.json"
+    printed.write_text(json.dumps({"pack_id": old_pid, "definition_digest": old_digest}))
+    assert rsd.main(["pack", str(resolved), str(printed)]) == 1
+    assert f"{old_pid}: definition digest {old_digest}, the set carries {'1' * 64}" in capsys.readouterr().err
+    printed.write_text(json.dumps({"pack_id": old_pid, "definition_digest": "1" * 64}))
+    assert rsd.main(["pack", str(resolved), str(printed)]) == 0
+
+
+def test_the_packs_catalog_is_read_from_the_repository_the_entry_names():
+    d = doc()
+    d["packs"]["repo"] = EB
+    ok = RepoRemote(d, {(EB, d["packs"]["commit"], d["packs"]["catalog"]): catalog_bytes(d)})
+    assert rsd._packs_online(d["packs"], ok) == []
+    assert ok.file_reads == [(EB, d["packs"]["commit"], d["packs"]["catalog"])]
+    d["packs"]["repo"] = "action-state-group/evidencebook-skills"
+    errs = rsd._packs_online(d["packs"], ok)
+    assert errs and "evidencebook-skills" in errs[0], errs

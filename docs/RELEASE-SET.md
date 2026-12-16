@@ -23,7 +23,7 @@ A set has an integer version `release_set`, its `components`, and `packs`.
 | `capsule-viewer-go`, `capsule-viewer-ts` | the capsule-viewer Go module and the TypeScript page runtime |
 | `capsule-emit-go`, `capsule-evidence-go` (from set 5), `checkpointed-local-log-go` | the Go modules the products link |
 | `gate` | the agent-action-capsule Go module that holds the one Result gate (`evidenceresult`), as a commit on its `main` |
-| `packs` | the products' pack catalog, not a shared component: the commit and sha256 of its `packs/catalog.json` and each pack's `definition_digest` from that catalog. The catalog now lives at `packs/catalog.json` in this repository; the pin in `release-set.json` is a snapshot taken from the archived `evidencebook-skills` repository and stays as it was until the set is next updated |
+| `packs` | the products' pack catalog, not a shared component: the commit and sha256 of its `packs/catalog.json` and each pack's `definition_digest` from that catalog. The catalog lives at `packs/catalog.json` in this repository, and the entry names this repository (from set 6; sets 1 to 5 name the archived `evidencebook-skills` repository) |
 
 An entry is one of two things, always an exact commit and never a moving reference:
 
@@ -130,6 +130,14 @@ checkpointed-local-log and gate modules at their versions (the Collector's modul
 `report/go.mod` against the set. [`scripts/check-release-set.sh`](../scripts/check-release-set.sh) reads the manifest from the
 pinned set's release and runs `pins`, or with `--artifacts FILE...` runs `artifacts`: the Release set workflow runs the pins on every pull request,
 and the capsulectl release dry run and the release run both, over the built binaries and the core copied from capsule-cli.
+
+## Set 6
+
+Set 6 is set 5 with the `packs` entry moved from the archived `evidencebook-skills` repository to this one (evidencebook#1987):
+repo `action-state-group/evidencebook`, commit `62cddff06fd9`, the last commit on `main` whose `packs/catalog.json` is
+byte-identical to set 5's `catalog_sha256`, so the 17 pack ids and digests are unchanged. Every other entry is set 5's. It is committed
+and not cut or published yet. `scripts/release_set_drift.py` reads the packs from the repository the entry names, so from this set
+`resolve --main` and the drift check see a pack change made here; `packs` and `capsulectl` now share a repository and get one commit.
 
 ## Set 5
 

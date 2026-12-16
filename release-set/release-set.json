@@ -1,6 +1,6 @@
 {
   "schema": "release-set/v1",
-  "release_set": 5,
+  "release_set": 6,
   "components": {
     "capsule-cli": {
       "repo": "action-state-group/capsule-cli",
@@ -112,9 +112,9 @@
     }
   },
   "packs": {
-    "repo": "action-state-group/evidencebook-skills",
+    "repo": "action-state-group/evidencebook",
     "branch": "main",
-    "commit": "3a74282a3a7b3541cd1b0555bee3ef1625da714d",
+    "commit": "62cddff06fd9e6c50c8c633eb68f664a5e737047",
     "catalog": "packs/catalog.json",
     "catalog_sha256": "be8b93c482e5d8eba1bdcfe9603dbc16173c8bd58db87107842e04bbf0e2076e",
     "packs": {
