@@ -484,17 +484,18 @@ func rowKind6(kind string) string {
 // uncontested the one side whose effective statement gives the value. A
 // side's effective statement is its last statement held as of in.At that is
 // not late (rowstatus's inTime), and it gives a value unless it is
-// cannot_tell. Statuses /6 gives no stated_by for (not_reached, in_dispute,
-// in_disagreement, ruled) are left empty.
+// cannot_tell. SH §15.2 names stated_by for those six statuses only; the
+// others follow the /6 vectors (python/scripts/
+// generate_standard_history_v0_vectors.py stated_by): not_reached is none,
+// and in_dispute, in_disagreement and ruled, which rest on both sides' acts,
+// are both.
 func statedBy6(role string, in rowstatus.Input, status string) (string, error) {
 	switch status {
-	case rowstatus.NotDue, rowstatus.NoStatement:
+	case rowstatus.NotReached, rowstatus.NotDue, rowstatus.NoStatement:
 		return "none", nil
-	case rowstatus.AgreedSoFar, rowstatus.Agreed:
-		return "both", nil
 	case rowstatus.Waiting, rowstatus.Uncontested:
 	default:
-		return "", nil
+		return "both", nil
 	}
 	late, err := rowstatus.ComputeLate(in)
 	if err != nil {

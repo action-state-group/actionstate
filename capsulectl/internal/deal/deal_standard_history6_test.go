@@ -164,7 +164,7 @@ func TestStatedBy6(t *testing.T) {
 			assert.Equal(t, c.want, got)
 		})
 	}
-	for status, want := range map[string]string{rowstatus.NotDue: "none", rowstatus.NoStatement: "none", rowstatus.Agreed: "both", rowstatus.AgreedSoFar: "both", rowstatus.InDispute: "", rowstatus.Ruled: ""} {
+	for status, want := range map[string]string{rowstatus.NotDue: "none", rowstatus.NoStatement: "none", rowstatus.Agreed: "both", rowstatus.AgreedSoFar: "both", rowstatus.NotReached: "none", rowstatus.InDispute: "both", rowstatus.InDisagreement: "both", rowstatus.Ruled: "both"} {
 		got, err := statedBy6("seller", in(), status)
 		require.NoError(t, err)
 		assert.Equal(t, want, got, status)
@@ -172,4 +172,31 @@ func TestStatedBy6(t *testing.T) {
 	// A waiting row with no side stating a value is a corrupt status value.
 	_, err := statedBy6("seller", in(), rowstatus.Waiting)
 	assert.Error(t, err)
+}
+
+// A /6 card of a deal whose row the holder disputes derives and checks: the
+// disputed row's stated_by is both, as the /6 vectors give it, and the
+// dispute carries its row's kind (SH §15.2).
+func TestTheV6CardCountsADisputedRow(t *testing.T) {
+	h := buyerPaidStating(t, "")
+	dealRun(t, "dispute", "--deal", h.dealID, "--row", "paid_as_agreed", "--out", filepath.Join(t.TempDir(), "dispute.json"))
+	h.buyer.act(t)
+	card := cardFile(t, standardhistory.Derivation6, time.Date(2026, 11, 3, 9, 0, 0, 0, time.UTC))
+	assert.Equal(t, standardhistory.Derivation6, card["derivation"])
+	withSession(t, func(s *dealSession) {
+		got, err := s.standardHistoryV1(t.Context(), 0, standardhistory.Derivation6)
+		require.NoError(t, err)
+		require.Len(t, got.Deals, 1)
+		d := got.Deals[0]
+		require.Len(t, d.Disputes, 1)
+		assert.Equal(t, "not_stated", d.Disputes[0].RowKind)
+		var disputed int
+		for _, r := range d.Rows {
+			if r.Status == rowstatus.InDispute {
+				disputed++
+				assert.Equal(t, "both", r.StatedBy)
+			}
+		}
+		assert.Equal(t, 1, disputed, "%+v", d.Rows)
+	})
 }
