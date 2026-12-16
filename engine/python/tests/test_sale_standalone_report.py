@@ -32,6 +32,7 @@ import pytest
 from agent_action_capsule import json_digest
 from capsule_evidence import LocalKeypairSigner
 from capsule_evidence.canonicalization import compute_capsule_id
+from capsule_evidence.keys import signer_public_keys
 from capsule_evidence.signing import sign_producer_envelope
 from cll.checkpoint import (
     CheckpointRecord,
@@ -49,8 +50,6 @@ from capsule_engine.guards.checks import RUNNABLE_CHECKS
 from capsule_engine.guards.history_state import RULES_HISTORY_DAYS
 from capsule_engine.packs import install_pack, load_pack_dir
 from capsule_engine.report.replay import replay
-from capsule_evidence.keys import signer_public_keys
-
 from capsule_engine.report.sale_bundle import SALE_EXTENSION, read_sale_bundle, sale_checks
 
 HERE = Path(__file__).parent
