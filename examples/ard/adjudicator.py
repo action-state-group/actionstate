@@ -35,7 +35,7 @@ from pathlib import Path
 
 import party as pt
 import wire
-from cast import ADJUDICATOR
+from cast import ADJUDICATOR, SCENARIO
 
 #: The conflict determination the adjudicator's window shows with every case (ops u120: whether Action State is, or acts
 #: for, a party).
@@ -57,6 +57,10 @@ def remedy(row: str, value: str, against: str, now: float) -> dict | None:
     if kind is None or value != "not_met" or against != "seller":
         return None
     return {"kind": kind, "due": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now + REMEDY_DAYS * 86400))}
+#: Scenario B's rule 4 adds the repair a battery-warranty ruling orders (Sherlock2 on #1920, Buzz a40f1faf: the remedy
+#: must be in the rules the agreement cites); scenario A's rules are unchanged.
+_REPAIR_RULE = ("\n   When it rules that a seller did not meet a battery warranty, it orders the seller to make a repair\n"
+                f"   within {REMEDY_DAYS} days of its decision." if SCENARIO == "b" else "")
 #: The rules the agreements name: what the adjudicator rules on. The stage serves the page; its SHA-256 is the agreement's
 #: ``rules_digest``.
 RULES_TEXT = f"""Adjudicator: rules
@@ -69,7 +73,7 @@ The operator runs this adjudicator and every party here, so it is not independen
    that side signed itself, and not against a side none of whose records it read.
 3. Its ruling says whether the row was met. It is final for the row; either side may challenge it within
    {CHALLENGE_DAYS} days, and a challenge is recorded beside the ruling and never replaces it.
-4. It orders no payment and moves no money.
+4. It orders no payment and moves no money.{_REPAIR_RULE}
 5. When the side a ruling would go against has itself stated, in a record it signed, that the row was not met, and has
    not stated otherwise since, the adjudicator rules without a person. Otherwise it does not rule, and the case waits
    for a person.

@@ -369,3 +369,18 @@ def test_a_warranty_ruling_against_the_seller_orders_a_repair_and_says_so():
     report["rows"][0]["ruling"] = {"value": "not_met", "against": "seller", "remedy_due": None}
     assert screens.ruled_for_seller(report, "")[0].endswith(screens.NO_REFUND)  # scenario A unchanged
     assert screens.remedy_words("warranty_battery", None, "you") == ""
+
+
+def test_scenario_b_rules_name_the_repair_the_warranty_ruling_orders():
+    # Sherlock2 on #1920 (Buzz a40f1faf): the repair is in the rules whose digest the agreement cites; A's are unchanged
+    import subprocess
+    import sys
+
+    code = "import adjudicator as a; print(' '.join(a.RULES_TEXT.split()))"
+    run = lambda env: subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
+                                     cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                     env={**os.environ, **env}).stdout
+    b = run({"ARD_SCENARIO": "b"})
+    assert ("4. It orders no payment and moves no money. When it rules that a seller did not meet a battery warranty, "
+            "it orders the seller to make a repair within 14 days of its decision.") in b
+    assert "repair" not in run({"ARD_SCENARIO": ""})

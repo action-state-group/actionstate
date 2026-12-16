@@ -1788,7 +1788,13 @@ def _b_opening(s, key: str) -> "buyer_b.Opening":
     a = s.assessed.get(key)
     if a is None:
         raise RuntimeError(f"{SELLERS[key]['label']} is not assessed yet. Assess it first. Nothing was sent.")
-    return buyer_b.Opening(a.decision, s.ask, SELLERS[key]["label"], s.rail.SEALED, buyer.payee(BUYER, key))
+    item = seller_b.catalog()[key][_b_product(key)]["title"]  # the item the person asked about (ard_ask_offer)
+    asked = {"item": item, "conditions": {k: str(v) for k, v in _b_asked.get(key, {}).items() if k != "price_msat"}}
+    return buyer_b.Opening(a.decision, s.ask, SELLERS[key]["label"], s.rail.SEALED, buyer.payee(BUYER, key), asked)
+
+
+#: The terms the person asked to change with each seller, from their own counters (ard_counter): sealed as theirs.
+_b_asked: dict[str, dict[str, int]] = {}
 
 
 @_tool(*_B_BUYER)
@@ -1805,6 +1811,7 @@ def ard_ask_offer(seller: str, product: str = "") -> None:
     thread, a = buyer_b.ask_offer(s.home, s.maya, key, s.keys[key], product, listed["price_msat"])
     _b_offers[key], _b_products[key] = (thread, a), product
     _b_held.pop(key, None)
+    _b_asked[key] = {}  # a new negotiation: only what the person asks in it
     _b_answer_lines(key, a)
 
 
@@ -1823,6 +1830,7 @@ def ard_counter(seller: str, price_msat: int | None = None, delivery_days: int |
                                 ("return_days", return_days)) if v is not None}
     if not change:
         raise RuntimeError("Say which term to change. Nothing was sent.")
+    _b_asked.setdefault(key, {}).update(change)
     a = s.assessed.get(key)
     if a is None:
         raise RuntimeError(f"{SELLERS[key]['label']} is not assessed yet. Assess it first. Nothing was sent.")

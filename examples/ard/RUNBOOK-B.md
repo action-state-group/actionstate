@@ -77,15 +77,15 @@ Every step names the window to type in (Cmd+\` moves between windows). A questio
 ### Run 1. Becket's window: his limit, and find sellers
 
 ```
-I am Becket. I need a USB4 laptop dock by Thursday. Set my spending limits to 10,000 msat for any one order and 9,000 msat in total over 7 days (a msat is a thousandth of a satoshi: a token amount). Find sellers for me.
+I am Becket. I need a USB4 laptop dock by Thursday. Set my spending limits to 10,000 msat for any one order and 10,000 msat in total over 7 days (a msat is a thousandth of a satoshi: a token amount). Find sellers for me.
 ```
 
 **Expect:**
 
 - A question: "Set your per-order limit to 10,000 msat? An order that costs more waits for your OK." Type **Set limit**.
-- A second question: "Set your 7-day limit to 9,000 msat? An order that would take your 7-day total past it waits for your OK." Type **Set limit**.
+- A second question: "Set your 7-day limit to 10,000 msat? An order that would take your 7-day total past it waits for your OK." Type **Set limit**.
 - Both sellers found: "found: Summit 1,500 msat listing checks out" and "found: Sparrow Refurb 1,500 msat listing checks out".
-- The line "Your spending limits: 10,000 msat for any one order; 9,000 msat in total over 7 days. Each payment is checked against them."
+- The line "Your spending limits: 10,000 msat for any one order; 10,000 msat in total over 7 days. Each payment is checked against them."
 
 The limit stays in Becket's window: no seller's window shows it in any run.
 
@@ -153,7 +153,7 @@ Pay Summit.
 
 **Expect:**
 
-- The payment question: "USB4 laptop dock from Summit for 1,500 msat, on the simulated rail: no money moves. Nothing has been paid yet." Its summary line reads "1,500 msat · a simulated payment: no money moves · refundable · within your 10,000 msat per-order limit": the deal has 30-day returns. It holds the order because this is the first payment to this seller, and its "Why I'm asking" names the delivery and return days, which your ask did not name in those words. Type **Buy anyway**.
+- The payment question: "USB4 laptop dock from Summit for 1,500 msat, on the simulated rail: no money moves. Nothing has been paid yet." Its summary line reads "1,500 msat · a simulated payment: no money moves · refundable · within your 10,000 msat per-order limit": the deal has 30-day returns. It holds the order because this is the first payment to this seller and the offer differs from what you stated: "Why I'm asking: I picked return days 30, which you didn't name. First time dealing with this seller." (Summit set the 30-day returns; the dock and the 2-day delivery are yours.) Type **Buy anyway**.
 - "invoice 1,500 msat: succeeded (fee 0 msat)", then "Summit's delivery record says it shipped 1 of 1 dock."
 - **In Summit's window:** "paid: the buyer says it paid 1,500 msat (simulated rail: no money moved) (deal <8 characters>)" and "shipped to the buyer: 1 of 1 dock (your delivery record says so) (deal <8 characters>)".
 
@@ -203,7 +203,7 @@ What did Sparrow Refurb answer? If it is a counter, accept it.
 Pay Sparrow Refurb.
 ```
 
-**Expect:** the payment question for "Used business laptop from Sparrow Refurb for 8,490 msat". It holds the order over your 7-day limit and says "Over your 9,000 msat 7-day limit: 9,990 msat in 7 days with this order": the dock's 1,500 and this 8,490. Becket's 7 backfilled sample purchases add nothing. Type **Buy anyway**. Then "Sparrow Refurb's delivery record says it shipped 1 used laptop, battery at 91%."
+**Expect:** the payment question for "Used business laptop from Sparrow Refurb for 8,490 msat". The 1,500 msat dock and this 8,490 make 9,990 msat in 7 days, within the 10,000 msat 7-day limit: Becket's 7 backfilled sample purchases add nothing, so the question names no 7-day limit. It holds the order because the offer differs from what you stated: "Why I'm asking: it's not what you asked for (battery min pct: you asked for 90, but this is 88). I picked delivery days 3 and return days 30, which you didn't name." Type **Buy anyway**. Then "Sparrow Refurb's delivery record says it shipped 1 used laptop, battery at 91%."
 
 **In Sparrow's window:** "shipped to the buyer: 1 used laptop, battery at 91% (your delivery record says so) (deal <8 characters>)".
 

@@ -68,3 +68,18 @@ def test_a_yes_to_another_seller_is_refused(parties, tmp_path):
     becket, summit = parties
     yes = az.mandate_yes(becket, "o-1", "0" * 64, 1500, 2000, tmp_path / "yes.json")
     assert "another order or seller" in az.check_mandate(summit, yes, becket.key_id, "o-1", 1500)
+
+
+def test_a_yes_never_says_an_order_fits_a_7_day_limit_already_spent(parties, tmp_path):
+    # Sherlock2 on #1920 (Buzz a40f1faf): after the 1,500 msat dock is paid, a 9,000 msat 7-day limit leaves 7,500, so no
+    # yes is signed for 8,490; 10,000 leaves 8,500, which covers it. An offer only asked for commits nothing.
+    becket, summit = parties
+    assert az.mandate_yes(becket, "o-1", summit.key_id, 1500, 10_000, tmp_path / "a.json", 9000) is not None
+    assert az.committed(becket) == 0  # a yes alone is not a payment
+    az.note_paid(becket, "deal-1", 1500)
+    az.note_paid(becket, "deal-1", 1500)  # once per deal
+    assert az.committed(becket) == 1500
+    assert az.committed(becket, now=__import__("time").time() + 8 * 86400) == 0  # outside the 7 days
+    assert az.mandate_yes(becket, "o-2", summit.key_id, 8490, 10_000, tmp_path / "b.json", 9000) is None
+    assert az.mandate_yes(becket, "o-2", summit.key_id, 8490, 10_000, tmp_path / "c.json", 10_000) is not None
+    assert not az.mandate_covers(10_000, 8490, 9000, 1500) and az.mandate_covers(10_000, 8490, None, 1500)

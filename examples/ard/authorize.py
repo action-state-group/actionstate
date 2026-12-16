@@ -19,6 +19,8 @@ import party as pt
 
 TERMS_SEALED = "ard.offer_terms_sealed"
 MANDATE_YES = "ard.mandate_yes"
+#: A payment the buyer sent, in its own node book: what its 7-day limit has left (:func:`committed`).
+PAID = "ard.paid"
 
 
 def seal_terms(seller: pt.Party, terms: ot.OfferTerms) -> dict:
@@ -33,18 +35,55 @@ def sealed_digest(seller: pt.Party, terms: ot.OfferTerms) -> str | None:
     return terms.digest if found else None
 
 
-def mandate_covers(per_order_msat: int | None, amount_msat: int) -> bool:
-    """Whether the person's sealed per-order limit covers ``amount_msat``. No limit set covers nothing: the buyer then
-    asks for nothing off the listing."""
-    return per_order_msat is not None and 0 < amount_msat <= per_order_msat
+#: The window of the person's 7-day limit, in seconds.
+WEEK_S = 7 * 86400
+
+
+def mandate_covers(per_order_msat: int | None, amount_msat: int, weekly_msat: int | None = None,
+                   committed_msat: int = 0) -> bool:
+    """Whether the person's sealed limits cover ``amount_msat``: the per-order limit, and, when they set one, what is
+    left of the 7-day limit after ``committed_msat`` (:func:`committed`). No per-order limit set covers nothing: the
+    buyer then asks for nothing off the listing."""
+    if per_order_msat is None or not 0 < amount_msat <= per_order_msat:
+        return False
+    return weekly_msat is None or committed_msat + amount_msat <= weekly_msat
+
+
+def committed(buyer: pt.Party, now: float | None = None) -> int:
+    """What the buyer paid in the last 7 days: each payment it sent, noted in its own node book when it sent it
+    (:func:`note_paid`). A yes then covers only what is left of the person's 7-day limit (Sherlock2 on #1920, Buzz
+    a40f1faf: after the 1,500 msat dock, 7,500 of a 9,000 limit is left). An offer asked for and never paid commits
+    nothing. A payment whose time cannot be read counts."""
+    import calendar
+    import time
+
+    now = time.time() if now is None else now
+    total = 0
+    for n in buyer.notes(PAID):
+        at = n.get("committed_at", "")
+        try:
+            if at and now - calendar.timegm(time.strptime(at[:19], "%Y-%m-%dT%H:%M:%S")) > WEEK_S:
+                continue
+        except ValueError:
+            pass
+        amount = n.get("statement", {}).get("amount_msat")
+        total += amount if isinstance(amount, int) else 0
+    return total
+
+
+def note_paid(buyer: pt.Party, deal_id: str, amount_msat: int) -> None:
+    """Note in the buyer's node book that it sent ``amount_msat`` for ``deal_id``, once per deal (:func:`committed`)."""
+    buyer.note(PAID, {"deal_id": deal_id, "amount_msat": amount_msat}, once="deal_id")
 
 
 def mandate_yes(buyer: pt.Party, order: str, seller_key: str, amount_msat: int, per_order_msat: int | None,
-                out: Path) -> Path | None:
+                out: Path, weekly_msat: int | None = None) -> Path | None:
     """The buyer's signed yes for ``order`` at ``amount_msat`` to ``seller_key``, as a disclosed Evidence Bundle at
-    ``out``; None when the mandate does not cover the amount. No "no" is ever signed or sent: the caller then counters
-    lower or declines without naming the mandate."""
-    if not mandate_covers(per_order_msat, amount_msat):
+    ``out``; None when the mandate does not cover the amount, per order or, with ``weekly_msat``, over 7 days with what
+    the buyer already paid in them. No "no" is ever signed or sent: the caller then counters lower or declines without
+    naming the mandate."""
+    if not mandate_covers(per_order_msat, amount_msat, weekly_msat,
+                          committed(buyer) if weekly_msat is not None else 0):
         return None
     record = buyer.note(MANDATE_YES, {"order": order, "to": seller_key, "amount_msat": amount_msat})
     buyer.node.bundle(gn.NODE_BOOK, record["record_id"], str(out), disclose=True)

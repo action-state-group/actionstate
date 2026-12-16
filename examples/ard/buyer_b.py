@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
@@ -68,9 +68,11 @@ def _write(p: pt.Party, name: str, doc: dict) -> Path:
 
 
 def _yes(p: pt.Party, thread: str, seller_key: str, amount: int) -> dict:
-    """The person's signed yes for ``amount``, under the per-order limit they sealed (:func:`limits.sealed`): the
-    mandate is theirs, never a figure the caller passes."""
-    f = az.mandate_yes(p, thread, seller_key, amount, limits.sealed(p).per_order, Path(p.tmp("mandate-yes.json")))
+    """The person's signed yes for ``amount``, under the limits they sealed (:func:`limits.sealed`): per order, and what
+    is left of their 7-day limit after what they paid in it (:func:`authorize.committed`). The mandate is theirs, never a
+    figure the caller passes."""
+    sealed = limits.sealed(p)
+    f = az.mandate_yes(p, thread, seller_key, amount, sealed.per_order, Path(p.tmp("mandate-yes.json")), sealed.weekly)
     if f is None:
         raise NotCovered(f"{amount:,} msat is outside the limit you set: nothing was sent to the seller")
     return json.loads(f.read_text())
@@ -147,6 +149,9 @@ class Opening:
     who: str
     rail: str
     payee: dict
+    #: What the person named themselves, sealed as theirs in the intent (``item``, ``conditions``), so the payment
+    #: question never says the agent picked a term the person asked for (Sherlock2 on #1920, Buzz a40f1faf).
+    asked: dict = field(default_factory=dict)
 
 
 def refundable(terms: dict) -> bool:
@@ -159,7 +164,7 @@ def refundable(terms: dict) -> bool:
 def _agree(p: pt.Party, deal_id: str, digest: str, o: Opening, terms: dict) -> dict:
     p.admit(deal_id, o.decision)
     intent = p.intent(deal_id, o.words, "purchase", ["pay"], limits.sealed(p).per_order, o.who, rail=o.rail,
-                      refundable=refundable(terms), **o.payee)
+                      refundable=refundable(terms), asked=o.asked or None, **o.payee)
     return p.agree(digest, intent)
 
 
@@ -246,6 +251,7 @@ def pay_agreed(home: Path, p: pt.Party, deal: by.Deal, item: str, who: str, rail
         raise
     feeds.payment(home, "paid" if payment.status == "succeeded" else "sent", p.name, deal.seller, deal.price_msat,
                   payment.reference, rail.SEALED)
+    az.note_paid(p, deal.deal_id, deal.price_msat)  # what the 7-day limit has left for the next yes
     by.pay(home, p, deal, check, payment.reference, simulated=simulated)
     return payment
 

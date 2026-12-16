@@ -1096,7 +1096,7 @@ def test_scenario_b_story(tmp_path_factory):
             # Becket: his limits, the search, the cards and the assessment
             answers[:] = ["yes", "yes"]
             out = tool(ds.ard_find_sellers, "I need a USB4 laptop dock by Thursday.", per_order_msat=10000,
-                       weekly_msat=9000)
+                       weekly_msat=10000)
             assert "Summit" in out and "Sparrow Refurb" in out
             tool(ds.ard_show_history)
             assert "Good to buy" in tool(ds.ard_assess)
@@ -1120,6 +1120,9 @@ def test_scenario_b_story(tmp_path_factory):
             out = tool(ds.ard_pay, "Summit")
             assert "Summit's delivery record says it shipped 1 of 1 dock." in out, out
             assert "· refundable ·" in shown[-1][1] and "not refundable" not in shown[-1][1]  # 30-day returns
+            # Becket named the dock and the 2-day delivery himself, sealed as his: only Summit's returns are a pick
+            assert "I picked return days 30, which you didn't name." in shown[-1][1], shown[-1][1]
+            assert "delivery days 2" not in shown[-1][1] and "named USB4 laptop dock" not in shown[-1][1]
             # the pivot: the used laptop from Sparrow; Becket counters past the file; the owner says no, then yes
             out = tool(ds.ard_ask_offer, "Sparrow", "laptop-x1-used")
             assert "Sparrow Refurb offers: price (msat) 8,490" in out and "battery at least (%) 85" in out
@@ -1142,9 +1145,9 @@ def test_scenario_b_story(tmp_path_factory):
             assert "already agreed" in tool(ds.ard_accept, "Sparrow")  # the offer is taken exactly once
             answers[:] = ["yes"]
             out = tool(ds.ard_pay, "Sparrow")
-            # the 7-day limit counts the run's own two payments, never the operator's backfilled sample purchases
-            # (#1818's run read 16,990 msat: 1,500 + 8,490 + 7 backfilled at 1,000)
-            assert "Over your 9,000 msat 7-day limit: 9,990 msat in 7 days with this order" in shown[-1][1], shown[-1]
+            # the 7-day limit counts the run's own two payments, 9,990 of 10,000, never the operator's backfilled sample
+            # purchases (#1818's run read 16,990 msat: 1,500 + 8,490 + 7 backfilled at 1,000, over this limit)
+            assert "7-day limit" not in shown[-1][1] and "· refundable ·" in shown[-1][1], shown[-1]
             assert "Sparrow Refurb's delivery record says it shipped 1 used laptop, battery at 91%." in out, out
             out = watch("sparrow", lambda o: "shipped to the buyer" in o)
             assert "shipped to the buyer: 1 used laptop, battery at 91%" in out
