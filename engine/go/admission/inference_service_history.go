@@ -34,6 +34,14 @@ type Served struct {
 	// classes stay separate counts and are never added to one another or to
 	// Periods (ISH §5.1, §5.3).
 	Verdicts []ServedPeriod
+	// Contradicted are the closed periods' contradicted-class cells and
+	// whether another class has a published total in each, which the caller
+	// fills from the answer's verdict counts (the /0 reader here leaves it
+	// nil). The classes stay separate counts (ISH §5.3): the contradicted
+	// cell is never added to another class, and OtherPublished only says
+	// that one of the other three has a published total. Nil when the
+	// answer carries no verdict counts for the contradicted class.
+	Contradicted []ContradictedPeriod
 	// VerdictsOnly is set when the answer counts referee verdicts and no
 	// served exchanges: Periods is then empty and is not read.
 	VerdictsOnly bool
@@ -45,9 +53,20 @@ type ServedPeriod struct {
 	// Total is the published total; nil when it is suppressed.
 	Total *int64
 	// Suppressed is why Total is nil: SuppressedBelowFloor or
-	// SuppressedComplementary (ISH §6.2). The evaluator reads any other
-	// reason for a missing total as below the floor.
+	// SuppressedComplementary (ISH §6.2). The served and referee rows read
+	// any other reason for a missing total as below the floor;
+	// card.verdicts_contradicted reads it as not_read.
 	Suppressed string
+}
+
+// ContradictedPeriod is one closed period's contradicted-class cell.
+type ContradictedPeriod struct {
+	// Cell is the contradicted cell: its published total, or why it is
+	// suppressed. A cell the answer does not carry has neither.
+	Cell ServedPeriod
+	// OtherPublished is set when the corroborated, inconclusive or
+	// not_comparable class has a published total in the period.
+	OtherPublished bool
 }
 
 // Why a cell is suppressed (ISH §6.2).

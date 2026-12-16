@@ -6548,6 +6548,574 @@
     "tier": "T1",
     "block_sha256": "1edc3b0224e6d9ac17338722e03a80941a22ea5f8c0dc3dc9dc0de0cb8c0509a"
    }
+  },
+  {
+   "case": "verdicts-published-goes",
+   "pack": "packs/mesh-verdicts.json",
+   "input": {
+    "now": "2026-01-27T12:00:00Z",
+    "amount": "50",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-07T10:00:00Z",
+     "latest_checkpoint_at": "2026-01-26T00:00:00Z",
+     "served": {
+      "length_s": 604800,
+      "floor": 5,
+      "periods": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": 12
+       },
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-19T00:00:00Z",
+        "total": 18
+       }
+      ],
+      "verdicts": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": null,
+        "suppressed": "below_floor"
+       },
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-19T00:00:00Z",
+        "total": 7
+       },
+       {
+        "from": "2026-01-19T00:00:00Z",
+        "to": "2026-01-26T00:00:00Z",
+        "total": 9
+       }
+      ],
+      "contradicted": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": null,
+        "suppressed": "below_floor",
+        "other_published": true
+       },
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-19T00:00:00Z",
+        "total": null,
+        "suppressed": "below_floor",
+        "other_published": true
+       },
+       {
+        "from": "2026-01-19T00:00:00Z",
+        "to": "2026-01-26T00:00:00Z",
+        "total": null,
+        "suppressed": "below_floor",
+        "other_published": true
+       }
+      ]
+     }
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T1",
+    "block_sha256": "c0bb3ad0a47d3914ed771f4172ad84550705a4231433eb2abd6f5bfef8b257c6"
+   }
+  },
+  {
+   "case": "verdicts-contradicted-published-still-goes",
+   "pack": "packs/mesh-verdicts.json",
+   "input": {
+    "now": "2026-01-27T12:00:00Z",
+    "amount": "50",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-07T10:00:00Z",
+     "latest_checkpoint_at": "2026-01-26T00:00:00Z",
+     "served": {
+      "length_s": 604800,
+      "floor": 5,
+      "periods": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": 12
+       },
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-19T00:00:00Z",
+        "total": 18
+       }
+      ],
+      "verdicts": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": null,
+        "suppressed": "below_floor"
+       },
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-19T00:00:00Z",
+        "total": 7
+       }
+      ],
+      "contradicted": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": null,
+        "suppressed": "below_floor",
+        "other_published": true
+       },
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-19T00:00:00Z",
+        "total": 6,
+        "other_published": true
+       }
+      ]
+     }
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T1",
+    "block_sha256": "7d759666d4f016f4c696cbfc97697b34fb57bb8632010b0e787bebc64dde437e"
+   }
+  },
+  {
+   "case": "verdicts-complementary-still-goes",
+   "pack": "packs/mesh-verdicts.json",
+   "input": {
+    "now": "2026-01-27T12:00:00Z",
+    "amount": "50",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-07T10:00:00Z",
+     "latest_checkpoint_at": "2026-01-26T00:00:00Z",
+     "served": {
+      "length_s": 604800,
+      "floor": 5,
+      "periods": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": 12
+       },
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-19T00:00:00Z",
+        "total": 18
+       }
+      ],
+      "verdicts": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": null,
+        "suppressed": "complementary"
+       }
+      ],
+      "contradicted": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": null,
+        "suppressed": "complementary",
+        "other_published": false
+       }
+      ]
+     }
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T1",
+    "block_sha256": "2489070945e670847ab5a8a9afa3a80c0321077c225f3b5d0e99961008b820bc"
+   }
+  },
+  {
+   "case": "verdicts-not-carried-does-not-trip-missing-no",
+   "pack": "packs/mesh-verdicts.json",
+   "input": {
+    "now": "2026-01-27T12:00:00Z",
+    "amount": "50",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-07T10:00:00Z",
+     "latest_checkpoint_at": "2026-01-26T00:00:00Z",
+     "served": {
+      "length_s": 604800,
+      "floor": 5,
+      "periods": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": 12
+       },
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-19T00:00:00Z",
+        "total": 18
+       }
+      ]
+     }
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T1",
+    "block_sha256": "2489070945e670847ab5a8a9afa3a80c0321077c225f3b5d0e99961008b820bc"
+   }
+  },
+  {
+   "case": "verdicts-no-served-does-not-trip-missing-no",
+   "pack": "packs/mesh-verdicts.json",
+   "input": {
+    "now": "2026-01-27T12:00:00Z",
+    "amount": "50",
+    "currency": "USD",
+    "card": {
+     "state": "verified"
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T1",
+    "block_sha256": "9ee2cde80d2c1be82980366301101850fba0ec90238a1fb0c2adf732ac1b393d"
+   }
+  },
+  {
+   "case": "verdicts-not-weekly-reads-nothing",
+   "pack": "packs/mesh-verdicts.json",
+   "input": {
+    "now": "2026-01-27T12:00:00Z",
+    "amount": "50",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-07T10:00:00Z",
+     "latest_checkpoint_at": "2026-01-26T00:00:00Z",
+     "served": {
+      "length_s": 86400,
+      "floor": 5,
+      "periods": [
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-13T00:00:00Z",
+        "total": 12
+       },
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-13T00:00:00Z",
+        "total": 18
+       }
+      ],
+      "verdicts": [
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-13T00:00:00Z",
+        "total": 7
+       }
+      ],
+      "contradicted": [
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-13T00:00:00Z",
+        "total": 6,
+        "other_published": true
+       }
+      ]
+     }
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T1",
+    "block_sha256": "2489070945e670847ab5a8a9afa3a80c0321077c225f3b5d0e99961008b820bc"
+   }
+  },
+  {
+   "case": "verdicts-contradicted-published-limits",
+   "pack": "packs/mesh-verdicts-limit.json",
+   "input": {
+    "now": "2026-01-27T12:00:00Z",
+    "amount": "50",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-07T10:00:00Z",
+     "latest_checkpoint_at": "2026-01-26T00:00:00Z",
+     "served": {
+      "length_s": 604800,
+      "floor": 5,
+      "periods": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": 12
+       },
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-19T00:00:00Z",
+        "total": 18
+       }
+      ],
+      "verdicts": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": null,
+        "suppressed": "below_floor"
+       },
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-19T00:00:00Z",
+        "total": 7
+       }
+      ],
+      "contradicted": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": null,
+        "suppressed": "below_floor",
+        "other_published": true
+       },
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-19T00:00:00Z",
+        "total": 6,
+        "other_published": true
+       }
+      ]
+     }
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "eb1828222cf735ed678ac681c174eaed882bf3b5ff5392e81480646ba3ffd02f"
+   }
+  },
+  {
+   "case": "verdicts-contradicted-below-floor-goes",
+   "pack": "packs/mesh-verdicts-limit.json",
+   "input": {
+    "now": "2026-01-27T12:00:00Z",
+    "amount": "50",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-07T10:00:00Z",
+     "latest_checkpoint_at": "2026-01-26T00:00:00Z",
+     "served": {
+      "length_s": 604800,
+      "floor": 5,
+      "periods": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": 12
+       },
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-19T00:00:00Z",
+        "total": 18
+       }
+      ],
+      "verdicts": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": null,
+        "suppressed": "below_floor"
+       },
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-19T00:00:00Z",
+        "total": 7
+       }
+      ],
+      "contradicted": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": null,
+        "suppressed": "below_floor",
+        "other_published": true
+       },
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-19T00:00:00Z",
+        "total": null,
+        "suppressed": "below_floor",
+        "other_published": true
+       }
+      ]
+     }
+    }
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T1",
+    "block_sha256": "6f6e6ad412ad07b9653559604797f1eab08252564baac288c04f7dacd5006e14"
+   }
+  },
+  {
+   "case": "verdicts-contradicted-complementary-limits",
+   "pack": "packs/mesh-verdicts-limit.json",
+   "input": {
+    "now": "2026-01-27T12:00:00Z",
+    "amount": "50",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-07T10:00:00Z",
+     "latest_checkpoint_at": "2026-01-26T00:00:00Z",
+     "served": {
+      "length_s": 604800,
+      "floor": 5,
+      "periods": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": 12
+       },
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-19T00:00:00Z",
+        "total": 18
+       }
+      ],
+      "verdicts": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": 7
+       }
+      ],
+      "contradicted": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": null,
+        "suppressed": "complementary",
+        "other_published": true
+       }
+      ]
+     }
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "8de1344a4635f309cbc126b72692534c0803d7a84fa06de66b4cecb8fc1d2583"
+   }
+  },
+  {
+   "case": "verdicts-contradicted-without-another-class-limits",
+   "pack": "packs/mesh-verdicts-limit.json",
+   "input": {
+    "now": "2026-01-27T12:00:00Z",
+    "amount": "50",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-07T10:00:00Z",
+     "latest_checkpoint_at": "2026-01-26T00:00:00Z",
+     "served": {
+      "length_s": 604800,
+      "floor": 5,
+      "periods": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": 12
+       },
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-19T00:00:00Z",
+        "total": 18
+       }
+      ],
+      "contradicted": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": null,
+        "suppressed": "below_floor",
+        "other_published": false
+       }
+      ]
+     }
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "9eca6206f390acbd16bf6f6780aa17a076e6d51d34239c8fefff6eca31eb96b3"
+   }
+  },
+  {
+   "case": "verdicts-contradicted-not-carried-limits",
+   "pack": "packs/mesh-verdicts-limit.json",
+   "input": {
+    "now": "2026-01-27T12:00:00Z",
+    "amount": "50",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-07T10:00:00Z",
+     "latest_checkpoint_at": "2026-01-26T00:00:00Z",
+     "served": {
+      "length_s": 604800,
+      "floor": 5,
+      "periods": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": 12
+       },
+       {
+        "from": "2026-01-12T00:00:00Z",
+        "to": "2026-01-19T00:00:00Z",
+        "total": 18
+       }
+      ],
+      "verdicts": [
+       {
+        "from": "2026-01-05T00:00:00Z",
+        "to": "2026-01-12T00:00:00Z",
+        "total": 7
+       }
+      ]
+     }
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "block_sha256": "8de1344a4635f309cbc126b72692534c0803d7a84fa06de66b4cecb8fc1d2583"
+   }
   }
  ]
 }

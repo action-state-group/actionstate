@@ -33,10 +33,31 @@ pub struct Served {
     /// SH-12, SH-14); the classes are never added to one another or to
     /// `periods` (ISH §5.1).
     pub verdicts: Option<Vec<ServedPeriod>>,
+    /// inference_service_history.go Served.Contradicted: the closed periods'
+    /// contradicted-class cells and whether another class has a published
+    /// total in each, which the caller fills from the answer's verdict
+    /// counts (the /0 reader here leaves it None). The classes stay separate
+    /// counts (ISH §5.3): the cell is never added to another class, and
+    /// `other_published` only says that one of the other three has a
+    /// published total. None when the answer carries no verdict counts for
+    /// the contradicted class.
+    pub contradicted: Option<Vec<ContradictedPeriod>>,
     /// inference_service_history.go Served.VerdictsOnly: the answer counts
     /// referee verdicts and no served exchanges; `periods` is then empty and
     /// not read.
     pub verdicts_only: bool,
+}
+
+/// inference_service_history.go ContradictedPeriod: one closed period's
+/// contradicted-class cell.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ContradictedPeriod {
+    /// The contradicted cell: its published total, or why it is suppressed.
+    /// A cell the answer does not carry has neither.
+    pub cell: ServedPeriod,
+    /// Set when the corroborated, inconclusive or not_comparable class has a
+    /// published total in the period.
+    pub other_published: bool,
 }
 
 /// inference_service_history.go ServedPeriod: one closed period's
@@ -48,8 +69,9 @@ pub struct ServedPeriod {
     /// The published total; None when it is suppressed.
     pub total: Option<i64>,
     /// Why `total` is None: SUPPRESSED_BELOW_FLOOR or
-    /// SUPPRESSED_COMPLEMENTARY (ISH §6.2). The evaluator reads any other
-    /// reason for a missing total as below the floor.
+    /// SUPPRESSED_COMPLEMENTARY (ISH §6.2). The served and referee rows read
+    /// any other reason for a missing total as below the floor;
+    /// card.verdicts_contradicted reads it as not_read.
     pub suppressed: String,
 }
 
@@ -365,8 +387,14 @@ pub fn inference_service_history_counts_for(
     if listed.len() as i64 != end - first {
         return Err(fail("period_alignment", "the closed periods are not each listed once".into()));
     }
-    let mut served =
-        Served { length_s: d.length_s, floor: d.floor, periods: Vec::new(), verdicts: None, verdicts_only: false };
+    let mut served = Served {
+        length_s: d.length_s,
+        floor: d.floor,
+        periods: Vec::new(),
+        verdicts: None,
+        contradicted: None,
+        verdicts_only: false,
+    };
     let has_served = d.counts_units.iter().any(|u| u == SERVED);
     if d.counts_units.iter().any(|u| u == VERDICTS) {
         served.verdicts = Some(Vec::new());

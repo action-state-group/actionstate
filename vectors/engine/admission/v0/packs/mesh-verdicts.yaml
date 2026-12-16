@@ -1,0 +1,54 @@
+# A test admission pack (evidencebook#1954 conformance vectors) for the two
+# record-only rows over a peer's published verdict counts, corroborated and
+# contradicted, the last 4 closed weeks, classes never added (Sherlock2's
+# ruling on capsules-plugin#289). The pack's `missing` is NO, so a case with a
+# peer that publishes no verdict cells shows that not_read on a record row
+# never counts as a missing input. Every number is a placeholder.
+pack_id: asg/admission_mesh_verdicts_test/0.1.0
+pack_version: 0.1.0
+scope:
+  kind: admission
+source: evidencebook#1954 conformance vectors
+outcomes: ["GO", "ASK", "LIMIT", "NO"]
+missing: "NO"
+accept:
+  USD: {band: USD, scale: 0}
+tiers:
+  - id: T0
+    max_decade: {USD: 0}
+  - id: T1
+    max_decade: {USD: 2}
+budget:
+  max_asks: 1
+  deadline_s: 3600
+trust_roots:
+  controllers: []
+  witnesses: []
+  judges: []
+rows:
+  - id: deny-list
+    statement: The node is not on the operator's deny list.
+    source: operator
+    check: operator.not_deny_listed
+    from: T0
+    on_fail: "NO"
+  - id: card-verified
+    statement: The node's card verified.
+    source: card
+    check: card.verified
+    from: T1
+    on_fail: "LIMIT"
+  - id: verdicts-corroborated
+    statement: The node published a corroborated verdict total in the last 4 weeks.
+    source: card
+    check: card.verdicts_corroborated
+    params: {window: 4}
+    from: T1
+    on_fail: "record"
+  - id: verdicts-contradicted
+    statement: The node published no contradicted verdict total in the last 4 weeks.
+    source: card
+    check: card.verdicts_contradicted
+    params: {window: 4}
+    from: T1
+    on_fail: "record"
