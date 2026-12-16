@@ -17,7 +17,6 @@ import (
 	"strings"
 	"time"
 
-	aacsh "github.com/action-state-group/agent-action-capsule/go/standardhistory"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
@@ -570,7 +569,7 @@ func (s *dealSession) standardHistory(ctx context.Context, tick uint64) (standar
 		return standardHistoryCard{}, fmt.Errorf("%w: %w", cli.Hint(errCardNotYet{}, staleAnchorMessage(ctx, cadence)), errStaleAnchor)
 	}
 	x := s.books()
-	var deals []aacsh.Deal
+	var deals []standardhistory.Deal
 	for logID, extent := range anchor.Extents {
 		dealID, ok := dealOfBook(logID)
 		if !ok || !dealIDPattern.MatchString(dealID) {
@@ -595,36 +594,13 @@ func (s *dealSession) standardHistory(ctx context.Context, tick uint64) (standar
 	}
 	// The extents are a map: the deals are in deal id order, so the own copy
 	// is the same bytes whenever it is made.
-	slices.SortFunc(deals, func(a, b aacsh.Deal) int { return strings.Compare(a.Deal, b.Deal) })
-	aacPolicy := aacsh.Policy{Digest: policy.Digest, Window: aacsh.Window(policy.Window)}
-	card, err := evidencebook.DeriveStandardHistory(settings.HolderKind, anchor.AsOf, aacPolicy, deals)
+	slices.SortFunc(deals, func(a, b standardhistory.Deal) int { return strings.Compare(a.Deal, b.Deal) })
+	asOf := standardhistory.AsOf{Anchor: anchor.Anchor, AnchorTime: anchor.AnchorTime, FirstCheckpointTime: anchor.FirstCheckpointTime}
+	card, err := evidencebook.DeriveStandardHistory(settings.HolderKind, asOf, policy, deals)
 	if err != nil {
 		return standardHistoryCard{}, err
 	}
-	entries, err := v0Entries(deals)
-	if err != nil {
-		return standardHistoryCard{}, err
-	}
-	return standardHistoryCard{Card: card, Policy: policy, AsOf: standardhistory.AsOf(anchor.AsOf), Deals: entries, Tick: anchor.Tick}, nil
-}
-
-// v0Entries is the /1 deal entries in evidencebook's standardhistory types.
-// The store and the x-deal-v0 profile derive /1 with agent-action-capsule's
-// copy, whose /1 entries are the same JSON members; a card's deals are only
-// ever written out as JSON, so a JSON round trip carries all of them.
-func v0Entries(deals []aacsh.Deal) ([]standardhistory.Deal, error) {
-	if deals == nil {
-		return nil, nil
-	}
-	b, err := json.Marshal(deals)
-	if err != nil {
-		return nil, err
-	}
-	var out []standardhistory.Deal
-	if err := json.Unmarshal(b, &out); err != nil {
-		return nil, fmt.Errorf("%w: standard history: a /1 deal entry: %v", evidencebook.ErrInvalid, err)
-	}
-	return out, nil
+	return standardHistoryCard{Card: card, Policy: policy, AsOf: asOf, Deals: deals, Tick: anchor.Tick}, nil
 }
 
 // historyInput is one deal's sealed records through the extent its book's
