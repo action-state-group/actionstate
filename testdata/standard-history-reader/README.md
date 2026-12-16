@@ -1,14 +1,14 @@
 # Standard history card check: input handling vectors
 
 `../standard-history-v0/` states what `spec/standard-history-v0.md` (SH) says of a card: its
-six properties (SH §6) for the tokens `standard_history/1` to `/5`. These vectors pin what the
+six properties (SH §6) for the tokens `standard_history/1` to `/6`. These vectors pin what the
 reference card checks do with input SH does not describe, so a card reads the same in Python,
 Go and TypeScript. They record the reference implementations' input handling; they are not a
 requirement of SH.
 
 `vectors.json` holds the cases:
 
-- a request token that is not one of `standard_history/1` to `/5` (`/0`, `/6`, the empty
+- a request token that is not one of `standard_history/1` to `/6` (`/0`, `/7`, the empty
   string, another case, a trailing space): refused;
 - a card whose own `derivation` is unknown or missing, checked under each token, and a value
   that is not a card (`null`, an array, a string): `card_form` fails;
@@ -20,6 +20,8 @@ requirement of SH.
 - an as-of time that is not an IP §5.2 time (30 February, second 60), and a `/3` as-of without
   the `anchor_time` the coverage-start rule reads: refused;
 - a malformed deal entry: refused when the counts are recomputed, not read when they are not;
+- a `/1` deal entry carrying `/6` members (`returns`, a dispute's `row_kind`) that `/1` does not
+  read: the entry reads as it always has;
 - a deal amount's `assetScale` written `2.0`: refused by a check that keeps number spellings.
   A reader that parses JSON numbers into one numeric type cannot tell `2.0` from `2`, so the
   TypeScript test runs this case only on `decodeStrictJson` values.

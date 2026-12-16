@@ -106,13 +106,21 @@ func firstErr(errs ...error) error {
 	return nil
 }
 
+// aacReads6 reports whether the agent-action-capsule module in use reads
+// standard_history/6: one before its /6 reader refuses the token.
+func aacReads6() bool {
+	_, err := aac.CheckAs(standardhistory.Derivation6, []byte("{}"), nil, nil, nil)
+	return err == nil
+}
+
 func TestParityWithAAC(t *testing.T) {
 	assert.Equal(t, aac.Properties, standardhistory.Properties)
 	assert.Equal(t, aac.Derivation, standardhistory.Derivation)
 	for _, f := range []string{
 		"standard-history-v0/vectors.json", "standard-history-v0/vectors-2.json",
 		"standard-history-v0/vectors-3.json", "standard-history-v0/vectors-4.json",
-		"standard-history-v0/vectors-5.json", "standard-history-reader/vectors.json",
+		"standard-history-v0/vectors-5.json", "standard-history-v0/vectors-6.json",
+		"standard-history-reader/vectors.json",
 	} {
 		data, err := os.ReadFile(filepath.Join("..", "testdata", f))
 		require.NoError(t, err)
@@ -127,6 +135,12 @@ func TestParityWithAAC(t *testing.T) {
 					d = *tc.Inputs.Derivation
 				} else if d == "" {
 					d = standardhistory.Derivation
+				}
+				if d == standardhistory.Derivation6 && !aacReads6() {
+					// go.mod pins an agent-action-capsule release from before
+					// its /6 reader (agent-action-capsule#992); CI's
+					// company-specs job compares /6 against its main.
+					t.Skip("the pinned agent-action-capsule does not read standard_history/6")
 				}
 				both(t, d, tc.Inputs)
 			})

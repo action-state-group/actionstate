@@ -31,6 +31,7 @@ const FILES = [
   "vectors-3.json",
   "vectors-4.json",
   "vectors-5.json",
+  "vectors-6.json",
 ];
 
 interface Case {
@@ -112,8 +113,8 @@ describe("vectors/standard-history-v0", () => {
       for (const c of strict) expectCase(c, true);
     });
   }
-  it("covers the 88 cases VECTORS.md counts", () => {
-    expect(total).toBe(88);
+  it("covers the 103 cases VECTORS.md counts", () => {
+    expect(total).toBe(103);
   });
 });
 
@@ -137,6 +138,7 @@ describe("vectors/standard-history-reader", () => {
       "standard_history/3",
       "standard_history/4",
       "standard_history/5",
+      "standard_history/6",
     ])
       expect(tokens.has(t), t).toBe(true);
     expect(plain.some((c) => c.expected.error === true)).toBe(true);

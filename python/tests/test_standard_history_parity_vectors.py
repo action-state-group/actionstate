@@ -16,7 +16,9 @@ from evidencebook import standard_history as ours
 TESTDATA = Path(__file__).resolve().parents[2] / "testdata"
 FILES = [f"standard-history-v0/vectors{s}.json" for s in ("", "-2", "-3", "-4", "-5")] + [
     "standard-history-reader/vectors.json"]
-CASES = [(f, c) for f in FILES for c in json.loads((TESTDATA / f).read_text(encoding="utf-8"))["cases"]]
+# The reader corpus's /6 cases are left out with the /6 names below: this copy alone has /6.
+CASES = [(f, c) for f in FILES for c in json.loads((TESTDATA / f).read_text(encoding="utf-8"))["cases"]
+         if c["inputs"].get("derivation") != "standard_history/6"]
 
 
 def run(mod, i: dict, derivation: str):
