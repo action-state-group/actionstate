@@ -56,9 +56,9 @@ class StandardHistorySource(_StoreSource):
     card_derivations=source.card_derivations())`` registers the derivation made
     here, by :mod:`evidencebook.standard_history`: the store calls it after the
     book's lock is released, so it must not call back into the book, and
-    ``inputs`` gets the store's :class:`DeriveInput` (its ``anchor``,
-    ``anchor_time``, ``first_checkpoint_time`` and ``records``) as ``anchor``
-    and the records as a list."""
+    ``inputs(anchor, records)`` keeps its two arguments, but ``anchor`` is then
+    the store's :class:`DeriveInput` (its ``anchor`` digest, ``anchor_time`` and
+    ``first_checkpoint_time``) and ``records`` the servable records as a list."""
 
     def card_derivations(self) -> dict[str, CardDerivation]:
         self.validate()

@@ -388,7 +388,7 @@ package	kind	symbol	feature	rust	python
 .	var	NeverList	disclosure-policy	frozen #633	frozen #632
 .	var	RefusalReasons	request-reply-respond	frozen #131	frozen #131
 .	var	SettingsFields	disclosure-policy	frozen #633	frozen #632
-.	var	StandardHistoryCardTokens	standard-history	frozen #1624	ported
+.	var	StandardHistoryCardTokens	standard-history	frozen #1624	not needed
 .	var	SubjectForms	request-reply-respond	frozen #131	frozen #131
 agentact	func	DecodeRulesInput	front-door	frozen #903	frozen #904
 agentact	func	EvaluatePack	front-door	frozen #903	frozen #904

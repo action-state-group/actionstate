@@ -49,8 +49,8 @@ reply, answered = book.respond(eb.Message(request_octets, eb.MEDIA_TYPE_JSON),
 A book answers `standard_history/1` (the standard card over `full_history`) to any
 authenticated requester when it is opened with
 `card_derivations=eb.StandardHistorySource("person", inputs).card_derivations()`, where
-`inputs(derive_input)` gets the anchor, its time, the first checkpoint's time and the book's
-servable records (`derive_input.records`) and returns the policy in force at the anchor
+`inputs(anchor, records)` gets the anchor (a `DeriveInput`: its `anchor` digest, `anchor_time` and
+`first_checkpoint_time`) and the book's servable records, and returns the policy in force at the anchor
 (`{"digest", "window"}`) and one deal entry per deal in them; the card is derived and
 checked by `evidencebook.standard_history`, and `eb.staple(book, eb.DERIVATION_STANDARD_HISTORY)`
 then staples it. `eb.check_staple` (and `evidence.history`) check a stapled `/1` or `/3`

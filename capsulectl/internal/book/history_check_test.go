@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/action-state-group/evidencebook"
+	"github.com/action-state-group/evidencebook/standardhistory"
 )
 
 // stapledStandardCard is the standard_history/1 card of the shared staple
@@ -120,20 +121,23 @@ func TestHistoryCheckAnswersEachRoutedTokenFromTheVectors(t *testing.T) {
 		require.NoError(t, json.Unmarshal(data, &set), file)
 		var accepted, refused int
 		for _, c := range set.Cases {
-			// The checker reads the card alone: a case whose verdict needs the policy or the deals is not its to judge.
-			if len(c.Inputs.Policy) > 0 && string(c.Inputs.Policy) != "null" || len(c.Inputs.AsOf) > 0 && string(c.Inputs.AsOf) != "null" ||
-				len(c.Inputs.Deals) > 0 && string(c.Inputs.Deals) != "null" {
-				continue
+			// The checker reads the card alone, as the verify path hands it over (no policy, as-of or deals), so the
+			// verdict to expect is the package's own on that card.
+			want, err := standardhistory.CheckAs(token, c.Inputs.Card, nil, nil, nil)
+			if err != nil {
+				continue // a card its form check cannot read at all is answered as an error, not judged
 			}
 			answer := historyCheck(t, token, string(c.Inputs.Card))
-			if c.Expected.Standard {
+			if standardhistory.IsStandard(want) {
 				assert.Equal(t, "accept", answer.Decision, token+" "+c.ID)
 				accepted++
 			} else {
 				assert.Equal(t, "refuse", answer.Decision, token+" "+c.ID)
+				assert.Contains(t, answer.Properties, "card_form", token+" "+c.ID)
 				refused++
 			}
 		}
-		assert.Positive(t, accepted+refused, token+": no case judged by the card alone")
+		assert.Positive(t, accepted, token+": no card is accepted")
+		assert.Positive(t, refused, token+": no card is refused")
 	}
 }

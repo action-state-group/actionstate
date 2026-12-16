@@ -27,6 +27,7 @@ EPISTEMIC = {"producer_claim": eb.PRODUCER_CLAIM, "observed_event": eb.OBSERVED_
 
 
 def _host_inputs(anchor: Any, records: list[eb.Record]) -> tuple[dict, list[dict]]:
+    assert getattr(anchor, "anchor", None) or anchor.anchor_digest  # a DeriveInput on the new path, a Checkpoint on the old one
     """One deal per ``deal_terms`` record: its statement, the record id as the
     deal and the commit time as the agreement."""
     deals = [{**r.header.statement, "deal": r.record_id, "agreed_at": r.header.committed_at}
