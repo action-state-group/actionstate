@@ -241,6 +241,34 @@ describe("the owner page's result, every combination (#843)", () => {
     ).toBe("ruled_for_holder");
   });
 
+  it("a deal whose outcome word is its result's word says it once, not on two lines (#877)", () => {
+    const input = { ...clone(cases["card-yours"]!), page: "deals" } as Json;
+    const m = input["machine"] as {
+      text: string;
+      verify: { bundle_digest: string };
+    };
+    const doc = JSON.parse(m.text) as {
+      extensions: Record<string, { deals: Json[] }>;
+    };
+    for (const d of doc.extensions["x-standard-history/v0"]!.deals) {
+      delete d["rows"];
+      d["outcome"] = "held";
+    }
+    m.text = new TextDecoder().decode(jcs(doc));
+    m.verify.bundle_digest = sha256Hex(m.text);
+    // The card-derived outcome word carries provenance marks, so the page must compare it unmarked.
+    const page = new JSDOM(historyViewHtml(input)).window.document;
+    const rows = [...page.querySelectorAll('[data-history="row"]')];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      const said = [
+        ...row.querySelectorAll(".cvh-deal-what, .cvh-deal-detail"),
+      ].map((e) => e.textContent);
+      expect(said.length).toBeGreaterThan(0);
+      expect(said.length).toBe(new Set(said).size);
+    }
+  });
+
   it("a deal with no row of the holder's own cannot be judged", () => {
     expect(resultOf([theirs("agreed", "met")])).toBe("not_evaluable");
     expect(resultOf([theirs("ruled", "met")])).toBe("not_evaluable");

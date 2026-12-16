@@ -8581,7 +8581,13 @@ function drawRowsPage(
               ? x.result === "ruled_not_met"
                 ? say("deals.tile.ruled")
                 : resultLine(x)
-              : x.result !== undefined && !isRuledResult(x)
+              : x.result !== undefined &&
+                  !isRuledResult(x) &&
+                  // The status line says what the result line above does not: a row whose outcome word is the result's own word
+                  // ("Met" twice on an opened sample row) says it once (#877, u695).
+                  stripMarks(x.outcomeWord ?? x.outcome) !==
+                    (words[`deals.result.${x.result}`] ??
+                      BASE[`deals.result.${x.result}`])
                 ? (x.outcomeWord ?? inputText(`${x.at}/outcome`, x.outcome))
                 : null;
           return status === null && side === null

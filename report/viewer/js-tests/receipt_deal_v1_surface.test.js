@@ -3163,6 +3163,25 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
     expect(adj.host.L0.textContent).not.toMatch(/Terms:\s*(?:[A-Z]|$)/);
   });
 
+  it("a shared copy whose report lists nothing withheld says so in words, never 'Left out of this copy: .' (#443)", async () => {
+    const adj = await draw(
+      JSON.parse(
+        readFileSync(
+          join(DATA, "view-model", "adjudicator-copy.bundle.json"),
+          "utf8",
+        ),
+      ),
+    );
+    const text =
+      adj.host.L0.textContent +
+      adj.host.L1.textContent +
+      adj.host.L2.textContent;
+    expect(text).toContain(
+      "A shared copy for an adjudicator. The file lists nothing as left out.",
+    );
+    expect(text).not.toMatch(/Left out of this copy: ?\./);
+  });
+
   it("an adjudicator's copy names each book and each step's side by role, never the holder or the other side (Sherlock2 on #598)", async () => {
     const adj = await draw(
       JSON.parse(
@@ -4427,7 +4446,7 @@ describe("the other side said not met, and a payment is recorded (#845)", () => 
         out.host.L1.textContent +
         out.host.L2.textContent,
     ).toMatch(
-      /Raise a problem[\s\S]*capsulectl deal dispute --deal \S+ --row paid_as_agreed/,
+      /Dispute a term[\s\S]*capsulectl deal dispute --deal \S+ --row paid_as_agreed/,
     );
   });
   it("on a shared copy the host rows say what the page says: waiting for the holder, not for you", async () => {

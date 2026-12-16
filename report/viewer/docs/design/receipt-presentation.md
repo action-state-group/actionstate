@@ -56,8 +56,8 @@ top to bottom by `drawDealTagged` (`go/receipt/receipt_core.js`):
    copy says names are left out; an audit copy has its own panel.
 4. Verdict: one headline coloured by the outcome, the Done or "Didn't go as agreed" line, the seal (48px on a phone, rec 2).
 5. Four tiles, only those with data: Item, Paid or Received (a keep copy) or Amount, the state (Due, Outcome or Ruled; keep
-   copies only; the outcome tile names the terms it was said of, #744), the window tile ("Either side can dispute until",
-   or "challenge" once ruled; "could" once it ended); an adjudicator's copy has Disputed in place of the state.
+   copies only; the outcome tile names the terms it was said of, #744), the window tile ("Either side can dispute until"; "could" once it ended; none on a deal with a ruling, because the
+   only window a copy carries is the dispute window and the challenge window is the adjudicator's own, #869); an adjudicator's copy has Disputed in place of the state.
 6. At most one amber callout, first match wins. Sherlock2's copy has two: a ruling made without the ruled-against side's
    answer, and a challenge recorded beside a ruling. Only the challenge is drawn: "didn't answer in time" is a fact no
    record of the copy states (the report's row `late` would; the page does not read it yet), and guessing it from the
@@ -79,7 +79,7 @@ top to bottom by `drawDealTagged` (`go/receipt/receipt_core.js`):
     and this section gives the rows of the badges and the checkpoint and points there. The grey line under a row's title is
     inside the row (shown when it opens), except the reason of a failed row and of a row not checked here (#713 step 6).
 10. "Next" (#713 step 6), after the Checks: the main action, "Save proof", full width in its card (rec 3), with a line per
-    mode, then the rows that start something (raise a problem or challenge a ruling, share the deal). "Every sealed record"
+    mode, then the rows that start something (dispute a term or challenge a ruling, share the deal; once a deal is ruled the challenge row says the adjudicator sets the deadline and this copy does not show it, #869). "Every sealed record"
     is in Technical details, with the one inventory of records.
 11. The closing line, per mode, one paragraph; where a payment row exists it ends with "The payment is recorded as {status}; this page checks no payment proof." (the recorded status word, Sherlock2 on #728). A page with no script ran no check, so it says none: the lines start at "These records"
     and never claim a check time. (Sherlock2's copy has "Checked by this page <time>:" for a page that ran one; the
@@ -114,7 +114,7 @@ with a `TypeError` before anything is drawn. `capsulectl deal report --html` wou
 `guestRun: capsulectlDealPage.guest_run` in its bootstrap, setting `guest_run: true` only for such a run.
 
 With it the main page announces no window to raise or dispute a term and offers no dispute or challenge: the window tile
-(open or ended), "Raise a problem" and "Challenge the ruling" are not drawn, the window sentences stop before the window,
+(open or ended), "Dispute a term" and "Challenge the ruling" are not drawn, the window sentences stop before the window,
 the Save proof line names no challenge, and "You cannot dispute a deal in the guest run." is said once under the headline.
 A money row with no adjudicator line is titled "About the money". What the records carry (a ruling and its disclosure, a
 recorded dispute or challenge) is still said, the sealed records are unchanged, and Technical details still give each

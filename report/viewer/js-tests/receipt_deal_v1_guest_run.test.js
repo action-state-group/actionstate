@@ -64,7 +64,7 @@ describe("#1110: a guest run offers no dispute", () => {
     expect(q(drawn.plain.L0, "[data-no-dispute]")).toBeNull();
     offersNothing(drawn);
     expect(text(drawn.guest.L0, "[data-top-line]")).toBe(text(drawn.plain.L0, "[data-top-line]"));
-    expect(drawn.guest.L2.textContent).toContain("Contest window ends");
+    expect(drawn.guest.L2.textContent).toContain("Dispute window ends");
     expect(drawn.guest.L2.textContent).toBe(drawn.plain.L2.textContent);
     // The option is this render's alone.
     expect(drawn.again.L0.innerHTML).toBe(drawn.plain.L0.innerHTML);
@@ -143,8 +143,8 @@ describe("#1110: a guest run offers no dispute", () => {
       step.kind = { value: "dispute", src: step.kind.src };
       step.dispute = { value: { kind: "challenge", row: "delivered", forum: "", adjudicator: "" }, src: step.kind.src };
     });
-    // The window ended before the status time, so the default tile is the ended one.
-    expect(text(challenged.plain.L0, '[data-tile="challenge"]')).toContain("Either side could challenge until");
+    // A ruled deal draws no window tile at all (the challenge window is the adjudicator's, which no copy states, #869).
+    expect(q(challenged.plain.L0, '[data-tile="challenge"]')).toBeNull();
     expect(q(challenged.guest.L0, '[data-tile="challenge"]')).toBeNull();
     expect(q(challenged.plain.L0, '[data-callout="challenged"]')).not.toBeNull();
     expect(text(challenged.guest.L0, '[data-callout="challenged"]')).toBe(text(challenged.plain.L0, '[data-callout="challenged"]'));

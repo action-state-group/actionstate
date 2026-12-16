@@ -93,7 +93,7 @@ describe("the guestRun option", () => {
         [...el.querySelectorAll("[data-td-term] dl")].map(
           (d) => d.textContent!,
         );
-      expect(ends(guest!).join()).toContain("Contest window ends");
+      expect(ends(guest!).join()).toContain("Dispute window ends");
       expect(ends(guest!)).toEqual(ends(plain!));
     },
   );

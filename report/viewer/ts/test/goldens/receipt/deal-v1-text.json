@@ -76,14 +76,6 @@
     "text": "Remedy: none ordered"
    },
    {
-    "at": ".cv-rcpt-card__label",
-    "text": "Either side can challenge until"
-   },
-   {
-    "at": "data-time=2026-12-04T14:49:14Z",
-    "text": "@2026-12-04T14:49:14Z"
-   },
-   {
     "at": ".cv-rcpt-circle__button",
     "text": "",
     "attrs": {
@@ -1134,11 +1126,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Until "
-   },
-   {
-    "at": "data-time=2026-12-04T14:49:14Z",
-    "text": "@2026-12-04T14:49:14Z"
+    "text": "The adjudicator sets the deadline; this copy doesn't show it."
    },
    {
     "at": ".cv-muted",
@@ -1941,7 +1929,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-12-04T14:49:14Z",
@@ -2012,7 +2000,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-12-04T14:49:14Z",
@@ -2160,7 +2148,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -2351,14 +2339,6 @@
    {
     "at": ".cv-rcpt-card__note",
     "text": "Recorded as settled"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Either side can challenge until"
-   },
-   {
-    "at": "data-time=2026-12-04T14:49:14Z data-zone=utc",
-    "text": "@2026-12-04T14:49:14Z"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -4085,7 +4065,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-12-04T14:49:14Z data-zone=utc",
@@ -4148,7 +4128,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-12-04T14:49:14Z data-zone=utc",
@@ -4260,7 +4240,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -4457,14 +4437,6 @@
     "text": "Recorded as settled"
    },
    {
-    "at": ".cv-rcpt-card__label",
-    "text": "Either side can challenge until"
-   },
-   {
-    "at": "data-time=2026-12-04T14:49:14Z data-zone=utc",
-    "text": "@2026-12-04T14:49:14Z"
-   },
-   {
     "at": ".cv-rcpt-circle__button",
     "text": "",
     "attrs": {
@@ -6189,7 +6161,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-12-04T14:49:14Z data-zone=utc",
@@ -6252,7 +6224,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-12-04T14:49:14Z data-zone=utc",
@@ -6364,7 +6336,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -7158,7 +7130,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label",
-    "text": "Raise a problem"
+    "text": "Dispute a term"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -7174,7 +7146,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "To raise a problem:"
+    "text": "To dispute it:"
    },
    {
     "at": "data-command=more",
@@ -7658,7 +7630,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
@@ -7742,7 +7714,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -8862,7 +8834,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -8938,7 +8910,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -10066,7 +10038,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -10142,7 +10114,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -11706,7 +11678,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-25T14:36:25Z data-zone=utc",
@@ -11781,7 +11753,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-25T14:36:25Z data-zone=utc",
@@ -11877,7 +11849,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -11915,7 +11887,7 @@
    },
    {
     "at": "data-shared=counterparty",
-    "text": "A shared copy for the other party. Left out of this copy: ."
+    "text": "A shared copy for the other party. The file lists nothing as left out."
    },
    {
     "at": "data-rung=countersign",
@@ -13445,7 +13417,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-25T14:36:25Z data-zone=utc",
@@ -13520,7 +13492,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-25T14:36:25Z data-zone=utc",
@@ -13616,7 +13588,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -13654,7 +13626,7 @@
    },
    {
     "at": "data-shared=counterparty",
-    "text": "A shared copy for the other party. Left out of this copy: ."
+    "text": "A shared copy for the other party. The file lists nothing as left out."
    },
    {
     "at": "data-rung=countersign",
@@ -15184,7 +15156,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-25T14:36:25Z data-zone=utc",
@@ -15259,7 +15231,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-25T14:36:25Z data-zone=utc",
@@ -15355,7 +15327,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -15393,7 +15365,7 @@
    },
    {
     "at": "data-shared=counterparty",
-    "text": "A shared copy for the other party. Left out of this copy: ."
+    "text": "A shared copy for the other party. The file lists nothing as left out."
    },
    {
     "at": "data-rung=countersign",
@@ -16129,7 +16101,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label",
-    "text": "Raise a problem"
+    "text": "Dispute a term"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -16145,7 +16117,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "To raise a problem:"
+    "text": "To dispute it:"
    },
    {
     "at": "data-command=more",
@@ -16713,7 +16685,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
@@ -16809,7 +16781,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -18151,7 +18123,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -18231,7 +18203,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -19577,7 +19549,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -19657,7 +19629,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -20524,7 +20496,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label",
-    "text": "Raise a problem"
+    "text": "Dispute a term"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -20540,7 +20512,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "To raise a problem:"
+    "text": "To dispute it:"
    },
    {
     "at": "data-command=more",
@@ -21108,7 +21080,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
@@ -21204,7 +21176,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -22546,7 +22518,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -22626,7 +22598,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -23972,7 +23944,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -24052,7 +24024,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -24899,7 +24871,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label",
-    "text": "Raise a problem"
+    "text": "Dispute a term"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -24915,7 +24887,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "To raise a problem:"
+    "text": "To dispute it:"
    },
    {
     "at": "data-command=more",
@@ -25483,7 +25455,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
@@ -25579,7 +25551,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -26921,7 +26893,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -27001,7 +26973,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -28347,7 +28319,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -28427,7 +28399,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -29328,7 +29300,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label",
-    "text": "Raise a problem"
+    "text": "Dispute a term"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -29344,7 +29316,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "To raise a problem:"
+    "text": "To dispute it:"
    },
    {
     "at": "data-command=more",
@@ -29963,7 +29935,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
@@ -30071,7 +30043,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -31522,7 +31494,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -31610,7 +31582,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -33065,7 +33037,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -33153,7 +33125,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -34909,7 +34881,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
@@ -35033,7 +35005,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -36707,7 +36679,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -36807,7 +36779,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -38485,7 +38457,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -38585,7 +38557,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -39954,7 +39926,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -40000,7 +39972,7 @@
    },
    {
     "at": "data-shared=adjudicator",
-    "text": "A shared copy for an adjudicator. Left out of this copy: ."
+    "text": "A shared copy for an adjudicator. The file lists nothing as left out."
    },
    {
     "at": "data-rung=countersign",
@@ -41250,7 +41222,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -41296,7 +41268,7 @@
    },
    {
     "at": "data-shared=adjudicator",
-    "text": "A shared copy for an adjudicator. Left out of this copy: ."
+    "text": "A shared copy for an adjudicator. The file lists nothing as left out."
    },
    {
     "at": "data-rung=countersign",
@@ -42546,7 +42518,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -42592,7 +42564,7 @@
    },
    {
     "at": "data-shared=adjudicator",
-    "text": "A shared copy for an adjudicator. Left out of this copy: ."
+    "text": "A shared copy for an adjudicator. The file lists nothing as left out."
    },
    {
     "at": "data-rung=countersign",
@@ -43936,7 +43908,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -43978,7 +43950,7 @@
    },
    {
     "at": "data-shared=adjudicator",
-    "text": "A shared copy for an adjudicator. Left out of this copy: ."
+    "text": "A shared copy for an adjudicator. The file lists nothing as left out."
    },
    {
     "at": "data-rung=countersign",
@@ -45322,7 +45294,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -45364,7 +45336,7 @@
    },
    {
     "at": "data-shared=adjudicator",
-    "text": "A shared copy for an adjudicator. Left out of this copy: ."
+    "text": "A shared copy for an adjudicator. The file lists nothing as left out."
    },
    {
     "at": "data-rung=countersign",
@@ -46708,7 +46680,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -46750,7 +46722,7 @@
    },
    {
     "at": "data-shared=adjudicator",
-    "text": "A shared copy for an adjudicator. Left out of this copy: ."
+    "text": "A shared copy for an adjudicator. The file lists nothing as left out."
    },
    {
     "at": "data-rung=countersign",
@@ -48379,7 +48351,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
@@ -48503,7 +48475,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -50169,7 +50141,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -50269,7 +50241,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -51939,7 +51911,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -52039,7 +52011,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -53787,7 +53759,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
@@ -53911,7 +53883,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -55577,7 +55549,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -55677,7 +55649,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -57347,7 +57319,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -57447,7 +57419,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -59195,7 +59167,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
@@ -59319,7 +59291,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -60985,7 +60957,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -61085,7 +61057,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -62755,7 +62727,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -62855,7 +62827,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -63061,14 +63033,6 @@
    {
     "at": "data-remedy=none",
     "text": "Remedy: none ordered"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Either side can challenge until"
-   },
-   {
-    "at": "data-time=2026-11-04T23:59:59Z",
-    "text": "@2026-11-04T23:59:59Z"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -63931,11 +63895,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Until "
-   },
-   {
-    "at": "data-time=2026-11-04T23:59:59Z",
-    "text": "@2026-11-04T23:59:59Z"
+    "text": "The adjudicator sets the deadline; this copy doesn't show it."
    },
    {
     "at": ".cv-muted",
@@ -64644,7 +64604,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
@@ -64768,7 +64728,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -64943,14 +64903,6 @@
    {
     "at": ".cv-rcpt-mood data-mood=not_as_agreed",
     "text": "Didn't go as agreed"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Either side can challenge until"
-   },
-   {
-    "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
-    "text": "@2026-11-04T23:59:59Z"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -66452,7 +66404,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -66552,7 +66504,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -66733,14 +66685,6 @@
     "text": "Didn't go as agreed"
    },
    {
-    "at": ".cv-rcpt-card__label",
-    "text": "Either side can challenge until"
-   },
-   {
-    "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
-    "text": "@2026-11-04T23:59:59Z"
-   },
-   {
     "at": ".cv-rcpt-circle__button",
     "text": "",
     "attrs": {
@@ -68240,7 +68184,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -68340,7 +68284,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -68546,14 +68490,6 @@
    {
     "at": "data-remedy=none",
     "text": "Remedy: none ordered"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Either side can challenge until"
-   },
-   {
-    "at": "data-time=2026-11-04T23:59:59Z",
-    "text": "@2026-11-04T23:59:59Z"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -69416,11 +69352,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Until "
-   },
-   {
-    "at": "data-time=2026-11-04T23:59:59Z",
-    "text": "@2026-11-04T23:59:59Z"
+    "text": "The adjudicator sets the deadline; this copy doesn't show it."
    },
    {
     "at": ".cv-muted",
@@ -70129,7 +70061,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
@@ -70253,7 +70185,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -70428,14 +70360,6 @@
    {
     "at": ".cv-rcpt-mood data-mood=not_as_agreed",
     "text": "Didn't go as agreed"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Either side can challenge until"
-   },
-   {
-    "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
-    "text": "@2026-11-04T23:59:59Z"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -71937,7 +71861,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -72037,7 +71961,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -72218,14 +72142,6 @@
     "text": "Didn't go as agreed"
    },
    {
-    "at": ".cv-rcpt-card__label",
-    "text": "Either side can challenge until"
-   },
-   {
-    "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
-    "text": "@2026-11-04T23:59:59Z"
-   },
-   {
     "at": ".cv-rcpt-circle__button",
     "text": "",
     "attrs": {
@@ -73725,7 +73641,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -73825,7 +73741,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -75577,7 +75493,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
@@ -75709,7 +75625,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -77371,7 +77287,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -77479,7 +77395,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -79145,7 +79061,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -79253,7 +79169,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -80746,7 +80662,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -80842,7 +80758,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -82274,7 +82190,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -82370,7 +82286,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -83802,7 +83718,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -83898,7 +83814,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -85314,7 +85230,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -85410,7 +85326,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -86826,7 +86742,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -86922,7 +86838,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -88338,7 +88254,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -88434,7 +88350,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -88602,14 +88518,6 @@
    {
     "at": ".cv-rcpt-card__value",
     "text": "lamp"
-   },
-   {
-    "at": ".cv-rcpt-card__label",
-    "text": "Either side can challenge until"
-   },
-   {
-    "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
-    "text": "@2026-11-04T23:59:59Z"
    },
    {
     "at": ".cv-rcpt-circle__button",
@@ -90001,7 +89909,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -90097,7 +90005,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -90271,14 +90179,6 @@
     "text": "lamp"
    },
    {
-    "at": ".cv-rcpt-card__label",
-    "text": "Either side can challenge until"
-   },
-   {
-    "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
-    "text": "@2026-11-04T23:59:59Z"
-   },
-   {
     "at": ".cv-rcpt-circle__button",
     "text": "",
     "attrs": {
@@ -91668,7 +91568,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -91764,7 +91664,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -91938,14 +91838,6 @@
     "text": "lamp"
    },
    {
-    "at": ".cv-rcpt-card__label",
-    "text": "Either side can challenge until"
-   },
-   {
-    "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
-    "text": "@2026-11-04T23:59:59Z"
-   },
-   {
     "at": ".cv-rcpt-circle__button",
     "text": "",
     "attrs": {
@@ -93335,7 +93227,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -93431,7 +93323,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -93621,14 +93513,6 @@
     "text": "Recorded as settled · test money"
    },
    {
-    "at": ".cv-rcpt-card__label",
-    "text": "Either side can challenge until"
-   },
-   {
-    "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
-    "text": "@2026-12-08T12:17:04Z"
-   },
-   {
     "at": ".cv-rcpt-circle__button",
     "text": "",
     "attrs": {
@@ -95375,7 +95259,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
@@ -95438,7 +95322,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
@@ -95558,7 +95442,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -95744,14 +95628,6 @@
     "text": "Recorded as settled · test money"
    },
    {
-    "at": ".cv-rcpt-card__label",
-    "text": "Either side can challenge until"
-   },
-   {
-    "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
-    "text": "@2026-12-08T12:17:04Z"
-   },
-   {
     "at": ".cv-rcpt-circle__button",
     "text": "",
     "attrs": {
@@ -97498,7 +97374,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
@@ -97561,7 +97437,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
@@ -97681,7 +97557,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -97867,14 +97743,6 @@
     "text": "Recorded as settled · test money"
    },
    {
-    "at": ".cv-rcpt-card__label",
-    "text": "Either side can challenge until"
-   },
-   {
-    "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
-    "text": "@2026-12-08T12:17:04Z"
-   },
-   {
     "at": ".cv-rcpt-circle__button",
     "text": "",
     "attrs": {
@@ -99621,7 +99489,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
@@ -99684,7 +99552,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-12-08T12:17:04Z data-zone=utc",
@@ -99804,7 +99672,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -100637,7 +100505,7 @@
    },
    {
     "at": ".cv-rcpt-proof__label",
-    "text": "Raise a problem"
+    "text": "Dispute a term"
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -100653,7 +100521,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "To raise a problem:"
+    "text": "To dispute it:"
    },
    {
     "at": "data-command=more",
@@ -101229,7 +101097,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z",
@@ -101325,7 +101193,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -102718,7 +102586,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -102798,7 +102666,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -104195,7 +104063,7 @@
    },
    {
     "at": ".cv-rcpt-field",
-    "text": "Contest window ends"
+    "text": "Dispute window ends"
    },
    {
     "at": "data-time=2026-11-04T23:59:59Z data-zone=utc",
@@ -104275,7 +104143,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 d9b07573… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 cb9e3960… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",

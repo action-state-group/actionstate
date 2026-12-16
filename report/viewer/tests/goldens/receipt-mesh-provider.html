@@ -525,6 +525,8 @@ body.cv-kit { margin: 0; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--holder .cv-rcpt-step__icon { background: var(--cv-color-text); color: var(--cv-color-surface); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--joint .cv-rcpt-step__icon { border-color: var(--cv-color-action-bg); background: color-mix(in srgb, var(--cv-color-action-bg) 22%, var(--cv-color-surface)); color: var(--cv-color-text); font-size: 1.125rem; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--adjudicator .cv-rcpt-step__icon { border-color: var(--cv-color-judged-fg); background: var(--cv-color-judged-bg); color: var(--cv-color-judged-fg); }
+/* The ruling step's tint reaches 0.5rem left of its icon, so the round icon sits inside the tint and not on its edge (#989); a shadow takes no room, so the rail and the marks stay where they are. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--ruling { box-shadow: -0.5rem 0 0 var(--cv-color-judged-bg); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--unknown .cv-rcpt-step__icon, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--withheld .cv-rcpt-step__icon { border-style: dashed; border-color: var(--cv-color-text-muted); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step:not(:last-child)::before { content: ""; position: absolute; left: 1rem; top: 1.5rem; bottom: -1.5rem; width: 2px; margin-left: -1px; background: var(--cv-color-border); z-index: 0; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer { padding-left: 2.75rem; }

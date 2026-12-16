@@ -251,11 +251,16 @@ describe("the commands the rows give are safe to paste, and the challenge is for
     expect(cmd).not.toContain("eeeeeeee");
   });
 
-  it("no ruling still open: no Challenge row", async () => {
+  it("every dispute window ended: the Challenge row stays and says the adjudicator sets the deadline (#869)", async () => {
     const root = await edited("kestrel-ruled", (m) => {
       for (const r of m.rows) r.window_end = "2026-11-01T00:00:00Z";
     });
-    expect(root.querySelector('[data-surface="challenge"]')).toBeNull();
+    const row = root.querySelector('[data-surface="challenge"]');
+    expect(row).not.toBeNull();
+    expect(text(row)).toContain(
+      "The adjudicator sets the deadline; this copy doesn't show it.",
+    );
+    expect(root.querySelector('[data-tile="challenge"]')).toBeNull();
   });
 });
 
@@ -377,22 +382,24 @@ describe("the layout and the rows Sherlock2 named against v14 and v11 (#691)", (
     expect(lede?.hasAttribute("hidden")).toBe(true);
   });
 
-  it("the clean copy says Either side can dispute until and has Raise a problem with a real command", async () => {
+  it("the clean copy says Either side can dispute until and has Dispute a term with a real command", async () => {
     const root = await drawPage(run("alder-clean"), null);
     expect(
       text(root.querySelector('[data-tile="challenge"] .cv-rcpt-card__label')),
     ).toBe("Either side can dispute until");
     const row = root.querySelector('[data-surface="problem"]');
-    expect(text(row)).toContain("Raise a problem");
+    expect(text(row)).toContain("Dispute a term");
     expect(text(row?.querySelector("[data-command]") ?? null)).toMatch(
       /^capsulectl deal dispute --deal deal-[0-9a-f]{16} --row \S+$/u,
     );
     expect(root.querySelector('[data-surface="challenge"]')).toBeNull();
-    // A ruled copy keeps Challenge the ruling and says who may challenge it until when (#744).
+    // A ruled copy keeps Challenge the ruling, draws no window tile (the challenge window is the adjudicator's, which no copy states),
+    // and says so under the row, even once the dispute window has ended (#869).
     const ruled = await drawPage(run("kestrel-ruled"), null);
-    expect(
-      text(ruled.querySelector('[data-tile="challenge"] .cv-rcpt-card__label')),
-    ).toBe("Either side can challenge until");
+    expect(ruled.querySelector('[data-tile="challenge"]')).toBeNull();
+    expect(text(ruled.querySelector('[data-surface="challenge"]'))).toContain(
+      "The adjudicator sets the deadline; this copy doesn't show it.",
+    );
     expect(ruled.querySelector('[data-surface="problem"]')).toBeNull();
   });
 

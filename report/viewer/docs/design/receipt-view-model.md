@@ -375,6 +375,6 @@ small built command, `capsule-viewer-words` (`ts/src/words-cli.ts`), which the h
 
 `shownStatus` also changed here (Sherlock2): a term the other side's own statement calls not met, on a row that is
 waiting, not due or has no statement, reads "Other side said not met" (`deal.status.other_not_met`), whether or not a
-payment is recorded, and `settledTerms` no longer counts it, so the top line and the Raise a problem row see it. A waiting
+payment is recorded, and `settledTerms` no longer counts it, so the top line and the Dispute a term row see it. A waiting
 term with a settled payment and no such statement reads "Payment recorded". `shownRows` takes "you" or "the holder" from the
 model's audience, so the command prints what the page prints on a shared copy.

@@ -4228,7 +4228,7 @@
   P.copyNotes = function (model, skipShared) {
     var parts = [];
     var aud = model.report.audience;
-    if (!skipShared && SHARED_AUDIENCES.indexOf(aud) >= 0) parts.push(this.p(w("shared." + aud, { kinds: this.withheldKinds(model) }), { "data-shared": aud }));
+    if (!skipShared && SHARED_AUDIENCES.indexOf(aud) >= 0) parts.push(this.p(this.sharedLine(model, aud), { "data-shared": aud }));
     if (model.referee) parts.push(this.p(w("referee.named", { referee: model.referee }), { "data-rung": "referee" }));
     if (model.report.scope) parts.push(this.p(tagging !== null ? this.val(model.report.scope, inRecord(model.report.capsule_id, "/agent_input/report/scope")) : VS(model.report.scope, model.report.sources && model.report.sources.scope), { "data-sealed-text": "scope" }));
     if (model.counterparty_named) parts = parts.concat(this.counterpartyNamed(model.counterparty_named));
@@ -4246,6 +4246,12 @@
     if (model.settlement) parts.push(this.p(this.settlement(model.settlement), { "data-rung": "settlement", "data-settlement": model.settlement.state }));
     if (testMoney(model)) parts.push(this.p(w("money.test"), { class: "cv-tone--caution", "data-test-money": "true" }));
     return parts;
+  };
+  // The line that says a copy is shared. A report whose `withheld` list is empty (an x-deal-v1 copy's `report` member
+  // is `{}`, #443) says the file lists nothing as left out, rather than ending "Left out of this copy: ." on no list.
+  P.sharedLine = function (model, audience) {
+    if (model.report.withheld.length === 0) return w("shared." + audience + ".none");
+    return w("shared." + audience, { kinds: this.withheldKinds(model) });
   };
   // The kinds of record a shared copy withholds, as its sealed report lists them; in a marked draw, each read from
   // the report's `withheld` list.
@@ -4804,8 +4810,7 @@
   P.leftOut = function (model) {
     var audience = model.receipt.report.audience;
     if (SHARED_AUDIENCES.indexOf(audience) < 0) return [];
-    var kinds = this.withheldKinds(model.receipt);
-    return [this.kit.section(w("seller.section.left_out"), [this.p(w("shared." + audience, { kinds: kinds }), { "data-left-out": audience })])];
+    return [this.kit.section(w("seller.section.left_out"), [this.p(this.sharedLine(model.receipt, audience), { "data-left-out": audience })])];
   };
   P.sellerL1 = function (model) {
     var d = this.d, kit = this.kit, self = this;
@@ -5741,7 +5746,9 @@
     var line = [d.el("h2", headlineAttrs, [text])];
     // The Done line says only "recorded as settled" (#742, Sherlock2): "both sides say the same" read as a comparison this page never makes; the
     // agreed/met rows already show what the holder's report says.
-    if (verdict.mood !== null) line.push(this.p(w("deal.seal." + verdict.mood), { class: "cv-rcpt-mood", "data-mood": verdict.mood }));
+    // "Going as agreed so far" draws no mood label: both sides have spoken, so nothing waits on anyone, and the sentence under it gives the
+    // dispute window's date when there is one (#829, #869, Sherlock2's call, buzz event 1d406445). The waiting seal stays drawn (#690).
+    if (verdict.mood !== null && verdict.line !== "going") line.push(this.p(w("deal.seal." + verdict.mood), { class: "cv-rcpt-mood", "data-mood": verdict.mood }));
     var ruledLine = verdict.line === "ruled_not_met" ? this.ruledLine(model, verdict) : null;
     if (ruledLine !== null) line.push(ruledLine);
     // "Going as agreed so far" says who said what under it, and until when either side can raise a problem.
@@ -6889,7 +6896,10 @@
     // Said against the status time, not the reader's clock: a window that ended at or before it reads as ended (#564).
     var statusMs = model.as_of && validUtcTime(model.as_of) ? Date.parse(model.as_of) : NaN;
     var ended = closing !== null && !isNaN(statusMs) && Date.parse(closing.end) <= statusMs;
-    if (closing !== null && !failed && !this.guestRun) tiles.push({ key: "challenge", label: w(rows.some(function (r) { return r.status === "ruled"; }) ? (ended ? "deal.tile.challenge.ended" : "deal.tile.challenge") : (ended ? "deal.tile.problems.ended" : "deal.tile.problems")), value: this.timeEl(closing.end, closing.src), sub: null });
+    // A deal with a ruling draws no window tile: the only window a copy carries is the dispute window, and the challenge window is the
+    // adjudicator's own, which no copy states yet (#869, Sherlock2's call, buzz event 1d406445).
+    var ruledDeal = rows.some(function (r) { return r.status === "ruled"; });
+    if (closing !== null && !failed && !this.guestRun && !ruledDeal) tiles.push({ key: "challenge", label: w(ended ? "deal.tile.problems.ended" : "deal.tile.problems"), value: this.timeEl(closing.end, closing.src), sub: null });
     return d.el("div", { class: "cv-rcpt-tiles", "data-surface": "tiles" }, tiles.map(function (t) {
       var parts = [d.el("div", { class: "cv-rcpt-card__label" }, [t.label]), d.el("div", { class: "cv-rcpt-card__value" }, [t.value])];
       if (t.sub) parts.push(d.el("div", { class: "cv-rcpt-card__note" }, [t.sub]));
@@ -6999,11 +7009,14 @@
       ]);
     };
     var statusMs = model.as_of && validUtcTime(model.as_of) ? Date.parse(model.as_of) : NaN;
-    // The first ruled term whose window is still open at the status time: a later ruling is not hidden by an earlier, ended one.
-    var challengeRow = model.rows_state === "listed" ? model.rows.find(function (r) { return r.status === "ruled" && r.ruling !== null && r.ruling.record && validUtcTime(r.window_end) && !isNaN(statusMs) && Date.parse(r.window_end) > statusMs; }) : undefined;
+    // A ruled term whatever its dispute window: the challenge window is the adjudicator's own and no copy states it yet, so the
+    // dispute window's end says nothing about whether a challenge is still allowed (#869).
+    var rulings = model.rows_state === "listed" ? model.rows.filter(function (r) { return r.status === "ruled" && r.ruling !== null && r.ruling.record; }) : [];
+    // A later ruling whose dispute window is still open is the one offered before an earlier, ended one.
+    var challengeRow = rulings.find(function (r) { return validUtcTime(r.window_end) && !isNaN(statusMs) && Date.parse(r.window_end) > statusMs; }) || rulings[0];
     var model_ok = this.mode(model) === "keep" && model.deal_id;
     if (model_ok && !this.guestRun && challengeRow !== undefined) {
-      out.push(row(w("deal.mark.challenge"), w("deal.challenge.title"), w("deal.challenge.until", { when: this.timeEl(challengeRow.window_end, at(challengeRow.src, "/window_end")) }),
+      out.push(row(w("deal.mark.challenge"), w("deal.challenge.title"), w("deal.challenge.deadline"),
         [this.note(w("deal.challenge.sub"))].concat(cmd("deal.challenge.note", w("deal.challenge.cmd", { deal: this.val(model.deal_id, model.sources.deal_id, "shell"), ruling: this.val(challengeRow.ruling.record, at(challengeRow.src, "/ruling/record"), "shell") }))), { "data-surface": "challenge" }));
     }
     // Where nothing is ruled: v11's "Raise a problem" for the first term still open to dispute (no payment recorded as settled for it).

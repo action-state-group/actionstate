@@ -45,6 +45,31 @@ const own = (page: Element): string => {
   return copy.textContent ?? "";
 };
 
+describe("an opened sample row says its result once (#877, Sherlock2 u695)", () => {
+  it("a sample row whose outcome word is its result's word draws that word on one line, not two", () => {
+    const page = pageOf(run());
+    const samples = [...page.querySelectorAll("[data-sample]")];
+    expect(samples.length).toBeGreaterThan(0);
+    for (const row of samples) {
+      const lines = [
+        ...row.querySelectorAll(".cvh-deal-what, .cvh-deal-detail"),
+      ]
+        .map((p) => p.textContent)
+        .filter((t) => t === "Met");
+      expect(lines).toEqual(["Met"]);
+    }
+  });
+  it("a row whose outcome words differ from its result keeps both lines", () => {
+    const input = run();
+    const row = rowsOf(input).find((r) => r["sample"] === true)!;
+    row["outcome"] = "Delivered on time";
+    const page = pageOf(input);
+    const shown = page.querySelector("[data-sample]")!;
+    expect(shown.textContent).toContain("Delivered on time");
+    expect(shown.querySelector(".cvh-deal-what")!.textContent).toBe("Met");
+  });
+});
+
 describe("a row names the other side and the amount (#713 step 8, #706)", () => {
   const rowWith = (): Json => clone(cases["owner-deals-counterparty"] as Json);
   it("the owner's row shows the counterparty's name and its exact amount on its first line, and a sample row no name", () => {
