@@ -187,15 +187,15 @@ judge below reads `compiled/compiled.json`.
 
 To judge the same conversations against rules of your own instead, use the
 [`outcome-pack-author`](../../skills/outcome-pack-author/SKILL.md) skill rather
-than copying this file by hand. Give your agent this checkout and that skill, say
-what should improve and for whom, and name where the runs are recorded (here, the
-`tau2` profile's case shelf). The agent drafts `packs/<pack_id>/pack-source.yaml`,
+than copying this file by hand. The agent drafts `packs/<pack_id>/pack-source.yaml`,
 shows you each criterion in plain words and waits for your read-through, and seals
-in your book a `skill-action/v1` record of each check it runs on the draft. Every judged
+in the `tau2` profile's book a `skill-action/v1` record of each check it runs on the draft. Every judged
 criterion must be decidable from the conversation and the policy text alone, the
 only evidence the judge is given. Never edit the compiled files: edit the source
-and compile again. Do this after steps 6 and 7, which book the conversations.
-Step 8a has the prompt to use; it stops after the draft, so you compile and judge
+and compile again. This needs the conversations booked in steps 6 and 7 first, in the `tau2` profile.
+[Step 8a](#8a-optional-a-pack-of-your-own) says how to start the agent on this
+checkout and that skill, and has the prompt to use, which states what should improve
+and where the runs are recorded; it stops after the draft, so you compile and judge
 the pack yourself.
 
 ## 4. The EU AI Act obligations pack, as shipped
@@ -332,7 +332,7 @@ writes the rows, `capsulectl book backfill run --case-books` imports them in
 one pass, and each conversation becomes a **case book** (one book per source
 case, here one per support conversation) with `provenance_mode` `backfilled`,
 and the evidence states that they were imported; the page's proofs say so
-("Every case holds records the holder marked as imported after the fact.").
+("Every case holds records the holder marks as added later from older logs, not recorded as they happened.", as capsule-viewer go/v0.40.0 words it; later releases may word it differently).
 A real producer seals its own agent
 interactions here instead.
 
@@ -837,9 +837,11 @@ Verdicts and counts always come from the signed claims.
   by day, with no clock time, and says so above it: "Records are dated by day."
   The dates are the results file's own timestamps, self-attested.
 - **The record counts.** The footnote on records counts the sealed records the
-  bundle carries and says how many this copy shows: on capsulectl v0.1.10 the
-  airline report carries 109 and shows 105 ("The other 4 are included sealed,
-  with nothing of them shown"). The pack card states the period ("Selection
+  bundle carries and says how many this copy shows ("This copy shows X of these
+  records. The other Y are included sealed, with nothing of them shown"). The
+  numbers depend on the records your run sealed: one run on capsulectl v0.1.15
+  with viewer go/v0.37.0 read 108 carried and 105 shown, so expect numbers of that
+  size, not those digits. The pack card states the period ("Selection
   period" 2025-06-05).
 - **Conversation text.** The airline report is sealed with
   `--payloads selected`, so its bundle carries each conversation's text: share

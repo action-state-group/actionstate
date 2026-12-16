@@ -2,6 +2,7 @@ package deal
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -213,4 +214,53 @@ func TestAPackDefaultLimitIsNotSaidAsYours(t *testing.T) {
 	card, _ = limitCards(t, true, true, deflt)
 	assert.Contains(t, card.Facts, "over the default $25 per-order limit")
 	assert.NotContains(t, card.Facts, "your")
+}
+
+// Run 14 of the ARD demo (evidencebook#1857): a held order over the per-order limit whose first-payee rules (r02 and
+// r06, the engine's counterparty_seen_before check, as recorded in engine/go/guard/external/testdata/ard-hold) failed
+// as well, for a seller capsulectl's deal memory already knows (a deal agreed, nothing paid yet), showed only the
+// limit on the card while the dialog listed the first payment too. The finding is the rules' own word that this is
+// the first payment, so the card says it whatever the deal memory holds, beside a rules limit and beside the deal's
+// own cap (the demo's per-order limit is the deal's cap).
+func TestAFirstPaymentFindingIsSaidBesideAFailedLimitForAKnownSeller(t *testing.T) {
+	w := cli.BuiltinWording()
+	amount := int64(3200)
+	cap := int64(2500)
+	state := dealState{who: dealWho{Name: "Harbor Cases", Domain: "harborcases.example"}, intent: dealIntent{Verbatim: "buy it", MaxTotalMinor: &cap},
+		terms: dealTerms{Currency: "USD"}}
+	snap := dealSnapshot{Action: "pay", AmountMinor: &amount}
+	limit := dealRulesFinding{ID: "r05-spending-limits#per_purchase", Check: "caps/5.1.0", Verdict: "fail", Disposition: "ask", Reason: "over the limit you set", Limit: json.RawMessage("2500"), Value: json.RawMessage("3200")}
+	seenBy := func(reason string) func(string) dealRulesFinding {
+		return func(id string) dealRulesFinding {
+			return dealRulesFinding{ID: id, Check: "counterparty_seen_before/5.0.0", Verdict: "fail", Disposition: "ask", Reason: reason}
+		}
+	}
+	// the two reasons engine/go/guard/report.go gives r02 and r06: keyed by the profile, or by the deal only
+	seen := seenBy("no earlier payment to this merchant from this profile")
+	seenInDeal := seenBy("no earlier payment to this merchant in this deal (a merchant paid in an earlier deal is not recognised)")
+	window := "I can't find a payment to this seller in the last " + strconv.Itoa(cli.RulesHistoryDays) + " days"
+	for _, tc := range []struct {
+		name     string
+		diffs    []dealDifference
+		findings []dealRulesFinding
+		want     []string
+	}{
+		{"a rules limit and the first payment", diffs("rules_escalate", "rules_escalate"), []dealRulesFinding{seen("r02-ordinary-purchase"), limit, seen("r06-new-merchant")},
+			[]string{"it's over your $25 per-order limit", window}},
+		{"the deal's own cap and the first payment", diffs("over_limit", "rules_escalate"), []dealRulesFinding{seen("r02-ordinary-purchase"), seen("r06-new-merchant")},
+			[]string{"it's over your $25 per-order limit", window}},
+		{"a first payment keyed by deal only", diffs("over_limit", "rules_escalate"), []dealRulesFinding{seenInDeal("r02-ordinary-purchase"), seenInDeal("r06-new-merchant")},
+			[]string{"it's over your $25 per-order limit", "I can't tell whether you've paid this seller before"}},
+		{"no first payment finding, a known seller: the limit alone", diffs("rules_escalate"), []dealRulesFinding{limit},
+			[]string{"it's over your $25 per-order limit"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := dealCheckResult{Verdict: "pause", Differences: tc.diffs,
+				Recipient: &dealRecipient{Name: "Harbor Cases", FirstTime: false},
+				Options:   []dealOption{{ID: "hold"}, {ID: "proceed"}},
+				Rules:     &dealRules{Status: "evaluated", Verdict: "escalate", Findings: tc.findings}}
+			labelOptions(w, &r, snap, state)
+			assert.Equal(t, tc.want, checkCard(w, state, snap, r, nil).Why)
+		})
+	}
 }

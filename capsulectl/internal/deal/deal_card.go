@@ -75,8 +75,10 @@ type cardFacts struct {
 
 // cardReasons is the collapse table, in priority order: a card shows the
 // first two rows that apply. Rules that say the same thing collapse to one
-// reason (r02 and r06 to "first payment to this seller", a first dealing
-// and every first telling to "first time this seller gets your details"),
+// reason (r02 and r06 to "I can't find a payment to this seller in the last N
+// days" (or, keyed by deal only, "I can't tell whether you've paid this seller
+// before"), a first dealing and every first telling to "first time this seller
+// gets your details"),
 // and a rules escalation is not said again when a row above already says
 // why. Tested row by row (TestTheCardCollapsesReasons).
 var cardReasons = []cardReason{
@@ -149,7 +151,7 @@ var cardReasons = []cardReason{
 	// next to the cause: capsulectl reads no ruleset's rule ids, so it never
 	// says which rule asked (capsule-cli#344 review).
 	{key: "card.why.first_dealing", when: func(r dealCheckResult, snap dealSnapshot, f cardFacts) bool {
-		return snap.Action == "pay" && r.Recipient != nil && r.Recipient.FirstTime && (hasRule(r, "rules_escalate") || len(f.brokenLimit) > 0)
+		return snap.Action == "pay" && r.Recipient != nil && (r.Recipient.FirstTime || firstPayeeFailed(r)) && (hasRule(r, "rules_escalate") || len(f.brokenLimit) > 0)
 	}},
 	{key: "card.why.promised", rules: []string{"promised_ask"}},
 }
@@ -163,7 +165,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		rules[d.Rule], questions[d.Question] = true, true
 	}
 	var why []string
-	pickSaid := false
+	pickSaid, capSaid := false, false
 	for _, row := range cardReasons {
 		applies := row.when != nil && row.when(r, snap, f)
 		for _, rule := range row.rules {
@@ -178,7 +180,9 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		// A first dealing is said only beside the rules' own reason, never
 		// in its place; or beside the agent's pick when the rules asked too,
 		// whose reason the pick takes the place of (evidencebook#953).
-		if row.key == "card.why.first_dealing" && !(pickSaid && rules["rules_escalate"]) && !slices.Contains(why, w.Line("card.why.rules_ask", nil)) && !slices.Contains(why, w.Line("card.why.limit_failed", limitValues(f.brokenLimit))) {
+		// The deal's own cap (over_limit) is a limit said too when the rules' first-payee finding failed:
+		// the ARD demo's per-order limit is that cap (evidencebook#1857).
+		if row.key == "card.why.first_dealing" && !(pickSaid && rules["rules_escalate"]) && !slices.Contains(why, w.Line("card.why.rules_ask", nil)) && !slices.Contains(why, w.Line("card.why.limit_failed", limitValues(f.brokenLimit))) && !(capSaid && firstPayeeFailed(r)) {
 			continue
 		}
 		what := f.picked
@@ -196,7 +200,17 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		} else {
 			v := limitValues(limitsOf(row.key, f))
 			v["floor"], v["what"], v["days"], v["payee"] = f.floor, what, strconv.Itoa(cli.RulesHistoryDays), f.payee
-			text = w.Line(row.key, v)
+			key := row.key
+			// Said from the rules' finding alone, for a seller the deal memory knows, it claims no more than the
+			// finding proves (#1857, Sherlock2's words): a profile-wide finding found no payment in the history
+			// window; a per-deal one (r02 and r06 keyed by deal) cannot tell whether an earlier deal was paid.
+			if key == "card.why.first_dealing" && !r.Recipient.FirstTime {
+				key = "card.why.first_payment.unknown"
+				if firstPaymentFromProfile(r) {
+					key = "card.why.first_payment"
+				}
+			}
+			text = w.Line(key, v)
 		}
 		if row.key == "card.why.not_asked" && f.notAsked != "" {
 			text = f.notAsked
@@ -212,6 +226,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		switch {
 		case text != "" && !slices.Contains(why, text):
 			why = append(why, text)
+			capSaid = capSaid || row.key == "card.why.over_limit" || row.key == "card.why.over_limit_asked"
 			pickSaid = pickSaid || row.key == "card.why.agent_picked" || row.key == "card.why.unattributed_pick"
 		}
 		// A refusal for an acceptance past the window ends on what to do:
@@ -1024,6 +1039,24 @@ func classRank(c string) int {
 		return i
 	}
 	return len(spokenClassOrder)
+}
+
+// firstPayeeFailed reports the rules' own finding that this is a first payment to the payee (the
+// counterparty_seen_before check failed: "no earlier payment to this merchant from this profile", r02 and r06 of the
+// everyday rules). The card says it as a first dealing even when the deal memory already knows the seller, as a deal
+// agreed with nothing paid yet (evidencebook#1857, Run 14 of the ARD demo).
+func firstPayeeFailed(r dealCheckResult) bool {
+	return r.Rules != nil && slices.ContainsFunc(r.Rules.Findings, func(f dealRulesFinding) bool {
+		return strings.HasPrefix(f.Check, "counterparty_seen_before/") && f.Verdict == "fail"
+	})
+}
+
+// firstPaymentFromProfile is whether the failed counterparty_seen_before finding looked for the merchant across
+// the whole profile ("from this profile", engine/go/guard/report.go profileMerchant) and not only in this deal.
+func firstPaymentFromProfile(r dealCheckResult) bool {
+	return r.Rules != nil && slices.ContainsFunc(r.Rules.Findings, func(f dealRulesFinding) bool {
+		return strings.HasPrefix(f.Check, "counterparty_seen_before/") && f.Verdict == "fail" && strings.HasSuffix(f.Reason, "from this profile")
+	})
 }
 
 func hasRule(r dealCheckResult, rule string) bool {

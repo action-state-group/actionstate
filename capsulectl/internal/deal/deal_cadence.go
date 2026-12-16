@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -242,7 +241,7 @@ func (s *dealSession) deliverCadence(ctx context.Context, c *evidencebook.Cadenc
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	if waiting, err = withReanchorDue(ctx, t.Log, waiting, p, service); err != nil {
+	if waiting, err = withReanchorDue(ctx, t.Log, waiting, service); err != nil {
 		return nil, nil, nil, err
 	}
 	var sizes []uint64
@@ -318,7 +317,7 @@ func (s *dealSession) deliverCadence(ctx context.Context, c *evidencebook.Cadenc
 			// Failed for good, the witness decides on the next one without
 			// it (selectedWitness); otherwise every later one waits for it,
 			// a refused one due for its re-anchor included.
-			stopped = !failedForGood(state, p)
+			stopped = !cli.WitnessNotRetried(state)
 			continue
 		}
 		n, found := ticks[w.CheckpointSize]
@@ -794,27 +793,19 @@ func (s *dealSession) fileWitnessState(ctx context.Context, dealID string, b map
 	return state, nil
 }
 
-// failedForGood reports a delivery that is never tried again, as the core's
-// own status reads it: a row stored as failed that a later run re-anchors
-// (a continuity 409 refused again, capsule-cli#649) is still pending.
-func failedForGood(state cll.WitnessState, p cli.Profile) bool {
-	_, text := cli.WitnessPendingReason(state, p.Checkpoint.Endpoint)
-	return state.Permanent && strings.HasPrefix(text, cli.WitnessNotDelivered)
-}
-
 // withReanchorDue is waiting with every row to service that is stored as
-// failed but still pending (failedForGood), oldest first. The log's own
+// failed but still pending (not cli.WitnessNotRetried), oldest first. The log's own
 // pending list leaves out every row stored as failed, so a re-anchor that
 // got no answer (a timeout, a spent budget) would otherwise wait for the
 // next checkpoint's delivery, and the tick would report nothing pending.
-func withReanchorDue(ctx context.Context, log cll.Backend, waiting []cll.WitnessState, p cli.Profile, service string) ([]cll.WitnessState, error) {
+func withReanchorDue(ctx context.Context, log cll.Backend, waiting []cll.WitnessState, service string) ([]cll.WitnessState, error) {
 	state, err := log.LoadCLL(ctx)
 	if err != nil {
 		return nil, err
 	}
 	out := waiting
 	for _, w := range state.Witnesses {
-		if w.WitnessID == service && w.Receipt == nil && w.Permanent && !failedForGood(w, p) {
+		if w.WitnessID == service && w.Receipt == nil && w.Permanent && !cli.WitnessNotRetried(w) {
 			out = append(out, w)
 		}
 	}

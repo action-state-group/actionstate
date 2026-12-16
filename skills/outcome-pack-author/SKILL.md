@@ -76,6 +76,12 @@ runs are recorded, read one record for its shape only, and check that it has tha
   conversation (`examples/quickstart/tau2_reader.py rows`, then `capsulectl book backfill run --case-books`, then
   `tau2_reader.py cases --pass` and `capsulectl book case publish`; the steps are in `judge/tests/tau2_book.sh`).
   Do not stand up a book or backfill just to look.
+- To read one record without changing anything, run `capsulectl get --profile <profile> --capsule-id <id>`: it
+  prints the record as JSON and writes nothing. Take the id from the person, or from the `capsule_id` of a line of
+  the profile's `artifacts.jsonl` (in the profile's `--jsonl-path` folder); the conversation's own record
+  is the one whose `action_id` is the case's name (not the `.../case/<name>#1` opening record); its `payload`
+  artifact's `content` holds the `case` and `agent_interaction` the judge reads. Do not read the shelf's request
+  files or `book case set` a case to look; sealing is not reading.
 - Name the policy file the judge reads and the booking database a recomputed checker reads, and who owns
   them; set `judge.reference_files` to them unless they are the airline defaults.
 - A source in another shape, or whose criteria need a per-case reference the judge is not given, **stops here** with the reason. Do not

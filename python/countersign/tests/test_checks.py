@@ -68,11 +68,6 @@ def test_range_membership_not_checked_with_no_completeness_evidence():
     assert result.result == "not checked"
 
 
-@pytest.mark.xfail(
-    reason="agent-action-capsule 0.22.0 returns 'not checked' where 0.20 returns 'inconclusive': "
-    "https://github.com/action-state-group/evidencebook/issues/1883",
-    strict=False,
-)
 def test_range_membership_inconclusive_when_structurally_sound_but_checkpoint_unauthenticated(valid_bundle_raw):
     """The fixture's checkpoint carries no ``cose`` field (this test suite
     never authenticates one) -- exactly the state a real ``capsulectl``
@@ -83,11 +78,6 @@ def test_range_membership_inconclusive_when_structurally_sound_but_checkpoint_un
     assert "checkpoint_unverified" in result.detail
 
 
-@pytest.mark.xfail(
-    reason="agent-action-capsule 0.22.0 returns 'not checked' where 0.20 returns 'inconclusive': "
-    "https://github.com/action-state-group/evidencebook/issues/1883",
-    strict=False,
-)
 def test_range_membership_failed_on_altered_body_digest_mutant_red_then_green(valid_bundle_raw):
     # GREEN first: the un-mutated bundle must reach its normal (inconclusive) verdict.
     assert range_membership(_bundle(valid_bundle_raw)).result == "inconclusive"
@@ -176,3 +166,24 @@ def test_profile_conformance_inconclusive_with_partial_coverage():
     result = profile_conformance(_bundle(raw), "test/v0", PartialCoverageModule())
     assert result.result == "inconclusive"
     assert "fyi" in result.detail
+
+
+def test_range_membership_not_checked_when_withheld_for_another_reason(valid_bundle_raw):
+    """A withheld membership claim that does not name ``checkpoint_unverified`` stays ``not checked``."""
+    bundle = _bundle(valid_bundle_raw)
+    bundle.verification.per_record_membership = type(bundle.verification.per_record_membership)(
+        "withheld", ("membership_verifier_unavailable",)
+    )
+    result = range_membership(bundle)
+    assert result.result == "not checked"
+    assert "membership_verifier_unavailable" in result.detail
+
+
+def test_range_membership_not_checked_when_checkpoint_unverified_is_not_the_only_finding(valid_bundle_raw):
+    """``checkpoint_unverified`` beside another withheld reason (an unsupported leaf type, say) is not the
+    documented ``inconclusive``: the other reason alone leaves the claim unchecked."""
+    bundle = _bundle(valid_bundle_raw)
+    bundle.verification.per_record_membership = type(bundle.verification.per_record_membership)(
+        "withheld", ("checkpoint_unverified", "leaf_type_unsupported")
+    )
+    assert range_membership(bundle).result == "not checked"

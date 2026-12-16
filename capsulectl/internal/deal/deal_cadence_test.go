@@ -1171,3 +1171,63 @@ func TestAnAskedTickRetriesATimedOutDeliveryAtOnce(t *testing.T) {
 		})
 	}
 }
+
+// A stored delivery that is never sent again stops no later checkpoint behind it, and a
+// permanent row that is still pending (rearmable, or a re-anchor due) holds them, in the
+// cadence's stop rule and in withReanchorDue. Both read the core's own answer
+// (cli.WitnessNotRetried) instead of the pending text (evidencebook#1706).
+func TestStoredWitnessStatesNotRetried(t *testing.T) {
+	const tip = "; the witness last accepted mmr_size 5 root " + "aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00aa00"
+	conflict := "witness returned HTTP 400: " + cli.WitnessFailureBody(409)
+	rearmed := "; re-armed once after a continuity refusal"
+	for _, tc := range []struct {
+		name  string
+		state cll.WitnessState
+		final bool
+	}{
+		{"failed for good", cll.WitnessState{Attempts: 1, Permanent: true, LastError: "witness returned HTTP 400: " + cli.WitnessFailureBody(422)}, true},
+		{"rearmable 403", cll.WitnessState{Attempts: 1, Permanent: true, LastError: "witness returned HTTP 403: " + cli.WitnessFailureBody(403)}, false},
+		{"rearmable first 409", cll.WitnessState{Attempts: 1, Permanent: true, LastError: conflict}, false},
+		{"re-anchor due", cll.WitnessState{Attempts: 2, Permanent: true, LastError: conflict + tip + rearmed}, false},
+		{"re-anchored", cll.WitnessState{Attempts: 2, Permanent: true, LastError: conflict + tip + rearmed + "; re-anchored from the checkpoint the witness last accepted, receipt not kept"}, true},
+		{"refused again, not re-anchored", cll.WitnessState{Attempts: 2, Permanent: true, LastError: conflict + rearmed + "; not re-anchored: the tip is unknown"}, true},
+		{"retried later (not permanent)", cll.WitnessState{Attempts: 1, LastError: "witness returned HTTP 429: " + cli.WitnessFailureBody(429)}, false},
+		{"not sent yet", cll.WitnessState{}, false},
+		// The one state the old text test read differently (no attempt, so a "not sent yet" text):
+		// the core's definition is that it is never retried.
+		{"permanent with no attempt", cll.WitnessState{Permanent: true}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.final, cli.WitnessNotRetried(tc.state))
+		})
+	}
+}
+
+// witnessLogStub serves only LoadCLL, which is all withReanchorDue reads.
+type witnessLogStub struct {
+	cll.Backend
+	state cll.State
+}
+
+func (s witnessLogStub) LoadCLL(context.Context) (cll.State, error) { return s.state, nil }
+
+// withReanchorDue adds a permanent, still-pending row to the waiting ones and leaves a row that is never
+// retried out, so the cadence's later checkpoints wait for the first and not for the second (#1706).
+func TestWithReanchorDueAddsOnlyPermanentRowsThatAreStillPending(t *testing.T) {
+	const service = "witness-a"
+	row := func(size uint64, lastError string) cll.WitnessState {
+		return cll.WitnessState{WitnessID: service, CheckpointSize: size, Attempts: 1, Permanent: true, LastError: lastError}
+	}
+	conflict := "witness returned HTTP 400: " + cli.WitnessFailureBody(409)
+	failed := row(1, "witness returned HTTP 400: "+cli.WitnessFailureBody(422))
+	rearmable := row(2, conflict)
+	other := row(3, conflict)
+	other.WitnessID = "someone-else"
+	// No attempt recorded: the core calls it never retried, the old text test read "not sent yet" and waited for it.
+	noAttempt := cll.WitnessState{WitnessID: service, CheckpointSize: 4, Permanent: true}
+	log := witnessLogStub{state: cll.State{Witnesses: []cll.WitnessState{failed, rearmable, other, noAttempt}}}
+	got, err := withReanchorDue(t.Context(), log, nil, service)
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	assert.Equal(t, uint64(2), got[0].CheckpointSize)
+}
