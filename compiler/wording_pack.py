@@ -49,19 +49,19 @@ def check_bytes(raw, digest, capsulectl=None, name="wording.json"):
     binary = selected_capsulectl(capsulectl)
     key = (raw, digest, binary)
     if key not in _ACCEPTED:
-        with tempfile.TemporaryDirectory(prefix="wording-pack-") as tmp:
-            copy = pathlib.Path(tmp) / pathlib.Path(name).name
-            copy.write_bytes(raw)
-            try:
+        try:
+            with tempfile.TemporaryDirectory(prefix="wording-pack-") as tmp:
+                copy = pathlib.Path(tmp) / pathlib.Path(name).name
+                copy.write_bytes(raw)
                 proc = subprocess.run([binary, *VERB, "--wording", str(copy), "--wording-digest", digest],
                                       stdin=subprocess.DEVNULL, capture_output=True, text=True,
                                       timeout=TIMEOUT_SECONDS)
-            except OSError as e:
-                raise PackError(f"cannot run {binary} to check the wording pack ({e}): the pack check is "
-                                f"`capsulectl {' '.join(VERB)}`, so put a capsulectl that has it on PATH "
-                                "or set CAPSULECTL") from None
-            except subprocess.TimeoutExpired:
-                raise PackError(f"{binary} {' '.join(VERB)} did not answer within {TIMEOUT_SECONDS} s") from None
+        except subprocess.TimeoutExpired:
+            raise PackError(f"{binary} {' '.join(VERB)} did not answer within {TIMEOUT_SECONDS} s") from None
+        except OSError as e:  # no such binary, or no room for the checked copy
+            raise PackError(f"cannot run {binary} to check the wording pack ({e}): the pack check is "
+                            f"`capsulectl {' '.join(VERB)}`, so put a capsulectl that has it on PATH "
+                            "or set CAPSULECTL") from None
         if proc.returncode != 0:
             detail = (proc.stderr.strip() or proc.stdout.strip()
                       or f"exited {proc.returncode} with no message")

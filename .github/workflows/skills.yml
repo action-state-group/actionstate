@@ -116,6 +116,8 @@ jobs:
           chmod 755 "$RUNNER_TEMP/plugins"
           (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
           (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
+          # capsule-cli's own plugins too (contract, judge, result): with CAPSULECTL set the tests that need them run
+          bash judge/install-capsulectl-plugins.sh root .deps/capsule-cli "$RUNNER_TEMP/bin/capsulectl" "$RUNNER_TEMP/plugins"
           echo "CAPSULECTL=$RUNNER_TEMP/bin/capsulectl" >> "$GITHUB_ENV"
           echo "CAPSULECTL_PLUGIN_ROOTS=$RUNNER_TEMP/plugins" >> "$GITHUB_ENV"
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -310,6 +312,7 @@ jobs:
             python judge/tests/run_no_skip.py test_result_v0.SealedByCapsulectl test_run_case_set_sealed.RegradesSealed \
               test_run_case_set_sealed.InformationalPackSealed test_run_case_set_sealed.InformationalPageStepB \
               test_skill_action.AgainstCapsulectl test_report_wording.RealCapsulectlWording \
+              test_report_wording.CommittedSettlementPack.test_capsulectl_accepts_it \
               test_evidence_contract.SchemaValid.test_capsulectl_contract_validate_accepts_every_compiled_contract \
               test_evidence_contract.SchemaValid.test_capsulectl_refuses_a_contract_with_a_status \
               test_live_pack.LiveFixtures.test_capsulectl_contract_validate_accepts_the_compiled_contracts

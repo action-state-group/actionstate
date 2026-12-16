@@ -728,6 +728,8 @@ sr_jobs macos-bash3 completed cancelled null '[]'
 sr_expect "skills-result: a jobs API error fails" 1 "$(sr_needs cancelled)" SR_GH_RC=1
 sr_expect "skills-result: needs that is not JSON fails" 1 "not json"
 sr_expect "skills-result: changes not successful fails" 1 "$(sr_needs success | jq -c '.changes.result = "failure"')"
+sr_expect "skills-result: a job entry that is not an object fails, with another job red too" 1 "$(sr_needs success | jq -c '.unit = 42 | .other = {result: "failure"}')"
+sr_expect "skills-result: a job entry that is not an object fails" 1 "$(sr_needs success | jq -c '.unit = "str"')"
 sr_expect "skills-result: a job with no result fails" 1 "$(sr_needs success | jq -c 'del(.unit.result)')"
 rm -rf "$sr"
 # The workflow wires it so: result keeps always(), a cancelled run never passes, and a red aggregate on main still

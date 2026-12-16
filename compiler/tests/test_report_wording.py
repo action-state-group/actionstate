@@ -245,6 +245,9 @@ class CommittedSettlementPack(unittest.TestCase):
 
     def test_its_digest_is_the_one_committed_beside_it(self):
         self.assertEqual(PACK_DIGEST.read_text().strip(), _sha(PACK))
+
+    @unittest.skipIf(real_capsulectl() is None, "no capsulectl with `book report check-wording`; CI runs this, never skipped")
+    def test_capsulectl_accepts_it(self):
         wording_pack.check(PACK, PACK_DIGEST.read_text().strip())
 
     def test_it_names_every_row_and_group_of_the_pack_and_no_other(self):
@@ -471,6 +474,31 @@ class ReportShWording(unittest.TestCase):
         self.assertEqual(proc.returncode, 2, proc.stderr)
         self.assertIn("needs a capsulectl that has 'book report check-wording'", proc.stderr)
         self.assertFalse((self.tmp / "o.html").exists())
+
+    def pack_dir_with_wording(self):
+        """A judged pack's compiled folder: compiled.json, presentation.json and the wording pack beside them."""
+        folder = self.tmp / "pack" / "compiled"
+        folder.mkdir(parents=True)
+        (folder / "compiled.json").write_text(json.dumps({"contract": "stub-pack", "clauses": [{"id": "c1"}],
+                                                          "judge": {"model_id": "jev-1.13.0"}}))
+        (folder / "presentation.json").write_text(json.dumps({"contract-report/v1": {}}))
+        shutil.copy(PACK, folder / "wording.en.json")
+        (folder / "wording.en.sha256").write_text(_sha(PACK) + "\n")
+        return folder
+
+    def test_the_packs_own_wording_is_checked_before_the_run_directory_exists(self):
+        old = self.tmp / "old-capsulectl"
+        _exe(old, "#!/bin/sh\necho 'Usage: capsulectl book report [command]'\n")
+        folder = self.pack_dir_with_wording()
+        work = self.tmp / "own-work"
+        env = dict(os.environ, PATH=f"{pathlib.Path(sys.executable).parent}{os.pathsep}{os.environ.get('PATH', '')}")
+        proc = subprocess.run([BASH, str(self.tmp / "judge" / "report.sh"), "--spec", str(folder / "compiled.json"),
+                               "--profile", "p", "--date", "2026-10-01", "--out", str(self.tmp / "o.html"),
+                               "--capsulectl", str(old), "--work", str(work)],
+                              capture_output=True, text=True, env=env, timeout=120)
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertIn("needs a capsulectl that has 'book report check-wording'", proc.stderr)
+        self.assertFalse(work.exists(), "no run directory, no last-run link: nothing was written")
 
     def test_the_judged_path_passes_the_pack_through_and_adds_no_opt_in(self):
         spec = self.tmp / "judged.json"

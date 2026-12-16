@@ -460,6 +460,7 @@ job_unit() {
   req=$(req_venv)
   aac=$(checkout agent-action-capsule "$(main_sha agent-action-capsule)")
   read -r ctl roots cli < <(build_capsulectl)  # the pack check is capsulectl's (evidencebook#1786), as skills.yml's unit job builds it
+  bash judge/install-capsulectl-plugins.sh root "$cli" "$ctl" "$roots" >&2  # with CAPSULECTL set, the tests that need capsule-cli's plugins run
   export CAPSULECTL=$ctl CAPSULECTL_PLUGIN_ROOTS=$roots
   # tests/ on the path, as discover has it: modules import each other by bare name (--light names them so too).
   if ((all)); then # the whole suite on four processes, as skills.yml's unit job runs it (#1072)
@@ -834,6 +835,7 @@ job_report_grades() {
     python judge/tests/run_no_skip.py test_result_v0.SealedByCapsulectl test_run_case_set_sealed.RegradesSealed \
     test_run_case_set_sealed.InformationalPackSealed test_run_case_set_sealed.InformationalPageStepB \
     test_skill_action.AgainstCapsulectl test_report_wording.RealCapsulectlWording \
+    test_report_wording.CommittedSettlementPack.test_capsulectl_accepts_it \
     test_evidence_contract.SchemaValid.test_capsulectl_contract_validate_accepts_every_compiled_contract \
     test_evidence_contract.SchemaValid.test_capsulectl_refuses_a_contract_with_a_status \
     test_live_pack.LiveFixtures.test_capsulectl_contract_validate_accepts_the_compiled_contracts

@@ -251,6 +251,21 @@ if [[ -n "$WORDING" ]]; then
   jq -e --arg d "$WORDING_DIGEST" '.wording_sha256 == $d' <<<"$WORDING_CHECK" >/dev/null 2>&1 \
     || { echo "report.sh: --wording needs a capsulectl that has 'book report check-wording' (this one, $CAPSULECTL, does not)" >&2; exit 2; }
 fi
+# The wording pack a judged pack carries beside its compiled.json (wire_presentation.py check hands it to the page build later,
+# after the run directory exists): the same check, now, so an older capsulectl stops the run before it writes anything, the
+# run directory and its last-run link included.
+if [[ -z "$WORDING" ]]; then
+  candidate="${SPEC/compiled.json/presentation.json}"
+  if [[ "$candidate" != "$SPEC" && -f "$candidate" && -f "$(dirname "$candidate")/wording.en.json" && -f "$(dirname "$candidate")/wording.en.sha256" ]]; then
+    read -r DEFAULT_WORDING_DIGEST _ <"$(dirname "$candidate")/wording.en.sha256" || DEFAULT_WORDING_DIGEST=
+    if [[ -n "$DEFAULT_WORDING_DIGEST" ]]; then
+      WORDING_CHECK=$("$CAPSULECTL" book report check-wording --wording "$(dirname "$candidate")/wording.en.json" --wording-digest "$DEFAULT_WORDING_DIGEST" 2>&1 </dev/null) \
+        || { printf '%s\n' "$WORDING_CHECK" >&2; echo "report.sh: capsulectl ($CAPSULECTL) refused the pack's own wording; nothing was written" >&2; exit 2; }
+      jq -e --arg d "$DEFAULT_WORDING_DIGEST" '.wording_sha256 == $d' <<<"$WORDING_CHECK" >/dev/null 2>&1 \
+        || { echo "report.sh: the pack's wording needs a capsulectl that has 'book report check-wording' (this one, $CAPSULECTL, does not)" >&2; exit 2; }
+    fi
+  fi
+fi
 if [[ "$JUDGE_BACKEND" == "live" && -z "$JUDGE_CMD" ]]; then
   [[ -n "${TYPESAFE_API_KEY:-}" || -n "${OPENROUTER_API_KEY:-}" ]] || { echo "report.sh: --judge-backend live needs TYPESAFE_API_KEY (or OPENROUTER_API_KEY) set" >&2; exit 2; }
 fi

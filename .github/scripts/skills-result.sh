@@ -14,10 +14,15 @@ UNACQUIRED_JOB=macos-bash3
 
 jq -e 'type == "object"' <<<"$NEEDS_JSON" >/dev/null || fail "needs is not a JSON object"
 [[ $(jq -r '.changes.result // "missing"' <<<"$NEEDS_JSON") == success ]] || fail "the changes job did not succeed"
-echo "jobs: $(jq -r 'to_entries | map("\(.key)=\(.value.result)") | join(" ")' <<<"$NEEDS_JSON")"
-
-# every job whose result is neither success nor skipped (a missing result counts as one)
-mapfile -t bad < <(jq -r 'to_entries[] | select((.value.result // "missing") as $r | $r != "success" and $r != "skipped") | .key' <<<"$NEEDS_JSON")
+# A job's result as a word: a value that is not an object with a result counts as "missing", which is not a pass.
+RESULT_OF='(if type == "object" then (.result // "missing") else "missing" end)'
+echo "jobs: $(jq -r "to_entries | map(\"\(.key)=\" + (.value | $RESULT_OF)) | join(\" \")" <<<"$NEEDS_JSON")" \
+  || fail "could not read the jobs' results"
+# every job whose result is neither success nor skipped
+bad_list=$(jq -r "to_entries[] | select((.value | $RESULT_OF) as \$r | \$r != \"success\" and \$r != \"skipped\") | .key" <<<"$NEEDS_JSON") \
+  || fail "could not read the jobs' results"
+bad=()
+while IFS= read -r line; do [[ -z "$line" ]] || bad+=("$line"); done <<<"$bad_list"
 ((${#bad[@]})) || { echo "every job passed or was skipped"; exit 0; }
 if [[ "${#bad[@]}" -ne 1 || "${bad[0]}" != "$UNACQUIRED_JOB" ]]; then
   fail "not passed: ${bad[*]}"
