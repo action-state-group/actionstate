@@ -50,6 +50,11 @@ func TestDealSkillStopsBeforeTheOfferWithoutAnAdmissionPack(t *testing.T) {
 	gate := strings.Index(purchase, "**First, before you search, open a shop or look for any tool to order with: the user's admission rules pack.**")
 	step2 := strings.Index(purchase, "2. **The offer.**")
 	require.True(t, step1 >= 0 && gate >= 0 && step1 > gate && step2 > step1, "the no-pack stop comes before step 1 (the search)")
+	search := strings.Index(purchase, "Search and show options.")
+	require.True(t, search > gate, "the search instruction comes after the no-pack stop")
+	for _, heading := range []string{"Booking", "Signature"} {
+		assert.Contains(t, flat(section(t, readSkillText(t, "references/purchase.md"), heading)), "the first check before step 1", heading+" inherits the pack check")
+	}
 
 	for _, want := range []string{
 		"If they have none, stop here: write no offer, seal nothing, and type none of the user's details into the checkout.",

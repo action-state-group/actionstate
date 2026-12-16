@@ -308,7 +308,7 @@ with its offer, so:
 ## Booking
 
 A hotel, flight, table, appointment, rental or ticket. It is a Purchase: the
-offer, admission, intent and agreement as in steps 1 to 6 (a booking site is
+offer, admission, intent and agreement as in the first check before step 1 and steps 1 to 6 (a booking site is
 almost always the no-layer shape).
 
 1. Fill the booking form up to the last screen before it is confirmed. Do
@@ -334,7 +334,7 @@ almost always the no-layer shape).
 ## Signature
 
 A contract, a lease, a rental agreement, a service order, any e-signature.
-It is a Purchase up to the agreement (steps 1 to 6).
+It is a Purchase up to the agreement (the first check before step 1, then steps 1 to 6).
 
 1. Read the document, and fill it up to the signature without signing.
 2. **Final review:** `deal check` with `"action": "commit"`, the document's
