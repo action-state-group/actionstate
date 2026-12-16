@@ -310,21 +310,22 @@ only on records that side signed" the library can check; what a finding turned o
 adjudicator's. x-deal-v1 records are closed, so a reader from before `sources` refuses a ruling
 that carries it.
 
-`challenge_by` is the last time the adjudicator takes a challenge of the ruling (`dispute` kind
+`challenge_by` is the adjudicator's stated deadline for challenging the ruling (`dispute` kind
 `challenge`), RFC 3339 UTC to the second with `Z`, as `at` is written. The adjudicator sets it when
-it seals the ruling, as its own statement under the rules the agreement names (its `rules_url`):
-the profile defines the member, not the length of the challenge window, and cannot check that a
-`challenge_by` follows those rules. capsulectl's adjudicator
-sets it to the ruling's `at` plus 7 days by default (Steven's ruling of 2026-11-24,
+it seals the ruling, as its own statement under the rules the agreement names (by `rules_digest`,
+published at its `rules_url`): the profile defines the member, not the length of the challenge
+window, and cannot check that a `challenge_by` follows those rules. capsulectl's adjudicator sets it
+to the ruling's `at` plus 7 days by default (Steven's ruling of 2026-11-24,
 `docs/design/861-four-books.md` §6 item 2); another adjudicator sets its own. The record check
 (`xdealv1.Check`) refuses a `challenge_by` that is not such a time, or that is not later than the
 ruling's `at`. The profile refuses no challenge for its time: a challenge sealed after
 `challenge_by` is still a valid record, and whether the adjudicator takes it is the adjudicator's,
-under the rules the agreement names (Sherlock2, evidencebook#2000). A ruling with no `challenge_by` states no deadline, and
-a reader shows none: it never derives one from a row's `window_end`, which ends the dispute window,
-or from a default window. x-deal-v1 records are closed, so a reader from before `challenge_by`
-refuses a ruling that carries it. Implementations accept and write it from evidencebook#2006 on;
-until then `x-deal-v1.schema.json` and the checks refuse it, and no producer writes it.
+under the rules the agreement names (Sherlock2, evidencebook#2000). A ruling with no `challenge_by`
+states no deadline, and a reader shows none: it never derives one from a row's `window_end`, which
+ends the dispute window, or from a default window. x-deal-v1 records are closed, so a reader from
+before `challenge_by` refuses a ruling that carries it. Implementations accept and write it from
+evidencebook#2006 on; until then `x-deal-v1.schema.json` and the checks refuse it, and no producer
+writes it.
 
 **`ask`, `answer`.** `ask` holds `request` (the digest ref of the library's request document) and
 `to` (`counterparty` or `adjudicator`); `answer` holds `request`, `outcome` (`evidence`,
