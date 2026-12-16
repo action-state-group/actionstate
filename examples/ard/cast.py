@@ -69,10 +69,15 @@ def catalog(path: Path = CATALOG) -> dict[str, dict[str, dict]]:
     return products
 
 
+def listings_b(path: Path = CATALOG_B) -> dict[str, dict[str, dict]]:
+    """Scenario B's catalog whole: each product's title, price, condition, listed terms and any note a person reads."""
+    return (yaml.safe_load(path.read_text()) or {}).get("products") or {}
+
+
 def catalog_b(path: Path = CATALOG_B) -> dict[str, dict[str, dict]]:
     """Scenario B's catalog as :func:`catalog` reads one: each product's title and price (its other listed terms are
     the offer's, read by ``seller_b.listed``)."""
-    products = (yaml.safe_load(path.read_text()) or {}).get("products") or {}
+    products = listings_b(path)
     return {s: {pid: {"title": p["title"], "price_msat": p["price_msat"]} for pid, p in items.items()}
             for s, items in products.items()}
 

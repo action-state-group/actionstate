@@ -307,3 +307,16 @@ def test_scenario_b_is_its_own_cast_and_a_stays_the_default():
     assert run({"ARD_SCENARIO": "b"})[:4] == ["b", "['sparrow',", "'summit']", "becket"]
     a = run({"ARD_SCENARIO": ""})
     assert a[0] == "a" and "alder" in a[1] and a[3] == "maya"
+
+
+def test_scenario_b_takes_scenario_as_ports_and_lists_its_terms():
+    # evidencebook#1818: a reset under ARD_SCENARIO=b frees Summit's and Sparrow's ports, on A's offsets
+    import subprocess
+    import sys
+    here = os.path.dirname(os.path.abspath(cast.__file__))
+    out = subprocess.run([sys.executable, "-c", "import reset; print(sorted(reset.MCP_PORT_OFFSETS.items()))"], cwd=here,
+                         capture_output=True, text=True, check=True, env={**os.environ, "ARD_SCENARIO": "b"}).stdout
+    assert out.strip() == "[('sparrow', 21), ('summit', 20)]"
+    laptop = cast.listings_b()["sparrow"]["laptop-x1-used"]
+    assert laptop["battery_min_pct"] == 85 and laptop["condition"] == "used"
+    assert cast.catalog_b()["sparrow"]["laptop-x1-used"] == {"title": laptop["title"], "price_msat": laptop["price_msat"]}
