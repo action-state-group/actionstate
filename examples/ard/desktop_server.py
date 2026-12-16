@@ -1900,14 +1900,22 @@ def _pay_b(s, key: str) -> None:
 
 
 def _owner_dialog(q: dict) -> tuple[str, str]:
-    """The owner's question about a buyer's counter (design note §3.3 step 3a): the terms it would agree to or counter
-    with, the card rows it relies on (never a score), and what a yes does. Words for Sherlock2's check (#1818)."""
-    terms, buyer_name = _b_terms(q["terms"]), label(q["buyer"])
-    does = (f"your shop sends {buyer_name} a signed counter at these terms" if q["counter_terms"] else
-            f"your shop signs an agreement with {buyer_name} at these terms")
-    return (f"{buyer_name}'s counter", f"{buyer_name} asks for terms other than your listing. Your terms file allows "
-            f"{terms}. Your shop read {q['rows']}. If you say yes, {does}. If you say no, or don't answer, your shop "
-            f"declines the counter, signed, and your offer stands.")
+    """The owner's question about a buyer's counter (design note §3.3 step 3a), in Sherlock2's words (#1920, Buzz
+    45cda9fa): each term the buyer asked to change, from and to; whether the terms file allows it; the card rows the shop
+    relies on, or that it has none it could check; and what a yes and a no each sign."""
+    who = label(q["buyer"])
+    changed = "; ".join(f"{_B_TERM_WORDS.get(k, k)} {was:,} → {to:,}" if isinstance(was, int) else
+                        f"{_B_TERM_WORDS.get(k, k)} {to:,}" for k, (was, to) in q["asked"].items())
+    card = (f"{who}'s History card shows: {q['card']}." if q.get("card") else
+            f"Your shop has no History card from {who} that it could check, so it treats {who} as having no record.")
+    if q["counter_terms"]:
+        allows = "That is more than your terms file allows."
+        yes = f"your shop sends {who} a signed counter at the most your file allows: {_b_terms(q['terms'])}."
+    else:
+        allows = "Your terms file allows this."
+        yes = f"your shop signs an agreement with {who} on these terms: {_b_terms(q['terms'])}."
+    return (f"{who}'s counter", f"{who} asks to change your offer: {changed}. {allows} {card} If you say yes, {yes} If "
+            "you say no, or don't answer, your shop signs a decline and your offer stands.")
 
 
 #: How many of the seller agent's activity lines this window's ard_seller_watch has shown.

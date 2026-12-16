@@ -59,7 +59,9 @@ def test_the_owners_yes_agrees_and_becket_confirms(becket, monkeypatch):
     out = ds.ard_seller_watch()
     assert out.startswith("found becket") and "You said yes: your shop agreed and signed." in out
     title, text = asked[0]
-    assert title == "becket's counter"  # the cast here is scenario A's, whose label() knows no Becket and "warranty (days) 60" in text and "declines the counter, signed" in text
+    assert title == "becket's counter"  # the cast here is scenario A's, whose label() knows no Becket
+    assert "becket asks to change your offer: warranty (days) 30 → 60. Your terms file allows this." in text, text
+    assert text.endswith("If you say no, or don't answer, your shop signs a decline and your offer stands."), text
     out = ds.ard_counter_answer("Sparrow")
     assert "Sparrow Refurb agreed:" in out and "warranty (days) 60" in out
     assert ds._b_offers["sparrow"][1].kind == "agree"
@@ -90,3 +92,22 @@ def test_the_claim_dialog_says_sherlock2s_words_with_the_records_numbers():
     assert text == ("becket says the battery now reads 70%. You shipped it at 91% and agreed it would stay at 88% or "
                     "above for 90 days. Accept the claim? If you say yes, you sign that the warranty was not met, and "
                     "the adjudicator can rule against you on that.")
+
+
+@pytest.mark.parametrize("counter", [False, True])
+def test_the_owners_counter_dialog_says_sherlock2s_words(counter):
+    # Sherlock2 on #1920 (Buzz 45cda9fa): each change from and to, what the file allows, the card line, what yes signs
+    q = {"buyer": "becket", "asked": {"warranty_days": [30, 120], "battery_min_pct": [85, 90]}, "card": "",
+         "counter_terms": counter, "terms": {"price_msat": 8490, "warranty_days": 90 if counter else 120,
+                                             "battery_min_pct": 88 if counter else 90}}
+    title, text = ds._owner_dialog(q)
+    allows, yes = (("That is more than your terms file allows.", "your shop sends becket a signed counter at the most "
+                    "your file allows: price (msat) 8,490; warranty (days) 90; battery at least (%) 88.") if counter else
+                   ("Your terms file allows this.", "your shop signs an agreement with becket on these terms: price "
+                    "(msat) 8,490; warranty (days) 120; battery at least (%) 90."))
+    assert text == ("becket asks to change your offer: warranty (days) 30 → 120; battery at least (%) 85 → 90. "
+                    f"{allows} Your shop has no History card from becket that it could check, so it treats becket as "
+                    f"having no record. If you say yes, {yes} If you say no, or don't answer, your shop signs a decline "
+                    "and your offer stands.")
+    assert ds._owner_dialog({**q, "card": "bought 7, disputes lost 0"})[1].count(
+        "becket's History card shows: bought 7, disputes lost 0.") == 1

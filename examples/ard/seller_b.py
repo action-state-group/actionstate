@@ -242,6 +242,14 @@ class SellerB:
         th.mandates.append(amount)
         return True
 
+    def card_rows(self, th: Thread) -> str:
+        """The card rows the shop relies on, as a person reads them (``bought 7, disputes lost 0``); ``""`` with no card
+        it could check."""
+        r = ot.BuyerRecord(**th.record)
+        if r.state != "verified":
+            return ""
+        return ", ".join(f"{name.replace('_', ' ')} {n}" for name, n in ot.rows_read(self.t, r))
+
     def rows_line(self, th: Thread) -> str:
         r = ot.BuyerRecord(**th.record)
         if r.state != "verified":
@@ -310,8 +318,11 @@ class SellerB:
             self._agree(th, deal_id, digest, d.terms, under=deal_id, why={"cites": d.cites, "reason": d.reason,
                                                                           "rows": self.rows_line(th)})
         elif d.action == "ask_owner":
+            # what the buyer asked, from the offer it answered (the owner's dialog shows each change; Sherlock2 on
+            # #1920, Buzz 45cda9fa), and the card rows the shop relies on, or none when it has no checked card
             q = {"thread": th.thread, "buyer": th.buyer, "counter": deal_id, "digest": digest, "answered": answered, "terms": d.terms,
-                 "counter_terms": d.counter, "rows": self.rows_line(th), "reason": d.reason}
+                 "counter_terms": d.counter, "rows": self.rows_line(th), "reason": d.reason,
+                 "asked": {k: [standing.get(k), v] for k, v in asked.items()}, "card": self.card_rows(th)}
             wire.write_atomic(self.dir / "owner" / f"{deal_id}.json", json.dumps(q).encode())
             self._answer(th, deal_id, {"kind": "held", "deal_id": deal_id, "terms": d.terms,
                                        "why": {"reason": "the seller is asking its owner"}})

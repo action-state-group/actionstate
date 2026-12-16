@@ -62,8 +62,8 @@ requests from their own records, and record each sale in those records.
      the counter or the agreement.
    Otherwise decline the buyer's counter: a no from your owner, a closed dialog or no answer, a
    counter outside both, or rounds used up. The decline is signed and cites the buyer's counter
-   only; your answer says which of your offers still stands (the one the counter answered), so
-   the buyer knows where the deal is. Your owner's yes never passes a hard bound.
+   only; your answer says which of your offers still stands (the one the counter answered), or
+   that none does, so the buyer knows where the deal is. Your owner's yes never passes a hard bound.
 4. **On the receipt, say what the records hold and do not hold.** On a real payment rail, what your
    owner's wallet was credited is not in these records: their wallet provider may deduct a
    receiving fee.

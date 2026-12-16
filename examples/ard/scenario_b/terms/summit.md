@@ -13,7 +13,7 @@ reads_from_buyer_card: [deals, bought, disputes_lost]
 per_buyer:
   no_record: {return_days: 14}
   clean_record: {return_days: 30}
-  any_dispute_lost: {return_days: 14, restocking_fee_pct: 15}
+  any_dispute_lost: {return_days: 14}
 bounds:
   dock-usb4: {delivery_days: 2, price_msat: 1500}
 max_rounds: 2

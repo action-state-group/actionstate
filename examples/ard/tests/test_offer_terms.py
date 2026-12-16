@@ -90,7 +90,8 @@ def test_disputes_lost_count_both_sides_of_the_card(summit):
     received = ot.record_of(_card(6, 6, received_against=1), "verified")
     assert raised.disputes_lost == received.disputes_lost == 1
     assert raised.kind == received.kind == "any_dispute_lost"
-    assert ot.per_buyer_terms(summit, raised, summit.digest, True) == {"return_days": 14, "restocking_fee_pct": 15}
+    # Summit's returns stay free (Steven, via Sherlock2 Buzz d567ea70): a shorter window, no restocking fee
+    assert ot.per_buyer_terms(summit, raised, summit.digest, True) == {"return_days": 14}
 
 
 @pytest.mark.parametrize("state", ["unavailable", "invalid"])
