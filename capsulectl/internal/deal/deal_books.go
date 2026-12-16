@@ -940,7 +940,7 @@ func (s *dealSession) cutMilestone(ctx context.Context) (uint64, error) {
 		cp, err := s.book.Checkpoint(ctx)
 		return cp.TreeSize, err
 	}
-	cp, err := cli.CutCheckpoint(ctx, localOnly(s.dp), s.t.Log)
+	cp, err := cutCheckpoint(ctx, localOnly(s.dp), s.t.Log)
 	if err != nil {
 		return 0, err
 	}

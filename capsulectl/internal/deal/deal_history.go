@@ -237,7 +237,7 @@ func (s *dealSession) historyBundle(ctx context.Context, audience, recipient str
 	if err != nil {
 		return nil, "", err
 	}
-	if _, err = cli.CutCheckpoint(ctx, localOnly(s.dp), s.t.Log); err != nil {
+	if _, err = cutCheckpoint(ctx, localOnly(s.dp), s.t.Log); err != nil {
 		return nil, "", err
 	}
 	b, err := cli.AssembleBundle(ctx, s.t.Artifacts, s.t.Log, s.dp.LogID, cli.BundleOptions{CandidateKeys: s.coseKeys,
