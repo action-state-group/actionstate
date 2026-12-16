@@ -235,14 +235,19 @@ other asks per week (`packs/ard-demo-disclosure/pack-source.yaml`, tier `strange
 declare `subjects: [checkpoints]`, `derivations: [history_card/2]`), so no disclosure-pack change is
 needed and the deal-half stays for counterparties. In the normal run the card in the seller's
 published bundle (`flow.py:117-143`) satisfies her rules and no request is sent. In the strict run her
-limits require a card no older than a stated age (the assessment input already carries the card's
-`latest_checkpoint_at`, `buyer.py:265`); the bundle card is older, so her agent sends the seller an
-evidence request for `history_card/2` with `coverage.min_freshness` set to that age (the request
-wire form of `adjudicator.py:99-103`, with a card subject in place of a deal correlation); the
+limits add a checkpoint-recency rule: the card's newest checkpoint must be no older than a stated age
+(the assessment input carries it as `latest_checkpoint_at`, `buyer.py:265`). It says nothing about
+the card's deal statistics, which `history_card/2` does not carry (it is a sampled checkpoint chain
+with no deal counts, `capsulectl/internal/deal/deal_standard_history_staple.go:35-42`); those stay
+what the buyer's `standard_history/5` check already reads. The bundle card is older than the cutoff,
+so her agent sends the seller an evidence request for `history_card/2` whose
+`coverage.min_freshness` is the absolute cutoff time `now - age` (the field takes a time or a
+checkpoint size, not an age; wire form of `adjudicator.py:99-103` with a card subject in place of a
+deal correlation) and checks the returned card's newest checkpoint against that cutoff itself. The
 seller answers a fresh card or refuses; her rules run again on the answer (`refs.answers`,
 `buyer.py:280`), which today is empty. Silence or refusal stops the purchase with a reason. PR 8's
-first step checks that the Everyday Rules pack has a card-age finding and, if not, adds the limit
-as a demo limit in `limits.py`.
+first step checks that the Everyday Rules pack has a checkpoint-recency finding and, if not, adds
+the limit as a demo limit in `limits.py`.
 
 Files outside `examples/ard/`: PR 0 (pins), PR 6, PR 7b and the upstream issues. The demo PRs 1 to 5, 8
 and 9 stay inside `examples/ard/`.
