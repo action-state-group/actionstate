@@ -191,7 +191,10 @@ How each point lands:
   from the operator's config and the person's own history (profile §1, "What the lint refuses",
   Steven's u126 and u137). The deny list and the person's own book must be read: one that was not
   read is a missing input, and the `missing` default, LIMIT, lands at T0 (evaluate.go:507-512),
-  which admits no priced order. Both are read by the plugin, never taken from the agent (section 5).
+  which admits no priced order. Both are read by the plugin, never taken from the agent, and the
+  plugin refuses to evaluate when either cannot be read (section 5). The evaluator's own operator
+  input is unchanged: a missing list cannot reach it as "not denied" because the plugin never
+  evaluates without one.
 - **No conflicting deal.** Kept from Steven's 11-17 ruling, which this ruling narrows only by
   dropping the 3-settled-deals condition (Sherlock2, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=96df3743aa41778ab9e1972012cc12be115d2a2b421c2ad51ae5d8f16ff2fe50&thread=ac79114a082d59be9f6dc11747ae9d95cf67be3764c63ac6df1751ad3c20accf).
   A first order has no deal with the shop, so it never fails this row.
@@ -278,10 +281,6 @@ closed (profile §6).
   (`Card.Received` false), the row is recorded, lowers no tier and does not pass. A received card
   whose row reads `not_read` for any other reason still acts. The existing `on_unread: "record"`
   (`card.disputes_against`, reason `no_dispute_tally`, evaluate.go:467-470) keeps its meaning.
-- **The operator's lists may be unread.** `Inputs.Operator` becomes optional: absent means the
-  lists were not read, and `operator.not_deny_listed` then reads `not_read`, a missing input (§4
-  step 3). Today it can never be `not_read` (profile §2), so a missing list reads as "not denied";
-  callers that send the lists see no change.
 - **A tier with an empty `max_decade`** (T0 above). Neither the Go loader nor the compiler refuses
   one today (engine/go/admission/pack.go:300-323; compiler/admission_pack.py:226-254), but no pack
   has one yet, so the build adds it to both lints' tests and to the vectors.
@@ -309,20 +308,34 @@ lives in the plugin.
 - **`deal admit --deal ID --pack PACK [--card FILE]`** builds `Inputs` itself, taking no verdict
   from the agent:
   - the amount from `price_minor` at `dealprofile.AssetScale(currency)` (a currency with no scale
-    is a missing input), `Payment` from the opening's `recourse`, `BuyerLimit` from the opening
-    intent's `max_total_minor` at the same scale;
+    is a missing input), `Payment` from the opening's `recourse`, `BuyerLimit` from the intent's
+    `max_total_minor` in the currency the existing resolver gives the person's bounds (the asked
+    currency, else the opening's, `boundCurrency`, capsulectl/internal/deal/deal_rules.go:593-599)
+    at that currency's own scale, so a EUR limit is never read as dollars and a JPY limit is never
+    read at two decimals;
   - the person's own book with the shop from the plugin's own deals with the same party (the
     identity the final review already matches by: the opening's `who`, with `profile_id` when
     known);
-  - the deny list from the person's journal (section 6): `deal pack deny --shop WHO` adds a shop,
-    which anyone may do since it only refuses; removing one takes the person's approver answer, as
-    the approval does. Approving the pack starts the list, empty, so a person with an approval
-    always has one, and the plugin always passes it as read;
-  - the card from the card document itself, never a result: `--card FILE` is the card as the shop
-    served it, and the plugin checks it with the History card checks this repository already has
-    (`standardhistory.CheckAs`, standardhistory/standardhistory.go:1532), deriving `card.verified`,
-    the checkpoint time and the dispute tally. A card that does not check fails `card-verified`;
-    there is no way to pass "failed" as "not shown". With no `--card`, `Card.Received` is false.
+  - the deny list from the person's journal: one list per person, not per pack. `deal pack deny
+    --shop WHO` adds a shop, which anyone may do since it only refuses; removing one takes the
+    person's approver answer, as the approval does. The first approval of any retail pack creates
+    the list, empty, if none exists; nothing resets it afterwards (a withdrawal, a re-approval or a
+    new pack version keeps every entry). When the journal holds no list, or cannot be read, `deal
+    admit --pack` refuses;
+  - the card from what the shop served, never a result: `--card FILE` is the History answer as
+    served, the card with the evidence that authenticates it (its checkpoint and witness receipt,
+    as `capsulectl book`'s History check reads them). The plugin verifies it as that check does,
+    requires every card property `standardhistory.CheckAs` reports to pass (a `NOT_CHECKED` or a
+    fail is a failed card, and a malformed card is a failed card even when `CheckAs` returns no
+    error, standardhistory/standardhistory.go:1532), requires the card's subject to be the shop the
+    opening names, and takes the latest checkpoint's time from the verified checkpoint, not from the
+    card body. The bands and dispute tally come from the engine's existing reader
+    (`StandardHistoryCounts`, engine/go/admission/standard_history.go:12-21). There is no way to
+    pass "failed" as "not shown". With no `--card`, `Card.Received` is false;
+  - **a card once received stays received.** The `admission` event of every evaluation on the deal
+    keeps whether a card was received and its result. A later `deal admit --pack` on the same deal
+    without `--card`, after one that received a card, refuses; only a card that now passes every
+    check replaces a failed one.
   It runs `admission.Evaluate` in process (capsulectl/go.mod:8 already requires `capsule-engine/go`).
   It refuses an offer whose `price_minor` is absent or 0 first.
 - **What it cannot see.** The plugin cannot tell that the shop showed a card the agent did not
@@ -420,8 +433,14 @@ approval.
 
 **What the final review shows.** The final review's flow is unchanged (point 5): `deal check`
 still reads the exact total, payee and rail and shows every difference from the agreement. Under
-the retail pack its card also shows the person the payment type, whether it is refundable and the
-limit the admission used (Sherlock2, same message), since the agent wrote those (section 5).
+the retail pack the pay check also tells the person the payment type, whether it is refundable,
+the limit the admission used and, when no card was received, the point 6 sentence (Sherlock2, same
+message), since the agent wrote those (section 5). A check that passes today has an empty card and
+silent narration, and its `approval_text` reaches the person only when the button is theirs to
+press (capsulectl/internal/deal/deal.go:2575-2588; purchase.md:145-151). Under the retail pack a
+passing check's `say` carries these lines and is not silent, and the skill has the agent show
+them before it presses the button, whoever presses it. This adds no approval: the check still
+passes without one.
 
 **A checkout that changes.** Before the pay check's
 verdict is sealed (the plugin computes it before `SealJournal`, capsulectl/internal/deal/deal.go:
@@ -429,9 +448,11 @@ verdict is sealed (the plugin computes it before `SealJournal`, capsulectl/inter
 offer's and the opening's: the total with tax and shipping, its currency and the rail and
 refundability the checkout shows, with the `admission` event's counterparty inputs. When the payee
 is not the shop the admission read, or that evaluation does not admit the deal, the check holds
-the payment with the reason `admission_not_covering`. The payee is compared as the shop's identity
-(the opening's `who`: domain, and `profile_id` when known), not the name of a payment processor
-the checkout shows. So a $40 card order that becomes $41 with shipping, within a $50 limit, stays
+the payment with the reason `admission_not_covering`. The payee is compared as the shop's identity,
+not the name of a payment processor the checkout shows: it is the same shop only when the domain
+or `profile_id` the opening names matches the checkout's. Both are optional
+(capsulectl/internal/deal/deal_rules.go:53-61), so when the opening names neither, or the checkout
+shows neither, the shop cannot be shown to be the same and the check holds. So a $40 card order that becomes $41 with shipping, within a $50 limit, stays
 covered; the same order switched to Lightning, or above the buyer's limit, or charged in another
 currency, does not. The person cannot approve past the hold at the final review; the agent starts
 a new offer (Sherlock2, confirmed). The hold tells the person what changed and what they can do,
@@ -451,8 +472,8 @@ Doors:
 - **`card_digest: null`** (section 8): a change to this repository's deal record profile; Steven's
   exact-head approval on the build PR.
 - **New public names** in the admission pack profile: the `deal` source, `deal.within_buyer_limit`,
-  `deal.refundable_card`, `Inputs.Payment`, `Inputs.BuyerLimit`, `Card.Received`, an optional
-  `Inputs.Operator`, `on_unread: "no_card"`. Additive and failing closed; engineering's door,
+  `deal.refundable_card`, `Inputs.Payment`, `Inputs.BuyerLimit`, `Card.Received`,
+  `on_unread: "no_card"`. Additive and failing closed; engineering's door,
   and Sherlock2 confirmed they carry no product meaning beyond the ruling.
 - **The `admission_not_covering` hold** (section 8): what the person sees when a checkout changes;
   Sherlock2 confirmed the what (below).
@@ -509,8 +530,13 @@ real offer, opening and intent records:
 | EUR card, refundable, €40, limit €50 | GO |
 | EUR, Lightning, €5 | not admitted |
 | Limit in EUR, order in USD | not admitted |
-| Operator lists absent from the input (engine vectors) | `deny-list` not read: LIMIT at T0 |
-| `deal admit --pack` with no deny list in the journal | refused |
+| `deal admit --pack` with no deny list in the journal, or an unreadable journal | refused |
+| A denied shop after a withdrawal, a re-approval and a new pack version | still denied (NO) |
+| Limit in EUR on a USD offer; limit in JPY on a USD offer | not admitted; never read as dollars |
+| A card answer with a property `NOT_CHECKED`, a malformed card with no error, a card for another shop | `card-verified` fails |
+| A failed `--card`, then `deal admit --pack` again without `--card` on the same deal | refused |
+| A passing pay check under the retail pack, agent presses the button | `say` shows payment type, refundable, limit and the sentence |
+| Opening and checkout with no domain and no `profile_id` | held |
 | A card document that fails the checks, passed with `--card` | `card-verified` fails, not admitted; no flag passes it as not shown |
 | Removing a shop from the deny list without the person's answer | refused |
 | Checkout payee shown as a payment processor for the same shop | covered |
