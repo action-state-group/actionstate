@@ -1,1 +1,2 @@
 - The deal skill's purchase procedure now says what a buyer with no admission rules pack does, known shop or not: it stops before the offer, tells the person nothing was ordered or paid, and never writes or picks a pack, instead of dead-ending at a refused offer (evidencebook#1715).
+  A hand-run guide for it, `capsulectl/skills/deal/RUNBOOK.md`, and a script that prints the Goose Desktop recipe link, `capsulectl/skills/deal/goose/recipe.py`, ship with the skill.
