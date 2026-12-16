@@ -89,7 +89,7 @@ install_set() {
     && book_ok
 }
 install_main() {
-  local dir=$1 eb viewer ctl assets f files info pkg=github.com/action-state-group/capsule-cli/cli org=github.com/action-state-group
+  local dir=$1 eb viewer ctl assets f files info pkg=github.com/action-state-group/capsule-evidence/capsulectl/cli org=github.com/action-state-group
   # the builds need no GitHub sign-in, and the viewer's npm scripts must not see one
   unset GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN
   export GOTOOLCHAIN=auto

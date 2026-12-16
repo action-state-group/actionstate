@@ -1,0 +1,1 @@
+`examples/quickstart/install_capsulectl.sh --main` and `examples/ard/setup.sh --main` stamp the main build into capsule-cli's moved core, `capsule-evidence/capsulectl/cli`, so the host and the book plugin report `main-<commit>` and the plugin loads (evidencebook#1966).
