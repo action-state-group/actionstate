@@ -37,6 +37,8 @@ SELLER_PACK = pt._paths.ROOT / "packs" / "ard-demo-seller" / "compiled" / "pack-
 JOINED = gn.JOINED
 CASE = "ard_case"            # a party's dispute went to the adjudicator
 RULING_ENTERED = "ard_ruling_entered"
+#: How a seller's log says a ruling was entered, followed by the deal's first 8 characters.
+RULING_ENTERED_LINE = "the adjudicator's ruling on deal"
 RULING_STAMPED = "ard_ruling_stamped"  # the ruling's witnessed time, once a later file carried its receipt
 BOOK_SENT = "ard_book_sent"
 PROOF_SENT = "ard_proof_witnessed"  # the stamp proof of the book sent, with the witness's receipt, went to the adjudicator
@@ -597,7 +599,7 @@ class SellerAgent:
 
     def _rulings(self) -> None:
         def say(line: str) -> None:  # the ruling entered is the event; its book and stamp lines are activity only
-            if line.startswith("the adjudicator's ruling on deal"):  # one entry per deal, whatever its stamp says then
+            if line.startswith(RULING_ENTERED_LINE):  # one entry per deal, whatever its stamp says then
                 once = line.split(" entered", 1)[0]
                 self.event(self._ruling_narrated(once.rsplit(" ", 1)[-1]) or line, once=once)
             else:
@@ -747,7 +749,7 @@ def enter_rulings(home: Path, p: pt.Party, side: str, other: str | Callable[[str
                 wire.hand_to_buyer(home, p.name, other(deal_id) if callable(other) else other, deal_id, "named", named)
             else:  # to the seller: through its endpoint
                 link.send(home, p.name, other(deal_id) if callable(other) else other, deal_id, "named", named)
-            say(f"the adjudicator's ruling on deal {deal_id[5:13]} entered in your records"
+            say(f"{RULING_ENTERED_LINE} {deal_id[5:13]} entered in your records"
                 + (f" (time-stamped by {pt.WITNESS_NAME} at {screens.local_time(when, date=True)})" if when else ""))
             p.note(RULING_ENTERED, {"deal_id": deal_id, "stamped_at": when})
             entered[deal_id] = when

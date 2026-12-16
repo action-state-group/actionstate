@@ -239,7 +239,7 @@ Show me the case.
 - "Sparrow Refurb's own signed delivery record: 1 used laptop, battery at 91%"
 - "Sent to both parties; each enters it in its own records."
 
-**In Sparrow's window:** "the adjudicator's ruling on deal <8 characters> entered in your records". Ask Sparrow's window "What's new?": its activity says "The adjudicator ruled against you: battery warranty not met. … It orders you to make a repair by <date and time>."
+**In Sparrow's window**, on its own, as it keeps watching: "the adjudicator's ruling on deal <8 characters> entered in your records", then "The adjudicator ruled against you: battery warranty not met. … It orders you to make a repair by <date and time>."
 
 ### Shut down and reset
 

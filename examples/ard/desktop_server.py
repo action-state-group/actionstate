@@ -2081,6 +2081,12 @@ def ard_seller_watch() -> None:
     lines = list(agent.log)
     for line in lines[_watched:]:
         print(line)
+    if agent.b is not None:  # scenario B: this window watches until the person types, so a ruling entered is said in
+        # full here, as the activity says it; the person never has to stop the watch to read it (hand run of #1920)
+        new = {l.split(flow.RULING_ENTERED_LINE + " ", 1)[1][:8] for l in lines[_watched:] if flow.RULING_ENTERED_LINE in l}
+        for n in (agent.party.notes(flow.RULING_ENTERED) if new else []):
+            if n["statement"]["deal_id"][5:13] in new:
+                _ruling_lines(agent, n["statement"]["deal_id"], n["statement"].get("stamped_at", ""))
     _watched = len(lines)
     for c in (agent.b.claims() if agent.b is not None else []):
         how = dialog_answer(*_claim_dialog(c), "Accept", "Don't accept")
@@ -2137,6 +2143,24 @@ def ard_help() -> None:
 
 
 _later, _card_lags = flow.later, flow.card_lags
+
+
+def _ruling_lines(sel, deal_id: str, stamped_at: str, indent: str = "") -> bool:
+    """Print what the ruling on ``deal_id`` this seller entered says, from its own records (screens.ruled_for_seller);
+    False when its report could not be read, which is said instead."""
+    import receipt
+
+    try:
+        rep = receipt.read_report(sel.party, deal_id)  # takes the checkpoint a report needs (#565)
+    except pt.Refused as exc:  # one deal's report never hides the others or the card
+        sel.party.log(f"report of {deal_id} for the ruling line: {exc!r}")
+        print(f"{indent}ruling on deal {deal_id[5:13]}: its report could not be read: "
+              f"{receipt.unreadable(exc, receipt.whose(receipt.YOU))}.")
+        return False
+    lines = screens.ruled_for_seller(rep.get("report", rep), stamped_at, flow.delivery_record(sel.party, deal_id))
+    for line in lines:
+        print(f"{indent}ruling on deal {deal_id[5:13]}: {line}")
+    return bool(lines)
 
 
 def _await_ruling_stamps(p: pt.Party, stop: float) -> dict:
@@ -2200,15 +2224,7 @@ def ard_seller_activity() -> None:
     if entered:  # read from her records now, so said apart from the lines above: an old ruling is not a new one (#1194)
         print(f"  {RULINGS_NOW}")
     for deal_id, stamped_at in entered.items():
-        try:
-            rep = receipt.read_report(sel.party, deal_id)  # takes the checkpoint a report needs (#565)
-        except pt.Refused as exc:  # one deal's report never hides the others or the card
-            sel.party.log(f"report of {deal_id} for the ruling line: {exc!r}")
-            print(f"  ruling on deal {deal_id[5:13]}: its report could not be read: {receipt.unreadable(exc, receipt.whose(receipt.YOU))}.")
-            continue
-        for line in screens.ruled_for_seller(rep.get("report", rep), stamped_at,
-                                             flow.delivery_record(sel.party, deal_id)):
-            print(f"  ruling on deal {deal_id[5:13]}: {line}")
+        if _ruling_lines(sel, deal_id, stamped_at, "  "):
             shown.append(entered_at.get(deal_id, ""))
             ruled.add(deal_id)
     # the card as of its last checkpoint, said with that time: it can lag the lines above by one stamp, and a line

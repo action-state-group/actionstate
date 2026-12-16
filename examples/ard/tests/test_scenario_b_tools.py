@@ -331,3 +331,26 @@ def test_a_payment_naming_no_seller_names_scenario_bs_sellers(monkeypatch):
     monkeypatch.setattr(ds, "SCENARIO", "b")
     monkeypatch.setattr(ds, "SELLERS", {"tallbrook": {"label": "Tallbrook"}, "sparrow": {"label": "Sparrow Refurb"}})
     assert "Say which seller to pay, Tallbrook or Sparrow Refurb. Nothing was paid." in ds.ard_pay("")
+
+
+def test_the_watch_says_a_ruling_entered_in_full_once(monkeypatch):
+    # the hand run of #1920: a scenario B seller window watches until its owner types, so "What's new?" could not be
+    # asked; the watch says the ruling as the activity does, once, when its line is new
+    old, new = "deal-aaaaaaaa11", "deal-bbbbbbbb22"
+    notes = [{"statement": {"deal_id": old, "stamped_at": ""}}, {"statement": {"deal_id": new, "stamped_at": "t"}}]
+    party = type("P", (), {"notes": lambda self, kind: notes if kind == flow.RULING_ENTERED else []})()
+    b = type("B", (), {"claims": lambda self: [], "owner_questions": lambda self: []})()
+    log = [f"14:00:00 CST  {flow.RULING_ENTERED_LINE} aaaaaaaa entered in your records"]
+    monkeypatch.setattr(ds, "seller", lambda: type("Agent", (), {"b": b, "log": log, "party": party})())
+    monkeypatch.setattr(ds, "_watched", 1)  # the old ruling was shown before
+    monkeypatch.setattr(ds, "_standing_approval", lambda agent: None)
+    said = []
+    monkeypatch.setattr(ds, "_ruling_lines", lambda agent, deal_id, stamped_at, indent="": said.append((deal_id, stamped_at))
+                        or print(f"ruling on deal {deal_id[5:13]}: The adjudicator ruled against you"))
+    log.append(f"14:01:00 CST  {flow.RULING_ENTERED_LINE} bbbbbbbb entered in your records")
+    out = ds.ard_seller_watch()
+    assert said == [(new, "t")], said
+    assert out.index("bbbbbbbb entered") < out.index("ruling on deal bbbbbbbb: The adjudicator ruled against you"), out
+    monkeypatch.setattr(ds, "WATCH_S", 0.1)
+    ds.ard_seller_watch()
+    assert said == [(new, "t")]  # said once

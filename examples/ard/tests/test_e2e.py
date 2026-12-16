@@ -1197,10 +1197,12 @@ def test_scenario_b_story(tmp_path_factory):
             decided = adj.decision(home, ruled_deal)["decided_at"]  # the decision the due time counts from
             assert adj.epoch(sealed["due"]) - adj.epoch(decided) == adj.REMEDY_DAYS * 86400, (sealed, decided)
             mp.setattr(ds, "ROLE", "sparrow")
-            for _ in range(30):  # the ruling reaches Sparrow's records on its loop's next round
-                out = window("sparrow", ds.ard_seller_activity)
-                if "It orders you to make a repair by " in out:
-                    break
+            # Sparrow's window watches until its owner types, so its watch says the ruling in full once it is entered
+            # (the hand run of #1920 could not stop the watch to ask "What's new?"); its activity says the same
+            out = watch("sparrow", lambda got: "It orders you to make a repair by " in got)
+            assert "the adjudicator's ruling on deal " in out and "The adjudicator ruled against you" in out, out
+            assert f"It orders you to make a repair by {shown_due}." in out, out
+            out = window("sparrow", ds.ard_seller_activity)
             assert "The adjudicator ruled against you" in out and f"It orders you to make a repair by {shown_due}." in out, out
             assert screens_no_refund() not in out
             # two deals with distinct ids, and nothing a person saw scores anyone
