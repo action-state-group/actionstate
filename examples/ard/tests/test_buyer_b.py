@@ -169,3 +169,33 @@ def test_a_warranty_claim_waits_for_the_owner_who_signs_only_on_yes(world, yes):
     assert sellers["sparrow"].claims() == []
     with pytest.raises(pt.Refused):  # one claim per deal
         bb.claim_warranty(home, becket, deal, 70, said.append)
+
+
+@pytest.mark.parametrize("yes", [True, False])
+def test_the_adjudicator_decides_the_claim_only_on_sparrows_own_signed_statement(world, yes):
+    # Sherlock2's three conditions (Buzz 7830dfab): the owner's yes signs "warranty not met" and the check decides
+    # against Sparrow on that record; on a no nothing decides the case automatically
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    deal, _ = _paid_laptop(home, becket, sellers)
+    bb.claim_warranty(home, becket, deal, 70, lambda line: None)
+    _claim_seen(sellers["sparrow"])
+    sellers["sparrow"].claim_answer(deal.deal_id, yes)
+    judge = pt.Party(home, "adjudicator")
+    wire.write_atomic(adj._named_file(home), json.dumps({"key_id": judge.key_id}).encode())
+    a = adj.Adjudicator(home)
+    assert a.ask() == [deal.deal_id]
+    for q in (sellers["sparrow"].p, becket):  # a copy rests on a checkpoint (no witness here)
+        q.stamp()
+    adj.answer_requests(home, sellers["sparrow"].p, "sparrow", "seller", lambda line: None)
+    adj.answer_requests(home, becket, "becket", "buyer", lambda line: None)
+    # the agreed offer is Becket's counter, as he sent it; the parties' own copies do not export it here yet (open)
+    [(_, f)] = wire.pending(home, "sparrow", sb.COUNTER)  # filed under the offer it counters
+    counter = json.loads(f.read_text())
+    wire.send_json(home, adj.ADJUDICATOR, deal.deal_id, "offer-buyer", counter["file"])
+    [case] = a.cases()
+    d = a.check(case, {side: str(x["file"]) for side, x in case["answers"].items()})
+    if yes:
+        assert d["decisive"]["against"] == "seller" and d["decisive"]["value"] == "not_met", d
+    else:
+        assert "decisive" not in d and d.get("needs_person"), d
