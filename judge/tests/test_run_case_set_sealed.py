@@ -466,8 +466,9 @@ class InformationalPageStepB(_InformationalPack):
         self.assertIn('data-status="none-counted"', card)
         self.assertEqual(self.line(card, 'data-pill="none-counted"'), "only informational rules applied")
         self.assertEqual(self.line(card, 'class="cwhy"'), "only informational rules applied; they never decide the result")
-        self.assertEqual(self.line(card, 'data-why="none-counted"'),
-                         "Only informational rules applied to this conversation, so it counts as neither resolved nor missed.")
+        # capsule-viewer#1568 renames "resolved" to "met"; the pinned viewer may be on either side
+        self.assertRegex(self.line(card, 'data-why="none-counted"'),
+                         r"^Only informational rules applied to this conversation, so it counts as neither (resolved|met) nor missed\.$")
         for words in ("1 Informational only · Mock judge · of 3 conversations", "1 had only informational rules that applied."):
             self.assertIn(words, text)
         # capsule-viewer#1365 renames the legend's "case" to "conversation"; the pinned viewer may be on either side
@@ -476,8 +477,8 @@ class InformationalPageStepB(_InformationalPack):
         card, text = self.case_card(doms["0.2.0"], CASE_C), _text(doms["0.2.0"])
         self.assertIn('data-status="nothing-applied"', card)
         self.assertEqual(self.line(card, 'data-pill="nothing-applied"'), "no rule applied")
-        self.assertEqual(self.line(card, 'data-why="nothing-applied"'),
-                         "No rule applied to this conversation, so nothing was checked. It is neither resolved nor missed.")
+        self.assertRegex(self.line(card, 'data-why="nothing-applied"'),
+                         r"^No rule applied to this conversation, so nothing was checked\. It is neither (resolved|met) nor missed\.$")
         self.assertIn("1 Nothing applied · Mock judge · of 3 conversations", text)
         self.assertNotIn("nly informational rules", text)
         self.assertNotIn("Informational only", text)
