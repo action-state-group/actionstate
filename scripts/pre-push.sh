@@ -43,7 +43,7 @@
 #   - the skills neutrality scanner's tests, when the scanner or its tests change;
 #   - test/interop's parallel runner, on macOS: its pipe memory pressure test;
 #   - the fast checks of ci.yml's company-specs job (evidencebook#1988), each in
-#     under a second: the vector sets' checksums, case counts and VECTORS.md rows
+#     seconds: the vector sets' checksums, case counts and VECTORS.md rows
 #     (scripts/check_vector_index.py and its tests) when testdata/, VECTORS.md or
 #     those scripts change; the verification display spec's terms when that spec
 #     or its checker changes; the judge record schemas' examples when their inputs change; the TS tests of the
@@ -292,7 +292,7 @@ fi
 # agent-action-capsule clone (AAC's default branch head, printed), as ci.yml does;
 # about 3 s with npm's cache warm.
 if touches '^(testdata/(standard-history-v0|standard-history-reader|card-registration-v0|viewer-core-text)/|ts/)'; then
-  step "TS tests" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && for s in standard-history-v0 standard-history-reader card-registration-v0 viewer-core-text; do rm -rf \"\$d/aac/vectors/\$s\" && cp -R \"testdata/\$s\" \"\$d/aac/vectors/\$s\"; done && mkdir -p \"\$d/aac/ts/test/helpers\" && cp ts/test/*.test.ts \"\$d/aac/ts/test/\" && cp ts/test/helpers/viewer-core-text-vectors.ts \"\$d/aac/ts/test/helpers/\" && cd \"\$d/aac/ts\" && npm ci --silent && npx vitest run test/standard-history-reader.test.ts test/card-registration-vectors.test.ts test/verification-states.test.ts"
+  step "TS tests" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && for s in standard-history-v0 standard-history-reader card-registration-v0 viewer-core-text; do rm -rf \"\$d/aac/vectors/\$s\" && cp -R \"testdata/\$s\" \"\$d/aac/vectors/\$s\" || exit 1; done && mkdir -p \"\$d/aac/ts/test/helpers\" && cp ts/test/*.test.ts \"\$d/aac/ts/test/\" && cp ts/test/helpers/viewer-core-text-vectors.ts \"\$d/aac/ts/test/helpers/\" && cd \"\$d/aac/ts\" && npm ci --silent && npx vitest run test/standard-history-reader.test.ts test/card-registration-vectors.test.ts test/verification-states.test.ts"
 fi
 if touches '^spec/(verification-display-v0\.md|check-verification-display-terms\.py)$'; then
   step "spec terms" "python3 spec/check-verification-display-terms.py"
