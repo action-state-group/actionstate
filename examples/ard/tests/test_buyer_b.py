@@ -1,0 +1,128 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Scenario B's buyer against a real seller (evidencebook#1818; design note §3.2 step 5a): Becket asks, counters and
+agrees first over the wire while :mod:`seller_b` answers; then the payment on the agreed offer."""
+from __future__ import annotations
+
+import json
+import os
+import threading
+
+import pytest
+
+import adjudicator as adj
+import authorize as az
+import buyer_b as bb
+import flow
+import limits
+import offer_terms as ot
+import party as pt
+import pay as rails
+import seller_b as sb
+import wire
+
+pytestmark = pytest.mark.skipif(not os.environ.get("CAPSULECTL_DEAL"), reason="CAPSULECTL_DEAL names capsulectl-deal")
+
+
+@pytest.fixture
+def world(tmp_path, monkeypatch):
+    monkeypatch.setenv("ARD_WITNESS", "off")
+    monkeypatch.setenv(wire.TRANSPORT_ENV, "wire")
+    mk = lambda n: pt.Party(tmp_path, n).create("node", neutral=True, witness=False)
+    becket, summit, sparrow, judge = mk("becket"), mk("summit"), mk("sparrow"), mk("adjudicator")
+    ref = {"key_id": judge.key_id, "rules_digest": adj.rules_digest(), "rules_url": adj.rules_url()}
+    pack = flow.SELLERS["alder"]["terms_pack"]
+    sellers = {p.name: sb.SellerB(tmp_path, p, ot.load(sb.TERMS_DIR / f"{p.name}.md"), ref, pack) for p in (summit, sparrow)}
+    az.seal_terms(summit, sellers["summit"].t)
+    stop = threading.Event()
+
+    def loop():
+        while not stop.is_set():
+            for s in sellers.values():
+                s.step()
+            stop.wait(0.2)
+
+    t = threading.Thread(target=loop, daemon=True)
+    t.start()
+    yield tmp_path, becket, sellers
+    stop.set()
+    t.join(5)
+
+
+def _opening(price: int) -> bb.Opening:
+    return bb.Opening(flow.sample_buyer_decision(price), "a USB4 dock by Friday", "the seller", rails.FakeRail.SEALED, {})
+
+
+def _limit(p: pt.Party, msat: int) -> None:
+    limits.seal(p, msat, "Set your spending limit?\nAnswer: Set limit", "per_order")
+
+
+def test_becket_asks_counters_and_hears_the_decline_with_the_offer_that_stands(world):
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    summit = sellers["summit"].p
+    thread, opening = bb.ask_offer(home, becket, "summit", summit.key_id, "dock-usb4", 1500, seconds=30)
+    assert opening.kind == "offer" and opening.why["cites"] == sellers["summit"].t.digest
+    _, a = bb.counter(home, becket, "summit", summit.key_id, thread, opening, {"delivery_days": 2}, "c" * 64, seconds=30)
+    assert a.kind == "decline" and a.stands["deal_id"] == opening.deal_id
+    # only the terms asked for went to the seller: no limit, no words of the person's
+    sent = json.loads(wire.path(home, "summit", opening.deal_id, sb.COUNTER).read_text())
+    assert set(sent) == {"file", "mandate"} and "10000" not in json.dumps(sent["file"]["agent_input"]["body"])
+
+
+def test_no_limit_set_sends_no_yes_and_the_seller_offers_its_listing(world):
+    home, becket, sellers = world
+    summit = sellers["summit"].p
+    thread, opening = bb.ask_offer(home, becket, "summit", summit.key_id, "dock-usb4", 1500, seconds=30)
+    assert "cites" not in opening.why and becket.notes(az.MANDATE_YES) == []
+    with pytest.raises(bb.NotCovered):
+        bb.counter(home, becket, "summit", summit.key_id, thread, opening, {"delivery_days": 2}, "c" * 64, seconds=1)
+
+
+def test_a_counter_over_the_limit_sends_nothing(world):
+    home, becket, sellers = world
+    _limit(becket, 1500)
+    summit = sellers["summit"].p
+    thread, opening = bb.ask_offer(home, becket, "summit", summit.key_id, "dock-usb4", 1500, seconds=30)
+    with pytest.raises(bb.NotCovered):
+        bb.counter(home, becket, "summit", summit.key_id, thread, opening, {"price_msat": 1600}, "c" * 64, seconds=1)
+    assert not wire.path(home, "summit", opening.deal_id, sb.COUNTER).exists()
+
+
+def test_becket_agrees_first_then_pays_the_agreed_offer_on_the_persons_yes(world):
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    sparrow = sellers["sparrow"].p
+    thread, opening = bb.ask_offer(home, becket, "sparrow", sparrow.key_id, "laptop-x1-used", 8490, seconds=30)
+    counter_id, held = bb.counter(home, becket, "sparrow", sparrow.key_id, thread, opening, {"warranty_days": 60},
+                                  "c" * 64, seconds=30)
+    assert held.kind == "held"
+    sellers["sparrow"].owner_answer(counter_id, True)
+    agreed = bb.answer_to(home, becket, "sparrow", counter_id, held.mine, seconds=30)
+    assert agreed.kind == "agree" and agreed.terms["warranty_days"] == 60
+    bb.confirm(home, becket, "sparrow", agreed, _opening(8490))
+    for _ in range(50):  # the seller keeps the buyer's agreement: both hold it
+        if any("agreed too" in line for line in sellers["sparrow"].lines):
+            break
+        threading.Event().wait(0.2)
+    assert any("agreed too" in line for line in sellers["sparrow"].lines)
+    deal = bb.agreed_deal("sparrow", sparrow.key_id, agreed, rails.FakeRail.SEALED, becket.name)
+    asked = []
+    payment = bb.pay_agreed(home, becket, deal, "Used business laptop", "Sparrow Refurb", rails.FakeRail(),
+                            "Pay 8,490 msat?", lambda q: asked.append(q) or "yes", simulated=True, payee={})
+    assert payment is not None and asked
+    assert json.loads(wire.path(home, "sparrow", deal.deal_id, "ref").read_text())["amount_msat"] == 8490
+    assert wire.path(home, "sparrow", deal.deal_id, "paid").is_file()
+
+
+def test_no_yes_to_the_payment_pays_nothing(world):
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    summit = sellers["summit"].p
+    thread, opening = bb.ask_offer(home, becket, "summit", summit.key_id, "dock-usb4", 1500, seconds=30)
+    agreed = bb.accept(home, becket, "summit", summit.key_id, thread, opening, _opening(1500), seconds=30)
+    assert agreed.kind == "agree"
+    deal = bb.agreed_deal("summit", summit.key_id, agreed, rails.FakeRail.SEALED, becket.name)
+    rail = rails.FakeRail()
+    assert bb.pay_agreed(home, becket, deal, "USB4 laptop dock", "Summit", rail, "Pay?", lambda q: "no",
+                         simulated=True, payee={}) is None
+    assert rail.paid == [] and not wire.path(home, "summit", deal.deal_id, "paid").exists()

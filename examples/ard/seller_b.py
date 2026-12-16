@@ -18,6 +18,8 @@ no name is used twice:
   counter (a ``deal offer --counter-to`` file) and its yes for the counter's price, or null.
 - ``accept`` (buyer to seller, under the deal id of the seller offer it accepts): ``{"file", "mandate"}``: the buyer's
   agreement (whoever received the last offer agrees first) and its yes for that offer's price.
+- ``agree`` (buyer to seller, under the deal id of its own counter the seller agreed): the buyer's agreement, whole,
+  so both hold the agreement.
 
 Every off-listing term follows step 3a: never past the file's hard bounds or rounds, only with the buyer's mandate yes
 for the amount, and either under the file's standing approval (sealed digest, cited) or with the owner's yes
@@ -42,7 +44,7 @@ HERE = Path(__file__).resolve().parent
 CATALOG = HERE / "scenario_b" / "catalog.yaml"
 TERMS_DIR = HERE / "scenario_b" / "terms"
 
-ASK, ANSWER, COUNTER, ACCEPT = "ask", "answer", "counter", "accept"
+ASK, ANSWER, COUNTER, ACCEPT, AGREE = "ask", "answer", "counter", "accept", "agree"
 #: The terms an offer carries as numbers: the listing's, which a counter may move inside the file's bounds.
 NUMERIC = ("price_msat", *[k for k in ot.TERMS if k != "price_msat"], "restocking_fee_pct")
 #: The battery-floor warranty row (Sherlock2, 2026-12-15, evidencebook#1818 issuecomment-7742495225): the floor holds for
@@ -174,7 +176,7 @@ class SellerB:
 
     def step(self) -> None:
         """Take every ask, counter and acceptance waiting, each once."""
-        for kind, take in ((ASK, self._ask), (COUNTER, self._counter), (ACCEPT, self._accept)):
+        for kind, take in ((ASK, self._ask), (COUNTER, self._counter), (ACCEPT, self._accept), (AGREE, self._confirmed)):
             for deal_id, f in wire.pending(self.home, self.p.name, kind):
                 if not self._done(f"{deal_id}.{kind}"):
                     take(deal_id, json.loads(f.read_text()))
@@ -312,6 +314,14 @@ class SellerB:
                                  "terms": terms, "why": why})
         self.say(f"agreed with {th.buyer}: {terms}" + (f", citing the sealed terms file {why['cites'][:12]}"
                                                         if why.get("cites") else ""))
+
+    def _confirmed(self, deal_id: str, doc: dict) -> None:
+        """The buyer's agreement after the seller agreed to its counter: kept, so both hold the agreement."""
+        th = self.thread_of(deal_id)
+        if th is None or th.agreed != deal_id:
+            raise pt.Refused("an agreement to a deal this seller did not agree")
+        self.p.receive(self._bundle(doc, "buyer-agree.json"))
+        self.say(f"{th.buyer} agreed too: the deal is agreed by both")
 
     # -- the owner -----------------------------------------------------------------------------------------
 
