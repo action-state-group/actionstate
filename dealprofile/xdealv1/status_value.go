@@ -125,6 +125,25 @@ type StatusValue struct {
 	// a dispute whose outcome reads open may have a ruling held unnamed,
 	// so a reader shows it beside the outcome (design §8.1).
 	RulingsUnnamed int `json:"rulings_unnamed,omitempty"`
+	// Returns are the deal's returns (PROFILE "A return"): each buyer's
+	// return and seller's receipt, a return and a receipt paired when one
+	// names the other in answers. Absent when the deal has none.
+	Returns []StatusReturn `json:"returns,omitempty"`
+}
+
+// StatusReturn is one return of a deal: the buyer's return record, the
+// seller's receipt, or both when they pair. A reader takes, as of its time,
+// the sides whose records exist (AAC standard-history §15.2).
+type StatusReturn struct {
+	Buyer  *StatusReturnSide `json:"buyer,omitempty"`
+	Seller *StatusReturnSide `json:"seller,omitempty"`
+}
+
+// StatusReturnSide is one side's record of a return: the condition it
+// states (used or unused) and the record's time.
+type StatusReturnSide struct {
+	Condition string     `json:"condition"`
+	Time      StatusTime `json:"time"`
 }
 
 // ValueBand is the agreed price's currency and power of ten (AAC
@@ -175,7 +194,9 @@ type StatusFirstAct struct {
 // CheckNotChecked is how many refund or remedy legs it did not check
 // (PaymentResult.NotChecked, evidencebook#722).
 type StatusRow struct {
-	ID                    string         `json:"id"`
+	ID string `json:"id"`
+	// Kind is the agreed row's kind (Row.Kind), empty when it states none.
+	Kind                  string         `json:"kind,omitempty"`
 	Input                 StatusRowInput `json:"input"`
 	StatementNamedByOther []StatusTime   `json:"statement_named_by_other"`
 	RulingAgainst         *string        `json:"ruling_against"`
@@ -327,6 +348,11 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 		otherRole = RoleSeller
 	}
 	bookOfRole := map[string]byte{ownRole: bookOwn, otherRole: bookCounterpart}
+	kinds := map[string]string{}
+	for _, r := range of.TermsRows.Rows {
+		kinds[r.ID] = r.Kind
+	}
+	v.Returns = returnsOf(books[bookOfRole[RoleBuyer]], books[bookOfRole[RoleSeller]])
 
 	for k, in := range ins {
 		src := srcs[k]
@@ -335,7 +361,7 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 			return StatusValue{}, err
 		}
 		kept := carriedStatements(in.Statements, res.WindowEnd)
-		row := StatusRow{ID: in.Row.ID, StatementNamedByOther: []StatusTime{}, RemedyMade: NoTime,
+		row := StatusRow{ID: in.Row.ID, Kind: kinds[in.Row.ID], StatementNamedByOther: []StatusTime{}, RemedyMade: NoTime,
 			Input: StatusRowInput{Parties: in.Parties, Row: in.Row, Check: in.Check, ConflictingFinalRulings: in.ConflictingFinalRulings}}
 		if len(in.Named) > 0 {
 			row.Input.Named = map[string]StatusNamed{}
@@ -378,6 +404,74 @@ func BuildStatus(b StatusBooks) (StatusValue, error) {
 		v.Disputes = append(v.Disputes, disputesOf(books, bookOfRole, in.Row.ID, effective)...)
 	}
 	return v, nil
+}
+
+// returnsOf pairs a deal's returns (PROFILE "A return"): the buyer's
+// returns, read from the buyer's book, and the seller's receipts, from the
+// seller's, each in its book's order. A record pairs with the one its
+// answers names by record id when that one is the other side's return or
+// receipt and carries no answers itself; when two records name the same
+// one, the first in their book's order pairs. A record that answers is
+// never claimed by a record naming it, so the pairs do not depend on which
+// book is read first. Records never pair by position, and a record with no
+// partner is one side's alone. The result lists the buyer's records in
+// book order, each with its partner, then the seller's records that have
+// none.
+func returnsOf(buyer, seller []StatusRecord) []StatusReturn {
+	type ret struct {
+		side    StatusReturnSide
+		id      string
+		answers string
+		partner int
+	}
+	read := func(book []StatusRecord, buyers bool) []ret {
+		var out []ret
+		for _, r := range book {
+			p, ok := bodyOf[PerformBody](r.Record.Body)
+			if !ok {
+				continue
+			}
+			isReturn, isBuyers, condition := ReturnAct(p.Act)
+			if !isReturn || isBuyers != buyers {
+				continue
+			}
+			out = append(out, ret{side: StatusReturnSide{Condition: condition, Time: r.Time}, id: r.RecordID, answers: p.Answers, partner: -1})
+		}
+		return out
+	}
+	returns, receipts := read(buyer, true), read(seller, false)
+	pair := func(from, to []ret, link func(i, j int)) {
+		for i := range from {
+			if from[i].answers == "" {
+				continue
+			}
+			for j := range to {
+				if to[j].id == from[i].answers && to[j].answers == "" && to[j].partner < 0 {
+					link(i, j)
+					break
+				}
+			}
+		}
+	}
+	pair(returns, receipts, func(i, j int) { returns[i].partner, receipts[j].partner = j, i })
+	pair(receipts, returns, func(i, j int) { receipts[i].partner, returns[j].partner = j, i })
+	var out []StatusReturn
+	for _, r := range returns {
+		b := r.side
+		x := StatusReturn{Buyer: &b}
+		if r.partner >= 0 {
+			s := receipts[r.partner].side
+			x.Seller = &s
+		}
+		out = append(out, x)
+	}
+	for _, r := range receipts {
+		if r.partner < 0 {
+			s := r.side
+			out = append(out, StatusReturn{Seller: &s})
+		}
+	}
+	return out
 }
 
 // statedClass is the deal's counterparty class (AAC standard-history §7): the

@@ -115,6 +115,44 @@ type Row struct {
 	WindowEnd  Date            `json:"window_end"`
 	Recomputed bool            `json:"recomputed,omitzero"`
 	Remedies   []RowRemedy     `json:"remedies,omitzero"`
+	// Kind is what the row is about (AAC standard-history §15.1), fixed at
+	// agreement with the rest of the row: one of the RowKind values, or
+	// empty when the offer states none.
+	Kind string `json:"kind,omitzero"`
+}
+
+// Row kinds (standard-history §15.1).
+const (
+	RowKindDelivery  = "delivery"
+	RowKindCondition = "condition"
+	RowKindWarranty  = "warranty"
+	RowKindPayment   = "payment"
+	RowKindOther     = "other"
+)
+
+// The acts of a return (PROFILE "A return"): the buyer's return and the
+// seller's receipt, each stating the condition it states or found.
+const (
+	ActReturnUsed           = "return_used"
+	ActReturnUnused         = "return_unused"
+	ActReturnReceivedUsed   = "return_received_used"
+	ActReturnReceivedUnused = "return_received_unused"
+)
+
+// ReturnAct reports whether act is a return act, whether it is the buyer's
+// return (else the seller's receipt), and the condition it states.
+func ReturnAct(act string) (ok, buyers bool, condition string) {
+	switch act {
+	case ActReturnUsed:
+		return true, true, "used"
+	case ActReturnUnused:
+		return true, true, "unused"
+	case ActReturnReceivedUsed:
+		return true, false, "used"
+	case ActReturnReceivedUnused:
+		return true, false, "unused"
+	}
+	return false, false, ""
 }
 
 // Named is a record a row date hangs on: the side that writes it and its
@@ -221,6 +259,10 @@ type PerformBody struct {
 	Statements       []StatementItem `json:"statements"`
 	Check            *Ref            `json:"check,omitzero"`
 	RemedyFor        *RemedyFor      `json:"remedy_for,omitzero"`
+	// Answers is, on a return or a receipt only, the record id of the other
+	// side's return or receipt this one answers, which pairs them (PROFILE
+	// "A return").
+	Answers string `json:"answers,omitzero"`
 }
 
 // SettleBody is a settle record's body: a payment leg, a refund or another

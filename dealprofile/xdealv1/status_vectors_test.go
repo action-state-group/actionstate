@@ -271,6 +271,87 @@ func TestStatusVectors(t *testing.T) {
 	assert.Equal(t, &StatusFirstAct{Time: NoTime}, firstAct("no-layer-untimed-act"))
 	assert.Nil(t, firstAct("appendix-a"), "a counterparty with the layer has no first act")
 
+	// row-kinds-and-returns (AAC standard-history §15.1, PROFILE "A
+	// return"): the offer's rows carry kinds, one left without. The buyer
+	// returns an item the seller never receives (A, unused), then another
+	// (B, used), whose receipt names it by record id; a second receipt names
+	// B too and, B taken, has no partner. The seller records a receipt that
+	// names nothing (neither side names the other: one side's alone each).
+	// Chain: the seller's receipt R1 names the buyer's return C, then the
+	// buyer's return D names R1; R1 answers, so D cannot claim it: C pairs
+	// with R1 and D is the buyer's alone. The seller's receipt E comes first
+	// and the buyer's return F names it: they pair. Nothing pairs by position.
+	kinded := base
+	offer := *base.Offer.Body.(*ProposeBody)
+	offer.TermsRows.Rows = append([]Row(nil), offer.TermsRows.Rows...)
+	for i, k := range []string{RowKindPayment, RowKindDelivery} {
+		if i < len(offer.TermsRows.Rows) {
+			offer.TermsRows.Rows[i].Kind = k
+		}
+	}
+	kinded.Offer.Body = &offer
+	// Both agreements cite the changed offer and its rows digest.
+	offerDigest, err := Digest(kinded.Offer)
+	require.NoError(t, err)
+	rowsDigest, err := RowsDigest(offer.TermsRows)
+	require.NoError(t, err)
+	cite := func(book []StatusRecord) []StatusRecord {
+		out := append([]StatusRecord(nil), book...)
+		if len(out) > 0 {
+			ag := *out[0].Record.Body.(*AgreeBody)
+			ag.Offer, ag.RowsDigest = RefTo(offerDigest), rowsDigest
+			out[0].Record.Body = &ag
+		}
+		return out
+	}
+	perform := func(seq int64, at, act, answers string) Record {
+		b := journalBlock(TypePerform, at, true)
+		b.Seq = seq
+		return Record{Block: b, Body: &PerformBody{Act: act, Observed: "self", Statements: []StatementItem{}, Check: ref('1'), Answers: answers}}
+	}
+	kinded.Own, kinded.Counterpart = cite(base.Own), cite(base.Counterpart)
+	own := func(at, act, name, answers string, tm StatusTime) {
+		kinded.Own = append(kinded.Own, StatusRecord{Record: perform(int64(len(kinded.Own))+1, at, act, answers), RecordID: label(name), Time: tm})
+	}
+	other := func(at, act, name, answers string, tm StatusTime) {
+		kinded.Counterpart = append(kinded.Counterpart, StatusRecord{Record: perform(int64(len(kinded.Counterpart))+1, at, act, answers), RecordID: label(name), Time: tm})
+	}
+	own("2026-11-15T09:00:00Z", ActReturnUnused, "buyer return A", "", KnownTime("2026-11-15T09:00:00Z"))
+	own("2026-11-16T09:00:00Z", ActReturnUsed, "buyer return B", "", StampTime(8))
+	other("2026-11-18T09:00:00Z", ActReturnReceivedUsed, "seller receipt of B", label("buyer return B"), KnownTime("2026-11-18T09:00:00Z"))
+	other("2026-11-18T10:00:00Z", ActReturnReceivedUsed, "seller second receipt of B", label("buyer return B"), KnownTime("2026-11-18T10:00:00Z"))
+	other("2026-11-19T09:00:00Z", ActReturnReceivedUnused, "seller receipt naming nothing", "", NoTime)
+	own("2026-11-20T09:00:00Z", ActReturnUnused, "buyer return C", "", KnownTime("2026-11-20T09:00:00Z"))
+	other("2026-11-21T09:00:00Z", ActReturnReceivedUnused, "seller receipt R1 of C", label("buyer return C"), KnownTime("2026-11-21T09:00:00Z"))
+	own("2026-11-22T09:00:00Z", ActReturnUnused, "buyer return D naming R1", label("seller receipt R1 of C"), KnownTime("2026-11-22T09:00:00Z"))
+	// The seller records first: receipt E, then the buyer's return F names it.
+	other("2026-11-23T09:00:00Z", ActReturnReceivedUsed, "seller receipt E", "", KnownTime("2026-11-23T09:00:00Z"))
+	own("2026-11-24T09:00:00Z", ActReturnUsed, "buyer return F naming E", label("seller receipt E"), KnownTime("2026-11-24T09:00:00Z"))
+	add("row-kinds-and-returns", kinded, "2026-11-26T12:00:00Z", map[uint64]string{8: "2026-11-16T09:00:00Z"})
+	rk := cases[len(cases)-1].Status
+	kindsOf := map[string]string{}
+	for _, r := range rk.Rows {
+		kindsOf[r.ID] = r.Kind
+	}
+	for _, r := range offer.TermsRows.Rows {
+		assert.Equal(t, r.Kind, kindsOf[r.ID], r.ID)
+	}
+	assert.Equal(t, []StatusReturn{
+		{Buyer: &StatusReturnSide{Condition: "unused", Time: KnownTime("2026-11-15T09:00:00Z")}},
+		{Buyer: &StatusReturnSide{Condition: "used", Time: StampTime(8)},
+			Seller: &StatusReturnSide{Condition: "used", Time: KnownTime("2026-11-18T09:00:00Z")}},
+		{Buyer: &StatusReturnSide{Condition: "unused", Time: KnownTime("2026-11-20T09:00:00Z")},
+			Seller: &StatusReturnSide{Condition: "unused", Time: KnownTime("2026-11-21T09:00:00Z")}},
+		{Buyer: &StatusReturnSide{Condition: "unused", Time: KnownTime("2026-11-22T09:00:00Z")}},
+		{Buyer: &StatusReturnSide{Condition: "used", Time: KnownTime("2026-11-24T09:00:00Z")},
+			Seller: &StatusReturnSide{Condition: "used", Time: KnownTime("2026-11-23T09:00:00Z")}},
+		{Seller: &StatusReturnSide{Condition: "used", Time: KnownTime("2026-11-18T10:00:00Z")}},
+		{Seller: &StatusReturnSide{Condition: "unused", Time: NoTime}},
+	}, rk.Returns)
+	// The holder is the seller: the same pairs, read from the swapped books.
+	add("row-kinds-and-returns-held-by-the-seller", swapped(kinded), "2026-11-26T12:00:00Z", map[uint64]string{8: "2026-11-16T09:00:00Z"})
+	assert.Equal(t, rk.Returns, cases[len(cases)-1].Status.Returns)
+
 	got, err := json.MarshalIndent(map[string]any{
 		"description": "x-deal-v1 status values (evidencebook#461, docs/design/461-deal-profile.md §8.1): BuildStatus(books) must give status; for each row, rowstatus over the status row's input, with each {\"stamp\": n} resolved as stamps gives (untimed otherwise) at at, gives rows. Written by dealprofile/xdealv1's TestStatusVectors (EB_WRITE_DEAL_V1_VECTORS=1).",
 		"cases":       cases,

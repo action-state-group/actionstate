@@ -581,6 +581,7 @@ dealprofile/xdealv1	func	RefTo	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	ReportPair	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	ReportPayload	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	ResolveRow	x-deal-v1	ported	ported
+dealprofile/xdealv1	func	ReturnAct	x-deal-v1	ported	not needed
 dealprofile/xdealv1	func	RowInputs	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	RowsDigest	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	RulesUnevaluated	x-deal-v1	ported	ported
@@ -707,6 +708,8 @@ dealprofile/xdealv1	type	StatusFirstAct	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	StatusNamed	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	StatusProvider	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	StatusRecord	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	StatusReturn	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	StatusReturnSide	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	StatusRow	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	StatusRowDispute	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	StatusRowInput	x-deal-v1	ported	not needed

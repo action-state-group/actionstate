@@ -427,6 +427,10 @@ type PerformIn struct {
 	Statements    []xdealv1.StatementItem
 	Marks         []string
 	RemedyRow     string
+	// Answers is, on a return or a receipt only, the record id of the
+	// other side's return or receipt this act answers, which pairs them
+	// (x-deal-v1 PROFILE "A return"); empty when it answers none.
+	Answers string
 	// Before is the caller's own check of the act (nil: none).
 	Before BeforeSeal
 }
@@ -460,6 +464,22 @@ func (s *Store) Perform(ctx context.Context, dealID string, in PerformIn) (Acted
 	body := xdealv1.PerformBody{Act: in.Act, Observed: in.Observed, Statements: stmts, Check: &ref}
 	if body.RemedyFor, err = a.remedyFor(in.RemedyRow); err != nil {
 		return Acted{}, err
+	}
+	// PROFILE "A return": only the buyer seals a return, only the seller a
+	// receipt, and only either carries answers.
+	isReturn, buyers, _ := xdealv1.ReturnAct(in.Act)
+	if isReturn && buyers != (a.d.Role == xdealv1.RoleBuyer) {
+		what := "a return (" + in.Act + "): only the buyer"
+		if !buyers {
+			what = "a receipt (" + in.Act + "): only the seller"
+		}
+		return Acted{}, inputError(what + " records it, and you are the " + a.d.Role)
+	}
+	if in.Answers != "" {
+		if !isReturn {
+			return Acted{}, inputError("only a return or a receipt answers a record: act " + in.Act + " is neither")
+		}
+		body.Answers = in.Answers
 	}
 	if seq, err := sealedLike(a.book, xdealv1.TypePerform, body, marks, nil); err != nil {
 		return Acted{}, err

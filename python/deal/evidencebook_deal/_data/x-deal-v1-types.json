@@ -2030,6 +2030,11 @@
      }
     },
     "omitzero": true
+   },
+   {
+    "name": "answers",
+    "type": "string",
+    "omitzero": true
    }
   ],
   "dealprofile/xdealv1.ProposeBody": [
@@ -2577,6 +2582,11 @@
       "struct": "dealprofile/xdealv1.RowRemedy"
      }
     },
+    "omitzero": true
+   },
+   {
+    "name": "kind",
+    "type": "string",
     "omitzero": true
    }
   ],

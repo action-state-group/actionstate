@@ -703,3 +703,40 @@ func TestSettlePayeeRail(t *testing.T) {
 		assert.Equal(t, "rail is a lowercase token: simulated, or the id of the rail the payment ran on", inputReason(t, err), bad)
 	}
 }
+
+// TestPerformAnswers: a receipt that names the return it answers seals
+// that name in its body (x-deal-v1 PROFILE "A return"); an act that is not
+// a return or a receipt answers nothing, and nothing is sealed.
+func TestPerformAnswers(t *testing.T) {
+	ctx := t.Context()
+	buyer, seller, dealID := agreedFull(t)
+	returnID := strings.Repeat("a", 64)
+
+	_, err := seller.store.Perform(ctx, dealID, PerformIn{
+		Check: seller.approvedCheck(dealID, "commit", "user", "deliver answers"), Act: "deliver", Observed: "carrier_scan",
+		Answers: returnID,
+	})
+	assert.Equal(t, "only a return or a receipt answers a record: act deliver is neither", inputReason(t, err))
+
+	// Only the buyer records a return and only the seller a receipt.
+	_, err = seller.store.Perform(ctx, dealID, PerformIn{
+		Check: seller.approvedCheck(dealID, "commit", "user", "seller return"), Act: xdealv1.ActReturnUsed, Observed: "self",
+	})
+	assert.Equal(t, "a return (return_used): only the buyer records it, and you are the seller", inputReason(t, err))
+	_, err = buyer.store.Perform(ctx, dealID, PerformIn{
+		Check: buyer.approvedCheck(dealID, "commit", "user", "buyer receipt"), Act: xdealv1.ActReturnReceivedUnused, Observed: "self",
+	})
+	assert.Equal(t, "a receipt (return_received_unused): only the seller records it, and you are the buyer", inputReason(t, err))
+
+	seller.tick()
+	got, err := seller.store.Perform(ctx, dealID, PerformIn{
+		Check: seller.approvedCheck(dealID, "commit", "user", "receipt"), Act: xdealv1.ActReturnReceivedUsed, Observed: "inspected",
+		Answers: returnID,
+	})
+	require.NoError(t, err)
+	read, err := xdealv1.VerifyBook(got.Pair)
+	require.NoError(t, err)
+	body, ok := read.Record.Body.(*xdealv1.PerformBody)
+	require.True(t, ok)
+	assert.Equal(t, returnID, body.Answers)
+}
