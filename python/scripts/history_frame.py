@@ -37,6 +37,7 @@ FILES = {
     "inference-service-history/1": ("inference-service-history-1-table.json", "inference-service-history-1-pack.json"),
     "inference-service-history/2": ("inference-service-history-2-table.json", "inference-service-history-2-pack.json"),
     "inference-service-history/3": ("inference-service-history-3-table.json", "inference-service-history-3-pack.json"),
+    "inference-service-history/4": ("inference-service-history-4-table.json", "inference-service-history-4-pack.json"),
 }
 DIGESTS = {
     "standard_history/1": {
@@ -86,6 +87,10 @@ DIGESTS = {
     "inference-service-history/3": {
         "table": "7ef77065c13b95ab9ae69092042be8001fcea06265554407fefdc5f957566b17",
         "pack": "9e9158817caffb4a2edf6581493b94c2141a5254dc34a12ee5bebc8afdf8b8f2",
+    },
+    "inference-service-history/4": {
+        "table": "811bcc541ed83d178cb0e6222f49dbd0b62c9374c9ddfa520fe2bc5659f7fa88",
+        "pack": "ae1a6cd8348b94a088c8252eda688ac1621458c7f91abe5b1b1b2fbc3392fa39",
     },
 }
 

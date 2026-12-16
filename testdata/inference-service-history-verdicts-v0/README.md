@@ -31,6 +31,40 @@ suppression, a result's table dropped, another unit, a label stronger than the e
 signed by the node or of another kind of check, a withheld cell that states a value or an unknown reason, the results added together, models out of order,
 another period policy, a period left out, and a member the artifact does not declare.
 
+## Receipt audit counts (`receipt-audit-vectors.json`, `inference-service-history/4`)
+
+A second file of this directory exercises the optional member `receipt_audit_counts` of
+`spec/inference-service-history-profile-v0.md` §5.4, which `inference-service-history/4` adds beside
+`verdict_counts`. `vectors.json` above is unchanged (its SHA-256 is pinned by the test), and so is every
+definition digest in it: a definition that carries only `verdict_counts` keeps its digest.
+
+The member (a format fixed for these vectors, SH-12): `{"check": "receipt_audit", "signed_by":
+"requesting_node", "policy": <policy digest>, "periods": [...]}`. Each period lists two cells, `passed` then
+`failed`, `{"dimension": {"result": ...}}` in the unit `receipt_audits`, labelled `self_reported`; each result is
+a table of one cell, so the floor of §6.2 item 1 is the only suppression that acts. The two kinds of check are
+two members and are never added to each other (§5.3, §5.4).
+
+Two kinds of case, 36 in all:
+
+- **Counting** (18, `kind: counting`): the audit records a node's log holds, `{attempt, exchange, signer, trusted,
+  result, committed_at, sealed_at?}`, and the counts per closed period that §5.4 gives. They cover what a History alone cannot show
+  (SH-17): each attempt counts once, by its first `passed` or `failed` record, in the period the node's log
+  committed it (a record sealed before a boundary and committed after it counts after it); an `unverified`
+  record never counts, and one before a result does not stop the result counting; a later record of a counted
+  attempt, repeating or contradicting it, does not count; the same attempt identifier on another exchange is
+  another attempt; two attempts of one exchange are two attempts; and an audit signed by a party other than the one that made the request (the audited node itself included), signed under a key the policy does not accept, stating no attempt or no exchange, or whose status is not `passed` or `failed` (`unverified`, `not_drawn`, `not_audited`) never counts, and does not stop a later record that does.
+- **History** (18, `kind: history`): Standard Histories under `/4`, one with audit counts alone, one with the referee counts alone (the member is unchanged by `/4`), one with both
+  member kinds, and fifteen negatives, each failing one History property: a cell under the floor, a withheld cell
+  stating a value, a count signed by the node or by a referee's `checker`, one naming the referee check or a kind
+  outside the closed list, a cell in `referee_verdicts`, a label stronger than the evidence, an `unverified` cell,
+  the two results added together or a referee cell inside the audit counts, the results out of order, another
+  period policy, a period left out and a member the artifact does not declare. As for the referee set, `artifact_form`
+  failing here is relative to this shape (SH-12, SH-16).
+
+`python/tests/test_inference_service_history_verdicts_v0_vectors.py` recounts every counting case and evaluates every
+History from its inputs alone. The generator needs agent-action-capsule's `generate_interop_profile_v0_vectors`
+on its path, like the other Inference-Service History sets.
+
 ## Not covered
 
 - That a published total equals its published cells (the checkers refuse a mismatch; the profile text does not fix the property it fails, so no case states it).
