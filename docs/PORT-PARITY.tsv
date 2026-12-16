@@ -1,6 +1,7 @@
 package	kind	symbol	feature	rust	python
 .	func	AttachCardReceipt	card-registration	frozen #618	frozen #619
 .	func	BuildCardStatement	card-registration	frozen #618	frozen #619
+.	func	CardChecker	standard-history	frozen #1624	not needed
 .	func	ChainPredecessorFromBook	window-books	frozen #798	frozen #799
 .	func	CheckCardRegistered	card-registration	frozen #618	frozen #619
 .	func	CheckHistoryCard2	standard-history	ported	ported
@@ -12,6 +13,7 @@ package	kind	symbol	feature	rust	python
 .	func	DerivedFillers	root-misc	ported	ported
 .	func	DiffBundles	evidence-bundle	frozen #636	frozen #635
 .	func	DisclosurePolicyFromPack	disclosure-policy	frozen #633	frozen #632
+.	func	DoctorStandardHistoryCompare	standard-history	frozen #1624	not needed
 .	func	EncodeRequest	request-reply-respond	frozen #131	ported
 .	func	EntryID	shelf	ported	ported
 .	func	EpistemicTypes	originals-and-stores	ported	ported
@@ -58,6 +60,8 @@ package	kind	symbol	feature	rust	python
 .	func	RegisterCard	card-registration	frozen #618	frozen #619
 .	func	SamePayloadCommitments	reconcile-halves	ported	frozen #643
 .	func	StampProofRecomputes	shelf	frozen #875	frozen #876
+.	func	StandardPolicy	standard-history	frozen #1624	not needed
+.	func	StapleCardChecker	standard-history	frozen #1624	ported
 .	func	StatusOfClose	reconcile-halves	frozen #644	frozen #643
 .	func	SubjectBundleDefinition	subject-convention	frozen #1071	frozen #1013
 .	func	SubjectsOfRecord	subject-convention	ported	frozen #1013
@@ -384,6 +388,7 @@ package	kind	symbol	feature	rust	python
 .	var	NeverList	disclosure-policy	frozen #633	frozen #632
 .	var	RefusalReasons	request-reply-respond	frozen #131	frozen #131
 .	var	SettingsFields	disclosure-policy	frozen #633	frozen #632
+.	var	StandardHistoryCardTokens	standard-history	frozen #1624	ported
 .	var	SubjectForms	request-reply-respond	frozen #131	frozen #131
 agentact	func	DecodeRulesInput	front-door	frozen #903	frozen #904
 agentact	func	EvaluatePack	front-door	frozen #903	frozen #904
