@@ -175,14 +175,14 @@ which upper-case the canonical tokens and a coverage row in memory.
 
 ## UNKNOWN sufficiency (2026-10-04)
 
-Until these two files, no positive fixture here or in `capsule-engine`
+Until these two files, no positive fixture here or in the engine
 carried a claim whose sufficiency is UNKNOWN: 23 claims across 9 positive
 files, none of them UNKNOWN. A reader that dropped UNKNOWN claims or showed
 them as another sufficiency matched every positive fixture. Both files are
-copied byte-for-byte from `capsule-engine`'s
-`tests/fixtures/evidence-result/`, written there by
-`scripts/generate_evidence_result_unknown_fixtures.py` through its Result
-emitter. Both repos pin the same sha256.
+copied byte-for-byte from evidencebook's
+`engine/python/tests/fixtures/evidence-result/` (evidencebook#1944 regenerated
+them so every claim cites a digest; copied from evidencebook at `ff06e4673`).
+Both repos pin the same sha256.
 
 - `pos-unknown-claim-result.json` (= `unknown-claim-result.json`) -- one
   SATISFIED/met claim and one UNKNOWN/not_evaluable claim.

@@ -3,10 +3,9 @@
 fixture corpus so it never again lacks an UNKNOWN claim.
 
 ``pos-unknown-claim-result.json`` and ``pos-unknown-count-aggregate-result.json``
-are the bytes capsule-engine's
-``scripts/generate_evidence_result_unknown_fixtures.py`` writes to its
-``tests/fixtures/evidence-result/unknown-*.json``; both repos pin the same
-sha256. The card's half (rendered sufficiency in order, the unknown_count
+are the bytes of evidencebook's
+``engine/python/tests/fixtures/evidence-result/unknown-*.json`` (at
+``ff06e4673``); both repos pin the same sha256. The card's half (rendered sufficiency in order, the unknown_count
 recount, and the drop/remap mutants) is in ``js-tests/result_v0_unknown.test.js``.
 
 The population is the POSITIVE fixtures: what a conforming implementation
@@ -32,8 +31,8 @@ from capsule_viewer.result_v0 import build_result_entry
 TESTDATA = Path(__file__).parent / "testdata"
 
 PINNED = {
-    "pos-unknown-claim-result.json": "b963016e72560f17a34f071c1d79bc5518b3accd607fec0730f6b4574d675547",
-    "pos-unknown-count-aggregate-result.json": "b0c78c24c892802357455081224142ad7e4a5d1db82750053c48798ba04f126e",
+    "pos-unknown-claim-result.json": "3184c3b27845615765e46a0b982c86dc65fb47a16ca69eb6b551f23edeb1211f",
+    "pos-unknown-count-aggregate-result.json": "c4610999d020381840be54ab4bb8e1537b659a5a05c4eb0d8885144e133186d6",
 }
 
 

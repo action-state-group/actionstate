@@ -1,5 +1,5 @@
 // result/v0 card -- UNKNOWN sufficiency. The two pos-unknown-* fixtures are
-// built by capsule-engine's emitter (same bytes in both repos). A reader that
+// copied from evidencebook's engine fixtures (same bytes in both repos). A reader that
 // drops UNKNOWN claims, or shows UNKNOWN as another sufficiency, must fail
 // here: the rendered sufficiency of every claim is pinned in order, and the
 // card's own recount of unknown_count must agree with the stated one.
