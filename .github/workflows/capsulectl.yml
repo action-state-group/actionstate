@@ -99,7 +99,7 @@ jobs:
           scripts/test-release-build-tar.sh
           scripts/test-release-core-assets.sh
           scripts/release-build.sh v0.0.0-ci "$GITHUB_SHA" "$RUNNER_TEMP/dist"
-          core=$(go list -m -f '{{.Version}}' github.com/action-state-group/capsule-cli)
+          core=$(go list -m -f '{{.Version}}' github.com/action-state-group/capsule-evidence/capsulectl)
           for launcher in capsulectl-book capsulectl-deal capsulectl-actionstate; do
             meta="$("$RUNNER_TEMP/dist/$launcher-v0.0.0-ci-linux-amd64" cli-plugin-metadata)"
             test "$(jq -r .name <<<"$meta")" = "${launcher#capsulectl-}" || { echo "unexpected name: $meta"; exit 1; }

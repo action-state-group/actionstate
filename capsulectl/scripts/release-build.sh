@@ -38,7 +38,7 @@ set -euo pipefail
 VERSION="${1:?version, e.g. v0.1.0}"
 COMMIT="${2:?full commit sha}"
 OUT="${3:?output directory}"
-CORE=github.com/action-state-group/capsule-cli
+CORE=github.com/action-state-group/capsule-evidence/capsulectl
 PKG=$CORE/cli
 TARGETS=(linux/amd64 linux/arm64 darwin/arm64)
 LAUNCHERS=(capsulectl-book capsulectl-deal capsulectl-actionstate)
