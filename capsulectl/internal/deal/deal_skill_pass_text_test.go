@@ -51,7 +51,7 @@ func TestDealSkillStopsBeforeTheOfferWithoutAnAdmissionPack(t *testing.T) {
 	step2 := strings.Index(purchase, "2. **The offer.**")
 	require.True(t, step1 >= 0 && gate >= 0 && step1 > gate && step2 > step1, "the no-pack stop comes before step 1 (the search)")
 	search := strings.Index(purchase, "Search and show options.")
-	require.True(t, search > gate, "the search instruction comes after the no-pack stop")
+	require.True(t, search > step1 && search < step2, "the search instruction is step 1, after the no-pack stop")
 	for _, heading := range []string{"Booking", "Signature"} {
 		assert.Contains(t, flat(section(t, readSkillText(t, "references/purchase.md"), heading)), "the first check before step 1", heading+" inherits the pack check")
 	}
