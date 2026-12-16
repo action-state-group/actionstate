@@ -289,7 +289,7 @@ admission pack's to say.
 | `record_at_completion: counterparty` / `off`; `receipt` | sending the record is the holder's act and stays a holder setting; `counterparty` lists `deal_half` when on |
 | `adjudications: deliver_to_subjects` / `off` | `counterparty` lists `adjudication` or not |
 | `standard_history: on` / `off` | `identified` lists `standard_history/5` when it is `on` and the book answers it, and not otherwise |
-| `share_standard_history` | `identified` lists the Service History derivations or not |
+| `share_standard_history` | `identified` lists the Service History derivations or not; this row does not set `counterparty`: a counterparty is answered the ones the responder serves either way, and a member lists those there (§3) |
 | `share_exchange_corroboration` | `identified` lists `exchange_corroboration/1` or not; `counterparty` gets it either way, and it never releases `record` or `exchange` bodies |
 | `advertise_evidence_requests`, `witness` | not disclosure; stay settings |
 | `stranger_safe` | `stranger.answers` |
