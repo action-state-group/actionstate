@@ -291,7 +291,8 @@ adjudicator, `adjudicator` is that adjudicator's key id, and `forum` is one of t
 **`ruling`.** `row`, `keys` (`buyer`, `seller`), `against` (`buyer`, `seller` or `null`), `value`
 (`met` or `not_met`), `remedy` (`kind`, `amount_minor` and `currency` together, `due`), `read`
 (per side, the last record id of that side's deal book the adjudicator read, or `null` for a book
-it did not read), `forum`, `rules_digest`, `final`, and OPTIONAL `sources` (evidencebook#861).
+it did not read), `forum`, `rules_digest`, `final`, and OPTIONAL `sources` (evidencebook#861)
+and `challenge_by` (evidencebook#2000).
 Read against the deal's agreement (`xdealv1.CheckRuling`): `forum` is one of the agreement's
 `forums`. That the agreement's adjudicator signed it is the reader's, from the ruling's Capsule.
 `sources` names what the adjudicator read each side's book from when it gathered full answers
@@ -308,6 +309,23 @@ source shown and no fork whose branches it kept (Steven's ruling 2,
 only on records that side signed" the library can check; what a finding turned on is the
 adjudicator's. x-deal-v1 records are closed, so a reader from before `sources` refuses a ruling
 that carries it.
+
+`challenge_by` is the adjudicator's stated deadline for challenging the ruling (`dispute` kind
+`challenge`), RFC 3339 UTC to the second with `Z`, as `at` is written. The adjudicator sets it when
+it seals the ruling, as its own statement under the rules the agreement names (by `rules_digest`,
+published at its `rules_url`): the profile defines the member, not the length of the challenge
+window, and cannot check that a `challenge_by` follows those rules. capsulectl's adjudicator sets it
+to the ruling's `at` plus 7 days by default (Steven's ruling of 2026-11-24,
+`docs/design/861-four-books.md` §6 item 2); another adjudicator sets its own. The record check
+(`xdealv1.Check`) refuses a `challenge_by` that is not such a time, or that is not later than the
+ruling's `at`. The profile refuses no challenge for its time: a challenge sealed after
+`challenge_by` is still a valid record, and whether the adjudicator takes it is the adjudicator's,
+under the rules the agreement names (Sherlock2, evidencebook#2000). A ruling with no `challenge_by`
+states no deadline, and a reader shows none: it never derives one from a row's `window_end`, which
+ends the dispute window, or from a default window. x-deal-v1 records are closed, so a reader from
+before `challenge_by` refuses a ruling that carries it. Implementations accept and write it from
+evidencebook#2006 on; until then `x-deal-v1.schema.json` and the checks refuse it, and no producer
+writes it.
 
 **`ask`, `answer`.** `ask` holds `request` (the digest ref of the library's request document) and
 `to` (`counterparty` or `adjudicator`); `answer` holds `request`, `outcome` (`evidence`,
@@ -695,6 +713,15 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   recompute from the report, and not one the adjudicator declares. With no such finding the member
   is absent: a report never says a ruling is independent. `VerifyReport` refuses any other value.
   (evidencebook#1186; the Rust and Python ports are frozen and do not compute it, evidencebook#782: Python's `verify_report` accepts the member with the same closed value, Rust's strict reader refuses a report that carries it.)
+- **The challenge deadline (`ruling.challenge_by`).** A ruled row's `ruling` carries `challenge_by`
+  as the effective ruling carries it (section 5, evidencebook#2000), and the member is absent when
+  that ruling has none, so a report of a ruling without it is unchanged. A page shows it as the
+  adjudicator's deadline for challenging that ruling. With no member, a page shows no date and says
+  the adjudicator sets the deadline and this copy does not show it; it never shows the row's
+  `window_end`, the end of the dispute window, as that deadline. `VerifyReport` refuses a
+  `challenge_by` that is not RFC 3339 UTC to the second with `Z`. A verifier from before the member
+  refuses a report that carries it, since a report is read strictly. Implementations write and
+  accept it from evidencebook#2006 on.
 - **No close.** The payload has no `lifecycle` and no rules verdict. A page's deal-level line is
   `start.state` and, for a started deal, `settled`.
 - **The bundle extension.** A bundle that carries a v1 report carries the extension `x-deal-v1`:
