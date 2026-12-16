@@ -327,7 +327,7 @@ capsulectl_step() {
 # which then accepts plugins built for the release core their go.mod pins (capsulectl-core-main.yml does the same).
 build_capsulectl_main() {
   mkdir -p "$LOCAL_BIN" && (cd "$DEMO/capsule-cli" && go build -trimpath \
-    -ldflags "-X github.com/action-state-group/capsule-cli/cli.CLIVersion=$CORE_V -X github.com/action-state-group/capsule-cli/cli.CLICommit=$CAPSULE_CLI_COMMIT" \
+    -ldflags "-X github.com/action-state-group/capsule-evidence/capsulectl/cli.CLIVersion=$CORE_V -X github.com/action-state-group/capsule-evidence/capsulectl/cli.CLICommit=$CAPSULE_CLI_COMMIT" \
     -o "$LOCAL_BIN/capsulectl" ./cmd/capsulectl)
 }
 build_plugins_main() {  # evidencebook's own release build, so the views come from the same commit as the launchers, with
