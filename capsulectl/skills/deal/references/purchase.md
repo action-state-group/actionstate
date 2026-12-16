@@ -35,8 +35,9 @@ A retail checkout is almost always the second shape.
    yourself, least of all one that admits this shop. If the user has a pack
    and step 4's output does not admit the deal (`"admits_deal": false`), say
    what stopped it, from that output only: the row that decided it, what the
-   pack was missing, or that the amount is above what it allows; never invent
-   a rule. Say too that nothing was ordered or paid.
+   pack needed to know and didn't get, or that the amount is above what it allows; never invent
+   a rule. Say too that nothing was ordered or paid (for a booking or a signature:
+   nothing was booked, signed or paid).
 2. **The offer.** Write the offer's members to a file (the role, the other
    side's key in `to`, the terms, the admission pack's digest, `agree_by`,
    the rows each side owes, who referees a dispute and where) and run:

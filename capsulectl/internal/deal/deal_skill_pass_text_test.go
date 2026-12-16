@@ -57,12 +57,13 @@ func TestDealSkillStopsBeforeTheOfferWithoutAnAdmissionPack(t *testing.T) {
 		"For a booking or a signature, say instead: \"I can't go ahead with this for you yet. Before I agree to a booking or a signature, I check the other side against a set of rules you chose, and you don't have one. Nothing was booked, signed or paid. You can do it yourself, or give me a rules pack you already use.\"",
 		"This holds for a known shop at a fixed price too",
 		"Never name a pack to fetch, and never write, edit or pick a pack yourself",
-		"from that output only: the row that decided it, what the pack was missing, or that the amount is above what it allows; never invent a rule.",
+		"from that output only: the row that decided it, what the pack needed to know and didn't get, or that the amount is above what it allows; never invent a rule.",
+		"(for a booking or a signature: nothing was booked, signed or paid)",
 	} {
 		assert.Contains(t, purchase[gate:step2], want)
 	}
 
 	skill := flat(readSkillText(t, "SKILL.md"))
-	assert.Contains(t, skill, "a buyer with none stops before the offer and is told so")
+	assert.Contains(t, skill, "A known shop needs the admission rules pack too: a buyer with none stops before the offer and is told so")
 	assert.Contains(t, flat(readSkillText(t, "references/setup.md")), "with none, a purchase stops before the offer")
 }
