@@ -171,10 +171,35 @@ func TestServiceHistoryShapesAreReadPerServedRevision(t *testing.T) {
 		assert.Equal(t, s.Reads.Identified, *read.Identified, s.Name)
 		assert.NotContains(t, *read.Identified, settlement, s.Name)
 	}
+	const oneKey, threeKey = "mesh plugin sharing Service History", "mesh plugin sharing Service History, /3 key"
 	require.Len(t, byName, 2, "the /1 key's shape and the /3 key's shape")
+	require.Contains(t, byName, oneKey)
+	require.Contains(t, byName, threeKey)
+	// Each shape names its own revision's definitions, in order, by the files check-cases.json resolves them to.
+	rawCases, err := os.ReadFile("testdata/disclosure-pack/check-cases.json")
+	require.NoError(t, err)
+	var cases struct {
+		Known []struct {
+			Digest     string `json:"digest"`
+			Definition string `json:"definition"`
+		} `json:"known_definitions"`
+	}
+	require.NoError(t, json.Unmarshal(rawCases, &cases))
+	fileOf := map[string]string{}
+	for _, k := range cases.Known {
+		fileOf[k.Digest] = k.Definition[strings.LastIndex(k.Definition, "/")+1:]
+	}
+	files := func(digests []string) []string {
+		var out []string
+		for _, d := range digests {
+			out = append(out, fileOf[d])
+		}
+		return out
+	}
+	assert.Equal(t, []string{"service-history-3.json", "service-history-4.json"}, files(byName[oneKey]))
+	assert.Equal(t, []string{"service-history-5.json", "service-history-6.json"}, files(byName[threeKey]))
 	assert.Equal(t, digests[0], digests[1], "the same earlier member")
-	one := byName["mesh plugin sharing Service History"]
-	three := byName["mesh plugin sharing Service History, /3 key"]
+	one, three := byName[oneKey], byName[threeKey]
 	require.NotEmpty(t, three)
 	for _, d := range three {
 		assert.NotContains(t, one, d, "a key serves one revision")
