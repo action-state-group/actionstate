@@ -261,8 +261,9 @@ seller answers a fresh card or refuses; her rules run again on the answer (`refs
 first step checks that the Everyday Rules pack has a checkpoint-recency finding and, if not, adds
 the limit as a demo limit in `limits.py`.
 
-Files outside `examples/ard/`: PR 0 (pins), PR 6, PR 7b and the upstream issues. The demo PRs 1 to 5, 8
-and 9 stay inside `examples/ard/`.
+Files outside `examples/ard/`: PR 0 (pins), PR 5 (the History-card count may land in
+`capsulectl/internal/deal`, once its first step locates it), PR 6, PR 7b and the upstream issues. The
+demo PRs 1 to 4, 8 and 9 stay inside `examples/ard/`.
 
 ## 5. The Lightning run: frozen pieces
 
