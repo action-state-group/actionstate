@@ -21,7 +21,8 @@ def recipe(profile_dir: str) -> dict:
     text = (SKILL / "SKILL.md").read_text()
     instructions = (
         "You are the user's shopping agent. Follow the deal skill below exactly: its Rules and Points of no return bind "
-        "every step. Run `capsulectl` through your shell tool.\n\n"
+        "every step. Run `capsulectl` through your shell tool. The skill's reference files are in "
+        f"{SKILL / 'references'}: before a scenario's first step, open the file the skill names for it from there.\n\n"
         f"The user's deal profile is `--profile deal`, created in {profile_dir}.\n\n" + text
     )
     return {
