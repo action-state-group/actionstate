@@ -9,7 +9,8 @@ a synthetic bundle exercises it fully; the binding to capsulectl's answer is
 the SHA-256 of the object's canonical JSON, which is computed here. The cards
 and deal entries come from AAC's standard_history/3 vector `outcomes-from-rows`
 (tests/testdata/standard-history/aac/vectors-3.json) and the real /1 fixture
-person-own (tests/testdata/standard-history/). A test with a real capsulectl
+person-own (tests/testdata/standard-history/). The one exception is `card-theirs-v6`, which carries the real sealed bundle
+v6-counts-by-kind-shared and capsulectl's recorded verify answer (#1569). A test with a real capsulectl
 bundle and its real verify output is in ts/test/history-view-card.test.ts.
 
     python3 vectors/history-view/make_cards.py
@@ -50,6 +51,18 @@ def verify(digest: str, *, verdict="VALID", witness=None, **checks) -> dict:
         out["checks"]["witnesses"] = "pass"
         out["witness"] = witness
     return out
+
+
+def real(name: str) -> tuple[str, str, dict]:
+    """A sealed fixture bundle as its canonical text and digest, with `capsulectl verify`'s recorded answer for it."""
+    doc = json.loads((SH / f"{name}.bundle.json").read_text())
+    out = json.loads((SH / "verify" / f"{name}.json").read_text())
+    text = jcs(doc)
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    assert out["bundle_digest"] == digest, f"{name}: the recorded verify answer is for another bundle"
+    keys = ("producer_signatures", "interval_coverage", "graph_closure", "per_record_membership", "checkpoint", "witnesses")
+    return text, digest, {"verdict": out["verdict"], "bundle_digest": digest,
+                          "checks": {k: out[k]["status"] for k in keys}}
 
 
 def base(reader: str, name: str) -> dict:
@@ -102,13 +115,12 @@ def main() -> None:
     cases["card-theirs-v1-unwitnessed"] = base("recipient", "Kestrel Print") | {
         "machine": {"file": "kestrel.json", "text": t1, "verify": verify(d1)}}
 
-    # standard_history/6 (SH 15, capsule-viewer#1561): the card and deal entries of evidencebook's vector
-    # `counts-by-kind` (vectors/standard-history-v0/vectors-6.json), as a card someone was sent.
-    v6 = json.loads((ROOT / "vectors" / "standard-history-v0" / "vectors-6.json").read_text())
-    in6 = copy.deepcopy(next(c for c in v6["cases"] if c["id"] == "counts-by-kind")["inputs"])
-    t6, d6 = bundle(in6["card"], {"as_of": in6["as_of"], "policy": in6["policy"]}, "2026-11-27T03:12:30Z")
+    # standard_history/6 (SH 15, capsule-viewer#1561, #1569): the sealed bundle of evidencebook's vector `counts-by-kind`
+    # (tests/testdata/standard-history/v6-counts-by-kind-shared.bundle.json, cut by a real capsulectl) as a card someone
+    # was sent, with capsulectl verify's own answer for it. No witness receipt is in that bundle, so none is drawn.
+    t6, d6, v6 = real("v6-counts-by-kind-shared")
     cases["card-theirs-v6"] = base("recipient", "Alder Print Co.") | {
-        "machine": {"file": "alder-history-card-v6.json", "text": t6, "verify": verify(d6, witness=witness)}}
+        "machine": {"file": "alder-history-card-v6.json", "text": t6, "verify": v6}}
 
     # Your History: the holder's own copy, one row per deal entry.
     own_text, own_digest = bundle(card3, {"as_of": as_of, "policy": case.get("policy", {}), "deals": deals3},

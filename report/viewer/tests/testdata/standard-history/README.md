@@ -1,12 +1,12 @@
 # History card (standard_history/1) fixtures
 
-The `v5-*`, `neg-v5-*` and `deal-store-v5-own` fixtures are the `standard_history/5` ones, cut as the last section says; the rest of this part is about the `/1` fixtures.
+The `v5-*`, `neg-v5-*` and `deal-store-v5-own` fixtures are the `standard_history/5` ones and the `v6-*` and `neg-v6-*` ones are the `standard_history/6` ones, each cut as its section below says; the rest of this part is about the `/1` fixtures.
 
 Every `*.bundle.json` here (the `/1` ones) was written by a real capsulectl, built from
 capsule-cli `f19729c15c88e8eba5e11cf62954c99cdc0f25d2` (main), by
 `examples/standard-history/cut_fixtures.sh` on a scratch profile, and
 `verify/<name>.json` is what `capsulectl verify --bundle` printed for it:
-every file is VALID. `cut.json` names the holder's keys and the two commits. Its `evidencebook` member names the capsule-evidencebook that `cut_fixtures.sh` now installs for the reference (`evidencebook.standard_history`, `evidencebook.sh`): its `cases.py` output is byte-equal to the committed `cases.json` (cases, cards and blocks, which AAC's reference at `aac_commit` first produced), and a cut with it into a scratch directory gave 16 VALID bundles that read with the same visible fields (#1452). These bundles are not re-signed, so their keys are the ones `cut.json` names.
+every file is VALID. `cut.json` names the holder's keys and the two commits. Its `evidencebook` member names the capsule-evidencebook that `cut_fixtures.sh` installed for the reference when these were cut (`cut-v6.json` names the current one) (`evidencebook.standard_history`, `evidencebook.sh`): its `cases.py` output is byte-equal to the committed `cases.json` (cases, cards and blocks, which AAC's reference at `aac_commit` first produced), and a cut with it into a scratch directory gave 16 VALID bundles that read with the same visible fields (#1452). These bundles are not re-signed, so their keys are the ones `cut.json` names.
 
 Each bundle's root record carries one card as its `agent_input` (the payload
 `capsulectl seal` takes) and an `x-standard-history/v0` block in its
@@ -53,3 +53,20 @@ shop purchase paid up front included, and says how many counted deals were one i
   `examples/standard-history/cut_deal_store_v5.go.txt` is that cut. Once evidencebook#1349 (a real v1 `counterparty_kind`) lands, recut it from a real store, with no hook. `verify/deal-store-v5-own.json` is
   `capsulectl verify --bundle` on it (VALID). It is not a case of `cases.json`: `js-tests/standard_history_card.test.js`
   draws it through the script as `module_slot` bundles it and keeps its goldens at 390 and 1280 px.
+
+## standard_history/6 (capsule-viewer#1561, #1569)
+
+A `/6` card (evidencebook `spec/standard-history-v0.md` §15) adds the by-kind tallies `returns`, `condition_claims`,
+`deliveries` and `kind_not_stated`.
+
+- `v6-counts-by-kind-shared`, `v6-counts-by-kind-own` and `neg-v6-receipt-counted-as-return-own` (a `receipt-counted-as-return` card, which fails `counts_recompute`) are cases of `cases.py` built from evidencebook's vectors
+  `counts-by-kind` and `receipt-counted-as-return` (`vectors/standard-history-v0/vectors-6.json`). They were sealed by `cut_fixtures.sh` with a real
+  capsulectl, built from capsule-cli `8e28971599bba5e141d8d1c3495a86a1a16826cb` (main), and the reference at
+  evidencebook `40925ac0a05b43cb1061575cf6d9ec7151b8a207` (main, which holds `standard_history/6`); `cut-v6.json` names the
+  holder's keys and both commits. All three are VALID (`verify/<name>.json`). The cut ran with `CUT_OUT` set to a scratch
+  directory, and only these three bundles, their verify files and the three new `cases.json` entries were copied here, so
+  the older bundles, `cut.json` and the earlier `cases.json` entries are byte-identical to what they were.
+- Every `/6` test and baseline reads them: `js-tests/standard_history_6_card.test.js`, `ts/test/history-view-card-v6.test.ts`,
+  the `card-theirs-v6` page of `vectors/history-view/cases.json` (`make_cards.py` takes the bundle's canonical text and
+  `capsulectl`'s recorded answer, which says no witness receipt is in it) and both `/6` visual pages. Tests that edit
+  the card do it in memory, so the record is then not re-sealed.

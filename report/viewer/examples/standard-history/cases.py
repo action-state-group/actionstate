@@ -29,6 +29,8 @@ DATA = HERE.parents[1] / "tests" / "testdata" / "standard-history"
 VECTORS = DATA / "aac" / "vectors.json"
 # standard_history/5 (SH §14): AAC go/v0.26.0's vectors, a byte copy.
 VECTORS_5 = DATA / "aac" / "vectors-5.json"
+# standard_history/6 (SH §15): evidencebook's vectors-6.json, the viewer's vendored copy.
+VECTORS_6 = HERE.parents[1] / "vectors" / "standard-history-v0" / "vectors-6.json"
 
 
 def main() -> None:
@@ -36,6 +38,7 @@ def main() -> None:
 
     vectors = {c["id"]: c["inputs"] for c in json.loads(VECTORS.read_text("utf8"))["cases"]}
     vectors5 = {c["id"]: c["inputs"] for c in json.loads(VECTORS_5.read_text("utf8"))["cases"]}
+    vectors6 = {c["id"]: c["inputs"] for c in json.loads(VECTORS_6.read_text("utf8"))["cases"]}
 
     def shared(inputs: dict) -> dict:
         return {"policy": inputs["policy"], "as_of": inputs["as_of"]}
@@ -97,6 +100,11 @@ def main() -> None:
         ("v5-shop-counted-shared", vectors5["shop-purchases-counted"]["card"], shared(vectors5["shop-purchases-counted"])),
         ("v5-shop-counted-own", vectors5["shop-purchases-counted"]["card"], own(vectors5["shop-purchases-counted"])),
         ("neg-v5-shop-not-counted-own", vectors5["shop-purchases-not-counted"]["card"], own(vectors5["shop-purchases-not-counted"])),
+        # standard_history/6: the counts by kind (SH §15), from evidencebook's `counts-by-kind` vector.
+        ("v6-counts-by-kind-shared", vectors6["counts-by-kind"]["card"], shared(vectors6["counts-by-kind"])),
+        ("v6-counts-by-kind-own", vectors6["counts-by-kind"]["card"], own(vectors6["counts-by-kind"])),
+        # A receipt counted as a return (SH §15.3): integer tallies that no longer add up to the deal entries, so `counts_recompute` fails.
+        ("neg-v6-receipt-counted-as-return-own", vectors6["receipt-counted-as-return"]["card"], own(vectors6["receipt-counted-as-return"])),
     ]
     out = []
     for name, card, block in cases:

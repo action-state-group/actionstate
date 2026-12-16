@@ -57,7 +57,7 @@ describe.skipIf(executablePath === undefined)(
     }
 
     it("every page has one closed section: 1, 2 and 4, no Terms, 11 rungs NOT_CHECKED, no sideways scroll", async () => {
-      expect(urls.length).toBe(74);
+      expect(urls.length).toBe(77);
       for (const [name, url] of urls) {
         const tab = await open(url, 393);
         const section = tab.locator("[data-technical-details]");

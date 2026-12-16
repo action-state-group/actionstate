@@ -21,7 +21,8 @@ const VECTORS_BYTES = readFileSync(join(ROOT, "vectors", "standard-history-v0", 
 const VECTORS = JSON.parse(VECTORS_BYTES.toString("utf8"));
 const EXT = "x-standard-history/v0";
 const clone = (v) => JSON.parse(JSON.stringify(v));
-const BASE = "person-own";
+// The sealed /6 bundles (examples/standard-history/cut_fixtures.sh, a real capsulectl, cut-v6.json): the holder's own copy and the shared card.
+const SEALED = { own: "v6-counts-by-kind-own", shared: "v6-counts-by-kind-shared" };
 
 function load() {
   const dom = new JSDOM("<!DOCTYPE html><html><head></head><body></body></html>", { runScripts: "outside-only" });
@@ -31,11 +32,13 @@ function load() {
   return { window: dom.window, document: dom.window.document, registered, api: dom.window.CapsuleViewerStandardHistory };
 }
 
-// The base bundle's context with the vector's card as the root's disclosed agent_input and the block the vector gives:
-// an in-memory edit of the committed bundle's card, so the record is not re-sealed (the page's own checks are what run).
+// The sealed /6 bundle's context with the input's card as the root's disclosed agent_input and the block the input gives. For
+// the vector `counts-by-kind` that is the sealed card itself ("the sealed bundle is the vector", below); a test that edits
+// the card, the block or the deals does it in memory, so the record is not re-sealed (the page's own checks are what run).
 function contextOf(input, { withDeals = true, editBlock = () => {}, editCard = () => {} } = {}) {
-  const bundle = JSON.parse(readFileSync(join(DATA, `${BASE}.bundle.json`), "utf8"));
-  const verify = JSON.parse(readFileSync(join(DATA, "verify", `${BASE}.json`), "utf8"));
+  const name = withDeals ? SEALED.own : SEALED.shared;
+  const bundle = JSON.parse(readFileSync(join(DATA, `${name}.bundle.json`), "utf8"));
+  const verify = JSON.parse(readFileSync(join(DATA, "verify", `${name}.json`), "utf8"));
   const block = { policy: clone(input.policy), as_of: clone(input.as_of) };
   if (withDeals) block.deals = clone(input.deals);
   editBlock(block);
@@ -117,6 +120,16 @@ describe("the /6 card form", () => {
 describe("a /6 card in the page", () => {
   const l = load();
   const first = VECTORS.cases.find((c) => c.id === "counts-by-kind").inputs;
+  it("the sealed bundle is the vector: a real capsulectl VALID bundle holding its card, and the block with or without its deals", () => {
+    for (const [key, withDeals] of [["own", true], ["shared", false]]) {
+      const name = SEALED[key];
+      const bundle = JSON.parse(readFileSync(join(DATA, `${name}.bundle.json`), "utf8"));
+      expect(JSON.parse(readFileSync(join(DATA, "verify", `${name}.json`), "utf8")).verdict).toBe("VALID");
+      expect(bundle.disclosures[bundle.root].agent_input).toEqual(first.card);
+      const block = { policy: first.policy, as_of: first.as_of, ...(withDeals ? { deals: first.deals } : {}) };
+      expect(bundle.extensions[EXT]).toEqual(block);
+    }
+  });
   const modelOf = (ctx) => JSON.parse(JSON.stringify(l.api.buildModelSync(ctx)));
   const line = (host, name) => host.L0.querySelector(`[data-sh-kind-line="${name}"]`).textContent;
 

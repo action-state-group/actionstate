@@ -75,23 +75,25 @@ const LINES: Record<string, string> = {
 function edited(name: string, edit: (card: Json) => void): Json {
   const input = structuredClone(CASES[name]!);
   const doc = JSON.parse(input.machine.text);
-  edit(doc.disclosures[doc.records[0].capsule_id].agent_input);
+  edit(doc.disclosures[doc.root].agent_input);
   input.machine.text = new TextDecoder().decode(jcs(doc));
   input.machine.verify.bundle_digest = sha256Hex(input.machine.text);
   return input;
 }
 
-// The module reads a verified bundle context: the committed person-own bundle and verify answer, with the vector's card as the
-// root's disclosed agent_input and its block as the extension (an in-memory edit, as the root js-tests make, so the record
-// is not re-sealed; the page's own checks are what run).
+// The module reads a verified bundle context: the sealed /6 bundle a real capsulectl cut (cut_fixtures.sh, cut-v6.json) and its
+// recorded verify answer, with the vector's card as the root's disclosed agent_input and its block as the extension. For the
+// unedited vector that is the sealed card itself; an edit is in memory, so the record is not re-sealed (the page's own checks
+// are what run).
 const DATA = join(ROOT, "tests", "testdata", "standard-history");
 function moduleContext(
   withDeals: boolean,
   edit: (card: Json) => void = () => {},
   deals: Json[] = VECTOR.deals,
 ): Json {
-  const bundle = readJson(join(DATA, "person-own.bundle.json"));
-  const verify = readJson(join(DATA, "verify", "person-own.json"));
+  const name = withDeals ? "v6-counts-by-kind-own" : "v6-counts-by-kind-shared";
+  const bundle = readJson(join(DATA, `${name}.bundle.json`));
+  const verify = readJson(join(DATA, "verify", `${name}.json`));
   const block: Json = {
     policy: structuredClone(VECTOR.policy),
     as_of: structuredClone(VECTOR.as_of),
@@ -228,6 +230,29 @@ describe("a /6 card on the shaped-input page", () => {
     const div = document.createElement("div");
     expect(renderHistoryView(bad, div)).toBe(false);
     expect(div.querySelector('[data-history^="kind-"]')).toBeNull();
+  });
+
+  it("the page's card is the sealed bundle's, with capsulectl's own digest, and an edited card under that digest is refused", () => {
+    const input = structuredClone(CASES["card-theirs-v6"]!);
+    const sealed = readJson(join(DATA, "v6-counts-by-kind-shared.bundle.json"));
+    expect(JSON.parse(input.machine.text)).toEqual(sealed);
+    expect(input.machine.verify.bundle_digest).toBe(
+      readJson(join(DATA, "verify", "v6-counts-by-kind-shared.json"))
+        .bundle_digest,
+    );
+    expect(sha256Hex(input.machine.text)).toBe(
+      input.machine.verify.bundle_digest,
+    );
+    expect(buildHistoryView(input).ok).toBe(true);
+    const doc = JSON.parse(input.machine.text);
+    doc.disclosures[doc.root].agent_input.returns.both += 1;
+    input.machine.text = new TextDecoder().decode(jcs(doc));
+    const built = buildHistoryView(input);
+    expect(built.ok).toBe(false);
+    // The digest is what refuses it: the same edit under a recomputed digest is refused for the card's own check instead.
+    expect(built.ok ? [] : built.reasons).toContain(
+      "input.machine.text: is not the bundle capsulectl verify answered for (its SHA-256 is not the bundle_digest)",
+    );
   });
 
   it("refuses a card with a tally missing", () => {

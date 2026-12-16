@@ -137,9 +137,9 @@ describe("the committed bundles (capsulectl, VALID)", () => {
       expect(l.registered[0].canRender(ctx)).toBe(true);
       const model = modelOf(l, ctx);
       expect(model.state).toBe(c.expected.standard ? "card" : "refused");
-      // Under /3 to /5 the page has no whole-shelf handover (SH 11.7): entries that add up to the card are entriesMatch, and
+      // Under /3 to /6 the page has no whole-shelf handover (SH 11.7): entries that add up to the card are entriesMatch, and
       // the formal counts_recompute stays NOT_CHECKED (standard_history_3_card.test.js); a mismatch stays FAIL.
-      const shelf = /^standard_history\/[345]$/.test(c.card.derivation);
+      const shelf = /^standard_history\/[3456]$/.test(c.card.derivation);
       const expected = shelf && c.expected.properties.counts_recompute === "PASS" ? { ...c.expected.properties, counts_recompute: "NOT_CHECKED" } : c.expected.properties;
       expect(model.properties).toEqual(expected);
       if (shelf && "deals" in c.block) expect(Boolean(model.entriesMatch)).toBe(c.expected.properties.counts_recompute === "PASS");

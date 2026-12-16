@@ -60,7 +60,7 @@ const READ = `(() => {
 
 /** Each kind's pages that draw the section, and how many of them list records. */
 const KINDS: Readonly<Record<string, readonly [number, number]>> = {
-  "History card": [16, 16],
+  "History card": [19, 19],
   historyViewDocument: [29, 12],
   historyViewHtml: [29, 12],
   "history selection/v0": [5, 5],
