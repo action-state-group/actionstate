@@ -24,7 +24,7 @@ import link
 import party as pt
 import screens
 import wire
-from cast import BUYER, FULL_SHIP, HELD_FROM, SELLERS, label
+from cast import BUYER, FULL_SHIP, HELD_FROM, SCENARIO, SELLERS, catalog_b, label
 
 _paths_setup = pt._paths  # party already put the Goose reference on the path
 import commitment as cm  # noqa: E402
@@ -186,6 +186,7 @@ class SellerAgent:
         self._stop = threading.Event()
         self.threads: list[threading.Thread] = []
         self.active = time.monotonic()
+        self.b = self.negotiation()
         self.advertise()
         self.wait_sample_held()
         self.republish(now=True)
@@ -196,6 +197,27 @@ class SellerAgent:
 
     #: A hosted seller (hosted/server.py) ships in full: :meth:`delivery`.
     hosted = False
+    #: Scenario B's negotiation (:class:`seller_b.SellerB`) for a seller with an offer-terms file, else None.
+    b = None
+
+    def negotiation(self):
+        """Scenario B (``cast.SCENARIO``): this seller's negotiation from its owner's offer-terms file
+        (``scenario_b/terms/<name>.md``), which answers asks and counters as one more step of the loop; None in scenario A,
+        where a seller takes the buyer's offer at its listing (:meth:`_offers`)."""
+        if SCENARIO != "b":
+            return None
+        import offer_terms as ot
+        import seller_b as sb  # imports this module
+        b = sb.SellerB(self.home, self.party, ot.load(sb.TERMS_DIR / f"{self.name}.md"),
+                       adj.Adjudicator(self.home).named(), SELLERS[self.name]["terms_pack"])
+        b.keeps_agreements = False  # the buyer's agreement is :meth:`_agreements`'s, which says the deal is agreed
+        b.tell = self.event
+        return b
+
+    def item_of(self, deal_id: str) -> str:
+        """What the deal is for: in scenario B the agreed offer's item (one seller lists several), else the listing's."""
+        th = self.b.thread_of(deal_id) if self.b is not None else None
+        return catalog_b()[self.name][th.product]["title"] if th is not None else SELLERS[self.name]["item"]
     #: Where :meth:`say` keeps its lines for the next window; None: they are not kept.
     activity: Path | None = None
 
@@ -258,7 +280,11 @@ class SellerAgent:
         self.say(line, once=once or line)  # most events name their deal, so the line itself names the step
 
     def _terms(self, deal_id: str) -> str:
-        """What the deal is for and its price, from the buyer's offer this seller kept."""
+        """What the deal is for and its price, from the buyer's offer this seller kept (in scenario B, the offer it
+        agreed)."""
+        th = self.b.thread_of(deal_id) if self.b is not None else None
+        if th is not None and deal_id in th.offers:
+            return f"{th.offers[deal_id]['terms']['price_msat']:,} msat for {self.item_of(deal_id)}"
         try:
             body = json.loads(wire.path(self.home, self.name, deal_id, "offer").read_text())["agent_input"]["body"]
             return f"{body['terms_rows']['rows'][0]['owed']['amount_minor']:,} msat for {body['terms']['item']}"
@@ -346,7 +372,8 @@ class SellerAgent:
                                ("taking the payment and delivering", self._payments),
                                ("keeping the buyer's statement", self._statements), ("keeping the dispute", self._disputes),
                                ("answering the adjudicator's request for your books", self._requests),
-                               ("entering the adjudicator's ruling", self._rulings), ("keeping the buyer's copy of the ruling", self._named)):
+                               ("entering the adjudicator's ruling", self._rulings), ("keeping the buyer's copy of the ruling", self._named),
+                               *((("answering the buyer's ask or counter", self.b.step),) if self.b is not None else ())):
                 try:
                     step()
                 except Exception as exc:  # one plain line in the seller's log, retried next round
@@ -364,8 +391,9 @@ class SellerAgent:
 
     def buyer_of(self, deal_id: str) -> str:
         """The buyer's folder on the wire for this deal, as its offer's sidecar names it."""
+        th = self.b.thread_of(deal_id) if self.b is not None else None
         f = wire.path(self.home, self.name, deal_id, "from")
-        buyer = json.loads(f.read_text())["buyer"] if f.is_file() else BUYER
+        buyer = th.buyer if th is not None else json.loads(f.read_text())["buyer"] if f.is_file() else BUYER
         wire.check_names(deal_id, name=buyer)  # an unsigned claim that becomes a folder name: only a party name passes
         return buyer
 
@@ -477,7 +505,7 @@ class SellerAgent:
         wire.hand_to_buyer(self.home, self.name, to, deal_id, "received", leg)
 
         def deliver() -> str:
-            check = p.check(deal_id, "commit", SELLERS[self.name]["item"], ref["amount_msat"], "the buyer")
+            check = p.check(deal_id, "commit", self.item_of(deal_id), ref["amount_msat"], "the buyer")
             if not check.get("proceed"):
                 raise pt.Refused(f"delivery held by your own check: {check.get('verdict')}")
             return p.perform(deal_id, check["check_id"], info["observed"], info["states"])

@@ -30,6 +30,7 @@ import json
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Callable
 
 import yaml
 
@@ -132,6 +133,10 @@ class SellerB:
         self.adjudicator, self.terms_pack = adjudicator, terms_pack
         self.dir = p.dir / "b"
         self.lines: list[str] = []
+        #: whether :meth:`step` keeps the buyer's confirming agreement (a seller agent keeps it in its own step)
+        self.keeps_agreements = True
+        #: where a line is also told (a seller agent's activity), besides :attr:`lines` and the party's log
+        self.tell: Callable[[str], None] | None = None
 
     # -- what the seller keeps -----------------------------------------------------------------------------
 
@@ -159,6 +164,8 @@ class SellerB:
     def say(self, line: str) -> None:
         self.lines.append(line)
         self.p.log(line)
+        if self.tell is not None:
+            self.tell(line)
 
     # -- the wire ------------------------------------------------------------------------------------------
 
@@ -177,10 +184,19 @@ class SellerB:
     def step(self) -> None:
         """Take every ask, counter and acceptance waiting, each once."""
         for kind, take in ((ASK, self._ask), (COUNTER, self._counter), (ACCEPT, self._accept), (AGREE, self._confirmed)):
+            if kind == AGREE and not self.keeps_agreements:
+                continue
             for deal_id, f in wire.pending(self.home, self.p.name, kind):
-                if not self._done(f"{deal_id}.{kind}"):
+                if self._done(f"{deal_id}.{kind}"):
+                    continue
+                try:
                     take(deal_id, json.loads(f.read_text()))
-                    self._mark(f"{deal_id}.{kind}")
+                except (ValueError, KeyError, IndexError, TypeError, AttributeError, pt.Refused) as exc:
+                    # a file that is not what its kind is, or one capsulectl refused, is not taken, once: it never
+                    # holds up the files after it (as flow.SellerAgent._guard)
+                    self.p.log(f"a {kind} for {deal_id} was not taken: {exc!r}")
+                    self.say(f"the buyer's {kind} for {deal_id[5:13]} could not be taken")
+                self._mark(f"{deal_id}.{kind}")
 
     # -- reading the buyer ---------------------------------------------------------------------------------
 
