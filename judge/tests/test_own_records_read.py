@@ -62,6 +62,8 @@ class OwnRecords(unittest.TestCase):
             self.read(listing(8), fake_run)
 
     def test_a_failure_stops_the_reads_that_have_not_begun(self):
+        # c0 is slow and c1 fails at once: the results are taken in order, so without the stop event the other
+        # workers read the whole book while c0 is awaited.
         started = []
         lock = threading.Lock()
 
@@ -69,13 +71,14 @@ class OwnRecords(unittest.TestCase):
             with lock:
                 started.append(args[-1])
             if args[-1] == "c0":
-                raise run_weekly.EvidenceUnavailable("c0 unreadable")
-            time.sleep(0.2)
+                time.sleep(0.5)
+            if args[-1] == "c1":
+                raise run_weekly.EvidenceUnavailable("c1 unreadable")
             return record(int(args[-1][1:]))
 
         with self.assertRaises(run_weekly.EvidenceUnavailable):
-            self.read(listing(200), fake_run)
-        self.assertLess(len(started), 50)
+            self.read(listing(400), fake_run)
+        self.assertLess(len(started), 30)
 
 
 if __name__ == "__main__":
