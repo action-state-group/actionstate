@@ -770,6 +770,31 @@ paths "paths: docs reach no module workflow" false rust docs/GUIDE.md
 paths "paths: report/ reaches report" true report report/report.go
 paths "paths: capsulectl/ does not reach report" false report capsulectl/go.mod
 paths "paths: skills-result.sh reaches skills" true skills .github/scripts/skills-result.sh
+
+# Every capsulectl build of skills.yml follows capsule-evidence's main, not capsule-cli's pin (evidencebook#2002): in the same
+# step, in this order before the build: go get, the selected version, the download (its own status, never behind a pipe),
+# the commit from it, its 40-hex check and the summary line.
+resolved=$(awk '
+  /^      - / { stage = 0 }
+  stage == 0 && /go get "\$ce@main"/ { stage = 1 }
+  stage == 1 && /go list -m -f .\{\{\.Version\}\}. "\$ce"/ { stage = 2 }
+  stage == 2 && /ce_json=.*go mod download -json "\$ce@\$ce_version"/ { stage = 3 }
+  stage == 3 && /ce_commit=.*jq -er .\.Origin\.Hash. <<<"\$ce_json"/ { stage = 4 }
+  stage == 4 && /\[\[ "\$ce_commit" =~ \^\[0-9a-f\]\{40\}\$ \]\]/ { stage = 5 }
+  stage == 5 && /capsule-evidence main at .*GITHUB_STEP_SUMMARY/ { stage = 6 }
+  /go build -o "\$RUNNER_TEMP\/bin\/capsulectl" \.\/cmd\/capsulectl\)/ {
+    builds++; if (stage == 6) ok++; else print "step ending at line " NR " builds capsulectl on capsule-cli'"'"'s pin (stage " stage " of 6)"
+  }
+  END { printf "%d/%d\n", ok, builds }' "$here/../workflows/skills.yml")
+# The step's lines all sit inside its run block: a line at the wrong indent breaks the whole workflow file.
+if command -v ruby >/dev/null 2>&1; then
+  if ruby -ryaml -e 'YAML.safe_load(File.read(ARGV[0]))' "$here/../workflows/skills.yml" 2>/dev/null; then
+    printf 'ok   skills.yml: it parses as YAML\n'
+  else printf 'FAIL skills.yml: it does not parse as YAML\n'; fails=$((fails + 1)); fi
+fi
+if [[ "$resolved" == "6/6" ]]; then printf 'ok   skills.yml: each of the 6 capsulectl builds resolves capsule-evidence main first\n'; else
+  printf 'FAIL skills.yml: capsulectl builds that resolve capsule-evidence main first: %s (want 6/6)\n' "$resolved"; fails=$((fails + 1))
+fi
 paths "paths: engine/ reaches report (evidencebook#1295)" true report engine/go/go.mod
 paths "paths: vectors/ reaches report (evidencebook#1295)" true report vectors/engine/README.md
 paths "paths: packs/ reaches report (it reads packs/*/compiled)" true report packs/admission-baseline/compiled/contract.json

@@ -114,6 +114,15 @@ jobs:
           echo "capsule-cli main at $(git -C .deps/capsule-cli rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/plugins"
           chmod 755 "$RUNNER_TEMP/plugins"
+          # capsule-cli's go.mod pins capsule-evidence's capsulectl module to an old commit; CI follows its main (asg-rules standing
+          # rule 3, evidencebook#2002) and records the full commit it got. Any failure here fails the step.
+          ce=github.com/action-state-group/capsule-evidence/capsulectl
+          (cd .deps/capsule-cli && go get "$ce@main")
+          ce_version=$(cd .deps/capsule-cli && go list -m -f '{{.Version}}' "$ce")
+          ce_json=$(cd .deps/capsule-cli && go mod download -json "$ce@$ce_version")
+          ce_commit=$(jq -er '.Origin.Hash' <<<"$ce_json")
+          [[ "$ce_commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::capsule-evidence main did not resolve to a commit ($ce_commit)"; exit 1; }
+          echo "capsule-evidence main at $ce_commit (capsulectl $ce_version)" | tee -a "$GITHUB_STEP_SUMMARY"
           (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
           (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
           # capsule-cli's own plugins too (contract, judge, result): with CAPSULECTL set the tests that need them run
@@ -291,6 +300,15 @@ jobs:
           done
           mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/plugins"
           chmod 755 "$RUNNER_TEMP/plugins"
+          # capsule-cli's go.mod pins capsule-evidence's capsulectl module to an old commit; CI follows its main (asg-rules standing
+          # rule 3, evidencebook#2002) and records the full commit it got. Any failure here fails the step.
+          ce=github.com/action-state-group/capsule-evidence/capsulectl
+          (cd .deps/capsule-cli && go get "$ce@main")
+          ce_version=$(cd .deps/capsule-cli && go list -m -f '{{.Version}}' "$ce")
+          ce_json=$(cd .deps/capsule-cli && go mod download -json "$ce@$ce_version")
+          ce_commit=$(jq -er '.Origin.Hash' <<<"$ce_json")
+          [[ "$ce_commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::capsule-evidence main did not resolve to a commit ($ce_commit)"; exit 1; }
+          echo "capsule-evidence main at $ce_commit (capsulectl $ce_version)" | tee -a "$GITHUB_STEP_SUMMARY"
           (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
           (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
           # judge, contract, result and the rest are capsule-cli's plugins since capsule-cli#839 (evidencebook-skills#1218)
@@ -384,6 +402,15 @@ jobs:
           done
           mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/plugins"
           chmod 755 "$RUNNER_TEMP/plugins"
+          # capsule-cli's go.mod pins capsule-evidence's capsulectl module to an old commit; CI follows its main (asg-rules standing
+          # rule 3, evidencebook#2002) and records the full commit it got. Any failure here fails the step.
+          ce=github.com/action-state-group/capsule-evidence/capsulectl
+          (cd .deps/capsule-cli && go get "$ce@main")
+          ce_version=$(cd .deps/capsule-cli && go list -m -f '{{.Version}}' "$ce")
+          ce_json=$(cd .deps/capsule-cli && go mod download -json "$ce@$ce_version")
+          ce_commit=$(jq -er '.Origin.Hash' <<<"$ce_json")
+          [[ "$ce_commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::capsule-evidence main did not resolve to a commit ($ce_commit)"; exit 1; }
+          echo "capsule-evidence main at $ce_commit (capsulectl $ce_version)" | tee -a "$GITHUB_STEP_SUMMARY"
           (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
           (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
           # judge, contract, result and the rest are capsule-cli's plugins since capsule-cli#839 (evidencebook-skills#1218)
@@ -486,6 +513,15 @@ jobs:
           done
           mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/plugins"
           chmod 755 "$RUNNER_TEMP/plugins"
+          # capsule-cli's go.mod pins capsule-evidence's capsulectl module to an old commit; CI follows its main (asg-rules standing
+          # rule 3, evidencebook#2002) and records the full commit it got. Any failure here fails the step.
+          ce=github.com/action-state-group/capsule-evidence/capsulectl
+          (cd .deps/capsule-cli && go get "$ce@main")
+          ce_version=$(cd .deps/capsule-cli && go list -m -f '{{.Version}}' "$ce")
+          ce_json=$(cd .deps/capsule-cli && go mod download -json "$ce@$ce_version")
+          ce_commit=$(jq -er '.Origin.Hash' <<<"$ce_json")
+          [[ "$ce_commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::capsule-evidence main did not resolve to a commit ($ce_commit)"; exit 1; }
+          echo "capsule-evidence main at $ce_commit (capsulectl $ce_version)" | tee -a "$GITHUB_STEP_SUMMARY"
           (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
           (cd .deps/capsule-cli && for n in contract judge calibration result settlement; do go build -o "$RUNNER_TEMP/plugins/capsulectl-$n" "./cmd/capsulectl-$n"; done)  # the base verbs moved to plugins (capsule-cli#837)
           (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-deal" ./cmd/capsulectl-deal)
@@ -643,6 +679,15 @@ jobs:
             echo "- $repo main at \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
           done
           . examples/ard/main_viewer.sh
+          # capsule-cli's go.mod pins capsule-evidence's capsulectl module to an old commit; CI follows its main (asg-rules standing
+          # rule 3, evidencebook#2002) and records the full commit it got. Any failure here fails the step.
+          ce=github.com/action-state-group/capsule-evidence/capsulectl
+          (cd .deps/capsule-cli && go get "$ce@main")
+          ce_version=$(cd .deps/capsule-cli && go list -m -f '{{.Version}}' "$ce")
+          ce_json=$(cd .deps/capsule-cli && go mod download -json "$ce@$ce_version")
+          ce_commit=$(jq -er '.Origin.Hash' <<<"$ce_json")
+          [[ "$ce_commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::capsule-evidence main did not resolve to a commit ($ce_commit)"; exit 1; }
+          echo "capsule-evidence main at $ce_commit (capsulectl $ce_version)" | tee -a "$GITHUB_STEP_SUMMARY"
           (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
           viewer_modfile "$GITHUB_WORKSPACE/capsulectl" "$GITHUB_WORKSPACE/.deps/capsule-viewer" "$RUNNER_TEMP/modfile"
           (cd capsulectl && GOFLAGS="-modfile=$RUNNER_TEMP/modfile/go.mod" go build -o "$RUNNER_TEMP/bin/capsulectl-deal" ./cmd/capsulectl-deal)
@@ -804,6 +849,15 @@ jobs:
           done
           mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/plugins"
           chmod 755 "$RUNNER_TEMP/plugins"
+          # capsule-cli's go.mod pins capsule-evidence's capsulectl module to an old commit; CI follows its main (asg-rules standing
+          # rule 3, evidencebook#2002) and records the full commit it got. Any failure here fails the step.
+          ce=github.com/action-state-group/capsule-evidence/capsulectl
+          (cd .deps/capsule-cli && go get "$ce@main")
+          ce_version=$(cd .deps/capsule-cli && go list -m -f '{{.Version}}' "$ce")
+          ce_json=$(cd .deps/capsule-cli && go mod download -json "$ce@$ce_version")
+          ce_commit=$(jq -er '.Origin.Hash' <<<"$ce_json")
+          [[ "$ce_commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::capsule-evidence main did not resolve to a commit ($ce_commit)"; exit 1; }
+          echo "capsule-evidence main at $ce_commit (capsulectl $ce_version)" | tee -a "$GITHUB_STEP_SUMMARY"
           (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
           (cd .deps/capsule-cli && for n in contract judge calibration result settlement; do go build -o "$RUNNER_TEMP/plugins/capsulectl-$n" "./cmd/capsulectl-$n"; done)  # the base verbs moved to plugins (capsule-cli#837)
           (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-deal" ./cmd/capsulectl-deal \
