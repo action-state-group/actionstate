@@ -46,10 +46,11 @@
 #     under a second: the vector sets' checksums, case counts and VECTORS.md rows
 #     (scripts/check_vector_index.py and its tests) when testdata/, VECTORS.md or
 #     those scripts change; the verification display spec's terms when that spec
-#     or its checker changes; the judge record schemas' examples when their inputs change. That
+#     or its checker changes; the judge record schemas' examples when their inputs change; the TS tests of the
+#     moved sets, in an agent-action-capsule clone, when those sets or ts/ change. That
 #     job's other steps stay in CI: the installed-distribution assertion, the two
 #     other schema checkers and the judge fixture generator (they read an
-#     agent-action-capsule checkout), Standard History parity, the TS tests and
+#     agent-action-capsule checkout), Standard History parity and
 #     the moved sets' Python tests;
 #   - CI scripts and workflows: .github/scripts/ci-scripts_test.sh;
 #   - changelog.d/: the fragment check.
@@ -286,6 +287,12 @@ fi
 # uv-provided package, no checkout of another repository.
 if touches '^(testdata/|VECTORS\.md$|scripts/(check_vector_index|test_check_vector_index)\.py$)'; then
   step "vector index" "python3 scripts/check_vector_index.py && uv run -q --no-project --with pytest python -m pytest -q -p no:cacheprovider scripts/test_check_vector_index.py"
+fi
+# The job's TS tests: this repository's four corpora and ts/test copied into a fresh
+# agent-action-capsule clone (AAC's default branch head, printed), as ci.yml does;
+# about 3 s with npm's cache warm.
+if touches '^(testdata/(standard-history-v0|standard-history-reader|card-registration-v0|viewer-core-text)/|ts/)'; then
+  step "TS tests" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && for s in standard-history-v0 standard-history-reader card-registration-v0 viewer-core-text; do rm -rf \"\$d/aac/vectors/\$s\" && cp -R \"testdata/\$s\" \"\$d/aac/vectors/\$s\"; done && mkdir -p \"\$d/aac/ts/test/helpers\" && cp ts/test/*.test.ts \"\$d/aac/ts/test/\" && cp ts/test/helpers/viewer-core-text-vectors.ts \"\$d/aac/ts/test/helpers/\" && cd \"\$d/aac/ts\" && npm ci --silent && npx vitest run test/standard-history-reader.test.ts test/card-registration-vectors.test.ts test/verification-states.test.ts"
 fi
 if touches '^spec/(verification-display-v0\.md|check-verification-display-terms\.py)$'; then
   step "spec terms" "python3 spec/check-verification-display-terms.py"
