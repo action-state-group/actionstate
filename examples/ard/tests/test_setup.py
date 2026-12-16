@@ -1490,3 +1490,26 @@ def test_main_installs_the_launcher_the_plugin_build_made_and_repairs_a_missing_
     run = mac.run(None, "--main")
     assert run.returncode == 0 and "Building the book and deal plugins" in run.stdout, run.stdout + run.stderr
     assert _launcher(mac).read_bytes() == built.read_bytes()
+
+
+def test_a_checkout_just_downloaded_is_not_said_to_be_already_at_its_commit(tmp_path):
+    """#1898 F4: a fresh folder printed "Downloading ..." and then "already at <commit>"; the second run, which downloads
+    nothing, still says "already at"."""
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+    origin = tmp_path / "origin"
+    origin.mkdir()
+    subprocess.run(["git", "-C", str(origin), "init", "-q", "-b", "main"], env=env, check=True)
+    subprocess.run(["git", "-C", str(origin), "commit", "-q", "--allow-empty", "-m", "one"], env=env, check=True)
+    tip = subprocess.run(["git", "-C", str(origin), "rev-parse", "HEAD"], env=env, check=True, capture_output=True,
+                         text=True).stdout.strip()
+    text = (HERE / "setup.sh").read_text()
+    at_commit = text[text.index("at_commit() {"):]
+    at_commit = at_commit[:at_commit.index("\n}\n") + 3]
+    script = ('set -eu\nsay() { echo "$*"; }\nalready() { echo "  $*"; }\nstop() { echo "$*" >&2; exit 1; }\nrun() { "$@"; }\n'
+              f'DEMO={tmp_path / "examples"}\nORG={tmp_path}\n{at_commit}\nat_commit origin "$1"\n')
+    first = subprocess.run(["bash", "-c", script, "bash", tip], env=env, capture_output=True, text=True)
+    assert first.returncode == 0, first.stderr
+    assert "Downloading origin" in first.stdout and "already at" not in first.stdout, first.stdout
+    again = subprocess.run(["bash", "-c", script, "bash", tip], env=env, capture_output=True, text=True)
+    assert again.returncode == 0 and f"origin: already at {tip[:7]}" in again.stdout, again.stdout + again.stderr

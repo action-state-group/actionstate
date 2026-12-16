@@ -238,8 +238,9 @@ read_tool_pins() {
 # ---- Step 2: the code ----------------------------------------------------------------------------------------------
 at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's name> [built]: clone it if missing; move it
   # there unless it is already there. "built" (a checkout the demo builds from) is refused when it has changes of its own, even at the target.
-  local name=$1 want=$2 dir="$DEMO/$1" head target
+  local name=$1 want=$2 dir="$DEMO/$1" head target cloned=0
   if [ ! -d "$dir/.git" ]; then
+    cloned=1  # just downloaded: it is not "already" anywhere (#1898 F4)
     [ ! -e "$dir" ] || stop "$dir is there but is not a git checkout. Move it aside, then run this again."
     if [ "$name" = evidencebook-skills ]; then say "  Downloading evidencebook-skills (the demo's own files: a checkout of evidencebook; the plugins are built from a second one, at the release set's commit, or at main with --main) ..."; else say "  Downloading $name ..."; fi
     DOING="downloading $name"
@@ -267,7 +268,7 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
     # the demo is built from these checkouts, so one with changes of its own is never built from, at the pin or not
     [ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ] \
       || stop "$dir has changes of its own, and the demo is built only from ${target:0:7}, unchanged. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
-    if [ "$head" = "$target" ]; then already "$name: already at ${target:0:7}"; return 0; fi
+    if [ "$head" = "$target" ]; then [ "$cloned" = 1 ] || already "$name: already at ${target:0:7}"; return 0; fi
     DOING="getting $name ${target:0:7}"
     run git -C "$dir" fetch -q origin "$target"
   else  # a branch: fetch it to see where it is now
@@ -276,7 +277,7 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
     DOING="getting $name"
     run git -C "$dir" fetch -q origin
     target=$(git -C "$dir" rev-parse "$want")
-    if [ "$head" = "$target" ]; then already "$name: already at ${target:0:7}"; return 0; fi
+    if [ "$head" = "$target" ]; then [ "$cloned" = 1 ] || already "$name: already at ${target:0:7}"; return 0; fi
   fi
   [ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ] \
     || stop "$dir has changes of its own, so it was not moved. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
