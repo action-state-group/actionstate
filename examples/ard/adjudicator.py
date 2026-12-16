@@ -183,11 +183,23 @@ def decision(home: Path, deal_id: str) -> dict | None:
     return json.loads(f.read_text()) if f.is_file() else None
 
 
+def answer_digests(answers: dict) -> dict[str, str]:
+    """Each side's answer file's SHA-256 (``""`` for one not on disk). ``answers`` maps a side to its file, or to a case
+    answer that names it (``{"file": ...}``)."""
+    out = {}
+    for side, a in answers.items():
+        f = Path(a["file"] if isinstance(a, dict) else a)
+        out[side] = hashlib.sha256(f.read_bytes()).hexdigest() if f.is_file() else ""
+    return out
+
+
 def needs_person(d: dict | None, answers: dict) -> bool:
     """``deal ruling check`` said, on exactly these answers, that the case needs a person (a check capsulectl could not
-    run is not that, and neither is a decisive one whose seal is still to come)."""
+    run is not that, and neither is a decisive one whose seal is still to come). A side that answered again since, with
+    other records (a seller that signed a statement after its owner accepted a warranty claim, #1818), is checked again."""
     return bool(d) and bool(d.get("needs_person")) and not d.get("retry") and \
-        sorted(d.get("answers", {})) == sorted(answers)
+        sorted(d.get("answers", {})) == sorted(answers) and \
+        ("digests" not in d or d["digests"] == answer_digests(answers))
 
 
 def stamped(home: Path, deal_id: str) -> bool:
@@ -398,7 +410,8 @@ class Adjudicator:
                     continue
                 else:
                     d = self._decide(case, answers)
-                    wire.send_json(self.home, ADJUDICATOR, case["deal_id"], "decision", {**d, "answers": answers})
+                    wire.send_json(self.home, ADJUDICATOR, case["deal_id"], "decision",
+                                   {**d, "answers": answers, "digests": answer_digests(answers)})
                 if not d.get("decisive"):
                     continue
                 k = d["decisive"]

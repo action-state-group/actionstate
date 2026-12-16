@@ -249,3 +249,19 @@ def test_a_request_not_about_its_own_deal_gets_no_offer(home, sent, request_doc)
     p = Answering(home)
     assert answer(home, p, []) == [DEAL] and answer(home, p, []) == []
     assert sent == ["answer-buyer"] and "copy" not in p.steps
+
+
+def test_a_side_that_answers_again_with_other_records_is_checked_again(tmp_path):
+    # #1818 Act 2: the seller's book answered before its owner accepted the warranty claim, then again with its signed
+    # statement: the case that needed a person is checked on the new answer
+    needs = {"needs_person": "no record of the owing side decides the row"}
+    buyer, seller = tmp_path / "b.json", tmp_path / "s.json"
+    buyer.write_text("b")
+    seller.write_text("before")
+    answers = {"buyer": str(buyer), "seller": str(seller)}
+    d = {**needs, "answers": answers, "digests": adj.answer_digests(answers)}
+    assert adj.needs_person(d, answers)
+    assert adj.needs_person(d, {"buyer": {"file": str(buyer)}, "seller": {"file": str(seller)}})  # a case's answers
+    seller.write_text("with the statement")
+    assert not adj.needs_person(d, answers)
+    assert adj.needs_person({**needs, "answers": answers}, answers)  # a decision kept before digests: as before

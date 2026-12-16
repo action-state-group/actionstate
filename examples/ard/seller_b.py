@@ -407,6 +407,8 @@ class SellerB:
         if yes:
             st = self.p.statement(deal_id, {WARRANTY: "not_met"})
             wire.hand_to_buyer(self.home, self.p.name, q["buyer"], deal_id, "statement", st)
+            # the adjudicator's request is answered again, with this statement in the book (adjudicator.needs_person)
+            (self.p.dir / "handled" / f"{deal_id}.adjanswer").unlink(missing_ok=True)
             self.say(f"your owner accepted the warranty claim on deal {deal_id[5:13]}: your shop signed that the "
                      "warranty was not met")
         else:
