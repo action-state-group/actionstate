@@ -1786,7 +1786,7 @@ def _b_negotiation(key: str) -> tuple[str, "buyer_b.Answer"]:
     return _b_offers[key]
 
 
-def _b_opening(s, key: str, price_msat: int) -> "buyer_b.Opening":
+def _b_opening(s, key: str, price_msat: int, confirming: bool = False) -> "buyer_b.Opening":
     """What Becket's agreement at ``price_msat`` seals: the assessment of that amount, never of another (the listing
     assessed is not always the item agreed: Codex on #1920), which must be GO; the person's words for this ask; what
     they asked for."""
@@ -1795,7 +1795,10 @@ def _b_opening(s, key: str, price_msat: int) -> "buyer_b.Opening":
         raise RuntimeError(f"{SELLERS[key]['label']} is not assessed yet. Assess it first. Nothing was sent.")
     if a.price_msat != price_msat:
         a = buyer.assess(s.maya, s.evidence[key], s.keys[key], price_msat, s.pack)
-    if a.verdict != "GO":
+    if a.verdict != "GO":  # Sherlock2 on #1920 (Buzz fbfa0a47): a seller that already agreed is said to have
+        if confirming:
+            raise Said(f"{SELLERS[key]['label']} agreed to your counter, but the assessment rules do not say Good to buy at "
+                       f"{screens.msat(price_msat)}. You have not agreed, and nothing was paid.")
         raise Said(f"The assessment rules do not say Good to buy for {SELLERS[key]['label']} at "
                    f"{screens.msat(price_msat)}, so nothing was agreed.")
     item = seller_b.catalog()[key][_b_product(key)]["title"]  # the item the person asked about (ard_ask_offer)
@@ -1830,6 +1833,7 @@ def ard_ask_offer(seller: str, product: str = "", said: str = "") -> None:
     _b_held.pop(key, None)
     _b_asked[key] = {}  # a new negotiation: only what the person asks in it
     _b_words[key] = said.strip()
+    _b_unconfirmed.discard(key)
     _b_answer_lines(key, a)
 
 
@@ -1849,8 +1853,8 @@ def ard_counter(seller: str, price_msat: int | None = None, delivery_days: int |
     if not change:
         raise RuntimeError("Say which term to change. Nothing was sent.")
     if key in _b_held:  # one answer at a time (Codex on #1920)
-        raise RuntimeError(f"{SELLERS[key]['label']} is still asking its owner about your counter. Get its answer first "
-                           "(ard_counter_answer). Nothing was sent.")
+        raise RuntimeError(f"{SELLERS[key]['label']} is still asking its owner about your counter. Check for its answer first. "
+                           "Nothing was sent.")
     _b_asked.setdefault(key, {}).update(change)
     a = s.assessed.get(key)
     if a is None:
@@ -1864,10 +1868,15 @@ def ard_counter(seller: str, price_msat: int | None = None, delivery_days: int |
 
 def _b_after(s, key: str, thread: str, offer: "buyer_b.Answer", answer: "buyer_b.Answer") -> None:
     if answer.kind == "agree" and answer.mine:
+        # the seller's agreement is kept before Becket confirms it, so a confirm his limits or the rules refuse now can be
+        # made later, with ard_accept, once they allow it (Sherlock2 on #1920, Buzz fbfa0a47); nothing pays it until then
+        _b_offers[key] = (thread, answer)
+        _b_unconfirmed.add(key)
         try:
-            buyer_b.confirm(s.home, s.maya, key, answer, _b_opening(s, key, answer.terms["price_msat"]))
+            buyer_b.confirm(s.home, s.maya, key, answer, _b_opening(s, key, answer.terms["price_msat"], confirming=True))
         except buyer_b.NotCovered as exc:
             raise Said(str(exc)) from None
+        _b_unconfirmed.discard(key)
     if answer.kind in ("offer", "agree"):
         _b_offers[key] = (thread, answer)
     elif answer.kind == "held":
@@ -1877,6 +1886,8 @@ def _b_after(s, key: str, thread: str, offer: "buyer_b.Answer", answer: "buyer_b
 
 #: A counter a seller holds while its owner is asked: the buyer asks again for the answer.
 _b_held: dict[str, "buyer_b.Answer"] = {}
+#: The sellers whose agreement to Becket's counter he has not confirmed yet (refused by his limits or the rules then).
+_b_unconfirmed: set[str] = set()
 
 
 @_tool(*_B_BUYER)
@@ -1901,11 +1912,13 @@ def ard_accept(seller: str) -> None:
     s = session()
     key = _seller_key(seller)
     thread, offer = _b_negotiation(key)
+    if key in _b_unconfirmed:  # the seller agreed to his counter and he has not: confirmed now, if his limits allow
+        return _b_after(s, key, thread, offer, offer)
     if offer.kind != "offer":
         raise RuntimeError(f"The deal with {SELLERS[key]['label']} is already agreed. Pay it with ard_pay.")
     if key in _b_held:  # one answer at a time: the seller's owner may still agree to the counter (Codex on #1920)
-        raise RuntimeError(f"{SELLERS[key]['label']} is still asking its owner about your counter. Get its answer first "
-                           "(ard_counter_answer). Nothing was agreed.")
+        raise RuntimeError(f"{SELLERS[key]['label']} is still asking its owner about your counter. Check for its answer first. "
+                           "Nothing was agreed.")
     try:
         answer = buyer_b.accept(s.home, s.maya, key, s.keys[key], thread, offer,
                                 _b_opening(s, key, offer.terms["price_msat"]))
@@ -1917,7 +1930,7 @@ def ard_accept(seller: str) -> None:
 def _pay_b(s, key: str) -> None:
     """Scenario B's payment: the agreed deal's, on its own item and price, on the person's yes."""
     thread, agreed = _b_negotiation(key)
-    if agreed.kind != "agree":
+    if agreed.kind != "agree" or key in _b_unconfirmed:
         raise RuntimeError(f"No deal with {SELLERS[key]['label']} is agreed yet. Nothing was paid.")
     # both sides hold the agreement before the payment (buy-with-evidence step 5a): Becket's own agreement to the
     # seller's agreement on his counter may still wait in his queue (Codex on #1920)
@@ -2085,7 +2098,8 @@ def ard_seller_watch() -> None:
         print({"agreed": "You said yes: your shop agreed and signed.",
                "countered": "You said yes: your shop sent its signed counter.",
                "declined": "Your shop declined the counter, signed; your offer stands.",
-               "closed": "That counter was already settled: the deal is agreed, so nothing was sent."}[done])
+               "closed": f"{label(BUYER)} had already accepted your earlier offer, so this counter is closed and nothing was "
+                         "sent. The deal stands on that offer's terms."}[done])
 
 
 @_tool(*_B_BUYER)

@@ -24,6 +24,7 @@ from typing import Any, Callable
 import adjudicator as adj
 import authorize as az
 import buyer as by
+import cast
 import feeds
 import flow
 import limits
@@ -198,8 +199,11 @@ def confirm(home: Path, p: pt.Party, seller: str, agreed: Answer, o: Opening) ->
         raise pt.Refused("only a seller's agreement to this buyer's own counter is confirmed")
     # the yes went with the counter; a payment made while the seller's owner answered may have used the 7-day limit since
     # (Codex on #1920): Becket agrees only to what his limits still cover
-    if (refused := _not_covered(p, agreed.terms["price_msat"])) is not None:
-        raise refused
+    if (refused := _not_covered(p, agreed.terms["price_msat"])) is not None:  # the seller already signed: said so
+        amount, who = agreed.terms["price_msat"], cast.label(seller)  # (Sherlock2 on #1920, Buzz fbfa0a47)
+        why = (f"{amount:,} msat is more than is left of your 7-day limit" if "7-day" in str(refused)
+               else f"{amount:,} msat is outside the limit you set")
+        raise NotCovered(f"{who} agreed to your counter, but {why}. You have not agreed, and nothing was paid.")
     mine = _agree(p, agreed.deal_id, agreed.mine, o, agreed.terms)
     link.send(home, p.name, seller, agreed.deal_id, sb.AGREE, mine["file"])
 

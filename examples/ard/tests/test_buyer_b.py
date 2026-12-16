@@ -298,5 +298,7 @@ def test_a_seller_agreement_to_a_counter_is_confirmed_only_within_what_is_left(m
     monkeypatch.setattr(buyer_b.az, "committed", lambda p: 5_000)
     agreed = buyer_b.Answer("agree", "deal-x", {"price_msat": 8490}, {}, mine="d" * 64)
     monkeypatch.setattr(buyer_b, "_agree", lambda *a, **k: pytest.fail("agreed past the limit"))
-    with pytest.raises(buyer_b.NotCovered, match=r"^8,490 msat is more than is left of your 7-day limit"):
+    monkeypatch.setattr(buyer_b.cast, "label", {"sparrow": "Sparrow Refurb"}.get)  # this process's cast is scenario A's
+    with pytest.raises(buyer_b.NotCovered, match=r"^Sparrow Refurb agreed to your counter, but 8,490 msat is more than "
+                                                  r"is left of your 7-day limit\. You have not agreed, and nothing was paid\.$"):
         buyer_b.confirm(None, None, "sparrow", agreed, None)

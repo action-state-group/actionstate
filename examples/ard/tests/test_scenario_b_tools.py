@@ -29,6 +29,7 @@ def becket(world, monkeypatch):  # noqa: F811
     monkeypatch.setattr(ds, "_watched", 0)
     for name in ("_b_offers", "_b_held", "_b_products", "_b_asked", "_b_words"):  # each test's own negotiations
         monkeypatch.setattr(ds, name, {})
+    monkeypatch.setattr(ds, "_b_unconfirmed", set())
     s = type("S", (), {})()
     s.home, s.maya, s.ask = home, p, "a USB4 dock by Friday"
     s.keys = {n: x.p.key_id for n, x in sellers.items()}
@@ -227,7 +228,7 @@ def test_the_persons_own_words_for_another_item_are_what_its_deal_seals(becket, 
 def test_no_accept_while_the_sellers_owner_answers_a_counter(becket):
     ds.ard_ask_offer("Sparrow")
     assert "asking its owner" in ds.ard_counter("Sparrow", warranty_days=60)
-    assert "still asking its owner about your counter" in ds.ard_accept("Sparrow")
+    assert "still asking its owner about your counter. Check for its answer first. Nothing was agreed." in ds.ard_accept("Sparrow")
 
 
 def test_a_pick_in_scenario_b_pays_the_agreed_deal(becket, monkeypatch):
@@ -269,4 +270,57 @@ def test_a_file_still_queued_for_a_seller_is_found_by_its_deal_and_kind(tmp_path
 def test_no_second_counter_while_the_sellers_owner_answers_the_first(becket):
     ds.ard_ask_offer("Sparrow")
     assert "asking its owner" in ds.ard_counter("Sparrow", warranty_days=60)
-    assert "still asking its owner about your counter" in ds.ard_counter("Sparrow", warranty_days=90)
+    assert "still asking its owner about your counter. Check for its answer first. Nothing was sent." in ds.ard_counter("Sparrow", warranty_days=90)
+
+
+def test_a_confirm_refused_now_is_made_later_once_the_limits_allow(becket, monkeypatch):
+    # Sherlock2 on #1920 (Buzz fbfa0a47): Sparrow's agreement is kept, nothing pays it, and Becket confirms it later
+    s, sellers = becket
+    ds.ard_ask_offer("Sparrow")
+    ds.ard_counter("Sparrow", warranty_days=60)
+    monkeypatch.setattr(ds, "seller", lambda: type("Agent", (), {"b": sellers["sparrow"], "log": []})())
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a: "yes")
+    ds.ard_seller_watch()  # the owner says yes: Sparrow agrees to the counter
+    real, refused = ds.buyer_b.confirm, ["refused"]
+
+    def confirm(*a):
+        if refused:
+            refused.clear()
+            raise ds.buyer_b.NotCovered("Sparrow Refurb agreed to your counter, but 8,490 msat is more than is left of "
+                                        "your 7-day limit. You have not agreed, and nothing was paid.")
+        return real(*a)
+    monkeypatch.setattr(ds.buyer_b, "confirm", confirm)
+    out = ds.ard_counter_answer("Sparrow")
+    assert "You have not agreed, and nothing was paid." in out
+    monkeypatch.setattr(ds, "SCENARIO", "b")
+    assert "No deal with Sparrow Refurb is agreed yet. Nothing was paid." in ds.ard_pay("Sparrow")
+    out = ds.ard_accept("Sparrow")  # his limits allow it now
+    assert "sparrow" not in ds._b_unconfirmed and ds._b_offers["sparrow"][1].kind == "agree", out
+
+
+def test_a_counter_the_rules_do_not_pass_says_the_seller_already_agreed(becket, monkeypatch):
+    s, sellers = becket
+    ds.ard_ask_offer("Sparrow")
+    ds.ard_counter("Sparrow", warranty_days=60)
+    monkeypatch.setattr(ds, "seller", lambda: type("Agent", (), {"b": sellers["sparrow"], "log": []})())
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a: "yes")
+    ds.ard_seller_watch()
+    s.assessed["sparrow"] = _assessed(1)
+    s.verdicts[8490] = "LIMIT"
+    out = ds.ard_counter_answer("Sparrow")
+    assert ("Sparrow Refurb agreed to your counter, but the assessment rules do not say Good to buy at 8,490 msat. "
+            "You have not agreed, and nothing was paid.") in out
+    assert "sparrow" in ds._b_unconfirmed
+
+
+def test_the_owner_answering_a_counter_already_closed_is_told_the_deal_stands_on_the_earlier_offer(monkeypatch):
+    b = type("B", (), {"claims": lambda self: [], "owner_questions": lambda self: [{"counter": "c"}],
+                       "owner_answer": lambda self, counter, yes: "closed"})()
+    monkeypatch.setattr(ds, "seller", lambda: type("Agent", (), {"b": b, "log": []})())
+    monkeypatch.setattr(ds, "_watched", 0)
+    monkeypatch.setattr(ds, "_standing_approval", lambda agent: None)
+    monkeypatch.setattr(ds, "_owner_dialog", lambda q: ("t", "x"))
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a: "yes")
+    out = ds.ard_seller_watch()
+    assert (f"{ds.label(ds.BUYER)} had already accepted your earlier offer, so this counter is closed and nothing was sent. "
+            "The deal stands on that offer's terms.") in out
