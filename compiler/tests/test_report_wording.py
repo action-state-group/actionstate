@@ -174,6 +174,18 @@ class WordingPackCheck(unittest.TestCase):
         pack = wording_pack.check(path, _sha(path), str(racing))
         self.assertEqual(pack["id"], "x/v0")
 
+    def test_no_room_for_the_checked_copy_is_a_pack_error_and_does_not_blame_capsulectl(self):
+        path = self.write(self.good())
+        disk_full = OSError(28, "No space left on device")
+        with mock.patch.object(wording_pack.tempfile, "TemporaryDirectory", side_effect=disk_full):
+            with self.assertRaisesRegex(wording_pack.PackError, "cannot make room.*No space left") as ctx:
+                wording_pack.check(path, _sha(path), str(self.ctl))
+        self.assertNotIn("put a capsulectl", str(ctx.exception))
+        with mock.patch.object(pathlib.Path, "write_bytes", side_effect=disk_full):
+            with self.assertRaisesRegex(wording_pack.PackError, "cannot write a copy.*No space left") as ctx:
+                wording_pack.check(path, _sha(path), str(self.ctl))
+        self.assertNotIn("put a capsulectl", str(ctx.exception))
+
     def test_the_same_bytes_are_asked_once(self):
         pack = self.good()
         pack["id"] = "memo/v0"
@@ -499,6 +511,14 @@ class ReportShWording(unittest.TestCase):
         self.assertEqual(proc.returncode, 2, proc.stderr)
         self.assertIn("needs a capsulectl that has 'book report check-wording'", proc.stderr)
         self.assertFalse(work.exists(), "no run directory, no last-run link: nothing was written")
+        # the digest file the compiler writes ends in a newline, but one that does not is read the same way
+        (folder / "wording.en.sha256").write_text(_sha(PACK))
+        proc = subprocess.run([BASH, str(self.tmp / "judge" / "report.sh"), "--spec", str(folder / "compiled.json"),
+                               "--profile", "p", "--date", "2026-10-01", "--out", str(self.tmp / "o.html"),
+                               "--capsulectl", str(old), "--work", str(work)],
+                              capture_output=True, text=True, env=env, timeout=120)
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertFalse(work.exists())
 
     def test_the_judged_path_passes_the_pack_through_and_adds_no_opt_in(self):
         spec = self.tmp / "judged.json"

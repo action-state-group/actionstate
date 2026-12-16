@@ -257,7 +257,7 @@ fi
 if [[ -z "$WORDING" ]]; then
   candidate="${SPEC/compiled.json/presentation.json}"
   if [[ "$candidate" != "$SPEC" && -f "$candidate" && -f "$(dirname "$candidate")/wording.en.json" && -f "$(dirname "$candidate")/wording.en.sha256" ]]; then
-    read -r DEFAULT_WORDING_DIGEST _ <"$(dirname "$candidate")/wording.en.sha256" || DEFAULT_WORDING_DIGEST=
+    read -r DEFAULT_WORDING_DIGEST _ <"$(dirname "$candidate")/wording.en.sha256" || true  # a last line with no newline still sets it
     if [[ -n "$DEFAULT_WORDING_DIGEST" ]]; then
       WORDING_CHECK=$("$CAPSULECTL" book report check-wording --wording "$(dirname "$candidate")/wording.en.json" --wording-digest "$DEFAULT_WORDING_DIGEST" 2>&1 </dev/null) \
         || { printf '%s\n' "$WORDING_CHECK" >&2; echo "report.sh: capsulectl ($CAPSULECTL) refused the pack's own wording; nothing was written" >&2; exit 2; }
