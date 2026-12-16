@@ -271,7 +271,7 @@ removes a frozen piece only once nothing uses it.
 
 ## 6. Steven's answers
 
-Both questions this note raised were answered by Steven (buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=3eaabf3827efda9e4c87688d1b2ba1d67272adfa6caa8459bb696ccf31517749):
+Both questions this note raised were answered by Steven ([recorded on #2011](https://github.com/action-state-group/evidencebook/issues/2011#issuecomment-7788630506)):
 
 1. **Second witness.** "if not yet just have one": the build runs one witness until a second
    service takes our checkpoints (W1 and W2 in section 4). Fabio Ramos's service stays unconfirmed;
