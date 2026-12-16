@@ -24,16 +24,22 @@ import (
 // a log size of 1, or a pin when pin is not empty.
 func request5(t *testing.T, subject evidencerequest.Subject, pin string) string {
 	t.Helper()
+	return requestFor(t, standardhistory.Derivation5, subject, pin)
+}
+
+// requestFor is request5 for another derivation.
+func requestFor(t *testing.T, derivation string, subject evidencerequest.Subject, pin string) string {
+	t.Helper()
 	size := uint64(1)
 	cov := evidencerequest.Coverage{MinFreshness: &evidencerequest.Freshness{Size: &size}}
 	if pin != "" {
 		cov = evidencerequest.Coverage{ExpectedPin: pin}
 	}
 	octets, err := evidencerequest.EncodeRequest(evidencerequest.Request{
-		Subject: subject, Derivation: standardhistory.Derivation5, Profile: evidencerequest.ProfileID, Coverage: cov,
+		Subject: subject, Derivation: derivation, Profile: evidencerequest.ProfileID, Coverage: cov,
 	}, evidencerequest.MediaTypeJSON)
 	require.NoError(t, err)
-	path := filepath.Join(t.TempDir(), "request5.json")
+	path := filepath.Join(t.TempDir(), "request.json")
 	require.NoError(t, os.WriteFile(path, octets, 0o600))
 	return path
 }
