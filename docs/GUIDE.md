@@ -145,11 +145,11 @@ Everything else is outside this module:
   `github.com/action-state-group/capsule-engine/go` ([go/README.md](https://github.com/action-state-group/capsule-engine/blob/main/go/README.md)).
   Its package `pack` loads a pack and its definitions at their digests, and
   its package `guard` runs a pack's checks and writes the per-rule report.
-- **Judges:** [evidencebook-skills](https://github.com/action-state-group/evidencebook-skills)
-  supplies the judges and the Terms Packs' `pack-source.yaml` sources.
+- **Judges:** [`judge/judges/`](../judge/judges/) in this repository holds the judge
+  backends, and [`packs/`](../packs/) the Terms Packs and their `pack-source.yaml` sources.
 - **Not yet shipped:** the pack authoring verbs (`init`, `lint`, `test`,
-  `publish`, `run`, `compare`), tracked in
-  [evidencebook-skills#56](https://github.com/action-state-group/evidencebook-skills/issues/56),
+  `publish`, `run`, `compare`; their tracking issue in the archived
+  evidencebook-skills repository was closed as not planned),
   and one pack format for live and after-the-fact packs, tracked in
   [capsule-engine#252](https://github.com/action-state-group/capsule-engine/issues/252).
 
