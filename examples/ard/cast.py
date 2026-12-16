@@ -167,6 +167,18 @@ SELLERS = {n: {**seller_file(n, catalog_b() if _B else None), "observed": observ
 SAMPLE_DEALS = {"summit": 15, "sparrow": 10} if _B else {"alder": 15, "kestrel": 10}
 BUYER = "becket" if _B else "maya"
 SAMPLE_BUYER = "sample-buyer"
+#: Scenario B's buyer history, made by ``demo.py seed`` like the sellers' (evidencebook#1818): Becket's purchases from a
+#: sample seller of the operator's, so his card has a record for Summit's terms file to read. Labelled wherever it is
+#: shown as "sample history, backfilled by the demo operator" (:data:`BACKFILL_LABEL`).
+BACKFILL = {"becket": 7} if _B else {}
+BACKFILL_LABEL = "sample history, backfilled by the demo operator"
+#: What the backfilled purchases were for, and at what price (msat): the operator's sample seller's own.
+BACKFILL_ITEM, BACKFILL_PRICE_MSAT = "Sample purchase", 1000
+
+
+def sample_seller(buyer: str) -> str:
+    """The operator's sample seller of one buyer's backfilled history."""
+    return f"sample-seller-{buyer}"
 
 
 def sample_buyer(seller: str) -> str:
