@@ -2,7 +2,7 @@
 import { readPresentationBlock } from "@action-state-group/agent-action-capsule";
 import { stripMarks } from "./history-marks.js";
 import { spotCheckGaps } from "./spot-check.js";
-import { registerCaseDays, type CaseDays } from "./case-day.js";
+import { isCaseSet, registerCaseDays, type CaseDays } from "./case-day.js";
 import { markCaseTextWithheld } from "./case-text-withheld.js";
 import {
   expandMarksIn,
@@ -18,7 +18,7 @@ import type {
 import type { WordingPackInput } from "./presentation-fragment.js";
 import type { CompliancePresentation } from "./compliance-presentation.js";
 import { contractRefs, otherContract } from "./contract-pack-text.js";
-import { drawGroups, GROUPS_FRAME } from "./compliance-view.js";
+import { drawGroups } from "./compliance-view.js";
 import {
   contractReportWords,
   markWords,
@@ -38,6 +38,14 @@ import {
   outcomeModelOf,
 } from "./outcome-report-view.js";
 import { anchorCases, refusedWordingNotice } from "./report-levels.js";
+import { activeBlocks, type LayoutBlock } from "./contract-report-layout.js";
+import {
+  bodyTraitsOf,
+  layoutOfGrouping,
+  pairedCalibration as pairedCalibrationOf,
+  type BodyTraits,
+  type ResolvedLayout,
+} from "./contract-report-layouts.js";
 import { caseContactsOf } from "./case-nested.js";
 import { shortHandle } from "./subject-history.js";
 import {
@@ -147,33 +155,43 @@ import {
  * same value, and is checked exactly as that word would be.
  */
 
-/** What a grouping draws from: the verified Result and the extension that opted it in. */
-export type ContractReportInput =
-  | {
-      readonly grouping: "lines";
-      readonly options: OutcomeReportOptions;
-      readonly fromPack?: true;
-    }
-  | {
-      readonly grouping: "groups";
-      readonly presentation: CompliancePresentation;
-      readonly fromPack?: true;
-      /** The pack carries no obligation text for the cited contract. */
-      readonly noText?: true;
-    }
-  | {
-      readonly grouping: "generic";
-      readonly fromPack?: true;
-      /** The producer's reasons by claim id, from `claim.reason` (claim-reasons.ts); omitted when none was read. */
-      readonly reasons?: ReadonlyMap<string, ClaimReason>;
-    };
+/**
+ * What the module draws from: the verified Result, the layout that draws it
+ * and the data its body reads. A caller names the layout (`layout`) or, for
+ * the pre-layout entry points and migration, the grouping it migrates from
+ * (`grouping`, resolved once below through the pack-reading table, never
+ * branched on while drawing).
+ */
+export type ContractReportInput = {
+  readonly fromPack?: true;
+  /** The pack that named the layout carried the internal selectors (contract-report-layouts.ts). */
+  readonly internal?: true;
+  /**
+   * What the page says about its layout: the one the pack named was set
+   * aside, and why; or the layout that draws it misses a disclosure and is
+   * drawn as it is (design note section 6.1).
+   */
+  readonly layoutNotes?: readonly (
+    | { readonly kind: "set-aside"; readonly reason: string }
+    | { readonly kind: "missing"; readonly obligation: string }
+  )[];
+  /** The Outcomes body's options. */
+  readonly options?: OutcomeReportOptions;
+  /** The EU body's mapping of the contract. */
+  readonly presentation?: CompliancePresentation;
+  /** The pack carries no obligation text for the cited contract. */
+  readonly noText?: true;
+  /** The producer's reasons by claim id, from `claim.reason` (claim-reasons.ts); omitted when none was read. */
+  readonly reasons?: ReadonlyMap<string, ClaimReason>;
+} & (
+  | { readonly layout: ResolvedLayout; readonly grouping?: undefined }
+  | { readonly grouping: ContractReportGrouping; readonly layout?: undefined }
+);
 
-const FRAMES: Readonly<
-  Record<
-    ContractReportGrouping,
-    typeof LINES_FRAME | typeof GROUPS_FRAME | typeof GENERIC_FRAME
-  >
-> = { lines: LINES_FRAME, groups: GROUPS_FRAME, generic: GENERIC_FRAME };
+/** The layout a render draws from its input. */
+export function layoutOfInput(input: ContractReportInput): ResolvedLayout {
+  return input.layout ?? layoutOfGrouping(input.grouping);
+}
 
 /**
  * How the module reads tiers for one Result: undefined with no contract,
@@ -337,46 +355,19 @@ export function totalsCaveats(
   };
 }
 
-/**
- * The calibration claims a producer seals beside the requirement claims of
- * one contract (evidencebook-skills calibration_claims.py): `type:
- * "calibration"` under `<contract stem>-calibration@1`, the requirement
- * contract's own calibration, drawn in the human-check section (#943).
- */
-export function pairedCalibration(
-  result: ResultRoot,
-): ReadonlySet<ResultRoot["claims"][number]> {
-  const refs = new Set(
-    result.claims
-      .filter((c) => c.type !== "calibration")
-      .map((c) => c.contractRef),
-  );
-  if (refs.size !== 1) return new Set();
-  const ref = [...refs][0]!;
-  const at = ref.lastIndexOf("@");
-  if (at <= 0) return new Set();
-  const calibration = `${ref.slice(0, at)}-calibration@1`;
-  return new Set(
-    result.claims.filter(
-      (c) => c.type === "calibration" && c.contractRef === calibration,
-    ),
-  );
-}
+export const pairedCalibration = pairedCalibrationOf;
 
 /**
  * Every claim cites the same `contract_ref` (contract-report/v1 section 3:
- * only then do `row.*` and `group.*` apply). On the outcome and EU cards a
- * calibration claim of that contract (`pairedCalibration`) is not another
- * contract.
+ * only then do `row.*` and `group.*` apply). Where the body pairs a
+ * calibration claim with its contract (`BodyTraits.pairsCalibration`),
+ * that claim (`pairedCalibration`) is not another contract.
  */
 export function citesOneContract(
   result: ResultRoot,
-  grouping?: ContractReportInput["grouping"],
+  pairsCalibration = false,
 ): boolean {
-  const beside =
-    grouping === "lines" || grouping === "groups"
-      ? pairedCalibration(result)
-      : new Set();
+  const beside = pairsCalibration ? pairedCalibration(result) : new Set();
   return (
     new Set(
       result.claims.filter((c) => !beside.has(c)).map((c) => c.contractRef),
@@ -450,19 +441,33 @@ export async function renderContractReport(
   registerCaseDays(result, caseDays);
   markCaseTextWithheld(result);
   const tierOf = tierReader(result, contract);
+  // The layout draws the page: its frame, and the blocks active for this
+  // Result. Nothing below reads its id, the grouping it migrated from or
+  // where its document came from.
+  const resolved = layoutOfInput(input);
+  const frame = resolved.frame;
+  const active = activeBlocks(resolved.layout, { caseSet: isCaseSet(result) });
+  const bodyBlock = active.find((b) => bodyTraitsOf(b) !== undefined);
+  if (bodyBlock === undefined)
+    throw new Error("a layout that draws a page places a body block");
+  const traits: BodyTraits = bodyTraitsOf(bodyBlock)!;
   // The card's own words carry their keys (#533); the core strip is handed plain ones.
   const declaredOther = await otherContract(wording, result);
   const w: Words = {
     ...markWords(
-      await contractReportWords(input.grouping, wording, {
-        singleContract:
-          declaredOther === undefined &&
-          citesOneContract(result, input.grouping),
-      }),
+      await contractReportWords(
+        frame.words,
+        wording,
+        {
+          singleContract:
+            declaredOther === undefined &&
+            citesOneContract(result, traits.pairsCalibration),
+        },
+        input.internal === true,
+      ),
     ),
     ...(input.fromPack === true ? { contractText: "pack" as const } : {}),
-    ...(input.grouping === "groups" &&
-    input.presentation.packTexts !== undefined
+    ...(input.presentation?.packTexts !== undefined
       ? { packTexts: input.presentation.packTexts }
       : {}),
   };
@@ -479,7 +484,6 @@ export async function renderContractReport(
   Object.assign(w, { mockPins, blindRaters });
   // Each claim's place in the bundle, so a value the card reads from one names its source (#533).
   registerClaims(result.claims, bundle, result);
-  const frame = FRAMES[input.grouping];
   // One frame per host region, so the frame's scoped stylesheet applies in
   // each; the stylesheet itself is written once, in L0. A bare element (an
   // old caller) stands for all three regions at depth L0.
@@ -512,18 +516,29 @@ export async function renderContractReport(
   levels.L0.append(style);
   const refused = refusedWordingNotice(w);
   if (refused !== undefined) levels.L0.append(refused);
+  for (const note of input.layoutNotes ?? []) {
+    const p = document.createElement("p");
+    p.className = "tier-note";
+    p.dataset.notice =
+      note.kind === "set-aside" ? "layout-set-aside" : "layout-missing";
+    p.textContent =
+      note.kind === "set-aside"
+        ? w.t("card.layout.set-aside", { reason: note.reason })
+        : w.t("card.layout.missing", { obligation: note.obligation });
+    levels.L0.append(p);
+  }
   // Never blank silently, and never another contract's words (#97).
   const missing =
     declaredOther !== undefined
       ? "other-contract"
-      : input.grouping === "groups" && input.noText === true
+      : traits.saysNoText && input.noText === true
         ? "no-text"
         : undefined;
   if (missing !== undefined) {
     const note = document.createElement("p");
     note.className = "tier-note";
     note.dataset.contractText = missing;
-    note.textContent = w.t(`${input.grouping}.pack.${missing}`, {
+    note.textContent = w.t(`${frame.words}.pack.${missing}`, {
       contract: contractRefs(result).join(", "),
       ...(declaredOther === undefined ? {} : { declared: declaredOther }),
     });
@@ -543,11 +558,14 @@ export async function renderContractReport(
     // Every rule drawn is must-have: there is nothing to split the totals
     // by, and the page says so instead (module spec section 2).
     const single =
-      input.grouping === "lines" &&
-      everyRuleMustHave(outcomeModelOf(result, input.options), tierOf!);
+      traits.tiers === "unless_all_must_have" &&
+      everyRuleMustHave(
+        outcomeModelOf(result, input.options ?? { percentages: false }),
+        tierOf!,
+      );
     note.textContent = single
-      ? w.t("lines.rtier.every-must-have")
-      : w.t(`${input.grouping}.rtier.totals.line`, {
+      ? w.t(`${frame.words}.rtier.every-must-have`)
+      : w.t(`${frame.words}.rtier.totals.line`, {
           contract: contract.ref,
           digest: contract.sha256,
           met: fmtCount(totals.met),
@@ -556,29 +574,29 @@ export async function renderContractReport(
           out_of_scope:
             totals.outOfScope === undefined
               ? ""
-              : w.t(`${input.grouping}.rtier.totals.out-of-scope`, {
+              : w.t(`${frame.words}.rtier.totals.out-of-scope`, {
                   n: fmtCount(totals.outOfScope),
                 }),
           must_have: w.p(
-            `${input.grouping}.rtier.totals.must-have`,
+            `${frame.words}.rtier.totals.must-have`,
             totals.evaluations,
             { n: fmtCount(totals.evaluations) },
           ),
           informational: w.p(
-            `${input.grouping}.rtier.totals.informational`,
+            `${frame.words}.rtier.totals.informational`,
             totals.informational,
             { n: fmtCount(totals.informational) },
           ),
           unstated:
             totals.unstated === 0
               ? ""
-              : w.t(`${input.grouping}.rtier.totals.unstated`, {
+              : w.t(`${frame.words}.rtier.totals.unstated`, {
                   n: fmtCount(totals.unstated),
                 }),
           failed:
             totals.failed === 0
               ? ""
-              : w.t(`${input.grouping}.rtier.totals.failed`, {
+              : w.t(`${frame.words}.rtier.totals.failed`, {
                   n: fmtCount(totals.failed),
                 }),
         });
@@ -589,12 +607,18 @@ export async function renderContractReport(
     const note = document.createElement("p");
     note.className = "tier-note";
     note.dataset.sealedCounts = "all-terms";
-    note.textContent = w.t(`${input.grouping}.rtier.all-terms`);
+    note.textContent = w.t(`${frame.words}.rtier.all-terms`);
     levels.L0.append(note);
   }
-  if (input.grouping === "groups") {
-    const caveats = totalsCaveats(result, input.presentation);
-    const protocol = input.presentation.qualityProtocol;
+  const caveatsBlock = active.find(
+    (b: LayoutBlock) => b.name === "totals.caveats",
+  );
+  if (caveatsBlock !== undefined) {
+    const presentation = input.presentation;
+    if (presentation === undefined)
+      throw new Error("totals.caveats reads the EU presentation");
+    const caveats = totalsCaveats(result, presentation);
+    const protocol = presentation.qualityProtocol;
     const say = (note: string, text: string): void => {
       const p = document.createElement("p");
       p.className = "tier-note";
@@ -690,7 +714,7 @@ export async function renderContractReport(
     const note = document.createElement("p");
     note.className = "tier-note";
     note.dataset.sealedCounts = "informational";
-    note.textContent = w.t(`${input.grouping}.rtier.sealed-note`);
+    note.textContent = w.t(`${frame.words}.rtier.sealed-note`);
     levels.L0.append(note);
   }
   // One page, four views (capsule-viewer#801, docs/design/report-views.md
@@ -727,8 +751,7 @@ export async function renderContractReport(
     const node = document.createElement("div");
     // The EU page's stylesheet leaves a chart slot's contents to the
     // core's own chart styles (compliance-styles.ts, `.eu-charts`).
-    node.className =
-      input.grouping === "groups" ? "vs-charts eu-charts" : "vs-charts";
+    node.className = frame.chartsClass;
     node.dataset.chartsSlot = view;
     switcher.panels[view].append(node);
     return node;
@@ -749,52 +772,60 @@ export async function renderContractReport(
   const viewStyle = document.createElement("style");
   viewStyle.textContent = VIEWSET_CSS;
   levels.L0.append(viewStyle);
-  if (input.grouping === "lines")
-    source = await drawLines(
-      levels,
-      result,
-      input.options,
-      bundle,
-      verified,
-      w,
-      tierOf,
-      trust,
-      coreCalendar,
-      coreDating,
-      coreWeek,
-      viewRegions,
-      views.coreTitle === true,
-    );
-  else if (input.grouping === "groups")
-    source = await drawGroups(
-      levels,
-      result,
-      input.presentation,
-      bundle,
-      verified,
-      w,
-      tierOf,
-      trust,
-      coreCalendar,
-      coreDating,
-      resultDoc,
-      viewRegions,
-    );
-  else
-    source = await drawGeneric(
-      levels,
-      result,
-      bundle,
-      verified,
-      w,
-      tierOf,
-      // The pack's `row.<ref>.reason.<code>` words apply only to a Result
-      // citing one contract (the Words gate); the reason itself shows always.
-      input.reasons,
-      receipts,
-      trust,
-      viewRegions,
-    );
+  // Each body block draws its whole page body of today (phase 1 blocks are
+  // coarse), keyed by the block, never by the grouping it came from.
+  const bodies: Readonly<Record<string, () => Promise<ViewSource>>> = {
+    "body.outcomes": () =>
+      drawLines(
+        levels,
+        result,
+        input.options ?? { percentages: false },
+        bundle,
+        verified,
+        w,
+        tierOf,
+        trust,
+        coreCalendar,
+        coreDating,
+        coreWeek,
+        viewRegions,
+        views.coreTitle === true,
+      ),
+    "body.eu-ai-act": () => {
+      if (input.presentation === undefined)
+        throw new Error("body.eu-ai-act reads the EU presentation");
+      return drawGroups(
+        levels,
+        result,
+        input.presentation,
+        bundle,
+        verified,
+        w,
+        tierOf,
+        trust,
+        coreCalendar,
+        coreDating,
+        resultDoc,
+        viewRegions,
+      );
+    },
+    "body.generic": () =>
+      drawGeneric(
+        levels,
+        result,
+        bundle,
+        verified,
+        w,
+        tierOf,
+        // The pack's `row.<ref>.reason.<code>` words apply only to a Result
+        // citing one contract (the Words gate); the reason itself shows always.
+        input.reasons,
+        receipts,
+        trust,
+        viewRegions,
+      ),
+  };
+  source = await bodies[bodyBlock.name]!();
   // The contact of each case (docs/design/report-views.md, Contacts): the
   // committed `counterparty_ref` of each case's verified subject root when
   // the Result carries one for any case; else the grouping's (the producer's
@@ -819,10 +850,7 @@ export async function renderContractReport(
     switcher.panels.all.append(
       // The Outcomes and EU pages say what was re-graded in their own
       // line or tile, so the card does not say it again (#1352).
-      spotCheckGaps(
-        w,
-        source.regraded === true || input.grouping !== "generic",
-      ),
+      spotCheckGaps(w, source.regraded === true || traits.saysRegraded),
       list,
     );
   // At the head of L1, before the trust section: the views are the
@@ -845,11 +873,7 @@ export async function renderContractReport(
       levels.L0.querySelector("h1.inv-title")?.textContent) ??
       levels.L1.querySelector("h1.inv-title")?.textContent ??
       w.section3("report.title") ??
-      (input.grouping === "groups"
-        ? w.t("groups.kicker")
-        : input.grouping === "lines"
-          ? w.t("lines.title")
-          : undefined),
+      (frame.tabTitleKey === undefined ? undefined : w.t(frame.tabTitleKey)),
   );
 }
 

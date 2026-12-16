@@ -5,6 +5,7 @@
 // test pack passed, shows the same evidence and verdicts as the block's own
 // words passed as a pack (test/helpers/eu-pack.ts); the EU alias blocks are no
 // longer read by the viewer (#97 step 4).
+import { layoutOfGrouping } from "../src/contract-report-layouts.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createHash } from "node:crypto";
@@ -300,7 +301,9 @@ it("an obligation is later only when every claim of it is, and a fallback is nev
   });
   const { presentation } = presentationFromPack(
     {
-      grouping: "groups",
+      layout: layoutOfGrouping("groups"),
+      own: true,
+      internal: false,
       entries: {
         "report.contract_ref": "c@1",
         "report.quality_note": "not stated",

@@ -45,6 +45,18 @@ import type {
   ViewChart,
 } from "./report-view.js";
 
+/**
+ * Per word family, the key of the calendar's line that says a blank Week
+ * cell is awaiting its week (capsule-viewer#1225): the EU frame says it in
+ * the calibration section's own words. Words are keyed by family until
+ * phase 2 moves them onto blocks (design note section 5.3).
+ */
+const CALENDAR_AWAITING_KEY: Readonly<Record<string, string>> = Object.freeze({
+  lines: "calendar.awaiting",
+  groups: "groups.eu.cal.awaiting",
+  generic: "calendar.awaiting",
+});
+
 /** Dispatched on a card's `[data-charts-slot]` once the core has moved its charts into it (evidence-graph-view.ts `placeChartsInSlot`, #943). */
 export const CHARTS_PLACED_EVENT = "cv-charts-placed";
 
@@ -877,15 +889,7 @@ export function renderCalendar(
   // (capsule-viewer#1225): the line says why, on a `groups` page in the
   // calibration section's own words.
   if (blankWeek) {
-    const note = el(
-      "p",
-      "cv-k",
-      w.t(
-        w.grouping === "groups"
-          ? "groups.eu.cal.awaiting"
-          : "calendar.awaiting",
-      ),
-    );
+    const note = el("p", "cv-k", w.t(CALENDAR_AWAITING_KEY[w.grouping]!));
     note.dataset.weekAwaiting = "";
     figure.append(note);
   }

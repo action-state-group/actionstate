@@ -119,12 +119,22 @@ import {
 } from "./report-view-render.js";
 import {
   citesOneContract,
-  pairedCalibration,
+  layoutOfInput,
   renderContractReport,
   tierReader,
   type ContractReportInput,
   type PageViews,
 } from "./contract-report.js";
+import {
+  bodyTraitsOf,
+  defaultLayout,
+  layoutNotesOf,
+  pairsCalibration,
+  planPage,
+  statementOf,
+  type FrameTraits,
+  type PagePlan,
+} from "./contract-report-layouts.js";
 import { copyTime, type TrustOptions } from "./report-trust.js";
 import {
   FOR_CHECKERS_HEADING,
@@ -136,8 +146,8 @@ import type {
   WordingPackInput,
 } from "./presentation-fragment.js";
 import {
+  bodyInput,
   packChoice,
-  presentationFromPack,
   type PackChoice,
 } from "./contract-pack-text.js";
 import { composedSectionModule } from "./composed-view.js";
@@ -2803,10 +2813,12 @@ async function renderVerificationPage(
   /** The receipt module refused the file (#1135): no count of checks that passed. */
   moduleRefused = false,
   noScript = false,
-  /** The report's layout, when a host pack selected it. */
-  reportGrouping: ContractReportInput["grouping"] = "generic",
+  /** The frame of the report's layout (the page's own when no pack named one). */
+  reportFrame: FrameTraits = defaultLayout().frame,
   /** The page's own notice, outside the section, names the command that checks the file. */
   noticeNamesCommand = false,
+  /** Which layout drew the page, stated under Technical details (design note section 4.5). */
+  layoutPlan?: PagePlan,
 ): Promise<{
   /** The banner's summary line. */
   readonly line: string;
@@ -3089,7 +3101,6 @@ async function renderVerificationPage(
     // is a deal's).
     if (l3 !== undefined && passed && ladderIds.length > 0) {
       const w = l3.words;
-      const grouping = reportGrouping;
       const check = contract.checked;
       const unread = contract.refused;
       const about: (readonly [string, string | Node])[] = [
@@ -3098,6 +3109,7 @@ async function renderVerificationPage(
           model.bundleDigest ?? "uncomputable",
         ],
         ...checkAnchorRows(bundle, w),
+        ...(layoutPlan === undefined ? [] : layoutRow(w, layoutPlan)),
         // The contract the page read requirement tiers from, by its id, version and the SHA-256 of
         // its exact bytes; one it did not read says why.
         ...(check !== undefined
@@ -3184,9 +3196,9 @@ async function renderVerificationPage(
             // other page keeps the generic count.
             recordsLede:
               styled &&
-              reportGrouping === "lines" &&
+              reportFrame.recordsSummaryKey !== undefined &&
               recordsAreReportAndItsEvidence(model.records, result)
-                ? w.p("lines.summary.records", model.records.length, {
+                ? w.p(reportFrame.recordsSummaryKey, model.records.length, {
                     n: String(model.records.length),
                   })
                 : w.p("technical.records.lede", ladderIds.length, {
@@ -3234,15 +3246,10 @@ async function renderVerificationPage(
                   !noticeNamesCommand && (verifierHint ?? "").trim() === "",
                 )
               : {}),
-            ...(tail === "page" || grouping === "generic"
+            ...(tail === "page" || reportFrame.closingNoteKey === undefined
               ? {}
               : {
-                  closing: element(
-                    "p",
-                    w.t(
-                      grouping === "lines" ? "lines.vd.note" : "groups.vd.note",
-                    ),
-                  ),
+                  closing: element("p", w.t(reportFrame.closingNoteKey)),
                 }),
             ...(tail === "page" ||
             verifierHint === undefined ||
@@ -3432,11 +3439,11 @@ async function renderVerificationPage(
     // other page keeps the generic count.
     ...(styled &&
     l3 !== undefined &&
-    reportGrouping === "lines" &&
+    reportFrame.recordsSummaryKey !== undefined &&
     recordsAreReportAndItsEvidence(model.records, result)
       ? {
           recordsWord: l3.words.p(
-            "lines.summary.records",
+            reportFrame.recordsSummaryKey,
             model.records.length,
             { n: String(model.records.length) },
           ),
@@ -5243,6 +5250,8 @@ type WordedHost = PresentationHost & {
   readonly guestRun?: boolean;
   /** How the report's views are drawn (capsule-viewer#801). */
   readonly views?: PageViews;
+  /** Which layout draws the page, decided once for it (contract-report-layouts.ts `planPage`). */
+  readonly plan?: PagePlan;
 };
 
 /**
@@ -5274,96 +5283,21 @@ interface ContractReportModel {
   readonly result: ResultRoot;
   /** The verified Result document (`resultDocument`), for its own `x-` statements (#943). */
   readonly document?: unknown;
-  /** The grouping the bundle's sealed data supports (`generic` with none), or none when the claims do not fit the card: the generic Result page. */
-  readonly input?: ContractReportInput;
-  /** A grouping was supported, but the claims do not fit its card (see `claimsFitCard`). */
-  readonly unfit?: true;
   readonly bundle: unknown;
   readonly verification: BundleVerificationResult;
-}
-
-/** The card data of a render whose host pack selects the layout (contract-pack-text.ts): no earlier block is read. */
-function packInput(
-  choice: PackChoice,
-  result: ResultRoot,
-): ContractReportInput {
-  if (choice.grouping === "lines")
-    return {
-      grouping: "lines",
-      options: { percentages: false },
-      fromPack: true,
-    };
-  if (choice.grouping === "generic")
-    return {
-      grouping: "generic",
-      reasons: claimReasons(result.claims),
-      fromPack: true,
-    };
-  const { presentation, hasText } = presentationFromPack(choice, result);
-  return {
-    grouping: "groups",
-    presentation,
-    fromPack: true,
-    ...(hasText ? {} : { noText: true }),
-  };
 }
 
 /**
  * The contract-report module (contract-report.ts), resolved on
  * `contract-report/v1`. `canRender` is the generic Result page's, whatever
  * the pack or the number of contracts (section 4), so every Result root that
- * opts in reaches it. A Result that carries neither grouping's data draws
- * the `generic` grouping (generic-report-view.ts); one whose claims do not
- * fit its card draws the generic Result page.
+ * opts in reaches it. A Result whose pack names no layout draws the default
+ * pack's (rows from its claims, the generic layout); one whose claims do not
+ * fit the layout that would draw it draws the generic Result page
+ * (contract-report-layouts.ts `planPage`, which fits a layout from its
+ * blocks: a card never merges a claim into another or leaves one out,
+ * contract-report/v1 section 2).
  */
-/**
- * Whether every claim has a place of its own on the outcome or EU card. The
- * cards lay a Result out one conversation by one requirement, so they can
- * show a claim only when it is a requirement claim whose id names its
- * conversation (`<conversation>::…`), no two claims share a conversation
- * and a requirement (a re-judged requirement), and all cite one contract.
- * The EU card also needs a grouped requirement (`<group>.<test>`); the
- * Outcomes card needs one of the terms' check and criterion pairs
- * (`readOutcomeReportTerms`), since agent-action-capsule's outcome model
- * leaves out any other. Any other Result is drawn as the generic Result
- * page, which lists every claim: a card never merges a claim into another
- * or leaves one out (contract-report/v1 section 2).
- */
-function claimsFitCard(
-  result: ResultRoot,
-  grouping: ContractReportInput["grouping"],
-): boolean {
-  // Both cards draw a calibration claim of their own contract in their
-  // human-check section (#943, #1417); every other claim must fit a row.
-  const beside: ReadonlySet<unknown> =
-    grouping === "generic" ? new Set() : pairedCalibration(result);
-  const claims = result.claims.filter((c) => !beside.has(c));
-  if (new Set(claims.map((c) => c.contractRef)).size > 1) return false;
-  const placed =
-    grouping === "lines"
-      ? new Set(
-          readOutcomeReportTerms(result).checks.flatMap((check) =>
-            check.criteria.map((criterion) => `${check.id}.${criterion.id}`),
-          ),
-        )
-      : undefined;
-  const seen = new Set<string>();
-  for (const claim of claims) {
-    if (claim.type !== REQUIREMENT_CLAIM) return false;
-    const sep = claim.id.indexOf("::");
-    if (sep <= 0) return false;
-    if (placed !== undefined && !placed.has(claim.requirementRef)) return false;
-    if (grouping === "groups") {
-      const dot = claim.requirementRef.indexOf(".");
-      if (dot <= 0 || dot === claim.requirementRef.length - 1) return false;
-    }
-    const key = JSON.stringify([claim.id.slice(0, sep), claim.requirementRef]);
-    if (seen.has(key)) return false;
-    seen.add(key);
-  }
-  return true;
-}
-
 const contractReportModule: PresentationModule<ContractReportModel> = {
   manifest: CONTRACT_REPORT_MANIFEST,
   canRender: (context) => isResultRoot(context),
@@ -5372,63 +5306,56 @@ const contractReportModule: PresentationModule<ContractReportModel> = {
       await resultRootOf(context),
       CONTRACT_REPORT_MANIFEST.id,
     );
-    // With no host pack, the report is the generic grouping, which reads the
-    // Result alone; a pack selects any other layout at render time.
-    const input: ContractReportInput = {
-      grouping: "generic",
-      reasons: claimReasons(result.claims),
-    };
     return {
       result,
-      input,
       bundle: context.bundle,
       verification: withStrict(context),
       document: resultDocument(context, result),
     };
   },
   render: async (built, host) => {
-    const choice = await packChoice((host as WordedHost).wording, built.bundle);
-    let model = built;
-    if (choice !== undefined) {
-      const { input: _alias, unfit: _unfit, ...rest } = built;
-      model =
-        choice.grouping === "generic" ||
-        claimsFitCard(built.result, choice.grouping)
-          ? { ...rest, input: packInput(choice, built.result) }
-          : { ...rest, unfit: true as const };
-    }
-    if (model.input === undefined) {
-      if (model.unfit === true) {
-        const note = element("p", CARD_UNFIT_NOTE);
-        note.dataset.notice = "card-unfit";
-        host.L1.append(note);
-      }
-      renderResultPage(model.result, host.L1);
+    const worded = host as WordedHost;
+    const choice = await packChoice(worded.wording, built.bundle);
+    // Decided once per page by the core (`worded.plan`); a host that did not
+    // hand one decides here, from the same function.
+    const plan =
+      worded.plan ??
+      planPage(
+        choice?.layout,
+        choice?.own ?? true,
+        built.result,
+        isCaseSetWith(built.result, worded.caseDays),
+      );
+    if (plan.drawn === undefined) {
+      const note = element("p", CARD_UNFIT_NOTE);
+      note.dataset.notice = "card-unfit";
+      host.L1.append(note);
+      renderResultPage(built.result, host.L1);
       return;
     }
+    // A pack whose layout was set aside is dropped as a whole.
+    const used = plan.dropHostPack ? undefined : choice;
     // The report's banner takes its frame's look (a callout at the top);
     // the outcome report's verification page takes its look too. The
     // generic report shares the EU frame's tokens, so it takes that look and
     // the report column with it (#942).
-    host.setChromeClass(
-      model.input.grouping === "lines" ? OUTCOME_CHROME : COMPLIANCE_CHROME,
-    );
+    host.setChromeClass(plan.drawn.frame.chrome);
     await renderContractReport(
-      model.result,
-      model.input,
-      model.bundle,
-      model.verification,
+      built.result,
+      bodyInput(plan.drawn, used, built.result, layoutNotesOf(plan)),
+      built.bundle,
+      built.verification,
       { L0: host.L0, L1: host.L1, L2: host.L2, depth: host.depth },
-      (host as WordedHost).wording,
-      (host as WordedHost).contract,
-      (host as WordedHost).receipts,
-      (host as WordedHost).trust,
-      (host as WordedHost).caseDays,
-      (host as WordedHost).coreCalendar === true,
-      (host as WordedHost).coreDating,
-      model.document,
-      (host as WordedHost).coreWeek === true,
-      (host as WordedHost).views,
+      plan.dropHostPack ? undefined : worded.wording,
+      worded.contract,
+      worded.receipts,
+      worded.trust,
+      worded.caseDays,
+      worded.coreCalendar === true,
+      worded.coreDating,
+      built.document,
+      worded.coreWeek === true,
+      worded.views,
     );
   },
 };
@@ -5922,19 +5849,37 @@ function caseDatingNote(
   return datingStatement(model.dating, model.totalCount, words);
 }
 
-/** The report grouping the chosen page module draws; none for any other page. */
-function drawnGrouping(
+/** The Technical details row that names the layout, its digest, and what was set aside or did not fit. */
+function layoutRow(
+  w: Words,
+  plan: PagePlan,
+): readonly (readonly [string, string])[] {
+  const said = statementOf(plan);
+  const base = { id: said.layout.layout.id, sha256: said.layout.layout.sha256 };
+  const value =
+    said.kind === "drew"
+      ? w.t("technical.about.layout.value", base)
+      : said.kind === "unfit"
+        ? w.t("technical.about.layout.unfit", base)
+        : w.t("technical.about.layout.set-aside", {
+            ...base,
+            namedId: said.named.layout.id,
+            namedSha256: said.named.layout.sha256,
+            reason: said.reason,
+          });
+  return [[w.t("technical.about.layout"), value]];
+}
+
+/** The plan for the page this render draws, when its chosen module is the contract report; none for any other page. */
+function pagePlanOf(
   selected: { module: PresentationModule; model: unknown } | undefined,
-  /** The host pack that selects a contract report's layout, when there is one. */
   choice: PackChoice | undefined,
-): ContractReportInput["grouping"] | undefined {
+  caseSet: boolean,
+): PagePlan | undefined {
   if (selected === undefined) return undefined;
   if (selected.module !== contractReportModule) return undefined;
   const model = selected.model as ContractReportModel;
-  if (choice === undefined) return model.input?.grouping;
-  return claimsFitCard(model.result, choice.grouping)
-    ? choice.grouping
-    : undefined;
+  return planPage(choice?.layout, choice?.own ?? true, model.result, caseSet);
 }
 
 /** The Result cites a rule the page's contract marks informational. */
@@ -7434,8 +7379,14 @@ async function drawVerifiedContext(
   const context = checkedContext;
   // The host pack that selects a contract report's layout, when there is one.
   const choice = await packChoice(options.wording, context.bundle);
-  const groupingOf = (bundle: unknown): ContractReportInput["grouping"] =>
-    choice?.grouping ?? "generic";
+  // Which layout draws the page, decided once the Result is read (below).
+  let plan: PagePlan | undefined;
+  /** The key prefix of the page's words: the layout's frame, or the default pack's. */
+  const wordsOf = (): ContractReportGrouping =>
+    (plan?.frame ?? choice?.layout.frame ?? defaultLayout().frame).words;
+  /** The pack the page's words layer over the default: none once its layout was set aside. */
+  const effectiveWording = (): WordingPackInput | undefined =>
+    plan?.dropHostPack === true ? undefined : options.wording;
   // The countersignatures as this page classifies them, for its banner and,
   // on an x-deal-v1 copy capsulectl passed, the receipt's COUNTERSIGNED stamp.
   const stamps = await pageCountersignatureStamps(context);
@@ -7629,14 +7580,30 @@ async function drawVerifiedContext(
   const charted = options.charts !== undefined && options.charts.length > 0;
   if (verified) {
     const result = await resultRootOf(context);
-    const grouping = groupingOf(bundle);
+    if (result !== undefined)
+      plan = pagePlanOf(
+        selected,
+        choice,
+        isCaseSetWith(result, readCaseDays(options.caseDays)),
+      );
     const words =
       result === undefined && !charted
         ? undefined
-        : await contractReportWords(grouping, options.wording, {
-            singleContract:
-              result !== undefined && citesOneContract(result, grouping),
-          });
+        : await contractReportWords(
+            wordsOf(),
+            effectiveWording(),
+            {
+              singleContract:
+                result !== undefined &&
+                citesOneContract(
+                  result,
+                  pairsCalibration(
+                    plan?.shown ?? choice?.layout ?? defaultLayout(),
+                  ),
+                ),
+            },
+            choice?.internal === true,
+          );
     // The case-set label of the title band, on a report whose page carries
     // the case-set notice. It is shown only by the rule that draws the band
     // (core-strip.ts, under REPORT_ROOT), so the two show together: not on
@@ -7646,7 +7613,7 @@ async function drawVerifiedContext(
     if (result !== undefined && caseSet)
       bandLabel = words!.t("page.band.label");
     if (result !== undefined) awaiting = regradesAwaiting(context, result);
-    if (result !== undefined && drawnGrouping(selected, choice) === "lines")
+    if (result !== undefined && plan?.drawn?.frame.coreTitle === true)
       coreTitle =
         (readPresentationBlock(bundle)?.title?.trim() ?? "") !== "" &&
         isCaseSetWith(result, readCaseDays(options.caseDays));
@@ -7660,7 +7627,7 @@ async function drawVerifiedContext(
     // The strip's sealed figures count informational rules; a report's
     // derived figures leave them out, so the card says so itself (#1044,
     // #1163). Only when a report is drawn, never the generic Result page.
-    const drawn = drawnGrouping(selected, choice);
+    const drawn = plan?.drawn;
     if (
       strip !== undefined &&
       drawn !== undefined &&
@@ -7668,7 +7635,7 @@ async function drawVerifiedContext(
     )
       strip = {
         ...strip,
-        sealedNote: words!.t(`${drawn}.rtier.sealed-note`),
+        sealedNote: words!.t(`${drawn.frame.words}.rtier.sealed-note`),
       };
     // With no Result there is no dataset: each chart shows its notice
     // (chart-no-dataset), never nothing.
@@ -7681,7 +7648,8 @@ async function drawVerifiedContext(
         words!,
         caseSet,
         readCaseDays(options.caseDays),
-        grouping === "lines" && informationalClaims(result, contract.checked),
+        plan?.frame.chartsMarkInformational === true &&
+          informationalClaims(result, contract.checked),
       );
   } else
     // A failed bundle has no L1 (contract I1); the verification page says
@@ -8294,6 +8262,7 @@ async function drawVerifiedContext(
       L2: regions.L2,
       depth,
       ...(options.wording === undefined ? {} : { wording: options.wording }),
+      ...(plan === undefined ? {} : { plan }),
       ...(guestRun ? { guestRun } : {}),
       trust: {
         ...options.trust,
@@ -8555,8 +8524,13 @@ async function drawVerifiedContext(
           // words, laid over the generic pack's (#489).
           words:
             receipt === undefined
-              ? await contractReportWords(groupingOf(bundle), options.wording)
-              : receiptRecordWords(groupingOf(bundle), root),
+              ? await contractReportWords(
+                  wordsOf(),
+                  effectiveWording(),
+                  { singleContract: false },
+                  choice?.internal === true,
+                )
+              : receiptRecordWords(wordsOf(), root),
           voice: options.voice ?? "shared",
         }
       : undefined,
@@ -8588,8 +8562,9 @@ async function drawVerifiedContext(
         : undefined,
     moduleRefused,
     options.noScript === true,
-    groupingOf(bundle),
+    plan?.frame ?? choice?.layout.frame ?? defaultLayout().frame,
     dealWithNoReport,
+    plan,
   );
   // The Result's id and judge pins, under Technical details (#1353).
   if (verified && identityNode !== undefined)

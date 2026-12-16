@@ -158,8 +158,13 @@ export function packifyEuWith(
   // A pack whose bytes do not hash to its digest stays as given, to be
   // refused; so does a pack that names its own layout over a fixture whose
   // block carried no words of its own (the Outcomes page).
-  const names = (JSON.parse(given.pack) as { entries?: Record<string, string> })
-    .entries?.["layout.grouping"];
+  const names =
+    (JSON.parse(given.pack) as { entries?: Record<string, string> }).entries?.[
+      "layout.grouping"
+    ] ??
+    (JSON.parse(given.pack) as { entries?: Record<string, string> }).entries?.[
+      "layout.id"
+    ];
   if (
     createHash("sha256").update(given.pack).digest("hex") !== given.sha256 ||
     (names !== undefined && Object.keys(base.entries).length === 1)
@@ -193,13 +198,29 @@ export async function renderEvidenceGraph(
     bundle,
     options.wording as PackedWording | undefined,
   );
+  const { layoutSelector, ...rest } = options as {
+    layoutSelector?: { id: string; sha256: string };
+  } & Record<string, unknown>;
+  let wording = packed.wording;
+  if (layoutSelector !== undefined && wording !== undefined) {
+    // TEST ONLY: the pack names a layout document in place of its grouping.
+    const pack = JSON.parse(wording.pack) as {
+      entries: Record<string, string>;
+    };
+    delete pack.entries["layout.grouping"];
+    pack.entries["layout.id"] = layoutSelector.id;
+    pack.entries["layout.sha256"] = layoutSelector.sha256;
+    const text = JSON.stringify(pack);
+    wording = {
+      pack: text,
+      sha256: createHash("sha256").update(text).digest("hex"),
+    };
+  }
   await render(
     packed.bundle,
     root,
     countersigners,
-    (packed.wording === undefined
-      ? options
-      : { ...options, wording: packed.wording }) as never,
+    (wording === undefined ? rest : { ...rest, wording }) as never,
   );
 }
 

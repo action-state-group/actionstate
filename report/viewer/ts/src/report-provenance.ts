@@ -508,6 +508,19 @@ export async function headlinePlaceholder(
     : undefined;
 }
 
+/** Why a pin names no model: the reports state none, differ, or do not recompute to the pin. */
+export function pinModelNotShown(w: Words, pin: JudgePinCount): string {
+  return w.t(
+    pin.modelNotShown === "does_not_recompute"
+      ? "prov.judge.model.does-not-recompute"
+      : pin.modelNotShown === "differs"
+        ? "prov.judge.model.differs"
+        : pin.modelNotShown === "partly_stated"
+          ? "prov.judge.model.partly-stated"
+          : "prov.judge.model.not-stated",
+  );
+}
+
 /** "Judged by", from the tally alone. */
 export function judgeLine(
   tally: JudgeTally,
@@ -539,15 +552,7 @@ export function judgeLine(
   for (const [i, pin] of tally.pins.entries()) {
     const model =
       (pin.model === undefined ? undefined : t(`pin.${i}.model`, pin.model)) ??
-      w.t(
-        pin.modelNotShown === "does_not_recompute"
-          ? "prov.judge.model.does-not-recompute"
-          : pin.modelNotShown === "differs"
-            ? "prov.judge.model.differs"
-            : pin.modelNotShown === "partly_stated"
-              ? "prov.judge.model.partly-stated"
-              : "prov.judge.model.not-stated",
-      );
+      pinModelNotShown(w, pin);
     parts.push(
       w.t("prov.judge.pin", {
         model,

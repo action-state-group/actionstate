@@ -28,7 +28,11 @@ import {
   type Tone,
 } from "./report-levels.js";
 import { tagSource } from "./report-legend.js";
-import { provenanceLines } from "./report-provenance.js";
+import {
+  pinModelNotShown,
+  provenanceLines,
+  tallyJudges,
+} from "./report-provenance.js";
 import {
   renderHumanChecks,
   calibrationOf,
@@ -810,8 +814,62 @@ export async function drawGeneric(
     w,
   );
   levels.L1.append(renderTrustSection(checks, bundle, w, trust, result.claims));
+  await renderWhatRan(levels.L2, result, w);
   // The page's last text (#593): after the core's section and the detail.
   return genericViewSource(inForce, w);
+}
+
+/**
+ * What ran, whenever the Result has a judged claim (the layout obligation
+ * `run.what-ran`, capsule-viewer#1231): each judge pin the reports carry, with
+ * its whole digest (the trust line shows it shortened) and the model it
+ * names, or that none is stated.
+ */
+async function renderWhatRan(
+  host: HTMLElement,
+  result: ResultRoot,
+  w: Words,
+): Promise<void> {
+  if (!result.claims.some((c) => c.tier === "judged")) return;
+  const tally = await tallyJudges(result.records, result.claims);
+  const section = el("div", "rp-s");
+  section.dataset.section = "what-ran";
+  section.append(el("h3", "", w.t("generic.ran.h")));
+  if (tally.pins.length === 0) {
+    section.append(el("p", "", w.t("generic.ran.pin.none")));
+  } else {
+    const list = el("ul", "ran");
+    const derived = (field: string, text: string): string =>
+      claimsDerived(w, `judge@all:${field}`, result.claims, text);
+    for (const [i, pin] of tally.pins.entries()) {
+      const model =
+        pin.model === undefined
+          ? pinModelNotShown(w, pin)
+          : derived(`pin.${i}.model`, pin.model);
+      list.append(
+        el(
+          "li",
+          "",
+          w.t("generic.ran.pin", {
+            model,
+            pin: derived(`pin.${i}.fulldigest`, pin.digest),
+          }) +
+            // As the trust line says it: some of these are the producer's
+            // own statement on a claim, not read from a report.
+            (pin.producerStated === undefined
+              ? ""
+              : ` ${w.t("prov.judge.producer-stated", {
+                  n: derived(
+                    `pin.${i}.producerStated`,
+                    pin.producerStated.toLocaleString(),
+                  ),
+                })}`),
+        ),
+      );
+    }
+    section.append(list);
+  }
+  host.append(section);
 }
 
 /**

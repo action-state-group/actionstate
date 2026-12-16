@@ -24,10 +24,23 @@ import {
   type ContractReportGrouping,
   type WordingPack,
 } from "./contract-report-wording.js";
+import {
+  carriedLayoutRegistry,
+  selectLayout,
+  SHIPPED_REGISTRY,
+  type ResolvedLayout,
+} from "./contract-report-layouts.js";
 import type { WordingPackInput } from "./presentation-fragment.js";
+import { claimReasons } from "./claim-reasons.js";
+import type { ContractReportInput } from "./contract-report.js";
 
 export interface PackChoice {
-  readonly grouping: ContractReportGrouping;
+  /** The layout the pack selects (contract-report-layouts.ts `selectLayout`). */
+  readonly layout: ResolvedLayout;
+  /** The selection is the default pack's own (its `layout.grouping`), not a pack's `layout.id`. */
+  readonly own: boolean;
+  /** The pack named a layout document, which only the module's own test registry may do in phase 1. */
+  readonly internal: boolean;
   readonly entries: Readonly<Record<string, string>>;
 }
 
@@ -48,11 +61,15 @@ export function declaredGrouping(
  * bundle still carries an earlier kind's block and the pack names no contract:
  * a pack of page words only (an audience pack) leaves that block's page as it
  * is until the block's reader goes.
+ *
+ * Only a test installs a carried registry (`setCarriedLayoutRegistry`), and
+ * then a pack may carry `layout.id` and `layout.sha256`.
  */
 export async function packChoice(
   wording: WordingPackInput | undefined,
   bundle: unknown,
 ): Promise<PackChoice | undefined> {
+  const registry = carriedLayoutRegistry();
   // Only a bundle that opted into contract-report/v1, as the registry reads
   // it, reaches the module a pack can take over.
   if (wording === undefined || !readContractReport(bundle)) return undefined;
@@ -63,13 +80,23 @@ export async function packChoice(
     if (e instanceof WordingPackError) return undefined;
     throw e;
   }
-  const grouping = declaredGrouping(pack);
+  const internal = registry !== undefined;
+  const chosen = selectLayout(pack.entries, registry ?? SHIPPED_REGISTRY);
+  if (!("layout" in chosen)) return undefined;
+  // The pack is checked against the default pack of the words its layout's
+  // frame carries; a pack that does not fit is refused as a whole.
   if (
-    grouping === undefined ||
-    wordingProblems(pack, DEFAULT_PACKS[grouping]).length > 0
+    wordingProblems(pack, DEFAULT_PACKS[chosen.layout.frame.words], {
+      selectors: internal,
+    }).length > 0
   )
     return undefined;
-  return { grouping, entries: pack.entries };
+  return {
+    layout: chosen.layout,
+    own: chosen.migrated,
+    internal,
+    entries: pack.entries,
+  };
 }
 
 /**
@@ -219,4 +246,51 @@ export function presentationFromPack(
     for (const ref of rows.keys()) texts.delete(ref);
   }
   return { presentation, hasText };
+}
+
+/** What each body block reads besides the verified Result, from the pack that named its layout. */
+const BODY_DATA: Readonly<
+  Record<
+    string,
+    (
+      choice: PackChoice | undefined,
+      result: ResultRoot,
+    ) => Partial<ContractReportInput>
+  >
+> = Object.freeze({
+  "body.outcomes": () => ({ options: { percentages: false } }),
+  "body.eu-ai-act": (choice, result) => {
+    if (choice === undefined)
+      throw new Error("body.eu-ai-act reads the pack that named it");
+    const { presentation, hasText } = presentationFromPack(choice, result);
+    return { presentation, ...(hasText ? {} : { noText: true as const }) };
+  },
+  "body.generic": (_choice, result) => ({
+    reasons: claimReasons(result.claims),
+  }),
+});
+
+/**
+ * The card data of a render whose layout the pack selected, or the default
+ * pack's own when no pack applies (`choice` undefined): the layout, and the
+ * data its body reads. No earlier kind's block is read on this path.
+ */
+export function bodyInput(
+  drawn: ResolvedLayout,
+  choice: PackChoice | undefined,
+  result: ResultRoot,
+  layoutNotes: NonNullable<ContractReportInput["layoutNotes"]> = [],
+): ContractReportInput {
+  const body = drawn.layout.blocks.find((b) =>
+    Object.hasOwn(BODY_DATA, b.name),
+  );
+  if (body === undefined)
+    throw new Error("a layout that draws a page places a body block");
+  return {
+    layout: drawn,
+    ...BODY_DATA[body.name]!(choice, result),
+    ...(choice === undefined ? {} : { fromPack: true as const }),
+    ...(choice?.internal === true ? { internal: true as const } : {}),
+    ...(layoutNotes.length === 0 ? {} : { layoutNotes }),
+  } as ContractReportInput;
 }

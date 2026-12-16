@@ -399,3 +399,16 @@ func TestCheckWordingPackSharedCases(t *testing.T) {
 		require.Equal(t, c.Valid, err == nil, "%s: %v", c.Name, err)
 	}
 }
+
+// A pack that names a layout document is refused at build, as the TypeScript
+// builder refuses it, so no page carries its title (capsule-viewer#1231).
+func TestCheckWordingPackRefusesLayoutSelectors(t *testing.T) {
+	for _, key := range []string{"layout.id", "layout.sha256"} {
+		pack := `{"wording_pack_version":"aac.wording-pack/v0","id":"t/p@1","locale":"en","entries":{"page.title":"Refused title","` + key + `":"x"}}`
+		_, err := CheckWordingPack(*wordingOf(pack))
+		require.ErrorContains(t, err, "layout document", key)
+	}
+	ok := `{"wording_pack_version":"aac.wording-pack/v0","id":"t/p@1","locale":"en","entries":{"page.title":"Fine","layout.grouping":"generic"}}`
+	_, err := CheckWordingPack(*wordingOf(ok))
+	require.NoError(t, err)
+}

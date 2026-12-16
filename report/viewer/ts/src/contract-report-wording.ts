@@ -683,6 +683,15 @@ const earlierWords = (key: string, text: string): boolean =>
   EARLIER_LOCKED_WORDS[key] === text;
 
 export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
+  // What the page says about which layout drew it and what was set aside
+  // (capsule-viewer#1231): a pack cannot reword it.
+  "technical.about.layout",
+  "generic.ran.pin.none",
+  "technical.about.layout.value",
+  "technical.about.layout.set-aside",
+  "technical.about.layout.unfit",
+  "card.layout.set-aside",
+  "card.layout.missing",
   // What the page says when the pack's contract text is missing or another
   // contract's (capsule-viewer#97): a pack cannot reword it.
   "groups.pack.no-text",
@@ -1558,6 +1567,9 @@ function categoryCollisions(
   return problems;
 }
 
+/** The pack entries that name a layout document: internal until the design's phase 3. */
+const LAYOUT_DOCUMENT_KEY = /^layout\.(id|sha256)$/u;
+
 /** The rung commands no default pack carries (#532): a host's pack may supply them. */
 const OPTIONAL_COMMAND_KEY = /^record\.rung\.(5|10|11)\.check$/u;
 
@@ -1575,6 +1587,13 @@ const OPTIONAL_COMMAND_KEY = /^record\.rung\.(5|10|11)\.check$/u;
 export function wordingProblems(
   supplied: WordingPack,
   defaults: WordingPack,
+  /**
+   * Whether the pack may name a layout document (`layout.id`,
+   * `layout.sha256`). Phase 1 keeps those entries internal (design note 9,
+   * capsule-viewer#1231): a host pack may carry only what it may today, and
+   * only the module's own test registry opens this.
+   */
+  options: { readonly selectors?: boolean } = {},
 ): string[] {
   const grouping = defaults.entries["layout.grouping"];
   const pack = isGrouping(grouping)
@@ -1593,6 +1612,10 @@ export function wordingProblems(
               `${key} and ${target} name the same thing and must say the same; this pack gives them different words`,
             );
   for (const [key, text] of Object.entries(pack.entries)) {
+    if (options.selectors !== true && LAYOUT_DOCUMENT_KEY.test(key))
+      problems.push(
+        `${key} names a layout document, which a pack may not do yet; only layout.grouping, equal to this report's, is read`,
+      );
     if (INVISIBLE.test(text))
       problems.push(
         `${key} carries a bidi or other invisible format character, never only stripped for a check: refused outright`,
@@ -1748,9 +1771,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "6e1045338fcb188090ff85896815db5c0f3aa203e7fa743c89095df20b7478ef",
-  groups: "ac9055b1c06e4841e28e0161d811cb4dbee78276ce00e24997f080f601d1fb6c",
-  generic: "1c6b8e482eacbf6842e6e5bc804983bbbd9c52500745dbec38c064118d6f6bf2",
+  lines: "e4e2ce87c1e14c03ee7197ae3a6142cbfe77cf742ac00cbbd96914d0844e91a7",
+  groups: "b153c9362078cb12abcbce23cc6647a2d9c3f3e7a48a81012145de6d08ffec27",
+  generic: "d1e625c367cc44410d51baf6ee92234093b64215f547a9c8f7bdd1a7d0b918a5",
 });
 
 export interface Words {
@@ -1936,6 +1959,8 @@ export async function contractReportWords(
   grouping: ContractReportGrouping,
   wording?: WordingPackInput,
   context: WordsContext = { singleContract: false },
+  /** The pack may carry the internal layout selectors (see `wordingProblems`). */
+  selectors = false,
 ): Promise<Words> {
   const defaults = DEFAULT_PACKS[grouping];
   if (wording === undefined) return wordsOf(defaults, undefined, context);
@@ -1953,7 +1978,7 @@ export async function contractReportWords(
     if (!(e instanceof WordingPackError)) throw e;
     return refuse(/hash|sha256/u.test(e.message) ? "digest" : "shape");
   }
-  const problems = wordingProblems(pack, defaults);
+  const problems = wordingProblems(pack, defaults, { selectors });
   if (problems.length > 0) return refuse("fit");
   return wordsOf(defaults, { pack, sha256: wording.sha256 }, context);
 }

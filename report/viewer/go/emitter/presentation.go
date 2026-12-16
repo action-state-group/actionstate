@@ -365,6 +365,12 @@ func CheckWordingPack(w Wording) (map[string]string, error) {
 		if strings.HasPrefix(key, "core.") {
 			return nil, fmt.Errorf("wording pack carries the reserved key %q", key)
 		}
+		// A pack may not name a layout document yet (capsule-viewer#1231): the
+		// viewer refuses such a pack whole, so a page is never built with its
+		// title, as the TS builder does not.
+		if key == "layout.id" || key == "layout.sha256" {
+			return nil, fmt.Errorf("wording pack names a layout document (%q), which a pack may not do yet", key)
+		}
 		entries[key] = text
 	}
 	return entries, nil

@@ -1,0 +1,106 @@
+{
+  "blocks_api": "aac.contract-report-blocks/internal-1",
+  "frames": [
+    "outcomes",
+    "eu-ai-act",
+    "generic"
+  ],
+  "when": [
+    "case_set",
+    "not_case_set"
+  ],
+  "obligations": [
+    "provenance",
+    "judge.named",
+    "judge.placeholder",
+    "checks.human",
+    "readiness",
+    "run.what-ran"
+  ],
+  "always": [
+    "provenance"
+  ],
+  "frame_satisfies": [
+    "judge.placeholder"
+  ],
+  "blocks": [
+    {
+      "name": "body.outcomes",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": true,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "provenance",
+        "judge.named",
+        "checks.human",
+        "readiness",
+        "run.what-ran"
+      ]
+    },
+    {
+      "name": "body.eu-ai-act",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": true,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "provenance",
+        "judge.named",
+        "checks.human",
+        "readiness",
+        "run.what-ran"
+      ]
+    },
+    {
+      "name": "body.generic",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "generic"
+      ],
+      "single": true,
+      "homes": true,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "provenance",
+        "judge.named",
+        "checks.human",
+        "readiness",
+        "run.what-ran"
+      ]
+    },
+    {
+      "name": "totals.caveats",
+      "levels": [
+        "L0"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    }
+  ]
+}

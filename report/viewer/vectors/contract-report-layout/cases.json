@@ -1,0 +1,1078 @@
+[
+  {
+    "name": "pos-builtin-outcomes",
+    "note": "a shipped document, with the reserved aac. prefix, checked as any carried one is",
+    "catalog": "internal",
+    "shipped": true,
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"aac.contract-report.outcomes/v1\",\n  \"blocks_api\": \"aac.contract-report-blocks/internal-1\",\n  \"frame\": \"outcomes\",\n  \"levels\": {\n    \"L1\": [{ \"block\": \"body.outcomes\" }]\n  }\n}\n",
+    "expect": {
+      "valid": true,
+      "id": "aac.contract-report.outcomes/v1",
+      "frame": "outcomes",
+      "sha256": "affd7f6dd47b21c2ce77c085999827efa0a93d407fb65ec37823f44d23c43a97",
+      "blocks": [
+        {
+          "pointer": "/levels/L1/0",
+          "name": "body.outcomes",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        }
+      ]
+    }
+  },
+  {
+    "name": "pos-builtin-eu-ai-act",
+    "note": "a shipped document, with the reserved aac. prefix, checked as any carried one is",
+    "catalog": "internal",
+    "shipped": true,
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"aac.contract-report.eu-ai-act/v1\",\n  \"blocks_api\": \"aac.contract-report-blocks/internal-1\",\n  \"frame\": \"eu-ai-act\",\n  \"levels\": {\n    \"L0\": [{ \"block\": \"totals.caveats\" }],\n    \"L1\": [{ \"block\": \"body.eu-ai-act\" }]\n  }\n}\n",
+    "expect": {
+      "valid": true,
+      "id": "aac.contract-report.eu-ai-act/v1",
+      "frame": "eu-ai-act",
+      "sha256": "6d5c6858df9483dae9440bebdd0ac16b509446d95e1b2e63b3fc0eaa2cc1c051",
+      "blocks": [
+        {
+          "pointer": "/levels/L0/0",
+          "name": "totals.caveats",
+          "when": "",
+          "level": "L0",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/0",
+          "name": "body.eu-ai-act",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        }
+      ]
+    }
+  },
+  {
+    "name": "pos-builtin-generic",
+    "note": "a shipped document, with the reserved aac. prefix, checked as any carried one is",
+    "catalog": "internal",
+    "shipped": true,
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"aac.contract-report.generic/v1\",\n  \"blocks_api\": \"aac.contract-report-blocks/internal-1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [{ \"block\": \"body.generic\" }]\n  }\n}\n",
+    "expect": {
+      "valid": true,
+      "id": "aac.contract-report.generic/v1",
+      "frame": "generic",
+      "sha256": "b44f2d9a78a6bf1c369be87d3d55c9466ec359ffb0c653af5e04ca727a0396c8",
+      "blocks": [
+        {
+          "pointer": "/levels/L1/0",
+          "name": "body.generic",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        }
+      ]
+    }
+  },
+  {
+    "name": "pos-full",
+    "note": "every part of the format once, in the test catalog",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L0open\": [\n      {\n        \"block\": \"headline.counts\",\n        \"style\": \"sentence\"\n      }\n    ],\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"group_by\": [\n          \"contract_ref\",\n          \"requirement_prefix\"\n        ]\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"proofs.what-ran\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "expect": {
+      "valid": true,
+      "id": "org.example.audit-report/v1",
+      "frame": "generic",
+      "sha256": "a9233854480dd99aee0cf00065ad4bb25834ad7bbcab98f4af1a3fb2bc45a5f7",
+      "blocks": [
+        {
+          "pointer": "/levels/L0open/0",
+          "name": "headline.counts",
+          "when": "",
+          "level": "L0open",
+          "view": "",
+          "params": {
+            "style": "sentence"
+          }
+        },
+        {
+          "pointer": "/levels/L1/0",
+          "name": "rows",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {
+            "group_by": [
+              "contract_ref",
+              "requirement_prefix"
+            ]
+          }
+        },
+        {
+          "pointer": "/levels/L1/1",
+          "name": "trust",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/2",
+          "name": "human-checks",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L2/0",
+          "name": "proofs.what-ran",
+          "when": "",
+          "level": "L2",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/views/day",
+          "name": "day.calendar",
+          "when": "",
+          "level": "",
+          "view": "day",
+          "params": {}
+        },
+        {
+          "pointer": "/views/contact",
+          "name": "contact.counterparty",
+          "when": "",
+          "level": "",
+          "view": "contact",
+          "params": {}
+        }
+      ]
+    }
+  },
+  {
+    "name": "pos-when",
+    "note": "a block that draws only on a case-set page, and its counterpart",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ],\n    \"L0\": [\n      {\n        \"block\": \"legend\",\n        \"when\": \"case_set\"\n      },\n      {\n        \"block\": \"legend\",\n        \"when\": \"not_case_set\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "expect": {
+      "valid": true,
+      "id": "org.example.audit-report/v1",
+      "frame": "generic",
+      "sha256": "297689aea799eb6a7f8b04bcf9f54fb42c81f61989ac1af988c7a01615213235",
+      "blocks": [
+        {
+          "pointer": "/levels/L0/0",
+          "name": "legend",
+          "when": "case_set",
+          "level": "L0",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L0/1",
+          "name": "legend",
+          "when": "not_case_set",
+          "level": "L0",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/0",
+          "name": "rows",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/1",
+          "name": "trust",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/views/day",
+          "name": "day.calendar",
+          "when": "",
+          "level": "",
+          "view": "day",
+          "params": {}
+        },
+        {
+          "pointer": "/views/contact",
+          "name": "contact.counterparty",
+          "when": "",
+          "level": "",
+          "view": "contact",
+          "params": {}
+        }
+      ]
+    }
+  },
+  {
+    "name": "pos-minimal",
+    "note": "no views, no L0open: the smallest document that has a home and a disclosure",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "expect": {
+      "valid": true,
+      "id": "org.example.audit-report/v1",
+      "frame": "generic",
+      "sha256": "719073ea16c6036616362f38f60ba8439b6873f1d77d2fdd93856a4ffcd13a46",
+      "blocks": [
+        {
+          "pointer": "/levels/L1/0",
+          "name": "rows",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/1",
+          "name": "trust",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/views/day",
+          "name": "day.calendar",
+          "when": "",
+          "level": "",
+          "view": "day",
+          "params": {}
+        },
+        {
+          "pointer": "/views/contact",
+          "name": "contact.counterparty",
+          "when": "",
+          "level": "",
+          "view": "contact",
+          "params": {}
+        }
+      ]
+    }
+  },
+  {
+    "name": "pos-compact-rows",
+    "note": "compact rows beside the conversation list they need",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"compact-rows\"\n      },\n      {\n        \"block\": \"conversation-list\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "expect": {
+      "valid": true,
+      "id": "org.example.audit-report/v1",
+      "frame": "generic",
+      "sha256": "bdaedec3cb8f49695bc25272af5692a58aaada27c35484b7bf843837c2f2831a",
+      "blocks": [
+        {
+          "pointer": "/levels/L1/0",
+          "name": "compact-rows",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/1",
+          "name": "conversation-list",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/2",
+          "name": "trust",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/views/day",
+          "name": "day.calendar",
+          "when": "",
+          "level": "",
+          "view": "day",
+          "params": {}
+        },
+        {
+          "pointer": "/views/contact",
+          "name": "contact.counterparty",
+          "when": "",
+          "level": "",
+          "view": "contact",
+          "params": {}
+        }
+      ]
+    }
+  },
+  {
+    "name": "pos-frame-block",
+    "note": "a block that names its frame, under that frame",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"outcomes\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"outcomes.only\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "expect": {
+      "valid": true,
+      "id": "org.example.audit-report/v1",
+      "frame": "outcomes",
+      "sha256": "720564c8ca6b1b28e1544d75f1b508da844dddfe0b0377064b16203cc4678594",
+      "blocks": [
+        {
+          "pointer": "/levels/L1/0",
+          "name": "outcomes.only",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/views/day",
+          "name": "day.calendar",
+          "when": "",
+          "level": "",
+          "view": "day",
+          "params": {}
+        },
+        {
+          "pointer": "/views/contact",
+          "name": "contact.counterparty",
+          "when": "",
+          "level": "",
+          "view": "contact",
+          "params": {}
+        }
+      ]
+    }
+  },
+  {
+    "name": "neg-not-json",
+    "note": "text that is not JSON",
+    "catalog": "test",
+    "document": "{ not json",
+    "refusal": {
+      "code": "layout-not-json",
+      "pointer": ""
+    },
+    "expect": {
+      "code": "layout-not-json",
+      "pointer": ""
+    }
+  },
+  {
+    "name": "neg-not-an-object",
+    "note": "JSON that is not an object",
+    "catalog": "test",
+    "document": "[]\n",
+    "refusal": {
+      "code": "layout-not-json",
+      "pointer": ""
+    },
+    "expect": {
+      "code": "layout-not-json",
+      "pointer": ""
+    }
+  },
+  {
+    "name": "neg-trailing-content",
+    "note": "JSON followed by more text",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L0open\": [\n      {\n        \"block\": \"headline.counts\",\n        \"style\": \"sentence\"\n      }\n    ],\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"group_by\": [\n          \"contract_ref\",\n          \"requirement_prefix\"\n        ]\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"proofs.what-ran\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n{}",
+    "refusal": {
+      "code": "layout-not-json",
+      "pointer": ""
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-not-json",
+      "pointer": ""
+    }
+  },
+  {
+    "name": "neg-duplicate-member",
+    "note": "two members of the top object share a name",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"frame\": \"outcomes\",\n  \"levels\": {\n    \"L0open\": [\n      {\n        \"block\": \"headline.counts\",\n        \"style\": \"sentence\"\n      }\n    ],\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"group_by\": [\n          \"contract_ref\",\n          \"requirement_prefix\"\n        ]\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"proofs.what-ran\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-duplicate-member",
+      "pointer": "/frame"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-duplicate-member",
+      "pointer": "/frame"
+    }
+  },
+  {
+    "name": "neg-duplicate-member-escaped",
+    "note": "a duplicate spelled with an escape is still a duplicate",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"fr\\u0061me\": \"outcomes\",\n  \"levels\": {\n    \"L0open\": [\n      {\n        \"block\": \"headline.counts\",\n        \"style\": \"sentence\"\n      }\n    ],\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"group_by\": [\n          \"contract_ref\",\n          \"requirement_prefix\"\n        ]\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"proofs.what-ran\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-duplicate-member",
+      "pointer": "/frame"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-duplicate-member",
+      "pointer": "/frame"
+    }
+  },
+  {
+    "name": "neg-duplicate-member-lone-surrogates",
+    "note": "two keys that are lone surrogate escapes both decode to U+FFFD: a duplicate",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"\\ud800\": 0,\n  \"\\ud801\": 1,\n  \"levels\": {\n    \"L0open\": [\n      {\n        \"block\": \"headline.counts\",\n        \"style\": \"sentence\"\n      }\n    ],\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"group_by\": [\n          \"contract_ref\",\n          \"requirement_prefix\"\n        ]\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"proofs.what-ran\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-duplicate-member",
+      "pointer": "/�"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-duplicate-member",
+      "pointer": "/�"
+    }
+  },
+  {
+    "name": "neg-duplicate-member-in-block",
+    "note": "a duplicate inside a block entry",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L0open\": [\n      {\n        \"block\": \"headline.counts\",\n        \"style\": \"sentence\"\n      }\n    ],\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"group_by\": [\n          \"contract_ref\",\n          \"requirement_prefix\"\n        ]\n      },\n      {\n        \"block\": \"trust\", \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"proofs.what-ran\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-duplicate-member",
+      "pointer": "/levels/L1/1/block"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-duplicate-member",
+      "pointer": "/levels/L1/1/block"
+    }
+  },
+  {
+    "name": "neg-unsupported-member",
+    "note": "an unknown member of the document",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L0open\": [\n      {\n        \"block\": \"headline.counts\",\n        \"style\": \"sentence\"\n      }\n    ],\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"group_by\": [\n          \"contract_ref\",\n          \"requirement_prefix\"\n        ]\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"proofs.what-ran\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  },\n  \"style\": \"x\"\n}\n",
+    "refusal": {
+      "code": "layout-unsupported-member",
+      "pointer": "/style"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-unsupported-member",
+      "pointer": "/style"
+    }
+  },
+  {
+    "name": "neg-unsupported-level",
+    "note": "a level the format does not have",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ],\n    \"L3\": []\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-unsupported-member",
+      "pointer": "/levels/L3"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-unsupported-member",
+      "pointer": "/levels/L3"
+    }
+  },
+  {
+    "name": "neg-unsupported-view",
+    "note": "a view the format does not have",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L0open\": [\n      {\n        \"block\": \"headline.counts\",\n        \"style\": \"sentence\"\n      }\n    ],\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"group_by\": [\n          \"contract_ref\",\n          \"requirement_prefix\"\n        ]\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"proofs.what-ran\"\n      }\n    ]\n  },\n  \"views\": {\n    \"week\": {\n      \"block\": \"day.calendar\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-unsupported-member",
+      "pointer": "/views/week"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-unsupported-member",
+      "pointer": "/views/week"
+    }
+  },
+  {
+    "name": "neg-unsupported-block-member",
+    "note": "an unknown member of a block entry that is not one of its parameters",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"url\": \"https://example.com\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-unsupported-member",
+      "pointer": "/levels/L1/0/url"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-unsupported-member",
+      "pointer": "/levels/L1/0/url"
+    }
+  },
+  {
+    "name": "neg-no-version",
+    "note": "no layout_version",
+    "catalog": "test",
+    "document": "{\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L0open\": [\n      {\n        \"block\": \"headline.counts\",\n        \"style\": \"sentence\"\n      }\n    ],\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"group_by\": [\n          \"contract_ref\",\n          \"requirement_prefix\"\n        ]\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"proofs.what-ran\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-bad-shape",
+      "pointer": "/layout_version"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-bad-shape",
+      "pointer": "/layout_version"
+    }
+  },
+  {
+    "name": "neg-other-version",
+    "note": "a layout_version the checker does not read",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v2\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L0open\": [\n      {\n        \"block\": \"headline.counts\",\n        \"style\": \"sentence\"\n      }\n    ],\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"group_by\": [\n          \"contract_ref\",\n          \"requirement_prefix\"\n        ]\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"proofs.what-ran\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-bad-shape",
+      "pointer": "/layout_version"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-bad-shape",
+      "pointer": "/layout_version"
+    }
+  },
+  {
+    "name": "neg-levels-not-object",
+    "note": "levels that is not an object",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": [],\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-bad-shape",
+      "pointer": "/levels"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-bad-shape",
+      "pointer": "/levels"
+    }
+  },
+  {
+    "name": "neg-level-not-array",
+    "note": "a level that is not a list",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": {\n      \"block\": \"rows\"\n    }\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-bad-shape",
+      "pointer": "/levels/L1"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-bad-shape",
+      "pointer": "/levels/L1"
+    }
+  },
+  {
+    "name": "neg-entry-not-object",
+    "note": "a block entry that is not an object",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      \"rows\"\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-bad-shape",
+      "pointer": "/levels/L1/0"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-bad-shape",
+      "pointer": "/levels/L1/0"
+    }
+  },
+  {
+    "name": "neg-unknown-frame",
+    "note": "a frame the viewer does not have",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"blue\",\n  \"levels\": {\n    \"L0open\": [\n      {\n        \"block\": \"headline.counts\",\n        \"style\": \"sentence\"\n      }\n    ],\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"group_by\": [\n          \"contract_ref\",\n          \"requirement_prefix\"\n        ]\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"proofs.what-ran\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-bad-shape",
+      "pointer": "/frame"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-bad-shape",
+      "pointer": "/frame"
+    }
+  },
+  {
+    "name": "neg-bad-id",
+    "note": "an id that is not <dotted name>/v<major>",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"Org Example\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L0open\": [\n      {\n        \"block\": \"headline.counts\",\n        \"style\": \"sentence\"\n      }\n    ],\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"group_by\": [\n          \"contract_ref\",\n          \"requirement_prefix\"\n        ]\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"proofs.what-ran\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-bad-id",
+      "pointer": "/id"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-bad-id",
+      "pointer": "/id"
+    }
+  },
+  {
+    "name": "neg-bad-id-major",
+    "note": "an id whose major is 0",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v0\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L0open\": [\n      {\n        \"block\": \"headline.counts\",\n        \"style\": \"sentence\"\n      }\n    ],\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"group_by\": [\n          \"contract_ref\",\n          \"requirement_prefix\"\n        ]\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"proofs.what-ran\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-bad-id",
+      "pointer": "/id"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-bad-id",
+      "pointer": "/id"
+    }
+  },
+  {
+    "name": "neg-reserved-id",
+    "note": "a carried document with an aac. id",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"aac.contract-report.audit/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L0open\": [\n      {\n        \"block\": \"headline.counts\",\n        \"style\": \"sentence\"\n      }\n    ],\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"group_by\": [\n          \"contract_ref\",\n          \"requirement_prefix\"\n        ]\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"proofs.what-ran\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-reserved-id",
+      "pointer": "/id"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-reserved-id",
+      "pointer": "/id"
+    }
+  },
+  {
+    "name": "neg-blocks-api",
+    "note": "a blocks_api this runtime does not implement",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v2\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L0open\": [\n      {\n        \"block\": \"headline.counts\",\n        \"style\": \"sentence\"\n      }\n    ],\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"group_by\": [\n          \"contract_ref\",\n          \"requirement_prefix\"\n        ]\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"proofs.what-ran\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-blocks-api",
+      "pointer": "/blocks_api"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-blocks-api",
+      "pointer": "/blocks_api"
+    }
+  },
+  {
+    "name": "neg-unknown-block",
+    "note": "a block the catalog lacks",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"sparkles\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-unknown-block",
+      "pointer": "/levels/L1/2/block"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-unknown-block",
+      "pointer": "/levels/L1/2/block"
+    }
+  },
+  {
+    "name": "neg-misplaced-level",
+    "note": "a block at a level its entry does not allow",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ],\n    \"L0\": [\n      {\n        \"block\": \"rows\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-misplaced-block",
+      "pointer": "/levels/L0/0"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-misplaced-block",
+      "pointer": "/levels/L0/0"
+    }
+  },
+  {
+    "name": "neg-misplaced-view",
+    "note": "a block as a view it does not supply",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L0open\": [\n      {\n        \"block\": \"headline.counts\",\n        \"style\": \"sentence\"\n      }\n    ],\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"group_by\": [\n          \"contract_ref\",\n          \"requirement_prefix\"\n        ]\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"proofs.what-ran\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-misplaced-block",
+      "pointer": "/views/day"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-misplaced-block",
+      "pointer": "/views/day"
+    }
+  },
+  {
+    "name": "neg-misplaced-level-view-block",
+    "note": "a view block placed in a level",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"day.calendar\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-misplaced-block",
+      "pointer": "/levels/L1/2"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-misplaced-block",
+      "pointer": "/levels/L1/2"
+    }
+  },
+  {
+    "name": "neg-misplaced-frame",
+    "note": "a block that names its frame, under another",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"outcomes.only\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-misplaced-block",
+      "pointer": "/levels/L1/0"
+    },
+    "base": "pos-frame-block",
+    "expect": {
+      "code": "layout-misplaced-block",
+      "pointer": "/levels/L1/0"
+    }
+  },
+  {
+    "name": "neg-repeated-block",
+    "note": "a block its entry marks single, placed twice",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"rows\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-repeated-block",
+      "pointer": "/levels/L1/2"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-repeated-block",
+      "pointer": "/levels/L1/2"
+    }
+  },
+  {
+    "name": "neg-repeated-across-levels",
+    "note": "a single block placed in two levels",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-repeated-block",
+      "pointer": "/levels/L2/0"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-repeated-block",
+      "pointer": "/levels/L2/0"
+    }
+  },
+  {
+    "name": "neg-parameter-type",
+    "note": "a parameter of the wrong type",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"compact\": \"yes\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L1/0/compact"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L1/0/compact"
+    }
+  },
+  {
+    "name": "neg-parameter-enum",
+    "note": "an enum parameter outside its values",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L0open\": [\n      {\n        \"block\": \"headline.counts\",\n        \"style\": \"banner\"\n      }\n    ],\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L0open/0/style"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L0open/0/style"
+    }
+  },
+  {
+    "name": "neg-parameter-list-value",
+    "note": "a list parameter holding a value outside its enum",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"group_by\": [\n          \"contract_ref\",\n          \"x\"\n        ]\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L1/0/group_by"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L1/0/group_by"
+    }
+  },
+  {
+    "name": "neg-parameter-list-repeat",
+    "note": "a list parameter that repeats a value",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"group_by\": [\n          \"contract_ref\",\n          \"contract_ref\"\n        ]\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L1/0/group_by"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L1/0/group_by"
+    }
+  },
+  {
+    "name": "neg-parameter-list-empty",
+    "note": "a list parameter that is empty",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"group_by\": []\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L1/0/group_by"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L1/0/group_by"
+    }
+  },
+  {
+    "name": "neg-parameter-pointer",
+    "note": "a parameter that holds a JSON pointer",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"group_by\": [\n          \"/claims/0/contract_ref\"\n        ]\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L1/0/group_by"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L1/0/group_by"
+    }
+  },
+  {
+    "name": "neg-parameter-text",
+    "note": "a parameter that holds text",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L0open\": [\n      {\n        \"block\": \"headline.counts\",\n        \"style\": \"Everything passed!\"\n      }\n    ],\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L0open/0/style"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L0open/0/style"
+    }
+  },
+  {
+    "name": "neg-parameter-int-range",
+    "note": "an integer parameter above its maximum",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"depth\": 6\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L1/0/depth"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L1/0/depth"
+    }
+  },
+  {
+    "name": "neg-parameter-int-fraction",
+    "note": "an integer parameter written with a fraction",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"depth\": 1.5\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L1/0/depth"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L1/0/depth"
+    }
+  },
+  {
+    "name": "neg-when-unknown",
+    "note": "a `when` value outside the closed enum",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ],\n    \"L0\": [\n      {\n        \"block\": \"legend\",\n        \"when\": \"always\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L0/0/when"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L0/0/when"
+    }
+  },
+  {
+    "name": "neg-when-not-string",
+    "note": "a `when` that is not a string",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ],\n    \"L0\": [\n      {\n        \"block\": \"legend\",\n        \"when\": true\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L0/0/when"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-bad-parameter",
+      "pointer": "/levels/L0/0/when"
+    }
+  },
+  {
+    "name": "neg-l0open-two",
+    "note": "two blocks in L0open",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L0open\": [\n      {\n        \"block\": \"headline.counts\"\n      },\n      {\n        \"block\": \"headline.counts\"\n      }\n    ],\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-l0open",
+      "pointer": "/levels/L0open/1"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-l0open",
+      "pointer": "/levels/L0open/1"
+    }
+  },
+  {
+    "name": "neg-l0open-other-block",
+    "note": "a block L0open does not allow",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L0open\": [\n      {\n        \"block\": \"rows\"\n      }\n    ],\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-l0open",
+      "pointer": "/levels/L0open/0"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-l0open",
+      "pointer": "/levels/L0open/0"
+    }
+  },
+  {
+    "name": "neg-missing-requirement",
+    "note": "compact rows with no conversation list in that level",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"compact-rows\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-missing-requirement",
+      "pointer": "/levels/L1/0"
+    },
+    "base": "pos-compact-rows",
+    "expect": {
+      "code": "layout-missing-requirement",
+      "pointer": "/levels/L1/0"
+    }
+  },
+  {
+    "name": "neg-requirement-in-other-level",
+    "note": "the conversation list is in another level",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"compact-rows\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"conversation-list\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-missing-requirement",
+      "pointer": "/levels/L1/0"
+    },
+    "base": "pos-compact-rows",
+    "expect": {
+      "code": "layout-missing-requirement",
+      "pointer": "/levels/L1/0"
+    }
+  },
+  {
+    "name": "neg-requirement-switched-off",
+    "note": "the conversation list draws only on a case-set page",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"compact-rows\"\n      },\n      {\n        \"block\": \"conversation-list\",\n        \"when\": \"case_set\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-missing-requirement",
+      "pointer": "/levels/L1/0"
+    },
+    "base": "pos-compact-rows",
+    "expect": {
+      "code": "layout-missing-requirement",
+      "pointer": "/levels/L1/0"
+    }
+  },
+  {
+    "name": "neg-no-home",
+    "note": "no block in L1 gives each claim a row of its own",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-no-home",
+      "pointer": "/levels/L1"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-no-home",
+      "pointer": "/levels/L1"
+    }
+  },
+  {
+    "name": "neg-no-home-switched-off",
+    "note": "the only block that gives claims a row draws on case-set pages alone",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\",\n        \"when\": \"case_set\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-no-home",
+      "pointer": "/levels/L1"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-no-home",
+      "pointer": "/levels/L1"
+    }
+  },
+  {
+    "name": "neg-missing-disclosure",
+    "note": "no block of the document satisfies provenance",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-missing-disclosure",
+      "pointer": "/levels",
+      "obligation": "provenance"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-missing-disclosure",
+      "pointer": "/levels",
+      "obligation": "provenance"
+    }
+  },
+  {
+    "name": "neg-missing-disclosure-switched-off",
+    "note": "the block that satisfies provenance draws on case-set pages alone",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\",\n        \"when\": \"case_set\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "refusal": {
+      "code": "layout-missing-disclosure",
+      "pointer": "/levels",
+      "obligation": "provenance"
+    },
+    "base": "pos-full",
+    "expect": {
+      "code": "layout-missing-disclosure",
+      "pointer": "/levels",
+      "obligation": "provenance"
+    }
+  }
+]
