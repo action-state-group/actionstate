@@ -600,7 +600,8 @@ choose_model() {
   say "  Starting the demo's own Goose ..."
   start_demo_goose
   say ""
-  say "In the Goose window that just opened (maximize it if it is small):"
+  # it opens at 676x400, where step 2's Continue sits below the window's edge (#1898 F3)
+  say "In the Goose window that just opened, maximize it first (double-click its title bar): it opens small, and step 2's Continue is then out of sight."
   say "  1. Click Connect to a Provider."
   if [ "$choice" = 1 ]; then
     say "  2. Type claude in the search box, pick Claude Code ACP, wait for \"ACP adapter found\", then click Continue."
@@ -647,8 +648,9 @@ goose_settings_step() {
     [ "$(field "$status" '.error // ""')" = "" ] || stop "$(field "$status" .error)"
     EXTENSIONS_TURNED_OFF=1
   fi
-  if [ "$EXTENSIONS_TURNED_OFF" = 1 ]; then say "  Turned off every Goose extension in the demo's Goose."
-  else already "Goose extensions: already all off"; fi
+  # the scheduler stays on (open-windows.py KEPT_ON): the line says so, not "every" (#1898 F2)
+  if [ "$EXTENSIONS_TURNED_OFF" = 1 ]; then say "  Turned off every Goose extension in the demo's Goose but the scheduler, which gives no agent a tool."
+  else already "Goose extensions: already all off but the scheduler"; fi
   [ "$(field "$status" '.on | length')" = 0 ] \
     || stop "these Goose extensions are still on: $(field "$status" '.on | join(", ")'). One switched on in /etc/goose/config.yaml cannot be switched off here; ask whoever looks after this Mac."
   status=$(goose_status) || stop "the demo Goose's settings could not be read."

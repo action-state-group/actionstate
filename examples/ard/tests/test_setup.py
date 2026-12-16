@@ -447,7 +447,7 @@ def test_a_set_up_mac_is_left_as_it_is(mac):
     assert [c for c in mac.calls() if " fetch" in c] == [f"git -C {mac.demo}/evidencebook-skills fetch -q origin"]
     assert mac.goose_config.read_bytes() == before
     assert "Installing" not in run.stdout and "Building" not in run.stdout
-    assert f"already installed ({CORE_V})" in run.stdout and "Goose extensions: already all off" in run.stdout
+    assert f"already installed ({CORE_V})" in run.stdout and "Goose extensions: already all off but the scheduler" in run.stdout
     assert (f"Set-up is done at evidencebook-skills {MAIN[:7]}, capsulectl {CORE_V} (capsule-cli "
             f"{PIN['CAPSULE_CLI_PIN'][:7]}, plugins built from evidencebook {PIN['EVIDENCEBOOK_PIN'][:7]}), capsule-engine asset "
             f"capsule-engine-{CORE_V}-darwin-arm64 (sha256 {_engine_digest()[:7]}), Goose Desktop {PIN['GOOSE_VERSION']}, provider OpenAI.") in run.stdout
@@ -753,9 +753,13 @@ def test_another_provider_is_chosen_in_goose_with_a_second_try(mac):
     run = mac.run(stdin="3\n2\n\n\n")
     assert run.returncode == 0, run.stdout + run.stderr
     assert "Pick your provider and follow its screens" in run.stdout
+    # #1898 F3: the window opens at 676x400, below which step 2's Continue sits: maximizing comes first
+    assert ("In the Goose window that just opened, maximize it first (double-click its title bar): it opens small, and "
+            "step 2's Continue is then out of sight.") in run.stdout
     assert "  Not yet: no model is chosen in the demo's Goose." in run.stdout and "open-windows" not in run.stdout
     # the choice's own check turned the extensions off, and the run says so rather than "already all off"
-    assert "Turned off every Goose extension in the demo's Goose." in run.stdout and "already all off" not in run.stdout
+    assert ("Turned off every Goose extension in the demo's Goose but the scheduler, which gives no agent a tool."
+            in run.stdout and "already all off" not in run.stdout)
     # Goose is quit before its settings are read or written, every time
     assert [c.split()[0] for c in mac.calls() if c.startswith(("open", "osascript"))] == \
         ["open", "osascript", "open", "osascript"]
@@ -774,7 +778,7 @@ def test_extensions_still_on_are_turned_off_once(mac):
     mac.goose_config.write_text(_config("openai", on=True) + "GOOSE_MODEL: gpt-5\n")
     run = mac.run()
     assert run.returncode == 0, run.stdout + run.stderr
-    assert "Turned off every Goose extension in the demo's Goose." in run.stdout
+    assert "Turned off every Goose extension in the demo's Goose but the scheduler, which gives no agent a tool." in run.stdout
     import yaml
     doc = yaml.safe_load(mac.goose_config.read_text())
     assert all(doc["extensions"][e]["enabled"] is False for e in EXTENSIONS)

@@ -242,3 +242,11 @@ def test_runs_2_4_13_and_14_hold_alder_over_a_1500_msat_order_limit_in_the_codes
     assert '"Good to buy" for Kestrel at 1,000 msat' in _run(4) and '"Good to buy" for both' not in _run(4)
     assert screens.OVER_LIMIT_PREFIX in _run(13) and "1,500 msat limit for one order" in _run(13)
     assert "over your per-order limit of 1,500 msat" in _run(14)
+
+
+def test_run_8_expects_the_sellers_short_reply_and_points_to_the_folded_tool_lines():
+    """#1898 F1: the seller's skill answers "what happened" in one or two sentences, the events being in the tool's lines,
+    which Goose Desktop folds; Run 8 expected a list in the reply."""
+    step = _run(8)
+    assert "the list: deal agreed" not in step
+    assert "one or two sentences" in step and "Goose shows them folded" in step

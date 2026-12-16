@@ -190,7 +190,7 @@ Then, in the same window:
 What happened with the buyer since then?
 ```
 
-**Expect:** the list: deal agreed, payment, 150 of 200 shipped, dispute received.
+**Expect:** a reply of one or two sentences: the deal was agreed and paid, 150 of 200 badges were shipped, and the buyer disputed the delivery. The list of those events is in the tool's lines above the reply; Goose shows them folded: click them to open them.
 
 ### Run 9. Adjudicator's window: the case
 
