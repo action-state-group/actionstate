@@ -327,11 +327,13 @@ lives in the plugin.
     as `capsulectl book`'s History check reads them). The plugin verifies it as that check does,
     splits `standardhistory.CheckAs`'s properties in two
     (standardhistory/standardhistory.go:1532-1582). The ones a served answer can establish must
-    pass: `card_form`, `counts_integral`, `denominator` and `as_of` (against the verified
-    checkpoint). The ones that need material a served answer does not carry, `window_from_policy`
-    and `counts_recompute` (which need the policy and the deal entries, and a served answer carries
-    only the signed envelope and the card, capsulectl/internal/deal/deal_standard_history_respond.go:
-    205-221), may read `NOT_CHECKED`; the counts are then the shop's own statement, as the Muse pack
+    pass: `card_form`, `counts_integral` and `denominator`. The ones that need material a served
+    answer does not carry may read `NOT_CHECKED`: `window_from_policy` and `counts_recompute` need
+    the policy and the deal entries, and `as_of` needs the stream's first checkpoint time and, for
+    `/3` and `/5`, its coverage start (standardhistory/standardhistory.go:252-260, 1559-1576), while
+    a served answer carries only the signed envelope with its anchor and the card
+    (capsulectl/internal/deal/deal_standard_history_respond.go:205-221). Freshness does not rest on
+    `as_of`: `card-fresh` reads the time of the anchor checkpoint the plugin verified; the counts are then the shop's own statement, as the Muse pack
     reads them. Any property that reads `fail` is a failed card, and a malformed card is a failed
     card even when `CheckAs` returns no error. It requires the card's subject to be the shop the
     opening names, and takes the latest checkpoint's time from the verified checkpoint, not from the
@@ -543,13 +545,13 @@ real offer, opening and intent records:
 | `deal admit --pack` with no deny list in the journal, or an unreadable journal | refused |
 | A denied shop after a withdrawal, a re-approval and a new pack version | still denied (NO) |
 | Limit in EUR on a USD offer; limit in JPY on a USD offer | not admitted; never read as dollars |
-| A card answer with a property `NOT_CHECKED`, a malformed card with no error, a card for another shop | `card-verified` fails |
+| A card answer with `card_form`, `counts_integral` or `denominator` not passing, a malformed card with no error, a card for another shop | `card-verified` fails |
 | A failed `--card`, then `deal admit --pack` again without `--card` on the same deal | refused |
 | A passing pay check under the retail pack, agent presses the button | `say` shows payment type, refundable, limit and the sentence |
-| Opening and checkout with no domain and no `profile_id` | held |
+| Opening and checkout with no identifier that matches (no `profile_id`, email, phone, relay address or non-marketplace domain in common) | held |
 | Two sellers on one marketplace domain, or conflicting `profile_id`s | held |
 | A genuine served `/3` and `/5` History answer, end to end | verified; counts read by the matching reader |
-| A served answer with `counts_recompute` `NOT_CHECKED` and the rest passing | verified |
+| A served answer with `window_from_policy`, `counts_recompute` and `as_of` `NOT_CHECKED` and the rest passing | verified; freshness from the verified anchor checkpoint |
 | A card document that fails the checks, passed with `--card` | `card-verified` fails, not admitted; no flag passes it as not shown |
 | Removing a shop from the deny list without the person's answer | refused |
 | Checkout payee shown as a payment processor for the same shop | covered |
