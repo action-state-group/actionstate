@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Scenario B's seller over a real capsulectl-deal (evidencebook#1818; design note §3.3 steps 3 and 3a): Summit's opening
+"""Scenario B's seller over a real capsulectl-deal (evidencebook#1818; design note §3.3 steps 3 and 3a): Tallbrook's opening
 offer with per-buyer terms, a counter declined with the offer that stands, one agreed under standing approval, Sparrow's
 owner asked, and the buyer agreeing first to a seller's offer."""
 from __future__ import annotations
@@ -29,11 +29,11 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setenv("ARD_WITNESS", "off")
     monkeypatch.setenv(wire.TRANSPORT_ENV, "wire")
     mk = lambda n: pt.Party(tmp_path, n).create("node", neutral=True, witness=False)
-    becket, summit, sparrow, judge = mk("becket"), mk("summit"), mk("sparrow"), mk("adjudicator")
+    becket, tallbrook, sparrow, judge = mk("becket"), mk("tallbrook"), mk("sparrow"), mk("adjudicator")
     ref = {"key_id": judge.key_id, "rules_digest": adj.rules_digest(), "rules_url": adj.rules_url()}
     pack = flow.SELLERS["alder"]["terms_pack"]
     make = lambda p: sb.SellerB(tmp_path, p, ot.load(sb.TERMS_DIR / f"{p.name}.md"), ref, pack)
-    return tmp_path, becket, make(summit), make(sparrow), ref, pack
+    return tmp_path, becket, make(tallbrook), make(sparrow), ref, pack
 
 
 def _card(p: pt.Party) -> dict:
@@ -77,40 +77,40 @@ def _counter(home, buyer: pt.Party, seller: sb.SellerB, answer: dict, change: di
     return {"deal_id": done["deal_id"], "digest": done["offer"], "answer": _answer(home, buyer, done["deal_id"])}
 
 
-def test_summit_opens_with_the_no_record_terms_citing_its_sealed_digest(world):
-    home, becket, summit, *_ = world
-    az.seal_terms(summit.p, summit.t)
-    a = _ask(home, becket, summit, "dock-usb4")
+def test_tallbrook_opens_with_the_no_record_terms_citing_its_sealed_digest(world):
+    home, becket, tallbrook, *_ = world
+    az.seal_terms(tallbrook.p, tallbrook.t)
+    a = _ask(home, becket, tallbrook, "dock-usb4")
     assert a["kind"] == "offer" and a["terms"]["return_days"] == 14
-    assert a["why"]["cites"] == summit.t.digest and a["why"]["per_buyer"] == "no_record"
+    assert a["why"]["cites"] == tallbrook.t.digest and a["why"]["per_buyer"] == "no_record"
     body = a["file"]["agent_input"]["body"]
     assert body["role"] == "seller" and body["to"] == becket.key_id and body["terms"]["price_minor"] == 1500
 
 
-def test_without_a_sealed_file_or_a_yes_summit_offers_its_listing_only(world):
-    home, becket, summit, *_ = world
-    a = _ask(home, becket, summit, "dock-usb4")  # nothing sealed
-    assert "cites" not in a["why"] and a["terms"] == sb.listed("summit", "dock-usb4")
-    az.seal_terms(summit.p, summit.t)
-    b = _ask(home, becket, summit, "dock-usb4", limit=None, thread="deal-" + "cd" * 8)  # no limit set: no yes
+def test_without_a_sealed_file_or_a_yes_tallbrook_offers_its_listing_only(world):
+    home, becket, tallbrook, *_ = world
+    a = _ask(home, becket, tallbrook, "dock-usb4")  # nothing sealed
+    assert "cites" not in a["why"] and a["terms"] == sb.listed("tallbrook", "dock-usb4")
+    az.seal_terms(tallbrook.p, tallbrook.t)
+    b = _ask(home, becket, tallbrook, "dock-usb4", limit=None, thread="deal-" + "cd" * 8)  # no limit set: no yes
     assert "cites" not in b["why"]
 
 
 def test_a_buyer_whose_card_does_not_check_is_read_as_no_record(world):
-    home, becket, summit, *_ = world
+    home, becket, tallbrook, *_ = world
     card = _card(becket)
-    card["records"][0]["key_id"] = summit.p.key_id
-    record, _ = summit.read_buyer(card, becket.key_id)
+    card["records"][0]["key_id"] = tallbrook.p.key_id
+    record, _ = tallbrook.read_buyer(card, becket.key_id)
     assert record.state == "invalid" and record.kind == "no_record"
-    assert summit.read_buyer(None, becket.key_id)[0].state == "unavailable"
-    assert summit.read_buyer(_card(becket), becket.key_id)[0].state == "verified"
+    assert tallbrook.read_buyer(None, becket.key_id)[0].state == "unavailable"
+    assert tallbrook.read_buyer(_card(becket), becket.key_id)[0].state == "verified"
 
 
-def test_summit_declines_a_counter_its_standing_approval_does_not_cover_and_its_offer_stands(world):
-    home, becket, summit, *_ = world
-    az.seal_terms(summit.p, summit.t)
-    opening = _ask(home, becket, summit, "dock-usb4")
-    c = _counter(home, becket, summit, opening, {"delivery_days": 2})
+def test_tallbrook_declines_a_counter_its_standing_approval_does_not_cover_and_its_offer_stands(world):
+    home, becket, tallbrook, *_ = world
+    az.seal_terms(tallbrook.p, tallbrook.t)
+    opening = _ask(home, becket, tallbrook, "dock-usb4")
+    c = _counter(home, becket, tallbrook, opening, {"delivery_days": 2})
     a = c["answer"]
     assert a["kind"] == "decline" and "standing approval" in a["why"]["reason"]
     assert a["stands"]["deal_id"] == opening["deal_id"] and a["stands"]["terms"] == opening["terms"]
@@ -119,25 +119,25 @@ def test_summit_declines_a_counter_its_standing_approval_does_not_cover_and_its_
     becket.receive(Path(becket.write("decline.json", a["file"])))  # the buyer keeps the signed decline
 
 
-def test_summit_agrees_to_thursday_for_a_buyer_its_standing_approval_covers(world, monkeypatch):
-    home, becket, summit, *_ = world
-    az.seal_terms(summit.p, summit.t)
+def test_tallbrook_agrees_to_thursday_for_a_buyer_its_standing_approval_covers(world, monkeypatch):
+    home, becket, tallbrook, *_ = world
+    az.seal_terms(tallbrook.p, tallbrook.t)
     seven = ot.BuyerRecord("verified", 7, 5, 0)
-    monkeypatch.setattr(summit, "read_buyer", lambda card, key: (seven, 3))
-    opening = _ask(home, becket, summit, "dock-usb4")
+    monkeypatch.setattr(tallbrook, "read_buyer", lambda card, key: (seven, 3))
+    opening = _ask(home, becket, tallbrook, "dock-usb4")
     assert opening["terms"]["return_days"] == 30  # clean record
-    a = _counter(home, becket, summit, opening, {"delivery_days": 2})["answer"]
-    assert a["kind"] == "agree" and a["terms"]["delivery_days"] == 2 and a["why"]["cites"] == summit.t.digest
+    a = _counter(home, becket, tallbrook, opening, {"delivery_days": 2})["answer"]
+    assert a["kind"] == "agree" and a["terms"]["delivery_days"] == 2 and a["why"]["cites"] == tallbrook.t.digest
     assert "deals 7, bought 5, disputes lost 0" in a["why"]["rows"]
     becket.receive(Path(becket.write("agree.json", a["file"])))
 
 
 def test_a_counter_without_a_yes_for_its_amount_is_declined(world, monkeypatch):
-    home, becket, summit, *_ = world
-    az.seal_terms(summit.p, summit.t)
-    monkeypatch.setattr(summit, "read_buyer", lambda card, key: (ot.BuyerRecord("verified", 7, 5, 0), 3))
-    opening = _ask(home, becket, summit, "dock-usb4", limit=None)
-    a = _counter(home, becket, summit, opening, {"delivery_days": 2}, limit=None)["answer"]
+    home, becket, tallbrook, *_ = world
+    az.seal_terms(tallbrook.p, tallbrook.t)
+    monkeypatch.setattr(tallbrook, "read_buyer", lambda card, key: (ot.BuyerRecord("verified", 7, 5, 0), 3))
+    opening = _ask(home, becket, tallbrook, "dock-usb4", limit=None)
+    a = _counter(home, becket, tallbrook, opening, {"delivery_days": 2}, limit=None)["answer"]
     assert a["kind"] == "decline" and "mandate" in a["why"]["reason"]
 
 
@@ -177,18 +177,18 @@ def test_the_owners_no_declines_and_the_offer_stands(world):
 
 
 def test_the_buyer_agrees_first_to_a_seller_offer_and_the_seller_then_agrees(world):
-    home, becket, summit, *_ = world
-    opening = _ask(home, becket, summit, "dock-usb4")
+    home, becket, tallbrook, *_ = world
+    opening = _ask(home, becket, tallbrook, "dock-usb4")
     f = Path(becket.tmp("seller-offer.json"))
     f.write_text(json.dumps(opening["file"]))
     becket.receive(f)
     deal_id, digest = opening["deal_id"], flow.digest_of(opening["file"])
     becket.admit(deal_id, flow.sample_buyer_decision(1500))
     mine = becket.agree(digest)
-    yes = az.mandate_yes(becket, THREAD, summit.p.key_id, 1500, 10_000, Path(becket.tmp("yes3.json")))
-    wire.send_json(home, "summit", deal_id, sb.ACCEPT, {"file": json.loads(Path(mine["file"]).read_text()),
+    yes = az.mandate_yes(becket, THREAD, tallbrook.p.key_id, 1500, 10_000, Path(becket.tmp("yes3.json")))
+    wire.send_json(home, "tallbrook", deal_id, sb.ACCEPT, {"file": json.loads(Path(mine["file"]).read_text()),
                                                        "mandate": json.loads(yes.read_text())})
-    summit.step()
+    tallbrook.step()
     a = _answer(home, becket, deal_id)
     assert a["kind"] == "agree"
     becket.receive(Path(becket.write("seller-agree.json", a["file"])))

@@ -12,7 +12,7 @@ import flow
 import pay as rails
 from test_buyer_b import _limit, world  # noqa: F401  (world is a fixture)
 
-LABELS = {"summit": "Summit", "sparrow": "Sparrow Refurb"}
+LABELS = {"tallbrook": "Tallbrook", "sparrow": "Sparrow Refurb"}
 
 
 def _assessed(price_msat: int, verdict: str = "GO"):
@@ -24,7 +24,7 @@ def _assessed(price_msat: int, verdict: str = "GO"):
 def becket(world, monkeypatch):  # noqa: F811
     home, p, sellers = world
     _limit(p, 10_000)
-    cast = {n: {"label": LABELS[n], "product": "dock-usb4" if n == "summit" else "laptop-x1-used"} for n in sellers}
+    cast = {n: {"label": LABELS[n], "product": "dock-usb4" if n == "tallbrook" else "laptop-x1-used"} for n in sellers}
     monkeypatch.setattr(ds, "SELLERS", cast)
     monkeypatch.setattr(ds, "_watched", 0)
     for name in ("_b_offers", "_b_held", "_b_products", "_b_asked", "_b_words"):  # each test's own negotiations
@@ -33,7 +33,7 @@ def becket(world, monkeypatch):  # noqa: F811
     s = type("S", (), {})()
     s.home, s.maya, s.ask = home, p, "a USB4 dock by Friday"
     s.keys = {n: x.p.key_id for n, x in sellers.items()}
-    s.assessed = {n: _assessed(1500 if n == "summit" else 8490) for n in sellers}
+    s.assessed = {n: _assessed(1500 if n == "tallbrook" else 8490) for n in sellers}
     s.evidence, s.pack, s.reassessed = {n: f"ev-{n}" for n in sellers}, "pack", []
 
     def assess(maya, ev, key, price_msat, pack):  # the negotiated amount assessed again (Codex on #1920)
@@ -49,16 +49,16 @@ def becket(world, monkeypatch):  # noqa: F811
 
 def test_ask_then_a_counter_the_seller_declines_keeps_the_offer_that_stands(becket):
     s, sellers = becket
-    out = ds.ard_ask_offer("Summit")
-    assert "Summit offers:" in out and "price (msat) 1,500" in out and "sealed terms file" in out
-    out = ds.ard_counter("Summit", delivery_days=2)
-    assert "Summit declined your counter, signed. Its offer still stands:" in out
+    out = ds.ard_ask_offer("Tallbrook")
+    assert "Tallbrook offers:" in out and "price (msat) 1,500" in out and "sealed terms file" in out
+    out = ds.ard_counter("Tallbrook", delivery_days=2)
+    assert "Tallbrook declined your counter, signed. Its offer still stands:" in out
 
 
 def test_a_counter_with_no_term_and_one_before_any_offer_send_nothing(becket):
-    assert "Ask it for its offer first" in ds.ard_counter("Summit", delivery_days=2)
-    ds.ard_ask_offer("Summit")
-    assert "Say which term to change" in ds.ard_counter("Summit")
+    assert "Ask it for its offer first" in ds.ard_counter("Tallbrook", delivery_days=2)
+    ds.ard_ask_offer("Tallbrook")
+    assert "Say which term to change" in ds.ard_counter("Tallbrook")
 
 
 def test_the_owners_yes_agrees_and_becket_confirms(becket, monkeypatch):
@@ -93,10 +93,10 @@ def test_the_owners_no_declines_and_nothing_else_waits(becket, monkeypatch):
 
 
 def test_accept_agrees_at_the_offer_as_it_stands(becket):
-    ds.ard_ask_offer("Summit")
-    out = ds.ard_accept("Summit")
-    assert "Summit agreed:" in out and "price (msat) 1,500" in out
-    assert "already agreed" in ds.ard_accept("Summit")
+    ds.ard_ask_offer("Tallbrook")
+    out = ds.ard_accept("Tallbrook")
+    assert "Tallbrook agreed:" in out and "price (msat) 1,500" in out
+    assert "already agreed" in ds.ard_accept("Tallbrook")
 
 
 def test_the_claim_dialog_says_sherlock2s_words_with_the_records_numbers():
@@ -145,28 +145,28 @@ def test_the_watch_waits_for_the_next_event_and_shows_it_once(monkeypatch):
     assert _time.monotonic() - t0 < 2 and "becket found" not in out and "No counter is waiting for your yes." in out
 
 
-def test_summits_owner_approves_its_terms_file_once_and_only_a_yes_seals_it(world, monkeypatch):  # noqa: F811
+def test_tallbrooks_owner_approves_its_terms_file_once_and_only_a_yes_seals_it(world, monkeypatch):  # noqa: F811
     # design note §3.3 step 3a: a file with auto_agree approves nothing until its owner's yes seals its digest; the
-    # end-to-end run of #1818 found no step that asked, so Summit never offered per-buyer terms or agreed on its own
+    # end-to-end run of #1818 found no step that asked, so Tallbrook never offered per-buyer terms or agreed on its own
     import authorize as az
 
     home, p, sellers = world
-    summit, sparrow = sellers["summit"], sellers["sparrow"]
+    tallbrook, sparrow = sellers["tallbrook"], sellers["sparrow"]
     monkeypatch.setattr(ds, "_approval_asked", False)
     asked = []
     monkeypatch.setattr(ds, "dialog_answer", lambda title, text, yes, no: asked.append((title, text, yes)) or ds.NO)
-    sealed_before = az.sealed_digest(summit.p, summit.t)  # the world fixture seals it: start from a fresh party
-    fresh = type("Agent", (), {"b": type("B", (), {"p": sparrow.p, "t": summit.t})(), "log": []})()
-    assert az.sealed_digest(sparrow.p, summit.t) is None and sealed_before == summit.t.digest
+    sealed_before = az.sealed_digest(tallbrook.p, tallbrook.t)  # the world fixture seals it: start from a fresh party
+    fresh = type("Agent", (), {"b": type("B", (), {"p": sparrow.p, "t": tallbrook.t})(), "log": []})()
+    assert az.sealed_digest(sparrow.p, tallbrook.t) is None and sealed_before == tallbrook.t.digest
     ds._standing_approval(fresh)
     assert asked and asked[0][0] == "Your offer-terms file" and asked[0][2] == "Approve"
-    assert az.sealed_digest(sparrow.p, summit.t) is None  # a no seals nothing
+    assert az.sealed_digest(sparrow.p, tallbrook.t) is None  # a no seals nothing
     ds._standing_approval(fresh)
     assert len(asked) == 1  # asked once per window
     monkeypatch.setattr(ds, "_approval_asked", False)
     monkeypatch.setattr(ds, "dialog_answer", lambda *a: "yes")
     ds._standing_approval(fresh)
-    assert az.sealed_digest(sparrow.p, summit.t) == summit.t.digest
+    assert az.sealed_digest(sparrow.p, tallbrook.t) == tallbrook.t.digest
     no_auto = type("Agent", (), {"b": type("B", (), {"p": sparrow.p, "t": sparrow.t})(), "log": []})()
     monkeypatch.setattr(ds, "_approval_asked", False)
     monkeypatch.setattr(ds, "dialog_answer", lambda *a: pytest.fail("a file with no auto_agree asks nothing"))
@@ -176,7 +176,7 @@ def test_summits_owner_approves_its_terms_file_once_and_only_a_yes_seals_it(worl
 def test_a_seller_owners_question_falls_back_to_a_typed_reply(monkeypatch):
     # a seller's dialog that no form shows is asked by typed reply in scenario B, never read as the owner's no (#1818)
     monkeypatch.setattr(ds, "ROLE", "sparrow")
-    monkeypatch.setattr(ds, "_B_SELLERS", ("summit", "sparrow"))
+    monkeypatch.setattr(ds, "_B_SELLERS", ("tallbrook", "sparrow"))
     job = type("J", (), {"typed_window": False})()
     monkeypatch.setattr(ds._call, "job", job, raising=False)
     monkeypatch.setattr(ds, "_form_answer", lambda *a: ds.NOT_SHOWN)
@@ -187,13 +187,13 @@ def test_a_seller_owners_question_falls_back_to_a_typed_reply(monkeypatch):
     assert ds.dialog_answer("t", "…", "Yes", "No") == ds.NOT_SHOWN
 
 
-def test_summits_approval_question_names_every_limit_its_file_sets():
+def test_tallbrooks_approval_question_names_every_limit_its_file_sets():
     # Sherlock2 on #1920 (Buzz ec7aa63c): the question shows what a yes approves, each value read from the terms file
     import offer_terms as ot
 
     import seller_b
 
-    t = ot.load(seller_b.TERMS_DIR / "summit.md")
+    t = ot.load(seller_b.TERMS_DIR / "tallbrook.md")
     title, text = ds._approval_dialog(t)
     assert title == "Your offer-terms file"
     assert ("It offers 30-day returns to a buyer on record with no disputes lost, and 14-day returns to any other "
@@ -205,13 +205,13 @@ def test_summits_approval_question_names_every_limit_its_file_sets():
 def test_an_agreement_is_assessed_at_its_own_amount_and_only_a_go_agrees(becket):
     # Codex on #1920: the assessment of one listing is not the assessment of another item's price
     s, sellers = becket
-    s.assessed["summit"] = _assessed(900)  # an earlier assessment at another amount
+    s.assessed["tallbrook"] = _assessed(900)  # an earlier assessment at another amount
     s.verdicts[1500] = "LIMIT"
-    ds.ard_ask_offer("Summit")
-    out = ds.ard_accept("Summit")
-    assert s.reassessed == [("ev-summit", 1500)]
-    assert "do not say Good to buy for Summit at 1,500 msat, so nothing was agreed" in out
-    assert ds._b_offers["summit"][1].kind == "offer"  # nothing agreed
+    ds.ard_ask_offer("Tallbrook")
+    out = ds.ard_accept("Tallbrook")
+    assert s.reassessed == [("ev-tallbrook", 1500)]
+    assert "do not say Good to buy for Tallbrook at 1,500 msat, so nothing was agreed" in out
+    assert ds._b_offers["tallbrook"][1].kind == "offer"  # nothing agreed
 
 
 def test_the_persons_own_words_for_another_item_are_what_its_deal_seals(becket, monkeypatch):
@@ -220,8 +220,8 @@ def test_the_persons_own_words_for_another_item_are_what_its_deal_seals(becket, 
     monkeypatch.setattr(ds.buyer_b, "Opening", lambda *a: sealed.append(a[1]) or (_ for _ in ()).throw(RuntimeError("x")))
     ds.ard_ask_offer("Sparrow", said="Ask it for its offer on the used laptop.")
     ds.ard_accept("Sparrow")
-    ds.ard_ask_offer("Summit")
-    ds.ard_accept("Summit")
+    ds.ard_ask_offer("Tallbrook")
+    ds.ard_accept("Tallbrook")
     assert sealed == ["Ask it for its offer on the used laptop.", "a USB4 dock by Friday"]
 
 
@@ -235,8 +235,8 @@ def test_a_pick_in_scenario_b_pays_the_agreed_deal(becket, monkeypatch):
     paid = []
     monkeypatch.setattr(ds, "SCENARIO", "b")
     monkeypatch.setattr(ds, "_pay_b", lambda s, key: paid.append(key))
-    ds.ard_pick("Summit")
-    assert paid == ["summit"]
+    ds.ard_pick("Tallbrook")
+    assert paid == ["tallbrook"]
 
 
 def test_asking_about_another_item_than_the_listing_needs_the_persons_words(becket):

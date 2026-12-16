@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Scenario B's seller (evidencebook#1818; design note ``docs/skills/design/ard-buyer-seller-skills.md`` §3.3 steps 3
-and 3a): Summit and Sparrow answer a buyer's request for an offer, and its counters, from their offer-terms files
+and 3a): Tallbrook and Sparrow answer a buyer's request for an offer, and its counters, from their offer-terms files
 (:mod:`offer_terms`), with x-deal-v1 offers, counters (``deal offer --counter-to``), declines and agreements.
 
 A negotiation goes over the wire (:mod:`wire`) as one thread of files. Each file is keyed by the deal id it answers, so

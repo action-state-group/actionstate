@@ -1,8 +1,8 @@
 # Reproducing ARD scenario B: two merchants that negotiate
 
-Run scenario B on your own Mac in four Goose windows. Becket is the buyer. Summit is a large merchant whose owner approves a terms file once, and Sparrow Refurb is a two-person shop whose owner answers yes or no to each counter. The fourth window is the adjudicator.
+Run scenario B on your own Mac in four Goose windows. Becket is the buyer. Tallbrook is a large merchant whose owner approves a terms file once, and Sparrow Refurb is a two-person shop whose owner answers yes or no to each counter. The fourth window is the adjudicator.
 
-- **Act 1:** Becket asks Summit to deliver sooner. A Wednesday delivery is outside Summit's terms file, so Summit declines and its offer stands. Thursday is inside the file, so Summit agrees without asking anyone. Becket pays.
+- **Act 1:** Becket asks Tallbrook to deliver sooner. A Wednesday delivery is outside Tallbrook's terms file, so Tallbrook declines and its offer stands. Thursday is inside the file, so Tallbrook agrees without asking anyone. Becket pays.
 - **Act 2:** Becket asks Sparrow Refurb for a used laptop and counters with a longer warranty and a higher battery floor. Sparrow's owner sees Becket's History card rows in a question and says yes to a counter at the most the shop's file allows. Becket accepts and pays, then claims the warranty when the battery reads 70%. Sparrow's owner accepts the claim, and the adjudicator rules on Sparrow's own signed statement.
 
 The story is set on a Tuesday. No money moves: this is the simulated rail.
@@ -41,7 +41,7 @@ osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/examples/ard
 (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed)
 ```
 
-**Expect:** "Sample history made in … s", and the time from which each seller's card counts it. The operator's sample deals are 15 for Summit and 10 for Sparrow Refurb. Becket's 7 earlier purchases are backfilled by the operator and labelled as such. They are free sample purchases (0 msat), so they never count toward his spending limits.
+**Expect:** "Sample history made in … s", and the time from which each seller's card counts it. The operator's sample deals are 15 for Tallbrook and 10 for Sparrow Refurb. Becket's 7 earlier purchases are backfilled by the operator and labelled as such. They are free sample purchases (0 msat), so they never count toward his spending limits.
 
 ### 5. Open the four windows
 
@@ -51,16 +51,16 @@ Wait until the time step 4 printed ("counts it from …"). Then run:
 (cd ~/ard-demo/evidencebook-skills && .venv/bin/python examples/ard/goose/open-windows.py --rail fake)
 ```
 
-**Expect:** four Goose windows in quarters: Summit, the adjudicator, Becket and Sparrow Refurb, with Sparrow's in front. The terminal prints "tiled the four windows in quarters". If it prints "could not tile", use the line in [RUNBOOK.md step 6](RUNBOOK.md#6-open-the-four-windows).
+**Expect:** four Goose windows in quarters: Tallbrook, the adjudicator, Becket and Sparrow Refurb, with Sparrow's in front. The terminal prints "tiled the four windows in quarters". If it prints "could not tile", use the line in [RUNBOOK.md step 6](RUNBOOK.md#6-open-the-four-windows).
 
-### 6. Click Trust and Execute in every window, and approve Summit's terms file
+### 6. Click Trust and Execute in every window, and approve Tallbrook's terms file
 
 Click each window once to bring it forward, then click Trust and Execute in it.
 
 **Expect:**
 
-- **Summit's window** asks its owner a question, "Your offer-terms file": "Approve your offer-terms file as standing approval for your shop? If you say yes, your shop seals the file's digest in its records and does the following without asking you, citing the file each time. It offers 30-day returns to a buyer on record with no disputes lost, and 14-day returns to any other buyer. It agrees to a counter on the USB4 laptop dock if delivery is 2 days or more, the price is 1,500 msat or more, and the buyer has 5 or more purchases on record and no disputes lost. It answers up to 2 counters in one negotiation and declines anything else. If you say no, or don't answer, your shop offers only its listing and agrees to nothing off it." (If you type **Not now** instead, the window says "You did not approve your offer-terms file, so your shop offers only its listing and agrees to nothing off it. To be asked again, reopen this window.", and Runs 4 to 6 then show Summit's listing only.) Type **Approve**. The window then says "You approved your offer-terms file <12 characters>: your shop sealed its digest, and agrees to counters within the file's limits without asking you."
-- **Both seller windows** then say when their shop published its offer and the time their History card is as of. The card says "No deals in the window (plus the operator's 15 sample deals, not counted), and no disputes." for Summit, and the same with 10 for Sparrow Refurb. Each window then keeps watching: a new event shows in it as it happens.
+- **Tallbrook's window** asks its owner a question, "Your offer-terms file": "Approve your offer-terms file as standing approval for your shop? If you say yes, your shop seals the file's digest in its records and does the following without asking you, citing the file each time. It offers 30-day returns to a buyer on record with no disputes lost, and 14-day returns to any other buyer. It agrees to a counter on the USB4 laptop dock if delivery is 2 days or more, the price is 1,500 msat or more, and the buyer has 5 or more purchases on record and no disputes lost. It answers up to 2 counters in one negotiation and declines anything else. If you say no, or don't answer, your shop offers only its listing and agrees to nothing off it." (If you type **Not now** instead, the window says "You did not approve your offer-terms file, so your shop offers only its listing and agrees to nothing off it. To be asked again, reopen this window.", and Runs 4 to 6 then show Tallbrook's listing only.) Type **Approve**. The window then says "You approved your offer-terms file <12 characters>: your shop sealed its digest, and agrees to counters within the file's limits without asking you."
+- **Both seller windows** then say when their shop published its offer and the time their History card is as of. The card says "No deals in the window (plus the operator's 15 sample deals, not counted), and no disputes." for Tallbrook, and the same with 10 for Sparrow Refurb. Each window then keeps watching: a new event shows in it as it happens.
 - **Becket's window** says no spending limit is set yet, then that it is ready.
 - **The adjudicator's window** says there is no case yet.
 
@@ -68,7 +68,7 @@ Click each window once to bring it forward, then click Trust and Execute in it.
 
 In each window, open Extensions (the icon under the chat box).
 
-**Expect:** exactly one extension on, that window's own: `ard_summit`, `ard_adjudicator`, `ard_becket` or `ard_sparrow`.
+**Expect:** exactly one extension on, that window's own: `ard_tallbrook`, `ard_adjudicator`, `ard_becket` or `ard_sparrow`.
 
 ### Before you type
 
@@ -84,7 +84,7 @@ I am Becket. I need a USB4 laptop dock by Thursday. Set my spending limits to 10
 
 - A question: "Set your per-order limit to 10,000 msat? An order that costs more waits for your OK." Type **Set limit**.
 - A second question: "Set your 7-day limit to 10,000 msat? An order that would take your 7-day total past it waits for your OK." Type **Set limit**.
-- Both sellers found: "found: Summit 1,500 msat listing checks out" and "found: Sparrow Refurb 1,500 msat listing checks out".
+- Both sellers found: "found: Tallbrook 1,500 msat listing checks out" and "found: Sparrow Refurb 1,500 msat listing checks out".
 - The line "Your spending limits: 10,000 msat for any one order; 10,000 msat in total over 7 days. Each payment is checked against them."
 
 The limit stays in Becket's window: no seller's window shows it in any run.
@@ -105,57 +105,57 @@ Assess both sellers.
 
 **Expect:** "Good to buy" for both, at 1,500 msat, within your limit of 10,000 msat for one order.
 
-### Run 4. Becket's window: Summit's offer
+### Run 4. Becket's window: Tallbrook's offer
 
 ```
-Ask Summit for its offer on the dock.
+Ask Tallbrook for its offer on the dock.
 ```
 
 **Expect:**
 
-- "Summit offers: price (msat) 1,500; delivery (days) 3; returns (days) 30."
+- "Tallbrook offers: price (msat) 1,500; delivery (days) 3; returns (days) 30."
 - "It read the buyer's History card: deals 7, bought 7, disputes lost 0 (sample history, backfilled by the demo operator)."
 - "Under its owner's sealed terms file <12 characters>."
 
-Summit's listing gives 14-day returns. Its sealed terms file gives a buyer on record with no dispute lost 30 days.
+Tallbrook's listing gives 14-day returns. Its sealed terms file gives a buyer on record with no dispute lost 30 days.
 
-**Expect in Summit's window:** "offered USB4 laptop dock to Becket: price (msat) 1,500; delivery (days) 3; returns (days) 30 (per-buyer terms under the sealed terms file)".
+**Expect in Tallbrook's window:** "offered USB4 laptop dock to Becket: price (msat) 1,500; delivery (days) 3; returns (days) 30 (per-buyer terms under the sealed terms file)".
 
 ### Run 5. Becket's window: Wednesday (declined)
 
 ```
-Ask Summit to deliver in 1 day, by Wednesday.
+Ask Tallbrook to deliver in 1 day, by Wednesday.
 ```
 
 **Expect:**
 
-- "Summit declined your counter, signed. Its offer still stands: price (msat) 1,500; delivery (days) 3; returns (days) 30."
+- "Tallbrook declined your counter, signed. Its offer still stands: price (msat) 1,500; delivery (days) 3; returns (days) 30."
 - "Why: delivery (days) is beyond what the terms file allows."
-- **In Summit's window**, no question: "declined Becket's counter (delivery (days) is beyond what the terms file allows); the offer stands: …".
+- **In Tallbrook's window**, no question: "declined Becket's counter (delivery (days) is beyond what the terms file allows); the offer stands: …".
 
 ### Run 6. Becket's window: Thursday (agreed with no question to its owner)
 
 ```
-Ask Summit to deliver in 2 days, by Thursday.
+Ask Tallbrook to deliver in 2 days, by Thursday.
 ```
 
 **Expect:**
 
-- "Summit agreed: price (msat) 1,500; delivery (days) 2; returns (days) 30. Both sides signed the agreement."
+- "Tallbrook agreed: price (msat) 1,500; delivery (days) 2; returns (days) 30. Both sides signed the agreement."
 - The card rows line, "Under its owner's sealed terms file <12 characters>.", and "It agreed on your record: 7 purchases on record in the last 3 months, no disputes lost (sample history, backfilled by the demo operator)."
-- **In Summit's window**, still no question: "agreed with Becket: …, citing the sealed terms file <12 characters>; on Becket's record: 7 purchases on record in the last 3 months, no disputes lost (sample history, backfilled by the demo operator)".
+- **In Tallbrook's window**, still no question: "agreed with Becket: …, citing the sealed terms file <12 characters>; on Becket's record: 7 purchases on record in the last 3 months, no disputes lost (sample history, backfilled by the demo operator)".
 
-### Run 7. Becket's window: pay Summit
+### Run 7. Becket's window: pay Tallbrook
 
 ```
-Pay Summit.
+Pay Tallbrook.
 ```
 
 **Expect:**
 
-- The payment question: "USB4 laptop dock from Summit for 1,500 msat, on the simulated rail: no money moves. Nothing has been paid yet." Its summary line reads "1,500 msat · a simulated payment: no money moves · refundable · within your 10,000 msat per-order limit": the deal has 30-day returns. It holds the order because this is the first payment to this seller and the offer differs from what you stated: "Why I'm asking: I have no record that you named return days 30. First time dealing with this seller." (Summit set the 30-day returns; the dock and the 2-day delivery are yours.) Type **Buy anyway**.
-- "invoice 1,500 msat: succeeded (fee 0 msat)", then "Summit's delivery record says it shipped 1 of 1 dock."
-- **In Summit's window:** "paid: the buyer says it paid 1,500 msat (simulated rail: no money moved) (deal <8 characters>)" and "shipped to the buyer: 1 of 1 dock (your delivery record says so) (deal <8 characters>)".
+- The payment question: "USB4 laptop dock from Tallbrook for 1,500 msat, on the simulated rail: no money moves. Nothing has been paid yet." Its summary line reads "1,500 msat · a simulated payment: no money moves · refundable · within your 10,000 msat per-order limit": the deal has 30-day returns. It holds the order because this is the first payment to this seller and the offer differs from what you stated: "Why I'm asking: I have no record that you named return days 30. First time dealing with this seller." (Tallbrook set the 30-day returns; the dock and the 2-day delivery are yours.) Type **Buy anyway**.
+- "invoice 1,500 msat: succeeded (fee 0 msat)", then "Tallbrook's delivery record says it shipped 1 of 1 dock."
+- **In Tallbrook's window:** "paid: the buyer says it paid 1,500 msat (simulated rail: no money moved) (deal <8 characters>)" and "shipped to the buyer: 1 of 1 dock (your delivery record says so) (deal <8 characters>)".
 
 ### Run 8. Becket's window: the used laptop from Sparrow Refurb
 

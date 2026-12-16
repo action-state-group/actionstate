@@ -28,11 +28,11 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setenv("ARD_WITNESS", "off")
     monkeypatch.setenv(wire.TRANSPORT_ENV, "wire")
     mk = lambda n: pt.Party(tmp_path, n).create("node", neutral=True, witness=False)
-    becket, summit, sparrow, judge = mk("becket"), mk("summit"), mk("sparrow"), mk("adjudicator")
+    becket, tallbrook, sparrow, judge = mk("becket"), mk("tallbrook"), mk("sparrow"), mk("adjudicator")
     ref = {"key_id": judge.key_id, "rules_digest": adj.rules_digest(), "rules_url": adj.rules_url()}
     pack = flow.SELLERS["alder"]["terms_pack"]
-    sellers = {p.name: sb.SellerB(tmp_path, p, ot.load(sb.TERMS_DIR / f"{p.name}.md"), ref, pack) for p in (summit, sparrow)}
-    az.seal_terms(summit, sellers["summit"].t)
+    sellers = {p.name: sb.SellerB(tmp_path, p, ot.load(sb.TERMS_DIR / f"{p.name}.md"), ref, pack) for p in (tallbrook, sparrow)}
+    az.seal_terms(tallbrook, sellers["tallbrook"].t)
     stop = threading.Event()
 
     def loop():
@@ -59,33 +59,33 @@ def _limit(p: pt.Party, msat: int) -> None:
 def test_becket_asks_counters_and_hears_the_decline_with_the_offer_that_stands(world):
     home, becket, sellers = world
     _limit(becket, 10_000)
-    summit = sellers["summit"].p
-    thread, opening = bb.ask_offer(home, becket, "summit", summit.key_id, "dock-usb4", 1500, seconds=30)
-    assert opening.kind == "offer" and opening.why["cites"] == sellers["summit"].t.digest
-    _, a = bb.counter(home, becket, "summit", summit.key_id, thread, opening, {"delivery_days": 2}, "c" * 64, seconds=30)
+    tallbrook = sellers["tallbrook"].p
+    thread, opening = bb.ask_offer(home, becket, "tallbrook", tallbrook.key_id, "dock-usb4", 1500, seconds=30)
+    assert opening.kind == "offer" and opening.why["cites"] == sellers["tallbrook"].t.digest
+    _, a = bb.counter(home, becket, "tallbrook", tallbrook.key_id, thread, opening, {"delivery_days": 2}, "c" * 64, seconds=30)
     assert a.kind == "decline" and a.stands["deal_id"] == opening.deal_id
     # only the terms asked for went to the seller: no limit, no words of the person's
-    sent = json.loads(wire.path(home, "summit", opening.deal_id, sb.COUNTER).read_text())
+    sent = json.loads(wire.path(home, "tallbrook", opening.deal_id, sb.COUNTER).read_text())
     assert set(sent) == {"file", "mandate"} and "10000" not in json.dumps(sent["file"]["agent_input"]["body"])
 
 
 def test_no_limit_set_sends_no_yes_and_the_seller_offers_its_listing(world):
     home, becket, sellers = world
-    summit = sellers["summit"].p
-    thread, opening = bb.ask_offer(home, becket, "summit", summit.key_id, "dock-usb4", 1500, seconds=30)
+    tallbrook = sellers["tallbrook"].p
+    thread, opening = bb.ask_offer(home, becket, "tallbrook", tallbrook.key_id, "dock-usb4", 1500, seconds=30)
     assert "cites" not in opening.why and becket.notes(az.MANDATE_YES) == []
     with pytest.raises(bb.NotCovered):
-        bb.counter(home, becket, "summit", summit.key_id, thread, opening, {"delivery_days": 2}, "c" * 64, seconds=1)
+        bb.counter(home, becket, "tallbrook", tallbrook.key_id, thread, opening, {"delivery_days": 2}, "c" * 64, seconds=1)
 
 
 def test_a_counter_over_the_limit_sends_nothing(world):
     home, becket, sellers = world
     _limit(becket, 1500)
-    summit = sellers["summit"].p
-    thread, opening = bb.ask_offer(home, becket, "summit", summit.key_id, "dock-usb4", 1500, seconds=30)
+    tallbrook = sellers["tallbrook"].p
+    thread, opening = bb.ask_offer(home, becket, "tallbrook", tallbrook.key_id, "dock-usb4", 1500, seconds=30)
     with pytest.raises(bb.NotCovered):
-        bb.counter(home, becket, "summit", summit.key_id, thread, opening, {"price_msat": 1600}, "c" * 64, seconds=1)
-    assert not wire.path(home, "summit", opening.deal_id, sb.COUNTER).exists()
+        bb.counter(home, becket, "tallbrook", tallbrook.key_id, thread, opening, {"price_msat": 1600}, "c" * 64, seconds=1)
+    assert not wire.path(home, "tallbrook", opening.deal_id, sb.COUNTER).exists()
 
 
 def test_becket_agrees_first_then_pays_the_agreed_offer_on_the_persons_yes(world):
@@ -121,15 +121,15 @@ def test_becket_agrees_first_then_pays_the_agreed_offer_on_the_persons_yes(world
 def test_no_yes_to_the_payment_pays_nothing(world):
     home, becket, sellers = world
     _limit(becket, 10_000)
-    summit = sellers["summit"].p
-    thread, opening = bb.ask_offer(home, becket, "summit", summit.key_id, "dock-usb4", 1500, seconds=30)
-    agreed = bb.accept(home, becket, "summit", summit.key_id, thread, opening, _opening(1500), seconds=30)
+    tallbrook = sellers["tallbrook"].p
+    thread, opening = bb.ask_offer(home, becket, "tallbrook", tallbrook.key_id, "dock-usb4", 1500, seconds=30)
+    agreed = bb.accept(home, becket, "tallbrook", tallbrook.key_id, thread, opening, _opening(1500), seconds=30)
     assert agreed.kind == "agree"
-    deal = bb.agreed_deal("summit", summit.key_id, agreed, rails.FakeRail.SEALED, becket.name)
+    deal = bb.agreed_deal("tallbrook", tallbrook.key_id, agreed, rails.FakeRail.SEALED, becket.name)
     rail = rails.FakeRail()
-    assert bb.pay_agreed(home, becket, deal, "USB4 laptop dock", "Summit", rail, "Pay?", lambda q: "no",
+    assert bb.pay_agreed(home, becket, deal, "USB4 laptop dock", "Tallbrook", rail, "Pay?", lambda q: "no",
                          simulated=True, payee={}) is None
-    assert rail.paid == [] and not wire.path(home, "summit", deal.deal_id, "paid").exists()
+    assert rail.paid == [] and not wire.path(home, "tallbrook", deal.deal_id, "paid").exists()
 
 
 def _paid_laptop(home, becket, sellers):
@@ -207,10 +207,10 @@ def test_both_sides_copies_export_after_the_wire_carries_the_signed_files(world)
     # hashed to its commitment, and every report of the deal failed
     home, becket, sellers = world
     _limit(becket, 10_000)
-    summit = sellers["summit"].p
-    thread, opening = bb.ask_offer(home, becket, "summit", summit.key_id, "dock-usb4", 1500, seconds=30)
-    agreed = bb.accept(home, becket, "summit", summit.key_id, thread, opening, _opening(1500), seconds=30)
-    for q in (becket, summit):
+    tallbrook = sellers["tallbrook"].p
+    thread, opening = bb.ask_offer(home, becket, "tallbrook", tallbrook.key_id, "dock-usb4", 1500, seconds=30)
+    agreed = bb.accept(home, becket, "tallbrook", tallbrook.key_id, thread, opening, _opening(1500), seconds=30)
+    for q in (becket, tallbrook):
         q.stamp()
         assert q.bundle(agreed.deal_id).is_file()
 
@@ -226,10 +226,10 @@ def test_with_narration_each_seller_event_is_one_first_person_line(world, monkey
     monkeypatch.setattr(sb, "NARRATE", True)
     home, becket, sellers = world
     _limit(becket, 10_000)
-    summit = sellers["summit"].p
-    thread, opening = bb.ask_offer(home, becket, "summit", summit.key_id, "dock-usb4", 1500, seconds=30)
-    bb.counter(home, becket, "summit", summit.key_id, thread, opening, {"delivery_days": 1}, "c" * 64, seconds=30)
-    lines = sellers["summit"].lines
+    tallbrook = sellers["tallbrook"].p
+    thread, opening = bb.ask_offer(home, becket, "tallbrook", tallbrook.key_id, "dock-usb4", 1500, seconds=30)
+    bb.counter(home, becket, "tallbrook", tallbrook.key_id, thread, opening, {"delivery_days": 1}, "c" * 64, seconds=30)
+    lines = sellers["tallbrook"].lines
     assert lines[:2] == ["becket found my listing and asked for my offer.",
                          "I read becket's History card: deals 0, bought 0, disputes lost 0."]
     assert lines[2].startswith("I offered becket price (msat) 1,500;")
@@ -265,14 +265,14 @@ def test_a_second_counter_to_the_offer_that_still_stands_is_answered(world):
     # (Wednesday declined, then Thursday) was never taken (the end-to-end run of #1818)
     home, becket, sellers = world
     _limit(becket, 10_000)
-    summit = sellers["summit"].p
-    thread, opening = bb.ask_offer(home, becket, "summit", summit.key_id, "dock-usb4", 1500, seconds=30)
-    _, first = bb.counter(home, becket, "summit", summit.key_id, thread, opening, {"delivery_days": 1}, "c" * 64, seconds=30)
+    tallbrook = sellers["tallbrook"].p
+    thread, opening = bb.ask_offer(home, becket, "tallbrook", tallbrook.key_id, "dock-usb4", 1500, seconds=30)
+    _, first = bb.counter(home, becket, "tallbrook", tallbrook.key_id, thread, opening, {"delivery_days": 1}, "c" * 64, seconds=30)
     assert first.kind == "decline"
-    _, second = bb.counter(home, becket, "summit", summit.key_id, thread, opening, {"delivery_days": 2}, "c" * 64,
+    _, second = bb.counter(home, becket, "tallbrook", tallbrook.key_id, thread, opening, {"delivery_days": 2}, "c" * 64,
                            seconds=30)
     assert second.kind in ("agree", "decline") and second.deal_id != first.deal_id
-    assert sum("declined" in line or "agreed" in line for line in sellers["summit"].lines) == 2
+    assert sum("declined" in line or "agreed" in line for line in sellers["tallbrook"].lines) == 2
 
 
 def test_a_yes_refused_over_the_7_day_limit_says_that_limit(monkeypatch):

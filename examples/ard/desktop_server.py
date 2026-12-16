@@ -948,7 +948,7 @@ def _until_paused_or_done(job: _Job):
 STALE_ROUND = "That question ended before it was answered."
 
 
-#: Scenario B (evidencebook#1818) casts Becket and Summit and Sparrow in the parts scenario A's tools name: Maya's
+#: Scenario B (evidencebook#1818) casts Becket and Tallbrook and Sparrow in the parts scenario A's tools name: Maya's
 #: tools are the buyer's, and Alder's and Kestrel's the sellers'.
 _CAST_ROLE = {"maya": BUYER, "alder": tuple(SELLERS)[0], "kestrel": tuple(SELLERS)[-1]}
 
@@ -2034,7 +2034,7 @@ def _approval_dialog(t) -> tuple[str, str]:
 
 
 def _standing_approval(agent) -> None:
-    """Scenario B: before its shop serves a deal under a terms file with ``auto_agree`` (Summit's), the owner approves
+    """Scenario B: before its shop serves a deal under a terms file with ``auto_agree`` (Tallbrook's), the owner approves
     the file in a dialog, and only their yes seals its digest in the shop's records (:func:`authorize.seal_terms`): a
     file never sealed approves nothing. Asked once per window; nothing for a file already sealed or with no standing
     approval."""

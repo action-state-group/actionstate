@@ -992,7 +992,7 @@ def test_a_sellers_published_card_opens_as_a_page_headed_by_a_name_only_when_the
     assert "<title>History card</title>" in swapped.read_text() and "Alder Print Co." not in swapped.read_text()
 
 
-# -- scenario B (evidencebook#1818): Summit, Sparrow Refurb and Becket, through the windows' own tools ------------------
+# -- scenario B (evidencebook#1818): Tallbrook, Sparrow Refurb and Becket, through the windows' own tools ------------------
 # The cast is read when its modules are imported (cast.SCENARIO), so scenario B runs in its own process:
 # test_scenario_b_end_to_end starts test_scenario_b_story there with ARD_SCENARIO=b and ARD_ROLE=becket. The story calls
 # each window's tools as the person's typed lines make the agents call them (RUNBOOK-B.md), the dialogs answered here.
@@ -1057,7 +1057,7 @@ def test_scenario_b_story(tmp_path_factory):
         # the stage and its sellers listen on ports of this test's own, never the person's demo's (ard.DEFAULT_STAGE_PORT)
         assert stage.HTTP_PORT == int(os.environ["ARD_STAGE_PORT"]) != ard.DEFAULT_STAGE_PORT
 
-        assert ds.ROLE == "becket" and set(SELLERS) == {"summit", "sparrow"}
+        assert ds.ROLE == "becket" and set(SELLERS) == {"tallbrook", "sparrow"}
         answers: list[str] = []
         shown: list[tuple[str, str]] = []
 
@@ -1096,42 +1096,42 @@ def test_scenario_b_story(tmp_path_factory):
             return got
 
         try:
-            # Run 0: each seller window's first reply; Summit's owner approves its terms file (standing approval)
+            # Run 0: each seller window's first reply; Tallbrook's owner approves its terms file (standing approval)
             answers[:] = ["yes"]
-            out = window("summit", ds.ard_seller_activity)
+            out = window("tallbrook", ds.ard_seller_activity)
             assert shown[-1][0] == "Your offer-terms file" and "You approved your offer-terms file" in out
-            assert az.sealed_digest(agents["summit"].b.p, agents["summit"].b.t) == agents["summit"].b.t.digest
+            assert az.sealed_digest(agents["tallbrook"].b.p, agents["tallbrook"].b.t) == agents["tallbrook"].b.t.digest
             window("sparrow", ds.ard_seller_activity)
             assert len(shown) == 1  # Sparrow's file has no auto_agree: its owner is asked per counter instead
             # Becket: his limits, the search, the cards and the assessment
             answers[:] = ["yes", "yes"]
             out = tool(ds.ard_find_sellers, "I need a USB4 laptop dock by Thursday.", per_order_msat=10000,
                        weekly_msat=10000)
-            assert "Summit" in out and "Sparrow Refurb" in out
+            assert "Tallbrook" in out and "Sparrow Refurb" in out
             tool(ds.ard_show_history)
             assert "Good to buy" in tool(ds.ard_assess)
-            # Summit offers its per-buyer terms under the sealed file, from Becket's card rows
-            out = tool(ds.ard_ask_offer, "Summit")
-            assert "Summit offers:" in out and "returns (days) 30" in out and "Under its owner's sealed terms file" in out
+            # Tallbrook offers its per-buyer terms under the sealed file, from Becket's card rows
+            out = tool(ds.ard_ask_offer, "Tallbrook")
+            assert "Tallbrook offers:" in out and "returns (days) 30" in out and "Under its owner's sealed terms file" in out
             assert "deals 7, bought 7, disputes lost 0 (sample history, backfilled by the demo operator)" in out
             # Act 1: Wednesday is outside auto_agree: a signed decline, the offer standing; Thursday is inside: agreed
-            out = tool(ds.ard_counter, "Summit", delivery_days=1)
-            assert "Summit declined your counter, signed. Its offer still stands:" in out
+            out = tool(ds.ard_counter, "Tallbrook", delivery_days=1)
+            assert "Tallbrook declined your counter, signed. Its offer still stands:" in out
             assert "Why: delivery (days) is beyond what the terms file allows." in out
-            out = tool(ds.ard_counter, "Summit", delivery_days=2)
-            assert "Summit agreed:" in out and "delivery (days) 2" in out and "sealed terms file" in out
+            out = tool(ds.ard_counter, "Tallbrook", delivery_days=2)
+            assert "Tallbrook agreed:" in out and "delivery (days) 2" in out and "sealed terms file" in out
             assert ("It agreed on your record: 7 purchases on record in the last 3 months, no disputes lost "
                     "(sample history, backfilled by the demo operator).") in out  # Sherlock2 on #1920
             n_dialogs = len(shown)
-            out = watch("summit", lambda o: "agreed with Becket" in o)
-            assert len(shown) == n_dialogs  # Summit never asks its owner mid-deal
+            out = watch("tallbrook", lambda o: "agreed with Becket" in o)
+            assert len(shown) == n_dialogs  # Tallbrook never asks its owner mid-deal
             assert "declined Becket's counter" in out and "agreed with Becket" in out and "citing the sealed terms file" in out
             answers[:] = ["yes"]
-            out = tool(ds.ard_pay, "Summit")
-            assert "Summit's delivery record says it shipped 1 of 1 dock." in out, out
+            out = tool(ds.ard_pay, "Tallbrook")
+            assert "Tallbrook's delivery record says it shipped 1 of 1 dock." in out, out
             assert "· refundable ·" in shown[-1][1] and "not refundable" not in shown[-1][1]  # 30-day returns
-            # Becket named the dock and the 2-day delivery himself, sealed as his: only Summit's returns are a pick
-            assert "I have no record that you named return days 30." in shown[-1][1], shown[-1][1]  # Summit set it
+            # Becket named the dock and the 2-day delivery himself, sealed as his: only Tallbrook's returns are a pick
+            assert "I have no record that you named return days 30." in shown[-1][1], shown[-1][1]  # Tallbrook set it
             assert "I picked" not in shown[-1][1]
             assert "delivery days 2" not in shown[-1][1] and "named USB4 laptop dock" not in shown[-1][1]
             # the pivot: the used laptop from Sparrow; Becket counters past the file; the owner says no, then yes
@@ -1167,7 +1167,9 @@ def test_scenario_b_story(tmp_path_factory):
             # Act 2's claim: the owner accepts, the shop signs not met, and the adjudicator rules on that statement
             assert "warranty claim sent" in tool(ds.ard_claim_warranty, "Sparrow", 70)
             answers[:] = ["yes"]
-            out = watch("sparrow", lambda o: "your shop signed that the warranty was not met" in o)
+            # the claim's dialog can come a tick before the dispute's line in the log: watch until both have shown
+            out = watch("sparrow", lambda o: "your shop signed that the warranty was not met" in o
+                        and "disputed the battery warranty" in o)
             assert shown[-1][0] == "Becket's warranty claim" and "You shipped it at 91%" in shown[-1][1]
             assert "disputed the battery warranty" in out and "your shop signed that the warranty was not met" in out
             mp.setattr(ds, "ROLE", "adjudicator")

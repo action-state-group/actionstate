@@ -1,14 +1,14 @@
 # Scenario B's catalog stand-in (evidencebook#1818): each seller's products with their listed terms. A seller's
 # offer-terms file (terms/<seller>.md) says how far it goes from these. Not a real store or platform.
 products:
-  summit:
+  tallbrook:
     dock-usb4:
       title: USB4 laptop dock
       condition: new
       price_msat: 1500
       delivery_days: 3
       return_days: 14
-      terms_note: Return terms can depend on the buyer's record (Summit's sealed terms file).
+      terms_note: Return terms can depend on the buyer's record (Tallbrook's sealed terms file).
   sparrow:
     dock-usb4:
       title: USB4 laptop dock

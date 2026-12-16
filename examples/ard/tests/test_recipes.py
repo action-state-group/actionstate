@@ -262,7 +262,7 @@ def test_the_adjudicator_copies_the_independence_line_and_both_agents_say_shippe
         assert wording.SAY_SHIPPED in _recipe(ow.link(role, "fake"))["prompt"], role
 
 
-# -- scenario B (evidencebook#1818): Summit, the adjudicator, Becket and Sparrow Refurb, Sherlock2's drafts (#1819) --
+# -- scenario B (evidencebook#1818): Tallbrook, the adjudicator, Becket and Sparrow Refurb, Sherlock2's drafts (#1819) --
 
 @pytest.fixture
 def b(monkeypatch):
@@ -270,13 +270,13 @@ def b(monkeypatch):
 
 
 def test_scenario_b_opens_its_own_four_windows_sparrows_in_front(b, monkeypatch):
-    assert ow.roles() == ["summit", "adjudicator", "becket", "sparrow"]
+    assert ow.roles() == ["tallbrook", "adjudicator", "becket", "sparrow"]
     monkeypatch.delenv("ARD_SCENARIO")
     assert ow.roles() == ["alder", "kestrel", "adjudicator", "maya"]  # scenario A unchanged
 
 
 def test_scenario_b_recipes_carry_the_scenario_and_their_skills(b):
-    for role, skill in (("summit", "sell-with-evidence"), ("sparrow", "sell-with-evidence"),
+    for role, skill in (("tallbrook", "sell-with-evidence"), ("sparrow", "sell-with-evidence"),
                         ("becket", "buy-with-evidence"), ("adjudicator", "adjudicate-deal")):
         r = _recipe(ow.link(role, "fake"))
         args = r["extensions"][0]["args"]
@@ -291,16 +291,16 @@ def test_scenario_b_recipes_carry_the_scenario_and_their_skills(b):
 
 
 def test_scenario_b_sellers_watch_and_narrate_only_when_asked(b, monkeypatch):
-    for role in ("summit", "sparrow"):
+    for role in ("tallbrook", "sparrow"):
         r = _recipe(ow.link(role, "fake"))
         assert "ard_seller_activity" in r["prompt"] and "ard_seller_watch" in r["prompt"]
         assert "each of at most 25 words" not in r["prompt"] and "at most 25 words" in r["prompt"]
         assert ow.NARRATE not in r["instructions"]
         assert "demo" not in " ".join([r["title"], r["description"], r["prompt"]]).lower()
     assert "after your owner says yes in the dialog" in _recipe(ow.link("sparrow", "fake"))["instructions"]
-    assert "never asks its owner mid-deal" in _recipe(ow.link("summit", "fake"))["instructions"]
+    assert "never asks its owner mid-deal" in _recipe(ow.link("tallbrook", "fake"))["instructions"]
     monkeypatch.setenv("ARD_NARRATE", "1")
-    for role in ("summit", "sparrow", "becket"):
+    for role in ("tallbrook", "sparrow", "becket"):
         r = _recipe(ow.link(role, "fake"))
         assert ow.NARRATE in r["instructions"] and "ARD_NARRATE=1" in r["extensions"][0]["args"]
     assert ow.NARRATE not in _recipe(ow.link("adjudicator", "fake"))["instructions"]
@@ -317,7 +317,7 @@ def test_only_opens_a_window_of_the_scenario_the_shell_names(b, capsys):
 def test_scenario_b_sellers_take_a_typed_answer_where_no_form_is_drawn(b):
     # Claude Code ACP draws no form: the owner's counter, claim and terms-file questions are asked by typed reply,
     # which is read from the window's own Goose record (#1818)
-    for role in ("summit", "sparrow"):
+    for role in ("tallbrook", "sparrow"):
         r = _recipe(ow.link(role, "fake"))
         assert any(a.startswith("ARD_GOOSE_DB=") for a in r["extensions"][0]["args"])
         assert "call ard_confirm, then ard_seller_watch again" in r["prompt"]

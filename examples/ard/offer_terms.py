@@ -4,7 +4,7 @@
 
 The file is the seller owner's own: Markdown a person reads, with exactly one fenced ``yaml`` block that this module reads.
 It says what the seller reads from a buyer's History card, the terms each kind of buyer record gets, the hard bounds the
-seller never passes, and how it agrees off its listing inside them: by standing approval (``auto_agree``, Summit) or by
+seller never passes, and how it agrees off its listing inside them: by standing approval (``auto_agree``, Tallbrook) or by
 asking its owner (``confirm_with_owner: always``, Sparrow). Everything here is a pure function of the file, the buyer's
 verified card and the terms asked: no process, no file written, so each rule has a unit test.
 

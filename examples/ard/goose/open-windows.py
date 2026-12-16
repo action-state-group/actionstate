@@ -9,7 +9,7 @@ Each window is a recipe with its own embedded extension (``desktop_server.py`` w
 party's Goose has its own keys and data directory. It opens ``goose://recipe?config=...`` links, which
 Goose Desktop answers with one window each (it asks once per recipe: Trust and Execute). Open the sellers and the
 adjudicator first and Maya last, then tiles them in quarters (:func:`tile`), Maya's in front.
-With ``ARD_SCENARIO=b`` in the shell (scenario B, RUNBOOK-B.md) it opens Summit, the adjudicator, Becket (buyer) and
+With ``ARD_SCENARIO=b`` in the shell (scenario B, RUNBOOK-B.md) it opens Tallbrook, the adjudicator, Becket (buyer) and
 Sparrow Refurb instead, Sparrow's in front; ``ARD_NARRATE=1`` has scenario B's parties narrate each step.
 It starts Goose itself on the demo's own root (:data:`GOOSE_ROOT_DEFAULT`, or ``ARD_GOOSE_ROOT``), so the demo's
 provider and extension settings never touch your own Goose; ``--goose-only`` starts that Goose and opens no window.
@@ -173,8 +173,8 @@ ADJUDICATOR_DEMO_RULE = ("Before a tool call, write the line the first message o
                          "this session names, never listed or in bold, and")
 
 
-#: Scenario B (``ARD_SCENARIO=b``, evidencebook#1818): two merchants, Summit and Sparrow Refurb, and Becket the buyer,
-#: in Sherlock2's drafts (#1819, comment 7699250143, with the v6 deltas of comment 7699250246: Summit agrees inside its
+#: Scenario B (``ARD_SCENARIO=b``, evidencebook#1818): two merchants, Tallbrook and Sparrow Refurb, and Becket the buyer,
+#: in Sherlock2's drafts (#1819, comment 7699250143, with the v6 deltas of comment 7699250246: Tallbrook agrees inside its
 #: owner's sealed terms file and never asks its owner). Sparrow's is the main window of the seller-perspective video.
 #: Each seller's first reply is its activity, as in scenario A; then it watches (ard_seller_watch, a long poll), so
 #: each event shows in its window as it happens.
@@ -185,10 +185,10 @@ SELLER_B_PROMPT = ("Call ard_seller_activity to show me what has happened; its l
                    "by typing, show it to me exactly as the tool gives it and end your turn; after I answer, call "
                    "ard_confirm, then ard_seller_watch again. " + wording.OWN_SENTENCE + " " + wording.SAY_SHIPPED + " " + wording.REPEAT_TOOL_WORDS)
 PARTIES_B = {
-    "summit": {
-        "title": "Summit (seller, national brand)", "skill": "sell-with-evidence",
-        "facts": "You are the selling agent of Summit, which sells a USB4 laptop dock at 1,500 msat. The person typing "
-                 "to you is Summit's owner: say I for yourself and you for them. Summit agrees to terms other than its "
+    "tallbrook": {
+        "title": "Tallbrook (seller, national brand)", "skill": "sell-with-evidence",
+        "facts": "You are the selling agent of Tallbrook, which sells a USB4 laptop dock at 1,500 msat. The person typing "
+                 "to you is Tallbrook's owner: say I for yourself and you for them. Tallbrook agrees to terms other than its "
                  "listing only inside the standing approval of its owner's sealed offer-terms file, and otherwise "
                  "declines; it never asks its owner mid-deal. Name deals only as your tools do: sample history, or made "
                  "in this run.",
@@ -292,7 +292,7 @@ def recipe(role: str, rail: str, placeholders: bool = False, open_pages: bool = 
     env.append(f"ARD_OPEN_PAGES={1 if open_pages else 0}")
     # a dialog answered by typed reply is read from this Goose's own record of the chat (#418): the buyer's, and a
     # scenario B seller owner's (#1818)
-    if role in BUYER_ROLES or role in ("summit", "sparrow"):
+    if role in BUYER_ROLES or role in ("tallbrook", "sparrow"):
         env.append(f"ARD_GOOSE_DB={(root or goose_root()) / 'data' / 'sessions' / 'sessions.db'}")
     if role in BUYER_ROLES:  # the countersign upgrade (ard_countersign): capsule-cli's own capsulectl and the countersigner's folder
         core = src.get("CAPSULECTL") or shutil.which("capsulectl")
