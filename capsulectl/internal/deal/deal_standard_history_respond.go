@@ -9,11 +9,11 @@ import (
 	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
-	"github.com/action-state-group/agent-action-capsule/go/standardhistory"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/evidencebook"
 	"github.com/action-state-group/evidencebook/dealprofile"
 	"github.com/action-state-group/evidencebook/dealprofile/xdealv1"
+	"github.com/action-state-group/evidencebook/standardhistory"
 	"github.com/spf13/cobra"
 )
 
@@ -114,9 +114,9 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 	}
 	var tick evidencebook.CadenceTick
 	found := false
-	// A /5 card is as of the newest finished checkpoint only, so no older one
-	// is read once that one is.
-	newestOnly := req.Derivation == standardhistory.Derivation5
+	// A /5 or /6 card is as of the newest finished checkpoint only, so no
+	// older one is read once that one is.
+	newestOnly := keptCard(req.Derivation)
 	for n, done := last.N, false; n >= 1 && !found && !done; n-- {
 		t, err := cadence.Get(ctx, n)
 		if err != nil {
@@ -145,8 +145,8 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 		return refuse(evidencebook.ReasonCoverageUnsatisfiable)
 	}
 	var h standardHistoryCard
-	if req.Derivation == standardhistory.Derivation5 {
-		// SH §14 over x-deal-v1 deals. The card is as of the newest
+	if keptCard(req.Derivation) {
+		// SH §14 or §15 over x-deal-v1 deals. The card is as of the newest
 		// checkpoint only (standardHistoryV1 says so): a pin on an older one,
 		// a tick that supersedes the anchor while the card is built, a store
 		// in the older layout and a stale declaration are each a coverage the
@@ -169,7 +169,7 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 		// that changes or a host joined later cannot change what an answered
 		// pin carries.
 		var stored bool
-		if h, stored, err = s.storedV1Card(ctx, tick); errors.Is(err, errStaleAnchor) {
+		if h, stored, err = s.storedV1Card(ctx, tick, req.Derivation); errors.Is(err, errStaleAnchor) {
 			return refuse(evidencebook.ReasonCoverageUnsatisfiable)
 		} else if err != nil {
 			return nil, nil, err
@@ -185,7 +185,7 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 				answered["note"] = "a witness receipt is still to come for this checkpoint or an earlier one: ask again after the next `deal tick`"
 				return refuse(evidencebook.ReasonCoverageUnsatisfiable)
 			}
-			h, err = s.standardHistoryV1(ctx, tick.N, standardhistory.Derivation5)
+			h, err = s.standardHistoryV1(ctx, tick.N, req.Derivation)
 			if reason, ok := v1CardRefusal(err); ok {
 				return refuse(reason)
 			}
@@ -331,10 +331,11 @@ func configuredWitnessSets(p cli.Profile) ([][]string, error) {
 	return sets, nil
 }
 
-// dealV1CardsSchema keeps, for the newest anchor a /5 request was answered at,
-// the card's octets and the handover it was counted from. One row per anchor
-// and token; a newer anchor's first answer replaces the older rows, since a
-// /5 card is as of the newest checkpoint only.
+// dealV1CardsSchema keeps, for the newest anchor a /5 or /6 request was
+// answered at, the card's octets and the handover it was counted from. One
+// row per anchor and token; a newer anchor's first answer replaces the older
+// rows of its token, since a /5 or /6 card is as of the newest checkpoint
+// only.
 const dealV1CardsSchema = `CREATE TABLE IF NOT EXISTS deal_v1_cards (
 	anchor TEXT NOT NULL,
 	derivation TEXT NOT NULL,
@@ -346,16 +347,23 @@ const dealV1CardsSchema = `CREATE TABLE IF NOT EXISTS deal_v1_cards (
 	PRIMARY KEY (anchor, derivation)
 )`
 
-// storedV1Card is the card kept for the tick's anchor, if the holder has
-// answered at it before.
-func (s *dealSession) storedV1Card(ctx context.Context, tick evidencebook.CadenceTick) (standardHistoryCard, bool, error) {
+// keptCard says whether a derivation's card is kept at its anchor once a
+// request is answered with it (deal_v1_cards): /5 and /6, the tokens a
+// request may name over x-deal-v1 deals.
+func keptCard(derivation string) bool {
+	return derivation == standardhistory.Derivation5 || derivation == standardhistory.Derivation6
+}
+
+// storedV1Card is the derivation's card kept for the tick's anchor, if the
+// holder has answered at it before.
+func (s *dealSession) storedV1Card(ctx context.Context, tick evidencebook.CadenceTick, derivation string) (standardHistoryCard, bool, error) {
 	if _, err := s.db.ExecContext(ctx, dealV1CardsSchema); err != nil {
 		return standardHistoryCard{}, false, err
 	}
 	anchor := evidencerequest.Digest(tick.Checkpoint)
 	var card, handover []byte
 	var asOfJSON, dealsJSON, policyDigest string
-	err := s.db.QueryRowContext(ctx, `SELECT as_of, deals, policy, card, handover FROM deal_v1_cards WHERE anchor = ? AND derivation = ?`, anchor, standardhistory.Derivation5).Scan(&asOfJSON, &dealsJSON, &policyDigest, &card, &handover)
+	err := s.db.QueryRowContext(ctx, `SELECT as_of, deals, policy, card, handover FROM deal_v1_cards WHERE anchor = ? AND derivation = ?`, anchor, derivation).Scan(&asOfJSON, &dealsJSON, &policyDigest, &card, &handover)
 	if errors.Is(err, sql.ErrNoRows) {
 		return standardHistoryCard{}, false, nil
 	}
@@ -385,7 +393,7 @@ func (s *dealSession) storedV1Card(ctx context.Context, tick evidencebook.Cadenc
 	if err := json.Unmarshal([]byte(dealsJSON), &deals); err != nil {
 		return standardHistoryCard{}, false, fmt.Errorf("%w: the kept card's deal entries: %v", evidencebook.ErrCorrupt, err)
 	}
-	return standardHistoryCard{Card: card, Policy: policy, AsOf: asOf, Deals: deals, Tick: tick, Derivation: standardhistory.Derivation5, Handover: h}, true, nil
+	return standardHistoryCard{Card: card, Policy: policy, AsOf: asOf, Deals: deals, Tick: tick, Derivation: derivation, Handover: h}, true, nil
 }
 
 // keepV1Card keeps a freshly built card for its anchor and returns the card
@@ -408,12 +416,12 @@ func (s *dealSession) keepV1Card(ctx context.Context, tick evidencebook.CadenceT
 	if _, err := s.db.ExecContext(ctx, dealV1CardsSchema); err != nil {
 		return standardHistoryCard{}, err
 	}
-	if _, err := s.db.ExecContext(ctx, `DELETE FROM deal_v1_cards WHERE anchor <> ? AND derivation = ?`, anchor, standardhistory.Derivation5); err != nil {
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM deal_v1_cards WHERE anchor <> ? AND derivation = ?`, anchor, h.Derivation); err != nil {
 		return standardHistoryCard{}, err
 	}
-	if _, err := s.db.ExecContext(ctx, `INSERT OR IGNORE INTO deal_v1_cards (anchor, derivation, as_of, deals, policy, card, handover) VALUES (?, ?, ?, ?, ?, ?, ?)`, anchor, standardhistory.Derivation5, string(asOf), string(deals), h.Policy.Digest, h.Card, handover); err != nil {
+	if _, err := s.db.ExecContext(ctx, `INSERT OR IGNORE INTO deal_v1_cards (anchor, derivation, as_of, deals, policy, card, handover) VALUES (?, ?, ?, ?, ?, ?, ?)`, anchor, h.Derivation, string(asOf), string(deals), h.Policy.Digest, h.Card, handover); err != nil {
 		return standardHistoryCard{}, err
 	}
-	kept, _, err := s.storedV1Card(ctx, tick)
+	kept, _, err := s.storedV1Card(ctx, tick, h.Derivation)
 	return kept, err
 }

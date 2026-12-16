@@ -11,11 +11,11 @@ import (
 	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
-	"github.com/action-state-group/agent-action-capsule/go/standardhistory"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/evidencebook"
 	"github.com/action-state-group/evidencebook/dealprofile/xdealv1"
 	"github.com/action-state-group/evidencebook/rowstatus"
+	"github.com/action-state-group/evidencebook/standardhistory"
 )
 
 // The History card standard_history/3 (agent-action-capsule
@@ -32,11 +32,11 @@ import (
 
 // errNotMigratedForCard is a /3 card asked of a store still in the old
 // layout, which has no shelf log of book facts to count.
-// errAnchorNotNewest is a /3, /4 or /5 card asked as of a checkpoint other
+// errAnchorNotNewest is a /3 to /6 card asked as of a checkpoint other
 // than the newest one, or one a newer tick superseded while it was built.
-var errAnchorNotNewest = errors.New("a standard_history/3, /4 or /5 card is as of the newest checkpoint only")
+var errAnchorNotNewest = errors.New("a standard_history/3 to /6 card is as of the newest checkpoint only")
 
-var errNotMigratedForCard = errors.New("a standard_history/3, /4 or /5 card needs a deal store in the new layout")
+var errNotMigratedForCard = errors.New("a standard_history/3 to /6 card needs a deal store in the new layout")
 
 // standardHistory3 derives the /3 card as of tick n, or the newest finished
 // tick when n is 0. The tick must be a stamp's: Handover refuses another.
@@ -64,7 +64,7 @@ func (s *dealSession) standardHistoryV1(ctx context.Context, tick uint64, deriva
 	cadence, err := s.requireMigrated(ctx)
 	if err != nil {
 		if errors.Is(err, errNotMigratedSentinel) {
-			return standardHistoryCard{}, shRefusal("a standard_history/3, /4 or /5 card needs a deal store in the new layout: see `deal set-version --help`", errors.Join(errNotMigratedForCard, err))
+			return standardHistoryCard{}, shRefusal("a standard_history/3 to /6 card needs a deal store in the new layout: see `deal set-version --help`", errors.Join(errNotMigratedForCard, err))
 		}
 		return standardHistoryCard{}, err
 	}
@@ -84,13 +84,13 @@ func (s *dealSession) standardHistoryV1(ctx context.Context, tick uint64, deriva
 	if newest, err := cadence.StandardHistoryAnchor(ctx, 0); err != nil {
 		return standardHistoryCard{}, err
 	} else if newest.Tick.N != anchor.Tick.N {
-		return standardHistoryCard{}, fmt.Errorf("%w: %w", cli.InputError("a standard_history/3, /4 or /5 card is as of the newest checkpoint only"), errAnchorNotNewest)
+		return standardHistoryCard{}, fmt.Errorf("%w: %w", cli.InputError("a standard_history/3 to /6 card is as of the newest checkpoint only"), errAnchorNotNewest)
 	}
-	// A /5 card the holder has answered with is the card of its anchor: the
-	// export and every reply carry the one kept, with the deal entries formed
-	// from the handover it was counted from (evidencebook#1600).
-	if derivation == standardhistory.Derivation5 {
-		if kept, ok, err := s.storedV1Card(ctx, anchor.Tick); err != nil {
+	// A /5 or /6 card the holder has answered with is the card of its anchor:
+	// the export and every reply carry the one kept, with the deal entries
+	// formed from the handover it was counted from (evidencebook#1600).
+	if keptCard(derivation) {
+		if kept, ok, err := s.storedV1Card(ctx, anchor.Tick, derivation); err != nil {
 			return standardHistoryCard{}, err
 		} else if ok {
 			return kept, nil
@@ -123,7 +123,7 @@ func (s *dealSession) standardHistoryV1(ctx context.Context, tick uint64, deriva
 	if err != nil {
 		return standardHistoryCard{}, err
 	}
-	asOf := anchor.AsOf
+	asOf := standardhistory.AsOf(anchor.AsOf)
 	asOf.CoverageStartTime = coverage
 
 	deals, err := s.dealEntries3(ctx, replay.Latest, asOf.AnchorTime, derivation)
@@ -235,6 +235,10 @@ func (s *dealSession) dealEntry3(ctx context.Context, bookID string, v xdealv1.S
 		return nil
 	}
 	times := statusTimes(v)
+	if derivation == standardhistory.Derivation6 {
+		// Only /6 reads returns; /3 to /5 resolve exactly the times they did.
+		times = append(times, returnTimes(v)...)
+	}
 	for _, t := range times {
 		if err := resolve(t); err != nil {
 			return standardhistory.Deal{}, false, err
@@ -271,7 +275,8 @@ func (s *dealSession) dealEntry3(ctx context.Context, bookID string, v xdealv1.S
 	if started.State != xdealv1.StateStarted {
 		return standardhistory.Deal{}, false, nil
 	}
-	rows, disputes, err := rowsAndDisputes3(v, at, stamps)
+	six := derivation == standardhistory.Derivation6
+	rows, disputes, err := rowsAndDisputes3(v, at, stamps, six)
 	if err != nil {
 		return standardhistory.Deal{}, false, fmt.Errorf("%w: book %s: %v", evidencebook.ErrCorrupt, bookID, err)
 	}
@@ -279,6 +284,10 @@ func (s *dealSession) dealEntry3(ctx context.Context, bookID string, v xdealv1.S
 		Deal: bookID, AgreedAt: v.AgreedAt, CounterpartyClass: v.CounterpartyKind,
 		Role: map[string]string{"seller": "provided", "buyer": "bought"}[v.Role], Rows: rows,
 		Happened: happened3(v), Disputes: disputes,
+	}
+	if six {
+		returns := returns6(v.Returns, v.Role, at, stamps)
+		deal.Returns = &returns
 	}
 	if a, ok := bandAmount(v.ValueBand); ok {
 		deal.Amount = a
@@ -294,11 +303,11 @@ func (s *dealSession) dealEntry3(ctx context.Context, bookID string, v xdealv1.S
 	}
 	switch {
 	case timed:
-	case derivation == standardhistory.Derivation4 || derivation == standardhistory.Derivation5:
+	case derivation == standardhistory.Derivation4 || derivation == standardhistory.Derivation5 || six:
 		deal.NoWitnessTime = true
 	case len(keys) > 0:
 		// /3 leaves out a deal whose agreement names a witness that timed none
-		// of its records (SH §11.2 left_out); /4 and /5 count it.
+		// of its records (SH §11.2 left_out); /4 to /6 count it.
 		none := "no_witness_time"
 		deal.LeftOut = &none
 	}
@@ -423,9 +432,10 @@ func happened3(v xdealv1.StatusValue) string {
 // §11.1 "One card, one time"): both read the same records, each row's input
 // resolved once with the stamps' times (xdealv1.ResolveRow), so a record
 // whose time is after at exists for neither.
-func rowsAndDisputes3(v xdealv1.StatusValue, at string, stamps map[uint64]string) ([]standardhistory.Row, []standardhistory.Dispute, error) {
+func rowsAndDisputes3(v xdealv1.StatusValue, at string, stamps map[uint64]string, six bool) ([]standardhistory.Row, []standardhistory.Dispute, error) {
 	rows := make([]standardhistory.Row, 0, len(v.Rows))
 	inputs := make([]rowstatus.Input, 0, len(v.Rows))
+	kinds := make(map[string]string, len(v.Rows))
 	for _, r := range v.Rows {
 		in, err := xdealv1.ResolveRow(r, at, stamps)
 		if err != nil {
@@ -435,14 +445,158 @@ func rowsAndDisputes3(v xdealv1.StatusValue, at string, stamps map[uint64]string
 		if err != nil {
 			return nil, nil, fmt.Errorf("row %s: %v", r.ID, err)
 		}
-		rows = append(rows, rowResult3(v.Role, r, res))
+		row := rowResult3(v.Role, r, res)
+		if six {
+			row.Kind = rowKind6(r.Kind)
+			kinds[r.ID] = row.Kind
+			if row.StatedBy, err = statedBy6(v.Role, in, res.Status); err != nil {
+				return nil, nil, fmt.Errorf("row %s: %v", r.ID, err)
+			}
+		}
+		rows = append(rows, row)
 		inputs = append(inputs, in)
 	}
 	disputes, err := disputesAsOf(v, inputs, at)
 	if err != nil {
 		return nil, nil, err
 	}
-	return rows, disputes3(v.Role, disputes), nil
+	out := disputes3(v.Role, disputes)
+	if six {
+		for i, d := range disputes {
+			out[i].RowKind = kinds[d.Row]
+		}
+	}
+	return rows, out, nil
+}
+
+// rowKind6 is a row's /6 kind (SH §15.1): the kind its agreed row states,
+// not_stated when it states none.
+func rowKind6(kind string) string {
+	if kind == "" {
+		return "not_stated"
+	}
+	return kind
+}
+
+// statedBy6 is whose statements a row's status rests on as of in.At (SH
+// §15.2 stated_by), read the way rowstatus reads them: none for not_due and
+// no_statement, both for agreed_so_far and agreed, and for waiting and
+// uncontested the one side whose effective statement gives the value. A
+// side's effective statement is its last statement held as of in.At that is
+// not late (rowstatus's inTime), and it gives a value unless it is
+// cannot_tell. SH §15.2 names stated_by for those six statuses only; the
+// others follow the /6 vectors (python/scripts/
+// generate_standard_history_v0_vectors.py stated_by): not_reached is none,
+// and in_dispute, in_disagreement and ruled, which rest on both sides' acts,
+// are both.
+func statedBy6(role string, in rowstatus.Input, status string) (string, error) {
+	switch status {
+	case rowstatus.NotReached, rowstatus.NotDue, rowstatus.NoStatement:
+		return "none", nil
+	case rowstatus.Waiting, rowstatus.Uncontested:
+	default:
+		return "both", nil
+	}
+	late, err := rowstatus.ComputeLate(in)
+	if err != nil {
+		return "", err
+	}
+	isLate := make(map[int]bool, len(late.Statements))
+	for _, i := range late.Statements {
+		isLate[i] = true
+	}
+	effective := map[string]string{}
+	floor := map[string]string{}
+	for i, st := range in.Statements {
+		// Held as of in.At as rowstatus reads it: a timed statement by its
+		// time; an untimed one after a timed statement of its side dated
+		// after in.At is itself after in.At.
+		held := heldAt(st.Time, in.At) && (st.Time != nil || floor[st.Side] <= in.At)
+		if st.Time != nil && *st.Time > floor[st.Side] {
+			floor[st.Side] = *st.Time
+		}
+		if held && !isLate[i] {
+			effective[st.Side] = st.Value
+		}
+	}
+	var sides []string
+	for side, value := range effective {
+		if value != rowstatus.CannotTell {
+			sides = append(sides, side)
+		}
+	}
+	if len(sides) != 1 {
+		return "", fmt.Errorf("a %s row with %d sides stating a value", status, len(sides))
+	}
+	if sides[0] == role {
+		return "holder", nil
+	}
+	return "counterparty", nil
+}
+
+// returnTimes is the times of a deal's return records, which only /6 reads.
+func returnTimes(v xdealv1.StatusValue) []xdealv1.StatusTime {
+	var out []xdealv1.StatusTime
+	for _, r := range v.Returns {
+		for _, side := range []*xdealv1.StatusReturnSide{r.Buyer, r.Seller} {
+			if side != nil {
+				out = append(out, side.Time)
+			}
+		}
+	}
+	return out
+}
+
+// returns6 is a deal's /6 return results as of at (SH §15.2), for the holder
+// of role: xdealv1.ReturnsAsOf pairs the records that exist as of at (§11.1
+// "One card, one time": a record whose time is after at does not yet exist,
+// one with no time exists), so a record a later one kept from pairing pairs
+// in its place, and orders the results by the holder's book: those with a
+// record of the holder's side at that record's place, then the other side's
+// lone records in that side's book's order. Each result is at its earliest
+// record's time, and a pair whose sides state different conditions differs.
+func returns6(returns []xdealv1.StatusReturn, role, at string, stamps map[uint64]string) []standardhistory.Return {
+	held := func(t xdealv1.StatusTime) bool { return heldAt(resolvedTime(t, stamps), at) }
+	out := []standardhistory.Return{}
+	for _, r := range xdealv1.ReturnsAsOf(returns, role, held) {
+		var by, conditions []string
+		var earliest *string
+		for _, s := range []struct {
+			name string
+			side *xdealv1.StatusReturnSide
+		}{{"buyer", r.Buyer}, {"seller", r.Seller}} {
+			if s.side == nil {
+				continue
+			}
+			by = append(by, s.name)
+			conditions = append(conditions, s.side.Condition)
+			if t := resolvedTime(s.side.Time, stamps); t != nil && (earliest == nil || *t < *earliest) {
+				earliest = t
+			}
+		}
+		res := standardhistory.Return{At: earliest, RecordedBy: by[0], Condition: conditions[0]}
+		if len(by) == 2 {
+			res.RecordedBy = "both"
+			if conditions[0] != conditions[1] {
+				res.Condition = "differs"
+			}
+		}
+		out = append(out, res)
+	}
+	return out
+}
+
+// resolvedTime is a status time as rowstatus reads it: the known time, the
+// stamp's resolved time, or nil when neither is held.
+func resolvedTime(t xdealv1.StatusTime, stamps map[uint64]string) rowstatus.Time {
+	if t.Known != "" {
+		k := t.Known
+		return &k
+	}
+	if w, ok := stamps[t.Stamp]; ok && t.Stamp != 0 {
+		return &w
+	}
+	return nil
 }
 
 // disputesAsOf is the status value's disputes as they stand at at, from the

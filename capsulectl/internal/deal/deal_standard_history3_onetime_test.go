@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/agent-action-capsule/go/standardhistory"
 	"github.com/action-state-group/evidencebook/dealprofile/xdealv1"
 	"github.com/action-state-group/evidencebook/rowstatus"
+	"github.com/action-state-group/evidencebook/standardhistory"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -55,7 +55,7 @@ func otBuyerDispute(outcome string) xdealv1.StatusDispute {
 
 func otAt(t *testing.T, v xdealv1.StatusValue, at string, stamps map[uint64]string) (string, []standardhistory.Dispute) {
 	t.Helper()
-	rows, disputes, err := rowsAndDisputes3(v, at, stamps)
+	rows, disputes, err := rowsAndDisputes3(v, at, stamps, false)
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
 	return rows[0].Status, disputes
@@ -243,7 +243,7 @@ func TestACardThatCountsALaterRulingFailsCountsRecompute(t *testing.T) {
 	}, otStr("seller"), otBuyerDispute(xdealv1.OutcomeForClaimant))
 
 	before := "2026-11-11T23:59:59Z"
-	rows, disputes, err := rowsAndDisputes3(v, before, nil)
+	rows, disputes, err := rowsAndDisputes3(v, before, nil, false)
 	require.NoError(t, err)
 	assert.Equal(t, "in_dispute", rows[0].Status)
 	assert.Equal(t, otReceived("open"), disputes)
@@ -292,7 +292,7 @@ func TestTheCardRefusesDisputesItCannotTime(t *testing.T) {
 		}, otStr("buyer"), otBuyerDispute(xdealv1.OutcomeAgainstClaimant)),
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, _, err := rowsAndDisputes3(v, "2026-11-11T00:00:00Z", nil)
+			_, _, err := rowsAndDisputes3(v, "2026-11-11T00:00:00Z", nil, false)
 			assert.Error(t, err)
 		})
 	}

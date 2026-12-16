@@ -17,13 +17,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/action-state-group/agent-action-capsule/go/standardhistory"
+	aacsh "github.com/action-state-group/agent-action-capsule/go/standardhistory"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	"github.com/action-state-group/evidencebook"
 	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/standardhistory"
 	"github.com/spf13/cobra"
 )
 
@@ -426,7 +427,7 @@ func shCardCommand() *cobra.Command {
 			return cli.InputError("--out is required")
 		}
 		if !slices.Contains(shCardDerivations, derivation) {
-			return cli.InputError("--derivation is " + standardhistory.Derivation5 + " (the default; as /4, plus shop purchases paid up front), " + standardhistory.Derivation4 + " (counts a deal with no witnessed time) or " + standardhistory.Derivation3 + " (leaves out a deal with no witnessed time) for x-deal-v1 deals, or " + standardhistory.Derivation + " for x-deal-v0 deals")
+			return cli.InputError("--derivation is " + standardhistory.Derivation5 + " (the default; as /4, plus shop purchases paid up front), " + standardhistory.Derivation6 + " (as /5, plus counts by row kind, returns and deliveries), " + standardhistory.Derivation4 + " (counts a deal with no witnessed time) or " + standardhistory.Derivation3 + " (leaves out a deal with no witnessed time) for x-deal-v1 deals, or " + standardhistory.Derivation + " for x-deal-v0 deals")
 		}
 		p, err := cli.Selected(c)
 		if err != nil {
@@ -475,7 +476,7 @@ func shCardCommand() *cobra.Command {
 		return cli.Output(c, result)
 	}}
 	cmd.Flags().String("out", "", "New file for the bundle")
-	cmd.Flags().String("derivation", standardhistory.Derivation5, "standard_history/5 (the default), /4 and /3 count x-deal-v1 deals from the shelf's book facts (/4 also counts a deal with no witnessed time; /5 counts what /4 counts plus shop purchases paid up front, and says how many it can tell were shop purchases); standard_history/1 counts x-deal-v0 deals")
+	cmd.Flags().String("derivation", standardhistory.Derivation5, "standard_history/5 (the default), /6, /4 and /3 count x-deal-v1 deals from the shelf's book facts (/4 also counts a deal with no witnessed time; /5 counts what /4 counts plus shop purchases paid up front, and says how many it can tell were shop purchases; /6 counts what /5 counts plus its rows by kind, its returns, its condition claims and its deliveries as a seller); standard_history/1 counts x-deal-v0 deals")
 	cmd.Flags().Bool("shared", false, "The copy to send: the card, its policy and its anchor, without the deal entries it counts (your own copy has them)")
 	return cmd
 }
@@ -491,10 +492,10 @@ type standardHistoryCard struct {
 	// Tick is the cadence tick the card is as of: its checkpoint statement
 	// is the anchor's octets, and its receipt the witness's.
 	Tick evidencebook.CadenceTick
-	// Derivation is the card's token: standard_history/3, /4 or /5 for a card counted
+	// Derivation is the card's token: standard_history/3 to /6 for a card counted
 	// from v1 deal books, empty for /1.
 	Derivation string
-	// Handover is the whole-shelf handover the /3, /4 or /5 card was counted
+	// Handover is the whole-shelf handover the /3 to /6 card was counted
 	// from (a verifier's counts_recompute input, SH §11.7).
 	Handover evidencebook.Handover
 }
@@ -569,7 +570,7 @@ func (s *dealSession) standardHistory(ctx context.Context, tick uint64) (standar
 		return standardHistoryCard{}, fmt.Errorf("%w: %w", cli.Hint(errCardNotYet{}, staleAnchorMessage(ctx, cadence)), errStaleAnchor)
 	}
 	x := s.books()
-	var deals []standardhistory.Deal
+	var deals []aacsh.Deal
 	for logID, extent := range anchor.Extents {
 		dealID, ok := dealOfBook(logID)
 		if !ok || !dealIDPattern.MatchString(dealID) {
@@ -594,12 +595,36 @@ func (s *dealSession) standardHistory(ctx context.Context, tick uint64) (standar
 	}
 	// The extents are a map: the deals are in deal id order, so the own copy
 	// is the same bytes whenever it is made.
-	slices.SortFunc(deals, func(a, b standardhistory.Deal) int { return strings.Compare(a.Deal, b.Deal) })
-	card, err := evidencebook.DeriveStandardHistory(settings.HolderKind, anchor.AsOf, policy, deals)
+	slices.SortFunc(deals, func(a, b aacsh.Deal) int { return strings.Compare(a.Deal, b.Deal) })
+	aacPolicy := aacsh.Policy{Digest: policy.Digest, Window: aacsh.Window(policy.Window)}
+	card, err := evidencebook.DeriveStandardHistory(settings.HolderKind, anchor.AsOf, aacPolicy, deals)
 	if err != nil {
 		return standardHistoryCard{}, err
 	}
-	return standardHistoryCard{Card: card, Policy: policy, AsOf: anchor.AsOf, Deals: deals, Tick: anchor.Tick}, nil
+	entries, err := v0Entries(deals)
+	if err != nil {
+		return standardHistoryCard{}, err
+	}
+	return standardHistoryCard{Card: card, Policy: policy, AsOf: standardhistory.AsOf(anchor.AsOf), Deals: entries, Tick: anchor.Tick}, nil
+}
+
+// v0Entries is the /1 deal entries in evidencebook's standardhistory types.
+// The store and the x-deal-v0 profile derive /1 with agent-action-capsule's
+// copy, whose /1 entries are the same JSON members; a card's deals are only
+// ever written out as JSON, so a JSON round trip carries all of them.
+func v0Entries(deals []aacsh.Deal) ([]standardhistory.Deal, error) {
+	if deals == nil {
+		return nil, nil
+	}
+	b, err := json.Marshal(deals)
+	if err != nil {
+		return nil, err
+	}
+	var out []standardhistory.Deal
+	if err := json.Unmarshal(b, &out); err != nil {
+		return nil, fmt.Errorf("%w: standard history: a /1 deal entry: %v", evidencebook.ErrInvalid, err)
+	}
+	return out, nil
 }
 
 // historyInput is one deal's sealed records through the extent its book's
@@ -685,7 +710,7 @@ func (s *dealSession) standardHistoryBundle(ctx context.Context, shared bool, de
 		return nil, cli.InputError("a History card needs the profile's checkpoint key (see `deal init`)")
 	}
 	var h standardHistoryCard
-	if derivation == standardhistory.Derivation3 || derivation == standardhistory.Derivation4 || derivation == standardhistory.Derivation5 {
+	if derivation == standardhistory.Derivation3 || derivation == standardhistory.Derivation4 || keptCard(derivation) {
 		h, err = s.standardHistoryV1(ctx, 0, derivation)
 	} else {
 		h, err = s.standardHistory(ctx, 0)
@@ -761,7 +786,7 @@ func (s *dealSession) standardHistoryBundle(ctx context.Context, shared bool, de
 // shCardDerivations are the card derivations `deal standard-history card`
 // writes; verify's anchor witness check takes exactly these
 // (cardAnchorWitnessClaim), so a derivation added here is checked there too.
-var shCardDerivations = []string{standardhistory.Derivation, standardhistory.Derivation3, standardhistory.Derivation4, standardhistory.Derivation5}
+var shCardDerivations = []string{standardhistory.Derivation, standardhistory.Derivation3, standardhistory.Derivation4, standardhistory.Derivation5, standardhistory.Derivation6}
 
 // shCardLong is the card verb's help.
 const shCardLong = `Write the History card as a bundle ` + "`verify --bundle`" + ` checks and the History page draws, as of the newest checkpoint of the profile's cadence.
