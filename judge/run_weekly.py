@@ -28,6 +28,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 # The repo this script lives in. A spec's own depth no longer says where the root is: it sits at
@@ -450,8 +451,16 @@ def own_records(ctl, profile):
     `cll list` reads all of it."""
     entries = [e for e in list_capsules(ctl, profile) if e.get("record_type") == "own_capsule" and e.get("capsule_id")]
 
+    stop = threading.Event()  # set by the first failed read: a read that has not begun then starts no process
+
     def read(entry):
-        record = run(ctl, "get", "--profile", profile, "--capsule-id", entry["capsule_id"]) or {}
+        if stop.is_set():
+            return None
+        try:
+            record = run(ctl, "get", "--profile", profile, "--capsule-id", entry["capsule_id"]) or {}
+        except BaseException:
+            stop.set()
+            raise
         body = next((a.get("content") for a in record.get("artifacts") or [] if a.get("name") == "payload"), None)
         # A capsule with no readable payload is kept (as {}): one under a manifest's id must be refused,
         # never read as absent.
@@ -459,7 +468,7 @@ def own_records(ctl, profile):
                 body if isinstance(body, dict) else {}, entry.get("appended_at"))
 
     # One `capsulectl get` process per capsule, about 0.2 s each and one per report the book holds (a 50-case
-    # EU report is some 900): read READ_WORKERS at a time, results in the listing's order (evidencebook#1993).
+    # EU report is some 900): read OWN_READ_WORKERS at a time, results in the listing's order (evidencebook#1993).
     # A `get` only reads, so concurrent reads change nothing, and the first failure is raised as before.
     with concurrent.futures.ThreadPoolExecutor(max_workers=OWN_READ_WORKERS) as pool:
         return list(pool.map(read, entries))

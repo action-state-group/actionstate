@@ -3,6 +3,7 @@ the weekly run spent minutes in one `capsulectl get` process after another."""
 import pathlib
 import sys
 import threading
+import time
 import unittest
 from unittest import mock
 
@@ -59,6 +60,22 @@ class OwnRecords(unittest.TestCase):
 
         with self.assertRaises(run_weekly.EvidenceUnavailable):
             self.read(listing(8), fake_run)
+
+    def test_a_failure_stops_the_reads_that_have_not_begun(self):
+        started = []
+        lock = threading.Lock()
+
+        def fake_run(ctl, *args):
+            with lock:
+                started.append(args[-1])
+            if args[-1] == "c0":
+                raise run_weekly.EvidenceUnavailable("c0 unreadable")
+            time.sleep(0.2)
+            return record(int(args[-1][1:]))
+
+        with self.assertRaises(run_weekly.EvidenceUnavailable):
+            self.read(listing(200), fake_run)
+        self.assertLess(len(started), 50)
 
 
 if __name__ == "__main__":
