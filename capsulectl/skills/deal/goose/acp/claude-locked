@@ -1,0 +1,8 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# The Claude CLI the hand run's agent runs: the adapter's own CLI with only Bash and Read, no settings file, no MCP
+# servers, and no CLAUDE.md, auto memory or claude.ai connectors from the person's own Claude Code (lock.py).
+here=$(cd "$(dirname "$0")" && pwd)
+: "${DEAL_ACP_PREFIX:?DEAL_ACP_PREFIX is not set: start Goose as RUNBOOK.md says}"
+: "${DEAL_PYTHON:?DEAL_PYTHON is not set: start Goose as RUNBOOK.md says}"
+exec "$DEAL_PYTHON" -I "$here/lock.py" "$@"

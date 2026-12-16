@@ -47,9 +47,9 @@ func TestDealSkillStopsBeforeTheOfferWithoutAnAdmissionPack(t *testing.T) {
 	purchase := flat(section(t, readSkillText(t, "references/purchase.md"), "Purchase"))
 
 	step1 := strings.Index(purchase, "1. **Find what they asked for.**")
-	gate := strings.Index(purchase, "**Before the offer: the user's admission rules pack.**")
+	gate := strings.Index(purchase, "**First, before you search, open a shop or look for any tool to order with: the user's admission rules pack.**")
 	step2 := strings.Index(purchase, "2. **The offer.**")
-	require.True(t, step1 >= 0 && gate > step1 && step2 > gate, "the no-pack stop sits between steps 1 and 2")
+	require.True(t, step1 >= 0 && gate >= 0 && step1 > gate && step2 > step1, "the no-pack stop comes before step 1 (the search)")
 
 	for _, want := range []string{
 		"If they have none, stop here: write no offer, seal nothing, and type none of the user's details into the checkout.",
@@ -60,10 +60,11 @@ func TestDealSkillStopsBeforeTheOfferWithoutAnAdmissionPack(t *testing.T) {
 		"from that output only: the row that decided it, what the pack needed to know and didn't get, or that the amount is above what it allows; never invent a rule.",
 		"(for a booking or a signature: nothing was booked, signed or paid)",
 	} {
-		assert.Contains(t, purchase[gate:step2], want)
+		assert.Contains(t, purchase[gate:step1], want)
 	}
 
 	skill := flat(readSkillText(t, "SKILL.md"))
-	assert.Contains(t, skill, "A known shop needs the admission rules pack too: a buyer with none stops before the offer and is told so")
+	assert.Contains(t, skill, "A known shop needs the admission rules pack too: a buyer with none stops before the offer, before any search, and is told so")
+	assert.Contains(t, skill, "Open it before anything else on an order: its first check (the user's admission rules pack) comes before you search, open a shop or look for a tool to order with.")
 	assert.Contains(t, flat(readSkillText(t, "references/setup.md")), "with none, a purchase stops before the offer")
 }

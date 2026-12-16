@@ -96,8 +96,8 @@ stranger on a marketplace. "There is no one to verify" is not a reason to
 skip it: when nothing differs, the check passes quietly and the record is
 still made.
 A known shop needs the admission rules pack too: a buyer with none stops before
-the offer and is told so
-([references/purchase.md](references/purchase.md#purchase), step 1).
+the offer, before any search, and is told so
+([references/purchase.md](references/purchase.md#purchase), its first check).
 
 The book commands apply when the user asks you to request evidence from a
 party, answer a request one sent, compare a period with a counterparty's, or
@@ -128,6 +128,8 @@ every step in them.
 - **Purchase**: any checkout or agreed buy (a retail order, a marketplace
   buy, a subscription, an in-app purchase), including the user's pick from
   options: [references/purchase.md](references/purchase.md#purchase).
+  Open it before anything else on an order: its first check (the user's admission
+  rules pack) comes before you search, open a shop or look for a tool to order with.
 - **One errand, one deal**: keeping one deal for the whole errand, moving to
   another merchant, or the errand called off:
   [references/purchase.md](references/purchase.md#one-errand-one-deal).
