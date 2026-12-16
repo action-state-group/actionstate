@@ -242,3 +242,19 @@ def test_a_seller_ships_the_product_its_deal_sold(monkeypatch):
         "thread_of": lambda self, deal_id: type("T", (), {"product": products[deal_id]})()})()})()
     assert flow.SellerAgent.delivery(agent, "d-dock")["shipped"] == "1 of 1 dock"
     assert flow.SellerAgent.delivery(agent, "d-laptop")["shipped"] == "1 used laptop, battery at 91%"
+
+
+def test_a_buyer_acceptance_after_the_owner_agreed_to_a_counter_agrees_nothing_more(world):
+    # the reverse order (Codex on #1920): the owner's yes agrees first; Becket's later acceptance of the opening is refused
+    home, becket, _, sparrow, *_ = world
+    opening = _ask(home, becket, sparrow, "laptop-x1-used")
+    c = _counter(home, becket, sparrow, opening, {"warranty_days": 60})
+    assert sparrow.owner_answer(c["deal_id"], True) == "agreed"
+    f = Path(becket.tmp("seller-offer.json"))
+    f.write_text(json.dumps(opening["file"]))
+    becket.receive(f)
+    becket.admit(opening["deal_id"], flow.sample_buyer_decision(opening["terms"]["price_msat"]))
+    mine = becket.agree(flow.digest_of(opening["file"]))
+    with pytest.raises(pt.Refused, match="already agreed on other terms"):
+        sparrow._accept(opening["deal_id"], {"file": json.loads(Path(mine["file"]).read_text())})
+    assert sparrow.thread(THREAD).agreed == c["deal_id"]

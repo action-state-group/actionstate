@@ -282,3 +282,21 @@ def test_a_request_asked_again_during_an_answer_is_answered_again(home, sent, mo
     assert answer(home, p, said) == [DEAL]
     assert answer(home, p, said) == [DEAL] and p.steps.count("respond") == 2  # answered again with the new book
     assert answer(home, p, said) == [] and p.steps.count("respond") == 2  # and then not again
+
+
+def test_an_answer_again_that_fails_is_tried_again_later(home, sent, monkeypatch):
+    # Codex on #1920: the second answer refused for a record after its checkpoint must not leave the request skipped
+    ask(home)
+    p, said = Answering(home), []
+    assert answer(home, p, said) == [DEAL]
+    adj.answer_again(p, DEAL)
+    real, fail = p.run, [True]
+
+    def run(*args):
+        if args[0] == "respond" and fail:
+            fail.clear()
+            raise pt.Refused("a record after its last checkpoint")
+        return real(*args)
+    monkeypatch.setattr(p, "run", run)
+    assert answer(home, p, said) == []  # the try failed: retried, not marked
+    assert answer(home, p, said) == [DEAL] and p.steps.count("respond") == 2

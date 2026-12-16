@@ -593,6 +593,8 @@ def answer_requests(home: Path, p: pt.Party, me: str, side: str, say) -> list[st
             if _asks_about(f, deal_id):
                 _send_offer_late(home, p, deal_id, side, say)
             continue
+        if again.exists():  # answered from an older book: answered again as if for the first time, so a try that
+            mark.unlink(missing_ok=True)  # fails or waits for its stamp is retried on later rounds like any first answer
         again.unlink(missing_ok=True)  # before the book is read: a change after this asks for another answer
         out = p.tmp("answer.json")
         # An answer rests on a checkpoint, as a report does, and the records it carries are timed only by a stamp the

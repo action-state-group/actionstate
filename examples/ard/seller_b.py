@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Callable
 
 import re
+import threading
 
 import yaml
 
@@ -432,6 +433,15 @@ class SellerB:
     def owner_answer(self, counter: str, yes: bool) -> str:
         """The owner's answer to the question about ``counter``: a yes agrees (inside the bounds) or counters at the
         bound; a no, or no answer, declines the buyer's counter and the standing offer stays (step 3a)."""
+        with self._agreeing():  # one agreement per thread, against the buyer's acceptance (:meth:`_accept`)
+            return self._owner_answer(counter, yes)
+
+    def _agreeing(self) -> threading.RLock:
+        """Held while a thread may become agreed: the owner's answer and a buyer's acceptance run in different threads of
+        the seller's window, and only the first of them agrees (Codex on #1920)."""
+        return self.__dict__.setdefault("_agreeing_lock", threading.RLock())
+
+    def _owner_answer(self, counter: str, yes: bool) -> str:
         f = self.dir / "owner" / f"{counter}.json"
         q = json.loads(f.read_text())
         th = self.thread(q["thread"])
@@ -506,9 +516,15 @@ class SellerB:
     def _accept(self, deal_id: str, doc: dict) -> None:
         """The buyer agreed first to this seller's offer (it received the last offer): with its yes for the price, the
         seller agrees too; without one, nothing is agreed (no yes, no agreement)."""
+        with self._agreeing():
+            self._accept_locked(deal_id, doc)
+
+    def _accept_locked(self, deal_id: str, doc: dict) -> None:
         th = self.thread_of(deal_id)
         if th is None or deal_id not in th.offers:
             raise pt.Refused("an acceptance of an offer this seller did not make")
+        if th.agreed and th.agreed != deal_id:  # the owner agreed to a counter first: one agreement per thread
+            raise pt.Refused("this negotiation is already agreed on other terms")
         terms = th.offers[deal_id]["terms"]
         if not self._mandate_ok(th, doc.get("mandate"), terms["price_msat"]):
             self._answer(th, deal_id, {"kind": "held", "deal_id": deal_id, "terms": terms,

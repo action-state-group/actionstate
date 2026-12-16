@@ -345,6 +345,16 @@ def send(home: Path, me: str, seller: str, deal_id: str, kind: str, file: str | 
     return links[me].put_file(seller, deal_id, kind, file)
 
 
+def still_queued(home: Path, me: str, seller: str, deal_id: str, kind: str) -> bool:
+    """Whether a file of ``kind`` for ``deal_id`` still waits in ``me``'s queue for ``seller`` after one more try to send
+    it: the seller does not hold it yet. Always False on the file transport, which hands files over at once."""
+    if me not in links:
+        return False
+    link = links[me]
+    link.flush(seller, FLUSH_S)
+    return any(link._queue(seller).glob(f"*.{deal_id}.{kind}.json"))
+
+
 def send_json(home: Path, me: str, seller: str, deal_id: str, kind: str, doc: dict) -> bool:
     if me not in links:
         wire.send_json(home, seller, deal_id, kind, doc)

@@ -1125,7 +1125,9 @@ def test_scenario_b_story(tmp_path_factory):
             assert "I picked" not in shown[-1][1]
             assert "delivery days 2" not in shown[-1][1] and "named USB4 laptop dock" not in shown[-1][1]
             # the pivot: the used laptop from Sparrow; Becket counters past the file; the owner says no, then yes
-            out = tool(ds.ard_ask_offer, "Sparrow", "laptop-x1-used")
+            said = "I saw Sparrow Refurb sells used ones. Ask it for its offer on the used laptop."
+            assert "Pass the person's words" in tool(ds.ard_ask_offer, "Sparrow", "laptop-x1-used")  # not the dock's
+            out = tool(ds.ard_ask_offer, "Sparrow", "laptop-x1-used", said)
             assert "Sparrow Refurb offers: price (msat) 8,490" in out and "battery at least (%) 85" in out
             assert "asking its owner" in tool(ds.ard_counter, "Sparrow", warranty_days=90, battery_min_pct=90)
             answers[:] = ["no"]

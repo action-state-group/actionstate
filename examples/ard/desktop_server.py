@@ -1822,6 +1822,8 @@ def ard_ask_offer(seller: str, product: str = "", said: str = "") -> None:
     if key not in s.keys:
         raise RuntimeError("Find sellers first. Nothing was sent.")
     product = product.strip() or SELLERS[key]["product"]
+    if product != SELLERS[key]["product"] and not said.strip():  # the search's words are about another item (Codex on #1920)
+        raise RuntimeError("Pass the person's words that asked for this item as said. Nothing was sent.")
     listed = seller_b.listed(key, product)
     thread, a = buyer_b.ask_offer(s.home, s.maya, key, s.keys[key], product, listed["price_msat"])
     _b_offers[key], _b_products[key] = (thread, a), product
@@ -1914,6 +1916,11 @@ def _pay_b(s, key: str) -> None:
     thread, agreed = _b_negotiation(key)
     if agreed.kind != "agree":
         raise RuntimeError(f"No deal with {SELLERS[key]['label']} is agreed yet. Nothing was paid.")
+    # both sides hold the agreement before the payment (buy-with-evidence step 5a): Becket's own agreement to the
+    # seller's agreement on his counter may still wait in his queue (Codex on #1920)
+    if agreed.mine and link.still_queued(s.home, BUYER, key, agreed.deal_id, seller_b.AGREE):
+        raise RuntimeError(f"{SELLERS[key]['label']} does not have your agreement yet, so nothing was paid. "
+                           "Try the payment again in a moment.")
     name = SELLERS[key]["label"]
     item = seller_b.catalog()[key][_b_product(key)]["title"]  # the agreed offer's item, by the product asked about
     words = _RAIL_WORDS[1] if not _real() else _RAIL_WORDS[0].format(shared=name)

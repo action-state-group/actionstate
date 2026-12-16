@@ -236,3 +236,31 @@ def test_a_pick_in_scenario_b_pays_the_agreed_deal(becket, monkeypatch):
     monkeypatch.setattr(ds, "_pay_b", lambda s, key: paid.append(key))
     ds.ard_pick("Summit")
     assert paid == ["summit"]
+
+
+def test_asking_about_another_item_than_the_listing_needs_the_persons_words(becket):
+    out = ds.ard_ask_offer("Sparrow", "dock-usb4")  # the fixture lists Sparrow's laptop; the dock is another item
+    assert "Pass the person's words that asked for this item as said. Nothing was sent." in out
+    assert "sparrow" not in ds._b_offers
+
+
+def test_no_payment_while_the_seller_does_not_hold_beckets_agreement(becket, monkeypatch):
+    s, sellers = becket
+    ds._b_offers["sparrow"] = ("t", ds.buyer_b.Answer("agree", "deal-x", {"price_msat": 8490}, {}, mine="d" * 64))
+    monkeypatch.setattr(ds.link, "still_queued", lambda home, me, seller, deal_id, kind: (seller, deal_id, kind) ==
+                        ("sparrow", "deal-x", "agree"))
+    monkeypatch.setattr(ds, "SCENARIO", "b")
+    out = ds.ard_pay("Sparrow")
+    assert "Sparrow Refurb does not have your agreement yet, so nothing was paid." in out
+
+
+def test_a_file_still_queued_for_a_seller_is_found_by_its_deal_and_kind(tmp_path, monkeypatch):
+    # the real queue the payment check reads (link.still_queued), not a stand-in
+    q = tmp_path / "sparrow"
+    q.mkdir()
+    (q / "00000000000000000001.deal-x.agree.json").write_text("{}")
+    fake = type("L", (), {"flush": lambda self, seller, seconds: [], "_queue": lambda self, seller: q})()
+    monkeypatch.setitem(ds.link.links, "becket", fake)
+    assert ds.link.still_queued(tmp_path, "becket", "sparrow", "deal-x", "agree")
+    assert not ds.link.still_queued(tmp_path, "becket", "sparrow", "deal-y", "agree")
+    assert not ds.link.still_queued(tmp_path, "maya", "sparrow", "deal-x", "agree")  # the file transport: handed over
