@@ -110,13 +110,15 @@ jobs:
           scripts/check-standard-history-archive.sh "$RUNNER_TEMP/dist/capsulectl-book-v0.0.0-ci-linux-amd64" "$RUNNER_TEMP/dist/standard-history-v0.0.0-ci.tar.gz"
           scripts/check-deal-view-archive.sh "$RUNNER_TEMP/dist/capsulectl-deal-v0.0.0-ci-linux-amd64" "$RUNNER_TEMP/dist/deal-view-v0.0.0-ci.tar.gz"
           scripts/test-check-engine-assets.sh v0.0.0-ci "$RUNNER_TEMP/dist"
-          # The core step needs a published capsule-cli release; a pin at a
-          # commit (a pseudo-version, before the one release) has none, and
-          # release.yml refuses to tag it anyway.
-          if printf '%s\n' "$core" | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?'; then
+          # The core step needs a published capsule-evidence capsulectl release and a
+          # published capsule-cli release; a pin at a commit (a pseudo-version, before
+          # the release) has none, and release.yml refuses to tag it anyway.
+          cli=$(go list -m -f '{{.Version}}' github.com/action-state-group/capsule-cli)
+          tagre='v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?'
+          if printf '%s\n' "$core" | grep -Eqx "$tagre" && printf '%s\n' "$cli" | grep -Eqx "$tagre"; then
             scripts/release-core-assets.sh v0.0.0-ci "$RUNNER_TEMP/dist"
           else
-            echo "::notice::capsule-cli is pinned at $core, not a release tag: the core step is skipped in this dry run"
+            echo "::notice::the core is pinned at $core and capsule-cli at $cli, not both release tags: the core step is skipped in this dry run"
           fi
           (cd "$RUNNER_TEMP/dist" && sha256sum -c SHA256SUMS)
           test "$(cd "$RUNNER_TEMP/dist" && ls | grep -vx SHA256SUMS | sort)" = "$(awk '{print $2}' "$RUNNER_TEMP/dist/SHA256SUMS" | sort)" \
@@ -126,6 +128,7 @@ jobs:
           files=("$RUNNER_TEMP"/dist/{capsulectl-book,capsulectl-deal,capsulectl-actionstate,capsule-engine}-v0.0.0-ci-{linux-amd64,linux-arm64,darwin-arm64})
           if [[ -f "$RUNNER_TEMP/dist/capsulectl-$core-linux-amd64" ]]; then
             files+=("$RUNNER_TEMP/dist/capsulectl-$core"-{linux-amd64,linux-arm64,darwin-arm64})
+            files+=("$RUNNER_TEMP/dist"/{capsulectl-result,capsulectl-presentation}-"$cli"-{linux-amd64,linux-arm64,darwin-arm64})
           fi
           ../scripts/check-release-set.sh --artifacts "${files[@]}"
 

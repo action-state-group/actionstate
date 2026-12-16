@@ -42,7 +42,7 @@ The pack digests come from the one existing catalog; the set records them only s
 the single source.
 
 A set must carry what each check needs, so a manifest cannot pass by leaving one out: every component a Go binary links names its
-exact `go_module` and `go_version`; `capsule-cli` and `capsulectl` are `release: true`, carry one version number and give an asset they both list one digest; `capsulectl` lists the core, book, deal and engine binaries (and, from v0.1.15, the `capsulectl-actionstate` launcher) for
+exact `go_module` and `go_version`; `capsule-cli`, `capsulectl` and `capsule-evidence-capsulectl` are `release: true`; in a set without `capsule-evidence-capsulectl` (sets 1 to 5) `capsule-cli` and `capsulectl` carry one version number, in a set with it each has its own (evidencebook#1950, Steven's ruling u1669) and the core pin below is the check; an asset two entries both list has one digest; `capsulectl` lists the core (sets 1 to 5), book, deal and engine binaries (and, from v0.1.15, the `capsulectl-actionstate` launcher) for
 linux-amd64, linux-arm64 and darwin-arm64, and `capsule-cli` lists the presentation plugin's for the same; `capsule-viewer-ts` names its npm package and the page script's digest
 (`dist/history-view.iife.js`). The committed manifest never has a `resolved` member; only a resolution writes one.
 
@@ -122,7 +122,7 @@ as Python.
 Because a component may run ahead of a set, the cut holds it: `manifest --online` fails unless the `go.mod` at the set's
 `capsule-cli` commit requires each Go module it builds with (viewer, emit, checkpointed-local-log, the gate) at the set's
 version, and `capsulectl/go.mod` at the set's `capsulectl` commit requires the set's capsule-cli, capsule-engine, viewer, emit,
-checkpointed-local-log and gate modules at their versions (the Collector's module is not one capsulectl builds with).
+checkpointed-local-log and gate modules at their versions (the Collector's module is not one capsulectl builds with). In a set that carries `capsule-evidence-capsulectl` (below), `capsule-emit-go` is compared only where a builder's `go.mod` still names it, since both builders moved to `capsule-evidence/go`; the cut also requires `capsulectl/go.mod` to name the core.
 
 ### This repository's own pins
 
@@ -138,6 +138,17 @@ repo `action-state-group/evidencebook`, commit `62cddff06fd9`, a commit on `main
 byte-identical to set 5's `catalog_sha256`, so the 17 pack ids and digests are unchanged. Every other entry is set 5's. It is committed
 and not cut or published yet. `scripts/release_set_drift.py` reads the packs from the repository the entry names, so from this set
 `resolve --main` and the drift check see a pack change made here; `packs` and `capsulectl` now share a repository and get one commit.
+
+## The core pin (from set 6)
+
+A set that carries `capsule-evidence-capsulectl` (the module `github.com/action-state-group/capsule-evidence/capsulectl`, tag
+`capsulectl/vX.Y.Z`, release assets the core binaries `capsulectl-vX.Y.Z-OS-ARCH`) is a set whose capsulectl core is capsule-evidence's own
+release. The capsulectl release then has its own version number, which no longer matches capsule-cli's or the core's. What is checked
+in its place is the core pin: capsulectl's `go.mod` at the commit the set names must require `capsule-evidence/capsulectl` at the set's
+version (the cut requires equality, as it does for every other set module; a build between sets may run ahead of the set, as every component's pin may), the pin file's `capsule-evidence-capsulectl` pin is held to the
+set once the set that carries it is pinned (equal, or, for a build between sets, newer, as for every component pin; until then it is skipped, `optional`), and `capsulectl` no longer lists the core binary while
+`capsule-cli` also lists `capsulectl-result`. The release workflow and `release-core-assets.sh` check each launcher's handshake
+`core_version` against that version.
 
 ## Set 5
 

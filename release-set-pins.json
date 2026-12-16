@@ -31,6 +31,13 @@
       "module": "github.com/action-state-group/capsule-evidence/go"
     },
     {
+      "component": "capsule-evidence-capsulectl",
+      "file": "capsulectl/go.mod",
+      "kind": "gomod",
+      "module": "github.com/action-state-group/capsule-evidence/capsulectl",
+      "optional": true
+    },
+    {
       "component": "checkpointed-local-log-go",
       "file": "capsulectl/go.mod",
       "kind": "gomod",

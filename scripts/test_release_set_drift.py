@@ -1407,3 +1407,107 @@ def test_the_packs_catalog_is_read_from_the_repository_the_entry_names():
     d["packs"]["repo"] = "action-state-group/evidencebook-skills"
     errs = rsd._packs_online(d["packs"], ok)
     assert errs and "evidencebook-skills" in errs[0], errs
+
+
+# ---- the capsulectl core from capsule-evidence (evidencebook#1950, ruling u1669) ------------------------------------------
+
+CORE_MOD = "github.com/action-state-group/capsule-evidence/capsulectl"
+
+
+def split_set(ctl="v0.1.20", cli="v0.1.19", core="v0.1.18") -> dict:
+    """A set whose capsulectl core is capsule-evidence's own release: three different numbers, each entry listing the assets
+    its own release carries (the core binary is the core's, the result launcher is capsule-cli's)."""
+    d = release_of(cli, launcher=True)
+    names = lambda ver, bins: {f"{b}-{ver}-{pl}": hashlib.sha256(f"{b}-{ver}-{pl}".encode()).hexdigest()
+                               for b in bins for pl in rsd.PLATFORMS}
+    ctl_c, cli_c = d["components"]["capsulectl"], d["components"]["capsule-cli"]
+    ctl_c["tag"] = f"capsulectl/{ctl}"
+    ctl_c["assets"] = names(ctl, rsd.CTL_BINARIES_SPLIT + (rsd.LAUNCHER,))
+    cli_c["assets"] = names(cli, rsd.CLI_BINARIES_SPLIT)
+    d["components"][rsd.CORE] = {
+        "repo": "action-state-group/capsule-evidence", "tag": f"capsulectl/{core}", "commit": "c" * 40, "release": True,
+        "go_module": CORE_MOD, "go_version": core, "assets": names(core, ("capsulectl",))}
+    return d
+
+
+def test_a_set_whose_core_is_capsule_evidences_needs_no_matching_numbers():
+    d = split_set()
+    versions = {n: d["components"][n]["tag"].rsplit("/", 1)[-1] for n in ("capsulectl", "capsule-cli", rsd.CORE)}
+    assert len(set(versions.values())) == 3, versions
+    assert rsd.check_set(d) == []
+
+
+def test_a_set_without_the_core_keeps_one_version_for_capsule_cli_and_capsulectl():
+    d = release_of("v0.1.15", launcher=True)
+    d["components"]["capsulectl"]["tag"] = "capsulectl/v0.1.16"
+    assert any("are not one version" in e for e in rsd.check_set(d))
+
+
+@pytest.mark.parametrize("mutate,fragment", [
+    (lambda d: d["components"][rsd.CORE]["assets"].pop("capsulectl-v0.1.18-linux-arm64"), f"{rsd.CORE}: must list asset capsulectl-v0.1.18-linux-arm64"),
+    (lambda d: d["components"]["capsule-cli"]["assets"].pop("capsulectl-result-v0.1.19-darwin-arm64"), "capsule-cli: must list asset capsulectl-result-v0.1.19-darwin-arm64"),
+    (lambda d: d["components"][rsd.CORE].pop("release"), f"{rsd.CORE}: must be a published release"),
+    (lambda d: d["components"][rsd.CORE].update(go_version="v0.1.17"), "is not the tag's version v0.1.18"),
+    (lambda d: d["components"][rsd.CORE].update(go_module="github.com/other/core"), "go_module must be " + CORE_MOD),
+    (lambda d: d["components"][rsd.CORE].update(repo="action-state-group/capsule-cli"), "the core is action-state-group/capsule-evidence's release"),
+    (lambda d: d["components"][rsd.CORE].update(tag="v0.1.18"), "with the tag capsulectl/<go_version>"),
+    (lambda d: d["components"]["capsulectl"]["assets"].update({"capsulectl-v0.1.20-linux-amd64": "1" * 64,
+                                                               "capsulectl-v0.1.18-linux-amd64": "2" * 64}), "listed with another digest elsewhere"),
+])
+def test_a_split_set_is_held_to_the_core_and_the_result_launcher(mutate, fragment):
+    d = split_set()
+    mutate(d)
+    assert any(fragment in e for e in rsd.check_set(d)), rsd.check_set(d)
+
+
+def test_the_core_pin_is_the_cut_check_capsulectls_go_mod_must_require_the_cores_version():
+    d = split_set()
+    assert rsd.verify_online(d, FakeRemote(d)) == []
+    remote = FakeRemote(d)
+    remote.ctl_go_mod = ctl_go_mod(d).replace(f"{CORE_MOD} v0.1.18".encode(), f"{CORE_MOD} v0.1.17".encode())
+    errs = rsd.verify_online(d, remote)
+    assert errs == [f"{rsd.CORE}: capsulectl {d['components']['capsulectl']['commit'][:12]} requires {CORE_MOD} v0.1.17, the set says v0.1.18"], errs
+    remote.ctl_go_mod = ctl_go_mod(d, capsule_evidence_capsulectl=None)
+    assert any("requires" in e and "not at all" in e for e in rsd.verify_online(d, remote))
+
+
+def test_a_pin_for_a_component_the_pinned_set_lacks_is_skipped_only_when_marked_optional(tmp_path):
+    cfg = _product(tmp_path)
+    cfg["pins"].append({"component": rsd.CORE, "file": "go.mod", "kind": "gomod", "module": CORE_MOD, "optional": True})
+    assert _check(tmp_path, cfg) == []  # SET has no core component: nothing to compare yet
+    d = split_set()
+    text = (tmp_path / "go.mod").read_text()
+    (tmp_path / "go.mod").write_text(text.replace("\n)\n", f"\n\t{CORE_MOD} v0.1.17\n)\n"))
+    errs = _check(tmp_path, cfg, d=d)
+    assert any(f"{rsd.CORE} is v0.1.17, the set carries v0.1.18" in e for e in errs), errs
+    del cfg["pins"][-1]["optional"]
+    with pytest.raises(KeyError):
+        _check(tmp_path, cfg)
+
+
+def test_a_component_pin_file_may_carry_an_optional_pin_the_pinned_set_lacks(tmp_path):
+    """The real pin file is a component's (capsulectl): its optional core pin must not stop the comparison while the pinned set
+    (sets 1 to 5) has no core entry, and must hold the pin to the set once it does."""
+    cfg, remote, lister = _component(tmp_path)
+    cfg["pins"].append({"component": rsd.CORE, "file": "go.mod", "kind": "gomod", "module": CORE_MOD, "optional": True})
+    assert _run(tmp_path, cfg, remote, lister) == []
+    cfg["pins"][-1].pop("optional")
+    with pytest.raises(rsd.Cannot):
+        _run(tmp_path, cfg, remote, lister)
+
+
+def test_a_set_that_carries_the_core_no_longer_requires_the_builders_to_link_capsule_emit():
+    """capsule-cli and capsulectl moved to capsule-evidence/go: the set that adds the core is cut against their real go.mod files."""
+    d = split_set()
+    remote = FakeRemote(d)
+    remote.go_mod = cli_go_mod(d, capsule_emit_go=None)
+    remote.ctl_go_mod = ctl_go_mod(d, capsule_emit_go=None)
+    assert rsd.verify_online(d, remote) == []
+    still_linked = ctl_go_mod(d, capsule_emit_go="v0.0.1")
+    remote.ctl_go_mod = still_linked
+    assert any("capsule-emit-go: capsulectl" in e for e in rsd.verify_online(d, remote)), "a go.mod that still names it must match the set"
+    # without the core (sets 1 to 5) the module stays required
+    old = doc()
+    old_remote = FakeRemote(old)
+    old_remote.go_mod = cli_go_mod(old, capsule_emit_go=None)
+    assert any("capsule-emit-go: " in e and "not at all" in e for e in rsd.verify_online(old, old_remote))
