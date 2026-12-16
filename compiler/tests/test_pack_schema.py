@@ -253,6 +253,12 @@ class LintCli(unittest.TestCase):
         self.assertEqual((code, res["valid"]), (1, False))
 
 
+def _with_capsulectl(env):
+    """`env` for a test that clears the environment: the capsulectl the jobs built stays named, because the wording check of
+    every pack runs through it (evidencebook#1786)."""
+    return {**{k: os.environ[k] for k in ("CAPSULECTL", "CAPSULECTL_PLUGIN_ROOTS") if k in os.environ}, **env}
+
+
 def run_test(path, *flags):
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
@@ -315,7 +321,7 @@ class TestOnEveryKind(unittest.TestCase):
 
     def test_each_other_kind_checks_its_fixtures_and_says_nothing_was_run(self):
         for name, path in self.SAMPLES.items():
-            with self.subTest(kind=name), unittest.mock.patch.dict("os.environ", clear=True):
+            with self.subTest(kind=name), unittest.mock.patch.dict("os.environ", _with_capsulectl({}), clear=True):
                 code, res = run_test(path)
                 self.assertEqual(code, 3, res)
                 self.assertIsNone(res["passed"])
@@ -326,13 +332,13 @@ class TestOnEveryKind(unittest.TestCase):
     def test_a_judged_pack_is_not_run_without_judge_live_key_or_not(self):
         for name in ("report", "conduct"):
             for env in ({}, {"TYPESAFE_API_KEY": "x", "OPENROUTER_API_KEY": "y"}):
-                with self.subTest(kind=name, key=bool(env)), unittest.mock.patch.dict("os.environ", env, clear=True):
+                with self.subTest(kind=name, key=bool(env)), unittest.mock.patch.dict("os.environ", _with_capsulectl(env), clear=True):
                     code, res = run_test(self.SAMPLES[name])
                     self.assertEqual((code, res["passed"], res["evaluated"]), (3, None, 0))
                     self.assertIn("--judge live", res["rows"][0]["reason"])
 
     def test_live_without_an_engine_says_how_to_name_one(self):
-        with unittest.mock.patch.dict("os.environ", clear=True):
+        with unittest.mock.patch.dict("os.environ", _with_capsulectl({}), clear=True):
             _, res = run_test(self.SAMPLES["live"])
         self.assertIn("--live-engine", res["rows"][0]["reason"])
 
@@ -770,7 +776,7 @@ print(json.dumps({"engine": {"name": "capsule-engine", "version": "0.3.0"}, "pac
         self.assertIn("shebang", res["rows"][0]["reason"])
 
     def test_the_engine_may_be_named_by_the_environment(self):
-        with unittest.mock.patch.dict("os.environ", {"CAPSULE_LIVE_ENGINE": self.fake(self.ENGINE)}, clear=True):
+        with unittest.mock.patch.dict("os.environ", _with_capsulectl({"CAPSULE_LIVE_ENGINE": self.fake(self.ENGINE)}), clear=True):
             _, res = run_test(self.SAMPLE)
         self.assertEqual(res["passed"], True, res)
 
@@ -828,7 +834,7 @@ class JudgedLive(unittest.TestCase):
         self.addCleanup(patch.stop)
 
     def run_live(self, **env):
-        with unittest.mock.patch.dict("os.environ", env or self.KEY, clear=True):
+        with unittest.mock.patch.dict("os.environ", _with_capsulectl(env or self.KEY), clear=True):
             return run_test(self.SAMPLE, "--judge", "live")
 
     def verdicts(self, *names):
@@ -881,7 +887,7 @@ class JudgedLive(unittest.TestCase):
         self.backend(self.verdicts("met", "not_met"))
         import jev_judge
         env = dict(self.KEY, JEV_JUDGE_BACKEND="mock")
-        with unittest.mock.patch.dict("os.environ", env, clear=True), \
+        with unittest.mock.patch.dict("os.environ", _with_capsulectl(env), clear=True), \
                 unittest.mock.patch.object(jev_judge, "resolve_backend", wraps=lambda: jev_judge.jevals.MockBackend()):
             code, res = run_test(self.SAMPLE, "--judge", "live")
         self.assertEqual((code, res["passed"], res["evaluated"]), (3, None, 0), res)
@@ -889,7 +895,7 @@ class JudgedLive(unittest.TestCase):
 
     def test_a_refused_backend_configuration_is_a_not_run_row_not_a_crash(self):
         import jev_judge
-        with unittest.mock.patch.dict("os.environ", dict(self.KEY, OPENROUTER_DECISION_MODEL="openai/gpt-4.1-mini"), clear=True):
+        with unittest.mock.patch.dict("os.environ", _with_capsulectl(dict(self.KEY, OPENROUTER_DECISION_MODEL="openai/gpt-4.1-mini")), clear=True):
             code, res = run_test(self.SAMPLE, "--judge", "live")
         self.assertEqual((code, res["passed"], res["evaluated"]), (3, None, 0), res)
         self.assertIn("refused", res["rows"][0]["reason"])
@@ -903,7 +909,7 @@ class JudgedLive(unittest.TestCase):
         f = dst / "pack-source.yaml"
         f.write_text(f.read_text().replace("judge:\n  model_id: jev-1.13.0", "judge:\n  model_id: jev-1.13.0\n  min_confidence: 0.95"))
         self.backend(self.verdicts("met", "not_met"))  # both answered at confidence 0.9
-        with unittest.mock.patch.dict("os.environ", self.KEY, clear=True):
+        with unittest.mock.patch.dict("os.environ", _with_capsulectl(self.KEY), clear=True):
             code, res = run_test(f, "--judge", "live")
         self.assertEqual((code, res["passed"], res["evaluated"]), (3, None, 0), res)
         self.assertEqual(res["rows"][0]["judge_said"], {"met": "not_evaluable"})
@@ -911,7 +917,7 @@ class JudgedLive(unittest.TestCase):
     def test_calls_are_counted_on_the_typesafe_route_too(self):
         import jev_judge
         answers = iter([{"verdict": "met", "rationale": ""}, {"verdict": "not_met", "rationale": ""}])
-        with unittest.mock.patch.dict("os.environ", {"TYPESAFE_API_KEY": "unit-test-placeholder"}, clear=True), \
+        with unittest.mock.patch.dict("os.environ", _with_capsulectl({"TYPESAFE_API_KEY": "unit-test-placeholder"}), clear=True), \
                 unittest.mock.patch.object(jev_judge, "judge", side_effect=lambda r, b: next(answers)):
             code, res = run_test(self.SAMPLE, "--judge", "live")
         row = res["rows"][0]
@@ -927,14 +933,14 @@ class JudgedLive(unittest.TestCase):
         f = dst / "pack-source.yaml"
         f.write_text(f.read_text().replace("jev-1.13.0", "jev-9.9.9"))
         self.backend(self.verdicts("met", "not_met"))
-        with unittest.mock.patch.dict("os.environ", self.KEY, clear=True):
+        with unittest.mock.patch.dict("os.environ", _with_capsulectl(self.KEY), clear=True):
             code, res = run_test(f, "--judge", "live")
         self.assertEqual((code, res["passed"], res["evaluated"]), (3, None, 0), res)
         self.assertEqual(self.sent, [])
 
     def test_a_pack_whose_cases_hold_no_conversation_makes_no_call(self):
         self.backend(self.verdicts("met", "not_met"))
-        with unittest.mock.patch.dict("os.environ", self.KEY, clear=True):
+        with unittest.mock.patch.dict("os.environ", _with_capsulectl(self.KEY), clear=True):
             code, res = run_test(TestOnEveryKind.SAMPLES["conduct"], "--judge", "live")
         self.assertEqual((res["passed"], res["evaluated"]), (None, 0), res)
         self.assertEqual(self.sent, [])
