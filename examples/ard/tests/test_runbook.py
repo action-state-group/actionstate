@@ -227,3 +227,18 @@ def test_the_testbed_section_waits_for_the_printed_time_like_step_6():
     """#737: no place says "two minutes after the sample history" while step 6 says to wait until the printed time."""
     assert "two minutes after the sample history" not in RUNBOOK.lower()
     assert RUNBOOK.lower().count("wait until the time the sample history line printed") == 2
+
+
+def test_runs_2_4_13_and_14_hold_alder_over_a_1500_msat_order_limit_in_the_codes_words():
+    """#1844: Run 2's per-order limit sits between the two prices, so Run 4 shows the over-limit line for Alder in the
+    words screens.over_limit_line prints, Run 13 points back to it, and Run 14's held question gains that reason."""
+    import types
+
+    import limits
+    assert "1,500 msat for any one order and 3,000 msat over 7 days" in _run(2)
+    alder = types.SimpleNamespace(verdict="GO", price_msat=2000)
+    line = screens.over_limit_line(alder, limits.Limits(per_order=1500, weekly=3000))
+    assert line and f'"{line}"' in _run(4), line
+    assert '"Good to buy" for Kestrel at 1,000 msat' in _run(4) and '"Good to buy" for both' not in _run(4)
+    assert screens.OVER_LIMIT_PREFIX in _run(13) and "1,500 msat limit for one order" in _run(13)
+    assert "over your per-order limit of 1,500 msat" in _run(14)
