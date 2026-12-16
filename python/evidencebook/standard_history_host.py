@@ -7,8 +7,8 @@ the anchor, the reply envelope and the seal."""
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
-from typing import Any
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, cast
 
 from agent_action_capsule.canonical import jcs
 from capsule_evidence_store.book import CardDerivation, DeriveInput
@@ -64,7 +64,9 @@ class StandardHistorySource(_StoreSource):
         self.validate()
 
         def derive(derive_input: DeriveInput) -> bytes:
-            policy, deals = self.inputs(derive_input, list(derive_input.records))  # type: ignore[arg-type]
+            # On this path ``anchor`` is the DeriveInput, not the Checkpoint the store's own annotation names.
+            inputs = cast(Callable[[Any, list[Any]], tuple[Any, Sequence[Any]]], self.inputs)
+            policy, deals = inputs(derive_input, list(derive_input.records))
             return derive_standard_history(
                 self.holder_kind, anchor=derive_input.anchor, anchor_time=derive_input.anchor_time,
                 first_checkpoint_time=derive_input.first_checkpoint_time, policy=policy, deals=deals)

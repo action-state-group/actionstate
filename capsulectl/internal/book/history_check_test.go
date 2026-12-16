@@ -128,12 +128,17 @@ func TestHistoryCheckAnswersEachRoutedTokenFromTheVectors(t *testing.T) {
 				continue // a card its form check cannot read at all is answered as an error, not judged
 			}
 			answer := historyCheck(t, token, string(c.Inputs.Card))
+			assert.Equal(t, want, answer.Properties, token+" "+c.ID)
 			if standardhistory.IsStandard(want) {
 				assert.Equal(t, "accept", answer.Decision, token+" "+c.ID)
 				accepted++
 			} else {
 				assert.Equal(t, "refuse", answer.Decision, token+" "+c.ID)
-				assert.Contains(t, answer.Properties, "card_form", token+" "+c.ID)
+				failed := false
+				for _, status := range answer.Properties {
+					failed = failed || status == "FAIL"
+				}
+				assert.True(t, failed, token+" "+c.ID+": a refusal names a FAIL row")
 				refused++
 			}
 		}
