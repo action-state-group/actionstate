@@ -77,7 +77,7 @@ Why:
   second-use refusal.
 
 If the negotiated-price PR (3b) finds the discount extension cannot carry a code bound to one deal,
-it stops and asks Steven for a new extension version. Only group 5 depends on the answer: the
+it proposes a new extension version, which Steven has accepted as an option (section 6). Only group 5 depends on the answer: the
 listed-price checkout (PR 3), AP2 (PR 4) and everything after it proceed without it.
 
 ### 3.2 HTTPS for local sellers
@@ -177,7 +177,7 @@ What I found:
   there as another log holding the one-chain records.
 - **Fabio Ramos (Infoblox)**: I found no public repository or service, and the meeting records only
   name Fabio as a contact (an internal meeting record from 2026-11-24; the spelling of the name is
-  unconfirmed). That is "not found", not "does not exist": question 1 in section 6.
+  unconfirmed). That is "not found", not "does not exist"; section 6 has Steven's answer.
 
 **Choice: ts.isoluce.net first, with the ruling's fallback of one witness until it lands.** The
 format gap is real: the AAC proof file wants, per stamp, a checkpoint, an inclusion proof of the
@@ -269,9 +269,13 @@ A run with `--rail lightning` or `--rail local` takes the frozen paths; the main
 dollar and UCP paths and its simulated payment is the UCP handler of PR 3, not `--rail fake`. PR 9
 removes a frozen piece only once nothing uses it.
 
-## 6. Questions for Steven (marked, not decided here)
+## 6. Steven's answers
 
-1. Does Fabio Ramos's transparency service exist, and where? If it takes our checkpoints it may
-   replace ts.isoluce.net as the second witness.
-2. Is a new AAC extension version acceptable if the discount code cannot carry the agreed deal
-   (3.1)? That is an AAC spec change and goes to Steven and Sherlock.
+Both questions this note raised were answered by Steven (buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=3eaabf3827efda9e4c87688d1b2ba1d67272adfa6caa8459bb696ccf31517749):
+
+1. **Second witness.** "if not yet just have one": the build runs one witness until a second
+   service takes our checkpoints (W1 and W2 in section 4). Fabio Ramos's service stays unconfirmed;
+   it replaces ts.isoluce.net only if it exists and takes our checkpoints.
+2. **Extension version.** "yes acceptable as we should support the whole of ucp": if the discount
+   code cannot carry the agreed deal (3.1), a new AAC extension version is acceptable. PR 3b then
+   proposes it in agent-action-capsule, which still needs that repository's own spec gate.
