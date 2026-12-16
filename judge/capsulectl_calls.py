@@ -3,9 +3,12 @@
 import datetime
 import hashlib
 import json
+import os
 import pathlib
 import re
 import subprocess
+import tempfile
+import threading
 
 _FRACTIONAL_SECONDS = re.compile(r"\.(\d+)")
 
@@ -56,9 +59,33 @@ _FAILED_CHECK = re.compile(r'":\s*"failed')
 _ABSENT_SIGNATURE = re.compile(r'"producer_signature":\s*"absent')
 
 
+# The verbs the core capsulectl answers itself, whatever log the profile keeps (`cll`, `disclose` and the `book` and
+# `judge` verbs are the profile's log owner's, a plugin's, and keep theirs). Every capsulectl start discovers and handshakes each plugin on
+# its roots, about 0.1 s of a call that otherwise takes 0.01 s, and a report makes thousands of these calls
+# (evidencebook#1992, #1993), so they run with no plugin roots.
+CORE_VERBS = frozenset({"get", "verify"})
+_NO_PLUGINS = []
+_LOCK = threading.Lock()  # run() is called from the case readers' threads
+
+
+def _no_plugin_root():
+    """An empty folder, made once per process, that CAPSULECTL_PLUGIN_ROOTS can name: it replaces both
+    default roots, so nothing is discovered."""
+    with _LOCK:
+        if not _NO_PLUGINS:
+            _NO_PLUGINS.append(tempfile.TemporaryDirectory(prefix="no-plugins-"))
+        return _NO_PLUGINS[0].name
+
+
+def _env_for(args):
+    """The environment one capsulectl call starts in: no plugin roots for a core verb, the caller's otherwise (None)."""
+    return dict(os.environ, CAPSULECTL_PLUGIN_ROOTS=_no_plugin_root()) if args and args[0] in CORE_VERBS else None
+
+
 def run(capsulectl, *args, check=True):
     """Run one capsulectl verb and return its JSON result (or None)."""
-    proc = subprocess.run([capsulectl, *args], capture_output=True, text=True)
+    env = _env_for(args)
+    proc = subprocess.run([capsulectl, *args], capture_output=True, text=True, env=env)
     if check and proc.returncode != 0:
         raise EvidenceUnavailable(f"capsulectl {args[0]} exited {proc.returncode}: {proc.stderr.strip()}")
     out = proc.stdout.strip()
@@ -123,7 +150,8 @@ def verify_file(capsulectl, profile, path, label):
     """Verify one capsule file (a record or a bare capsule) under the profile's
     trusted keys. Raises CapsuleDoesNotVerify, UntrustedSigner or, when
     capsulectl gave no verdict at all, EvidenceUnavailable."""
-    result = subprocess.run([capsulectl, "verify", "--profile", profile, "--capsule", str(path)], capture_output=True, text=True)
+    result = subprocess.run([capsulectl, "verify", "--profile", profile, "--capsule", str(path)], capture_output=True, text=True,
+                            env=_env_for(("verify",)))
     if result.returncode != 0:
         said = result.stderr.strip()
         # Untrusted first: the bare shape's "key_id is not among the trusted keys"

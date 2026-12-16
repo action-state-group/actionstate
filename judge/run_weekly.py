@@ -18,6 +18,7 @@ runs with its own --out.
 """
 
 import argparse
+import concurrent.futures
 import contextlib
 import datetime
 import hashlib
@@ -437,23 +438,31 @@ def manifest_action_id(spec, week_key):
     return f"urn:evidencebook-skills:sample-manifest:{spec['contract']}:{week_key}" + (f":{digest}" if digest else "")
 
 
+# How many `get` processes read the book's own capsules at once (case_shelf.READ_WORKERS reads a case's the same way).
+OWN_READ_WORKERS = 8
+
+
 def own_records(ctl, profile):
     """(capsule id, ActionID, payload, appended_at) of each Capsule this profile sealed itself
     (`own_capsule`) in its own book, read with `cll list` and `get`: where this skill's manifests and
     ratings are. `appended_at` is when the book committed the record (`cll list`). A Capsule published
     into the book from elsewhere is never read as one of them. The book has one window (#842), so
     `cll list` reads all of it."""
-    records = []
-    for entry in list_capsules(ctl, profile):
-        if entry.get("record_type") != "own_capsule" or not entry.get("capsule_id"):
-            continue
+    entries = [e for e in list_capsules(ctl, profile) if e.get("record_type") == "own_capsule" and e.get("capsule_id")]
+
+    def read(entry):
         record = run(ctl, "get", "--profile", profile, "--capsule-id", entry["capsule_id"]) or {}
         body = next((a.get("content") for a in record.get("artifacts") or [] if a.get("name") == "payload"), None)
         # A capsule with no readable payload is kept (as {}): one under a manifest's id must be refused,
         # never read as absent.
-        records.append((entry["capsule_id"], (record.get("capsule") or {}).get("action_id"),
-                        body if isinstance(body, dict) else {}, entry.get("appended_at")))
-    return records
+        return (entry["capsule_id"], (record.get("capsule") or {}).get("action_id"),
+                body if isinstance(body, dict) else {}, entry.get("appended_at"))
+
+    # One `capsulectl get` process per capsule, about 0.2 s each and one per report the book holds (a 50-case
+    # EU report is some 900): read READ_WORKERS at a time, results in the listing's order (evidencebook#1993).
+    # A `get` only reads, so concurrent reads change nothing, and the first failure is raised as before.
+    with concurrent.futures.ThreadPoolExecutor(max_workers=OWN_READ_WORKERS) as pool:
+        return list(pool.map(read, entries))
 
 
 def sealed_manifest(records, spec, week_key, load, pack):
