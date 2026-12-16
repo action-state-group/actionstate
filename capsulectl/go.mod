@@ -11,7 +11,7 @@ require (
 	github.com/action-state-group/capsule-viewer/go v0.41.0
 	github.com/action-state-group/checkpointed-local-log/go v0.6.0
 	github.com/action-state-group/evidencebook v0.27.1-0.20261216103100-40925ac0a05b
-	github.com/action-state-group/evidencebook/report v0.9.1-0.20261216060401-3c34068cf189
+	github.com/action-state-group/evidencebook/report v0.9.1-0.20261216103100-40925ac0a05b
 	github.com/emersion/go-msgauth v0.7.0
 	github.com/fxamacker/cbor/v2 v2.9.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
