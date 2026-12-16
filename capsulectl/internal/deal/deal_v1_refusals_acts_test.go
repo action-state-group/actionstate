@@ -5,7 +5,7 @@ package deal
 import (
 	"testing"
 
-	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	dealapi "github.com/action-state-group/evidencebook/deal"
 	"github.com/stretchr/testify/assert"
 )

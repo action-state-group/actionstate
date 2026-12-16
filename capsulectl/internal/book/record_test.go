@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/evidencebook"
 	"github.com/action-state-group/evidencebook/report"
 	"github.com/stretchr/testify/assert"

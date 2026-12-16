@@ -1,8 +1,8 @@
 package deal
 
 import (
-	"github.com/action-state-group/capsule-cli/cli"
 	"github.com/action-state-group/capsule-cli/dealcheck"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
 )
 

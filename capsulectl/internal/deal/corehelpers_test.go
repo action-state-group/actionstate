@@ -23,10 +23,10 @@ import (
 	"time"
 
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
-	"github.com/action-state-group/capsule-cli/cli"
 	"github.com/action-state-group/capsule-cli/presentationplugin"
-	emit "github.com/action-state-group/capsule-emit/go"
-	"github.com/action-state-group/capsule-emit/go/artifact"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	emit "github.com/action-state-group/capsule-evidence/go"
+	"github.com/action-state-group/capsule-evidence/go/artifact"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 	"github.com/action-state-group/evidencebook/capsulectl/internal/testtmp"
 	"github.com/fxamacker/cbor/v2"

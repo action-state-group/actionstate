@@ -11,7 +11,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/evidencebook/capsulectl/internal/actionstate"
 	"github.com/action-state-group/evidencebook/capsulectl/internal/check"
 )

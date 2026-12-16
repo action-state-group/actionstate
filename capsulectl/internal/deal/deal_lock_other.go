@@ -5,7 +5,7 @@ package deal
 import (
 	"context"
 
-	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
 // lockDealStore fails closed where no advisory file lock is implemented: deal

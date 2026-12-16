@@ -28,9 +28,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/action-state-group/capsule-cli/cli"
 	"github.com/action-state-group/capsule-engine/go/guard/external"
 	"github.com/action-state-group/capsule-engine/go/pack"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
 // Name and Version identify the plugin in every answer (the contract seals

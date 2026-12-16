@@ -3,7 +3,7 @@ package deal
 import (
 	"strings"
 
-	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
 // Who ended a deal, and why, from closed sets: sealed in the clear on the

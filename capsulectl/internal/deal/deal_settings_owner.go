@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	cli "github.com/action-state-group/capsule-cli/cli"
+	cli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
 // shOwnerFile names, in a settings directory, the one deal database the

@@ -14,8 +14,8 @@ import (
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/agent-action-capsule/go/verify"
-	"github.com/action-state-group/capsule-cli/cli"
-	emit "github.com/action-state-group/capsule-emit/go"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	emit "github.com/action-state-group/capsule-evidence/go"
 	"github.com/action-state-group/evidencebook"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

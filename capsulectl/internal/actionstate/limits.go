@@ -10,8 +10,8 @@ import (
 	"errors"
 	"reflect"
 
-	"github.com/action-state-group/capsule-cli/cli"
-	"github.com/action-state-group/capsule-emit/go/artifact"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/action-state-group/capsule-evidence/go/artifact"
 )
 
 // limitsActivationKind is the record kind an earlier plugin sealed when a

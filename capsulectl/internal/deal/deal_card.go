@@ -9,8 +9,8 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/action-state-group/capsule-cli/cli"
 	"github.com/action-state-group/capsule-cli/dealcheck"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
 // The check card (capsule-cli#344): one tag, one question, the facts, at

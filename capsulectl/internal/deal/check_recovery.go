@@ -13,9 +13,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/action-state-group/capsule-cli/cli"
-	emit "github.com/action-state-group/capsule-emit/go"
-	emitartifact "github.com/action-state-group/capsule-emit/go/artifact"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	emit "github.com/action-state-group/capsule-evidence/go"
+	emitartifact "github.com/action-state-group/capsule-evidence/go/artifact"
 	dealapi "github.com/action-state-group/evidencebook/deal"
 	"github.com/spf13/cobra"
 )

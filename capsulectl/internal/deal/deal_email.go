@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
 // A deal receipt reaches the user by email: the one channel that reads the
