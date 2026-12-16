@@ -212,7 +212,7 @@ class SellerB:
         if not doc:
             return None
         f = Path(self.p.tmp(name))
-        f.write_text(json.dumps(doc))
+        f.write_bytes(wire.signed_bytes(doc))
         return f
 
     def read_buyer(self, card: dict | None, key_id: str) -> tuple[ot.BuyerRecord, int | None]:

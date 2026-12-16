@@ -189,13 +189,29 @@ def test_the_adjudicator_decides_the_claim_only_on_sparrows_own_signed_statement
         q.stamp()
     adj.answer_requests(home, sellers["sparrow"].p, "sparrow", "seller", lambda line: None)
     adj.answer_requests(home, becket, "becket", "buyer", lambda line: None)
-    # the agreed offer is Becket's counter, as he sent it; the parties' own copies do not export it here yet (open)
-    [(_, f)] = wire.pending(home, "sparrow", sb.COUNTER)  # filed under the offer it counters
-    counter = json.loads(f.read_text())
-    wire.send_json(home, adj.ADJUDICATOR, deal.deal_id, "offer-buyer", counter["file"])
     [case] = a.cases()
+    assert case["answers"]["seller"]["offer"] and case["answers"]["buyer"]["offer"]  # each side's own copy carried it
     d = a.check(case, {side: str(x["file"]) for side, x in case["answers"].items()})
     if yes:
         assert d["decisive"]["against"] == "seller" and d["decisive"]["value"] == "not_met", d
     else:
         assert "decisive" not in d and d.get("needs_person"), d
+
+
+def test_both_sides_copies_export_after_the_wire_carries_the_signed_files(world):
+    # evidencebook#1818: a pair written back with Python's spacing was kept by deal receive, but its payload no longer
+    # hashed to its commitment, and every report of the deal failed
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    summit = sellers["summit"].p
+    thread, opening = bb.ask_offer(home, becket, "summit", summit.key_id, "dock-usb4", 1500, seconds=30)
+    agreed = bb.accept(home, becket, "summit", summit.key_id, thread, opening, _opening(1500), seconds=30)
+    for q in (becket, summit):
+        q.stamp()
+        assert q.bundle(agreed.deal_id).is_file()
+
+
+def test_a_signed_pair_is_written_back_byte_for_byte():
+    # as Go's encoding/json writes it: compact, <, > and & and U+2028 escaped, other non-ASCII as itself
+    go = r'{"record":{"payload":{"said":"a \u0026 b \u003cc\u003e \u2028 café"},"n":[1,2]}}'
+    assert wire.signed_bytes(json.loads(go)) == go.encode()

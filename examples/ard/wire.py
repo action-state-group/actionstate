@@ -46,6 +46,18 @@ def _dir(home: Path, to: str) -> Path:
     return d
 
 
+def signed_bytes(doc: dict) -> bytes:
+    """A signed record pair, carried inside another file as JSON, written back as capsulectl wrote it: compact, keys in
+    the order read, and Go's escapes (``<``, ``>``, ``&``, U+2028, U+2029). A record's payload commitment is the hash
+    of its payload's exact bytes and ``deal receive`` keeps the bytes as given, so a pair written back with Python's
+    default spacing is kept, but no report can carry it later (evidencebook#1818: ``deal report --bundle`` failed on
+    every scenario B deal)."""
+    text = json.dumps(doc, separators=(",", ":"), ensure_ascii=False)
+    for ch, esc in (("<", "\\u003c"), (">", "\\u003e"), ("&", "\\u0026"), ("\u2028", "\\u2028"), ("\u2029", "\\u2029")):
+        text = text.replace(ch, esc)
+    return text.encode()
+
+
 def write_atomic(path: Path, data: bytes) -> None:
     """Create or replace ``path`` whole. The temporary file is this call's own (two writers of one path never share
     one), and the rename is atomic, so a reader sees one writer's complete bytes."""

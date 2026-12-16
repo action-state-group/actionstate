@@ -31,6 +31,7 @@ import party as pt
 import pay as rails
 import screens
 import seller_b as sb
+import wire
 
 #: How long the buyer waits for a seller's answer.
 WAIT_S = flow.WAIT_S
@@ -61,7 +62,7 @@ def new_thread() -> str:
 
 def _write(p: pt.Party, name: str, doc: dict) -> Path:
     f = Path(p.tmp(name))
-    f.write_text(json.dumps(doc))
+    f.write_bytes(wire.signed_bytes(doc))
     return f
 
 
