@@ -147,7 +147,6 @@ ${S} :is(.oi, .cc) .cv-legend-sources{margin-bottom: 0;}
 ${S} :is(.oi, .cc) [data-src="producer"]:not(.cv-src){font-style: normal;}
 ${S} :is(.oi, .cc) :is(p, li, div, h3, h4)[data-src="producer"]:not(.cv-src),${S} :is(.oi, .cc) :is(p, li, div, h3, h4):has(> [data-src="producer"]:not(.cv-src)){box-shadow: inset 2px 0 0 var(--rpt-accent-ink); padding-left: 10px;}
 ${S} :is(.oi, .cc) .rtier{background: var(--rpt-sunken); color: var(--rpt-muted);}
-${S} :is(.oi, .cc) .cv-lg.core{color: var(--rpt-muted);}
 ${S} [data-opening] .headline data[data-derive$=":resolved"],${S} [data-opening] .headline data[data-derive$=":met"]{color: var(--rpt-ok); font-weight: 700;}
 ${S} [data-opening] .headline data[data-derive$=":missed"]{color: var(--rpt-bad); font-weight: 700;}
 ${S} [data-opening] .headline data[data-derive$=":undecided"]{color: var(--rpt-open); font-weight: 700;}

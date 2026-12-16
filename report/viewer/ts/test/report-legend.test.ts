@@ -14,7 +14,7 @@ import { applyDepth } from "../src/report-front.js";
 import { levelCss, levelToggle, renderTurns } from "../src/report-levels.js";
 
 for (const grouping of ["lines", "groups"] as const) {
-  it(`the ${grouping} page's legend names the three toggle glyphs and the sources the page marks`, () => {
+  it(`the ${grouping} page's legend names the two toggle glyphs and the sources the page marks`, () => {
     const legend = renderLegend(DEFAULT_WORDS[grouping]);
     const glyphs = [...legend.querySelectorAll(".cv-lg")].map((g) => [
       g.textContent,
@@ -23,7 +23,6 @@ for (const grouping of ["lines", "groups"] as const) {
     expect(glyphs).toEqual([
       ["▾", "cv-lg view"],
       ["▸", "cv-lg reader"],
-      ["■", "cv-lg core"],
     ]);
     const chips = [...legend.querySelectorAll<HTMLElement>(".cv-src")];
     expect(chips.map((c) => c.dataset.src)).toEqual([...WORD_SOURCES]);
@@ -34,6 +33,8 @@ for (const grouping of ["lines", "groups"] as const) {
       "payload",
       "producer",
     ]);
+    expect(legend.textContent).not.toContain("■");
+    expect(legend.querySelector(".cv-lg.core")).toBeNull();
     expect(legend.textContent).toContain("Unmarked text is the viewer's");
     expect(legend.textContent).toContain("closed, the reader opens it");
     expect(legend.textContent).toContain("Where every word comes from");
@@ -171,14 +172,13 @@ it("a typed field is shown with its path, as the field source", () => {
   );
 });
 
-it("the core's regions that have no toggle carry the square at their left edge", async () => {
+it("no region the core draws carries the grey square (#1420)", async () => {
   const { CORE_STRIP_CSS } = await import("../src/core-strip.js");
-  expect(CORE_STRIP_CSS).toContain('.cv-strip:before{content:"\\25A0"');
-  expect(levelCss("x")).toContain('.x .wref:before{content:"\\25A0"');
-  const shell = (await import("node:fs")).readFileSync(
-    "src/emitter-shell.html",
-    "utf8",
-  );
-  expect(shell).toContain(".cv-shell-bar)::before");
-  expect(shell).toContain(".cv-banner-detail)::before");
+  const fs = await import("node:fs");
+  const shell = fs.readFileSync("src/emitter-shell.html", "utf8");
+  for (const css of [CORE_STRIP_CSS, levelCss("x"), legendCss("x"), shell])
+    expect(css).not.toMatch(/25A0|■/i);
+  expect(shell).not.toContain(".cv-shell-bar)::before");
+  expect(shell).not.toContain(".cv-banner-detail)::before");
+  expect(CORE_STRIP_CSS).not.toContain(".cv-strip:before");
 });

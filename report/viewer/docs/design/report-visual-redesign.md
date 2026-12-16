@@ -119,8 +119,8 @@ printed open.
   blue and the judged box in violet; four tiles with sans counts; obligation cards with a monospace article badge,
   the method box dashed, each test row its own bordered row with a left edge in its method's colour, "Drill into
   the sealed sessions" as a pill button.
-- **Unchanged on purpose.** The grey square mark of the core keeps its shape (whether it stays is open with Steven,
-  #942 thread); only its grey, under 4.5:1, becomes the muted text colour. The seal bar's and the
+- **Unchanged on purpose.** The grey square mark of the core was dropped later (#1420, Steven's ruling); at the
+  time of this design only its grey, under 4.5:1, became the muted text colour. The seal bar's and the
   witness line's layout (the core's frame); every word, element and order (checked, section 5).
 
 ## 3. Tokens

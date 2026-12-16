@@ -375,8 +375,8 @@ report, take one shared layout; the EU pages keep their content and counts
   section) and the module's, starts at the column's left edge and ends at its
   right one; a box, the core's, a chart's or a report card, pads its content
   by 18 px (`--aac-report-box`, which the report cards' `--inset` now reads),
-  so text inside every box starts at one edge too. The one exception is the
-  strip and banner, whose text starts after the core's square mark. The page
+  so text inside every box starts at one edge too, the strip and banner
+  included (the core's grey square mark was dropped, #1420). The page
   is white, as the target's. The direct-child order the frame guard checks
   is unchanged and no wrapper is added.
 - Tiles are as tall as their counts (`align-items:start`); the out-of-scope
@@ -403,8 +403,8 @@ report, take one shared layout; the EU pages keep their content and counts
   and the banner between the opening line and the tiles (presentation
   contract 9.1); the target's navy header band and numbered steps are the
   module's content, outside this change. The grey square, the core's mark
-  on the strip and banner, stays with its legend line pending Steven's
-  answer (Sherlock2, #942 thread).
+  on the strip and banner, was dropped with its legend line on Steven's
+  answer (#1420).
 
 As built (capsule-viewer#943), the EU AI Act page over a case set or a
 single Result (`groups` pages) draws six blocks, each from a sealed field and

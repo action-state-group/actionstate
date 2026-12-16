@@ -5,8 +5,8 @@ import type { Words } from "./contract-report-wording.js";
  * The two legends a report page draws at the head of L0 (the Terms Pack
  * frames "The toggle" and "The words"):
  *
- *   - the toggle legend: which glyph means open, closed, or "no toggle,
- *     the core draws it", and who opens what (levelCss colours the glyph);
+ *   - the toggle legend: which glyph means open or closed, and who opens
+ *     what (levelCss colours the glyph);
  *   - the source strip: the five places a word on the page comes from, each
  *     in the style the page gives it everywhere (`tagSource`).
  *
@@ -72,7 +72,6 @@ export function renderLegend(w: Words): HTMLElement {
   };
   item("▾", "view", w.t("legend.toggle.open"));
   item("▸", "reader", w.t("legend.toggle.closed"));
-  item("■", "core", w.t("legend.toggle.core"));
   legend.append(toggles, el("p", "cv-legend-note", w.t("legend.toggle.note")));
 
   const strip = el("p", "cv-legend-sources");
@@ -104,7 +103,6 @@ ${s} .cv-legend-item{display:inline-block;margin-right:18px}
 ${s} .cv-lg{display:inline-block;width:1em;margin-right:6px;font-size:12px}
 ${s} .cv-lg.view{color:var(--navy)}
 ${s} .cv-lg.reader{color:var(--aac-lit-amber-ink-9a5311,#9A5311)}
-${s} .cv-lg.core{color:var(--slate)}
 ${s} .cv-legend-note{text-align:right}
 ${s} .cv-legend-lead{font-weight:700;margin-right:12px;color:var(--ink)}
 ${s} .cv-src{display:inline-block;margin-right:6px;padding:0 7px;border-radius:5px;font-size:11px;font-weight:600;line-height:1.6}

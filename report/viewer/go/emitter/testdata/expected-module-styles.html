@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OrFPBglJHMf3+HTCWoszaU8noRQjBdFZlACsMHzi6gY=' 'sha256-OAnRkBfFl7fGZDKcu9BmtPtVX8hs7WL5jTAsba729Hg=' 'sha256-yDxt9SE+BEH6DylhSx83Q8yYo8Iiufu0hy3tkbcfik8=' 'sha256-LiGx6a8SSs9x7sQRVvf2MRQqUorNVAc9Ls3EEoXFKb0='; style-src 'sha256-zde2dENLGTvAxvscgD+3E/KSu8yLxMHhuJYbn/SeZVM=' 'sha256-LWazZoTJrOZQj6itTDXVg1jcZZSfuwveS3aCZK/EgGc=' 'sha256-v2v39aVxEdu6uuYDVOYx4jlCh1+NQixPYyQXbE5TlYI=' 'sha256-pb1B7wArFPnIKY0KtQDGgmj9CliBRX7z6vD4Vk3CLz0=' 'sha256-AZvXbrRr/NVAnHawN9eTlo7zhRhDzw74O+uHLnYFkc0=' 'sha256-gWGfYAEx3ii+OVHYiyDuK04E5fcPtid8ZGoBebBtxMM=' 'sha256-RuO4TmjSxyTX5mOP1pm1P82iXcTuhv9kumWRUpFDekY=' 'sha256-jFOlkWV6tf8RyevZlDTWwf3iEmqlmyRQ4ly/1NJ+AZA=' 'sha256-CLlPjv+p9UekocMf5aGLlr8j+5xlZi4sfDfrZ98zyVI=' 'sha256-jckkZuvTA0TSjnkGiXAXXrC8RYvjQVe6Jb7IIa7d+4U=' 'sha256-ezNsxVbkMEAAWU6TX71gRA0kXLj9YDmJPsVUF0J0guY=' 'sha256-Zd+nI7cLv3aY4mQDoQ5eO/9AH86DCYwRNyQKR84zKuU=' 'sha256-SMvZb52KgmINkOkbhCS898g0Q9Vqjv5LmNP8/c650ls=' 'sha256-kbcLsAcGArOHAHnUso0ohxd0mfkC1bJWqUzMSxjaLJw=' 'sha256-OBbLpT0c0tPY6/0DX4zudgeaeZCEtUubYo6OwMQDotc=' 'sha256-X25ZwBqBIao1806mstr2Agg/Lhd734LuRkcmEfRRRg8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OrFPBglJHMf3+HTCWoszaU8noRQjBdFZlACsMHzi6gY=' 'sha256-OAnRkBfFl7fGZDKcu9BmtPtVX8hs7WL5jTAsba729Hg=' 'sha256-yDxt9SE+BEH6DylhSx83Q8yYo8Iiufu0hy3tkbcfik8=' 'sha256-LiGx6a8SSs9x7sQRVvf2MRQqUorNVAc9Ls3EEoXFKb0='; style-src 'sha256-B1axxhobM/2NSV6qtiDtp2rMOG38nG8RzvI9zE1T4j0=' 'sha256-LWazZoTJrOZQj6itTDXVg1jcZZSfuwveS3aCZK/EgGc=' 'sha256-DTolMelXw6ivv7/Gj1stsdR3zvk/g3qUHzneSPTudp8=' 'sha256-rWB6LC3qPBNWfBW/QG0+See+m4uDdfFg55jIw9fPUsA=' 'sha256-AZvXbrRr/NVAnHawN9eTlo7zhRhDzw74O+uHLnYFkc0=' 'sha256-gWGfYAEx3ii+OVHYiyDuK04E5fcPtid8ZGoBebBtxMM=' 'sha256-RuO4TmjSxyTX5mOP1pm1P82iXcTuhv9kumWRUpFDekY=' 'sha256-UWhL4aEEafX9Akrt228qJgSu58m6HNMNW26pqf6gn+A=' 'sha256-CLlPjv+p9UekocMf5aGLlr8j+5xlZi4sfDfrZ98zyVI=' 'sha256-xfdv5zJd/YRDtMGpnI5VoxJRGALTaamaqY3dr6DdKyQ=' 'sha256-ezNsxVbkMEAAWU6TX71gRA0kXLj9YDmJPsVUF0J0guY=' 'sha256-Zd+nI7cLv3aY4mQDoQ5eO/9AH86DCYwRNyQKR84zKuU=' 'sha256-SMvZb52KgmINkOkbhCS898g0Q9Vqjv5LmNP8/c650ls=' 'sha256-kbcLsAcGArOHAHnUso0ohxd0mfkC1bJWqUzMSxjaLJw=' 'sha256-OBbLpT0c0tPY6/0DX4zudgeaeZCEtUubYo6OwMQDotc=' 'sha256-X25ZwBqBIao1806mstr2Agg/Lhd734LuRkcmEfRRRg8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Module styles</title>
     <style>
@@ -323,22 +323,6 @@
       #app.cv-shell-chrome :where(.cv-shell-bar.cv-failed) {
         border-color: var(--aac-bad);
         background: var(--aac-bad-bg);
-      }
-      /* The banner and its notices have no toggle: the core draws them, and
-         the square at their left edge says so (Terms Pack, the toggle). */
-      #app.cv-shell-chrome :where(.cv-shell-bar)::before,
-      #app.cv-shell-chrome :where(.cv-banner-detail)::before {
-        content: "\25A0";
-        content: "\25A0" / "";
-        flex: none;
-        width: 1em;
-        margin-right: 0.25rem;
-        font-size: 0.75rem;
-        line-height: 1;
-        color: #8a93a0;
-      }
-      #app.cv-shell-chrome :where(.cv-banner-detail)::before {
-        display: inline-block;
       }
       #app.cv-shell-chrome :where(.cv-banner-detail) {
         box-sizing: border-box;
