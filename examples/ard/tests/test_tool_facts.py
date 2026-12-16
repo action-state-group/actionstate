@@ -134,7 +134,7 @@ def test_a_reopened_seller_window_shows_every_line_it_showed_before(tmp_path, mo
     show the same lines, each once, with one mark of where this window's own start."""
     first = _window(tmp_path, monkeypatch)
     assert first.log == []  # a first window: no mark
-    lines = ["deal agreed: 1,000 msat for 200 conference badges, signed by both (deal fedcba98)",
+    lines = ["deal agreed: 1,000 msat for 200 conference badges, now signed by both: the buyer's agreement has arrived (deal fedcba98)",
              "the buyer's statement on deal fedcba98 kept",
              "the adjudicator's ruling on deal fedcba98 entered in your records",
              "your book, with the ruling entered, sent to the adjudicator"]
