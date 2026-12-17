@@ -60,8 +60,7 @@ func TestReportBuildDiagnosticRefusals(t *testing.T) {
 	assert.NoFileExists(t, out)
 }
 
-// A page that is written reports counts with denominators, and a refused one
-// reports them too.
+// A page that is written reports counts with denominators.
 func TestReportBuildStatusLineHasDenominators(t *testing.T) {
 	disclosed, _ := bookFormBundle(t)
 	result, out, err := runReportBuild(t, disclosed, "--card", "obligation")
@@ -72,8 +71,9 @@ func TestReportBuildStatusLineHasDenominators(t *testing.T) {
 	assert.Equal(t, result.Records, result.RecordsVerified)
 	assert.False(t, result.Diagnostic)
 
-	refused, _, err := runReportBuild(t, sealedResultFixture, "--card", "outcome")
-	require.ErrorIs(t, err, cli.ErrPartial)
-	assert.Equal(t, "not written", refused.Page)
-	assert.Regexp(t, `of \d+ records? verified`, refused.StatusLine)
+	// An unsigned-checkpoint bundle is refused before any count is made
+	// (agent-action-capsule go/v0.29.0 withholds its interval coverage).
+	_, refusedOut, err := runReportBuild(t, sealedResultFixture, "--card", "outcome")
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.NoFileExists(t, refusedOut)
 }
