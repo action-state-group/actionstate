@@ -3,10 +3,12 @@
 package xdealv1
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -102,4 +104,70 @@ func TestVerifyReportRulingChallengeBy(t *testing.T) {
 		assert.Error(t, verify(func(m map[string]any) { m["challenge_by"] = bad }), "%v", bad)
 		assert.Error(t, verify(func(m map[string]any) { m["against"] = nil; m["challenge_by"] = bad }), "against null, %v", bad)
 	}
+}
+
+// SealedRulingBody finds the ruling the case book holds with a body's content
+// whatever its deadline, so a retry resends what was first sealed: a deadline
+// first sealed is kept, a ruling sealed without one keeps stating none, and a
+// ruling of other content is not found (evidencebook#2006).
+func TestSealedRulingBodyKeepsTheFirstDeadline(t *testing.T) {
+	ctx := context.Background()
+	_, adjudicator, dispute, buyerCopy := caseFixture(t)
+	c, err := CheckCase(dispute, []CaseCopy{buyerCopy}, adjudicator.key())
+	require.NoError(t, err)
+	at := time.Date(2026, 11, 3, 10, 0, 0, 0, time.UTC)
+	body := c.RulingOf(ValueNotMet, Some(RoleSeller), nil, false, "")
+
+	_, found, err := SealedRulingBody(ctx, adjudicator.shelf, c, body)
+	require.NoError(t, err)
+	assert.False(t, found, "an empty case book holds none")
+
+	first := body
+	first.ChallengeBy = at.Add(7 * 24 * time.Hour).Format(time.RFC3339)
+	sealed, err := SealRuling(ctx, adjudicator.shelf, c, first, at)
+	require.NoError(t, err)
+	assert.Equal(t, "2026-11-10T10:00:00Z", first.ChallengeBy)
+
+	// A retry an hour later would compute another deadline; the first one is
+	// the ruling's, and sealing it again returns the same ruling.
+	held, found, err := SealedRulingBody(ctx, adjudicator.shelf, c, body)
+	require.NoError(t, err)
+	require.True(t, found)
+	assert.Equal(t, first.ChallengeBy, held.ChallengeBy)
+	again, err := SealRuling(ctx, adjudicator.shelf, c, held, at.Add(time.Hour))
+	require.NoError(t, err)
+	assert.True(t, again.Existing)
+	assert.Equal(t, sealed.Digest, again.Digest)
+
+	recomputed := body
+	recomputed.ChallengeBy = at.Add(time.Hour + 7*24*time.Hour).Format(time.RFC3339)
+	_, err = SealRuling(ctx, adjudicator.shelf, c, recomputed, at.Add(time.Hour))
+	assert.NoError(t, err, "a non-final ruling of another body is another ruling")
+	_, found, err = SealedRulingBody(ctx, adjudicator.shelf, c, c.RulingOf(ValueMet, NullOf[string](), nil, false, ""))
+	require.NoError(t, err)
+	assert.False(t, found, "other content is no retry")
+}
+
+// A ruling sealed before the member existed keeps stating no deadline on a
+// retry: the held body has none, and it is the body sent again.
+func TestSealedRulingBodyOfALegacyRuling(t *testing.T) {
+	ctx := context.Background()
+	_, adjudicator, dispute, buyerCopy := caseFixture(t)
+	c, err := CheckCase(dispute, []CaseCopy{buyerCopy}, adjudicator.key())
+	require.NoError(t, err)
+	at := time.Date(2026, 11, 3, 10, 0, 0, 0, time.UTC)
+	body := c.RulingOf(ValueNotMet, Some(RoleSeller), nil, true, "")
+	sealed, err := SealRuling(ctx, adjudicator.shelf, c, body, at)
+	require.NoError(t, err)
+
+	retry := body
+	retry.ChallengeBy = "2026-11-10T11:00:00Z" // what a retry would compute
+	held, found, err := SealedRulingBody(ctx, adjudicator.shelf, c, retry)
+	require.NoError(t, err)
+	require.True(t, found)
+	assert.Empty(t, held.ChallengeBy)
+	again, err := SealRuling(ctx, adjudicator.shelf, c, held, at.Add(time.Hour))
+	require.NoError(t, err)
+	assert.True(t, again.Existing)
+	assert.Equal(t, sealed.Digest, again.Digest)
 }
