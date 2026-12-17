@@ -246,8 +246,8 @@ func bestStampProof(ctx context.Context, cad *evidencebook.Cadence, agreementID 
 		return nil, err
 	}
 	// Every finished stamp after the copy's checkpoint covers it while the
-	// book is unchanged; the proof is the newest of them that a named witness
-	// registered, else the newest one with any receipt, else the newest.
+	// book is unchanged; the proof is the newest of them that count ranks (a
+	// named witness's receipt, or a timed one on the page), else the newest one with any receipt, else the newest.
 	var best *stampCandidate
 	for n := last.N; ok && n >= 1; n-- {
 		tick, err := cad.Get(ctx, n)

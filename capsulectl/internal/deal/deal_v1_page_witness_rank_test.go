@@ -91,3 +91,31 @@ func TestV1ReportPageRanksStampsByAWitnessTimeNotByTheNewestReceipt(t *testing.T
 	require.NoError(t, json.Unmarshal(written.StampProof.ShelfCheckpoint, &wrote))
 	assert.True(t, bytes.Equal(newer, wrote), "checkpoint proof keeps the newest stamp with a receipt")
 }
+
+// With no receipt that supplies a time under the directory, the page keeps the
+// newest stamp holding any receipt: the answer is the same `withheld` as
+// before, not a failure (evidencebook#1680).
+func TestV1ReportPageWithNoTimedReceiptStaysWithheld(t *testing.T) {
+	usePluginVerify(t)
+	public, key, err := ed25519.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+	endpoint, _ := countingWitness(t)
+	dealFixture(t)
+	h := agreedBoth(t, offerTo)
+	h.buyer.act(t)
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	p.Checkpoint.Endpoint, p.Checkpoint.PublicKey = endpoint, hex.EncodeToString(public)
+	require.NoError(t, cli.SaveProfile(p, true))
+	clockAt(t, cli.Clock().Add(time.Hour))
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	witnessLastStamp(t, endpoint, key, time.Time{})
+
+	html := filepath.Join(t.TempDir(), "page.html")
+	dealRun(t, "report", "--deal", h.dealID, "--html", html)
+	page, err := os.ReadFile(html)
+	require.NoError(t, err)
+	got := witnessedStatusOf(t, page)
+	require.NotNil(t, got)
+	assert.Equal(t, "withheld", got["status"], "%v", got)
+}

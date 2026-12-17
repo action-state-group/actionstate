@@ -127,8 +127,9 @@ func v1Witnessed(value map[string]interface{}, proof *entryProof, dir *witness.D
 }
 
 // v1PageWitness is what `deal report --html` gives the page's verify run: the
-// stamp proof `checkpoint proof` would write for this copy and the witness
-// directory's path. The directory is --witness-directory W when given, else the
+// newest stamp proof of this copy holding a receipt that verifies under the
+// directory and supplies a time (`checkpoint proof` ranks by the agreement's
+// named witnesses instead, #1680) and the witness directory's path. The directory is --witness-directory W when given, else the
 // profile's own pinned witness (pinnedWitnessDirectory), so a book the pinned
 // witness stamped reads as witnessed without a flag (evidencebook#1622,
 // Sherlock2). A profile with no pin has no directory, and with no stamp
