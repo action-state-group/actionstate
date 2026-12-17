@@ -24,8 +24,8 @@ TAKEN = {"cadence_log": "deal-cadence/bacb0c7fa7cfa304", "checkpoint": 4, "deliv
     {"checkpoint": 4, "not_tried_this_run": True, "reason": "not_attempted",
      "text": "pending: not sent yet; it goes at the next tick."}], "published_this_run": 1, "state": "ticked"}
 
-needs_ctl = pytest.mark.skipif(not os.environ.get("CAPSULECTL_DEAL") or not shutil.which("openssl"),
-                               reason="CAPSULECTL_DEAL names capsulectl-deal, and openssl makes the local witness's cert")
+needs_ctl = pytest.mark.skipif(not os.environ.get("CAPSULECTL_DEAL"),
+                               reason="CAPSULECTL_DEAL names capsulectl-deal, which talks to the local witness")
 
 
 @pytest.fixture
@@ -87,9 +87,27 @@ def test_classify():
 @pytest.fixture(scope="module")
 def cert(tmp_path_factory):
     d = tmp_path_factory.mktemp("cert")
-    subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes",
-                    "-keyout", str(d / "k.pem"), "-out", str(d / "c.pem"), "-days", "2", "-subj", "/CN=127.0.0.1",
-                    "-addext", "subjectAltName=IP:127.0.0.1"], check=True, capture_output=True)
+    # made with `cryptography`, P-256 on the named curve: macOS's own openssl (LibreSSL) writes explicit curve
+    # parameters, which Go refuses (evidencebook#1759)
+    import datetime
+    import ipaddress
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "127.0.0.1")])
+    now = datetime.datetime.now(datetime.timezone.utc)
+    crt = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+           .serial_number(x509.random_serial_number()).not_valid_before(now - datetime.timedelta(minutes=5))
+           .not_valid_after(now + datetime.timedelta(days=2))
+           .add_extension(x509.SubjectAlternativeName([x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]), critical=False)
+           .sign(key, hashes.SHA256()))
+    (d / "c.pem").write_bytes(crt.public_bytes(serialization.Encoding.PEM))
+    (d / "k.pem").write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.TraditionalOpenSSL,
+                                                serialization.NoEncryption()))
     return d
 
 

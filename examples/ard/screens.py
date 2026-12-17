@@ -257,7 +257,8 @@ def ruled_for_seller(report: dict, stamped_at: str, record=None) -> list[str]:
         found = "not met" if r.get("value") == "not_met" else "met"
         # the witness's name goes mid-sentence: the local one is "the local test witness", lower case (#686)
         when = (f"It was time-stamped by {pt.WITNESS_NAME} at {local_time(stamped_at, date=True)}." if stamped_at
-                else f"It is not time-stamped yet by {pt.WITNESS_NAME}.")
+                else f"It is not time-stamped yet by {pt.WITNESS_NAME}." if pt.witnessed()
+                else "It is not time-stamped: this run names no witness (ARD_WITNESS=off).")  # none is coming (#1756)
         against_it = r.get("against") == "seller" and r.get("value") == "not_met"
         ground = _ground(row, record, "your") if against_it else ""
         if ground:

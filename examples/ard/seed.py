@@ -31,7 +31,7 @@ from cast import (BACKFILL, BACKFILL_ITEM, BACKFILL_LABEL, BACKFILL_PRICE_MSAT, 
 #: Every sample deal is due, and its contest window ends, this many seconds after the seed starts: room to make all of
 #: them and have the witness take their stamp, on a slow witness too. The seed itself ends as soon as the stamps are
 #: taken; the cards count the deals held from the first minute after this.
-MAKE_S = 90
+MAKE_S = 120
 #: How many of a seller's sample deals are made side by side.
 STREAMS = 2
 #: A sample deal is made only with at least this long left in its window, for the stamp that times it.

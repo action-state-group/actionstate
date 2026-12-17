@@ -798,7 +798,8 @@ def cli_commands(rail: str, environ: dict[str, str], folder: Path, refresh: bool
     for role in roles(environ):
         f = folder / f"recipe-{role}.yaml"  # JSON, which is YAML
         f.write_text(json.dumps(recipe(role, rail, environ=environ, root=root, open_pages=False)))
-        out[role] = (f"exec env -u GOOSE_ADDITIONAL_CONFIG_FILES {exports} {shlex.quote(binary)} run "
+        # from the testbed's own folder, never the caller's: a checkout's git state is no part of the deal (#1757)
+        out[role] = (f"cd {shlex.quote(str(folder))} && exec env -u GOOSE_ADDITIONAL_CONFIG_FILES {exports} {shlex.quote(binary)} run "
                      f"--recipe {shlex.quote(str(f))} --interactive")
     return out
 

@@ -1041,7 +1041,8 @@ def entry_lines(deal_id: str, rows: list[dict], names: dict[str, str]) -> list[s
                 "known yet"]
     at = next((r["ruling_witnessed_at"] for r in rows if r.get("ruling_witnessed_at")), "")
     out = [f"deal {short}: the ruling was time-stamped by {pt.WITNESS_NAME} at {screens.local_time(at, date=True)}"
-           if at else f"deal {short}: the ruling is not time-stamped yet ({pt.WITNESS_NAME} has not taken its stamp)"]
+           if at else f"deal {short}: the ruling is not time-stamped yet ({pt.WITNESS_NAME} has not taken its stamp)"
+           if pt.witnessed() else f"deal {short}: the ruling is not time-stamped: this run names no witness (ARD_WITNESS=off)"]
     seen = set()
     for r in rows:
         who = names.get(r.get("party", ""), r.get("party", "a party"))

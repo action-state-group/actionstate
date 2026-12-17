@@ -48,7 +48,12 @@ def _handler(get: Callable[[str], bytes | None], post: Callable[[str, bytes], by
 
 
 def _serve(port: int, handler) -> ThreadingHTTPServer:
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), handler)
+    try:
+        httpd = ThreadingHTTPServer(("127.0.0.1", port), handler)
+    except OSError as exc:  # a plain refusal, not a traceback (evidencebook#1746)
+        raise RuntimeError(f"the demo's local port {port} is in use ({exc.strerror or exc}): another demo run or test "
+                           f"holds it. Find it with `lsof -nP -iTCP:{port} -sTCP:LISTEN`, stop it, and run again. "
+                           "Nothing was changed.") from None
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
 

@@ -897,7 +897,7 @@ def test_cli_commands_run_each_agent_on_the_testbeds_own_root_with_the_keychain_
     assert list(cmds) == ["alder", "kestrel", "adjudicator", "maya"]  # Maya last
     root = folder / "goose-root"
     for role, cmd in cmds.items():
-        assert cmd.startswith("exec env -u GOOSE_ADDITIONAL_CONFIG_FILES ")
+        assert cmd.startswith(f"cd {folder} && exec env -u GOOSE_ADDITIONAL_CONFIG_FILES ")  # not the checkout (#1757)
         for want in ("GOOSE_DISABLE_KEYRING=true", f"GOOSE_PATH_ROOT={root}", "GOOSE_PROVIDER=claude-acp", "ARD_ACP_PREFIX=",
                      "ARD_PYTHON=", "GOOSE_SEARCH_PATHS="):
             assert want in cmd
