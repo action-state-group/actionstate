@@ -23,6 +23,12 @@ SETTLED = [{"party": "buyer", "state": "entered", "ruling_witnessed_at": AT},
            {"party": "seller", "state": "entered", "ruling_witnessed_at": AT}]
 
 
+@pytest.fixture(autouse=True)
+def witness_named(monkeypatch):
+    # the suite runs with ARD_WITNESS=off (conftest); these tests are about a run whose witness is named (evidencebook#1756)
+    monkeypatch.setenv("ARD_WITNESS", "public")
+
+
 def case(ruled: bool, deal="deal-0123456789abcdef"):
     return {"deal_id": deal, "asked_at": AT, "ruling": {"ruling": "r" * 64, "against": "seller", "value": "not_met"}
             if ruled else None, "decision": None, "answers": ["buyer", "seller"], "parties": NAMES}
