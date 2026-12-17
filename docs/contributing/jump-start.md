@@ -29,7 +29,7 @@ When you are done, run ["Shut down and reset"](../../examples/ard/RUNBOOK.md#shu
 
 ## 3. What you can work on
 
-Work comes from open issues in this repository's [issue list](https://github.com/action-state-group/evidencebook/issues). Issues labelled `help wanted` are chosen to be small, independent of our larger efforts, and doable with only the public repositories. Each carries a "how to start" comment: the files, a command that shows the problem, and the test to add.
+Work comes from open issues in this repository's [issue list](https://github.com/action-state-group/evidencebook/issues). Issues labelled `help wanted` are chosen to be small, independent of our larger efforts, and doable with only the public repositories. Each carries a "how to start" comment: the files to change, how to see the problem, and the test or check to run.
 
 The flow:
 
