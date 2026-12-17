@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -404,6 +405,22 @@ func (s *dealSession) rule(ctx context.Context, c *cobra.Command, f rulingFlags)
 		}
 	}
 	body := cs.RulingOf(f.value, f.against, f.remedy, f.final, f.forum)
+	// The ruling states when it may be challenged: its time plus 7 days by
+	// default (Steven's ruling of 2026-11-24, docs/design/861-four-books.md
+	// §6 item 2). The deadline is set once, when the ruling is first decided:
+	// a retry sends the ruling the case book already holds (whatever its
+	// deadline, a legacy ruling's none included), since a recomputed time
+	// would be another ruling to SealRuling (evidencebook#2006).
+	now := cli.Clock()
+	held, found, err := xdealv1.SealedRulingBody(ctx, s.shelf, cs, body)
+	if err != nil {
+		return err
+	}
+	if found {
+		body = held
+	} else {
+		body.ChallengeBy = now.UTC().Add(ChallengeWindow).Format(time.RFC3339)
+	}
 	// A file already at --out is an earlier run's only if it holds this same
 	// ruling of this case book: an old command run again must not seal a
 	// ruling only to fail on its file.
@@ -412,7 +429,7 @@ func (s *dealSession) rule(ctx context.Context, c *cobra.Command, f rulingFlags)
 			return err
 		}
 	}
-	sealed, err := xdealv1.SealRuling(ctx, s.shelf, cs, body, cli.Clock())
+	sealed, err := xdealv1.SealRuling(ctx, s.shelf, cs, body, now)
 	switch {
 	case errors.Is(err, xdealv1.ErrRulingConflict):
 		return cli.InputError("row " + f.row + " of deal " + f.dealID + " already has your final ruling, which differs from this one: the first final ruling is the one that applies")
@@ -503,6 +520,10 @@ func (s *dealSession) caseProof(ctx context.Context, cad *evidencebook.Cadence, 
 // sameRulingFile refuses an existing file at out unless it is a push of a
 // ruling in the case book logID with body: the earlier run of the same
 // command. A missing file is fine.
+// ChallengeWindow is how long after a ruling's time the capsulectl
+// adjudicator lets it be challenged: 7 days.
+const ChallengeWindow = 7 * 24 * time.Hour
+
 func sameRulingFile(out, logID string, body xdealv1.RulingBody) error {
 	prev, err := os.ReadFile(out)
 	if errors.Is(err, os.ErrNotExist) {
