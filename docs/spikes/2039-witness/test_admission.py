@@ -1,0 +1,43 @@
+"""The test statement against the service's own registration policy (policy.py and cose.py of
+Laurent-Lemonnier/dps-scitt-decision-layer, interop/registration-vectors/service, commit c2323c0), called as
+a function with our test issuer as the only trust anchor: no HTTP request, no log. Set DPS_SERVICE_DIR to
+that checkout's interop/registration-vectors/service; without it these tests skip."""
+import hashlib
+import json
+import os
+import sys
+
+import pytest
+
+import statement
+
+SERVICE = os.environ.get("DPS_SERVICE_DIR")
+pytestmark = pytest.mark.skipif(not SERVICE, reason="DPS_SERVICE_DIR not set")
+
+
+@pytest.fixture
+def policy(tmp_path):
+    sys.path.insert(0, SERVICE)
+    from scitt import policy as p
+    f = tmp_path / "anchors.json"
+    f.write_text(json.dumps([{"kid": statement.KID.decode(), "holder": "eb-2039 test issuer",
+                              "public_key_pem": statement.public_pem().decode()}]))
+    yield p, p.TrustAnchors(str(f))
+    sys.path.remove(SERVICE)
+
+
+DIGEST = hashlib.sha256(b"a test log's checkpoint").digest()
+
+
+def test_statement_is_admitted_and_registered_unchanged(policy):
+    p, anchors = policy
+    raw = statement.signed_statement(DIGEST)
+    registered, meta = p.evaluate(raw, anchors, "reject")
+    assert registered == raw and meta["issuer_verified"] and meta["iss"] == statement.ISSUER
+
+
+def test_unenrolled_issuer_is_refused(policy):
+    p, _ = policy
+    raw = statement.signed_statement(DIGEST)
+    with pytest.raises(p.Rejected, match="no configured trust anchor"):
+        p.evaluate(raw, p.TrustAnchors(None), "reject")
