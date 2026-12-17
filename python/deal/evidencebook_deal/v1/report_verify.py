@@ -118,7 +118,7 @@ def _check_rulings(doc: dict) -> None:
             raise _err(STAGE_REPORT, f"row {row['id']!r}: ruling.independence is {independence!r}, not 'shared_operator' or absent")
         challenge_by = ruling.get("challenge_by")
         if challenge_by is not None and not (isinstance(challenge_by, str) and utc_second(challenge_by)):
-            raise _err(STAGE_REPORT, f"row {row['id']!r}: ruling.challenge_by {challenge_by!r} is not RFC 3339 UTC to the second with Z")
+            raise _err(STAGE_REPORT, f"row {row['id']!r}: ruling.challenge_by {challenge_by!r} must be a UTC time to the second ending in Z, like 2026-12-17T09:38:10Z")
 
 
 class _NotAReport(ValueError):

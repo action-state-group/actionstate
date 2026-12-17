@@ -109,7 +109,7 @@ func VerifyReport(report, first []byte) (ReportRead, error) {
 		}
 		if row.Ruling != nil && row.Ruling.ChallengeBy != "" {
 			if t, err := time.Parse(time.RFC3339, row.Ruling.ChallengeBy); err != nil || t.UTC().Format(time.RFC3339) != row.Ruling.ChallengeBy {
-				return bad("row %q: ruling.challenge_by %q is not RFC 3339 UTC to the second with Z", row.ID, row.Ruling.ChallengeBy)
+				return bad("row %q: ruling.challenge_by %q must be a UTC time to the second ending in Z, like 2026-12-17T09:38:10Z", row.ID, row.Ruling.ChallengeBy)
 			}
 		}
 		if row.Ruling == nil || row.Ruling.Against == nil {

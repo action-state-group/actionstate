@@ -135,7 +135,7 @@ func foreignRecord(pair []byte, read BookRead) (evidencebook.ForeignRecord, erro
 		return evidencebook.ForeignRecord{}, err
 	}
 	if sum := sha256.Sum256(payload); hex.EncodeToString(sum[:]) != read.Digest {
-		return evidencebook.ForeignRecord{}, stageErr(StageCounterpartyHalf, "the payload's bytes do not hash to the header's commitment %s", read.Digest)
+		return evidencebook.ForeignRecord{}, stageErr(StageCounterpartyHalf, "the counterparty's record bytes in the bundle do not match the digest its header commits to (%s); the bundle was changed or damaged", read.Digest)
 	}
 	return evidencebook.ForeignRecord{Capsule: capsule, Envelope: envelope, Header: header,
 		Payloads: map[string][]byte{read.Digest: payload}}, nil

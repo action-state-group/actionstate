@@ -522,7 +522,7 @@ func checkDates(r Record) error {
 	}
 	// A challenge deadline that is not after the ruling states no window.
 	if body, ok := r.Body.(*RulingBody); ok && body.ChallengeBy != "" && body.ChallengeBy <= r.Block.At {
-		return stageErr(StageRecord, "challenge_by %q is not later than the ruling's at %q", body.ChallengeBy, r.Block.At)
+		return stageErr(StageRecord, "challenge_by %q must be later than the ruling's `at` %q (the time the ruling was made)", body.ChallengeBy, r.Block.At)
 	}
 	return nil
 }

@@ -124,7 +124,7 @@
    "go": {
     "valid": false,
     "stage": "record",
-    "contains": "not later than"
+    "contains": "must be later than"
    }
   },
   {
@@ -166,7 +166,7 @@
    "go": {
     "valid": false,
     "stage": "record",
-    "contains": "not later than"
+    "contains": "must be later than"
    }
   },
   {
