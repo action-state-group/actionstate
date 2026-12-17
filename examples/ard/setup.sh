@@ -36,6 +36,7 @@ RELEASE_SET=""
 ENGINE_DIGEST=""
 LAUNCHER_ASSET=""  # release mode: the capsulectl-actionstate asset (the public rules-check launcher) and its SHA-256 in the release set
 LAUNCHER_DIGEST=""
+CORE_DIGEST=""  # release mode: the sha256 the set lists for the capsulectl core
 ENGINE_FRESH=0  # 1: this run's capsulectl update also installed the engine, so the engine step says installed, not already installed
 EVIDENCEBOOK_COMMIT=""
 CAPSULE_CLI_COMMIT=""
@@ -196,6 +197,7 @@ resolve_release_set() {
   RELEASE_SET=$(rs_get "$SET_FILE" release_set) || stop "$SET_FILE names no release set number."
   ENGINE_ASSET="capsule-engine-$PLUGIN_V-$PLATFORM"
   ENGINE_DIGEST=$(set_digest capsulectl "$ENGINE_ASSET") || stop "release set $RELEASE_SET lists no $ENGINE_ASSET."
+  CORE_DIGEST=$(set_digest "$CORE_COMPONENT" "capsulectl-$CORE_V-$PLATFORM") || stop "release set $RELEASE_SET lists no capsulectl-$CORE_V-$PLATFORM for $CORE_COMPONENT."
   LAUNCHER_ASSET="capsulectl-actionstate-$PLUGIN_V-$PLATFORM"
   LAUNCHER_DIGEST=$(set_digest capsulectl "$LAUNCHER_ASSET") || stop "release set $RELEASE_SET lists no $LAUNCHER_ASSET."
   say "  Release set $RELEASE_SET: capsulectl $PLUGIN_V, core $CORE_V ($CORE_REPO ${CAPSULE_CLI_COMMIT:0:7}), evidencebook ${EVIDENCEBOOK_COMMIT:0:7}, $(engine_label)."
@@ -298,6 +300,8 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
 # ---- Step 3: capsulectl with the book and deal plugins -------------------------------------------------------------
 capsulectl_at_pin() {
   local l
+  # a release's core is the file the set names, not only one that says its version and commit (checked when it is downloaded, too)
+  [ "$MAIN_MODE" = 1 ] || [ "$(shasum -a 256 "$LOCAL_BIN/capsulectl" 2>/dev/null | awk '{print $1}')" = "$CORE_DIGEST" ] || return 1
   "$LOCAL_BIN/capsulectl" --version 2>/dev/null | grep -F "capsulectl $CORE_V (commit $CAPSULE_CLI_COMMIT" >/dev/null || return 1
   for l in book deal; do  # each plugin names the evidencebook commit it was built from
     "$PLUGINS/capsulectl-$l" --version 2>/dev/null | grep -F "capsulectl-$l $PLUGIN_V (commit $EVIDENCEBOOK_COMMIT" >/dev/null || return 1

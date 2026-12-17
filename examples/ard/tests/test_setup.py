@@ -575,6 +575,17 @@ def test_a_split_set_takes_the_core_from_capsule_evidence_and_checks_its_digest(
     assert run.returncode == 0 and _downloads(mac) == [] and f"already installed ({CORE_V}, core {SPLIT_CORE_V})" in run.stdout
 
 
+def test_an_installed_core_that_is_not_the_file_the_set_names_is_replaced(mac):
+    """Same version and commit are not enough: the installed core is the set's file by digest, or it is downloaded again."""
+    shutil.rmtree(mac.home / ".local")
+    core = _split_set(mac)
+    assert mac.run().returncode == 0
+    (mac.local_bin / "capsulectl").write_text(core.read_text() + "# same version and commit, other bytes\n")
+    run = mac.run()
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert core.name in " ".join(_downloads(mac)) and (mac.local_bin / "capsulectl").read_bytes() == core.read_bytes()
+
+
 def test_a_split_sets_core_that_does_not_match_its_digest_installs_nothing(mac):
     shutil.rmtree(mac.home / ".local")
     core = _split_set(mac)

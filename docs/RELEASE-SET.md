@@ -17,7 +17,7 @@ A set has an integer version `release_set`, its `components`, and `packs`.
 
 | Component | What it is |
 |---|---|
-| `capsule-cli` | the neutral core's release (`vX.Y.Z`), owned by capsule-cli |
+| `capsule-cli` | capsule-cli's release (`vX.Y.Z`): in sets 1 to 5 the neutral core, from set 6 the presentation and result plugins (the core is the `capsule-evidence-capsulectl` entry, see below) |
 | `capsulectl` | the release this repository builds (`capsulectl/vX.Y.Z`) with the plugins, and the assets it ships (capsulectl, the book and deal plugins, from v0.1.15 the `capsulectl-actionstate` rules-check launcher, the engine, the skill and module archives), each with its sha256: the one release a product installs. The presentation plugin (`capsulectl presentation`) is not in it: a product that builds pages takes it from the set's `capsule-cli` release, by that entry's digest |
 | `capsule-engine` | the capsule-engine Go module the release's engine binaries are built from |
 | `capsule-viewer-go`, `capsule-viewer-ts` | the capsule-viewer Go module and the TypeScript page runtime |
@@ -129,7 +129,7 @@ checkpointed-local-log and gate modules at their versions (the Collector's modul
 [`release-set.pin`](../release-set.pin) and [`release-set-pins.json`](../release-set-pins.json) hold `capsulectl/go.mod` and
 `report/go.mod` against the set. [`scripts/check-release-set.sh`](../scripts/check-release-set.sh) reads the manifest from the
 pinned set's release and runs `pins`, or with `--artifacts FILE...` runs `artifacts`: the Release set workflow runs the pins on every pull request,
-and the capsulectl release dry run and the release run both, over the built binaries and the core copied from capsule-cli.
+and the capsulectl release dry run and the release run both, over the built binaries and the core copied from the set's core release (capsule-cli's in sets 1 to 5, capsule-evidence's from set 6).
 
 ## Set 6
 
