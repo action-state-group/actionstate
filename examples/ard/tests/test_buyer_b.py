@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+from pathlib import Path
 
 import pytest
 
@@ -317,6 +318,7 @@ def test_a_return_is_an_event_on_the_deal_that_the_shop_answers_with_its_own_pai
     becket.stamp()  # a card rests on a checkpoint (no witness here)
     card, _, _ = flow.read_card(becket.card_bundle(shared=True))
     assert card["derivation"] == "standard_history/6"
+    assert sb.window_months(card) == 3, card.get("window")  # the rule reads "in the last 3 months"
     assert card["returns"]["used_both"] == 1 and card["returns"]["both"] == 1, card["returns"]
     assert card["returns"]["buyer_only"] == 0 and card["returns"]["seller_only"] == 0
 
@@ -349,3 +351,34 @@ def test_the_opening_offer_states_the_used_returns_rule_only_when_the_card_meets
         "item, not at drop-off. Your History card shows 2, both recorded by you and the seller. One of the 2 returns is "
         f"sample history, backfilled by the demo operator. Terms file: {digest}.")
     assert not any(w in opening.why["rule"].lower() for w in ("score", "rating", "trusted"))
+
+
+def test_a_return_travels_over_the_default_mcp_transport_lists():
+    assert "return" in wire.TO_SELLER and "return-received" in wire.TO_BUYER
+
+
+def test_the_shop_answers_the_signed_record_not_the_wrapper_around_it(world):
+    # Codex on PR 1: a wrapper whose fields disagree with the signed record is refused, nothing is signed
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    deal, _ = _paid_laptop(home, becket, sellers)
+    f, record_id = becket.perform_return(deal.deal_id, "return_used", "Used business laptop", deal.seller, "I return it.")
+    doc = json.loads(Path(f).read_text())
+    sparrow = sellers["sparrow"]
+    sparrow.step()
+    lying = {"file": doc, "record_id": "0" * 64, "condition": "unused"}  # the wrapper says unused; the record says used
+    sparrow._return(deal.deal_id, lying)  # the signed act is what counts: it answers THIS record, as used
+    got = pt.return_record(json.loads(wire.path(home, "becket", deal.deal_id, "return-received").read_text()))
+    assert got["act"] == "return_received_used" and got["answers"] == record_id
+
+
+def test_a_second_return_is_not_taken_for_the_first_ones_receipt(world):
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    deal, _ = _paid_laptop(home, becket, sellers)
+    first = bb.return_item(home, becket, deal, "Used business laptop", "used", lambda line: None, seconds=30)
+    said = []
+    second = bb.return_item(home, becket, deal, "Used business laptop", "used", said.append, seconds=30)
+    assert first != second and said[-1] == "the seller recorded it received"
+    got = pt.return_record(json.loads(wire.path(home, "becket", deal.deal_id, "return-received").read_text()))
+    assert got["answers"] == second

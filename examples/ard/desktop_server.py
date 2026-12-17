@@ -2038,6 +2038,10 @@ def _approval_dialog(t) -> tuple[str, str]:
                   for k, v in b.limits.items()]
         agrees.append(f"a counter on the {items[product]['title']} if {', '.join(bounds)}")
     a = t.auto_agree
+    u = t.used_returns_rule
+    if u:  # the rule is a term the owner approves with the file (design note §3.3 step 3a, Returns)
+        offers.append(f"{u['return_days']}-day returns, refunded after inspecting the item, to a buyer whose card shows "
+                      f"{u['min']} or more used returns in the last {u['months']} months")
     lost = "no disputes lost" if a["disputes_lost_max"] == 0 else f"at most {a['disputes_lost_max']} disputes lost"
     record = f"the buyer has {a['bought_min']} or more purchases on record and {lost}"
     rounds = f"up to {t.max_rounds} counter{'s' if t.max_rounds != 1 else ''}"

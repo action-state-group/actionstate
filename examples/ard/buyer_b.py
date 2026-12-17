@@ -290,11 +290,20 @@ def return_item(home: Path, p: pt.Party, deal: by.Deal, item: str, condition: st
     link.send_json(home, p.name, deal.seller, deal.deal_id, sb.RETURN,
                    {"file": json.loads(Path(f).read_text()), "record_id": record_id, "condition": condition})
     say(f"return sent to the seller, as {condition}")
-    try:  # the seller's own record, which pairs with this one on the card
-        p.receive(link.wait(home, p.name, deal.seller, deal.deal_id, "return-received", seconds))
-        say("the seller recorded it received")
-    except pt.Refused:
-        say("the seller has not recorded it yet: until it does, this return counts on your side only")
+    stop = time.monotonic() + seconds
+    while True:  # the seller's own record that answers THIS return (a deal can be returned more than once)
+        try:
+            got = link.wait(home, p.name, deal.seller, deal.deal_id, "return-received", 1)
+            if pt.return_record(json.loads(got.read_text()))["answers"] == record_id:
+                p.receive(got)
+                say("the seller recorded it received")
+                break
+        except pt.Refused:
+            pass
+        if time.monotonic() >= stop:
+            say("the seller has not recorded it yet: until it does, this return counts on your side only")
+            break
+        time.sleep(0.3)
     return record_id
 
 

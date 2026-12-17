@@ -518,13 +518,15 @@ class SellerB:
         th = self.thread_of(deal_id)
         if th is None or th.agreed != deal_id:
             raise ValueError("a return names an agreed deal")
-        condition = doc["condition"]
-        if condition not in ("used", "unused"):
-            raise ValueError("a return is used or unused")
+        # what the signed record says, never the wrapper's fields: its deal, its act (the condition) and its own id
+        rec = pt.return_record({"record": doc["file"]["record"]})
+        condition = rec["act"].removeprefix("return_")
+        if rec["deal_id"] != deal_id or rec["act"] not in ("return_used", "return_unused") or rec["answers"]:
+            raise ValueError("a return is the buyer's own first record on this deal, used or unused")
         self.p.receive(self._bundle(doc["file"], "buyer-return.json"))
         f, _ = self.p.perform_return(deal_id, f"return_received_{condition}", th.product, "the buyer",
                                      "Receiving the buyer's returned item, as the shop's own standing practice.",
-                                     answers=doc["record_id"])
+                                     answers=rec["record_id"])
         wire.hand_to_buyer(self.home, self.p.name, th.buyer, deal_id, "return-received", f)
         self.tell_as(f"{cast.label(th.buyer)} returned the item on deal {deal_id[5:13]}: your shop recorded it received, {condition}",
                      f"{cast.label(th.buyer)} returned the item. I recorded it received, {condition}.")

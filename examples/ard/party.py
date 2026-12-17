@@ -720,6 +720,18 @@ class Party:
 _SETTLE_TAKES_RAIL: dict[str, bool] = {}
 
 
+def return_record(doc: dict) -> dict:
+    """What a sealed return record says of itself, read from its own bytes and never from a wrapper around it: ``act``,
+    ``deal_id``, ``record_id`` and ``answers`` (the first record's id on the second side's record, else "")."""
+    try:
+        rec = doc["record"]
+        body, deal = rec["payload"]["body"], rec["payload"]["x-deal-v1"]
+        return {"act": body["act"], "deal_id": deal["deal_id"], "record_id": rec["record"]["capsule_id"],
+                "answers": body.get("answers", "")}
+    except (KeyError, TypeError):
+        raise Refused("this is not a sealed return record") from None
+
+
 def payment_ref_type(leg: str | Path) -> str:
     """The reference type of the sealed payer leg file ``leg``; ``ln.payment_hash`` when it states none. A file that
     cannot be read raises, so the payee leg is not sealed under a guess and the step is tried again."""

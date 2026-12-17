@@ -9,9 +9,9 @@ asking its owner (``confirm_with_owner: always``, Sparrow). Everything here is a
 verified card and the terms asked: no process, no file written, so each rule has a unit test.
 
 The card is ``standard_history/6`` (evidencebook spec/standard-history-v0.md §15), which carries purchases
-(``roles.bought``) and disputes decided against the holder (``disputes.raised`` and ``disputes.received``,
-``by_outcome.against``), but not purchases at list terms vs negotiated, returns or condition claims: those rows wait for
-evidencebook#1916, and this file names only what the card has.
+(``roles.bought``), disputes decided against the holder (``disputes.raised`` and ``disputes.received``,
+``by_outcome.against``) and returns by kind (``returns.used_both``, spec §15.1). It has no purchases-at-list-terms vs
+negotiated count (dropped, Steven 2026-12-15, evidencebook#1916), and this file names only what the card has.
 """
 from __future__ import annotations
 

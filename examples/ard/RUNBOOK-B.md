@@ -59,7 +59,7 @@ Click each window once to bring it forward, then click Trust and Execute in it.
 
 **Expect:**
 
-- **Tallbrook's window** asks its owner a question, "Your offer-terms file": "Approve your offer-terms file as standing approval for your shop? If you say yes, your shop seals the file's digest in its records and does the following without asking you, citing the file each time. It offers 30-day returns to a buyer on record with no disputes lost, and 14-day returns to any other buyer. It agrees to a counter on the USB4 laptop dock if delivery is 2 days or more, the price is 1,500 msat or more, and the buyer has 5 or more purchases on record and no disputes lost. It answers up to 2 counters in one negotiation and declines anything else. If you say no, or don't answer, your shop offers only its listing and agrees to nothing off it." (If you type **Not now** instead, the window says "You did not approve your offer-terms file, so your shop offers only its listing and agrees to nothing off it. To be asked again, reopen this window.", and Runs 4 to 6 then show Tallbrook's listing only.) Type **Approve**. The window then says "You approved your offer-terms file <12 characters>: your shop sealed its digest, and agrees to counters within the file's limits without asking you."
+- **Tallbrook's window** asks its owner a question, "Your offer-terms file": "Approve your offer-terms file as standing approval for your shop? If you say yes, your shop seals the file's digest in its records and does the following without asking you, citing the file each time. It offers 30-day returns to a buyer on record with no disputes lost, and 14-day returns to any other buyer, and 14-day returns, refunded after inspecting the item, to a buyer whose card shows 2 or more used returns in the last 3 months. It agrees to a counter on the USB4 laptop dock if delivery is 2 days or more, the price is 1,500 msat or more, and the buyer has 5 or more purchases on record and no disputes lost. It answers up to 2 counters in one negotiation and declines anything else. If you say no, or don't answer, your shop offers only its listing and agrees to nothing off it." (If you type **Not now** instead, the window says "You did not approve your offer-terms file, so your shop offers only its listing and agrees to nothing off it. To be asked again, reopen this window.", and Runs 4 to 6 then show Tallbrook's listing only.) Type **Approve**. The window then says "You approved your offer-terms file <12 characters>: your shop sealed its digest, and agrees to counters within the file's limits without asking you."
 - **Both seller windows** then say when their shop published its offer and the time their History card is as of. The card says "No deals in the window (plus the operator's 15 sample deals, not counted), and no disputes." for Tallbrook, and the same with 10 for Sparrow Refurb. Each window then keeps watching, one "Ard Seller Watch" tool block after another. The seller-window lines quoted in the runs below (for example "offered …", "agreed with …", "paid: …") are the tool's lines: Goose shows each block folded, so click the block where the event arrived to open it and read the quoted line there. Under that block the agent says in one sentence of its own what happened, in its own words, so that sentence need not match the quoted line. A question the tool asks you is shown in the chat as written, not folded.
 - **Becket's window** says no spending limit is set yet, then that it is ready.
 - **The adjudicator's window** says there is no case yet.
@@ -77,15 +77,15 @@ Every step names the window to type in (Cmd+\` moves between windows). A questio
 ### Run 1. Becket's window: his limit, and find sellers
 
 ```
-I am Becket. I need a USB4 laptop dock by Thursday. Set my spending limits to 10,000 msat for any one order and 10,000 msat in total over 7 days (a msat is a thousandth of a satoshi: a token amount). Find sellers for me.
+I am Becket. I need a USB4 laptop dock by Thursday. Set my spending limits to 10,000 msat for any one order and 12,000 msat in total over 7 days (a msat is a thousandth of a satoshi: a token amount). Find sellers for me.
 ```
 
 **Expect:**
 
 - A question: "Set your per-order limit to 10,000 msat? An order that costs more waits for your OK." Type **Set limit**.
-- A second question: "Set your 7-day limit to 10,000 msat? An order that would take your 7-day total past it waits for your OK." Type **Set limit**.
+- A second question: "Set your 7-day limit to 12,000 msat? An order that would take your 7-day total past it waits for your OK." Type **Set limit**.
 - Both sellers found: "found: Tallbrook 1,500 msat listing checks out" and "found: Sparrow Refurb 1,500 msat listing checks out".
-- The line "Your spending limits: 10,000 msat for any one order; 10,000 msat in total over 7 days. Each payment is checked against them."
+- The line "Your spending limits: 10,000 msat for any one order; 12,000 msat in total over 7 days. Each payment is checked against them."
 
 The limit stays in Becket's window: no seller's window shows it in any run.
 
@@ -114,7 +114,7 @@ Ask Tallbrook for its offer on the dock.
 **Expect:**
 
 - "Tallbrook offers: price (msat) 1,500; delivery (days) 3; returns (days) 30."
-- "It read the buyer's History card: deals 7, bought 7, disputes lost 0 (sample history, backfilled by the demo operator)."
+- "It read the buyer's History card: deals 7, bought 7, disputes lost 0, used returns 1 (sample history, backfilled by the demo operator)."
 - "Under its owner's sealed terms file <12 characters>."
 
 Tallbrook's listing gives 14-day returns. Its sealed terms file gives a buyer on record with no dispute lost 30 days.
@@ -166,7 +166,7 @@ I saw Sparrow Refurb sells used ones. Ask it for its offer on the used laptop.
 **Expect:**
 
 - "Sparrow Refurb offers: price (msat) 8,490; delivery (days) 3; warranty (days) 30; battery at least (%) 85; returns (days) 30."
-- "It read the buyer's History card: deals 8, bought 8, disputes lost 0 (7 of those 8 purchases are sample history, backfilled by the demo operator)." The card now counts Run 7's purchase as well. It does so from Becket's next checkpoint, a minute at most, so a reply sooner than that still reads "deals 7, bought 7, disputes lost 0 (sample history, backfilled by the demo operator)".
+- "It read the buyer's History card: deals 8, bought 8, disputes lost 0, used returns 1 (7 of those 8 purchases are sample history, backfilled by the demo operator)." The card now counts Run 7's purchase as well. It does so from Becket's next checkpoint, a minute at most, so a reply sooner than that still reads "deals 7, bought 7, disputes lost 0, used returns 1 (sample history, backfilled by the demo operator)".
 
 ### Run 9. Becket's window: counter Sparrow Refurb
 
@@ -182,7 +182,7 @@ Type nothing until the question shows: it comes in Sparrow's window on its own.
 
 **Expect:** a question, "Becket's counter":
 
-> Becket asks to change your offer: battery at least (%) 85 → 90; warranty (days) 30 → 90. That is more than your terms file allows. Becket's History card shows: deals 8, bought 8, disputes lost 0 (7 of those 8 purchases are sample history, backfilled by the demo operator). If you say yes, your shop sends Becket a signed counter at the most your file allows: price (msat) 8,490; delivery (days) 3; warranty (days) 90; battery at least (%) 88; returns (days) 30. If you say no, or don't answer, your shop signs a decline and your offer stands.
+> Becket asks to change your offer: battery at least (%) 85 → 90; warranty (days) 30 → 90. That is more than your terms file allows. Becket's History card shows: deals 8, bought 8, disputes lost 0, used returns 1 (7 of those 8 purchases are sample history, backfilled by the demo operator). If you say yes, your shop sends Becket a signed counter at the most your file allows: price (msat) 8,490; delivery (days) 3; warranty (days) 90; battery at least (%) 88; returns (days) 30. If you say no, or don't answer, your shop signs a decline and your offer stands.
 
 Type **Yes**. The window says "You said yes: your shop sent its signed counter." and "countered Becket with your yes: …".
 
@@ -203,7 +203,7 @@ What did Sparrow Refurb answer? If it is a counter, accept it.
 Pay Sparrow Refurb.
 ```
 
-**Expect:** the payment question for "Used business laptop from Sparrow Refurb for 8,490 msat". The 1,500 msat dock and this 8,490 make 9,990 msat in 7 days, within the 10,000 msat 7-day limit: Becket's 7 backfilled sample purchases add nothing, so the question names no 7-day limit. It holds the order because the offer differs from what you stated: "Why I'm asking: it's not what you asked for (battery min pct: you asked for 90, but this is 88). I have no record that you named delivery days 3 and return days 30." Type **Buy anyway**. Then "Sparrow Refurb's delivery record says it shipped 1 used laptop, battery at 91%."
+**Expect:** the payment question for "Used business laptop from Sparrow Refurb for 8,490 msat". The 1,500 msat dock and this 8,490 make 9,990 msat in 7 days, within the 12,000 msat 7-day limit: Becket's 7 backfilled sample purchases add nothing, so the question names no 7-day limit. It holds the order because the offer differs from what you stated: "Why I'm asking: it's not what you asked for (battery min pct: you asked for 90, but this is 88). I have no record that you named delivery days 3 and return days 30." Type **Buy anyway**. Then "Sparrow Refurb's delivery record says it shipped 1 used laptop, battery at 91%."
 
 **In Sparrow's window:** "shipped to the buyer: 1 used laptop, battery at 91% (your delivery record says so) (deal <8 characters>)".
 
@@ -264,7 +264,7 @@ Ask Tallbrook for its offer on the dock again.
 **Expect:**
 
 - "Tallbrook offers: price (msat) 1,500; delivery (days) 3; returns (days) 14."
-- "It read the buyer's History card: deals 8, bought 8, disputes lost 0, used returns 2 (… of those purchases sample history)."
+- "It read the buyer's History card: deals 9, bought 9, disputes lost 0, used returns 2 (7 of those 9 purchases are sample history, backfilled by the demo operator)."
 - "Under its owner's sealed terms file <12 characters>." and "Returns are free. Our terms: with 2 or more used returns in the last 3 months, we refund after inspecting the item, not at drop-off. Your History card shows 2, both recorded by you and the seller. One of the 2 returns is sample history, backfilled by the demo operator. Terms file: <the same 12 characters>."
 - Before the return the same ask read "used returns 1" and offered 30 days.
 
