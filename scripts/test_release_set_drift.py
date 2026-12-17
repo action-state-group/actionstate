@@ -1302,9 +1302,14 @@ def test_a_set_may_carry_capsule_evidence_beside_capsule_emit_and_old_sets_stay_
     assert rsd.check_set(with_evidence()) == []
 
 
-def test_the_committed_manifest_names_capsule_evidence_go_v0_8_0():
+def test_the_committed_manifest_names_capsule_evidence_go_v0_8_1_and_the_core_from_its_own_release():
     c = json.loads(rsd.MANIFEST.read_text())["components"]
-    assert c["capsule-evidence-go"] == EVIDENCE and "capsule-emit-go" in c
+    assert c["capsule-evidence-go"] == {**EVIDENCE, "tag": "go/v0.8.1", "go_version": "v0.8.1",
+                                        "commit": "7a1e3ae58252f158b8c2a51ff30ab0eb77c2de0c"} and "capsule-emit-go" in c
+    # set 6 (evidencebook#1928): the core is capsule-evidence's, capsulectl numbered by itself, the core's three binaries listed
+    assert c["capsule-evidence-capsulectl"]["tag"] == "capsulectl/v0.1.18" and c["capsulectl"]["tag"] == "capsulectl/v0.1.16"
+    assert {a.rsplit("-v0.1.18-", 1)[-1] for a in c["capsule-evidence-capsulectl"]["assets"] if "-v0.1.18-" in a} \
+        == {"darwin-arm64", "linux-amd64", "linux-arm64"}
     assert rsd.check_set(json.loads(rsd.MANIFEST.read_text()), committed=True) == []
 
 

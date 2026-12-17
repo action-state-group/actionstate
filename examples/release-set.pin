@@ -7,6 +7,6 @@
 repo=action-state-group/evidencebook
 release_set=4
 manifest_sha256=dd09d92ccf270a663ade05c72e4204b0648578384138932c3b26ee110b241d72
-tool_commit=972cc390f8e227babec04bf2c01a5d61a61a17bb
+tool_commit=536b9f03bc84a7bbe53f40535c13ab0395ba0d22
 goose=1.59.2
 acp=0.108.0
