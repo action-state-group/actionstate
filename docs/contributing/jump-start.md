@@ -25,7 +25,7 @@ You need a Mac on Apple silicon with an internet connection and its password, an
 2. Follow steps 2 to 8 of the RUNBOOK in order, then Run 1 onward in the four Goose windows. Each step names the command or the window, and its **Expect** line says what you should see.
 3. The released set can word or lay out a page a little differently from what the RUNBOOK describes, so a small difference in wording is not a problem. If a screen shows something clearly different from an Expect line (an error, a missing window, a wrong fact), stop at that step and note which one: open an issue in this repository quoting the step and what you saw.
 
-When you are done, run the RUNBOOK's reset so nothing keeps running.
+When you are done, run ["Shut down and reset"](../../examples/ard/RUNBOOK.md#shut-down-and-reset-after-run-16) at the end of the RUNBOOK (the reset with `--end-of-run`), so nothing keeps running. To start the demo over instead, use [step 3, "Quit Goose and reset"](../../examples/ard/RUNBOOK.md#3-quit-goose-and-reset).
 
 ## 3. What you can work on
 
@@ -40,7 +40,7 @@ The flow:
 5. Run [`scripts/pre-push.sh`](../../scripts/pre-push.sh) before you push (`--plan` lists the steps it would run). It checks formatting and the tests of what you touched. Commit first: it refuses uncommitted changes. It needs bash 4 or newer (`brew install bash` on a Mac). Do not run the whole suite: the pull request's CI does.
 6. Open the pull request and say which issue it closes.
 
-What to expect: our maintainers review every pull request. Our agents help with review; a maintainer decides. Nothing merges without that review and green required checks. A pull request from a fork cannot receive the secret that one check (`leak-lint`) needs, so that check fails on it by design; a maintainer then re-creates your pull request on a branch of this repository, and the review goes on from there. [`CLAUDE.md`](../../CLAUDE.md) at the repository root lists the layout and the checks CI runs; its rules about adding a new component or format apply to you too. It also mentions our own tools and private issues (`asg-local-check`, `asg-agent-team-ethan`); you can skip those.
+What to expect: our maintainers review every pull request. Our agents help with review; a maintainer decides. Nothing merges without that review and green required checks. A pull request from a fork cannot receive the secrets that two checks (`leak-lint` and `neutrality`) need, so both fail on it by design; a maintainer then re-creates your pull request on a branch of this repository, and the review goes on from there. [`CLAUDE.md`](../../CLAUDE.md) at the repository root lists the layout and the checks CI runs; its rules about adding a new component or format apply to you too. It also mentions our own tools and private issues (`asg-local-check`, `asg-agent-team-ethan`); you can skip those.
 
 Side issues are the right place to start. Changes to the demo's scenario, to a published record format or to what a person is shown in a release are decided by the maintainers: open an issue and talk first.
 
