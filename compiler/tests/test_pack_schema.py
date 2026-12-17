@@ -254,9 +254,14 @@ class LintCli(unittest.TestCase):
 
 
 def _with_capsulectl(env):
-    """`env` for a test that clears the environment: the capsulectl the jobs built stays named, because the wording check of
-    every pack runs through it (evidencebook#1786)."""
-    return {**{k: os.environ[k] for k in ("CAPSULECTL", "CAPSULECTL_PLUGIN_ROOTS") if k in os.environ}, **env}
+    """`env` for a test that clears the environment: the capsulectl the run selected stays named, because the wording check of
+    every pack runs through it (evidencebook#1786). One found only on PATH is named by its path, and HOME stays, where an
+    installed capsulectl keeps its plugins."""
+    kept = {k: os.environ[k] for k in ("CAPSULECTL", "CAPSULECTL_PLUGIN_ROOTS", "HOME") if k in os.environ}
+    found = shutil.which("capsulectl")
+    if found:
+        kept.setdefault("CAPSULECTL", found)
+    return {**kept, **env}
 
 
 def run_test(path, *flags):
@@ -303,6 +308,18 @@ class LintNeverCrashes(unittest.TestCase):
                             pack_compile.validate_source(source, pathlib.Path(path).parent)
                     except Exception as e:  # noqa: BLE001
                         self.fail(f"{path}: {'.'.join(map(str, where))} = {bad!r} raised {type(e).__name__}: {e}")
+
+
+class TestWithCapsulectl(unittest.TestCase):
+    def test_a_capsulectl_found_only_on_path_is_named_by_its_path(self):
+        with unittest.mock.patch.dict("os.environ", {"PATH": "/x", "HOME": "/h"}, clear=True), \
+                unittest.mock.patch.object(shutil, "which", return_value="/x/capsulectl"):
+            self.assertEqual(_with_capsulectl({"A": "1"}), {"CAPSULECTL": "/x/capsulectl", "HOME": "/h", "A": "1"})
+
+    def test_a_named_capsulectl_wins_over_path(self):
+        with unittest.mock.patch.dict("os.environ", {"CAPSULECTL": "/built"}, clear=True), \
+                unittest.mock.patch.object(shutil, "which", return_value="/x/capsulectl"):
+            self.assertEqual(_with_capsulectl({}), {"CAPSULECTL": "/built"})
 
 
 class TestOnEveryKind(unittest.TestCase):
