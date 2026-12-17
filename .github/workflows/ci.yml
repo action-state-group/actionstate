@@ -455,8 +455,20 @@ jobs:
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-      - name: Vendor AAC's Go dependencies (VECTORS.md setup; the runner itself is offline)
-        run: cd agent-action-capsule/go && GOWORK=off go mod vendor
+      # Internal runs follow main (standing rule 3): build AAC against checkpointed-local-log's main, as AAC's own
+      # conformance does, through AAC's scripts/cll_source.py (evidencebook#2052). The runner reads vendor/ with
+      # -mod=vendor, so the snapshot's go.mod and go.sum replace AAC's in this throwaway checkout before vendoring.
+      - name: Resolve checkpointed-local-log main and record its commit
+        run: |
+          cll=agent-action-capsule/scripts/cll_source.py
+          sha=$(python3 "$cll" --ref main resolve)
+          echo "- AAC vectors: action-state-group/checkpointed-local-log at \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
+          python3 "$cll" --ref "$sha" fetch "$RUNNER_TEMP/cll"
+      - name: Vendor AAC's Go dependencies against the checkpointed-local-log snapshot (VECTORS.md setup; the runner itself is offline)
+        run: |
+          python3 agent-action-capsule/scripts/cll_source.py go "$RUNNER_TEMP/cll" "$RUNNER_TEMP/cll-go" > /dev/null
+          cp "$RUNNER_TEMP/cll-go/go.mod" "$RUNNER_TEMP/cll-go/go.sum" agent-action-capsule/go/
+          cd agent-action-capsule/go && GOWORK=off go mod vendor
       - name: Run AAC's Go conformance vectors
         run: |
           set -o pipefail
@@ -1468,6 +1480,13 @@ jobs:
           cp evidencebook/ts/test/helpers/viewer-core-text-vectors.ts "$aac/ts/test/helpers/"
           cd "$aac/ts"
           npm ci
+          # checkpointed-local-log main's TS package, as AAC's conformance installs it (evidencebook#2052).
+          cll=../scripts/cll_source.py
+          sha=$(python3 "$cll" --ref main resolve)
+          echo "- TS tests: action-state-group/checkpointed-local-log at \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
+          python3 "$cll" --ref "$sha" fetch "$RUNNER_TEMP/cll"
+          tgz=$(python3 "$cll" ts-pack "$RUNNER_TEMP/cll" "$RUNNER_TEMP/cll-ts")
+          python3 "$cll" ts-install "$tgz"
           npx vitest run test/standard-history-reader.test.ts test/card-registration-vectors.test.ts test/verification-states.test.ts
 
   countersign:
