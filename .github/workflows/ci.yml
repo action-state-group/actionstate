@@ -1452,7 +1452,7 @@ jobs:
       - name: The TS tests of the moved sets (run in the checkout, over this repository's corpora)
         run: |
           aac=agent-action-capsule
-          for s in standard-history-v0 card-registration-v0 viewer-core-text; do
+          for s in card-registration-v0 viewer-core-text; do
             rm -rf "$aac/vectors/$s"
             cp -R "evidencebook/testdata/$s" "$aac/vectors/$s"
           done

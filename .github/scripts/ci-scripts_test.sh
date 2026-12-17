@@ -249,7 +249,8 @@ prepush_plan "pre-push: VECTORS.md alone runs the vector index check" "vector in
 prepush_plan "pre-push: the vector index script alone runs the vector index check" "vector index|CI scripts tests" scripts/check_vector_index.py
 prepush_plan "pre-push: the vector index tests alone run the vector index check" "vector index|CI scripts tests" scripts/test_check_vector_index.py
 prepush_plan "pre-push: a moved set's TS test file runs the TS tests" "$rootgo|TS tests" ts/test/card-registration-vectors.test.ts
-prepush_plan "pre-push: a moved set's corpus runs the TS tests and the vector index check" "$rootgo|AAC vectors|vector index|TS tests" testdata/standard-history-v0/vectors-6.json
+prepush_plan "pre-push: a moved set's corpus a TS test reads runs the TS tests and the vector index check" "$rootgo|AAC vectors|vector index|TS tests" testdata/card-registration-v0/vectors.json
+prepush_plan "pre-push: the standard-history-v0 corpus no TS test reads does not run the TS tests (capsule-viewer's checker covers it)" "$rootgo|AAC vectors|vector index" testdata/standard-history-v0/vectors-6.json
 prepush_plan "pre-push: the display terms spec runs the spec terms check" "spec terms" spec/verification-display-v0.md
 prepush_plan "pre-push: a judge schema fixture runs the judge schema check and the vector index check" \
   "root gofmt|root go mod tidy|root go vet|root go test|root go test -race|AAC vectors|vector index|judge schemas" testdata/judge/x.json
