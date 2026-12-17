@@ -155,7 +155,7 @@ func jcs(t *testing.T, value interface{}) string {
 }
 
 // The payload-form fixture carries no checkpoint signature and no producer
-// signatures. Since agent-action-capsule go/v0.31.0 (its changelog, #910) plain
+// signatures. Since agent-action-capsule go/v0.29.0 (its changelog, #910) plain
 // verification no longer passes interval coverage or per-record membership
 // over a checkpoint with no signature: both read `withheld`, and the report's
 // acceptance rule, which needs both to pass, refuses the bundle before the page
