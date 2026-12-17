@@ -1041,6 +1041,7 @@ def test_scenario_b_story(tmp_path_factory):
         pytest.skip("runs in its own process (test_scenario_b_end_to_end): the cast is read at import")
     import authorize as az
     import flow
+    import party as pt
     import seed
     import stage
     from cast import SELLERS
@@ -1134,16 +1135,26 @@ def test_scenario_b_story(tmp_path_factory):
             assert "I have no record that you named return days 30." in shown[-1][1], shown[-1][1]  # Tallbrook set it
             assert "I picked" not in shown[-1][1]
             assert "delivery days 2" not in shown[-1][1] and "named USB4 laptop dock" not in shown[-1][1]
-            # the pivot: the used laptop from Sparrow; Becket counters past the file; the owner says no, then yes
+            # the pivot: the used laptop from Sparrow; Becket counters past the file; the owner says no, then yes.
+            # A person takes the cadence's minute before Run 8: Becket's card then counts Run 7's purchase as well (from
+            # the cadence's next checkpoint, not an on-demand stamp), and says how many of its 8 are the sample ones
+            # (#1920's hand run at 819a3a32)
+            becket, until = pt.Party(home, "becket"), time.monotonic() + 90
+            while flow.read_card(becket.card_bundle(shared=True))[0]["roles"]["bought"] < 8:
+                assert time.monotonic() < until, "Becket's card never counted Run 7's purchase"
+                becket.tick()
+                time.sleep(5)
+            live = "deals 8, bought 8, disputes lost 0 (7 of those 8 purchases are sample history, backfilled by the demo operator)"
             said = "I saw Sparrow Refurb sells used ones. Ask it for its offer on the used laptop."
             assert "Pass the person's words" in tool(ds.ard_ask_offer, "Sparrow", "laptop-x1-used")  # not the dock's
             out = tool(ds.ard_ask_offer, "Sparrow", "laptop-x1-used", said)
             assert "Sparrow Refurb offers: price (msat) 8,490" in out and "battery at least (%) 85" in out
+            assert f"It read the buyer's History card: {live}." in out, out
             assert "asking its owner" in tool(ds.ard_counter, "Sparrow", warranty_days=90, battery_min_pct=90)
             answers[:] = ["no"]
             out = watch("sparrow", lambda o: "Your shop declined the counter" in o)
             title, text = shown[-1]
-            assert title == "Becket's counter" and "Becket's History card shows: deals 7, bought 7, disputes lost 0 (sample history, backfilled by the demo operator)." in text
+            assert title == "Becket's counter" and f"Becket's History card shows: {live}." in text
             assert "battery at least (%) 85 → 90; warranty (days) 30 → 90" in text and "Your shop declined the counter" in out
             out = tool(ds.ard_counter_answer, "Sparrow")
             assert "Sparrow Refurb declined your counter, signed. Its offer still stands:" in out and "warranty (days) 30" in out

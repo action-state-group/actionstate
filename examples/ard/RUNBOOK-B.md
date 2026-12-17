@@ -166,7 +166,7 @@ I saw Sparrow Refurb sells used ones. Ask it for its offer on the used laptop.
 **Expect:**
 
 - "Sparrow Refurb offers: price (msat) 8,490; delivery (days) 3; warranty (days) 30; battery at least (%) 85; returns (days) 30."
-- "It read the buyer's History card: deals 7, bought 7, disputes lost 0 (sample history, backfilled by the demo operator)."
+- "It read the buyer's History card: deals 8, bought 8, disputes lost 0 (7 of those 8 purchases are sample history, backfilled by the demo operator)." The card now counts Run 7's purchase as well. It does so from Becket's next checkpoint, a minute at most, so a reply sooner than that still reads "deals 7, bought 7, disputes lost 0 (sample history, backfilled by the demo operator)".
 
 ### Run 9. Becket's window: counter Sparrow Refurb
 
@@ -182,7 +182,7 @@ Type nothing until the question shows: it comes in Sparrow's window on its own.
 
 **Expect:** a question, "Becket's counter":
 
-> Becket asks to change your offer: battery at least (%) 85 → 90; warranty (days) 30 → 90. That is more than your terms file allows. Becket's History card shows: deals 7, bought 7, disputes lost 0 (sample history, backfilled by the demo operator). If you say yes, your shop sends Becket a signed counter at the most your file allows: price (msat) 8,490; delivery (days) 3; warranty (days) 90; battery at least (%) 88; returns (days) 30. If you say no, or don't answer, your shop signs a decline and your offer stands.
+> Becket asks to change your offer: battery at least (%) 85 → 90; warranty (days) 30 → 90. That is more than your terms file allows. Becket's History card shows: deals 8, bought 8, disputes lost 0 (7 of those 8 purchases are sample history, backfilled by the demo operator). If you say yes, your shop sends Becket a signed counter at the most your file allows: price (msat) 8,490; delivery (days) 3; warranty (days) 90; battery at least (%) 88; returns (days) 30. If you say no, or don't answer, your shop signs a decline and your offer stands.
 
 Type **Yes**. The window says "You said yes: your shop sent its signed counter." and "countered Becket with your yes: …".
 

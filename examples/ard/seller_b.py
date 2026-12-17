@@ -66,9 +66,20 @@ TERM_WORDS = {"price_msat": "price (msat)", "delivery_days": "delivery (days)", 
               "restocking_fee_pct": "restocking fee (%)"}
 
 
-def _sample(th: "Thread") -> str:
-    """The label a backfilled buyer history carries wherever its rows are shown (#1818; Sherlock2 on #1920)."""
-    return f" ({cast.BACKFILL_LABEL})" if th.buyer in cast.BACKFILL else ""
+def _sample(th: "Thread", rows: bool = True) -> str:
+    """The label a backfilled buyer history carries wherever its rows are shown (#1818; Sherlock2 on #1920). Once the
+    card also counts purchases the run made (a checkpoint a minute: scenario B's Run 8 reads Run 7's purchase), it says
+    how many of them are the sample ones, so a live purchase is never called sample history: beside the card's rows it
+    names the purchases (``rows``), and after the standing line's "purchases on record" "of them" can mean only those
+    (the Sherlock twin standing in for Sherlock2 on #1920)."""
+    n = cast.BACKFILL.get(th.buyer)
+    if n is None:
+        return ""
+    bought = ot.BuyerRecord(**th.record).bought
+    if bought <= n:
+        return f" ({cast.BACKFILL_LABEL})"
+    sample = cast.BACKFILL_LABEL.replace("sample history", "are sample history", 1) if rows else cast.BACKFILL_LABEL
+    return f" ({n} of those {bought} purchases {sample})" if rows else f" ({n} of them {sample})"
 
 
 def terms_words(terms: dict) -> str:
@@ -298,7 +309,7 @@ class SellerB:
     def standing_words(self, th: Thread) -> str:
         """Why the file's standing approval covers this buyer, as both windows say it when the shop agrees (Sherlock2 on
         #1920, Buzz ec7aa63c): the purchases on record in the card's window, labelled when they are sample history."""
-        return ot.standing_line(ot.BuyerRecord(**th.record), th.months or 0) + _sample(th)
+        return ot.standing_line(ot.BuyerRecord(**th.record), th.months or 0) + _sample(th, rows=False)
 
     # -- making offers -------------------------------------------------------------------------------------
 

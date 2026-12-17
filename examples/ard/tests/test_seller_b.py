@@ -278,3 +278,16 @@ def test_every_negotiation_step_holds_the_lock_the_owners_answer_takes(world, mo
     wire.send_json(home, "sparrow", "deal-" + "a" * 32, sb.ASK, {})
     sparrow.step()
     assert held == [True]
+
+
+def test_a_backfilled_buyers_label_says_how_many_purchases_are_sample_once_the_card_counts_live_ones(monkeypatch):
+    # #1920's hand run, Run 8: Becket's card read "deals 8, bought 8" after Run 7's purchase, every one called sample
+    import cast
+    monkeypatch.setattr(cast, "BACKFILL", {"becket": 7})
+    th = lambda bought, buyer="becket": sb.Thread("t", buyer, "k", "laptop", {"state": "verified", "deals": bought,
+                                                                              "bought": bought})
+    assert sb._sample(th(7)) == " (sample history, backfilled by the demo operator)"
+    assert sb._sample(th(8)) == " (7 of those 8 purchases are sample history, backfilled by the demo operator)"
+    assert sb._sample(th(8, "maya")) == ""
+    assert sb._sample(th(8), rows=False) == " (7 of them sample history, backfilled by the demo operator)"
+    assert sb._sample(th(7), rows=False) == " (sample history, backfilled by the demo operator)"
