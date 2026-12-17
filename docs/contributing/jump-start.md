@@ -8,9 +8,9 @@ The demo is a shopping deal between software agents, run in four Goose windows o
 
 Maya asks her agent for 200 conference badges by Friday, under 3,000 msat. Two sellers answer: Alder Print Co. at 2,000 msat and Kestrel Print at 1,000 msat, each with sample history of past deals. The cycle, in order:
 
-1. **Discovery.** Maya's agent finds the sellers through ARD discovery (a registry lookup) and reads each seller's own signed offer and its evidence commitment.
+1. **Discovery.** Maya's agent finds the sellers through ARD discovery (a registry lookup) and reads each seller's offer and its signed evidence commitment.
 2. **History cards.** Each seller shares a History card: a signed summary of its deal history, including any disputes it lost. Maya checks the card with `capsulectl verify`, not on the seller's word.
-3. **Assessment and limits.** Rules run over the card and over Maya's own records of earlier deals (`capsule-engine`), and her spending limits are checked before she is asked to pay. Anything the rules hold back becomes one question to her, listing every reason.
+3. **Assessment and limits.** Rules run over the card and over Maya's own records of earlier deals (`capsule-engine`), and her spending limits are checked before she is asked to pay. A rule can refuse a seller outright, and a payment the rules only hold back becomes one question to her, listing every reason.
 4. **Deal 1.** She buys from Kestrel, the cheaper one. Kestrel ships 150 of 200 badges and its own record says so.
 5. **Dispute and ruling.** Maya disputes the delivery. The adjudicator window gathers each side's books and rules against Kestrel on that record alone, with no person deciding.
 6. **Deal 2.** Kestrel's card now counts the lost dispute, and Maya's own records hold the ruling. Her rules say no to Kestrel and she buys from Alder.
@@ -19,11 +19,11 @@ Every record in the demo is written by the code in this repository (`capsulectl-
 
 ## 2. Run it on your own Mac
 
-You need a Mac on Apple silicon with an internet connection and its password, and a model for the agents: a Claude Code subscription, else a ChatGPT account, else an API key. The demo does not run on Windows or Linux; without a Mac, `demo.py run` in the RUNBOOK's "Without Goose" part runs both deals in one terminal.
+You need a Mac on Apple silicon with an internet connection and its password, and a model for the agents: a Claude Code subscription, else a ChatGPT account, else an API key. The set-up refuses any other machine, so the demo does not run on Windows, Linux or an Intel Mac. (On a Mac, if Goose misbehaves, item 8 of the RUNBOOK's [Troubleshooting](../../examples/ard/RUNBOOK.md#troubleshooting) runs both deals in one terminal with `demo.py run`.)
 
-1. Open the Terminal app and run the set-up command under "Anyone outside Action State" in [RUNBOOK.md, "1. Set up, once"](../../examples/ard/RUNBOOK.md#1-set-up-once). Use that one: the `--main` variants are for our own runs. It installs the pinned released tools and has you pick a model once.
+1. Open the Terminal app and run the set-up command under "Anyone outside Action State" in [RUNBOOK.md, "1. Set up, once"](../../examples/ard/RUNBOOK.md#1-set-up-once). Use that one: the `--main` variants are for our own runs. It installs the latest released set of tools and has you pick a model once.
 2. Follow steps 2 to 8 of the RUNBOOK in order, then Run 1 onward in the four Goose windows. Each step names the command or the window, and its **Expect** line says what you should see.
-3. If a screen differs from an Expect line, stop at that step and note which one: that is a bug in the runbook or the demo, and a good first issue to report (open one in this repository and quote the step and what you saw).
+3. The released set can word or lay out a page a little differently from what the RUNBOOK describes, so a small difference in wording is not a problem. If a screen shows something clearly different from an Expect line (an error, a missing window, a wrong fact), stop at that step and note which one: open an issue in this repository quoting the step and what you saw.
 
 When you are done, run the RUNBOOK's reset so nothing keeps running.
 
