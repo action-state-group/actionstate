@@ -657,6 +657,15 @@ class Light(Stubbed):
         self.assertEqual(self.runs("examples/ard/tests/test_received.py"),
                          self.ALWAYS + ["ard-touched: runs (examples/ard/tests/test_card_stamp.py examples/ard/tests/test_received.py)"])
 
+    def test_the_demo_tests_run_with_a_home_that_holds_capsulectl_book(self):
+        # capsule-evidence#963: `capsulectl verify --history` loads its checker only from ~/.local/lib/capsulectl/plugins
+        text = CHECK.read_text()
+        setup = text.split("\nard_setup() {", 1)[1].split("\n}\n", 1)[0]
+        self.assertIn('"$home/.local/lib/capsulectl/plugins/capsulectl-book"', setup)
+        for job in ("job_ard_demo_unit", "job_ard_demo"):
+            body = text.split(f"\n{job}() {{", 1)[1].split("\n}\n", 1)[0]
+            self.assertIn('HOME="$home"', body, job)
+
     def test_a_short_module_name_in_prose_selects_nothing(self):
         # ard.py is a word in most tests: only an import, the file name or a quoted name counts.
         self.commit({"examples/ard/ard.py": "a\n", "judge/tests/test_prose.py": "the ard demo and its ard pages\n",

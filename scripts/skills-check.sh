@@ -763,21 +763,28 @@ ard_setup() {
   core=$(ctl_build "$cli_sha")
   # the public rules-check launcher a buyer's spending limit runs through (evidencebook#1816), from the evidencebook checkout
   act=$(gobuild "$eb/capsulectl" capsulectl-actionstate "$eb_sha" ./cmd/capsulectl-actionstate)
+  # capsule-evidence#963 moved the standard_history card check out of capsulectl: `verify --history` finds it only in a
+  # capsulectl-book launcher under a trusted root, ~/.local/lib/capsulectl/plugins, never CAPSULECTL_PLUGIN_ROOTS. The tests
+  # run with a HOME of their own, like CI's clean runner, holding the launcher built from this commit.
+  home=$(mktemp -d "$tmp/ard-home.XXXX")
+  mkdir -p "$home/.local/lib/capsulectl/plugins"
+  chmod 755 "$home/.local/lib/capsulectl/plugins"
+  install -m 755 "$(gobuild "$eb/capsulectl" capsulectl-book "$eb_sha" ./cmd/capsulectl-book)" "$home/.local/lib/capsulectl/plugins/capsulectl-book"
   py=$(venv ard cryptography pyyaml rfc8785 "mcp==2.3.0" "dns-aid==0.28.1" pytest pytest-xdist)
 }
 
 # ard-demo's tests but the end-to-end one, as skills.yml's ard-demo job runs them first.
 job_ard_demo_unit() {
   # The tests' directory as a variable, for the same reason as in job_tau2_live.
-  local eb ce deal core act py vm t=examples/ard/tests
+  local eb ce deal core act home py vm t=examples/ard/tests
   ard_setup
   (($#)) || set -- "$t" --ignore "$t/test_e2e.py"
-  ARD_VIEWER_MAIN="$vm" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_ACTIONSTATE="$act" CAPSULECTL_DEAL="$deal" CAPSULECTL="$core" PATH="$py/bin:$PATH" \
+  HOME="$home" ARD_VIEWER_MAIN="$vm" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_ACTIONSTATE="$act" CAPSULECTL_DEAL="$deal" CAPSULECTL="$core" PATH="$py/bin:$PATH" \
     python -m pytest -q --durations=20 -n "$workers" --dist loadfile "$@"
 }
 
 job_ard_demo() {
-  local eb ce deal core act cpy py vm port t=examples/ard/tests wdir outs url key ca log anchor_sha got
+  local eb ce deal core act home cpy py vm port t=examples/ard/tests wdir outs url key ca log anchor_sha got
   ard_setup
   # capsule-anchor main, resolved once for this run (#892): the witness and the countersigner both run this commit.
   anchor_sha=$(main_sha capsule-anchor)
@@ -806,7 +813,7 @@ print(json.loads(m.distribution("capsule-anchor").read_text("direct_url.json"))[
   ca=$(sed -n 's/^ca-bundle=//p' <<<"$outs")
   log=$(sed -n 's/^log=//p' <<<"$outs")
   port=$(stage_port)
-  ARD_E2E=1 ARD_STAGE_PORT="$port" ARD_VIEWER_MAIN="$vm" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_ACTIONSTATE="$act" CAPSULECTL_DEAL="$deal" PATH="$py/bin:$PATH" \
+  HOME="$home" ARD_E2E=1 ARD_STAGE_PORT="$port" ARD_VIEWER_MAIN="$vm" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_ACTIONSTATE="$act" CAPSULECTL_DEAL="$deal" PATH="$py/bin:$PATH" \
     CAPSULECTL="$core" ARD_COUNTERSIGN_PYTHON="$cpy/bin/python" \
     ARD_E2E_WITNESS_URL="$url" ARD_E2E_WITNESS_KEY="$key" SSL_CERT_FILE="$ca" \
     HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9 http_proxy=http://127.0.0.1:9 \
