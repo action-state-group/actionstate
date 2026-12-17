@@ -18,11 +18,10 @@ name = "evidencebook"
 path = "src/lib.rs"
 
 [dependencies]
-# The store: this crate re-exports it and adds `row_status`. Pinned by commit
-# until it is on crates.io (capsule-evidence#537); capsule-evidence-artifact comes
-# from the same commit wherever this workspace names it, so there is one
-# artifact `Store` trait.
-capsule-evidence-store = { git = "https://github.com/action-state-group/capsule-evidence", rev = "6475700bb18cb16e80e1fab7335d4b3ad6184c2a" }
+# The store: this crate re-exports it and adds `row_status`. The published crate;
+# capsule-evidence-artifact is the published 0.0.6 wherever this workspace names
+# it, so there is one artifact `Store` trait.
+capsule-evidence-store = "0.0.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 thiserror = "1"
@@ -38,7 +37,7 @@ all-features = true
 
 [dev-dependencies]
 # The shelf lock tests (feature `shelf`).
-capsule-evidence-artifact = { git = "https://github.com/action-state-group/capsule-evidence", rev = "6475700bb18cb16e80e1fab7335d4b3ad6184c2a", features = ["sqlite"] }
+capsule-evidence-artifact = { version = "0.0.6", features = ["sqlite"] }
 checkpointed-local-log = "0.8.0"
 rusqlite = { version = "0.40", features = ["bundled"] }
 ed25519-dalek = "2"
