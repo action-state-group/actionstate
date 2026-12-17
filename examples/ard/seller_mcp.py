@@ -49,6 +49,7 @@ import httpsig
 import wire
 from party import Refused
 from ucp import catalog as ucp_catalog
+from ucp import checkout as ucp_checkout
 from ucp import profile as ucp_profile
 from ucp import seller as ucp_seller
 
@@ -84,7 +85,7 @@ class SellerEndpoint:
 
     def __init__(self, home: Path, seller: str, port: int = 0, require_signature: bool = True,
                  origin_get: Callable[[str], bytes | None] | None = None, public_hosts: tuple[str, ...] = (),
-                 ucp: ucp_catalog.Catalog | None | str = "demo", ucp_url: str | None = None):
+                 ucp: ucp_catalog.Catalog | None | str = "demo", ucp_url: str | None = None, terms_origin: str | None = None):
         """``origin_get(path)`` is the seller's own ARD origin (:meth:`discovery.SellerOrigin.get`): what ``ard_get``
         serves. ``public_hosts`` are the host names this endpoint is reached at over HTTPS behind a TLS-terminating front
         end (the hosted sellers: Cloud Run; exact names, a service has more than one ``run.app`` name and the deploy lists them
@@ -107,6 +108,10 @@ class SellerEndpoint:
         self.ucp = ucp
         # a seller behind a public name says its MCP tools are there (the front end ends TLS), never at this computer's address
         self.ucp_url = ucp_url or (f"https://{self.public_hosts[0]}/mcp" if self.public_hosts else None)
+        #: The seller's UCP checkout, in memory for this endpoint's life; its evidence link points at the seller's signed terms,
+        #: read from its own origin when a checkout asks (``terms_origin`` is the address those terms are served at).
+        self.terms_origin = terms_origin
+        self.checkout = ucp_checkout.Store(self.ucp, self._terms) if self.ucp is not None else None
         self.port, self._server, self._thread = port, None, None
 
     # -- who is calling: the key a deal is bound to --------------------------------------------------------------
@@ -219,13 +224,27 @@ class SellerEndpoint:
             raise Refused("no such file")
         return f.read_text()
 
+    def _terms(self) -> dict | None:
+        """The seller's signed standing terms as an evidence link points to them: the digest of the commitment as served, and
+        where it is served (``terms_origin``); None until the seller has signed and said where."""
+        path = f"/commitments/{self.seller}.json"
+        body = self.origin_get(path) if self.origin_get is not None else None
+        if body is None:
+            return None
+        if not self.terms_origin:  # the commitment is served by the seller's own ARD origin, a different port from this endpoint's:
+            return None            # no address is guessed; whoever starts the seller says where its terms are (terms_origin)
+        base = self.terms_origin
+        uri = f"{base.rstrip('/')}{path}"
+        return {"type": "agent-action-capsule", "digest_alg": "SHA-256", "digest": hashlib.sha256(body).hexdigest(),
+                "uri": uri, "document_uri": uri}
+
     def ard(self, path: str, caller: str | None = None) -> str:
         """A page of the seller's own origin. Any signed caller may read it: it is the seller's public listing."""
         self._caller(caller)
         if path == ucp_profile.WELL_KNOWN and self.ucp is None and self.ucp_error:
             raise Refused(self.ucp_error)  # said, not read as "this seller has no UCP"
         if path == ucp_profile.WELL_KNOWN and self.ucp is not None:  # the seller's UCP business profile: public, like its listing
-            return json.dumps(ucp_profile.business_profile(self.ucp_url or self.url), indent=2)
+            return json.dumps(ucp_profile.business_profile(self.ucp_url or self.url, ucp_checkout.capabilities()), indent=2)
         if self.origin_get is None or not isinstance(path, str) or not path.startswith("/") or ".." in path \
                 or not (path == "/.well-known/ard.json" or path.startswith("/commitments/")):
             raise Refused("no such page")
@@ -310,6 +329,7 @@ class SellerEndpoint:
 
         if self.ucp is not None:
             ucp_seller.register_tools(server, self.ucp)  # search_catalog, lookup_catalog, get_product (signed like every call here)
+            ucp_checkout.register_tools(server, self.checkout, CALLER.get)  # create/get/update/complete/cancel_checkout, payment simulated
 
         # stateless: each request is served on its own, so the key that signed it is the key it is judged under (a
         # session opened under one key could otherwise carry requests signed by another)

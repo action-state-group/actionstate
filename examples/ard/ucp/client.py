@@ -63,7 +63,15 @@ def signed_caller(url: str, private):
     import link
 
     def call(tool: str, args: dict) -> dict:
-        got = json.loads(link._run(link._call, url, tool, args, private))
+        try:
+            got = json.loads(link._run(link._call, url, tool, args, private))
+        except BaseException as exc:  # noqa: BLE001 - the transport nests an MCP error in exception groups
+            from mcp.shared.exceptions import MCPError
+
+            found = _first(exc, MCPError)
+            if found is not None:
+                raise found from None
+            raise
         if not isinstance(got, dict):
             raise RuntimeError(f"{tool} answered no JSON object")
         return got

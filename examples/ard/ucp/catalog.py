@@ -99,6 +99,14 @@ class Catalog:
             raise CatalogError("a catalog request has a catalog object")
         return cat
 
+    def variant(self, ident: str) -> dict | None:
+        """What a checkout line needs of the product or variant ``ident``: its id, title and unit price in cents; None if unknown."""
+        found = self._find(ident) if isinstance(ident, str) else None
+        if found is None:
+            return None
+        p, _ = found
+        return {"id": ident, "product_id": p["id"], "title": p["title"], "price_cents": p["price_cents"]}
+
     def _find(self, ident: str) -> tuple[dict, str] | None:
         for p in self._products:
             if ident in (p["id"], self._variant_id(p)):

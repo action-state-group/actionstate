@@ -94,7 +94,8 @@ def test_the_tool_list_has_the_ucp_tools_only_for_a_ucp_seller(tmp_path):
     on = seller_mcp.SellerEndpoint(tmp_path, "alder", require_signature=False).start()
     off = seller_mcp.SellerEndpoint(tmp_path, "alder", require_signature=False, ucp=None).start()
     try:
-        assert _tools(on) == deal | {"search_catalog", "lookup_catalog", "get_product"}
+        assert _tools(on) == deal | {"search_catalog", "lookup_catalog", "get_product", "create_checkout", "get_checkout",
+                                    "update_checkout", "complete_checkout", "cancel_checkout"}
         assert _tools(off) == deal  # the deal tools are exactly what they were
     finally:
         on.close()
@@ -115,3 +116,70 @@ def test_a_broken_catalog_file_does_not_stop_a_seller_and_the_profile_says_why(t
         e.ard(profile.WELL_KNOWN)
     assert _tools(e.start()) >= {"deal_put"}
     e.close()
+
+
+# -- a whole signed checkout over the seller's endpoint ---------------------------------------------------------------------
+
+import hashlib  # noqa: E402
+
+from ucp import checkout  # noqa: E402
+
+COMMITMENT = b'{"key_id": "k", "seller": "alder"}'
+CARD = {"form": "standard_history/5", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
+        "uri": "https://buyer.example/evidence"}
+META = {"ucp-agent": {"profile": "https://buyer.example/profile.json"}}
+
+
+def test_a_signed_checkout_carries_the_evidence_link_with_the_sellers_terms(tmp_path):
+    e = seller_mcp.SellerEndpoint(tmp_path, "alder", origin_get=lambda p: COMMITMENT if p == "/commitments/alder.json" else None,
+                                  terms_origin="https://alder.example").start()
+    try:
+        call = client.signed_caller(e.url, KEY)
+        prof = json.loads(link._run(link._call, e.url, "ard_get", {"path": profile.WELL_KNOWN}, KEY))
+        assert checkout.CAP_CHECKOUT in prof["ucp"]["capabilities"] and checkout.CAP_EVIDENCE in prof["ucp"]["capabilities"]
+        c = call("create_checkout", {"meta": META, "checkout": {"currency": "USD", checkout.CAP_EVIDENCE: {"buyer_card": CARD},
+                                                                "line_items": [{"item": {"id": "badges-200"}, "quantity": 1}]}})
+        terms = c[checkout.CAP_EVIDENCE]["terms"]
+        assert terms["digest"] == hashlib.sha256(COMMITMENT).hexdigest() and terms["uri"] == "https://alder.example/commitments/alder.json" == terms["document_uri"]
+        import uuid
+        done = call("complete_checkout", {"meta": {**META, "idempotency-key": str(uuid.uuid4())}, "id": c["id"], "checkout": {
+            "payment": {"instruments": [{"id": "i", "handler_id": checkout.HANDLER_ID, "type": "simulated", "selected": True}]}}})
+        assert done["status"] == "completed" and done["totals"][-1]["amount"] == 24000
+        # another signing key cannot read, change or place this buyer's checkout
+        other = client.signed_caller(e.url, Ed25519PrivateKey.from_private_bytes(bytes([9]) * 32))
+        assert other("get_checkout", {"meta": META, "id": c["id"]})["messages"][0]["code"] == "not_found"
+    finally:
+        e.close()
+
+
+def test_an_evidence_link_is_refused_by_a_seller_that_has_not_signed_terms(tmp_path):
+    e = seller_mcp.SellerEndpoint(tmp_path, "alder").start()  # no origin: no signed terms yet
+    try:
+        from mcp.shared.exceptions import MCPError  # noqa: F401
+
+        with pytest.raises(Exception, match="no signed terms"):
+            client.signed_caller(e.url, KEY)("create_checkout", {"meta": META, "checkout": {
+                "currency": "USD", checkout.CAP_EVIDENCE: {"buyer_card": CARD},
+                "line_items": [{"item": {"id": "badges-200"}, "quantity": 1}]}})
+    finally:
+        e.close()
+
+
+def test_terms_are_linked_only_where_the_seller_says_they_are_served(tmp_path):
+    """The commitment is served by the seller's ARD origin, not by this endpoint: no address is guessed from the endpoint's own."""
+    e = seller_mcp.SellerEndpoint(tmp_path, "alder", origin_get=lambda p: COMMITMENT, ucp_url="https://alder.example/mcp")
+    assert e._terms() is None
+    e.terms_origin = "https://alder.example:8443/"
+    assert e._terms()["uri"] == "https://alder.example:8443/commitments/alder.json"
+
+
+def test_an_invalid_checkout_request_is_json_rpc_invalid_params_over_the_wire(tmp_path):
+    from mcp.shared.exceptions import MCPError
+
+    e = seller_mcp.SellerEndpoint(tmp_path, "alder", require_signature=False).start()
+    try:
+        with pytest.raises(MCPError) as got:
+            client.caller(e.url)("create_checkout", {"meta": META, "checkout": {"currency": "EUR", "line_items": []}})
+        assert got.value.error.code == -32602
+    finally:
+        e.close()
