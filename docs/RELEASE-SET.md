@@ -129,7 +129,7 @@ checkpointed-local-log and gate modules at their versions (the Collector's modul
 [`release-set.pin`](../release-set.pin) and [`release-set-pins.json`](../release-set-pins.json) hold `capsulectl/go.mod` and
 `report/go.mod` against the set. [`scripts/check-release-set.sh`](../scripts/check-release-set.sh) reads the manifest from the
 pinned set's release and runs `pins`, or with `--artifacts FILE...` runs `artifacts`: the Release set workflow runs the pins on every pull request,
-and the capsulectl release dry run and the release run both, over the built binaries and the core copied from the set's core release (capsule-cli's in sets 1 to 5, capsule-evidence's from set 6).
+and the capsulectl release dry run and the release run both, over the built binaries and the core copied from the release `capsulectl/go.mod` requires (capsule-evidence's core from `capsulectl/v0.1.16`; capsule-cli's before).
 
 ## Set 6
 
