@@ -649,6 +649,14 @@ class Light(Stubbed):
                          self.ALWAYS + ["unit-touched: runs (test_tool)",
                                         "ard-touched: runs (examples/ard/tests/test_pick.py)"])
 
+    def test_a_changed_test_module_takes_the_tests_that_import_it(self):
+        # a shared fake: test_card_stamp.py imports FakeMaya from test_received.py
+        self.commit({"examples/ard/tests/test_received.py": "a\n",
+                     "examples/ard/tests/test_card_stamp.py": "from test_received import FakeMaya\n",
+                     "examples/ard/tests/test_other.py": "test_received is not imported here\n"})
+        self.assertEqual(self.runs("examples/ard/tests/test_received.py"),
+                         self.ALWAYS + ["ard-touched: runs (examples/ard/tests/test_card_stamp.py examples/ard/tests/test_received.py)"])
+
     def test_a_short_module_name_in_prose_selects_nothing(self):
         # ard.py is a word in most tests: only an import, the file name or a quoted name counts.
         self.commit({"examples/ard/ard.py": "a\n", "judge/tests/test_prose.py": "the ard demo and its ard pages\n",
@@ -722,13 +730,19 @@ esac
         self.assertEqual(len(re.findall(r"(?m)^get -modfile=.* github.com/action-state-group/capsule-evidence/capsulectl@main$",
                                         (self.dir / "go.log").read_text())), 1)
         for line in self.builds():
-            self.assertRegex(line, rf"^gobuild capsulectl sha1-{self.HASH} GOFLAGS=-modfile=\S+/ce-main/cli\.mod( .*)?$")
+            self.assertRegex(line, rf"^gobuild capsulectl sha1-{self.HASH} GOFLAGS=(.* )?-modfile=\S+/ce-main/cli\.mod$")
         # the copy is what go edits: the checkout's go.mod is never named
         self.assertNotIn(str(self.dir / "cli" / "go.mod"), (self.dir / "go.log").read_text())
 
     def test_the_callers_go_flags_are_kept(self):
         self.assertEqual(self.run_check(GOFLAGS="-p=3").returncode, 0)
-        self.assertTrue(all(l.endswith(" -p=3") for l in self.builds()), self.builds())
+        self.assertTrue(all("GOFLAGS=-p=3 -modfile=" in l for l in self.builds()), self.builds())
+
+    def test_the_resolved_modfile_comes_last_so_a_callers_own_cannot_replace_it(self):
+        # with two -modfile flags go reads the last one
+        self.assertEqual(self.run_check(GOFLAGS="-modfile=/elsewhere/go.mod").returncode, 0)
+        self.assertTrue(all(re.search(r"-modfile=/elsewhere/go\.mod -modfile=\S+/ce-main/cli\.mod$", l) for l in self.builds()),
+                        self.builds())
 
     def test_a_newer_capsule_evidence_main_is_another_cache_entry(self):
         self.run_check()

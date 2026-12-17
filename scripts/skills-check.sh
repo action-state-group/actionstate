@@ -184,11 +184,8 @@ light_select() {
           [[ -z "${on_disk[$t]-}" ]] || { t=${t##*/}; unit_tests[${t%.py}]=1; }
         done ;;
     esac
-    # a test file is read by nothing here: its own name selected it above when it changed
-    case $f in
-      */tests/test_*.py) ;;
-      *) reads_select "$f" ;;
-    esac
+    # a test module another test imports (a shared fake) takes that test too
+    reads_select "$f"
     case $f in
       # No CI runner has Goose.app, so its four-process test (test_testbed.py) stays here.
       examples/ard/goose/open-windows.py | "$d/test_testbed.py") ard_tests[$d/test_testbed.py]=1 need_goose=1 ;;
@@ -484,7 +481,7 @@ ctl_build() {
   local cli commit mod
   cli=$(checkout capsule-cli "$1")
   read -r commit mod < <(ce_main "$1")
-  GOFLAGS="-modfile=$mod${GOFLAGS:+ $GOFLAGS}" gobuild "$cli" capsulectl "$1-$commit" ./cmd/capsulectl
+  GOFLAGS="${GOFLAGS:+$GOFLAGS }-modfile=$mod" gobuild "$cli" capsulectl "$1-$commit" ./cmd/capsulectl
 }
 
 # viewer_build REF: capsule-viewer's ts/ built at REF; prints its path. A copy of the checkout under src/, so that no
