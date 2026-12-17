@@ -28,6 +28,11 @@ type mldsaPayment struct {
 	Legs        []json.RawMessage `json:"legs"`
 	// Stranger is the payee's leg signed by a key that is neither party's.
 	Stranger json.RawMessage `json:"stranger"`
+	// Legs are the payer's pending leg, its settled leg that supersedes it
+	// and the payee's settled leg. The replacement counts only when AAC's
+	// verifier reads it beside the offer, which needs the candidate keys too.
+	// Pending is the pending leg's record digest, which the check does not read.
+	Pending string `json:"pending"`
 }
 
 func buildMLDSAPayment(t *testing.T) mldsaPayment {
@@ -40,13 +45,20 @@ func buildMLDSAPayment(t *testing.T) mldsaPayment {
 	offer := resignPair(t, d.offerPair, buyer, buyer.PublicKey())
 	sent, err := VerifySent(offer, nil)
 	require.NoError(t, err)
-	payer := resignPair(t, d.leg(t, true, payerBody(), d.payerMember("settled", "6000")), buyer, buyer.PublicKey())
+	pending := d.leg(t, true, payerBody(), d.payerMember("pending", "6000"))
+	pendingRead, err := VerifyBook(pending)
+	require.NoError(t, err)
+	settledBody := payerBody()
+	settledBody.Supersedes = ptr(RefTo(pendingRead.Digest))
+	settled := d.leg(t, true, settledBody, d.payerMember("settled", "6000"))
 	payeeLeg := d.leg(t, false, payeeBody(), d.payeeMember("settled", "6000"))
 	return mldsaPayment{
 		Description: "x-deal-v1 payment check over ML-DSA-65 parties (evidencebook#1552). Written by TestMLDSAPaymentVectors.",
 		Offer:       offer, OfferDigest: sent.Digest, AcceptorKey: acceptor, Row: "paid_as_agreed",
-		Legs:     []json.RawMessage{payer, resignPair(t, payeeLeg, seller, seller.PublicKey())},
+		Legs: []json.RawMessage{resignPair(t, pending, buyer, buyer.PublicKey()), resignPair(t, settled, buyer, buyer.PublicKey()),
+			resignPair(t, payeeLeg, seller, seller.PublicKey())},
 		Stranger: resignPair(t, payeeLeg, other, other.PublicKey()),
+		Pending:  pendingRead.Digest,
 	}
 }
 
@@ -72,9 +84,10 @@ func TestMLDSAPaymentVectors(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, PaymentPass, res.Check, res.Reason)
 	assert.Empty(t, res.Excluded)
-	assert.Len(t, res.CheckedOver, 3, "the offer and both legs are read")
+	assert.Len(t, res.CheckedOver, 3, "the offer, the superseding leg and the payee's leg are read")
+	assert.NotContains(t, res.CheckedOver, v.Pending, "the superseded leg is not read")
 
-	in.Legs = [][]byte{v.Legs[0], v.Stranger}
+	in.Legs = [][]byte{v.Legs[1], v.Stranger}
 	_, err = PaymentCheck(in)
 	assert.ErrorContains(t, err, "neither party's key", "a leg of a third key is refused")
 }

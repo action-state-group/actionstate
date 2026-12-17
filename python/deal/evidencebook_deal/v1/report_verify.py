@@ -23,7 +23,6 @@ outcome.
 from __future__ import annotations
 
 import hashlib
-from datetime import datetime
 import json
 from dataclasses import dataclass
 from typing import Any
@@ -33,7 +32,7 @@ from agent_action_capsule.canonical import jcs
 from ..check import StageError
 from ..names import AUDIENCE_AUDIT, REPORT_ACTION_ID, REPORT_TYPE
 from . import gotypes, rawjson
-from .check import _read_text
+from .check import _read_text, utc_second
 from .names import KIND_AGREEMENT, PROFILE, ROLE_BUYER, ROLE_SELLER, TYPE_AGREE
 from .sent import _agent_input_digest, _err, _pair_members, _verify_capsule, pair, verify_book
 
@@ -118,16 +117,8 @@ def _check_rulings(doc: dict) -> None:
         if independence is not None and independence != "shared_operator":
             raise _err(STAGE_REPORT, f"row {row['id']!r}: ruling.independence is {independence!r}, not 'shared_operator' or absent")
         challenge_by = ruling.get("challenge_by")
-        if challenge_by is not None and not _utc_second(challenge_by):
+        if challenge_by is not None and not (isinstance(challenge_by, str) and utc_second(challenge_by)):
             raise _err(STAGE_REPORT, f"row {row['id']!r}: ruling.challenge_by {challenge_by!r} is not RFC 3339 UTC to the second with Z")
-
-
-def _utc_second(value: Any) -> bool:
-    """RFC 3339 UTC to the second with Z, naming an instant that exists."""
-    try:
-        return isinstance(value, str) and datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").strftime("%Y-%m-%dT%H:%M:%SZ") == value
-    except ValueError:
-        return False
 
 
 class _NotAReport(ValueError):

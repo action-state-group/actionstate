@@ -100,6 +100,8 @@ func TestVerifyReportRulingChallengeBy(t *testing.T) {
 	}
 	require.NoError(t, verify(func(m map[string]any) {}))
 	require.NoError(t, verify(func(m map[string]any) { m["challenge_by"] = "2026-11-20T10:00:00Z" }))
+	// Year 0 is a time Go's calendar holds; the Python port reads it the same way.
+	require.NoError(t, verify(func(m map[string]any) { m["challenge_by"] = "0000-02-29T00:00:00Z" }))
 	for _, bad := range []any{"2026-11-20 10:00:00", "2026-11-20T10:00:00+00:00", "2026-11-20T10:00:00.5Z", "2026-02-30T10:00:00Z", "", 5, true} {
 		assert.Error(t, verify(func(m map[string]any) { m["challenge_by"] = bad }), "%v", bad)
 		assert.Error(t, verify(func(m map[string]any) { m["against"] = nil; m["challenge_by"] = bad }), "against null, %v", bad)

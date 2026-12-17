@@ -859,8 +859,11 @@ fn mldsa_payment_vector() {
     assert_eq!(res.check, "pass", "{}", res.reason);
     assert!(res.excluded.is_empty());
     assert_eq!(res.checked_over.len(), 3);
+    assert!(!res
+        .checked_over
+        .contains(&v["pending"].as_str().unwrap().to_string()));
 
-    input.legs = vec![legs[0].clone(), bytes(&v["stranger"])];
+    input.legs = vec![legs[1].clone(), bytes(&v["stranger"])];
     let err = v1::payment_check(&input).expect_err("a leg of a third key");
     assert!(err.to_string().contains("neither party's key"), "{err}");
 }
