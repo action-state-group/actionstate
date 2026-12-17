@@ -12,6 +12,7 @@ import pytest
 import adjudicator as adj
 import authorize as az
 import buyer_b as bb
+import cast
 import flow
 import limits
 import offer_terms as ot
@@ -326,3 +327,25 @@ def test_a_return_is_used_or_unused_only(world):
     deal, _ = _paid_laptop(home, becket, sellers)
     with pytest.raises(pt.Refused, match="used or unused"):
         bb.return_item(home, becket, deal, "Used business laptop", "broken", lambda line: None)
+
+
+@pytest.mark.parametrize("used,offered", [(1, 30), (2, 14)])
+def test_the_opening_offer_states_the_used_returns_rule_only_when_the_card_meets_it(world, monkeypatch, used, offered):
+    # Sherlock's approved line (Buzz 19cc8def); the rule sets the new order's terms, citing the file's digest
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    tallbrook = sellers["tallbrook"]
+    monkeypatch.setattr(tallbrook, "read_buyer", lambda card, key_id: (ot.BuyerRecord("verified", 8, 8, 0, used), 3))
+    monkeypatch.setattr(cast, "BACKFILL", {"becket": 7})
+    monkeypatch.setattr(cast, "BACKFILL_RETURNS", 1)
+    _, opening = bb.ask_offer(home, becket, "tallbrook", tallbrook.p.key_id, "dock-usb4", 1500, seconds=30)
+    assert opening.terms["return_days"] == offered
+    if used < 2:
+        assert "rule" not in opening.why
+        return
+    digest = tallbrook.t.digest[:12]
+    assert opening.why["rule"] == (
+        "Returns are free. Our terms: with 2 or more used returns in the last 3 months, we refund after inspecting the "
+        "item, not at drop-off. Your History card shows 2, both recorded by you and the seller. One of the 2 returns is "
+        f"sample history, backfilled by the demo operator. Terms file: {digest}.")
+    assert not any(w in opening.why["rule"].lower() for w in ("score", "rating", "trusted"))

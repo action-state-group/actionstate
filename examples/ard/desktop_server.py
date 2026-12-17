@@ -1790,7 +1790,7 @@ def _b_answer_lines(key: str, a: "buyer_b.Answer") -> None:
     if a.why.get("cites"):
         print(f"Under its owner's sealed terms file {a.why['cites'][:12]}.")
     if a.why.get("rule"):  # the used-returns rule, with the card row behind it (design note §3.3 step 3a, Returns)
-        print(f"Its rule: {a.why['rule']}.")
+        print(a.why["rule"])
     if a.why.get("standing") and a.kind == "agree":  # why the standing approval covers this buyer (Sherlock2, Buzz ec7aa63c)
         print(f"It agreed on your record: {a.why['standing']}.")
     if a.why.get("reason") and a.kind == "decline":

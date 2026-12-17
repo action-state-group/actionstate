@@ -350,8 +350,13 @@ class SellerB:
             why |= {"cites": self.t.digest, "per_buyer": record.kind}
             if ot.used_returns_apply(self.t, record, months):
                 u = self.t.used_returns_rule
-                why["rule"] = (f"{u['min']} or more used returns in the last {u['months']} months: "
-                               f"{record.used_returns} on the buyer's card, so returns are refunded after inspection")
+                # Sherlock's approved line (Buzz 19cc8def), with the sample label where the count includes the seeded return
+                sample = (f" One of the {record.used_returns} returns is {cast.BACKFILL_LABEL}."
+                          if th.buyer in cast.BACKFILL and cast.BACKFILL_RETURNS else "")
+                why["rule"] = (f"Returns are free. Our terms: with {u['min']} or more used returns in the last {u['months']} "
+                               "months, we refund after inspecting the item, not at drop-off. Your History card shows "
+                               f"{record.used_returns}, both recorded by you and the seller.{sample} Terms file: "
+                               f"{self.t.digest[:12]}.")
         self._answer(th, thread, {"kind": "offer", "file": o["file"], "deal_id": o["deal_id"], "terms": terms, "why": why})
         self._save(th)
         rows = self.card_rows(th)

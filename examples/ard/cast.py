@@ -180,6 +180,8 @@ SAMPLE_BUYER = "sample-buyer"
 #: shown as "sample history, backfilled by the demo operator" (:data:`BACKFILL_LABEL`).
 BACKFILL = {"becket": 7} if _B else {}
 BACKFILL_LABEL = "sample history, backfilled by the demo operator"
+#: How many used returns the operator seeds for a backfilled buyer (the first purchase, seed.sample_deal ``returned``).
+BACKFILL_RETURNS = 1 if _B else 0
 #: What the backfilled purchases were for, and at what price (msat): the operator's sample seller's own. They are free:
 #: sample history moves no money, and a priced one would count toward the buyer's own 7-day spending limit, which sums
 #: every payment his key made in the window (capsule-engine's spend.weekly fold), so a run's first orders would read as

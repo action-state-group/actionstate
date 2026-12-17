@@ -265,7 +265,7 @@ Ask Tallbrook for its offer on the dock again.
 
 - "Tallbrook offers: price (msat) 1,500; delivery (days) 3; returns (days) 14."
 - "It read the buyer's History card: deals 8, bought 8, disputes lost 0, used returns 2 (… of those purchases sample history)."
-- "Under its owner's sealed terms file <12 characters>." and "Its rule: 2 or more used returns in the last 3 months: 2 on the buyer's card, so returns are refunded after inspection."
+- "Under its owner's sealed terms file <12 characters>." and "Returns are free. Our terms: with 2 or more used returns in the last 3 months, we refund after inspecting the item, not at drop-off. Your History card shows 2, both recorded by you and the seller. One of the 2 returns is sample history, backfilled by the demo operator. Terms file: <the same 12 characters>."
 - Before the return the same ask read "used returns 1" and offered 30 days.
 
 ### Shut down and reset
