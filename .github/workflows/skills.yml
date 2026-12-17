@@ -697,6 +697,12 @@ jobs:
           (cd engine/go && go build -o "$RUNNER_TEMP/bin/capsule-engine" ./cmd/capsule-engine)
           # the public rules-check launcher a buyer's spending limit runs through (evidencebook#1816), from this commit
           (cd capsulectl && go build -o "$RUNNER_TEMP/bin/capsulectl-actionstate" ./cmd/capsulectl-actionstate)
+          # capsulectl has no built-in Standard History card check since capsule-evidence#963: `verify --history` accepts a card only
+          # through the history-check of a plugin that declares its token, loaded from the built-in trusted roots, never from
+          # CAPSULECTL_PLUGIN_ROOTS (evidencebook#2088). capsulectl-book declares it; the runner user's own root is trusted.
+          mkdir -p "$HOME/.local/lib/capsulectl/plugins"
+          chmod go-w "$HOME/.local" "$HOME/.local/lib" "$HOME/.local/lib/capsulectl" "$HOME/.local/lib/capsulectl/plugins"  # the trust walk refuses a group- or other-writable directory
+          (cd capsulectl && go build -o "$HOME/.local/lib/capsulectl/plugins/capsulectl-book" ./cmd/capsulectl-book)
           viewer_history_bundle "$GITHUB_WORKSPACE/.deps/capsule-viewer" "$RUNNER_TEMP/viewer-main"
           echo "ARD_VIEWER_MAIN=$RUNNER_TEMP/viewer-main" >> "$GITHUB_ENV"
       - name: the demo's countersigner, installed fresh from the run's capsule-anchor commit

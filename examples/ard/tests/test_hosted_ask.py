@@ -261,7 +261,8 @@ def test_the_reply_of_a_signed_ask_verifies_offline_under_the_sellers_key(seller
     wrap = lambda octets: {"media_type": "application/json", "octets_text": octets.decode()}  # the bytes sent and received, as they are
     staple.write_text(json.dumps({"history": "standard_history/5", "request": wrap(rf.read_bytes()), "reply": wrap(reply)}))
     code, verified = ctl("verify", "--history", str(staple), "--holder-key", seller.key_id)
-    assert code == 0, verified
+    if code != 0:  # the whole report: a pytest assertion message is cut in the CI log (evidencebook#2088)
+        pytest.fail("capsulectl verify --history exited %d:\n%s" % (code, json.dumps(verified, indent=2, sort_keys=True)))
     code, wrong = ctl("verify", "--history", str(staple), "--holder-key", "ab" * 32)
     assert code != 0, wrong  # another key's word is not the seller's
 
