@@ -48,6 +48,9 @@ from typing import Callable
 import httpsig
 import wire
 from party import Refused
+from ucp import catalog as ucp_catalog
+from ucp import profile as ucp_profile
+from ucp import seller as ucp_seller
 
 #: The most a file may be: capsulectl's files are a few kilobytes.
 MAX_BYTES = 1 << 20
@@ -80,7 +83,8 @@ class SellerEndpoint:
     tests of the file mechanics alone: it skips the signature and the key binding together."""
 
     def __init__(self, home: Path, seller: str, port: int = 0, require_signature: bool = True,
-                 origin_get: Callable[[str], bytes | None] | None = None, public_hosts: tuple[str, ...] = ()):
+                 origin_get: Callable[[str], bytes | None] | None = None, public_hosts: tuple[str, ...] = (),
+                 ucp: ucp_catalog.Catalog | None | str = "demo", ucp_url: str | None = None):
         """``origin_get(path)`` is the seller's own ARD origin (:meth:`discovery.SellerOrigin.get`): what ``ard_get``
         serves. ``public_hosts`` are the host names this endpoint is reached at over HTTPS behind a TLS-terminating front
         end (the hosted sellers: Cloud Run; exact names, a service has more than one ``run.app`` name and the deploy lists them
@@ -90,6 +94,19 @@ class SellerEndpoint:
         self.home, self.seller, self.require = Path(home).expanduser(), seller, require_signature
         self.public_hosts = tuple(h.lower() for h in public_hosts)
         self.origin_get = origin_get
+        #: The seller's own UCP catalog (``ucp/products.yaml``, evidencebook#2011): the UCP catalog tools are served from this
+        #: endpoint, and its business profile at ``/.well-known/ucp``. "demo" takes the demo seller of this name, if it has one;
+        #: ``None`` turns UCP off (a seller of the Lightning run keeps only its deal tools). ``ucp_url`` is where the profile says
+        #: the MCP tools are (a hosted seller's public address); by default this endpoint's own address.
+        self.ucp_error = None
+        if ucp == "demo":
+            try:
+                ucp = ucp_catalog.demo_catalogs().get(seller)
+            except Exception as exc:  # noqa: BLE001 - a broken catalog file must not stop a seller that never serves UCP (the Lightning run)
+                ucp, self.ucp_error = None, f"the UCP catalog file cannot be read: {exc!r}"
+        self.ucp = ucp
+        # a seller behind a public name says its MCP tools are there (the front end ends TLS), never at this computer's address
+        self.ucp_url = ucp_url or (f"https://{self.public_hosts[0]}/mcp" if self.public_hosts else None)
         self.port, self._server, self._thread = port, None, None
 
     # -- who is calling: the key a deal is bound to --------------------------------------------------------------
@@ -205,6 +222,10 @@ class SellerEndpoint:
     def ard(self, path: str, caller: str | None = None) -> str:
         """A page of the seller's own origin. Any signed caller may read it: it is the seller's public listing."""
         self._caller(caller)
+        if path == ucp_profile.WELL_KNOWN and self.ucp is None and self.ucp_error:
+            raise Refused(self.ucp_error)  # said, not read as "this seller has no UCP"
+        if path == ucp_profile.WELL_KNOWN and self.ucp is not None:  # the seller's UCP business profile: public, like its listing
+            return json.dumps(ucp_profile.business_profile(self.ucp_url or self.url), indent=2)
         if self.origin_get is None or not isinstance(path, str) or not path.startswith("/") or ".." in path \
                 or not (path == "/.well-known/ard.json" or path.startswith("/commitments/")):
             raise Refused("no such page")
@@ -271,7 +292,8 @@ class SellerEndpoint:
         @server.tool()
         @refusing
         def ard_get(path: str) -> str:
-            """A page of the seller's own ARD origin: /.well-known/ard.json or a file under /commitments/."""
+            """A page of the seller's own ARD origin: /.well-known/ard.json, a file under /commitments/, or its UCP profile
+            /.well-known/ucp."""
             return self.ard(path, CALLER.get())
 
         @server.tool()
@@ -285,6 +307,9 @@ class SellerEndpoint:
         def deal_allowance() -> str:
             """How many more deals this seller takes from the key that signed the request, as JSON ({} when it has no such limit)."""
             return self.allowance(CALLER.get())
+
+        if self.ucp is not None:
+            ucp_seller.register_tools(server, self.ucp)  # search_catalog, lookup_catalog, get_product (signed like every call here)
 
         # stateless: each request is served on its own, so the key that signed it is the key it is judged under (a
         # session opened under one key could otherwise carry requests signed by another)

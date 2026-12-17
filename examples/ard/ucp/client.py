@@ -55,3 +55,16 @@ async def _call(url: str, tool: str, args: dict) -> dict:
 def caller(url: str):
     """``call(tool, arguments)`` against the MCP endpoint ``url``."""
     return lambda tool, args: asyncio.run(asyncio.wait_for(_call(url, tool, args), CALL_S))
+
+
+def signed_caller(url: str, private):
+    """``call(tool, arguments)`` against a seller's deal endpoint, which also serves the UCP tools: signed under the buyer's
+    deal key (:mod:`link`), and its answer read as the JSON the tool returned."""
+    import link
+
+    def call(tool: str, args: dict) -> dict:
+        got = json.loads(link._run(link._call, url, tool, args, private))
+        if not isinstance(got, dict):
+            raise RuntimeError(f"{tool} answered no JSON object")
+        return got
+    return call

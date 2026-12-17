@@ -1,0 +1,117 @@
+# SPDX-License-Identifier: Apache-2.0
+"""evidencebook#2011 part 1, the seller side: a seller's own deal endpoint serves its UCP catalog tools and its UCP profile
+(``ard_get /.well-known/ucp``), signed like every call to it, and the buyer's agent finds a product through them with no
+URL it was told. Over real HTTP on 127.0.0.1; no network."""
+from __future__ import annotations
+
+import json
+
+import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+import link
+import seller_mcp
+from party import Refused
+from ucp import client, profile, shopper
+
+KEY = Ed25519PrivateKey.from_private_bytes(bytes([7]) * 32)
+
+
+def _call_for(url):
+    return client.signed_caller(url, KEY)
+
+
+@pytest.fixture()
+def sellers(tmp_path):
+    eps = {n: seller_mcp.SellerEndpoint(tmp_path, n).start() for n in ("alder", "kestrel")}
+    yield eps
+    for e in eps.values():
+        e.close()
+
+
+def test_the_buyer_finds_a_product_from_each_sellers_own_endpoint(sellers):
+    calls = {}
+    for n, e in sellers.items():
+        prof = json.loads(link._run(link._call, e.url, "ard_get", {"path": profile.WELL_KNOWN}, KEY))
+        assert shopper.endpoint_of(prof) == e.url  # the profile names the same endpoint the buyer already reached
+        calls[n] = _call_for(shopper.endpoint_of(prof))
+    offers = shopper.find(calls, "badges")
+    assert [(o.seller, o.amount_cents, o.currency) for o in offers] == [("kestrel", 20000, "USD"), ("alder", 24000, "USD")]
+
+
+def test_the_catalog_tools_need_a_signed_request_like_the_deal_tools(sellers):
+    with pytest.raises(Exception):
+        link._run(link._call, sellers["alder"].url, "search_catalog",
+                  {"meta": {"ucp-agent": {"profile": "p"}}, "catalog": {"query": "badges"}}, None)
+
+
+def test_a_seller_with_ucp_off_serves_neither_tools_nor_profile(tmp_path):
+    e = seller_mcp.SellerEndpoint(tmp_path, "alder", require_signature=False, ucp=None)
+    with pytest.raises(Refused):
+        e.ard(profile.WELL_KNOWN)
+
+
+def test_a_seller_with_no_demo_catalog_has_no_profile(tmp_path):
+    e = seller_mcp.SellerEndpoint(tmp_path, "nobody", require_signature=False)
+    assert e.ucp is None
+    with pytest.raises(Refused):
+        e.ard(profile.WELL_KNOWN)
+
+
+def test_the_profile_names_the_public_address_a_hosted_seller_gives(tmp_path):
+    e = seller_mcp.SellerEndpoint(tmp_path, "alder", require_signature=False, ucp_url="https://alder.example/mcp")
+    assert profile.mcp_endpoint(json.loads(e.ard(profile.WELL_KNOWN))) == "https://alder.example/mcp"
+
+
+# -- the ARD listing points to the seller's UCP profile -------------------------------------------------------------------
+
+import ard  # noqa: E402
+
+
+def _entry(**seller):
+    return ard.entry("alder", {"label": "Alder Print Co.", "item": "200 badges", "price_msat": 2000, **seller}, {"k": 1}, "http://x")
+
+
+def test_a_ucp_seller_listing_carries_the_pointer_to_its_profile_and_others_do_not():
+    assert _entry(ucp=True)["x-demo-ucp"] == {"profile": "/.well-known/ucp"}
+    assert "x-demo-ucp" not in _entry()  # the Lightning run's listing is unchanged
+    assert _entry(ucp=True)["x-demo-offer"] == _entry()["x-demo-offer"]  # and the stated offer stays what it was
+
+
+def _tools(endpoint) -> set[str]:
+    import asyncio
+
+    from mcp.client import Client
+
+    async def go():
+        async with Client(endpoint.url) as c:
+            return {t.name for t in (await c.list_tools()).tools}
+    return asyncio.run(go())
+
+
+def test_the_tool_list_has_the_ucp_tools_only_for_a_ucp_seller(tmp_path):
+    deal = {"deal_put", "deal_list", "deal_get", "ard_get", "deal_withdraw", "deal_allowance"}
+    on = seller_mcp.SellerEndpoint(tmp_path, "alder", require_signature=False).start()
+    off = seller_mcp.SellerEndpoint(tmp_path, "alder", require_signature=False, ucp=None).start()
+    try:
+        assert _tools(on) == deal | {"search_catalog", "lookup_catalog", "get_product"}
+        assert _tools(off) == deal  # the deal tools are exactly what they were
+    finally:
+        on.close()
+        off.close()
+
+
+def test_a_broken_catalog_file_does_not_stop_a_seller_and_the_profile_says_why(tmp_path, monkeypatch):
+    """A Lightning run shares these sellers: an unreadable ``products.yaml`` must not stop its endpoint, and a UCP request is
+    refused with the reason rather than read as 'no UCP'."""
+    from ucp import catalog
+
+    def broken():
+        raise FileNotFoundError("products.yaml")
+    monkeypatch.setattr(catalog, "demo_catalogs", broken)
+    e = seller_mcp.SellerEndpoint(tmp_path, "alder", require_signature=False)
+    assert e.ucp is None and "cannot be read" in e.ucp_error
+    with pytest.raises(Refused, match="cannot be read"):
+        e.ard(profile.WELL_KNOWN)
+    assert _tools(e.start()) >= {"deal_put"}
+    e.close()

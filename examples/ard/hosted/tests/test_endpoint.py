@@ -386,3 +386,16 @@ def test_the_files_a_key_holds_never_refuse_a_deal(tmp_path):
     ep._caps(home_of(p), "alder", "from", "deal-00000002", K1)  # a new deal is taken
     ep._caps(home_of(p), "alder", "paid", "deal-00000001", K1)  # and the deal under way goes on
     assert not hasattr(ep, "MAX_FILES_PER_KEY")
+
+
+def test_a_hosted_sellers_ucp_profile_names_its_public_https_address(tmp_path):
+    """evidencebook#2011: the buyer reaches a hosted seller through its public name, so its profile must say so, not 127.0.0.1."""
+    import json
+
+    from ucp import profile
+
+    e, _ = make(tmp_path, public_hosts=("alder.example",))
+    got = json.loads(e.ard(profile.WELL_KNOWN, K1))
+    assert profile.mcp_endpoint(got) == "https://alder.example/mcp"
+    # a hosted seller of the demo catalog still answers its other public pages as before
+    assert e.ard("/.well-known/ard.json", K1) == '{"entries": []}'

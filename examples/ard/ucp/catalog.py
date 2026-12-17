@@ -11,6 +11,7 @@ Every request carries ``meta["ucp-agent"].profile`` (the binding says it is requ
 variant's ``price`` in cents of US dollars. The tools answer from this seller's own file (``products.yaml``)."""
 from __future__ import annotations
 
+import functools
 import re
 from pathlib import Path
 
@@ -217,3 +218,9 @@ class Catalog:
 
 def catalogs(path: Path = PRODUCTS) -> dict[str, Catalog]:
     return {name: Catalog(name, entry) for name, entry in load(path).items()}
+
+
+@functools.cache
+def demo_catalogs() -> dict[str, Catalog]:
+    """The demo sellers' catalogs, read once: every endpoint a process builds (a hosted seller builds one per operation) shares them."""
+    return catalogs()
