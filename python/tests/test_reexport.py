@@ -49,12 +49,13 @@ def test_the_host_names_are_exported_whether_or_not_the_store_lists_them() -> No
     """``import *`` and ``__all__`` carry the host's own names once, against a store
     that still lists them and one that no longer does."""
     assert len(eb.__all__) == len(set(eb.__all__))
-    for name in ("StandardHistorySource", "derive_standard_history", "check_staple"):
-        assert name in eb.__all__ or name == "check_staple", name
+    for name in ("StandardHistorySource", "derive_standard_history"):
+        assert name in eb.__all__, name
     scope: dict = {}
     exec("from evidencebook import *", scope)  # noqa: S102
     assert scope["StandardHistorySource"] is eb.StandardHistorySource
     assert scope["derive_standard_history"] is eb.derive_standard_history
+    assert scope["check_staple"] is eb.check_staple
 
 
 def test_no_store_module_is_copied_here() -> None:
