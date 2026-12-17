@@ -1,0 +1,1 @@
+- `deal report --html` no longer reports a witness time `withheld` when a newer stamp's receipt carries no registration time but an older stamp's receipt from the pinned witness does: the page now ranks stamps by a receipt that verifies under its directory and supplies a time; `checkpoint proof` ranking is unchanged (evidencebook#1680).
