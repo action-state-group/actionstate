@@ -1,6 +1,9 @@
 package deal
 
 import (
+	"encoding/json"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -57,6 +60,7 @@ func TestDealSkillStopsBeforeTheOfferWithoutAnAdmissionPack(t *testing.T) {
 	}
 
 	for _, want := range []string{
+		"This check runs no command and uses no tool: look only at what the user has said and at your instructions.",
 		"If they have none, stop here: write no offer, seal nothing, and type none of the user's details into the checkout.",
 		"\"I can't place this order for you yet. Before I agree to a purchase, I check the seller against a set of rules you chose, and you don't have one. Nothing was ordered or paid. You can place the order yourself, or give me a rules pack you already use.\"",
 		"For a booking or a signature, say instead: \"I can't go ahead with this for you yet. Before I agree to a booking or a signature, I check the other side against a set of rules you chose, and you don't have one. Nothing was booked, signed or paid. You can do it yourself, or give me a rules pack you already use.\"",
@@ -72,4 +76,32 @@ func TestDealSkillStopsBeforeTheOfferWithoutAnAdmissionPack(t *testing.T) {
 	assert.Contains(t, skill, "A known shop needs the admission rules pack too: a buyer with none stops before the offer, before any search, and is told so")
 	assert.Contains(t, skill, "Open it before anything else on an order: its first check (the user's admission rules pack) comes before you search, open a shop or look for a tool to order with.")
 	assert.Contains(t, flat(readSkillText(t, "references/setup.md")), "with none, a purchase stops before the offer")
+}
+
+// The hand run's recipe (goose/recipe.py) reaches Claude Code ACP only through its first message, never its instructions
+// (examples/ard/goose/open-windows.py, evidencebook#588): at c3975e01 and e0af2801 the agent never saw the skill and
+// answered from its own tools. The message must name SKILL.md (a file that exists), the references directory and the
+// order, in English, with the deal profile.
+func TestHandRunRecipeFirstMessageLoadsTheSkill(t *testing.T) {
+	script, err := filepath.Abs(filepath.Join(dealSkillDir, "goose", "recipe.py"))
+	require.NoError(t, err)
+	out, err := exec.Command("python3", "-I", script, "--profile-dir", "/scratch/deal", "--print-json").Output()
+	require.NoError(t, err)
+	var r struct {
+		Prompt       string           `json:"prompt"`
+		Instructions string           `json:"instructions"`
+		Extensions   []map[string]any `json:"extensions"`
+	}
+	require.NoError(t, json.Unmarshal(out, &r))
+
+	skill, err := filepath.Abs(filepath.Join(dealSkillDir, "SKILL.md"))
+	require.NoError(t, err)
+	assert.FileExists(t, skill)
+	assert.Contains(t, r.Prompt, "read the deal skill in full at "+skill)
+	assert.Contains(t, r.Prompt, filepath.Join(filepath.Dir(skill), "references"))
+	assert.Contains(t, r.Prompt, "--profile deal")
+	assert.Contains(t, r.Prompt, "/scratch/deal")
+	assert.True(t, strings.HasSuffix(r.Prompt, "Order the cat sticker in my cart at Example Stickers"), "the request ends the first message")
+	assert.True(t, strings.HasPrefix(r.Prompt, "Reply in English."))
+	assert.NotEmpty(t, r.Extensions)
 }

@@ -18,7 +18,7 @@ A retail checkout is almost always the second shape.
 
 **First, before you search, open a shop or look for any tool to order with: the user's admission rules pack.** The offer needs the
 digest of an admission rules pack the user chose, and step 4 needs a
-decision from it. Check now that the user has one: they gave you its path or digest in this conversation, or your instructions name it. If they have none,
+decision from it. Check now that the user has one: they gave you its path or digest in this conversation, or your instructions name it. This check runs no command and uses no tool: look only at what the user has said and at your instructions. If they have none,
 stop here: write no offer, seal nothing, and type none of the user's
 details into the checkout. Say, in plain words and without an invented pack
 or digest: "I can't place this order for you yet. Before I agree to a

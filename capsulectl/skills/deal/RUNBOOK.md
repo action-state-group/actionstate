@@ -47,9 +47,10 @@ open "$(python3 -I capsulectl/skills/deal/goose/recipe.py --profile-dir "$S/deal
 ```
 
 Goose asks once to trust the recipe: choose Trust and Execute. The recipe is
-[goose/recipe.py](goose/recipe.py): the text of `SKILL.md` as its instructions, Goose's built-in `developer` extension
-(shell and file tools) for running `capsulectl`, and the first message "Order the cat sticker in my cart at Example
-Stickers". In that scratch Goose choose the provider Claude Code ACP (Connect to a Provider, type "Claude Code"); no other provider is part of this run. If a window opens blank, report it as a finding, and run
+[goose/recipe.py](goose/recipe.py): the text of `SKILL.md` as its instructions (Claude Code ACP is given only the first
+message, not the instructions), Goose's built-in `developer` extension (unused with Claude Code ACP), and a first message
+that tells the agent to read `SKILL.md` at its path in this checkout and ends with the request "Order the cat sticker in
+my cart at Example Stickers". If the agent asks to read the skill's files, allow it. In that scratch Goose choose the provider Claude Code ACP (Connect to a Provider, type "Claude Code"); no other provider is part of this run. If a window opens blank, report it as a finding, and run
 `python3 -I capsulectl/skills/deal/goose/recipe.py --profile-dir "$S/deal" --print-json` to show the recipe.
 
 ## 3. What to check in the window
