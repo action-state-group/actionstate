@@ -10,6 +10,7 @@ import io
 import json
 import os
 import re
+import shlex
 import shutil
 import stat
 import subprocess
@@ -250,7 +251,8 @@ def _config(provider: str | None, on: bool) -> str:
     lines = ["extensions:"]
     for name in EXTENSIONS:
         lines += [f"  {name}:", f"    enabled: {'true' if on else 'false'}", "    type: builtin"]
-    lines += ["scheduler:", "  enabled: true"]
+    # the scheduler sits among the extensions, as in Goose's own file, so the tests see set-up leave it on (#1898 F2)
+    lines += ["  scheduler:", "    enabled: true"]
     if provider:
         lines.append(f"active_provider: {provider}")
     return "\n".join(lines) + "\n"
@@ -447,7 +449,7 @@ def test_a_set_up_mac_is_left_as_it_is(mac):
     assert [c for c in mac.calls() if " fetch" in c] == [f"git -C {mac.demo}/evidencebook-skills fetch -q origin"]
     assert mac.goose_config.read_bytes() == before
     assert "Installing" not in run.stdout and "Building" not in run.stdout
-    assert f"already installed ({CORE_V})" in run.stdout and "Goose extensions: already all off" in run.stdout
+    assert f"already installed ({CORE_V})" in run.stdout and "Goose extensions: already all off except the scheduler" in run.stdout
     assert (f"Set-up is done at evidencebook-skills {MAIN[:7]}, capsulectl {CORE_V} (capsule-cli "
             f"{PIN['CAPSULE_CLI_PIN'][:7]}, plugins built from evidencebook {PIN['EVIDENCEBOOK_PIN'][:7]}), capsule-engine asset "
             f"capsule-engine-{CORE_V}-darwin-arm64 (sha256 {_engine_digest()[:7]}), Goose Desktop {PIN['GOOSE_VERSION']}, provider OpenAI.") in run.stdout
@@ -753,9 +755,13 @@ def test_another_provider_is_chosen_in_goose_with_a_second_try(mac):
     run = mac.run(stdin="3\n2\n\n\n")
     assert run.returncode == 0, run.stdout + run.stderr
     assert "Pick your provider and follow its screens" in run.stdout
+    # #1898 F3: the window opens at 676x400, below which step 2's Continue sits: maximizing comes first
+    assert ("The Goose window that just opened is small and hides some buttons. Make it bigger first by dragging a bottom "
+            "corner. Then, in that window:") in run.stdout
     assert "  Not yet: no model is chosen in the demo's Goose." in run.stdout and "open-windows" not in run.stdout
     # the choice's own check turned the extensions off, and the run says so rather than "already all off"
-    assert "Turned off every Goose extension in the demo's Goose." in run.stdout and "already all off" not in run.stdout
+    assert ("Turned off every Goose extension in the demo's Goose except the scheduler, which stays on."
+            in run.stdout and "already all off" not in run.stdout)
     # Goose is quit before its settings are read or written, every time
     assert [c.split()[0] for c in mac.calls() if c.startswith(("open", "osascript"))] == \
         ["open", "osascript", "open", "osascript"]
@@ -774,11 +780,11 @@ def test_extensions_still_on_are_turned_off_once(mac):
     mac.goose_config.write_text(_config("openai", on=True) + "GOOSE_MODEL: gpt-5\n")
     run = mac.run()
     assert run.returncode == 0, run.stdout + run.stderr
-    assert "Turned off every Goose extension in the demo's Goose." in run.stdout
+    assert "Turned off every Goose extension in the demo's Goose except the scheduler, which stays on." in run.stdout
     import yaml
     doc = yaml.safe_load(mac.goose_config.read_text())
     assert all(doc["extensions"][e]["enabled"] is False for e in EXTENSIONS)
-    assert doc["scheduler"] == {"enabled": True}
+    assert doc["extensions"]["scheduler"]["enabled"] is True
     assert doc["active_provider"] == "openai" and doc["GOOSE_MODEL"] == "gpt-5"
     after = mac.goose_config.read_bytes()
     run = mac.run()
@@ -1490,3 +1496,27 @@ def test_main_installs_the_launcher_the_plugin_build_made_and_repairs_a_missing_
     run = mac.run(None, "--main")
     assert run.returncode == 0 and "Building the book and deal plugins" in run.stdout, run.stdout + run.stderr
     assert _launcher(mac).read_bytes() == built.read_bytes()
+
+
+def test_a_checkout_just_downloaded_is_not_said_to_be_already_at_its_commit(tmp_path):
+    """#1898 F4: a fresh folder printed "Downloading ..." and then "already at <commit>"; the second run, which downloads
+    nothing, still says "already at"."""
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+    origin = tmp_path / "origin"
+    origin.mkdir()
+    subprocess.run(["git", "-C", str(origin), "init", "-q", "-b", "main"], env=env, check=True)
+    subprocess.run(["git", "-C", str(origin), "commit", "-q", "--allow-empty", "-m", "one"], env=env, check=True)
+    tip = subprocess.run(["git", "-C", str(origin), "rev-parse", "HEAD"], env=env, check=True, capture_output=True,
+                         text=True).stdout.strip()
+    text = (HERE / "setup.sh").read_text()
+    at_commit = text[text.index("at_commit() {"):]
+    at_commit = at_commit[:at_commit.index("\n}\n") + 3]
+    script = ('set -eu\nsay() { echo "$*"; }\nalready() { echo "  $*"; }\nstop() { echo "$*" >&2; exit 1; }\nrun() { "$@"; }\n'
+              f'DEMO={shlex.quote(str(tmp_path / "examples"))}\nORG={shlex.quote(str(tmp_path))}\n{at_commit}\n'
+              'at_commit origin "$1"\n')
+    first = subprocess.run(["bash", "-c", script, "bash", tip], env=env, capture_output=True, text=True)
+    assert first.returncode == 0, first.stderr
+    assert "Downloading origin" in first.stdout and "already at" not in first.stdout, first.stdout
+    again = subprocess.run(["bash", "-c", script, "bash", tip], env=env, capture_output=True, text=True)
+    assert again.returncode == 0 and f"origin: already at {tip[:7]}" in again.stdout, again.stdout + again.stderr

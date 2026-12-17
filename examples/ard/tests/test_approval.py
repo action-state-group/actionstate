@@ -500,11 +500,45 @@ def ard_test_two_dialogs() -> None:
 
 
 def test_a_window_that_showed_the_first_form_is_asked_the_second_as_a_form_too(monkeypatch, record):
-    # Codex on #562: typed_window is set only by a fallback, so Goose Desktop (forms drawn) never gets typed replies
+    # Codex on #562: on Goose's own provider typed_window is set only by a fallback, so Goose Desktop (forms drawn) never
+    # gets typed replies; the Claude Code ACP route sets it at once (#2044, the test below)
     forms, typed = [], []
     monkeypatch.setattr(ds, "_form_answer", lambda title, *a: forms.append(title) or "yes")
     monkeypatch.setattr(ds, "_typed_answer", lambda title, *a: typed.append(title) or "yes")
     assert "answers: yes yes" in call_typed_tool(monkeypatch, ard_test_two_dialogs)
+    assert forms == ["Set your per-order limit", "Set your 7-day limit"] and typed == []
+
+
+def test_under_claude_code_every_dialog_is_asked_by_typed_reply_without_a_form(monkeypatch, record):
+    # evidencebook#2044: through the Claude Code ACP adapter a form reaches Goose Desktop 1.59.2, which declines it, and
+    # the window's next turn is stored but never drawn; so no form is tried on that route, for the first dialog either
+    forms, typed = [], []
+    monkeypatch.setattr(ds, "_form_answer", lambda title, *a: forms.append(title) or "yes")
+    monkeypatch.setattr(ds, "_typed_answer", lambda title, *a: typed.append(title) or "yes")
+    out = call_typed_tool(monkeypatch, ard_test_two_dialogs, {"claudecode/toolUseId": "toolu_abc"})
+    assert "answers: yes yes" in out
+    assert forms == [] and typed == ["Set your per-order limit", "Set your 7-day limit"]
+
+
+def test_under_claude_code_a_scenario_b_seller_s_dialog_is_asked_by_typed_reply_without_a_form(monkeypatch, record):
+    # #2044 on a seller window: the tester's hand run of #1920 found Tallbrook's terms-file question tried as a form and
+    # declined first (agent.log "dialog 'Your offer-terms file' not shown: 'decline'"); the scenario B sellers' dialogs
+    # are typed (#1818), so on the Claude Code route they skip the form too
+    monkeypatch.setattr(ds, "ROLE", "tallbrook")
+    monkeypatch.setattr(ds, "_B_SELLERS", ("tallbrook", "sparrow"))
+    forms, typed = [], []
+    monkeypatch.setattr(ds, "_form_answer", lambda title, *a: forms.append(title) or "yes")
+    monkeypatch.setattr(ds, "_typed_answer", lambda title, *a: typed.append(title) or "yes")
+    assert "answers: yes yes" in call_typed_tool(monkeypatch, ard_test_two_dialogs, {"claudecode/toolUseId": "toolu_abc"})
+    assert forms == [] and typed == ["Set your per-order limit", "Set your 7-day limit"]
+
+
+def test_goose_s_own_provider_still_gets_the_form_first_even_with_a_claude_code_id(monkeypatch, record):
+    # the route is Claude Code's only without Goose's agent-session-id (chat_of tells them apart the same way)
+    forms, typed = [], []
+    monkeypatch.setattr(ds, "_form_answer", lambda title, *a: forms.append(title) or "yes")
+    monkeypatch.setattr(ds, "_typed_answer", lambda title, *a: typed.append(title) or "yes")
+    call_typed_tool(monkeypatch, ard_test_two_dialogs, {"agent-session-id": "chat-1", "claudecode/toolUseId": "toolu_abc"})
     assert forms == ["Set your per-order limit", "Set your 7-day limit"] and typed == []
 
 

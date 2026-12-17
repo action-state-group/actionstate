@@ -393,7 +393,10 @@ class SellerAgent:
             self._stop.wait(0.5)
 
     def _agreed_line(self, deal_id: str) -> str:
-        return f"deal agreed: {self._terms(deal_id)}, signed by both (deal {deal_id[5:13]})"
+        # said at the time the buyer's agreement arrived, as every line of this log is, while the card keeps the time the
+        # shop signed: the line says which moment it is (Sherlock2 on #1898 F12, Buzz 3b39abbc)
+        return (f"deal agreed: {self._terms(deal_id)}, now signed by both: the buyer's agreement has arrived "
+                f"(deal {deal_id[5:13]})")
 
     def buyer_of(self, deal_id: str) -> str:
         """The buyer's folder on the wire for this deal, as its offer's sidecar names it."""

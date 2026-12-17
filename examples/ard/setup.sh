@@ -238,8 +238,9 @@ read_tool_pins() {
 # ---- Step 2: the code ----------------------------------------------------------------------------------------------
 at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's name> [built]: clone it if missing; move it
   # there unless it is already there. "built" (a checkout the demo builds from) is refused when it has changes of its own, even at the target.
-  local name=$1 want=$2 dir="$DEMO/$1" head target
+  local name=$1 want=$2 dir="$DEMO/$1" head target cloned=0
   if [ ! -d "$dir/.git" ]; then
+    cloned=1  # just downloaded: it is not "already" anywhere (#1898 F4)
     [ ! -e "$dir" ] || stop "$dir is there but is not a git checkout. Move it aside, then run this again."
     if [ "$name" = evidencebook-skills ]; then say "  Downloading evidencebook-skills (the demo's own files: a checkout of evidencebook; the plugins are built from a second one, at the release set's commit, or at main with --main) ..."; else say "  Downloading $name ..."; fi
     DOING="downloading $name"
@@ -267,7 +268,7 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
     # the demo is built from these checkouts, so one with changes of its own is never built from, at the pin or not
     [ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ] \
       || stop "$dir has changes of its own, and the demo is built only from ${target:0:7}, unchanged. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
-    if [ "$head" = "$target" ]; then already "$name: already at ${target:0:7}"; return 0; fi
+    if [ "$head" = "$target" ]; then [ "$cloned" = 1 ] || already "$name: already at ${target:0:7}"; return 0; fi
     DOING="getting $name ${target:0:7}"
     run git -C "$dir" fetch -q origin "$target"
   else  # a branch: fetch it to see where it is now
@@ -276,7 +277,7 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
     DOING="getting $name"
     run git -C "$dir" fetch -q origin
     target=$(git -C "$dir" rev-parse "$want")
-    if [ "$head" = "$target" ]; then already "$name: already at ${target:0:7}"; return 0; fi
+    if [ "$head" = "$target" ]; then [ "$cloned" = 1 ] || already "$name: already at ${target:0:7}"; return 0; fi
   fi
   [ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ] \
     || stop "$dir has changes of its own, so it was not moved. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
@@ -599,7 +600,8 @@ choose_model() {
   say "  Starting the demo's own Goose ..."
   start_demo_goose
   say ""
-  say "In the Goose window that just opened (maximize it if it is small):"
+  # it opens at 676x400, where step 2's Continue sits below the window's edge (#1898 F3; Sherlock2's words, Buzz 3b39abbc)
+  say "The Goose window that just opened is small and hides some buttons. Make it bigger first by dragging a bottom corner. Then, in that window:"
   say "  1. Click Connect to a Provider."
   if [ "$choice" = 1 ]; then
     say "  2. Type claude in the search box, pick Claude Code ACP, wait for \"ACP adapter found\", then click Continue."
@@ -646,8 +648,9 @@ goose_settings_step() {
     [ "$(field "$status" '.error // ""')" = "" ] || stop "$(field "$status" .error)"
     EXTENSIONS_TURNED_OFF=1
   fi
-  if [ "$EXTENSIONS_TURNED_OFF" = 1 ]; then say "  Turned off every Goose extension in the demo's Goose."
-  else already "Goose extensions: already all off"; fi
+  # the scheduler stays on (open-windows.py KEPT_ON): the line says so, not "every" (#1898 F2)
+  if [ "$EXTENSIONS_TURNED_OFF" = 1 ]; then say "  Turned off every Goose extension in the demo's Goose except the scheduler, which stays on."
+  else already "Goose extensions: already all off except the scheduler"; fi
   [ "$(field "$status" '.on | length')" = 0 ] \
     || stop "these Goose extensions are still on: $(field "$status" '.on | join(", ")'). One switched on in /etc/goose/config.yaml cannot be switched off here; ask whoever looks after this Mac."
   status=$(goose_status) || stop "the demo Goose's settings could not be read."

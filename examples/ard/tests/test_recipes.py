@@ -262,6 +262,17 @@ def test_the_adjudicator_copies_the_independence_line_and_both_agents_say_shippe
         assert wording.SAY_SHIPPED in _recipe(ow.link(role, "fake"))["prompt"], role
 
 
+def test_the_runbook_s_ruling_step_expects_the_line_the_recipe_has_the_agent_write_before_the_case_tool():
+    # the tester's hand run of #2017 at f1fd1739: Run 10 ("Show the ruling.") asks to see the case, so the recipe has the
+    # agent write its line first, and the RUNBOOK's Expect said "no line before the tool"
+    runbook = (HERE / "RUNBOOK.md").read_text()
+    run10 = re.search(r"^### Run 10\. .*?(?=^### )", runbook, re.M | re.S).group(0)
+    line = "Reading the case. This can take about a minute."
+    assert f'each time I ask to see the case, first write exactly this line and only then call ard_case: "{line}"' in (
+        _recipe(ow.link("adjudicator", "fake"))["prompt"])
+    assert f'first writes "{line}"' in run10 and "no line before the tool" not in run10
+
+
 # -- scenario B (evidencebook#1818): Tallbrook, the adjudicator, Becket and Sparrow Refurb, Sherlock2's drafts (#1819) --
 
 @pytest.fixture

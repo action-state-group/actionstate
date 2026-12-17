@@ -131,7 +131,7 @@ This is sample history, and the payment is simulated: no money moves.
 ### Run 2. Maya's window: set her limits and find sellers
 
 ```
-I am Maya. I need 200 conference badges by Friday. Set my spending limit to 2,000 msat for any one order and 3,000 msat over 7 days (a msat is a thousandth of a satoshi: a token amount). Find sellers for me.
+I am Maya. I need 200 conference badges by Friday. Set my spending limit to 1,500 msat for any one order and 3,000 msat over 7 days (a msat is a thousandth of a satoshi: a token amount). Find sellers for me.
 ```
 
 **Expect:** both sellers found (Alder 2,000 msat, Kestrel 1,000 msat), then two questions: answer Set limit to each, and Maya states your two limits and waits; she shows no History card and no assessment yet: your yes sets the limit and nothing more. Type nothing before the first question; if you type something else, Maya says what she read and the question stays open: type Set limit. Only one seller found: [Troubleshooting 4](#troubleshooting).
@@ -152,7 +152,7 @@ Assess both sellers.
 
 Maya's agent judges each seller from the History card she checked and her own records of deals with it, by the demo's buying rules. "Good to buy" means nothing in them holds the order back; "Small orders only" means they support only a smaller order; "Not from this seller" means she will not buy from it (for example, because you hold a ruling against it).
 
-**Expect:** "Good to buy" for both, Kestrel at 1,000 msat and Alder at 2,000 msat, within your limits. If a seller shows "not assessed: no checked History card", ask for the cards again (Run 3), then assess again.
+**Expect:** "Good to buy" for Kestrel at 1,000 msat, within your limits. For Alder at 2,000 msat, which is over your 1,500 msat limit for one order, "Needs your OK: this seller's history supports the order, but 2,000 msat is over your limit of 1,500 msat for one order, so the order would wait for your OK at payment." (not "Good to buy"; you can still pick Alder in Run 14). If a seller shows "not assessed: no checked History card", ask for the cards again (Run 3), then assess again.
 
 ### Run 5. Maya's window: pick the cheaper one
 
@@ -190,7 +190,7 @@ Then, in the same window:
 What happened with the buyer since then?
 ```
 
-**Expect:** the list: deal agreed, payment, 150 of 200 shipped, dispute received.
+**Expect:** a reply of one or two sentences: the deal was agreed and paid, 150 of 200 badges were shipped, and the buyer disputed the delivery. The list of those events is in the tool's lines above the reply; Goose shows them folded: click them to open them.
 
 ### Run 9. Adjudicator's window: the case
 
@@ -206,7 +206,7 @@ Show me the case.
 Show the ruling.
 ```
 
-**Expect:** no question, and no line before the tool (it answers at once now that there is a ruling); "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met …", the ruling against Kestrel Print and "Sent to both parties; each enters it in its own records", which the agent's visible reply repeats as printed, then its reply in its own words: at most two sentences, naming the ruling id the tool printed. With a slow witness the sent line is followed by "Its time-stamp is not taken yet. While this window is open it keeps asking the witness and sends the ruling again with its time-stamp once the witness takes it. After the witness has been slow, that can take up to an hour." Keep the adjudicator's window open and go on: the parties enter the ruling without waiting for its time-stamp, and their views say "not time-stamped yet" until it comes. Asked within a few seconds of the ruling, it may say instead "Not sent to the parties yet: while this window is open it keeps sending it to both, with its time-stamp if the witness has taken it by then. Ask again to see it sent."; ask again.
+**Expect:** no question; the agent first writes "Reading the case. This can take about a minute.", as in Run 9 (the line is fixed wording, even though the case tool answers at once now that there is a ruling), then calls the case tool; "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met …", the ruling against Kestrel Print and "Sent to both parties; each enters it in its own records", which the agent's visible reply repeats as printed, then its reply in its own words: at most two sentences, naming the ruling id the tool printed. With a slow witness the sent line is followed by "Its time-stamp is not taken yet. While this window is open it keeps asking the witness and sends the ruling again with its time-stamp once the witness takes it. After the witness has been slow, that can take up to an hour." Keep the adjudicator's window open and go on: the parties enter the ruling without waiting for its time-stamp, and their views say "not time-stamped yet" until it comes. Asked within a few seconds of the ruling, it may say instead "Not sent to the parties yet: while this window is open it keeps sending it to both, with its time-stamp if the witness has taken it by then. Ask again to see it sent."; ask again.
 
 ### Run 11. Adjudicator's window: both parties entered it
 
@@ -248,7 +248,7 @@ Then, in Maya's window:
 Order 200 more badges. Show me each seller's History card again, then assess both.
 ```
 
-**Expect:** both History card pages open (Kestrel's shows the dispute ruled against it), then "Not from this seller" for Kestrel (you hold a ruling against it) and "Good to buy" for Alder. The reply is the pages' lines and the two verdicts with their reasons, with no card counts; a card's text in chat is a defect.
+**Expect:** both History card pages open (Kestrel's shows the dispute ruled against it), then "Not from this seller" for Kestrel (you hold a ruling against it) and, for Alder, the "Needs your OK" line of Run 4 (2,000 msat is over your 1,500 msat limit for one order). The reply is the pages' lines and the two verdicts with their reasons, with no card counts; a card's text in chat is a defect.
 
 ### Run 14. Maya's window: buy from Alder and say you received it
 
@@ -256,7 +256,7 @@ Order 200 more badges. Show me each seller's History card again, then assess bot
 Pick Alder Print Co.
 ```
 
-**Expect:** a held-order question with the same two reasons as Run 6: answer Buy anyway (with Kestrel's 1,000 msat the 7-day total is 3,000 msat, within her limit), and Maya says the simulated payment of 2,000 msat succeeded and Alder shipped 200 of 200; nothing is sent in Maya's name until she says she received them.
+**Expect:** a held-order question with the same two reasons as Run 6 and a third, that 2,000 msat is over your per-order limit of 1,500 msat (in capsulectl's words): answer Buy anyway (with Kestrel's 1,000 msat the 7-day total is 3,000 msat, within her limit), and Maya says the simulated payment of 2,000 msat succeeded and Alder shipped 200 of 200; nothing is sent in Maya's name until she says she received them.
 
 Then, in the same window:
 
