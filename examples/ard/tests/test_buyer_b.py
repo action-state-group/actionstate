@@ -358,7 +358,7 @@ def test_a_return_travels_over_the_default_mcp_transport_lists():
 
 
 def test_the_shop_answers_the_signed_record_not_the_wrapper_around_it(world):
-    # Codex on PR 1: a wrapper whose fields disagree with the signed record is refused, nothing is signed
+    # Codex on PR 1: the shop signs what the signed record says (its act, its id), whatever the wrapper around it says
     home, becket, sellers = world
     _limit(becket, 10_000)
     deal, _ = _paid_laptop(home, becket, sellers)

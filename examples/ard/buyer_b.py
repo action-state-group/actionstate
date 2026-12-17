@@ -293,6 +293,7 @@ def return_item(home: Path, p: pt.Party, deal: by.Deal, item: str, condition: st
     stop = time.monotonic() + seconds
     while True:  # the seller's own record that answers THIS return (a deal can be returned more than once)
         try:
+            link.refresh(p.name, (deal.seller,))  # over MCP the inbox is brought up to date: an older receipt may be there
             got = link.wait(home, p.name, deal.seller, deal.deal_id, "return-received", 1)
             if pt.return_record(json.loads(got.read_text()))["answers"] == record_id:
                 p.receive(got)
