@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
-	aacsh "github.com/action-state-group/agent-action-capsule/go/standardhistory"
 	store "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -25,8 +24,8 @@ import (
 )
 
 // The host's side of the neutral Standard History seams (standard_history_host.go):
-// a derivation registered through Config.CardDerivations serves the very bytes
-// the store's older StandardHistorySource serves; the staple checker refuses
+// a derivation registered through Config.CardDerivations serves the host's own
+// card bytes; the staple checker refuses
 // what the store's built-in check refused and accepts what it accepted; the
 // verify-side checker answers by SH §6; and a handed bundle is recounted.
 
@@ -97,6 +96,12 @@ func askHostBook(t *testing.T, book *Book, derivation string) Reply {
 	t.Helper()
 	cp, err := book.Checkpoint(context.Background())
 	require.NoError(t, err)
+	return askHostBookAt(t, book, derivation, cp)
+}
+
+// askHostBookAt asks for the card pinned at the checkpoint cp.
+func askHostBookAt(t *testing.T, book *Book, derivation string, cp Checkpoint) Reply {
+	t.Helper()
 	octets, err := EncodeRequest(EvidenceRequest{Profile: ProfileID, Subject: Subject{Kind: SubjectFullHistory}, Derivation: derivation, Coverage: Coverage{ExpectedPin: anchorOf(cp)}}, MediaTypeJSON)
 	require.NoError(t, err)
 	policy := DefaultSharePolicy()
@@ -113,25 +118,24 @@ func anchorOf(cp Checkpoint) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func TestRegisteredDerivationServesTheBytesOfTheSourcePath(t *testing.T) {
+func TestRegisteredDerivationServesTheHostCardBytes(t *testing.T) {
 	derivations, err := hostSource().CardDerivations()
 	require.NoError(t, err)
 	registered, _ := openHostBook(t, func(c *Config) { c.CardDerivations = derivations })
-	source, _ := openHostBook(t, func(c *Config) {
-		c.StandardHistory = &store.StandardHistorySource{HolderKind: "person", Inputs: func(_ context.Context, _ Checkpoint, records []Record) (aacsh.Policy, []aacsh.Deal, error) {
-			var deals []aacsh.Deal
-			raw, err := json.Marshal(hostDeals(records))
-			if err != nil {
-				return aacsh.Policy{}, nil, err
-			}
-			return aacsh.Policy{Digest: hostPolicy.Digest, Window: aacsh.Window{Months: 3}}, deals, json.Unmarshal(raw, &deals)
-		}}
-	})
-	got := askHostBook(t, registered, DerivationStandardHistory)
-	want := askHostBook(t, source, DerivationStandardHistory)
+	ctx := context.Background()
+	cp, err := registered.Checkpoint(ctx)
+	require.NoError(t, err)
+	got := askHostBookAt(t, registered, DerivationStandardHistory, cp)
 	require.NotNil(t, got.Envelope)
-	require.NotNil(t, want.Envelope)
-	assert.Equal(t, string(want.Envelope.Artifact), string(got.Envelope.Artifact))
+
+	// The registered derivation serves the very octets DeriveStandardHistory
+	// makes of the same anchor and the same records.
+	records, err := registered.Query(ctx, Filter{})
+	require.NoError(t, err)
+	asOf := standardhistory.AsOf{Anchor: anchorOf(cp), AnchorTime: evidencerequest.ProfileTime(cp.IssuedAt), FirstCheckpointTime: evidencerequest.ProfileTime(cp.IssuedAt)}
+	want, err := DeriveStandardHistory("person", asOf, hostPolicy, hostDeals(records[:cp.Entries]))
+	require.NoError(t, err)
+	assert.Equal(t, string(want), string(got.Envelope.Artifact))
 
 	// The card it serves is a standard card, checked under the company package.
 	properties, err := standardhistory.Check(got.Envelope.Artifact, &hostPolicy, nil, nil)
@@ -146,10 +150,15 @@ func TestCardDerivationsRefuseAnUnusableSource(t *testing.T) {
 	assert.ErrorIs(t, err, ErrInvalid)
 }
 
-func TestDeriveStandardHistoryIsTheStoresCardByteForByte(t *testing.T) {
+// The vectors' standard cards are the JCS octets of the card DeriveStandardHistory
+// makes of the same inputs: the host's encoding is pinned by the vectors, not by
+// another implementation.
+func TestDeriveStandardHistoryMakesTheVectorCardsByteForByte(t *testing.T) {
 	var corpus struct {
 		Cases []struct {
+			ID     string `json:"id"`
 			Inputs struct {
+				Card   json.RawMessage         `json:"card"`
 				Policy *standardhistory.Policy `json:"policy"`
 				AsOf   *standardhistory.AsOf   `json:"as_of"`
 				Deals  []standardhistory.Deal  `json:"deals"`
@@ -164,25 +173,21 @@ func TestDeriveStandardHistoryIsTheStoresCardByteForByte(t *testing.T) {
 	require.NoError(t, json.Unmarshal(data, &corpus))
 	compared := 0
 	for _, c := range corpus.Cases {
-		if !c.Expected.Standard || c.Inputs.Policy == nil || c.Inputs.AsOf == nil {
+		// A case with no deals states a card its counts are not recomputed from.
+		if !c.Expected.Standard || c.Inputs.Policy == nil || c.Inputs.AsOf == nil || c.Inputs.Deals == nil {
 			continue
 		}
-		var theirs struct {
-			Policy aacsh.Policy
-			AsOf   aacsh.AsOf
-			Deals  []aacsh.Deal
+		var held struct {
+			HolderKind string `json:"holder_kind"`
 		}
-		raw, err := json.Marshal(c.Inputs)
+		require.NoError(t, json.Unmarshal(c.Inputs.Card, &held))
+		got, err := DeriveStandardHistory(held.HolderKind, *c.Inputs.AsOf, *c.Inputs.Policy, c.Inputs.Deals)
 		require.NoError(t, err)
-		require.NoError(t, json.Unmarshal(raw, &struct {
-			Policy *aacsh.Policy `json:"policy"`
-			AsOf   *aacsh.AsOf   `json:"as_of"`
-			Deals  *[]aacsh.Deal `json:"deals"`
-		}{&theirs.Policy, &theirs.AsOf, &theirs.Deals}))
-		want, wantErr := store.DeriveStandardHistory("person", theirs.AsOf, theirs.Policy, theirs.Deals)
-		got, gotErr := DeriveStandardHistory("person", *c.Inputs.AsOf, *c.Inputs.Policy, c.Inputs.Deals)
-		assert.Equal(t, wantErr == nil, gotErr == nil, "%v / %v", wantErr, gotErr)
-		assert.Equal(t, string(want), string(got))
+		decoded, err := evidencerequest.DecodeJSON(c.Inputs.Card)
+		require.NoError(t, err)
+		want, err := evidencerequest.EncodeJCS(decoded)
+		require.NoError(t, err)
+		assert.Equal(t, string(want), string(got), c.ID)
 		compared++
 	}
 	assert.Positive(t, compared)

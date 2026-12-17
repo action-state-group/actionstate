@@ -20,6 +20,20 @@ import (
 	"github.com/action-state-group/evidencebook/standardhistory"
 )
 
+// ErrMaterialWithheld is what a DealMapping returns for a member it reads that
+// a handed bundle withholds: the check is then NOT_CHECKED, never a FAIL that
+// would blame the holder for what it was not shown.
+var ErrMaterialWithheld = errors.New("evidencebook: a record member the deal mapping reads is withheld")
+
+// StandardHistoryCheck is the card's six properties and, when
+// counts_recompute is NOT_CHECKED for want of material, why.
+type StandardHistoryCheck struct {
+	Properties map[string]string
+	// Why is empty unless counts_recompute is NOT_CHECKED because of the
+	// handed material or its mapping.
+	Why string
+}
+
 // DealMapping reads the deal entries out of the records a handed bundle
 // verified, as the company's standardhistory types. It returns
 // ErrMaterialWithheld for a payload a member needs and the bundle withholds,
@@ -49,13 +63,13 @@ type StandardHistoryMaterial struct {
 // NOT_CHECKED: a partial handover never yields PASS, and never FAIL. The store
 // verifies the bundles (store.VerifyHandedMaterial); the card and the recount
 // are checked here. The error is for a malformed input or a mapping failure.
-func CheckStandardHistoryMaterial(m StandardHistoryMaterial) (store.StandardHistoryCheck, error) {
+func CheckStandardHistoryMaterial(m StandardHistoryMaterial) (StandardHistoryCheck, error) {
 	properties, err := standardhistory.Check(m.Card, m.Policy, &m.AsOf, nil)
 	if err != nil {
-		return store.StandardHistoryCheck{}, err
+		return StandardHistoryCheck{}, err
 	}
-	notChecked := func(why string) (store.StandardHistoryCheck, error) {
-		return store.StandardHistoryCheck{Properties: properties, Why: why}, nil
+	notChecked := func(why string) (StandardHistoryCheck, error) {
+		return StandardHistoryCheck{Properties: properties, Why: why}, nil
 	}
 	for _, p := range []string{"card_form", "counts_integral", "denominator"} {
 		if properties[p] != standardhistory.Pass {
@@ -71,10 +85,10 @@ func CheckStandardHistoryMaterial(m StandardHistoryMaterial) (store.StandardHist
 	}
 	deals, err := m.Deals(records)
 	switch {
-	case errors.Is(err, store.ErrMaterialWithheld):
+	case errors.Is(err, ErrMaterialWithheld):
 		return notChecked(err.Error())
 	case err != nil:
-		return store.StandardHistoryCheck{}, err
+		return StandardHistoryCheck{}, err
 	}
 	if deals == nil {
 		deals = []standardhistory.Deal{}
@@ -91,10 +105,10 @@ func CheckStandardHistoryMaterial(m StandardHistoryMaterial) (store.StandardHist
 	}
 	recomputed, err := standardhistory.Check(m.Card, &standardhistory.Policy{Digest: stated.Policy, Window: stated.Window}, &m.AsOf, deals)
 	if err != nil {
-		return store.StandardHistoryCheck{}, err
+		return StandardHistoryCheck{}, err
 	}
 	properties["counts_recompute"] = recomputed["counts_recompute"]
-	return store.StandardHistoryCheck{Properties: properties}, nil
+	return StandardHistoryCheck{Properties: properties}, nil
 }
 
 // DeriveStandardHistory is the standard_history/1 card (SH §4) as of asOf, in

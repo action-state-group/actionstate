@@ -27,15 +27,15 @@ EPISTEMIC = {"producer_claim": eb.PRODUCER_CLAIM, "observed_event": eb.OBSERVED_
 
 
 def _host_inputs(anchor: Any, records: list[eb.Record]) -> tuple[dict, list[dict]]:
-    assert getattr(anchor, "anchor", None) or anchor.anchor_digest  # a DeriveInput on the new path, a Checkpoint on the old one
     """One deal per ``deal_terms`` record: its statement, the record id as the
     deal and the commit time as the agreement."""
+    assert anchor.anchor  # the store's DeriveInput
     deals = [{**r.header.statement, "deal": r.record_id, "agreed_at": r.header.committed_at}
              for r in records if r.header.record_type == "deal_terms"]
     return {"digest": V["policy_digest"], "window": {"months": V["policy_months"]}}, deals
 
 
-def _book(holder_kind: str, older: bool = False) -> eb.Book:
+def _book(holder_kind: str) -> eb.Book:
     at = [datetime.fromisoformat(V["start"].replace("Z", "+00:00"))]
 
     def now() -> datetime:
@@ -43,10 +43,9 @@ def _book(holder_kind: str, older: bool = False) -> eb.Book:
         return at[0]
 
     source = eb.StandardHistorySource(holder_kind, _host_inputs)
-    seams = {"standard_history": source} if older else {"card_derivations": source.card_derivations()}
     b = eb.Book(V["book_id"], V["operator"], signer=eb.Ed25519Signer(bytes.fromhex(V["signer_seed"])),
                 log_id=V["log_id"], log_key=eb.Ed25519Signer(bytes.fromhex(V["log_seed"])), now=now,
-                responder=eb.ResponderPolicy(refusal_policy=eb.REFUSAL_POLICY_SPECIFIC), **seams)
+                responder=eb.ResponderPolicy(refusal_policy=eb.REFUSAL_POLICY_SPECIFIC), card_derivations=source.card_derivations())
     for e in V["entries"]:
         b.append(eb.Entry(e["record_type"], EPISTEMIC[e["epistemic_type"]],
                           counterparty_ref=e.get("counterparty_ref", ""), statement=e.get("statement")))
@@ -61,19 +60,6 @@ def test_a_registered_card_is_served_as_the_shared_vectors_say(scenario: dict[st
         reply, _ = b.respond(eb.Message(case["request"].encode()),
                              eb.RespondOptions(authenticated_requester=case.get("requester", "")))
         assert reply.message.octets.decode() == case["reply"], case["name"]
-
-
-@pytest.mark.parametrize("holder_kind", ["person", "node"])
-def test_the_older_registration_still_answers(holder_kind: str) -> None:
-    """The documented ``Book(standard_history=eb.StandardHistorySource(...))`` keeps working: the store
-    answers a signed requester an envelope (it derives the card itself until the store drops its copy)."""
-    b = _book(holder_kind, older=True)
-    b.checkpoint()  # the anchor the vector request pins
-    scenario = next(s for s in V["scenarios"] if s["holder_kind"] == holder_kind and s["source"])
-    case = next(c for c in scenario["cases"] if c["outcome"] == "artifact")
-    reply, _ = b.respond(eb.Message(case["request"].encode()),
-                         eb.RespondOptions(authenticated_requester=case.get("requester", "")))
-    assert reply.envelope is not None and sh.is_standard(sh.check_card(json.loads(reply.envelope.artifact)))
 
 
 def test_an_unusable_source_registers_nothing() -> None:

@@ -45,6 +45,18 @@ def test_every_store_name_is_this_packages_too() -> None:
     assert callable(eb.staple) and eb.evidence.__name__ == "evidencebook.evidence"
 
 
+def test_the_host_names_are_exported_whether_or_not_the_store_lists_them() -> None:
+    """``import *`` and ``__all__`` carry the host's own names once, against a store
+    that still lists them and one that no longer does."""
+    assert len(eb.__all__) == len(set(eb.__all__))
+    for name in ("StandardHistorySource", "derive_standard_history", "check_staple"):
+        assert name in eb.__all__ or name == "check_staple", name
+    scope: dict = {}
+    exec("from evidencebook import *", scope)  # noqa: S102
+    assert scope["StandardHistorySource"] is eb.StandardHistorySource
+    assert scope["derive_standard_history"] is eb.derive_standard_history
+
+
 def test_no_store_module_is_copied_here() -> None:
     here = Path(eb.__file__).parent
     assert sorted(p.stem for p in here.glob("*.py")) == ["__init__", "evidence", "row_status", "standard_history", "standard_history_host", "staple"]

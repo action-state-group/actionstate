@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any, cast
+from dataclasses import dataclass
+from typing import Any
 
 from agent_action_capsule.canonical import jcs
 from capsule_evidence_store.book import CardDerivation, DeriveInput
-from capsule_evidence_store.book import StandardHistorySource as _StoreSource
 from capsule_evidence_store.errors import InvalidError
 
 from . import standard_history as sh
@@ -43,30 +43,36 @@ def derive_standard_history(holder_kind: str, *, anchor: str, anchor_time: str, 
     return card
 
 
-class StandardHistorySource(_StoreSource):
+@dataclass(frozen=True)
+class StandardHistorySource:
     """What a host supplies for a book to answer ``standard_history/1`` over
     ``full_history`` (Go ``StandardHistorySource``). ``holder_kind`` is
-    ``"person"`` or ``"node"``; ``inputs(anchor, records)`` returns the policy in
-    force at the anchor (``{"digest", "window"}``, SH §5.1) and one deal entry
-    (SH §5.2) per deal ``records`` make, and its result must depend on its
-    arguments only, so the card does not depend on who asks.
+    ``"person"`` or ``"node"``; ``inputs(derive_input, records)`` returns the
+    policy in force at the anchor (``{"digest", "window"}``, SH §5.1) and one
+    deal entry (SH §5.2) per deal ``records`` make, and its result must depend
+    on its arguments only, so the card does not depend on who asks.
 
-    ``Book(..., standard_history=source)`` is the older registration, which the
-    store still derives with its own copy of the card. ``Book(...,
-    card_derivations=source.card_derivations())`` registers the derivation made
-    here, by :mod:`evidencebook.standard_history`: the store calls it after the
-    book's lock is released, so it must not call back into the book, and
-    ``inputs(anchor, records)`` keeps its two arguments, but ``anchor`` is then
-    the store's :class:`DeriveInput` (its ``anchor`` digest, ``anchor_time`` and
-    ``first_checkpoint_time``) and ``records`` the servable records as a list."""
+    ``Book(..., card_derivations=source.card_derivations())`` registers the
+    derivation made here, by :mod:`evidencebook.standard_history`: the store
+    calls it after the book's lock is released, so it must not call back into
+    the book. ``derive_input`` is the store's :class:`DeriveInput` (its
+    ``anchor`` digest, ``anchor_time`` and ``first_checkpoint_time``) and
+    ``records`` the servable records as a list."""
+
+    holder_kind: str
+    inputs: Callable[[DeriveInput, list[Any]], tuple[Mapping[str, Any], Sequence[Mapping[str, Any]]]]
+
+    def validate(self) -> None:
+        if self.holder_kind not in sh.CONTROLLER_CLASSES:
+            raise InvalidError(f"standard history holder kind {self.holder_kind!r} is neither person nor node")
+        if not callable(self.inputs):
+            raise InvalidError("standard history needs its inputs")
 
     def card_derivations(self) -> dict[str, CardDerivation]:
         self.validate()
 
         def derive(derive_input: DeriveInput) -> bytes:
-            # On this path ``anchor`` is the DeriveInput, not the Checkpoint the store's own annotation names.
-            inputs = cast(Callable[[Any, list[Any]], tuple[Any, Sequence[Any]]], self.inputs)
-            policy, deals = inputs(derive_input, list(derive_input.records))
+            policy, deals = self.inputs(derive_input, list(derive_input.records))
             return derive_standard_history(
                 self.holder_kind, anchor=derive_input.anchor, anchor_time=derive_input.anchor_time,
                 first_checkpoint_time=derive_input.first_checkpoint_time, policy=policy, deals=deals)
