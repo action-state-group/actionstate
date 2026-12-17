@@ -1,0 +1,44 @@
+# Each demo seller's own product catalog, served by its UCP catalog tools (search_catalog, lookup_catalog, get_product).
+# Prices are US dollars in cents. Demo sellers: nothing here is a real store, and the payment is simulated.
+alder:
+  label: Alder Print Co.
+  products:
+    - id: badges-200
+      title: 200 conference badges, delivered by Friday
+      description: Full-colour printed badges with lanyard clips, 200 to a box.
+      price_cents: 24000
+      keywords: [badges, conference, name tags]
+    - id: lanyards-100
+      title: 100 lanyards, one colour
+      description: Woven polyester lanyards with a safety breakaway.
+      price_cents: 9500
+      keywords: [lanyards, neck straps]
+kestrel:
+  label: Kestrel Print
+  products:
+    - id: badges-200
+      title: 200 conference badges, delivered by Friday
+      description: Printed badges, 200 to a box, plain clips.
+      price_cents: 20000
+      keywords: [badges, conference, name tags]
+    - id: stickers-500
+      title: 500 vinyl stickers
+      description: Die-cut vinyl stickers, 500 to a pack.
+      price_cents: 7000
+      keywords: [stickers, vinyl]
+sparrow:
+  label: Sparrow Press
+  products:
+    - id: posters-50
+      title: 50 A2 posters
+      description: Satin-finish A2 posters, 50 to a roll.
+      price_cents: 18000
+      keywords: [posters, banners]
+tallbrook:
+  label: Tallbrook Graphics
+  products:
+    - id: badges-200
+      title: 200 conference badges, rush
+      description: Rush-printed badges, 200 to a box.
+      price_cents: 31000
+      keywords: [badges, conference, rush]
