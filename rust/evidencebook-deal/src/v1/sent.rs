@@ -410,5 +410,5 @@ fn verify_signature(
 }
 
 /// The sizes of an ML-DSA public key (FIPS 204, table 2).
-const ML_DSA_65_PUBLIC_KEY_LEN: usize = 1952;
-const ML_DSA_87_PUBLIC_KEY_LEN: usize = 2592;
+pub(super) const ML_DSA_65_PUBLIC_KEY_LEN: usize = 1952;
+pub(super) const ML_DSA_87_PUBLIC_KEY_LEN: usize = 2592;

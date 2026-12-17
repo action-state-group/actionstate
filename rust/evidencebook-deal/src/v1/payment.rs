@@ -3,7 +3,7 @@
 //! The payment check (design §6.3; Go `payment.go`'s `PaymentCheck`): the
 //! recomputed check of a payment row over AAC's settlement legs
 //! (draft-mih-agent-settlement-records-01), with AAC's verifier
-//! ([`agent_action_capsule::settlement::verify_settlements`]), so no second
+//! ([`agent_action_capsule::settlement::verify_settlements_with_keys`]), so no second
 //! join of legs exists here.
 //!
 //! The terms leg is the offer's: the offer's sent Capsule carries it as its
@@ -14,7 +14,8 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use agent_action_capsule::settlement::{verify_settlements, SettlementOptions};
+use agent_action_capsule::cosekey;
+use agent_action_capsule::settlement::{verify_settlements_with_keys, SettlementOptions};
 use serde_json::{Map, Value};
 
 use super::book::{verify_book, BookRead};
@@ -230,12 +231,21 @@ pub fn payment_check(input: &PaymentInput) -> Result<PaymentResult, Error> {
         });
     }
 
+    // AAC's key policy names an ML-DSA key by its hex SHA-256 COSE Key
+    // Thumbprint, and its verifier needs the key itself as a candidate to
+    // read an ML-DSA leg (evidencebook#1552). The book and sent readers
+    // checked that an ML-DSA key id is the public key the pair carries.
+    let mut candidates: Vec<cosekey::Key> = Vec::new();
     let mut policy: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for (key, role) in &role_of {
-        policy
-            .entry((*role).to_string())
-            .or_default()
-            .push(key.clone());
+        let mut named = key.clone();
+        if let Some(k) = ml_dsa_key(key) {
+            if let Some(t) = cosekey::thumbprint(&k, cosekey::ThumbprintHash::Sha256) {
+                named = hex::encode(t);
+                candidates.push(k);
+            }
+        }
+        policy.entry((*role).to_string()).or_default().push(named);
     }
     for keys in policy.values_mut() {
         keys.sort();
@@ -253,7 +263,10 @@ pub fn payment_check(input: &PaymentInput) -> Result<PaymentResult, Error> {
                 Value::Object(offer_record.clone()),
                 Value::Object(legs[i].capsule.clone()),
             ];
-            if !verify_settlements(&pair, &options).failures.is_empty() {
+            if !verify_settlements_with_keys(&pair, &options, &candidates)
+                .failures
+                .is_empty()
+            {
                 sp.3 = None;
             }
         }
@@ -292,7 +305,7 @@ pub fn payment_check(input: &PaymentInput) -> Result<PaymentResult, Error> {
         digest_of.insert(l.read.record_id.clone(), l.read.digest.clone());
         read.push(l.read.digest.clone());
     }
-    let res = verify_settlements(&capsules, &options);
+    let res = verify_settlements_with_keys(&capsules, &options, &candidates);
     // A leg AAC's verifier refuses takes no part in its state.
     let mut refused = HashSet::new();
     for f in &res.failures {
@@ -381,5 +394,21 @@ fn member_of(v: &Value) -> Option<Member> {
         leg: text("leg")?,
         sealer_role: text("sealer_role")?,
         terms_ref: text("terms_ref")?,
+    })
+}
+
+/// The ML-DSA key a party's key id is, `None` for an Ed25519 one.
+fn ml_dsa_key(key_id: &str) -> Option<cosekey::Key> {
+    let public = hex::decode(key_id).ok()?;
+    let alg = match public.len() {
+        super::sent::ML_DSA_65_PUBLIC_KEY_LEN => cosekey::ALG_MLDSA65,
+        super::sent::ML_DSA_87_PUBLIC_KEY_LEN => cosekey::ALG_MLDSA87,
+        _ => return None,
+    };
+    Some(cosekey::Key {
+        kty: cosekey::KTY_AKP,
+        alg,
+        crv: 0,
+        public,
     })
 }

@@ -369,3 +369,44 @@ fn minus_zero_passes_and_escaped_reserved_member_is_refused() {
         "{err}"
     );
 }
+
+/// testdata/deal-v1/records/challenge-by.json: the port is frozen
+/// (evidencebook#782) and its closed ruling body has no `challenge_by`, so it
+/// refuses every ruling that carries one, at the schema stage
+/// (evidencebook#2006).
+#[test]
+fn challenge_by_is_refused_by_the_frozen_port() {
+    let v = read(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../testdata/deal-v1/records/challenge-by.json"),
+    );
+    let cases = v["cases"].as_array().unwrap();
+    assert!(!cases.is_empty());
+    for c in cases {
+        let name = c["name"].as_str().unwrap();
+        let text = serde_json::to_vec(&c["record"]).unwrap();
+        let err = v1::check(&text).expect_err(name);
+        assert_eq!(
+            err.stage().map(|s| s.stage),
+            Some("schema"),
+            "{name}: {err}"
+        );
+    }
+}
+
+/// A report's ruling carrying `challenge_by` is refused by the frozen port's
+/// strict reader, as it refuses `independence` (evidencebook#2006, #782).
+#[test]
+fn a_report_ruling_with_challenge_by_is_refused_by_the_frozen_port() {
+    let ruling = |extra: &str| {
+        format!(
+            r#"{{"record":"r","value":"met","against":null,"final":true,"remedy_due":null{extra}}}"#
+        )
+    };
+    serde_json::from_str::<v1::ReportRuling>(&ruling("")).expect("the member's absence reads");
+    let err = serde_json::from_str::<v1::ReportRuling>(&ruling(
+        r#","challenge_by":"2026-11-20T10:00:00Z""#,
+    ))
+    .expect_err("challenge_by");
+    assert!(err.to_string().contains("challenge_by"), "{err}");
+}

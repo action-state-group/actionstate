@@ -46,3 +46,16 @@ def test_ruling_independence_is_absent_or_shared_operator():
     for bad in ("independent", "", "not independent (shared operator)", True):
         with pytest.raises(StageError):
             _check_rulings(doc({"against": "seller", "independence": bad}))
+
+
+def test_ruling_challenge_by_is_a_utc_time_to_the_second():
+    """evidencebook#2006: ruling.challenge_by, when present, is RFC 3339 UTC to
+    the second with Z; the frozen port accepts it and never writes it."""
+    from evidencebook_deal.v1.report_verify import _check_rulings
+
+    # Year 0 is a time Go's calendar holds, so the report check reads it as Go does.
+    for ok in ("2026-11-20T10:00:00Z", "0000-02-29T00:00:00Z"):
+        _check_rulings({"rows": [{"id": "r", "ruling": {"against": None, "challenge_by": ok}}]})
+    for bad in ("2026-11-20 10:00:00", "2026-11-20T10:00:00+00:00", "2026-11-20T10:00:00.5Z", "2026-02-30T10:00:00Z", "", 5):
+        with pytest.raises(StageError):
+            _check_rulings({"rows": [{"id": "r", "ruling": {"against": None, "challenge_by": bad}}]})

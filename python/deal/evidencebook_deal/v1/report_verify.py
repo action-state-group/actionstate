@@ -32,7 +32,7 @@ from agent_action_capsule.canonical import jcs
 from ..check import StageError
 from ..names import AUDIENCE_AUDIT, REPORT_ACTION_ID, REPORT_TYPE
 from . import gotypes, rawjson
-from .check import _read_text
+from .check import _read_text, utc_second
 from .names import KIND_AGREEMENT, PROFILE, ROLE_BUYER, ROLE_SELLER, TYPE_AGREE
 from .sent import _agent_input_digest, _err, _pair_members, _verify_capsule, pair, verify_book
 
@@ -105,7 +105,9 @@ def verify_report(report: bytes, first: bytes) -> ReportRead:
 def _check_rulings(doc: dict) -> None:
     """Each ruled row's ruling: against buyer, seller or null, and an optional
     independence that is only "shared_operator" (the producer's finding,
-    evidencebook#1186; this port does not compute it)."""
+    evidencebook#1186; this port does not compute it), and an optional
+    challenge_by that is RFC 3339 UTC to the second with Z (evidencebook#2006;
+    the port does not write it)."""
     for row in doc["rows"]:
         ruling = row["ruling"] or {}
         against = ruling.get("against")
@@ -114,6 +116,9 @@ def _check_rulings(doc: dict) -> None:
         independence = ruling.get("independence")
         if independence is not None and independence != "shared_operator":
             raise _err(STAGE_REPORT, f"row {row['id']!r}: ruling.independence is {independence!r}, not 'shared_operator' or absent")
+        challenge_by = ruling.get("challenge_by")
+        if challenge_by is not None and not (isinstance(challenge_by, str) and utc_second(challenge_by)):
+            raise _err(STAGE_REPORT, f"row {row['id']!r}: ruling.challenge_by {challenge_by!r} must be a UTC time to the second ending in Z, like 2026-12-17T09:38:10Z")
 
 
 class _NotAReport(ValueError):

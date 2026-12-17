@@ -439,3 +439,23 @@ def test_a_float_set_on_a_record_by_hand_is_a_canonicalization_refusal():
     with pytest.raises(StageError) as exc:
         check(r)
     assert exc.value.stage == STAGE_CANONICALIZATION
+
+
+# -- challenge_by (evidencebook#2006) ---------------------------------------------------
+
+# The port is frozen (evidencebook#782): a ruling that carries challenge_by passes
+# when its schema accepts the member (RFC 3339 UTC to the second with Z), and the
+# later-than-at and existing-date checks of Go's xdealv1.Check are not applied.
+CHALLENGE_BY = json.loads((REPO / "testdata" / "deal-v1" / "records" / "challenge-by.json").read_text())["cases"]
+PYTHON_REFUSES = {"no-z", "fraction", "empty"}
+
+
+@pytest.mark.parametrize("case", CHALLENGE_BY, ids=lambda c: c["name"])
+def test_challenge_by_in_the_frozen_port(case):
+    raw = text(case["record"])
+    if case["name"] in PYTHON_REFUSES:
+        with pytest.raises(StageError) as exc:
+            check(raw)
+        assert exc.value.stage == "schema"
+    else:
+        check(raw)

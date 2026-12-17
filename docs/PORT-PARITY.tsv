@@ -592,6 +592,7 @@ dealprofile/xdealv1	func	RowInputs	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	RowsDigest	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	RulesUnevaluated	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	SealRuling	x-deal-v1	frozen #774	ported
+dealprofile/xdealv1	func	SealedRulingBody	x-deal-v1	frozen #782	frozen #782
 dealprofile/xdealv1	func	SellerMatches	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	SharedOperator	x-deal-v1	frozen #782	frozen #782
 dealprofile/xdealv1	func	SignerKeys	x-deal-v1	not needed	not needed

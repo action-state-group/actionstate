@@ -391,6 +391,57 @@ func SealRuling(ctx context.Context, shelf *evidencebook.Shelf, c Case, body Rul
 	return out, err
 }
 
+// SealedRulingBody is the ruling of c's deal that the case book already holds with
+// body's content, the challenge deadline aside: the first deadline an
+// adjudicator sealed stays the ruling's, so a retry of a ruling resends the
+// body it first sealed (SealRuling returns a ruling of the same body as it
+// is, and treats another deadline as another ruling), a ruling sealed before
+// the member existed included, which keeps stating none (evidencebook#2006).
+// ok is false when the book holds no such ruling.
+func SealedRulingBody(ctx context.Context, shelf *evidencebook.Shelf, c Case, body RulingBody) (held RulingBody, ok bool, err error) {
+	book, err := shelf.Open(ctx, c.LogID)
+	if err != nil {
+		return RulingBody{}, false, err
+	}
+	size := book.Size()
+	if size == 0 {
+		return RulingBody{}, false, nil
+	}
+	rows, err := book.Query(ctx, evidencebook.Filter{FromSeq: 1, ToSeq: size})
+	if err != nil {
+		return RulingBody{}, false, err
+	}
+	without := func(b RulingBody) ([]byte, error) {
+		b.ChallengeBy = ""
+		return bodyBytes(b)
+	}
+	want, err := without(body)
+	if err != nil {
+		return RulingBody{}, false, err
+	}
+	for i, r := range rows {
+		rec, kind, err := v1Payload(ctx, book, r)
+		if err != nil {
+			return RulingBody{}, false, err
+		}
+		if kind != payloadV1 {
+			return RulingBody{}, false, fmt.Errorf("xdealv1: the case book's record %d is not readable", i+1)
+		}
+		rb, isRuling := bodyOf[RulingBody](rec.Body)
+		if !isRuling || rec.Block.DealID != c.DealID {
+			continue
+		}
+		got, err := without(*rb)
+		if err != nil {
+			return RulingBody{}, false, err
+		}
+		if bytes.Equal(got, want) {
+			return *rb, true, nil
+		}
+	}
+	return RulingBody{}, false, nil
+}
+
 // shownOf reports whether the case shows any record of role's book: one
 // read, a source shown, or a fork whose branches are kept as evidence.
 func shownOf(c Case, role string) bool {

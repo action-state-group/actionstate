@@ -381,6 +381,10 @@ type RulingBody struct {
 	Forum       string         `json:"forum"`
 	RulesDigest string         `json:"rules_digest"`
 	Final       bool           `json:"final"`
+	// ChallengeBy is the adjudicator's stated deadline for challenging the
+	// ruling (PROFILE.md section 5, evidencebook#2006): RFC 3339 UTC to the
+	// second with Z, later than the ruling's at. Absent states none.
+	ChallengeBy string `json:"challenge_by,omitzero"`
 }
 
 // AskBody is an ask record's body: an evidence request the library's

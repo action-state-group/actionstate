@@ -837,3 +837,33 @@ fn mldsa_pair_vectors() {
         assert_eq!(ok, c["valid"].as_bool().unwrap_or(false), "{name}");
     }
 }
+
+/// x-deal-v1-mldsa/payment.json: the payment check over ML-DSA-65 parties
+/// passes, and a leg of a key that is neither party's is refused
+/// (evidencebook#1552).
+#[test]
+fn mldsa_payment_vector() {
+    let p =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/x-deal-v1-mldsa/payment.json");
+    let v: Value = serde_json::from_slice(&fs::read(&p).unwrap()).unwrap();
+    let bytes = |x: &Value| serde_json::to_vec(x).unwrap();
+    let legs: Vec<Vec<u8>> = v["legs"].as_array().unwrap().iter().map(bytes).collect();
+    let mut input = v1::PaymentInput {
+        offer: bytes(&v["offer"]),
+        offer_digest: v["offer_digest"].as_str().unwrap().to_string(),
+        acceptor_key: v["acceptor_key"].as_str().unwrap().to_string(),
+        row: v["row"].as_str().unwrap().to_string(),
+        legs: legs.clone(),
+    };
+    let res = v1::payment_check(&input).unwrap();
+    assert_eq!(res.check, "pass", "{}", res.reason);
+    assert!(res.excluded.is_empty());
+    assert_eq!(res.checked_over.len(), 3);
+    assert!(!res
+        .checked_over
+        .contains(&v["pending"].as_str().unwrap().to_string()));
+
+    input.legs = vec![legs[1].clone(), bytes(&v["stranger"])];
+    let err = v1::payment_check(&input).expect_err("a leg of a third key");
+    assert!(err.to_string().contains("neither party's key"), "{err}");
+}

@@ -1605,6 +1605,9 @@
         "final": {
           "type": "boolean"
         },
+        "challenge_by": {
+          "$ref": "#/$defs/utc"
+        },
         "forum": {
           "$ref": "#/$defs/forum"
         }
