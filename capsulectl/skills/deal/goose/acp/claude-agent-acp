@@ -1,0 +1,9 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# The Claude Code adapter for the deal skill's hand run (RUNBOOK.md). Goose finds this file first through
+# GOOSE_SEARCH_PATHS and starts it as the "Claude Code ACP" provider. It runs the adapter installed under
+# DEAL_ACP_PREFIX with the Claude CLI the adapter starts replaced by claude-locked (next to this file), so the agent
+# is a clean buyer: it does not read the person's own ~/.claude (CLAUDE.md, settings, hooks, connectors).
+here=$(cd "$(dirname "$0")" && pwd)
+: "${DEAL_ACP_PREFIX:?DEAL_ACP_PREFIX is not set: start Goose as RUNBOOK.md says}"
+CLAUDE_CODE_EXECUTABLE="$here/claude-locked" exec "$DEAL_ACP_PREFIX/node_modules/.bin/claude-agent-acp" "$@"

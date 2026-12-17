@@ -1,10 +1,14 @@
 package deal
 
 import (
+	"encoding/json"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // A passing `deal check` is `voice: silent`, which an agent once read as
@@ -35,4 +39,63 @@ func TestDealSkillShowsApprovalTextOnAPassTheUserActsOn(t *testing.T) {
 
 	cancel := flat(readSkillText(t, "references/cancellation.md"))
 	assert.Contains(t, cancel, "When the cancel button is the user's to press after a check that passed, ask them with the check's `approval_text`, exactly as returned; after a pause they said yes to, its card was already shown, so just name the button.")
+}
+
+// A buyer with no admission rules pack stops before the offer, whoever the shop
+// is (evidencebook#1715): the offer needs a pack digest and `deal agree` an
+// admission decision, so the skill says so before step 2 and never has the agent
+// write or pick a pack.
+func TestDealSkillStopsBeforeTheOfferWithoutAnAdmissionPack(t *testing.T) {
+	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	purchase := flat(section(t, readSkillText(t, "references/purchase.md"), "Purchase"))
+
+	step1 := strings.Index(purchase, "1. **Find what they asked for.**")
+	gate := strings.Index(purchase, "**Before the offer: the user's admission rules pack.**")
+	step2 := strings.Index(purchase, "2. **The offer.**")
+	require.True(t, step1 >= 0 && gate > step1 && step2 > gate, "the no-pack stop sits between steps 1 and 2")
+
+	for _, want := range []string{
+		"This check runs no command and uses no tool: look only at what the user has said and at your instructions. If they say they have a rules pack, ask for its path or digest.",
+		"If they have none, stop here: write no offer, seal nothing, and type none of the user's details into the checkout.",
+		"\"I can't place this order for you yet. Before I agree to a purchase, I check the seller against a set of rules you chose, and you don't have one. Nothing was ordered or paid. You can place the order yourself, or give me a rules pack you already use.\"",
+		"For a booking or a signature, say instead: \"I can't go ahead with this for you yet. Before I agree to a booking or a signature, I check the other side against a set of rules you chose, and you don't have one. Nothing was booked, signed or paid. You can do it yourself, or give me a rules pack you already use.\"",
+		"This holds for a known shop at a fixed price too",
+		"Never name a pack to fetch, and never write, edit or pick a pack yourself",
+		"from that output only: the row that decided it, what the pack needed to know and didn't get, or that the amount is above what it allows; never invent a rule.",
+		"(for a booking or a signature: nothing was booked, signed or paid)",
+	} {
+		assert.Contains(t, purchase[gate:step2], want)
+	}
+
+	skill := flat(readSkillText(t, "SKILL.md"))
+	assert.Contains(t, skill, "A known shop needs the admission rules pack too: a buyer with none stops before the offer and is told so")
+	assert.Contains(t, flat(readSkillText(t, "references/setup.md")), "with none, a purchase stops before the offer")
+}
+
+// The hand run's recipe (goose/recipe.py) reaches Claude Code ACP only through its first message, never its instructions
+// (examples/ard/goose/open-windows.py, evidencebook#588): at c3975e01 and e0af2801 the agent never saw the skill and
+// answered from its own tools. The message must name SKILL.md (a file that exists), the references directory and the
+// order, in English, with the deal profile.
+func TestHandRunRecipeFirstMessageLoadsTheSkill(t *testing.T) {
+	script, err := filepath.Abs(filepath.Join(dealSkillDir, "goose", "recipe.py"))
+	require.NoError(t, err)
+	out, err := exec.Command("python3", "-I", script, "--profile-dir", "/scratch/deal", "--print-json").Output()
+	require.NoError(t, err)
+	var r struct {
+		Prompt       string           `json:"prompt"`
+		Instructions string           `json:"instructions"`
+		Extensions   []map[string]any `json:"extensions"`
+	}
+	require.NoError(t, json.Unmarshal(out, &r))
+
+	skill, err := filepath.Abs(filepath.Join(dealSkillDir, "SKILL.md"))
+	require.NoError(t, err)
+	assert.FileExists(t, skill)
+	assert.Contains(t, r.Prompt, "read the deal skill in full at "+skill)
+	assert.Contains(t, r.Prompt, filepath.Join(filepath.Dir(skill), "references"))
+	assert.Contains(t, r.Prompt, "--profile deal")
+	assert.Contains(t, r.Prompt, "/scratch/deal")
+	assert.True(t, strings.HasSuffix(r.Prompt, "Order the cat sticker in my cart at Example Stickers"), "the request ends the first message")
+	assert.True(t, strings.HasPrefix(r.Prompt, "Reply in English."))
+	assert.NotEmpty(t, r.Extensions)
 }
