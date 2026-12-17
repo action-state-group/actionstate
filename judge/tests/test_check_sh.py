@@ -662,6 +662,9 @@ class Light(Stubbed):
         text = CHECK.read_text()
         setup = text.split("\nard_setup() {", 1)[1].split("\n}\n", 1)[0]
         self.assertIn('"$home/.local/lib/capsulectl/plugins/capsulectl-book"', setup)
+        # skills.yml's ard-demo job (evidencebook#2094) clears group and other write on every directory of the walk
+        self.assertIn('chmod 755 "$home/.local" "$home/.local/lib" "$home/.local/lib/capsulectl" "$home/.local/lib/capsulectl/plugins"', setup)
+        self.assertIn('capsulectl-book "$eb_sha" ./cmd/capsulectl-book', setup)  # built from this commit's capsulectl/
         for job in ("job_ard_demo_unit", "job_ard_demo"):
             body = text.split(f"\n{job}() {{", 1)[1].split("\n}\n", 1)[0]
             self.assertIn('HOME="$home"', body, job)

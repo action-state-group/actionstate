@@ -768,7 +768,8 @@ ard_setup() {
   # run with a HOME of their own, like CI's clean runner, holding the launcher built from this commit.
   home=$(mktemp -d "$tmp/ard-home.XXXX")
   mkdir -p "$home/.local/lib/capsulectl/plugins"
-  chmod 755 "$home/.local/lib/capsulectl/plugins"
+  # the trust walk refuses a group- or other-writable directory (skills.yml's ard-demo job does the same, evidencebook#2094)
+  chmod 755 "$home/.local" "$home/.local/lib" "$home/.local/lib/capsulectl" "$home/.local/lib/capsulectl/plugins"
   install -m 755 "$(gobuild "$eb/capsulectl" capsulectl-book "$eb_sha" ./cmd/capsulectl-book)" "$home/.local/lib/capsulectl/plugins/capsulectl-book"
   py=$(venv ard cryptography pyyaml rfc8785 "mcp==2.3.0" "dns-aid==0.28.1" pytest pytest-xdist)
 }
