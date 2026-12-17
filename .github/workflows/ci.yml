@@ -1432,25 +1432,6 @@ jobs:
           # One test skips by design: capacity_exceeded is unregistered under evidence-interop/0.
           assert tests > 650 and skipped == 1, (tests, skipped)
           PY
-      - name: Set up Go (the Standard History parity test)
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version-file: evidencebook/go.mod
-          cache: false
-      # TEMPORARY (evidencebook#1623, dropped in the Standard History step 2 part 3): this repository's standardhistory
-      # package is a copy of agent-action-capsule's; the root module pins AAC's released go module, so a go.work points
-      # the import at the checkout above (AAC's default branch head, printed with its commit) and the parity test runs
-      # against it.
-      - name: Standard History Go parity with agent-action-capsule's default branch head
-        shell: bash
-        run: |
-          set -euo pipefail
-          go work init ./evidencebook ./agent-action-capsule/go
-          dir=$(cd evidencebook && go list -m -f '{{.Dir}}' github.com/action-state-group/agent-action-capsule/go)
-          test "$dir" = "$GITHUB_WORKSPACE/agent-action-capsule/go" || { echo "resolved $dir, not the checkout"; exit 1; }
-          echo "parity against agent-action-capsule at $(git -C agent-action-capsule rev-parse HEAD)"
-          # AAC's default branch reads standard_history/6, so its /6 cases run here and are not skipped.
-          (cd evidencebook && EB_REQUIRE_AAC_SH6=1 go test ./standardhistory -run TestParityWithAAC -count=1)
       - name: The schema checkers of the moved specs
         env:
           # schemas/evidence_dataset.py stays in agent-action-capsule.
