@@ -690,7 +690,7 @@ sr_needs() { # macos result [other-job result]
 }
 sr_jobs() { # name status conclusion runner_id(json) steps(json)
   jq -nc --arg n "$1" --arg s "$2" --arg c "$3" --argjson r "$4" --argjson st "$5" \
-    '{jobs: [{name: $n, status: $s, conclusion: $c, runner_id: $r, steps: $st}]}' > "$sr/jobs.json"
+    '{jobs: [{name: $n, status: $s, conclusion: $c, runner_id: $r, runner_name: null, steps: $st}]}' > "$sr/jobs.json"
 }
 sr_expect() { # description, want exit (0 or 1), needs json, [env...]
   local what=$1 want=$2 needs=$3 rc=0
@@ -708,6 +708,15 @@ sr_expect "skills-result: a cancelled macos-bash3 with no runner and no step pas
 sr_expect "skills-result: the same with another job red fails" 1 "$(sr_needs cancelled failure)"
 sr_expect "skills-result: another job cancelled fails" 1 "$(sr_needs success cancelled)"
 sr_expect "skills-result: macos-bash3 failed fails" 1 "$(sr_needs failure)"
+# the shape GitHub really gave (run 50068423062): needs says abandoned, the record has runner_id 0 and an empty runner_name
+jq -nc '{jobs: [{name: "macos-bash3", status: "completed", conclusion: "cancelled", runner_id: 0, runner_name: "", steps: []}]}' > "$sr/jobs.json"
+sr_expect "skills-result: an abandoned macos-bash3 with runner_id 0 passes" 0 "$(sr_needs abandoned)"
+sr_expect "skills-result: abandoned with another job red fails" 1 "$(sr_needs abandoned failure)"
+sr_expect "skills-result: another job abandoned fails" 1 "$(sr_needs success abandoned)"
+jq -nc '{jobs: [{name: "macos-bash3", status: "completed", conclusion: "cancelled", runner_id: 0, runner_name: "GitHub Actions 7", steps: []}]}' > "$sr/jobs.json"
+sr_expect "skills-result: abandoned with a runner name fails" 1 "$(sr_needs abandoned)"
+jq -nc '{jobs: [{name: "macos-bash3", status: "completed", conclusion: "cancelled", runner_id: 0, steps: []}]}' > "$sr/jobs.json"
+sr_expect "skills-result: a record with no runner_name field fails" 1 "$(sr_needs abandoned)"
 sr_jobs macos-bash3 completed cancelled 7 '[]'
 sr_expect "skills-result: cancelled with a runner assigned fails" 1 "$(sr_needs cancelled)"
 sr_jobs macos-bash3 completed cancelled null '[{"name":"Set up job","status":"completed","conclusion":"success"}]'
