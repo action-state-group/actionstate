@@ -241,6 +241,33 @@ Show me the case.
 
 **In Sparrow's window**, on its own, as it keeps watching: "the adjudicator's ruling on deal <8 characters> entered in your records", then "The adjudicator ruled against you: battery warranty not met. … It orders you to make a repair by <date and time>."
 
+### Run 16. Becket's window: return the dock (Act 3)
+
+```
+Return the dock to Tallbrook, used.
+```
+
+**Expect:**
+
+- "return sent to the seller, as used", then "the seller recorded it received". Returns stay free: nothing is asked of Tallbrook but to record it.
+- **In Tallbrook's window:** "Becket returned the item on deal <8 characters>: your shop recorded it received, used".
+- The return is an event on the same deal as the purchase. Both sides recorded it, as used, so Becket's card counts it as one used return recorded by both sides. With the one earlier used return in his sample history (labelled as such), that is 2.
+
+### Run 17. Becket's window: ask Tallbrook again (Act 3)
+
+Wait a minute, so Becket's card is taken again with the return in it. Then:
+
+```
+Ask Tallbrook for its offer on the dock again.
+```
+
+**Expect:**
+
+- "Tallbrook offers: price (msat) 1,500; delivery (days) 3; returns (days) 14."
+- "It read the buyer's History card: deals 8, bought 8, disputes lost 0, used returns 2 (… of those purchases sample history)."
+- "Under its owner's sealed terms file <12 characters>." and "Its rule: 2 or more used returns in the last 3 months: 2 on the buyer's card, so returns are refunded after inspection."
+- Before the return the same ask read "used returns 1" and offered 30 days.
+
 ### Shut down and reset
 
 Do [RUNBOOK.md, "Shut down and reset"](RUNBOOK.md#shut-down-and-reset-after-run-16), in a terminal that has step 2's line.

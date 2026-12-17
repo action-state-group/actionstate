@@ -57,6 +57,9 @@ ASK, ANSWER, COUNTER, ACCEPT, AGREE = "ask", "answer", "counter", "accept", "agr
 #: A buyer's warranty claim beside its dispute: the row and what the buyer says it reads now (Sherlock2 on #1818 Act 2,
 #: Buzz 7830dfab: the owner accepts it, and the adjudicator rules on the seller's own signed statement).
 CLAIM = "claim"
+#: A buyer's return of an agreed deal's item: its sealed record, which this seller answers with its own (design note §3.3
+#: step 3a, Returns; evidencebook#1818 Act 3).
+RETURN = "return"
 #: ``ARD_NARRATE=1``: each seller event is said as one first-person line (Sherlock2's words, #1920, Buzz 45cda9fa);
 #: unset, the lines stay as they were.
 NARRATE = os.environ.get("ARD_NARRATE") == "1"
@@ -236,7 +239,7 @@ class SellerB:
     def step(self) -> None:
         """Take every ask, counter and acceptance waiting, each once."""
         for kind, take in ((ASK, self._ask), (COUNTER, self._counter), (ACCEPT, self._accept), (AGREE, self._confirmed),
-                           (CLAIM, self._claim)):
+                           (CLAIM, self._claim), (RETURN, self._return)):
             if kind == AGREE and not self.keeps_agreements:
                 continue
             for deal_id, f in wire.pending(self.home, self.p.name, kind):
@@ -266,7 +269,7 @@ class SellerB:
 
     def read_buyer(self, card: dict | None, key_id: str) -> tuple[ot.BuyerRecord, int | None]:
         """The buyer's record from the card it sent: ``no_record`` when none came, or the card does not verify, is not
-        signed by the buyer's key, or is not a ``standard_history/5`` card (design note §3.3 step 3: not refused for that)."""
+        signed by the buyer's key, or is not a ``standard_history/6`` card (design note §3.3 step 3: not refused for that)."""
         f = self._bundle(card, "buyer-card.json")
         if f is None:
             return ot.record_of(None, "unavailable"), None
@@ -338,13 +341,17 @@ class SellerB:
         base = listed(self.p.name, product)
         sealed = az.sealed_digest(self.p, self.t)
         mandate = self._mandate_ok(th, ask.get("mandate"), base["price_msat"])
-        extra = ot.per_buyer_terms(self.t, record, sealed, mandate) if not ot.per_buyer_needs_owner(self.t) else None
+        extra = ot.per_buyer_terms(self.t, record, sealed, mandate, months) if not ot.per_buyer_needs_owner(self.t) else None
         terms = {**base, **(extra or {})}
         o = self._offer(th, terms)
         who = cast.label(th.buyer)
         why = {"rows": self.rows_line(th)}
         if extra is not None:
             why |= {"cites": self.t.digest, "per_buyer": record.kind}
+            if ot.used_returns_apply(self.t, record, months):
+                u = self.t.used_returns_rule
+                why["rule"] = (f"{u['min']} or more used returns in the last {u['months']} months: "
+                               f"{record.used_returns} on the buyer's card, so returns are refunded after inspection")
         self._answer(th, thread, {"kind": "offer", "file": o["file"], "deal_id": o["deal_id"], "terms": terms, "why": why})
         self._save(th)
         rows = self.card_rows(th)
@@ -497,6 +504,25 @@ class SellerB:
                      "your owner is asked",
                      f"{cast.label(th.buyer)} says the battery now reads {q['reads_pct']}% and claims the warranty. I "
                      "asked my owner.")
+
+    def _return(self, deal_id: str, doc: dict) -> None:
+        """The buyer's return of the item on an agreed deal: take its sealed record, then seal this shop's own, paired with
+        it (``--answers``), stating the condition the buyer's record states (this scripted shop finds what the buyer says;
+        a real shop's owner would say what it found). Returns stay free: only a return both sides record as used counts
+        toward the buyer's used returns."""
+        th = self.thread_of(deal_id)
+        if th is None or th.agreed != deal_id:
+            raise ValueError("a return names an agreed deal")
+        condition = doc["condition"]
+        if condition not in ("used", "unused"):
+            raise ValueError("a return is used or unused")
+        self.p.receive(self._bundle(doc["file"], "buyer-return.json"))
+        f, _ = self.p.perform_return(deal_id, f"return_received_{condition}", th.product, "the buyer",
+                                     "Receiving the buyer's returned item, as the shop's own standing practice.",
+                                     answers=doc["record_id"])
+        wire.hand_to_buyer(self.home, self.p.name, th.buyer, deal_id, "return-received", f)
+        self.tell_as(f"{cast.label(th.buyer)} returned the item on deal {deal_id[5:13]}: your shop recorded it received, {condition}",
+                     f"{cast.label(th.buyer)} returned the item. I recorded it received, {condition}.")
 
     def claims(self) -> list[dict]:
         """The warranty claims waiting for the owner's answer, oldest first."""

@@ -74,7 +74,7 @@ STAMP_TRY_S = 6
 #: witness under load took 13 to 46 s (evidencebook-skills#370), so a card or page is drawn from a stamp the witness took,
 #: not from the previous one, and nobody is told to ask again.
 STAMP_WAIT_S = 30
-CARD_DERIVATION = "standard_history/5"
+CARD_DERIVATION = "standard_history/6"
 #: The one forum the demo's agreements accept: the demo adjudicator, an outside party to the deal.
 FORUM = "external:ard-demo"
 #: The two rows of every demo deal (the Goose reference's own, ``goose_node.ROW`` and ``DELIVERED``).
@@ -599,6 +599,22 @@ class Party:
             args += ["--statement", f"{row}={value}"]
         self.run(*args, "--out", out)
         return out
+
+    def perform_return(self, deal_id: str, act: str, item: str, who: str, said: str, answers: str = "") -> tuple[str, str]:
+        """Seal a return act on the deal (``deal perform --act``: ``return_used`` or ``return_unused`` by the buyer,
+        ``return_received_used`` or ``return_received_unused`` by the seller; spec/standard-history-v0.md §15). A return
+        is an event on the deal's own id, so it needs a passing commit check like any act; a person's paused check is
+        sealed with ``said``. The second side passes ``answers``, the first record's id, which pairs the two on the
+        card. Returns (the record's file, its id)."""
+        check = self.check(deal_id, "commit", item, 0, who)
+        if not check.get("proceed"):
+            self.approve(deal_id, check, "proceed", said)
+        out = self.tmp("return.json")
+        args = ["perform", "--deal", deal_id, "--act", act, "--check", check["check_id"], "--observed", act, "--out", out]
+        if answers:
+            args += ["--answers", answers]
+        done = self.run(*args)
+        return out, done["record_id"]
 
     def statement(self, deal_id: str, rows: dict[str, str]) -> str:
         out = self.tmp("statement.json")

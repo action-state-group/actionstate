@@ -278,6 +278,26 @@ def pay_agreed(home: Path, p: pt.Party, deal: by.Deal, item: str, who: str, rail
     return payment
 
 
+def return_item(home: Path, p: pt.Party, deal: by.Deal, item: str, condition: str, say: Callable[[str], None],
+                seconds: float = 30) -> str:
+    """Becket's return of the item on an agreed deal (#1818 Act 3): an event on the deal's own id, ``return_used`` or
+    ``return_unused``, sealed here and sent to the seller, whose own record answers it (pairing the two on the card).
+    Returns stay free: this asks for no money back and sets no score. Returns the record's id."""
+    if condition not in ("used", "unused"):
+        raise pt.Refused("A return is used or unused")
+    f, record_id = p.perform_return(deal.deal_id, f"return_{condition}", item, deal.seller,
+                                    f"I am returning the item as {condition}.")
+    link.send_json(home, p.name, deal.seller, deal.deal_id, sb.RETURN,
+                   {"file": json.loads(Path(f).read_text()), "record_id": record_id, "condition": condition})
+    say(f"return sent to the seller, as {condition}")
+    try:  # the seller's own record, which pairs with this one on the card
+        p.receive(link.wait(home, p.name, deal.seller, deal.deal_id, "return-received", seconds))
+        say("the seller recorded it received")
+    except pt.Refused:
+        say("the seller has not recorded it yet: until it does, this return counts on your side only")
+    return record_id
+
+
 def claim_warranty(home: Path, p: pt.Party, deal: by.Deal, battery_pct: int, say: Callable[[str], None]) -> dict:
     """Becket's warranty claim on an agreed deal (#1818 Act 2): his statement that the warranty row was not met, then
     ``deal dispute`` on that row, sent to the seller with what the battery reads now, and to the adjudicator the

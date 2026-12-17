@@ -231,7 +231,7 @@ def test_with_narration_each_seller_event_is_one_first_person_line(world, monkey
     bb.counter(home, becket, "tallbrook", tallbrook.key_id, thread, opening, {"delivery_days": 1}, "c" * 64, seconds=30)
     lines = sellers["tallbrook"].lines
     assert lines[:2] == ["becket found my listing and asked for my offer.",
-                         "I read becket's History card: deals 0, bought 0, disputes lost 0."]
+                         "I read becket's History card: deals 0, bought 0, disputes lost 0, used returns 0."]
     assert lines[2].startswith("I offered becket price (msat) 1,500;")
     assert lines[3] == ("becket asked for delivery (days) 1. I declined because delivery (days) is beyond what the terms "
                         "file allows; my offer stands.")
@@ -302,3 +302,27 @@ def test_a_seller_agreement_to_a_counter_is_confirmed_only_within_what_is_left(m
     with pytest.raises(buyer_b.NotCovered, match=r"^Sparrow Refurb agreed to your counter, but 8,490 msat is more than "
                                                   r"is left of your 7-day limit\. You have not agreed, and nothing was paid\.$"):
         buyer_b.confirm(None, None, "sparrow", agreed, None)
+
+
+def test_a_return_is_an_event_on_the_deal_that_the_shop_answers_with_its_own_paired_record(world):
+    # #1818 Act 3: Becket returns the item; the shop records it received; the two pair by `answers`
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    deal, _ = _paid_laptop(home, becket, sellers)
+    said = []
+    record_id = bb.return_item(home, becket, deal, "Used business laptop", "used", said.append, seconds=30)
+    assert said == ["return sent to the seller, as used", "the seller recorded it received"]
+    assert wire.path(home, "becket", deal.deal_id, "return-received").is_file()
+    becket.stamp()  # a card rests on a checkpoint (no witness here)
+    card, _, _ = flow.read_card(becket.card_bundle(shared=True))
+    assert card["derivation"] == "standard_history/6"
+    assert card["returns"]["used_both"] == 1 and card["returns"]["both"] == 1, card["returns"]
+    assert card["returns"]["buyer_only"] == 0 and card["returns"]["seller_only"] == 0
+
+
+def test_a_return_is_used_or_unused_only(world):
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    deal, _ = _paid_laptop(home, becket, sellers)
+    with pytest.raises(pt.Refused, match="used or unused"):
+        bb.return_item(home, becket, deal, "Used business laptop", "broken", lambda line: None)

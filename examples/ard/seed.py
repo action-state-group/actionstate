@@ -73,10 +73,11 @@ def seed_hosted(home: Path, say: Callable[[str], None] = print) -> None:
 
 
 def sample_deal(buyer: pt.Party, seller: pt.Party, price_msat: int, adjudicator: dict, window_end: int,
-                item: str = "", words: str = "sample deal") -> str:
+                item: str = "", words: str = "sample deal", returned: bool = False) -> str:
     """One sample deal, both sides run here, handing each other the files each verb writes. Its rows are due, and their
     window ends, at ``window_end`` (a ``time.time()``). ``item`` is the seller's listing unless given (a backfilled
-    purchase's), and ``words`` the buyer's sealed intent."""
+    purchase's), and ``words`` the buyer's sealed intent. ``returned``: the buyer then returns the item as used and the
+    seller records it received, used (one sample history return, both sides recorded: it counts as ``used_both``)."""
     decision, bought = flow.seller_decision(price_msat), flow.sample_buyer_decision(price_msat)
     item = item or SELLERS[seller.name]["item"]
     left = window_end - int(time.time())  # offer adds it to now, cut to the second: the window ends at window_end
@@ -110,6 +111,11 @@ def sample_deal(buyer: pt.Party, seller: pt.Party, price_msat: int, adjudicator:
     met = {pt.PAID: "met", pt.DELIVERED: "met"}
     buyer.receive(seller.statement(deal_id, met))
     seller.receive(buyer.statement(deal_id, met))
+    if returned:
+        sent, record_id = buyer.perform_return(deal_id, "return_used", item, "the seller", SAMPLE_APPROVAL)
+        seller.receive(sent)
+        got, _ = seller.perform_return(deal_id, "return_received_used", item, "the buyer", SAMPLE_APPROVAL, answers=record_id)
+        buyer.receive(got)
     return deal_id
 
 
@@ -156,7 +162,8 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
         def stream(k: int) -> None:
             for i in range(k, count, STREAMS):
                 try:
-                    sample_deal(buyer, seller, price, named, window_end, item, words)
+                    # one of a backfilled buyer's purchases was returned used, both sides recorded (Act 3's first return)
+                    sample_deal(buyer, seller, price, named, window_end, item, words, returned=name in BACKFILL and i == 0)
                 except Exception as exc:
                     errors.append(f"{name}: sample deal {i + 1}: {exc}")
                     return
