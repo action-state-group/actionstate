@@ -1,0 +1,31 @@
+{
+ "issuer": "https://ts.isoluce.net",
+ "base_url": "https://ts.isoluce.net",
+ "registration_endpoint": "https://ts.isoluce.net/entries",
+ "entries_endpoint": "https://ts.isoluce.net/entries",
+ "scitt_keys_endpoint": "https://ts.isoluce.net/.well-known/scitt-keys",
+ "jwks_uri": "https://ts.isoluce.net/jwks",
+ "checkpoint_endpoint": "https://ts.isoluce.net/checkpoint",
+ "verifiable_data_structure": {
+  "label": 395,
+  "value": 1,
+  "name": "RFC9162_SHA256"
+ },
+ "receipt_signature_algorithm": {
+  "label": 1,
+  "value": -19,
+  "name": "Ed25519"
+ },
+ "leaf_definition": "SHA-256(0x00 || registered Signed Statement bytes, tag 18 included, unprotected header empty)",
+ "entry_id": "hex(leaf hash)",
+ "service_kid": "g3JYRtHgACp0biv12cMhoDDEGxDjRRDIv9UoWb0kjDA",
+ "tree_size": 167,
+ "specifications": [
+  "RFC 9943",
+  "draft-ietf-scitt-scrapi-11",
+  "RFC 9942",
+  "RFC 9162",
+  "RFC 9864"
+ ],
+ "operator": "iSoluce (demonstration log; no witness, no gossip; checkpoints anchored by OpenTimestamps out of band)"
+}
