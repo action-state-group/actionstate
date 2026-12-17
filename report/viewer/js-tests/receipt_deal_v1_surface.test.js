@@ -2271,6 +2271,32 @@ const GOLDEN_PAGES = [
       ),
     assurance: {},
   },
+  // The same Alder deal once the holder has said both terms met too (both rows agreed so far): the "Going as agreed so far"
+  // page, with the seal and no "Waiting" label (capsule-viewer#829). No other golden shows that state; the edit is the report's
+  // two rows, as the page rechecks no report digest.
+  {
+    name: "ard-going",
+    bundle: () =>
+      bundleOf(
+        JSON.parse(
+          readFileSync(
+            join(
+              ROOT,
+              "tests",
+              "testdata",
+              "ard-run",
+              "alder-clean.bundle.json",
+            ),
+            "utf8",
+          ),
+        ),
+        (c) => ({
+          ...c,
+          rows: c.rows.map((r) => ({ ...r, status: "agreed_so_far" })),
+        }),
+      ),
+    assurance: {},
+  },
   // The adjudicator copy the buyer cut of a disputed deal (view-model/adjudicator-copy, capsule-viewer#556): the
   // rows are withheld, so no term, name or payee is on the page.
   {
@@ -2316,6 +2342,25 @@ describe("the golden pages are checked in as the receipt draws them now (#509)",
       expect(html).not.toMatch(/<script|<link|<img|<iframe|\burl\(|@import/i);
     });
   }
+});
+
+// capsule-viewer#829: the "Going as agreed so far" page has a golden, the Alder deal with both rows agreed, so a person can look at it.
+describe("the going page (#829)", () => {
+  it("reads 'Going as agreed so far' with its seal and no Waiting label", async () => {
+    const page = GOLDEN_PAGES.find((p) => p.name === "ard-going");
+    const { host } = await draw(page.bundle(), {
+      assurance: page.assurance,
+      depth: "L0",
+    });
+    expect(q(host.L0, "[data-top-line]").getAttribute("data-top-line")).toBe(
+      "going",
+    );
+    expect(q(host.L0, "[data-top-line]").textContent).toBe(
+      "Going as agreed so far",
+    );
+    expect(host.L0.querySelector("svg[data-seal]")).not.toBeNull();
+    expect(host.L0.textContent).not.toMatch(/Waiting/);
+  });
 });
 
 // capsule-viewer#512: the buyer-paid page answers a buyer's "what was bought and paid, to whom". The fixture's own

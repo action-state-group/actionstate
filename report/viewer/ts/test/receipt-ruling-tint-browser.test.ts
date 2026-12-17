@@ -43,7 +43,10 @@ const READ = `(() => {
     if (m[1] === cs.backgroundColor && parseFloat(m[2]) < 0 && parseFloat(m[4]) === 0 && parseFloat(m[5]) === 0) reach = Math.max(reach, -parseFloat(m[2]));
   }
   const chevron = getComputedStyle(li.querySelector('summary'), '::after');
+  const panel = li.closest('.cv-rcpt-panel').getBoundingClientRect();
   return {
+    panelLeft: panel.left,
+    panelRight: panel.right,
     tintLeft: box.left - reach,
     tintRight: box.right,
     iconLeft: icon.left,
@@ -78,6 +81,8 @@ describe.skipIf(executablePath === undefined)(
         try {
           await tab.goto(pathToFileURL(PAGE).href);
           const got = (await tab.evaluate(READ)) as {
+            panelLeft: number;
+            panelRight: number;
             tintLeft: number;
             tintRight: number;
             iconLeft: number;
@@ -93,6 +98,14 @@ describe.skipIf(executablePath === undefined)(
           // The icon is wholly inside the tint, with room to spare at its left (the finding: the tint began at the icon's centre).
           expect(got!.iconLeft - got!.tintLeft).toBeGreaterThanOrEqual(4);
           expect(got!.iconRight).toBeLessThanOrEqual(got!.tintRight);
+          // The tint sits evenly in its card: the same gap to the card's edge on the left and the right (#829 hand run F1).
+          expect(
+            Math.abs(
+              got!.tintLeft -
+                got!.panelLeft -
+                (got!.panelRight - got!.tintRight),
+            ),
+          ).toBeLessThanOrEqual(1);
           // The chevron is in the summary's first row, the title's, while the time is on the row beneath.
           expect(got!.chevronRow).toBe("1");
           expect(got!.timeTop).toBeGreaterThanOrEqual(got!.titleBottom);
