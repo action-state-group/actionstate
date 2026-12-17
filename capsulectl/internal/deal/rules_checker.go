@@ -1503,7 +1503,7 @@ func v1ActCheck(events []sealedEvent, actID string) string {
 func (s *dealSession) v1HistoryAct(dealID, actID string, evs []sealedEvent) (record map[string]interface{}, complete bool) {
 	defer func(key []byte) { s.dkey = key }(s.dkey)
 	s.dkey = dealprofile.DealKey(s.secret, dealID)
-	record, err := s.v1CapsuleWithInput(actID, evs)
+	record, err := s.v1CapsuleWithInput(actID, performMovesNoMoney(evs, actID))
 	if err != nil || record == nil {
 		return nil, false
 	}
@@ -1526,6 +1526,29 @@ func (s *dealSession) v1HistoryAct(dealID, actID string, evs []sealedEvent) (rec
 		record["counterparty"] = party
 	}
 	return record, true
+}
+
+// performMovesNoMoney is evs with the act actID, when it is a v1 perform (v1ActEvent
+// stores one as a commit with no amount), given amount 0 for the rules history. A
+// perform states no amount and moves no money: an x-deal-v1 deal's money moves only in
+// a settle (PROFILE.md sections 5 and 7), and a return is a perform that changes
+// neither the agreement nor a row (section 5, "A return"). Without an amount the
+// rebuilt v0 record is a decided commit the rules checker refuses ("deal body has no
+// amount_minor"), which refused every check of a buyer whose history held a return
+// (evidencebook#2089). It is a copy read only here: the stored event and the sealed v1
+// record are unchanged, so a shelf written before this works.
+func performMovesNoMoney(evs []sealedEvent, actID string) []sealedEvent {
+	for i, se := range evs {
+		if se.CapsuleID != actID || se.Event.Act == nil || se.Event.Act.Action != "commit" || se.Event.Act.AmountMinor != nil {
+			continue
+		}
+		out := slices.Clone(evs)
+		act := *se.Event.Act
+		act.AmountMinor = new(int64)
+		out[i].Event.Act = &act
+		return out
+	}
+	return evs
 }
 
 // v1CheckCounterpartyProfile is the payee keyed per profile that a v1

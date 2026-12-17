@@ -1,0 +1,1 @@
+- capsulectl-deal: the rules check no longer refuses every payment once the buyer's history holds a return. An earlier x-deal-v1 `perform` (a return, a receipt or any other act that moves no money) is now read in the rules history as an act of amount 0 instead of a decided commit with no amount (evidencebook#2089).
