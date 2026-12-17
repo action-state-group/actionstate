@@ -77,6 +77,8 @@ func (c childMain) Run() int {
 		if _, err := testtmp.Exec("true"); err == nil {
 			return 8
 		}
+		// A hook registered this late is dropped, not a panic.
+		testtmp.OnCleanup(func() {})()
 		return 0
 	case "execret":
 		// The run ends as soon as the killed command returns, while the signal
