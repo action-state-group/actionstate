@@ -2,3 +2,4 @@
 - ARD demo set-up: says the scheduler stays on when it turns the Goose extensions off, asks to make the demo's Goose window bigger before choosing the model, and no longer calls a checkout it has just downloaded "already at" its commit (#1898).
 - ARD demo seller windows: the "deal agreed" line says the buyer's agreement has arrived, at the time it arrived; the History card keeps the time the shop signed (#1898).
 - ARD demo buyer window: under the Claude Code ACP provider, a question such as the spending-limit ones is asked by typed reply at once, without first trying a form that Goose Desktop 1.59.2 declines (after which the window could stop drawing its next reply; #2044).
+- ARD demo RUNBOOK: Run 10 expects the adjudicator's "Reading the case" line before the case tool, as its window's instructions ask each time the case is asked for (#2017).
