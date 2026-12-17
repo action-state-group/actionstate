@@ -1787,3 +1787,13 @@ def test_the_skills_say_a_limit_as_the_tool_gives_it_and_the_registry_and_card_a
         assert ("The registry is a local stand-in, run by the operator, and the sellers' domains are local stand-ins; "
                 "the recipe gives its search URL.") in buy
         assert "Call the card time-stamped only when a tool's line says it is. The time-stamp comes from Action State's witness" in sell
+
+
+def test_a_seed_that_stopped_says_the_witness_in_one_line_and_gives_the_runbooks_commands():
+    """F4 of the 2026-12-17 hand run: no raw cut-off JSON, and the RUNBOOK's step 3 and 4 commands as written there."""
+    import seed
+    raw = {"error": "witness answered 503: busy\n" + "x" * 500, "extra": {"deep": [1, 2, 3]}}
+    assert seed._why(raw) == "witness answered 503: busy" and seed._why({}) == "it took no stamp"
+    assert len(seed._why({"error": "y" * 900})) == 160
+    runbook = (__import__("pathlib").Path(__file__).resolve().parents[1] / "RUNBOOK.md").read_text()
+    assert seed.RESET_COMMAND in runbook and seed.SEED_COMMAND in runbook

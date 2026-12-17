@@ -15,7 +15,6 @@ due). The seed is set-up, run before anyone watches."""
 from __future__ import annotations
 
 import hashlib
-import json
 import threading
 import time
 from datetime import datetime
@@ -192,7 +191,7 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
                 return
             if time.time() > window_end - 5:
                 errors.append(f"{name}: its sample deals were not stamped by the witness within their window ({MAKE_S} s): "
-                              f"{json.dumps(got)[:300]}")
+                              f"{_why(got)}")
                 return
             time.sleep(1)
 
@@ -205,11 +204,23 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
     if errors or finished != set(histories):
         errors += [f"{n}: its sample deals did not finish" for n in histories if n not in finished and
                    not any(e.startswith(f"{n}:") for e in errors)]
-        raise SystemExit("seed stopped: " + "; ".join(errors) + ": run `demo.py reset`, then `demo.py seed` again")
+        raise SystemExit("seed stopped: " + "; ".join(errors) + "\nStart over with the RUNBOOK's step 3, then step 4:\n  "
+                         + RESET_COMMAND + "\n  " + SEED_COMMAND)
     (home / HELD_FROM).write_text(str(_floor_minute(window_end) + 60))
     say(sample_made_line(time.monotonic() - started, _floor_minute(window_end) + 60))
     for p in ps.values():
         p.close()
+
+
+#: The RUNBOOK's step 3 and step 4 commands, as written there, for a seed that stopped part way.
+RESET_COMMAND = "osascript -e 'quit app \"Goose\"'; (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py reset)"
+SEED_COMMAND = "(cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed)"
+
+
+def _why(got: dict) -> str:
+    """What the witness answered, in one short line: its own words for an error, never the raw reply."""
+    reason = str(got.get("error") or got.get("message") or "").strip().splitlines()
+    return (reason[0][:160] if reason else "it took no stamp")
 
 
 def sample_made_line(took_s: float, held_from: float) -> str:
