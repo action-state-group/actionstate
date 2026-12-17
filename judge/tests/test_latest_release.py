@@ -230,15 +230,15 @@ class PerComponent(unittest.TestCase):
         self.assertNotEqual(run.returncode, 0)
         self.assertIn("found no capsulectl release that evidencebook has published", run.stderr)
 
-    def test_capsule_cli_releases_come_newest_first_published_only_and_no_more_than_asked(self):
+    def test_capsule_cli_releases_come_newest_first_and_published_only(self):
         s = self.stub
         for v in ("v0.1.2", "v0.1.9", "v0.1.10", "v0.1.11"):
             s.tag("capsule-cli", v, c(1))
         s.tag("capsule-cli", "v0.1.12", c(1), published=False)
         s.tag("capsule-cli", "v0.1.13-rc1", c(1))
-        run = run_bash(s, f'. "{HELPER}"; published_capsule_cli_releases 3')
+        run = run_bash(s, f'. "{HELPER}"; published_capsule_cli_releases')
         self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertEqual(run.stdout.split(), ["v0.1.11", "v0.1.10", "v0.1.9"])
+        self.assertEqual(run.stdout.split(), ["v0.1.11", "v0.1.10", "v0.1.9", "v0.1.2"])
 
     def test_a_failed_capsule_cli_lookup_stops_and_never_skips_to_an_older_release(self):
         s = self.stub

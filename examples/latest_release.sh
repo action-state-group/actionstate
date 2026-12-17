@@ -94,15 +94,14 @@ resolve_latest_capsulectl_release() {
   EVIDENCEBOOK_COMMIT=$(tag_commit evidencebook "capsulectl/$CAPSULECTL_VERSION") || latest_fail "evidencebook has no tag capsulectl/$CAPSULECTL_VERSION."
 }
 
-# published_capsule_cli_releases [COUNT]: the newest COUNT (default 6) vX.Y.Z releases capsule-cli has published, newest first,
-# one per line. A failed lookup stops the run, as above.
+# published_capsule_cli_releases: every vX.Y.Z release capsule-cli has published, newest first, one per line. A failed lookup stops the
+# run, as above.
 published_capsule_cli_releases() {
-  local v st tags n=0 max=${1:-6}
+  local v st tags
   tags=$(semver_tags capsule-cli "") || latest_fail "could not list capsule-cli's tags. Check the network, then run this again."
   for v in $tags; do
-    [ "$n" -lt "$max" ] || break
     st=0; release_status capsule-cli "$v" || st=$?
     [ "$st" != 2 ] || latest_fail "could not ask GitHub whether capsule-cli $v is published. Check the network, then run this again."
-    if [ "$st" = 0 ]; then printf '%s\n' "$v"; n=$((n + 1)); fi
+    if [ "$st" = 0 ]; then printf '%s\n' "$v"; fi
   done
 }

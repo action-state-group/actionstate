@@ -24,9 +24,9 @@ INSTALL = ROOT / "examples" / "quickstart" / "install_capsulectl.sh"
 BASH = shutil.which("bash")
 JQ = shutil.which("jq")
 SHASUM = shutil.which("shasum")
-EB, CORE, CLI = "v0.1.16", "v0.1.18", "v0.1.18"   # the evidencebook release, its core, capsule-cli's matching release
+EB, CORE, CLI = "v0.1.16", "v0.1.18", "v0.1.20"   # the evidencebook release, its core, capsule-cli's release built for that core
 OLD_CLI, OLD_CORE = "v0.1.17", "v0.1.17"            # a capsule-cli release built for the core before
-NEXT_CLI = "v0.1.19"                                 # a capsule-cli release built for a core newer than evidencebook's
+NEXT_CLI = "v0.1.21"                                 # a capsule-cli release built for a core newer than evidencebook's
 CLI_SHA, EB_SHA, CORE_SHA = "a" * 40, "b" * 40, "c" * 40
 SYSTEM, MACHINE = platform.system(), platform.machine()
 P = {("Darwin", "arm64"): "darwin-arm64", ("Linux", "x86_64"): "linux-amd64",
@@ -71,7 +71,9 @@ mkdir -p "$served"
 names=()
 while read -r f; do
   [ -n "$f" ] || continue
-  f=${f//@T@/$vtag}; names+=("$f")
+  f=${f//@T@/$vtag}
+  if [ -f "$STUB/no-judge-$vtag" ]; then case $f in capsulectl-judge-*) continue ;; esac; fi
+  names+=("$f")
   case $f in
     capsulectl-v*) cp "$STUB/core-body" "$served/$f" ;;
     capsulectl-book-*|standard-history-*) printf 'content of %s from %s\n' "$f" "$repo" >"$served/$f" ;;
@@ -124,7 +126,7 @@ esac
 
 @unittest.skipUnless(BASH and JQ and SHASUM and P, "needs bash, jq, shasum and a machine with a released capsulectl")
 class ReleasePathPlugins(unittest.TestCase):
-    PLUGINS = ("judge", "calibration", "result", "my-plugin")
+    PLUGINS = ("judge", "calibration", "contract", "result", "presentation", "my-plugin")
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -174,7 +176,8 @@ class ReleasePathPlugins(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertNotIn("allow-version-mismatch", (self.stub / "log").read_text())
         self.assertEqual(self.plugin_names(),
-                         ["capsulectl-book", "capsulectl-calibration", "capsulectl-judge", "capsulectl-my-plugin", "capsulectl-result"])
+                         ["capsulectl-book", "capsulectl-calibration", "capsulectl-contract", "capsulectl-judge", "capsulectl-my-plugin",
+                          "capsulectl-presentation", "capsulectl-result"])
         downloads = self.downloads()
         # the core comes from evidencebook's release, under the core's own version, not from capsule-cli
         eb = [d for d in downloads if "-R action-state-group/evidencebook" in d and f"-p capsulectl-{CORE}-{P}" in d]
@@ -249,12 +252,31 @@ class ReleasePathPlugins(unittest.TestCase):
         self.assertNotEqual(run.returncode, 0, run.stdout)
         self.assertIn("does not load capsule-cli", run.stderr)
 
-    def test_a_release_without_judge_or_calibration_stops_and_installs_nothing(self):
-        for missing in ("judge", "calibration"):
+    def test_a_release_missing_any_plugin_the_quickstart_needs_stops_and_installs_nothing(self):
+        for missing in ("judge", "calibration", "contract", "result", "presentation"):
             self.serve(plugins=tuple(n for n in self.PLUGINS if n != missing))
             run = self.run_install()
             self.assertNotEqual(run.returncode, 0, run.stdout)
-            self.assertEqual(self.plugin_names(), [])
+            self.assertEqual(self.plugin_names(), [], missing)
+
+    def test_a_matching_release_is_found_however_many_newer_ones_were_built_for_another_core(self):
+        newer = [f"v0.1.{n}" for n in range(30, 38)]
+        self.cli_releases(OLD_CLI, CLI, *newer)
+        for t in newer:
+            (self.stub / f"core-{t}").write_text("v0.2.0")
+        run = self.run_install()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        cli = [d for d in self.downloads() if "-R action-state-group/capsule-cli" in d and "-p capsulectl-*-" in d]
+        self.assertIn(f" {CLI} ", cli[0])
+
+    def test_an_old_release_without_a_judge_is_skipped_and_named_in_the_stop_message(self):
+        self.cli_releases("v0.1.5", OLD_CLI)
+        (self.stub / "no-judge-v0.1.5").write_text("")
+        run = self.run_install()
+        self.assertNotEqual(run.returncode, 0, run.stdout)
+        self.assertIn("v0.1.5 lists no judge", run.stderr)
+        self.assertIn(f"{OLD_CLI} built for {OLD_CORE}", run.stderr)
+        self.assertEqual(self.plugin_names(), [])
 
     def test_a_plugin_whose_checksum_fails_installs_nothing(self):
         (self.stub / "tamper").write_text(f"capsulectl-judge-{CLI}-{P}")
@@ -263,7 +285,7 @@ class ReleasePathPlugins(unittest.TestCase):
         self.assertEqual(self.plugin_names(), [])
 
     def test_the_book_plugin_installed_is_evidencebooks_not_a_capsule_cli_asset_of_the_same_name(self):
-        self.serve(plugins=("judge", "calibration", "book"))
+        self.serve(plugins=("judge", "calibration", "contract", "result", "presentation", "book"))
         run = self.run_install()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         launcher = (self.home / ".local/lib/capsulectl/plugins/capsulectl-book").read_text()

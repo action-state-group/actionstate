@@ -553,7 +553,7 @@ case "$(uname -s)-$(uname -m)" in Darwin-arm64) plat=darwin-arm64 ;; Linux-x86_6
 # capsule-cli's names the plugins the quickstart needs
 case $repo in
   evidencebook) listed=("capsulectl-$v-$plat" "capsulectl-book-$v-$plat" "standard-history-$v.tar.gz") ;;
-  *) listed=("capsulectl-judge-$v-$plat" "capsulectl-calibration-$v-$plat") ;;
+  *) listed=(); for n in judge calibration contract result presentation; do listed+=("capsulectl-$n-$v-$plat"); done ;;
 esac
 : >"$dir/SHA256SUMS"
 for f in "${listed[@]}"; do echo "0000000000000000000000000000000000000000000000000000000000000000  $f" >>"$dir/SHA256SUMS"; done
@@ -645,7 +645,7 @@ class InstallSkip(unittest.TestCase):
         self.release("v0.1.4", "a" * 40, "b" * 40)
         run, downloads = self.install()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertEqual(len(downloads), 4, downloads)
+        self.assertEqual(len(downloads), 5, downloads)
         self.assertEqual(self.version(), f"capsulectl v0.1.4 (commit {'a' * 40})")
 
         run, downloads = self.install()
@@ -656,7 +656,7 @@ class InstallSkip(unittest.TestCase):
         self.release("v0.1.5", "c" * 40, "d" * 40)
         run, downloads = self.install()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertEqual(len(downloads), 4, downloads)
+        self.assertEqual(len(downloads), 5, downloads)
         self.assertTrue(all(" v0.1.5 " in d or " capsulectl/v0.1.5 " in d for d in downloads), downloads)
         self.assertEqual(self.version(), f"capsulectl v0.1.5 (commit {'c' * 40})")
 
@@ -683,7 +683,7 @@ class InstallSkip(unittest.TestCase):
                 breakit()
                 run, downloads = self.install()
                 self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-                self.assertEqual(len(downloads), 4, downloads)
+                self.assertEqual(len(downloads), 5, downloads)
                 run, downloads = self.install()
                 self.assert_only_the_list_was_read(downloads)
 
@@ -693,7 +693,7 @@ class InstallSkip(unittest.TestCase):
         self.assertEqual(self.install()[0].returncode, 0)
         write_exe(self.stub / "shadow", "echo shadow\n")
         run, downloads = self.install()
-        self.assertEqual(len(downloads), 4, downloads)
+        self.assertEqual(len(downloads), 5, downloads)
         self.assertNotEqual(run.returncode, 0)
         self.assertIn("does not load the book plugin just installed", run.stderr)
 
@@ -703,7 +703,7 @@ class InstallSkip(unittest.TestCase):
         (self.stub / "refuse-book").write_text("")
         run, downloads = self.install()
         self.assertNotEqual(run.returncode, 0)
-        self.assertEqual(len(downloads), 4, downloads)
+        self.assertEqual(len(downloads), 5, downloads)
         self.assertFalse((self.stub / "book-ran").exists(), "the refused launcher was run")
 
     def test_another_refused_plugin_is_named_and_does_not_stop_the_install(self):

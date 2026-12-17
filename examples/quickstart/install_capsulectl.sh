@@ -189,9 +189,9 @@ CORE_V=$(awk -v suf="-$P" '
 [ -n "$CORE_V" ] && [ "$(printf '%s\n' "$CORE_V" | wc -l)" -eq 1 ] \
   || { echo "evidencebook capsulectl/$V lists no single capsulectl core for $P in its SHA256SUMS" >&2; exit 1; }
 # A machine that already has this release, its plugins and the view it declares installs nothing again (evidencebook-skills#837).
-# The quickstart's steps call `judge` (step 8: judge pin) and `calibration` (step 9: calibration summarize); a release that does
-# not ship both stops the install, whatever else its SHA256SUMS lists.
-REQUIRED_PLUGINS=(judge calibration)
+# The quickstart's steps call `judge` (step 8: judge pin), `calibration` (step 9: calibration summarize), `contract`, `result` and
+# `presentation`; a release that does not ship all of them stops the install, whatever else its SHA256SUMS lists.
+REQUIRED_PLUGINS=(judge calibration contract result presentation)
 CLI_PLUGIN_V=
 # plugins_match_core: each required plugin installed here was built for this core (its handshake says so)
 plugins_match_core() {
@@ -214,20 +214,23 @@ if installed; then
 fi
 # capsule-cli's own plugins are the release's capsulectl-<name>-$T-$P assets (the glob does not match a core named
 # capsulectl-$T-$P); which of them are installed is what its SHA256SUMS lists, so the list is capsule-cli's, not a copy here. $T
-# is the newest of its latest releases whose judge was built for this core; each plugin is checked against SHA256SUMS, like the core,
+# is the newest of its releases whose judge was built for this core; each plugin is checked against SHA256SUMS, like the core,
 # and against the core's version before anything is installed.
 cli_releases=$(published_capsule_cli_releases) || exit 1
 T=
 for t in $cli_releases; do
   mkdir "$D/probe-$t"
-  gh release download "$t" -R action-state-group/capsule-cli -D "$D/probe-$t" -p SHA256SUMS -p "capsulectl-judge-$t-$P"
+  gh release download "$t" -R action-state-group/capsule-cli -D "$D/probe-$t" -p SHA256SUMS
+  # an older release without a judge is no candidate; one that lists it has it checked like any other download
+  if ! grep -q " capsulectl-judge-$t-$P\$" "$D/probe-$t/SHA256SUMS"; then tried="${tried:+$tried, }$t lists no judge"; continue; fi
+  gh release download "$t" -R action-state-group/capsule-cli -D "$D/probe-$t" -p "capsulectl-judge-$t-$P"
   (cd "$D/probe-$t" && grep " capsulectl-judge-$t-$P\$" SHA256SUMS | shasum -a 256 -c)
   chmod +x "$D/probe-$t/capsulectl-judge-$t-$P"
   seen=$("$D/probe-$t/capsulectl-judge-$t-$P" cli-plugin-metadata | jq -r '.core_version // empty')
   if [ "$seen" = "$CORE_V" ]; then T=$t; break; fi
   tried="${tried:+$tried, }$t built for ${seen:-no core}"
 done
-[ -n "$T" ] || { echo "none of capsule-cli's latest releases (${tried:-none published}) has plugins built for capsulectl $CORE_V, the core of evidencebook capsulectl/$V; the quickstart needs judge and calibration for it" >&2; exit 1; }
+[ -n "$T" ] || { echo "none of capsule-cli's releases (${tried:-none published}) has plugins built for capsulectl $CORE_V, the core of evidencebook capsulectl/$V; the quickstart needs judge and calibration for it" >&2; exit 1; }
 CLI_PLUGIN_V=$T
 gh release download "$T" -R action-state-group/capsule-cli -D "$D" -p SHA256SUMS -p "capsulectl-*-$T-$P"
 PLUGINS=$(awk -v pre="capsulectl-" -v suf="-$T-$P" '
