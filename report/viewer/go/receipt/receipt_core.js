@@ -1999,7 +1999,7 @@
   // Every field name section 9's report has, at any level. VerifyReport refuses a member spelled otherwise (another case, or
   // U+017F long s and U+212A Kelvin sign, which case-fold to s and k): the reader reads exact names only, and declines the
   // report rather than ignore a second spelling beside, or in place of, the one it reads.
-  var V1_FIELD_NAMES = ["against", "as_of", "audience", "by", "check", "claimant", "counted", "counterparty", "counterparty_kind", "counterparty_layer", "counterparty_proof", "current", "deal_checkpoint", "deal_id", "disputes", "due", "final", "fork_at", "forum", "id", "independence", "key_id", "last", "late", "local", "log_id", "mmr_size", "nonce", "outcome", "owed", "owed_by", "own", "pack_digest", "profile", "record", "referee", "relied_on", "remedy", "remedy_due", "remedy_made", "report", "rests_on", "root", "row", "rows", "rows_state", "ruling", "rulings_unnamed", "settled", "side", "size", "start", "state", "statements", "status", "status_fact", "time", "type", "url", "value", "window_end", "witnessed", "witnesses"];
+  var V1_FIELD_NAMES = ["against", "as_of", "audience", "by", "challenge_by", "check", "claimant", "counted", "counterparty", "counterparty_kind", "counterparty_layer", "counterparty_proof", "current", "deal_checkpoint", "deal_id", "disputes", "due", "final", "fork_at", "forum", "id", "independence", "key_id", "last", "late", "local", "log_id", "mmr_size", "nonce", "outcome", "owed", "owed_by", "own", "pack_digest", "profile", "record", "referee", "relied_on", "remedy", "remedy_due", "remedy_made", "report", "rests_on", "root", "row", "rows", "rows_state", "ruling", "rulings_unnamed", "settled", "side", "size", "start", "state", "statements", "status", "status_fact", "time", "type", "url", "value", "window_end", "witnessed", "witnesses"];
   function foldName(k) { return String(k).toUpperCase().toLowerCase(); }
   function refuseRespelledNames(node) {
     if (Array.isArray(node)) { node.forEach(refuseRespelledNames); return; }
@@ -2026,6 +2026,13 @@
     if (ruling !== null && (!isMap(ruling) || flag(ruling, "final", "ruling final") !== true)) throw new Unavailable("the v1 report's ruling is not a final ruling or null");
     // A ruling names its side, buyer, seller or null, and always carries the member.
     if (ruling !== null && !own(ruling, "against")) throw new Unavailable("the v1 report's ruling has no against member");
+    // section 10: the adjudicator's own deadline for challenging the ruling, absent where the ruling states none; a value
+    // VerifyReport would refuse declines the report. Never derived from window_end or a default window (#1586).
+    var challengeBy = null;
+    if (isMap(ruling) && own(ruling, "challenge_by")) {
+      challengeBy = str(get(ruling, "challenge_by"));
+      if (challengeBy === null || !validUtcTime(challengeBy)) throw new Unavailable("the v1 report's ruling challenge_by is not an RFC 3339 UTC time to the second");
+    }
     var relied = get(r, "relied_on");
     if (!Array.isArray(relied)) throw new Unavailable("the v1 report's row relied_on is not an array");
     // VerifyReport refuses a null or mistyped list or object where section 9 has one.
@@ -2056,6 +2063,7 @@
             // The ruling's own record (section 9), which a challenge names.
             record: str(get(ruling, "record")) }
         : null,
+      challenge_by: challengeBy,
       relied_on: relied.map(function (e) {
         if (!isMap(e)) throw new Unavailable("a relied_on entry of the v1 report is not an object");
         var time = str(get(e, "time"));
@@ -2065,6 +2073,15 @@
         return { record: or(str(get(e, "record")), ""), side: or(str(get(e, "side")), ""), time: time, named_witness: named };
       }),
     };
+  }
+
+  // The ruling a page offers to challenge: the open deadline that ends first, else one that states no deadline (the later
+  // dispute window's first), else none, where every stated deadline has passed at the status time (#564).
+  function offeredRuling(rulings, statusMs) {
+    var open = rulings.filter(function (r) { return r.challenge_by !== null && !(Date.parse(r.challenge_by) <= statusMs); });
+    if (open.length) return open.reduce(function (a, r) { return Date.parse(r.challenge_by) < Date.parse(a.challenge_by) ? r : a; });
+    var unstated = rulings.filter(function (r) { return r.challenge_by === null; });
+    return unstated.find(function (r) { return validUtcTime(r.window_end) && Date.parse(r.window_end) > statusMs; }) || unstated[0];
   }
 
   // Reader.sealedReport's twin for v1: the named report is always standalone (section 9).
@@ -2703,6 +2720,8 @@
         names: named !== undefined ? sourced({ kind: named, digest: str(get(get(names, named), "digest")), record: null }, inRecord(id, "/payload/body/names/" + named)) : null,
         dispute: kind === "dispute" ? sourced({
           kind: str(get(body, "kind")), row: str(get(body, "row")), forum: str(get(body, "forum")), adjudicator: str(get(body, "adjudicator")),
+          // A challenge's ruling, by payload digest; `ruling_record` is filled below when the copy carries it.
+          ruling_digest: str(get(map(get(body, "ruling")), "digest")), ruling_record: null,
         }, inRecord(id, "/payload/body")) : null,
         ruling: kind === "ruling" ? sourced({
           row: str(get(body, "row")),
@@ -2743,6 +2762,11 @@
       if (s.names !== null && s.names.value.digest !== null) {
         var hit = ordered.find(function (o) { return o.payload_digest === s.names.value.digest; });
         if (hit) s.names.value.record = hit.record;
+      }
+      var named = s.dispute !== null ? s.dispute.value : null;
+      if (named !== null && named.ruling_digest !== null) {
+        var ruled = ordered.find(function (o) { return o.payload_digest === named.ruling_digest; });
+        if (ruled) named.ruling_record = ruled.record;
       }
       (vof(s.cites_statements) || []).forEach(function (ref) {
         var cited = ref.digest !== null ? ordered.find(function (o) { return o.payload_digest === ref.digest; }) : null;
@@ -4789,17 +4813,24 @@
       { label: w("seller.l0.amount"), value: this.part(model.amount) },
       { label: w("l0.state"), value: state },
     ]);
-    var payment = d.el("p", { "data-seller-line": "payment" }, [w("seller.l0.payment"), ": ", this.sellerPayment(model.receipt.settlement)]);
+    var payment = d.el("p", { "data-seller-line": "payment" }, [w("seller.l0.payment"), ": ", this.sellerPayment(model.receipt)]);
     var handover = d.el("p", { "data-seller-line": "handover" }, [
       w("seller.l0.handover"), ": ", d.el("span", { "data-handover": model.handover.state }, [this.handoverText(model.handover)]),
     ]);
     return [grid, payment, handover];
   };
-  // The seller headline's payment value: "not recorded in this copy" unless
-  // the copy's settlement line rests on a settled leg (settlementOf), whose
-  // state it then follows.
-  P.sellerPayment = function (line) {
-    return settledLine(line) ? w("seller.payment.settled." + line.state) : w("seller.payment.not_recorded");
+  // The seller headline's payment value: the state of a settled leg where the copy's settlement line rests on one
+  // (settlementOf); else the report's money line, said as the seller's statement (#1581); else "not recorded in this copy".
+  P.sellerPayment = function (r) {
+    var line = r.settlement;
+    if (settledLine(line)) return w("seller.payment.settled." + line.state);
+    var money = this.sellerMoney(r);
+    return money !== null ? w("seller.payment.stated", { money: money }) : w("seller.payment.not_recorded");
+  };
+  // The report's money.text: the producer's sealed words, which this page checks nothing of; null when the report has none.
+  P.sellerMoney = function (r) {
+    var report = r.report;
+    return report.money ? VS(report.money, report.sources && report.sources.money) : null;
   };
   P.sellerNotes = function (model) {
     var audience = model.receipt.report.audience;
@@ -4837,7 +4868,15 @@
     out.push(kit.section(w("seller.section.offers"), [this.offers(model), this.sectionSteps(r, "proposed")]));
     out.push(kit.section(w(this.audienceKey("seller.section.accepted", model)), [this.acceptances(model), this.sectionSteps(r, "approved")]));
 
-    var payment = [this.note(w(settledLine(r.settlement) ? "seller.payment.recorded" : "seller.payment.none"), { "data-seller": "payment" })];
+    var stated = this.sellerMoney(r);
+    var payment = [];
+    // A settled leg's section says what this page checked, so the seller's money line is not said beside it (#1581).
+    if (settledLine(r.settlement)) payment.push(this.note(w("seller.payment.recorded"), { "data-seller": "payment" }));
+    else if (stated === null) payment.push(this.note(w("seller.payment.none"), { "data-seller": "payment" }));
+    else {
+      payment.push(this.note(w("seller.payment.statement", { money: stated }), { "data-seller": "payment-statement", "data-sealed-text": "money" }));
+      payment.push(this.note(w("seller.payment.evidence"), { "data-seller": "payment" }));
+    }
     model.evidence.forEach(function (e) {
       if (e.disclosure === "disclosed") {
         var verified = WW(e.verified ? "seller.evidence.verified" : "seller.evidence.unverified", {}, e.sources && e.sources.verified);
@@ -5751,7 +5790,7 @@
     if (verdict.mood !== null && verdict.line !== "going") line.push(this.p(w("deal.seal." + verdict.mood), { class: "cv-rcpt-mood", "data-mood": verdict.mood }));
     var ruledLine = verdict.line === "ruled_not_met" ? this.ruledLine(model, verdict) : null;
     if (ruledLine !== null) line.push(ruledLine);
-    // "Going as agreed so far" says who said what under it, and until when either side can raise a problem.
+    // "Going as agreed so far" says who said what under it, and until when either side can dispute.
     if (verdict.line === "going") {
       // "the payment and delivery terms": a term "as agreed" goes by its short name here.
       var said = verdict.terms.map(function (id) {
@@ -6896,10 +6935,19 @@
     // Said against the status time, not the reader's clock: a window that ended at or before it reads as ended (#564).
     var statusMs = model.as_of && validUtcTime(model.as_of) ? Date.parse(model.as_of) : NaN;
     var ended = closing !== null && !isNaN(statusMs) && Date.parse(closing.end) <= statusMs;
-    // A deal with a ruling draws no window tile: the only window a copy carries is the dispute window, and the challenge window is the
-    // adjudicator's own, which no copy states yet (#869, Sherlock2's call, buzz event 1d406445).
+    // A deal with a ruling draws no dispute-window tile (#869, Sherlock2's call, buzz event 1d406445): its tile is the
+    // challenge deadline, only where the ruling states one (#1586).
+    var ruledRows = rows.filter(function (r) { return r.status === "ruled" && r.ruling !== null; });
     var ruledDeal = rows.some(function (r) { return r.status === "ruled"; });
     if (closing !== null && !failed && !this.guestRun && !ruledDeal) tiles.push({ key: "challenge", label: w(ended ? "deal.tile.problems.ended" : "deal.tile.problems"), value: this.timeEl(closing.end, closing.src), sub: null });
+    if (ruledRows.length && !failed && !this.guestRun) {
+      var offered = offeredRuling(ruledRows, statusMs);
+      var deadlineRow = offered !== undefined && offered.challenge_by !== null ? offered : null;
+      // Every deadline passed: the last one is said as past. A ruling that states none keeps the page from saying so.
+      var passed = offered === undefined ? ruledRows.reduce(function (a, r) { return a === null || Date.parse(r.challenge_by) > Date.parse(a.challenge_by) ? r : a; }, null) : null;
+      var said = deadlineRow || passed;
+      if (said !== null) tiles.push({ key: "challenge", label: w(passed !== null ? "deal.tile.challenge.ended" : "deal.tile.challenge"), value: this.timeEl(said.challenge_by, at(said.src, "/ruling/challenge_by")), sub: null });
+    }
     return d.el("div", { class: "cv-rcpt-tiles", "data-surface": "tiles" }, tiles.map(function (t) {
       var parts = [d.el("div", { class: "cv-rcpt-card__label" }, [t.label]), d.el("div", { class: "cv-rcpt-card__value" }, [t.value])];
       if (t.sub) parts.push(d.el("div", { class: "cv-rcpt-card__note" }, [t.sub]));
@@ -6966,11 +7014,27 @@
     var d = this.d;
     if (verdict.line === "failed") return null;
     var rows = model.rows_state === "listed" ? model.rows : [];
-    var challenge = model.sealed_steps.find(function (s) { return vof(s.kind) === "dispute" && vof(s.dispute) !== null && vof(s.dispute).kind === "challenge"; });
-    if (challenge && rows.some(function (r) { return r.status === "ruled"; })) {
+    var challenges = model.sealed_steps.filter(function (s) { return vof(s.kind) === "dispute" && vof(s.dispute) !== null && vof(s.dispute).kind === "challenge"; });
+    if (challenges.length && rows.some(function (r) { return r.status === "ruled"; })) {
+      // The deadline of the ruling the challenge names, where it was made after it (#1586); a challenge after it is still
+      // recorded, never refused. A challenge that names no ruled row's ruling is dated against no deadline.
+      var missed = function (s) {
+        var at_ = vof(s.time), record = vof(s.dispute).ruling_record;
+        if (record === null || at_ === null || !validUtcTime(at_)) return null;
+        var row = rows.find(function (r) { return r.status === "ruled" && r.ruling !== null && r.ruling.record === record; });
+        return row && row.challenge_by !== null && Date.parse(at_) > Date.parse(row.challenge_by) ? row : null;
+      };
+      // Lateness picks and says a challenge on the holder's own page only; a copy the host says is shared is not one,
+      // whatever its carrier.
+      var own_ = this.ownPage(model) && !drawShared;
+      var challenge = (own_ && challenges.find(missed)) || challenges[0];
       var when = vof(challenge.time) !== null && this.ownPage(model) && validUtcTime(vof(challenge.time));
+      var lateRow = when && own_ ? missed(challenge) : null;
+      var head = lateRow !== null
+        ? w("deal.callout.challenged.late", { at: this.timeEl(vof(challenge.time), challenge.time.src), deadline: this.timeEl(lateRow.challenge_by, at(lateRow.src, "/ruling/challenge_by")) })
+        : when ? this.timed("deal.callout.challenged.on", vof(challenge.time), {}, challenge.time.src) : w("deal.callout.challenged");
       return d.el("div", { class: "cv-rcpt-callout", "data-surface": "callout", "data-callout": "challenged" }, [
-        d.el("p", { class: "cv-rcpt-callout__head" }, [when ? this.timed("deal.callout.challenged.on", vof(challenge.time), {}, challenge.time.src) : w("deal.callout.challenged")]),
+        d.el("p", { class: "cv-rcpt-callout__head" }, [head]),
         d.el("p", {}, [w("deal.callout.challenged.sub")]),
       ]);
     }
@@ -7009,18 +7073,20 @@
       ]);
     };
     var statusMs = model.as_of && validUtcTime(model.as_of) ? Date.parse(model.as_of) : NaN;
-    // A ruled term whatever its dispute window: the challenge window is the adjudicator's own and no copy states it yet, so the
-    // dispute window's end says nothing about whether a challenge is still allowed (#869).
+    // A ruled term whatever its dispute window: the challenge window is the adjudicator's own, so the dispute window's end
+    // says nothing about whether a challenge is still allowed (#869); only the ruling's challenge_by does (#1586).
     var rulings = model.rows_state === "listed" ? model.rows.filter(function (r) { return r.status === "ruled" && r.ruling !== null && r.ruling.record; }) : [];
-    // A later ruling whose dispute window is still open is the one offered before an earlier, ended one.
-    var challengeRow = rulings.find(function (r) { return validUtcTime(r.window_end) && !isNaN(statusMs) && Date.parse(r.window_end) > statusMs; }) || rulings[0];
+    var challengeRow = offeredRuling(rulings, statusMs);
     var model_ok = this.mode(model) === "keep" && model.deal_id;
     if (model_ok && !this.guestRun && challengeRow !== undefined) {
-      out.push(row(w("deal.mark.challenge"), w("deal.challenge.title"), w("deal.challenge.deadline"),
+      var until = challengeRow.challenge_by !== null
+        ? w("deal.challenge.until", { when: this.timeEl(challengeRow.challenge_by, at(challengeRow.src, "/ruling/challenge_by")) })
+        : w("deal.challenge.deadline");
+      out.push(row(w("deal.mark.challenge"), w("deal.challenge.title"), until,
         [this.note(w("deal.challenge.sub"))].concat(cmd("deal.challenge.note", w("deal.challenge.cmd", { deal: this.val(model.deal_id, model.sources.deal_id, "shell"), ruling: this.val(challengeRow.ruling.record, at(challengeRow.src, "/ruling/record"), "shell") }))), { "data-surface": "challenge" }));
     }
     // Where nothing is ruled: v11's "Raise a problem" for the first term still open to dispute (no payment recorded as settled for it).
-    if (model_ok && !this.guestRun && challengeRow === undefined && model.rows_state === "listed") {
+    if (model_ok && !this.guestRun && rulings.length === 0 && model.rows_state === "listed") {
       var settledIds = settledTerms(model);
       var candidates = model.rows.filter(function (r) { return r.status !== "ruled" && r.status !== "agreed" && settledIds.indexOf(r.id) < 0 && validUtcTime(r.window_end) && !isNaN(statusMs) && Date.parse(r.window_end) > statusMs; });
       // The term the other side called not met first (the headline points at it), else the first still open.

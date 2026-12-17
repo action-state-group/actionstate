@@ -202,13 +202,20 @@ describe("the settlement line (#383)", () => {
   describe("the seller copy's payment lines follow it", () => {
     // seller-keep's commit (8690c43a) as a settled leg the seller observed.
     const SALE = { "8690c43a": leg({ received: money("190000"), fee: money("0") }) };
-    const sellerLines = async (stubbed) => {
+    const sellerLines = async (stubbed, moneyText) => {
       const c = receiptGolden().cases.find((x) => x.name === "seller-keep" && x.audience === "keep");
       const lib = loadScript("seller");
       lib.window.EvidenceGraph.paymentPreimageCheck = paymentPreimageCheck;
       const { context, env } = caseInputs(c);
       const module = lib.api.createModule("seller", { audience: env.audience, verification: () => env.verification(context) });
-      const model = await module.buildModel(stub(context, stubbed));
+      const ctx = stub(context, stubbed);
+      if (moneyText !== undefined) {
+        for (const [id, entry] of ctx.resolvedDisclosures) {
+          const payload = entry.agent_input?.payload;
+          if (payload?.report) ctx.resolvedDisclosures.set(id, { ...entry, agent_input: { ...entry.agent_input, payload: { ...payload, report: { ...payload.report, money: moneyText === null ? undefined : { text: moneyText } } } } });
+        }
+      }
+      const model = await module.buildModel(ctx);
       const host = renderInto(lib, module, model, "L2");
       const legRow = [...host.L2.querySelectorAll("tr")].find((tr) => tr.firstElementChild && tr.firstElementChild.textContent === "Payment");
       return {
@@ -216,6 +223,7 @@ describe("the settlement line (#383)", () => {
         line: host.L0.querySelector('[data-rung="settlement"]'),
         headline: host.L0.querySelector('[data-seller-line="payment"]').textContent,
         note: host.L1.querySelector('[data-seller="payment"]').textContent,
+        section: [...host.L1.querySelectorAll('[data-seller^="payment"]')].map((n) => n.textContent),
         legRow: legRow && legRow.lastElementChild.textContent,
         // Each record's name for a host's list of records (#1170), by the id's first eight characters.
         roles: [...host.L2.querySelectorAll("[data-td-role]")].map((li) => [li.dataset.tdRole.slice(0, 8), li.textContent]),
@@ -232,6 +240,30 @@ describe("the settlement line (#383)", () => {
       for (const text of [proof.headline, proof.note, proof.legRow]) expect(text).not.toMatch(/not recorded|no payment record/i);
       // A leg on a record that is already an offer keeps one name, its own.
       expect(proof.roles.filter(([id]) => id === "8690c43a")).toEqual([["8690c43a", "Offer"]]);
+    });
+
+    const TEXT = "Received 1,900.00 USD for one ticket.";
+    const EVIDENCE = "Evidence the seller's agent recorded is listed with its source; this page does not read what it is about.";
+
+    it("says the report's money line as the seller's statement where no leg settled, at the top and in the section (#1581)", async () => {
+      const got = await sellerLines({}, TEXT);
+      expect(got.headline).toBe(`Payment: ${TEXT} This is the seller's statement, not checked by this page.`);
+      expect(got.section).toEqual([`The seller's statement, sealed by the seller and not checked by this page: ${TEXT}`, EVIDENCE]);
+      expect(got.section.join(" ")).not.toMatch(/no payment record|buyer's records/i);
+    });
+
+    it("says nothing was recorded only where the report has no money line (#1581)", async () => {
+      const got = await sellerLines({}, null);
+      expect(got.headline).toBe("Payment: Not recorded in this copy");
+      expect(got.section).toEqual([expect.stringMatching(/^This copy carries no payment record\./)]);
+    });
+
+    it("keeps a settled leg's own lines, with no seller statement beside them (#1581)", async () => {
+      const got = await sellerLines({ legs: SALE, preimages: { "8690c43a": PREIMAGE } }, TEXT);
+      expect(got.headline).toBe("Payment: Settled on Lightning; this page checked its proof against its invoice");
+      expect(got.section).toEqual([
+        expect.stringMatching(/^This copy carries a payment record:/),
+      ]);
     });
 
     it("names USDC on Base in the seller copy's size band", async () => {

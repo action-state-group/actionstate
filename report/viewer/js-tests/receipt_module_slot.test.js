@@ -216,6 +216,20 @@ describe("real copies capsulectl cut, in jsdom", () => {
     expect(await unilateral.canRender(standInContext(readBundle("main-standalone-keep"), { verify: readVerify("main-standalone-keep") }))).toBe(true);
   });
 
+  it("says a sealed report's money line as the seller's statement where no payment is recorded (#1581)", async () => {
+    const { lib, module } = threeScripts().find((x) => x.kind === "seller");
+    // Kept beside, not among, the receipt fixtures: the frozen Python twin, which those are compared with, has no such line.
+    const read = (kind) => JSON.parse(readFileSync(join(ROOT, "tests", "testdata", "seller-money", `main-seller-paid-keep.${kind}.json`), "utf8"));
+    const context = standInContext(read("bundle"), { verify: read("verify") });
+    expect(await module.canRender(context)).toBe(true);
+    const root = lib.document.createElement("div");
+    lib.document.body.appendChild(root);
+    module.render(await module.buildModel(context), { L0: root, L1: root, L2: root, depth: "L2" });
+    expect(root.querySelector('[data-seller-line="payment"]').textContent).toBe(
+      "Payment: Paid $5.00, returned $0.00: net $5.00. This is the seller's statement, not checked by this page.",
+    );
+  });
+
   it("a journey row is worded as capsulectl's deal page words it, at its edges", async () => {
     const all = threeScripts();
     const { lib, module } = all.find((x) => x.kind === "unilateral");

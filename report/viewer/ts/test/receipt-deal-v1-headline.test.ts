@@ -79,7 +79,7 @@ describe("the run's three receipts say what their rows say", () => {
   it("paid, then the seller's 150-of-200 shipment: the seller's statement is the headline, the row says the seller said not met (Sherlock2, #845), no Due tile", async () => {
     const root = await drawPage(run("kestrel-paid-short"), null);
     expect(headline(root)).toMatch(
-      /^The seller said delivery was not met\. You can raise a problem until /u,
+      /^The seller said delivery was not met\. You can dispute it until /u,
     );
     expect(rowWords(root)).toEqual([
       "Payment recorded",
@@ -330,7 +330,7 @@ describe("the headline follows who has spoken", () => {
     });
     expect(headline(root)).toBe("Going as agreed so far");
     expect(text(root.querySelector("[data-going]"))).toMatch(
-      /^Both sides said .+ were met\. Either side can raise a problem until /u,
+      /^Both sides said .+ were met\. Either side can dispute a term until /u,
     );
   });
 });

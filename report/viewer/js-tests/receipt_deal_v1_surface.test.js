@@ -4239,7 +4239,7 @@ describe("the guest run's not-met line and the delivery count", () => {
 
   it("with guestRun false keeps the dated dispute sentence", async () => {
     expect(await page({ guestRun: false })).toMatch(
-      /^The seller said delivery was not met\. You can raise a problem until .+\.$/u,
+      /^The seller said delivery was not met\. You can dispute it until .+\.$/u,
     );
   });
 });
@@ -4394,7 +4394,7 @@ describe("the other side said not met, and a payment is recorded (#845)", () => 
       },
     );
     expect(out.top).toMatch(/was not met\.$/);
-    expect(out.top).not.toMatch(/raise a problem|until/i);
+    expect(out.top).not.toMatch(/dispute|until/i);
   });
   it("a called-not-met term whose window ended: no Raise a problem row points at another term (#1524)", async () => {
     const out = await drawSaid(

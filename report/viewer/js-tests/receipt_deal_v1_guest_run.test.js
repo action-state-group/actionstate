@@ -81,7 +81,7 @@ describe("#1110: a guest run offers no dispute", () => {
       open(m);
       m.sealed_steps.forEach((s) => { s.leg = null; });
     });
-    expect(text(drawn.plain.L0, "[data-going]")).toContain("Either side can raise a problem until");
+    expect(text(drawn.plain.L0, "[data-going]")).toContain("Either side can dispute a term until");
     expect(text(drawn.guest.L0, "[data-going]")).toMatch(/^Both sides said .+ (was|were) met\.$/);
     offersNothing(drawn);
   });
@@ -101,7 +101,7 @@ describe("#1110: a guest run offers no dispute", () => {
       });
       const plain = text(drawn.plain.L0, "[data-top-line]");
       expect(plain).toContain(said);
-      expect(plain).toContain("raise a problem until");
+      expect(plain).toContain("dispute it until");
       // A holder's own page offers the action by default; a sent copy never does.
       expect(q(drawn.plain.L0, '[data-surface="problem"]') !== null).toBe(view !== "a sent");
       expect(text(drawn.guest.L0, "[data-top-line]")).toBe(plain.slice(0, plain.indexOf("not met.") + "not met.".length));

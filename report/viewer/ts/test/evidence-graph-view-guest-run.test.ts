@@ -81,7 +81,7 @@ describe("the guestRun option", () => {
       expect(guest!.querySelector('[data-tile="challenge"]')).toBeNull();
       expect(guest!.querySelector('[data-surface="problem"]')).toBeNull();
       const top = part(guest!, '[data-surface="top"]');
-      expect(top).not.toContain("raise a problem");
+      expect(top).not.toMatch(/ can dispute /u);
       if (name.endsWith("paid-short"))
         expect(part(guest!, "[data-top-line]")).toBe(
           "The seller said delivery was not met (150 of 200 delivered).",

@@ -54,6 +54,8 @@
 [data-receipt-module] .cv-rcpt-h { margin: 0 0 0.25rem; font-size: var(--cv-font-size-lg); }
 [data-receipt-module] .cv-rcpt-h4 { font-weight: 600; margin-bottom: 0.25rem; }
 [data-receipt-module] .cv-rcpt-steps { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+/* The steps under a summary line are part of that line: their heading is smaller than it, with room above (#1472 F3). */
+[data-receipt-module] [data-item] .cv-section__title { margin: var(--cv-space-2) 0 var(--cv-space-1); font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); }
 [data-receipt-module] .cv-rcpt-step { border-top: 1px solid var(--cv-color-border); }
 [data-receipt-module] .cv-rcpt-step summary { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; gap: 0.625rem; align-items: center; padding: 0.4rem 0; cursor: pointer; list-style: none; }
 [data-receipt-module] .cv-rcpt-step__n { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--cv-color-info-bg); color: var(--cv-color-info-fg); font-size: var(--cv-font-size-sm); font-weight: 700; }
