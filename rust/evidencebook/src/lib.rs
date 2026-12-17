@@ -6,6 +6,9 @@
 //! `shelf`, one subject key's books in one SQLite file. Store changes are made
 //! there. This crate adds [`row_status`].
 //!
+//! **Deprecated.** No new features: for new code depend on `capsule-evidence-store`
+//! (and `capsule-evidence`) instead. `row_status` has no replacement crate yet.
+//!
 //! The x-deal-v0 and x-deal-v1 deal record profiles are the crate
 //! `evidencebook-deal` (evidencebook#1282), built on this one.
 
