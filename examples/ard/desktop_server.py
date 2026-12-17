@@ -236,9 +236,15 @@ def dialog_answer(title: str, text: str, yes: str, no: str = "Cancel") -> str:
     once: Goose ends a form after 5 minutes (:data:`FORM_LIMIT_S`) and fails the call, so it cannot be shown again.
     Where the window cannot show a form, Maya's dialog is asked by typed reply instead (:func:`_typed_answer`), and so is
     a scenario B seller owner's (evidencebook#1818: Claude Code ACP draws no form, and a counter or claim not shown
-    would read as the owner's no)."""
+    would read as the owner's no); through the Claude Code ACP adapter it is asked that way at once
+    (:func:`_claude_code_call`, evidencebook#2044)."""
     job = getattr(_call, "job", None)
     typed_role = ROLE == BUYER or ROLE in _B_SELLERS
+    if job is not None and typed_role and not job.typed_window and _claude_code_call():
+        # Through the Claude Code ACP adapter a form reaches Goose Desktop 1.59.2, which declines it at once, and the
+        # window's next turn is then stored but never drawn (evidencebook#2044): the dialog is asked by typed reply
+        # without trying a form. Goose's own provider (its agent-session-id) still gets the form first.
+        job.typed_window = True
     if job is not None and job.typed_window and typed_role:
         # An earlier dialog of this same call showed no form: the next one is asked by typed reply at once. Asking the
         # form again would go to a request the call has already answered (no back-channel), and the client would be
@@ -249,6 +255,13 @@ def dialog_answer(title: str, text: str, yes: str, no: str = "Cancel") -> str:
         job.typed_window = True
         return _typed_answer(title, text, yes, no)
     return how
+
+
+def _claude_code_call() -> bool:
+    """Whether this tool call came through the Claude Code ACP adapter: Claude Code's ``claudecode/toolUseId`` and no
+    ``agent-session-id`` of Goose's own provider (:func:`chat_of` tells the two routes apart the same way)."""
+    meta = _call_meta()
+    return bool(meta.get("claudecode/toolUseId")) and not meta.get("agent-session-id")
 
 
 def _ended(title: str, asked: float, what) -> str:
@@ -332,8 +345,9 @@ def _form_round(title: str, yes: str, no: str, message: str, schema: dict) -> st
 
 # -- the typed reply: when the window cannot show a form ----------------------------------------------------------------
 #
-# With the Claude Code (ACP) provider the window cannot show a form (Claude Code talks MCP 2026-07-28 to this server,
-# which then has no back-channel, and the Claude Code adapter forwards no form to Goose 1.59.2). The dialog is then asked
+# With the Claude Code (ACP) provider the window cannot show a form: the adapter forwards it to Goose 1.59.2, which
+# declines it at once, and the window's next turn could then go undrawn (evidencebook#2044), so on that route the
+# dialog is not tried as a form at all (:func:`_claude_code_call`). The dialog is then asked
 # in the chat (Ethan, 2026-11-26: "弹不出表单就用文字让用户确认"): the tool returns its words and the exact reply to
 # type, and its work waits on its own thread. The answer is read from Goose's own record of the chat, the person's next
 # typed message after the question (Goose writes it only from what is typed in the window), never from the agent: the
