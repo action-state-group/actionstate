@@ -434,7 +434,8 @@ esac""")
     for name in ("book", "deal"):
         _exe(plugins / f"capsulectl-{name}", f'echo "capsulectl-{name} v1 (commit def)" && {more}')
     env = {**os.environ, "LOCAL_BIN": str(bin_dir), "PLUGINS": str(plugins), "CORE_V": "v1", "PLUGIN_V": "v1",
-           "CAPSULE_CLI_COMMIT": "abc", "EVIDENCEBOOK_COMMIT": "def"}
+           "CAPSULE_CLI_COMMIT": "abc", "EVIDENCEBOOK_COMMIT": "def",
+           "MAIN_MODE": "1"}  # main's core is not a release file, so no digest is compared
     run = subprocess.run(["/bin/bash", "-c", f"set -euo pipefail\n{function}\ncapsulectl_at_pin"], env=env,
                          capture_output=True, text=True)
     assert (run.returncode == 0) is at_pin, run.stderr
