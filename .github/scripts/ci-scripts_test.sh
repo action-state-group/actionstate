@@ -223,8 +223,8 @@ prepush_plan "pre-push: a change to capsulectl/cmd alone runs it once, with no e
   "$cc|capsulectl tests" capsulectl/cmd/help_groups_test.go
 prepush_plan "pre-push: a deal or book change also runs capsulectl/cmd's plain tests (evidencebook#1677)" \
   "$cc|capsulectl tests|capsulectl cmd tests" capsulectl/internal/book/book.go capsulectl/internal/packfile/packfile.go
-prepush_plan "pre-push: a ci.yml change alone runs the AAC vectors, as ci.yml's aac-vectors job (evidencebook#1290)" \
-  "AAC vectors|AAC Result vectors|CI scripts tests" .github/workflows/ci.yml
+prepush_plan "pre-push: a ci.yml change alone runs the AAC vectors, as ci.yml's aac-vectors job (evidencebook#1290), and the TS tests of company-specs (the ci.yml-only selector gap)" \
+  "AAC vectors|AAC Result vectors|TS tests|CI scripts tests" .github/workflows/ci.yml
 prepush_plan "pre-push: the Result producer check alone runs only that step and the CI scripts tests (evidencebook#1295)" \
   "AAC Result vectors|CI scripts tests" scripts/check_aac_result_vectors.py
 prepush_plan "pre-push: the referee's judge Results run the engine check and the Result producer check" \
@@ -248,7 +248,7 @@ rootgo='root gofmt|root go mod tidy|root go vet|root go test|root go test -race'
 prepush_plan "pre-push: VECTORS.md alone runs the vector index check" "vector index" VECTORS.md
 prepush_plan "pre-push: the vector index script alone runs the vector index check" "vector index|CI scripts tests" scripts/check_vector_index.py
 prepush_plan "pre-push: the vector index tests alone run the vector index check" "vector index|CI scripts tests" scripts/test_check_vector_index.py
-prepush_plan "pre-push: a moved set's TS test file runs the TS tests" "$rootgo|TS tests" ts/test/standard-history-reader.test.ts
+prepush_plan "pre-push: a moved set's TS test file runs the TS tests" "$rootgo|TS tests" ts/test/card-registration-vectors.test.ts
 prepush_plan "pre-push: a moved set's corpus runs the TS tests and the vector index check" "$rootgo|AAC vectors|vector index|TS tests" testdata/standard-history-v0/vectors-6.json
 prepush_plan "pre-push: the display terms spec runs the spec terms check" "spec terms" spec/verification-display-v0.md
 prepush_plan "pre-push: a judge schema fixture runs the judge schema check and the vector index check" \

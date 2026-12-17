@@ -4,8 +4,8 @@
 Every case runs ``evidencebook.standard_history.check_card`` from its inputs, read with
 the standard ``json`` module (so ``2.0`` stays a float), and compares the whole ``expected``
 block, or expects ``ValueError`` where the case says ``error``. The test regenerates the set and
-requires it byte-identical to the committed files. ``go/standardhistory`` and
-``ts/test/standard-history-reader.test.ts`` run the same cases.
+requires it byte-identical to the committed files. ``standardhistory/`` runs the same cases in Go, and capsule-viewer's TypeScript checker covers
+them in its own repository.
 """
 from __future__ import annotations
 

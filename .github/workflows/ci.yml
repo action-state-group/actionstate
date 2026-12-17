@@ -1452,7 +1452,7 @@ jobs:
       - name: The TS tests of the moved sets (run in the checkout, over this repository's corpora)
         run: |
           aac=agent-action-capsule
-          for s in standard-history-v0 standard-history-reader card-registration-v0 viewer-core-text; do
+          for s in standard-history-v0 card-registration-v0 viewer-core-text; do
             rm -rf "$aac/vectors/$s"
             cp -R "evidencebook/testdata/$s" "$aac/vectors/$s"
           done
@@ -1468,7 +1468,7 @@ jobs:
           python3 "$cll" --ref "$sha" fetch "$RUNNER_TEMP/cll"
           tgz=$(python3 "$cll" ts-pack "$RUNNER_TEMP/cll" "$RUNNER_TEMP/cll-ts")
           python3 "$cll" ts-install "$tgz"
-          npx vitest run test/standard-history-reader.test.ts test/card-registration-vectors.test.ts test/verification-states.test.ts
+          npx vitest run test/card-registration-vectors.test.ts test/verification-states.test.ts
 
   countersign:
     name: Countersign extension (python/countersign, capsule-anchor#188)
