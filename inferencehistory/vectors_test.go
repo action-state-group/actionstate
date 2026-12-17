@@ -35,6 +35,9 @@ type history struct {
 	Definition json.RawMessage `json:"definition"`
 	Request    message         `json:"request"`
 	Reply      message         `json:"reply"`
+	// WitnessReceipts are the receipts a reply carries beside the envelope
+	// (inference-service-history/3, ISH §5.2); absent in the earlier sets.
+	WitnessReceipts json.RawMessage `json:"witness_receipts"`
 }
 
 type vectorCase struct {
@@ -72,6 +75,7 @@ var sets = []struct {
 	{"inference-service-history-v0", 27, 20, 3, 4},
 	{"inference-service-history-v0-interop-v1", 28, 20, 3, 5},
 	{"inference-service-history-v2-base", 28, 20, 3, 5},
+	{"inference-service-history-v3", 19, 17, 1, 1},
 }
 
 func load(t *testing.T, dir string) corpus {
@@ -156,8 +160,19 @@ func renderHistory(res inferencehistory.Result) map[string]any {
 	for _, n := range res.Witness.ReceiptsNotCounted {
 		notCounted = append(notCounted, map[string]any{"checkpoint": n.Checkpoint, "reason": n.Reason})
 	}
-	shows := map[string]any{"witness": map[string]any{"checkpoints": res.Witness.Checkpoints,
-		"witness_receipts_counted": res.Witness.ReceiptsCounted, "witness_receipts_not_counted": notCounted}}
+	witness := map[string]any{"checkpoints": res.Witness.Checkpoints,
+		"witness_receipts_counted": res.Witness.ReceiptsCounted, "witness_receipts_not_counted": notCounted}
+	if res.Witness.Revision >= 3 {
+		// From /3 the shows carry the node's witness_named as carried and the
+		// wording key of the line shown where the History carries no receipt (JSON null when empty).
+		witness["witness_named"] = res.Witness.WitnessNamed
+		if res.Witness.NoReceipt == "" {
+			witness["no_receipt"] = nil
+		} else {
+			witness["no_receipt"] = res.Witness.NoReceipt
+		}
+	}
+	shows := map[string]any{"witness": witness}
 	if res.Exchanges != nil {
 		xs := []any{}
 		for _, e := range res.Exchanges {
@@ -194,14 +209,21 @@ func comparable(expected map[string]any) map[string]any {
 	return out
 }
 
-func exchange(h history) inferencehistory.Exchange {
-	return inferencehistory.Exchange{Request: h.Request.wire(), Reply: h.Reply.wire()}
+func exchange(t *testing.T, h history) inferencehistory.Exchange {
+	t.Helper()
+	x := inferencehistory.Exchange{Request: h.Request.wire(), Reply: h.Reply.wire()}
+	if len(h.WitnessReceipts) > 0 {
+		receipts, ok := decode(t, h.WitnessReceipts).([]any)
+		require.True(t, ok, "witness_receipts is an array")
+		x.WitnessReceipts = receipts
+	}
+	return x
 }
 
 func evaluate(t *testing.T, c corpus, vc vectorCase) inferencehistory.Result {
 	t.Helper()
 	res, err := inferencehistory.Evaluate(verifier(t, c, vc), pins(vc), decode(t, vc.Inputs.Definition),
-		exchange(vc.Inputs.history), []string{"r-service"})
+		exchange(t, vc.Inputs.history), []string{"r-service"})
 	require.NoError(t, err)
 	return res
 }
@@ -212,7 +234,7 @@ func evaluatePair(t *testing.T, c corpus, vc vectorCase) inferencehistory.PairRe
 	var xs []inferencehistory.Exchange
 	for _, h := range vc.Inputs.Histories {
 		defs = append(defs, decode(t, h.Definition))
-		xs = append(xs, exchange(h))
+		xs = append(xs, exchange(t, h))
 	}
 	res, err := inferencehistory.EvaluatePair(verifier(t, c, vc), pins(vc), defs, xs, []string{"r-service"})
 	require.NoError(t, err)
@@ -269,7 +291,7 @@ func TestInferenceServiceHistoryVectors(t *testing.T) {
 						got := map[string]any{"exchanges": exchanges, "period_fixed": res.PeriodFixed, "accepted": res.Accepted}
 						assert.Equal(t, normalize(t, comparable(vc.Expected)), normalize(t, got))
 					case "refusal":
-						x, err := inferencehistory.ExchangeOf(verifier(t, c, vc), exchange(vc.Inputs.history), []string{"r-service"})
+						x, err := inferencehistory.ExchangeOf(verifier(t, c, vc), exchange(t, vc.Inputs.history), []string{"r-service"})
 						require.NoError(t, err)
 						assert.Equal(t, normalize(t, vc.Expected), normalize(t, renderExchange(x)))
 					default:

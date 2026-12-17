@@ -25,8 +25,9 @@ path = "src/lib.rs"
 # The core crate (its feature `shelf` through this crate's own, below).
 evidencebook = { path = "../evidencebook", version = "=0.0.26" }
 # Settlement checks for x-deal-v1 payments, and the envelope and Capsule
-# verifiers; the same line the core crate uses.
-agent-action-capsule = { version = "0.17.0", default-features = false, features = ["strict", "settlement"] }
+# verifiers; ahead of the core crate's own AAC line, which waits on
+# capsule-evidence-artifact and -store.
+agent-action-capsule = { version = "0.20.0", default-features = false, features = ["strict", "settlement"] }
 # The profile's record checks read numbers as written, as Go's json.Number
 # does (agent-action-capsule 0.15.0 already enables `arbitrary_precision` on
 # its own serde_json dependency; this names it so it holds without that).
@@ -60,7 +61,7 @@ ed25519-dalek = "2"
 tempfile = "3"
 # The moved vector tests (agent-action-capsule#853) run the History library that stays in agent-action-capsule.
 base64 = "0.22"
-agent-action-capsule = { version = "0.17.0", default-features = false, features = ["strict", "settlement", "inference-history"] }
+agent-action-capsule = { version = "0.20.0", default-features = false, features = ["strict", "settlement", "inference-history"] }
 evidence-request = { version = "0.8.0", default-features = false, features = ["cll"] }
 # The holder tests' shelves (feature `shelf`): the artifact store and the
 # SQLite file they open directly.
