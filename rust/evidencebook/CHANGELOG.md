@@ -4,7 +4,7 @@
 
 ## 0.0.27 (2026-12-17)
 
-- Depends on `agent-action-capsule` 0.15.0 (was 0.13.0); the unpublished interop crate moves from 0.12.0 to 0.15.0 too. No source change was needed (evidencebook#1149).
+- The unpublished crates move `agent-action-capsule`: the interop crate to 0.17.0 (was 0.12.0) and `evidencebook-deal` to 0.20.0 (was 0.13.0). The `evidencebook` crate itself has no such dependency and needed no source change (evidencebook#1149).
 
 ### Changed: `MAX_BUNDLE_BYTES` is 64 MiB (#1224)
 
@@ -14,7 +14,7 @@
 
 - Register a Standard History card on a SCITT transparency service, opt-in and with no default service ([#618](https://github.com/action-state-group/evidencebook/issues/618), agent-action-capsule `spec/standard-history-v0.md` §13; the Go side is #616): module `card_registration` with `build_card_statement` (byte for byte with Go), `register_card` (the host's `CardStatementRegistrar` posts the statement; a signer that is not the envelope's responder is refused before anything is posted), `attach_card_receipt` (keeps a Receipt only when it passes alone under the relying party's transparency policy, at most 16) and `check_card_registered` (AAC's `witness::check_card_registered`). Registration shows that the card existed by a time and nothing else: `anchor_inclusion` stays `NOT_CHECKED`, nothing shows the holder registered no other card, and the check is never a card property or a level. The crate reaches no service itself.
 
-- The unpublished `evidencebook-deal` crate now depends on `agent-action-capsule` 0.16.0 (was 0.15.0) with the feature `inference-history`, and carries the moved History vector tests (agent-action-capsule#853). The `evidencebook` crate is unchanged.
+- The unpublished `evidencebook-deal` crate also uses the feature `inference-history` of `agent-action-capsule` (0.20.0, see above) and carries the moved History vector tests (agent-action-capsule#853). The `evidencebook` crate is unchanged.
 
 A date inside a check's text ("2 nights from 2026-12-10") is no longer refused as a raw phone number: a phone-shaped run that is only ISO dates set apart by white space passes the personal-data scan, and a real number beside a date, or a date glued to digits or phone punctuation, is still refused (evidencebook#791).
 
@@ -96,7 +96,7 @@ evidencebook-deal: the personal-data scan no longer refuses a weights reference 
 
 ### Changed: `history_segments: peers` is read as `counterparties`
 
-The Rust store now narrows `peers` as the Go store has since [#1532](https://github.com/action-state-group/evidencebook/pull/1532): a record, thread or correlation subject is answered only to a counterparty named on every servable record the subject names; a requester that is not one, an unauthenticated one or an empty-string one is refused `not_authorized` (`policy_declined` under the uniform refusal policy). Recipient-specific grants keep their own authorization. The gate change is in capsule-evidence ([#858](https://github.com/action-state-group/capsule-evidence/pull/858)) and is taken with the pins since [#1976](https://github.com/action-state-group/evidencebook/pull/1976). CI's responder comparison now checks that Go, Rust and Python agree byte for byte on the cases above, for a thread and a correlation subject. ([#1671](https://github.com/action-state-group/evidencebook/issues/1671))
+The Rust store now narrows `peers` as the Go store has since [#1532](https://github.com/action-state-group/evidencebook/pull/1532): a record, citing-records or correlation subject is answered only to a counterparty named on every servable record the subject names; a requester that is not one, an unauthenticated one or an empty-string one is refused `not_authorized` (`policy_declined` under the uniform refusal policy). Recipient-specific grants keep their own authorization. The gate change is in capsule-evidence ([#858](https://github.com/action-state-group/capsule-evidence/pull/858)) and is taken with the pins since [#1976](https://github.com/action-state-group/evidencebook/pull/1976). CI's responder comparison now checks that Go, Rust and Python agree byte for byte on the cases above, for a citing-records and a correlation subject. ([#1671](https://github.com/action-state-group/evidencebook/issues/1671))
 
 ### Changed
 
