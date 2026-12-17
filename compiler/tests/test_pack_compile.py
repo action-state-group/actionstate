@@ -7,6 +7,7 @@ report-template seam.
 import copy
 import json
 import pathlib
+import os
 import subprocess
 import sys
 import tempfile
@@ -515,10 +516,10 @@ class CompilePack(unittest.TestCase):
     def test_a_source_whose_words_the_pack_check_would_refuse_is_invalid(self):
         upper = minimal_source()
         upper["checks"][0]["id"] = "Policy"
-        self.assertTrue(any("is not a wording key" in i for i in validate_source(upper)))
+        self.assertTrue(any("wording pack" in i for i in validate_source(upper)))  # capsulectl's check-wording refuses it
         not_text = eu_ai_act_source()
         not_text["checks"][0]["criteria"][0]["not_evaluable_note"] = True
-        self.assertTrue(any("not_evaluable" in i for i in validate_source(not_text)))
+        self.assertTrue(any("wording pack" in i for i in validate_source(not_text)))
 
     def test_the_outcome_template_words_are_the_checks_and_criteria(self):
         source = minimal_source()
@@ -837,11 +838,36 @@ class CliSmoke(unittest.TestCase):
     """Thin end-to-end checks of the CLI's exit codes and issues[] shape --
     everything else is exercised directly against the pure functions above."""
 
-    def _run(self, *args):
+    def _run(self, *args, env=None):
         return subprocess.run(
             [sys.executable, str(REPO_ROOT / "compiler" / "pack_compile.py"), *args],
-            cwd=REPO_ROOT, capture_output=True, text=True,
+            cwd=REPO_ROOT, capture_output=True, text=True, env=env,
         )
+
+    def _without_capsulectl(self):
+        return dict(os.environ, CAPSULECTL=str(REPO_ROOT / "no-such-capsulectl"))
+
+    def test_validate_without_a_capsulectl_is_a_json_issue_not_a_traceback(self):
+        proc = self._run("validate", "packs/airline-support-outcomes/pack-source.yaml", env=self._without_capsulectl())
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        result = json.loads(proc.stdout)
+        self.assertFalse(result["valid"])
+        self.assertTrue(any("cannot run" in i and "no-such-capsulectl" in i for i in result["issues"]), result)
+
+    def test_compile_without_a_capsulectl_writes_nothing_whether_or_not_the_out_dir_exists(self):
+        source = "packs/airline-support-outcomes/pack-source.yaml"
+        with tempfile.TemporaryDirectory(dir=REPO_ROOT / "examples") as tmp:
+            absent = pathlib.Path(tmp) / "absent"
+            existing = pathlib.Path(tmp) / "existing"
+            existing.mkdir()
+            (existing / "compiled.json").write_text("earlier\n")
+            for out in (absent, existing):
+                proc = self._run("compile", source, "--out", str(out), env=self._without_capsulectl())
+                self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+                self.assertFalse(json.loads(proc.stdout)["valid"])
+            self.assertFalse(absent.exists())
+            self.assertEqual(sorted(p.name for p in existing.iterdir()), ["compiled.json"])
+            self.assertEqual((existing / "compiled.json").read_text(), "earlier\n")
 
     def test_validate_the_real_pack_source_is_valid(self):
         proc = self._run("validate", "packs/airline-support-outcomes/pack-source.yaml")

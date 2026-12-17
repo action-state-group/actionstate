@@ -1,7 +1,7 @@
 """report.sh --wording and the committed settlement wording pack (evidencebook-skills#102).
 
-Three groups. (1) compiler/wording_pack.py refuses a pack that capsulectl would
-take but the page would not use. (2) report.sh passes the pack to
+Three groups. (1) compiler/wording_pack.py asks capsulectl's `book report check-wording` (a stub here for the
+call shape, the real binary where one has the verb) and refuses what it refuses. (2) report.sh passes the pack to
 `book report build` on each path, adds the contract-report/v1 opt-in only on the
 evaluator path, and refuses a bad pack before anything is written to the book.
 (3) The committed pack covers every row of packs/inference-deals and says
@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "compiler"), str(ROOT / "judge")]
@@ -51,7 +52,16 @@ def opt(name):
 cap = os.environ["STUB_CAPTURE"]
 with open(os.path.join(cap, "calls.log"), "a") as f:
     f.write(json.dumps(argv) + "\n")
-if argv[:3] == ["book", "result", "build"]:
+if argv[:3] == ["book", "report", "check-wording"]:
+    import hashlib
+    try:
+        got = hashlib.sha256(open(opt("--wording"), "rb").read()).hexdigest()
+    except OSError as e:
+        sys.exit(f"capsulectl: {e}")
+    if got != opt("--wording-digest"):
+        sys.exit("capsulectl-book: --wording wording pack bytes do not hash to its wording_sha256")
+    print(json.dumps({"spec_version": "capsule-cli-result/v1", "wording_sha256": got, "entries": 1}))
+elif argv[:3] == ["book", "result", "build"]:
     shutil.copy(opt("--result"), opt("--out"))
     print(json.dumps({"record_id": "rec-1"}))
 elif argv[:3] == ["book", "case", "list"]:
@@ -78,10 +88,31 @@ def _sha(path):
     return hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
 
 
+def real_capsulectl():
+    """The capsulectl the real-binary tests ask ($CAPSULECTL, else PATH), or None when it lacks check-wording
+    (judged through the selected dispatcher, not through PATH alone: CI hands its build in through CAPSULECTL)."""
+    binary = wording_pack.selected_capsulectl()
+    try:
+        proc = subprocess.run([binary, *wording_pack.VERB, "--help"], capture_output=True, text=True, timeout=60,
+                              stdin=subprocess.DEVNULL)
+    except OSError:
+        return None
+    return binary if proc.returncode == 0 and "--wording-digest" in proc.stdout else None
+
+
 class WordingPackCheck(unittest.TestCase):
+    """check() runs capsulectl's verb and relays its answer; the stub stands in for the binary."""
+
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="test-wording-pack-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.ctl = self.tmp / "capsulectl"
+        _exe(self.ctl, STUB_CAPSULECTL)
+        self.capture = self.tmp / "capture"
+        self.capture.mkdir()
+        env = mock.patch.dict(os.environ, {"STUB_CAPTURE": str(self.capture)})
+        env.start()
+        self.addCleanup(env.stop)
 
     def write(self, doc):
         path = self.tmp / "pack.json"
@@ -92,60 +123,132 @@ class WordingPackCheck(unittest.TestCase):
         return {"wording_pack_version": "aac.wording-pack/v0", "id": "x/v0", "locale": "en",
                 "entries": {"report.title": "T"}}
 
-    def test_a_good_pack_passes_with_its_digest(self):
+    def calls(self):
+        log = self.capture / "calls.log"
+        return [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+
+    def test_a_good_pack_passes_through_the_verb_and_is_returned_parsed(self):
         path = self.write(self.good())
-        self.assertEqual(wording_pack.check(path, _sha(path))["id"], "x/v0")
+        self.assertEqual(wording_pack.check(path, _sha(path), str(self.ctl))["id"], "x/v0")
+        (call,) = self.calls()
+        self.assertEqual(call[:3], ["book", "report", "check-wording"])
+        self.assertEqual(call[call.index("--wording-digest") + 1], _sha(path))
 
-    def test_a_digest_that_does_not_match_the_bytes_is_refused(self):
+    def test_a_digest_that_does_not_match_is_the_verbs_refusal_relayed(self):
         path = self.write(self.good())
-        with self.assertRaisesRegex(wording_pack.PackError, "hashes to"):
-            wording_pack.check(path, "0" * 64)
+        with self.assertRaisesRegex(wording_pack.PackError, "do not hash to its wording_sha256"):
+            wording_pack.check(path, "0" * 64, str(self.ctl))
 
-    def test_a_digest_that_is_not_lowercase_hex_is_refused(self):
+    def test_the_capsulectl_is_the_argument_then_the_environment_then_path(self):
+        self.assertEqual(wording_pack.selected_capsulectl("a"), "a")
+        with mock.patch.dict(os.environ, {"CAPSULECTL": "b"}):
+            self.assertEqual(wording_pack.selected_capsulectl(), "b")
+            self.assertEqual(wording_pack.selected_capsulectl("a"), "a")
+        with mock.patch.dict(os.environ):
+            os.environ.pop("CAPSULECTL", None)
+            self.assertEqual(wording_pack.selected_capsulectl(), "capsulectl")
+
+    def test_a_missing_capsulectl_is_a_pack_error_naming_it(self):
         path = self.write(self.good())
-        for bad in (_sha(path).upper(), "abc", ""):
-            with self.assertRaisesRegex(wording_pack.PackError, "64 lowercase hex"):
-                wording_pack.check(path, bad)
+        with self.assertRaisesRegex(wording_pack.PackError, "cannot run .*no-such-capsulectl"):
+            wording_pack.check(path, _sha(path), str(self.tmp / "no-such-capsulectl"))
 
-    def test_the_viewers_shape_rules_are_checked_early(self):
-        base = self.good()
-        for name, mutate in {
-            "another version": lambda p: p.update(wording_pack_version="aac.wording-pack/v1"),
-            "no id": lambda p: p.pop("id"),
-            "no entries": lambda p: p.update(entries={}),
-            "an empty entry": lambda p: p["entries"].update({"report.title": ""}),
-            "a non-string entry": lambda p: p["entries"].update({"report.title": 3}),
-            "a bad key": lambda p: p["entries"].update({"Report Title": "T"}),
-            "a core key": lambda p: p["entries"].update({"core.strip": "T"}),
-            "an extra member": lambda p: p.update(extra=1),
-            "an invisible character in the id": lambda p: p.update(id="x\u202e/v0"),
-            "an invisible character in an entry": lambda p: p["entries"].update({"report.title": "T\u200bU"}),
-            "a default-ignorable character in the id": lambda p: p.update(id="x\u034f/v0"),
-            "an unassigned default-ignorable in the id": lambda p: p.update(id="x\u2065/v0"),
-            "an unassigned default-ignorable in an entry": lambda p: p["entries"].update({"report.title": "T\u2065U"}),
-            "a variation selector in an entry": lambda p: p["entries"].update({"report.title": "T\ufe0fU"}),
-            "a locale that is not a locale": lambda p: p.update(locale="e"),
-            # Python's `$` also matches before a final newline; the viewer's does not (#781).
-            "a locale with a trailing newline": lambda p: p.update(locale="en\n"),
-            "a key with a trailing newline": lambda p: p["entries"].update({"report.title\n": "T"}),
-        }.items():
-            with self.subTest(name):
-                pack = json.loads(json.dumps(base))
-                mutate(pack)
-                path = self.write(pack)
-                with self.assertRaises(wording_pack.PackError):
-                    wording_pack.check(path, _sha(path))
+    def test_a_capsulectl_that_has_no_verb_is_refused_even_when_it_exits_zero(self):
+        # an older plugin prints its parent's help and exits 0
+        old = self.tmp / "old-capsulectl"
+        _exe(old, "#!/bin/sh\necho 'Usage: capsulectl book report [command]'\n")
+        path = self.write(self.good())
+        with self.assertRaisesRegex(wording_pack.PackError, "has no `capsulectl book report check-wording`"):
+            wording_pack.check(path, _sha(path), str(old))
 
-    def test_a_region_locale_is_taken_as_the_viewer_takes_it(self):
+    def test_a_pack_that_cannot_be_read_is_a_pack_error(self):
+        with self.assertRaisesRegex(wording_pack.PackError, "cannot read the wording pack"):
+            wording_pack.check(self.tmp / "nope.json", "0" * 64, str(self.ctl))
+        self.assertEqual(self.calls(), [], "the verb is not asked about a file that is not there")
+
+    def test_the_pack_returned_is_the_one_the_verb_checked(self):
+        # a verb that replaces the file while it runs: the caller still gets the bytes that were checked
+        path = self.write(self.good())
+        racing = self.tmp / "racing-capsulectl"
+        _exe(racing, STUB_ANSWERING.replace("PRE", f"open({str(path)!r}, 'w').write('{{}}')"))
+        pack = wording_pack.check(path, _sha(path), str(racing))
+        self.assertEqual(pack["id"], "x/v0")
+
+    def test_no_room_for_the_checked_copy_is_a_pack_error_and_does_not_blame_capsulectl(self):
+        path = self.write(self.good())
+        disk_full = OSError(28, "No space left on device")
+        with mock.patch.object(wording_pack.tempfile, "TemporaryDirectory", side_effect=disk_full):
+            with self.assertRaisesRegex(wording_pack.PackError, "cannot make room.*No space left") as ctx:
+                wording_pack.check(path, _sha(path), str(self.ctl))
+        self.assertNotIn("put a capsulectl", str(ctx.exception))
+        with mock.patch.object(pathlib.Path, "write_bytes", side_effect=disk_full):
+            with self.assertRaisesRegex(wording_pack.PackError, "cannot write a copy.*No space left") as ctx:
+                wording_pack.check(path, _sha(path), str(self.ctl))
+        self.assertNotIn("put a capsulectl", str(ctx.exception))
+
+    def test_the_same_bytes_are_asked_once(self):
         pack = self.good()
-        pack["locale"] = "en-US"
+        pack["id"] = "memo/v0"
         path = self.write(pack)
-        self.assertEqual(wording_pack.check(path, _sha(path))["locale"], "en-US")
+        wording_pack.check(path, _sha(path), str(self.ctl))
+        wording_pack.check(path, _sha(path), str(self.ctl))
+        self.assertEqual(len(self.calls()), 1)
 
-    def test_text_that_is_not_json_is_refused(self):
+    def test_text_the_verb_accepts_but_that_is_not_json_is_a_pack_error_not_a_traceback(self):
         path = self.write("not json")
+        accepting = self.tmp / "accepting-capsulectl"
+        _exe(accepting, STUB_ANSWERING.replace("PRE", "pass"))
         with self.assertRaisesRegex(wording_pack.PackError, "not JSON"):
-            wording_pack.check(path, _sha(path))
+            wording_pack.check(path, _sha(path), str(accepting))
+
+
+# A verb that runs PRE (its statement), then answers for the digest it was given.
+STUB_ANSWERING = r'''#!/usr/bin/env python3
+import json, sys
+argv = sys.argv[1:]
+PRE
+print(json.dumps({"wording_sha256": argv[argv.index("--wording-digest") + 1]}))
+'''
+
+
+@unittest.skipIf(real_capsulectl() is None,
+                 "no capsulectl with `book report check-wording` ($CAPSULECTL, else PATH); CI runs these, never skipped")
+class RealCapsulectlWording(unittest.TestCase):
+    """The pack check is capsulectl's own, so a refusal is the viewer's: one pack it refuses, one it accepts."""
+
+    def setUp(self):
+        self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="test-wording-real-"))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+
+    def check(self, doc):
+        path = self.tmp / "pack.json"
+        path.write_text(json.dumps(doc))
+        return wording_pack.check(path, _sha(path))
+
+    def good(self):
+        return {"wording_pack_version": "aac.wording-pack/v0", "id": "x/v0", "locale": "en",
+                "entries": {"report.title": "T"}}
+
+    def test_a_good_pack_is_accepted(self):
+        self.assertEqual(self.check(self.good())["id"], "x/v0")
+
+    def test_an_empty_id_is_refused(self):  # capsule-viewer#1386
+        pack = self.good()
+        pack["id"] = ""
+        with self.assertRaises(wording_pack.PackError):
+            self.check(pack)
+
+    def test_an_invisible_character_in_an_entry_is_refused(self):
+        pack = self.good()
+        pack["entries"]["report.title"] = "T\u200bU"
+        with self.assertRaises(wording_pack.PackError):
+            self.check(pack)
+
+    def test_a_key_the_report_views_do_not_read_is_refused(self):  # evidencebook#1821
+        pack = self.good()
+        pack["entries"] = {"calendar.activty.other": "{n} sessions"}
+        with self.assertRaises(wording_pack.PackError):
+            self.check(pack)
 
 
 class CommittedSettlementPack(unittest.TestCase):
@@ -154,6 +257,9 @@ class CommittedSettlementPack(unittest.TestCase):
 
     def test_its_digest_is_the_one_committed_beside_it(self):
         self.assertEqual(PACK_DIGEST.read_text().strip(), _sha(PACK))
+
+    @unittest.skipIf(real_capsulectl() is None, "no capsulectl with `book report check-wording`; CI runs this, never skipped")
+    def test_capsulectl_accepts_it(self):
         wording_pack.check(PACK, PACK_DIGEST.read_text().strip())
 
     def test_it_names_every_row_and_group_of_the_pack_and_no_other(self):
@@ -295,6 +401,13 @@ class ReportShWording(unittest.TestCase):
     def built_extensions(self):
         return json.loads((self.capture / "built-bundle.json").read_text()).get("extensions", {})
 
+    def only_wording_checks(self):
+        """The capsulectl calls the run made, all of them the pack check: nothing was written to the book."""
+        log = self.capture / "calls.log"
+        calls = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+        self.assertTrue(all(c[:3] == ["book", "report", "check-wording"] for c in calls), calls)
+        return "nothing but the check reached capsulectl"
+
     def digest_args(self):
         return ["--wording", str(PACK), "--wording-digest", _sha(PACK)]
 
@@ -346,8 +459,8 @@ class ReportShWording(unittest.TestCase):
     def test_a_wrong_digest_stops_the_run_before_anything_is_written_to_the_book(self):
         proc = self.run_report("--wording", str(PACK), "--wording-digest", "0" * 64)
         self.assertEqual(proc.returncode, 2, proc.stderr)
-        self.assertIn("hashes to", proc.stderr)
-        self.assertFalse((self.capture / "calls.log").exists(), "no capsulectl call at all")
+        self.assertIn("do not hash", proc.stderr)
+        self.assertEqual(self.only_wording_checks(), "nothing but the check reached capsulectl")
 
     def test_a_wrong_digest_with_seal_still_removes_an_earlier_page(self):
         # report.sh's own contract: a failed --seal run leaves no page at --out.
@@ -360,7 +473,52 @@ class ReportShWording(unittest.TestCase):
     def test_a_missing_pack_stops_the_run_the_same_way(self):
         proc = self.run_report("--wording", str(self.tmp / "nope.json"), "--wording-digest", "0" * 64)
         self.assertEqual(proc.returncode, 2, proc.stderr)
-        self.assertFalse((self.capture / "calls.log").exists())
+        self.assertEqual(self.only_wording_checks(), "nothing but the check reached capsulectl")
+
+    def test_a_capsulectl_without_the_verb_stops_the_run_before_anything_is_written(self):
+        old = self.tmp / "old-capsulectl"
+        _exe(old, "#!/bin/sh\necho 'Usage: capsulectl book report [command]'\n")
+        env = dict(os.environ, PATH=f"{pathlib.Path(sys.executable).parent}{os.pathsep}{os.environ.get('PATH', '')}")
+        proc = subprocess.run([BASH, str(self.tmp / "judge" / "report.sh"), "--spec", str(self.spec), "--profile", "p",
+                               "--date", "2026-10-01", "--out", str(self.tmp / "o.html"), "--capsulectl", str(old),
+                               "--work", str(self.tmp / "w"), *self.digest_args()],
+                              capture_output=True, text=True, env=env, timeout=120)
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertIn("needs a capsulectl that has 'book report check-wording'", proc.stderr)
+        self.assertFalse((self.tmp / "o.html").exists())
+
+    def pack_dir_with_wording(self):
+        """A judged pack's compiled folder: compiled.json, presentation.json and the wording pack beside them."""
+        folder = self.tmp / "pack" / "compiled"
+        folder.mkdir(parents=True)
+        (folder / "compiled.json").write_text(json.dumps({"contract": "stub-pack", "clauses": [{"id": "c1"}],
+                                                          "judge": {"model_id": "jev-1.13.0"}}))
+        (folder / "presentation.json").write_text(json.dumps({"contract-report/v1": {}}))
+        shutil.copy(PACK, folder / "wording.en.json")
+        (folder / "wording.en.sha256").write_text(_sha(PACK) + "\n")
+        return folder
+
+    def test_the_packs_own_wording_is_checked_before_the_run_directory_exists(self):
+        old = self.tmp / "old-capsulectl"
+        _exe(old, "#!/bin/sh\necho 'Usage: capsulectl book report [command]'\n")
+        folder = self.pack_dir_with_wording()
+        work = self.tmp / "own-work"
+        env = dict(os.environ, PATH=f"{pathlib.Path(sys.executable).parent}{os.pathsep}{os.environ.get('PATH', '')}")
+        proc = subprocess.run([BASH, str(self.tmp / "judge" / "report.sh"), "--spec", str(folder / "compiled.json"),
+                               "--profile", "p", "--date", "2026-10-01", "--out", str(self.tmp / "o.html"),
+                               "--capsulectl", str(old), "--work", str(work)],
+                              capture_output=True, text=True, env=env, timeout=120)
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertIn("needs a capsulectl that has 'book report check-wording'", proc.stderr)
+        self.assertFalse(work.exists(), "no run directory, no last-run link: nothing was written")
+        # the digest file the compiler writes ends in a newline, but one that does not is read the same way
+        (folder / "wording.en.sha256").write_text(_sha(PACK))
+        proc = subprocess.run([BASH, str(self.tmp / "judge" / "report.sh"), "--spec", str(folder / "compiled.json"),
+                               "--profile", "p", "--date", "2026-10-01", "--out", str(self.tmp / "o.html"),
+                               "--capsulectl", str(old), "--work", str(work)],
+                              capture_output=True, text=True, env=env, timeout=120)
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertFalse(work.exists())
 
     def test_the_judged_path_passes_the_pack_through_and_adds_no_opt_in(self):
         spec = self.tmp / "judged.json"

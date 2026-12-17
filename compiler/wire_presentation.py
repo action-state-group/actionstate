@@ -126,11 +126,12 @@ def default_wording(presentation_path):
     return pack, digest[0]
 
 
-def card_of(pack_path, digest):
-    """The card the wording pack at `pack_path` selects, once its bytes match `digest`;
+def card_of(pack_path, digest, capsulectl=None):
+    """The card the wording pack at `pack_path` selects, once capsulectl's check-wording accepts its bytes
+    under `digest` (`capsulectl`: the binary, else $CAPSULECTL, else PATH; see wording_pack.py);
     None for the generic layout."""
     try:
-        pack = wording_pack.check(pack_path, digest)
+        pack = wording_pack.check(pack_path, digest, capsulectl)
     except wording_pack.PackError as e:
         raise WireError(str(e)) from None
     grouping = pack["entries"].get("layout.grouping")
@@ -140,10 +141,10 @@ def card_of(pack_path, digest):
     return CARD_FOR_GROUPING[grouping]
 
 
-def page_card(presentation_path, pack_path, digest):
+def page_card(presentation_path, pack_path, digest, capsulectl=None):
     """The card of the page built from the pack at `pack_path`; for a layout with no
     card, the one the wording compiled beside presentation.json selects."""
-    return card_of(pack_path, digest) or card_of(*default_wording(presentation_path))
+    return card_of(pack_path, digest, capsulectl) or card_of(*default_wording(presentation_path), capsulectl)
 
 
 def wire(bundle, presentation):
@@ -286,13 +287,15 @@ def main(argv):
         ap.add_argument("--presentation", required=True, type=pathlib.Path)
         ap.add_argument("--wording", type=pathlib.Path, help="a wording pack in place of the pack's own")
         ap.add_argument("--wording-digest")
+        ap.add_argument("--capsulectl", help="the capsulectl whose check-wording checks the pack (default: $CAPSULECTL, "
+                        "else capsulectl on PATH)")
         args = ap.parse_args(argv[1:])
         try:
             check_presentation(_read(args.presentation))
             if (args.wording is None) != (args.wording_digest is None):
                 raise WireError("--wording and --wording-digest come together")
             pack, digest = (args.wording, args.wording_digest) if args.wording else default_wording(args.presentation)
-            card = page_card(args.presentation, pack, digest)
+            card = page_card(args.presentation, pack, digest, args.capsulectl)
         except (OSError, json.JSONDecodeError, WireError) as e:
             print(f"wire_presentation.py check: {e}", file=sys.stderr)
             return 1

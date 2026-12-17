@@ -243,6 +243,13 @@ if verb == ["book", "report", "build"]:
     out({"page": "written", "verdict": "VALID"})
 if verb == ["book", "report", "coverage"]:
     out({"covered": True, "findings": []})
+if verb == ["book", "report", "check-wording"]:  # capsulectl's own pack check: the pack must hash to its digest
+    import hashlib
+    got = hashlib.sha256(open(opts["--wording"], "rb").read()).hexdigest()
+    if got != opts["--wording-digest"]:
+        sys.stderr.write("--wording wording pack bytes do not hash to its wording_sha256\n")
+        sys.exit(2)
+    out({"wording_sha256": got, "entries": 1})
 sys.stderr.write("fake capsulectl: unsupported " + repr(argv) + "\n")
 sys.exit(2)
 '''

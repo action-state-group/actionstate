@@ -35,6 +35,12 @@ segments inside the repo):
                            gets them from the builder's --wording, never from
                            the bundle.
 
+`validate` and `compile` of a pack with a report template ask capsulectl's own
+wording-pack check (`capsulectl book report check-wording`, v0.1.15 or later; through
+compiler/wording_pack.py), so a word the page would refuse is refused here, before
+anything is written. The capsulectl is $CAPSULECTL, else `capsulectl` on PATH; without
+one that has the verb the run stops and says so.
+
 Deterministic: the same pack source compiles to byte-identical output every time
 (no wall-clock, no randomness) -- see compiler/tests/test_pack_compile.py. Refuses an
 invalid pack source before writing anything, reporting every issue found, in the
@@ -796,20 +802,43 @@ def validate_source(source, base_dir=None):
     return issues or _validate_wording(source)
 
 
-def _wording_issues(entries):
-    """What the page's wording pack check (compiler/wording_pack.py check) refuses in `entries`: a key or word
-    it would stop every report on, so it is refused before anything is written."""
-    issues = []
-    for key, word in entries.items():
-        if not isinstance(key, str) or not wording_pack.KEY.fullmatch(key):
-            issues.append(f"{key!r} is not a wording key: check and criterion ids must be lowercase "
-                          "letters, digits, '.', '_' or '-'")
-        elif key.startswith("core."):
-            issues.append(f"{key!r} is a reserved key: `core.` is the core's own text")
-        elif not isinstance(word, str) or not word.strip() or wording_pack.invisible(word):
-            issues.append(f"the word for {key!r} must be non-empty text with no invisible format characters, "
-                          f"got {word!r}")
-    return issues
+def wording_pack_doc(source, entries):
+    """The wording pack (aac.wording-pack/v0) the page reads for `source`, with `entries`."""
+    return {
+        "wording_pack_version": wording_pack.VERSION,
+        "id": f"evidencebook-skills.wording.{source['pack_id']}/v0",
+        "locale": "en",
+        "entries": entries,
+    }
+
+
+def wording_pack_bytes(doc):
+    return (json.dumps(doc, indent=2) + "\n").encode()
+
+
+def _wording_issues(source, entries):
+    """What capsulectl's `book report check-wording` (the viewer's own check, run through compiler/wording_pack.py)
+    refuses in the wording pack `entries` make: a key or word it would stop every report on, so it is refused
+    before anything is written. Two rules are kept here because the check cannot see them: a key is a string
+    (json.dumps would otherwise write {1: "x"} as the valid key "1", hiding what the source declared) and a
+    word is not blank (the viewer accepts "  ", a page that shows an empty label; this is the compiler's own
+    authoring rule, not a copy of one of the viewer's)."""
+    bad = [k for k in entries if not isinstance(k, str)]
+    if bad:
+        return [f"{bad[0]!r} is not a wording key: check and criterion ids must be strings of lowercase "
+                "letters, digits, '.', '_' or '-'"]
+    blank = [k for k, word in entries.items() if isinstance(word, str) and not word.strip()]
+    if blank:
+        return [f"the word for {blank[0]!r} must not be blank, got {entries[blank[0]]!r}"]
+    try:
+        raw = wording_pack_bytes(wording_pack_doc(source, entries))
+    except (TypeError, ValueError) as e:
+        return [f"the wording for the page is not JSON text ({e})"]
+    try:
+        wording_pack.check_bytes(raw, hashlib.sha256(raw).hexdigest(), name="wording.en.json")
+    except wording_pack.PackError as e:
+        return [str(e)]
+    return []
 
 
 def _folded_wording(source, template_entries):
@@ -825,7 +854,7 @@ def _folded_wording(source, template_entries):
             issues.append(f"the pack's chart wording {key!r} collides with the report template's own entry")
         else:
             entries[key] = word
-    return entries, issues + _wording_issues(entries)
+    return entries, issues + _wording_issues(source, entries)
 
 
 def _validate_wording(source):
@@ -837,7 +866,10 @@ def _validate_wording(source):
     template = report.get("template") if isinstance(report, dict) else None
     if source.get("evaluator") is not None or template not in REPORT_TEMPLATES:
         return []
-    return _folded_wording(source, REPORT_TEMPLATES[template](source))[1]
+    entries = REPORT_TEMPLATES[template](source)
+    # the contract_ref build_compiled_json writes, so validate checks the bytes compile writes
+    entries["report.contract_ref"] = f"{source['pack_id']}@{source['pack_version']}"
+    return _folded_wording(source, entries)[1]
 
 
 def _is_iso_date(value):
@@ -1148,12 +1180,7 @@ def build_wording_pack(source, contract_ref):
     entries, issues = _folded_wording(source, entries)
     if issues:
         raise ValueError("; ".join(issues))
-    return {
-        "wording_pack_version": wording_pack.VERSION,
-        "id": f"evidencebook-skills.wording.{source['pack_id']}/v0",
-        "locale": "en",
-        "entries": entries,
-    }
+    return wording_pack_doc(source, entries)
 
 
 def compile_pack(source, out_rel):
@@ -1175,7 +1202,7 @@ def write_pack(source, out_dir, out_rel):
     compiled, axes, prompt, presentation = compile_pack(source, out_rel)
     # Built before anything is written: a refusal leaves the existing compiled files as they were.
     words = (None if axes is None else
-             (json.dumps(build_wording_pack(source, compiled["contract_ref"]), indent=2) + "\n").encode())
+             wording_pack_bytes(build_wording_pack(source, compiled["contract_ref"])))
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "compiled.json").write_text(json.dumps(compiled, indent=2) + "\n")
     if axes is None:
@@ -1348,7 +1375,12 @@ def main(argv):
         print(json.dumps({"valid": False, "issues": [str(e)]}, indent=2))
         return 1
 
-    print(json.dumps(write_compiled(source, args.source.parent, out_abs, out_rel), indent=2))
+    try:
+        summary = write_compiled(source, args.source.parent, out_abs, out_rel)
+    except (ValueError, wording_pack.PackError) as e:  # a pack the page refuses, or no capsulectl to ask
+        print(json.dumps({"valid": False, "issues": [str(e)]}, indent=2))
+        return 1
+    print(json.dumps(summary, indent=2))
     return 0
 
 

@@ -117,6 +117,11 @@ It prints `{"valid": bool, "issues": [...]}` with every issue. A failing validat
 downstream. If your own draft broke it, fix the draft and validate again; if the person's edit did,
 report the `issues[]` verbatim. Never read an offending field loosely to get past it.
 
+The check, like the compile in Step 2, asks capsulectl's own wording check (`capsulectl book report
+check-wording`, capsulectl v0.1.15 or later), so it needs the capsulectl the later steps use: `$CAPSULECTL`,
+else `capsulectl` on PATH. An issue that says capsulectl cannot be run, or that it has no such check, is
+the install and not the pack: report it verbatim and do not edit the draft for it.
+
 ## Step 2: compile and judge
 
 Only a valid source goes on. The pack's compiled files sit at its `packs/NAME/compiled` (the compiler refuses
