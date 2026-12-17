@@ -766,6 +766,10 @@ ard_setup() {
   # capsule-evidence#963 moved the standard_history card check out of capsulectl: `verify --history` finds it only in a
   # capsulectl-book launcher under a trusted root, ~/.local/lib/capsulectl/plugins, never CAPSULECTL_PLUGIN_ROOTS. The tests
   # run with a HOME of their own, like CI's clean runner, holding the launcher built from this commit.
+  # Two launchers declaring the token make it unusable (capsule-evidence's discoverHistoryCheckers), and the system root
+  # cannot be given another HOME: a capsulectl-book there fails the job here, naming it, instead of NOT_ACCEPTED in a test.
+  [[ ! -e /usr/local/lib/capsulectl/plugins/capsulectl-book ]] ||
+    { echo "check.sh: /usr/local/lib/capsulectl/plugins/capsulectl-book is installed beside the one this run builds; two launchers that declare the history check make it unusable. Remove it for this run." >&2; return 1; }
   home=$(mktemp -d "$tmp/ard-home.XXXX")
   mkdir -p "$home/.local/lib/capsulectl/plugins"
   # the trust walk refuses a group- or other-writable directory (skills.yml's ard-demo job does the same, evidencebook#2094)
