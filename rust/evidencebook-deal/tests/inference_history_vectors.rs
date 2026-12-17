@@ -209,8 +209,8 @@ fn the_revision_2_histories_check_as_the_vectors_expect() {
 /// ISH §4.1, §8.2): the Standard-level Histories, the `/2` and `/3` counter-cases
 /// included. Each fails the one property it names or none, and a History that
 /// passes reports the artifact's `witness_named` as the case's shows do. The
-/// Detailed Histories, the pair and the refusal are not this level's, and
-/// `v2-host-member-witness-named` is left out: its `/2` definition carries a host
+/// Detailed Histories are not this level's, the pair and the refusal have tests
+/// of their own below, and `v2-host-member-witness-named` is left out: its `/2` definition carries a host
 /// member of its own, which `Definition::from_document` (fixed members only)
 /// declines as `definition_form`.
 #[test]
@@ -239,6 +239,53 @@ fn the_revision_3_histories_check_as_the_vectors_expect() {
         run += 1;
     }
     assert_eq!(run, 15);
+}
+
+/// `v3-two-anchors`: the `/3` Histories of one node, earliest first, each keep
+/// every period of the one before in the next, with the same cells (ISH §6.1
+/// item 4), as the case expects.
+#[test]
+fn the_periods_of_a_revision_3_pair_are_fixed() {
+    let all = cases("inference-service-history-v3");
+    let pairs: Vec<&Value> = all.iter().filter(|c| c["kind"] == json!("pair")).collect();
+    assert_eq!(pairs.len(), 1);
+    let case = pairs[0];
+    let checked: Vec<Counts> = case["inputs"]["histories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|h| check_history(&h["definition"], &h["reply"]).unwrap())
+        .collect();
+    assert_eq!(checked.len(), 3);
+    assert_eq!(case["expected"]["period_fixed"], json!("PASS"));
+    for pair in checked.windows(2) {
+        assert!(period_fixed(&pair[0], &pair[1]), "{}", id(case));
+    }
+}
+
+/// `refused-v3-witness-state-unknown` (ISH §8.4): a `/3` answer at an anchor
+/// whose `witness_named` the node does not hold is `policy_declined`, whole.
+/// The library refuses it before it reads the card, so the missing value alone
+/// is the cause: the same call with a value builds an artifact.
+#[test]
+fn a_revision_3_history_without_witness_named_is_policy_declined() {
+    use agent_action_capsule::inference_history::{artifact_witnessed, Refusal};
+    let all = cases("inference-service-history-v3");
+    let refusals: Vec<&Value> = all
+        .iter()
+        .filter(|c| c["kind"] == json!("refusal"))
+        .collect();
+    assert_eq!(refusals.len(), 1);
+    let case = refusals[0];
+    assert_eq!(case["expected"]["reason"], json!("policy_declined"));
+    let def = Definition::from_document(&case["inputs"]["definition"]).unwrap();
+    let declined = artifact_witnessed(&def, b"{}", json!({}), None, "anchor", "stream", 1);
+    assert!(
+        matches!(declined, Err(Refusal::PolicyDeclined)),
+        "{declined:?}"
+    );
+    let with_value = artifact_witnessed(&def, b"{}", json!({}), Some(true), "anchor", "stream", 1);
+    assert!(with_value.is_ok(), "{with_value:?}");
 }
 
 /// The time of the checkpoint a pin names, in any case's card: the pin is

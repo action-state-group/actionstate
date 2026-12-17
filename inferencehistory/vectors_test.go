@@ -164,7 +164,7 @@ func renderHistory(res inferencehistory.Result) map[string]any {
 		"witness_receipts_counted": res.Witness.ReceiptsCounted, "witness_receipts_not_counted": notCounted}
 	if res.Witness.Revision >= 3 {
 		// From /3 the shows carry the node's witness_named as carried and the
-		// wording key of the line shown where no receipt counts (JSON null when empty).
+		// wording key of the line shown where the History carries no receipt (JSON null when empty).
 		witness["witness_named"] = res.Witness.WitnessNamed
 		if res.Witness.NoReceipt == "" {
 			witness["no_receipt"] = nil

@@ -25,7 +25,8 @@ path = "src/lib.rs"
 # The core crate (its feature `shelf` through this crate's own, below).
 evidencebook = { path = "../evidencebook", version = "=0.0.26" }
 # Settlement checks for x-deal-v1 payments, and the envelope and Capsule
-# verifiers; the same line the core crate uses.
+# verifiers; ahead of the core crate's own AAC line, which waits on
+# capsule-evidence-artifact and -store.
 agent-action-capsule = { version = "0.20.0", default-features = false, features = ["strict", "settlement"] }
 # The profile's record checks read numbers as written, as Go's json.Number
 # does (agent-action-capsule 0.15.0 already enables `arbitrary_precision` on
