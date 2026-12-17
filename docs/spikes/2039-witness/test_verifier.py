@@ -2,6 +2,8 @@
 import base64
 import hashlib
 import json
+import os
+import sys
 from pathlib import Path
 
 import cbor2
@@ -68,7 +70,16 @@ MUTANTS = {
     "extra protected label": lambda: (receipt(KEY, ENTRIES, 3, protected={1: -19, 395: 1, 5: b"x"}),
                                       ENTRIES[3], [RAW(KEY)]),
     "wrong vds": lambda: (receipt(KEY, ENTRIES, 3, protected={1: -19, 395: 2}), ENTRIES[3], [RAW(KEY)]),
-    "alg ES256": lambda: (receipt(KEY, ENTRIES, 3, protected={1: -7, 395: 1}), ENTRIES[3], [RAW(KEY)]),
+    "vds is true": lambda: (receipt(KEY, ENTRIES, 3, protected={1: -19, 395: True}), ENTRIES[3], [RAW(KEY)]),
+    "kid not bytes": lambda: (receipt(KEY, ENTRIES, 3, protected={1: -19, 4: "text", 395: 1}), ENTRIES[3], [RAW(KEY)]),
+    "CWT_Claims not a map": lambda: (receipt(KEY, ENTRIES, 3, protected={1: -19, 395: 1, 15: 5}), ENTRIES[3], [RAW(KEY)]),
+    "text label": lambda: (receipt(KEY, ENTRIES, 3, protected={1: -19, 395: 1, "x": 1}), ENTRIES[3], [RAW(KEY)]),
+    "integer below -2^63": lambda: (receipt(KEY, ENTRIES, 3, protected={1: -19, 395: 1, -70000: -(1 << 63) - 1}),
+                                    ENTRIES[3], [RAW(KEY)]),
+    "path one hash too long": lambda: (receipt(KEY, ENTRIES, 3, unprotected={396: {-1: [cbor2.dumps(
+        [7, 3, path([v.leaf_hash(e) for e in ENTRIES], 3) + [b"\0" * 32]])]}}), ENTRIES[3], [RAW(KEY)]),
+    "proof not an array": lambda: (receipt(KEY, ENTRIES, 3, unprotected={396: {-1: [cbor2.dumps({1: 2})]}}),
+                                   ENTRIES[3], [RAW(KEY)]),
     "extra unprotected label": lambda: (receipt(KEY, ENTRIES, 3, unprotected={396: {-1: []}, 1: 2}),
                                         ENTRIES[3], [RAW(KEY)]),
     "trailing octet": lambda: (receipt(KEY, ENTRIES, 3) + b"\0", ENTRIES[3], [RAW(KEY)]),
@@ -86,6 +97,35 @@ def test_array_head_not_shortest_is_refused():
     assert r[1] == 0x84  # tag 18 is d2, then the array head
     bad = r[:1] + b"\x98\x04" + r[2:]
     assert v.verify_receipt(bad, ENTRIES[3], [RAW(KEY)]).status == "FAIL"
+
+
+def test_es256_receipt_is_not_checked_without_a_p256_key():
+    r = receipt(KEY, ENTRIES, 3, protected={1: -7, 395: 1})
+    assert v.verify_receipt(r, ENTRIES[3], [RAW(KEY)]).status == "NOT_CHECKED"
+
+
+def test_large_protected_header_does_not_raise():
+    r = receipt(KEY, ENTRIES, 3, protected={1: -19, 395: 1, -70000: b"x" * 70000})
+    assert v.verify_receipt(r, ENTRIES[3], [RAW(KEY)]).status == "PASS"
+
+
+@pytest.mark.parametrize("iat,expected", [(0, 0), (2**53 - 1, 2**53 - 1), (2**53, None), (-1, None), ("x", None)])
+def test_iat_outside_its_range_is_no_time(iat, expected):
+    r = receipt(KEY, ENTRIES, 3, protected={1: -19, 395: 1, 15: {6: iat}})
+    got = v.verify_receipt(r, ENTRIES[3], [RAW(KEY)])
+    assert got.status == "PASS" and got.iat == expected
+
+
+def test_small_order_and_non_canonical_points_are_refused():
+    ident = (1).to_bytes(32, "little")  # the identity: a key of small order
+    noncanon = (2**255 - 19 + 5).to_bytes(32, "little")  # y = p + 5 >= p
+    sig = bytes(64)
+    for key in (ident, noncanon):
+        assert not v._ed25519_strict(key, sig, b"m")
+    good = KEY.sign(b"m")
+    assert v._ed25519_strict(RAW(KEY), good, b"m")
+    assert not v._ed25519_strict(RAW(KEY), ident + good[32:], b"m")
+    assert not v._ed25519_strict(RAW(KEY), noncanon + good[32:], b"m")
 
 
 def test_no_key_is_not_checked():
@@ -126,6 +166,50 @@ def aac_receipts():
 def test_aac_stamp_receipts_pass_under_aac_leaf_rule():
     got = [v.verify_receipt(r, d, k, public=True) for r, d, k in aac_receipts()]
     assert got and all(x.status == "PASS" for x in got)
+
+
+AAC = os.environ.get("AAC_PYTHON_DIR")
+
+
+@pytest.mark.skipif(not AAC, reason="AAC_PYTHON_DIR not set")
+def test_differential_against_aac_check_anchor_receipt():
+    """Random structural and byte mutations of AAC's own stamp receipts: this verifier and AAC's
+    check_anchor_receipt agree on PASS, FAIL and NOT_CHECKED for every one."""
+    import random
+    sys.path.insert(0, AAC)
+    from agent_action_capsule.witness import check_anchor_receipt
+    policy = json.load(open(V / "aac-witness-policy.json"))
+    rng = random.Random(1)
+    checked = 0
+    for r, d, k in aac_receipts():
+        cases = [r]
+        for _ in range(3000):
+            m = bytearray(r)
+            for _ in range(rng.choice([1, 1, 2])):
+                m[rng.randrange(len(m))] = rng.randrange(256)
+            cases.append(bytes(m))
+        cases += [r[:n] for n in (0, 1, 10, len(r) - 1)] + [r + b"\0"]
+        for c in cases:
+            want = check_anchor_receipt(d.hex(), c, policy).status
+            got = v.verify_receipt(c, d, k).status
+            assert got == want, (want, got, c.hex())
+            checked += 1
+    assert checked > 3000
+
+
+@pytest.mark.skipif(not AAC, reason="AAC_PYTHON_DIR not set")
+def test_hand_built_mutants_agree_with_aac():
+    sys.path.insert(0, AAC)
+    from agent_action_capsule.witness import check_anchor_receipt
+    cases = [f() for f in MUTANTS.values()] + [
+        (receipt(KEY, ENTRIES, 3, protected={1: -7, 395: 1}), ENTRIES[3], [RAW(KEY)]),
+        (receipt(KEY, ENTRIES, 3, protected={1: -19, 395: 1, -70000: b"x" * 70000}), ENTRIES[3], [RAW(KEY)]),
+        (receipt(KEY, ENTRIES, 3), ENTRIES[3], [RAW(KEY)])]
+    for r, e, k in cases:
+        policy = {"witnesses": [{"name": "w", "keys": [(bytes.fromhex("302a300506032b6570032100") + x).hex()
+                                                       for x in k]}]}
+        want = check_anchor_receipt(e.hex(), r, policy).status
+        assert v.verify_receipt(r, e, k).status == want
 
 
 def test_aac_stamp_receipt_fails_under_service_leaf_rule():

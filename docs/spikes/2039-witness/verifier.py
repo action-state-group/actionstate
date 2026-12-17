@@ -14,17 +14,13 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 L = 2**252 + 27742317777372353535851937790883648493  # Ed25519 group order
-# Encodings of the points of small order (RFC 8032 section 5.1.7 asks for the cofactorless equation; AAC
-# 6.2.2 also refuses a key or R of small order).
-SMALL_ORDER = {bytes.fromhex(h) for h in (
-    "0100000000000000000000000000000000000000000000000000000000000000",
-    "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
-    "0000000000000000000000000000000000000000000000000000000000000000",
-    "0000000000000000000000000000000000000000000000000000000000000080",
-    "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
-    "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
-    "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
-    "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85")}
+P = 2**255 - 19
+# y coordinates (mod p) of the eight points of small order of edwards25519; the sign bit is ignored.
+_Y8 = int.from_bytes(bytes.fromhex("c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a"), "little")
+SMALL_ORDER_Y = frozenset({0, 1, P - 1, _Y8, P - _Y8})
+MAX_RECEIPT = 10 * 1024 * 1024
+MAX_IAT = 2**53 - 1
+PRIVATE = -65536
 
 
 class Malformed(ValueError):
@@ -65,6 +61,8 @@ def _decode(b: bytes, i: int, depth: int, top: bool):
     if major == 0:
         return arg, i
     if major == 1:
+        if arg >= 1 << 63:
+            raise Malformed("integer below -2^63")
         return -1 - arg, i
     if major in (2, 3):
         if i + arg > len(b):
@@ -133,8 +131,14 @@ def root_from_inclusion(leaf: bytes, index: int, size: int, path: list[bytes]) -
     return r
 
 
+def _canonical_not_small(point: bytes) -> bool:
+    y = int.from_bytes(point, "little") & ((1 << 255) - 1)
+    return y < P and y not in SMALL_ORDER_Y
+
+
 def _ed25519_strict(key: bytes, sig: bytes, msg: bytes) -> bool:
-    if len(key) != 32 or len(sig) != 64 or key in SMALL_ORDER or sig[:32] in SMALL_ORDER:
+    """RFC 8032 5.1.7 cofactorless equation, with A and R canonical and not of small order and S < L."""
+    if len(key) != 32 or len(sig) != 64 or not (_canonical_not_small(key) and _canonical_not_small(sig[:32])):
         return False
     if int.from_bytes(sig[32:], "little") >= L:
         return False
@@ -145,11 +149,18 @@ def _ed25519_strict(key: bytes, sig: bytes, msg: bytes) -> bool:
     return True
 
 
+def head(major: int, n: int) -> bytes:
+    if n < 24:
+        return bytes([major << 5 | n])
+    for info, size in ((24, 1), (25, 2), (26, 4), (27, 8)):
+        if n < 1 << (8 * size):
+            return bytes([major << 5 | info]) + n.to_bytes(size, "big")
+    raise ValueError("argument too large")
+
+
 def sig_structure(protected: bytes, root: bytes) -> bytes:
-    def head(major: int, n: int) -> bytes:
-        return bytes([major << 5 | n]) if n < 24 else bytes([major << 5 | 24, n]) if n < 256 \
-            else bytes([major << 5 | 25]) + n.to_bytes(2, "big")
-    return (b"\x84" + head(3, 10) + b"Signature1" + head(2, len(protected)) + protected + b"\x40"
+    """RFC 9052 4.4 Sig_structure with an empty external AAD."""
+    return (head(4, 4) + head(3, 10) + b"Signature1" + head(2, len(protected)) + protected + head(2, 0)
             + head(2, len(root)) + root)
 
 
@@ -163,66 +174,105 @@ class Result:
 
 def public_failure(protected: dict) -> str | None:
     """The public-file restrictions on a Receipt (ucp-extension.md 13.2): only alg, vds, optionally kid
-    (32 octets) and CWT_Claims holding only iat."""
+    (32 octets) and CWT_Claims holding only iat, a non-negative integer, and no private-use label."""
     if set(protected) - {1, 4, 15, 395}:
         return f"protected labels outside alg, kid, CWT_Claims, vds: {sorted(set(protected) - {1, 4, 15, 395})}"
-    if 4 in protected and not (isinstance(protected[4], bytes) and len(protected[4]) == 32):
+    if 4 in protected and len(protected[4]) != 32:
         return "kid is not 32 octets"
     if 15 in protected:
         c = protected[15]
-        if not isinstance(c, dict) or set(c) != {6}:
-            return f"CWT_Claims carry more than iat: {sorted(map(str, c)) if isinstance(c, dict) else c}"
+        if set(c) != {6}:
+            return f"CWT_Claims carry more than iat: {sorted(map(str, c))}"
         if not (type(c[6]) is int and c[6] >= 0):
             return "iat is not a non-negative integer"
     return None
 
 
+def path_length(size: int, index: int) -> int:
+    """RFC 9162 2.1.3.1: the number of hashes of the audit path for leaf ``index`` of a tree of ``size``."""
+    n = 0
+    while size > 1:
+        k = 1 << ((size - 1).bit_length() - 1)
+        size, index = (k, index) if index < k else (size - k, index - k)
+        n += 1
+    return n
+
+
+def _is_int(x) -> bool:
+    return type(x) is int
+
+
+def parse(receipt: bytes):
+    """Step 1 of 6.2.2: (alg, protected_bytes, headers, proofs, signature) or Malformed."""
+    if not 0 < len(receipt) <= MAX_RECEIPT:
+        raise Malformed("not 1 to 10,485,760 octets")
+    tagged = decode(receipt, top=True)
+    if not isinstance(tagged, Tag) or not isinstance(tagged.value, list) or len(tagged.value) != 4:
+        raise Malformed("not a tag-18 COSE_Sign1 of four items")
+    protected_b, unprotected, payload, signature = tagged.value
+    if not (isinstance(protected_b, bytes) and protected_b and payload is None):
+        raise Malformed("protected header empty or payload attached")
+    if not (isinstance(signature, bytes) and len(signature) == 64):
+        raise Malformed("signature not 64 octets")
+    headers = decode(protected_b)
+    if not isinstance(headers, dict):
+        raise Malformed("protected header not a map")
+    for label, value in headers.items():
+        if _is_int(label) and label == 1:
+            ok = _is_int(value) and value in (-8, -19, -7)
+        elif _is_int(label) and label == 395:
+            ok = _is_int(value) and value == 1
+        elif _is_int(label) and label == 4:
+            ok = isinstance(value, bytes)
+        elif _is_int(label) and label == 15:
+            ok = isinstance(value, dict)
+        else:
+            ok = _is_int(label) and label < PRIVATE
+        if not ok:
+            raise Malformed(f"protected label {label!r} is not allowed or has the wrong value")
+    if 1 not in headers or 395 not in headers:
+        raise Malformed("protected header lacks alg or vds")
+    if not isinstance(unprotected, dict) or list(unprotected) != [396]:
+        raise Malformed("unprotected header is not exactly vdp")
+    vdp = unprotected[396]
+    if not isinstance(vdp, dict) or list(vdp) != [-1]:
+        raise Malformed("vdp is not exactly the inclusion proofs (-1)")
+    raw = vdp[-1]
+    if not isinstance(raw, list) or not 1 <= len(raw) <= 16:
+        raise Malformed("not one to 16 inclusion proofs")
+    proofs = []
+    for blob in raw:
+        proof = decode(blob) if isinstance(blob, bytes) else None
+        if not isinstance(proof, list) or len(proof) != 3:
+            raise Malformed("inclusion proof is not [tree_size, leaf_index, inclusion_path]")
+        size, index, path = proof
+        if not (_is_int(size) and _is_int(index)) or not 0 <= index < size <= 1 << 62:
+            raise Malformed("tree_size or leaf_index out of range")
+        if not isinstance(path, list) or len(path) != path_length(size, index) \
+                or not all(isinstance(p, bytes) and len(p) == 32 for p in path):
+            raise Malformed("inclusion path does not fit tree_size and leaf_index")
+        proofs.append((size, index, path))
+    return headers[1], protected_b, headers, proofs, signature
+
+
 def verify_receipt(receipt: bytes, entry: bytes, keys: list[bytes], *, public: bool = False) -> Result:
     """Verify one Receipt for the leaf entry ``entry`` under the raw Ed25519 public ``keys`` (the relying
-    party's policy). With ``public`` the 13.2 header restrictions are applied first, as AAC's reader does."""
+    party's policy). An ES256 Receipt is NOT_CHECKED, as this verifier lists no P-256 key. With ``public`` the
+    13.2 header restrictions are applied first, as AAC's reader does."""
     try:
-        tagged = decode(receipt, top=True)
-        if not isinstance(tagged, Tag) or not isinstance(tagged.value, list) or len(tagged.value) != 4:
-            raise Malformed("not a tag-18 COSE_Sign1 of four items")
-        protected_b, unprotected, payload, signature = tagged.value
-        if not (isinstance(protected_b, bytes) and protected_b and payload is None
-                and isinstance(signature, bytes) and len(signature) == 64):
-            raise Malformed("protected empty, payload not detached or signature not 64 octets")
-        protected = decode(protected_b)
-        if not isinstance(protected, dict) or protected.get(395) != 1 or protected.get(1) not in (-8, -19):
-            raise Malformed("alg not EdDSA/Ed25519 or vds not 1")
-        if 2 in protected:
-            raise Malformed("crit present")
-        if any(not (k in (1, 4, 15, 395) or (isinstance(k, int) and k < -65536)) for k in protected):
-            raise Malformed("protected label outside alg, kid, CWT_Claims, vds and private use")
-        if not isinstance(unprotected, dict) or set(unprotected) != {396} or not isinstance(unprotected[396], dict) \
-                or set(unprotected[396]) != {-1}:
-            raise Malformed("unprotected is not exactly vdp with key -1")
-        proofs = unprotected[396][-1]
-        if not isinstance(proofs, list) or not 1 <= len(proofs) <= 16:
-            raise Malformed("one to 16 inclusion proofs required")
-        parsed = []
-        for blob in proofs:
-            if not isinstance(blob, bytes):
-                raise Malformed("inclusion proof not a byte string")
-            size, index, path = decode(blob)
-            if not (type(size) is int and 1 <= size <= 2**62 and type(index) is int and 0 <= index < size
-                    and isinstance(path, list) and all(isinstance(p, bytes) and len(p) == 32 for p in path)):
-                raise Malformed("inclusion proof fields out of range")
-            parsed.append((size, index, path))
-    except (Malformed, ValueError, TypeError) as exc:
+        alg, protected_b, headers, proofs, signature = parse(receipt)
+    except (Malformed, ValueError, TypeError, RecursionError) as exc:
         return Result("FAIL", f"not of the 6.2.2 form: {exc}")
-    if public and (why := public_failure(protected)):
+    if public and (why := public_failure(headers)):
         return Result("FAIL", f"public-file restriction: {why}")
-    if not keys:
-        return Result("NOT_CHECKED", "no key in the policy")
-    iat = protected.get(15, {}).get(6) if isinstance(protected.get(15), dict) else None
+    if alg == -7 or not keys:
+        return Result("NOT_CHECKED", "no key of the type the alg needs in the policy")
+    claims = headers.get(15)
+    iat = claims.get(6) if isinstance(claims, dict) else None
+    iat = iat if _is_int(iat) and 0 <= iat <= MAX_IAT else None
+    roots = [root_from_inclusion(leaf_hash(entry), index, size, path) for size, index, path in proofs]
     for key in keys:
-        for size, index, path in parsed:
-            try:
-                root = root_from_inclusion(leaf_hash(entry), index, size, path)
-            except Malformed:
-                continue
+        for root in roots:
             if _ed25519_strict(key, signature, sig_structure(protected_b, root)):
                 return Result("PASS", iat=iat)
-    return Result("FAIL", "no inclusion proof rebuilds a root the listed key signed")
+    return Result("FAIL", "no listed key verifies the receipt over this entry")
