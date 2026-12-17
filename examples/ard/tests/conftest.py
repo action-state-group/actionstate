@@ -32,6 +32,9 @@ REAL_FOLDERS = [_USER / ".config" / "ard-commerce-demo", _USER / ".config" / "ar
                 _USER / "ard-demo" / "testbed", _USER / "ard-demo" / "acp", _USER / "ard-demo" / "capsule-anchor",
                 _USER / "ard-demo" / "viewer-main", _USER / "ard-demo" / "viewer-set", _USER / "ard-demo" / "resolved.txt",
                 _USER / ".config" / "goose", _USER / "Library" / "Application Support" / "Goose"]
+#: Folders guarded as themselves only, never what is inside them: ~/ard-demo is opened, listed, removed or renamed by no
+#: test, while the checkouts inside it stay open (the tests run from them).
+REAL_FOLDERS_EXACT = [_USER / "ard-demo"]
 
 
 def _inside(path: str, roots) -> bool:
@@ -78,13 +81,18 @@ class _Guard:
               "os.truncate": 1, "os.utime": 1, "shutil.rmtree": 1, "os.rename": 2, "os.replace": 2, "os.link": 2,
               "os.symlink": 2, "shutil.copytree": 2, "shutil.copyfile": 2, "shutil.move": 2}
 
-    def __init__(self, roots):
+    #: The events refused on an exact folder (:data:`REAL_FOLDERS_EXACT`): its own listing, removal or renaming.
+    EXACT_EVENTS = {"open": 1, "os.listdir": 1, "os.scandir": 1, "os.rmdir": 1, "os.remove": 1, "shutil.rmtree": 1,
+                    "os.rename": 2, "os.replace": 2, "shutil.move": 2}
+
+    def __init__(self, roots, exact=()):
         # A root that is a symbolic link is guarded under both names.
         self.roots = sorted({f(r) for r in roots for f in (os.path.abspath, os.path.realpath)})
+        self.exact = {f(r) for r in exact for f in (os.path.abspath, os.path.realpath)}
         self.touched: list[str] = []
 
     def __call__(self, event, args):
-        n = self.EVENTS.get(event)
+        n = max(self.EVENTS.get(event, 0), self.EXACT_EVENTS.get(event, 0) if self.exact else 0)
         if not n:
             return
         for arg in args[:n]:
@@ -96,7 +104,7 @@ class _Guard:
                     except OSError:  # the working folder is gone: a relative path then names nothing of the person's
                         continue
                 p = os.path.normpath(p)
-                if _inside(p, self.roots):
+                if (event in self.EVENTS and _inside(p, self.roots)) or (event in self.EXACT_EVENTS and p in self.exact):
                     self.touched.append(f"{event} {p}")
                     raise RealFolderTouched(f"{event} {p}: the tests never use the person's own demo folders "
                                             "(conftest.REAL_FOLDERS); use the fresh one in the folder's variable")
@@ -106,7 +114,7 @@ class _Guard:
         return out
 
 
-GUARD = _Guard(REAL_FOLDERS)
+GUARD = _Guard(REAL_FOLDERS, REAL_FOLDERS_EXACT)
 sys.addaudithook(GUARD)
 
 

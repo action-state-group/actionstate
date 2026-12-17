@@ -35,13 +35,32 @@ from pathlib import Path
 
 import party as pt
 import wire
-from cast import ADJUDICATOR
+from cast import ADJUDICATOR, SCENARIO
 
 #: The conflict determination the adjudicator's window shows with every case (ops u120: whether Action State is, or acts
 #: for, a party).
 CONFLICT = "the operator runs this adjudicator and every party here, so it is not independent of the parties"
 #: The challenge window: 7 days (Steven, ops u214, 2026-11-24: "was 30; agents act fast").
 CHALLENGE_DAYS = 7
+#: The remedy a ruling against the seller orders, by the row it rules not met, and the days it is due in from the ruling
+#: (evidencebook#1818, script v6 run 11: inside the battery warranty the ruling orders a repair). A row not named here
+#: gets no remedy in the ruling. Read by the screens that say the ruling (screens.remedy_words), so they name what the
+#: ruling ordered and never another remedy.
+REMEDIES = {"warranty_battery": "repair"}
+REMEDY_DAYS = 14
+
+
+def remedy(row: str, value: str, against: str, now: float) -> dict | None:
+    """The remedy a ruling of ``value`` against ``against`` on ``row`` orders (``deal ruling --remedy-kind
+    --remedy-due``): its kind from :data:`REMEDIES`, due :data:`REMEDY_DAYS` days after ``now``; None for any other."""
+    kind = REMEDIES.get(row)
+    if kind is None or value != "not_met" or against != "seller":
+        return None
+    return {"kind": kind, "due": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now + REMEDY_DAYS * 86400))}
+#: Scenario B's rule 4 adds the repair a battery-warranty ruling orders (Sherlock2 on #1920, Buzz a40f1faf: the remedy
+#: must be in the rules the agreement cites); scenario A's rules are unchanged.
+_REPAIR_RULE = ("\n   When it rules that a seller did not meet a battery warranty, it orders the seller to make a repair\n"
+                f"   within {REMEDY_DAYS} days of its decision." if SCENARIO == "b" else "")
 #: The rules the agreements name: what the adjudicator rules on. The stage serves the page; its SHA-256 is the agreement's
 #: ``rules_digest``.
 RULES_TEXT = f"""Adjudicator: rules
@@ -54,7 +73,7 @@ The operator runs this adjudicator and every party here, so it is not independen
    that side signed itself, and not against a side none of whose records it read.
 3. Its ruling says whether the row was met. It is final for the row; either side may challenge it within
    {CHALLENGE_DAYS} days, and a challenge is recorded beside the ruling and never replaces it.
-4. It orders no payment and moves no money.
+4. It orders no payment and moves no money.{_REPAIR_RULE}
 5. When the side a ruling would go against has itself stated, in a record it signed, that the row was not met, and has
    not stated otherwise since, the adjudicator rules without a person. Otherwise it does not rule, and the case waits
    for a person.
@@ -183,11 +202,23 @@ def decision(home: Path, deal_id: str) -> dict | None:
     return json.loads(f.read_text()) if f.is_file() else None
 
 
+def answer_digests(answers: dict) -> dict[str, str]:
+    """Each side's answer file's SHA-256 (``""`` for one not on disk). ``answers`` maps a side to its file, or to a case
+    answer that names it (``{"file": ...}``)."""
+    out = {}
+    for side, a in answers.items():
+        f = Path(a["file"] if isinstance(a, dict) else a)
+        out[side] = hashlib.sha256(f.read_bytes()).hexdigest() if f.is_file() else ""
+    return out
+
+
 def needs_person(d: dict | None, answers: dict) -> bool:
     """``deal ruling check`` said, on exactly these answers, that the case needs a person (a check capsulectl could not
-    run is not that, and neither is a decisive one whose seal is still to come)."""
+    run is not that, and neither is a decisive one whose seal is still to come). A side that answered again since, with
+    other records (a seller that signed a statement after its owner accepted a warranty claim, #1818), is checked again."""
     return bool(d) and bool(d.get("needs_person")) and not d.get("retry") and \
-        sorted(d.get("answers", {})) == sorted(answers)
+        sorted(d.get("answers", {})) == sorted(answers) and \
+        ("digests" not in d or d["digests"] == answer_digests(answers))
 
 
 def stamped(home: Path, deal_id: str) -> bool:
@@ -340,7 +371,7 @@ class Adjudicator:
         return self._run_with_offer(case["deal_id"], args)
 
     def rule(self, case: dict, row: str, value: str, against: str, decided_by: str = "",
-             answers: dict[str, str] | None = None) -> dict:
+             answers: dict[str, str] | None = None, ordered: dict | None = None) -> dict:
         """Record the ruling with ``deal ruling`` over ``answers`` (by default the answers that came back), final for the
         row; with ``decided_by``, only as ``deal ruling check`` decides it on that record. The same ruling again seals
         nothing and writes the file again with the receipts the shelf holds by then. The record keeps the answers and
@@ -355,6 +386,8 @@ class Adjudicator:
                 args += ["--answer", answers[side]]
         if decided_by:
             args += ["--decided-by", decided_by]
+        if ordered:  # the remedy (:func:`remedy`), its due time fixed when first decided so a resend seals nothing new
+            args += ["--remedy-kind", ordered["kind"], "--remedy-due", ordered["due"]]
         out = p.tmp("ruling.json")
         try:
             done = self._run_with_offer(case["deal_id"], [*args, "--out", out])
@@ -362,7 +395,7 @@ class Adjudicator:
             raise AdjudicatorError(str(exc)) from None
         record = {"ruling": done.get("ruling", ""), "sealed": done.get("sealed"), "row": row, "value": value,
                   "against": against, "file": out, "books": done.get("books", {}), "answers": answers,
-                  "decided_by": decided_by}
+                  "decided_by": decided_by, "remedy": ordered}
         wire.send_json(self.home, ADJUDICATOR, case["deal_id"], "ruling", record)
         return record
 
@@ -397,14 +430,20 @@ class Adjudicator:
                                    {"no_offer": True, "answers": answers})
                     continue
                 else:
+                    digests = answer_digests(answers)  # before the check reads them: a later change is decided again
                     d = self._decide(case, answers)
-                    wire.send_json(self.home, ADJUDICATOR, case["deal_id"], "decision", {**d, "answers": answers})
+                    if d.get("decisive"):  # the remedy's due time counts from this decision, kept with it
+                        k = d["decisive"]
+                        d["decided_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now))
+                        d["remedy"] = remedy(case_row(case), k["value"], k["against"], epoch(d["decided_at"]))
+                    wire.send_json(self.home, ADJUDICATOR, case["deal_id"], "decision",
+                                   {**d, "answers": answers, "digests": digests})
                 if not d.get("decisive"):
                     continue
                 k = d["decisive"]
                 try:  # a seal that fails is tried again next round: a decisive check is never cached as done
                     r = self.rule(case, case_row(case), k["value"], k["against"], decided_by=k["record_id"],
-                                  answers=answers)
+                                  answers=answers, ordered=d.get("remedy"))
                 except AdjudicatorError as exc:
                     self.party.log(f"sealing the ruling on {case['deal_id']}: {exc}")
                     continue
@@ -494,7 +533,8 @@ class Adjudicator:
         record = case["ruling"]
         with self.party._lock:
             again = self.rule(case, record["row"], record["value"], record["against"],
-                              decided_by=record.get("decided_by", ""), answers=record.get("answers"))
+                              decided_by=record.get("decided_by", ""), answers=record.get("answers"),
+                              ordered=record.get("remedy"))
             for side in ("buyer", "seller"):
                 wire.send(self.home, case["parties"][side], case["deal_id"], "ruling", again["file"])
             self._send_binding(case)
@@ -548,10 +588,14 @@ def answer_requests(home: Path, p: pt.Party, me: str, side: str, say) -> list[st
     done = []
     for deal_id, f in wire.pending(home, me, "adjrequest"):
         mark = p.dir / "handled" / f"{deal_id}.adjanswer"
-        if mark.exists():
+        again = mark.parent / f"{deal_id}.adjanswer.again"  # answer_again: the book changed since an answer began (Codex on #1920)
+        if mark.exists() and not again.exists():
             if _asks_about(f, deal_id):
                 _send_offer_late(home, p, deal_id, side, say)
             continue
+        if again.exists():  # answered from an older book: answered again as if for the first time, so a try that
+            mark.unlink(missing_ok=True)  # fails or waits for its stamp is retried on later rounds like any first answer
+        again.unlink(missing_ok=True)  # before the book is read: a change after this asks for another answer
         out = p.tmp("answer.json")
         # An answer rests on a checkpoint, as a report does, and the records it carries are timed only by a stamp the
         # witness took before it was made. So it waits for a taken stamp, retried on later rounds, for up to
@@ -591,6 +635,13 @@ def answer_requests(home: Path, p: pt.Party, me: str, side: str, say) -> list[st
         mark.touch()
         done.append(deal_id)
     return done
+
+
+def answer_again(p: pt.Party, deal_id: str) -> None:
+    """Have the adjudicator's request for ``deal_id`` answered again, with what this party's book now holds: an answer
+    under way when this is called still leaves the next round to answer (:func:`answer_requests`)."""
+    (p.dir / "handled").mkdir(exist_ok=True)
+    (p.dir / "handled" / f"{deal_id}.adjanswer.again").touch()
 
 
 def _asks_about(request: Path, deal_id: str) -> bool:

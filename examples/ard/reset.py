@@ -430,8 +430,11 @@ def clear_recipe_trust(root: Path, user: Path | None = None) -> int:
 
 #: The stage's ports beside its own: each seller's origin and each seller's MCP endpoint. Here, not in stage.py, so a
 #: reset reads them with no evidencebook checkout; stage.py listens on the same ones.
-SELLER_PORT_OFFSETS = {"alder": 10, "kestrel": 11}
-MCP_PORT_OFFSETS = {"alder": 20, "kestrel": 21}
+#: Scenario B (``ARD_SCENARIO=b``, evidencebook#1818; cast.SCENARIO, read here from the environment since a reset imports
+#: no cast) has Tallbrook and Sparrow on the same offsets.
+_B = os.environ.get("ARD_SCENARIO") == "b"
+SELLER_PORT_OFFSETS = {"tallbrook": 10, "sparrow": 11} if _B else {"alder": 10, "kestrel": 11}
+MCP_PORT_OFFSETS = {"tallbrook": 20, "sparrow": 21} if _B else {"alder": 20, "kestrel": 21}
 
 
 def demo_ports() -> list[int]:

@@ -28,7 +28,7 @@ import ard  # noqa: E402
 import feeds  # noqa: E402
 import reset  # noqa: E402
 import wire  # noqa: E402
-from cast import SELLERS  # noqa: E402
+from cast import SCENARIO, SELLERS, listings_b  # noqa: E402
 
 HTTP_PORT = int(os.environ.get("ARD_STAGE_PORT", "47481"))  # ard.DEFAULT_STAGE_PORT (tests/test_hosted_buyer.py keeps them equal)  # the stand-in registry's POST /search, and the rules page
 #: Each seller's own origin (its /.well-known/ard.json and commitment), a port of its own.
@@ -115,6 +115,13 @@ class Stage:
         if path == HOME_PATH:  # which home this stage serves (ensure_stage), so a window never takes another's
             return str(self.home).encode()
         m = CATALOG_PATH.fullmatch(path)
+        if m and SCENARIO == "b":  # scenario B: every product a seller lists, with its listed terms (#1818)
+            listed = listings_b().get(m.group(1), {}).get(m.group(2))
+            if listed is None:
+                return None
+            feeds.catalog_read(self.home, m.group(1), m.group(2))
+            return json.dumps({"seller": m.group(1), "product": m.group(2), **listed, "currency": "msat",
+                               "stand_in": True}, sort_keys=True).encode()
         seller = SELLERS.get(m.group(1)) if m else None  # the catalog as this stage read it at its start
         if seller is None or seller["product"] != m.group(2):
             return None

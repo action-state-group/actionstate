@@ -25,7 +25,10 @@ a deal id by the first call that names it, and every later call for that deal mu
 - ``offer`` must carry, as its own ``key_id``, the key that signed the request (the buyer's offer is signed under its deal
   key, so the file proves which key made it), and binds the deal if ``from`` did not;
 - any other file, ``deal_get`` and ``deal_withdraw`` need the caller's key to be the deal's bound key;
-- ``deal_list(buyer)`` answers only the deals bound to the caller's key under that buyer name.
+- ``deal_list(buyer)`` answers only the deals bound to the caller's key under that buyer name;
+- scenario B (:mod:`seller_b`): ``ask`` binds like ``from`` and must name the caller's key as the one the seller's
+  offer goes to; ``counter`` and ``accept`` carry the caller's own file and need the deal's bound key, which the seller
+  binds to its own offers and the counters it answers (:meth:`SellerEndpoint.bind`).
 
 ``from`` and ``ref`` stay unsigned claims; this binds them to the deal's key, not to anything a capsule proves."""
 from __future__ import annotations
@@ -61,8 +64,12 @@ KEY_ID = re.compile(r"[0-9a-f]{64}")
 def offer_signer(doc: dict) -> str | None:
     """The key an offer file says it is signed under: the ``key_id`` of its ``record`` (evidencebook
     ``xdealv1.Pair``: ``{"record": {..., "signature", "key_id"}, "agent_input": ...}``, the key ``deal receive`` has the
-    Capsule verified under). It is the full Ed25519 public key in hex."""
+    Capsule verified under). It is the full Ed25519 public key in hex. A stamped file (``deal agree --out``, scenario
+    B's acceptance: ``{"record": {"header", "payload", "record": {..., "key_id"}}, "stamp_proof"}``) carries the signed
+    record one level down."""
     record = doc.get("record")
+    if isinstance(record, dict) and isinstance(record.get("record"), dict) and "key_id" not in record:
+        record = record["record"]
     key = record.get("key_id") if isinstance(record, dict) else None
     return key if isinstance(key, str) else None
 
@@ -122,6 +129,14 @@ class SellerEndpoint:
         if b is None or b["key"] != caller or (buyer is not None and b.get("buyer") != buyer):
             raise Refused("this deal is not bound to the key that signed the request")
 
+    def bind(self, deal_id: str, key: str, buyer: str) -> None:
+        """The seller binds a deal id it made or answers (scenario B: its own offers and the buyer's counters) to the
+        key and buyer name of the negotiation, so only that buyer fetches its answer and counters it; a deal already
+        bound to another key or name is refused."""
+        b = self._bind(deal_id, key, buyer)
+        if b["key"] != key or b.get("buyer") != buyer:
+            raise Refused("this deal is bound to another key or buyer name")
+
     # -- the tools ---------------------------------------------------------------------------------------------
 
     def put(self, deal_id: str, kind: str, content: str, caller: str | None = None) -> str:
@@ -139,15 +154,21 @@ class SellerEndpoint:
         if not isinstance(doc, dict):
             raise Refused("a file is a JSON object")
         buyer = None
-        if kind == "from":  # an unsigned claim of where the seller answers: only a party name can name a folder
+        if kind in ("from", "ask"):  # an unsigned claim of where the seller answers: only a party name can name a folder
             if not isinstance(doc.get("buyer"), str):
-                raise Refused("a from file names its buyer")
+                raise Refused(f"a {kind} file names its buyer")
             wire.check_names(deal_id, name=doc["buyer"])
             buyer = doc["buyer"]
         if caller is not None:
             if kind == "offer" and offer_signer(doc) != caller:
                 raise Refused("the offer is not signed under the key that signed the request")
-            if kind in ("from", "offer"):
+            # scenario B (seller_b): the ask names the key the seller's offer goes to, and a counter or an acceptance
+            # is the buyer's own file, under that key
+            if kind == "ask" and doc.get("key_id") != caller:
+                raise Refused("the ask names another key than the one that signed the request")
+            if kind in ("counter", "accept") and offer_signer(doc.get("file") or {}) != caller:
+                raise Refused(f"the {kind} is not signed under the key that signed the request")
+            if kind in ("from", "offer", "ask"):
                 b = self._bind(deal_id, caller, buyer)
                 if b["key"] != caller or (buyer is not None and b.get("buyer") != buyer):
                     raise Refused("this deal is bound to another key or buyer name")

@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 import party as pt
 import wording
-from cast import SELLERS, SAMPLE_DEALS
+from cast import SCENARIO, SELLERS, SAMPLE_DEALS
 
 if TYPE_CHECKING:
     from buyer import Assessment, Evidence
@@ -201,11 +201,27 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
 #: The remedy a ruling against the seller carries here: none, since every deal is agreed as not refundable (each side's
 #: own sealed intent says ``recourse.refundable: false``: the buyer's in ``buyer.py``, the seller's in ``flow.py``).
 NO_REFUND = "No refund: this deal was agreed as not refundable."
+#: Scenario B's deals carry return days, so a ruling that orders nothing says only that (Sherlock2 on #1920, Buzz
+#: ec7aa63c: no screen calls a deal with return days not refundable).
+NO_REFUND_ORDERED = "This ruling orders no refund."
+
+
+def remedy_words(row_id: str, due: str | None, whom: str) -> str:
+    """The remedy a ruling ordered on ``row_id``, due at ``due`` (the ruling's ``remedy_due``), as ``whom`` reads it
+    ("you" or the seller's name): "" when the ruling ordered none (no due time, or a row the adjudicator orders no
+    remedy for, adjudicator.REMEDIES). Scenario B's warranty ruling orders a repair (evidencebook#1818)."""
+    import adjudicator as adj  # not at the top: adjudicator's import chain reads the screens
+
+    kind = adj.REMEDIES.get(row_id)
+    if not kind or not due:
+        return ""
+    return f"It orders {whom} to make a {kind} by {local_time(due, date=True)}."
 
 
 #: How a deal row reads to a person, by id: the one table the ruled line and the receipt share (#483). A row whose id is
 #: not here is left off the sentences that name rows rather than printed raw.
-ROW_WORDS = {pt.PAID: "payment", pt.DELIVERED: "delivery"}
+ROW_WORDS = {pt.PAID: "payment", pt.DELIVERED: "delivery",
+             "warranty_battery": "battery warranty"}  # scenario B's warranty row (seller_b.WARRANTY, evidencebook#1818)
 #: What a row reads as where a sentence must name it and :data:`ROW_WORDS` does not know its id: never the raw id (#487).
 UNKNOWN_ROW = "another part of the deal"
 
@@ -251,7 +267,8 @@ def ruled_for_seller(report: dict, stamped_at: str, record=None) -> list[str]:
                 r.get("against"), "The adjudicator ruled")
             line = f"{who}: {what} {found}. {when}"
         if against_it:
-            line += f" {NO_REFUND}"
+            ordered = remedy_words(row.get("id"), r.get("remedy_due"), "you")
+            line += f" {ordered or (NO_REFUND_ORDERED if SCENARIO == 'b' else NO_REFUND)}"
         out.append(line)
     return out
 

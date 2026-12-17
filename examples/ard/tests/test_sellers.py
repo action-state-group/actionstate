@@ -293,3 +293,30 @@ def test_a_pack_that_answers_anyone_what_the_seller_does_not_list_is_refused(tmp
     monkeypatch.setattr(cast, "PACKS_DIR", packs)
     with pytest.raises(ValueError, match="do not list"):
         cast.seller_file("alder")
+
+
+def test_scenario_b_is_its_own_cast_and_a_stays_the_default():
+    # evidencebook#1818: ARD_SCENARIO=b brings Becket, Tallbrook and Sparrow; without it the cast is scenario A's
+    import subprocess
+    import sys
+    script = ("import cast; print(cast.SCENARIO, sorted(cast.SELLERS), cast.BUYER, cast.label(cast.BUYER), "
+              "cast.SELLERS[sorted(cast.SELLERS)[0]]['item'])")
+    here = os.path.dirname(os.path.abspath(cast.__file__))
+    run = lambda env: subprocess.run([sys.executable, "-c", script], cwd=here, capture_output=True, text=True, check=True,
+                                     env={**os.environ, **env}).stdout.split(" ", 4)
+    assert run({"ARD_SCENARIO": "b"})[:4] == ["b", "['sparrow',", "'tallbrook']", "becket"]
+    a = run({"ARD_SCENARIO": ""})
+    assert a[0] == "a" and "alder" in a[1] and a[3] == "maya"
+
+
+def test_scenario_b_takes_scenario_as_ports_and_lists_its_terms():
+    # evidencebook#1818: a reset under ARD_SCENARIO=b frees Tallbrook's and Sparrow's ports, on A's offsets
+    import subprocess
+    import sys
+    here = os.path.dirname(os.path.abspath(cast.__file__))
+    out = subprocess.run([sys.executable, "-c", "import reset; print(sorted(reset.MCP_PORT_OFFSETS.items()))"], cwd=here,
+                         capture_output=True, text=True, check=True, env={**os.environ, "ARD_SCENARIO": "b"}).stdout
+    assert out.strip() == "[('sparrow', 21), ('tallbrook', 20)]"
+    laptop = cast.listings_b()["sparrow"]["laptop-x1-used"]
+    assert laptop["battery_min_pct"] == 85 and laptop["condition"] == "used"
+    assert cast.catalog_b()["sparrow"]["laptop-x1-used"] == {"title": laptop["title"], "price_msat": laptop["price_msat"]}

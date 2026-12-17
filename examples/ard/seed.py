@@ -25,7 +25,8 @@ from typing import Callable
 import adjudicator as adj
 import flow
 import party as pt
-from cast import BUYER, HELD_FROM, SAMPLE_DEALS, SELLERS, sample_buyer
+from cast import (BACKFILL, BACKFILL_ITEM, BACKFILL_LABEL, BACKFILL_PRICE_MSAT, BUYER, HELD_FROM, SAMPLE_DEALS, SELLERS,
+                  sample_buyer, sample_seller)
 
 #: Every sample deal is due, and its contest window ends, this many seconds after the seed starts: room to make all of
 #: them and have the witness take their stamp, on a slow witness too. The seed itself ends as soon as the stamps are
@@ -43,7 +44,10 @@ def parties(home: Path) -> dict[str, pt.Party]:
     """Every party's profile, made once: Maya (a person), the sellers and the sample buyer (whose processes act on their
     own, so their checks pin ``builtin:neutral`` materiality), and the adjudicator's key."""
     adj.Adjudicator(home).create()
-    out = {BUYER: buyer_profile(home)}
+    # A buyer with a backfilled history (scenario B) is made without the witness, as a seller is, for the same reason
+    out = {BUYER: pt.Party(home, BUYER).create("person", witness=False) if BACKFILL else buyer_profile(home)}
+    for name in BACKFILL:
+        out[sample_seller(name)] = pt.Party(home, sample_seller(name)).create("node", neutral=True, witness=False)
     for name in SELLERS:
         # Made without the witness: each sample deal's agree stamps on its own (capsulectl deal_v1_agree.go), and with a
         # witness every such stamp is one more delivery, one after another, on the seed's path. The seller names the
@@ -68,23 +72,27 @@ def seed_hosted(home: Path, say: Callable[[str], None] = print) -> None:
     say("Maya's profile is made (the hosted sellers bring their own sample history; this seed makes nothing else).")
 
 
-def sample_deal(buyer: pt.Party, seller: pt.Party, price_msat: int, adjudicator: dict, window_end: int) -> str:
+def sample_deal(buyer: pt.Party, seller: pt.Party, price_msat: int, adjudicator: dict, window_end: int,
+                item: str = "", words: str = "sample deal") -> str:
     """One sample deal, both sides run here, handing each other the files each verb writes. Its rows are due, and their
-    window ends, at ``window_end`` (a ``time.time()``)."""
+    window ends, at ``window_end`` (a ``time.time()``). ``item`` is the seller's listing unless given (a backfilled
+    purchase's), and ``words`` the buyer's sealed intent."""
     decision, bought = flow.seller_decision(price_msat), flow.sample_buyer_decision(price_msat)
-    item = SELLERS[seller.name]["item"]
+    item = item or SELLERS[seller.name]["item"]
     left = window_end - int(time.time())  # offer adds it to now, cut to the second: the window ends at window_end
     if left < MIN_LEFT_S:  # no time left to stamp it inside its window: it would never count as held
         raise pt.Refused(f"the sample deals took longer than their window ({MAKE_S} s) allows")
     o = buyer.offer(seller.key_id, item, price_msat, bought["pack"]["digest"], adjudicator,
-                    SELLERS[seller.name]["terms_pack"], due_s=left, window_s=left)
+                    # the operator's sample seller of a backfilled history has no file: it deals under the demo's one
+                    # deal terms pack, which every seller's file names
+                    SELLERS.get(seller.name, next(iter(SELLERS.values())))["terms_pack"], due_s=left, window_s=left)
     deal_id = o["deal_id"]
     seller.receive(o["file"])
     seller.admit(deal_id, decision)
     seller.intent(deal_id, "sell at the listed price (sample deal)", "service", ["commit"], None, "the buyer")
     buyer.receive(seller.agree(o["offer"])["file"])
     buyer.admit(deal_id, bought)
-    intent = buyer.intent(deal_id, "sample deal", "purchase", ["pay"], price_msat, "the seller")
+    intent = buyer.intent(deal_id, words, "purchase", ["pay"], price_msat, "the seller")
     seller.receive(buyer.agree(o["offer"], intent)["file"])
     ref = hashlib.sha256(f"sample payment, no money moved: {deal_id}".encode()).hexdigest()
     check = buyer.check(deal_id, "pay", item, price_msat, "the seller", {"amount_minor": price_msat, "payment_ref": ref})
@@ -135,13 +143,20 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
 
     finished: set[str] = set()  # a seller is done only when its worker says so: any other way out is a failure
 
+    # Each history: who stamps it, the buyer and seller of its deals, how many, at what price, for what, in whose words.
+    # A seller's sample deals are stamped by the seller; a buyer's backfilled purchases by that buyer (scenario B).
+    histories = {name: (ps[name], ps[sample_buyer(name)], ps[name], SAMPLE_DEALS[name], SELLERS[name]["price_msat"], "",
+                        "sample deal") for name in SELLERS}
+    histories |= {name: (ps[name], ps[name], ps[sample_seller(name)], n, BACKFILL_PRICE_MSAT, BACKFILL_ITEM, BACKFILL_LABEL)
+                  for name, n in BACKFILL.items()}
+
     def run(name: str) -> None:
-        seller, buyer, price = ps[name], ps[sample_buyer(name)], SELLERS[name]["price_msat"]
+        stamper, buyer, seller, count, price, item, words = histories[name]
 
         def stream(k: int) -> None:
-            for i in range(k, SAMPLE_DEALS[name], STREAMS):
+            for i in range(k, count, STREAMS):
                 try:
-                    sample_deal(buyer, seller, price, named, window_end)
+                    sample_deal(buyer, seller, price, named, window_end, item, words)
                 except Exception as exc:
                     errors.append(f"{name}: sample deal {i + 1}: {exc}")
                     return
@@ -159,14 +174,14 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
         # answers slowly or with an error under load) is taken again. The sample buyer stamps nothing: the seller's stamp
         # covers the buyer's statements it holds.
         try:
-            seller.add_witness()
+            stamper.add_witness()
         except Exception as exc:
             errors.append(f"{name}: {exc}")
             return
         wait = pt.StampWait()
         while True:
             try:
-                got = seller.stamp()
+                got = stamper.stamp()
             except pt.Refused as exc:
                 got = {"error": str(exc)}
             # Taken before the window ends: the witness's receipt time is before this check. Any stamp of this wait the
@@ -181,14 +196,14 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
                 return
             time.sleep(1)
 
-    say("making the sample deals: " + ", ".join(f"{n} {SAMPLE_DEALS[n]}" for n in SELLERS))
-    threads = [threading.Thread(target=run, args=(n,)) for n in SELLERS]
+    say("making the sample deals: " + ", ".join(f"{n} {histories[n][3]}" for n in histories))
+    threads = [threading.Thread(target=run, args=(n,)) for n in histories]
     for t in threads:
         t.start()
     for t in threads:
         t.join()
-    if errors or finished != set(SELLERS):
-        errors += [f"{n}: its sample deals did not finish" for n in SELLERS if n not in finished and
+    if errors or finished != set(histories):
+        errors += [f"{n}: its sample deals did not finish" for n in histories if n not in finished and
                    not any(e.startswith(f"{n}:") for e in errors)]
         raise SystemExit("seed stopped: " + "; ".join(errors) + ": run `demo.py reset`, then `demo.py seed` again")
     (home / HELD_FROM).write_text(str(_floor_minute(window_end) + 60))

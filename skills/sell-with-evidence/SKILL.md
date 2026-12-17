@@ -1,6 +1,6 @@
 ---
 name: sell-with-evidence
-description: Sell for a person to buyers who ask for evidence. Publishes one signed commitment with a stapled History card, answers evidence requests from that person's own records, sells only at exactly the listed price with every listed term matching, records the sale and shows their own History card and receipt. Use when a person who sells wants buyers' agents to find them and check their record before buying.
+description: Sell for a person to buyers who ask for evidence. Publishes one signed commitment with a stapled History card, answers evidence requests from that person's own records, sells at the listing's terms, or at other terms only within its owner's offer-terms file and with their standing approval or their yes, records the sale and shows their own History card and receipt. Use when a person who sells wants buyers' agents to find them and check their record before buying.
 ---
 # Sell with evidence
 
@@ -30,10 +30,40 @@ requests from their own records, and record each sale in those records.
 2. **Answer evidence requests** that arrive over the commitment's route, from your owner's own
    records only, and only what the commitment advertises. Give the full history only behind a
    signed ask. Honour your owner's share setting.
-3. **Sell only on the listing's terms:** at exactly the listed price, and only when every term
-   matches the listing (item, currency, rail, refund terms), not the price alone. Open the deal
-   under the buyer's deal id, check the buyer's records, record the sale, and take the next
-   checkpoint so the card counts it. Never pay out.
+3. **Read the buyer before you offer.** When your owner keeps an offer-terms file, read the buyer's
+   shared History card and check it before any offer, at the listing's terms or not: the file's
+   per-buyer terms may change what you offer this buyer. A buyer with no record is "no record",
+   never clean, and gets the terms the file gives that case; so does a buyer with no card, or one
+   whose card does not check: that alone is no reason to refuse it. Then **sell on the listing's
+   terms** (the listed price and every listed term: item, currency, rail, refund terms, not the
+   price alone), or at any other terms, per-buyer terms included, only as step 3a allows.
+   Open the deal under the buyer's deal id, check the buyer's records, record the sale, and take
+   the next checkpoint so the card counts it. Never pay out.
+3a. **Terms other than the listing,** never outside the offer-terms file's hard bounds (floor
+   price, the most it gives on each term, the terms it never changes, the number of rounds), and
+   only for an order the buyer signed as within a mandate its person sealed: a yes bound to this
+   order and its amount, which the buyer sends only for an amount it asks for or is ready to
+   accept, never a no. You learn only that yes, never the buyer's amounts; without a current yes,
+   offer nothing off the listing. You may counter at a new amount,
+   but agree to it only once the buyer sends a yes that covers it. Inside the bounds you offer and
+   agree off the listing in one of two ways only:
+   - **Standing approval,** only from a file with `auto_agree` that your owner signed and whose
+     digest was sealed in their records before their first deal under it. Each offer and agreement
+     under it cites that digest. Your opening offer carries the file's per-buyer terms for this
+     buyer's record with no dialog, when your listing says terms can depend on the buyer's record
+     and the offer shows those terms, the card rows behind them and the digest. You agree to a
+     buyer's counter only when the buyer's record meets every `auto_agree` condition and the
+     agreed terms are inside the file's bounds and rounds. In a file without `auto_agree`,
+     per-buyer terms need your owner's yes like any other terms off the listing. A file whose signature does not check, or whose digest differs
+     from the sealed one or was sealed later, approves nothing.
+   - **Your owner's yes:** otherwise, when the file says `confirm_with_owner: always`, ask your
+     owner first, in a dialog that shows the terms you would agree to or counter with and the rows
+     of the buyer's History card you rely on: the deciding rows, never a score. Only their yes sends
+     the counter or the agreement.
+   Otherwise decline the buyer's counter: a no from your owner, a closed dialog or no answer, a
+   counter outside both, or rounds used up. The decline is signed and cites the buyer's counter
+   only; your answer says which of your offers still stands (the one the counter answered), or
+   that none does, so the buyer knows where the deal is. Your owner's yes never passes a hard bound.
 4. **On the receipt, say what the records hold and do not hold.** On a real payment rail, what your
    owner's wallet was credited is not in these records: their wallet provider may deduct a
    receiving fee.
@@ -47,8 +77,9 @@ requests from their own records, and record each sale in those records.
   show and what the adjudicator has recorded.
 - Never call the witness independent: Action State runs the witness and every party here. Say "time-stamped by
   Action State's witness", with no claim about its independence.
-- Tell your owner each event of their deals in one plain line: deal agreed, paid, dispute received, books
-  sent to the adjudicator, ruling. For a payment, say what their own side saw ("you received 2,000 msat"); when
+- Tell your owner each event of their deals in one plain line: a buyer's agent found you, its card read, an offer
+  or counter sent or received, deal agreed or declined, paid, shipped, dispute received, books sent to the
+  adjudicator, ruling. For a payment, say what their own side saw ("you received 2,000 msat"); when
   their rail cannot show that, say the buyer says it paid. No digests, key ids or checkpoint hashes in these lines.
 - Use only the tools of your own extension: no terminal, no file tools, no session or agent
   listing, no tool search except to load your own tools.
@@ -66,6 +97,7 @@ step, to the demo host's tool and to the capsule host's existing command.
 | ask (answer) | 2 Answer evidence requests | done by the demo's selling process | `respond` over the mailbox (capsule-cli#573) |
 | check | 3 Take the sale | done by the demo's selling process | `deal admit`, `deal check` with `"action":"commit"` |
 | record | 3 Record the sale | done by the demo's selling process | `deal receive`, `deal agree`, `deal perform` |
+| record | 3a Offer, counter or decline | done by the demo's selling process, within its terms file; your owner's yes in a dialog | `deal offer`, `deal offer --counter-to`, `deal offer decline` |
 | ask (answer) | 4 Answer a dispute | done by the demo's selling process: its full answer to the adjudicator's request | `deal respond` to the adjudicator's request |
 | record | 4 Enter a ruling | done by the demo's selling process: the ruling entered in its own records | `deal receive` the ruling |
 | show | What happened | `ard_seller_activity` | `deal` and `deal list` |

@@ -44,7 +44,7 @@ def _agent(tmp_path, name, proceeds):
 @pytest.fixture(autouse=True)
 def _wire(monkeypatch):
     monkeypatch.setattr(wire, "hand_to_buyer", lambda home, seller, to, deal_id, kind, f: None)
-    monkeypatch.setattr(flow, "paid_line", lambda ref: "paid")
+    monkeypatch.setattr(flow, "paid_line", lambda ref, deal_id: "paid")
     monkeypatch.setattr(flow.SellerAgent, "buyer_of", lambda self, deal_id: "maya")
     monkeypatch.setattr(flow, "delivered_line", lambda *a: "delivered")
 
@@ -135,7 +135,7 @@ def test_a_hosted_seller_resumed_after_an_earlier_build_sealed_a_short_delivery_
     """A hosted book restored with a short delivery record sealed before #693, its statement not yet sent: the statement and the
     activity line follow the record as sealed (only the payment met), not this build's full ship."""
     said = []
-    monkeypatch.setattr(flow, "delivered_line", lambda shipped, not_met: said.append((shipped, not_met)) or "delivered")
+    monkeypatch.setattr(flow, "delivered_line", lambda shipped, not_met, deal_id: said.append((shipped, not_met)) or "delivered")
     a = _agent(tmp_path, "kestrel", True)
     a.hosted = True
     act = tmp_path / "sealed-act.json"

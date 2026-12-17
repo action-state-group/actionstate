@@ -24,7 +24,7 @@ import link
 import party as pt
 import screens
 import wire
-from cast import BUYER, FULL_SHIP, HELD_FROM, SELLERS, label
+from cast import BUYER, FULL_SHIP, HELD_FROM, SCENARIO, SELLERS, SHIPS_B_PRODUCT, catalog_b, label
 
 _paths_setup = pt._paths  # party already put the Goose reference on the path
 import commitment as cm  # noqa: E402
@@ -37,6 +37,8 @@ SELLER_PACK = pt._paths.ROOT / "packs" / "ard-demo-seller" / "compiled" / "pack-
 JOINED = gn.JOINED
 CASE = "ard_case"            # a party's dispute went to the adjudicator
 RULING_ENTERED = "ard_ruling_entered"
+#: How a seller's log says a ruling was entered, followed by the deal's first 8 characters.
+RULING_ENTERED_LINE = "the adjudicator's ruling on deal"
 RULING_STAMPED = "ard_ruling_stamped"  # the ruling's witnessed time, once a later file carried its receipt
 BOOK_SENT = "ard_book_sent"
 PROOF_SENT = "ard_proof_witnessed"  # the stamp proof of the book sent, with the witness's receipt, went to the adjudicator
@@ -186,6 +188,7 @@ class SellerAgent:
         self._stop = threading.Event()
         self.threads: list[threading.Thread] = []
         self.active = time.monotonic()
+        self.b = self.negotiation()
         self.advertise()
         self.wait_sample_held()
         self.republish(now=True)
@@ -196,15 +199,40 @@ class SellerAgent:
 
     #: A hosted seller (hosted/server.py) ships in full: :meth:`delivery`.
     hosted = False
+    #: Scenario B's negotiation (:class:`seller_b.SellerB`) for a seller with an offer-terms file, else None.
+    b = None
+
+    def negotiation(self):
+        """Scenario B (``cast.SCENARIO``): this seller's negotiation from its owner's offer-terms file
+        (``scenario_b/terms/<name>.md``), which answers asks and counters as one more step of the loop; None in scenario A,
+        where a seller takes the buyer's offer at its listing (:meth:`_offers`)."""
+        if SCENARIO != "b":
+            return None
+        import offer_terms as ot
+        import seller_b as sb  # imports this module
+        b = sb.SellerB(self.home, self.party, ot.load(sb.TERMS_DIR / f"{self.name}.md"),
+                       adj.Adjudicator(self.home).named(), SELLERS[self.name]["terms_pack"])
+        b.keeps_agreements = False  # the buyer's agreement is :meth:`_agreements`'s, which says the deal is agreed
+        b.tell = self.event
+        return b
+
+    def item_of(self, deal_id: str) -> str:
+        """What the deal is for: in scenario B the agreed offer's item (one seller lists several), else the listing's."""
+        th = self.b.thread_of(deal_id) if self.b is not None else None
+        return catalog_b()[self.name][th.product]["title"] if th is not None else SELLERS[self.name]["item"]
     #: Where :meth:`say` keeps its lines for the next window; None: they are not kept.
     activity: Path | None = None
 
-    def delivery(self) -> dict:
+    def delivery(self, deal_id: str = "") -> dict:
         """What this seller's delivery record says and states: the cast's story on the local run (Kestrel's short delivery and
         its dispute, RUNBOOK.md Run 6); in full, stating nothing of its own on the delivered row, for a hosted seller, whose
-        guest cannot dispute (cast.FULL_SHIP)."""
+        guest cannot dispute (cast.FULL_SHIP). In scenario B, what the deal agreed to sell (cast.SHIPS_B_PRODUCT)."""
         if self.hosted:
             return {"observed": FULL_SHIP[0], "shipped": FULL_SHIP[1], "states": {}}
+        th = self.b.thread_of(deal_id) if deal_id and self.b is not None else None
+        ships = SHIPS_B_PRODUCT.get((self.name, th.product)) if th is not None else None
+        if ships is not None:
+            return {"observed": ships[0], "shipped": ships[1], "states": {}}
         return {k: SELLERS[self.name][k] for k in ("observed", "shipped", "states")}
 
     def say(self, line: str, once: str = "") -> None:
@@ -258,7 +286,11 @@ class SellerAgent:
         self.say(line, once=once or line)  # most events name their deal, so the line itself names the step
 
     def _terms(self, deal_id: str) -> str:
-        """What the deal is for and its price, from the buyer's offer this seller kept."""
+        """What the deal is for and its price, from the buyer's offer this seller kept (in scenario B, the offer it
+        agreed)."""
+        th = self.b.thread_of(deal_id) if self.b is not None else None
+        if th is not None and deal_id in th.offers:
+            return f"{th.offers[deal_id]['terms']['price_msat']:,} msat for {self.item_of(deal_id)}"
         try:
             body = json.loads(wire.path(self.home, self.name, deal_id, "offer").read_text())["agent_input"]["body"]
             return f"{body['terms_rows']['rows'][0]['owed']['amount_minor']:,} msat for {body['terms']['item']}"
@@ -346,7 +378,8 @@ class SellerAgent:
                                ("taking the payment and delivering", self._payments),
                                ("keeping the buyer's statement", self._statements), ("keeping the dispute", self._disputes),
                                ("answering the adjudicator's request for your books", self._requests),
-                               ("entering the adjudicator's ruling", self._rulings), ("keeping the buyer's copy of the ruling", self._named)):
+                               ("entering the adjudicator's ruling", self._rulings), ("keeping the buyer's copy of the ruling", self._named),
+                               *((("answering the buyer's ask or counter", self.b.step),) if self.b is not None else ())):
                 try:
                     step()
                 except Exception as exc:  # one plain line in the seller's log, retried next round
@@ -364,8 +397,9 @@ class SellerAgent:
 
     def buyer_of(self, deal_id: str) -> str:
         """The buyer's folder on the wire for this deal, as its offer's sidecar names it."""
+        th = self.b.thread_of(deal_id) if self.b is not None else None
         f = wire.path(self.home, self.name, deal_id, "from")
-        buyer = json.loads(f.read_text())["buyer"] if f.is_file() else BUYER
+        buyer = th.buyer if th is not None else json.loads(f.read_text())["buyer"] if f.is_file() else BUYER
         wire.check_names(deal_id, name=buyer)  # an unsigned claim that becomes a folder name: only a party name passes
         return buyer
 
@@ -461,14 +495,14 @@ class SellerAgent:
                 self._pay_one(deal_id, f)
 
     def _pay_one(self, deal_id: str, f: Path) -> None:
-        p, info = self.party, self.delivery()
+        p, info = self.party, self.delivery(deal_id)
         ref = json.loads(wire.path(self.home, self.name, deal_id, "ref").read_text())
         to = self.buyer_of(deal_id)
         if not self._done(deal_id, "paid-kept"):
             p.receive(f)
             # what this seller knows: the buyer's word; its own wallet is not read by this process (#337, Sherlock2:
             # "if the rail can't show that, it says the buyer says paid")
-            self.event(paid_line(ref), once=f"{deal_id}.paid-kept")
+            self.event(paid_line(ref, deal_id), once=f"{deal_id}.paid-kept")
             self._mark(deal_id, "paid-kept")
         leg = self._step(deal_id, "received", lambda: p.received_leg(
             deal_id, ref["amount_msat"], ref["payment_ref"],
@@ -477,7 +511,9 @@ class SellerAgent:
         wire.hand_to_buyer(self.home, self.name, to, deal_id, "received", leg)
 
         def deliver() -> str:
-            check = p.check(deal_id, "commit", SELLERS[self.name]["item"], ref["amount_msat"], "the buyer")
+            th = self.b.thread_of(deal_id) if self.b is not None else None  # scenario B: as the deal was agreed
+            check = p.check(deal_id, "commit", self.item_of(deal_id), ref["amount_msat"], "the buyer",
+                            **({"refundable": True} if th and th.agreed_terms.get("return_days", 0) > 0 else {}))
             if not check.get("proceed"):
                 raise pt.Refused(f"delivery held by your own check: {check.get('verdict')}")
             return p.perform(deal_id, check["check_id"], info["observed"], info["states"])
@@ -505,7 +541,8 @@ class SellerAgent:
         rows = {pt.PAID: "met", **({} if not_met else {pt.DELIVERED: "met"})}
         st = self._step(deal_id, "statement-sent", lambda: p.statement(deal_id, rows))
         wire.hand_to_buyer(self.home, self.name, to, deal_id, "statement", st)
-        self.say(delivered_line(shipped, not_met), once=f"{deal_id}.delivered")
+        self.say(f"I shipped {shipped} on deal {deal_id[5:13]}." if narrated() else delivered_line(shipped, not_met, deal_id),
+                 once=f"{deal_id}.delivered")
         self._mark(deal_id, "paid")
 
     def _held_statement(self, deal_id: str, to: str) -> None:
@@ -529,12 +566,28 @@ class SellerAgent:
         for deal_id, f in wire.pending(self.home, self.name, "dispute"):
             if not self._done(deal_id, "dispute"):
                 with self._guard("keeping the dispute", deal_id, "dispute"):
-                    # the time just before it is first sealed into the book, so a card as of an earlier time cannot
-                    # count it (desktop_server._disputes_after); kept first, so a step tried again keeps that time
-                    sealing = self._step(deal_id, "dispute-sealing", lambda: repr(time.time()))
-                    self.party.receive(f)
-                    self.event(dispute_line(deal_id))
+                    # the time just before it is sealed into the book, so a card as of an earlier time cannot count it
+                    # (desktop_server._disputes_after): this try's, unless the book says an earlier try already kept
+                    # it, which may have been sealed then: the first try's time (evidencebook#1832)
+                    first = self._step(deal_id, "dispute-sealing", lambda: repr(time.time()))
+                    now = repr(time.time())
+                    kept = self.party.receive(f)
+                    sealing = first if (kept or {}).get("record") == "already kept" else now
+                    self.event(dispute_line(deal_id, _dispute_row(f)))
                     self._mark(deal_id, "dispute", sealing)
+
+    def _ruling_narrated(self, short: str) -> str:
+        """Under ``ARD_NARRATE=1``, the ruling's first-person line, only for a ruling that rests on this seller's own
+        signed statement that the warranty was not met (Sherlock2, Buzz 45cda9fa); ``""`` for any other."""
+        if not narrated():
+            return ""
+        for deal_id, f in wire.pending(self.home, adj.ADJUDICATOR, "ruling"):
+            if deal_id[5:13] != short:
+                continue
+            r = json.loads(f.read_text())
+            if r.get("row") == "warranty_battery" and r.get("value") == "not_met" and r.get("decided_by"):
+                return "The adjudicator ruled against me on my own signed statement that the warranty was not met."
+        return ""
 
     def _requests(self) -> None:
         def say(line: str) -> None:  # the books going to the adjudicator is an event (#336)
@@ -546,8 +599,9 @@ class SellerAgent:
 
     def _rulings(self) -> None:
         def say(line: str) -> None:  # the ruling entered is the event; its book and stamp lines are activity only
-            if line.startswith("the adjudicator's ruling on deal"):  # one entry per deal, whatever its stamp says then
-                self.event(line, once=line.split(" entered", 1)[0])
+            if line.startswith(RULING_ENTERED_LINE):  # one entry per deal, whatever its stamp says then
+                once = line.split(" entered", 1)[0]
+                self.event(self._ruling_narrated(once.rsplit(" ", 1)[-1]) or line, once=once)
             else:
                 self.say(line, once=line if " deal " in line else "")
         enter_rulings(self.home, self.party, "seller", self.buyer_of, say)
@@ -615,21 +669,39 @@ def deals_made(p: pt.Party) -> int:
     return len(list(handled.glob("*.agree"))) if handled.is_dir() else 0
 
 
-def paid_line(ref: dict) -> str:
+def narrated() -> bool:
+    """Scenario B's first-person seller lines (``ARD_NARRATE=1``, evidencebook#1818); scenario A never narrates."""
+    return SCENARIO == "b" and os.environ.get("ARD_NARRATE") == "1"
+
+
+def paid_line(ref: dict, deal_id: str) -> str:
     """The payment, in what this seller knows: the buyer's word; its own wallet is not read by this process (#337,
-    Sherlock2: "if the rail can't show that, it says the buyer says paid")."""
+    Sherlock2: "if the rail can't show that, it says the buyer says paid"). It names its deal as the agreement line
+    does, so two deals at one price read as two (evidencebook#1833)."""
     return (f"paid: the buyer says it paid {ref['amount_msat']:,} msat"
-            + (" (simulated rail: no money moved)" if ref.get("simulated") else "; your own wallet is not checked here"))
+            + (" (simulated rail: no money moved)" if ref.get("simulated") else "; your own wallet is not checked here")
+            + f" (deal {deal_id[5:13]})")
 
 
-def delivered_line(shipped: str, not_met: bool) -> str:
+def delivered_line(shipped: str, not_met: bool, deal_id: str) -> str:
     states = ", and says the delivery was not met" if not_met else ""
-    return f"shipped to the buyer: {shipped} (your delivery record says so{states})"
+    return f"shipped to the buyer: {shipped} (your delivery record says so{states}) (deal {deal_id[5:13]})"
 
 
-def dispute_line(deal_id: str) -> str:
-    return (f"dispute received: the buyer disputed the delivery of deal {deal_id[5:13]}; the adjudicator asks for your "
+def dispute_line(deal_id: str, row: str = pt.DELIVERED) -> str:
+    """The seller's line for a dispute it received, naming the disputed row (scenario B's warranty row, #1818)."""
+    what = screens.ROW_WORDS.get(row, screens.ROW_WORDS[pt.DELIVERED])
+    return (f"dispute received: the buyer disputed the {what} of deal {deal_id[5:13]}; the adjudicator asks for your "
             "books, which your shop answers in full")
+
+
+def _dispute_row(f: Path) -> str:
+    """The row a dispute file disputes (its record's ``payload.body.row``); the delivery row when it does not say."""
+    try:
+        row = json.loads(f.read_text())["record"]["payload"]["body"]["row"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return pt.DELIVERED
+    return row if isinstance(row, str) else pt.DELIVERED
 
 
 def digest_of(offer: dict) -> str:
@@ -677,7 +749,7 @@ def enter_rulings(home: Path, p: pt.Party, side: str, other: str | Callable[[str
                 wire.hand_to_buyer(home, p.name, other(deal_id) if callable(other) else other, deal_id, "named", named)
             else:  # to the seller: through its endpoint
                 link.send(home, p.name, other(deal_id) if callable(other) else other, deal_id, "named", named)
-            say(f"the adjudicator's ruling on deal {deal_id[5:13]} entered in your records"
+            say(f"{RULING_ENTERED_LINE} {deal_id[5:13]} entered in your records"
                 + (f" (time-stamped by {pt.WITNESS_NAME} at {screens.local_time(when, date=True)})" if when else ""))
             p.note(RULING_ENTERED, {"deal_id": deal_id, "stamped_at": when})
             entered[deal_id] = when
@@ -869,7 +941,13 @@ def case_view(case: dict, names: dict[str, str]) -> Case:
 
 
 def buyer_words(observed: str) -> str:
+    """A delivery record's token in words. Scenario B's tokens carry more than a count (Sparrow's battery), so each is
+    read as its cast says it (cast.SHIPS_B); every other one as buyer.shipped reads it."""
     import buyer
+    if SCENARIO == "b":
+        for s in SELLERS.values():
+            if s.get("observed") == observed:
+                return s["shipped"]
     return buyer.shipped(observed)
 
 
@@ -925,7 +1003,10 @@ def ruling_lines(c: Case, names: dict[str, str]) -> list[str]:
             what = _row_words(c.row)
             return [f"Ruled without a person: {who} stated in its own signed record that {what} was not met"
                     + (f" (its record says {said} shipped)." if said else ".")
-                    + f" Against {screens.stop(who)} Either side may challenge it within {adj.CHALLENGE_DAYS} days. "
+                    + f" Against {screens.stop(who)}"
+                    + "".join(f" {w}" for w in [screens.remedy_words(c.row, (c.ruling.get("remedy") or {}).get("due"),
+                                                                       who)] if w)
+                    + f" Either side may challenge it within {adj.CHALLENGE_DAYS} days. "
                     "A challenge is recorded beside the ruling and never replaces it.",
                     f"ruling {c.ruling['ruling'][:8]}…"]
         found = "not met" if c.ruling["value"] == "not_met" else "met"

@@ -1175,7 +1175,7 @@ def test_ruling_resends_never_overlap(monkeypatch):
         _lock = lock
     monkeypatch.setattr(adj.Adjudicator, "party", property(lambda self: P()))
 
-    def rule(self, case, row, value, against, decided_by="", answers=None):
+    def rule(self, case, row, value, against, decided_by="", answers=None, ordered=None):
         inside[0] += 1
         most[0] = max(most[0], inside[0])
         time.sleep(0.05)

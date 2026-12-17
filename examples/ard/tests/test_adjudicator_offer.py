@@ -249,3 +249,54 @@ def test_a_request_not_about_its_own_deal_gets_no_offer(home, sent, request_doc)
     p = Answering(home)
     assert answer(home, p, []) == [DEAL] and answer(home, p, []) == []
     assert sent == ["answer-buyer"] and "copy" not in p.steps
+
+
+def test_a_side_that_answers_again_with_other_records_is_checked_again(tmp_path):
+    # #1818 Act 2: the seller's book answered before its owner accepted the warranty claim, then again with its signed
+    # statement: the case that needed a person is checked on the new answer
+    needs = {"needs_person": "no record of the owing side decides the row"}
+    buyer, seller = tmp_path / "b.json", tmp_path / "s.json"
+    buyer.write_text("b")
+    seller.write_text("before")
+    answers = {"buyer": str(buyer), "seller": str(seller)}
+    d = {**needs, "answers": answers, "digests": adj.answer_digests(answers)}
+    assert adj.needs_person(d, answers)
+    assert adj.needs_person(d, {"buyer": {"file": str(buyer)}, "seller": {"file": str(seller)}})  # a case's answers
+    seller.write_text("with the statement")
+    assert not adj.needs_person(d, answers)
+    assert adj.needs_person({**needs, "answers": answers}, answers)  # a decision kept before digests: as before
+
+
+def test_a_request_asked_again_during_an_answer_is_answered_again(home, sent, monkeypatch):
+    # Codex on #1920: the owner accepts the claim while an answer is under way; that answer's mark must not keep the new
+    # book from being sent
+    ask(home)
+    p, said = Answering(home), []
+    real = p.run
+
+    def run(*args):  # the owner's yes lands while this answer is made, from the book as it was
+        if args[0] == "respond" and p.steps.count("respond") == 0:
+            adj.answer_again(p, DEAL)
+        return real(*args)
+    monkeypatch.setattr(p, "run", run)
+    assert answer(home, p, said) == [DEAL]
+    assert answer(home, p, said) == [DEAL] and p.steps.count("respond") == 2  # answered again with the new book
+    assert answer(home, p, said) == [] and p.steps.count("respond") == 2  # and then not again
+
+
+def test_an_answer_again_that_fails_is_tried_again_later(home, sent, monkeypatch):
+    # Codex on #1920: the second answer refused for a record after its checkpoint must not leave the request skipped
+    ask(home)
+    p, said = Answering(home), []
+    assert answer(home, p, said) == [DEAL]
+    adj.answer_again(p, DEAL)
+    real, fail = p.run, [True]
+
+    def run(*args):
+        if args[0] == "respond" and fail:
+            fail.clear()
+            raise pt.Refused("a record after its last checkpoint")
+        return real(*args)
+    monkeypatch.setattr(p, "run", run)
+    assert answer(home, p, said) == []  # the try failed: retried, not marked
+    assert answer(home, p, said) == [DEAL] and p.steps.count("respond") == 2

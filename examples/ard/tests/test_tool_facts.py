@@ -219,11 +219,20 @@ def test_a_dispute_kept_after_the_cards_time_is_named_and_a_rejected_one_is_not(
     assert ds._disputes_after(p.dir, None) == []
 
 
+def test_two_deals_at_one_price_read_as_two_lines():
+    # evidencebook#1833: the payment and delivery lines name their deal, as the agreement line does
+    ref = {"amount_msat": 1000, "simulated": True}
+    one, two = flow.paid_line(ref, "deal-1111111111111111"), flow.paid_line(ref, "deal-2222222222222222")
+    assert one != two and one.endswith("(deal 11111111)")
+    assert flow.delivered_line("200 badges", False, "deal-2222222222222222") == (
+        "shipped to the buyer: 200 badges (your delivery record says so) (deal 22222222)")
+
+
 def test_two_deals_that_read_the_same_line_each_keep_it(tmp_path, monkeypatch):
-    """A payment and a delivery line name no deal: a second order at the same price keeps its own, and a step tried
-    again adds none."""
+    """A line that reads the same for two deals (here one payment line kept under two deals' marks): a second deal
+    keeps its own, and a step tried again adds none."""
     first = _window(tmp_path, monkeypatch)
-    paid = flow.paid_line({"amount_msat": 1000, "simulated": True})
+    paid = flow.paid_line({"amount_msat": 1000, "simulated": True}, "deal-1111111111111111")
     for deal_id in ("deal-1111111111111111", "deal-2222222222222222", "deal-2222222222222222"):
         first.event(paid, once=f"{deal_id}.paid-kept")
     assert _words(first.log) == [paid, paid]
@@ -272,3 +281,106 @@ def test_a_dispute_that_arrived_while_the_window_was_closed_is_dated_when_it_is_
     agent._disputes()
     mark = agent.party.dir / "handled" / f"{KESTREL.deal_id}.dispute"
     assert float(mark.read_text()) == 5_000.0
+
+
+def test_a_dispute_a_failed_try_left_unsealed_is_dated_by_the_try_that_sealed_it(tmp_path, monkeypatch):
+    """evidencebook#1832: a try that failed before the book kept the dispute leaves no time behind it, so a card cut
+    before the try that sealed it does not count it, and its line names it."""
+    agent = _window(tmp_path, monkeypatch)
+    f = wire.path(tmp_path, "kestrel", KESTREL.deal_id, "dispute")
+    wire.write_atomic(f, b"{}")
+    tries = []
+
+    def receive(file):
+        tries.append(clock[0])
+        if len(tries) == 1:
+            raise OSError("cut short")
+        return {"record": "kept"}
+
+    agent.party.receive = receive
+    clock = [5_000.0]
+    monkeypatch.setattr(flow.time, "time", lambda: clock[0])
+    for at in (5_000.0, 6_000.0):
+        clock[0] = at
+        agent._disputes()
+    assert tries == [5_000.0, 6_000.0]
+    assert float((agent.party.dir / "handled" / f"{KESTREL.deal_id}.dispute").read_text()) == 6_000.0
+
+
+def test_a_dispute_an_earlier_try_kept_keeps_that_tries_time(tmp_path, monkeypatch):
+    """A try that failed after the book kept it (the mark was not written): the book says already kept, so the first
+    try's time stands, and a card that counts it is never said to leave it out."""
+    agent = _window(tmp_path, monkeypatch)
+    f = wire.path(tmp_path, "kestrel", KESTREL.deal_id, "dispute")
+    wire.write_atomic(f, b"{}")
+    answers = iter([OSError("cut short after keeping it"), {"record": "already kept"}])
+
+    def receive(file):
+        a = next(answers)
+        if isinstance(a, Exception):
+            raise a
+        return a
+
+    agent.party.receive = receive
+    clock = [5_000.0]
+    monkeypatch.setattr(flow.time, "time", lambda: clock[0])
+    for at in (5_000.0, 6_000.0):
+        clock[0] = at
+        agent._disputes()
+    assert float((agent.party.dir / "handled" / f"{KESTREL.deal_id}.dispute").read_text()) == 5_000.0
+
+
+def test_a_sellers_dispute_line_names_the_row_disputed(tmp_path):
+    # scenario B's warranty claim is a dispute on the battery warranty row, never "the delivery" (#1818 end-to-end run)
+    f = tmp_path / "d.json"
+    f.write_text(json.dumps({"record": {"payload": {"body": {"row": "warranty_battery"}}}}))
+    assert flow._dispute_row(f) == "warranty_battery"
+    assert "disputed the battery warranty of deal 01234567;" in flow.dispute_line("deal-0123456789abcdef", "warranty_battery")
+    assert "disputed the delivery of deal 01234567;" in flow.dispute_line("deal-0123456789abcdef")
+    f.write_text("{}")
+    assert flow._dispute_row(f) == flow.pt.DELIVERED  # a file that does not say: the delivery row, as before
+    assert screens.ROW_WORDS["warranty_battery"] == "battery warranty"
+
+
+def test_scenario_b_reads_a_delivery_token_as_its_cast_says_it(monkeypatch):
+    monkeypatch.setattr(flow, "SCENARIO", "b")
+    monkeypatch.setattr(flow, "SELLERS", {"sparrow": {"observed": "delivered:laptop_1_of_1_battery_91",
+                                                      "shipped": "1 used laptop, battery at 91%"}})
+    assert flow.buyer_words("delivered:laptop_1_of_1_battery_91") == "1 used laptop, battery at 91%"
+    monkeypatch.setattr(flow, "SCENARIO", "a")
+    assert flow.buyer_words("partial:badges_150_of_200") == "150 of 200 badges"  # scenario A unchanged
+
+
+def test_a_warranty_ruling_against_the_seller_orders_a_repair_and_says_so():
+    # script v6 run 11 (#1818): inside the battery warranty the ruling orders a repair, and Sparrow reads its duty
+    import adjudicator as adj
+
+    r = adj.remedy("warranty_battery", "not_met", "seller", 0)
+    assert r == {"kind": "repair", "due": "1970-01-15T00:00:00Z"}  # REMEDY_DAYS after the ruling
+    assert adj.remedy("warranty_battery", "met", "seller", 0) is None
+    assert adj.remedy("warranty_battery", "not_met", "buyer", 0) is None
+    assert adj.remedy(flow.pt.DELIVERED, "not_met", "seller", 0) is None  # scenario A's delivery ruling orders none
+    report = {"rows": [{"id": "warranty_battery", "status": "ruled",
+                        "ruling": {"value": "not_met", "against": "seller", "remedy_due": "2026-12-30T12:00:00Z"}}]}
+    line = screens.ruled_for_seller(report, "")[0]
+    assert "battery warranty not met" in line and "It orders you to make a repair by " in line
+    assert screens.NO_REFUND not in line
+    report["rows"][0] = {**report["rows"][0], "id": flow.pt.DELIVERED}
+    report["rows"][0]["ruling"] = {"value": "not_met", "against": "seller", "remedy_due": None}
+    assert screens.ruled_for_seller(report, "")[0].endswith(screens.NO_REFUND)  # scenario A unchanged
+    assert screens.remedy_words("warranty_battery", None, "you") == ""
+
+
+def test_scenario_b_rules_name_the_repair_the_warranty_ruling_orders():
+    # Sherlock2 on #1920 (Buzz a40f1faf): the repair is in the rules whose digest the agreement cites; A's are unchanged
+    import subprocess
+    import sys
+
+    code = "import adjudicator as a; print(' '.join(a.RULES_TEXT.split()))"
+    run = lambda env: subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
+                                     cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                     env={**os.environ, **env}).stdout
+    b = run({"ARD_SCENARIO": "b"})
+    assert ("4. It orders no payment and moves no money. When it rules that a seller did not meet a battery warranty, "
+            "it orders the seller to make a repair within 14 days of its decision.") in b
+    assert "repair" not in run({"ARD_SCENARIO": ""})

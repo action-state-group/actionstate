@@ -30,8 +30,10 @@ TRANSPORT_ENV = "ARD_TRANSPORT"
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 DEAL = re.compile(r"deal-[0-9a-f]{8,64}")
 #: Buyer to seller files, and seller to buyer files, the two directions an endpoint carries.
-TO_SELLER = ("from", "offer", "agree", "ref", "paid", "statement", "dispute", "named")
-TO_BUYER = ("agree", "received", "act", "statement", "named")
+#: Scenario B adds the negotiation's files (:mod:`seller_b`): ``ask``, ``counter`` and ``accept`` to the seller,
+#: ``answer`` to the buyer.
+TO_SELLER = ("from", "offer", "agree", "ref", "paid", "statement", "dispute", "named", "ask", "counter", "accept", "claim")
+TO_BUYER = ("agree", "received", "act", "statement", "named", "answer")
 
 
 def transport() -> str:
@@ -42,6 +44,18 @@ def _dir(home: Path, to: str) -> Path:
     d = Path(home).expanduser() / "stage" / "wire" / to
     d.mkdir(parents=True, exist_ok=True)
     return d
+
+
+def signed_bytes(doc: dict) -> bytes:
+    """A signed record pair, carried inside another file as JSON, written back as capsulectl wrote it: compact, keys in
+    the order read, and Go's escapes (``<``, ``>``, ``&``, U+2028, U+2029). A record's payload commitment is the hash
+    of its payload's exact bytes and ``deal receive`` keeps the bytes as given, so a pair written back with Python's
+    default spacing is kept, but no report can carry it later (evidencebook#1818: ``deal report --bundle`` failed on
+    every scenario B deal)."""
+    text = json.dumps(doc, separators=(",", ":"), ensure_ascii=False)
+    for ch, esc in (("<", "\\u003c"), (">", "\\u003e"), ("&", "\\u0026"), ("\u2028", "\\u2028"), ("\u2029", "\\u2029")):
+        text = text.replace(ch, esc)
+    return text.encode()
 
 
 def write_atomic(path: Path, data: bytes) -> None:
