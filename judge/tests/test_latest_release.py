@@ -205,6 +205,52 @@ class Resolution(unittest.TestCase):
         self.assertIn("CALLER: found no capsulectl release", run.stdout)
 
 
+class PerComponent(unittest.TestCase):
+    """What the quickstart installer asks of each repository on its own (evidencebook#2048): evidencebook's latest capsulectl
+    release, whatever number capsule-cli is at, and capsule-cli's latest published releases, newest first."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.stub = Stub(self.tmp.name)
+
+    def test_the_evidencebook_release_is_taken_whatever_capsule_cli_has_published(self):
+        s = self.stub
+        s.release("v0.1.3", c(3), c(4))
+        s.tag("evidencebook", "capsulectl/v0.1.5", c(5))      # capsule-cli has no v0.1.5, and has a newer v0.1.7 of its own
+        s.tag("capsule-cli", "v0.1.7", c(7))
+        s.tag("evidencebook", "capsulectl/v0.1.6", c(6), published=False)  # tagged, not released
+        run = run_bash(s, f'. "{HELPER}"; resolve_latest_capsulectl_release && echo "$CAPSULECTL_VERSION $EVIDENCEBOOK_COMMIT"')
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(run.stdout.split(), ["v0.1.5", c(5)])
+
+    def test_no_evidencebook_release_stops(self):
+        self.stub.tag("evidencebook", "capsulectl/v0.1.4", c(4), published=False)
+        run = run_bash(self.stub, f'. "{HELPER}"; resolve_latest_capsulectl_release')
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("found no capsulectl release that evidencebook has published", run.stderr)
+
+    def test_capsule_cli_releases_come_newest_first_and_published_only(self):
+        s = self.stub
+        for v in ("v0.1.2", "v0.1.9", "v0.1.10", "v0.1.11"):
+            s.tag("capsule-cli", v, c(1))
+        s.tag("capsule-cli", "v0.1.12", c(1), published=False)
+        s.tag("capsule-cli", "v0.1.13-rc1", c(1))
+        run = run_bash(s, f'. "{HELPER}"; published_capsule_cli_releases')
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(run.stdout.split(), ["v0.1.11", "v0.1.10", "v0.1.9", "v0.1.2"])
+
+    def test_a_failed_capsule_cli_lookup_stops_and_never_skips_to_an_older_release(self):
+        s = self.stub
+        s.tag("capsule-cli", "v0.1.2", c(1))
+        s.tag("capsule-cli", "v0.1.3", c(1))
+        (s.dir / "curl-fail").write_text("capsule-cli/releases/download/v0.1.3/")
+        run = run_bash(s, f'. "{HELPER}"; published_capsule_cli_releases')
+        self.assertNotEqual(run.returncode, 0)
+        self.assertEqual(run.stdout, "")
+        self.assertIn("could not ask GitHub whether capsule-cli v0.1.3 is published", run.stderr)
+
+
 class NothingIsPinned(unittest.TestCase):
     def test_no_release_candidate_is_named_in_the_install_paths(self):
         for path in DOCS + SCRIPTS:

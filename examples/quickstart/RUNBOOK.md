@@ -29,10 +29,12 @@ before a real judge run spends any quota.
 ## Versions
 
 Nothing on this page is pinned: step 1 asks GitHub for the latest `capsulectl`
-release when you run it (the newest one that both capsule-cli and evidencebook
-have published) and installs that, with the book plugin of the same release and
-capsule-cli's own plugins (`judge`, `contract`, `result` and the rest) from that
-capsule-cli release, and it takes the current `main` of this repository. If a step fails on a
+release of evidencebook when you run it and installs that, with its book plugin, and
+capsule-cli's own plugins (`judge`, `contract`, `result` and the rest) from the newest capsule-cli
+release built for that release's capsulectl core (the two repositories number their releases
+separately, and capsulectl refuses a plugin built for another core); a machine that already has
+that core, its book plugin and plugins built for it keeps them, and the set-up takes the current
+`main` of this repository. If a step fails on a
 release newer than the one this page was last run on, say so in an issue on
 this repository instead of trying an older release by hand.
 
@@ -88,7 +90,8 @@ plugins (`judge`, `contract`, `result` and the rest, each checked against its re
 Python environment, `.venv`, with the packages the scripts import (`pyyaml`,
 `rfc8785`, `jsonschema`, `jevals`). The default set-up installs the latest
 release, checks each download against the release's `SHA256SUMS`, and stops,
-installing nothing, if GitHub cannot say which release is the latest.
+installing nothing, if GitHub cannot say which release is the latest or no published capsule-cli
+release has a judge built for that release's capsulectl core.
 
 With `--main`, the set-up resolves evidencebook, capsule-cli and capsule-viewer at their
 current `origin/main`, builds `capsulectl`, its book plugin (with
