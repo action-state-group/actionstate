@@ -18,9 +18,9 @@ profile requires of a receiving library, when called (`v1::name_rulings`,
 profile admits a record and before each stamp of a shelf whose status is
 `v1::DealStatus`.
 
-The crate is not published yet: it uses core items (`record::CORRELATION_NAMES`,
-`row_status::parse_time`) that no `evidencebook` release carries, so its first
-release follows a core release that does.
+The crate is not published (`publish = false`); publishing it is a release
+decision. It also holds `row_status`, the term row status rule (Go's `rowstatus`),
+which the `evidencebook` crate carried until evidencebook#2061.
 
 ```rust
 use evidencebook_deal as deal;

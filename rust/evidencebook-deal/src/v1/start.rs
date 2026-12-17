@@ -78,7 +78,7 @@ fn start_err(msg: String) -> Error {
 
 /// The instant of an RFC 3339 UTC time to the second, as seconds.
 fn start_time(name: &str, s: &str) -> Result<i64, Error> {
-    evidencebook::row_status::parse_time_from(s, 0)
+    crate::row_status::parse_time_from(s, 0)
         .map_err(|_| start_err(format!("{name} {s:?} is not a UTC time to the second")))
 }
 

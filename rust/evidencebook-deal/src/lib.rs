@@ -56,6 +56,7 @@ mod names;
 mod publicsuffix;
 mod record;
 mod report;
+pub mod row_status;
 mod schema;
 mod standard_history;
 pub mod standard_history_card;

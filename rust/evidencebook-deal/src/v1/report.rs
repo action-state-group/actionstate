@@ -20,11 +20,11 @@ use super::status_value::{
     StatusRecord, StatusValue,
 };
 use super::types::*;
+use crate::row_status::{self, Input};
 use crate::{
     Error, AUDIENCE_ADJUDICATOR, AUDIENCE_AUDIT, AUDIENCE_COUNTERPARTY, AUDIENCE_KEEP, REPORT_TYPE,
 };
 use evidencebook::canonical::jcs;
-use evidencebook::row_status::{self, Input};
 
 // The report's closed words (design §9).
 pub const ROWS_LISTED: &str = "listed";
@@ -278,7 +278,7 @@ pub(crate) fn build_report_rows(
             "only an adjudicator's copy names a referee".into(),
         ));
     }
-    if evidencebook::row_status::parse_time(&c.as_of).is_err() {
+    if crate::row_status::parse_time(&c.as_of).is_err() {
         return Err(report_err(format!(
             "as_of {:?} is not RFC 3339 UTC to the second",
             c.as_of

@@ -6,7 +6,7 @@
 
 use std::io::{BufRead, Write};
 
-use evidencebook::row_status::{compute, parse_input};
+use evidencebook_deal::row_status::{compute, parse_input};
 
 fn main() {
     let stdin = std::io::stdin();

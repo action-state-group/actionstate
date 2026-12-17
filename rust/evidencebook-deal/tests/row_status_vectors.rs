@@ -3,7 +3,7 @@
 //! The shared row status vectors (testdata/row-status), as Go's rowstatus
 //! test and Python's read them.
 
-use evidencebook::row_status::{compute, parse_input, Outcome};
+use evidencebook_deal::row_status::{compute, parse_input, Outcome};
 use serde_json::Value;
 
 fn vectors() -> Value {
@@ -59,7 +59,7 @@ fn late() {
         let name = c["name"].as_str().unwrap();
         let input = parse_input(c["input"].to_string().as_bytes())
             .unwrap_or_else(|e| panic!("{name}: {e}"));
-        let got = evidencebook::row_status::compute_late(&input)
+        let got = evidencebook_deal::row_status::compute_late(&input)
             .unwrap_or_else(|e| panic!("{name}: {e}"));
         assert_eq!(serde_json::to_value(&got).unwrap(), c["expect"], "{name}");
     }

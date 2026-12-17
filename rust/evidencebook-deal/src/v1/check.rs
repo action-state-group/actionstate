@@ -512,7 +512,7 @@ fn check_dates(r: &Record) -> Result<(), Error> {
         if s.is_empty() {
             continue;
         }
-        if evidencebook::row_status::parse_time(s).is_err() {
+        if crate::row_status::parse_time(s).is_err() {
             return Err(bad(format!(
                 "{} is not a UTC time to the second that exists",
                 super::super::check::go_q(s)

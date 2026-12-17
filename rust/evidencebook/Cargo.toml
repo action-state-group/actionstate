@@ -18,13 +18,10 @@ name = "evidencebook"
 path = "src/lib.rs"
 
 [dependencies]
-# The store: this crate re-exports it and adds `row_status`. The published crate;
+# The store: this crate re-exports it. The published crate;
 # capsule-evidence-artifact is the published 0.0.6 wherever this workspace names
 # it, so there is one artifact `Store` trait.
 capsule-evidence-store = "0.0.2"
-serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["preserve_order"] }
-thiserror = "1"
 
 [features]
 default = []
