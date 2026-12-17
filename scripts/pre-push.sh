@@ -47,10 +47,10 @@
 #     (scripts/check_vector_index.py and its tests) when testdata/, VECTORS.md or
 #     those scripts change; the verification display spec's terms when that spec
 #     or its checker changes; the judge record schemas' examples when their inputs change; the TS tests of the
-#     moved sets, in an agent-action-capsule clone, when those sets or ts/ change. That
+#     moved sets, in an agent-action-capsule clone, when those sets, ts/ or ci.yml change. That
 #     job's other steps stay in CI: the installed-distribution assertion, the two
 #     other schema checkers and the judge fixture generator (they read an
-#     agent-action-capsule checkout), Standard History parity and
+#     agent-action-capsule checkout) and
 #     the moved sets' Python tests;
 #   - CI scripts and workflows: .github/scripts/ci-scripts_test.sh;
 #   - changelog.d/: the fragment check.
@@ -292,8 +292,8 @@ fi
 # agent-action-capsule clone (AAC's default branch head, printed), with checkpointed-local-log main's TS package installed
 # by AAC's scripts/cll_source.py (its commit is printed), as ci.yml does;
 # about 3 s with npm's cache warm.
-if touches '^(testdata/(standard-history-v0|standard-history-reader|card-registration-v0|viewer-core-text)/|ts/)'; then
-  step "TS tests" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && for s in standard-history-v0 standard-history-reader card-registration-v0 viewer-core-text; do rm -rf \"\$d/aac/vectors/\$s\" && cp -R \"testdata/\$s\" \"\$d/aac/vectors/\$s\" || exit 1; done && mkdir -p \"\$d/aac/ts/test/helpers\" && cp ts/test/*.test.ts \"\$d/aac/ts/test/\" && cp ts/test/helpers/viewer-core-text-vectors.ts \"\$d/aac/ts/test/helpers/\" && cd \"\$d/aac/ts\" && npm ci --silent && cll=\"\$d/aac/scripts/cll_source.py\" && sha=\$(python3 \"\$cll\" --ref main resolve) && python3 \"\$cll\" --ref \"\$sha\" fetch \"\$d/cll\" && tgz=\$(python3 \"\$cll\" ts-pack \"\$d/cll\" \"\$d/cll-ts\") && python3 \"\$cll\" ts-install \"\$tgz\" && npx vitest run test/standard-history-reader.test.ts test/card-registration-vectors.test.ts test/verification-states.test.ts"
+if touches '^(testdata/(card-registration-v0|viewer-core-text)/|ts/|\.github/workflows/ci\.yml$)'; then
+  step "TS tests" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && for s in card-registration-v0 viewer-core-text; do rm -rf \"\$d/aac/vectors/\$s\" && cp -R \"testdata/\$s\" \"\$d/aac/vectors/\$s\" || exit 1; done && mkdir -p \"\$d/aac/ts/test/helpers\" && cp ts/test/*.test.ts \"\$d/aac/ts/test/\" && cp ts/test/helpers/viewer-core-text-vectors.ts \"\$d/aac/ts/test/helpers/\" && cd \"\$d/aac/ts\" && npm ci --silent && cll=\"\$d/aac/scripts/cll_source.py\" && sha=\$(python3 \"\$cll\" --ref main resolve) && python3 \"\$cll\" --ref \"\$sha\" fetch \"\$d/cll\" && tgz=\$(python3 \"\$cll\" ts-pack \"\$d/cll\" \"\$d/cll-ts\") && python3 \"\$cll\" ts-install \"\$tgz\" && npx vitest run test/card-registration-vectors.test.ts test/verification-states.test.ts"
 fi
 if touches '^spec/(verification-display-v0\.md|check-verification-display-terms\.py)$'; then
   step "spec terms" "python3 spec/check-verification-display-terms.py"
