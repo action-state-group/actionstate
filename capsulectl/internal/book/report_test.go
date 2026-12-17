@@ -183,11 +183,17 @@ func TestReportBuildWritesNoPageUnlessTheBundleIsValid(t *testing.T) {
 			delete(r.(map[string]interface{}), "key_id")
 		}
 	})
-	result, out, err := runReportBuild(t, unsigned, "--card", "obligation")
+	result, out, err := runReportBuild(t, unsigned, "--card", "obligation", "--permalink")
 	require.ErrorIs(t, err, cli.ErrPartial)
+	assert.Equal(t, 3, cli.ExitCode(err))
+	assert.Contains(t, cli.SafeError(err), "no page written")
 	assert.NoFileExists(t, out)
 	assert.Equal(t, "INCOMPLETE", result.Verdict)
 	assert.Equal(t, []string{"producer_signatures withheld"}, result.UnmetClaims)
+	assert.Equal(t, "not written", result.Page)
+	assert.Empty(t, result.Report)
+	assert.Empty(t, result.Permalink, "no page, no permalink")
+	assert.Regexp(t, `of \d+ records? verified`, result.StatusLine)
 
 	tampered := rewriteBundle(t, disclosed, func(value map[string]interface{}) {
 		record := value["records"].([]interface{})[0].(map[string]interface{})
