@@ -607,7 +607,10 @@ def _denominator(card: Mapping[str, Any], derivation: str) -> bool:
             or card["shop_preauth"]["count"] + card["class_missing"]["count"] > counted):
         return False
     # SH §15.3: a condition claim the holder raised is one of its raised disputes.
-    if derivation == DERIVATION_6 and card["condition_claims"]["of"] > card["disputes"]["raised"]["of"]:
+    # A raised tally with no `of` is a FAIL of its own (the loop over the disputes below), not a KeyError here.
+    if derivation == DERIVATION_6 and (
+            "of" not in card["disputes"]["raised"]
+            or card["condition_claims"]["of"] > card["disputes"]["raised"]["of"]):
         return False
     for band in card["bands"]:
         if not _partitions(band, OUTCOMES) or band["of"] < 1:

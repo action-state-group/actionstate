@@ -108,7 +108,7 @@ order) `seller-card-return-order` (a pair, the seller's lone receipt, then the b
 `seller-card-crossed-receipts` (two pairs in the order the seller receipted them). Negative: `receipt-counted-as-return`,
 `receipts-on-second-return`, `unnamed-pair-counted-once`, `paired-by-position`, `seller-only-used-both`,
 `kindless-delivery-counted` and `seller-only-confirmed` (`counts_recompute`);
-`returns-not-partitioned` and `used-and-differs-above-both` (`denominator`);
+`returns-not-partitioned`, `used-and-differs-above-both` and `raised-disputes-without-of` (the raised disputes' `of` left out; `denominator`);
 `v5-card-for-v6-request` and `v6-card-for-v5-request` (`card_form`).
 
 ## Gates

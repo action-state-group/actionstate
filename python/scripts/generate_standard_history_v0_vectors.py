@@ -1218,6 +1218,10 @@ def cases_6() -> list:
         case("used-and-differs-above-both", "used_both and condition_differs together exceed returns.both",
              ["§15.3"], mutate(PERSON_3M_6, _set("returns", returns_tally(12, 7, 3, 2, 6, 2))),
              props(denominator="FAIL", counts_recompute=NC), **FULL_6),
+        case("raised-disputes-without-of", "The card with the raised disputes' of left out: a denominator FAIL, not a "
+             "crash on the condition claims' comparison with it", ["§15.3"],
+             mutate(PERSON_3M_6, lambda c: c["disputes"]["raised"].pop("of")),
+             props(denominator="FAIL", counts_recompute=NC), **FULL_6),
         case("v5-card-for-v6-request", "A /5 card answering a /6 request", ["§15.3"], PERSON_3M_5,
              props(card_form="FAIL", denominator=NC, counts_recompute=NC), **FULL_6),
         case("v6-card-for-v5-request", "A /6 card answering a /5 request", ["§15.3"], PERSON_3M_6,
