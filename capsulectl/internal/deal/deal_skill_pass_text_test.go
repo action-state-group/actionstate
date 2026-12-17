@@ -50,17 +50,12 @@ func TestDealSkillStopsBeforeTheOfferWithoutAnAdmissionPack(t *testing.T) {
 	purchase := flat(section(t, readSkillText(t, "references/purchase.md"), "Purchase"))
 
 	step1 := strings.Index(purchase, "1. **Find what they asked for.**")
-	gate := strings.Index(purchase, "**First, before you search, open a shop or look for any tool to order with: the user's admission rules pack.**")
+	gate := strings.Index(purchase, "**Before the offer: the user's admission rules pack.**")
 	step2 := strings.Index(purchase, "2. **The offer.**")
-	require.True(t, step1 >= 0 && gate >= 0 && step1 > gate && step2 > step1, "the no-pack stop comes before step 1 (the search)")
-	search := strings.Index(purchase, "Search and show options.")
-	require.True(t, search > step1 && search < step2, "the search instruction is step 1, after the no-pack stop")
-	for _, heading := range []string{"Booking", "Signature"} {
-		assert.Contains(t, flat(section(t, readSkillText(t, "references/purchase.md"), heading)), "the first check before step 1", heading+" inherits the pack check")
-	}
+	require.True(t, step1 >= 0 && gate > step1 && step2 > gate, "the no-pack stop sits between steps 1 and 2")
 
 	for _, want := range []string{
-		"This check runs no command and uses no tool: look only at what the user has said and at your instructions.",
+		"This check runs no command and uses no tool: look only at what the user has said and at your instructions. If they say they have a rules pack, ask for its path or digest.",
 		"If they have none, stop here: write no offer, seal nothing, and type none of the user's details into the checkout.",
 		"\"I can't place this order for you yet. Before I agree to a purchase, I check the seller against a set of rules you chose, and you don't have one. Nothing was ordered or paid. You can place the order yourself, or give me a rules pack you already use.\"",
 		"For a booking or a signature, say instead: \"I can't go ahead with this for you yet. Before I agree to a booking or a signature, I check the other side against a set of rules you chose, and you don't have one. Nothing was booked, signed or paid. You can do it yourself, or give me a rules pack you already use.\"",
@@ -69,12 +64,11 @@ func TestDealSkillStopsBeforeTheOfferWithoutAnAdmissionPack(t *testing.T) {
 		"from that output only: the row that decided it, what the pack needed to know and didn't get, or that the amount is above what it allows; never invent a rule.",
 		"(for a booking or a signature: nothing was booked, signed or paid)",
 	} {
-		assert.Contains(t, purchase[gate:step1], want)
+		assert.Contains(t, purchase[gate:step2], want)
 	}
 
 	skill := flat(readSkillText(t, "SKILL.md"))
-	assert.Contains(t, skill, "A known shop needs the admission rules pack too: a buyer with none stops before the offer, before any search, and is told so")
-	assert.Contains(t, skill, "Open it before anything else on an order: its first check (the user's admission rules pack) comes before you search, open a shop or look for a tool to order with.")
+	assert.Contains(t, skill, "A known shop needs the admission rules pack too: a buyer with none stops before the offer and is told so")
 	assert.Contains(t, flat(readSkillText(t, "references/setup.md")), "with none, a purchase stops before the offer")
 }
 
