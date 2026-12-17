@@ -4,12 +4,15 @@ package xdealv1
 
 import (
 	"bytes"
+	"crypto"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"reflect"
 	"strconv"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/agent-action-capsule/go/settlement"
 	"github.com/action-state-group/evidencebook/dealprofile"
 )
@@ -368,7 +371,16 @@ func PaymentCheck(in PaymentInput) (PaymentResult, error) {
 		return bad("the offer's Capsule: %v", err)
 	}
 	policy := map[string][]string{}
+	// AAC's key policy names an ML-DSA key by its hex SHA-256 COSE Key
+	// Thumbprint, and its verifier needs the key itself as a candidate to
+	// read an ML-DSA leg (evidencebook#1552). VerifySent and VerifyBook
+	// checked that an ML-DSA key id is the public key the pair carries.
+	var candidates []cosekey.Key
 	for key, role := range roleOf {
+		if k, ok := mldsaKey(key); ok {
+			candidates = append(candidates, k)
+			key = hex.EncodeToString(cosekey.Thumbprint(k, crypto.SHA256))
+		}
 		policy[role] = append(policy[role], key)
 	}
 	// A payment leg supersedes only when AAC's verifier reads it beside the
@@ -382,7 +394,7 @@ func PaymentCheck(in PaymentInput) (PaymentResult, error) {
 		if err != nil {
 			return bad("a leg's Capsule: %v", err)
 		}
-		if len(settlement.Verify(settlement.Input{Capsules: []any{offerCapsule, c}, KeyPolicy: policy}).Failures) > 0 {
+		if len(settlement.VerifyWithKeys(settlement.Input{Capsules: []any{offerCapsule, c}, KeyPolicy: policy}, candidates).Failures) > 0 {
 			supersedes[i].payment = false
 		}
 	}
@@ -420,7 +432,7 @@ func PaymentCheck(in PaymentInput) (PaymentResult, error) {
 		digestOf[l.read.RecordID] = l.read.Digest
 		read = append(read, l.read.Digest)
 	}
-	res := settlement.Verify(settlement.Input{Capsules: capsules, KeyPolicy: policy})
+	res := settlement.VerifyWithKeys(settlement.Input{Capsules: capsules, KeyPolicy: policy}, candidates)
 	// A leg AAC's verifier refuses takes no part in its state.
 	refused := map[string]bool{}
 	for _, f := range res.Failures {
