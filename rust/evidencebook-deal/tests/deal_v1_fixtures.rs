@@ -369,3 +369,23 @@ fn minus_zero_passes_and_escaped_reserved_member_is_refused() {
         "{err}"
     );
 }
+
+/// testdata/deal-v1/records/challenge-by.json: the port is frozen
+/// (evidencebook#782) and its closed ruling body has no `challenge_by`, so it
+/// refuses every ruling that carries one, at the schema stage
+/// (evidencebook#2006).
+#[test]
+fn challenge_by_is_refused_by_the_frozen_port() {
+    let v = read(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../testdata/deal-v1/records/challenge-by.json"),
+    );
+    let cases = v["cases"].as_array().unwrap();
+    assert!(!cases.is_empty());
+    for c in cases {
+        let name = c["name"].as_str().unwrap();
+        let text = serde_json::to_vec(&c["record"]).unwrap();
+        let err = v1::check(&text).expect_err(name);
+        assert_eq!(err.stage().map(|s| s.stage), Some("schema"), "{name}: {err}");
+    }
+}

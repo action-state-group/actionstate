@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	emit "github.com/action-state-group/capsule-evidence/go"
@@ -105,6 +106,11 @@ func VerifyReport(report, first []byte) (ReportRead, error) {
 	for _, row := range r.Rows {
 		if row.Ruling != nil && row.Ruling.Independence != "" && row.Ruling.Independence != IndependenceSharedOperator {
 			return bad("row %q: ruling.independence is %q, not %q or absent", row.ID, row.Ruling.Independence, IndependenceSharedOperator)
+		}
+		if row.Ruling != nil && row.Ruling.ChallengeBy != "" {
+			if t, err := time.Parse(time.RFC3339, row.Ruling.ChallengeBy); err != nil || t.UTC().Format(time.RFC3339) != row.Ruling.ChallengeBy {
+				return bad("row %q: ruling.challenge_by %q is not RFC 3339 UTC to the second with Z", row.ID, row.Ruling.ChallengeBy)
+			}
 		}
 		if row.Ruling == nil || row.Ruling.Against == nil {
 			continue

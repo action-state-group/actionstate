@@ -1,0 +1,341 @@
+{
+ "description": "x-deal-v1 ruling records with challenge_by (evidencebook#2006, PROFILE.md section 5): Go's xdealv1.Check passes or refuses each as stated. The ports are frozen (evidencebook#782): Rust's closed record reader refuses every one at the schema stage (unknown field), and Python's accepts any that its schema accepts, with no later-than check. Written by hand from fixtures/appendix-a/case-book/01-ruling.json.",
+ "cases": [
+  {
+   "name": "seven-days",
+   "description": "the ruling's at plus 7 days: the adjudicator's default",
+   "record": {
+    "x-deal-v1": {
+     "profile": "x-deal-v1",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "record_type": "ruling",
+     "at": "2026-11-13T10:00:00Z",
+     "seq": 1
+    },
+    "body": {
+     "row": "as_described",
+     "keys": {
+      "buyer": "232935bcfec4f81878f57637a9c5db1b71b180b9c11ec4e87365db9723f3ba52",
+      "seller": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353"
+     },
+     "against": "seller",
+     "value": "not_met",
+     "remedy": {
+      "kind": "refund",
+      "amount_minor": 6000,
+      "currency": "USD",
+      "due": "2026-11-27T23:59:59Z"
+     },
+     "read": {
+      "buyer": "7b1f37ef3e1fd334b7d4f6fac9bd39e0e614afe51fd4106333c51035a4cc5c68",
+      "seller": "68f7d5b890bc7f0962600bc0b290ae4862ebeec02a997955b07fdd27207a943e"
+     },
+     "forum": "auto:ref",
+     "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+     "final": false,
+     "challenge_by": "2026-11-20T10:00:00Z"
+    }
+   },
+   "go": {
+    "valid": true,
+    "stage": "",
+    "contains": ""
+   }
+  },
+  {
+   "name": "one-second-later",
+   "description": "any time later than at is a valid record; the window's length is the adjudicator's",
+   "record": {
+    "x-deal-v1": {
+     "profile": "x-deal-v1",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "record_type": "ruling",
+     "at": "2026-11-13T10:00:00Z",
+     "seq": 1
+    },
+    "body": {
+     "row": "as_described",
+     "keys": {
+      "buyer": "232935bcfec4f81878f57637a9c5db1b71b180b9c11ec4e87365db9723f3ba52",
+      "seller": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353"
+     },
+     "against": "seller",
+     "value": "not_met",
+     "remedy": {
+      "kind": "refund",
+      "amount_minor": 6000,
+      "currency": "USD",
+      "due": "2026-11-27T23:59:59Z"
+     },
+     "read": {
+      "buyer": "7b1f37ef3e1fd334b7d4f6fac9bd39e0e614afe51fd4106333c51035a4cc5c68",
+      "seller": "68f7d5b890bc7f0962600bc0b290ae4862ebeec02a997955b07fdd27207a943e"
+     },
+     "forum": "auto:ref",
+     "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+     "final": false,
+     "challenge_by": "2026-11-13T10:00:01Z"
+    }
+   },
+   "go": {
+    "valid": true,
+    "stage": "",
+    "contains": ""
+   }
+  },
+  {
+   "name": "equal-to-at",
+   "description": "a deadline equal to the ruling's at",
+   "record": {
+    "x-deal-v1": {
+     "profile": "x-deal-v1",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "record_type": "ruling",
+     "at": "2026-11-13T10:00:00Z",
+     "seq": 1
+    },
+    "body": {
+     "row": "as_described",
+     "keys": {
+      "buyer": "232935bcfec4f81878f57637a9c5db1b71b180b9c11ec4e87365db9723f3ba52",
+      "seller": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353"
+     },
+     "against": "seller",
+     "value": "not_met",
+     "remedy": {
+      "kind": "refund",
+      "amount_minor": 6000,
+      "currency": "USD",
+      "due": "2026-11-27T23:59:59Z"
+     },
+     "read": {
+      "buyer": "7b1f37ef3e1fd334b7d4f6fac9bd39e0e614afe51fd4106333c51035a4cc5c68",
+      "seller": "68f7d5b890bc7f0962600bc0b290ae4862ebeec02a997955b07fdd27207a943e"
+     },
+     "forum": "auto:ref",
+     "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+     "final": false,
+     "challenge_by": "2026-11-13T10:00:00Z"
+    }
+   },
+   "go": {
+    "valid": false,
+    "stage": "record",
+    "contains": "not later than"
+   }
+  },
+  {
+   "name": "earlier-than-at",
+   "description": "a deadline before the ruling's at",
+   "record": {
+    "x-deal-v1": {
+     "profile": "x-deal-v1",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "record_type": "ruling",
+     "at": "2026-11-13T10:00:00Z",
+     "seq": 1
+    },
+    "body": {
+     "row": "as_described",
+     "keys": {
+      "buyer": "232935bcfec4f81878f57637a9c5db1b71b180b9c11ec4e87365db9723f3ba52",
+      "seller": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353"
+     },
+     "against": "seller",
+     "value": "not_met",
+     "remedy": {
+      "kind": "refund",
+      "amount_minor": 6000,
+      "currency": "USD",
+      "due": "2026-11-27T23:59:59Z"
+     },
+     "read": {
+      "buyer": "7b1f37ef3e1fd334b7d4f6fac9bd39e0e614afe51fd4106333c51035a4cc5c68",
+      "seller": "68f7d5b890bc7f0962600bc0b290ae4862ebeec02a997955b07fdd27207a943e"
+     },
+     "forum": "auto:ref",
+     "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+     "final": false,
+     "challenge_by": "2026-11-13T09:59:59Z"
+    }
+   },
+   "go": {
+    "valid": false,
+    "stage": "record",
+    "contains": "not later than"
+   }
+  },
+  {
+   "name": "no-z",
+   "description": "not written with Z",
+   "record": {
+    "x-deal-v1": {
+     "profile": "x-deal-v1",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "record_type": "ruling",
+     "at": "2026-11-13T10:00:00Z",
+     "seq": 1
+    },
+    "body": {
+     "row": "as_described",
+     "keys": {
+      "buyer": "232935bcfec4f81878f57637a9c5db1b71b180b9c11ec4e87365db9723f3ba52",
+      "seller": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353"
+     },
+     "against": "seller",
+     "value": "not_met",
+     "remedy": {
+      "kind": "refund",
+      "amount_minor": 6000,
+      "currency": "USD",
+      "due": "2026-11-27T23:59:59Z"
+     },
+     "read": {
+      "buyer": "7b1f37ef3e1fd334b7d4f6fac9bd39e0e614afe51fd4106333c51035a4cc5c68",
+      "seller": "68f7d5b890bc7f0962600bc0b290ae4862ebeec02a997955b07fdd27207a943e"
+     },
+     "forum": "auto:ref",
+     "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+     "final": false,
+     "challenge_by": "2026-11-20T10:00:00+00:00"
+    }
+   },
+   "go": {
+    "valid": false,
+    "stage": "schema",
+    "contains": ""
+   }
+  },
+  {
+   "name": "fraction",
+   "description": "not to the second",
+   "record": {
+    "x-deal-v1": {
+     "profile": "x-deal-v1",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "record_type": "ruling",
+     "at": "2026-11-13T10:00:00Z",
+     "seq": 1
+    },
+    "body": {
+     "row": "as_described",
+     "keys": {
+      "buyer": "232935bcfec4f81878f57637a9c5db1b71b180b9c11ec4e87365db9723f3ba52",
+      "seller": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353"
+     },
+     "against": "seller",
+     "value": "not_met",
+     "remedy": {
+      "kind": "refund",
+      "amount_minor": 6000,
+      "currency": "USD",
+      "due": "2026-11-27T23:59:59Z"
+     },
+     "read": {
+      "buyer": "7b1f37ef3e1fd334b7d4f6fac9bd39e0e614afe51fd4106333c51035a4cc5c68",
+      "seller": "68f7d5b890bc7f0962600bc0b290ae4862ebeec02a997955b07fdd27207a943e"
+     },
+     "forum": "auto:ref",
+     "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+     "final": false,
+     "challenge_by": "2026-11-20T10:00:00.5Z"
+    }
+   },
+   "go": {
+    "valid": false,
+    "stage": "schema",
+    "contains": ""
+   }
+  },
+  {
+   "name": "no-such-date",
+   "description": "a calendar date that does not exist",
+   "record": {
+    "x-deal-v1": {
+     "profile": "x-deal-v1",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "record_type": "ruling",
+     "at": "2026-11-13T10:00:00Z",
+     "seq": 1
+    },
+    "body": {
+     "row": "as_described",
+     "keys": {
+      "buyer": "232935bcfec4f81878f57637a9c5db1b71b180b9c11ec4e87365db9723f3ba52",
+      "seller": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353"
+     },
+     "against": "seller",
+     "value": "not_met",
+     "remedy": {
+      "kind": "refund",
+      "amount_minor": 6000,
+      "currency": "USD",
+      "due": "2026-11-27T23:59:59Z"
+     },
+     "read": {
+      "buyer": "7b1f37ef3e1fd334b7d4f6fac9bd39e0e614afe51fd4106333c51035a4cc5c68",
+      "seller": "68f7d5b890bc7f0962600bc0b290ae4862ebeec02a997955b07fdd27207a943e"
+     },
+     "forum": "auto:ref",
+     "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+     "final": false,
+     "challenge_by": "2026-02-30T10:00:00Z"
+    }
+   },
+   "go": {
+    "valid": false,
+    "stage": "record",
+    "contains": "UTC time to the second that exists"
+   }
+  },
+  {
+   "name": "empty",
+   "description": "an empty string is no time",
+   "record": {
+    "x-deal-v1": {
+     "profile": "x-deal-v1",
+     "canonicalization": "jcs",
+     "deal_id": "deal-6a1f0c93b27d4e58",
+     "record_type": "ruling",
+     "at": "2026-11-13T10:00:00Z",
+     "seq": 1
+    },
+    "body": {
+     "row": "as_described",
+     "keys": {
+      "buyer": "232935bcfec4f81878f57637a9c5db1b71b180b9c11ec4e87365db9723f3ba52",
+      "seller": "7aed120cea31516c35af0a8e13bfde77c4365ed00556aba1afbb3223fceb6353"
+     },
+     "against": "seller",
+     "value": "not_met",
+     "remedy": {
+      "kind": "refund",
+      "amount_minor": 6000,
+      "currency": "USD",
+      "due": "2026-11-27T23:59:59Z"
+     },
+     "read": {
+      "buyer": "7b1f37ef3e1fd334b7d4f6fac9bd39e0e614afe51fd4106333c51035a4cc5c68",
+      "seller": "68f7d5b890bc7f0962600bc0b290ae4862ebeec02a997955b07fdd27207a943e"
+     },
+     "forum": "auto:ref",
+     "rules_digest": "988138e31bd4a96f55b3ba933f681deb4551c812ee4e19555aeb843f22d7d591",
+     "final": false,
+     "challenge_by": ""
+    }
+   },
+   "go": {
+    "valid": false,
+    "stage": "schema",
+    "contains": ""
+   }
+  }
+ ]
+}

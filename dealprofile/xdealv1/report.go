@@ -205,6 +205,9 @@ type ReportRuling struct {
 	// value IndependenceSharedOperator, and the member is absent otherwise. It
 	// never says a ruling is independent: no binding, no member (evidencebook#1186).
 	Independence string `json:"independence,omitempty"`
+	// ChallengeBy is the effective ruling's challenge_by, copied as the
+	// ruling carries it and absent when it has none (evidencebook#2006).
+	ChallengeBy string `json:"challenge_by,omitempty"`
 }
 
 // IndependenceSharedOperator is the one value of ReportRuling.Independence.
@@ -497,7 +500,7 @@ func reportRow(b RowBooks, agreed Row, in rowstatus.Input, src rowSources, legs 
 			}
 			r, _ := rec(src.rulings[k])
 			body, _ := bodyOf[RulingBody](r.Record.Body)
-			row.Ruling = &ReportRuling{Record: r.RecordID, Value: ru.Value, Against: body.Against.V, Final: true, RemedyDue: ru.RemedyDue}
+			row.Ruling = &ReportRuling{Record: r.RecordID, Value: ru.Value, Against: body.Against.V, Final: true, RemedyDue: ru.RemedyDue, ChallengeBy: body.ChallengeBy}
 			if body.Remedy != nil && body.Remedy.AmountMinor != nil {
 				nc := RemedyNotCounted
 				row.Remedy = &nc

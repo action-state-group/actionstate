@@ -508,6 +508,7 @@ func checkDates(r Record) error {
 		if body.Remedy != nil {
 			times = append(times, body.Remedy.Due)
 		}
+		times = append(times, body.ChallengeBy)
 	}
 	for _, s := range times {
 		if s == "" {
@@ -518,6 +519,10 @@ func checkDates(r Record) error {
 		if err != nil || t.UTC().Format(time.RFC3339) != s || t.Year() < 1 {
 			return stageErr(StageRecord, "%q is not a UTC time to the second that exists", s)
 		}
+	}
+	// A challenge deadline that is not after the ruling states no window.
+	if body, ok := r.Body.(*RulingBody); ok && body.ChallengeBy != "" && body.ChallengeBy <= r.Block.At {
+		return stageErr(StageRecord, "challenge_by %q is not later than the ruling's at %q", body.ChallengeBy, r.Block.At)
 	}
 	return nil
 }

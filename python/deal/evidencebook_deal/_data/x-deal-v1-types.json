@@ -2523,6 +2523,11 @@
     "name": "independence",
     "type": "string",
     "omitempty": true
+   },
+   {
+    "name": "challenge_by",
+    "type": "string",
+    "omitempty": true
    }
   ],
   "dealprofile/xdealv1.ReportSource": [
@@ -2700,6 +2705,11 @@
    {
     "name": "final",
     "type": "bool"
+   },
+   {
+    "name": "challenge_by",
+    "type": "string",
+    "omitempty": true
    }
   ],
   "dealprofile/xdealv1.RulingKeys": [
