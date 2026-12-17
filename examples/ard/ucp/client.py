@@ -76,3 +76,15 @@ def signed_caller(url: str, private):
             raise RuntimeError(f"{tool} answered no JSON object")
         return got
     return call
+
+
+def signed_ard(url: str, private):
+    """``ard_get(path)`` against a seller's deal endpoint, signed under the buyer's deal key: the page as text."""
+    import link
+
+    def get(path: str) -> str:
+        got = link._run(link._call, url, "ard_get", {"path": path}, private)
+        if not isinstance(got, str):
+            raise RuntimeError("ard_get answered no text")
+        return got
+    return get

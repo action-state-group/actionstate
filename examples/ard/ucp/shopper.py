@@ -6,6 +6,8 @@ The agent searches by what the person asked for, and the price it shows is the s
 catalog answer, never one it was told."""
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import uuid
 from dataclasses import dataclass
@@ -244,3 +246,90 @@ def buy(call: Call, offer: Offer, quantity: int, card: dict, agreed_total_cents:
         if isinstance(exc, (CheckoutRefused, NotApproved)):
             raise
         raise CheckoutRefused(f"the seller's answer is not a checkout the buyer can read: {exc!r}") from None
+
+
+# -- the order and its linked record (evidencebook#2011 part 4) ----------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class OrderCheck:
+    """What the buyer found when it read the order and the record the order links: ``problems`` is empty only when the order is
+    the purchase, and the record it links is the one the seller signed for this deal, order, total, terms and card."""
+    order_id: str
+    problems: tuple[str, ...]
+
+    @property
+    def ok(self) -> bool:
+        return not self.problems
+
+
+def _strict_eq(a, b) -> bool:
+    """Equal, and for an integer, an int (not a bool or a float that equals it)."""
+    return a == b and type(a) is type(b)
+
+
+RECORD_KEYS = {"type", "deal_id", "order_id", "checkout_id", "currency", "total", "line_items", "terms_digest", "buyer_card_digest"}
+
+
+def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, offer: Offer, quantity: int, card: dict,
+                merchant_keys: list[dict]) -> OrderCheck:
+    """``get_order`` for ``purchase``, then the record it links (read through ``ard_get`` at the path the order names), each held to
+    what was bought. Findings are returned, never raised: a swapped or altered record, an answer that cannot be read, a page that
+    cannot be fetched are all findings."""
+    found: list[str] = []
+    try:
+        order = call("get_order", {"meta": _meta(), "id": purchase.order_id})
+        if (order.get("ucp") or {}).get("status") != "success":
+            return OrderCheck(purchase.order_id, ("the seller has no such order",))
+        if order.get("id") != purchase.order_id or order.get("checkout_id") != purchase.checkout_id:
+            found.append("the order is not the one placed for this checkout")
+        if not isinstance(order.get("permalink_url"), str) or not order["permalink_url"] or not isinstance(order.get("fulfillment"), dict):
+            found.append("the order lacks its permalink_url or fulfillment")
+        if order.get("currency") != "USD" or _total(order) != purchase.total_cents:
+            found.append("the order's currency or total differs from the purchase")
+        lines = order.get("line_items")
+        li = lines[0] if isinstance(lines, list) and len(lines) == 1 and isinstance(lines[0], dict) else {}
+        q, item = li.get("quantity"), li.get("item")
+        if not (isinstance(q, dict) and isinstance(item, dict) and item.get("id") in (offer.product_id, offer.variant_id)
+                and isinstance(li.get("id"), str) and li["id"] and li.get("status") == "processing"
+                and set(q) == {"original", "total", "fulfilled"} and _strict_eq(q["original"], quantity)
+                and _strict_eq(q["total"], quantity) and _strict_eq(q["fulfilled"], 0) and _strict_eq(item.get("price"), offer.amount_cents)
+                and li.get("totals") == [{"type": "subtotal", "amount": purchase.total_cents},
+                                         {"type": "total", "amount": purchase.total_cents}]
+                and all(type(t.get("amount")) is int for t in li.get("totals", []))):
+            found.append("the order's lines are not the item, quantity, unit price and total bought")
+        link = order.get(EVIDENCE)
+        ref = link.get("deal") if isinstance(link, dict) else None
+        if not isinstance(link, dict) or set(link) != {"deal_id", "deal"} or link["deal_id"] != purchase.deal_id:
+            return OrderCheck(purchase.order_id, (*found, "the order links no record of this deal"))
+        if (not isinstance(ref, dict) or set(ref) != {"type", "digest_alg", "digest", "uri"} or ref["type"] != "demo-order-record"
+                or ref["digest_alg"] != "SHA-256" or not isinstance(ref["digest"], str) or not HEX64.fullmatch(ref["digest"])
+                or ref["uri"] != f"/records/{purchase.deal_id}.json"):
+            return OrderCheck(purchase.order_id, (*found, "the order's record reference is not a SHA-256 reference to this deal's record"))
+        text = ard_get(ref["uri"])
+        if hashlib.sha256(text.encode()).hexdigest() != ref["digest"]:
+            found.append("the record served is not the one the order's digest names")
+        doc = json.loads(text)
+        rec = doc.get("record") if isinstance(doc, dict) else None
+        if not isinstance(rec, dict) or set(doc) - {"record", "signature"}:
+            return OrderCheck(purchase.order_id, (*found, "the record is not an order record"))
+        if set(rec) != RECORD_KEYS:
+            found.append("the record's members are not those of an order record (a reserved or extra member)")
+        want = {"type": "demo-order-record", "deal_id": purchase.deal_id, "order_id": purchase.order_id,
+                "checkout_id": purchase.checkout_id, "total": purchase.total_cents, "currency": "USD",
+                "terms_digest": purchase.terms_digest, "buyer_card_digest": card["digest"],
+                "line_items": [{"item": offer.product_id, "quantity": quantity, "unit_price": offer.amount_cents}]}
+        for k, v in want.items():
+            got = rec.get(k)
+            lines_ok = k == "line_items" and isinstance(got, list) and len(got) == 1 and isinstance(got[0], dict) \
+                and got[0].get("item") in (offer.product_id, offer.variant_id) and _strict_eq(got[0].get("quantity"), quantity) \
+                and _strict_eq(got[0].get("unit_price"), offer.amount_cents) and set(got[0]) == {"item", "quantity", "unit_price"}
+            if not (lines_ok or (k != "line_items" and _strict_eq(got, v))):
+                found.append(f"the record's {k} is not this purchase's")
+        try:
+            ap2.verify_merchant_authorization({**rec, "ap2": {"merchant_authorization": doc.get("signature")}}, merchant_keys)
+        except ap2.Ap2Error:
+            found.append("the record is not signed by the seller's published key")
+    except Exception as exc:  # noqa: BLE001 - whatever the seller's answer or page does, it is a finding about this order
+        found.append(f"the seller's answer cannot be read as an order and record: {exc!r}")
+    return OrderCheck(purchase.order_id, tuple(found))

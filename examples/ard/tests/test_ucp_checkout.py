@@ -243,8 +243,8 @@ def test_updates_and_reads_in_parallel_never_show_a_mixed_state(store):
 
 def test_the_profile_capabilities_name_checkout_and_the_evidence_link():
     caps = checkout.capabilities()
-    assert set(caps) == {checkout.CAP_CHECKOUT, checkout.CAP_EVIDENCE}
-    assert caps[checkout.CAP_EVIDENCE][0]["extends"] == checkout.CAP_CHECKOUT
+    assert set(caps) == {checkout.CAP_CHECKOUT, checkout.CAP_ORDER, checkout.CAP_EVIDENCE}
+    assert caps[checkout.CAP_EVIDENCE][0]["extends"] == [checkout.CAP_CHECKOUT, checkout.CAP_ORDER]
 
 
 # -- UCP's own validator over the answers (skipped where ucp-schema or the schemas are not found) ---------------------------

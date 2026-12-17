@@ -64,6 +64,7 @@ REFUSED = "REFUSED:"
 #: The key_id (64 hex) that signed the HTTP request being served, set by :class:`_Signed` for the length of the request.
 CALLER: contextvars.ContextVar[str | None] = contextvars.ContextVar("seller_mcp_caller", default=None)
 KEY_ID = re.compile(r"[0-9a-f]{64}")
+RECORD_PATH = re.compile(re.escape(ucp_checkout.RECORDS) + r"/(deal-[0-9a-f]{12})\.json")
 
 
 def offer_signer(doc: dict) -> str | None:
@@ -244,7 +245,13 @@ class SellerEndpoint:
 
     def ard(self, path: str, caller: str | None = None) -> str:
         """A page of the seller's own origin. Any signed caller may read it: it is the seller's public listing."""
-        self._caller(caller)
+        caller = self._caller(caller)
+        m = RECORD_PATH.fullmatch(path) if isinstance(path, str) else None
+        if m is not None and self.checkout is not None:  # the order record of a deal: the key that opened the checkout reads it
+            text = self.checkout.record_text(m.group(1), caller)
+            if text is None:
+                raise Refused("no such page")
+            return text
         if path == ucp_profile.WELL_KNOWN and self.ucp is None and self.ucp_error:
             raise Refused(self.ucp_error)  # said, not read as "this seller has no UCP"
         if path == ucp_profile.WELL_KNOWN and self.ucp is not None:  # the seller's UCP business profile: public, like its listing
@@ -316,8 +323,8 @@ class SellerEndpoint:
         @server.tool()
         @refusing
         def ard_get(path: str) -> str:
-            """A page of the seller's own ARD origin: /.well-known/ard.json, a file under /commitments/, or its UCP profile
-            /.well-known/ucp."""
+            """A page of the seller's own ARD origin: /.well-known/ard.json, a file under /commitments/, its UCP profile
+            /.well-known/ucp, or an order record under /records/."""
             return self.ard(path, CALLER.get())
 
         @server.tool()

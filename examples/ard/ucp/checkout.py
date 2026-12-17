@@ -14,6 +14,7 @@ open point 3.2 of the design note)."""
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import re
 import secrets
@@ -26,6 +27,7 @@ from ucp import catalog as cat
 from ucp.catalog import CatalogError
 
 CAP_CHECKOUT = "dev.ucp.shopping.checkout"
+CAP_ORDER = "dev.ucp.shopping.order"
 CAP_AP2 = "dev.ucp.common.payment.ap2_mandate"
 CAP_EVIDENCE = "org.agentactioncapsule.shopping.evidence_link"
 EVIDENCE_VERSION = "2026-12-06"
@@ -34,6 +36,7 @@ HANDLER_ID = "simulated"
 MAX_LINES = 20
 MAX_QUANTITY = 1000
 HEX64 = re.compile(r"[0-9a-f]{64}")
+RECORDS = "/records"  # where a seller serves an order record, through its ard_get
 INCOMPLETE, READY, COMPLETED, CANCELED = "incomplete", "ready_for_complete", "completed", "canceled"
 
 
@@ -46,7 +49,9 @@ def capabilities(with_ap2: bool = False) -> dict:
     v = cat.VERSION
     caps = {CAP_CHECKOUT: [{"version": v, "spec": f"https://ucp.dev/{v}/specification/shopping/checkout",
                             "schema": f"https://ucp.dev/{v}/schemas/shopping/checkout.json"}],
-            CAP_EVIDENCE: [{"version": EVIDENCE_VERSION, "extends": CAP_CHECKOUT,
+            CAP_ORDER: [{"version": v, "spec": f"https://ucp.dev/{v}/specification/shopping/order",
+                         "schema": f"https://ucp.dev/{v}/schemas/shopping/order.json"}],
+            CAP_EVIDENCE: [{"version": EVIDENCE_VERSION, "extends": [CAP_CHECKOUT, CAP_ORDER],
                             "spec": "https://github.com/action-state-group/agent-action-capsule/blob/main/docs/ucp-extension.md",
                             "schema": f"https://agentactioncapsule.org/ucp/{EVIDENCE_VERSION}/schemas/evidence_link.json"}]}
     if with_ap2:
@@ -147,6 +152,9 @@ class Store:
             raise ValueError("a seller that requires a mandate needs its AP2 signing key")
         self.signing, self.require_mandate = signing, require_mandate
         self._placed_with: dict[str, str] = {}
+        self._records: dict[str, str] = {}  # deal id -> the order record as served (JSON text), see :meth:`_seal_record`
+        self._record_digests: dict[str, str] = {}
+        self._orders_by_deal: dict[str, str] = {}
         self._platform: dict[str, list[dict]] = {}
         self.merchant_jwk = ap2.jwk(signing[0].public_key(), signing[1]) if signing else None
         self._checkouts: dict[str, dict] = {}
@@ -319,9 +327,63 @@ class Store:
         order = {"id": oid, "checkout_id": c["id"], "permalink_url": f"{self.orders_url}/{oid}"}
         self._orders[oid] = {**order, "total": c["totals"][-1]["amount"], "currency": "USD"}
         c["status"], c["order"] = COMPLETED, order
+        if CAP_EVIDENCE in c:
+            self._seal_record(c, order)
         if mandate is not None:
             self._placed_with[c["id"]] = mandate
         return self._view(c)
+
+    # -- the order and its record (part 4) ---------------------------------------------------------------------------
+
+    def _seal_record(self, c: dict, order: dict) -> None:
+        """The seller's record of this order: what was bought, for how much, under which deal, terms and buyer card, signed with
+        the seller's key when it has one (ES256 detached JWS over the JCS of the record). Demo form: an AAC capsule sealing it,
+        which the deal flow makes, replaces this record when the stage wiring supplies it."""
+        link = c[CAP_EVIDENCE]
+        record = {"type": "demo-order-record", "deal_id": link["deal_id"], "order_id": order["id"], "checkout_id": c["id"],
+                  "currency": "USD", "total": c["totals"][-1]["amount"],
+                  "line_items": [{"item": li["item"]["id"], "quantity": li["quantity"], "unit_price": li["item"]["price"]}
+                                 for li in c["line_items"]],
+                  "terms_digest": link["terms"]["digest"], "buyer_card_digest": link["buyer_card"]["digest"]}
+        doc = {"record": record}
+        if self.signing:
+            doc["signature"] = ap2.merchant_authorize(record, *self.signing)["ap2"]["merchant_authorization"]
+        self._records[link["deal_id"]] = text = json.dumps(doc, sort_keys=True, indent=2)
+        self._record_digests[link["deal_id"]] = hashlib.sha256(text.encode()).hexdigest()  # fixed when sealed, never recomputed
+        self._orders_by_deal[order["id"]] = link["deal_id"]
+
+    def record_text(self, deal_id: str, caller: str | None = None) -> str | None:
+        """The order record of ``deal_id`` as served at ``/records/<deal_id>.json``, to the key that opened the checkout only."""
+        with self._lock:
+            cid = "chk_" + deal_id[len("deal-"):] if isinstance(deal_id, str) and deal_id.startswith("deal-") else None
+            if cid is None or self._owners.get(cid, object()) != caller:
+                return None
+            return self._records.get(deal_id)
+
+    def get_order(self, arguments, caller: str | None = None) -> dict:
+        """The order (UCP order, 2026-08-25) with our evidence link: the deal id and a reference to the order record by digest."""
+        a = _meta(arguments)
+        ident = a.get("id")
+        if not isinstance(ident, str) or not ident:
+            raise CheckoutError("the request names an order id")
+        with self._lock:
+            known = self._orders.get(ident)
+            c = self._checkouts.get(known["checkout_id"]) if known else None
+            if c is None or self._owners.get(c["id"]) != caller:
+                return _error("not_found", "no such order")
+            order = {"ucp": {"version": cat.VERSION, "status": "success", "capabilities": {CAP_ORDER: [{"version": cat.VERSION}]}},
+                     "id": ident, "checkout_id": c["id"], "permalink_url": known["permalink_url"], "currency": "USD",
+                     "line_items": [{"id": li["id"], "item": copy.deepcopy(li["item"]),
+                                     "quantity": {"original": li["quantity"], "total": li["quantity"], "fulfilled": 0},
+                                     "totals": copy.deepcopy(li["totals"]), "status": "processing"} for li in c["line_items"]],
+                     "fulfillment": {}, "totals": copy.deepcopy(c["totals"])}
+            deal_id = self._orders_by_deal.get(ident)
+            if deal_id is not None:
+                order["ucp"]["capabilities"][CAP_EVIDENCE] = [{"version": EVIDENCE_VERSION}]
+                digest = self._record_digests[deal_id]
+                order[CAP_EVIDENCE] = {"deal_id": deal_id, "deal": {"type": "demo-order-record", "digest_alg": "SHA-256",
+                                                                    "digest": digest, "uri": f"{RECORDS}/{deal_id}.json"}}
+            return order
 
     def cancel_checkout(self, arguments, caller: str | None = None) -> dict:
         with self._lock:
@@ -339,7 +401,7 @@ class Store:
 
 
 def register_tools(server, store: Store, caller: Callable[[], str | None] = lambda: None) -> None:
-    """Add the five checkout tools of ``store`` to an MCP server; ``caller()`` is the key that signed the request being served."""
+    """Add the five checkout tools and ``get_order`` of ``store`` to an MCP server; ``caller()`` is the key that signed the request being served."""
     def answer(method, arguments):
         try:
             return method(arguments, caller())
@@ -367,6 +429,11 @@ def register_tools(server, store: Store, caller: Callable[[], str | None] = lamb
     def complete_checkout(meta: dict, id: str, checkout: dict) -> dict:
         """Place the order: ``checkout.payment`` holds the instruments (the payment is simulated)."""
         return answer(store.complete_checkout, {"meta": meta, "id": id, "checkout": checkout})
+
+    @server.tool()
+    def get_order(meta: dict, id: str) -> dict:
+        """Get an order placed through complete_checkout, with its evidence link."""
+        return answer(store.get_order, {"meta": meta, "id": id})
 
     @server.tool()
     def cancel_checkout(meta: dict, id: str) -> dict:
