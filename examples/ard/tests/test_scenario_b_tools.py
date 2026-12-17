@@ -203,6 +203,19 @@ def test_tallbrooks_approval_question_names_every_limit_its_file_sets():
             "counters in one negotiation and declines anything else.") in text
 
 
+def test_the_approval_question_names_the_files_own_return_days_not_a_fixed_30():
+    import dataclasses
+
+    import offer_terms as ot
+
+    import seller_b
+
+    t = ot.load(seller_b.TERMS_DIR / "tallbrook.md")
+    t = dataclasses.replace(t, per_buyer={**t.per_buyer, "clean_record": {"return_days": 21}})
+    _, text = ds._approval_dialog(t)
+    assert "in place of the 21-day offer" in text and "30-day" not in text
+
+
 def test_an_agreement_is_assessed_at_its_own_amount_and_only_a_go_agrees(becket):
     # Codex on #1920: the assessment of one listing is not the assessment of another item's price
     s, sellers = becket

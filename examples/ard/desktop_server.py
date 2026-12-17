@@ -2041,8 +2041,9 @@ def _approval_dialog(t) -> tuple[str, str]:
     u = t.used_returns_rule
     if u:  # the rule is a term the owner approves with the file (design note §3.3 step 3a, Returns)
         offers.append(f"{u['return_days']}-day returns, refunded after inspecting the item, to a buyer whose card shows "
-                      f"{u['min']} or more used returns in the last {u['months']} months (this applies to that buyer "
-                      "in place of the 30-day offer)")
+                      f"{u['min']} or more used returns in the last {u['months']} months"
+                      + (f" (this applies to that buyer in place of the {clean['return_days']}-day offer)"
+                         if "return_days" in clean else ""))
     lost = "no disputes lost" if a["disputes_lost_max"] == 0 else f"at most {a['disputes_lost_max']} disputes lost"
     record = f"the buyer has {a['bought_min']} or more purchases on record and {lost}"
     rounds = f"up to {t.max_rounds} counter{'s' if t.max_rounds != 1 else ''}"
