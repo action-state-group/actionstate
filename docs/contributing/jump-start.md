@@ -4,18 +4,18 @@ This page gets you from nothing to a first pull request. It has four parts: what
 
 ## 1. What the ARD demo shows
 
-The demo is a shopping deal between software agents, run in four Goose windows on your Mac. It is sample history on a simulated payment rail: no money moves, and the operator (you) runs every party, so nothing in it is independent of you.
+The demo is a shopping deal between software agents, run in four Goose windows on your Mac. It is sample history on a simulated payment rail: no money moves, and you run every party, including the adjudicator, so the ruling is not independent. One service is ours: Action State's hosted witness time-stamps each party's log. It receives hashes, a size and a time, never the content of a record. By default the demo sends checkpoints of its records to it; `ARD_WITNESS=off` turns that off.
 
 Maya asks her agent for 200 conference badges by Friday, under 3,000 msat. Two sellers answer: Alder Print Co. at 2,000 msat and Kestrel Print at 1,000 msat, each with sample history of past deals. The cycle, in order:
 
 1. **Discovery.** Maya's agent finds the sellers through ARD discovery (a registry lookup) and reads each seller's offer and its signed evidence commitment.
-2. **History cards.** Each seller shares a History card: a signed summary of its deal history, including any disputes it lost. Maya checks the card with `capsulectl verify`, not on the seller's word.
+2. **History cards.** Each seller shares a History card: a signed summary of its deal history, including any disputes it lost. Maya's agent checks the card with `capsulectl verify`: that shows the seller signed it and nobody changed it since, not that the seller listed everything.
 3. **Assessment and limits.** Rules run over the card and over Maya's own records of earlier deals (`capsule-engine`), and her spending limits are checked before she is asked to pay. A rule can refuse a seller outright, and a payment the rules only hold back becomes one question to her, listing every reason.
 4. **Deal 1.** She buys from Kestrel, the cheaper one. Kestrel ships 150 of 200 badges and its own record says so.
 5. **Dispute and ruling.** Maya disputes the delivery. The adjudicator window gathers each side's books and rules against Kestrel on that record alone, with no person deciding.
 6. **Deal 2.** Kestrel's card now counts the lost dispute, and Maya's own records hold the ruling. Her rules say no to Kestrel and she buys from Alder.
 
-Every record in the demo is written by the code in this repository (`capsulectl-deal`, the `evidencebook` library and `capsule-engine`) and drawn by `capsule-viewer`; the demo's own scripts only drive them. The demo's design is in [`examples/ard/README.md`](../../examples/ard/README.md), and each step you type is in [`examples/ard/RUNBOOK.md`](../../examples/ard/RUNBOOK.md).
+Every deal record in the demo is written by the code in this repository (`capsulectl-deal`, the `evidencebook` library and `capsule-engine`) and drawn by `capsule-viewer`; the demo's own scripts only drive them. The demo's design is in [`examples/ard/README.md`](../../examples/ard/README.md), and each step you type is in [`examples/ard/RUNBOOK.md`](../../examples/ard/RUNBOOK.md).
 
 ## 2. Run it on your own Mac
 
@@ -37,10 +37,10 @@ The flow:
 2. Fork the repository and branch from `main`.
 3. Make the change with a test in the same pull request, including the error path. A change you can see (a command, a page, an output) also adds a changelog fragment as [`changelog.d/README.md`](../../changelog.d/README.md) says.
 4. Sign off each commit (`git commit -s`, the Developer Certificate of Origin) and write a conventional commit message such as `fix(compiler): ...`.
-5. Run [`scripts/pre-push.sh`](../../scripts/pre-push.sh) before you push (`--plan` lists the steps it would run). It checks formatting and the tests of what you touched. Do not run the whole suite: the pull request's CI does.
+5. Run [`scripts/pre-push.sh`](../../scripts/pre-push.sh) before you push (`--plan` lists the steps it would run). It checks formatting and the tests of what you touched. Commit first: it refuses uncommitted changes. It needs bash 4 or newer (`brew install bash` on a Mac). Do not run the whole suite: the pull request's CI does.
 6. Open the pull request and say which issue it closes.
 
-What to expect: our maintainers review every pull request, and nothing merges without that review and green required checks. A pull request from a fork cannot receive the secret that one check (`leak-lint`) needs, so that check fails on it by design; a maintainer then re-creates your pull request on a branch of this repository, and the review goes on from there. [`CLAUDE.md`](../../CLAUDE.md) at the repository root lists the layout and the checks CI runs; its rules about adding a new component or format apply to you too.
+What to expect: our maintainers review every pull request (our agents help with review; a maintainer decides), and nothing merges without that review and green required checks. A pull request from a fork cannot receive the secret that one check (`leak-lint`) needs, so that check fails on it by design; a maintainer then re-creates your pull request on a branch of this repository, and the review goes on from there. [`CLAUDE.md`](../../CLAUDE.md) at the repository root lists the layout and the checks CI runs; its rules about adding a new component or format apply to you too. It also mentions some internal tools and issues you cannot open (`asg-local-check`, `asg-agent-team-ethan`); you do not need them. Do not add AI attribution trailers to your commits.
 
 Side issues are the right place to start. Changes to the demo's scenario, to a published record format or to what a person is shown in a release are decided by the maintainers: open an issue and talk first.
 
@@ -51,5 +51,6 @@ Contributing needs only public material, and the following stay with us:
 - **Our internal agents' working context.** The agents that triage, plan and review our work keep their notes, memory and conversations private. You work from the issue and the code; a maintainer answers questions on the issue or the pull request.
 - **Private repositories.** Some of our repositories are not public. Nothing a `help wanted` issue asks for lives in one; if an issue seems to need one, say so on the issue instead of looking for access.
 - **Keys and credentials.** No signing keys, tokens, API keys or accounts of ours. The demo runs on keys it generates on your Mac, and the model account it uses is your own.
+- **Merge, release and service access.** You work from a fork. Maintainers merge pull requests, publish releases and run our hosted services; contributing does not need or give access to any of these.
 
-Never put a key, token or private link in an issue, a commit or a pull request.
+Never put a key, token or private link in an issue, a commit or a pull request. If you find a security problem, do not post the details publicly: open an issue that says only that you have one to report, and a maintainer will arrange a private channel.
