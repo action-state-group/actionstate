@@ -1157,5 +1157,5 @@ def test_cli_commands_resolve_a_relative_folder_and_a_failed_start_prints_a_comm
     for role, cmd in cmds.items():
         assert cmd.startswith(f"cd {tmp_path.resolve()}/agents && exec env ")
         assert f"GOOSE_PATH_ROOT={tmp_path.resolve()}/agents/goose-root" in cmd
-        by_hand = re.sub(r"(^|&& )exec ", r"\1", cmd, count=1)
-        assert by_hand.startswith(f"cd {tmp_path.resolve()}/agents && env ") and "exec" not in by_hand.split("&&")[1][:6]
+        by_hand = testbed.by_hand(cmd)
+        assert by_hand.startswith(f"cd {tmp_path.resolve()}/agents && env ") and "exec" not in by_hand.split(" && ")[1][:6]
