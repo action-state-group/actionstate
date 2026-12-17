@@ -53,4 +53,4 @@ Contributing needs only public material, and the following stay with us:
 - **Keys and credentials.** No signing keys, tokens, API keys or accounts of ours. The demo runs on keys it generates on your Mac, and the model account it uses is your own.
 - **Merge, release and service access.** You work from a fork. Maintainers merge pull requests, publish releases and run our hosted services; contributing does not need or give access to any of these.
 
-Never put a key, token or private link in an issue, a commit or a pull request. If you find a security problem, do not post the details publicly: open an issue that says only that you have one to report, and a maintainer will arrange a private channel.
+Never put a key, token or private link in an issue, a commit or a pull request. If you find a security problem, do not post the details publicly: report it privately through [GitHub's private vulnerability reporting](https://github.com/action-state-group/evidencebook/security/advisories/new).
