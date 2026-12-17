@@ -64,7 +64,7 @@ agent-action-capsule = { version = "0.17.0", default-features = false, features 
 evidence-request = { version = "0.8.0", default-features = false, features = ["cll"] }
 # The holder tests' shelves (feature `shelf`): the artifact store and the
 # SQLite file they open directly.
-capsule-evidence-artifact = { git = "https://github.com/action-state-group/capsule-evidence", rev = "6475700bb18cb16e80e1fab7335d4b3ad6184c2a", features = ["sqlite"] }
+capsule-evidence-artifact = { version = "0.0.6", features = ["sqlite"] }
 rusqlite = { version = "0.40", features = ["bundled"] }
 
 [package.metadata.docs.rs]

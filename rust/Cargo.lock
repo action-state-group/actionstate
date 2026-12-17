@@ -165,7 +165,8 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 [[package]]
 name = "capsule-evidence-artifact"
 version = "0.0.6"
-source = "git+https://github.com/action-state-group/capsule-evidence?rev=6475700bb18cb16e80e1fab7335d4b3ad6184c2a#6475700bb18cb16e80e1fab7335d4b3ad6184c2a"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f1dfef1e265faab81d13bb622b23978bc45b766dabaf4a7a162cf4b2f2af0305"
 dependencies = [
  "agent-action-capsule",
  "base64 0.22.1",
@@ -179,8 +180,9 @@ dependencies = [
 
 [[package]]
 name = "capsule-evidence-store"
-version = "0.0.1"
-source = "git+https://github.com/action-state-group/capsule-evidence?rev=6475700bb18cb16e80e1fab7335d4b3ad6184c2a#6475700bb18cb16e80e1fab7335d4b3ad6184c2a"
+version = "0.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "65e230a5e7f83280551b91072f7bc9cff90031f90349c985675b6abdded9383f"
 dependencies = [
  "agent-action-capsule",
  "base64 0.22.1",
