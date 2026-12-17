@@ -205,6 +205,42 @@ fn the_revision_2_histories_check_as_the_vectors_expect() {
     assert_eq!(all.len(), 28);
 }
 
+/// `testdata/inference-service-history-v3` (`inference-service-history/3`,
+/// ISH §4.1, §8.2): the Standard-level Histories, the `/2` and `/3` counter-cases
+/// included. Each fails the one property it names or none, and a History that
+/// passes reports the artifact's `witness_named` as the case's shows do. The
+/// Detailed Histories, the pair and the refusal are not this level's, and
+/// `v2-host-member-witness-named` is left out: its `/2` definition carries a host
+/// member of its own, which `Definition::from_document` (fixed members only)
+/// declines as `definition_form`.
+#[test]
+fn the_revision_3_histories_check_as_the_vectors_expect() {
+    let all = cases("inference-service-history-v3");
+    assert_eq!(all.len(), 19);
+    let mut run = 0;
+    for case in all
+        .iter()
+        .filter(|c| c["kind"] == json!("history") && is_standard(c))
+        .filter(|c| id(c) != "v2-host-member-witness-named")
+    {
+        let got = check_history(&case["inputs"]["definition"], &case["inputs"]["reply"]);
+        match (expected_failure(&case["expected"]), got) {
+            (None, Ok(counts)) => {
+                let want = case["expected"]["shows"]["witness"]
+                    .get("witness_named")
+                    .and_then(Value::as_bool);
+                assert_eq!(counts.witness_named, want, "{}", id(case));
+            }
+            (Some(want), Err(why)) => {
+                assert_eq!(failed_property(&why), want, "{}: {why}", id(case))
+            }
+            (want, got) => panic!("{}: expected {want:?}, got {got:?}", id(case)),
+        }
+        run += 1;
+    }
+    assert_eq!(run, 15);
+}
+
 /// The time of the checkpoint a pin names, in any case's card: the pin is
 /// the digest of the checkpoint (README, "history card").
 fn pinned_time(cases: &[Value], pin: &str) -> String {
