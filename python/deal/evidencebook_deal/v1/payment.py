@@ -16,6 +16,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
+from agent_action_capsule import cosekey
 from agent_action_capsule.settlement import verify_settlements
 
 from ..check import StageError, _go_quote
@@ -225,16 +226,26 @@ def payment_check(inp: PaymentInput) -> PaymentResult:
             supersedes[sp][3] = len(legs)  # the superseding payment leg's index
         legs.append((read, members, refund))
 
+    # AAC's key policy names an ML-DSA key by its hex SHA-256 COSE Key
+    # Thumbprint, and its verifier needs the key itself as a candidate to read
+    # an ML-DSA leg (evidencebook#1552). The book and sent readers checked
+    # that an ML-DSA key id is the public key the pair carries.
     policy: dict[str, list[str]] = {}
+    candidates: list[cosekey.Key] = []
     for key, role in role_of.items():
-        policy.setdefault(role, []).append(key)
+        named = key
+        k = _ml_dsa_key(key)
+        if k is not None:
+            named = cosekey.thumbprint(k, "sha256").hex()
+            candidates.append(k)
+        policy.setdefault(role, []).append(named)
     offer_capsule = json.loads(_marshal_members(offer_members))
     # A payment leg supersedes only when AAC's verifier reads it beside the
     # offer: a leg it refuses takes no part, and so replaces nothing.
     for sp in supersedes:
         if sp[3] is not None:
             pair = [offer_capsule, json.loads(_marshal_members(legs[sp[3]][1]))]
-            if verify_settlements(pair, key_policy=policy).failures:
+            if verify_settlements(pair, key_policy=policy, keys=candidates).failures:
                 sp[3] = None
     superseded: set[str] = set()
     for read, _, refund in legs:
@@ -254,7 +265,7 @@ def payment_check(inp: PaymentInput) -> PaymentResult:
         capsules.append(json.loads(_marshal_members(members)))
         digest_of[read.record_id] = read.digest
         read_digests.append(read.digest)
-    res = verify_settlements(capsules, key_policy=policy)
+    res = verify_settlements(capsules, key_policy=policy, keys=candidates)
     refused: set[str] = set()
     for f in res.failures:
         for rec in f.get("records") or [None]:
@@ -285,3 +296,13 @@ def payment_check(inp: PaymentInput) -> PaymentResult:
     else:
         out.reason = REASON_PENDING
     return out
+
+
+def _ml_dsa_key(key_id: str) -> "cosekey.Key | None":
+    """The ML-DSA key a party's key id is, None for an Ed25519 one."""
+    try:
+        public = bytes.fromhex(key_id)
+    except ValueError:
+        return None
+    alg = {1952: cosekey.ALG_MLDSA65, 2592: cosekey.ALG_MLDSA87}.get(len(public))
+    return cosekey.Key(cosekey.KTY_AKP, alg, 0, public) if alg is not None else None
