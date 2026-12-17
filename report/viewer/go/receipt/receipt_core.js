@@ -1629,6 +1629,26 @@
     if (payload !== null) return get(payload, "type") === REPORT_TYPE;
     return get(this.headers.get(cid) || {}, "action_id") === REPORT_ACTION_ID;
   };
+  // The provider's billed token count a Mesh payer's receipt carries (capsule-viewer#1475, capsules-plugin#571):
+  // the one record extensions["x-mesh-settlement-v1"].billed_usage points to, never one found by searching. null
+  // without a pointer. A pointed record that is not a verified record on the log saying what was billed is
+  // "unreadable": no figure is taken from it.
+  Reader.prototype.billedUsage = function () {
+    var pointer = map(map(map(this.v.bundle.extensions))["x-mesh-settlement-v1"]).billed_usage;
+    if (pointer === undefined) return null;
+    var unreadable = { state: "unreadable" };
+    if (typeof pointer !== "string" || this.v.records.indexOf(pointer) < 0 || this.log(pointer) === null) return unreadable;
+    var block = map(map(map(map(this.headers.get(pointer)).model_attestation).compute_attestation)["x-mesh-settlement-v1"]);
+    var count = function (n) { return int(n) !== null && n >= 0 && Number.isSafeInteger(n); };
+    if (block.phase !== "billed_usage" || block.usage_source !== "provider_billed" || block.amount_msat !== 0 || !count(block.prompt_tokens) || !count(block.completion_tokens)) return unreadable;
+    // The cached tokens are part of the prompt count, never more than it.
+    if (block.cached_tokens !== undefined && !(count(block.cached_tokens) && block.cached_tokens <= block.prompt_tokens)) return unreadable;
+    var members = { prompt_tokens: block.prompt_tokens, completion_tokens: block.completion_tokens };
+    if (block.cached_tokens !== undefined) members.cached_tokens = block.cached_tokens;
+    var at = {};
+    Object.keys(members).forEach(function (k) { at[k] = inRecord(pointer, "/record/model_attestation/compute_attestation/x-mesh-settlement-v1/" + k); });
+    return Object.assign({ state: "stated" }, members, { sources: at });
+  };
   Reader.prototype.log = function (cid) {
     var coords = map(get(map(get(this.v.memberships, cid)), "log_coordinates"));
     var logId = str(get(coords, "log_id")), s = int(get(coords, "seq")), leaf = int(get(coords, "leaf_index"));
@@ -1931,6 +1951,8 @@
     // own book's witness time (u219) and the countersign rung (line 9).
     // A mesh exchange is a payment, not a deal (#1356): a record came over the mesh's own channel.
     if (payloads.some(function (p) { return String(str(get(map(get(p, "x-deal-v0")), "channel"))).indexOf("org.mesh.") === 0; })) model.mesh_payment = true;
+    var billed = model.mesh_payment ? reader.billedUsage() : null;
+    if (billed !== null) model.billed = billed;
     if (v.assurance.book_witnessed) model.book_witnessed = v.assurance.book_witnessed;
     if (v.assurance.countersign_reported) model.countersign_reported = v.assurance.countersign_reported;
     if (reader.standalone() && v.assurance.report_checked_here === true) model.report_checked_here = true;
@@ -4231,6 +4253,15 @@
     if (typeof part === "object" && part !== null) return prefix ? this.enumText(prefix, part.value, part.src) : VS(part.value, part.src);
     return this.kit.disclosureBadge(part, stepId ? disclosureSrc(stepId) : { derived: "classified", from: [{ checked: "viewer-state", path: "/headline" }] });
   };
+  // The billed token count, always labelled as the provider's own statement; "-" only where the bundle points to none.
+  P.billedCard = function (billed) {
+    if (billed === undefined) return { label: w("l0.billed"), value: w("l0.billed.none") };
+    if (billed.state !== "stated") return { label: w("l0.billed"), value: w("verify.mesh.not_checked") };
+    var said = {};
+    Object.keys(billed.sources).forEach(function (k) { said[k.replace("_tokens", "")] = VS(String(billed[k]), billed.sources[k]); });
+    var key = billed.cached_tokens === undefined ? "l0.billed.count" : "l0.billed.count.cached";
+    return { label: w("l0.billed"), value: this.d.el("span", { "data-billed": "" }, [w(key, said)]), note: w("l0.billed.source") };
+  };
   P.headline = function (model) {
     var h = model.headline;
     var state = h.state ? this.enumText("state", h.state, h.sources && h.sources.state) : w("l0.state.missing");
@@ -4244,6 +4275,7 @@
     // into a figure (Sherlock2, capsule-viewer#391).
     var cards = [{ label: w("l0.item"), value: this.part(h.item, null, h.part_steps && h.part_steps.item) }];
     if (h.amount !== "not_present") cards.push({ label: w("l0.amount"), value: this.part(h.amount, null, h.part_steps && h.part_steps.amount) });
+    if (model.mesh_payment) cards.push(this.billedCard(model.billed));
     cards.push({ label: w("l0.state"), value: state });
     return [dealType, this.kit.metricGrid(cards)];
   };

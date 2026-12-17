@@ -21,7 +21,8 @@ describe("the Amount card (#391)", () => {
   it("is left out when no signed field carries an amount (a Mesh payer's copy)", async () => {
     const { model, host } = await l0("mesh-payer-selected");
     expect(model.headline.amount).toBe("not_present");
-    expect(labels(host)).toEqual(["Item", "Where it stands"]);
+    // The billed token count is its own card (#1475), "-" where the bundle points to no billing record.
+    expect(labels(host)).toEqual(["Item", "Billed tokens", "Where it stands"]);
     expect(host.L0.textContent).not.toMatch(/not present/i);
   });
 
