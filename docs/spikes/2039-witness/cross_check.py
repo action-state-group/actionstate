@@ -1,7 +1,9 @@
 """One-off cross-check of the recorded receipts against the reference implementations (not run by pytest).
 
-  AAC_DIR=<agent-action-capsule checkout at 9964193> SCITT_COSE_DIR=<scitt-cose checkout> \
-  CAPSULE_ANCHOR_DIR=<capsule-anchor checkout> python cross_check.py
+  AAC_DIR=/path/to/agent-action-capsule SCITT_COSE_DIR=/path/to/scitt-cose \
+  CAPSULE_ANCHOR_DIR=/path/to/capsule-anchor python cross_check.py
+
+with the AAC checkout at 9964193.
 
 Needs cbor2, cryptography, jsonschema and pyyaml. Prints AAC's stamp_result (13.2) for a stamp whose receipt is
 replaced by each recorded service receipt, and scitt-cose's verify_receipt (the service-side control)."""

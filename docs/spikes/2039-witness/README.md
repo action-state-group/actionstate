@@ -26,13 +26,14 @@ DPS_SERVICE_DIR="<dps checkout>/interop/registration-vectors/service" AAC_PYTHON
 - `verifier.py`: a verifier for COSE Receipts of an RFC 9162 log, written from RFC 9162 section 2.1.3.2,
   RFC 9942/9052 and AAC interop-profile-v2 section 6.2.2 (encoding rule, header form, strict Ed25519). It
   imports nothing from AAC or scitt-cose. `public=True` adds the 13.2 header restrictions.
-- `test_verifier.py`: every leaf of trees of 1, 2, 3, 5 and 7 leaves; twelve mutants (wrong entry,
-  wrong key, altered or short path, `crit`, extra labels, wrong `vds`, wrong `alg`, trailing octet,
-  non-shortest head, high-S signature, small-order and non-canonical points, an iat outside its range, a
-  receipt over 64 KiB); AAC's own stamp receipts (`vectors/ucp-extension/proofs`) pass under AAC's leaf rule
+- `test_verifier.py`: every leaf of trees of 1, 2, 3, 5 and 7 leaves; sixteen named mutants (wrong entry,
+  wrong key, altered, short or too long path, `crit`, extra or text labels, wrong `vds`, `vds` true, `kid` or
+  CWT_Claims of the wrong type, an integer below -2^63, a proof that is not an array, extra unprotected label,
+  trailing octet); separate tests for a non-shortest array head, a high-S signature, small-order and
+  non-canonical points, an iat outside its range, ES256 as NOT_CHECKED and a receipt over 64 KiB; AAC's own stamp receipts (`vectors/ucp-extension/proofs`) pass under AAC's leaf rule
   and fail under the service's; and, with `AAC_PYTHON_DIR`, a differential test against AAC's
-  `check_anchor_receipt` over 3000 random byte mutations of AAC's receipt and every hand-built mutant (same
-  status for each).
+  `check_anchor_receipt` over 3000 random byte mutations of AAC's receipt and the named mutants (same
+  status for each); the high-S, small-order, iat and large-header cases are tested on this verifier alone.
 - `statement.py`, `test_admission.py`: the W1 statement (payload only the 32-octet digest of the checkpoint of
   AAC's test deal record) accepted by the service's own `policy.py` with our test issuer as the only anchor,
   and refused without it.
@@ -96,18 +97,19 @@ statement bytes (RFC 9943), so a digest-only payload changes the payload, not th
 
 ## Which W2 follows (on the offline evidence)
 
-W2 is not "our SCRAPI transport and continuity policy" alone. Two properties of the receipts the service serves
-differ from AAC 13.2 and no client-side adapter can change either: the leaf covers the whole registered
-statement (the service's published `leaf_definition`), so a receipt can never show a 32-octet digest as a leaf;
-and the receipt header carries a text `kid` and extra CWT_Claims. A W2 that makes this service's receipts
-verify as stamps is therefore a change on the service side (a leaf over the digest, a public-form receipt),
-that is a PR into the service's repository, or a change to AAC's stamp rule, which is not ours to decide here.
-Our own SCRAPI transport and a continuity policy are needed in any case, because this service checks no
-continuity of our checkpoints.
+W2 is not "our SCRAPI transport and continuity policy" alone. The leaf rule is established by the service's
+published `leaf_definition`: the leaf covers the whole registered statement, so a receipt from this service can
+never show a 32-octet digest as its leaf, and no client-side adapter can change that. A W2 that makes this
+service's receipts verify as stamps is therefore a change on the service side (a leaf over the digest), that is
+a PR into the service's repository, or a change to AAC's stamp rule, which is not ours to decide here. The
+header differences (text `kid`, extra CWT_Claims) are shown only for the two recorded receipts; if a receipt for
+a new statement has the same header form, the service side would also need a public-form receipt, and a live
+run is what would show that. Our own SCRAPI transport and a continuity policy are needed in any case, because
+this service checks no continuity of our checkpoints.
 
 ## What a live run would add
 
 That the service accepts a digest-only payload under an enrolled issuer and returns a receipt for it; whether
-the live receipt differs from the recorded ones in header form (the recorded ones are for an entry already
-registered); and the real latency and rate limits of registration. It could not change the two differences
-above, which come from the service's published leaf rule and from header forms of receipts it already serves.
+the receipt for a new statement has the same header form as the recorded ones (which are for an entry already
+registered); and the real latency and rate limits of registration. It could not change the leaf rule, which
+is the service's published one.
