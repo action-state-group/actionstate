@@ -253,7 +253,8 @@
         display: inline-block;
         padding: 0.0625rem 0.625rem;
         border: 1px solid currentColor;
-        border-radius: 999px;
+        /* A whole pill on one line; a sentence that wraps keeps square-ish corners, not an oval. */
+        border-radius: 0.875rem;
         font-size: 0.8125rem;
         font-weight: 600;
         line-height: 1.6;
@@ -272,6 +273,12 @@
       }
       :where(.cv-pill[data-verify="checking"]) {
         color: var(--aac-muted);
+      }
+      /* On a phone the bar reads from the left, like the text under it. */
+      @media (max-width: 520px) {
+        :where(.cv-shell-bar) {
+          justify-content: flex-start;
+        }
       }
       /* The details line under the bar: the findings behind an incomplete
          or failed verdict, in the core's words. */
