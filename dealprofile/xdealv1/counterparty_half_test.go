@@ -3,6 +3,7 @@
 package xdealv1
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"testing"
@@ -233,4 +234,34 @@ func TestCoveringProof(t *testing.T) {
 	assert.Same(t, &proofs[2], got)
 	assert.Nil(t, coveringProof(proofs[3:], "ag", ag, 3))
 	assert.Nil(t, coveringProof(proofs[:1], "ag", ag, 1), "the only proof reaches past the counted records")
+}
+
+// A counterparty's record the same JSON written with other whitespace and
+// escapes still builds a half: the bundle carries the committed JCS bytes,
+// not the pair's text (evidencebook#1977).
+func TestMakeCounterpartyHalfCarriesTheCommittedBytes(t *testing.T) {
+	h := newHandshake(t, nil)
+	var members map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(h.agreementPair, &members))
+	var doc map[string]any
+	require.NoError(t, json.Unmarshal(members["payload"], &doc))
+	spaced, err := json.MarshalIndent(doc, "", "  ")
+	require.NoError(t, err)
+	require.NotEqual(t, string(members["payload"]), string(spaced))
+	// Written into the pair's text directly: json.Marshal would compact it.
+	require.Equal(t, 1, bytes.Count(h.agreementPair, members["payload"]))
+	pair := bytes.Replace(h.agreementPair, members["payload"], spaced, 1)
+
+	ext, err := MakeCounterpartyHalf(context.Background(), [][]byte{pair}, h.proof)
+	require.NoError(t, err, "a whitespace-changed payload still hashes to its commitment as JCS")
+	_, _, holder := gateBook(t, h, true)
+	_, err = VerifyCounterpartyHalf(holder, ext)
+	require.NoError(t, err)
+
+	// A payload that is another record is refused before any bundle: its
+	// digest is not the header's commitment.
+	other := bytes.Replace(h.agreementPair, members["payload"], []byte(`{"note":"x"}`), 1)
+	pair = other
+	_, err = MakeCounterpartyHalf(context.Background(), [][]byte{pair}, h.proof)
+	assert.Error(t, err)
 }

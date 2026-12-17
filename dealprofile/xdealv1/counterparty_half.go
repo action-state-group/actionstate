@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/mldsa"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -125,8 +126,19 @@ func foreignRecord(pair []byte, read BookRead) (evidencebook.ForeignRecord, erro
 	if err != nil {
 		return evidencebook.ForeignRecord{}, err
 	}
+	// The bundle keys the payload by the header's commitment, which is the
+	// digest of the payload's JCS bytes: carry those bytes, not the pair's
+	// text, which the same record can write with other whitespace or
+	// escapes (evidencebook#1977).
+	payload, err := canonicalOf(p.Payload)
+	if err != nil {
+		return evidencebook.ForeignRecord{}, err
+	}
+	if sum := sha256.Sum256(payload); hex.EncodeToString(sum[:]) != read.Digest {
+		return evidencebook.ForeignRecord{}, stageErr(StageCounterpartyHalf, "the payload's bytes do not hash to the header's commitment %s", read.Digest)
+	}
 	return evidencebook.ForeignRecord{Capsule: capsule, Envelope: envelope, Header: header,
-		Payloads: map[string][]byte{read.Digest: []byte(p.Payload)}}, nil
+		Payloads: map[string][]byte{read.Digest: payload}}, nil
 }
 
 func canonicalOf(raw []byte) ([]byte, error) {
