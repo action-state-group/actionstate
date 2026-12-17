@@ -52,4 +52,6 @@ from capsule_evidence_store import staple as _store_staple  # noqa: E402
 _staple_module.__class__ = _CallableModule
 staple = _staple_module
 
-__all__ = ["evidence", *_store.__all__]
+# The store's names, and the two the card meaning moved out of it (the store's own copies are gone
+# from its ``__all__``, so ``import *`` would otherwise drop the host's).
+__all__ = ["evidence", *dict.fromkeys([*_store.__all__, "StandardHistorySource", "derive_standard_history"])]

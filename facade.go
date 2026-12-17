@@ -254,7 +254,6 @@ type (
 	StampStatusProvider          = store.StampStatusProvider
 	StandardHistoryAnchor        = store.StandardHistoryAnchor
 	StandardHistoryBundleRequest = store.StandardHistoryBundleRequest
-	StandardHistoryCheck         = store.StandardHistoryCheck
 	Staple                       = store.Staple
 	StapleCheck                  = store.StapleCheck
 	StatusInput                  = store.StatusInput
@@ -582,31 +581,30 @@ const (
 
 // Variables (the same values, so errors.Is holds) of store.
 var (
-	ErrBookClosed       = store.ErrBookClosed
-	ErrBusy             = store.ErrBusy
-	ErrClockBehind      = store.ErrClockBehind
-	ErrCorrupt          = store.ErrCorrupt
-	ErrDeleted          = store.ErrDeleted
-	ErrHeldCited        = store.ErrHeldCited
-	ErrInGrace          = store.ErrInGrace
-	ErrInvalid          = store.ErrInvalid
-	ErrLegalHold        = store.ErrLegalHold
-	ErrMaterialWithheld = store.ErrMaterialWithheld
-	ErrNeverList        = store.ErrNeverList
-	ErrNoPolicy         = store.ErrNoPolicy
-	ErrNotCovered       = store.ErrNotCovered
-	ErrNotFound         = store.ErrNotFound
-	ErrOverLimit        = store.ErrOverLimit
-	ErrRefused          = store.ErrRefused
-	ErrReleased         = store.ErrReleased
-	ErrStaleRound       = store.ErrStaleRound
-	ErrUnavailable      = store.ErrUnavailable
-	ErrUnsupported      = store.ErrUnsupported
-	ErrWindowClosed     = store.ErrWindowClosed
-	NeverList           = store.NeverList
-	RefusalReasons      = store.RefusalReasons
-	SettingsFields      = store.SettingsFields
-	SubjectForms        = store.SubjectForms
+	ErrBookClosed   = store.ErrBookClosed
+	ErrBusy         = store.ErrBusy
+	ErrClockBehind  = store.ErrClockBehind
+	ErrCorrupt      = store.ErrCorrupt
+	ErrDeleted      = store.ErrDeleted
+	ErrHeldCited    = store.ErrHeldCited
+	ErrInGrace      = store.ErrInGrace
+	ErrInvalid      = store.ErrInvalid
+	ErrLegalHold    = store.ErrLegalHold
+	ErrNeverList    = store.ErrNeverList
+	ErrNoPolicy     = store.ErrNoPolicy
+	ErrNotCovered   = store.ErrNotCovered
+	ErrNotFound     = store.ErrNotFound
+	ErrOverLimit    = store.ErrOverLimit
+	ErrRefused      = store.ErrRefused
+	ErrReleased     = store.ErrReleased
+	ErrStaleRound   = store.ErrStaleRound
+	ErrUnavailable  = store.ErrUnavailable
+	ErrUnsupported  = store.ErrUnsupported
+	ErrWindowClosed = store.ErrWindowClosed
+	NeverList       = store.NeverList
+	RefusalReasons  = store.RefusalReasons
+	SettingsFields  = store.SettingsFields
+	SubjectForms    = store.SubjectForms
 )
 
 // AttachCardReceipt is store.AttachCardReceipt.
