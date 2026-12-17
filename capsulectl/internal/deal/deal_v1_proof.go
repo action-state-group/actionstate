@@ -113,7 +113,7 @@ func (s *dealSession) checkpointProof(ctx context.Context, c *cobra.Command, dea
 	if err != nil {
 		return err
 	}
-	best, err := bestStampProof(ctx, cad, d.OwnAgreementID, vb, dir, named)
+	best, err := bestStampProof(ctx, cad, d.OwnAgreementID, vb, namedCounter(dir, named))
 	if err != nil {
 		return err
 	}
@@ -198,27 +198,56 @@ func isProofFile(path string) bool {
 }
 
 // stampCandidate is a stamp proof of the deal book with the witness receipts
-// the shelf holds for its shelf checkpoint, and how many of them verify, under
-// the directory, as from a witness the agreement names.
+// the shelf holds for its shelf checkpoint, and how many of them the caller's
+// count (see receiptCounter) ranks as good.
 type stampCandidate struct {
 	proof    evidencebook.StampProof
 	receipts []evidencebook.WitnessReceipt
 	named    int
 }
 
+// receiptCounter says how many of a shelf checkpoint's receipts rank its
+// stamp: `checkpoint proof` counts those from a witness the agreement names
+// (namedReceipts), the report page those that verify under its directory and
+// supply a registration time (timedReceipts).
+type receiptCounter func(statement []byte, receipts []evidencebook.WitnessReceipt) int
+
+// timedReceipts counts the receipts that verify under dir and supply a
+// registration time: what the report page can draw as the book's witness time.
+// A receipt that verifies without a time does not count (#1680).
+func timedReceipts(dir witness.Directory) receiptCounter {
+	return func(statement []byte, receipts []evidencebook.WitnessReceipt) int {
+		n := 0
+		for _, rc := range receipts {
+			check, _, _, ok, err := evidencebook.VerifyWitnessReceiptTime(statement, rc, dir)
+			if err == nil && check.State == evidencebook.WitnessVerified && ok {
+				n++
+			}
+		}
+		return n
+	}
+}
+
+// namedCounter is namedReceipts as a receiptCounter.
+func namedCounter(dir witness.Directory, named []string) receiptCounter {
+	return func(statement []byte, receipts []evidencebook.WitnessReceipt) int {
+		return namedReceipts(statement, receipts, dir, named)
+	}
+}
+
 // bestStampProof is the proof `checkpoint proof` writes for the checkpoint
 // vb rests on: every finished stamp after that checkpoint covers it while the
 // book is unchanged; it is the newest of them that a named witness registered,
-// else the newest one with any receipt, else the newest. nil when no stamp
-// covers it yet.
-func bestStampProof(ctx context.Context, cad *evidencebook.Cadence, agreementID string, vb evidencebook.VerifiedBundle, dir witness.Directory, named []string) (*stampCandidate, error) {
+// else the newest one with any receipt, else the newest ("named" is what count
+// ranks). nil when no stamp covers it yet.
+func bestStampProof(ctx context.Context, cad *evidencebook.Cadence, agreementID string, vb evidencebook.VerifiedBundle, count receiptCounter) (*stampCandidate, error) {
 	last, ok, err := cad.Last(ctx)
 	if err != nil {
 		return nil, err
 	}
 	// Every finished stamp after the copy's checkpoint covers it while the
-	// book is unchanged; the proof is the newest of them that a named witness
-	// registered, else the newest one with any receipt, else the newest.
+	// book is unchanged; the proof is the newest of them that count ranks (a
+	// named witness's receipt, or a timed one on the page), else the newest one with any receipt, else the newest.
 	var best *stampCandidate
 	for n := last.N; ok && n >= 1; n-- {
 		tick, err := cad.Get(ctx, n)
@@ -251,7 +280,7 @@ func bestStampProof(ctx context.Context, cad *evidencebook.Cadence, agreementID 
 		if err != nil {
 			return nil, err
 		}
-		got := stampCandidate{proof: p, receipts: receipts, named: namedReceipts(p.ShelfCheckpoint, receipts, dir, named)}
+		got := stampCandidate{proof: p, receipts: receipts, named: count(p.ShelfCheckpoint, receipts)}
 		if best == nil || (best.named == 0 && got.named > 0) || (best.named == 0 && len(best.receipts) == 0 && len(got.receipts) > 0) {
 			best = &got
 		}

@@ -127,8 +127,9 @@ func v1Witnessed(value map[string]interface{}, proof *entryProof, dir *witness.D
 }
 
 // v1PageWitness is what `deal report --html` gives the page's verify run: the
-// stamp proof `checkpoint proof` would write for this copy and the witness
-// directory's path. The directory is --witness-directory W when given, else the
+// newest stamp proof of this copy holding a receipt that verifies under the
+// directory and supplies a time (`checkpoint proof` ranks by the agreement's
+// named witnesses instead, #1680) and the witness directory's path. The directory is --witness-directory W when given, else the
 // profile's own pinned witness (pinnedWitnessDirectory), so a book the pinned
 // witness stamped reads as witnessed without a flag (evidencebook#1622,
 // Sherlock2). A profile with no pin has no directory, and with no stamp
@@ -165,7 +166,9 @@ func (s *dealSession) v1PageWitness(ctx context.Context, c *cobra.Command, d *v1
 	return proof, path, noop, err
 }
 
-// v1PageProof is the best stamp proof of the copy under dir, with dirPath.
+// v1PageProof is the best stamp proof of the copy under dir, with dirPath: the
+// newest stamp holding a receipt that verifies under dir and supplies a time,
+// else bestStampProof's fallbacks (#1680).
 func (s *dealSession) v1PageProof(ctx context.Context, d *v1Deal, bundle []byte, dir witness.Directory, dirPath string) (*entryProof, string, error) {
 	cad, err := s.requireMigrated(ctx)
 	if err != nil {
@@ -175,11 +178,7 @@ func (s *dealSession) v1PageProof(ctx context.Context, d *v1Deal, bundle []byte,
 	if err != nil {
 		return nil, "", err
 	}
-	named, err := copyWitnessKeys(vb)
-	if err != nil {
-		return nil, "", err
-	}
-	best, err := bestStampProof(ctx, cad, d.OwnAgreementID, vb, dir, named)
+	best, err := bestStampProof(ctx, cad, d.OwnAgreementID, vb, timedReceipts(dir))
 	if err != nil || best == nil {
 		return nil, dirPath, err
 	}
