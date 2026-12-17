@@ -23,6 +23,7 @@ outcome.
 from __future__ import annotations
 
 import hashlib
+from datetime import datetime
 import json
 from dataclasses import dataclass
 from typing import Any
@@ -105,7 +106,9 @@ def verify_report(report: bytes, first: bytes) -> ReportRead:
 def _check_rulings(doc: dict) -> None:
     """Each ruled row's ruling: against buyer, seller or null, and an optional
     independence that is only "shared_operator" (the producer's finding,
-    evidencebook#1186; this port does not compute it)."""
+    evidencebook#1186; this port does not compute it), and an optional
+    challenge_by that is RFC 3339 UTC to the second with Z (evidencebook#2006;
+    the port does not write it)."""
     for row in doc["rows"]:
         ruling = row["ruling"] or {}
         against = ruling.get("against")
@@ -114,6 +117,17 @@ def _check_rulings(doc: dict) -> None:
         independence = ruling.get("independence")
         if independence is not None and independence != "shared_operator":
             raise _err(STAGE_REPORT, f"row {row['id']!r}: ruling.independence is {independence!r}, not 'shared_operator' or absent")
+        challenge_by = ruling.get("challenge_by")
+        if challenge_by is not None and not _utc_second(challenge_by):
+            raise _err(STAGE_REPORT, f"row {row['id']!r}: ruling.challenge_by {challenge_by!r} is not RFC 3339 UTC to the second with Z")
+
+
+def _utc_second(value: Any) -> bool:
+    """RFC 3339 UTC to the second with Z, naming an instant that exists."""
+    try:
+        return isinstance(value, str) and datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").strftime("%Y-%m-%dT%H:%M:%SZ") == value
+    except ValueError:
+        return False
 
 
 class _NotAReport(ValueError):

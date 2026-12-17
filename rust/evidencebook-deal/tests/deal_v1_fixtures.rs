@@ -386,6 +386,27 @@ fn challenge_by_is_refused_by_the_frozen_port() {
         let name = c["name"].as_str().unwrap();
         let text = serde_json::to_vec(&c["record"]).unwrap();
         let err = v1::check(&text).expect_err(name);
-        assert_eq!(err.stage().map(|s| s.stage), Some("schema"), "{name}: {err}");
+        assert_eq!(
+            err.stage().map(|s| s.stage),
+            Some("schema"),
+            "{name}: {err}"
+        );
     }
+}
+
+/// A report's ruling carrying `challenge_by` is refused by the frozen port's
+/// strict reader, as it refuses `independence` (evidencebook#2006, #782).
+#[test]
+fn a_report_ruling_with_challenge_by_is_refused_by_the_frozen_port() {
+    let ruling = |extra: &str| {
+        format!(
+            r#"{{"record":"r","value":"met","against":null,"final":true,"remedy_due":null{extra}}}"#
+        )
+    };
+    serde_json::from_str::<v1::ReportRuling>(&ruling("")).expect("the member's absence reads");
+    let err = serde_json::from_str::<v1::ReportRuling>(&ruling(
+        r#","challenge_by":"2026-11-20T10:00:00Z""#,
+    ))
+    .expect_err("challenge_by");
+    assert!(err.to_string().contains("challenge_by"), "{err}");
 }

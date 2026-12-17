@@ -2709,7 +2709,7 @@
    {
     "name": "challenge_by",
     "type": "string",
-    "omitempty": true
+    "omitzero": true
    }
   ],
   "dealprofile/xdealv1.RulingKeys": [
