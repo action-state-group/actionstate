@@ -209,7 +209,8 @@ installed() {
 }
 if installed; then
   refused_note
-  echo "capsulectl $CORE_V and the capsulectl-book plugin $V: already installed in ~/.local/bin"
+  jv=$("$HOME/.local/lib/capsulectl/plugins/capsulectl-judge" cli-plugin-metadata 2>/dev/null | jq -r '.version // empty')
+  echo "capsulectl $CORE_V, the capsulectl-book plugin $V and capsule-cli's plugins ($jv): already installed in ~/.local/bin"
   exit 0
 fi
 # capsule-cli's own plugins are the release's capsulectl-<name>-$T-$P assets (the glob does not match a core named
@@ -230,7 +231,7 @@ for t in $cli_releases; do
   if [ "$seen" = "$CORE_V" ]; then T=$t; break; fi
   tried="${tried:+$tried, }$t built for ${seen:-no core}"
 done
-[ -n "$T" ] || { echo "none of capsule-cli's releases (${tried:-none published}) has plugins built for capsulectl $CORE_V, the core of evidencebook capsulectl/$V; the quickstart needs judge and calibration for it" >&2; exit 1; }
+[ -n "$T" ] || { echo "none of capsule-cli's published releases (${tried:-none}) has a judge built for capsulectl $CORE_V, the core of evidencebook capsulectl/$V" >&2; exit 1; }
 CLI_PLUGIN_V=$T
 gh release download "$T" -R action-state-group/capsule-cli -D "$D" -p SHA256SUMS -p "capsulectl-*-$T-$P"
 PLUGINS=$(awk -v pre="capsulectl-" -v suf="-$T-$P" '

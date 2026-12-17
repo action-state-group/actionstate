@@ -651,7 +651,7 @@ class InstallSkip(unittest.TestCase):
         run, downloads = self.install()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assert_only_the_list_was_read(downloads)
-        self.assertIn("capsulectl v0.1.4 and the capsulectl-book plugin v0.1.4: already installed", run.stdout)
+        self.assertIn("capsulectl v0.1.4, the capsulectl-book plugin v0.1.4 and capsule-cli's plugins (v0.1.4): already installed", run.stdout)
 
         self.release("v0.1.5", "c" * 40, "d" * 40)
         run, downloads = self.install()
