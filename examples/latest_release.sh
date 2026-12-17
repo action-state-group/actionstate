@@ -69,3 +69,40 @@ resolve_latest_capsulectl() {
   CAPSULE_CLI_COMMIT=$(tag_commit capsule-cli "$CAPSULECTL_VERSION") || latest_fail "capsule-cli has no tag $CAPSULECTL_VERSION."
   EVIDENCEBOOK_COMMIT=$(tag_commit evidencebook "capsulectl/$CAPSULECTL_VERSION") || latest_fail "evidencebook has no tag capsulectl/$CAPSULECTL_VERSION."
 }
+
+# ---- Per component, for the quickstart (evidencebook#2048) ---------------------------------------------------------------
+# Since evidencebook#1950 an evidencebook capsulectl release carries a capsulectl core with its own version (capsule-evidence's),
+# beside capsule-cli plugins released under capsule-cli's numbers, so the two repositories no longer share one version.
+# examples/quickstart/install_capsulectl.sh therefore asks each repository for what it publishes, and checks every plugin's
+# core_version against the core it installs (capsulectl plugin install refuses a mismatch). The one-number rule above stays for
+# the install text that still carries it inline.
+
+# resolve_latest_capsulectl_release: the newest capsulectl release evidencebook has published (no pre-release). Sets
+# CAPSULECTL_VERSION to its version (the book plugin's and the archives'; the core inside it has its own) and EVIDENCEBOOK_COMMIT.
+resolve_latest_capsulectl_release() {
+  local v st tags
+  # shellcheck disable=SC2034  # read by callers that name the step a command failed in
+  DOING="finding the latest capsulectl release"
+  CAPSULECTL_VERSION=""
+  tags=$(semver_tags evidencebook capsulectl/) || latest_fail "could not list evidencebook's capsulectl tags. Check the network, then run this again."
+  for v in $tags; do
+    st=0; release_status evidencebook "capsulectl/$v" || st=$?
+    [ "$st" != 2 ] || latest_fail "could not ask GitHub whether evidencebook capsulectl/$v is published. Check the network, then run this again."
+    if [ "$st" = 0 ]; then CAPSULECTL_VERSION=$v; break; fi
+  done
+  [ -n "$CAPSULECTL_VERSION" ] || latest_fail "found no capsulectl release that evidencebook has published. Check the network, then run this again."
+  EVIDENCEBOOK_COMMIT=$(tag_commit evidencebook "capsulectl/$CAPSULECTL_VERSION") || latest_fail "evidencebook has no tag capsulectl/$CAPSULECTL_VERSION."
+}
+
+# published_capsule_cli_releases [COUNT]: the newest COUNT (default 6) vX.Y.Z releases capsule-cli has published, newest first,
+# one per line. A failed lookup stops the run, as above.
+published_capsule_cli_releases() {
+  local v st tags n=0 max=${1:-6}
+  tags=$(semver_tags capsule-cli "") || latest_fail "could not list capsule-cli's tags. Check the network, then run this again."
+  for v in $tags; do
+    [ "$n" -lt "$max" ] || break
+    st=0; release_status capsule-cli "$v" || st=$?
+    [ "$st" != 2 ] || latest_fail "could not ask GitHub whether capsule-cli $v is published. Check the network, then run this again."
+    if [ "$st" = 0 ]; then printf '%s\n' "$v"; n=$((n + 1)); fi
+  done
+}

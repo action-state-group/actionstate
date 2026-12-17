@@ -545,31 +545,34 @@ if grep -qxF "$rel" "$STUB/published"; then printf 200; else printf 404; fi
 STUB_GH = r'''
 echo "gh $*" >>"$STUB/log"
 [ "$1 $2" = "release download" ] || exit 0
-tag=$3; shift 3; dir=.; files=()
-while [ $# -gt 0 ]; do case $1 in -D) dir=$2; shift 2 ;; -p) files+=("$2"); shift 2 ;; *) shift ;; esac; done
+tag=$3; shift 3; dir=.; files=(); repo=
+while [ $# -gt 0 ]; do case $1 in -D) dir=$2; shift 2 ;; -R) repo=${2##*/}; shift 2 ;; -p) files+=("$2"); shift 2 ;; *) shift ;; esac; done
 v=${tag#capsulectl/}
+case "$(uname -s)-$(uname -m)" in Darwin-arm64) plat=darwin-arm64 ;; Linux-x86_64) plat=linux-amd64 ;; *) plat=linux-arm64 ;; esac
+# the release's own list: evidencebook's names its core (here at the release's number) beside the book plugin and the view,
+# capsule-cli's names the plugins the quickstart needs
+case $repo in
+  evidencebook) listed=("capsulectl-$v-$plat" "capsulectl-book-$v-$plat" "standard-history-$v.tar.gz") ;;
+  *) listed=("capsulectl-judge-$v-$plat" "capsulectl-calibration-$v-$plat") ;;
+esac
 : >"$dir/SHA256SUMS"
+for f in "${listed[@]}"; do echo "0000000000000000000000000000000000000000000000000000000000000000  $f" >>"$dir/SHA256SUMS"; done
 for f in "${files[@]}"; do
   case $f in
     SHA256SUMS) continue ;;
-    capsulectl-\**) # the glob of capsule-cli's own plugins (judge and calibration, the two the quickstart needs)
-      plat=; for g in "${files[@]}"; do case $g in capsulectl-$v-*) plat=${g#capsulectl-$v-} ;; esac; done
-      for n in judge calibration; do
-        sed "s/@V@/$v/; s/@C@/$(cat "$STUB/commit-capsule-cli-$v")/" "$STUB/capsulectl.tmpl" >"$dir/capsulectl-$n-$v-$plat"
-        echo "0000000000000000000000000000000000000000000000000000000000000000  capsulectl-$n-$v-$plat" >>"$dir/SHA256SUMS"
-      done
-      continue ;;
-    capsulectl-book-*) sed "s/@V@/$v/; s/@C@/$(cat "$STUB/commit-evidencebook-$v")/" "$STUB/book.tmpl" >"$dir/$f" ;;
-    capsulectl-*) sed "s/@V@/$v/; s/@C@/$(cat "$STUB/commit-capsule-cli-$v")/" "$STUB/capsulectl.tmpl" >"$dir/$f" ;;
+    capsulectl-\**) for g in "${listed[@]}"; do
+        sed "s/@V@/$v/g; s/@C@/$(cat "$STUB/commit-capsule-cli-$v")/" "$STUB/capsulectl.tmpl" >"$dir/$g"; done ;;
+    capsulectl-book-*) sed "s/@V@/$v/g; s/@C@/$(cat "$STUB/commit-evidencebook-$v")/" "$STUB/book.tmpl" >"$dir/$f" ;;
+    capsulectl-*) sed "s/@V@/$v/g; s/@C@/$(cat "$STUB/commit-capsule-cli-$v")/" "$STUB/capsulectl.tmpl" >"$dir/$f" ;;
     standard-history-*) printf 'view' >"$dir/$f" ;;
   esac
-  echo "0000000000000000000000000000000000000000000000000000000000000000  $f" >>"$dir/SHA256SUMS"
 done
 '''
 CAPSULECTL_TMPL = r'''
 P=$HOME/.local/lib/capsulectl/plugins
 case "$1 ${2:-}" in
   "--version "*) echo "capsulectl @V@ (commit @C@)" ;;
+  "cli-plugin-metadata "*) echo '{"version":"@V@","core_version":"@V@"}' ;;
   "book --version") [ ! -f "$STUB/refuse-book" ] || exit 1
                    if [ -x "$STUB/shadow" ]; then "$STUB/shadow"; else "$P/capsulectl-book" --version; fi ;;
   "plugin install") n=$(basename "$3"); case $n in capsulectl-book-*) n=capsulectl-book ;; esac
@@ -632,22 +635,28 @@ class InstallSkip(unittest.TestCase):
         return subprocess.run([str(self.home / ".local/bin/capsulectl"), "--version"], capture_output=True,
                               text=True, env={"HOME": str(self.home)}).stdout.strip()
 
+    def assert_only_the_list_was_read(self, downloads):
+        """A run that finds the release installed reads evidencebook's SHA256SUMS, which names the core, and nothing else."""
+        self.assertEqual(len(downloads), 1, downloads)
+        self.assertIn("-R action-state-group/evidencebook", downloads[0])
+        self.assertTrue(downloads[0].endswith("-p SHA256SUMS"), downloads)
+
     def test_a_second_run_downloads_nothing_and_a_newer_release_is_installed(self):
         self.release("v0.1.4", "a" * 40, "b" * 40)
         run, downloads = self.install()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertEqual(len(downloads), 2, downloads)
+        self.assertEqual(len(downloads), 4, downloads)
         self.assertEqual(self.version(), f"capsulectl v0.1.4 (commit {'a' * 40})")
 
         run, downloads = self.install()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertEqual(downloads, [])
-        self.assertIn("v0.1.4 and the capsulectl-book plugin: already installed", run.stdout)
+        self.assert_only_the_list_was_read(downloads)
+        self.assertIn("capsulectl v0.1.4 and the capsulectl-book plugin v0.1.4: already installed", run.stdout)
 
         self.release("v0.1.5", "c" * 40, "d" * 40)
         run, downloads = self.install()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertEqual(len(downloads), 2, downloads)
+        self.assertEqual(len(downloads), 4, downloads)
         self.assertTrue(all(" v0.1.5 " in d or " capsulectl/v0.1.5 " in d for d in downloads), downloads)
         self.assertEqual(self.version(), f"capsulectl v0.1.5 (commit {'c' * 40})")
 
@@ -668,15 +677,15 @@ class InstallSkip(unittest.TestCase):
         for name, breakit in (
                 ("the view", lambda: shutil.rmtree(plugins / "standard-history-module")),
                 ("the plugin", lambda: (plugins / "capsulectl-book").unlink()),
-                ("a capsulectl of another commit", lambda: (self.home / ".local/bin/capsulectl").write_text(
-                    "#!/bin/bash\necho 'capsulectl v0.1.4 (commit " + "e" * 40 + ")'\n"))):
+                ("a capsulectl of another version", lambda: (self.home / ".local/bin/capsulectl").write_text(
+                    "#!/bin/bash\necho 'capsulectl v0.1.3 (commit " + "e" * 40 + ")'\n"))):
             with self.subTest(broken=name):
                 breakit()
                 run, downloads = self.install()
                 self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-                self.assertEqual(len(downloads), 2, downloads)
+                self.assertEqual(len(downloads), 4, downloads)
                 run, downloads = self.install()
-                self.assertEqual(downloads, [], name)
+                self.assert_only_the_list_was_read(downloads)
 
     def test_a_book_launcher_on_another_root_is_not_taken_for_this_one(self):
         """capsulectl finds a book plugin elsewhere first: the install runs, and its check then stops, naming it."""
@@ -684,7 +693,7 @@ class InstallSkip(unittest.TestCase):
         self.assertEqual(self.install()[0].returncode, 0)
         write_exe(self.stub / "shadow", "echo shadow\n")
         run, downloads = self.install()
-        self.assertEqual(len(downloads), 2, downloads)
+        self.assertEqual(len(downloads), 4, downloads)
         self.assertNotEqual(run.returncode, 0)
         self.assertIn("does not load the book plugin just installed", run.stderr)
 
@@ -694,7 +703,7 @@ class InstallSkip(unittest.TestCase):
         (self.stub / "refuse-book").write_text("")
         run, downloads = self.install()
         self.assertNotEqual(run.returncode, 0)
-        self.assertEqual(len(downloads), 2, downloads)
+        self.assertEqual(len(downloads), 4, downloads)
         self.assertFalse((self.stub / "book-ran").exists(), "the refused launcher was run")
 
     def test_another_refused_plugin_is_named_and_does_not_stop_the_install(self):
@@ -704,7 +713,7 @@ class InstallSkip(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("capsulectl refuses another plugin", run.stderr)
         run, downloads = self.install()
-        self.assertEqual(downloads, [])
+        self.assert_only_the_list_was_read(downloads)
 
     def test_a_failed_release_lookup_downloads_and_changes_nothing(self):
         self.release("v0.1.4", "a" * 40, "b" * 40)
