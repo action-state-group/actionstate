@@ -71,8 +71,7 @@ changes a threshold; never "score", "rate" or "rank". A seller's history is show
    - **GO**: the deal may go ahead.
    - **ASK**: the pack asks the seller for the evidence it names, and you assess again on the answer.
    - **LIMIT**: the pack admits this seller only for a smaller deal (a lower tier), for example a
-     smaller order at the listed price. Tell the person the most it admits, and offer that or
-     another seller.
+     smaller order at the listed price. Tell the person this seller's limit exactly as the tool gives it (for example "deals under 10,000 msat"), and offer a smaller order within it or another seller.
    - **NO**: stop.
 
    A pick the verdict does not allow pays nothing.
@@ -154,8 +153,7 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
   this way).
   After a tool returns, say in at most two short plain sentences what it showed. Do not repeat its output: the person
   can see it in the tool call.
-- The registry is a demo stand-in run by the demo operator, and the sellers' domains are local
-  stand-ins; the recipe gives its search URL.
+- The registry is a local stand-in, run by the operator, and the sellers' domains are local stand-ins; the recipe gives its search URL.
 - A History card is the seller's own count, signed by it. Its time-stamp comes from Action State's witness, which also
   runs every party here, so it is not independent of them: say so, and never call the counts recomputed or confirmed
   by anyone else. Call the card time-stamped only when the screen says its receipt verifies; otherwise say its

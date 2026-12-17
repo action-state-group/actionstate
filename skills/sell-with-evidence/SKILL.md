@@ -138,9 +138,7 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
 - Your owner's first deals are sample history the operator made before this run, and the tools say how many. When
   one deal was made in this run on the simulated rail, it is "the only deal made in this run (simulated payment, no
   money moved)": use those words.
-- The card is time-stamped by Action State's witness, which also runs every party here, so it is not
-  independent of them: a tool's line says so where it applies, and you add nothing of your own about the witness or
-  the time-stamp.
+- Call the card time-stamped only when a tool's line says it is. The time-stamp comes from Action State's witness, which also runs every party here, so it is not independent of them: a tool's line says so where it applies, and you add nothing of your own about the witness or the time-stamp.
 - Say every count a tool gives in the tool's own words, exactly as printed: never reword, shorten or paraphrase it, and
   never swap one of its words for another (above all, never call a count "open" in place of the card's own word;
   a word the card prints, such as "still open" in a dispute count, is said as printed).
