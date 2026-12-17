@@ -75,9 +75,19 @@ jobs:
           digest=$(python3 -I -c 'import json,sys
           print(json.load(open(sys.argv[1]))["components"]["capsulectl"]["assets"][sys.argv[2]])' "$set" "$asset") \
             || { echo "release set $(rs_pin release_set) lists no $asset: nothing is approved"; exit 1; }
-          record=$(printf '%s\n' "evidencebook-skills: $SHA" "release-set: $(rs_pin release_set) $(rs_pin manifest_sha256)" \
-            "capsulectl: $v" "capsule-cli: $(rs_get "$set" components.capsule-cli.commit)" \
-            "evidencebook: $(rs_get "$set" components.capsulectl.commit)" "capsule-engine: $asset $digest")
+          # the core's line names the component the set carries it under (capsule-evidence-capsulectl from set 6, else capsule-cli),
+          # as examples/ard/hosted/install_release.sh writes it
+          core=capsule-cli
+          if python3 -I -c 'import json,sys; sys.exit("capsule-evidence-capsulectl" not in json.load(open(sys.argv[1]))["components"])' "$set"; then
+            core=capsule-evidence-capsulectl
+          fi
+          core_commit=$(rs_get "$set" "components.$core.commit")
+          capsulectl_commit=$(rs_get "$set" components.capsulectl.commit)
+          set_number=$(rs_pin release_set)
+          set_digest=$(rs_pin manifest_sha256)
+          record=$(printf '%s\n' "evidencebook-skills: $SHA" "release-set: $set_number $set_digest" \
+            "capsulectl: $v" "$core: $core_commit" \
+            "evidencebook: $capsulectl_commit" "capsule-engine: $asset $digest")
           printf '%s\n' "record<<END_OF_RECORD" "$record" "END_OF_RECORD" >> "$GITHUB_OUTPUT"
           printf '%s\n' "The image must contain exactly this, or nothing is deployed:" '```' "$record" '```' | tee -a "$GITHUB_STEP_SUMMARY"
   deploy:

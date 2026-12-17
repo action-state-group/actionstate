@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The deploy workflow is a security surface (DESIGN.md "Redeploy workflow"): started by hand only, a permissions block, actions
 pinned to commits, no input in a run line, a protected environment, keyless auth."""
+import hashlib
 import json
 import os
 import re
@@ -140,11 +141,13 @@ RECORD = "\n".join(["evidencebook-skills: " + "a" * 40, "release-set: 7 " + SET_
                     "capsule-engine: capsule-engine-v1.2.3-linux-amd64 " + ENGINE_DIGEST])
 
 
-def stand_in_set(root, assets):
-    """A repository root whose pinned set is a stand-in: the helper's calls the resolve step makes."""
+def stand_in_set(root, assets, core="capsule-cli"):
+    """A repository root whose pinned set is a stand-in: the helper's calls the resolve step makes. ``core`` names the
+    component the set carries the capsulectl core under: capsule-cli (sets 1 to 5) or capsule-evidence-capsulectl (from set 6)."""
     (root / "examples" / "ard").mkdir(parents=True)
     (root / "set.json").write_text(json.dumps({"components": {
-        "capsule-cli": {"commit": "b" * 40}, "capsulectl": {"commit": "c" * 40, "tag": "capsulectl/v1.2.3", "assets": assets}}}))
+        core: {"commit": "b" * 40, "tag": "capsulectl/v0.9.9" if core != "capsule-cli" else "v1.2.3"},
+        "capsulectl": {"commit": "c" * 40, "tag": "capsulectl/v1.2.3", "assets": assets}}}))
     (root / "examples" / "ard" / "release_set.sh").write_text(
         'rs_pin() { if [ "$1" = release_set ]; then echo 7; else echo ' + SET_DIGEST + '; fi; }\n'
         'rs_pinned() { cp set.json "$1"; }\n'
@@ -165,10 +168,90 @@ def test_the_set_is_resolved_before_the_approval_in_the_image_records_own_format
     # the same six labels, in the same order, as the build writes into the image
     install = (WF.parents[2] / "examples" / "ard" / "hosted" / "install_release.sh").read_text()
     written = next(line for line in install.splitlines() if line.startswith('{ echo "evidencebook-skills:'))
-    assert re.findall(r'echo "([\w-]+):', written + install.split(written)[1].splitlines()[1]) == [line.split(":")[0] for line in RECORD.splitlines()]
+    labels = re.findall(r'echo "([\w$-]+):', written + install.split(written)[1].splitlines()[1])
+    assert [("capsule-cli" if x == "$CORE" else x) for x in labels] == [line.split(":")[0] for line in RECORD.splitlines()]
     # the engine is the release's asset, installed by the same checked download as the plugins, and no longer built from a clone
     assert '"capsule-engine-$V-$PLATFORM"' in install and "go build" not in install and "capsule-engine-$V-$PLATFORM $(sha256sum" in install
     assert "go build" not in (WF.parents[2] / "examples" / "ard" / "hosted" / "Dockerfile").read_text()
+
+
+def test_a_set_that_carries_the_core_from_capsule_evidence_records_that_component_not_capsule_cli(tmp_path):
+    """From set 6 the core is capsule-evidence-capsulectl (evidencebook#1928): the approved line and the image's line name it, and
+    hosted/install_release.sh downloads the core from capsule-evidence's release by that entry's digest."""
+    stand_in_set(tmp_path, {"capsule-engine-v1.2.3-linux-amd64": ENGINE_DIGEST}, core="capsule-evidence-capsulectl")
+    out = tmp_path / "out"
+    run = bash(run_of("resolve", "release"), tmp_path, {}, SHA="a" * 40, GITHUB_OUTPUT=str(out),
+               GITHUB_STEP_SUMMARY=str(tmp_path / "summary"), RUNNER_TEMP=str(tmp_path))
+    assert run.returncode == 0, run.stderr
+    assert f"capsulectl: v1.2.3\ncapsule-evidence-capsulectl: {'b' * 40}\nevidencebook: " in out.read_text()
+    assert "capsule-cli:" not in out.read_text()
+
+
+INSTALL = WF.parents[2] / "examples" / "ard" / "hosted" / "install_release.sh"
+
+
+def run_install(tmp_path, core, digest_of_core=None):
+    """install_release.sh against a stand-in set and stand-in GitHub: a fake curl that serves files by URL (and logs each URL),
+    a fake git, and the core the set names. ``core`` is capsule-cli (sets 1 to 5) or capsule-evidence-capsulectl (from set 6).
+    Returns the run, the URLs fetched and the record the image would hold."""
+    root, home, bin_, www = tmp_path / "root", tmp_path / "home", tmp_path / "bin", tmp_path / "www"
+    for d in (root / "examples" / "ard", home, bin_, www):
+        d.mkdir(parents=True)
+    host = "https://github.com/action-state-group"
+    v, cv = "v1.2.3", ("v0.9.9" if core != "capsule-cli" else "v1.2.3")
+    core_url = (f"{host}/capsule-evidence/releases/download/capsulectl/{cv}" if core != "capsule-cli"
+                else f"{host}/capsule-cli/releases/download/{v}")
+    files = {f"{core_url}/capsulectl-{cv}-linux-amd64": "#!/bin/bash\necho core\n"}
+    ctl = f"{host}/evidencebook/releases/download/capsulectl/{v}"
+    for name in (f"capsulectl-book-{v}-linux-amd64", f"capsulectl-deal-{v}-linux-amd64", f"capsule-engine-{v}-linux-amd64"):
+        files[f"{ctl}/{name}"] = "#!/bin/bash\necho x\n"
+    for name in (f"standard-history-{v}.tar.gz", f"deal-view-{v}.tar.gz"):
+        files[f"{ctl}/{name}"] = "not a tarball"
+    sha = lambda text: hashlib.sha256(text.encode()).hexdigest()  # noqa: E731
+    assets = {u.rsplit("/", 1)[1]: sha(t) for u, t in files.items() if u.startswith(ctl)}
+    core_name = f"capsulectl-{cv}-linux-amd64"
+    comps = {"capsulectl": {"commit": "c" * 40, "tag": f"capsulectl/{v}", "assets": assets},
+             core: {"commit": "b" * 40, "tag": f"capsulectl/{cv}" if core != "capsule-cli" else v,
+                    "assets": {core_name: digest_of_core or sha(files[f"{core_url}/{core_name}"])}}}
+    (root / "set.json").write_text(json.dumps({"components": comps}))
+    (root / "examples" / "ard" / "release_set.sh").write_text(
+        'rs_pin() { if [ "$1" = release_set ]; then echo 7; else echo ' + SET_DIGEST + '; fi; }\n'
+        'rs_pinned() { cp ' + str(root / "set.json") + ' "$1"; }\n'
+        "rs_get() { python3 -c 'import json,sys\nv=json.load(open(sys.argv[1]))\nfor k in sys.argv[2].split(\".\"): v=v[k]\nprint(v)' \"$1\" \"$2\"; }\n")
+    for url, text in files.items():
+        (www / hashlib.sha256(url.encode()).hexdigest()).write_text(text)
+    fakes = {"curl": f'echo "$@" >> {tmp_path}/urls; url=${{!#}}; out=; while [ $# -gt 0 ]; do [ "$1" != -o ] || out=$2; shift; done\n'
+                     f'cp {www}/$(printf %s "$url" | shasum -a 256 | cut -d" " -f1) "$out"',
+             "tar": "exit 0", "git": "exit 0", "uname": 'echo x86_64', "sha256sum": "shasum -a 256 \"$@\""}
+    for name, body in fakes.items():
+        (bin_ / name).write_text(f"#!/usr/bin/env bash\n{body}\n")
+        (bin_ / name).chmod(0o755)
+    (home / ".local" / "bin").mkdir(parents=True)
+    plug = home / ".local" / "bin" / "capsulectl"  # the installed core is replaced by the downloaded one; plugin install is its job
+    run = subprocess.run([shutil.which("bash"), str(INSTALL), str(root)], capture_output=True, text=True, timeout=60,
+                         env={"PATH": f"{bin_}{os.pathsep}{os.environ['PATH']}", "HOME": str(home), "DEMO_SHA": "a" * 40,
+                              "ORG": host, "TMPDIR": str(tmp_path)})
+    urls = (tmp_path / "urls").read_text().split() if (tmp_path / "urls").exists() else []
+    record = (home / "ard-hosted-build").read_text() if (home / "ard-hosted-build").exists() else ""
+    return run, [u for u in urls if u.startswith("https://")], record, plug
+
+
+@pytest.mark.parametrize("core, host, version", [("capsule-cli", "capsule-cli/releases/download/v1.2.3", "v1.2.3"),
+                                                  ("capsule-evidence-capsulectl", "capsule-evidence/releases/download/capsulectl/v0.9.9", "v0.9.9")])
+def test_the_image_takes_the_core_from_the_release_the_set_names_and_records_that_component(tmp_path, core, host, version):
+    run, urls, record, plug = run_install(tmp_path, core)
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert f"https://github.com/action-state-group/{host}/capsulectl-{version}-linux-amd64" in urls
+    assert plug.read_text() == "#!/bin/bash\necho core\n"  # the downloaded core, checked against the set's digest
+    # the six lines, in the approved record's order and with the core's own line
+    assert [line.split(":")[0] for line in record.splitlines()] == [
+        "evidencebook-skills", "release-set", "capsulectl", core, "evidencebook", "capsule-engine"]
+    assert f"{core}: {'b' * 40}" in record
+
+
+def test_a_core_that_does_not_match_the_digest_the_set_lists_stops_the_build(tmp_path):
+    run, _, record, plug = run_install(tmp_path, "capsule-evidence-capsulectl", digest_of_core="0" * 64)
+    assert run.returncode != 0 and not plug.exists() and record == ""
 
 
 def test_a_set_without_the_engine_asset_approves_nothing(tmp_path):

@@ -15,7 +15,18 @@ D=$(mktemp -d)
 rs_pinned "$D/release-set.json"
 TAG=$(rs_get "$D/release-set.json" components.capsulectl.tag)
 V=${TAG#capsulectl/}
-CAPSULE_CLI_COMMIT=$(rs_get "$D/release-set.json" components.capsule-cli.commit)
+# The capsulectl core: from set 6 its own release, capsule-evidence's capsulectl/vX.Y.Z, listed as capsule-evidence-capsulectl; before,
+# capsule-cli's release of the same number (docs/RELEASE-SET.md). The set decides which, and the digest is the set's either way.
+# One rule, the workflow's too (hosted-sellers-deploy.yml, resolve): the set carries the core's own entry or it does not. A set that does
+# is read whole, and a missing tag, commit or digest stops the build; one that does not keeps capsule-cli's.
+if python3 -I -c 'import json,sys; sys.exit("capsule-evidence-capsulectl" not in json.load(open(sys.argv[1]))["components"])' "$D/release-set.json"; then
+  CORE=capsule-evidence-capsulectl
+  CORE_TAG=$(rs_get "$D/release-set.json" components.capsule-evidence-capsulectl.tag)
+  CORE_V=${CORE_TAG#capsulectl/} CORE_URL="$ORG/capsule-evidence/releases/download/$CORE_TAG"
+else
+  CORE=capsule-cli CORE_V=$V CORE_URL="$ORG/capsule-cli/releases/download/$V"
+fi
+CORE_COMMIT=$(rs_get "$D/release-set.json" "components.$CORE.commit")
 EVIDENCEBOOK_COMMIT=$(rs_get "$D/release-set.json" components.capsulectl.commit)
 case "$(uname -m)" in  # Cloud Run runs amd64; a laptop build (Colima) is arm64: the release has both
   x86_64) PLATFORM=linux-amd64 ;;
@@ -34,11 +45,11 @@ print(json.load(open(sys.argv[1]))["components"][sys.argv[2]]["assets"][sys.argv
     (cd "$D" && printf '%s  %s\n' "$want" "$f" | sha256sum -c -)
   done
 }
-fetch "$ORG/capsule-cli/releases/download/$V" capsule-cli "capsulectl-$V-$PLATFORM"
+fetch "$CORE_URL" "$CORE" "capsulectl-$CORE_V-$PLATFORM"
 fetch "$ORG/evidencebook/releases/download/capsulectl/$V" capsulectl "capsulectl-book-$V-$PLATFORM" "capsulectl-deal-$V-$PLATFORM" \
   "standard-history-$V.tar.gz" "deal-view-$V.tar.gz" "capsule-engine-$V-$PLATFORM"
 chmod 0755 "$D/capsulectl-book-$V-$PLATFORM" "$D/capsulectl-deal-$V-$PLATFORM"  # curl leaves a download unexecutable
-install -m 0755 "$D/capsulectl-$V-$PLATFORM" "$BIN/capsulectl"
+install -m 0755 "$D/capsulectl-$CORE_V-$PLATFORM" "$BIN/capsulectl"
 install -m 0755 "$D/capsule-engine-$V-$PLATFORM" "$BIN/capsule-engine"
 tar -xzf "$D/standard-history-$V.tar.gz" -C "$PLUGINS"
 tar -xzf "$D/deal-view-$V.tar.gz" -C "$PLUGINS"
@@ -46,5 +57,5 @@ tar -xzf "$D/deal-view-$V.tar.gz" -C "$PLUGINS"
 "$BIN/capsulectl" plugin install "$D/capsulectl-deal-$V-$PLATFORM"
 git clone -q "$ORG/evidencebook" "$HOME/evidencebook"
 git -C "$HOME/evidencebook" checkout -q --detach "$EVIDENCEBOOK_COMMIT"
-{ echo "evidencebook-skills: ${DEMO_SHA:-unknown}"; echo "release-set: $(rs_pin release_set) $(rs_pin manifest_sha256)"; echo "capsulectl: $V"; echo "capsule-cli: $CAPSULE_CLI_COMMIT"; echo "evidencebook: $EVIDENCEBOOK_COMMIT"
+{ echo "evidencebook-skills: ${DEMO_SHA:-unknown}"; echo "release-set: $(rs_pin release_set) $(rs_pin manifest_sha256)"; echo "capsulectl: $V"; echo "$CORE: $CORE_COMMIT"; echo "evidencebook: $EVIDENCEBOOK_COMMIT"
   echo "capsule-engine: capsule-engine-$V-$PLATFORM $(sha256sum "$BIN/capsule-engine" | cut -d' ' -f1)"; } > "$HOME/ard-hosted-build"

@@ -1,0 +1,1 @@
+The hosted sellers read the capsulectl core from the release set's `capsule-evidence-capsulectl` entry on a set that has it (release set 6), and from capsule-cli's release on sets 1 to 5; the image's record and the deploy approval name the core's component (evidencebook#1928).
