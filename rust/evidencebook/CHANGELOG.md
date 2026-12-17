@@ -57,12 +57,10 @@ Breaking: `RetainedPolicy` gains `log_id` and `PolicyEvidence` gains `checkpoint
 
 - `deal::v1::check_authorizations`: an act under a standing intent whose verdict carries no rules block needs the person's signature (`ActAuthorization::rules_not_recorded`), as Go's `xdealv1.CheckActs` does (Sherlock2's ruling ops bb59237c; evidencebook#983).
 
-- The store now comes from capsule-evidence's `capsule-emit-store`, which the
-  crate re-exports under the same paths; `row_status` stays here. It is pinned
-  by commit, so the crate cannot be published until a `capsule-emit-artifact`
-  with record classes, and then the store, are on crates.io. A caller that hands
-  a shelf its originals store must take `capsule-emit-artifact` from the same
-  commit
+- The store now comes from capsule-evidence's store crate, which this crate
+  re-exports under the same paths; `row_status` stays here. The store is the
+  published `capsule-evidence-store` 0.0.2 and a caller that hands a shelf its
+  originals store takes `capsule-evidence-artifact` 0.0.6 from crates.io
   ([capsule-evidence#537](https://github.com/action-state-group/capsule-evidence/issues/537)).
 
 ### Added: the subject convention v0, as Go writes and reads it (#1012)

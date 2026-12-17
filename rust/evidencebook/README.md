@@ -9,8 +9,14 @@ answers, reconcile/close and, with the feature `shelf`, the shelf. Its README
 describes them, and store changes are made there. This crate adds
 `row_status`.
 
-The dependency is pinned by commit until the store is on crates.io, so this
-revision of the crate is not published.
+**Deprecated.** The last release of this crate (0.0.27) only points users to the
+crates that replace it: depend on
+[`capsule-evidence-store`](https://crates.io/crates/capsule-evidence-store) for
+the store and shelf, and on
+[`capsule-evidence`](https://crates.io/crates/capsule-evidence) for sealing,
+signing and the local ledger. The only item left here is `row_status`; it has
+no replacement crate yet and is not developed further. This crate gets no more
+releases.
 
 The crate carries no deployment vocabulary. Record kinds, correlation key
 names and content comparators come from the calling profile.
