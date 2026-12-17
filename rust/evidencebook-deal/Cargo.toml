@@ -23,7 +23,7 @@ path = "src/lib.rs"
 
 [dependencies]
 # The core crate (its feature `shelf` through this crate's own, below).
-evidencebook = { path = "../evidencebook", version = "=0.0.26" }
+evidencebook = { path = "../evidencebook", version = "=0.0.27" }
 # Settlement checks for x-deal-v1 payments, and the envelope and Capsule
 # verifiers; ahead of the core crate's own AAC line, which waits on
 # capsule-evidence-artifact and -store.

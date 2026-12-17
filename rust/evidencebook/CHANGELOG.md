@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Depends on `agent-action-capsule` 0.15.0 (was 0.13.0); the unpublished interop crate moves from 0.12.0 to 0.15.0 too. No source change was needed (evidencebook#1149).
+## 0.0.27 (2026-12-17)
+
+- The unpublished crates move `agent-action-capsule`: the interop crate to 0.17.0 (was 0.12.0) and `evidencebook-deal` to 0.20.0 (was 0.13.0). The `evidencebook` crate itself has no such dependency and needed no source change (evidencebook#1149).
 
 ### Changed: `MAX_BUNDLE_BYTES` is 64 MiB (#1224)
 
@@ -12,7 +14,7 @@
 
 - Register a Standard History card on a SCITT transparency service, opt-in and with no default service ([#618](https://github.com/action-state-group/evidencebook/issues/618), agent-action-capsule `spec/standard-history-v0.md` §13; the Go side is #616): module `card_registration` with `build_card_statement` (byte for byte with Go), `register_card` (the host's `CardStatementRegistrar` posts the statement; a signer that is not the envelope's responder is refused before anything is posted), `attach_card_receipt` (keeps a Receipt only when it passes alone under the relying party's transparency policy, at most 16) and `check_card_registered` (AAC's `witness::check_card_registered`). Registration shows that the card existed by a time and nothing else: `anchor_inclusion` stays `NOT_CHECKED`, nothing shows the holder registered no other card, and the check is never a card property or a level. The crate reaches no service itself.
 
-- The unpublished `evidencebook-deal` crate now depends on `agent-action-capsule` 0.16.0 (was 0.15.0) with the feature `inference-history`, and carries the moved History vector tests (agent-action-capsule#853). The `evidencebook` crate is unchanged.
+- The unpublished `evidencebook-deal` crate also uses the feature `inference-history` of `agent-action-capsule` (0.20.0, see above) and carries the moved History vector tests (agent-action-capsule#853). The `evidencebook` crate is unchanged.
 
 A date inside a check's text ("2 nights from 2026-12-10") is no longer refused as a raw phone number: a phone-shaped run that is only ISO dates set apart by white space passes the personal-data scan, and a real number beside a date, or a date glued to digits or phone punctuation, is still refused (evidencebook#791).
 
@@ -89,6 +91,27 @@ Breaking: `DerivationError` gains the variant `SubjectBundle`, and `index::Index
 ### Added: an x-deal-v1 buyer's intent names the seller by commitment (evidencebook#1031)
 
 - `deal::v1::IntentBody` (v0's body plus an optional `seller`, `deal::v1::Seller`) reads and writes an x-deal-v1 intent, as Go does, and the vendored x-deal-v1 schema carries the member. A reader from an earlier release refuses an intent that carries it. A scoped exception to the port freeze, for this member only.
+
+evidencebook-deal: the personal-data scan no longer refuses a weights reference such as `name@9217f5db/weights.gguf` as an email address or its digits (a commit hash) as a phone number; the `@revision/path/file.ext` run, with a dot-free revision and a path that ends in a file name, is not read by the email or phone scan. A real address beside it or an address-like run that is not a weights reference (`a@gmail.com/x.y`, `m@rev/f.ext/sub`) is still refused, and so is a phone number that starts before the `@` or runs past the token (evidencebook#1674).
+
+### Changed: `history_segments: peers` is read as `counterparties`
+
+The Rust store now narrows `peers` as the Go store has since [#1532](https://github.com/action-state-group/evidencebook/pull/1532): a record, citing-records or correlation subject is answered only to a counterparty named on every servable record the subject names; a requester that is not one, an unauthenticated one or an empty-string one is refused `not_authorized` (`policy_declined` under the uniform refusal policy). Recipient-specific grants keep their own authorization. The gate change is in capsule-evidence ([#858](https://github.com/action-state-group/capsule-evidence/pull/858)) and is taken with the pins since [#1976](https://github.com/action-state-group/evidencebook/pull/1976). CI's responder comparison now checks that Go, Rust and Python agree byte for byte on the cases above, for a citing-records and a correlation subject. ([#1671](https://github.com/action-state-group/evidencebook/issues/1671))
+
+### Changed
+
+- The store dependency is `capsule-evidence-store` (renamed from `capsule-emit-store`) and the shelf's artifact store is `capsule-evidence-artifact` (from `capsule-emit-artifact`; import `capsule_evidence_artifact`), published as `capsule-evidence-store` 0.0.2 and `capsule-evidence-artifact` 0.0.6 on crates.io. A shelf caller takes the artifact store from `capsule-evidence-artifact` 0.0.6. The crate's re-exports keep their paths. agent-action-capsule moves to 0.17 and checkpointed-local-log to 0.8 (evidencebook#1624).
+- A responder whose `history_segments` is `peers` now answers only a counterparty of the book and only for records that name the requester as their counterparty, as the Go store has read it (evidencebook#1532); before, an authenticated non-counterparty could read those records.
+- A Bundle's checkpoint that earlier checkpointed-local-log releases signed in a non-deterministic CBOR order, or in a longer header encoding, is refused by checkpointed-local-log 0.8 and reads `checkpoint_signature_malformed`: its signature holds, this is the encoding, not tampering. See agent-action-capsule 0.17.0's changelog for the other verdict changes.
+- The store's `Responder` has a new field `card_derivation`, which the crate's own responders set to `None`.
+
+### Deprecated
+
+- This crate is deprecated and gets no new features. The store it re-exports is `capsule-evidence-store`; use that (and `capsule-evidence` for sealing, signing and the local ledger) instead. `row_status` stays here with no replacement crate yet. Its README and crate description say so.
+
+### Added
+
+- `evidencebook-deal`: the `standard_history/1` derivation (`standard_history_card`), registered through the store's `Responder::card_derivation` with `card_derivation`; and the `/1` and `/3` card checks (`standard_history_check`), with `card_checker` for the store's `check_staple_with` and `check_staple`, which applies it, so a stapled card with a malformed value is refused as Go and Python refuse it, and a non-canonical card (a duplicate member, a number that is not a plain integer of at most 2^53 - 1) is refused too (evidencebook#1624).
 
 ## 0.0.26 (2026-11-23)
 

@@ -582,7 +582,7 @@ dependencies = [
 
 [[package]]
 name = "evidencebook"
-version = "0.0.26"
+version = "0.0.27"
 dependencies = [
  "capsule-evidence-artifact",
  "capsule-evidence-store",
