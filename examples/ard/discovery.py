@@ -12,6 +12,7 @@ nothing here proves that a seller controls its domain."""
 from __future__ import annotations
 
 import json
+import errno
 import re
 import threading
 import urllib.request
@@ -51,9 +52,10 @@ def _serve(port: int, handler) -> ThreadingHTTPServer:
     try:
         httpd = ThreadingHTTPServer(("127.0.0.1", port), handler)
     except OSError as exc:  # a plain refusal, not a traceback (evidencebook#1746)
-        raise RuntimeError(f"the demo's local port {port} is in use ({exc.strerror or exc}): another demo run or test "
-                           f"holds it. Find it with `lsof -nP -iTCP:{port} -sTCP:LISTEN`, stop it, and run again. "
-                           "Nothing was changed.") from None
+        if exc.errno != errno.EADDRINUSE:
+            raise
+        raise RuntimeError(f"the demo's local port {port} is in use: another demo run or test holds it. Find it with "
+                           f"`lsof -nP -iTCP:{port} -sTCP:LISTEN`, stop it, and run again.") from None
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
 

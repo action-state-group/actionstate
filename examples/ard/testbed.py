@@ -367,7 +367,7 @@ def open_agents_cli(env: dict[str, str], rail: str, refresh: bool, say=print) ->
     if gone:
         for role in gone:
             say(f"the {role} goose session ended at start" + (f"; it printed:\n{why}" if (why := _why_it_ended(role)) else ""))
-        say(f"To run one by hand in a terminal of your own:\n  {commands[gone[0]].removeprefix('exec ')}")
+        say(f"To run one by hand in a terminal of your own:\n  {re.sub(r"(^|&& )exec ", r"\1", commands[gone[0]], count=1)}")
         return 1
     say(f"started the {', '.join(todo)} goose session{'s' if len(todo) > 1 else ''}")  # which ones, for a reopen
     # wrapped at words (a terminal breaks a long line mid-word, #736), but never inside the attach command, which is pasted

@@ -781,6 +781,7 @@ def cli_commands(rail: str, environ: dict[str, str], folder: Path, refresh: bool
     or the reason it cannot start as a :class:`ConfigError`. Each recipe is written to ``folder`` (the testbed's own
     folder) and read from the testbed's environment, so a witness or stage port this shell carries from an earlier run
     cannot reach it; ``GOOSE_ADDITIONAL_CONFIG_FILES`` is unset in the session, the provider check having refused it."""
+    folder = folder.resolve()  # the sessions cd to it: a relative ARD_TESTBED must not be read twice (#1757)
     binary = goose_cli(environ.get("PATH"))
     if not binary:
         raise ConfigError("the goose command line is not installed: it is part of Goose.app (set-up step 7), or put `goose` on the PATH")

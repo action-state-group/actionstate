@@ -278,7 +278,8 @@ def ensure_stage(home: Path) -> None:
                     break
                 time.sleep(0.2)
             else:
-                raise RuntimeError("the stage (seller origins and registry) did not start")
+                raise RuntimeError("the stage (seller origins and registry) did not start: run `python stage.py` in a terminal "
+                                   "to read why (a busy port is named there)")
         other = serves()
         if other != str(home):
             whose = other or "an earlier version of the demo"
@@ -294,7 +295,11 @@ def main(argv: list[str]) -> int:
     args = [a for a in args if a != "--owned"]
     home = Path(args[0] if args else "~/.config/ard-commerce-demo").expanduser()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # so the stage closes its listeners on a stop
-    stage = Stage(home)
+    try:
+        stage = Stage(home)
+    except RuntimeError as exc:  # a busy port: said plainly, not as a traceback (evidencebook#1746)
+        print(f"stage: {exc}", file=sys.stderr, flush=True)
+        return 1
     print(f"stage: registry {stage.url}, adjudicator rules {adj.rules_url()}", flush=True)
     try:
         if owned:
