@@ -1434,9 +1434,12 @@ func denominator(v any, derivation string) bool {
 	}
 	// SH §15.3: a condition claim the holder raised is one of its raised
 	// disputes.
-	if derivation == Derivation6 && field(card["condition_claims"], "of") >
-		field(card["disputes"].(map[string]any)["raised"], "of") {
-		return false
+	// A raised tally with no "of" fails here rather than in num(nil).
+	if derivation == Derivation6 {
+		raised := card["disputes"].(map[string]any)["raised"]
+		if !has(raised, "of") || field(card["condition_claims"], "of") > field(raised, "of") {
+			return false
+		}
 	}
 	bands := card["bands"].([]any)
 	for _, b := range bands {
