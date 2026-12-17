@@ -90,6 +90,9 @@ func Exec(name string, args ...string) ([]byte, error) {
 func OnCleanup(f func()) (withdraw func()) {
 	mu.Lock()
 	defer mu.Unlock()
+	if cleaned {
+		return func() {}
+	}
 	id := nextHook
 	nextHook++
 	hooks[id] = f
