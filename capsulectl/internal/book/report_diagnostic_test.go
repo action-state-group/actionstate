@@ -72,7 +72,7 @@ func TestReportBuildStatusLineHasDenominators(t *testing.T) {
 	assert.False(t, result.Diagnostic)
 
 	// An unsigned-checkpoint bundle is refused before any count is made
-	// (agent-action-capsule go/v0.31.0 withholds its interval coverage).
+	// (agent-action-capsule go/v0.29.0 withholds its interval coverage).
 	_, refusedOut, err := runReportBuild(t, sealedResultFixture, "--card", "outcome")
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.NoFileExists(t, refusedOut)
