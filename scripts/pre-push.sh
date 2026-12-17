@@ -271,11 +271,11 @@ if touches '^\.github/(neutrality_scan_skills|test_neutrality_scan_skills)\.py$'
   step "skills neutrality scanner tests" "python3 .github/neutrality_scan_skills.py --self-test && uv run -q --with pyyaml python .github/test_neutrality_scan_skills.py"
 fi
 # agent-action-capsule's own vectors with its own runner, as ci.yml's aac-vectors job runs them: AAC's default branch head
-# (the commit is printed), Go. Run when the root module's vector sets (testdata/) or ci.yml change, the paths that select
+# (the commit is printed), Go, built against checkpointed-local-log main (its commit is printed) through AAC's scripts/cll_source.py as AAC's conformance does (evidencebook#2052). Run when the root module's vector sets (testdata/) or ci.yml change, the paths that select
 # that job's workflow on a pull request (vectors/engine/ alone selects no root job). Each run clones into its own
 # temporary directory, so two pushes at once never share a checkout.
 if touches '^(testdata/|\.github/workflows/ci\.yml$)'; then
-  step "AAC vectors" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && (cd \"\$d/aac/go\" && GOWORK=off go mod vendor) && python3 \"\$d/aac/scripts/run_vectors.py\" go"
+  step "AAC vectors" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && cll=\"\$d/aac/scripts/cll_source.py\" && sha=\$(python3 \"\$cll\" --ref main resolve) && python3 \"\$cll\" --ref \"\$sha\" fetch \"\$d/cll\" && python3 \"\$cll\" go \"\$d/cll\" \"\$d/cll-go\" >/dev/null && cp \"\$d/cll-go/go.mod\" \"\$d/cll-go/go.sum\" \"\$d/aac/go/\" && (cd \"\$d/aac/go\" && GOWORK=off go mod vendor) && python3 \"\$d/aac/scripts/run_vectors.py\" go"
 fi
 # The same job's Result producers: the engine's and the judge's validators and committed Results against AAC's Result
 # vectors, and report/'s pinned evidenceresult over them (evidencebook#1295). Run when the check, the vendored schema
@@ -289,10 +289,11 @@ if touches '^(testdata/|VECTORS\.md$|scripts/(check_vector_index|test_check_vect
   step "vector index" "python3 scripts/check_vector_index.py && uv run -q --no-project --with pytest python -m pytest -q -p no:cacheprovider scripts/test_check_vector_index.py"
 fi
 # The job's TS tests: this repository's four corpora and ts/test copied into a fresh
-# agent-action-capsule clone (AAC's default branch head, printed), as ci.yml does;
+# agent-action-capsule clone (AAC's default branch head, printed), with checkpointed-local-log main's TS package installed
+# by AAC's scripts/cll_source.py (its commit is printed), as ci.yml does;
 # about 3 s with npm's cache warm.
 if touches '^(testdata/(standard-history-v0|standard-history-reader|card-registration-v0|viewer-core-text)/|ts/)'; then
-  step "TS tests" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && for s in standard-history-v0 standard-history-reader card-registration-v0 viewer-core-text; do rm -rf \"\$d/aac/vectors/\$s\" && cp -R \"testdata/\$s\" \"\$d/aac/vectors/\$s\" || exit 1; done && mkdir -p \"\$d/aac/ts/test/helpers\" && cp ts/test/*.test.ts \"\$d/aac/ts/test/\" && cp ts/test/helpers/viewer-core-text-vectors.ts \"\$d/aac/ts/test/helpers/\" && cd \"\$d/aac/ts\" && npm ci --silent && npx vitest run test/standard-history-reader.test.ts test/card-registration-vectors.test.ts test/verification-states.test.ts"
+  step "TS tests" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && for s in standard-history-v0 standard-history-reader card-registration-v0 viewer-core-text; do rm -rf \"\$d/aac/vectors/\$s\" && cp -R \"testdata/\$s\" \"\$d/aac/vectors/\$s\" || exit 1; done && mkdir -p \"\$d/aac/ts/test/helpers\" && cp ts/test/*.test.ts \"\$d/aac/ts/test/\" && cp ts/test/helpers/viewer-core-text-vectors.ts \"\$d/aac/ts/test/helpers/\" && cd \"\$d/aac/ts\" && npm ci --silent && cll=\"\$d/aac/scripts/cll_source.py\" && sha=\$(python3 \"\$cll\" --ref main resolve) && python3 \"\$cll\" --ref \"\$sha\" fetch \"\$d/cll\" && tgz=\$(python3 \"\$cll\" ts-pack \"\$d/cll\" \"\$d/cll-ts\") && python3 \"\$cll\" ts-install \"\$tgz\" && npx vitest run test/standard-history-reader.test.ts test/card-registration-vectors.test.ts test/verification-states.test.ts"
 fi
 if touches '^spec/(verification-display-v0\.md|check-verification-display-terms\.py)$'; then
   step "spec terms" "python3 spec/check-verification-display-terms.py"
