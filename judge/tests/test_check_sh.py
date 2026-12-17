@@ -622,6 +622,44 @@ class Light(Stubbed):
                 self.setUp()
                 self.assertEqual(self.runs(path), self.ALWAYS + [f"{j}: runs" for j in jobs])
 
+    def commit(self, files):
+        """Add files {name: text} to the base commit, so a later change to one is a change to a tracked file."""
+        for name, text in files.items():
+            self.write(name, text)
+        self.git("add", "-A")
+        self.git("commit", "-qm", "more")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+
+    def test_a_changed_skill_takes_the_tests_that_read_skill_text(self):
+        # #2015: PR 1920 changed skills/buy-with-evidence/SKILL.md; the tree test and the demo's voice tests read it by
+        # no name of theirs.
+        self.commit({"skills/buy-with-evidence/SKILL.md": "a\n", "judge/tests/test_skill_tree.py": "x\n",
+                     "examples/ard/tests/test_buyer_voice.py": "reads skills/buy-with-evidence/SKILL.md\n",
+                     "examples/ard/tests/test_pick.py": "a pick\n"})
+        self.assertEqual(self.runs("skills/buy-with-evidence/SKILL.md"),
+                         self.ALWAYS + ["unit-touched: runs (test_skill_tree)",
+                                        "ard-touched: runs (examples/ard/tests/test_buyer_voice.py)"])
+
+    def test_a_changed_module_takes_the_tests_that_import_it(self):
+        # #2015: examples/ard/desktop_server.py has no test_desktop_server.py; test_pick.py imports it.
+        self.commit({"examples/ard/desktop_server.py": "a\n", "examples/ard/tests/test_pick.py": "import desktop_server as ds\n",
+                     "examples/ard/tests/test_prose.py": "# the desktop_server of the demo is not imported here\n",
+                     "judge/tests/test_tool.py": "from desktop_server import ask\n"})
+        self.assertEqual(self.runs("examples/ard/desktop_server.py"),
+                         self.ALWAYS + ["unit-touched: runs (test_tool)",
+                                        "ard-touched: runs (examples/ard/tests/test_pick.py)"])
+
+    def test_a_short_module_name_in_prose_selects_nothing(self):
+        # ard.py is a word in most tests: only an import, the file name or a quoted name counts.
+        self.commit({"examples/ard/ard.py": "a\n", "judge/tests/test_prose.py": "the ard demo and its ard pages\n",
+                     "examples/ard/tests/test_words.py": "ard = 1\n"})
+        self.assertEqual(self.runs("examples/ard/ard.py"), self.ALWAYS)
+
+    def test_a_changed_file_takes_the_test_that_names_its_path(self):
+        self.commit({"docs/NOTE.md": "a\n", "judge/tests/test_docs.py": 'open("docs/NOTE.md")\n',
+                     "judge/tests/test_other.py": "docs/NOTE.md.bak and mydocs/NOTES.md\n"})
+        self.assertEqual(self.runs("docs/NOTE.md"), self.ALWAYS + ["unit-touched: runs (test_docs)"])
+
     def test_a_non_ascii_name_is_read(self):
         self.write("judge/tests/test_\u00e9.py", "b\n")
         self.assertIn("unit-touched: runs (test_\u00e9)", self.run_light().stdout)
@@ -640,6 +678,193 @@ class Light(Stubbed):
         run = self.run_light()
         self.assertEqual(run.returncode, 2)
         self.assertIn("needs a merge base with origin/main", run.stderr)
+
+
+class CapsulectlBuild(Stubbed):
+    """capsulectl is built against capsule-evidence's main, as skills.yml does (evidencebook#2072): a fake go answers the
+    resolution, checkout and gobuild are stubs, and the jobs call ctl_build."""
+
+    STUBS = r"""
+jobs=(unit hosted-unit)
+checkout() { mkdir -p "$OUT/cli"; echo "module x" >"$OUT/cli/go.mod"; : >"$OUT/cli/go.sum"; printf '%s\n' "$OUT/cli"; }
+gobuild() { echo "gobuild $2 $3 GOFLAGS=$GOFLAGS" >>"$OUT/builds"; printf '%s\n' "$deps/bin/x"; }
+job_unit() { ctl_build sha1 >/dev/null; }
+job_hosted_unit() { ctl_build sha1 >/dev/null; }
+"""
+    HASH = "0123456789abcdef0123456789abcdef01234567"
+
+    def setUp(self):
+        super().setUp()
+        go = self.dir / "tools" / "go"
+        go.write_text("""#!/bin/sh
+echo "$*" >>"$OUT/go.log"
+case "$1" in
+  get) exit "${GO_GET_RC:-0}" ;;
+  list) echo v0.0.0-20261217-abcdef123456 ;;
+  mod) echo "{\\"Origin\\":{\\"Hash\\":\\"$CE_HASH\\"}}" ;;
+esac
+""")
+        go.chmod(0o755)
+
+    def run_check(self, **env):
+        return subprocess.run([str(self.repo / "scripts" / "skills-check.sh")], capture_output=True, text=True,
+                              stdin=subprocess.DEVNULL, timeout=120, cwd=self.repo,
+                              env={**self.env, "CE_HASH": self.HASH, "GOFLAGS": "", **env})
+
+    def builds(self):
+        return (self.dir / "builds").read_text().splitlines()
+
+    def test_it_builds_against_capsule_evidence_main_and_keys_the_cache_by_its_commit(self):
+        run = self.run_check()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn(f"capsule-evidence main at {self.HASH}", run.stdout)
+        # both jobs, one resolution
+        self.assertEqual(len(re.findall(r"(?m)^get -modfile=.* github.com/action-state-group/capsule-evidence/capsulectl@main$",
+                                        (self.dir / "go.log").read_text())), 1)
+        for line in self.builds():
+            self.assertRegex(line, rf"^gobuild capsulectl sha1-{self.HASH} GOFLAGS=-modfile=\S+/ce-main/cli\.mod( .*)?$")
+        # the copy is what go edits: the checkout's go.mod is never named
+        self.assertNotIn(str(self.dir / "cli" / "go.mod"), (self.dir / "go.log").read_text())
+
+    def test_the_callers_go_flags_are_kept(self):
+        self.assertEqual(self.run_check(GOFLAGS="-p=3").returncode, 0)
+        self.assertTrue(all(l.endswith(" -p=3") for l in self.builds()), self.builds())
+
+    def test_a_newer_capsule_evidence_main_is_another_cache_entry(self):
+        self.run_check()
+        self.run_check(CE_HASH="f" * 40)
+        keys = {line.split()[2] for line in self.builds()}
+        self.assertEqual(keys, {f"sha1-{self.HASH}", "sha1-" + "f" * 40})
+
+    def test_a_main_that_does_not_resolve_builds_nothing(self):
+        run = self.run_check(GO_GET_RC="1")
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn("could not resolve capsule-evidence's capsulectl module at main", run.stdout)
+        self.assertFalse((self.dir / "builds").exists())
+
+    def test_a_commit_that_is_not_a_full_sha_builds_nothing(self):
+        run = self.run_check(CE_HASH="abc123")
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn("capsule-evidence main resolved to no full commit (abc123)", run.stdout)
+        self.assertFalse((self.dir / "builds").exists())
+
+
+class ParallelVerify(unittest.TestCase):
+    """parallel_verify of fresh_env.sh and fresh_env_outcomes.sh (evidencebook#2073): the capsule verification that took one
+    process pair per capsule in series runs VERIFY_JOBS at a time, and a failure is still named by its capsule."""
+
+    SCRIPTS = ["fresh_env.sh", "fresh_env_outcomes.sh"]
+
+    def function(self, script):
+        text = (ROOT / "judge" / "tests" / script).read_text()
+        m = re.search(r"(?ms)^parallel_verify\(\) \{.*?^\}\n", text)
+        self.assertIsNotNone(m, f"{script} has no parallel_verify")
+        return m.group(0), text
+
+    def setUp(self):
+        self.dir = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.dir)
+        ctl = self.dir / "ctl"
+        # get writes the capsule id as the file; verify fails on a file holding BAD-*, get fails for UNREADABLE-*
+        ctl.write_text("""#!/bin/bash
+echo "$*" >>"$LOG"
+case "$1" in
+  get) id=$5; [[ "$id" != UNREADABLE-* ]] || exit 3; printf '%s' "$id" >"$8" ;;
+  verify) [[ "$(cat "$5")" != BAD-* ]] || exit 4 ;;
+esac
+""")
+        ctl.chmod(0o755)
+        self.ctl = ctl
+        self.log = self.dir / "log"
+
+    def run_fn(self, script, mode, items):
+        fn, _ = self.function(script)
+        # Strict mode as the scripts run in; the item per line on stdin.
+        code = f"set -euo pipefail\n{fn}\nparallel_verify {mode}\n"
+        if mode == "file":  # verify takes the file as given: the items are files holding their own name
+            items = [self.make_file(i) for i in items]
+        return subprocess.run(["bash", "-c", code], input="\n".join(items) + "\n", capture_output=True, text=True,
+                              env={**os.environ, "CTL": str(self.ctl), "work": str(self.dir), "LOG": str(self.log),
+                                   "VERIFY_JOBS": "4"}, timeout=60)
+
+    def make_file(self, name):
+        f = self.dir / f"close-{name}"
+        f.write_text(name)
+        return str(f)
+
+    def test_every_capsule_is_verified_once_with_one_id_each(self):
+        for script in self.SCRIPTS:
+            with self.subTest(script=script):
+                self.log.write_text("")
+                run = self.run_fn(script, "id", [f"id-{i}" for i in range(12)])
+                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+                self.assertEqual(run.stdout.split(), ["ok"] * 12)
+                gets = [l for l in self.log.read_text().splitlines() if l.startswith("get ")]
+                self.assertEqual(sorted(l.split()[4] for l in gets), sorted(f"id-{i}" for i in range(12)))
+                self.assertTrue(all(len(l.split()) == 8 for l in gets), gets)  # one id per get
+                # every get's output file is verified, once: repeated ids write distinct files
+                outs = sorted(l.split()[7] for l in gets)
+                verifies = sorted(l.split()[4] for l in self.log.read_text().splitlines() if l.startswith("verify "))
+                self.assertEqual(outs, verifies)
+                self.assertEqual(len(set(outs)), 12)
+
+    def test_a_repeated_id_writes_distinct_files(self):
+        for script in self.SCRIPTS:
+            with self.subTest(script=script):
+                self.log.write_text("")
+                run = self.run_fn(script, "id", ["id-1", "id-1", "id-1"])
+                self.assertEqual(run.stdout.split(), ["ok"] * 3, run.stdout + run.stderr)
+                outs = [l.split()[7] for l in self.log.read_text().splitlines() if l.startswith("get ")]
+                self.assertEqual(len(set(outs)), 3, outs)
+
+    def test_a_path_with_a_space_or_a_quote_is_one_item(self):
+        for script in self.SCRIPTS:
+            with self.subTest(script=script):
+                self.log.write_text("")
+                run = self.run_fn(script, "file", ["a b", "it's", "plain"])
+                self.assertEqual(run.stdout.split(), ["ok"] * 3, run.stdout + run.stderr)
+                self.assertEqual(run.returncode, 0)
+
+    def test_no_items_run_nothing(self):
+        for script in self.SCRIPTS:
+            with self.subTest(script=script):
+                self.log.write_text("")
+                fn, _ = self.function(script)
+                run = subprocess.run(["bash", "-c", f"set -euo pipefail\n{fn}\nparallel_verify id </dev/null"], capture_output=True,
+                                     text=True, env={**os.environ, "CTL": str(self.ctl), "work": str(self.dir), "LOG": str(self.log)})
+                self.assertEqual((run.returncode, run.stdout, self.log.read_text()), (0, "", ""))
+
+    def test_a_capsule_that_does_not_verify_is_named_and_fails_the_run(self):
+        for script in self.SCRIPTS:
+            with self.subTest(script=script):
+                run = self.run_fn(script, "id", ["id-1", "BAD-2", "id-3", "id-4"])
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn("FAIL capsule BAD-2 does not verify", run.stdout)
+                self.assertEqual(run.stdout.count("FAIL"), 1)
+
+    def test_a_capsule_that_cannot_be_read_is_named(self):
+        for script in self.SCRIPTS:
+            with self.subTest(script=script):
+                run = self.run_fn(script, "id", ["id-1", "UNREADABLE-9"])
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn("FAIL capsule UNREADABLE-9 cannot be read", run.stdout)
+
+    def test_a_close_file_that_does_not_verify_is_named(self):
+        for script in self.SCRIPTS:
+            with self.subTest(script=script):
+                run = self.run_fn(script, "file", ["a", "BAD-c", "d"])
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn("FAIL Close ", run.stdout)
+                self.assertIn("close-BAD-c does not verify", run.stdout)
+
+    def test_the_two_scripts_share_one_function_and_use_it_for_every_loop(self):
+        fns = {script: self.function(script)[0] for script in self.SCRIPTS}
+        self.assertEqual(len(set(fns.values())), 1)
+        for script in self.SCRIPTS:
+            text = self.function(script)[1]
+            self.assertIn("parallel_verify id", text)
+            self.assertIn("parallel_verify file", text)
+            self.assertNotIn('--capsule-id "$id" --raw', text)  # no serial loop left
 
 
 class PullRequestCoverage(unittest.TestCase):
