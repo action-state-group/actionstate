@@ -76,8 +76,8 @@ fn status_vectors() {
         };
         for row in &got.rows {
             let input = v1::resolve_row(row, at, &stamps).unwrap_or_else(|e| panic!("{name}: {e}"));
-            let res =
-                evidencebook::row_status::compute(&input).unwrap_or_else(|e| panic!("{name}: {e}"));
+            let res = evidencebook_deal::row_status::compute(&input)
+                .unwrap_or_else(|e| panic!("{name}: {e}"));
             assert_eq!(
                 Some(res.status.as_str()),
                 c["rows"][&row.id].as_str(),

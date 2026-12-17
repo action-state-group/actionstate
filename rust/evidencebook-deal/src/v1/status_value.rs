@@ -17,8 +17,8 @@ use super::start::{act_check, start_input};
 use super::start::{BookRecord, StartBooks};
 use super::status_rows::{row_inputs_with, BookKind, RecRef, RowBooks, TimedRecord};
 use super::types::*;
+use crate::row_status::{self, Input};
 use crate::{Error, Terms};
-use evidencebook::row_status::{self, Input};
 
 /// A time in a status value (design §8.1, "Times"): a record's known time,
 /// none (no such record), or the holder's first stamp covering a record

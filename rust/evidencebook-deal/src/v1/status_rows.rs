@@ -10,8 +10,8 @@ use serde::{Deserialize, Serialize};
 use super::names::*;
 use super::record::{Body, Record};
 use super::types::*;
+use crate::row_status::{self, Input, Named as RsNamed};
 use crate::Error;
-use evidencebook::row_status::{self, Input, Named as RsNamed};
 
 /// A deal-book or case-book record and its record time, none while it has
 /// none.

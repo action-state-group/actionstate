@@ -10,8 +10,7 @@ keywords = ["evidence", "deal", "profile"]
 categories = ["cryptography"]
 readme = "README.md"
 documentation = "https://docs.rs/evidencebook-deal"
-# Not published until an evidencebook release carries the core items it uses
-# (record::CORRELATION_NAMES, row_status::parse_time); see README.md.
+# Not published: publishing is a release decision (evidencebook#2061 moved row_status here).
 publish = false
 # The library and the vendored schemas and tables it embeds; the tests, their
 # vectors and the fixtures stay in the repository.

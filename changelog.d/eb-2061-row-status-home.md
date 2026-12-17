@@ -1,0 +1,2 @@
+<!-- changelog: rust/evidencebook/CHANGELOG.md -->
+- `row_status` moved out of this deprecated crate into the crate `evidencebook-deal` (`evidencebook_deal::row_status`, evidencebook#2061). The module, its vector tests and the `row-status` interop binary follow it with no change in behavior; `evidencebook` now only re-exports `capsule-evidence-store`, so `evidencebook::row_status` is gone from the next release. The released 0.0.27 still carries it.
