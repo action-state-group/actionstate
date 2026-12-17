@@ -5,12 +5,12 @@ the checkpoint digest of a test record's log, a receipt that is a stamp AAC `doc
 section 13.2 accepts, and what does the service guarantee about checkpoint continuity? The answer decides
 W2 (#2040).
 
-**Status: offline half done; live step not run.** The live step (submit one Signed Statement, verify the
-receipt) needs a test endpoint and an issuer key the service admits. The hosted log refuses unknown issuers
-(`interop/registration-vectors/README.md` lines 74-83 of dps-scitt-decision-layer, commit `c2323c0`), the
-service's code is not published (the same README, line 60: the HTTP interface, log store and Merkle tree "are
-not in this repository"), so no local instance exists. The request for a test endpoint and admission goes to
-the service's operator through the coordinator and Steven. Nothing was POSTed to any log.
+**Status: offline half done; the live step is NOT RUN.** The live step (submit one Signed Statement, verify
+the receipt) needs a test endpoint and an issuer key the service admits. Reason it was not run: the hosted log
+refuses unknown issuers (`interop/registration-vectors/README.md` lines 74-83 of dps-scitt-decision-layer,
+commit `c2323c0`); the service's code is not published (the same README, line 60: the HTTP interface, log
+store and Merkle tree "are not in this repository"), so no local instance exists; and Ethan declined, on
+2026-12-17, to ask the operator for a test endpoint. Nothing was POSTed to any log.
 
 ## What was run
 
@@ -64,10 +64,20 @@ statement bytes (RFC 9943), so a digest-only payload changes the payload, not th
   this service guarantees. The `/checkpoints` path of capsule-anchor's service does check the previous accepted
   checkpoint, but that is the other witness, not this one.
 
-## Which W2 follows
+## Which W2 follows (on the offline evidence)
 
-Provisional, on the offline evidence only, and not assigned until the live step runs (brief, Gates): the leaf
-rule and the receipt header both differ from AAC 13.2, and neither can be changed by a client verifier
-profile. The change would sit in the service (a leaf over the digest and a public-form receipt) or in AAC's
-stamp rule, so W2 as "our SCRAPI transport and continuity policy" alone would not make these receipts stamps.
-The decision waits for the live receipt.
+W2 is not "our SCRAPI transport and continuity policy" alone. Two properties of the receipts the service serves
+differ from AAC 13.2 and no client-side adapter can change either: the leaf covers the whole registered
+statement (the service's published `leaf_definition`), so a receipt can never show a 32-octet digest as a leaf;
+and the receipt header carries a text `kid` and extra CWT_Claims. A W2 that makes this service's receipts
+verify as stamps is therefore a change on the service side (a leaf over the digest, a public-form receipt),
+that is a PR into the service's repository, or a change to AAC's stamp rule, which is not ours to decide here.
+Our own SCRAPI transport and a continuity policy are needed in any case, because this service checks no
+continuity of our checkpoints.
+
+## What a live run would add
+
+That the service accepts a digest-only payload under an enrolled issuer and returns a receipt for it; whether
+the live receipt differs from the recorded ones in header form (the recorded ones are for an entry already
+registered); and the real latency and rate limits of registration. It could not change the two differences
+above, which come from the service's published leaf rule and from header forms of receipts it already serves.
