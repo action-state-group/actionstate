@@ -48,6 +48,7 @@ from typing import Callable
 import httpsig
 import wire
 from party import Refused
+from ucp import ap2 as ucp_ap2
 from ucp import catalog as ucp_catalog
 from ucp import checkout as ucp_checkout
 from ucp import profile as ucp_profile
@@ -111,7 +112,10 @@ class SellerEndpoint:
         #: The seller's UCP checkout, in memory for this endpoint's life; its evidence link points at the seller's signed terms,
         #: read from its own origin when a checkout asks (``terms_origin`` is the address those terms are served at).
         self.terms_origin = terms_origin
-        self.checkout = ucp_checkout.Store(self.ucp, self._terms) if self.ucp is not None else None
+        # the seller's AP2 key lives as long as this endpoint (a demo seller restarts clean): its authorisation on every checkout answer, and its
+        # public key in the profile; an order is placed only on a mandate the buyer's platform signed over the checkout as presented
+        self.checkout = (ucp_checkout.Store(self.ucp, self._terms, signing=(ucp_ap2.new_key(), f"{seller}-ap2"), require_mandate=True)
+                         if self.ucp is not None else None)
         self.port, self._server, self._thread = port, None, None
 
     # -- who is calling: the key a deal is bound to --------------------------------------------------------------
@@ -244,7 +248,8 @@ class SellerEndpoint:
         if path == ucp_profile.WELL_KNOWN and self.ucp is None and self.ucp_error:
             raise Refused(self.ucp_error)  # said, not read as "this seller has no UCP"
         if path == ucp_profile.WELL_KNOWN and self.ucp is not None:  # the seller's UCP business profile: public, like its listing
-            return json.dumps(ucp_profile.business_profile(self.ucp_url or self.url, ucp_checkout.capabilities()), indent=2)
+            prof = ucp_profile.business_profile(self.ucp_url or self.url, ucp_checkout.capabilities(with_ap2=True))
+            return json.dumps({**prof, "keys": [self.checkout.merchant_jwk]}, indent=2)
         if self.origin_get is None or not isinstance(path, str) or not path.startswith("/") or ".." in path \
                 or not (path == "/.well-known/ard.json" or path.startswith("/commitments/")):
             raise Refused("no such page")

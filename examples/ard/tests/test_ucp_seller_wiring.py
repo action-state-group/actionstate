@@ -122,7 +122,7 @@ def test_a_broken_catalog_file_does_not_stop_a_seller_and_the_profile_says_why(t
 
 import hashlib  # noqa: E402
 
-from ucp import checkout  # noqa: E402
+from ucp import checkout, shopper  # noqa: E402
 
 COMMITMENT = b'{"key_id": "k", "seller": "alder"}'
 CARD = {"form": "standard_history/5", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
@@ -130,21 +130,29 @@ CARD = {"form": "standard_history/5", "digest_alg": "SHA-256", "digest": "b" * 6
 META = {"ucp-agent": {"profile": "https://buyer.example/profile.json"}}
 
 
-def test_a_signed_checkout_carries_the_evidence_link_with_the_sellers_terms(tmp_path):
+def test_a_buyer_finds_buys_and_is_refused_without_a_mandate_over_the_signed_endpoint(tmp_path):
+    """The whole path over HTTP and the signed endpoint: profile and keys, catalog, checkout with the evidence link, the seller's
+    authorisation, the buyer's mandate, the order; and another signing key cannot touch the buyer's checkout."""
+    from ucp import ap2
+
     e = seller_mcp.SellerEndpoint(tmp_path, "alder", origin_get=lambda p: COMMITMENT if p == "/commitments/alder.json" else None,
                                   terms_origin="https://alder.example").start()
     try:
         call = client.signed_caller(e.url, KEY)
         prof = json.loads(link._run(link._call, e.url, "ard_get", {"path": profile.WELL_KNOWN}, KEY))
-        assert checkout.CAP_CHECKOUT in prof["ucp"]["capabilities"] and checkout.CAP_EVIDENCE in prof["ucp"]["capabilities"]
+        assert {checkout.CAP_CHECKOUT, checkout.CAP_EVIDENCE, checkout.CAP_AP2} <= set(prof["ucp"]["capabilities"])
+        offer = shopper.search("alder", call, "badges")[0]
+        digest = hashlib.sha256(COMMITMENT).hexdigest()
+        p = shopper.buy(call, offer, 1, CARD, 24000, digest, shopper.Platform(ap2.new_key(), "buyer-platform"), prof["keys"], approved=True)
+        assert p.total_cents == 24000 and p.terms_digest == digest
+        # no mandate: the same seller places no order
         c = call("create_checkout", {"meta": META, "checkout": {"currency": "USD", checkout.CAP_EVIDENCE: {"buyer_card": CARD},
                                                                 "line_items": [{"item": {"id": "badges-200"}, "quantity": 1}]}})
-        terms = c[checkout.CAP_EVIDENCE]["terms"]
-        assert terms["digest"] == hashlib.sha256(COMMITMENT).hexdigest() and terms["uri"] == "https://alder.example/commitments/alder.json" == terms["document_uri"]
+        assert c[checkout.CAP_EVIDENCE]["terms"]["uri"] == "https://alder.example/commitments/alder.json"
         import uuid
-        done = call("complete_checkout", {"meta": {**META, "idempotency-key": str(uuid.uuid4())}, "id": c["id"], "checkout": {
+        got = call("complete_checkout", {"meta": {**META, "idempotency-key": str(uuid.uuid4())}, "id": c["id"], "checkout": {
             "payment": {"instruments": [{"id": "i", "handler_id": checkout.HANDLER_ID, "type": "simulated", "selected": True}]}}})
-        assert done["status"] == "completed" and done["totals"][-1]["amount"] == 24000
+        assert got["messages"][0]["code"] == "mandate_required"
         # another signing key cannot read, change or place this buyer's checkout
         other = client.signed_caller(e.url, Ed25519PrivateKey.from_private_bytes(bytes([9]) * 32))
         assert other("get_checkout", {"meta": META, "id": c["id"]})["messages"][0]["code"] == "not_found"

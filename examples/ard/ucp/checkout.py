@@ -21,10 +21,12 @@ import threading
 import uuid
 from typing import Callable
 
+from ucp import ap2
 from ucp import catalog as cat
 from ucp.catalog import CatalogError
 
 CAP_CHECKOUT = "dev.ucp.shopping.checkout"
+CAP_AP2 = "dev.ucp.common.payment.ap2_mandate"
 CAP_EVIDENCE = "org.agentactioncapsule.shopping.evidence_link"
 EVIDENCE_VERSION = "2026-12-06"
 HANDLER = "com.evidencebook.demo.simulated_payment"
@@ -39,14 +41,18 @@ class CheckoutError(CatalogError):
     """A request the binding cannot take (JSON-RPC invalid params)."""
 
 
-def capabilities() -> dict:
+def capabilities(with_ap2: bool = False) -> dict:
     """The capabilities this module adds to a seller's profile (:func:`ucp.profile.business_profile`'s ``extra_capabilities``)."""
     v = cat.VERSION
-    return {CAP_CHECKOUT: [{"version": v, "spec": f"https://ucp.dev/{v}/specification/shopping/checkout",
+    caps = {CAP_CHECKOUT: [{"version": v, "spec": f"https://ucp.dev/{v}/specification/shopping/checkout",
                             "schema": f"https://ucp.dev/{v}/schemas/shopping/checkout.json"}],
             CAP_EVIDENCE: [{"version": EVIDENCE_VERSION, "extends": CAP_CHECKOUT,
                             "spec": "https://github.com/action-state-group/agent-action-capsule/blob/main/docs/ucp-extension.md",
                             "schema": f"https://agentactioncapsule.org/ucp/{EVIDENCE_VERSION}/schemas/evidence_link.json"}]}
+    if with_ap2:
+        caps[CAP_AP2] = [{"version": v, "extends": CAP_CHECKOUT, "spec": f"https://ucp.dev/{v}/specification/payment/extensions/ap2-mandates",
+                          "schema": f"https://ucp.dev/{v}/schemas/common/payment_ap2_mandate.json"}]
+    return caps
 
 
 def _error(code: str, content: str, severity: str = "unrecoverable") -> dict:
@@ -62,6 +68,21 @@ def _meta(arguments) -> dict:
     if not isinstance(agent, dict) or not isinstance(agent.get("profile"), str) or not agent["profile"]:
         raise CheckoutError("meta.ucp-agent.profile is required")
     return arguments
+
+
+def _platform_keys(meta: dict) -> list[dict]:
+    """The platform's signing keys the request carries in ``meta["ucp-agent"]["keys"]``: the demo's stand-in for fetching the
+    platform's profile at its URL, which a seller on this computer does not do. They are checked and kept with the checkout, under the
+    signer of the request that created it."""
+    keys = meta["ucp-agent"].get("keys", [])
+    if not isinstance(keys, list) or len(keys) > 2:
+        raise CheckoutError("meta.ucp-agent.keys is a list of at most 2 keys")
+    try:
+        for k in keys:
+            ap2.public_of(k)
+    except ap2.Ap2Error as exc:
+        raise CheckoutError(f"meta.ucp-agent.keys: {exc}") from None
+    return [dict(k) for k in keys]
 
 
 def _buyer_card(link) -> dict:
@@ -116,8 +137,18 @@ class Store:
     same key with the same request answers what it answered, the same key with another request is refused."""
 
     def __init__(self, catalog: cat.Catalog, terms: dict | Callable[[], dict | None] | None = None,
-                 orders_url: str = "https://demo-seller.invalid/orders"):
+                 orders_url: str = "https://demo-seller.invalid/orders", signing: tuple | None = None,
+                 require_mandate: bool = False):
+        """``signing`` is the seller's AP2 key, ``(private key, kid)``: every answer then carries ``ap2.merchant_authorization``.
+        ``require_mandate`` makes ``complete_checkout`` refuse an order without a checkout mandate that the platform's key signed
+        over the checkout as presented."""
         self.catalog, self.terms, self.orders_url = catalog, terms, orders_url.rstrip("/")
+        if require_mandate and signing is None:
+            raise ValueError("a seller that requires a mandate needs its AP2 signing key")
+        self.signing, self.require_mandate = signing, require_mandate
+        self._placed_with: dict[str, str] = {}
+        self._platform: dict[str, list[dict]] = {}
+        self.merchant_jwk = ap2.jwk(signing[0].public_key(), signing[1]) if signing else None
         self._checkouts: dict[str, dict] = {}
         self._owners: dict[str, str | None] = {}
         self._orders: dict[str, dict] = {}
@@ -151,21 +182,27 @@ class Store:
         sub = sum(li["totals"][0]["amount"] for li in lines)
         return [{"type": "subtotal", "amount": sub}, {"type": "total", "amount": sub}]
 
-    def _view(self, c: dict) -> dict:
+    def _view(self, c: dict, messages: list | None = None) -> dict:
         """The checkout as an answer: the stored record with the UCP envelope on it, a copy (taken under the lock, so an answer is
-        one state of the checkout, never the stored dict)."""
+        one state of the checkout, never the stored dict), authorised by the seller's key when it has one."""
         caps = {CAP_CHECKOUT: [{"version": cat.VERSION}]}
         if CAP_EVIDENCE in c:
             caps[CAP_EVIDENCE] = [{"version": EVIDENCE_VERSION}]
+        if self.signing:
+            caps[CAP_AP2] = [{"version": cat.VERSION}]
         handler = {HANDLER: [{"id": HANDLER_ID, "version": cat.VERSION, "available_instruments": [{"type": "simulated"}]}]}
         out = {"ucp": {"version": cat.VERSION, "status": "success", "capabilities": caps, "payment_handlers": handler}}
         out.update(c)
-        return copy.deepcopy(out)
+        if messages:
+            out["messages"] = messages
+        out = copy.deepcopy(out)
+        return ap2.merchant_authorize(out, *self.signing) if self.signing else out
 
     # -- the tools ------------------------------------------------------------------------------------------------
 
     def create_checkout(self, arguments, caller: str | None = None) -> dict:
         co = _meta(arguments).get("checkout")
+        keys = _platform_keys(arguments["meta"])
         if not isinstance(co, dict):
             raise CheckoutError("create_checkout needs a checkout object")
         if "id" in co:
@@ -185,6 +222,7 @@ class Store:
         with self._lock:
             self._checkouts[c["id"]] = c
             self._owners[c["id"]] = caller
+            self._platform[c["id"]] = keys
             return self._view(c)
 
     def _find(self, arguments, caller):
@@ -248,6 +286,8 @@ class Store:
             co = a.get("checkout")
             if not isinstance(co, dict) or "id" in co or set(co) - {"payment", "ap2"}:
                 raise CheckoutError("complete_checkout needs a checkout object that carries the payment, and no id")
+            if "ap2" in co and not (isinstance(co["ap2"], dict) and set(co["ap2"]) == {"checkout_mandate"}):
+                raise CheckoutError("checkout.ap2 is {checkout_mandate}")
             if not isinstance(co.get("payment"), dict):
                 raise CheckoutError("complete_checkout carries the payment")
             _instruments(co["payment"])
@@ -257,18 +297,30 @@ class Store:
             return self._once("complete", a, caller, lambda: self._complete(c, co))
 
     def _complete(self, c: dict, co: dict) -> dict:
+        mandate = (co.get("ap2") or {}).get("checkout_mandate")
         if c["status"] == COMPLETED:
+            # a new request on a placed order is answered only for the mandate that placed it (never as a read that skips the check)
+            if self.require_mandate and mandate != self._placed_with.get(c["id"]):
+                return _error("mandate_required" if mandate is None else "mandate_scope_mismatch",
+                              "this checkout was placed on another mandate", "recoverable")
             return self._view(c)
         if c["status"] != READY:
             return _error("invalid_state", f"the checkout is {c['status']}")
+        if self.require_mandate:
+            try:
+                ap2.verify_mandate(mandate, self._platform.get(c["id"], []), self._view(c), [self.merchant_jwk])
+            except ap2.Ap2Error as exc:
+                return _error(exc.code, f"this seller places an order only on a checkout mandate its platform signed: {exc}", "recoverable")
         chosen = [i for i in _instruments(co.get("payment")) if i["selected"]]
         if not (len(chosen) == 1 and chosen[0]["handler_id"] == HANDLER_ID and chosen[0]["type"] == "simulated"):
-            return {**self._view(c), "messages": [{"type": "error", "code": "payment_required", "severity": "recoverable",
-                                                   "content": f"select one instrument of the {HANDLER_ID} handler (payment is simulated)"}]}
+            return self._view(c, [{"type": "error", "code": "payment_required", "severity": "recoverable",
+                                   "content": f"select one instrument of the {HANDLER_ID} handler (payment is simulated)"}])
         oid = "ord_" + secrets.token_hex(6)
         order = {"id": oid, "checkout_id": c["id"], "permalink_url": f"{self.orders_url}/{oid}"}
         self._orders[oid] = {**order, "total": c["totals"][-1]["amount"], "currency": "USD"}
         c["status"], c["order"] = COMPLETED, order
+        if mandate is not None:
+            self._placed_with[c["id"]] = mandate
         return self._view(c)
 
     def cancel_checkout(self, arguments, caller: str | None = None) -> dict:

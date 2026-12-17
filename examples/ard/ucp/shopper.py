@@ -11,6 +11,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Callable
 
+from ucp import ap2
 from ucp import profile as prof
 
 AGENT_PROFILE = "https://buyer.demo.test/profiles/shopping-agent.json"  # the buyer's agent's profile, a demo address
@@ -105,6 +106,10 @@ EVIDENCE = "org.agentactioncapsule.shopping.evidence_link"
 HANDLER_ID = "simulated"
 
 
+class NotApproved(Exception):
+    """The person did not approve this purchase: no mandate is signed, and the checkout is cancelled."""
+
+
 class CheckoutRefused(Exception):
     """The seller's checkout is not what the buyer agreed to; nothing was paid (the checkout is cancelled when it can be)."""
 
@@ -176,14 +181,30 @@ def _verify(c, offer: Offer, quantity: int, card: dict, agreed_total_cents: int,
     return total, link
 
 
-def buy(call: Call, offer: Offer, quantity: int, card: dict, agreed_total_cents: int, terms_digest: str) -> Purchase:
+@dataclass(frozen=True)
+class Platform:
+    """The buyer's agent platform signing key for AP2 mandates (demo: made per run; its public key rides in ``meta``)."""
+    key: object
+    kid: str
+
+    @property
+    def jwk(self) -> dict:
+        return ap2.jwk(self.key.public_key(), self.kid)
+
+
+def buy(call: Call, offer: Offer, quantity: int, card: dict, agreed_total_cents: int, terms_digest: str,
+        platform: Platform | None = None, merchant_keys: list[dict] | None = None, approved: bool = False) -> Purchase:
     """Create the seller's checkout for ``quantity`` of ``offer`` carrying our evidence link (``card``: the buyer's card
     pointer), check what the seller answers against what was agreed (:func:`_verify`), and only then place the order (payment is
     simulated). ``terms_digest`` is the digest of the signed terms the buyer read through ARD.
 
     Refused, with the checkout cancelled when it can be, whenever the seller's answer differs from the agreement, before the order
     and again on the completed checkout (its id, order and total)."""
+    if platform is not None and not merchant_keys:
+        raise CheckoutRefused("an AP2 purchase needs the seller's published keys")
     meta = _meta()
+    if platform is not None:
+        meta["ucp-agent"]["keys"] = [platform.jwk]
     c = call("create_checkout", {"meta": meta, "checkout": {
         "currency": "USD", "line_items": [{"item": {"id": offer.product_id}, "quantity": quantity}], EVIDENCE: {"buyer_card": dict(card)}}})
     cid = c.get("id") if isinstance(c, dict) else None
@@ -191,22 +212,35 @@ def buy(call: Call, offer: Offer, quantity: int, card: dict, agreed_total_cents:
         if not isinstance(cid, str) or c.get("status") != "ready_for_complete":
             raise CheckoutRefused(f"{offer.seller} did not open a checkout ready to complete")
         total, link = _verify(c, offer, quantity, card, agreed_total_cents, terms_digest)
-        done = call("complete_checkout", {"meta": {**meta, "idempotency-key": str(uuid.uuid4())}, "id": cid, "checkout": {
-            "payment": {"instruments": [{"id": "instr_1", "handler_id": HANDLER_ID, "type": "simulated", "selected": True}]}}})
+        pay = {"payment": {"instruments": [{"id": "instr_1", "handler_id": HANDLER_ID, "type": "simulated", "selected": True}]}}
+        if platform is not None:
+            try:
+                ap2.verify_merchant_authorization(c, merchant_keys)
+            except ap2.Ap2Error as exc:
+                raise CheckoutRefused(f"the seller's authorisation of this checkout does not verify: {exc}") from None
+            if approved is not True:  # a mandate is the person's approval in a signature: none is made without it
+                raise NotApproved("the purchase was not approved")
+            pay["ap2"] = {"checkout_mandate": ap2.sign_mandate(c, platform.key, platform.kid)}
+        done = call("complete_checkout", {"meta": {**meta, "idempotency-key": str(uuid.uuid4())}, "id": cid, "checkout": pay})
         order = done.get("order") if isinstance(done, dict) else None
         if not isinstance(done, dict) or done.get("id") != cid or done.get("status") != "completed" or not isinstance(order, dict) \
                 or not isinstance(order.get("id"), str) or order.get("checkout_id") != cid:
             raise CheckoutRefused("the order was not placed for this checkout")
         done_total, done_link = _verify(done, offer, quantity, card, agreed_total_cents, terms_digest)
+        if platform is not None:
+            try:
+                ap2.verify_merchant_authorization(done, merchant_keys)
+            except ap2.Ap2Error as exc:
+                raise CheckoutRefused(f"the seller's authorisation of the completed checkout does not verify: {exc}") from None
         if done_link != link:
             raise CheckoutRefused("the completed checkout's evidence link is not the one the buyer checked")
         return Purchase(offer.seller, cid, order["id"], done_total, link["deal_id"], link["terms"]["digest"])
-    except (CheckoutRefused, KeyError, TypeError, AttributeError, ValueError) as exc:
+    except (CheckoutRefused, NotApproved, KeyError, TypeError, AttributeError, ValueError) as exc:
         if isinstance(cid, str):
             try:
                 call("cancel_checkout", {"meta": {**meta, "idempotency-key": str(uuid.uuid4())}, "id": cid})
             except Exception:  # noqa: BLE001 - the refusal is what is reported; a cancel that fails changes nothing paid
                 pass
-        if isinstance(exc, CheckoutRefused):
+        if isinstance(exc, (CheckoutRefused, NotApproved)):
             raise
         raise CheckoutRefused(f"the seller's answer is not a checkout the buyer can read: {exc!r}") from None
