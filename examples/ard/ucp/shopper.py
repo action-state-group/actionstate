@@ -116,6 +116,11 @@ class CheckoutRefused(Exception):
     """The seller's checkout is not what the buyer agreed to; nothing was paid (the checkout is cancelled when it can be)."""
 
 
+class OrderUnknown(CheckoutRefused):
+    """The request to place the order was sent and the answer is missing or not what was agreed: an order MAY have been placed
+    (it cannot be cancelled), so the person is told to check with the seller before ordering again."""
+
+
 @dataclass(frozen=True)
 class Purchase:
     seller: str
@@ -223,19 +228,27 @@ def buy(call: Call, offer: Offer, quantity: int, card: dict, agreed_total_cents:
             if approved is not True:  # a mandate is the person's approval in a signature: none is made without it
                 raise NotApproved("the purchase was not approved")
             pay["ap2"] = {"checkout_mandate": ap2.sign_mandate(c, platform.key, platform.kid)}
-        done = call("complete_checkout", {"meta": {**meta, "idempotency-key": str(uuid.uuid4())}, "id": cid, "checkout": pay})
-        order = done.get("order") if isinstance(done, dict) else None
-        if not isinstance(done, dict) or done.get("id") != cid or done.get("status") != "completed" or not isinstance(order, dict) \
-                or not isinstance(order.get("id"), str) or order.get("checkout_id") != cid:
-            raise CheckoutRefused("the order was not placed for this checkout")
-        done_total, done_link = _verify(done, offer, quantity, card, agreed_total_cents, terms_digest)
-        if platform is not None:
-            try:
-                ap2.verify_merchant_authorization(done, merchant_keys)
-            except ap2.Ap2Error as exc:
-                raise CheckoutRefused(f"the seller's authorisation of the completed checkout does not verify: {exc}") from None
-        if done_link != link:
-            raise CheckoutRefused("the completed checkout's evidence link is not the one the buyer checked")
+        try:
+            done = call("complete_checkout", {"meta": {**meta, "idempotency-key": str(uuid.uuid4())}, "id": cid, "checkout": pay})
+        except Exception as exc:  # noqa: BLE001 - sent, no answer: the order may exist
+            raise OrderUnknown(f"the request to place the order got no usable answer ({exc!r})") from None
+        try:
+            order = done.get("order") if isinstance(done, dict) else None
+            if not isinstance(done, dict) or done.get("id") != cid or done.get("status") != "completed" or not isinstance(order, dict) \
+                    or not isinstance(order.get("id"), str) or order.get("checkout_id") != cid:
+                raise CheckoutRefused("the order was not placed for this checkout")
+            done_total, done_link = _verify(done, offer, quantity, card, agreed_total_cents, terms_digest)
+            if platform is not None:
+                try:
+                    ap2.verify_merchant_authorization(done, merchant_keys)
+                except ap2.Ap2Error as exc:
+                    raise CheckoutRefused(f"the seller's authorisation of the completed checkout does not verify: {exc}") from None
+            if done_link != link:
+                raise CheckoutRefused("the completed checkout's evidence link is not the one the buyer checked")
+        except OrderUnknown:
+            raise
+        except (CheckoutRefused, KeyError, TypeError, AttributeError, ValueError) as exc:
+            raise OrderUnknown(f"the seller's answer to placing the order is not what was agreed ({exc})") from None
         return Purchase(offer.seller, cid, order["id"], done_total, link["deal_id"], link["terms"]["digest"])
     except (CheckoutRefused, NotApproved, KeyError, TypeError, AttributeError, ValueError) as exc:
         if isinstance(cid, str):
