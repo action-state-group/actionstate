@@ -326,6 +326,7 @@ def cmd_run(args) -> int:
         return 2
     dns = None
     if args.hosted:
+        os.environ["ARD_SELLERS"] = "hosted"  # the same internal choice open-windows.py --hosted makes (dnsaid.sellers)
         try:
             dns = finder.decide()  # the run's one lookup: refused on before the stage starts (#992)
             # then, before the stage starts too, a build whose payment the sellers would refuse (#566)
