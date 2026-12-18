@@ -1,0 +1,1 @@
+- ARD demo fixes from the demo issues: `reset` waits up to 60 s for Goose to quit and then up to 30 s for the agents' helper processes to exit; the RUNBOOK explains "ruling id", "capsule-anchor", "dependency re-resolution" and "origin/main" in plain words (#1775, #1840, #1838, #1852).

@@ -871,3 +871,24 @@ def test_a_real_app_holding_the_pages_folder_is_named_and_left_alone(mac, tmp_pa
         assert "Nothing was changed." in said and home.exists() and app.poll() is None
     finally:
         _done(app)
+
+
+def test_wait_acp_exit_waits_for_the_adapters_to_go(tmp_path, monkeypatch):
+    # #1775: the adapters outlive the reset by seconds; the shut-down ps check must not see them
+    answers = iter([[11, 12], [12], []])
+    monkeypatch.setattr(reset, "acp_pids", lambda home: next(answers))
+    monkeypatch.setattr(reset.time, "sleep", lambda s: None)
+    assert reset.wait_acp_exit(tmp_path / "ard", wait_s=5) == []
+
+
+def test_wait_acp_exit_names_adapters_that_stay(tmp_path, monkeypatch):
+    monkeypatch.setattr(reset, "acp_pids", lambda home: [11])
+    assert reset.wait_acp_exit(tmp_path / "ard", wait_s=0.2) == [11]
+
+
+def test_reset_says_when_adapters_are_still_running(mac, monkeypatch):
+    home, _, _ = mac
+    monkeypatch.setattr(reset, "wait_acp_exit", lambda home, wait_s=None: [4242])
+    said = []
+    reset.reset(home, say=said.append)
+    assert any("agent adapters are still running" in line and "4242" in line for line in said)

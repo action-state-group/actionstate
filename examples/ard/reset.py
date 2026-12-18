@@ -83,7 +83,29 @@ def goose_running() -> bool:
 
 
 #: How long reset waits for Goose to exit: `osascript -e 'quit app "Goose"'` returns before Goose has gone.
-GOOSE_WAIT_S = 15.0
+#: Goose with four windows needs longer than 15 s to quit (#1840).
+GOOSE_WAIT_S = 60.0
+#: How long reset waits for the Claude Code ACP adapters Goose started under the demo's folder to exit (#1775): they outlive the reset by
+#: about 8 s, which the RUNBOOK's shut-down `ps` check then shows as leftovers.
+ACP_WAIT_S = 30.0
+
+
+def acp_pids(home: Path) -> list[int]:
+    """The processes whose command line names ``<home>/acp/`` (the adapters Goose started for the demo's windows)."""
+    run = subprocess.run(["pgrep", "-f", f"{home}/acp/"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if run.returncode not in (0, 1):
+        raise ResetRefused(f"could not check whether the demo's agent adapters run (pgrep: {run.stderr.strip() or run.returncode}).")
+    return [pid for pid in map(int, run.stdout.split()) if pid != os.getpid()]
+
+
+def wait_acp_exit(home: Path, wait_s: float | None = None) -> list[int]:
+    """Wait up to ``wait_s`` for the adapters to exit; the pids still running after that (empty when all went)."""
+    end = time.monotonic() + (ACP_WAIT_S if wait_s is None else wait_s)
+    left = acp_pids(home)
+    while left and time.monotonic() < end:
+        time.sleep(0.5)
+        left = acp_pids(home)
+    return left
 
 
 def goose_quitting(wait_s: float | None = None) -> bool:
@@ -520,6 +542,10 @@ def reset(home: Path, say=print, root: Path | None = None) -> int:
     if home.exists():
         shutil.rmtree(home)
     say(f"removed {home}")
+    still = wait_acp_exit(home)
+    if still:
+        say(f"the demo's agent adapters are still running after {ACP_WAIT_S:.0f} s (pid {', '.join(map(str, still))}): "
+            "they stop when their Goose windows close; check again in a minute.")
     saved = _saved_recipe().is_file()  # said only if there was one: clear_recipe_trust removes it either way
     gone = clear_recipe_trust(root or goose_root())
     for line in reset_lines(gone, saved):
