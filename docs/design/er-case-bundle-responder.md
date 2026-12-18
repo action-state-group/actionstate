@@ -1,6 +1,6 @@
 # Fetching a case the sealed report page does not carry (evidencebook#2125)
 
-Status: draft for review (Codex round 1 applied; then Sherlock's what). No build before it converges.
+Status: draft for review (Codex rounds 1 and 2 applied; then Sherlock's what). No build before it converges.
 
 Read with [sealed-report-size.md](sealed-report-size.md) (#2102), whose layer two this
 note builds: "every case not on the page is fetched by Evidence Request", and whose
@@ -39,18 +39,30 @@ from a sealed EU day page.
 ## Delivering the bytes: a payload derivation over a `record` subject
 
 The request asks a different question from a plain `record`, so caller invariance
-holds: `{"subject":{"record":"<case_bundle id>"},"derivation":"record_payload/1","coverage":{"expected_pin":"<anchor>"}}`.
+holds: `{"profile":"<the evidence-interop revision that registers it>","subject":{"record":"<case_bundle id>"},"derivation":"record_payload/1","coverage":{"expected_pin":"<anchor>"}}`.
+The profile is named explicitly. A request without one asks for `evidence-interop/0`
+(agent-action-capsule `go/evidencerequest/request.go:16,395-397`), and under /0 the
+book sends `policy_declined`, never `capacity_exceeded`, for its limits
+(`go/store/interop_respond.go:409-420`).
 
 - **Artifact:** the record's payload bytes, exactly as held. Its digest is the
   payload commitment the record's header names. That is what the page already lists,
   so there is no re-encoding and no second wrapper.
-- **Verification material:** the record's capsule preimage (whose header names that
-  commitment), the anchor checkpoint and the inclusion proof of the record under it.
+- **Verification material:** the record's capsule preimage, the anchor checkpoint and
+  the inclusion proof of the record under it.
+- **The header comes from the page.** A record the book seals itself (`Append`, as
+  `capsulectl/internal/book/caseset.go:332` seals a case_bundle) commits its header as
+  the capsule's `agent_input_digest` and does not embed it. Only a capsule sealed by
+  its caller carries `evidence_record_header` (capsule-evidence `go/store/book.go:380-386,425-432`).
+  So the requester takes the record's header from the page it already verified.
 - **Requester's procedure:** check the envelope (request digest, signature, anchor =
   the pinned checkpoint), then:
   - the preimage's digest is the subject;
   - that digest is included under the checkpoint;
-  - the preimage's header names exactly one payload commitment;
+  - the page's header for the record is the one the preimage commits (its canonical
+    digest equals `agent_input_digest`, or it equals the carried
+    `evidence_record_header`);
+  - that header names exactly one payload commitment;
   - the artifact's SHA-256 is that commitment.
   The existing `record` procedure (`request.go:571-602`) stays as it is.
 - **Same answer for everyone:** for one record and anchor, every granted requester gets
@@ -58,10 +70,14 @@ holds: `{"subject":{"record":"<case_bundle id>"},"derivation":"record_payload/1"
 - **Payload gone:** a record whose payload the holder no longer holds is refused. A
   reply is never an artifact missing its bytes.
 
-This is a **spec gap**: -04 has no registered derivation for a payload, and a
-definition-by-digest derivation declares header fields, not payload bytes (-04
-"Derivation-Scoped Disclosure"). Registering `record_payload/1` and its verification
-procedure is an agent-action-capsule addition. The responder and a verifier with no
+This is a **spec gap**: -04 registers no derivation for a payload. -04 itself would
+allow a definition-by-digest derivation that declares the evidence it reads
+("Derivation", "Derivation-Scoped Disclosure"). The header-fields-only limit is the
+store's (`go/store/interop_derivation.go:127`, `interop_artifact.go:377-400`).
+Registration is still the proposal, because an auditor's tool must know the
+verification procedure above, which a definition digest does not carry. The
+registration declares what it discloses, the payload bytes, and its verification
+material (-04 "Evidence Request Derivations"). It is an agent-action-capsule addition. The responder and a verifier with no
 book are capsule-evidence's. Both go to the coordinator; this lane does not build
 around them.
 
@@ -109,8 +125,12 @@ what to confirm**.
 
 ## The auditor's fetch, end to end
 
-1. **Trust the page first.** The auditor names the page and the holder's checkpoint
-   key, obtained independently of the page (`--key`).
+1. **Trust the page first.** The auditor names the page and the holder's two public
+   keys, obtained independently of the page.
+   - The book signs checkpoints and replies with separate keys
+     (`capsulectl/internal/book/book.go:177-200`; capsule-evidence `interop_respond.go:438,736`,
+     `request.go:247-249,301-326`).
+   - So the command takes both: `--checkpoint-key` and `--responder-key`.
    - The command verifies the page's embedded bundle in full and its single Result
      root and citations, as `VerifyCaseSet` already does (`report/caseset.go:774-836`).
    - It runs the set-level checks: sorting, uniqueness, citations, and the person
@@ -132,7 +152,8 @@ what to confirm**.
 
    | Line | When |
    |---|---|
-   | carried, checked here | the case is on the page |
+   | carried, checked here | the case is on the page and passes the same case checks (step 4) |
+| carried, failed | the case is on the page but a case check failed, with the finding |
    | fetched, checked | the reply verified and every case check passed |
    | fetched, failed | the reply verified but a case check failed, with the finding |
    | reply failed verification | the envelope, the proof or the commitment did not check; this is not a refusal |
@@ -170,8 +191,8 @@ The reply limit applies to the encoded reply, so the check has to count encoded 
     holder would inherit a demo host.
   - If capsule-evidence prefers the server beside its client (`capsulectl http serve`
     next to `http ask`), it moves there; the coordinator routes that choice.
-- **The auditor** runs `capsulectl book report fetch --page <page.html> --key <holder
-  checkpoint key> [--endpoint <URL>] (--case <id> | --all)`, which carries out the
+- **The auditor** runs `capsulectl book report fetch --page <page.html> --checkpoint-key <key>
+  --responder-key <key> [--endpoint <URL>] (--case <id> | --all)`, which carries out the
   steps above. It needs no book: it signs nothing and seals nothing.
 - **The page's fetch line** names that command and the holder's endpoint, and only when
   the holder passes one at build (`--fetch-endpoint <URL>`). Without an endpoint the line
@@ -202,7 +223,10 @@ with at least two omitted cases.
 
 **Fetching:**
 
-- A carried case is checked offline with no fetch.
+- A carried case is checked offline with no fetch. A carried case with an invalid inner
+  bundle, or with a source outside the period, shows "carried, failed".
+- A holder whose record and checkpoint keys differ. A wrong checkpoint key fails
+  before any request is sent; a wrong responder key fails reply verification.
 - One omitted case, fetched over `book serve`, passes every step. The other omitted
   case shows "not requested", and no complete-coverage line appears.
 - The checked bytes are the sealed payload, read back through the real responder.
@@ -219,12 +243,13 @@ with at least two omitted cases.
   unrelated record, an unpublished case bundle and a private record in the same book.
 - A record that is both in the allowed set and private is refused.
 - A payload the holder no longer holds is refused, never answered with missing bytes.
-- A reply over the limit, counted after encoding, is refused `capacity_exceeded`;
-  boundary tests at and just over the limit.
+- A reply over the limit, counted after encoding, is refused `capacity_exceeded`
+  under the named profile; boundary tests at and just over the limit.
 
 **What the auditor rejects:** each shows "reply failed verification", not "refused":
 
 - a tampered payload (commitment mismatch);
+- a substituted header (it does not match the preimage's `agent_input_digest`);
 - a substituted envelope (request digest);
 - a wrong pin;
 - an invalid signature;
