@@ -29,6 +29,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -51,6 +52,8 @@ MIN_TRY_S = 2
 #: heavier modules).
 WITNESS_NAME = "Action State's witness"
 PROFILE = "ard-witness-check"
+#: How long the plugin's ``--version`` may take; the line is printed without it when it does not answer.
+_VERSION_TIMEOUT_S = 10
 _HTTP = re.compile(r"HTTP (\d{3})")
 
 
@@ -65,7 +68,7 @@ def _status(text: str) -> str:
     return m.group(1) if m else ""
 
 
-def classify(tick: dict) -> Result | None:
+def classify(tick: dict, version: str = "") -> Result | None:
     """What one ``deal tick --now`` result says about the witness: taken, refused for good, or ``None`` (not yet: try
     again while the wait lasts)."""
     # A refusal first: a tick can deliver an older checkpoint and have the witness refuse the newer one for good, which
@@ -75,6 +78,13 @@ def classify(tick: dict) -> Result | None:
     for p in tick.get("pending") or []:
         text = p.get("text", "")
         if p.get("reason") == "witness_error" and ("not retried" in text or "(HTTP 409)" in text):
+            if p.get("http_status") == 0:
+                # Status 0 is no HTTP answer capsulectl could use: not reached, or a receipt that came back and failed
+                # its check (deal_cadence.go; evidencebook#2100: the public witness signs receipts under COSE alg -19,
+                # which capsulectl-deal before v0.1.16 does not accept: it runs the receipt check, built on checkpointed-local-log go v0.6.0). The witness did not necessarily refuse.
+                return Result(False, f"{WITNESS_NAME} did not complete a test stamp: capsulectl got no answer it could "
+                              "use (no HTTP status). The witness's home page may still load, but the demo's records "
+                              "would not be time-stamped." + (f" ({version})" if version else ""))
             code = _status(text)
             return Result(False, f"{WITNESS_NAME} answered but refused a test stamp"
                           + (f" (HTTP {code})" if code else "")
@@ -95,6 +105,19 @@ def last_reason(tick: dict, wait_s: float = WAIT_S) -> str:
         if reason in ("witness_error", "refused") and (code := _status(text)):
             return f"{WITNESS_NAME} answered a test stamp with an error (HTTP {code})."
     return f"{WITNESS_NAME} took no test stamp."
+
+
+def _version(binary: str | None) -> str:
+    """What the line names when the plugin that stamped is named, e.g. ``capsulectl-deal v0.1.15``: the plugin carries
+    the receipt check, so its version tells a helper whether it predates v0.1.16's alg -19 support (evidencebook#2100). Empty
+    when it cannot be read."""
+    try:
+        out = subprocess.run([binary or "capsulectl-deal", "--version"], capture_output=True, text=True, timeout=_VERSION_TIMEOUT_S,
+                             check=False).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    m = re.match(r"(\S+ v\d+\.\d+\.\d+\S*)", out)
+    return m.group(1) if m else ""
 
 
 def check(say: Callable[[str], None] = print, log: Path | None = None, endpoint: str = "",
@@ -123,6 +146,7 @@ def check(say: Callable[[str], None] = print, log: Path | None = None, endpoint:
         except Refused as exc:
             note(f"deal init: {exc}")
             return Result(False, "The witness check could not make its test log: capsulectl-deal refused it.")
+        version = _version(os.environ.get("CAPSULECTL_DEAL"))
         stop, tick = time.monotonic() + wait_s, {}
         while (left := stop - time.monotonic()) >= MIN_TRY_S:
             try:
@@ -132,7 +156,7 @@ def check(say: Callable[[str], None] = print, log: Path | None = None, endpoint:
                 note(f"deal tick --now: {exc}")
             else:
                 note(f"deal tick --now: {tick}")
-            if (r := classify(tick)) is not None:
+            if (r := classify(tick, version)) is not None:
                 return r
             time.sleep(min(2.0, max(0.0, stop - time.monotonic() - MIN_TRY_S)))
         return Result(False, last_reason(tick, wait_s))
