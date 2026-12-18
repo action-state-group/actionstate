@@ -278,6 +278,9 @@ def pay_agreed(home: Path, p: pt.Party, deal: by.Deal, item: str, who: str, rail
     return payment
 
 
+RETURNED = "ard_returned"  # a note that this party's item on a deal was returned (one return a deal)
+
+
 def return_item(home: Path, p: pt.Party, deal: by.Deal, item: str, condition: str, say: Callable[[str], None],
                 seconds: float = 30) -> str:
     """Becket's return of the item on an agreed deal (#1818 Act 3): an event on the deal's own id, ``return_used`` or
@@ -285,10 +288,14 @@ def return_item(home: Path, p: pt.Party, deal: by.Deal, item: str, condition: st
     Returns stay free: this asks for no money back and sets no score. Returns the record's id."""
     if condition not in ("used", "unused"):
         raise pt.Refused("A return is used or unused")
+    if any(n["statement"]["deal_id"] == deal.deal_id for n in p.notes(RETURNED)):
+        # one return a deal: a second call for the same item (a repeated model call) must not add a used return to the card
+        raise pt.Refused("This deal's item was already returned: that return stands, and nothing was sent")
     f, record_id = p.perform_return(deal.deal_id, f"return_{condition}", item, deal.seller,
                                     f"I am returning the item as {condition}.")
     link.send_json(home, p.name, deal.seller, deal.deal_id, sb.RETURN,
                    {"file": json.loads(Path(f).read_text()), "record_id": record_id, "condition": condition})
+    p.note(RETURNED, {"deal_id": deal.deal_id})
     say(f"return sent to the seller, as {condition}")
     stop = time.monotonic() + seconds
     while True:  # the seller's own record that answers THIS return (a deal can be returned more than once)

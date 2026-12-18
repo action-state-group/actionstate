@@ -372,13 +372,19 @@ def test_the_shop_answers_the_signed_record_not_the_wrapper_around_it(world):
     assert got["act"] == "return_received_used" and got["answers"] == record_id
 
 
-def test_a_second_return_is_not_taken_for_the_first_ones_receipt(world):
+def test_a_second_return_of_the_same_deal_is_refused_and_sends_nothing(world):
+    # Sherlock/Steven on PR 1: the return count drives the used-returns terms, so a repeated call must not add a return
     home, becket, sellers = world
     _limit(becket, 10_000)
     deal, _ = _paid_laptop(home, becket, sellers)
     first = bb.return_item(home, becket, deal, "Used business laptop", "used", lambda line: None, seconds=30)
+    receipt = wire.path(home, "becket", deal.deal_id, "return-received").read_text()
     said = []
-    second = bb.return_item(home, becket, deal, "Used business laptop", "used", said.append, seconds=30)
-    assert first != second and said[-1] == "the seller recorded it received"
-    got = pt.return_record(json.loads(wire.path(home, "becket", deal.deal_id, "return-received").read_text()))
-    assert got["answers"] == second
+    with pytest.raises(pt.Refused, match="already returned.*nothing was sent"):
+        bb.return_item(home, becket, deal, "Used business laptop", "used", said.append, seconds=30)
+    assert said == []  # nothing was said as sent
+    assert wire.path(home, "becket", deal.deal_id, "return-received").read_text() == receipt  # the seller got nothing new
+    got = pt.return_record(json.loads(receipt))
+    assert got["answers"] == first
+    returns = [n for n in becket.notes(bb.RETURNED) if n["statement"]["deal_id"] == deal.deal_id]
+    assert len(returns) == 1  # one return on this deal
