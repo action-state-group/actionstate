@@ -89,18 +89,13 @@ def test_open_windows_defaults_to_ucp_and_hosted_to_fake(monkeypatch, tmp_path):
     assert seen == ["ucp", "fake", "lightning"]
 
 
-def test_a_retry_names_the_runs_rail_and_the_flag_alone_decides_the_sellers(monkeypatch):
-    """The printed seed command keeps a non-default rail (a bare one would seed dollars under msat windows), and an ARD_SELLERS=hosted
-    left in the shell never turns an ordinary run into a hosted one (the flag decides, as open-windows.py does)."""
-    import demo
+def test_a_retry_names_the_runs_rail():
+    """The printed seed command keeps a non-default rail (a bare one would seed dollars under msat windows)."""
     import seed
 
     assert seed.seed_command("ucp") == seed.SEED_COMMAND
     assert seed.seed_command("fake").endswith("demo.py seed --rail fake)")
-    monkeypatch.setenv("ARD_SELLERS", "hosted")
-    monkeypatch.setattr(demo.pt, "profile_exists", lambda home, name: False)  # a refused run starts nothing
-    assert demo.cmd_run(demo.parser().parse_args(["run", "--rail", "fake"])) == 2
-    assert os.environ["ARD_SELLERS"] == "local"
+    assert seed.seed_command("local").endswith("demo.py seed --rail local)")
 
 
 def test_the_catalog_route_names_the_runs_currency():

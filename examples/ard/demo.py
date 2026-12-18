@@ -298,8 +298,8 @@ class Script:
 
 def cmd_seed(args) -> int:
     home = Path(os.environ.get("ARD_HOME", args.home)).expanduser()
-    os.environ["ARD_SELLERS"] = "hosted" if args.hosted else "local"  # the flag decides, as in cmd_run
-    if args.hosted:  # the build check looks the hosted sellers up (dnsaid.sellers)
+    if args.hosted:
+        os.environ["ARD_SELLERS"] = "hosted"  # as cmd_run: the build check looks the hosted sellers up (dnsaid.sellers)
         if problem := finder.hosted_build_problem():  # before anything is made: a payment would be refused (#566)
             print(problem)
             return 2
@@ -312,7 +312,6 @@ def cmd_run(args) -> int:
     packs.engine(), packs.skills_checkout()
     home = Path(os.environ.get("ARD_HOME", args.home)).expanduser()
     os.environ["ARD_HOME"] = str(home)  # the run's buyer log (ucp.exchange) goes to this run's home, not the default one
-    os.environ["ARD_SELLERS"] = "hosted" if args.hosted else "local"  # the flag decides, never one left in the shell (open-windows.py does the same)
     seed = "demo.py seed --hosted" if args.hosted else "demo.py seed" + ("" if args.rail == "ucp" else f" --rail {args.rail}")  # the hosted path's seed makes Maya's profile only (#566)
     if not pt.profile_exists(home, BUYER):  # makes nothing: a refused run leaves no folder behind
         print(f"no {'profile for Maya' if args.hosted else 'sample history'} yet: run `python {seed}` first")
