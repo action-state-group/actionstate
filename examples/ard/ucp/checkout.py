@@ -70,17 +70,20 @@ class CodeBook:
             if self.path is None:
                 yield self._mem
                 return
-            fd = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o600)
-            with os.fdopen(fd, "r+") as f:
-                fcntl.flock(f, fcntl.LOCK_EX)
-                text = f.read()
-                data = json.loads(text) if text.strip() else {}
+            fd = os.open(f"{self.path}.lock", os.O_RDWR | os.O_CREAT, 0o600)  # the lock outlives each replacement of the book
+            with os.fdopen(fd, "r+") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                try:
+                    data = json.loads(Path(self.path).read_text() or "{}")
+                except FileNotFoundError:
+                    data = {}
                 yield data
-                f.seek(0)
-                f.truncate()
-                f.write(json.dumps(data, sort_keys=True))
-                f.flush()
-                os.fsync(f.fileno())
+                tmp = f"{self.path}.tmp"
+                with open(tmp, "w") as f:  # written whole, then renamed: an interrupted write never leaves half a book
+                    f.write(json.dumps(data, sort_keys=True))
+                    f.flush()
+                    os.fsync(f.fileno())
+                os.replace(tmp, self.path)
 
 
 def issue_code(book: CodeBook, catalog: cat.Catalog, caller: str | None, item: str, quantity: int, agreed_cents: int,
@@ -99,8 +102,11 @@ def issue_code(book: CodeBook, catalog: cat.Catalog, caller: str | None, item: s
     if not isinstance(deal_id, str) or not DEAL_ID.fullmatch(deal_id):
         raise CheckoutError("the deal id is deal- and 12 to 32 lower-case hex digits")
     with book.edit() as grants:
-        if any(g["deal_id"] == deal_id for g in grants.values()):
-            raise CheckoutError("this deal already has a code or a checkout")
+        for old, g in grants.items():
+            if g["deal_id"] == deal_id:
+                if g["checkout"] is None and (g["caller"], g["item"], g["quantity"], g["agreed"]) == (caller, v["product_id"], quantity, agreed_cents):
+                    return old  # a retry after an agreement that failed to go out: the same unused code
+                raise CheckoutError("this deal already has a code or a checkout")
         code = "AGREED-" + secrets.token_hex(8).upper()
         grants[code] = {"caller": caller, "item": v["product_id"], "quantity": quantity, "agreed": agreed_cents,
                         "deal_id": deal_id, "checkout": None}

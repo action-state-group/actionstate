@@ -123,12 +123,47 @@ def test_the_agreeing_seller_issues_a_code_on_the_dollar_run_only(tmp_path, monk
         assert g[code] == {"caller": BUYER_ID, "item": "dock-usb4", "quantity": 1, "agreed": 1200, "deal_id": DEAL, "checkout": None}
 
 
-def test_a_second_code_for_one_deal_is_refused(tmp_path, monkeypatch):
+def test_a_retry_of_the_same_agreement_gets_the_same_unused_code_and_another_price_is_refused(tmp_path, monkeypatch):
     monkeypatch.setenv("ARD_RAIL", "ucp")
     th = types.SimpleNamespace(key_id=BUYER_ID, product="dock-usb4")
-    _seller(tmp_path)._price_code(th, DEAL, 1200)
+    first = _seller(tmp_path)._price_code(th, DEAL, 1200)
+    assert _seller(tmp_path)._price_code(th, DEAL, 1200) == first  # an agreement that failed to go out is retried
     with pytest.raises(checkout.CheckoutError, match="already"):
         _seller(tmp_path)._price_code(th, DEAL, 1100)
+
+
+def test_the_book_survives_a_write_that_never_finishes(tmp_path):
+    path = checkout.codes_path(tmp_path, "tallbrook")
+    book = checkout.CodeBook(path)
+    code = checkout.issue_code(book, catalog.demo_catalogs()["tallbrook"], BUYER_ID, "dock-usb4", 1, 1200, DEAL)
+    with pytest.raises(RuntimeError):
+        with book.edit() as g:
+            g.clear()
+            raise RuntimeError("interrupted")
+    with checkout.CodeBook(path).edit() as g:
+        assert code in g or g == {}  # the file is whole JSON either way
+    assert not __import__("os").path.exists(f"{path}.tmp")
+
+
+def test_only_this_runs_payments_count_against_its_limit(tmp_path, monkeypatch):
+    import authorize as az
+    import party as pt
+    p = pt.Party(tmp_path, "becket").create("node", neutral=True, witness=False)
+    monkeypatch.setattr(pt, "CURRENCY", "BTC")
+    az.note_paid(p, "deal-0000000000000001", 8000)
+    monkeypatch.setattr(pt, "CURRENCY", "USD")
+    az.note_paid(p, "deal-0000000000000002", 500)
+    assert az.committed(p) == 500
+    monkeypatch.setattr(pt, "CURRENCY", "BTC")
+    assert az.committed(p) == 8000
+
+
+def test_a_failure_to_count_the_order_does_not_hide_it(monkeypatch, capsys):
+    import threading
+    import desktop_server as ds
+    monkeypatch.setattr(ds.az, "note_paid", lambda *a: (_ for _ in ()).throw(OSError("disk full")))
+    ds._count_order(types.SimpleNamespace(maya="m", pay_lock=threading.Lock()), DEAL, 100)
+    assert "could not be counted against your 7-day limit (disk full)" in capsys.readouterr().out
 
 
 def test_a_listing_is_priced_by_the_sellers_ucp_catalog_on_the_dollar_run(monkeypatch):

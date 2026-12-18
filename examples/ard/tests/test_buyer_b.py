@@ -483,3 +483,13 @@ def test_on_the_older_runs_the_agreement_carries_no_code(world, monkeypatch):
     sellers["sparrow"].owner_answer(counter_id, True)
     agreed = bb.answer_to(home, becket, "sparrow", counter_id, held.mine, seconds=30)
     assert agreed.kind == "agree" and agreed.code == ""
+
+
+def test_on_the_dollar_run_a_counter_above_the_listing_is_declined_before_the_owner_is_asked(world, monkeypatch):
+    monkeypatch.setenv("ARD_RAIL", "ucp")
+    home, becket, sellers = world
+    _limit(becket, 20_000)
+    sparrow = sellers["sparrow"].p
+    thread, opening = bb.ask_offer(home, becket, "sparrow", sparrow.key_id, "laptop-x1-used", 8490, seconds=30)
+    _, a = bb.counter(home, becket, "sparrow", sparrow.key_id, thread, opening, {"price_msat": 8500}, "c" * 64, seconds=30)
+    assert a.kind == "decline"

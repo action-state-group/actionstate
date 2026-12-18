@@ -404,6 +404,9 @@ class SellerB:
         mandate = self._mandate_ok(th, doc.get("mandate"), asked_all["price_msat"])
         sealed = az.sealed_digest(self.p, self.t)
         d = ot.decide_counter(self.t, ot.BuyerRecord(**th.record), th.product, standing, asked, th.rounds, sealed, mandate)
+        if _dollar_run() and d.action != "decline" and d.terms["price_msat"] > listed(self.p.name, th.product)["price_msat"]:
+            # the UCP checkout's agreed price is at most the list price (ucp.checkout.issue_code): decline before the owner is asked
+            d = ot.Decision("decline", standing, "a price above the listing cannot be agreed")
         th.rounds += 1
         digest = flow.digest_of(counter)
         self._bind(th, deal_id)

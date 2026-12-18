@@ -2095,6 +2095,15 @@ def ard_accept(seller: str) -> None:
     _b_after(s, key, thread, offer, answer)
 
 
+def _count_order(s, deal_id: str, cents: int) -> None:
+    """Note an order against the 7-day limit. A failure to note it never hides the order's own outcome: it is said beside it."""
+    try:
+        with s.pay_lock:
+            az.note_paid(s.maya, deal_id, cents)
+    except Exception as exc:  # noqa: BLE001 - the order is placed or uncertain whatever the book says
+        print(f"Note: this order could not be counted against your 7-day limit ({exc}). Check your limit before ordering again.")
+
+
 def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer") -> None:
     """Scenario B's order on the dollar run (evidencebook#2030): the seller's single-use code carries the agreed price to its UCP
     checkout, and the order is placed only at exactly that total. The person's dialog is the approval, as ``ard_ucp_buy``'s."""
@@ -2108,12 +2117,9 @@ def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer") -> None:
                                     seller_b.terms_words({k: v for k, v in agreed.terms.items() if k != "price_msat"}))
         except ucp_demo.Refused as exc:
             if exc.order_unknown:  # an order may exist: the limit counts the agreed amount, as it would for a placed order
-                with s.pay_lock:
-                    az.note_paid(s.maya, agreed.deal_id, agreed.terms["price_msat"])
+                _count_order(s, agreed.deal_id, agreed.terms["price_msat"])
             raise Said(str(exc)) from None
-        # the 7-day limit counts this order, as the older payment path counts its own (the claim and return on this run follow)
-        with s.pay_lock:
-            az.note_paid(s.maya, agreed.deal_id, got.purchase.total_cents)
+        _count_order(s, agreed.deal_id, got.purchase.total_cents)  # the 7-day limit counts this order (the claim and return follow)
     print("\n".join(got.lines))
 
 
