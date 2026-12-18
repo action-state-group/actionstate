@@ -933,3 +933,25 @@ def test_the_chat_words_a_received_cards_disputes_as_the_vendored_page_draws_the
     if tag == "several":
         assert drawn == ("Disputes received from other parties, across all counted deals: 1,239 (1,000 ruled against Kestrel "
                          "Print, 200 still open, 30 ruled for Kestrel Print, 4 split, 5 withdrawn).")
+
+
+def test_the_card_page_names_the_viewer_that_drew_it(tmp_path, monkeypatch):
+    # #1812: a reader can tell which capsule-viewer drew the page, as on the quickstart pages
+    set_dir, main_dir = tmp_path / "viewer-set", tmp_path / "viewer-main"
+    for folder, field, value in ((set_dir, "set", "6"), (main_dir, "built", "a" * 40)):
+        folder.mkdir()
+        (folder / "history-view.iife.js.sha256").write_text("b" * 64 + "  history-view.iife.js\n")
+        (folder / field).write_text(value + "\n")
+    monkeypatch.setattr(pages, "main_viewer_dir", lambda: None)
+    monkeypatch.setattr(pages, "set_viewer_dir", lambda: set_dir)
+    assert pages.viewer_label() == "this page's code: capsule-viewer History script, release set 6, sha256 " + "b" * 12
+    monkeypatch.setattr(pages, "main_viewer_dir", lambda: main_dir)
+    assert pages.viewer_label() == "this page's code: capsule-viewer History script, main aaaaaaa, sha256 " + "b" * 12
+    monkeypatch.setattr(pages, "viewer_script", lambda: "")
+    assert pages.html.escape(pages.viewer_label()) in pages.history_page({"rows": []}, "t")
+
+
+def test_the_viewer_label_does_not_fail_a_page_when_the_origin_is_unrecorded(tmp_path, monkeypatch):
+    monkeypatch.setattr(pages, "main_viewer_dir", lambda: None)
+    monkeypatch.setattr(pages, "set_viewer_dir", lambda: tmp_path / "nothing")
+    assert pages.viewer_label().endswith("unrecorded origin, sha256 unknown")

@@ -93,6 +93,24 @@ def viewer_script() -> str:
     return data.decode()
 
 
+def viewer_label() -> str:
+    """Which capsule-viewer drew the History page, as the quickstart pages say theirs (#1812): the script's digest (checked by
+    :func:`viewer_script`) and where it came from: main's commit (``built``, written by setup.sh --main) or the release set's
+    number (``set``, written by the release set-up)."""
+    main = main_viewer_dir()
+    folder, field = (main, "built") if main is not None else (set_viewer_dir(), "set")
+    try:
+        digest = (folder / "history-view.iife.js.sha256").read_text().split()[0][:12]
+    except (OSError, IndexError):
+        digest = "unknown"
+    try:
+        came = (folder / field).read_text().split()[0]
+    except (OSError, IndexError):
+        came = ""
+    where = f"main {came[:7]}" if main is not None and came else f"release set {came}" if came else "unrecorded origin"
+    return f"this page's code: capsule-viewer History script, {where}, sha256 {digest}"
+
+
 #: What capsulectl's row status says in a person's words (Sherlock2, #681: name the term, say why for each state). ``{term}``
 #: is this party's own term, named from the demo's fixed terms: the seller owes the delivery, the buyer the payment.
 STATUS = {"agreed": "{term} met \u00b7 both sides said so",
@@ -341,7 +359,7 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
     (:func:`countersign_slot`, the stamp the receipt says), and a deal with none stays ``none`` (capsule-viewer#681,
     Sherlock2: Countersigned only from a record naming who countersigned; evidencebook-skills#641).
 
-    ``v5`` is the optional members of the owner page (#627, capsule-viewer #692) that the demo sends only to a main viewer
+    ``v5`` is the optional members of the owner page (#627, capsule-viewer #692) that the demo sends to every viewer (#1793)
     (``card_page``). It carries ``site`` (a seller's own address; the
     page never infers a demo) and ``disputes`` (``{"open", "decided"}``). Raw values only, no words (capsule-viewer#696).
 
@@ -455,6 +473,7 @@ def history_page(view_input: dict, title: str, lag: str | None = None) -> str:
         f"<title>{html.escape(title)}</title><style>body{{margin:0}}</style></head><body>"
         "<div id=\"history\"></div>"
         "<noscript>This page draws its History with capsule-viewer's script; allow scripts for this file.</noscript>"
+        f"<p style=\"margin:8px 16px;font:12px system-ui,sans-serif;color:#666\">{html.escape(viewer_label())}</p>"
         f"<script>{viewer_script()}</script>"
         f"<script type=\"application/json\" id=\"history-input\">{_script_json(view_input)}</script>"
         "<script>(function(){var s=document.createElement('style');s.textContent=HistoryView.historyViewStyles;"
