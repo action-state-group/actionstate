@@ -6,6 +6,8 @@ This runs on the same four Goose windows as [RUNBOOK.md](RUNBOOK.md). Do its ste
 
 ## The steps
 
+**To see a step's JSON** (the "See this step's JSON" lines below): open a separate terminal window (not a Goose window), paste the `export` line of [RUNBOOK.md](RUNBOOK.md) step 2 into it, and `cd ~/ard-demo/evidencebook-skills/examples/ard`. Then type each such line exactly as written, in that terminal, after the step it follows.
+
 ### U1. Maya's window: find a seller through ARD
 
 ```
@@ -73,7 +75,7 @@ If the answer is `REFUSED: ... the History card was not built: the declaration o
 
 ### See the UCP payloads (after U4, in a terminal)
 
-For an audience that wants the JSON: these commands print the payloads the sellers' endpoints serve, read only (signed reads under Maya's deal key; they order nothing and change nothing). Run them in a terminal with the demo's paths set (RUNBOOK.md step 2, the same `ARD_EVIDENCEBOOK`), with the demo up, from the demo's `examples/ard` with its Python, as RUNBOOK.md steps 3 to 5 do:
+For an audience that wants the JSON: these commands print the payloads the sellers' endpoints serve, read only (signed reads under Maya's deal key; they order nothing and change nothing). Run them in the terminal set up as at the top of this runbook (the `export` line of RUNBOOK.md step 2 pasted in, the demo up), from the demo's `examples/ard` with its Python, as RUNBOOK.md steps 3 to 5 do:
 
 ```
 cd ~/ard-demo/evidencebook-skills/examples/ard
@@ -84,7 +86,7 @@ cd ~/ard-demo/evidencebook-skills/examples/ard
 ../../.venv/bin/python -m ucp.show order kestrel deal-<id>         # the order
 ```
 
-`steps` prints what Maya's agent sent and received in its last U1, U2 or U4, as it happened (not asked again): `python -m ucp.show steps U4` shows each request and response in order, including the `complete_checkout` request with the mandate (`checkout_mandate`). Run it after the step in a terminal.
+`steps` prints what Maya's agent sent and received in its last U1, U2 or U4, as it happened (not asked again): `../../.venv/bin/python -m ucp.show steps U4` shows each request and response in order, including the `complete_checkout` request with the mandate (`checkout_mandate`). Run it after the step in a terminal.
 
 `<id>` is the 12 characters after `deal-` in Maya's U4 reply ("deal deal-..."). `alder` works in place of `kestrel` for the first two. The command reads `ARD_HOME` (default `~/.config/ard-commerce-demo`) for Maya's key.
 
