@@ -2186,6 +2186,7 @@ def _claim_dialog(c: dict) -> tuple[str, str]:
 
 
 _ucp_orders_seen = 0  # the UCP orders this window has told its owner of (evidencebook#2108)
+_ucp_orders_lock = threading.Lock()  # two watch calls at once tell an order once: the lines taken and the cursor move together
 
 
 def _ucp_order_lines(agent) -> list[str]:
@@ -2221,10 +2222,11 @@ def ard_seller_watch() -> None:
     lines = list(agent.log)
     for line in lines[_watched:]:
         print(line)
-    orders = _ucp_order_lines(agent)
-    for line in orders[_ucp_orders_seen:]:
+    with _ucp_orders_lock:
+        orders = _ucp_order_lines(agent)
+        new_orders, _ucp_orders_seen = orders[_ucp_orders_seen:], len(orders)
+    for line in new_orders:
         print(line)
-    _ucp_orders_seen = len(orders)
     if agent.b is not None:  # scenario B: this window watches until the person types, so a ruling entered is said in
         # full here, as the activity says it; the person never has to stop the watch to read it (hand run of #1920)
         new = {l.split(flow.RULING_ENTERED_LINE + " ", 1)[1][:8] for l in lines[_watched:] if flow.RULING_ENTERED_LINE in l}
@@ -2379,7 +2381,8 @@ def ard_seller_activity() -> None:
     orders = _ucp_order_lines(sel)  # the orders placed through the shop's UCP catalog, kept in a file so a reopen shows them
     for line in orders:
         print("  " + line)
-    _ucp_orders_seen = max(_ucp_orders_seen, len(orders))
+    with _ucp_orders_lock:
+        _ucp_orders_seen = max(_ucp_orders_seen, len(orders))
     ruled = set()  # the deals whose ruling lines are printed below
     shown = []  # when each ruling whose lines are printed below was entered: the lag line speaks of those only
     # the note's own commit time, not the witness's stamp of the ruling, which can come later than the entry (Codex on #474)

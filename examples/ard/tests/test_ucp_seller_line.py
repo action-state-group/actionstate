@@ -109,3 +109,49 @@ def test_the_watch_tells_each_order_once_and_a_reopened_window_tells_it_again(de
     assert "Order placed" not in desk.ard_seller_watch()  # shown once
     monkeypatch.setattr(desk, "_ucp_orders_seen", 0)  # a window reopened: a new process, the file still holds the order
     assert desk.ard_seller_watch().count("Order placed") == 1
+
+
+def test_a_notice_of_another_shape_is_skipped_and_the_next_order_still_shows(tmp_path):
+    path = checkout.orders_path(tmp_path, "kestrel")
+    for bad in ({"order_id": "bad", "lines": None, "total": 1}, {"order_id": "bad2", "lines": [["x"]], "total": 1},
+                {"order_id": "bad3", "lines": [], "total": "7"}, {"order_id": "bad4", "lines": [], "total": 1, "deal_id": 5}):
+        checkout.note_order(path, bad)
+    checkout.note_order(path, {"order_id": "ord_ok", "deal_id": None, "lines": [["badges", 1]], "total": 100})
+    assert [n["order_id"] for n in checkout.read_orders(path)] == ["ord_ok"]
+
+
+def test_a_short_write_does_not_cut_a_notice(tmp_path, monkeypatch):
+    real = checkout.os.write
+    monkeypatch.setattr(checkout.os, "write", lambda fd, data: real(fd, data[:5]))  # one os.write stops short
+    path = checkout.orders_path(tmp_path, "kestrel")
+    for n in ("ord_a", "ord_b"):
+        checkout.note_order(path, {"order_id": n, "lines": [["badges", 1]], "total": 100})
+    assert [n["order_id"] for n in checkout.read_orders(path)] == ["ord_a", "ord_b"]
+
+
+def test_two_watches_at_once_tell_an_order_once(desk, tmp_path, monkeypatch):
+    import threading
+
+    agent = types.SimpleNamespace(home=tmp_path, name="kestrel", log=[], b=None)
+    monkeypatch.setattr(desk, "seller", lambda: agent)
+    monkeypatch.setattr(desk, "_standing_approval", lambda a: None)
+    monkeypatch.setattr(desk, "WATCH_S", 0.3)
+    monkeypatch.setattr(desk, "_watched", 0)
+    monkeypatch.setattr(desk, "_ucp_orders_seen", 0)
+    checkout.note_order(checkout.orders_path(tmp_path, "kestrel"),
+                        {"order_id": "ord_1", "deal_id": None, "lines": [["badges", 1]], "total": 100})
+    real, gate = desk._ucp_order_lines, threading.Barrier(2)
+
+    def slow(a):  # both calls read before either moves the cursor
+        got = real(a)
+        try:
+            gate.wait(timeout=0.5)
+        except threading.BrokenBarrierError:
+            pass
+        return got
+    monkeypatch.setattr(desk, "_ucp_order_lines", slow)
+    outs = []
+    ts = [threading.Thread(target=lambda: outs.append(desk.ard_seller_watch())) for _ in range(2)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert "".join(outs).count("Order placed") == 1

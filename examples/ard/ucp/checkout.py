@@ -461,11 +461,10 @@ def note_order(path: Path, note: dict) -> None:
     """Append one order's notice, whole, so a reader never sees half a line."""
     data = (json.dumps(note, sort_keys=True) + "\n").encode()
     fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
-    try:
-        os.write(fd, data)
-        os.fsync(fd)
-    finally:
-        os.close(fd)
+    with os.fdopen(fd, "ab") as f:  # a buffered file writes all of data, where one os.write may stop short
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
 
 
 def read_orders(path: Path) -> list[dict]:
@@ -480,6 +479,15 @@ def read_orders(path: Path) -> list[dict]:
             note = json.loads(line)
         except ValueError:
             continue
-        if isinstance(note, dict) and isinstance(note.get("order_id"), str):
+        if _is_notice(note):
             out.append(note)
     return out
+
+
+def _is_notice(note) -> bool:
+    """A line that :func:`note_order` could have written: a reader renders every notice, so one of another shape is skipped here."""
+    return (isinstance(note, dict) and isinstance(note.get("order_id"), str)
+            and (note.get("deal_id") is None or isinstance(note["deal_id"], str))
+            and type(note.get("total")) is int
+            and isinstance(note.get("lines"), list)
+            and all(isinstance(l, list) and len(l) == 2 and isinstance(l[0], str) and type(l[1]) is int for l in note["lines"]))
