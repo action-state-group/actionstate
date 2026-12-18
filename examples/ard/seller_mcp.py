@@ -40,6 +40,7 @@ import json
 import os
 import re
 import socket
+import sys
 import threading
 import time
 from pathlib import Path
@@ -115,9 +116,18 @@ class SellerEndpoint:
         self.terms_origin = terms_origin
         # the seller's AP2 key lives as long as this endpoint (a demo seller restarts clean): its authorisation on every checkout answer, and its
         # public key in the profile; an order is placed only on a mandate the buyer's platform signed over the checkout as presented
-        self.checkout = (ucp_checkout.Store(self.ucp, self._terms, signing=(ucp_ap2.new_key(), f"{seller}-ap2"), require_mandate=True)
+        self.checkout = (ucp_checkout.Store(self.ucp, self._terms, signing=(ucp_ap2.new_key(), f"{seller}-ap2"), require_mandate=True,
+                                            on_order=self._note_order)
                          if self.ucp is not None else None)
         self.port, self._server, self._thread = port, None, None
+
+    def _note_order(self, note: dict) -> None:
+        """Tell the seller's window (another process) that an order was placed (evidencebook#2108). The order stands if this
+        cannot be written: the owner then misses the line, and the stage log says why."""
+        try:
+            ucp_checkout.note_order(ucp_checkout.orders_path(self.home, self.seller), note)
+        except OSError as exc:
+            print(f"{self.seller}: could not note order {note.get('order_id')} for the owner: {exc!r}", file=sys.stderr)
 
     # -- who is calling: the key a deal is bound to --------------------------------------------------------------
 

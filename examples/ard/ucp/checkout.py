@@ -16,10 +16,12 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import os
 import re
 import secrets
 import threading
 import uuid
+from pathlib import Path
 from typing import Callable
 
 from ucp import ap2
@@ -143,14 +145,16 @@ class Store:
 
     def __init__(self, catalog: cat.Catalog, terms: dict | Callable[[], dict | None] | None = None,
                  orders_url: str = "https://demo-seller.invalid/orders", signing: tuple | None = None,
-                 require_mandate: bool = False):
-        """``signing`` is the seller's AP2 key, ``(private key, kid)``: every answer then carries ``ap2.merchant_authorization``.
+                 require_mandate: bool = False, on_order: Callable[[dict], None] | None = None):
+        """``on_order(note)`` is called once for each order this store places (never for a refused, cancelled or repeated request),
+        with ``order_id``, ``deal_id`` (None without an evidence link), ``lines`` (``[title, quantity]`` pairs) and ``total`` in
+        cents; it must not raise: the order stands whatever the notice does. ``signing`` is the seller's AP2 key, ``(private key, kid)``: every answer then carries ``ap2.merchant_authorization``.
         ``require_mandate`` makes ``complete_checkout`` refuse an order without a checkout mandate that the platform's key signed
         over the checkout as presented."""
         self.catalog, self.terms, self.orders_url = catalog, terms, orders_url.rstrip("/")
         if require_mandate and signing is None:
             raise ValueError("a seller that requires a mandate needs its AP2 signing key")
-        self.signing, self.require_mandate = signing, require_mandate
+        self.signing, self.require_mandate, self.on_order = signing, require_mandate, on_order
         self._placed_with: dict[str, str] = {}
         self._records: dict[str, str] = {}  # deal id -> the order record as served (JSON text), see :meth:`_seal_record`
         self._record_digests: dict[str, str] = {}
@@ -331,6 +335,10 @@ class Store:
             self._seal_record(c, order)
         if mandate is not None:
             self._placed_with[c["id"]] = mandate
+        if self.on_order is not None:
+            self.on_order({"order_id": oid, "deal_id": (c.get(CAP_EVIDENCE) or {}).get("deal_id"),
+                           "lines": [[li["item"]["title"], li["quantity"]] for li in c["line_items"]],
+                           "total": c["totals"][-1]["amount"]})
         return self._view(c)
 
     # -- the order and its record (part 4) ---------------------------------------------------------------------------
@@ -439,3 +447,47 @@ def register_tools(server, store: Store, caller: Callable[[], str | None] = lamb
     def cancel_checkout(meta: dict, id: str) -> dict:
         """Cancel a checkout session."""
         return answer(store.cancel_checkout, {"meta": meta, "id": id})
+
+
+# -- what the seller's owner is told (evidencebook#2108) -------------------------------------------------------------
+
+def orders_path(home, seller: str) -> Path:
+    """Where a seller's placed orders are noted, one JSON line each. The endpoint runs in the stage process and the
+    seller's window in another, and the window can be closed and reopened, so the notice is a file in the seller's home."""
+    return Path(home).expanduser() / f".ucp-orders-{seller}.jsonl"
+
+
+def note_order(path: Path, note: dict) -> None:
+    """Append one order's notice, whole, so a reader never sees half a line."""
+    data = (json.dumps(note, sort_keys=True) + "\n").encode()
+    fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+    with os.fdopen(fd, "ab") as f:  # a buffered file writes all of data, where one os.write may stop short
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def read_orders(path: Path) -> list[dict]:
+    """The orders noted so far, oldest first; a line that is not a notice is skipped."""
+    try:
+        text = Path(path).read_text()
+    except FileNotFoundError:
+        return []
+    out = []
+    for line in text.splitlines():
+        try:
+            note = json.loads(line)
+        except ValueError:
+            continue
+        if _is_notice(note):
+            out.append(note)
+    return out
+
+
+def _is_notice(note) -> bool:
+    """A line that :func:`note_order` could have written: a reader renders every notice, so one of another shape is skipped here."""
+    return (isinstance(note, dict) and isinstance(note.get("order_id"), str)
+            and (note.get("deal_id") is None or isinstance(note["deal_id"], str))
+            and type(note.get("total")) is int
+            and isinstance(note.get("lines"), list)
+            and all(isinstance(l, list) and len(l) == 2 and isinstance(l[0], str) and type(l[1]) is int for l in note["lines"]))

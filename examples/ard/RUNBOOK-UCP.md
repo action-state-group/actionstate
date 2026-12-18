@@ -71,7 +71,7 @@ Ask again (`Buy 2 from Kestrel Print's UCP catalog.`), then type exactly `Buy`.
 
 ```
 Ordered 2 x 200 conference badges, delivered by Friday from Kestrel Print for $400.00 (order ord_...).
-The order carries our evidence link (deal deal-...), and the signed record it links matches this purchase. The seller's endpoint keeps that record at /records/deal-....json, readable only with your key (nothing shows it in the seller's own window). These are demo sellers, and the payment is simulated: no money moves.
+The order carries our evidence link (deal deal-...), and the signed record it links matches this purchase. The seller's endpoint keeps that record at /records/deal-....json, readable only with your key (the seller's window tells its owner that the order was placed: U5). These are demo sellers, and the payment is simulated: no money moves.
 ```
 
 "Matches this purchase" means Maya's agent read the order back, followed the evidence link to the seller's signed order record and compared what was bought, the total and the deal. If the record does not match, the line says so instead and names what differs.
@@ -108,7 +108,19 @@ Maya's AP2 mandate appears only in `steps U4`, as the `checkout_mandate` in the 
 
 ### U5. The seller side
 
-On `main` the seller's own window shows nothing about a UCP order (a line there is evidencebook#2108, not on `main` yet). The order and its record live in the seller's endpoint, which the demo serves; the record is read only with Maya's key, through ARD (`/records/deal-<id>.json`), which is what Maya's agent did in U4. Check that Kestrel's window has no new line after U4: that is expected today, not a fault.
+The order and its signed record live in the seller's endpoint, which the demo serves; the record is read only with Maya's key, through ARD (`/records/deal-<id>.json`), which is what Maya's agent did in U4. Kestrel's own window tells its owner that the order was placed, once per order (a buyer's retry adds no second line), but the line comes when the seller's agent is asked: it does not appear by itself in the chat. Its activity (`ard_seller_activity`, the window's first reply) lists it too. Type this into Kestrel's window:
+
+```
+Call ard_seller_watch and show me the lines it prints exactly as printed.
+```
+
+**Expect:** the tool prints what your shop did since the window's first reply (waiting up to 50 seconds if there is nothing new), and among it this line for the order:
+
+```
+Order placed through your UCP catalog: 2 x 200 conference badges, delivered by Friday, $400.00 in all, order ord_.... It carries the buyer's evidence link (deal deal-...). The payment is simulated: no money moved. Your History card does not count UCP orders.
+```
+
+It says "placed", not paid or delivered. Type the same line again: the order is not shown a second time. Quit Kestrel's window and open it again with the same link: its first reply, the activity, lists the order again, because the seller's home keeps it (`.ucp-orders-kestrel.jsonl` in the demo's home folder, `~/.config/ard-commerce-demo` by default). The activity has just shown it, so the typed watch then prints no second copy. Alder's window has the same tool and shows no line for an order Kestrel took. If Kestrel's chat words the line differently from the tool's, the tool's line is the one to compare (evidencebook#2118).
 
 ### U6. A seller whose window is closed
 
@@ -135,5 +147,4 @@ As in RUNBOOK.md "Shut down and reset": quit Goose and run `demo.py reset --end-
 ## What this does not show
 
 - A real payment, a real seller or real money: the payment handler is simulated and the sellers are the demo's.
-- A seller-side line for the order (evidencebook#2108).
 - A second buyer, or a price the buyer and seller negotiate: the price is the catalog's.
