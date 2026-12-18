@@ -346,9 +346,14 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
         if agreement is not None:
             cut = offer.amount_cents * quantity - purchase.total_cents
             co = call("get_checkout", {"meta": _meta(), "id": purchase.checkout_id})
-            if not (isinstance(co, dict) and co.get("id") == purchase.checkout_id
-                    and (co.get(EVIDENCE) or {}).get("deal_id") == purchase.deal_id and _discount_applied(co, agreement.code, cut)):
-                found.append("the checkout was not placed under the agreed price's code, for the agreed difference, under this deal")
+            try:  # the checkout is held to what buy() held it to (item, quantity, totals, the code and its discount, the deal), completed
+                _verify(co, offer, quantity, card, purchase.total_cents, purchase.terms_digest, agreement)
+                done = co.get("order")
+                if co.get("id") != purchase.checkout_id or co.get("status") != "completed" or not isinstance(done, dict) \
+                        or done.get("id") != purchase.order_id or done.get("checkout_id") != purchase.checkout_id:
+                    raise CheckoutRefused("it is not the completed checkout of this order")
+            except (CheckoutRefused, KeyError, TypeError, AttributeError, ValueError) as exc:
+                found.append(f"the checkout was not placed under the agreed price's code, for the agreed difference, under this deal: {exc}")
             shown = {t.get("type"): t.get("amount") for t in order.get("totals", []) if isinstance(t, dict)}
             if purchase.deal_id != agreement.deal_id or shown.get("subtotal") != offer.amount_cents * quantity \
                     or shown.get("discount", 0) != -cut or type(shown.get("total")) is not int:

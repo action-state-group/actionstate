@@ -326,3 +326,26 @@ def test_check_order_holds_the_checkout_to_the_exact_applied_discount(name, fix)
     tamper = _on("get_checkout", lambda a: {**a, "discounts": {**a["discounts"], "applied": fix(a["discounts"]["applied"])}})
     got = shopper.check_order(_direct(st, tamper), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
     assert any("agreed price's code" in x for x in got.problems)
+
+
+CHECKOUT_TAMPERS = [
+    ("the checkout id", lambda a: {**a, "id": "chk_ffffffffffff"}),
+    ("not completed", lambda a: {**a, "status": "ready_for_complete"}),
+    ("another order id", lambda a: {**a, "order": {**a["order"], "id": "ord_ffffffffffff"}}),
+    ("another order checkout", lambda a: {**a, "order": {**a["order"], "checkout_id": "chk_ffffffffffff"}}),
+    ("no order", lambda a: {k: v for k, v in a.items() if k != "order"}),
+    ("another currency", lambda a: {**a, "currency": "EUR"}),
+    ("another total", lambda a: {**a, "totals": [{"type": "subtotal", "amount": 24000}, {"type": "discount", "amount": -3000},
+                                                {"type": "total", "amount": 21000}]}),
+    ("another deal id", lambda a: {**a, checkout.CAP_EVIDENCE: {**a[checkout.CAP_EVIDENCE], "deal_id": "deal-ffffffffffffffff"}}),
+    ("another submitted code", lambda a: {**a, "discounts": {**a["discounts"], "codes": ["AGREED-FFFFFFFFFFFFFFFF"]}}),
+    ("another applied code", lambda a: {**a, "discounts": {**a["discounts"], "applied": [{**a["discounts"]["applied"][0], "code": "X"}]}}),
+    ("another line quantity", lambda a: {**a, "line_items": [{**a["line_items"][0], "quantity": 2}]}),
+]
+
+
+@pytest.mark.parametrize("name,fix", CHECKOUT_TAMPERS, ids=[x[0] for x in CHECKOUT_TAMPERS])
+def test_check_order_holds_the_returned_checkout_to_each_comparison_alone(name, fix):
+    st, ag, p, ard_get = _signed_world()
+    got = shopper.check_order(_direct(st, _on("get_checkout", fix)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert any("agreed price's code" in x for x in got.problems), name

@@ -10,7 +10,7 @@
                                                    long strings are cut to 60 characters unless --full
 
 Run from ``examples/ard``. Each call is a signed read under Maya's deal key (``<ARD_HOME>/maya/deal/signing.seed``), the same
-public calls her agent makes: it orders nothing and changes nothing. ``<deal>`` is ``deal-<12 hex>``, the id Maya's reply and
+public calls her agent makes: it orders nothing and changes nothing. ``<deal>`` is ``deal-<12 to 32 hex>``, the id Maya's reply and
 the seller's order line name; a checkout and its order record are readable only by the key that opened the checkout.
 """
 from __future__ import annotations
