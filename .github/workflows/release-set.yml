@@ -10,7 +10,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths: ["release-set/**", "scripts/release_set_drift.py", "scripts/test_release_set_drift.py", "scripts/check-release-set.sh", ".github/workflows/release-set.yml", "release-set.pin", "release-set-pins.json", "capsulectl/go.mod", "report/go.mod", "capsulectl/scripts/**", ".github/workflows/release.yml"]
+    paths: ["release-set/**", "scripts/release_set_drift.py", "scripts/test_release_set_drift.py", "scripts/check-release-set.sh", ".github/workflows/release-set.yml", "release-set.pin", "release-set-pins.json", "capsulectl/go.mod", "deal/go/go.mod", "report/go/go.mod", "deal/go/scripts/**", "capsulectl/scripts/**", ".github/workflows/release.yml"]
 
 # A new push to a pull request cancels the run it supersedes; push and manual
 # runs each get a group of their own (evidencebook#1431).

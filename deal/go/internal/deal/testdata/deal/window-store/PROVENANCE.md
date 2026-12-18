@@ -17,6 +17,6 @@ made in real time has only its open window.
 - Use a copy: `deal window chain` and `deal window respond` write to the store. Copy `store/`
   to a new directory, replace `@STORE@` in `deal.yaml` with it, and save the result as
   `$XDG_CONFIG_HOME/capsule/profiles/deal.yaml`.
-- Fetch at a tag: `git archive <tag> capsulectl/internal/deal/testdata/deal/window-store | tar -x`
+- Fetch at a tag: `git archive <tag> deal/go/internal/deal/testdata/deal/window-store | tar -x`
   (a clone of action-state-group/evidencebook; the module's own tags are `capsulectl/v<version>`).
 - The test that uses it: `deal/go/cmd/window_store_cli_test.go`.

@@ -698,10 +698,10 @@ main_sha() {
   case "$1" in evidencebook | capsule-engine)
     # built and cached by HEAD, so changes of engine/ or capsulectl/ not yet committed would be neither built nor keyed
     local dirty
-    dirty=$(git -C "$root" status --porcelain --untracked-files=all -- engine capsulectl) \
+    dirty=$(git -C "$root" status --porcelain --untracked-files=all -- engine capsulectl deal/go report/go internal/plugin) \
       || { echo "check.sh: git status failed in $root" >&2; return 1; }
     if [[ -n "$dirty" ]]; then
-      echo "check.sh: engine/ or capsulectl/ has uncommitted changes; the check builds them from HEAD, so commit them first" >&2
+      echo "check.sh: engine/, capsulectl/, deal/go, report/go or internal/plugin has uncommitted changes; the check builds them from HEAD, so commit them first" >&2
       return 1
     fi
     git -C "$root" rev-parse HEAD; return 0 ;;
