@@ -42,7 +42,12 @@ class Bought:
 
 
 class Refused(Exception):
-    """A purchase that did not happen, with a plain sentence for the person."""
+    """A purchase that did not happen, with a plain sentence for the person. ``order_unknown``: the request to place the order
+    was sent and its answer was lost or not what was agreed, so an order may exist and the offer must not be bought again."""
+
+    def __init__(self, message: str, order_unknown: bool = False):
+        super().__init__(message)
+        self.order_unknown = order_unknown
 
 
 class Demo:
@@ -98,7 +103,7 @@ class Demo:
             p = shopper.buy(call, o, quantity, card, total, digest, self._platform, keys, approved=True)
         except shopper.OrderUnknown as exc:
             raise Refused(f"An order with {found.label} may have been placed, and it cannot be taken back here: {exc}. Check with "
-                          f"{found.label} before ordering again. {NOTE}") from None
+                          f"{found.label} before ordering again. {NOTE}", order_unknown=True) from None
         except shopper.CheckoutRefused as exc:
             raise Refused(f"{found.label}'s checkout is not what you agreed to, so nothing was ordered: {exc}. {NOTE}") from None
         except Exception as exc:  # noqa: BLE001 - the seller's endpoint failed before an order was asked for

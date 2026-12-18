@@ -34,6 +34,7 @@ from __future__ import annotations
 import fcntl
 import functools
 import inspect
+import itertools
 import io
 import math
 import os
@@ -1486,6 +1487,8 @@ _PAY = ("Step 6: pay the picked seller on the {rail}. ard_pick already does this
 _ucp_demo = None
 _ucp_found: list = []
 _ucp_lock = threading.Lock()
+_ucp_search_no = itertools.count(1)  # a search's place in line, taken when it starts
+_ucp_found_no = 0
 
 
 def _ucp() -> "ucp_demo.Demo":
@@ -1522,9 +1525,14 @@ def ard_ucp_find(query: str) -> None:
     global _ucp_found
     if not query.strip():
         raise RuntimeError("pass what the person is looking for")
+    no = next(_ucp_search_no)
     found = _ucp().find(query, {k: v["label"] for k, v in SELLERS.items()})
-    with _ucp_lock:  # a later search stands for the earlier one whatever order they finish in: the last to take the lock wins
-        _ucp_found = list(found)
+    global _ucp_found_no
+    with _ucp_lock:  # the search that started last stands, whatever order the searches finish in
+        if no > _ucp_found_no:
+            _ucp_found, _ucp_found_no = list(found), no
+        elif found:
+            print("(a later search is the one a purchase uses)")
     if not found:
         print(f"No demo seller's UCP catalog lists that. {ucp_demo.NOTE}")
         return
@@ -1557,6 +1565,8 @@ def ard_ucp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
         try:
             got = _ucp().buy(mine[0], quantity)
         except ucp_demo.Refused as exc:
+            if exc.order_unknown:  # an order may exist: this offer is not bought again from this search
+                _ucp_found = [f for f in _ucp_found if f is not mine[0]]
             raise Said(str(exc)) from None  # whole: an unknown order says so, and must not be shortened to a plain refusal
         _ucp_found = [f for f in _ucp_found if f is not mine[0]]
     print("\n".join(got.lines))

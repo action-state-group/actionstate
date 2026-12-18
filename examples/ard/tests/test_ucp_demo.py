@@ -175,5 +175,6 @@ def test_an_answer_lost_after_the_order_was_asked_for_says_it_may_exist(world, m
             return call(tool, args)
         return go
     monkeypatch.setattr(client, "signed_caller", flaky)
-    with pytest.raises(demo.Refused, match="may have been placed"):
+    with pytest.raises(demo.Refused, match="may have been placed") as caught:
         d.buy(f, 1)
+    assert caught.value.order_unknown is True

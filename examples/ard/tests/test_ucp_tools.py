@@ -41,6 +41,7 @@ def desk(tmp_path, monkeypatch):
     monkeypatch.setattr(ds, "session", lambda: types.SimpleNamespace(maya=maya))
     monkeypatch.setattr(ds, "_ucp_demo", None)
     monkeypatch.setattr(ds, "_ucp_found", [])
+    monkeypatch.setattr(ds, "_ucp_found_no", 0)
     monkeypatch.setattr(link, "deal_key", lambda party: KEY)
     mcp_urls = {}
 
@@ -135,8 +136,33 @@ def test_an_order_of_unknown_state_keeps_its_whole_warning(desk, monkeypatch):
     from ucp import demo
 
     def lost(*a, **k):
-        raise demo.Refused("An order with Kestrel Print may have been placed, and it cannot be taken back here: " + "x" * 500
+        raise demo.Refused(order_unknown=True, message="An order with Kestrel Print may have been placed, and it cannot be taken back here: " + "x" * 500
                            + " {detail}. Check with Kestrel Print before ordering again.")
     monkeypatch.setattr(desk._ucp(), "buy", lost)
     out = desk.ard_ucp_buy("kestrel", 1)
     assert "may have been placed" in out and "Check with Kestrel Print" in out
+    again = desk.ard_ucp_buy("kestrel", 1)
+    assert again.startswith("REFUSED:") and "Search first" in again  # not bought twice from this search
+
+
+def test_a_slow_earlier_search_never_replaces_a_later_one(desk, monkeypatch):
+    import threading
+
+    d = desk._ucp()
+    real = d.find
+    gate = threading.Event()
+
+    def slow(query, labels=None):
+        if query == "badges":
+            gate.wait(10)
+        return real(query, labels)
+    monkeypatch.setattr(d, "find", slow)
+    first = threading.Thread(target=lambda: desk.ard_ucp_find("badges"))
+    first.start()
+    import time
+    time.sleep(0.3)
+    desk.ard_ucp_find("lanyard")  # starts later, finishes first
+    gate.set()
+    first.join(10)
+    assert {f.offer.product_id for f in desk._ucp_found} == {"badges-200", "lanyards-100"} and any(
+        f.offer.product_id == "lanyards-100" for f in desk._ucp_found)
