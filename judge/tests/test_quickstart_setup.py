@@ -744,9 +744,9 @@ class InstallFromMain(unittest.TestCase):
         self.dir = self.t / "checkouts"
         for name in ("evidencebook", "capsule-cli", "capsule-viewer"):
             repo = self.dir / name
-            (repo / "capsulectl").mkdir(parents=True)
-            (repo / "capsulectl" / "go.mod").write_text("module x\n")
-            (repo / "capsulectl" / "go.sum").write_text("")
+            (repo / "report" / "go").mkdir(parents=True)  # evidencebook#1293: the book plugin is built from report/go, its own module
+            (repo / "report" / "go" / "go.mod").write_text("module x\n")
+            (repo / "report" / "go" / "go.sum").write_text("")
             (repo / "go.mod").write_text("module y\n")  # capsule-cli's own, which the main resolution copies
             (repo / "go.sum").write_text("")
             write_exe(repo / "scripts" / "pageruntime.sh", f'[ ! -f "{self.t}/stage-fails" ]\n')
@@ -777,6 +777,23 @@ class InstallFromMain(unittest.TestCase):
         self.assertNotIn("gh ", log)
         self.assertNotIn("not-for-a-build", log)
         self.assertEqual(list(self.dir.glob(".viewer-build*")), [])
+
+    def main_module(self, info, module):
+        """install_capsulectl.sh's main_module on a `go version -m` output (fields tab-separated, each line led by a tab)."""
+        body = re.search(r"(?ms)^main_module\(\) \{.*?^\}\n", INSTALL.read_text()).group(0)
+        return subprocess.run([BASH, "-c", body + 'main_module "$1" "$2"', "_", info, module], capture_output=True, text=True).returncode
+
+    def test_the_book_plugin_is_checked_to_be_built_from_report_go_itself(self):
+        """The binary's main module is report/go, which evidencebook#1293 made the book plugin's own module (it was a replaced dependency)."""
+        org = "github.com/action-state-group/evidencebook"
+        info = (f"x/capsulectl-book: go1.27\n\tpath\t{org}/report/go/cmd/capsulectl-book\n\tmod\t{org}/report/go\t(devel)\t\n"
+                f"\tdep\t{org}\tv0.27.1\t\n\t=>\t/checkouts/evidencebook\n")
+        self.assertEqual(self.main_module(info, f"{org}/report/go"), 0)
+        # a build in another module of the same repository, or of the old report module, names a launcher and carries other code
+        for other in (f"{org}/capsulectl", f"{org}/deal/go", f"{org}/report"):
+            self.assertNotEqual(self.main_module(info.replace(f"{org}/report/go\t(devel)", f"{other}\t(devel)"), f"{org}/report/go"), 0, other)
+        # a replaced dependency of that name is not the main module
+        self.assertNotEqual(self.main_module(f"\tmod\t{org}/capsulectl\t(devel)\t\n\tdep\t{org}/report/go\tv0.1.0\t\n", f"{org}/report/go"), 0)
 
     def test_a_viewer_whose_page_runtime_does_not_build_is_named(self):
         (self.t / "stage-fails").write_text("")

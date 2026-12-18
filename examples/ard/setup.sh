@@ -382,8 +382,8 @@ build_capsulectl_main() {
 build_plugins_main() {  # evidencebook's own release build, so the views come from the same commit as the launchers, with
   # capsule-viewer/go replaced by the capsule-viewer checkout (main_viewer.sh): the receipt page is that commit's
   local d="$DEMO/dist/$PLUGIN_V" mods="$DEMO/dist/modfile"
-  rm -rf "$DEMO"/dist/main-* "$mods" && viewer_modfile "$DEMO/evidencebook/capsulectl" "$DEMO/capsule-viewer" "$mods" \
-    && (cd "$DEMO/evidencebook/capsulectl" && GOFLAGS="-modfile=$mods/go.mod" scripts/release-build.sh "$PLUGIN_V" "$EVIDENCEBOOK_COMMIT" "$d") \
+  rm -rf "$DEMO"/dist/main-* "$mods" && viewer_modfiles "$DEMO/evidencebook" "$DEMO/capsule-viewer" "$mods" \
+    && (cd "$DEMO/evidencebook/capsulectl" && RELEASE_BUILD_MODFILES="$mods" scripts/release-build.sh "$PLUGIN_V" "$EVIDENCEBOOK_COMMIT" "$d") \
     && tar -xzf "$d/standard-history-$PLUGIN_V.tar.gz" -C "$PLUGINS" \
     && tar -xzf "$d/deal-view-$PLUGIN_V.tar.gz" -C "$PLUGINS" \
     && cp "$d/capsulectl-book-$PLUGIN_V-$PLATFORM" "$d/capsulectl-book" \

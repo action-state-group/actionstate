@@ -980,10 +980,11 @@ def _release_build_stub(mac) -> None:
     (out / "standard-history.tgz").write_bytes(_tgz("standard-history-module"))
     (out / "deal-view.tgz").write_bytes(_tgz("capsulectl-deal.d"))
     _exe(d / "release-build.sh", r'''echo "release-build $*" >>"$STUB_LOG"
-echo "release-build GOFLAGS=$GOFLAGS" >>"$STUB_LOG"
+echo "release-build MODFILES=${RELEASE_BUILD_MODFILES:-}" >>"$STUB_LOG"
 [ ! -f "$STUB_DIR/fail-build-evidencebook" ] || { echo "release-build: does not compile" >&2; exit 1; }
-# with capsule-viewer replaced (GOFLAGS names the alternate modfile), the build fails when capsule-viewer main does not compile
-[ ! -f "$STUB_DIR/fail-build-capsule-viewer" ] || case "$GOFLAGS" in *-modfile=*) echo "release-build: capsule-viewer/go does not compile with evidencebook" >&2; exit 1 ;; esac
+# with capsule-viewer replaced (RELEASE_BUILD_MODFILES names the folder of alternate modfiles, one per launcher module), the
+# build fails when capsule-viewer main does not compile
+[ ! -f "$STUB_DIR/fail-build-capsule-viewer" ] || [ -z "${RELEASE_BUILD_MODFILES:-}" ] || { echo "release-build: capsule-viewer/go does not compile with evidencebook" >&2; exit 1; }
 v=$1; c=$2; o=$3; mkdir -p "$o"
 for n in book deal actionstate; do printf '#!/bin/bash\necho "capsulectl-%s %s (commit %s)"\n' $n "$v" "$c" >"$o/capsulectl-$n-$v-darwin-arm64"
   chmod +x "$o/capsulectl-$n-$v-darwin-arm64"; done
@@ -1002,9 +1003,11 @@ def mainmac(mac):
     (mac.demo / "capsule-viewer" / ".git").mkdir()
     (mac.demo / "capsule-viewer" / ".git" / "HEAD-stub").write_text("0" * 40 + "\n")
     (mac.demo / "capsule-viewer" / ".git" / "main-stub").write_text(MAIN_SHA["capsule-viewer"] + "\n")
-    (mac.demo / "evidencebook" / "capsulectl").mkdir(exist_ok=True)
-    for f in ("go.mod", "go.sum"):
-        (mac.demo / "evidencebook" / "capsulectl" / f).write_text(f"stand-in {f}\n")
+    # the three launcher modules of evidencebook#1293: capsulectl's own go.mod is copied, deal/go's and report/go's get the replace
+    for module in ("capsulectl", "deal/go", "report/go"):
+        (mac.demo / "evidencebook" / module).mkdir(parents=True, exist_ok=True)
+        for f in ("go.mod", "go.sum"):
+            (mac.demo / "evidencebook" / module / f).write_text(f"stand-in {f}\n")
     mac.set_main = lambda repo, sha: (mac.demo / repo / ".git" / "main-stub").write_text(sha + "\n")
     (mac.demo / "capsule-engine" / "go").mkdir(exist_ok=True)
     _release_build_stub(mac)
@@ -1039,11 +1042,13 @@ def test_main_builds_from_each_repositorys_main_and_records_the_commits(mainmac)
     # capsule-viewer main is what the receipt page and the History page are built from (#525): the plugins are built with
     # capsule-viewer/go replaced by its checkout (an alternate modfile, so evidencebook's own go.mod is never written), and
     # the History script is the one built from the same commit
-    assert any(re.fullmatch(re.escape(f"go mod edit -modfile={mac.demo}/dist/modfile.partial.") + r"\d+/go\.mod -replace "
-                            + re.escape(f"github.com/action-state-group/capsule-viewer/go={mac.demo}/capsule-viewer/go"), c)
-               for c in mac.calls()), mac.calls()
-    assert any(c == f"release-build GOFLAGS=-modfile={mac.demo}/dist/modfile/go.mod" for c in mac.calls())
-    assert (mac.demo / "evidencebook" / "capsulectl" / "go.mod").read_text() == "stand-in go.mod\n"
+    for module in ("deal-go", "report-go"):  # one replacement manifest per module that links the viewer; capsulectl's is a copy
+        assert any(re.fullmatch(re.escape(f"go mod edit -modfile={mac.demo}/dist/modfile.partial.") + r"\d+/" + module + r"\.partial\.\d+/go\.mod -replace "
+                                + re.escape(f"github.com/action-state-group/capsule-viewer/go={mac.demo}/capsule-viewer/go"), c)
+                   for c in mac.calls()), (module, mac.calls())
+    assert any(c == f"release-build MODFILES={mac.demo}/dist/modfile" for c in mac.calls())
+    for module in ("capsulectl", "deal/go", "report/go"):
+        assert (mac.demo / "evidencebook" / module / "go.mod").read_text() == "stand-in go.mod\n"
     assert mac.viewer_script() == f"script-{MAIN_SHA['capsule-viewer']}"
     assert (mac.demo / "viewer-main" / "built").read_text().strip() == MAIN_SHA["capsule-viewer"]
     short = MAIN_SHA["capsule-cli"][:7]
@@ -1155,7 +1160,7 @@ def test_a_viewer_that_moved_alone_is_built_into_the_plugins_and_the_page_script
     _viewer_stands_alone(mac)
     run = mac.run(None, "--main")
     assert run.returncode == 0, run.stdout + run.stderr
-    assert any(c.startswith("release-build GOFLAGS=-modfile=") for c in mac.calls()), "the plugins were not rebuilt"
+    assert any(c.startswith("release-build MODFILES=") and not c.endswith("MODFILES=") for c in mac.calls()), "the plugins were not rebuilt"
     assert mac.viewer_script() == f"script-{'e' * 40}"
     assert _resolved(mac)["capsule-viewer"] == "e" * 40
     assert _resolved(mac)["capsule-viewer-history-sha256"] == _digest("e" * 40)
@@ -1179,7 +1184,8 @@ def test_a_modfile_edit_that_fails_leaves_no_modfile_and_stops_the_set_up(mainma
     (mac.stubs / "fail-modedit").write_text("")
     run = mac.run(None, "--main")
     assert run.returncode != 0 and "against capsule-viewer main" in run.stderr
-    assert not (mac.demo / "dist" / "modfile").exists() and not list((mac.demo / "dist").glob("modfile.partial*"))
+    assert not (mac.demo / "dist" / "modfile").exists() and not list((mac.demo / "dist").glob("modfile.partial*"))  # none of the three modules' manifests is left
+    assert not list((mac.demo / "dist").rglob("*.partial*"))
     assert not [c for c in mac.calls() if c.startswith("release-build")], "no plugin was built without the replacement"
 
 

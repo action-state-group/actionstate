@@ -92,3 +92,31 @@ def test_a_further_replace_is_in_the_staged_modfile_before_the_resolution(tmp_pa
                          capture_output=True, text=True, env=_env())
     assert run.returncode == 0, run.stderr
     assert str(other) in (out / "go.mod").read_text()
+
+
+def test_the_three_launcher_modules_each_get_a_manifest_in_one_folder_or_none_does(tmp_path):
+    """viewer_modfiles (evidencebook#1293): capsulectl's own go.mod is copied, deal/go's and report/go's carry the replacement and
+    the viewer's requirements; a module that fails leaves no folder at all, so release-build.sh never reads half a set."""
+    eb = tmp_path / "eb"
+    _, viewer = _fixture(tmp_path)
+    for module in ("deal/go", "report/go"):
+        shutil.copytree(tmp_path / "ctl", eb / module)
+    plain = eb / "capsulectl"
+    _write(plain / "go.mod", "module example.com/plain\n\ngo 1.21\n")
+    _write(plain / "go.sum", "")
+    out = tmp_path / "out" / "modfiles"
+    run = subprocess.run(["/bin/bash", "-c", f'. "{HERE / "main_viewer.sh"}" && viewer_modfiles "{eb}" "{viewer}" "{out}"'],
+                         capture_output=True, text=True, env=_env())
+    assert run.returncode == 0, run.stderr
+    assert (out / "capsulectl" / "go.mod").read_text() == (plain / "go.mod").read_text()
+    for name in ("deal-go", "report-go"):
+        staged = (out / name / "go.mod").read_text()
+        assert "example.com/dep v1.1.0" in staged and str(viewer / "go") in staged, name
+    assert not list(out.parent.glob("*.partial*"))
+    # the second module cannot be edited: nothing is left, not even the first module's manifest
+    bad = tmp_path / "bad" / "modfiles"
+    (eb / "report/go/go.mod").unlink()
+    run = subprocess.run(["/bin/bash", "-c", f'. "{HERE / "main_viewer.sh"}" && viewer_modfiles "{eb}" "{viewer}" "{bad}"'],
+                         capture_output=True, text=True, env=_env())
+    assert run.returncode != 0
+    assert not bad.exists() and not list(bad.parent.glob("*.partial*"))
