@@ -2205,7 +2205,7 @@ def _ucp_order_lines(agent) -> list[str]:
     return out
 
 
-@_tool(*_B_SELLERS, plain=True)
+@_tool("alder", "kestrel", *_B_SELLERS, plain=True)  # scenario A too: #2108 has the watch show a UCP order
 def ard_seller_watch() -> None:
     """What your owner's shop did since this was last called, one line per event (the buyer found, the card read, an
     offer, a counter, an agreement), then each buyer's counter waiting for the owner's yes, one dialog each: a yes

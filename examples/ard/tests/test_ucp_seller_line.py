@@ -155,3 +155,21 @@ def test_two_watches_at_once_tell_an_order_once(desk, tmp_path, monkeypatch):
     [t.start() for t in ts]
     [t.join() for t in ts]
     assert "".join(outs).count("Order placed") == 1
+
+
+def test_kestrels_window_has_the_watch_tool_in_the_ucp_setup(monkeypatch):
+    """#2108: ``ard_seller_watch`` shows the line, so the sellers' windows of scenario A (the UCP runbook's four) have it."""
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    ard = Path(__file__).resolve().parents[1]
+    probe = ("import anyio, desktop_server as ds\nfrom mcp.client.client import Client\n"
+             "async def run():\n    async with Client(ds.server, mode='legacy') as c:\n        return sorted(t.name for t in (await c.list_tools()).tools)\n"
+             "print(' '.join(anyio.run(run)))")
+    for role in ("kestrel", "alder"):
+        env = {k: v for k, v in os.environ.items() if k not in ("ARD_SCENARIO",)} | {"ARD_ROLE": role}
+        out = subprocess.run([sys.executable, "-c", probe], cwd=ard, env=env, capture_output=True, text=True, timeout=120)
+        assert out.returncode == 0, out.stderr[-600:]
+        assert "ard_seller_watch" in out.stdout.split() and "ard_seller_activity" in out.stdout.split()

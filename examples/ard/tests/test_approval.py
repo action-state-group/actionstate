@@ -311,7 +311,7 @@ TOOLS = {
              "ard_dispute": ["seller", "deal"], "ard_show_limit": [], "ard_open_card_page": ["seller"],
              "ard_open_receipt_page": ["deal", "seller", "earlier"], "ard_confirm": [],
              "ard_ucp_find": ["query"], "ard_ucp_buy": ["product", "quantity", "seller"]},  # the buy's dialog is the window's form (ucp/demo.py)
-    "alder": {"ard_help": [], "ard_seller_activity": [], "ard_open_card_page": [],
+    "alder": {"ard_help": [], "ard_seller_activity": [], "ard_seller_watch": [], "ard_open_card_page": [],
               "ard_open_receipt_page": ["deal", "earlier"]},
     "adjudicator": {"ard_case": [], "ard_case_activity": [], "ard_ruling": []},  # it rules on its own: no tool records a ruling (#416)
 }
@@ -1076,7 +1076,7 @@ print(json.dumps(anyio.run(run)))
 """
 
 
-SELLER_TOOLS = ["ard_help", "ard_open_card_page", "ard_open_receipt_page", "ard_seller_activity"]
+SELLER_TOOLS = ["ard_help", "ard_open_card_page", "ard_open_receipt_page", "ard_seller_activity", "ard_seller_watch"]
 
 
 @pytest.mark.parametrize("role", ["adjudicator", "alder", "kestrel", "maya"])
