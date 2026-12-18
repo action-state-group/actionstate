@@ -11,6 +11,57 @@ here. The format follows
 
 ## Unreleased
 
+## ts 0.42.0 and go 0.42.0 (2026-12-18)
+
+Both state viewer 0.42.0: `ts/v0.42.0`, then `go/v0.42.0` on the commit that ships its page runtime. Everything merged to main after ts 0.41.0. The pull requests in this release:
+
+- #1554 build(pageruntime): ship the page runtime built at ts/v0.41.0
+- #1553 build(pageruntime): refresh the shipped runtime at 89eb92cc
+- #1538 fix(pages): #1428 receipt unchecked sentence, #1488/#1420 owner Checks card (draft, batch)
+- #1556 build(pageruntime): refresh the shipped runtime at 92f91273
+- #1555 fix(pages): report trust chips name their unit; receipt step chevrons line up (#1420, #1488 V5)
+- #1557 fix(receipt): the "Problems spotted" row says none reported, a count, or not shown (#1488)
+- #1558 build(pageruntime): refresh the shipped runtime at 4904d06e
+- #1559 fix(pages): one name per state, true trust statements, carried copies read Incomplete (#1543 #1545 #1551 #1552)
+- #1563 build(pageruntime): refresh the shipped runtime at 24b09b20
+- #1562 build(deps): agent-action-capsule 0.21.0, cll 0.9.0; a claims-order refusal is named on the receipt (#1534)
+- #1564 build(pageruntime): refresh the shipped runtime at 0331b20d
+- #1565 fix(pages): drop the grey square from report pages (#1420)
+- #1566 build(pageruntime): refresh the shipped runtime at 322a709c
+- #1567 feat(report): contract-report layouts phase 1, the layout mechanism (#1231)
+- #1571 build(pageruntime): refresh the shipped runtime at d989d3c9
+- #1570 feat(history): the History view reads a standard_history/6 card
+- #1573 build(pageruntime): refresh the shipped runtime at 598465b9
+- #1576 build: move the evidence extra and the receipt fixture script to capsule-evidence
+- #1577 fix(pages): name the capsule-evidence commands on the evidence report and ledger pages
+- #1578 test(standard-history): cut a real sealed standard_history/6 fixture for the History tests
+- #1579 build(pageruntime): refresh the shipped runtime at d587dbad
+- #1572 fix(report): one name per state, local times, one word for met, phone and tile layout (#1568)
+- #1580 test(fixtures): take the engine's regenerated UNKNOWN example fixtures (#1560)
+- #1582 build(pageruntime): refresh the shipped runtime at 592b9bb5
+- #1583 fix(receipt): ARD receipt P3 wording and layout (#367, #443, #780, #829, #869, #877, #989)
+- #1584 build(pageruntime): refresh the shipped runtime at 8aa58334
+- #1587 fix(receipt): the ruling tint sits evenly in its card; a golden for the going page (#829, #989)
+- #1589 build(pageruntime): refresh the shipped runtime at 7ce9929f
+- #1590 fix(report): the phone header and view buttons read right in dark mode
+- #1593 build(pageruntime): refresh the shipped runtime at ccb7780a
+- #1591 feat(receipt): challenge deadline, seller money statement and two small receipt fixes
+- #1594 build(pageruntime): refresh the shipped runtime at b29799d0
+- #1592 feat(receipt): a Mesh payer's receipt shows the provider's billed token count (#1475)
+- #1595 build(pageruntime): refresh the shipped runtime at 30ba7ddb
+- #1596 fix(report): ruled wording, trust-row counts, blind-check table and phone layout (#1457, #1454, #1472, #1471)
+- #1598 build(pageruntime): refresh the shipped runtime at 80ae3826
+- #1599 refactor(report): the generic body is cut into catalog blocks, golden-identical (#1232)
+- #1600 build(pageruntime): refresh the shipped runtime at 4ef9a3f3
+- #1601 refactor(report): the Outcomes body is cut into catalog blocks, golden-identical (#1232)
+- #1603 build(pageruntime): refresh the shipped runtime at 44db8665
+- #1604 refactor(report): the EU AI Act body is cut into catalog blocks, golden-identical (#1232)
+- #1606 build(pageruntime): refresh the shipped runtime at f9a9b4b5
+- #1607 fix(report): Outcomes judge line counts later claims; EU readiness says a later calibration claim (#1602 #1605)
+- #1608 fix(report): the evidence list's uncited count carries a source mark (#1597)
+- #1611 fix(report): the not-yet-in-force list's conversation id carries a source mark (#1610)
+- #1612 build(pageruntime): refresh the shipped runtime at 44077126
+
 ## ts 0.41.0 and go 0.41.0 (2026-12-15)
 
 Both state viewer 0.41.0: `ts/v0.41.0`, then `go/v0.41.0` on the commit that ships its page runtime. Everything merged to main after ts 0.40.0. The pull requests in this release:
