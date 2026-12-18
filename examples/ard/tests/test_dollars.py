@@ -59,6 +59,47 @@ def test_the_rail_flag_decides_the_run_and_ucp_is_a_choice_of_both_commands():
     assert 'os.environ["ARD_RAIL"] = args.rail' in (ARD / "goose" / "open-windows.py").read_text()
 
 
+def test_ucp_is_the_default_rail_and_hosted_without_a_rail_is_fake():
+    """The main run is the dollar run (design note section 5): no ``--rail`` is ``ucp``; the hosted sellers take the simulated msat
+    rail only, so ``--hosted`` alone is ``fake`` (an explicit ``--hosted --rail ucp`` stays refused: tests/test_hosted_buyer.py; evidencebook#2133)."""
+    import demo
+
+    p = demo.parser()
+    assert p.parse_args(["run"]).rail is None and demo.resolve_rail(p.parse_args(["run"])) == "ucp"
+    assert demo.resolve_rail(p.parse_args(["seed"])) == "ucp"
+    assert demo.resolve_rail(p.parse_args(["run", "--hosted"])) == "fake"
+    for rail in ("fake", "lightning", "local"):
+        assert demo.resolve_rail(p.parse_args(["run", "--rail", rail])) == rail
+
+
+def test_open_windows_defaults_to_ucp_and_hosted_to_fake(monkeypatch, tmp_path):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("open_windows_default", ARD / "goose" / "open-windows.py")
+    ow = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ow)
+    seen = []
+    monkeypatch.setenv("ARD_HOME", str(tmp_path))
+    for var in ("ARD_RAIL", "ARD_SELLERS"):  # main sets both: register them so the teardown restores them
+        monkeypatch.setenv(var, "x")
+    monkeypatch.setattr(ow.envhelp, "message", lambda command, rail, **k: seen.append(rail))
+    monkeypatch.setattr(ow.reset, "goose_running", lambda: True)  # refuses before anything starts
+    for argv in ([], ["--hosted"], ["--rail", "lightning"]):
+        ow.main(argv)
+    assert seen == ["ucp", "fake", "lightning"]
+
+
+def test_a_retry_names_the_runs_rail(monkeypatch):
+    """The printed seed command keeps a non-default rail (a bare one would seed dollars under msat windows)."""
+    import seed
+
+    assert seed.seed_command("ucp") == seed.SEED_COMMAND
+    assert seed.seed_command("fake").endswith("demo.py seed --rail fake)")
+    assert seed.seed_command("local").endswith("demo.py seed --rail local)")
+    monkeypatch.setenv("ARD_RAIL", "fake")
+    assert seed._seed_word() == "demo.py seed --rail fake"  # the refusal texts of seed() name the run's rail too
+
+
 def test_the_catalog_route_names_the_runs_currency():
     probe = ("import json, stage, cast; s = stage.Stage.__new__(stage.Stage); s.home = __import__('pathlib').Path('/nonexistent'); "
              "import feeds; feeds.catalog_read = lambda *a: None; "
@@ -166,7 +207,7 @@ def test_the_generated_seller_and_buyer_recipes_say_the_runs_prices_and_unit(rai
     assert out.returncode == 0, out.stderr[-600:]
     seller, buyer = out.stdout.split("===")
     assert f"sells 200 conference badges at {price}" in seller
-    assert ("This run is in US dollars: the tools take amounts in cents" in buyer) == (unit == "cents")
+    assert ("This run is in US dollars: say every amount in dollars." in buyer) == (unit == "cents")
     assert "msat" not in seller.split("Follow the")[0] or unit == "msat"
 
 
@@ -223,14 +264,49 @@ def test_the_sellers_tier_admits_under_a_thousand_dollars_and_not_at_it():
     assert out.stdout.split() == ["GO", "LIMIT"]
 
 
-@pytest.mark.parametrize("rail,has", [(None, "in msat"), ("ucp", "in cents")])
-def test_the_limit_tools_describe_the_runs_unit_and_the_lightning_text_is_unchanged(rail, has):
-    code = ("import anyio, desktop_server as ds\nfrom mcp.client.client import Client\n"
+def _maya_tools(rail):
+    code = ("import anyio, json, desktop_server as ds\nfrom mcp.client.client import Client\n"
             "async def run():\n    async with Client(ds.server, mode='legacy') as c:\n"
-            "        return {t.name: t.description for t in (await c.list_tools()).tools}\n"
-            "d = anyio.run(run)\nprint(d['ard_set_limit'] + '|||' + d['ard_find_sellers'])")
+            "        return [t.model_dump(mode='json') for t in (await c.list_tools()).tools]\n"
+            "print(json.dumps(anyio.run(run)))")
     out = _run_py(code, rail, {"ARD_ROLE": "maya"})
     assert out.returncode == 0, out.stderr[-600:]
-    text = out.stdout
-    assert has in text
-    assert ("in cents" in text) == (rail == "ucp") and ("in msat" in text) == (rail is None)
+    return {t["name"]: t for t in json.loads(out.stdout)}
+
+
+def _props(tool):
+    return list((tool.get("input_schema") or tool.get("inputSchema"))["properties"])
+
+
+def test_the_dollar_runs_limit_tools_take_dollars_and_the_lightning_run_keeps_msat():
+    """The tester's Run 2: a model given ``per_order_msat`` parameters asks for a rate however the text reads, so on the dollar run
+    the schema itself is in dollars, and no tool Maya lists names msat at all (names, descriptions, schemas)."""
+    usd, btc = _maya_tools("ucp"), _maya_tools(None)
+    assert _props(usd["ard_set_limit"]) == ["per_order_usd", "weekly_usd"]
+    assert _props(usd["ard_find_sellers"]) == ["ask", "per_order_usd", "weekly_usd"]
+    assert "msat" not in json.dumps(usd).lower()
+    assert _props(btc["ard_set_limit"]) == ["per_order_msat", "weekly_msat"]
+    assert _props(btc["ard_find_sellers"]) == ["ask", "per_order_msat", "weekly_msat"]
+    assert "in msat" in btc["ard_set_limit"]["description"] and "usd" not in json.dumps(btc).lower()
+
+
+@pytest.mark.parametrize("role", ["maya", "alder", "kestrel", "adjudicator"])
+def test_no_dollar_run_agent_instruction_names_msat(role):
+    code = ("import importlib.util; s = importlib.util.spec_from_file_location('ow', 'goose/open-windows.py'); "
+            "m = importlib.util.module_from_spec(s); s.loader.exec_module(m); "
+            f"print(m.instructions({role!r}, 'ucp', env={{}}))")
+    out = _run_py(code, "ucp")
+    assert out.returncode == 0, out.stderr[-600:]
+    assert "msat" not in out.stdout.lower() and "millisat" not in out.stdout.lower()
+    if role == "maya":
+        assert "per_order_usd" in out.stdout and "per_order_msat" not in out.stdout
+
+
+def test_the_dollar_tool_converts_to_cents_and_refuses_what_is_not_whole_cents():
+    code = ("import desktop_server as ds\n"
+            "print(ds._cents(220), ds._cents(1500.50), ds._cents('0.07'), ds._cents(None))\n"
+            "for bad in (0, -1, 1.005):\n"
+            "    try:\n        ds._cents(bad)\n    except RuntimeError as e:\n        print('refused', str(e)[:30])")
+    out = _run_py(code, "ucp", {"ARD_ROLE": "maya"})
+    assert out.returncode == 0, out.stderr[-600:]
+    assert out.stdout.split("\n")[0] == "22000 150050 7 None" and out.stdout.count("refused") == 3

@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import fcntl
 import functools
+from decimal import Decimal
 import inspect
 import itertools
 import io
@@ -1048,8 +1049,49 @@ def _seller_key(name: str) -> str:
 
 
 # -- Maya ---------------------------------------------------------------------------------------------
+def _cents(dollars: float | int | None) -> int | None:
+    """A dollar amount the agent passes, as the whole cents the run stores (a limit is whole cents above 0: limits.check_amount
+    refuses the rest), or None. A number that is not a whole number of cents is refused, never rounded to one."""
+    if dollars is None:
+        return None
+    cents = Decimal(str(dollars)) * 100
+    if cents != cents.to_integral_value():
+        raise RuntimeError("a spending limit is a whole number of cents: pass dollars with at most two decimals, such as 220 or 1500.50")
+    if cents <= 0:
+        raise RuntimeError("a spending limit is an amount of dollars above 0")
+    return int(cents)
 
-@_tool("maya")
+
+def _limit_tool(fn):
+    """Register the limit tools of Maya (``ard_find_sellers``, ``ard_set_limit``). The Lightning run registers them as written, with
+    msat parameters. The dollar run (#2027) registers them with dollar parameters (``per_order_usd``, ``weekly_usd``) and converts to
+    the stored cents here: the person speaks in dollars, and a model given msat parameter names asks for a rate however the text
+    around them reads (the tester's Run 2)."""
+    if pt.CURRENCY == "BTC":
+        return _tool("maya")(fn)
+    rename = {"per_order_msat": "per_order_usd", "weekly_msat": "weekly_usd"}
+
+    @functools.wraps(fn)
+    def usd(*args, **kwargs):
+        back = {"per_order_usd": "per_order_msat", "weekly_usd": "weekly_msat"}
+        converted = {back.get(k, k): (_cents(v) if k in back else v) for k, v in kwargs.items()}
+        try:
+            return fn(*args, **converted)
+        except RuntimeError as exc:  # the refusals name the parameters the model sees
+            raise type(exc)(str(exc).replace("per_order_msat", "per_order_usd").replace("weekly_msat", "weekly_usd")) from None
+    params = [p.replace(name=rename.get(p.name, p.name), annotation=(float | None if p.name in rename else p.annotation))
+              for p in inspect.signature(fn).parameters.values()]
+    usd.__signature__ = inspect.Signature(params, return_annotation=None)
+    usd.__annotations__ = {p.name: p.annotation for p in params} | {"return": None}
+    del usd.__wrapped__
+    doc = inspect.getdoc(fn) or ""
+    for old, new in (("in msat", "in US dollars (a number: 220, or 1500.50)"), *rename.items()):
+        doc = doc.replace(old, new)
+    return _tool("maya", description=doc)(usd)
+
+
+
+@_limit_tool
 def ard_find_sellers(ask: str, per_order_msat: int | None = None, weekly_msat: int | None = None) -> None:
     """Step 1-2: Maya's ask and ARD discovery. Lists the sellers found, each with its price and whether its listing
     checks out. Call this first. ``ask`` is what the person asked for, in their own words, word for word: each deal's
@@ -1334,7 +1376,7 @@ def _limits_now(s: Session) -> str:
         else no_limit_yet(s)
 
 
-@_tool("maya")
+@_limit_tool
 def ard_set_limit(per_order_msat: int | None = None, weekly_msat: int | None = None) -> None:
     """Set or change the person's spending limits, only when they ask for them in their own words (the first limits are
     asked by ard_find_sellers). Never before the search: take the ask, call ard_find_sellers and show the sellers it

@@ -490,7 +490,7 @@ def up(c: dict, say=print, ask=input, probe: bool = True) -> int:
             witness = {"ARD_WITNESS": "off"}
             write_env(witness_env_file(), witness)
         env = run_env(witness)
-        if subprocess.run([_python(), str(HERE / "demo.py"), "seed"], env=env).returncode != 0:
+        if subprocess.run([_python(), str(HERE / "demo.py"), "seed", "--rail", c["rail"]], env=env).returncode != 0:
             raise Stop("seed failed (it says why above)")
         # the countersign upgrade's countersigner (countersigner.py, evidencebook-skills#383): after the seed, which makes
         # the parties it admits; it trusts the run's witness certificate through env's SSL_CERT_FILE; reset stops it

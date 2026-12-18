@@ -150,6 +150,21 @@ def _no_real_folder_lookup(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _the_runs_rail_and_sellers_are_restored():
+    """``open-windows.py main()`` sets ``ARD_RAIL`` and ``ARD_SELLERS`` from its flags, as the run's own choice, and with ``ucp`` the
+    default a test that calls it with no ``--rail`` would leave the dollar run's ``ARD_RAIL=ucp`` in the worker's environment: the
+    limits of a later test's stand-in party (msat records) are then not read (limits.sealed reads only its own run's), and the
+    payment path fails (the CI run of #2134). Each test starts with the environment it found and leaves it so."""
+    before = {var: os.environ.get(var) for var in ("ARD_RAIL", "ARD_SELLERS")}
+    yield
+    for var, value in before.items():
+        if value is None:
+            os.environ.pop(var, None)
+        else:
+            os.environ[var] = value
+
+
+@pytest.fixture(autouse=True)
 def _login_home_is_home(monkeypatch):
     """reset finds Goose's own files under the login user's home from the password database (#1126), which a test's ``HOME``
     does not move: here it follows ``HOME``, so a test that moves ``HOME`` keeps reset out of the person's own Goose."""

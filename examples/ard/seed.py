@@ -15,6 +15,7 @@ due). The seed is set-up, run before anyone watches."""
 from __future__ import annotations
 
 import hashlib
+import os
 import threading
 import time
 from datetime import datetime
@@ -133,7 +134,7 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
             continue
         if card["outcomes"]["did_not_hold"] or card["disputes"]["received"]["of"] or card["outcomes"]["of"] > SAMPLE_DEALS[name]:
             raise SystemExit(f"{name}'s card already counts deals of a run ({card['outcomes']['of']} deals, "
-                             f"{card['disputes']['received']['of']} disputes): run `demo.py reset`, then `demo.py seed`")
+                             f"{card['disputes']['received']['of']} disputes): run `demo.py reset`, then `{_seed_word()}`")
 
     if (home / HELD_FROM).is_file():
         say("already seeded: the sample history is made and stamped")
@@ -141,7 +142,7 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
     for name in SELLERS:
         if ps[name].deals():
             raise SystemExit(f"{name} has sample deals from a seed that did not finish: their windows are over, so they "
-                             "can never count as held. Run `demo.py reset`, then `demo.py seed`")
+                             f"can never count as held. Run `demo.py reset`, then `{_seed_word()}`")
     # Whole seconds: each deal's terms state this exact time (party._iso writes whole seconds), so the check below and
     # every deal's window end are the same instant.
     started, window_end = time.monotonic(), int(time.time()) + MAKE_S
@@ -212,7 +213,7 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
         errors += [f"{n}: its sample deals did not finish" for n in histories if n not in finished and
                    not any(e.startswith(f"{n}:") for e in errors)]
         raise SystemExit("seed stopped: " + "; ".join(errors) + "\nStart over with the RUNBOOK's step 3, then step 4:\n  "
-                         + RESET_COMMAND + "\n  " + SEED_COMMAND)
+                         + RESET_COMMAND + "\n  " + seed_command(os.environ.get("ARD_RAIL", "ucp")))
     (home / HELD_FROM).write_text(str(_floor_minute(window_end) + 60))
     say(sample_made_line(time.monotonic() - started, _floor_minute(window_end) + 60))
     for p in ps.values():
@@ -222,6 +223,18 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
 #: The RUNBOOK's step 3 and step 4 commands, as written there, for a seed that stopped part way.
 RESET_COMMAND = "osascript -e 'quit app \"Goose\"'; (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py reset)"
 SEED_COMMAND = "(cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed)"
+
+
+def _seed_word() -> str:
+    """``demo.py seed`` as this run types it: a rail other than the default is named, so the retry makes the same history."""
+    rail = os.environ.get("ARD_RAIL", "ucp")
+    return "demo.py seed" if rail == "ucp" else f"demo.py seed --rail {rail}"
+
+
+def seed_command(rail: str) -> str:
+    """``SEED_COMMAND`` for the run's rail: the main run (``ucp``) is the plain command; another rail names itself, so a retry seeds
+    the history the windows will read."""
+    return SEED_COMMAND if rail == "ucp" else SEED_COMMAND.replace("demo.py seed)", f"demo.py seed --rail {rail})")
 
 
 def _why(got: dict) -> str:

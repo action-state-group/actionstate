@@ -29,6 +29,12 @@ import envhelp  # noqa: E402
 DEFAULT_HOME = "~/.config/ard-commerce-demo"
 
 
+def resolve_rail(args) -> str:
+    """The run's rail: the one named, else ``ucp`` (the main run, in dollars); the hosted sellers take the simulated msat rail only
+    (evidencebook#2133), so ``--hosted`` with no rail named is ``fake``."""
+    return args.rail or ("fake" if args.hosted else "ucp")
+
+
 def parser() -> argparse.ArgumentParser:
     """The command line; its help ends with the environment each command needs. It needs none of the demo's modules."""
     ap = argparse.ArgumentParser(prog="demo.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -36,7 +42,9 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument("command", nargs="?", choices=["seed", "run", "reset"])
     ap.add_argument("--home", default=DEFAULT_HOME)
     ap.add_argument("--end-of-run", action="store_true", help="reset only: shutting a run down, so main is not refreshed")
-    ap.add_argument("--rail", choices=["fake", "ucp", "lightning", "local"], default="fake")
+    ap.add_argument("--rail", choices=["ucp", "fake", "lightning", "local"], default=None,
+                    help="ucp (the default): the main run, in US dollars, payment simulated; fake, lightning and local are the older msat runs "
+                    "(--hosted takes fake when none is named)")
     ap.add_argument("--auto", action="store_true", help="no pauses; every question answered yes (simulated rail only)")
     ap.add_argument("--hosted", action="store_true", help="the hosted-sellers path (RUNBOOK-DNS.md). seed: make Maya's profile only "
                     "(the hosted sellers' sample history is their own). run: in this terminal, Maya finds "
@@ -53,6 +61,7 @@ if __name__ == "__main__":
         sys.exit(2)
     # the rail decides the run's currency (party.CURRENCY, read when the modules load): an ARD_RAIL left in the shell by an earlier
     # run never decides, the flag does
+    _args.rail = resolve_rail(_args)
     os.environ["ARD_RAIL"] = _args.rail
     if _gap := envhelp.message(_args.command, _args.rail):
         sys.exit(_gap + "\n(demo.py --help lists every variable.)")
@@ -299,10 +308,11 @@ def cmd_seed(args) -> int:
 
 
 def cmd_run(args) -> int:
+    args.rail = resolve_rail(args)
     packs.engine(), packs.skills_checkout()
     home = Path(os.environ.get("ARD_HOME", args.home)).expanduser()
     os.environ["ARD_HOME"] = str(home)  # the run's buyer log (ucp.exchange) goes to this run's home, not the default one
-    seed = "demo.py seed --hosted" if args.hosted else "demo.py seed"  # the hosted path's seed makes Maya's profile only (#566)
+    seed = "demo.py seed --hosted" if args.hosted else "demo.py seed" + ("" if args.rail == "ucp" else f" --rail {args.rail}")  # the hosted path's seed makes Maya's profile only (#566)
     if not pt.profile_exists(home, BUYER):  # makes nothing: a refused run leaves no folder behind
         print(f"no {'profile for Maya' if args.hosted else 'sample history'} yet: run `python {seed}` first")
         return 2

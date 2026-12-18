@@ -5,7 +5,7 @@ Run scenario B on your own Mac in four Goose windows. Becket is the buyer. Tallb
 - **Act 1:** Becket asks Tallbrook to deliver sooner. A Wednesday delivery is outside Tallbrook's terms file, so Tallbrook declines and its offer stands. Thursday is inside the file, so Tallbrook agrees without asking anyone. Becket pays.
 - **Act 2:** Becket asks Sparrow Refurb for a used laptop and counters with a longer warranty and a higher battery floor. Sparrow's owner sees Becket's History card rows in a question and says yes to a counter at the most the shop's file allows. Becket accepts and pays, then claims the warranty when the battery reads 70%. Sparrow's owner accepts the claim, and the adjudicator rules on Sparrow's own signed statement.
 
-The story is set on a Tuesday. No money moves: this is the simulated rail.
+The story is set on a Tuesday. No money moves: this is the simulated rail. This guide is the older run in msat: type `--rail fake` in step 4 and step 5 as written (the main run, in dollars, is [RUNBOOK.md](RUNBOOK.md)).
 
 You need what [RUNBOOK.md](RUNBOOK.md) needs: a Mac on Apple silicon, its password, and a model for the agents. Do the steps in order. If a screen differs from an Expect line, stop at that step and note which one.
 
@@ -38,7 +38,7 @@ osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/examples/ard
 ### 4. Make the sample history
 
 ```
-(cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed)
+(cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed --rail fake)
 ```
 
 **Expect:** "Sample history made in … s", and the time from which each seller's card counts it. The operator's sample deals are 15 for Tallbrook and 10 for Sparrow Refurb. Becket's 7 earlier purchases are backfilled by the operator and labelled as such. They are free sample purchases (0 msat), so they never count toward his spending limits.

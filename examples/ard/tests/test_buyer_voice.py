@@ -41,6 +41,8 @@ def maya_tools() -> list[ast.FunctionDef]:
             if isinstance(d, ast.Call) and getattr(d.func, "id", "") == "_tool" and any(
                     isinstance(a, ast.Constant) and a.value == "maya" for a in d.args):
                 out.append(fn)
+            elif isinstance(d, ast.Name) and d.id == "_limit_tool":  # Maya's two limit tools (dollar parameters on the dollar run)
+                out.append(fn)
     return out
 
 

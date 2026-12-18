@@ -258,7 +258,7 @@ def test_demo_run_hosted_refuses_a_real_rail_before_anything_starts(monkeypatch,
     monkeypatch.setattr(demo.pt, "profile_exists", lambda home, name: True)
     monkeypatch.setattr(demo, "Script", lambda *a, **k: (_ for _ in ()).throw(AssertionError("nothing starts")))
     monkeypatch.setattr(demo.pay, "from_env", lambda rail: (_ for _ in ()).throw(AssertionError("no rail is built")))
-    for rail in ("local", "lightning"):
+    for rail in ("local", "lightning", "ucp"):
         args = demo.parser().parse_args(["run", "--hosted", "--rail", rail, "--home", str(tmp_path)])
         assert demo.cmd_run(args) == 2
     assert "simulated rail only" in capsys.readouterr().out
