@@ -132,17 +132,20 @@ def test_a_retry_of_the_same_agreement_gets_the_same_unused_code_and_another_pri
         _seller(tmp_path)._price_code(th, DEAL, 1100)
 
 
-def test_the_book_survives_a_write_that_never_finishes(tmp_path):
+def test_a_write_that_fails_leaves_the_book_whole_and_private(tmp_path, monkeypatch):
+    import os
+    import stat
+    os.umask(0o022)
     path = checkout.codes_path(tmp_path, "tallbrook")
     book = checkout.CodeBook(path)
     code = checkout.issue_code(book, catalog.demo_catalogs()["tallbrook"], BUYER_ID, "dock-usb4", 1, 1200, DEAL)
-    with pytest.raises(RuntimeError):
+    assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
+    before = open(path).read()
+    monkeypatch.setattr(os, "replace", lambda *a: (_ for _ in ()).throw(OSError("disk full")))
+    with pytest.raises(OSError):
         with book.edit() as g:
-            g.clear()
-            raise RuntimeError("interrupted")
-    with checkout.CodeBook(path).edit() as g:
-        assert code in g or g == {}  # the file is whole JSON either way
-    assert not __import__("os").path.exists(f"{path}.tmp")
+            g[code]["checkout"] = "chk_1"
+    assert open(path).read() == before  # the grants are as they were, not truncated
 
 
 def test_only_this_runs_payments_count_against_its_limit(tmp_path, monkeypatch):
@@ -190,7 +193,6 @@ def test_on_the_dollar_run_a_price_term_reads_in_dollars_and_a_limit_refusal_too
     monkeypatch.setattr(pt, "CURRENCY", "USD")
     assert sb.term_text("price_msat", 1500) == "price $15.00" and sb.term_text("delivery_days", 3) == "delivery (days) 3"
     assert sb.terms_words({"price_msat": 820000 // 100, "delivery_days": 2}) == "price $82.00; delivery (days) 2"
-    assert "$15.00" in str(bb._not_covered_text(1500)) if hasattr(bb, "_not_covered_text") else True
     monkeypatch.setattr(pt, "CURRENCY", "BTC")
     assert sb.term_text("price_msat", 1500) == "price (msat) 1,500"
 
@@ -251,3 +253,11 @@ def test_an_order_that_may_exist_still_counts_against_the_7_day_limit(monkeypatc
     with pytest.raises(ds.Said):
         ds._pay_b_ucp(types.SimpleNamespace(maya="m", pay_lock=threading.Lock()), "sparrow", "Sparrow Refurb", agreed)
     assert noted == [(DEAL, 8000)]
+
+
+def test_a_limit_refusal_reads_in_dollars_on_the_dollar_run(monkeypatch):
+    import buyer_b as bb
+    import party as pt
+    monkeypatch.setattr(pt, "CURRENCY", "USD")
+    monkeypatch.setattr(bb.limits, "sealed", lambda p: types.SimpleNamespace(per_order=1000, weekly=None))
+    assert str(bb._not_covered(None, 1500)) .startswith("$15.00 is outside the limit you set")

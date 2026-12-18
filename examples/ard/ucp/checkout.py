@@ -79,7 +79,7 @@ class CodeBook:
                     data = {}
                 yield data
                 tmp = f"{self.path}.tmp"
-                with open(tmp, "w") as f:  # written whole, then renamed: an interrupted write never leaves half a book
+                with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:  # whole, then renamed
                     f.write(json.dumps(data, sort_keys=True))
                     f.flush()
                     os.fsync(f.fileno())
