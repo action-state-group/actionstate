@@ -18,6 +18,7 @@ import urllib.request
 from typing import Any, Callable
 
 import commitment as cm
+from ucp import exchange
 
 PROFILE = "evidence-commitment/1"
 WELL_KNOWN = "/.well-known/ard.json"
@@ -81,8 +82,14 @@ _OPENER = urllib.request.build_opener(_NoRedirect)
 
 def _fetch(url: str, body: bytes | None = None) -> bytes:
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"} if body else {})
-    with _OPENER.open(req, timeout=10) as r:  # demo-local servers; a redirect is an error, not followed
-        return r.read()
+    try:
+        with _OPENER.open(req, timeout=10) as r:  # demo-local servers; a redirect is an error, not followed
+            got = r.read()
+    except Exception as exc:
+        exchange.fetched(url, body, None, exc)
+        raise
+    exchange.fetched(url, body, got, None)  # as received
+    return got
 
 
 def search(registry_url: str, text: str) -> dict:
@@ -207,6 +214,7 @@ def lookup(registry_url: str, origins: dict[str, str], text: str, catalog: str |
     ``detail`` when there is more to keep, and no ``commitment``. ``origins`` maps a publisher domain to the address it
     is served at."""
     found = []
+    exchange.new_run("U1")
     for result in search(registry_url, text).get("results", []):
         ident = result.get("identifier", "")
         domain = _publisher_of(ident)
