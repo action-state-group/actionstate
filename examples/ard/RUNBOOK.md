@@ -64,6 +64,8 @@ Takes under a minute. Step 6 has you wait a little after it ends.
 (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed)
 ```
 
+For the dollar run (prices, limits and assessments in US dollars; evidencebook#2027), type `demo.py seed --rail ucp` instead, and use `--rail ucp` in step 6 too: a plain `demo.py seed` makes the history in msat, and the dollar run's Assess then reads "Small orders only: deals under $1.00".
+
 **Expect:** "Sample history made in … s", and the time from which each seller's card counts it. If it says a seller's sample deals were not stamped in time: [Troubleshooting 2](#troubleshooting).
 
 ### 5. Start the countersigner
@@ -83,6 +85,8 @@ First wait until the time step 4 printed ("counts it from …"), which is a minu
 ```
 (cd ~/ard-demo/evidencebook-skills && .venv/bin/python examples/ard/goose/open-windows.py --rail fake)
 ```
+
+For the dollar run, use `--rail ucp` here (and `demo.py seed --rail ucp` in step 4); the two must use the same rail.
 
 **Expect:** four Goose windows in quarters, and the terminal prints "tiled the four windows in quarters" (or it prints "could not tile"; then use the line below). On a screen too short for two rows of Goose's smallest windows it prints "tiled the four windows in quarters as far as this screen allows" and says by how many points the top two windows overlap the bottom two: that is as tiled as the screen can be, so click a window to bring it forward. A window opens each card and receipt page in your browser when you ask for one. The first time, allow macOS's two prompts (System Events, Accessibility).
 
