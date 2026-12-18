@@ -98,6 +98,54 @@ const body = (name: string, frame: string): BlockSpec => ({
   requires: [],
   satisfies: EVERY_OBLIGATION,
 });
+/**
+ * The generic body cut into its parts (catalog v1, section 4.3,
+ * capsule-viewer#1232): each block draws what one step of the old body drew,
+ * in the old body's order, and declares the obligations it always shows. The
+ * two that moved to a block of their own, `notes.producer` and
+ * `conversation-list`, are the closing note of the rows card and the card
+ * home of the All view.
+ */
+const part = (
+  name: string,
+  place: { level?: string; view?: string },
+  more: {
+    homes?: boolean;
+    requires?: readonly string[];
+    satisfies?: readonly string[];
+  } = {},
+): BlockSpec => ({
+  name,
+  levels: place.level === undefined ? [] : [place.level],
+  views: place.view === undefined ? [] : [place.view],
+  frames: ["generic"],
+  single: true,
+  homes: more.homes ?? false,
+  parameters: {},
+  requires: more.requires ?? [],
+  satisfies: more.satisfies ?? [],
+});
+const GENERIC_BLOCKS: readonly BlockSpec[] = [
+  part("headline.counts", { level: "L0open" }),
+  part("title", { level: "L0" }),
+  part("rows", { level: "L1" }),
+  part("not-yet-in-force", { level: "L1" }, { satisfies: ["readiness"] }),
+  part("notes.producer", { level: "L1" }),
+  part("human-checks", { level: "L1" }, { satisfies: ["checks.human"] }),
+  part("trust", { level: "L1" }, { satisfies: ["provenance", "judge.named"] }),
+  // The cards of the All view are the rows' claims: the home needs them.
+  part(
+    "conversation-list",
+    { level: "L1" },
+    { homes: true, requires: ["rows"] },
+  ),
+  part("proofs.what-ran", { level: "L2" }, { satisfies: ["run.what-ran"] }),
+  part("obligation.rows", { view: "obligation" }),
+];
+/** The blocks the generic body draws, by name. */
+export const GENERIC_BLOCK_NAMES: ReadonlySet<string> = new Set(
+  GENERIC_BLOCKS.map((b) => b.name),
+);
 export const INTERNAL_CATALOG: LayoutCatalog = Object.freeze({
   blocks_api: "aac.contract-report-blocks/internal-1",
   frames: ["outcomes", "eu-ai-act", "generic"],
@@ -115,7 +163,7 @@ export const INTERNAL_CATALOG: LayoutCatalog = Object.freeze({
   blocks: [
     body("body.outcomes", "outcomes"),
     body("body.eu-ai-act", "eu-ai-act"),
-    body("body.generic", "generic"),
+    ...GENERIC_BLOCKS,
     {
       name: "totals.caveats",
       levels: ["L0"],
@@ -568,6 +616,14 @@ export function activeBlocks(
   return layout.blocks.filter(
     (b) =>
       b.when === "" || (b.when === "case_set" ? ctx.caseSet : !ctx.caseSet),
+  );
+}
+
+/** Whether a placed block is the card home of the All view (its catalog entry's `homes`). */
+export function homesCards(block: LayoutBlock): boolean {
+  return (
+    block.level === "L1" &&
+    INTERNAL_CATALOG.blocks.find((b) => b.name === block.name)?.homes === true
   );
 }
 

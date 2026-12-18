@@ -32,6 +32,7 @@ import {
 } from "./contract-report-layouts.js";
 import type { WordingPackInput } from "./presentation-fragment.js";
 import { claimReasons } from "./claim-reasons.js";
+import { GENERIC_BLOCK_NAMES } from "./contract-report-layout.js";
 import type { ContractReportInput } from "./contract-report.js";
 
 export interface PackChoice {
@@ -265,9 +266,15 @@ const BODY_DATA: Readonly<
     const { presentation, hasText } = presentationFromPack(choice, result);
     return { presentation, ...(hasText ? {} : { noText: true as const }) };
   },
-  "body.generic": (_choice, result) => ({
-    reasons: claimReasons(result.claims),
-  }),
+  // Every block of the generic body reads the same data; one of them being placed is enough.
+  ...Object.fromEntries(
+    [...GENERIC_BLOCK_NAMES].map((name) => [
+      name,
+      (_choice: PackChoice | undefined, result: ResultRoot) => ({
+        reasons: claimReasons(result.claims),
+      }),
+    ]),
+  ),
 });
 
 /**

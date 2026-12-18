@@ -8,7 +8,8 @@
  * named by a default pack through the pack-reading selector
  * (contract-report-layout-select.ts). Nothing here is read by id.
  *
- * Phase 1 blocks are coarse: each body block is a whole page body of today.
+ * Outcomes and EU AI Act still place one coarse body block each; generic is
+ * cut into the catalog's parts (capsule-viewer#1232).
  * The documents are the exact text below; a change to one changes its pin
  * (contract-report-layout-builtin.test.ts holds them together).
  */
@@ -48,7 +49,20 @@ const GENERIC = `{
   "blocks_api": "aac.contract-report-blocks/internal-1",
   "frame": "generic",
   "levels": {
-    "L1": [{ "block": "body.generic" }]
+    "L0open": [{ "block": "headline.counts" }],
+    "L0": [{ "block": "title" }],
+    "L1": [
+      { "block": "rows" },
+      { "block": "not-yet-in-force" },
+      { "block": "notes.producer" },
+      { "block": "human-checks" },
+      { "block": "trust" },
+      { "block": "conversation-list" }
+    ],
+    "L2": [{ "block": "proofs.what-ran" }]
+  },
+  "views": {
+    "obligation": { "block": "obligation.rows" }
   }
 }
 `;
@@ -69,6 +83,6 @@ export const BUILTIN_LAYOUTS: readonly BuiltinLayoutSource[] = Object.freeze([
   },
   {
     text: GENERIC,
-    sha256: "b44f2d9a78a6bf1c369be87d3d55c9466ec359ffb0c653af5e04ca727a0396c8",
+    sha256: "7af1bd452cdbc9ddefbb12c5f7c02994eabb59879fead9ef7f9ccdddf42ad0b8",
   },
 ]);

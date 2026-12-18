@@ -116,8 +116,9 @@ export function frameOf(id: string): FrameTraits {
 
 /**
  * What a body block says of the claims it can draw, and how the module
- * reads its page. A body is a whole page body of today (phase 1 blocks are
- * coarse); a rule keyed to a grouping is a property here, never a branch.
+ * reads its page. A body is the block that gives each claim a row of its own
+ * (a whole page body of today for Outcomes and EU AI Act, `rows` for generic);
+ * a rule keyed to a grouping is a property here, never a branch.
  */
 export interface BodyTraits {
   /** The claims of a calibration paired with the contract are drawn in the human-check section, not as another contract. */
@@ -151,7 +152,7 @@ const BODIES: Readonly<Record<string, BodyTraits>> = Object.freeze({
     saysNoText: true,
     tiers: "always",
   },
-  "body.generic": {
+  rows: {
     pairsCalibration: false,
     groupedRequirement: false,
     placedByTerms: false,

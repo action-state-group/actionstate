@@ -67,7 +67,119 @@
       ]
     },
     {
-      "name": "body.generic",
+      "name": "headline.counts",
+      "levels": [
+        "L0open"
+      ],
+      "views": [],
+      "frames": [
+        "generic"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "title",
+      "levels": [
+        "L0"
+      ],
+      "views": [],
+      "frames": [
+        "generic"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "rows",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "generic"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "not-yet-in-force",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "generic"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "readiness"
+      ]
+    },
+    {
+      "name": "notes.producer",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "generic"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "human-checks",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "generic"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "checks.human"
+      ]
+    },
+    {
+      "name": "trust",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "generic"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "provenance",
+        "judge.named"
+      ]
+    },
+    {
+      "name": "conversation-list",
       "levels": [
         "L1"
       ],
@@ -78,14 +190,42 @@
       "single": true,
       "homes": true,
       "parameters": {},
+      "requires": [
+        "rows"
+      ],
+      "satisfies": []
+    },
+    {
+      "name": "proofs.what-ran",
+      "levels": [
+        "L2"
+      ],
+      "views": [],
+      "frames": [
+        "generic"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
       "requires": [],
       "satisfies": [
-        "provenance",
-        "judge.named",
-        "checks.human",
-        "readiness",
         "run.what-ran"
       ]
+    },
+    {
+      "name": "obligation.rows",
+      "levels": [],
+      "views": [
+        "obligation"
+      ],
+      "frames": [
+        "generic"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
     },
     {
       "name": "totals.caveats",

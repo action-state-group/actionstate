@@ -690,17 +690,194 @@ function byContract(
 }
 
 /**
- * Draw the `generic` grouping into the three region wrappers
- * (contract-report.ts made them and put the stylesheet in L0).
+ * What one generic block reads and shares: the page's inputs, the claims cut
+ * the way every part of the body cuts them, and the rows card (`rows`,
+ * `not-yet-in-force` and `notes.producer` draw into one card, made by the
+ * first of them the layout places).
+ */
+interface GenericDraw {
+  readonly levels: GenericLevels;
+  readonly result: ResultRoot;
+  readonly bundle: unknown;
+  readonly verified: BundleVerificationResult;
+  readonly w: Words;
+  readonly tierOf: TierOf | undefined;
+  readonly reasons: ReasonsOf | undefined;
+  readonly receipts: DrawnReceipts | undefined;
+  readonly trust: TrustOptions | undefined;
+  readonly views: ViewRegions;
+  readonly inForce: readonly ResultClaim[];
+  readonly later: readonly ResultClaim[];
+  /** The in-force claims the derived counts include: informational rows are left out (module spec section 2). */
+  readonly counted: readonly ResultClaim[];
+  card: HTMLElement | undefined;
+}
+
+type GenericLevels = {
+  readonly L0: HTMLElement;
+  /** Before the banner: the one line stating the Result (#769). */
+  readonly L0open: HTMLElement;
+  readonly L1: HTMLElement;
+  readonly L2: HTMLElement;
+};
+
+/** The rows card, made once, at the head of the All obligations panel's L1 where the first block that needs it draws. */
+function rowsCard(d: GenericDraw): HTMLElement {
+  if (d.card === undefined) {
+    d.card = el("section", "front-card");
+    d.card.dataset.section = "rows";
+    d.views.L1.append(d.card);
+  }
+  return d.card;
+}
+
+/**
+ * The generic body's parts (catalog v1, capsule-viewer#1232), each keyed by
+ * its block name. The module places them in the layout's order, level by
+ * level; nothing here reads which layout placed them.
+ */
+const GENERIC_DRAW: Readonly<
+  Record<string, (d: GenericDraw) => void | Promise<void>>
+> = {
+  title: (d) => {
+    const sheet = el("div", "l0-card front-card");
+    sheet.append(el("h1", "", d.w.t("generic.title")));
+    const summary = reportSummary(d.w);
+    if (summary !== undefined) sheet.append(summary);
+    d.levels.L0.append(sheet);
+  },
+  "headline.counts": (d) => {
+    const { w, counted } = d;
+    const counts = el(
+      "p",
+      "counts",
+      `${w.p("generic.counts.claims", counted.length, {
+        n: claimsDerived(
+          w,
+          "counted",
+          counted,
+          counted.length.toLocaleString(),
+        ),
+      })} · ${w.p("generic.counts.rows", rowsOf(counted).length, {
+        n: claimsDerived(
+          w,
+          "rows",
+          counted,
+          rowsOf(counted).length.toLocaleString(),
+        ),
+      })}`,
+    );
+    counts.dataset.counts = "";
+    // The one line stating the Result comes before the banner (#769).
+    d.levels.L0open.append(counts);
+  },
+  rows: (d) => {
+    const { w, tierOf, reasons, receipts } = d;
+    const section = rowsCard(d);
+    const rows = rowsOf(d.inForce);
+    if (tierOf === undefined)
+      section.append(byContract(rows, w, false, undefined, reasons, receipts));
+    else
+      for (const tier of ROW_TIERS) {
+        const inTier = rows.filter(
+          (row) => tierOf(row.contractRef, row.requirementRef) === tier,
+        );
+        if (inTier.length === 0) continue;
+        const part = el("div", "tier-section");
+        part.dataset.tierSection = tier;
+        part.append(
+          el(
+            "h2",
+            "",
+            w.t(`generic.rtier.${tier}.title`, {
+              n: inTier.length.toLocaleString(),
+            }),
+          ),
+          el("p", "rnote", w.t(`generic.rtier.${tier}.note`)),
+          byContract(inTier, w, false, tierOf, reasons, receipts),
+        );
+        section.append(part);
+      }
+  },
+  // Claims not yet in force: their own section after the in-force rows,
+  // never merged with them, and counted in no total above (ER section 4.3).
+  "not-yet-in-force": (d) => {
+    const { w, later, tierOf, reasons, receipts } = d;
+    if (later.length === 0) return;
+    const part = el("div", "later-section");
+    part.dataset.section = "not-yet-in-force";
+    part.append(
+      el(
+        "h2",
+        "",
+        w.t("generic.later.title", { n: later.length.toLocaleString() }),
+      ),
+      byContract(rowsOf(later), w, true, tierOf, reasons, receipts),
+    );
+    rowsCard(d).append(part);
+  },
+  "notes.producer": (d) => {
+    rowsCard(d).append(
+      tagSource(el("p", "rnote", d.w.t("generic.producer.note")), "core"),
+    );
+  },
+  "human-checks": (d) => {
+    renderHumanChecks(
+      d.views.L1,
+      calibrationOf(d.result),
+      d.w,
+      calibrationClaimsOf(d.result),
+      false,
+      undefined,
+      d.result.records,
+    );
+  },
+  trust: async (d) => {
+    const checks = trustChecks(
+      await provenanceLines(
+        d.result.records,
+        d.result.claims,
+        d.bundle,
+        d.verified,
+        d.w,
+        "all",
+      ),
+      d.verified,
+      d.w,
+    );
+    d.levels.L1.append(
+      renderTrustSection(checks, d.bundle, d.w, d.trust, d.result.claims),
+    );
+  },
+  // The card home of the All view and the view's source are the module's
+  // (contract-report.ts), which reads these blocks' places: nothing is drawn here.
+  "conversation-list": () => undefined,
+  "obligation.rows": () => undefined,
+  "proofs.what-ran": (d) => renderWhatRan(d.levels.L2, d.result, d.w),
+};
+
+/** The names this body draws a step for: the catalog's generic blocks, no more and no fewer (contract-report-layout-builtin.test.ts). */
+export const GENERIC_DRAWN: readonly string[] = Object.keys(GENERIC_DRAW);
+
+/** The blocks that draw into the rows card. */
+const ROWS_CARD_BLOCKS: ReadonlySet<string> = new Set([
+  "rows",
+  "not-yet-in-force",
+  "notes.producer",
+]);
+
+const LEVEL_ORDER = ["L0open", "L0", "L1", "L2"] as const;
+
+/**
+ * Draw the generic body into the three region wrappers
+ * (contract-report.ts made them and put the stylesheet in L0): each placed
+ * block of the layout, level by level and in the layout's order within a
+ * level. A view block supplies that view's source (the obligation view's
+ * requirements, from the claims in force); a view with no block placed
+ * supplies none and draws its empty-state words.
  */
 export async function drawGeneric(
-  levels: {
-    readonly L0: HTMLElement;
-    /** Before the banner: the one line stating the Result (#769). */
-    readonly L0open: HTMLElement;
-    readonly L1: HTMLElement;
-    readonly L2: HTMLElement;
-  },
+  levels: GenericLevels,
   result: ResultRoot,
   bundle: unknown,
   verified: BundleVerificationResult,
@@ -711,6 +888,8 @@ export async function drawGeneric(
   trust: TrustOptions | undefined,
   /** All obligations' own regions (capsule-viewer#801): what the view holds goes there. */
   views: ViewRegions,
+  /** The layout's active blocks of this body, in its order, each with the level it is placed at ("" for a view). */
+  placed: readonly { readonly name: string; readonly level: string }[],
 ): Promise<ViewSource> {
   const receipts: DrawnReceipts | undefined =
     given === undefined
@@ -721,110 +900,39 @@ export async function drawGeneric(
       ? "unstated"
       : tierOf(claim.contractRef, claim.requirementRef);
   const inForce = result.claims.filter((claim) => !claim.later);
-  const later = result.claims.filter((claim) => claim.later);
-  // The derived counts leave informational rows out (module spec section 2);
-  // contract-report.ts says so above, whenever the Result has one.
-  const counted = inForce.filter(
-    (claim) => !(tierOf !== undefined && tierFor(claim) === "informational"),
-  );
-
-  // L0, after the core's strip: the title, the pack's summary and the counts.
-  const sheet = el("div", "l0-card front-card");
-  sheet.append(el("h1", "", w.t("generic.title")));
-  const summary = reportSummary(w);
-  if (summary !== undefined) sheet.append(summary);
-  const counts = el(
-    "p",
-    "counts",
-    `${w.p("generic.counts.claims", counted.length, {
-      n: claimsDerived(w, "counted", counted, counted.length.toLocaleString()),
-    })} · ${w.p("generic.counts.rows", rowsOf(counted).length, {
-      n: claimsDerived(
-        w,
-        "rows",
-        counted,
-        rowsOf(counted).length.toLocaleString(),
-      ),
-    })}`,
-  );
-  counts.dataset.counts = "";
-  // The one line stating the Result comes before the banner (#769).
-  levels.L0open.append(counts);
-  levels.L0.append(sheet);
-
-  // L1, why: the rows, led by who judged, who witnessed, what verified.
-  const section = el("section", "front-card");
-  section.dataset.section = "rows";
-  const rows = rowsOf(inForce);
-  if (tierOf === undefined)
-    section.append(byContract(rows, w, false, undefined, reasons, receipts));
-  else
-    for (const tier of ROW_TIERS) {
-      const inTier = rows.filter(
-        (row) => tierOf(row.contractRef, row.requirementRef) === tier,
-      );
-      if (inTier.length === 0) continue;
-      const part = el("div", "tier-section");
-      part.dataset.tierSection = tier;
-      part.append(
-        el(
-          "h2",
-          "",
-          w.t(`generic.rtier.${tier}.title`, {
-            n: inTier.length.toLocaleString(),
-          }),
-        ),
-        el("p", "rnote", w.t(`generic.rtier.${tier}.note`)),
-        byContract(inTier, w, false, tierOf, reasons, receipts),
-      );
-      section.append(part);
-    }
-  // Claims not yet in force: their own section after the in-force rows,
-  // never merged with them, and counted in no total above (ER section 4.3).
-  if (later.length > 0) {
-    const part = el("div", "later-section");
-    part.dataset.section = "not-yet-in-force";
-    const laterRows = rowsOf(later);
-    part.append(
-      el(
-        "h2",
-        "",
-        w.t("generic.later.title", { n: later.length.toLocaleString() }),
-      ),
-      byContract(laterRows, w, true, tierOf, reasons, receipts),
-    );
-    section.append(part);
-  }
-  section.append(
-    tagSource(el("p", "rnote", w.t("generic.producer.note")), "core"),
-  );
-  const why = views.L1;
-  why.append(section);
-  renderHumanChecks(
-    why,
-    calibrationOf(result),
-    w,
-    calibrationClaimsOf(result),
-    false,
-    undefined,
-    result.records,
-  );
-  const checks = trustChecks(
-    await provenanceLines(
-      result.records,
-      result.claims,
-      bundle,
-      verified,
-      w,
-      "all",
-    ),
+  const draw: GenericDraw = {
+    levels,
+    result,
+    bundle,
     verified,
     w,
-  );
-  levels.L1.append(renderTrustSection(checks, bundle, w, trust, result.claims));
-  await renderWhatRan(levels.L2, result, w);
+    tierOf,
+    reasons,
+    receipts,
+    trust,
+    views,
+    inForce,
+    later: result.claims.filter((claim) => claim.later),
+    // The derived counts leave informational rows out (module spec section 2);
+    // contract-report.ts says so above, whenever the Result has one.
+    counted: inForce.filter(
+      (claim) => !(tierOf !== undefined && tierFor(claim) === "informational"),
+    ),
+    card: undefined,
+  };
+  for (const level of LEVEL_ORDER)
+    for (const block of placed)
+      if (block.level === level) {
+        await GENERIC_DRAW[block.name]!(draw);
+        // The rows card is shared only by the blocks drawn one after another:
+        // a block between two of them (the human checks) keeps its own place.
+        if (!ROWS_CARD_BLOCKS.has(block.name)) draw.card = undefined;
+      }
   // The page's last text (#593): after the core's section and the detail.
-  return genericViewSource(inForce, w);
+  return genericViewSource(
+    placed.some((b) => b.name === "obligation.rows") ? inForce : [],
+    w,
+  );
 }
 
 /**

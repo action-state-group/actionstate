@@ -58,19 +58,91 @@
     "note": "a shipped document, with the reserved aac. prefix, checked as any carried one is",
     "catalog": "internal",
     "shipped": true,
-    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"aac.contract-report.generic/v1\",\n  \"blocks_api\": \"aac.contract-report-blocks/internal-1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [{ \"block\": \"body.generic\" }]\n  }\n}\n",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"aac.contract-report.generic/v1\",\n  \"blocks_api\": \"aac.contract-report-blocks/internal-1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L0open\": [{ \"block\": \"headline.counts\" }],\n    \"L0\": [{ \"block\": \"title\" }],\n    \"L1\": [\n      { \"block\": \"rows\" },\n      { \"block\": \"not-yet-in-force\" },\n      { \"block\": \"notes.producer\" },\n      { \"block\": \"human-checks\" },\n      { \"block\": \"trust\" },\n      { \"block\": \"conversation-list\" }\n    ],\n    \"L2\": [{ \"block\": \"proofs.what-ran\" }]\n  },\n  \"views\": {\n    \"obligation\": { \"block\": \"obligation.rows\" }\n  }\n}\n",
     "expect": {
       "valid": true,
       "id": "aac.contract-report.generic/v1",
       "frame": "generic",
-      "sha256": "b44f2d9a78a6bf1c369be87d3d55c9466ec359ffb0c653af5e04ca727a0396c8",
+      "sha256": "7af1bd452cdbc9ddefbb12c5f7c02994eabb59879fead9ef7f9ccdddf42ad0b8",
       "blocks": [
         {
+          "pointer": "/levels/L0open/0",
+          "name": "headline.counts",
+          "when": "",
+          "level": "L0open",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L0/0",
+          "name": "title",
+          "when": "",
+          "level": "L0",
+          "view": "",
+          "params": {}
+        },
+        {
           "pointer": "/levels/L1/0",
-          "name": "body.generic",
+          "name": "rows",
           "when": "",
           "level": "L1",
           "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/1",
+          "name": "not-yet-in-force",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/2",
+          "name": "notes.producer",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/3",
+          "name": "human-checks",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/4",
+          "name": "trust",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/5",
+          "name": "conversation-list",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L2/0",
+          "name": "proofs.what-ran",
+          "when": "",
+          "level": "L2",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/views/obligation",
+          "name": "obligation.rows",
+          "when": "",
+          "level": "",
+          "view": "obligation",
           "params": {}
         }
       ]

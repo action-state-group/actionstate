@@ -38,7 +38,12 @@ import {
   outcomeModelOf,
 } from "./outcome-report-view.js";
 import { anchorCases, refusedWordingNotice } from "./report-levels.js";
-import { activeBlocks, type LayoutBlock } from "./contract-report-layout.js";
+import {
+  activeBlocks,
+  GENERIC_BLOCK_NAMES,
+  homesCards,
+  type LayoutBlock,
+} from "./contract-report-layout.js";
 import {
   bodyTraitsOf,
   layoutOfGrouping,
@@ -826,21 +831,28 @@ export async function renderContractReport(
         viewRegions,
       );
     },
-    "body.generic": () =>
-      drawGeneric(
-        levels,
-        result,
-        bundle,
-        verified,
-        w,
-        tierOf,
-        // The pack's `row.<ref>.reason.<code>` words apply only to a Result
-        // citing one contract (the Words gate); the reason itself shows always.
-        input.reasons,
-        receipts,
-        trust,
-        viewRegions,
-      ),
+    // The generic body is the blocks of its own the layout places.
+    ...Object.fromEntries(
+      [...GENERIC_BLOCK_NAMES].map((name) => [
+        name,
+        () =>
+          drawGeneric(
+            levels,
+            result,
+            bundle,
+            verified,
+            w,
+            tierOf,
+            // The pack's `row.<ref>.reason.<code>` words apply only to a Result
+            // citing one contract (the Words gate); the reason itself shows always.
+            input.reasons,
+            receipts,
+            trust,
+            viewRegions,
+            active.filter((b) => GENERIC_BLOCK_NAMES.has(b.name)),
+          ),
+      ]),
+    ),
   };
   source = await bodies[bodyBlock.name]!();
   // The contact of each case (docs/design/report-views.md, Contacts): the
@@ -862,7 +874,10 @@ export async function renderContractReport(
       contactLabel: shortHandle,
     };
   }
-  const list = conversationList(source, w);
+  // The All view's card home: the layout places a block that homes the cards.
+  const list = active.some((b) => homesCards(b))
+    ? conversationList(source, w)
+    : undefined;
   if (list !== undefined)
     switcher.panels.all.append(
       // The Outcomes and EU pages say what was re-graded in their own
