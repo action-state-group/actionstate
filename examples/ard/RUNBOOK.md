@@ -116,6 +116,7 @@ Every step names the window to type in (Cmd+\` moves between windows). A step ca
 - On a typed reply: if you don't answer within 10 minutes, nothing is paid. The chat doesn't say so until you type again.
 - Tester note: to check a timeout, do not wait it out: set `ARD_DIALOG_GIVE_UP_S=30` (seconds, any number above 0) in the shell that runs `open-windows.py` before opening the windows, and the typed reply waits 30 s and says the time it ends (the wait starts when the step runs, a few seconds before the question reaches the chat, so a person sees a little less than 30 s). A form is different: the server refuses an answer after 30 s (the step then runs nothing), but Goose keeps the form open for its own 5 minutes and Maya says nothing until Goose ends it, so a form's timeout cannot be checked in less than 5 minutes. Every other timeout check uses 30 s or less.
 - Only your own answer counts: the window's agent cannot answer the question for you. Run these steps yourself: an agent with screen control could type an answer itself.
+- Times: the chat and your own pages show this Mac's time zone. A page that is a copy made to send to someone else, such as a seller's card that you received, shows UTC, by the viewer's design, so the same moment can read two ways.
 - A receipt or card page opens in your browser. If Maya prints a file path instead ("written (not opened): <path>"), open that path in your browser.
 
 ### Run 1. Maya's window: the opening line
