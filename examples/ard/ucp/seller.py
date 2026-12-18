@@ -20,6 +20,33 @@ MCP_PATH = "/ucp/mcp"
 INVALID_PARAMS = -32602
 
 
+def register_tools(server, store: Catalog) -> None:
+    """Add the three UCP catalog tools of ``store`` to an MCP server (this module's own endpoint and a seller's deal endpoint
+    carry the same tools)."""
+    def answer(method, meta, cat):
+        try:
+            return method({"meta": meta, "catalog": cat})
+        except (CatalogError, ValueError, TypeError, KeyError) as exc:  # any request the catalog cannot read, whatever the shape
+            from mcp.shared.exceptions import MCPError
+
+            raise MCPError(code=INVALID_PARAMS, message=str(exc)) from None
+
+    @server.tool()
+    def search_catalog(meta: dict, catalog: dict) -> dict:
+        """Search this seller's product catalog (UCP catalog search)."""
+        return answer(store.search_catalog, meta, catalog)
+
+    @server.tool()
+    def lookup_catalog(meta: dict, catalog: dict) -> dict:
+        """Look up products or variants by id (UCP catalog lookup)."""
+        return answer(store.lookup_catalog, meta, catalog)
+
+    @server.tool()
+    def get_product(meta: dict, catalog: dict) -> dict:
+        """Full detail for one product or variant id (UCP catalog lookup)."""
+        return answer(store.get_product, meta, catalog)
+
+
 class UcpEndpoint:
     def __init__(self, seller: str, catalog: Catalog, port: int = 0, extra_capabilities: dict | None = None):
         self.seller, self.catalog, self.port = seller, catalog, port
@@ -45,28 +72,7 @@ class UcpEndpoint:
         server = MCPServer(f"ucp_{self.seller}", log_level="WARNING",
                            instructions=f"{self.seller}'s UCP catalog: search_catalog, lookup_catalog, get_product (a demo seller).")
 
-        def answer(method, meta, catalog):
-            try:
-                return method({"meta": meta, "catalog": catalog})
-            except (CatalogError, ValueError, TypeError, KeyError) as exc:  # any request the catalog cannot read, whatever the shape  # a malformed request: a JSON-RPC invalid-params error, not a business outcome
-                from mcp.shared.exceptions import MCPError
-
-                raise MCPError(code=INVALID_PARAMS, message=str(exc)) from None
-
-        @server.tool()
-        def search_catalog(meta: dict, catalog: dict) -> dict:
-            """Search this seller's product catalog (UCP catalog search)."""
-            return answer(self.catalog.search_catalog, meta, catalog)
-
-        @server.tool()
-        def lookup_catalog(meta: dict, catalog: dict) -> dict:
-            """Look up products or variants by id (UCP catalog lookup)."""
-            return answer(self.catalog.lookup_catalog, meta, catalog)
-
-        @server.tool()
-        def get_product(meta: dict, catalog: dict) -> dict:
-            """Full detail for one product or variant id (UCP catalog lookup)."""
-            return answer(self.catalog.get_product, meta, catalog)
+        register_tools(server, self.catalog)
 
         app = server.streamable_http_app(host="127.0.0.1", stateless_http=True, streamable_http_path=MCP_PATH)
 

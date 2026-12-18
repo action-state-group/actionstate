@@ -11,6 +11,7 @@ Every request carries ``meta["ucp-agent"].profile`` (the binding says it is requ
 variant's ``price`` in cents of US dollars. The tools answer from this seller's own file (``products.yaml``)."""
 from __future__ import annotations
 
+import functools
 import re
 from pathlib import Path
 
@@ -97,6 +98,14 @@ class Catalog:
         if not isinstance(cat, dict):
             raise CatalogError("a catalog request has a catalog object")
         return cat
+
+    def variant(self, ident: str) -> dict | None:
+        """What a checkout line needs of the product or variant ``ident``: its id, title and unit price in cents; None if unknown."""
+        found = self._find(ident) if isinstance(ident, str) else None
+        if found is None:
+            return None
+        p, _ = found
+        return {"id": ident, "product_id": p["id"], "title": p["title"], "price_cents": p["price_cents"]}
 
     def _find(self, ident: str) -> tuple[dict, str] | None:
         for p in self._products:
@@ -217,3 +226,9 @@ class Catalog:
 
 def catalogs(path: Path = PRODUCTS) -> dict[str, Catalog]:
     return {name: Catalog(name, entry) for name, entry in load(path).items()}
+
+
+@functools.cache
+def demo_catalogs() -> dict[str, Catalog]:
+    """The demo sellers' catalogs, read once: every endpoint a process builds (a hosted seller builds one per operation) shares them."""
+    return catalogs()

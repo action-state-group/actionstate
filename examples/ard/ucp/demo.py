@@ -1,0 +1,125 @@
+# SPDX-License-Identifier: Apache-2.0
+"""The buyer's agent's UCP purchase, end to end, for the demo's tools (evidencebook#2011): read each demo seller's UCP profile
+through its signed endpoint, search every seller's own catalog, and, once the person approves, open the seller's checkout with our
+evidence link, sign the AP2 mandate, place the order (payment simulated) and check the order and the record it links.
+
+Everything outside this module is injected, so the held shared files need only a few lines: ``endpoints`` (seller name to its MCP
+URL), the buyer's deal ``private`` key (signs each request), ``card`` (the buyer's card pointer), ``approve`` (asks the person, answers
+True only for a yes) and ``terms_digest`` (the digest of a seller's signed commitment as the buyer read it through ARD). Every
+sentence it returns says the sellers are demo sellers and the payment is simulated."""
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass
+from typing import Callable
+
+from ucp import ap2, client, profile, shopper
+
+NOTE = "These are demo sellers, and the payment is simulated: no money moves."
+
+
+def usd(cents: int) -> str:
+    return f"${cents // 100:,}.{cents % 100:02d}"
+
+
+def terms_digest_of(octets: bytes) -> str:
+    """The digest an evidence link names for a seller's signed commitment: the SHA-256 of the document as the seller serves it."""
+    return hashlib.sha256(octets).hexdigest()
+
+
+@dataclass(frozen=True)
+class Found:
+    offer: shopper.Offer
+    label: str
+
+
+@dataclass(frozen=True)
+class Bought:
+    purchase: shopper.Purchase
+    order: shopper.OrderCheck
+    lines: tuple[str, ...]
+
+
+class Refused(Exception):
+    """A purchase that did not happen, with a plain sentence for the person. ``order_unknown``: the request to place the order
+    was sent and its answer was lost or not what was agreed, so an order may exist and the offer must not be bought again."""
+
+    def __init__(self, message: str, order_unknown: bool = False):
+        super().__init__(message)
+        self.order_unknown = order_unknown
+
+
+class Demo:
+    def __init__(self, endpoints: dict[str, str], private, card: Callable[[], dict], approve: Callable[[str], bool],
+                 terms_digest: Callable[[str], str | None], reachable: Callable[[str], bool] = lambda seller: True):
+        self.endpoints, self.private, self._card, self.approve, self._terms = endpoints, private, card, approve, terms_digest
+        self._reachable = reachable  # asked again after the person approves: the seller may have closed while the dialog was open
+        self._platform = shopper.Platform(ap2.new_key(), "buyer-platform")  # this window's platform key, never stored
+        self._profiles: dict[str, dict] = {}
+
+    # -- reading ------------------------------------------------------------------------------------------------------------
+
+    def _profile(self, seller: str) -> dict:
+        if seller not in self._profiles:
+            text = client.signed_ard(self.endpoints[seller], self.private)(profile.WELL_KNOWN)
+            self._profiles[seller] = json.loads(text)
+        return self._profiles[seller]
+
+    def sellers(self) -> list[str]:
+        """The sellers whose UCP profile lists catalog search and the AP2 keys a purchase needs (the others are left out)."""
+        out = []
+        for name in sorted(self.endpoints):
+            try:
+                p = self._profile(name)
+                shopper.endpoint_of(p)
+                if p.get("keys") and profile.has_capability(p, "dev.ucp.common.payment.ap2_mandate"):
+                    out.append(name)
+            except Exception:  # noqa: BLE001 - a seller with no UCP profile, or one that is down, is only left out
+                continue
+        return out
+
+    def find(self, query: str, labels: dict[str, str] | None = None) -> list[Found]:
+        """What each UCP seller's own catalog lists for ``query``, cheapest first, with the seller's own prices."""
+        calls = {n: client.signed_caller(self.endpoints[n], self.private) for n in self.sellers()}
+        return [Found(o, (labels or {}).get(o.seller, o.seller)) for o in shopper.find(calls, query)]
+
+    # -- buying -------------------------------------------------------------------------------------------------------------
+
+    def buy(self, found: Found, quantity: int) -> Bought:
+        """The purchase of ``quantity`` of ``found`` after the person approves it. Nothing is signed or placed without a yes."""
+        o, seller = found.offer, found.offer.seller
+        if not isinstance(quantity, int) or isinstance(quantity, bool) or not 1 <= quantity <= 1000:
+            raise Refused("A quantity is a whole number from 1 to 1000.")
+        digest = self._terms(seller)
+        if digest is None:
+            raise Refused(f"{found.label}'s signed terms were not read through ARD, so there is nothing to link this order to.")
+        total = o.amount_cents * quantity
+        if self.approve(f"Buy {quantity} x {o.title} from {found.label} for {usd(total)}? {NOTE}") is not True:
+            raise Refused("Not approved, so no mandate was signed and nothing was ordered.")
+        if not self._reachable(seller):
+            raise Refused(f"{found.label}'s window is not running, so nothing was ordered. Start it, search again, then order. {NOTE}")
+        call = client.signed_caller(self.endpoints[seller], self.private)
+        keys = self._profile(seller)["keys"]
+        card = self._card()  # read once: the checkout, the mandate and the order check all hold the same pointer
+        try:
+            p = shopper.buy(call, o, quantity, card, total, digest, self._platform, keys, approved=True)
+        except shopper.OrderUnknown as exc:
+            raise Refused(f"An order with {found.label} may have been placed, and it cannot be taken back here: {exc}. Check with "
+                          f"{found.label} before ordering again. {NOTE}", order_unknown=True) from None
+        except shopper.CheckoutRefused as exc:
+            raise Refused(f"{found.label}'s checkout is not what you agreed to, so nothing was ordered: {exc}. {NOTE}") from None
+        except Exception as exc:  # noqa: BLE001 - the seller's endpoint failed before an order was asked for
+            raise Refused(f"{found.label} could not be reached or did not answer ({exc!r}), so nothing was ordered. {NOTE}") from None
+        try:
+            check = shopper.check_order(call, client.signed_ard(self.endpoints[seller], self.private), p, o, quantity, card, keys)
+        except Exception as exc:  # noqa: BLE001 - the order exists; its check could not be made
+            check = shopper.OrderCheck(p.order_id, (f"the order could not be checked ({exc!r})",))
+        head = f"Ordered {quantity} x {o.title} from {found.label} for {usd(p.total_cents)} (order {p.order_id})."
+        if check.ok:
+            lines = (head, f"The order carries our evidence link (deal {p.deal_id}), and the signed record it links matches this "
+                           f"purchase. The seller's endpoint keeps that record at /records/{p.deal_id}.json, readable only with "
+                           f"your key (nothing shows it in the seller's own window). {NOTE}")
+        else:
+            lines = (head, "The order's linked record does NOT match this purchase: " + "; ".join(check.problems) + f". {NOTE}")
+        return Bought(p, check, lines)

@@ -198,3 +198,20 @@ def test_a_stage_that_cannot_bind_says_why_plainly_and_exits_1(monkeypatch, tmp_
     monkeypatch.setattr(stage, "Stage", busy)
     assert stage.main(["stage.py", str(tmp_path)]) == 1
     assert "stage: the demo's local port 1 is in use" in capsys.readouterr().err
+
+def test_a_listing_pointing_to_a_ucp_profile_is_read_only_in_its_one_form(disc, monkeypatch):
+    """evidencebook#2011: the buyer takes the profile's fixed path on the seller's own endpoint, never an address a listing names."""
+    real = ard.entry
+
+    def pointing(n, s, d, o):
+        e = real(n, s, d, o)
+        if n == "alder":
+            return {**e, "x-demo-ucp": {"profile": ard.UCP_PROFILE}}
+        if n == "kestrel":
+            return {**e, "x-demo-ucp": {"profile": "http://evil.example/.well-known/ucp"}}
+        return e
+
+    monkeypatch.setattr(ard, "entry", pointing)
+    found = {f["id"]: f for f in ard.lookup(disc.registry.url, disc.origins, "conference badges print")}
+    assert found["alder"]["ucp_profile"] == "/.well-known/ucp" and "commitment" in found["alder"]
+    assert found["kestrel"]["ucp_profile"] is None and "commitment" in found["kestrel"]

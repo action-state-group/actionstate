@@ -21,6 +21,8 @@ import commitment as cm
 
 PROFILE = "evidence-commitment/1"
 WELL_KNOWN = "/.well-known/ard.json"
+#: The path of a seller's UCP business profile (ucp/profile.py), read through its endpoint's ``ard_get``.
+UCP_PROFILE = "/.well-known/ucp"
 MEDIA = "application/json"
 DESCRIPTION = "Answers evidence requests about its own records; verify the commitment, not this entry"
 
@@ -49,7 +51,10 @@ def entry(name: str, seller: dict, doc: dict, origin: str) -> dict:
             "x-demo-offer": {"item": seller["item"], "price_msat": seller["price_msat"], "currency": "msat",
                              # the product it offers in the catalog stand-in, and where that catalog serves it (#382)
                              **({"product": seller["product"], "catalog": seller["catalog_url"]}
-                                if seller.get("catalog_url") else {})}}
+                                if seller.get("catalog_url") else {})},
+            # where the seller's UCP profile is, on its own endpoint (evidencebook#2011): the buyer's agent searches the seller's
+            # own catalog there and shows the seller's own price, not the one this listing states
+            **({"x-demo-ucp": {"profile": UCP_PROFILE}} if seller.get("ucp") else {})}
 
 
 def manifest(name: str, seller: dict, doc: dict, origin: str) -> dict:
@@ -162,6 +167,9 @@ def _check_entry(item: dict, own: dict, result: dict | None, domain: str, catalo
     if att is None:
         return _refuse(item, NO_COMMITMENT, f"no {PROFILE} attestation in the entry's trustManifest")
     item["offer"] = own["x-demo-offer"]
+    ucp = own.get("x-demo-ucp")
+    # a UCP pointer is read only in its one form: the profile's fixed path on the seller's own endpoint, never an address the listing names
+    item["ucp_profile"] = UCP_PROFILE if isinstance(ucp, dict) and ucp.get("profile") == UCP_PROFILE else None
     if catalog and not _catalog_check(item, item["offer"], catalog):
         return None
     if origin is not None and not (isinstance(att.get("uri"), str) and att["uri"].startswith(origin + "/")):

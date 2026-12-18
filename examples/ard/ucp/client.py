@@ -55,3 +55,36 @@ async def _call(url: str, tool: str, args: dict) -> dict:
 def caller(url: str):
     """``call(tool, arguments)`` against the MCP endpoint ``url``."""
     return lambda tool, args: asyncio.run(asyncio.wait_for(_call(url, tool, args), CALL_S))
+
+
+def signed_caller(url: str, private):
+    """``call(tool, arguments)`` against a seller's deal endpoint, which also serves the UCP tools: signed under the buyer's
+    deal key (:mod:`link`), and its answer read as the JSON the tool returned."""
+    import link
+
+    def call(tool: str, args: dict) -> dict:
+        try:
+            got = json.loads(link._run(link._call, url, tool, args, private))
+        except BaseException as exc:  # noqa: BLE001 - the transport nests an MCP error in exception groups
+            from mcp.shared.exceptions import MCPError
+
+            found = _first(exc, MCPError)
+            if found is not None:
+                raise found from None
+            raise
+        if not isinstance(got, dict):
+            raise RuntimeError(f"{tool} answered no JSON object")
+        return got
+    return call
+
+
+def signed_ard(url: str, private):
+    """``ard_get(path)`` against a seller's deal endpoint, signed under the buyer's deal key: the page as text."""
+    import link
+
+    def get(path: str) -> str:
+        got = link._run(link._call, url, "ard_get", {"path": path}, private)
+        if not isinstance(got, str):
+            raise RuntimeError("ard_get answered no text")
+        return got
+    return get
