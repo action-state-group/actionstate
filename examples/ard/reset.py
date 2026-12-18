@@ -555,10 +555,10 @@ def reset(home: Path, say=print, root: Path | None = None) -> int:
         still = wait_acp_exit()
     except OSError as exc:
         still = []
-        say(f"could not check whether the demo's agent adapters have exited ({exc}); the home was removed.")
+        say(f"could not check whether the agents' helper processes have exited ({exc}); the home was removed.")
     if still:
-        say(f"the demo's agent adapters are still running after {ACP_WAIT_S:.0f} s (pid {', '.join(map(str, still))}): "
-            "they stop when their Goose windows close; check again in a minute.")
+        say(f"the agents' helper processes are still running after {ACP_WAIT_S:.0f} s (pid {', '.join(map(str, still))}). "
+            "Goose has quit, so they should stop on their own; check again in a minute.")
     saved = _saved_recipe().is_file()  # said only if there was one: clear_recipe_trust removes it either way
     gone = clear_recipe_trust(root or goose_root())
     for line in reset_lines(gone, saved):

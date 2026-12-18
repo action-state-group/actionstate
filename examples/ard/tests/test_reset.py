@@ -907,7 +907,7 @@ def test_reset_says_when_adapters_are_still_running(mac, monkeypatch):
     monkeypatch.setattr(reset, "wait_acp_exit", lambda wait_s=None: [4242])
     said = []
     reset.reset(home, say=said.append)
-    assert any("agent adapters are still running" in line and "4242" in line for line in said)
+    assert any("helper processes are still running" in line and "4242" in line for line in said)
 
 
 def test_a_failed_adapter_check_does_not_stop_the_trust_cleanup(mac, monkeypatch):
@@ -918,5 +918,5 @@ def test_a_failed_adapter_check_does_not_stop_the_trust_cleanup(mac, monkeypatch
     monkeypatch.setattr(reset, "wait_acp_exit", broken)
     said = []
     assert reset.reset(home, say=said.append) == 0
-    assert any("could not check whether the demo's agent adapters have exited" in line for line in said)
+    assert any("could not check whether the agents' helper processes have exited" in line for line in said)
     assert not home.exists() and not (hashes / f"{DEMO_A}.hash").exists()
