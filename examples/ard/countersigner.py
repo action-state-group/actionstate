@@ -397,17 +397,24 @@ def stop(d: str | Path) -> bool:
 
 
 def _cast_names():
-    """The adjudicator's, buyer's and sellers' names from ``cast``. A countersigner started by hand has no ``ARD_RAIL``; only names
-    are read, which do not depend on the rail, and the dollar run's source (the sellers' own UCP catalogs) keeps the main run from
-    opening ``catalog.yaml`` (evidencebook#2011)."""
+    """The adjudicator's, buyer's and sellers' names from ``cast``. A countersigner started by hand has no ``ARD_RAIL``, and only names
+    are read, which no rail changes: the main run's source (the sellers' own UCP catalogs) keeps it from opening ``catalog.yaml``
+    (evidencebook#2011). Scenario B, and a seller file naming a product only the older runs' stand-in lists, read as the older run."""
     rail = os.environ.get("ARD_RAIL")
-    os.environ.setdefault("ARD_RAIL", "ucp")
-    try:
-        from cast import ADJUDICATOR, BUYER, SELLERS
-    finally:
-        if rail is None:
+    names = None
+    if rail is None and os.environ.get("ARD_SCENARIO") != "b":
+        os.environ["ARD_RAIL"] = "ucp"
+        try:
+            from cast import ADJUDICATOR, BUYER, SELLERS
+            names = ADJUDICATOR, BUYER, SELLERS
+        except ValueError:
+            sys.modules.pop("cast", None)  # a seller's product is not in its UCP catalog: the older run's stand-in decides
+        finally:
             os.environ.pop("ARD_RAIL", None)
-    return ADJUDICATOR, BUYER, SELLERS
+    if names is None:
+        from cast import ADJUDICATOR, BUYER, SELLERS
+        names = ADJUDICATOR, BUYER, SELLERS
+    return names
 
 
 def main(argv: list[str] | None = None) -> int:

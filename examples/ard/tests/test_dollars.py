@@ -133,6 +133,10 @@ def test_a_countersigner_started_by_hand_never_opens_catalog_yaml_and_the_screen
     assert out.returncode == 0, out.stderr[-600:]
     assert "READ False" in out.stdout and "ENV None" in out.stdout and "'alder', 'kestrel'" in out.stdout
     assert out.stdout.count("product ") == 2 and "lanyards" not in out.stdout and "stickers" not in out.stdout
+    # scenario B (its sellers are not in the UCP catalogs) and the older runs' stand-in keep working for a hand-started countersigner
+    b = _run_py("import countersigner\nprint(sorted(countersigner._cast_names()[2]))", None, {"ARD_SCENARIO": "b"})
+    assert b.returncode == 0, b.stderr[-600:]
+    assert "tallbrook" in b.stdout and "sparrow" in b.stdout
 
 
 def test_the_catalog_route_names_the_runs_currency():

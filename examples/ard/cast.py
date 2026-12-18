@@ -195,7 +195,8 @@ def seller_file(name: str, products: dict[str, dict[str, dict]] | None = None) -
     listed = products.get(name, {}).get(offer["product"])
     if listed is None:
         raise ValueError(f"{f}: offers product {offer['product']!r}, which "
-                         f"{'its UCP catalog (ucp/products.yaml)' if os.environ.get('ARD_RAIL') == 'ucp' else CATALOG.name} does not list for {name}")
+                         f"{'its UCP catalog (ucp/products.yaml, ids a-z, 0-9, -)' if os.environ.get('ARD_RAIL') == 'ucp' else CATALOG.name} "
+                         f"does not list for {name}")
     return {"label": s["label"], "product": offer["product"], "item": listed["title"], "price_msat": _price(name, offer["product"], listed),
             "discloses": discloses, "policy": policy, "terms_pack": terms_pack_ref(s["terms_pack"], f)}
 
