@@ -143,7 +143,8 @@ not depend on it):** "every unmet case with its text" and the issue's "under 3 M
 cannot both hold on a day with more than about 5 unmet cases. Options: a cap on
 carried cases (the unmet cases with the fewest records first, the rest named and
 fetched on request); a larger limit for that page; or text for only the carried
-cases' findings rather than the whole conversation. Steven chooses; until then
+cases' findings rather than the whole conversation, only together with a cap
+or a larger limit (headers-only cases alone are 4.4 MB for 47 cases). Steven chooses; until then
 the build refuses over 3 MB.
 
 Samples: 2 to 3 cases chosen by the fixed rule (fewest `not_met` requirements,
