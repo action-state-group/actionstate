@@ -42,7 +42,7 @@ def desk(tmp_path, monkeypatch):
     monkeypatch.setattr(ds, "_ucp_demo", None)
     monkeypatch.setattr(ds, "_ucp_found", [])
     monkeypatch.setattr(ds, "_ucp_found_no", 0)
-    monkeypatch.setattr(ds, "_window_running", lambda entry: True)  # the sellers' windows run unless a test closes one
+    monkeypatch.setattr(ds, "_window_running", lambda entry, strict=False: True)  # the sellers' windows run unless a test closes one
     monkeypatch.setattr(link, "deal_key", lambda party: KEY)
     mcp_urls = {}
 
@@ -171,7 +171,7 @@ def test_a_slow_earlier_search_never_replaces_a_later_one(desk, monkeypatch):
 
 def test_a_seller_whose_window_is_closed_is_left_out_and_never_ordered_from(desk, monkeypatch):
     monkeypatch.setenv("ARD_APPROVAL", "none")
-    monkeypatch.setattr(desk, "_window_running", lambda entry: entry["id"] != "kestrel")
+    monkeypatch.setattr(desk, "_window_running", lambda entry, strict=False: entry["id"] != "kestrel")
     shown = desk.ard_ucp_find("badges")
     assert "Kestrel Print: the seller's window is not running" in shown and "Alder" in shown and "simulated" in shown
     out = desk.ard_ucp_buy("kestrel", 2)
@@ -182,7 +182,7 @@ def test_a_seller_whose_window_is_closed_is_left_out_and_never_ordered_from(desk
 def test_a_window_closed_after_the_search_is_refused_at_buy_time(desk, monkeypatch):
     monkeypatch.setenv("ARD_APPROVAL", "none")
     desk.ard_ucp_find("badges")
-    monkeypatch.setattr(desk, "_window_running", lambda entry: entry["id"] != "kestrel")
+    monkeypatch.setattr(desk, "_window_running", lambda entry, strict=False: entry["id"] != "kestrel")
     out = desk.ard_ucp_buy("kestrel", 2)
     assert out.startswith("REFUSED:") and "window is not running" in out and "nothing was ordered" in out and "simulated" in out
     assert not _ep(desk, "kestrel").checkout._orders
@@ -193,3 +193,17 @@ def test_the_result_says_where_the_record_lives(desk, monkeypatch):
     desk.ard_ucp_find("badges")
     out = desk.ard_ucp_buy("kestrel", 1)
     assert "/records/deal-" in out and "your key" in out
+
+
+def test_a_window_that_cannot_be_checked_is_not_ordered_from(tmp_path, monkeypatch):
+    import desktop_server as ds
+    import reset
+
+    def broken(path):
+        raise reset.ResetRefused("lsof unavailable")
+    monkeypatch.setattr(reset, "_lsof", broken)
+    monkeypatch.setattr(ds, "_home", lambda: tmp_path)
+    assert ds._window_running({"id": "kestrel"}) is False  # no lock file at all
+    (tmp_path / ".desktop-kestrel.lock").write_text("")
+    assert ds._window_running({"id": "kestrel"}) is True  # the ARD search keeps a seller it cannot check
+    assert ds._window_running({"id": "kestrel"}, strict=True) is False  # a purchase does not

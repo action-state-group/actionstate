@@ -178,3 +178,18 @@ def test_an_answer_lost_after_the_order_was_asked_for_says_it_may_exist(world, m
     with pytest.raises(demo.Refused, match="may have been placed") as caught:
         d.buy(f, 1)
     assert caught.value.order_unknown is True
+
+
+def test_a_seller_closed_while_the_dialog_was_open_is_not_ordered_from(world):
+    eps, asked = world
+    state = {"open": True}
+
+    def approve(text):
+        asked.append(text)
+        state["open"] = False  # the seller's window closes while the person decides
+        return True
+    d = demo.Demo({n: e.url for n, e in eps.items()}, BUYER, lambda: dict(CARD), approve,
+                  lambda s: demo.terms_digest_of(COMMIT[s]), reachable=lambda seller: state["open"])
+    with pytest.raises(demo.Refused, match="window is not running"):
+        d.buy(d.find("badges")[0], 1)
+    assert asked and not eps["kestrel"].checkout._orders

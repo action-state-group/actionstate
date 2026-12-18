@@ -52,8 +52,9 @@ class Refused(Exception):
 
 class Demo:
     def __init__(self, endpoints: dict[str, str], private, card: Callable[[], dict], approve: Callable[[str], bool],
-                 terms_digest: Callable[[str], str | None]):
+                 terms_digest: Callable[[str], str | None], reachable: Callable[[str], bool] = lambda seller: True):
         self.endpoints, self.private, self._card, self.approve, self._terms = endpoints, private, card, approve, terms_digest
+        self._reachable = reachable  # asked again after the person approves: the seller may have closed while the dialog was open
         self._platform = shopper.Platform(ap2.new_key(), "buyer-platform")  # this window's platform key, never stored
         self._profiles: dict[str, dict] = {}
 
@@ -96,6 +97,8 @@ class Demo:
         total = o.amount_cents * quantity
         if self.approve(f"Buy {quantity} x {o.title} from {found.label} for {usd(total)}? {NOTE}") is not True:
             raise Refused("Not approved, so no mandate was signed and nothing was ordered.")
+        if not self._reachable(seller):
+            raise Refused(f"{found.label}'s window is not running, so nothing was ordered. Start it, search again, then order. {NOTE}")
         call = client.signed_caller(self.endpoints[seller], self.private)
         keys = self._profile(seller)["keys"]
         card = self._card()  # read once: the checkout, the mandate and the order check all hold the same pointer

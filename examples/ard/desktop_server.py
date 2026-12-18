@@ -1100,13 +1100,13 @@ def ard_find_sellers(ask: str, per_order_msat: int | None = None, weekly_msat: i
         print(f"\n{no_limit_yet(s)}")
 
 
-def _window_running(entry: dict) -> bool:
+def _window_running(entry: dict, strict: bool = False) -> bool:
     """Whether the seller behind ``entry`` can answer: a local seller answers only while its window runs, but the stage
     keeps serving its listing after the window is closed (#1094). A window holds ``<home>/.desktop-<seller>.lock`` open
     (:func:`_lock`); looked at with lsof, as ``reset`` does, never locked, so a window starting at that moment is not
     disturbed. A window still starting (it takes the lock after loading its packs, a few seconds) reads as not running; the
     search line tells the person to search again. Hosted sellers, and anything not a local seller, have no window here;
-    when lsof cannot say, the seller stays."""
+    when lsof cannot say, the seller stays (``strict``: it does not, for the UCP purchase)."""
     name = entry.get("id")
     if entry.get("hosted") or name not in SELLERS:
         return True
@@ -1117,7 +1117,7 @@ def _window_running(entry: dict) -> bool:
         return bool({pid for pid, _, _ in reset._lsof(str(lock))} - {os.getpid()})
     except reset.ResetRefused as exc:
         _log(f"could not tell whether the {name} window runs: {exc}")
-        return True
+        return not strict  # a purchase needs to know: strict reads "cannot tell" as not running
 
 
 def _proposed(per_order_msat: int | None, weekly_msat: int | None) -> dict[str, int]:
@@ -1513,7 +1513,8 @@ def _ucp() -> "ucp_demo.Demo":
             if gate_off():
                 return True
             return ask_person("Approve this purchase", text, "Buy", "Cancel")
-        _ucp_demo = ucp_demo.Demo(dict(stage.MCP_URLS), link.deal_key(s.maya), card, approve, terms)
+        _ucp_demo = ucp_demo.Demo(dict(stage.MCP_URLS), link.deal_key(s.maya), card, approve, terms,
+                                  reachable=lambda seller: _window_running({"id": seller}, strict=True))
     return _ucp_demo
 
 
@@ -1528,8 +1529,8 @@ def ard_ucp_find(query: str) -> None:
     no = next(_ucp_search_no)
     found = _ucp().find(query, {k: v["label"] for k, v in SELLERS.items()})
     # the stage keeps serving a seller's catalog after its window is closed (#1094); a seller answers only while its window runs
-    away = sorted({f.label for f in found if not _window_running({"id": f.offer.seller})})
-    found = [f for f in found if _window_running({"id": f.offer.seller})]
+    away = sorted({f.label for f in found if not _window_running({"id": f.offer.seller}, strict=True)})
+    found = [f for f in found if _window_running({"id": f.offer.seller}, strict=True)]
     global _ucp_found_no
     with _ucp_lock:  # the search that started last stands, whatever order the searches finish in
         if no > _ucp_found_no:
@@ -1567,7 +1568,7 @@ def ard_ucp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
         elif len(mine) > 1:
             raise Said(f"{label(key)} listed {len(mine)} products ({', '.join(f.offer.product_id for f in mine)}): ask the person "
                        f"which one, then pass its id as product. Nothing was ordered. {ucp_demo.NOTE}")
-        if not _window_running({"id": key}):  # closed since the search: nothing is sent to its endpoint
+        if not _window_running({"id": key}, strict=True):  # closed since the search: nothing is sent to its endpoint
             raise Said(f"{label(key)}'s window is not running, so nothing was ordered. Start it, search again, then order. {ucp_demo.NOTE}")
         try:
             got = _ucp().buy(mine[0], quantity)
