@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // #841: a row's amount stays in its column at a phone width on both pages that draw it, whether it is a long raw amount
-// (`amountText` of a 255-place scale or a long CAIP-19 code is one unbroken run) or the host's long `money` string.
+// (`amountText` of a 255-place scale or a long CAIP-19 code is one unbroken run).
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -42,9 +42,8 @@ const LONG_CODE = {
   assetCode: `eip155:1/erc20:0x${"a".repeat(126)}`,
   assetScale: 0,
 };
-const LONG_MONEY = "9".repeat(200);
 
-/** The first row's amount set to `amount` (a raw amount) or `money` (the host's string), and nothing else. */
+/** The first row's amount set to `amount` (a raw amount), and nothing else. */
 function withRowAmount(name: string, set: Json): Json {
   const input = clone(cases[name] as Json);
   const row = (input["rows"] as Json[])[0]!;
@@ -86,7 +85,6 @@ describe.skipIf(executablePath === undefined)(
           "a floor of a long raw amount",
           { amount: LONG_RAW, amount_is_floor: true },
         ],
-        ["a 200-character money string", { money: LONG_MONEY }],
       ] as const)
         it(`${page}: ${label}`, async () => {
           const file = join(dir, `${page}-${label.replace(/\W+/gu, "-")}.html`);

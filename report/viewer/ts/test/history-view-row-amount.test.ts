@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // @vitest-environment jsdom
 // #841: a History row takes the raw amount ({value, assetCode, assetScale}) and the view says it with `amountText`, the one
-// formatter. Until evidencebook-skills#772 sends `amount`, a row that carries only the host's `money` string still draws that
-// string, and a row that carries both draws `amount`. Both places a row's amount is drawn are covered: the owner's deal list
-// and the node page's row line.
+// formatter. #925: a host's `money` string is retired and refused by name, alone or beside an `amount`. Both places a row's
+// amount is drawn are covered: the owner's deal list and the node page's row line.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -126,17 +125,21 @@ describe("a row's amount members are refused where the view cannot say them (#84
   };
   for (const [page, make] of PAGES) {
     describe(`on the ${page} page`, () => {
-      it("refuses a `money` that is not a string, even beside an amount", () => {
-        const x = make();
-        delete rowsOf(x)[0]!["amount"];
-        delete rowsOf(x)[0]!["amount_is_floor"];
-        rowsOf(x)[0]!["money"] = 2000;
-        expect(refused(x).join("\n")).toMatch(/input\.rows\[0\]\.money/u);
-        const y = withAmount(make(), "100", "BTC", 8);
-        rowsOf(y)[0]!["money"] = 2000;
-        expect(refused(y).join("\n")).toMatch(/input\.rows\[0\]\.money/u);
+      const RETIRED =
+        "is retired: send amount ({value, assetCode, assetScale}), which the view says itself";
+      it("refuses `money` by name, whatever it holds and with or without an amount (#925)", () => {
+        for (const money of ["2,000 msat", 2000, ""]) {
+          const x = make();
+          delete rowsOf(x)[0]!["amount"];
+          delete rowsOf(x)[0]!["amount_is_floor"];
+          rowsOf(x)[0]!["money"] = money;
+          expect(refused(x)).toEqual([`input.rows[0].money: ${RETIRED}`]);
+          const y = withAmount(make(), "100", "BTC", 8);
+          rowsOf(y)[0]!["money"] = money;
+          expect(refused(y)).toEqual([`input.rows[0].money: ${RETIRED}`]);
+        }
       });
-      it("refuses a malformed amount beside a good `money`; it never falls back to the string", () => {
+      it("refuses a malformed amount beside `money`, each by its own reason", () => {
         const x = make();
         rowsOf(x)[0]!["money"] = "2,000 msat";
         rowsOf(x)[0]!["amount"] = {
@@ -144,18 +147,9 @@ describe("a row's amount members are refused where the view cannot say them (#84
           assetCode: "BTC",
           assetScale: 8,
         };
-        expect(refused(x).join("\n")).toMatch(
-          /input\.rows\[0\]\.amount: is not an amount/u,
-        );
-      });
-      it("refuses amount_is_floor beside `money` alone", () => {
-        const x = make();
-        delete rowsOf(x)[0]!["amount"];
-        rowsOf(x)[0]!["money"] = "2,000 msat";
-        rowsOf(x)[0]!["amount_is_floor"] = true;
-        expect(refused(x)).toEqual([
-          "input.rows[0].amount_is_floor: is given with no amount",
-        ]);
+        const t = refused(x).join("\n");
+        expect(t).toContain(`input.rows[0].money: ${RETIRED}`);
+        expect(t).toMatch(/input\.rows\[0\]\.amount: is not an amount/u);
       });
       it("refuses a malformed amount", () => {
         const x = make();
@@ -191,17 +185,17 @@ describe("a row's amount members are refused where the view cannot say them (#84
       });
     });
   }
-  it("refuses a value band beside `money`", () => {
+  it("refuses `money` beside a value band, by the retired-input reason", () => {
     const x = owner();
     delete rowsOf(x)[0]!["amount"];
     delete rowsOf(x)[0]!["amount_is_floor"];
     rowsOf(x)[0]!["money"] = "2,000 msat";
     rowsOf(x)[0]!["value_band"] = { currency: "BTC", decade: -8 };
-    expect(refused(x).join("\n")).toContain(
-      "input.rows[0].value_band: is given beside money; send one",
-    );
+    expect(refused(x)).toEqual([
+      "input.rows[0].money: is retired: send amount ({value, assetCode, assetScale}), which the view says itself",
+    ]);
   });
-  it("refuses a value band beside an amount, as it does beside money", () => {
+  it("refuses a value band beside an amount", () => {
     const x = withAmount(owner(), "100", "BTC", 8);
     rowsOf(x)[0]!["value_band"] = { currency: "BTC", decade: -8 };
     expect(refused(x).join("\n")).toContain(
@@ -210,33 +204,20 @@ describe("a row's amount members are refused where the view cannot say them (#84
   });
 });
 
-describe("a row that carries only the host's `money` string still draws it, until evidencebook-skills#772 (#841)", () => {
+describe("a row's `money` string is never drawn (#925)", () => {
   for (const [page, make] of PAGES) {
     describe(`on the ${page} page`, () => {
-      const moneyOnly = (): Json => {
+      it("builds no page for a money-only row, and says why", () => {
         const x = make();
         const row = rowsOf(x)[0]!;
         delete row["amount"];
         delete row["amount_is_floor"];
         row["money"] = "100,000 msat · 100 sat or more";
-        return x;
-      };
-      it("draws the string as given, marked from /money", () => {
-        const x = moneyOnly();
-        expect(buildHistoryView(x).ok).toBe(true);
-        expect(amountOf(x, page)).toContain("100,000 msat · 100 sat or more");
-        expect(pointersOf(x, page)).toEqual(["input:/rows/0/money"]);
-      });
-      it("draws the amount, not the string, when a row carries both", () => {
-        const x = withAmount(moneyOnly(), "100", "BTC", 8, true);
-        expect(buildHistoryView(x).ok).toBe(true);
-        const t = amountOf(x, page);
-        expect(t).toContain("100 sat or more");
-        expect(t).not.toContain("100,000 msat");
-        expect(pointersOf(x, page)).toEqual([
-          "input:/rows/0/amount_is_floor",
-          "input:/rows/0/amount",
-        ]);
+        const built = buildHistoryView(x);
+        expect(built.ok).toBe(false);
+        expect(built.ok ? "" : built.reasons.join("\n")).toContain(
+          "input.rows[0].money: is retired",
+        );
       });
     });
   }
