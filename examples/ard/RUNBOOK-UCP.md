@@ -58,7 +58,7 @@ Ask again (`Buy 2 from Kestrel Print's UCP catalog.`), then type exactly `Buy`.
 
 ```
 Ordered 2 x 200 conference badges, delivered by Friday from Kestrel Print for $400.00 (order ord_...).
-The order carries our evidence link (deal deal-...), and the signed record it links matches this purchase. The seller's endpoint keeps that record at /records/deal-....json, readable only with Maya's key (nothing shows it in the seller's own window). These are demo sellers, and the payment is simulated: no money moves.
+The order carries our evidence link (deal deal-...), and the signed record it links matches this purchase. The seller's endpoint keeps that record at /records/deal-....json, readable only with your key (nothing shows it in the seller's own window). These are demo sellers, and the payment is simulated: no money moves.
 ```
 
 "Matches this purchase" means Maya's agent read the order back, followed the evidence link to the seller's signed order record and compared what was bought, the total and the deal. If the record does not match, the line says so instead and names what differs.
