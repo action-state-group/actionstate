@@ -1527,12 +1527,17 @@ def ard_ucp_find(query: str) -> None:
         raise RuntimeError("pass what the person is looking for")
     no = next(_ucp_search_no)
     found = _ucp().find(query, {k: v["label"] for k, v in SELLERS.items()})
+    # the stage keeps serving a seller's catalog after its window is closed (#1094); a seller answers only while its window runs
+    away = sorted({f.label for f in found if not _window_running({"id": f.offer.seller})})
+    found = [f for f in found if _window_running({"id": f.offer.seller})]
     global _ucp_found_no
     with _ucp_lock:  # the search that started last stands, whatever order the searches finish in
         if no > _ucp_found_no:
             _ucp_found, _ucp_found_no = list(found), no
         elif found:
             print("(a later search is the one a purchase uses)")
+    if away:
+        print(f"{', '.join(away)}: the seller's window is not running, so it is left out. {ucp_demo.NOTE}")
     if not found:
         print(f"No demo seller's UCP catalog lists that. {ucp_demo.NOTE}")
         return
@@ -1562,6 +1567,8 @@ def ard_ucp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
         elif len(mine) > 1:
             raise Said(f"{label(key)} listed {len(mine)} products ({', '.join(f.offer.product_id for f in mine)}): ask the person "
                        f"which one, then pass its id as product. Nothing was ordered. {ucp_demo.NOTE}")
+        if not _window_running({"id": key}):  # closed since the search: nothing is sent to its endpoint
+            raise Said(f"{label(key)}'s window is not running, so nothing was ordered. Start it, search again, then order. {ucp_demo.NOTE}")
         try:
             got = _ucp().buy(mine[0], quantity)
         except ucp_demo.Refused as exc:

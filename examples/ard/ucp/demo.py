@@ -115,7 +115,8 @@ class Demo:
         head = f"Ordered {quantity} x {o.title} from {found.label} for {usd(p.total_cents)} (order {p.order_id})."
         if check.ok:
             lines = (head, f"The order carries our evidence link (deal {p.deal_id}), and the signed record it links matches this "
-                           f"purchase. {NOTE}")
+                           f"purchase. The seller's endpoint keeps that record at /records/{p.deal_id}.json, readable only with "
+                           f"your key (nothing shows it in the seller's own window). {NOTE}")
         else:
             lines = (head, "The order's linked record does NOT match this purchase: " + "; ".join(check.problems) + f". {NOTE}")
         return Bought(p, check, lines)
