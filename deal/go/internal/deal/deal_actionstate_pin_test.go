@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/action-state-group/evidencebook/capsulectl/internal/testtmp"
+	"github.com/action-state-group/evidencebook/internal/plugin/testtmp"
 )
 
 // A profile's rules checker pinned to capsulectl-actionstate's `guard check`

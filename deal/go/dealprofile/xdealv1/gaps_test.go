@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 func gapJournal(t *testing.T, shown int, place int64) []Record {

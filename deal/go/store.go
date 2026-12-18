@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/dealprofile/xdealv1"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 )
 
 // version is the deal version a Store writes, as deal_versions records it.

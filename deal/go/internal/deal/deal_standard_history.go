@@ -22,7 +22,7 @@ import (
 	emit "github.com/action-state-group/capsule-evidence/go"
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 	"github.com/action-state-group/evidencebook/standardhistory"
 	"github.com/spf13/cobra"
 )

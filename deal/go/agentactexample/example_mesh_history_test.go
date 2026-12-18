@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-package agentact_test
+package agentactexample_test
 
 import (
 	"context"
@@ -31,7 +31,7 @@ import (
 // from the stream itself.
 
 const (
-	meshHistoryDefinition = "../testdata/mesh-history/service-history-1.json"
+	meshHistoryDefinition = "../../../testdata/mesh-history/service-history-1.json"
 	meshLogID             = "mesh/node"
 )
 
@@ -426,7 +426,7 @@ func admitMeshNode(answer meshAnswer, now time.Time) []string {
 			FirstCheckpointAt: cps[0].At, LatestCheckpointAt: cps[len(cps)-1].At,
 		}
 	}
-	src, err := os.ReadFile("../testdata/admission-node-baseline/pack-definition.json")
+	src, err := os.ReadFile("../../../testdata/admission-node-baseline/pack-definition.json")
 	if err != nil {
 		log.Fatal(err)
 	}

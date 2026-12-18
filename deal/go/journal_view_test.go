@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/dealprofile"
-	"github.com/action-state-group/evidencebook/dealprofile/xdealv1"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 )
 
 // withholdDigest withholds the journal record whose payload commitment is

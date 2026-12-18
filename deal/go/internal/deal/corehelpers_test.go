@@ -28,7 +28,7 @@ import (
 	emit "github.com/action-state-group/capsule-evidence/go"
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
-	"github.com/action-state-group/evidencebook/capsulectl/internal/testtmp"
+	"github.com/action-state-group/evidencebook/internal/plugin/testtmp"
 	"github.com/fxamacker/cbor/v2"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"

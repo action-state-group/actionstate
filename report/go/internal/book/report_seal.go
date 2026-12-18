@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/evidencebook/report"
+	"github.com/action-state-group/evidencebook/report/go"
 	"github.com/spf13/cobra"
 )
 

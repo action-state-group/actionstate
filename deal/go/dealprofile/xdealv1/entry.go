@@ -11,7 +11,7 @@ import (
 
 	aacwitness "github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 // The entry check (evidencebook#773; Ethan, 2026-11-23: option one): what a

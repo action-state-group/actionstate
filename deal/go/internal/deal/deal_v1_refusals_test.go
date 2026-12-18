@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	dealapi "github.com/action-state-group/evidencebook/deal"
+	dealapi "github.com/action-state-group/evidencebook/deal/go"
 	"github.com/stretchr/testify/assert"
 )
 

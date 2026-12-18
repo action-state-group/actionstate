@@ -14,7 +14,7 @@ import (
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/capsulectl/internal/packfile"
+	"github.com/action-state-group/evidencebook/internal/plugin/packfile"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -27,7 +27,7 @@ import (
 // released capsulectl has no clock flag; these commands run at the real clock,
 // when both of its months have ended.
 
-const windowStoreDir = "../internal/deal/testdata/deal/window-store"
+const windowStoreDir = "../../deal/go/internal/deal/testdata/deal/window-store"
 
 const windowStorePack = `{"pack":"window-store-pack","version":1,"rows":["has-record"]}`
 
@@ -49,16 +49,23 @@ func runCapsulectl(t *testing.T, bin, config string, fail bool, args ...string) 
 	return stdout.String()
 }
 
+// buildInstalledCapsulectl builds capsulectl and both plugins into one install
+// root. The plugins live in their own modules (deal/go and report/go), which
+// this module cannot import, so each is built with `go -C` there. go test's
+// cache does not see those modules' sources: run this package with -count=1
+// (scripts/pre-push.sh and the capsulectl workflow do).
 func buildInstalledCapsulectl(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	require.NoError(t, os.Mkdir(filepath.Join(dir, "plugins"), 0o700))
-	for path, pkg := range map[string]string{
-		filepath.Join(dir, "capsulectl"):                 "github.com/action-state-group/capsule-cli/cmd/capsulectl",
-		filepath.Join(dir, "plugins", "capsulectl-deal"): "github.com/action-state-group/evidencebook/capsulectl/cmd/capsulectl-deal",
-		filepath.Join(dir, "plugins", "capsulectl-book"): "github.com/action-state-group/evidencebook/capsulectl/cmd/capsulectl-book",
+	for _, b := range []struct{ module, out, pkg string }{
+		{".", filepath.Join(dir, "capsulectl"), "github.com/action-state-group/capsule-cli/cmd/capsulectl"},
+		{"../../deal/go", filepath.Join(dir, "plugins", "capsulectl-deal"), "./cmd/capsulectl-deal"},
+		{"../../report/go", filepath.Join(dir, "plugins", "capsulectl-book"), "./cmd/capsulectl-book"},
 	} {
-		out, err := exec.Command("go", "build", "-o", path, pkg).CombinedOutput()
+		cmd := exec.Command("go", "-C", b.module, "build", "-o", b.out, b.pkg)
+		cmd.Env = append(os.Environ(), "GOWORK=off")
+		out, err := cmd.CombinedOutput()
 		require.NoError(t, err, string(out))
 	}
 	return filepath.Join(dir, "capsulectl")
@@ -80,7 +87,7 @@ func TestTheWindowStoreFixtureThroughTheBinaries(t *testing.T) {
 	storeCopy := filepath.Join(work, "store")
 	require.NoError(t, os.MkdirAll(storeCopy, 0o700))
 	entries, err := os.ReadDir(filepath.Join(windowStoreDir, "store"))
-	require.NoError(t, err, "the fixture is regenerated with EB_WRITE_WINDOW_STORE=1 go test -run TestWriteWindowStoreFixture ./internal/deal")
+	require.NoError(t, err, "the fixture is regenerated with EB_WRITE_WINDOW_STORE=1 go test -run TestWriteWindowStoreFixture ./internal/deal in deal/go")
 	for _, e := range entries {
 		raw, err := os.ReadFile(filepath.Join(windowStoreDir, "store", e.Name()))
 		require.NoError(t, err)

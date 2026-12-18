@@ -16,9 +16,9 @@ import (
 	"github.com/action-state-group/capsule-cli/dealcheck"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/evidencebook"
-	dealapi "github.com/action-state-group/evidencebook/deal"
-	"github.com/action-state-group/evidencebook/dealprofile"
-	"github.com/action-state-group/evidencebook/dealprofile/xdealv1"
+	dealapi "github.com/action-state-group/evidencebook/deal/go"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 )
 
 // The local event list of an x-deal-v1 deal (xdealv1-write-path §12) is

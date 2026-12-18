@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/evidencebook/report"
+	"github.com/action-state-group/evidencebook/report/go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

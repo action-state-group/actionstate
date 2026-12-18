@@ -3,7 +3,7 @@ package deal
 import (
 	"context"
 	"encoding/json"
-	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 	"strings"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"

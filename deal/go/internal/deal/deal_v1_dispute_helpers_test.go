@@ -2,7 +2,7 @@
 
 package deal
 
-import "github.com/action-state-group/evidencebook/dealprofile/xdealv1"
+import "github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 
 // openDisputeOn finds the holder's own dispute on a row that no later
 // withdrawal of the same row has taken back, as package deal reads the book

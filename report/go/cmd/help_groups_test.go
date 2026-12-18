@@ -12,10 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	// Linked only so that go test's cache, which does not see the sources a
-	// `go build` subprocess reads, reruns these tests when either plugin's
+	// `go build` subprocess reads, reruns these tests when this plugin's
 	// commands change.
-	_ "github.com/action-state-group/evidencebook/capsulectl/internal/book"
-	_ "github.com/action-state-group/evidencebook/capsulectl/internal/deal"
+	_ "github.com/action-state-group/evidencebook/report/go/internal/book"
 )
 
 // helpSection is one heading of a `--help` and the commands listed under it,
@@ -158,56 +157,6 @@ func TestBookHelpGroups(t *testing.T) {
 		"window":        {"chain", "convert", "init", "list", "publish", "roll"},
 		"policy":        {"adopt", "change", "show"},
 		"backfill":      {"run", "status"},
-	} {
-		checkHelp(t, bin, strings.Fields(args), []helpSection{{"Available Commands", want}})
-	}
-}
-
-func TestDealHelpGroups(t *testing.T) {
-	bin := buildLauncher(t, t.TempDir(), "capsulectl-deal")
-	checkOwnCommandsOnly(t, bin, "deal")
-	checkHelp(t, bin, nil, []helpSection{
-		{"Check", []string{"admit", "check"}},
-		{"Record", []string{"agree", "close", "dispute", "note", "offer", "perform", "receive", "rules-result", "ruling", "settle", "statement", "terms-leg", "terms-result", "verifier-statement"}},
-		{"Ask", []string{"decline", "held", "refuse", "request", "respond"}},
-		{"Verify", []string{"countersign", "settlement", "verify-email", "verify-object", "verify-statement"}},
-		{"Show", []string{"compose", "deadlines", "disclosures", "export", "history", "list", "report"}},
-		{"Expert", []string{"audit-host", "canary", "checkpoint", "doctor", "help", "host", "init", "node", "pin", "rules-verdict", "set-version", "standard-history", "tick", "window", "witness"}},
-	})
-	checkHelp(t, bin, []string{"checkpoint"}, []helpSection{
-		{"Verify", []string{"proof"}},
-		{"Expert", []string{"status"}},
-	})
-	checkHelp(t, bin, []string{"node"}, []helpSection{
-		{"Record", []string{"append", "seal-model-call"}},
-		{"Ask", []string{"request", "respond"}},
-		{"Verify", []string{"reply-check"}},
-		{"Show", []string{"bundle", "records"}},
-		{"Expert", []string{"checkpoint"}},
-	})
-	checkHelp(t, bin, []string{"window"}, []helpSection{
-		{"Ask", []string{"respond"}},
-		{"Expert", []string{"chain", "list", "roll"}},
-	})
-	checkHelp(t, bin, []string{"ruling"}, []helpSection{
-		{"Show", []string{"entries"}},
-		{"Expert", []string{"check"}},
-	})
-	checkHelp(t, bin, []string{"rules-verdict"}, []helpSection{
-		{"Record", []string{"seal"}},
-		{"Expert", []string{"policy"}},
-	})
-	checkHelp(t, bin, []string{"standard-history"}, []helpSection{
-		{"Show", []string{"card", "staple"}},
-		{"Expert", []string{"declare", "policy"}},
-	})
-	// A parent whose subcommands serve one verb keeps cobra's plain list.
-	for args, want := range map[string][]string{
-		"offer":  {"cancel", "decline"},
-		"canary": {"run", "watch"},
-		"host":   {"init", "join"},
-		// `tick`'s group does not reach the cadence the core grafts here.
-		"cll checkpoint": {"cadence", "create", "publish", "status"},
 	} {
 		checkHelp(t, bin, strings.Fields(args), []helpSection{{"Available Commands", want}})
 	}

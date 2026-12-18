@@ -9,7 +9,7 @@ import (
 	"slices"
 
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 // The full adjudicator copy (evidencebook#861, docs/design/861-four-books.md

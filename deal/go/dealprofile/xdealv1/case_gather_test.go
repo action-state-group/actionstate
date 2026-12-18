@@ -15,7 +15,7 @@ import (
 
 	aacwitness "github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 	"github.com/action-state-group/evidencebook/internal/shelfscript"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

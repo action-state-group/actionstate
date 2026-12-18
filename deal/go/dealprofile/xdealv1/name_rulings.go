@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 // BookEntry is the entry that seals r in its deal book (design §3.1): its

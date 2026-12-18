@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/action-state-group/evidencebook/capsulectl/internal/testtmp"
+	"github.com/action-state-group/evidencebook/internal/plugin/testtmp"
 )
 
 // capsule-engine's Everyday Rules with a person's own limits (`guard check

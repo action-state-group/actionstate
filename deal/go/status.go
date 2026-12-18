@@ -5,7 +5,7 @@ package deal
 import (
 	"context"
 
-	"github.com/action-state-group/evidencebook/dealprofile/xdealv1"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 )
 
 // Status is the design's deal.status: the status value of the holder's deal

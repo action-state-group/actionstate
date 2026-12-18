@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/capsulectl/internal/recordkey"
+	"github.com/action-state-group/evidencebook/internal/plugin/recordkey"
 )
 
 // mldsaProfile is a book profile whose store has an ML-DSA record key, listed

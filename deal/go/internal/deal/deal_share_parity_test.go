@@ -2,7 +2,7 @@ package deal
 
 import (
 	"encoding/json"
-	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 	"os"
 	"path/filepath"
 	"regexp"

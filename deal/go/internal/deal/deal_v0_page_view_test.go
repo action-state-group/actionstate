@@ -3,7 +3,7 @@
 package deal
 
 import (
-	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 	"os"
 	"path/filepath"
 	"testing"

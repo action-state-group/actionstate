@@ -18,7 +18,7 @@ import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/capsulectl/internal/testtmp"
+	"github.com/action-state-group/evidencebook/internal/plugin/testtmp"
 	"github.com/fxamacker/cbor/v2"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
@@ -159,9 +159,9 @@ func installedCapsulectl(t *testing.T) string {
 		}
 		for path, pkg := range map[string]string{
 			filepath.Join(installed.dir, "capsulectl"): "github.com/action-state-group/capsule-cli/cmd/capsulectl",
-			filepath.Join(plugins, "capsulectl-book"):  "github.com/action-state-group/evidencebook/capsulectl/cmd/capsulectl-book",
+			filepath.Join(plugins, "capsulectl-book"):  "github.com/action-state-group/evidencebook/report/go/cmd/capsulectl-book",
 			// --receipts checks each receipt with the deal plugin's verify.
-			filepath.Join(plugins, "capsulectl-deal"): "github.com/action-state-group/evidencebook/capsulectl/cmd/capsulectl-deal",
+			filepath.Join(plugins, "capsulectl-deal"): "github.com/action-state-group/evidencebook/deal/go/cmd/capsulectl-deal",
 			// presentation build is a plugin since capsule-cli#719.
 			filepath.Join(plugins, "capsulectl-presentation"): "github.com/action-state-group/capsule-cli/cmd/capsulectl-presentation",
 		} {

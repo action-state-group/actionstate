@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/action-state-group/evidencebook/dealprofile/xdealv1"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/evidencebook/rowstatus"
 	"github.com/action-state-group/evidencebook/standardhistory"
 	"github.com/stretchr/testify/assert"

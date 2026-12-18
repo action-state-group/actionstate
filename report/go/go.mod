@@ -1,24 +1,29 @@
-module github.com/action-state-group/evidencebook/report
+module github.com/action-state-group/evidencebook/report/go
 
 go 1.27.0
 
 require (
-	github.com/action-state-group/agent-action-capsule/go v0.28.0
-	github.com/action-state-group/capsule-cli v0.1.17-0.20261216045455-b6b816abf69d
-	github.com/action-state-group/capsule-engine/go v0.9.1-0.20261208021541-11c53a5988ec
-	github.com/action-state-group/capsule-evidence/capsulectl v0.1.18-0.20261215232232-c9f6f34e0aad
-	github.com/action-state-group/capsule-evidence/go v0.8.1-0.20261215185825-e422e6e8be4d
+	github.com/action-state-group/agent-action-capsule/go v0.32.0
+	github.com/action-state-group/capsule-cli v0.1.19
+	github.com/action-state-group/capsule-engine/go v0.9.1-0.20261213074512-0d2596332441
+	github.com/action-state-group/capsule-evidence/capsulectl v0.1.20
+	github.com/action-state-group/capsule-evidence/go v0.9.0
 	github.com/action-state-group/capsule-viewer/go v0.41.0
-	github.com/action-state-group/checkpointed-local-log/go v0.6.0
-	github.com/action-state-group/evidencebook v0.27.1-0.20261216103100-40925ac0a05b
+	github.com/action-state-group/checkpointed-local-log/go v0.10.0
+	github.com/action-state-group/evidencebook v0.27.1-0.20261218122539-395cb2987e87
+	github.com/action-state-group/evidencebook/internal/plugin v0.0.0-20261217133642-76d5a289b7cb
 	github.com/fxamacker/cbor/v2 v2.9.0
+	github.com/spf13/cobra v1.10.2
+	github.com/spf13/pflag v1.0.10
 	github.com/stretchr/testify v1.12.1
+	github.com/veraison/go-cose v1.3.0
+	go.yaml.in/yaml/v3 v3.0.5
 	golang.org/x/net v0.65.0
 )
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
-	github.com/action-state-group/capsule-emit/go v0.3.1-0.20261027234055-9defe98af14b // indirect
+	github.com/action-state-group/capsule-emit/go v0.7.1 // indirect
 	github.com/btcsuite/btcd/btcec/v2 v2.5.1 // indirect
 	github.com/btcsuite/btcd/chainhash/v2 v2.0.0 // indirect
 	github.com/datatrails/go-datatrails-merklelog/mmr v0.4.2-0.20250428132117-275103a34a08 // indirect
@@ -43,13 +48,9 @@ require (
 	github.com/sourcegraph/conc v0.3.1-0.20240121214520-5f936abd7ae8 // indirect
 	github.com/spf13/afero v1.15.0 // indirect
 	github.com/spf13/cast v1.10.0 // indirect
-	github.com/spf13/cobra v1.10.2 // indirect
-	github.com/spf13/pflag v1.0.10 // indirect
 	github.com/spf13/viper v1.21.0 // indirect
 	github.com/subosito/gotenv v1.6.0 // indirect
-	github.com/veraison/go-cose v1.3.0 // indirect
 	github.com/x448/float16 v0.8.4 // indirect
-	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
@@ -59,3 +60,5 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.58.0 // indirect
 )
+
+tool github.com/action-state-group/capsule-engine/go/cmd/capsule-engine

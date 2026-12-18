@@ -26,7 +26,7 @@ import (
 	"github.com/action-state-group/checkpointed-local-log/go/mmr"
 	clljsonl "github.com/action-state-group/checkpointed-local-log/go/store/jsonl"
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/capsulectl/internal/recordkey"
+	"github.com/action-state-group/evidencebook/internal/plugin/recordkey"
 )
 
 // A book profile has one log: its evidence book. `publish` seals the

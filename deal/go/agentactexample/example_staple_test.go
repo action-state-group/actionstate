@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-package agentact_test
+package agentactexample_test
 
 import (
 	"context"
@@ -24,7 +24,7 @@ import (
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	artifactsqlite "github.com/action-state-group/capsule-evidence/go/artifact/sqlite"
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 	"github.com/action-state-group/evidencebook/standardhistory"
 	_ "modernc.org/sqlite"
 )

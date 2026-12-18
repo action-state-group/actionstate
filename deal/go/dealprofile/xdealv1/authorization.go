@@ -9,7 +9,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 // Authorization (design §3.2, invariant D): an act is a deal-book perform or

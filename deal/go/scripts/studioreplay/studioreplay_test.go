@@ -21,7 +21,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/action-state-group/evidencebook/capsulectl/internal/testtmp"
+	"github.com/action-state-group/evidencebook/internal/plugin/testtmp"
 )
 
 func TestMain(m *testing.M) { os.Exit(testtmp.Run(m)) }
@@ -35,7 +35,7 @@ func bins(t *testing.T) string {
 	require.NoError(t, os.Mkdir(plugins, 0o700))
 	for path, pkg := range map[string]string{
 		filepath.Join(dir, "capsulectl.real"):     "github.com/action-state-group/capsule-cli/cmd/capsulectl",
-		filepath.Join(plugins, "capsulectl-deal"): "github.com/action-state-group/evidencebook/capsulectl/cmd/capsulectl-deal",
+		filepath.Join(plugins, "capsulectl-deal"): "github.com/action-state-group/evidencebook/deal/go/cmd/capsulectl-deal",
 	} {
 		out, err := testtmp.Exec("go", "build", "-o", path, pkg)
 		require.NoError(t, err, string(out))
