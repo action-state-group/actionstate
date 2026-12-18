@@ -175,7 +175,7 @@ def test_the_generated_seller_and_buyer_recipes_say_the_runs_prices_and_unit(rai
 def test_the_catalog_monitor_lists_the_runs_prices_and_needs_no_checkout(rail, want):
     """feeds.py is read by standalone monitors: no ARD_EVIDENCEBOOK, so no party import (#2027, Codex)."""
     code = ("import feeds, cast; print('\\n'.join(feeds.catalog_lines(cast.catalog(), lambda s: cast.SELLERS[s]['label'])))")
-    out = _run_py(code, rail, {"ARD_EVIDENCEBOOK": os.environ.get("ARD_EVIDENCEBOOK", "")})
+    out = _run_py(code, rail, {"ARD_EVIDENCEBOOK": ""})  # the standalone monitor has no checkout variable (testbed.py exports ARD_HOME only)
     assert out.returncode == 0, out.stderr[-600:]
     assert want[0] in out.stdout
     code2 = "import feeds; print(feeds.money(1000))"
@@ -206,6 +206,12 @@ def test_a_limit_sealed_on_one_run_is_not_read_on_the_other(tmp_path):
             "print(limits.sealed(B()).per_order)")
     assert _run_py(read, None).stdout.strip() == "3000"
     assert _run_py(read, "ucp").stdout.strip() == "None"
+    usd = ("import limits\n"
+           "class B:\n    def notes(s, k): return [{'statement': {'period': 'per_order', 'limit_msat': 30000, 'currency': 'USD', 'said': 'y'}},"
+           " {'statement': {'period': 'weekly', 'limit_msat': 50000, 'currency': 'USD', 'said': 'y'}}]\n"
+           "l = limits.sealed(B()); print(l.per_order, l.weekly)")
+    assert _run_py(usd, "ucp").stdout.split() == ["30000", "50000"]  # both periods read back on the dollar run
+    assert _run_py(usd, None).stdout.split() == ["None", "None"]  # and never on the Lightning run
 
 
 @pytest.mark.skipif(not os.environ.get("CAPSULE_ENGINE"), reason="CAPSULE_ENGINE names a capsule-engine binary")
