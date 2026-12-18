@@ -4,7 +4,7 @@ Maya's agent finds a demo seller through ARD (the demo's seller directory), read
 
 This runs on the same four Goose windows as [RUNBOOK.md](RUNBOOK.md). Do its steps 1 to 8 as written (set up, set the paths, quit Goose and reset, make the sample history, start the countersigner, open the four windows with `--rail fake`, click Trust and Execute in every window, check each window's extensions), then come back here. It needs no other set-up and no real rail. The lines below are what the demo is expected to print; the hand runs are recorded in evidencebook#2011. Each says what to type and what to expect.
 
-**The dollar run.** For the run in US dollars (prices, limits, assessments and screens in dollars, the limit tools in cents; evidencebook#2027), use `--rail ucp` in two of those steps and no other change: step 4 is `demo.py seed --rail ucp` and step 6 is `open-windows.py --rail ucp`. Seed and open the windows with the same rail. A plain `demo.py seed` makes the sample history in msat, and the dollar run's Assess then reads "Small orders only: deals under $1.00" for both sellers, because the history is not in dollars. With the default `--rail fake` the run is the one below (Lightning-sized msat prices beside the UCP catalogs' dollars).
+**The dollar run.** To see prices, limits and assessments in US dollars (evidencebook#2027), use the dollar-run commands in RUNBOOK.md steps 4 and 6. Wherever a later command says `--rail fake`, such as reopening a window in U6, use `--rail ucp`. Don't mix the two: with a history made in msat, assessing the sellers says "Small orders only: this history supports deals under $1.00". With `--rail fake`, the ARD listings are in msat and the UCP catalogs are in dollars.
 
 ## The steps
 
@@ -18,7 +18,7 @@ Find sellers of conference badges.
 
 **Expect:** Maya's ARD find tool runs and finds the demo sellers (as in RUNBOOK.md Run 2). If it finds only one seller, wait until both seller windows are open and ask again ([RUNBOOK.md Troubleshooting 4](RUNBOOK.md#troubleshooting)); if a History card cannot be read, see "Before you type" in RUNBOOK.md.
 
-**See this step's JSON:** `../../.venv/bin/python -m ucp.show steps U1` (the registry search, then each seller's own listing, its entry in the demo's catalog stand-in and its signed terms, as Maya's agent sent and received them. Prices here are in msat, from the older Lightning run; the dollar prices come from each seller's UCP catalog in U2; the setup is in "See the UCP payloads" below).
+**See this step's JSON:** `../../.venv/bin/python -m ucp.show steps U1` (the registry search, then each seller's own listing, its entry in the demo's catalog stand-in and its signed terms, as Maya's agent sent and received them. Prices here are in msat with `--rail fake`, from the older Lightning run; the dollar prices come from each seller's UCP catalog in U2; the setup is in "See the UCP payloads" below).
 
 ### U2. Maya's window: read the sellers' UCP catalogs
 
@@ -124,7 +124,7 @@ Find conference badges in the UCP catalogs.
 Kestrel Print: the seller's window is not running, so it is left out. These are demo sellers, and the payment is simulated: no money moves.
 ```
 
-Then `Buy 2 from Kestrel Print's UCP catalog.` is refused and nothing is ordered (`REFUSED: Search first with ard_ucp_find, then name a seller it listed ...`, or, if the window closed after a search listed it, `... window is not running, so nothing was ordered`). A seller whose window is open again is listed again by the next search; to reopen one window, print its link and open it as in RUNBOOK.md "the seller who goes dark" step 4 (`open-windows.py --rail fake --only kestrel --print`, then `open '<the link it printed>'`).
+Then `Buy 2 from Kestrel Print's UCP catalog.` is refused and nothing is ordered (`REFUSED: Search first with ard_ucp_find, then name a seller it listed ...`, or, if the window closed after a search listed it, `... window is not running, so nothing was ordered`). A seller whose window is open again is listed again by the next search; to reopen one window, print its link and open it as in RUNBOOK.md "the seller who goes dark" step 4 (`open-windows.py --rail fake --only kestrel --print`, or `--rail ucp` on the dollar run, then `open '<the link it printed>'`).
 
 **Known, not yet fixed:** the first search right after a window closes can show Goose's own `The search didn't go through. The tool returned this error: Connection closed` in place of the line above. Ask again (evidencebook#2109 tracks it).
 
