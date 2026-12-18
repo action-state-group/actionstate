@@ -31,6 +31,7 @@ from ucp.catalog import CatalogError
 CAP_CHECKOUT = "dev.ucp.shopping.checkout"
 CAP_ORDER = "dev.ucp.shopping.order"
 CAP_AP2 = "dev.ucp.common.payment.ap2_mandate"
+CAP_DISCOUNT = "dev.ucp.shopping.discount"
 CAP_EVIDENCE = "org.agentactioncapsule.shopping.evidence_link"
 EVIDENCE_VERSION = "2026-12-06"
 HANDLER = "com.evidencebook.demo.simulated_payment"
@@ -39,6 +40,7 @@ MAX_LINES = 20
 MAX_QUANTITY = 1000
 HEX64 = re.compile(r"[0-9a-f]{64}")
 RECORDS = "/records"  # where a seller serves an order record, through its ard_get
+DEAL_ID = re.compile(r"deal-[0-9a-f]{12,32}")  # a deal id: the checkout's own (12 hex) or the offer stage's (16 hex)
 INCOMPLETE, READY, COMPLETED, CANCELED = "incomplete", "ready_for_complete", "completed", "canceled"
 
 
@@ -56,6 +58,8 @@ def capabilities(with_ap2: bool = False) -> dict:
             CAP_EVIDENCE: [{"version": EVIDENCE_VERSION, "extends": [CAP_CHECKOUT, CAP_ORDER],
                             "spec": "https://github.com/action-state-group/agent-action-capsule/blob/main/docs/ucp-extension.md",
                             "schema": f"https://agentactioncapsule.org/ucp/{EVIDENCE_VERSION}/schemas/evidence_link.json"}]}
+    caps[CAP_DISCOUNT] = [{"version": v, "extends": CAP_CHECKOUT, "spec": f"https://ucp.dev/{v}/specification/shopping/discount",
+                           "schema": f"https://ucp.dev/{v}/schemas/shopping/discount.json"}]
     if with_ap2:
         caps[CAP_AP2] = [{"version": v, "extends": CAP_CHECKOUT, "spec": f"https://ucp.dev/{v}/specification/payment/extensions/ap2-mandates",
                           "schema": f"https://ucp.dev/{v}/schemas/common/payment_ap2_mandate.json"}]
@@ -159,6 +163,8 @@ class Store:
         self._records: dict[str, str] = {}  # deal id -> the order record as served (JSON text), see :meth:`_seal_record`
         self._record_digests: dict[str, str] = {}
         self._orders_by_deal: dict[str, str] = {}
+        self._checkout_of_deal: dict[str, str] = {}  # deal id -> the checkout that carries it
+        self._codes: dict[str, dict] = {}  # an agreed price's single-use code (:meth:`issue_code`)
         self._platform: dict[str, list[dict]] = {}
         self.merchant_jwk = ap2.jwk(signing[0].public_key(), signing[1]) if signing else None
         self._checkouts: dict[str, dict] = {}
@@ -200,6 +206,8 @@ class Store:
         caps = {CAP_CHECKOUT: [{"version": cat.VERSION}]}
         if CAP_EVIDENCE in c:
             caps[CAP_EVIDENCE] = [{"version": EVIDENCE_VERSION}]
+        if "discounts" in c:
+            caps[CAP_DISCOUNT] = [{"version": cat.VERSION, "extends": CAP_CHECKOUT}]
         if self.signing:
             caps[CAP_AP2] = [{"version": cat.VERSION}]
         handler = {HANDLER: [{"id": HANDLER_ID, "version": cat.VERSION, "available_instruments": [{"type": "simulated"}]}]}
@@ -210,9 +218,58 @@ class Store:
         out = copy.deepcopy(out)
         return ap2.merchant_authorize(out, *self.signing) if self.signing else out
 
+    # -- an agreed price: a single-use code (design note 3.1, evidencebook#2030) ----------------------------------------
+
+    def issue_code(self, caller: str | None, item: str, quantity: int, agreed_cents: int, deal_id: str) -> str:
+        """The code that carries a price agreed in a negotiation: the seller issues it when it agrees to a counter-offer, and the
+        buyer submits it to ``create_checkout`` (UCP's discount extension: ``checkout.discounts.codes``). It is bound to the key that
+        will use it (``caller``, the signer of the checkout request), the item, the quantity, the agreed total in cents (at most the
+        list total) and the deal id the seller assigns the checkout when the code is applied; it works for ONE checkout, once."""
+        v = self.catalog.variant(item) if isinstance(item, str) else None
+        if v is None:
+            raise CheckoutError(f"{self.catalog.seller} has no item {item!r}")
+        if type(quantity) is not int or not 1 <= quantity <= MAX_QUANTITY:
+            raise CheckoutError(f"the quantity is an integer from 1 to {MAX_QUANTITY}")
+        if type(agreed_cents) is not int or not 0 < agreed_cents <= v["price_cents"] * quantity:
+            raise CheckoutError("the agreed total is a whole number of cents above 0 and at most the list total")
+        if not isinstance(deal_id, str) or not DEAL_ID.fullmatch(deal_id):
+            raise CheckoutError("the deal id is deal- and 12 to 32 lower-case hex digits")
+        with self._lock:
+            if deal_id in self._checkout_of_deal or any(c["deal_id"] == deal_id for c in self._codes.values()):
+                raise CheckoutError("this deal already has a code or a checkout")
+            code = "AGREED-" + secrets.token_hex(8).upper()
+            self._codes[code] = {"caller": caller, "item": v["product_id"], "quantity": quantity, "agreed": agreed_cents,
+                                 "deal_id": deal_id, "checkout": None}
+            return code
+
+    def _apply_code(self, code, caller, lines: list[dict], link) -> tuple[dict | None, list[dict]]:
+        """(the code's grant, the messages) for a checkout request that submitted ``code``: the grant is None, with a UCP message
+        saying why, when the code does not apply (the checkout is then priced at the list, which the buyer refuses)."""
+        def no(why: str, content: str) -> tuple[None, list[dict]]:
+            return None, [{"type": "warning", "code": why, "content": content, "severity": "recoverable"}]
+        g = self._codes.get(code) if isinstance(code, str) else None
+        if g is None:
+            return no("discount_code_invalid", "this code is not one this seller issued")
+        if g["checkout"] is not None:
+            return no("discount_code_used", "this code was used for a checkout already")
+        if link is None:
+            return no("discount_code_not_applicable", "an agreed price applies to a checkout that carries the evidence link")
+        if g["caller"] != caller or len(lines) != 1 or lines[0]["quantity"] != g["quantity"] \
+                or self.catalog.variant(lines[0]["item"]["id"])["product_id"] != g["item"]:
+            return no("discount_code_not_applicable", "this code is for another buyer, item or quantity")
+        return g, []
+
     # -- the tools ------------------------------------------------------------------------------------------------
 
     def create_checkout(self, arguments, caller: str | None = None) -> dict:
+        """A checkout for the request's lines. With ``meta.idempotency-key`` a retry gets the first answer (and the code it spent)."""
+        a = _meta(arguments)
+        if "idempotency-key" in a["meta"]:
+            _idempotency_key(a)
+            return self._once("create", a, caller, lambda: self._create(arguments, caller))
+        return self._create(arguments, caller)
+
+    def _create(self, arguments, caller: str | None = None) -> dict:
         co = _meta(arguments).get("checkout")
         keys = _platform_keys(arguments["meta"])
         if not isinstance(co, dict):
@@ -225,6 +282,10 @@ class Store:
         c = {"id": "chk_" + secrets.token_hex(6), "status": READY, "currency": "USD", "line_items": lines,
              "totals": self._totals(lines), "links": []}
         link = co.get(CAP_EVIDENCE)
+        disc = co.get("discounts")
+        if disc is not None and not (isinstance(disc, dict) and set(disc) == {"codes"} and isinstance(disc["codes"], list)
+                                     and len(disc["codes"]) == 1 and isinstance(disc["codes"][0], str)):
+            raise CheckoutError("checkout.discounts is {codes: [one code]}")
         if link is not None:
             card = _buyer_card(link)
             terms = self.terms() if callable(self.terms) else self.terms
@@ -232,10 +293,26 @@ class Store:
                 raise CheckoutError("this seller has no signed terms to link; send no evidence link")
             c[CAP_EVIDENCE] = {"deal_id": "deal-" + c["id"][4:], "terms": dict(terms), "buyer_card": card}
         with self._lock:
+            messages: list[dict] = []
+            if disc is not None:
+                code = disc["codes"][0]
+                grant, messages = self._apply_code(code, caller, lines, c.get(CAP_EVIDENCE))
+                c["discounts"] = {"codes": [code]}
+                if grant is not None:
+                    grant["checkout"] = c["id"]
+                    c[CAP_EVIDENCE]["deal_id"] = grant["deal_id"]  # assigned when the code is applied: the deal's own id
+                    cut = lines[0]["totals"][-1]["amount"] - grant["agreed"]
+                    c["totals"] = [{"type": "subtotal", "amount": lines[0]["totals"][-1]["amount"]}]
+                    if cut:
+                        c["totals"].append({"type": "discount", "display_text": "Agreed price", "amount": -cut})
+                    c["totals"].append({"type": "total", "amount": grant["agreed"]})
+                    c["discounts"]["applied"] = [{"code": code, "title": "Agreed price"}]
             self._checkouts[c["id"]] = c
             self._owners[c["id"]] = caller
             self._platform[c["id"]] = keys
-            return self._view(c)
+            if CAP_EVIDENCE in c:
+                self._checkout_of_deal[c[CAP_EVIDENCE]["deal_id"]] = c["id"]
+            return self._view(c, messages)
 
     def _find(self, arguments, caller):
         """(arguments, the caller's checkout or None); a checkout of another key is None."""
@@ -363,7 +440,7 @@ class Store:
     def record_text(self, deal_id: str, caller: str | None = None) -> str | None:
         """The order record of ``deal_id`` as served at ``/records/<deal_id>.json``, to the key that opened the checkout only."""
         with self._lock:
-            cid = "chk_" + deal_id[len("deal-"):] if isinstance(deal_id, str) and deal_id.startswith("deal-") else None
+            cid = self._checkout_of_deal.get(deal_id) if isinstance(deal_id, str) else None
             if cid is None or self._owners.get(cid, object()) != caller:
                 return None
             return self._records.get(deal_id)
