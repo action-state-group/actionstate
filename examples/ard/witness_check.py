@@ -81,7 +81,7 @@ def classify(tick: dict, version: str = "") -> Result | None:
             if p.get("http_status") == 0:
                 # Status 0 is no HTTP answer capsulectl could use: not reached, or a receipt that came back and failed
                 # its check (deal_cadence.go; evidencebook#2100: the public witness signs receipts under COSE alg -19,
-                # which a capsulectl core before v0.1.18 does not accept). The witness did not necessarily refuse.
+                # which capsulectl-deal before v0.1.16 does not accept: it runs the receipt check, built on checkpointed-local-log go v0.6.0). The witness did not necessarily refuse.
                 return Result(False, f"{WITNESS_NAME} did not complete a test stamp: capsulectl got no answer it could "
                               "use (no HTTP status). The witness's home page may still load, but the demo's records "
                               "would not be time-stamped." + (f" ({version})" if version else ""))
@@ -109,7 +109,7 @@ def last_reason(tick: dict, wait_s: float = WAIT_S) -> str:
 
 def _version(binary: str | None) -> str:
     """What the line names when the plugin that stamped is named, e.g. ``capsulectl-deal v0.1.15``: the plugin carries
-    the receipt check, so its version tells a helper whether it predates v0.1.18's alg -19 (evidencebook#2100). Empty
+    the receipt check, so its version tells a helper whether it predates v0.1.16's alg -19 support (evidencebook#2100). Empty
     when it cannot be read."""
     try:
         out = subprocess.run([binary or "capsulectl-deal", "--version"], capture_output=True, text=True, timeout=_VERSION_TIMEOUT_S,
