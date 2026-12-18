@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 import random
+import re
 import shutil
 import signal
 import socket
@@ -871,3 +872,51 @@ def test_a_real_app_holding_the_pages_folder_is_named_and_left_alone(mac, tmp_pa
         assert "Nothing was changed." in said and home.exists() and app.poll() is None
     finally:
         _done(app)
+
+
+def test_acp_pids_searches_the_launchers_adapter_prefix(monkeypatch, tmp_path):
+    # #1775: the adapters run from ARD_ACP_PREFIX (default ~/ard-demo/acp), not from the demo's home
+    seen = []
+    monkeypatch.setattr(reset.subprocess, "run", lambda cmd, **kw: seen.append(cmd) or types.SimpleNamespace(returncode=1, stdout="", stderr=""))
+    monkeypatch.setenv("ARD_ACP_PREFIX", str(tmp_path / "acp"))
+    assert reset.acp_pids() == [] and seen == [["pgrep", "-f", re.escape(f"{tmp_path}/acp/")]]
+    # pgrep -f takes a pattern: a prefix with parentheses must still match itself
+    seen.clear()
+    monkeypatch.setenv("ARD_ACP_PREFIX", str(tmp_path / "ARD (demo)" / "acp"))
+    reset.acp_pids()
+    assert seen == [["pgrep", "-f", re.escape(f"{tmp_path}/ARD (demo)/acp/")]]
+    monkeypatch.delenv("ARD_ACP_PREFIX")
+    assert reset.acp_prefix() == Path("~/ard-demo/acp").expanduser()
+
+
+def test_wait_acp_exit_waits_for_the_adapters_to_go(monkeypatch):
+    # #1775: the adapters outlive the reset by seconds; the shut-down ps check must not see them
+    answers = iter([[11, 12], [12], []])
+    monkeypatch.setattr(reset, "acp_pids", lambda *a: next(answers))
+    monkeypatch.setattr(reset.time, "sleep", lambda s: None)
+    assert reset.wait_acp_exit(wait_s=5) == []
+
+
+def test_wait_acp_exit_names_adapters_that_stay(monkeypatch):
+    monkeypatch.setattr(reset, "acp_pids", lambda *a: [11])
+    assert reset.wait_acp_exit(wait_s=0.2) == [11]
+
+
+def test_reset_says_when_adapters_are_still_running(mac, monkeypatch):
+    home, _, _ = mac
+    monkeypatch.setattr(reset, "wait_acp_exit", lambda wait_s=None: [4242])
+    said = []
+    reset.reset(home, say=said.append)
+    assert any("helper processes are still running" in line and "4242" in line for line in said)
+
+
+def test_a_failed_adapter_check_does_not_stop_the_trust_cleanup(mac, monkeypatch):
+    home, hashes, _ = mac
+
+    def broken(wait_s=None):
+        raise OSError("pgrep: boom")
+    monkeypatch.setattr(reset, "wait_acp_exit", broken)
+    said = []
+    assert reset.reset(home, say=said.append) == 0
+    assert any("could not check whether the agents' helper processes have exited" in line for line in said)
+    assert not home.exists() and not (hashes / f"{DEMO_A}.hash").exists()
