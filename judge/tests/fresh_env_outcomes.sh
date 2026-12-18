@@ -64,6 +64,29 @@ start=$(date +%s)
 step() { printf '\n== %s ==\n(%s s into the run)\n' "$*" "$SECONDS"; }
 fail() { printf 'FRESH-ENV-OUTCOMES: FAIL -- %s\n' "$*"; exit 1; }
 
+# parallel_verify MODE: capsulectl get + verify (MODE id: items are capsule ids) or verify alone (MODE file: items are capsule
+# files), one item per line on stdin, VERIFY_JOBS at a time (default 8; one process pair per capsule took 193 s of the run
+# in series, evidencebook#2073). Prints "ok" per verified capsule and "FAIL <what>" per failure, and fails when any did,
+# so the caller counts and names them as the serial loop did.
+parallel_verify() {
+  local items
+  items=$(cat)
+  [[ -n "$items" ]] || return 0  # GNU xargs would run once on empty input
+  export CTL work
+  # NUL-delimited: a path with a space or a quote is one item
+  printf '%s\n' "$items" | tr '\n' '\0' | xargs -0 -P "${VERIFY_JOBS:-8}" -n 1 bash -c '
+    mode=$1 item=$2
+    if [[ "$mode" == id ]]; then
+      f="$work/verify-$item-$$.json"
+      "$CTL" get --profile tau2 --capsule-id "$item" --raw --output "$f" >/dev/null || { echo "FAIL capsule $item cannot be read"; exit 1; }
+      what="capsule $item"
+    else
+      f=$item what="Close $item"
+    fi
+    "$CTL" verify --profile tau2 --capsule "$f" >/dev/null || { echo "FAIL $what does not verify"; exit 1; }
+    echo ok' _ "$1"
+}
+
 export GOPATH=$work/home/go GOCACHE=$work/home/.cache/go-build GOMODCACHE=$work/home/go/pkg/mod GOWORK=off
 export HOME=$work/home XDG_CONFIG_HOME=$work/home/.config XDG_STATE_HOME=$work/home/.local/state
 mkdir -p "$XDG_CONFIG_HOME" "$work/bin"
@@ -166,16 +189,11 @@ for i, c in enumerate(seal_set(ctl, "tau2", "all", "none")["cases"]):
         if "evidence_record_header" in r:  # a published capsule; the book's own records are in the bundle check
             print(r["capsule_id"])
 PYEOF
-verified=0
-while read -r id; do
-  "$CTL" get --profile tau2 --capsule-id "$id" --raw --output "$work/verify-$id.json" >/dev/null || fail "capsule $id cannot be read"
-  "$CTL" verify --profile tau2 --capsule "$work/verify-$id.json" >/dev/null || fail "capsule $id does not verify"
-  verified=$((verified + 1))
-done <"$work/record-ids.txt"
-for close in $(jq -r '.closes[].capsule' "$work/daily.json"); do
-  "$CTL" verify --profile tau2 --capsule "$close" >/dev/null || fail "Close $close does not verify"
-  verified=$((verified + 1))
-done
+res=$(parallel_verify id <"$work/record-ids.txt") || fail "$(grep '^FAIL' <<<"$res" | paste -sd ';' -)"
+verified=$(grep -c '^ok$' <<<"$res" || true)
+closes=$(jq -r '.closes[].capsule' "$work/daily.json")
+res=$(parallel_verify file <<<"$closes") || fail "$(grep '^FAIL' <<<"$res" | paste -sd ';' -)"
+verified=$((verified + $(grep -c '^ok$' <<<"$res" || true)))
 expected_verified=$((CASES + expected_reports + CASES))
 [[ "$verified" -eq "$expected_verified" ]] || fail "verified $verified records, expected $expected_verified ($CASES conversations + $expected_reports reports + $CASES Closes)"
 printf '%s records verified with capsulectl verify (conversations, reports, Closes)\n' "$verified"
