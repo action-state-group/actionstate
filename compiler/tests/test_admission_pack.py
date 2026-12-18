@@ -1033,7 +1033,7 @@ class ArdDemoSeller(unittest.TestCase):
         """#2027: the dollar run's sellers decide in whole dollars; the Lightning run's rows and tier figure are as they were."""
         self.assertEqual(self.pack["accept"], {"msat": {"band": "sat", "scale": -3}, "sat": {"band": "sat", "scale": 0},
                                                "USD": {"band": "USD", "scale": 0}})
-        self.assertEqual(self.pack["tiers"], [{"id": "T0", "max_decade": {"sat": 3, "USD": 4}}])
+        self.assertEqual(self.pack["tiers"], [{"id": "T0", "max_decade": {"sat": 3, "USD": 2}}])
 
     def test_its_placeholders_are_marked_and_it_needs_no_card(self):
         self.assertIn("placeholder", self.pack["source"])

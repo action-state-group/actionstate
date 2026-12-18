@@ -96,7 +96,7 @@
       "id": "demo/ard_seller_admission/1.0.0",
       "version": "1.0.0",
       "scope": "admission",
-      "definition_digest": "9f7c3a60c451271211dc79b80ddf40fbea043b63821e5a150df1e5afac296031",
+      "definition_digest": "82a6a3f7c06dac7238162a4e3b1cd2381aa6174d3b707b59f67ad8d78ae5a447",
       "source": "packs/ard-demo-seller/pack-source.yaml",
       "compiled": "packs/ard-demo-seller/compiled",
       "label": "example"
