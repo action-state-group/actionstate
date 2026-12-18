@@ -747,8 +747,10 @@ def send_proof_once_witnessed(home: Path, p: pt.Party, deal_id: str, copy: Path,
             # adjudicator one copy's proof beside another copy's book
             wire.send(home, ADJUDICATOR, deal_id, f"book-{side}", c)
             wire.send(home, ADJUDICATOR, deal_id, f"proof-{side}", proof)
-            say(f"your book of deal {deal_id[5:13]}, with the ruling entered, is now time-stamped by "
-                f"{pt.WITNESS_NAME}; sent to the adjudicator")
+            # the party's log, not the person's screen: this is background bookkeeping that finishes after the run
+            # reads as over, and a line after the last answer looked like something was still to do (#1902)
+            p.log(f"your book of deal {deal_id[5:13]}, with the ruling entered, is now time-stamped by "
+                  f"{pt.WITNESS_NAME}; sent to the adjudicator")
             return c
     return None
 

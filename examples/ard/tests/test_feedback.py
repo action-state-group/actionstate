@@ -257,13 +257,16 @@ def test_a_late_ruling_file_that_failed_to_be_taken_is_taken_next_round(tmp_path
 def test_a_stamp_proof_goes_again_only_once_it_carries_the_receipt(tmp_path, monkeypatch):
     copy = tmp_path / "copy.json"
     copy.write_text("{}")
-    sent, receipts, ticks = [], [[]], []
+    sent, receipts, ticks, logged = [], [[]], [], []
 
     class P:
         dir = tmp_path
 
         def tick(self):
             ticks.append(1)
+
+        def log(self, line):
+            logged.append(line)
 
         def proof(self, deal_id, c):
             assert c == copy  # always the copy already sent
@@ -281,7 +284,8 @@ def test_a_stamp_proof_goes_again_only_once_it_carries_the_receipt(tmp_path, mon
     receipts[0] = [{"receipt": "r"}]
     said = []
     assert adj.send_proof_once_witnessed(tmp_path, P(), DEAL, copy, "buyer", said.append) == copy
-    assert sent == ["book-buyer", "proof-buyer"] and "now time-stamped" in said[0]
+    # the success line goes to the party's log, never to the person's screen (#1902)
+    assert sent == ["book-buyer", "proof-buyer"] and said == [] and "now time-stamped" in logged[0]
 
 
 def test_a_changed_book_goes_again_with_a_time_stamped_copy_and_the_search_ends(tmp_path, monkeypatch):
