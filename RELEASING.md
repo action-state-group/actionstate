@@ -3,15 +3,15 @@
 
 This repository releases five packages: the Go module at the repository
 root, the Rust crate in `rust/evidencebook/`, the Python package `capsule-evidencebook` in `python/`, the report builder, the nested
-Go module `report/`, and capsulectl-book, the nested Go module `capsulectl/`. They are versioned and tagged independently.
+Go module `report/go/`, and the launchers capsulectl-book and capsulectl-deal, which `capsulectl/` releases from its nested Go module and the modules `report/go/` and `deal/go/` (evidencebook#1293). They are versioned and tagged independently.
 
 | Package | Manifest | Changelog | Tag | Released by |
 |---|---|---|---|---|
 | Go module `github.com/action-state-group/evidencebook` | `CHANGELOG.md` heading | `CHANGELOG.md` | `v<version>` | an admin pushing the tag |
 | Python package `capsule-evidencebook` (import `evidencebook`) | `python/pyproject.toml` | `python/CHANGELOG.md` | `python/v<version>` | `publish-python.yml`, environment `pypi` (tag rule `python/v*`) |
 | crate `evidencebook` | `rust/evidencebook/Cargo.toml` and `rust/Cargo.lock` | `rust/evidencebook/CHANGELOG.md` | `crates/evidencebook-v<version>` | `publish-rust.yml`, environment `crates-io` (tag rule `crates/*-v*`) |
-| Go module `github.com/action-state-group/evidencebook/report` | the tag | `CHANGELOG.md` | `report/v<version>` | a maintainer pushing the tag; Go needs nothing else |
-| Go module `github.com/action-state-group/evidencebook/capsulectl` (capsulectl-book) | the tag | `CHANGELOG.md` | `capsulectl/v<version>` | a maintainer pushing the tag; `release.yml`, environments `capsulectl-release` and `capsulectl-release-candidate`. See [capsulectl/RELEASING.md](capsulectl/RELEASING.md) |
+| Go module `github.com/action-state-group/evidencebook/report/go` | the tag | `CHANGELOG.md` | `report/go/v<version>`, not cut until evidencebook#1294 settles the module paths | a maintainer pushing the tag; Go needs nothing else |
+| Go module `github.com/action-state-group/evidencebook/capsulectl` (capsulectl-book and capsulectl-deal, built from `report/go` and `deal/go` at the same commit) | the tag | `CHANGELOG.md` | `capsulectl/v<version>` | a maintainer pushing the tag; `release.yml`, environments `capsulectl-release` and `capsulectl-release-candidate`. See [capsulectl/RELEASING.md](capsulectl/RELEASING.md) |
 
 The crate releases the same way as the packages of capsule-emit,
 agent-action-capsule and checkpointed-local-log: a release is a merged version
@@ -78,7 +78,7 @@ from the `pypi` environment.
    the repository before merging: PyPI refuses a direct reference
    (`name @ git+...`) in `dependencies`, so every dependency of `capsule-evidencebook`
    must be a PyPI release.
-   `python/deal` pins the core package exactly (`==`), so the same pull request
+   `deal/python` pins the core package exactly (`==`), so the same pull request
    moves that pin.
 3. **Merge.** Release · Tag creates `python/v<version>` and dispatches
    `publish-python.yml`, which runs `release.py check python`, builds and uploads.

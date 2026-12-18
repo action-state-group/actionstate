@@ -18,7 +18,7 @@ import (
 // presentationDir holds capsulectl's fixtures, among them the two pages `book
 // report build` writes, the compliance one with a wording pack. The report
 // package keeps its own copies in the earlier form
-// (report/testdata/presentation), which its tests hold it to.
+// (report/go/testdata/presentation), which its tests hold it to.
 const presentationDir = "../../../../capsulectl/testdata/presentation"
 
 func fileExists(path string) bool {

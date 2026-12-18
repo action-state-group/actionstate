@@ -19,12 +19,6 @@
       "module": "github.com/action-state-group/capsule-engine/go"
     },
     {
-      "component": "capsule-viewer-go",
-      "file": "capsulectl/go.mod",
-      "kind": "gomod",
-      "module": "github.com/action-state-group/capsule-viewer/go"
-    },
-    {
       "component": "capsule-evidence-go",
       "file": "capsulectl/go.mod",
       "kind": "gomod",
@@ -51,44 +45,95 @@
     },
     {
       "component": "capsule-cli",
-      "file": "report/go.mod",
+      "file": "report/go/go.mod",
       "kind": "gomod",
       "module": "github.com/action-state-group/capsule-cli"
     },
     {
       "component": "capsule-engine",
-      "file": "report/go.mod",
+      "file": "report/go/go.mod",
       "kind": "gomod",
       "module": "github.com/action-state-group/capsule-engine/go"
     },
     {
       "component": "capsule-viewer-go",
-      "file": "report/go.mod",
+      "file": "report/go/go.mod",
       "kind": "gomod",
       "module": "github.com/action-state-group/capsule-viewer/go"
     },
     {
       "component": "capsule-evidence-go",
-      "file": "report/go.mod",
+      "file": "report/go/go.mod",
       "kind": "gomod",
       "module": "github.com/action-state-group/capsule-evidence/go"
     },
     {
       "component": "checkpointed-local-log-go",
-      "file": "report/go.mod",
+      "file": "report/go/go.mod",
       "kind": "gomod",
       "module": "github.com/action-state-group/checkpointed-local-log/go"
     },
     {
       "component": "gate",
-      "file": "report/go.mod",
+      "file": "report/go/go.mod",
       "kind": "gomod",
       "module": "github.com/action-state-group/agent-action-capsule/go"
+    },
+    {
+      "component": "capsule-cli",
+      "file": "deal/go/go.mod",
+      "kind": "gomod",
+      "module": "github.com/action-state-group/capsule-cli"
+    },
+    {
+      "component": "capsule-engine",
+      "file": "deal/go/go.mod",
+      "kind": "gomod",
+      "module": "github.com/action-state-group/capsule-engine/go"
+    },
+    {
+      "component": "capsule-viewer-go",
+      "file": "deal/go/go.mod",
+      "kind": "gomod",
+      "module": "github.com/action-state-group/capsule-viewer/go"
+    },
+    {
+      "component": "capsule-evidence-go",
+      "file": "deal/go/go.mod",
+      "kind": "gomod",
+      "module": "github.com/action-state-group/capsule-evidence/go"
+    },
+    {
+      "component": "checkpointed-local-log-go",
+      "file": "deal/go/go.mod",
+      "kind": "gomod",
+      "module": "github.com/action-state-group/checkpointed-local-log/go"
+    },
+    {
+      "component": "gate",
+      "file": "deal/go/go.mod",
+      "kind": "gomod",
+      "module": "github.com/action-state-group/agent-action-capsule/go"
+    },
+    {
+      "component": "capsule-evidence-capsulectl",
+      "file": "deal/go/go.mod",
+      "kind": "gomod",
+      "module": "github.com/action-state-group/capsule-evidence/capsulectl",
+      "optional": true
+    },
+    {
+      "component": "capsule-evidence-capsulectl",
+      "file": "report/go/go.mod",
+      "kind": "gomod",
+      "module": "github.com/action-state-group/capsule-evidence/capsulectl",
+      "optional": true
     }
   ],
   "install_globs": [
     ".github/workflows/release.yml",
-    "capsulectl/scripts/*.sh"
+    "capsulectl/scripts/*.sh",
+    "deal/go/scripts/*.sh"
   ],
   "component_names": [
     "capsule-cli",
@@ -104,16 +149,12 @@
       "reason": "takes every component version from capsulectl/go.mod, which the go.mod pins read"
     },
     {
-      "path": "capsulectl/scripts/check-deal-pages.sh",
-      "reason": "installs capsulectl-deal v0.1.4, the last release that opens the deals its fixtures need; every other version comes from capsulectl/go.mod"
+      "path": "capsulectl/scripts/check-core-pins.sh",
+      "reason": "reads the core pins of capsulectl, deal/go and report/go and compares them; installs no component"
     },
     {
       "path": "capsulectl/scripts/check-engine-assets.sh",
       "reason": "takes every component version from capsulectl/go.mod, which the go.mod pins read"
-    },
-    {
-      "path": "capsulectl/scripts/check-portability.sh",
-      "reason": "installs capsulectl-deal v0.1.4, the last release that opens the deals its fixtures need; every other version comes from capsulectl/go.mod"
     },
     {
       "path": "capsulectl/scripts/interop-resolved.sh",
@@ -136,8 +177,8 @@
       "reason": "repository settings; names capsule-cli's script only"
     },
     {
-      "path": "capsulectl/scripts/studio-replay-v1.sh",
-      "reason": "a replay of the checkout's build; installs no component at a version"
+      "path": "capsulectl/scripts/test-check-core-pins.sh",
+      "reason": "a test of check-core-pins.sh on made-up go.mod files"
     },
     {
       "path": "capsulectl/scripts/test-check-engine-assets.sh",
@@ -146,6 +187,18 @@
     {
       "path": "capsulectl/scripts/test-release-core-assets.sh",
       "reason": "a test with a stubbed download and made-up versions"
+    },
+    {
+      "path": "deal/go/scripts/check-deal-pages.sh",
+      "reason": "installs capsulectl-deal v0.1.4, the last release that opens the deals its fixtures need; every other version comes from capsulectl/go.mod"
+    },
+    {
+      "path": "deal/go/scripts/check-portability.sh",
+      "reason": "installs capsulectl-deal v0.1.4, the last release that opens the deals its fixtures need; every other version comes from capsulectl/go.mod"
+    },
+    {
+      "path": "deal/go/scripts/studio-replay-v1.sh",
+      "reason": "a replay of the checkout's build; installs no component at a version"
     }
   ]
 }

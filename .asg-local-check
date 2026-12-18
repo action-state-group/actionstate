@@ -1,5 +1,5 @@
 # The light check: lint, format, vet and the tests of what the change touches.
 # The full suite is the pull request's CI (evidencebook#1392).
-# It runs capsulectl/internal/deal's plain tests only: that package's race pass is
+# It runs deal/go/internal/deal's plain tests only: that package's race pass is
 # the pull request's `capsulectl test (race i/8)` jobs (evidencebook#1404).
 scripts/pre-push.sh

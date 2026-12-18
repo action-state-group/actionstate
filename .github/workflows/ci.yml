@@ -488,10 +488,10 @@ jobs:
       - name: Set up Go for report/
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: evidencebook/report/go.mod
-          cache-dependency-path: evidencebook/report/go.sum
+          go-version-file: evidencebook/report/go/go.mod
+          cache-dependency-path: evidencebook/report/go/go.sum
       - name: report/'s pinned evidenceresult over AAC's Result vectors
-        working-directory: evidencebook/report
+        working-directory: evidencebook/report/go
         env:
           AAC_DIR: ${{ github.workspace }}/agent-action-capsule
         run: |
@@ -499,19 +499,14 @@ jobs:
           go test -count=1 -run TestAACHeadResultVectors -v . | tee "$RUNNER_TEMP/aac-report.txt"
           # A skipped test is not a pass: AAC_DIR is set, so it must have run.
           grep -q -- '--- PASS: TestAACHeadResultVectors' "$RUNNER_TEMP/aac-report.txt"
-      - name: Set up Go for capsulectl/
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version-file: evidencebook/capsulectl/go.mod
-          cache-dependency-path: evidencebook/capsulectl/go.sum
-      - name: capsulectl's pinned evidenceresult (the book's and the deal's Result gate) over AAC's Result vectors
-        working-directory: evidencebook/capsulectl
+      - name: report/go's book gate (internal/book) over AAC's Result vectors
+        working-directory: evidencebook/report/go
         env:
           AAC_DIR: ${{ github.workspace }}/agent-action-capsule
         run: |
           set -o pipefail
-          go test -count=1 -run TestAACHeadResultVectors -v ./internal/book | tee "$RUNNER_TEMP/aac-capsulectl.txt"
-          grep -q -- '--- PASS: TestAACHeadResultVectors' "$RUNNER_TEMP/aac-capsulectl.txt"
+          go test -count=1 -run TestAACHeadResultVectors -v ./internal/book | tee "$RUNNER_TEMP/aac-book.txt"
+          grep -q -- '--- PASS: TestAACHeadResultVectors' "$RUNNER_TEMP/aac-book.txt"
 
   personal-history:
     name: Personal-agent History vectors (reproduce the responder run, then the corpus test)

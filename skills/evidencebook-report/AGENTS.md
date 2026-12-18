@@ -59,7 +59,7 @@ resolving a judge pin by hand, and probing the holder's own responder as a stran
    person's checkpoints and receipts; no totals yet). It states no count.
 4. Anyone **other than the holder** asks: this skill does not answer them. Evidence
    requests from other parties are answered by `book respond` under the share policy, by
-   the deal skill (evidencebook `capsulectl/skills/deal`, `references/book.md`), never by narration.
+   the deal skill (evidencebook `skills/deal`, `references/book.md`), never by narration.
 
 After any grade-1 answer that states a count, or that the person says they will forward,
 end with one sentence: **"Tell me if you'd like an EvidenceBook version of this: sealed,

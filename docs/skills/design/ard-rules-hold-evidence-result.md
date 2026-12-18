@@ -33,7 +33,7 @@ this:
 
 1. The demo calls `deal check` for the payment (`examples/ard/buyer.py:386-392`, `check_payment`).
 2. capsulectl runs the profile's pinned rules checker, capsule-engine `guard check` with the person's limits
-   (`examples/ard/limits.py:145-162`, `pin`), from `deal check` (evidencebook `capsulectl/internal/deal/deal.go:2392`,
+   (`examples/ard/limits.py:145-162`, `pin`), from `deal check` (evidencebook `deal/go/internal/deal/deal.go:2392`,
    `runRulesChecker`).
 3. The checker prints `external-check-result/v0`. It gives one finding per rule, and one per caps period for the
    spending-limit rule (capsule-engine `go/cmd/capsule-engine/guard_check.go:350`, `externalResultOf`, and `:376`,
@@ -59,9 +59,9 @@ in capsule-cli#473. capsulectl verbs enter it through `cli.CheckResult` (capsule
 
 | Side | File:line | What it does |
 |---|---|---|
-| Producer, deal plugin | evidencebook `capsulectl/internal/deal/deal_terms_seal.go:186` | `deal terms-result` checks its Result with `cli.CheckResult` |
+| Producer, deal plugin | evidencebook `deal/go/internal/deal/deal_terms_seal.go:186` | `deal terms-result` checks its Result with `cli.CheckResult` |
 | Producer, seal | evidencebook `result_seal.go:95` (`Book.SealResult`), called at `deal_terms_seal.go:194` | Seals the checked terms Result as one `evidence_result` record on the deal's results book `deal/<id>/results` (`deal_books.go:306`) |
-| Producer, book plugin | evidencebook `capsulectl/internal/book/resultschema.go:103`, sealed at `resultbuild.go:713` | `book result build`: the same gate and the same seal |
+| Producer, book plugin | evidencebook `report/go/internal/book/resultschema.go:103`, sealed at `resultbuild.go:713` | `book result build`: the same gate and the same seal |
 | Producer, engine over a book | evidencebook `agentact/agentact.go:157-170` | `agentact.EvaluatePack` checks with `evidenceresult.Check`, then `Book.SealResultOnce` (`result_seal.go:25`) |
 | Reader | evidencebook `report/report.go:428` | The report runs `cli.CheckResult` again on a bundle's root Result before it renders anything |
 
@@ -127,7 +127,7 @@ Result itself is built later, by a separate verb (section 4).
 
 1. **`rules_check_input`, new, on the deal's private rules book `deal/<id>/rules`.** It holds the exact bytes of the
    `external-check-input/v0` document the checker read on stdin (the record and the history `rulesInput` built,
-   evidencebook `capsulectl/internal/deal/rules_checker.go:617-682`), the invocation's effective arguments after the
+   evidencebook `deal/go/internal/deal/rules_checker.go:617-682`), the invocation's effective arguments after the
    executable, and the bytes of each file those arguments name, which for capsule-engine `guard check` is the
    `--limits` profile (`guard_check.go:181-196`). Today the arguments are passed through unchanged and the checker
    opens the limits path itself (`rules_checker.go:198-215`), and the demo rewrites that file when the person changes a
@@ -143,7 +143,7 @@ Result itself is built later, by a separate verb (section 4).
    before it ships.
 2. **The `verdict` record in the deal's journal**, whose rules block holds what the checker answered: `ruleset_id`,
    `definition_digest`, `checker_sha256`, and per finding its `id`, `verdict`, `disposition`, `limit` and `value`
-   (evidencebook `capsulectl/internal/deal/deal_profile.go:1162`, `rulesBody` at `:420-470`; on x-deal-v1, `v1Record`
+   (evidencebook `deal/go/internal/deal/deal_profile.go:1162`, `rulesBody` at `:420-470`; on x-deal-v1, `v1Record`
    takes the journal body from the same builder, `deal_v1_events.go:242-286`). The verdict also binds the input
    record, by a new x-deal-v1 member `rules_input` holding that record's digest. The v0 `body_verdict` is closed and
    checked against the v0 schema (evidencebook `dealprofile/xdealv1/check.go:480-483`), so the member sits beside it in
@@ -190,7 +190,7 @@ Result the deal and agentact producers seal today.
   neither cites it nor shows it.
 - The check's own verdict (`pause`) and the check-plugin answer (`allow`, `refuse`, `ask_human`,
   capsule-emit#536): the pre-action decision. The check-plugin answer carries only reason codes such as
-  `rules_escalate` (evidencebook `capsulectl/internal/deal/check_plugin.go:300-309`), never finding ids, so it cannot
+  `rules_escalate` (evidencebook `deal/go/internal/deal/check_plugin.go:300-309`), never finding ids, so it cannot
   back a requirement claim.
 
 ## 4. Who produces the claim, and when it is refused
@@ -211,7 +211,7 @@ already linked to that verdict's input record and returns it, cutting a checkpoi
 serializes two runs (`result_seal.go:12-25`). So a retry never replays over a Result already sealed, even if the
 projector changed between attempts. The demo calls the verb once, after the payment or the cancellation has completed, so even
 its own process never holds the party lock or the deal store's writer lock (`examples/ard/party.py:232-234`; evidencebook
-`capsulectl/internal/deal/deal_shelf.go:64-117`) while the payment path runs. Whatever the verb reports changes nothing
+`deal/go/internal/deal/deal_shelf.go:64-117`) while the payment path runs. Whatever the verb reports changes nothing
 the person sees (section 7, item 4).
 
 Every evaluated check can get one Result, held or not. A Result for holds alone would add a branch and report the same
@@ -321,7 +321,7 @@ Result (agent-action-capsule `go/evidenceresult/root.go:308-350`), so this is wh
 | Pack id to `contract_ref` | `agentact.packContractRef` | evidencebook `agentact/agentact.go:191` |
 | The pack by id and digest, and its engine | `pack.Embedded`, `guard.NewEngine` | capsule-engine `go/pack/registry_gen.go:94`; evidencebook `agentact/agentact.go:145` |
 | A private copy of what the checker runs | `privateExecutableCopy` | evidencebook `rules_checker.go:251` |
-| An owner verb that seals a deal's Result | `deal terms-result` | evidencebook `capsulectl/internal/deal/deal_terms_result.go` |
+| An owner verb that seals a deal's Result | `deal terms-result` | evidencebook `deal/go/internal/deal/deal_terms_result.go` |
 | A v1-only member beside the frozen v0 verdict body | `received_history` | evidencebook `deal_v1_events.go:290-294` |
 | A reader that checks before it renders | `report` and its `unsupported` count | evidencebook `report/report.go:428, 897-903` |
 
@@ -348,7 +348,7 @@ on `r05-spending-limits#per_purchase`.
 3. **evidencebook: the owner's report resolves a rules claim's evidence across the rules book and the deal's journal.**
    The input record resolves in the rules book's bundle. The verdict is in the deal's journal, which `unsupportedClaims`
    (`report/report.go:897-903`) cannot see from that bundle. The x-deal-v1 report also refuses a deal with no agreement
-   (`capsulectl/internal/deal/deal_v1_report.go:173-182`), which is the case for a hold declined before the offer was
+   (`deal/go/internal/deal/deal_v1_report.go:173-182`), which is the case for a hold declined before the offer was
    sent. The reader opens the owner's journal itself. It resolves the verdict by its payload commitment, verifies the
    enclosing journal record, and checks the same deal and the same `rules_input`, with or without an agreement. A digest
    it cannot resolve stays `unsupported`. Depends on item 2. Filed as [evidencebook#1380](https://github.com/action-state-group/evidencebook/issues/1380).

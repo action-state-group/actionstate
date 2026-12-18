@@ -10,14 +10,14 @@ installed (it sets `ASG_CHECK_BASE` to the branch's last pass, and only what
 changed since then is checked). It is the light check: for what HEAD changes against `origin/main`,
 format, module files, vet and lint, and the tests of what the change touches
 (for Go, `go test` and `go test -race` on the touched packages, not on the
-packages that import them, except that a change to `capsulectl/internal/deal` or
-`internal/book` also runs the plain tests of `capsulectl/cmd`, which read their command
-trees, evidencebook#1677). `capsulectl/internal/deal` runs only when the change
+packages that import them, except that a change to `deal/go/internal/deal` or
+`report/go/internal/book` also runs the plain tests of that launcher's `cmd`, which read their command
+trees, evidencebook#1677). `deal/go/internal/deal` runs only when the change
 touches it, its plain pass alone as one queue (`PRE_PUSH_DEAL_SHARDS`, default 1,
 evidencebook#1079 and #1395); its race pass is the pull request's eight
 `capsulectl test (race i/8)` jobs (evidencebook#1404).
-When the change touches `capsulectl/internal/deal`, `capsulectl/testdata/presentation` or
-`capsulectl/go.mod` or `go.sum` (the viewer pin), it also runs that package's browser tests
+When the change touches `deal/go/internal/deal`, `capsulectl/testdata/presentation` or
+`deal/go/go.mod` or `go.sum` (the viewer pin), it also runs that package's browser tests
 (the DOM snapshots, `TestPresentation*`) in headless Chrome for Testing, found by
 `scripts/find-chrome.sh` (`$CAPSULECTL_CHROME`, else the cache `.github/act/chrome.sh`
 fills; none found fails the step and says how to get one; evidencebook#1636). A pass
@@ -44,13 +44,16 @@ go vet ./...
 go test ./...
 go test -race ./...
 
-# report (report/, a nested module; CI: .github/workflows/report.yml)
-(cd report && test -z "$(gofmt -l .)" && go mod tidy && git diff --exit-code -- go.mod go.sum)
-(cd report && go vet ./... && go test ./... && go test -race ./...)
-
-# capsulectl-book and capsulectl-deal (capsulectl/, a nested module; CI: .github/workflows/capsulectl.yml)
-(cd capsulectl && test -z "$(gofmt -l .)" && go mod tidy && git diff --exit-code -- go.mod go.sum)
-(cd capsulectl && go vet ./... && go test ./...)
+# The launcher modules (CI: .github/workflows/capsulectl.yml; the report package alone: report.yml):
+# capsulectl/ (capsulectl-actionstate, internal/check), deal/go (capsulectl-deal, the deal packages),
+# report/go (capsulectl-book, the report package) and internal/plugin (their shared helpers).
+# One release embeds one core version, so their capsule-evidence/capsulectl and capsule-cli pins
+# agree (capsulectl/scripts/check-core-pins.sh).
+for m in capsulectl deal/go report/go internal/plugin; do
+  (cd $m && test -z "$(gofmt -l .)" && go mod tidy && git diff --exit-code -- go.mod go.sum)
+  (cd $m && go vet ./... && go test ./...)
+done
+(cd report/go && go test -race .)   # the report package, report.yml
 
 # Rust (rust/, a workspace: the crates evidencebook and evidencebook-deal and the
 # unpublished interop programs evidencebook-interop; CI: .github/workflows/rust.yml)
@@ -75,9 +78,9 @@ python3 .github/test_neutrality_scan_skills.py   # the neutrality scanner's test
 # Python (python/, the package capsule-evidencebook, imported as evidencebook;
 # CI: the python job in ci.yml)
 (cd python && python -m venv .venv && .venv/bin/pip install -e ".[test]" && .venv/bin/python -m pytest -q)
-# The deal record profiles (python/deal/, the distribution capsule-evidencebook-deal, imported as
+# The deal record profiles (deal/python/, the distribution capsule-evidencebook-deal, imported as
 # evidencebook_deal; evidencebook#1282), in the same venv
-(cd python && .venv/bin/pip install -e "./deal[test]" && (cd deal && ../.venv/bin/python -m pytest -q))
+(cd python && .venv/bin/pip install -e "../deal/python[test]") && (cd deal/python && ../../python/.venv/bin/python -m pytest -q)
 
 # Third-party verifier guide: every command and value of docs/THIRD-PARTY-VERIFIER.md
 # (CI: the verifier-pack job in ci.yml; needs network access)
@@ -104,13 +107,13 @@ python3 testdata/row-status/generate.py testdata/row-status/vectors.json && git 
 go build -o /tmp/rs-go ./test/interop/row-status && (cd rust && cargo build --locked -p evidencebook-interop --bin row-status) \
   && python/.venv/bin/python test/interop/row-status/diff.py /tmp/rs-go rust/target/debug/row-status
 
-# x-deal-v1 in Go, Rust and Python (dealprofile/xdealv1, rust evidencebook_deal::v1, python evidencebook_deal.v1):
+# x-deal-v1 in Go, Rust and Python (deal/go/dealprofile/xdealv1, rust evidencebook_deal::v1, python evidencebook_deal.v1):
 # records mutated from the fixtures and books from the vectors, on random inputs; Python on the
 # kinds it implements (CI: deal-v1-diff in ci.yml)
-go build -o /tmp/dv1-go ./test/interop/deal-v1 && (cd rust && cargo build --locked -p evidencebook-interop --bin deal-v1) \
-  && python3 test/interop/deal-v1/diff.py /tmp/dv1-go rust/target/debug/deal-v1 --python python/.venv/bin/python --n 4000 --seed 1
+go -C deal/go build -o /tmp/dv1-go ./test/interop/deal-v1 && (cd rust && cargo build --locked -p evidencebook-interop --bin deal-v1) \
+  && python3 deal/go/test/interop/deal-v1/diff.py /tmp/dv1-go rust/target/debug/deal-v1 --python python/.venv/bin/python --n 4000 --seed 1
 # The Go types Python reads x-deal-v1 records into; regenerate only for an intended change
-EB_WRITE_TYPES_TABLE=1 go test -run TestTypesTable ./dealprofile/xdealv1
+EB_WRITE_TYPES_TABLE=1 go -C deal/go test -run TestTypesTable ./dealprofile/xdealv1
 
 # The subject convention v0 (capsule-evidence go/store/subject.go, re-exported here; rust subject
 # and subject_bundle; evidencebook#1012):
@@ -129,7 +132,7 @@ go build -o /tmp/subject-go ./test/interop/subject && (cd rust && cargo build --
 # reports rest on cadence ticks), Go's check of every bundle and of the model-call Capsule, and the
 # loop's commitment checker (each check skips when its variable is unset)
 (cd python && python -m venv .venv && .venv/bin/pip install pytest cryptography "mcp==2.3.0" "websockets==17.4")
-go -C capsulectl build -o /tmp/goose-bin/capsulectl-deal ./cmd/capsulectl-deal
+go -C deal/go build -o /tmp/goose-bin/capsulectl-deal ./cmd/capsulectl-deal
 GOOSE_CAPSULECTL_DEAL=/tmp/goose-bin/capsulectl-deal GOOSE_CAPSULE_ENGINE=/path/to/capsule-engine GOOSE_GO_CHECK=1 \
   python/.venv/bin/python -m pytest -q python/examples/goose/tests
 
@@ -153,7 +156,7 @@ checked out at run time with the resolved commit printed in the job log and step
 summary (the released PyPI packages stay at their pinned versions); read the job
 for the exact steps before changing what they cover.
 `rust.yml`'s jobs run only when a path in its `on.push.paths` list changes
-(`rust/`, the shared vectors under `testdata/`, `rowstatus/`, `dealprofile/`,
+(`rust/`, the shared vectors under `testdata/`, `rowstatus/`, `deal/go/dealprofile/`,
 the Go and Python interop programs it compares with, and the root Go package's
 `*.go`, `go.mod` and `go.sum`); `capsulectl.yml` and `report.yml` likewise.
 
@@ -163,7 +166,7 @@ their changes do not reach (the `CI scripts` job runs on every pull request), an
 `CI result`, `capsulectl result`, `Rust result` and `report result`. Those four,
 `leak-lint` and `fragments` are the checks to require. On a pull request the race detector runs only over the packages
 the change reaches (`.github/scripts/race-packages.sh`);
-`capsulectl/internal/deal` is raced, in eight shards, only when the change touches
+`deal/go/internal/deal` is raced, in eight shards, only when the change touches
 it, what shards it, or the module's `go.mod` or `go.sum` (evidencebook#1404, #1614); the Goose loop runs only when its own
 files change. Push to main and the nightly (ci.yml and capsulectl.yml) run
 everything, and a red run there opens or comments on one `ci-red` issue per
@@ -179,19 +182,21 @@ text.
 |---|---|
 | repository root | Go package `evidencebook` (the book, its substrates, indexes, requests and interop carriage); it imports no capsule-engine or deal package (evidencebook#1282, checked in CI) |
 | `agentact/` | Go package `agentact`: `RecordAct` and `EvaluatePack`, the book owner's agent acts and a capsule-engine rules pack over them (the front door), and the Examples that run capsule-engine |
-| `dealprofile/` | Go package `dealprofile`: the x-deal-v0 deal record profile (names, fingerprints, record payload and checks, report payload, step Capsule members); `x-deal-v0/` beside it holds PROFILE.md, the schemas, fixtures and `check_profile.py`; `x-deal-v1/` and the Go package `xdealv1/` are the v1 profile |
-| `deal/` | Go package `deal`: the calls that seal an x-deal-v1 deal's records on an evidence-book shelf and keep local deal state; the record types and checks are `dealprofile/xdealv1`'s |
 | `facade.go` | the root package: a re-export of capsule-evidence's store (`go/store`), where store changes are made; move the `go.mod` pin and add any new name here |
 | `adapter/` | re-exports of the Go adapters for foreign evidence (`acp`, `ucp`, `x402`) |
-| `report/` | the nested module `github.com/action-state-group/evidencebook/report`: package `report`, which renders a verified Result-rooted bundle into an offline page and seals the page's digest (what `capsulectl book report` runs); its own module so the root's graph gains no CLI (`report/v*` tags) |
 | `cmd/evidencebook/` | the `evidencebook` command, which runs the adapters |
 | `engine/`, `vectors/engine/` | the engine imported from capsule-engine with its history (evidencebook#1291): `engine/go`, `engine/python`, `engine/rust`, with its own README, AGENTS.md and RELEASING.md (not yet reconciled with this repository's); its conformance vectors are `vectors/engine/`; its checks are `.github/workflows/engine.yml` (`engine result`) and `engine/scripts/check.sh`, which `scripts/pre-push.sh` runs with `--light` |
 | `compiler/`, `judge/`, `packs/`, `skills/`, `examples/`, `vectors/skills/`, `docs/skills/` | evidencebook-skills, imported with its history (evidencebook#1292): `compiler/` is its pack tooling (compiler, evaluators, specs, terms studio, contracts, wording, vocabulary, the pack schema), `judge/` its judged-row, daily and weekly runs, calibration and report scripts (`judge/judges/` the judge backends), `compiler/tests` and `judge/tests` its tests (fixtures in `vectors/skills/`), `examples/` its demos (`demo/` there), `docs/skills/` its docs and README; its checks are `.github/workflows/skills.yml` (`skills result`), `neutrality-skills.yml` and `scripts/skills-check.sh`, which `scripts/pre-push.sh` runs with `--light`; the hosted sellers' deploy is `hosted-sellers-deploy.yml` (see `examples/ard/hosted/DEPLOY.md`) |
+| `deal/go/` | the nested module `github.com/action-state-group/evidencebook/deal/go` (evidencebook#1293): the Go package `deal` (the calls that seal an x-deal-v1 deal's records on an evidence-book shelf and keep local deal state), `dealprofile` (the x-deal-v0 profile: names, fingerprints, record payload and checks, report payload, step Capsule members; `x-deal-v0/` holds PROFILE.md, the schemas, fixtures and `check_profile.py`; `x-deal-v1/` and `xdealv1/` are the v1 profile), the launcher `capsulectl-deal` (`cmd/capsulectl-deal`, `internal/deal`; moved from evidencebook-deal with its history, evidencebook#610), `agentactexample` (the examples that run capsule-engine), its scripts, `third_party/unicode`, `testdata/` and the deal interop programs under `test/interop/` |
+| `deal/rust/`, `deal/python/` | the Rust crate and the Python distribution of the deal record profiles (rows below and above) |
+| `report/go/` | the nested module `github.com/action-state-group/evidencebook/report/go`: package `report`, which renders a verified Result-rooted bundle into an offline page and seals the page's digest (what `capsulectl book report` runs), and the launcher `capsulectl-book` (`cmd/capsulectl-book`, `internal/book`, over books, with `scripts/bookdemo`); its own module so the root's graph gains no CLI |
+| `internal/plugin/` | the private module of the helpers the three launcher modules share (evidencebook#1293); not tagged, required at a pseudo-version |
+| `capsulectl/` | the nested module `github.com/action-state-group/evidencebook/capsulectl`: the `capsulectl-actionstate` launcher and `internal/check`, the release scripts (`scripts/release-build.sh` builds all three launchers) and `testdata/presentation`, which deal/go and report/go also read; `skills/deal` (at the repository root) is the one agent skill for both launchers (evidencebook#995); one `capsulectl/v*` release carries capsulectl, capsulectl-book and capsulectl-deal, and the three modules resolve the same core |
 | `capsulectl/` | the nested module `github.com/action-state-group/evidencebook/capsulectl`: two capsulectl plugins, the launchers `capsulectl-book` (`cmd/capsulectl-book`, `internal/book`, over books) and `capsulectl-deal` (`cmd/capsulectl-deal`, `internal/deal`, over deals; moved from evidencebook-deal with its history, evidencebook#610); neither links the other's package; `skills/deal` is the one agent skill for both (evidencebook#995); its own CI workflow and one `capsulectl/v*` release for both |
 | `rust/evidencebook/` | crate `evidencebook`: a re-export of capsule-evidence's Rust store (`rust/capsule-emit-store`, package `capsule-evidence-store`), where store changes are made (deprecated; `row_status` moved to `evidencebook-deal`, evidencebook#2061); move the pin in the three `Cargo.toml` files together (capsule-evidence-artifact comes from the same commit) |
-| `rust/evidencebook-deal/` | crate `evidencebook-deal` (lib `evidencebook_deal`): the x-deal-v0 and x-deal-v1 deal record profiles over the core crate, feature `shelf` for the holder (evidencebook#1282); `row_status` (Go's `rowstatus`, moved here from `evidencebook`, evidencebook#2061); the `standard_history/1` derivation and the `/1` and `/3` card checks (evidencebook#1624), whose shared verdicts are `testdata/staple/card-check.json` (`EB_WRITE_CARD_CHECK_VECTORS=1 go test -run TestCardCheckVectors ./standardhistory` rewrites it) |
+| `deal/rust/` | crate `evidencebook-deal` (lib `evidencebook_deal`): the x-deal-v0 and x-deal-v1 deal record profiles over the core crate, feature `shelf` for the holder (evidencebook#1282); `row_status` (Go's `rowstatus`, moved here from `evidencebook`, evidencebook#2061); the `standard_history/1` derivation and the `/1` and `/3` card checks (evidencebook#1624), whose shared verdicts are `testdata/staple/card-check.json` (`EB_WRITE_CARD_CHECK_VECTORS=1 go test -run TestCardCheckVectors ./standardhistory` rewrites it) |
 | `rust/interop/` | `evidencebook-interop` (not published): the crate's Personal-Agent History and interop-profile runs, which the Rust CI `interop` job checks against the vectors and the Go runs, and the Rust side of the shelf storage interlock (bin `shelf`, `shelf-interlock` in ci.yml) |
-| `python/` | the Python package `capsule-evidencebook` (import `evidencebook`): a re-export of capsule-evidence's Python store (`python-store`, pinned in `python/pyproject.toml`), where store changes are made, plus `evidence` and `row_status`; `python/deal/` is the distribution `capsule-evidencebook-deal` (import `evidencebook_deal`): the x-deal-v0 and x-deal-v1 profiles; `python/countersign/` is the distribution `capsule-countersign` (import `capsule_countersign`): the countersign extension mounted on capsule-anchor through its `capsule_anchor.extensions` hook (moved from capsule-anchor, evidencebook#1885); the core package is on PyPI, `capsule-evidencebook-deal` and `capsule-countersign` are not published |
+| `python/` | the Python package `capsule-evidencebook` (import `evidencebook`): a re-export of capsule-evidence's Python store (`python-store`, pinned in `python/pyproject.toml`), where store changes are made, plus `evidence` and `row_status`; `deal/python/` is the distribution `capsule-evidencebook-deal` (import `evidencebook_deal`): the x-deal-v0 and x-deal-v1 profiles; `python/countersign/` is the distribution `capsule-countersign` (import `capsule_countersign`): the countersign extension mounted on capsule-anchor through its `capsule_anchor.extensions` hook (moved from capsule-anchor, evidencebook#1885); the core package is on PyPI, `capsule-evidencebook-deal` and `capsule-countersign` are not published |
 | `test/interop/` | cross-implementation programs and checks that CI runs |
 | `testdata/` | vectors and fixtures the Go, Rust and Python tests read |
 | `schemas/`, `docs/` | the record header schema and vendored schemas; design notes, the interop PRD and the adapter and verifier guides |

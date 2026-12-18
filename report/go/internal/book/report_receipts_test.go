@@ -20,7 +20,7 @@ import (
 )
 
 // `book report build --receipts` (evidencebook#764): the settlement report
-// carries the deals' receipts. The Result is report/testdata/settlement-receipts
+// carries the deals' receipts. The Result is report/go/testdata/settlement-receipts
 // (d1:: and, in shared-bundle.json, d2:: claims citing one capsule), the
 // receipts are real deal receipts (a deal view fixture) paired to that capsule
 // by the caller's file, as a node's settlement-report.sh pairs them.
@@ -397,7 +397,7 @@ func TestDealVerifyAdmitsOnlyAProducerSelection(t *testing.T) {
 
 // A Mesh node's receipt, a producer selection that deal verify calls
 // INCOMPLETE, passes the real deal verify's check; the same receipt with a
-// record changed after it was sealed does not (report/testdata/viewer-receipts).
+// record changed after it was sealed does not (report/go/testdata/viewer-receipts).
 func TestDealVerifyTakesAMeshProducerSelection(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("CAPSULECTL_BIN", filepath.Join(installedCapsulectl(t), "capsulectl"))

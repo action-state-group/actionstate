@@ -149,5 +149,5 @@ the shelf, `shelf-interlock`).
 
 The x-deal-v0 and x-deal-v1 deal record profiles are a separate distribution,
 `capsule-evidencebook-deal` (import `evidencebook_deal`, not on PyPI yet), in
-[`deal/`](https://github.com/action-state-group/evidencebook/tree/main/python/deal).
+[`deal/`](https://github.com/action-state-group/evidencebook/tree/main/deal/python).
 This package neither imports nor ships them, and needs neither `jsonschema` nor `idna`.

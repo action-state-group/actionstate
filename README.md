@@ -247,7 +247,7 @@ says BSD-3-Clause, which are under that license
 - `.github/workflows/prepare-release.yml`, `.github/workflows/tag-release.yml`
 - `evidenceplan/vectors_test.go`, `witness/card_vectors_test.go`, `test/interop/personal-history/main.go`
 - `python/scripts/generate_*_vectors.py`, `python/tests/test_*_vectors.py`
-- `rust/evidencebook-deal/tests/card_registration_vectors.rs`
+- `deal/rust/tests/card_registration_vectors.rs`
 - `schemas/_judge_types.py`, `schemas/check_evidence_dataset_examples.py`,
   `schemas/check_judge_record_examples.py`, `schemas/check_judgment_extension_examples.py`,
   `schemas/generate_dataset_examples.py`, `schemas/generate_judge_examples.py`
@@ -257,5 +257,5 @@ The `capsule-evidencebook` source distribution ships some of them, so it is
 `Apache-2.0 AND BSD-3-Clause` and carries both texts.
 
 Third-party data keeps its own license, beside it:
-[`rust/evidencebook-deal/vendor/x-net-publicsuffix/LICENSE`](rust/evidencebook-deal/vendor/x-net-publicsuffix/LICENSE),
-[`python/deal/evidencebook_deal/_data/publicsuffix/LICENSE`](python/deal/evidencebook_deal/_data/publicsuffix/LICENSE).
+[`deal/rust/vendor/x-net-publicsuffix/LICENSE`](deal/rust/vendor/x-net-publicsuffix/LICENSE),
+[`deal/python/evidencebook_deal/_data/publicsuffix/LICENSE`](deal/python/evidencebook_deal/_data/publicsuffix/LICENSE).

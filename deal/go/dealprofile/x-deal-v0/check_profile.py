@@ -345,7 +345,7 @@ class StageError(Exception):
 # Schema patterns read as Go's validator reads them (RE2; evidencebook#548):
 # jsonschema compiles a pattern as a Python regular expression, whose "$" also
 # matches before a final newline and whose "\s" takes "\v" and Unicode white
-# space. A copy of python/deal/evidencebook_deal/re2.py's rewrite, since this
+# space. A copy of deal/python/evidencebook_deal/re2.py's rewrite, since this
 # checker stands alone.
 _RE2_SPACE = "\\t\\n\\f\\r "
 

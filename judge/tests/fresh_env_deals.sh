@@ -123,7 +123,7 @@ reasons_check() {
   local node=$1 result=$2 page=$3 dom=$work/$node-open.dom
   if [[ -z "$CHROME" ]]; then printf '%s claim reasons: NOT RUN (no Chrome; set CHROME)\n' "$node"; return 0; fi  # the run then fails at the end
   # The runtime builds a row's claims when the row opens; depth L2 in the page's render options opens
-  # them all, so the dump holds the reason lines (evidencebook capsulectl/internal/book/report_reason_test.go
+  # them all, so the dump holds the reason lines (evidencebook report/go/internal/book/report_reason_test.go
   # does the same). The copy is read for its text only: its content-security meta is removed so the
   # edited options run, and it is never checked or handed over.
   python3 - "$page" "$work/$node-open.html" <<'EOF' || fail "$node: could not open the page's rows"

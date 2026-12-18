@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Print the goose:// link that opens a Goose Desktop window set up to follow the deal skill.
 
-    python3 capsulectl/skills/deal/goose/recipe.py --profile-dir DIR [--print-json]
+    python3 skills/deal/goose/recipe.py --profile-dir DIR [--print-json]
 
 The recipe's instructions are the text of SKILL.md (a host loads the skill's entry file; the agent opens the reference
 files itself, as the skill tells it to) and the deal profile the agent uses. Its one extension is Goose's built-in `developer` extension (shell and file tools), the

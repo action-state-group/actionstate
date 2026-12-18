@@ -36,7 +36,7 @@ A fact the records do not carry stays absent, and the fold reports not_evaluable
 An x-deal-v1 deal opens at agreement and never closes, and `deal export` refuses it: its
 verifiable export is the deal book's Evidence Bundle (`deal report --deal ID --bundle FILE`, a
 keep copy that cuts no checkpoint and seals nothing). `sale_from_bundle` reads that bundle with
-the same sale members (evidencebook capsulectl/internal/deal, deal_v1_list.go and deal_report.go):
+the same sale members (evidencebook deal/go/internal/deal, deal_v1_list.go and deal_report.go):
 
     offered_price   the offer's terms.price_minor (extensions.x-deal-v1.book.offer)
     accepted_price  the amount the seller's own payee-observed settlement record says it

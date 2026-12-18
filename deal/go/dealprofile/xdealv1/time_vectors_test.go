@@ -16,7 +16,7 @@ import (
 // timeVectors is what parseAt's time.Parse(time.RFC3339, at) gives on times
 // a record that was never checked may carry (testdata/deal-v1/time): the
 // instant, or Go's error text. Python's port of the parser
-// (python/deal/evidencebook_deal/v1/gotime.py) is held to it.
+// (deal/python/evidencebook_deal/v1/gotime.py) is held to it.
 const timeVectors = "../../../../testdata/deal-v1/time/vectors.json"
 
 // TestTimeVectors writes and checks testdata/deal-v1/time/vectors.json
