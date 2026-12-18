@@ -71,6 +71,7 @@ import screens  # noqa: E402
 import authorize as az  # noqa: E402
 import seller_b  # noqa: E402
 import stage  # noqa: E402
+from ucp import demo as ucp_demo  # noqa: E402
 import wire  # noqa: E402
 import wording  # noqa: E402
 from cast import ADJUDICATOR, BUYER, HELD_FROM, SAMPLE_DEALS, SCENARIO, SELLERS, label  # noqa: E402
@@ -1480,6 +1481,71 @@ _PAY = ("Step 6: pay the picked seller on the {rail}. ard_pick already does this
         "offer to change her spending limit: change it only when she asks for that in her own words. When the error says "
         "she did not answer in time or the question could not be shown, never say she declined it. When she approved a held order, the result lists the "
         "line that introduces the reasons, then each reason: tell Maya those first, each on its own line, in those words.")
+
+
+_ucp_demo = None
+_ucp_found: list = []
+
+
+def _ucp() -> "ucp_demo.Demo":
+    """The buyer's UCP purchase (ucp/demo.py) over Maya's own keys: her deal key signs every request, her shared History card is
+    the pointer the order carries, and the person's dialog is the only approval."""
+    global _ucp_demo
+    s = session()
+    if _ucp_demo is None:
+        def card() -> dict:
+            c, as_of, _ = flow.read_card(s.maya.card_bundle(shared=True))
+            return {"form": pt.CARD_DERIVATION, "digest_alg": "SHA-256", "digest": buyer.card_digest(c),
+                    "expected_pin": as_of["anchor"], "uri": f"urn:ard:{BUYER}:history-card"}
+
+        def terms(seller: str) -> str | None:
+            try:
+                return ucp_demo.terms_digest_of(link.ard_get(BUYER, seller, f"/commitments/{seller}.json"))
+            except Exception as exc:  # noqa: BLE001 - not read through ARD: the purchase refuses before asking
+                _log(f"reading {seller}'s signed terms through ARD: {exc!r}")
+                return None
+
+        def approve(text: str) -> bool:
+            if gate_off():
+                return True
+            return ask_person("Approve this purchase", text, "Buy", "Cancel")
+        _ucp_demo = ucp_demo.Demo(dict(stage.MCP_URLS), link.deal_key(s.maya), card, approve, terms)
+    return _ucp_demo
+
+
+@_tool("maya")
+def ard_ucp_find(query: str) -> None:
+    """Search the UCP catalogs of the demo sellers found through ARD, and list what each offers with its own price in US dollars.
+    These are demo sellers and the payment is simulated: say so when you report. Then ask the person which one to buy and how
+    many; buy only with ard_ucp_buy, which asks the person to approve."""
+    global _ucp_found
+    if not query.strip():
+        raise RuntimeError("pass what the person is looking for")
+    found = _ucp().find(query, {k: v["label"] for k, v in SELLERS.items()})
+    _ucp_found = found
+    if not found:
+        print("No demo seller's UCP catalog lists that.")
+        return
+    for i, f in enumerate(found, 1):
+        o = f.offer
+        print(f"{i}. {f.label}: {o.title}, {ucp_demo.usd(o.amount_cents)} each")
+    print(ucp_demo.NOTE)
+
+
+@_tool("maya")
+def ard_ucp_buy(seller: str, quantity: int = 1) -> None:
+    """Buy ``quantity`` of the product ard_ucp_find listed for ``seller`` (a name from that list). The person's dialog is the
+    one approval: without their yes no mandate is signed and nothing is ordered. Report the lines this prints as they are; they
+    say the sellers are demo sellers and the payment is simulated."""
+    key = _seller_key(seller)
+    chosen = [f for f in _ucp_found if f.offer.seller == key]
+    if not chosen:
+        raise RuntimeError("Search first with ard_ucp_find, then name a seller it listed. Nothing was ordered.")
+    try:
+        got = _ucp().buy(chosen[0], quantity)
+    except ucp_demo.Refused as exc:
+        raise RuntimeError(str(exc)) from None
+    print("\n".join(got.lines))
 
 
 @_tool("maya", description=_PAY.format(rail="real Lightning rail: THIS MOVES REAL MONEY" if _real() else "SIMULATED rail: no money moves"))

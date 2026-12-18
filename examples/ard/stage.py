@@ -85,7 +85,8 @@ class Stage:
                 from seller_mcp import SellerEndpoint
                 for n in SELLERS:
                     e = SellerEndpoint(self.home, n, MCP_PORTS[n],
-                                       origin_get=lambda path, n=n: self.discovery.sellers[n].get(path))
+                                       origin_get=lambda path, n=n: self.discovery.sellers[n].get(path),
+                                       terms_origin=f"http://127.0.0.1:{SELLER_PORTS[n]}")  # where its signed terms are served (evidence link)
                     self.endpoints.append(e)  # registered first, so a failure below closes it too
                     e.start()
             # each seller's listing links its product in the catalog stand-in, which this stage serves (#382)
