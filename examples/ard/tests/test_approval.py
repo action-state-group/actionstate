@@ -325,7 +325,7 @@ TOOLS = {
              "ard_ucp_order": ["seller"]},  # the buy's dialog is the window's form (ucp/demo.py)
     "alder": {"ard_help": [], "ard_seller_activity": [], "ard_seller_watch": [], "ard_open_card_page": [],
               "ard_open_receipt_page": ["deal", "earlier"]},
-    "adjudicator": {"ard_case": [], "ard_case_activity": [], "ard_ruling": []},  # it rules on its own: no tool records a ruling (#416)
+    "adjudicator": {"ard_case": [], "ard_case_activity": [], "ard_open_case_page": ["deal"], "ard_ruling": []},  # it rules on its own: no tool records a ruling (#416)
 }
 TOOLS["kestrel"] = TOOLS["alder"]
 
@@ -1103,7 +1103,7 @@ def test_the_adjudicators_and_the_sellers_tools_send_their_lines_as_printed(role
     import json
     schemas = json.loads(run.stdout)
     if role == "adjudicator":
-        assert schemas == {"ard_case": None, "ard_case_activity": None, "ard_ruling": None}
+        assert schemas == {"ard_case": None, "ard_case_activity": None, "ard_open_case_page": None, "ard_ruling": None}
     elif role != "maya":
         assert schemas == {name: None for name in SELLER_TOOLS}
     else:

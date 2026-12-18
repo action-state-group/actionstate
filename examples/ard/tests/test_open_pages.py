@@ -261,3 +261,57 @@ def test_the_tool_says_when_the_card_was_signed_before_her_deal_with_that_seller
     ds._open_card_page("alder")
     out = capsys.readouterr().out
     assert ("This page is from before your latest deal with Alder Print Co., so that deal may not be on it yet." in out) is says
+
+
+def _adjudicator_window(monkeypatch, cases, page):
+    """The adjudicator's window with ``cases`` and a receipt_page that returns ``page`` (#1768)."""
+    import desktop_server as ds
+    import receipt
+
+    drawn = []
+    a = types.SimpleNamespace(party=types.SimpleNamespace(log=lambda line: None), cases=lambda: cases)
+    monkeypatch.setattr(ds, "ROLE", "adjudicator")
+    monkeypatch.setattr(ds, "_adjudicator", lambda: a)
+    monkeypatch.setattr(ds, "_settle", lambda adjudicator, got: got)
+    monkeypatch.setattr(receipt, "receipt_page", lambda *args, **kw: drawn.append((args, kw)) or page)
+    return ds, drawn
+
+
+@pytest.mark.parametrize("value, opens", [(None, False), ("1", True)])
+def test_the_adjudicators_case_page_is_the_latest_cases_deal_page_and_gives_its_path_only_when_not_opened(
+        opened, monkeypatch, tmp_path, value, opens):
+    """#1768: ``ard_open_case_page`` draws capsulectl's page of the adjudicator's copy of the latest disputed deal."""
+    if value is not None:
+        monkeypatch.setenv("ARD_OPEN_PAGES", value)
+    page = tmp_path / "case.html"
+    page.write_text("<html></html>")
+    ds, drawn = _adjudicator_window(monkeypatch, [{"deal_id": "deal-aaaaaaaa11"}, {"deal_id": "deal-bbbbbbbb22"}], page)
+    out = ds.ard_open_case_page()
+    assert drawn[0][0][2] == "deal-bbbbbbbb22" and drawn[0][1]["seller"] is False
+    assert out.strip() == ("The case page opened in the browser." if opens else f"The case page was written (not opened): {page}")
+    assert opened == ([["open", str(page)]] if opens else [])
+
+
+def test_the_case_page_takes_a_deal_number_and_names_the_cases_when_it_matches_none_or_two(monkeypatch, tmp_path):
+    page = tmp_path / "case.html"
+    page.write_text("<html></html>")
+    ds, drawn = _adjudicator_window(monkeypatch, [{"deal_id": "deal-aaaaaaaa11"}, {"deal_id": "deal-aaaaaaaa22"}], page)
+    ds.ard_open_case_page("aaaaaaaa22")
+    assert drawn[0][0][2] == "deal-aaaaaaaa22"
+    assert "No case matches 'zzzz'; the cases are aaaaaaaa, aaaaaaaa." in ds.ard_open_case_page("zzzz")
+    assert "More than one case matches 'aaaaaaaa'" in ds.ard_open_case_page("aaaaaaaa")
+    assert len(drawn) == 1
+
+
+def test_the_case_page_says_so_when_there_is_no_case_and_when_capsulectl_refuses(monkeypatch, tmp_path):
+    import receipt
+
+    ds, _ = _adjudicator_window(monkeypatch, [], tmp_path / "x.html")
+    assert ds.ard_open_case_page().strip() == ds.NO_CASE_LINE
+    ds, _ = _adjudicator_window(monkeypatch, [{"deal_id": "deal-aaaaaaaa11"}], tmp_path / "x.html")
+
+    def refuse(*args, **kw):
+        raise receipt.ReceiptError("raw refusal with /secret/path")
+    monkeypatch.setattr(receipt, "receipt_page", refuse)
+    out = ds.ard_open_case_page()
+    assert out.startswith("No case page was written") and "/secret/path" not in out

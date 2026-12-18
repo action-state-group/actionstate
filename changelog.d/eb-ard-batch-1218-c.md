@@ -1,0 +1,1 @@
+- **examples/ard:** the adjudicator's window can open a disputed case as a page, `ard_open_case_page`: capsulectl's own deal page of the adjudicator's copy of the deal (the page a party's receipt uses), with the ruling where the deal's rows carry it (#1768).

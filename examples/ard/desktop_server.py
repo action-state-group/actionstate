@@ -2624,6 +2624,41 @@ def ard_ruling() -> None:
         _sent_line(raw)
 
 
+@_tool("adjudicator", plain=True)
+def ard_open_case_page(deal: str = "") -> None:
+    """Open a disputed case as a page in the browser: capsulectl's own page of the adjudicator's copy of the deal
+    (``deal report --html``, the page a party's receipt uses), with the ruling and its reason where the deal's rows
+    carry them. Call it at once when the person asks to see the case, the ruling or the rule as a page, in any words.
+    With no input it is the latest case; `deal` is the deal number the case lines print (for example 71ccc09d), never a
+    guess. It reads only: it asks no one, decides nothing and records nothing. Say only this tool's line."""
+    import pages
+    import receipt
+
+    a = _adjudicator()
+    cases = _settle(a, a.cases())
+    if not cases:
+        print(NO_CASE_LINE)
+        return
+    if deal.strip():
+        want = [c for c in cases if c["deal_id"][5:].startswith(deal.strip().lower())]
+        if len(want) != 1:
+            print(f"{'No case' if not want else 'More than one case'} matches {deal.strip()!r}; the cases are "
+                  f"{', '.join(c['deal_id'][5:13] for c in cases)}.")
+            return
+        case = want[0]
+    else:
+        case = cases[-1]
+    deal_id = case["deal_id"]
+    try:
+        path = receipt.receipt_page(a.party, ADJUDICATOR, deal_id, rail=_rail_name(), seller=False)
+    except receipt.ReceiptError as exc:
+        a.party.log(f"case page of {deal_id}: {exc!r}")
+        print(f"No case page was written: {receipt.unreadable(exc, receipt.whose(receipt.YOU))}.")
+        return
+    opened = pages.open_page(path)
+    print("The case page " + ("opened in the browser." if opened else f"was written (not opened): {path}"))
+
+
 def _settle(a: adj.Adjudicator, cases: list[dict]) -> list[dict]:
     """``cases`` once each case that was asked is ruled or settled: the window's loop checks and rules within a round or
     two of the second answer, so a view waits up to :data:`CASE_WAIT_S` for it, and for a first or second answer that
