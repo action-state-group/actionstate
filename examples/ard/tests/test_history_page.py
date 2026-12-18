@@ -501,7 +501,7 @@ def test_the_main_viewer_draws_the_countersign_the_history_row_says(tmp_path, st
     # stamps' own fraction ("Witnessed: 0 of 2 rows carry the witness's time-stamp."), which this book has none of.
     said = re.findall(r"Another key also signed (\d+ of \d+) deals", text)
     assert said and set(said) == {count}
-    assert "or more" not in text and "100,000 msat" in text  # the owner's own page says the deal's own price (#674)
+    assert "or more" not in text and "100 sat" in text  # the viewer says a whole sat in sats (capsule-viewer#824); the owner's own page says the deal's own price (#674)
 
 
 def live_listed(n: int, role="seller", key="ab" * 32):
