@@ -1485,6 +1485,7 @@ _PAY = ("Step 6: pay the picked seller on the {rail}. ard_pick already does this
 
 _ucp_demo = None
 _ucp_found: list = []
+_ucp_lock = threading.Lock()
 
 
 def _ucp() -> "ucp_demo.Demo":
@@ -1515,36 +1516,49 @@ def _ucp() -> "ucp_demo.Demo":
 
 @_tool("maya")
 def ard_ucp_find(query: str) -> None:
-    """Search the UCP catalogs of the demo sellers found through ARD, and list what each offers with its own price in US dollars.
-    These are demo sellers and the payment is simulated: say so when you report. Then ask the person which one to buy and how
-    many; buy only with ard_ucp_buy, which asks the person to approve."""
+    """Search the UCP catalogs of the demo sellers found through ARD, and list what each offers (a number, its product id and
+    its own price in US dollars). These are demo sellers and the payment is simulated: say so when you report. Then ask the
+    person which one to buy and how many; buy only with ard_ucp_buy, which asks the person to approve."""
     global _ucp_found
     if not query.strip():
         raise RuntimeError("pass what the person is looking for")
     found = _ucp().find(query, {k: v["label"] for k, v in SELLERS.items()})
-    _ucp_found = found
+    with _ucp_lock:  # a later search stands for the earlier one whatever order they finish in: the last to take the lock wins
+        _ucp_found = list(found)
     if not found:
-        print("No demo seller's UCP catalog lists that.")
+        print(f"No demo seller's UCP catalog lists that. {ucp_demo.NOTE}")
         return
     for i, f in enumerate(found, 1):
         o = f.offer
-        print(f"{i}. {f.label}: {o.title}, {ucp_demo.usd(o.amount_cents)} each")
+        print(f"{i}. {f.label}: {o.title} (product {o.product_id}), {ucp_demo.usd(o.amount_cents)} each")
     print(ucp_demo.NOTE)
 
 
 @_tool("maya")
-def ard_ucp_buy(seller: str, quantity: int = 1) -> None:
-    """Buy ``quantity`` of the product ard_ucp_find listed for ``seller`` (a name from that list). The person's dialog is the
-    one approval: without their yes no mandate is signed and nothing is ordered. Report the lines this prints as they are; they
-    say the sellers are demo sellers and the payment is simulated."""
+def ard_ucp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
+    """Buy ``quantity`` of a product ard_ucp_find listed for ``seller`` (a name from that list). When that seller listed more
+    than one product, pass the product id the person chose as ``product``. The person's dialog is the one approval: without
+    their yes no mandate is signed and nothing is ordered. An offer is ordered once per search: to order again, search again.
+    Report the lines this prints as they are; they say the sellers are demo sellers and the payment is simulated."""
+    global _ucp_found
     key = _seller_key(seller)
-    chosen = [f for f in _ucp_found if f.offer.seller == key]
-    if not chosen:
-        raise RuntimeError("Search first with ard_ucp_find, then name a seller it listed. Nothing was ordered.")
-    try:
-        got = _ucp().buy(chosen[0], quantity)
-    except ucp_demo.Refused as exc:
-        raise RuntimeError(str(exc)) from None
+    with _ucp_lock:  # one purchase at a time, and none twice from one search
+        mine = [f for f in _ucp_found if f.offer.seller == key]
+        if not mine:
+            raise Said(f"Search first with ard_ucp_find, then name a seller it listed (or search again if you already ordered "
+                       f"this). Nothing was ordered. {ucp_demo.NOTE}")
+        if product.strip():
+            mine = [f for f in mine if f.offer.product_id == product.strip()]
+            if not mine:
+                raise Said(f"{label(key)} did not list product {product.strip()!r} in the last search. Nothing was ordered. {ucp_demo.NOTE}")
+        elif len(mine) > 1:
+            raise Said(f"{label(key)} listed {len(mine)} products ({', '.join(f.offer.product_id for f in mine)}): ask the person "
+                       f"which one, then pass its id as product. Nothing was ordered. {ucp_demo.NOTE}")
+        try:
+            got = _ucp().buy(mine[0], quantity)
+        except ucp_demo.Refused as exc:
+            raise Said(str(exc)) from None  # whole: an unknown order says so, and must not be shortened to a plain refusal
+        _ucp_found = [f for f in _ucp_found if f is not mine[0]]
     print("\n".join(got.lines))
 
 

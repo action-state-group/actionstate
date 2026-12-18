@@ -82,3 +82,61 @@ def test_no_yes_orders_nothing(desk, monkeypatch):
 def test_buy_before_find_names_the_step(desk):
     out = desk.ard_ucp_buy("alder", 1)
     assert out.startswith("REFUSED:") and "Search first" in out
+
+
+def test_several_products_of_one_seller_need_the_person_to_choose(desk, monkeypatch):
+    monkeypatch.setenv("ARD_APPROVAL", "none")
+    shown = desk.ard_ucp_find("lanyard")
+    assert "badges-200" in shown and "lanyards-100" in shown
+    out = desk.ard_ucp_buy("alder", 1)
+    assert out.startswith("REFUSED:") and "which one" in out and "lanyards-100" in out and "simulated" in out
+    assert not _ep(desk, "alder").checkout._orders
+    out = desk.ard_ucp_buy("alder", 1, "lanyards-100")
+    assert "Ordered 1 x 100 lanyards" in out and "$95.00" in out
+    assert len(_ep(desk, "alder").checkout._orders) == 1
+
+
+def test_a_product_the_search_did_not_list_is_refused(desk, monkeypatch):
+    monkeypatch.setenv("ARD_APPROVAL", "none")
+    desk.ard_ucp_find("badges")
+    out = desk.ard_ucp_buy("alder", 1, "lanyards-100")
+    assert out.startswith("REFUSED:") and "did not list" in out
+    assert not _ep(desk, "alder").checkout._orders
+
+
+def test_one_search_orders_an_offer_once(desk, monkeypatch):
+    monkeypatch.setenv("ARD_APPROVAL", "none")
+    desk.ard_ucp_find("badges")
+    assert "Ordered 1" in desk.ard_ucp_buy("kestrel", 1)
+    again = desk.ard_ucp_buy("kestrel", 1)
+    assert again.startswith("REFUSED:") and "Search first" in again
+    assert len(_ep(desk, "kestrel").checkout._orders) == 1
+
+
+def test_a_search_with_no_result_says_demo_and_simulated(desk):
+    out = desk.ard_ucp_find("zeppelin")
+    assert "No demo seller" in out and "simulated" in out
+
+
+def test_the_card_pointer_names_the_cards_anchor(desk, monkeypatch):
+    monkeypatch.setenv("ARD_APPROVAL", "none")
+    desk.ard_ucp_find("badges")
+    desk.ard_ucp_buy("kestrel", 1)
+    (checkout,) = _ep(desk, "kestrel").checkout._checkouts.values()
+    from ucp import checkout as ck
+
+    card = checkout[ck.CAP_EVIDENCE]["buyer_card"]
+    assert card["expected_pin"] == "a" * 64 and card["form"] == "standard_history/6"
+
+
+def test_an_order_of_unknown_state_keeps_its_whole_warning(desk, monkeypatch):
+    monkeypatch.setenv("ARD_APPROVAL", "none")
+    desk.ard_ucp_find("badges")
+    from ucp import demo
+
+    def lost(*a, **k):
+        raise demo.Refused("An order with Kestrel Print may have been placed, and it cannot be taken back here: " + "x" * 500
+                           + " {detail}. Check with Kestrel Print before ordering again.")
+    monkeypatch.setattr(desk._ucp(), "buy", lost)
+    out = desk.ard_ucp_buy("kestrel", 1)
+    assert "may have been placed" in out and "Check with Kestrel Print" in out
