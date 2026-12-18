@@ -64,7 +64,7 @@ RETURN = "return"
 #: unset, the lines stay as they were.
 NARRATE = os.environ.get("ARD_NARRATE") == "1"
 #: What a term is called where a person reads it.
-TERM_WORDS = {"price_msat": "price (msat)", "delivery_days": "delivery (days)", "warranty_days": "warranty (days)",
+TERM_WORDS = {"price_msat": "price (msat)" if pt.CURRENCY == "BTC" else "price", "delivery_days": "delivery (days)", "warranty_days": "warranty (days)",
               "battery_min_pct": "battery at least (%)", "return_days": "returns (days)",
               "restocking_fee_pct": "restocking fee (%)"}
 
@@ -85,8 +85,13 @@ def _sample(th: "Thread", rows: bool = True) -> str:
     return f" ({n} of those {bought} purchases {sample})" if rows else f" ({n} of them {sample})"
 
 
+def term_text(k: str, v: int) -> str:
+    """One term as a person reads it: the price in the run's unit (``$15.00`` on the dollar run, where it is cents), else a number."""
+    return f"price {pt.money(v)}" if k == "price_msat" and pt.CURRENCY != "BTC" else f"{TERM_WORDS.get(k, k)} {v:,}"
+
+
 def terms_words(terms: dict) -> str:
-    return "; ".join(f"{TERM_WORDS.get(k, k)} {v:,}" for k, v in terms.items())
+    return "; ".join(term_text(k, v) for k, v in terms.items())
 
 
 def reason_words(reason: str) -> str:

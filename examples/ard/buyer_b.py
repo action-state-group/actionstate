@@ -78,8 +78,8 @@ def _not_covered(p: pt.Party, amount: int) -> NotCovered | None:
                          az.committed(p) if sealed.weekly is not None else 0):
         return None
     if az.mandate_covers(sealed.per_order, amount):  # the per-order limit covers it: the 7-day limit is the reason
-        return NotCovered(f"{amount:,} msat is more than is left of your 7-day limit: nothing was sent to the seller")
-    return NotCovered(f"{amount:,} msat is outside the limit you set: nothing was sent to the seller")
+        return NotCovered(f"{pt.money(amount)} is more than is left of your 7-day limit: nothing was sent to the seller")
+    return NotCovered(f"{pt.money(amount)} is outside the limit you set: nothing was sent to the seller")
 
 
 def _yes(p: pt.Party, thread: str, seller_key: str, amount: int) -> dict:
@@ -90,7 +90,7 @@ def _yes(p: pt.Party, thread: str, seller_key: str, amount: int) -> dict:
     f = az.mandate_yes(p, thread, seller_key, amount, sealed.per_order, Path(p.tmp("mandate-yes.json")), sealed.weekly)
     if f is None:
         raise _not_covered(p, amount) or NotCovered(
-            f"{amount:,} msat is outside the limit you set: nothing was sent to the seller")
+            f"{pt.money(amount)} is outside the limit you set: nothing was sent to the seller")
     return json.loads(f.read_text())
 
 
@@ -204,8 +204,8 @@ def confirm(home: Path, p: pt.Party, seller: str, agreed: Answer, o: Opening) ->
     # (Codex on #1920): Becket agrees only to what his limits still cover
     if (refused := _not_covered(p, agreed.terms["price_msat"])) is not None:  # the seller already signed: said so
         amount, who = agreed.terms["price_msat"], cast.label(seller)  # (Sherlock2 on #1920, Buzz fbfa0a47)
-        why = (f"{amount:,} msat is more than is left of your 7-day limit" if "7-day" in str(refused)
-               else f"{amount:,} msat is outside the limit you set")
+        why = (f"{pt.money(amount)} is more than is left of your 7-day limit" if "7-day" in str(refused)
+               else f"{pt.money(amount)} is outside the limit you set")
         raise NotCovered(f"{who} agreed to your counter, but {why}. You have not agreed, and nothing was paid.")
     mine = _agree(p, agreed.deal_id, agreed.mine, o, agreed.terms)
     link.send(home, p.name, seller, agreed.deal_id, sb.AGREE, mine["file"])

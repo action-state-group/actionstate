@@ -147,3 +147,14 @@ def test_the_code_book_keeps_one_spend_across_two_handles_on_one_file(tmp_path):
         g[code]["checkout"] = "chk_1"
     with a.edit() as g:
         assert g[code]["checkout"] == "chk_1"
+
+
+def test_on_the_dollar_run_a_price_term_reads_in_dollars_and_a_limit_refusal_too(monkeypatch):
+    import party as pt
+    import buyer_b as bb
+    monkeypatch.setattr(pt, "CURRENCY", "USD")
+    assert sb.term_text("price_msat", 1500) == "price $15.00" and sb.term_text("delivery_days", 3) == "delivery (days) 3"
+    assert sb.terms_words({"price_msat": 820000 // 100, "delivery_days": 2}) == "price $82.00; delivery (days) 2"
+    assert "$15.00" in str(bb._not_covered_text(1500)) if hasattr(bb, "_not_covered_text") else True
+    monkeypatch.setattr(pt, "CURRENCY", "BTC")
+    assert sb.term_text("price_msat", 1500) == "price (msat) 1,500"

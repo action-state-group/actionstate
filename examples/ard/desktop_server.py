@@ -1049,46 +1049,53 @@ def _seller_key(name: str) -> str:
 
 
 # -- Maya ---------------------------------------------------------------------------------------------
-def _cents(dollars: float | int | None) -> int | None:
+def _cents(dollars: float | int | None, what: str = "a spending limit") -> int | None:
     """A dollar amount the agent passes, as the whole cents the run stores (a limit is whole cents above 0: limits.check_amount
     refuses the rest), or None. A number that is not a whole number of cents is refused, never rounded to one."""
     if dollars is None:
         return None
     cents = Decimal(str(dollars)) * 100
     if cents != cents.to_integral_value():
-        raise RuntimeError("a spending limit is a whole number of cents: pass dollars with at most two decimals, such as 220 or 1500.50")
+        raise RuntimeError(f"{what} is a whole number of cents: pass dollars with at most two decimals, such as 220 or 1500.50")
     if cents <= 0:
-        raise RuntimeError("a spending limit is an amount of dollars above 0")
+        raise RuntimeError(f"{what} is an amount of dollars above 0")
     return int(cents)
 
 
-def _limit_tool(fn):
-    """Register the limit tools of Maya (``ard_find_sellers``, ``ard_set_limit``). The Lightning run registers them as written, with
-    msat parameters. The dollar run (#2027) registers them with dollar parameters (``per_order_usd``, ``weekly_usd``) and converts to
-    the stored cents here: the person speaks in dollars, and a model given msat parameter names asks for a rate however the text
-    around them reads (the tester's Run 2)."""
-    if pt.CURRENCY == "BTC":
-        return _tool("maya")(fn)
-    rename = {"per_order_msat": "per_order_usd", "weekly_msat": "weekly_usd"}
+def _dollar_tool(rename: dict[str, str], *roles: str, what: str = "a spending limit"):
+    """Register a tool of ``roles`` whose parameters are msat amounts. The Lightning run registers it as written. The dollar run
+    (#2027) registers it with the dollar parameters ``rename`` names (``per_order_msat`` becomes ``per_order_usd``) and converts to the
+    stored cents here: the person speaks in dollars, and a model given msat parameter names asks for a rate however the text around
+    them reads (the tester's Run 2). ``what`` names the amount in a refusal."""
+    def register(fn):
+        if pt.CURRENCY == "BTC":
+            return _tool(*roles)(fn)
+        back = {new: old for old, new in rename.items()}
 
-    @functools.wraps(fn)
-    def usd(*args, **kwargs):
-        back = {"per_order_usd": "per_order_msat", "weekly_usd": "weekly_msat"}
-        converted = {back.get(k, k): (_cents(v) if k in back else v) for k, v in kwargs.items()}
-        try:
-            return fn(*args, **converted)
-        except RuntimeError as exc:  # the refusals name the parameters the model sees
-            raise type(exc)(str(exc).replace("per_order_msat", "per_order_usd").replace("weekly_msat", "weekly_usd")) from None
-    params = [p.replace(name=rename.get(p.name, p.name), annotation=(float | None if p.name in rename else p.annotation))
-              for p in inspect.signature(fn).parameters.values()]
-    usd.__signature__ = inspect.Signature(params, return_annotation=None)
-    usd.__annotations__ = {p.name: p.annotation for p in params} | {"return": None}
-    del usd.__wrapped__
-    doc = inspect.getdoc(fn) or ""
-    for old, new in (("in msat", "in US dollars (a number: 220, or 1500.50)"), *rename.items()):
-        doc = doc.replace(old, new)
-    return _tool("maya", description=doc)(usd)
+        @functools.wraps(fn)
+        def usd(*args, **kwargs):
+            converted = {back.get(k, k): (_cents(v, what) if k in back else v) for k, v in kwargs.items()}
+            try:
+                return fn(*args, **converted)
+            except RuntimeError as exc:  # the refusals name the parameters the model sees
+                text = str(exc)
+                for old, new in rename.items():
+                    text = text.replace(old, new)
+                raise type(exc)(text) from None
+        params = [p.replace(name=rename.get(p.name, p.name), annotation=(float | None if p.name in rename else p.annotation))
+                  for p in inspect.signature(fn).parameters.values()]
+        usd.__signature__ = inspect.Signature(params, return_annotation=None)
+        usd.__annotations__ = {p.name: p.annotation for p in params} | {"return": None}
+        del usd.__wrapped__
+        doc = inspect.getdoc(fn) or ""
+        for old, new in (("in msat", "in US dollars (a number: 220, or 1500.50)"), *rename.items()):
+            doc = doc.replace(old, new)
+        return _tool(*roles, description=doc)(usd)
+    return register
 
+
+#: Maya's limit tools (``ard_find_sellers``, ``ard_set_limit``): the limits are dollar amounts on the dollar run.
+_limit_tool = _dollar_tool({"per_order_msat": "per_order_usd", "weekly_msat": "weekly_usd"}, "maya")
 
 
 @_limit_tool
@@ -1915,7 +1922,7 @@ _B_TERM_WORDS = seller_b.TERM_WORDS
 
 
 def _b_terms(terms: dict) -> str:
-    return "; ".join(f"{_B_TERM_WORDS.get(k, k)} {v:,}" for k, v in terms.items())
+    return seller_b.terms_words(terms)
 
 
 def _b_answer_lines(key: str, a: "buyer_b.Answer") -> None:
@@ -1998,7 +2005,7 @@ def ard_ask_offer(seller: str, product: str = "", said: str = "") -> None:
     _b_answer_lines(key, a)
 
 
-@_tool(*_B_BUYER)
+@_dollar_tool({"price_msat": "price_usd"}, *_B_BUYER, what="a price")
 def ard_counter(seller: str, price_msat: int | None = None, delivery_days: int | None = None,
                 warranty_days: int | None = None, battery_min_pct: int | None = None, return_days: int | None = None) -> None:
     """Counter ``seller``'s offer with only the terms the person asked to change (each left out stays as offered).
@@ -2147,8 +2154,8 @@ def _owner_dialog(q: dict) -> tuple[str, str]:
     45cda9fa): each term the buyer asked to change, from and to; whether the terms file allows it; the card rows the shop
     relies on, or that it has none it could check; and what a yes and a no each sign."""
     who = label(q["buyer"])
-    changed = "; ".join(f"{_B_TERM_WORDS.get(k, k)} {was:,} → {to:,}" if isinstance(was, int) else
-                        f"{_B_TERM_WORDS.get(k, k)} {to:,}" for k, (was, to) in q["asked"].items())
+    changed = "; ".join(f"{seller_b.term_text(k, was)} → {seller_b.term_text(k, to).removeprefix(_B_TERM_WORDS.get(k, k) + ' ')}"
+                        if isinstance(was, int) else seller_b.term_text(k, to) for k, (was, to) in q["asked"].items())
     card = (f"{who}'s History card shows: {q['card']}." if q.get("card") else
             f"Your shop has no History card from {who} that it could check, so it treats {who} as having no record.")
     if q["counter_terms"]:
@@ -2176,7 +2183,8 @@ _approval_asked = False
 
 #: How a bound of the terms file reads in the owner's approval question (Sherlock2 on #1920, Buzz ec7aa63c): the term,
 #: then its bound and the side of it a counter may fall on (offer_terms.TERMS: "min" terms the buyer wants lower).
-_BOUND_WORDS = {"delivery_days": "delivery is {v:,} days", "price_msat": "the price is {v:,} msat",
+_BOUND_WORDS = {"delivery_days": "delivery is {v:,} days",
+                "price_msat": "the price is {v:,} msat" if pt.CURRENCY == "BTC" else "the price is {m}",
                 "warranty_days": "the warranty is {v:,} days", "battery_min_pct": "the battery floor is {v:,}%",
                 "return_days": "returns are {v:,} days"}
 
@@ -2195,7 +2203,7 @@ def _approval_dialog(t) -> tuple[str, str]:
     items = seller_b.catalog()[t.seller]
     agrees = []
     for product, b in t.bounds.items():
-        bounds = [_BOUND_WORDS[k].format(v=v) + (" or more" if seller_b.ot.TERMS[k] == "min" else " or less")
+        bounds = [_BOUND_WORDS[k].format(v=v, m=pt.money(v)) + (" or more" if seller_b.ot.TERMS[k] == "min" else " or less")
                   for k, v in b.limits.items()]
         agrees.append(f"a counter on the {items[product]['title']} if {', '.join(bounds)}")
     a = t.auto_agree

@@ -232,10 +232,10 @@ def roles(env=None) -> list[str]:
 
 
 def dollar_run_text(text: str) -> str:
-    """The skill's words for the dollar run (#2027): the limit tools take ``per_order_usd`` and ``weekly_usd`` (desktop_server
-    ``_limit_tool``), and the skill's msat examples become dollar amounts (the figure read as cents), so no word of an agent's
+    """The skill's words for the dollar run (#2027): the limit tools take ``per_order_usd`` and ``weekly_usd`` and the counter tool ``price_usd`` (desktop_server
+    ``_dollar_tool``), and the skill's msat examples become dollar amounts (the figure read as cents), so no word of an agent's
     instructions names a unit the run does not use: a model told msat asks for a rate."""
-    text = text.replace("per_order_msat", "per_order_usd").replace("weekly_msat", "weekly_usd")
+    text = text.replace("per_order_msat", "per_order_usd").replace("weekly_msat", "weekly_usd").replace("price_msat", "price_usd")
     text = re.sub(r"([\d,]+) msat", lambda m: f"${int(m.group(1).replace(',', '')) / 100:,.2f}", text)
     return text.replace("millisatoshis", "cents").replace("msat", "cents")
 
