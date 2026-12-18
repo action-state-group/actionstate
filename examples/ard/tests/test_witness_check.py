@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 import threading
 import time
+import types
 from pathlib import Path
 
 import pytest
@@ -294,8 +295,10 @@ def test_each_tick_gets_the_time_left_and_none_starts_after_the_wait(witness_on,
     import ctl
 
     monkeypatch.setattr(ctl, "Ctl", Ctl)
-    monkeypatch.setattr(wc.time, "monotonic", lambda: now[0])
-    monkeypatch.setattr(wc.time, "sleep", lambda s: now.__setitem__(0, now[0] + s))
+    # the fake clock is the module under test's own: patching the ``time`` module itself (``wc.time`` is that module) would
+    # move the clock of every other thread of the process too, which made this test fail in the full suite (#2116)
+    monkeypatch.setattr(wc, "time", types.SimpleNamespace(monotonic=lambda: now[0],
+                                                         sleep=lambda s: now.__setitem__(0, now[0] + s)))
     r = wc.check(wait_s=20)
     ticks = [(t, a) for t, a in calls if a[0] == "tick"]
     assert [a for _, a in ticks] == [("tick", "--now", "--deliver-for", f"{20 - t:.1f}s") for t, _ in ticks]
