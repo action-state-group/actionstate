@@ -237,9 +237,9 @@ class LocalRail(Rail):
 
 
 def from_env(name: str) -> Rail:
-    """The rail ``name`` names (``fake``, ``lightning`` or ``local``). ``local`` reads ``ARD_WALLET_BUYER`` and
+    """The rail ``name`` names (``fake``, ``ucp``, ``lightning`` or ``local``). ``local`` reads ``ARD_WALLET_BUYER`` and
     ``ARD_WALLET_SELLER`` (wallet directories) and ``ARD_PAY_LOCAL`` (the program; default ``ln-pay-local`` on the PATH)."""
-    if name == "fake":
+    if name in ("fake", "ucp"):  # the ucp rail is the dollar run's simulated payment: nothing is paid on either
         return FakeRail()
     if name == "lightning":
         return LightningRail()
