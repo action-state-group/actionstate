@@ -31,8 +31,8 @@
 #     .github/act/chrome.sh fills, so a stale DOM snapshot fails here and not only
 #     in CI. No Chrome found fails the step and says how to get one. The pinned
 #     fonts run (Chrome version, overflow widths) stays CI-only;
-#   - rust/: the vocabulary gate, rustfmt, Clippy, the touched crates' tests;
-#   - python/ (not the Goose loop, which CI's goose job owns): the touched
+#   - rust/ and deal/rust/: the vocabulary gate, rustfmt, Clippy, the touched crates' tests;
+#   - python/ and deal/python/ (not the Goose loop, which CI's goose job owns): the touched
 #     distribution's tests, in a throwaway clone of HEAD so nothing is written
 #     into the checkout;
 #   - engine/ and vectors/engine/ (the engine imported from capsule-engine,
@@ -244,19 +244,15 @@ deal_browser_tests='^(TestV1ReportPage|TestSentCopyPagePrintsTheSendersTimes|(Te
 if touches '^(deal/go/(internal/deal/|go\.(mod|sum)$)|capsulectl/testdata/presentation/)'; then
   step "deal browser tests" "CAPSULECTL_CHROME=\$(bash scripts/find-chrome.sh) || exit 1; export CAPSULECTL_CHROME; echo \"Chrome: \$CAPSULECTL_CHROME (\$(\"\$CAPSULECTL_CHROME\" --version 2> /dev/null))\" && cd deal/go && go test -count=1 -p 1 -run '$deal_browser_tests' ./internal/deal"
 fi
-if touches '^report/go/[^/]*(\.go|\.mod|\.sum)$|^report/go/testdata/'; then
-  step "report go test" "cd report/go && go test -count=1 ."
-  step "report go test -race" "cd report/go && go test -race -count=1 ."
-fi
 
 # Rust: the workspace's lint and format, and the touched crates' tests (the
 # whole workspace when a workspace file changed).
-if touches '^rust/' '\.md$'; then
+if touches '^(rust|deal/rust)/' '\.md$'; then
   step "rust vocabulary" "cd rust && evidencebook/scripts/check-vocabulary.sh"
   step "rust fmt" "cd rust && cargo fmt --all -- --check"
   step "rust clippy" "cd rust && cargo clippy --locked --all-targets --all-features -- -D warnings"
   crates=""
-  if touches '^rust/' '\.md$|^rust/(evidencebook|interop)/'; then
+  if touches '^(rust|deal/rust)/' '\.md$|^(rust/(evidencebook|interop)|deal/rust)/'; then
     crates=" --workspace"
   else
     touches '^rust/evidencebook/' && crates+=" -p evidencebook"
@@ -268,12 +264,12 @@ fi
 
 # Python: the deal distribution depends on the core one, so a core change runs
 # both.
-python_changed=$(grep -E '^python/' "$changed" | grep -vE '^python/examples/goose/|\.md$' || true)
+python_changed=$(grep -E '^(python|deal/python)/' "$changed" | grep -vE '^python/examples/goose/|\.md$' || true)
 if [[ -n "$python_changed" ]]; then
   tests=""
-  grep -qvE '^python/deal/' <<<"$python_changed" && tests+=' && "$t/venv/bin/python" -m pytest -q python/tests --ignore-glob="*_vectors.py"'
-  tests+=' && cd python/deal && "$t/venv/bin/python" -m pytest -q'
-  step "python tests" "t=\$(mktemp -d) && trap 'rm -rf \"\$t\"' EXIT && git clone -q --shared . \"\$t/repo\" && cd \"\$t/repo\" && uv venv -q -p 3.12 \"\$t/venv\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q -e './python[test]' -e './python/deal[test]' 'jsonschema==4.23.0'$tests"
+  grep -qvE '^deal/python/' <<<"$python_changed" && tests+=' && "$t/venv/bin/python" -m pytest -q python/tests --ignore-glob="*_vectors.py"'
+  tests+=' && cd deal/python && "$t/venv/bin/python" -m pytest -q'
+  step "python tests" "t=\$(mktemp -d) && trap 'rm -rf \"\$t\"' EXIT && git clone -q --shared . \"\$t/repo\" && cd \"\$t/repo\" && uv venv -q -p 3.12 \"\$t/venv\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q -e './python[test]' -e './deal/python[test]' 'jsonschema==4.23.0'$tests"
 fi
 # The engine's own light check, which reads the changed paths itself against the
 # same base.
@@ -299,8 +295,8 @@ fi
 # The same job's Result producers: the engine's and the judge's validators and committed Results against AAC's Result
 # vectors, and report/'s pinned evidenceresult over them (evidencebook#1295). Run when the check, the vendored schema
 # copies or the Results it reads, report/ or ci.yml change.
-if touches '^(scripts/check_aac_result_vectors\.py$|report/|engine/python/(capsule_engine/(schemas|report)/|tests/fixtures/evidence-result/)|capsulectl/(go\.(mod|sum)|internal/book/aac_result_vectors_test\.go)$|vectors/skills/(evidence-result-v0\.json|subject-history/|inference-deals/)|vectors/engine/referee/v0/judge-results\.json$|\.github/workflows/ci\.yml$)'; then
-  step "AAC Result vectors" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && uv run -q --no-project --with jsonschema --with ./engine/python python scripts/check_aac_result_vectors.py \"\$d/aac\" && (cd report && AAC_DIR=\"\$d/aac\" go test -count=1 -run TestAACHeadResultVectors -v . | tee \"\$d/report.txt\" && grep -q -- '--- PASS: TestAACHeadResultVectors' \"\$d/report.txt\") && (cd capsulectl && AAC_DIR=\"\$d/aac\" go test -count=1 -run TestAACHeadResultVectors -v ./internal/book | tee \"\$d/capsulectl.txt\" && grep -q -- '--- PASS: TestAACHeadResultVectors' \"\$d/capsulectl.txt\")"
+if touches '^(scripts/check_aac_result_vectors\.py$|report/go/([^/]+|testdata/.*|internal/book/aac_result_vectors_test\.go)$|engine/python/(capsule_engine/(schemas|report)/|tests/fixtures/evidence-result/)|vectors/skills/(evidence-result-v0\.json|subject-history/|inference-deals/)|vectors/engine/referee/v0/judge-results\.json$|\.github/workflows/ci\.yml$)'; then
+  step "AAC Result vectors" "d=\$(mktemp -d) && trap 'rm -rf \"\$d\"' EXIT && git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git \"\$d/aac\" && echo \"agent-action-capsule at \$(git -C \"\$d/aac\" rev-parse HEAD)\" && uv run -q --no-project --with jsonschema --with ./engine/python python scripts/check_aac_result_vectors.py \"\$d/aac\" && (cd report/go && AAC_DIR=\"\$d/aac\" go test -count=1 -run TestAACHeadResultVectors -v . | tee \"\$d/report.txt\" && grep -q -- '--- PASS: TestAACHeadResultVectors' \"\$d/report.txt\") && (cd report/go && AAC_DIR=\"\$d/aac\" go test -count=1 -run TestAACHeadResultVectors -v ./internal/book | tee \"\$d/book.txt\" && grep -q -- '--- PASS: TestAACHeadResultVectors' \"\$d/book.txt\")"
 fi
 # The company-specs job's seconds-fast steps (evidencebook#1988); stdlib or one
 # uv-provided package, no checkout of another repository.

@@ -58,47 +58,56 @@ expect_lacks() {
 pkgs_of() { # module dir; prints its packages, ./x form, sorted, one line
   (cd "$here/../../$1" && go list ./... | sed "s#^$(go list -m)\$#.#; s#^$(go list -m)/#./#" | sort | paste -sd ' ' -)
 }
-cctl_all=$(pkgs_of capsulectl | tr ' ' '\n' | grep -vx ./internal/deal | paste -sd ' ' -)
-# A package book's tests import from this module, other than book itself.
-book_dep=$(cd "$here/../../capsulectl" && go list -test -deps -f '{{.ImportPath}}' ./internal/book |
-  sed 's/ \[.*\]$//; s/\.test$//' | grep "^$(go list -m)/internal/" | grep -vx "$(go list -m)/internal/book" | sort -u | head -n 1)
-book_dep=${book_dep#github.com/action-state-group/evidencebook/}
-
-# capsulectl
-expect_has "capsulectl: a deal change races cmd" ./cmd capsulectl capsulectl/internal/deal/deal.go
-expect_lacks "capsulectl: a deal change never races internal/deal" ./internal/deal capsulectl capsulectl/internal/deal/deal.go
-expect_has "capsulectl: a book change races book" ./internal/book capsulectl capsulectl/internal/book/book.go
-expect_has "capsulectl: a book change races cmd" ./cmd capsulectl capsulectl/internal/book/book.go
-expect_lacks "capsulectl: a book change does not race bookdemo, which does not import it" ./scripts/bookdemo capsulectl capsulectl/internal/book/book.go
-expect_has "capsulectl: a nested book fixture maps to book" ./internal/book capsulectl capsulectl/internal/book/testdata/result/x.json
-if [[ -n "$book_dep" ]]; then
-  expect_has "capsulectl: a change to ${book_dep#capsulectl/} races book, whose tests import it" ./internal/book capsulectl "$book_dep/x.go"
-else
-  printf 'FAIL capsulectl: book imports no other package of the module; pick another reverse-dependency case\n'
-  fails=$((fails + 1))
-fi
-expect "capsulectl: docs, skills and README race nothing" "" capsulectl capsulectl/docs/a.md capsulectl/skills/deal/SKILL.md capsulectl/README.md
+cctl_all=$(pkgs_of capsulectl)
+deal_all=$(pkgs_of deal/go | tr ' ' '\n' | grep -vx ./internal/deal | paste -sd ' ' -)
+report_all=$(pkgs_of report/go | tr ' ' '\n' | grep -vx . | paste -sd ' ' -)
+# capsulectl: what is left of capsulectl/, the actionstate launcher and internal/check
+expect_has "capsulectl: a deal change races cmd" ./cmd capsulectl deal/go/internal/deal/deal.go
+expect_has "capsulectl: a book change races cmd" ./cmd capsulectl report/go/internal/book/book.go
+expect_has "capsulectl: the shared plugin helpers race cmd" ./cmd capsulectl internal/plugin/packfile/packfile.go
+expect "capsulectl: docs, skills and README race nothing" "" capsulectl capsulectl/docs/a.md skills/deal/SKILL.md capsulectl/README.md
 expect "capsulectl: root-module and Python changes race nothing" "" capsulectl book.go python/evidencebook/x.py
-expect "capsulectl: go.mod races everything but internal/deal" "$cctl_all" capsulectl capsulectl/go.mod
+expect "capsulectl: go.mod races everything" "$cctl_all" capsulectl capsulectl/go.mod
 expect "capsulectl: the workflow races everything" "$cctl_all" capsulectl .github/workflows/capsulectl.yml
 expect "capsulectl: a shared fixture tree races everything" "$cctl_all" capsulectl testdata/card-registration-v0/vectors.json
+expect "capsulectl: the shared presentation fixtures race everything" "$cctl_all" capsulectl capsulectl/testdata/presentation/1-x/snapshot.json
 expect "capsulectl: a Go file in no known package (new or deleted) races everything" "$cctl_all" capsulectl capsulectl/internal/gone/gone.go
-expect_has "capsulectl: a rename across packages races the old side" ./scripts/bookdemo \
-  capsulectl capsulectl/scripts/bookdemo/main.go capsulectl/internal/book/moved.go
-expect_has "capsulectl: a rename across packages races the new side" ./internal/book \
-  capsulectl capsulectl/scripts/bookdemo/main.go capsulectl/internal/book/moved.go
-expect_lacks "capsulectl: internal/deal is never raced" ./internal/deal capsulectl capsulectl/go.mod
-expect "capsulectl: the shared test queue alone races everything but internal/deal" "$cctl_all" capsulectl .github/scripts/go-test-queue.sh
+expect "capsulectl: the shared test queue alone races everything" "$cctl_all" capsulectl .github/scripts/go-test-queue.sh
+
+# deal/go: the deal plugin, whose internal/deal the capsulectl plan job shards on its own
+expect_has "deal/go: a deal change races cmd" ./cmd deal-go deal/go/internal/deal/deal.go
+expect_lacks "deal/go: a deal change never races internal/deal" ./internal/deal deal-go deal/go/internal/deal/deal.go
+expect_has "deal/go: a placeappend change races the packages that import it" ./cmd deal-go deal/go/internal/placeappend/placeappend.go
+expect_has "deal/go: an xdealv1 change races xdealv1" ./dealprofile/xdealv1 deal-go deal/go/dealprofile/xdealv1/types.go
+expect_has "deal/go: a nested fixture maps to its package" ./dealprofile deal-go deal/go/dealprofile/testdata/x.json
+expect_has "deal/go: the shared plugin helpers race internal/deal's importers" ./cmd deal-go internal/plugin/packfile/packfile.go
+expect "deal/go: Python, Rust and root-module changes race nothing" "" deal-go deal/python/x.py deal/rust/src/lib.rs python/evidencebook/x.py
+expect "deal/go: the deal skill, which its tests read, races everything but internal/deal" "$deal_all" deal-go skills/deal/README.md
+expect "deal/go: go.mod races everything but internal/deal" "$deal_all" deal-go deal/go/go.mod
+expect "deal/go: the workflow races everything but internal/deal" "$deal_all" deal-go .github/workflows/capsulectl.yml
+expect_has "deal/go: a Go file in no known package is a change to the module's root package" . deal-go deal/go/internal/gone/gone.go
+expect_lacks "deal/go: internal/deal is never raced" ./internal/deal deal-go deal/go/go.mod
+
+# report/go: the book plugin; its root package, the report builder, is report.yml's
+expect_has "report/go: a book change races book" ./internal/book report-go report/go/internal/book/book.go
+expect_has "report/go: a book change races cmd" ./cmd report-go report/go/internal/book/book.go
+expect_lacks "report/go: a book change does not race bookdemo, which does not import it" ./scripts/bookdemo report-go report/go/internal/book/book.go
+expect_has "report/go: a nested book fixture maps to book" ./internal/book report-go report/go/internal/book/testdata/result/x.json
+expect_lacks "report/go: the report package is report.yml's, never raced here" . report-go report/go/go.mod
+expect "report/go: go.mod races everything but the report package" "$report_all" report-go report/go/go.mod
+expect_has "report/go: a change to the report package races what imports it" ./internal/book report-go report/go/report.go
+expect_lacks "report/go: ... but not the report package itself, which is report.yml's" . report-go report/go/report.go
+expect_has "report/go: a plugin helper races book" ./internal/book report-go internal/plugin/currency/currency.go
 
 # root module
 root_all=$(pkgs_of .)
-expect "root: capsulectl, report, prose and workflow changes race nothing" "" root \
-  capsulectl/internal/book/x.go report/report.go docs/GUIDE.md changelog.d/x.md .github/workflows/rust.yml
+expect "root: capsulectl, report, deal, prose and workflow changes race nothing" "" root \
+  capsulectl/cmd/x.go report/go/report.go deal/go/internal/deal/deal.go internal/plugin/packfile/packfile.go docs/GUIDE.md changelog.d/x.md .github/workflows/rust.yml
 expect "root: engine and engine vector changes race nothing" "" root \
   engine/go/guard/x.go engine/python/capsule_engine/x.py vectors/engine/guard/v0/a.json
-expect_has "root: an xdealv1 change races xdealv1" ./dealprofile/xdealv1 root dealprofile/xdealv1/types.go
-expect_lacks "root: an xdealv1 change does not race adapter/acp" ./adapter/acp root dealprofile/xdealv1/types.go
-expect_has "root: a Python file the root tests read races the root package" . root python/deal/evidencebook_deal/_data/x-deal-v1-types.json
+expect_has "root: a rowstatus change races rowstatus" ./rowstatus root rowstatus/rowstatus.go
+expect_lacks "root: a rowstatus change does not race adapter/acp" ./adapter/acp root rowstatus/rowstatus.go
+expect_has "root: a Python file the root tests read races the root package" . root python/evidencebook/x.py
 expect "root: go.mod races everything" "$root_all" root go.mod
 expect "root: testdata races everything" "$root_all" root testdata/shelf/after-continue.json
 expect "root: the shared test queue alone races everything" "$root_all" root .github/scripts/go-test-queue.sh
@@ -119,30 +128,34 @@ touched() { # description, want (space-separated, "" for none), module, paths...
     fails=$((fails + 1))
   fi
 }
-touched "touched: a deal change is internal/deal" ./internal/deal capsulectl capsulectl/internal/deal/deal.go
-touched "touched: a packfile change is packfile alone, not the deal that imports it" ./internal/packfile capsulectl capsulectl/internal/packfile/packfile.go
-touched "touched: deal testdata is internal/deal" ./internal/deal capsulectl capsulectl/internal/deal/testdata/x.json
-touched "touched: a deleted package is no package" "" capsulectl capsulectl/internal/gone/gone.go
-touched "touched: capsulectl's go.mod and the shared test queue name no package" "" capsulectl capsulectl/go.mod .github/scripts/go-test-queue.sh
+touched "touched: a deal change is internal/deal" ./internal/deal deal-go deal/go/internal/deal/deal.go
+touched "touched: a placeappend change is placeappend alone, not the deal that imports it" ./internal/placeappend deal-go deal/go/internal/placeappend/placeappend.go
+touched "touched: deal testdata is internal/deal" ./internal/deal deal-go deal/go/internal/deal/testdata/x.json
+touched "touched: a deleted package is no package" "" deal-go deal/go/internal/gone/gone.go
+touched "touched: deal/go's go.mod is its root package, the shared test queue no package" . deal-go deal/go/go.mod .github/scripts/go-test-queue.sh
+touched "touched: a book change is internal/book" ./internal/book report-go report/go/internal/book/book.go
+touched "touched: a report change is the report package" . report-go report/go/report.go
+touched "touched: a change in another module is no package here" "" capsulectl deal/go/internal/deal/deal.go report/go/internal/book/book.go
+touched "touched: capsulectl's cmd" ./cmd capsulectl capsulectl/cmd/cmd.go
 touched "touched: root testdata and go.mod are the root package" . root testdata/shelf/after-continue.json go.mod
-touched "touched: an xdealv1 change is xdealv1 alone" ./dealprofile/xdealv1 root dealprofile/xdealv1/types.go
-touched "touched: rust and python run their own tests, not the root package's" "" root rust/Cargo.toml python/deal/evidencebook_deal/_data/x-deal-v1-types.json
+touched "touched: a rowstatus change is rowstatus alone" ./rowstatus root rowstatus/rowstatus.go
+touched "touched: rust and python run their own tests, not the root package's" "" root rust/Cargo.toml deal/python/evidencebook_deal/_data/x-deal-v1-types.json deal/rust/src/lib.rs
 touched "touched: the local check's own file selects no package" "" root .asg-local-check
 
 # ci.yml's Unit tests job leaves the packages the Race tests job runs to it on a
 # pull request, which holds only while no root-module code changes under the
 # race detector: no race build constraint, race.Enabled or race sampling.
-race_aware=$(cd "$here/../.." && git ls-files '*.go' | grep -vE '^(capsulectl|report)/' |
+race_aware=$(cd "$here/../.." && git ls-files '*.go' | grep -vE '^(capsulectl|report|deal|internal/plugin)/' |
   xargs grep -lE '^//go:build.*race|race\.Enabled|raceDetector|raceSample|raceRounds|raceSkip' 2> /dev/null || true)
 if [[ -z "$race_aware" ]]; then printf 'ok   ci.yml unit/race split: no root-module code changes under the race detector\n'; else
   printf 'FAIL ci.yml unit/race split: these files change under the race detector, so Unit tests must run them too:\n%s\n' "$race_aware"
   fails=$((fails + 1))
 fi
 # capsulectl.yml's plain shards likewise leave the race job's packages to it:
-# only internal/deal (kept in the plain shards) may change under race.
-race_aware=$(cd "$here/../.." && git ls-files 'capsulectl/*.go' | grep -v '^capsulectl/internal/deal/' |
+# only deal/go's internal/deal (kept in the plain shards) may change under race.
+race_aware=$(cd "$here/../.." && git ls-files 'capsulectl/*.go' 'deal/go/*.go' 'report/go/*.go' 'internal/plugin/*.go' | grep -v '^deal/go/internal/deal/' |
   xargs grep -lE '^//go:build.*race|race\.Enabled|raceDetector|raceSample|raceRounds|raceSkip' 2> /dev/null || true)
-if [[ -z "$race_aware" ]]; then printf 'ok   capsulectl.yml plain/race split: only internal/deal changes under the race detector\n'; else
+if [[ -z "$race_aware" ]]; then printf 'ok   capsulectl.yml plain/race split: only deal/go internal/deal changes under the race detector\n'; else
   printf 'FAIL capsulectl.yml plain/race split: these files change under the race detector, so the plain shards must run them too:\n%s\n' "$race_aware"
   fails=$((fails + 1))
 fi
@@ -152,9 +165,9 @@ fi
 # shard of internal/deal's race jobs. The one race-only file may hold the
 # raceDetector constant and nothing else.
 race_only() { # root: every line of a race-only Go file that is not that constant
-  (cd "$1" && grep -rlE '^//go:build .*race' --include='*.go' capsulectl | while read -r f; do
+  (cd "$1" && grep -rlE '^//go:build .*race' --include='*.go' capsulectl deal report internal 2> /dev/null | while read -r f; do
     grep -qxF '//go:build !race' "$f" && continue
-    [[ "$f" == capsulectl/internal/deal/race_on_test.go ]] || { echo "$f"; continue; }
+    [[ "$f" == deal/go/internal/deal/race_on_test.go ]] || { echo "$f"; continue; }
     { grep -vE '^(//.*|package deal|const raceDetector = true)?$' "$f" || (($? == 1)); } | sed "s#^#$f: #"
   done)
 }
@@ -164,11 +177,11 @@ if [[ -z "$got" ]]; then printf 'ok   capsulectl shards: nothing but the raceDet
   fails=$((fails + 1))
 fi
 ro=$(mktemp -d)
-mkdir -p "$ro/capsulectl/internal/deal"
-printf '//go:build race\n\npackage deal\n\nfunc /* c */ TestRaceOnly(t *testing.T) {}\n' > "$ro/capsulectl/internal/deal/race_on_test.go"
-printf '//go:build race && linux\n\npackage deal\n' > "$ro/capsulectl/internal/deal/other_test.go"
+mkdir -p "$ro/deal/go/internal/deal"
+printf '//go:build race\n\npackage deal\n\nfunc /* c */ TestRaceOnly(t *testing.T) {}\n' > "$ro/deal/go/internal/deal/race_on_test.go"
+printf '//go:build race && linux\n\npackage deal\n' > "$ro/deal/go/internal/deal/other_test.go"
 got=$(race_only "$ro")
-if grep -q 'race_on_test.go: func' <<<"$got" && grep -qx 'capsulectl/internal/deal/other_test.go' <<<"$got"; then
+if grep -q 'race_on_test.go: func' <<<"$got" && grep -qx 'deal/go/internal/deal/other_test.go' <<<"$got"; then
   printf 'ok   capsulectl shards: a race-only test, or another race-only file, is reported\n'
 else
   printf 'FAIL capsulectl shards: the race-only check missed:\n%s\n' "$got"
@@ -209,20 +222,28 @@ check_plan() { # description, fixed string the plan holds, paths...
   fi
 }
 cc='capsulectl gofmt|capsulectl go mod tidy|capsulectl go vet'
+dc='deal gofmt|deal go mod tidy|deal go vet'
+bc='report gofmt|report go mod tidy|report go vet'
+ic='internal/plugin gofmt|internal/plugin go mod tidy|internal/plugin go vet'
 rs='rust vocabulary|rust fmt|rust clippy|rust tests'
 prepush_plan "pre-push: a deal change runs the module checks, internal/deal and its browser tests" \
-  "$cc|capsulectl cmd tests|internal/deal 1/1|deal browser tests" capsulectl/internal/deal/deal.go
+  "$dc|deal cmd tests|internal/deal 1/1|deal browser tests" deal/go/internal/deal/deal.go
 prepush_plan "pre-push: the presentation fixtures run the deal browser tests (evidencebook#1636)" \
   "deal browser tests" capsulectl/testdata/presentation/1-x/snapshot.json
 prepush_plan "pre-push: a change that only reaches internal/deal does not run it" \
-  "$cc|capsulectl tests" capsulectl/internal/packfile/packfile.go
-prepush_plan "pre-push: capsulectl's go.mod runs the module checks and the deal browser tests (the viewer pin)" \
-  "$cc|deal browser tests|AAC Result vectors" capsulectl/go.mod
-prepush_plan "pre-push: capsulectl's go.sum runs the deal browser tests and the Result vectors of its pinned AAC" "$cc|deal browser tests|AAC Result vectors" capsulectl/go.sum
-prepush_plan "pre-push: a change to capsulectl/cmd alone runs it once, with no extra plain step (evidencebook#1677)" \
-  "$cc|capsulectl tests" capsulectl/cmd/help_groups_test.go
-prepush_plan "pre-push: a deal or book change also runs capsulectl/cmd's plain tests (evidencebook#1677)" \
-  "$cc|capsulectl tests|capsulectl cmd tests" capsulectl/internal/book/book.go capsulectl/internal/packfile/packfile.go
+  "$dc|deal tests" deal/go/internal/placeappend/placeappend.go
+prepush_plan "pre-push: a plugin helper change runs the plugin module's own tests" \
+  "$ic|internal/plugin tests" internal/plugin/packfile/packfile.go
+prepush_plan "pre-push: capsulectl's go.mod runs its module checks" "$cc" capsulectl/go.mod
+prepush_plan "pre-push: deal/go's go.mod runs the module checks, its root package and the deal browser tests (the viewer pin)" \
+  "$dc|deal tests|deal browser tests" deal/go/go.mod
+prepush_plan "pre-push: deal/go's go.sum runs the deal browser tests" "$dc|deal tests|deal browser tests" deal/go/go.sum
+prepush_plan "pre-push: report/go's go.mod runs the module checks and the Result vectors of its pinned AAC" "$bc|report tests|AAC Result vectors" report/go/go.mod
+prepush_plan "pre-push: the book's own Result vector test runs the Result vectors" "$bc|report tests|report cmd tests|AAC Result vectors" report/go/internal/book/aac_result_vectors_test.go
+prepush_plan "pre-push: a change to deal/go/cmd alone runs it once, with no extra plain step (evidencebook#1677)" \
+  "$dc|deal tests" deal/go/cmd/help_groups_test.go
+prepush_plan "pre-push: a deal or book change also runs each cmd's plain tests (evidencebook#1677)" \
+  "$dc|$bc|report tests|deal cmd tests|report cmd tests|internal/deal 1/1|deal browser tests" report/go/internal/book/book.go deal/go/internal/deal/deal.go
 prepush_plan "pre-push: a ci.yml change alone runs the AAC vectors, as ci.yml's aac-vectors job (evidencebook#1290), and the TS tests of company-specs (the ci.yml-only selector gap)" \
   "AAC vectors|AAC Result vectors|TS tests|CI scripts tests" .github/workflows/ci.yml
 prepush_plan "pre-push: the Result producer check alone runs only that step and the CI scripts tests (evidencebook#1295)" \
@@ -236,13 +257,13 @@ prepush_plan "pre-push: a testdata change runs the AAC vectors" \
 prepush_plan "pre-push: engine vectors alone run the engine check and not the AAC vectors" \
   "engine check" vectors/engine/admission/x.json
 prepush_plan "pre-push: a cmd and a book change together add no second cmd step (evidencebook#1677)" \
-  "$cc|capsulectl tests" capsulectl/internal/book/book.go capsulectl/cmd/help_groups_test.go
-prepush_plan "pre-push: a change outside capsulectl/internal/{deal,book} runs no capsulectl/cmd step" \
-  "$cc|capsulectl tests" capsulectl/internal/packfile/packfile.go
-prepush_plan "pre-push: a change outside those paths runs no browser step" "$cc|capsulectl tests|capsulectl cmd tests" capsulectl/internal/book/book.go
-prepush_plan "pre-push: the plan needs no Chrome" "$cc|capsulectl cmd tests|internal/deal 1/1|deal browser tests" capsulectl/internal/deal/deal.go
+  "$bc|report tests" report/go/internal/book/book.go report/go/cmd/help_groups_test.go
+prepush_plan "pre-push: a change outside internal/deal and internal/book runs no cmd step" \
+  "$dc|deal tests" deal/go/internal/placeappend/placeappend.go
+prepush_plan "pre-push: a change outside those paths runs no browser step" "$bc|report tests|report cmd tests" report/go/internal/book/book.go
+prepush_plan "pre-push: the plan needs no Chrome" "$dc|deal cmd tests|internal/deal 1/1|deal browser tests" deal/go/internal/deal/deal.go
 prepush_plan "pre-push: a fixture alone runs its package and the module checks" \
-  "$cc|capsulectl tests|capsulectl cmd tests" capsulectl/internal/book/testdata/x.json
+  "$bc|report tests|report cmd tests" report/go/internal/book/testdata/x.json
 # The company-specs job's seconds-fast steps (evidencebook#1988), each by its own inputs.
 rootgo='root gofmt|root go mod tidy|root go vet|root go test|root go test -race' # schemas/ also selects the root module
 prepush_plan "pre-push: VECTORS.md alone runs the vector index check" "vector index" VECTORS.md
@@ -263,18 +284,20 @@ prepush_plan "pre-push: a vendored schema runs the judge schema check" "$rootgo|
 prepush_plan "pre-push: an unrelated doc runs none of the three" "" docs/GUIDE.md
 # A list longer than a pipe's buffer, the matching paths first: no step is lost.
 many=()
-for ((i = 0; i < 3000; i++)); do many+=("rust/evidencebook-deal/src/a-rather-long-file-name-$i.rs"); done
+for ((i = 0; i < 3000; i++)); do many+=("deal/rust/src/a-rather-long-file-name-$i.rs"); done
 prepush_plan "pre-push: a long change list loses no step" "$rs" "${many[@]}"
-prepush_plan "pre-push: a deleted package runs the module checks and no test" "$cc" capsulectl/internal/gone/gone.go
+prepush_plan "pre-push: a deleted package runs the module checks and no test" "$dc" deal/go/internal/gone/gone.go
 prepush_plan "pre-push: a root package change runs the root checks and both passes" \
   "root gofmt|root go mod tidy|root go vet|root go test|root go test -race" subject.go
 prepush_plan "pre-push: a report change" \
-  "report gofmt|report go mod tidy|report go vet|report go test|report go test -race|AAC Result vectors" report/report.go
-prepush_plan "pre-push: a rust change runs no Go step" "$rs" rust/evidencebook-deal/src/lib.rs
-check_plan "pre-push: a rust crate change tests that crate" "cargo test --locked --all-features -p evidencebook-deal" rust/evidencebook-deal/src/lib.rs
+  "$bc|report tests|AAC Result vectors" report/go/report.go
+prepush_plan "pre-push: a rust change runs no Go step" "$rs" deal/rust/src/lib.rs
+check_plan "pre-push: a rust crate change tests that crate" "cargo test --locked --all-features -p evidencebook-deal" deal/rust/src/lib.rs
 check_plan "pre-push: a rust workspace file tests the workspace" "cargo test --locked --all-features --workspace" rust/Cargo.lock
 prepush_plan "pre-push: a core Python change runs the Python tests" "python tests" python/evidencebook/evidence.py
-check_plan "pre-push: a core Python change tests both distributions" "pytest -q python/tests --ignore-glob=\"*_vectors.py\" && cd python/deal" python/evidencebook/evidence.py
+check_plan "pre-push: a core Python change tests both distributions" "pytest -q python/tests --ignore-glob=\"*_vectors.py\" && cd deal/python" python/evidencebook/evidence.py
+prepush_plan "pre-push: a deal Python change runs the Python tests" "python tests" deal/python/evidencebook_deal/x.py
+check_plan "pre-push: a deal Python change tests the deal distribution alone" "&& cd deal/python" deal/python/evidencebook_deal/x.py
 prepush_plan "pre-push: the Goose loop is CI's goose job's" "" python/examples/goose/loop.py
 prepush_plan "pre-push: a doc change has no local step" "" docs/GUIDE.md
 prepush_plan "pre-push: a CI script change runs these tests" "CI scripts tests" scripts/ci-local.sh
@@ -294,8 +317,8 @@ done
 # A PATH whose first bash is macOS's 3.2: the check runs under a newer one.
 if [[ -x /bin/bash ]] && ! /bin/bash -c '((BASH_VERSINFO[0] >= 4))' && [[ -x /opt/homebrew/bin/bash || -x /usr/local/bin/bash ]]; then
   ch=$(mktemp)
-  printf 'capsulectl/internal/book/book.go\n' > "$ch"
-  if got=$(PRE_PUSH_CHANGED=$ch PATH="/bin:$PATH" /bin/bash "$here/../../scripts/pre-push.sh" --plan) && grep -q '^capsulectl tests:' <<<"$got"; then
+  printf 'report/go/internal/book/book.go\n' > "$ch"
+  if got=$(PRE_PUSH_CHANGED=$ch PATH="/bin:$PATH" /bin/bash "$here/../../scripts/pre-push.sh" --plan) && grep -q '^report tests:' <<<"$got"; then
     printf 'ok   pre-push: started with bash 3.2, it runs under a newer one\n'
   else
     printf 'FAIL pre-push: started with bash 3.2:\n%s\n' "$got"
@@ -317,7 +340,7 @@ if [[ -n "$sel" && "$sel" == "$ci_sel|^(TestPresentation|TestOverflowBaselineChe
   fails=$((fails + 1))
 fi
 # Every name the selector lists selects at least one real test, so a rename cannot drop one silently.
-real=$(grep -hoE '^func Test[A-Za-z0-9_]+' "$here/../../capsulectl/internal/deal/"*_test.go | sed 's/^func //')
+real=$(grep -hoE '^func Test[A-Za-z0-9_]+' "$here/../../deal/go/internal/deal/"*_test.go | sed 's/^func //')
 dead=""
 for n in $(grep -oE 'Test[A-Za-z0-9]+' <<<"${sel%|^(TestPresentation*}" | sort -u); do
   grep -qE "$sel" <<<"$(grep -E "^$n" <<<"$real")" || dead+=" $n"
@@ -377,7 +400,7 @@ pp=$(mktemp -d)
 (
   set -e
   r=$pp/repo
-  mkdir -p "$r/scripts" "$r/.github/scripts" "$r/capsulectl/scripts" "$r/capsulectl/internal/deal" "$r/capsulectl/internal/book" "$r/capsulectl/cmd"
+  mkdir -p "$r/scripts" "$r/.github/scripts" "$r/capsulectl/scripts" "$r/capsulectl/cmd" "$r/deal/go/internal/deal" "$r/deal/go/cmd" "$r/report/go/internal/book" "$r/report/go/cmd"
   cp "$here/../../scripts/pre-push.sh" "$r/scripts/"
   cp "$here/../../scripts/find-chrome.sh" "$r/scripts/"
   cp "$here/race-packages.sh" "$here/go-test-queue.sh" "$r/.github/scripts/"
@@ -385,11 +408,14 @@ pp=$(mktemp -d)
   gov=$(awk '$1 == "go" { print $2 }' "$here/../../go.mod")
   printf 'module example.test/root\n\ngo %s\n' "$gov" > "$r/go.mod"
   printf 'module example.test/root/capsulectl\n\ngo %s\n' "$gov" > "$r/capsulectl/go.mod"
+  printf 'module example.test/root/deal/go\n\ngo %s\n' "$gov" > "$r/deal/go/go.mod"
+  printf 'module example.test/root/report/go\n\ngo %s\n' "$gov" > "$r/report/go/go.mod"
   printf 'package root\n' > "$r/root.go"
-  for p in deal book cmd; do
-    d=$r/capsulectl/internal/$p
-    [[ "$p" == cmd ]] && d=$r/capsulectl/cmd
-    P=$(tr dbc DBC <<<"${p:0:1}")${p:1}
+  printf 'package cmd\n' > "$r/capsulectl/cmd/cmd.go"
+  # dir:package:the name its tests carry; the two cmd packages are told apart by it
+  for spec in deal/go/internal/deal:deal:Deal deal/go/cmd:cmd:Dcmd report/go/internal/book:book:Book report/go/cmd:cmd:Rcmd; do
+    IFS=: read -r rel p P <<<"$spec"
+    d=$r/$rel
     printf 'package %s\n' "$p" > "$d/$p.go"
     printf '//go:build race\n\npackage %s\n\nconst pass = "race"\n' "$p" > "$d/race_test.go"
     printf '//go:build !race\n\npackage %s\n\nconst pass = "plain"\n' "$p" > "$d/plain_test.go"
@@ -425,7 +451,7 @@ GOTEST
   git init -q
   git config user.name t
   git config user.email t@example.test
-  git add scripts .github capsulectl go.mod root.go
+  git add scripts .github capsulectl deal report go.mod root.go
   git commit -qm base
   git update-ref refs/remotes/origin/main HEAD
 ) || { printf 'FAIL pre-push run: could not build the fixture repository\n'; fails=$((fails + 1)); }
@@ -444,14 +470,14 @@ pp_run() { # env...: runs the fixture's check; output in $pp/out, test log in $p
   rm -f "$pp/ran.env" "$pp/ran.selector" "$pp/ran.chrome"
   (cd "$pp/repo" && env -u GITHUB_ACTIONS -u GOFLAGS -u GOGC -u CAPSULE_TEST_BATCHES -u ASG_CHECK_BASE CAPSULECTL_CHROME="$pp/chrome" PATH="$pp/chromego:$PATH" RAN="$pp/ran" ASG_GATE_CPUS=2 PRE_PUSH_DEAL_SHARDS=2 "$@" bash scripts/pre-push.sh) > "$pp/out" 2>&1
 }
-every_once() { # Deal or Book: each of its four tests ran once per pass, and capsulectl/cmd's once, plain (evidencebook#1677)
+every_once() { # Deal or Book, and its cmd's prefix: each of its four tests ran once per pass, and the cmd's once, plain (evidencebook#1677)
   local want
-  want=$(for n in A B C D; do printf 'Test%s%s plain\nTest%s%s race\nTestCmd%s plain\n' "$1" "$n" "$1" "$n" "$n"; done | sort)
+  want=$(for n in A B C D; do printf 'Test%s%s plain\nTest%s%s race\nTest%s%s plain\n' "$1" "$n" "$1" "$n" "$2" "$n"; done | sort)
   [[ "$(sort "$pp/ran")" == "$want" ]]
 }
-every_once_plain() { # Deal: each of its four tests ran once, without race, and capsulectl/cmd's once, plain (evidencebook#1677)
+every_once_plain() { # Deal and its cmd's prefix: each of its four tests ran once, without race, and the cmd's once, plain (evidencebook#1677)
   local want
-  want=$(for n in A B C D; do printf 'Test%s%s plain\nTestCmd%s plain\n' "$1" "$n" "$n"; done | sort)
+  want=$(for n in A B C D; do printf 'Test%s%s plain\nTest%s%s plain\n' "$1" "$n" "$2" "$n"; done | sort)
   [[ "$(sort "$pp/ran")" == "$want" ]]
 }
 pp_check() { # description, command...
@@ -463,9 +489,9 @@ pp_check() { # description, command...
   fi
 }
 failed_with() { ! pp_run "${@:2}" && grep -qE "$1" "$pp/out"; }
-pp_commit capsulectl/internal/deal/deal.go 'package deal\n\n// changed\n'
+pp_commit deal/go/internal/deal/deal.go 'package deal\n\n// changed\n'
 pp_check "pre-push run: a deal change passes, a caller's shard and pass ignored" pp_run CAPSULE_TEST_SHARD=1/9 CAPSULE_TEST_PASS=race
-pp_check "pre-push run: every internal/deal test ran once, without race" every_once_plain Deal
+pp_check "pre-push run: every internal/deal test ran once, without race" every_once_plain Deal Dcmd
 pp_check "pre-push run: outside GitHub Actions the queue prints no result list" bash -c '! grep -q "^PASS: TestDealA" "$1"' _ "$pp/out"
 pp_env() { [[ "$(sort -u "$pp/ran.env")" == "$1" ]]; }
 # The deal browser tests (evidencebook#1636): the browser is set and no caller variable
@@ -477,33 +503,33 @@ pp_check "pre-push run: ... nor did the other go test steps, which did run" bash
 pp_check "pre-push run: no Chrome found fails the browser step and says how to get one" failed_with 'no Chrome for Testing found' CAPSULECTL_CHROME= EB_CI_CACHE="$pp/nocache"
 pp_check "pre-push run: ... the summary names the step" grep -qE '^deal browser tests +FAIL' "$pp/out"
 pp_check "pre-push run: ... the other steps still ran" grep -q '^TestDealA ' "$pp/ran"
-pp_check "pre-push run: internal/deal runs with its GOGC and batch count, capsulectl/cmd without them" pp_env $'GOGC= BATCHES=\nGOGC=400 BATCHES=12'
+pp_check "pre-push run: internal/deal runs with its GOGC and batch count, deal/go/cmd without them" pp_env $'GOGC= BATCHES=\nGOGC=400 BATCHES=12'
 pp_check "pre-push run: the default single shard passes" pp_run PRE_PUSH_DEAL_SHARDS= GITHUB_ACTIONS=true
 pp_check "pre-push run: ... and under GitHub Actions lists each test's result" grep -qx 'PASS: TestDealA' "$pp/out"
-pp_check "pre-push run: ... and runs every internal/deal test once, without race" every_once_plain Deal
+pp_check "pre-push run: ... and runs every internal/deal test once, without race" every_once_plain Deal Dcmd
 pp_check "pre-push run: a failed test fails the check and prints why" failed_with 'the injected reason' FAIL_TEST=TestDealA
 pp_check "pre-push run: the other shard still runs after a failed one" grep -q '^TestDealB ' "$pp/ran"
 pp_check "pre-push run: the summary names the failed shard" grep -qE '^internal/deal 1/2 +FAIL' "$pp/out"
-pp_commit capsulectl/internal/book/book.go 'package book\n\n// changed\n'
+pp_commit report/go/internal/book/book.go 'package book\n\n// changed\n'
 pp_check "pre-push run: a book change passes" pp_run
-pp_check "pre-push run: a book change runs book's tests, both passes, and cmd's plain pass" every_once Book
+pp_check "pre-push run: a book change runs book's tests, both passes, and cmd's plain pass" every_once Book Rcmd
 pp_check "pre-push run: ... without internal/deal's settings" pp_env 'GOGC= BATCHES='
-# capsulectl/cmd reads internal/deal's and internal/book's command trees (evidencebook#1677).
-pp_check "pre-push run: ... a failing capsulectl/cmd test fails the check and prints why" failed_with 'the injected reason' FAIL_TEST=TestCmdA
-pp_check "pre-push run: ... the summary names its step" grep -qE '^capsulectl cmd tests +FAIL' "$pp/out"
-pp_commit capsulectl/cmd/cmd.go 'package cmd\n\n// changed\n'
+# Each launcher's cmd reads its internal package's command tree (evidencebook#1677).
+pp_check "pre-push run: ... a failing report/go/cmd test fails the check and prints why" failed_with 'the injected reason' FAIL_TEST=TestRcmdA
+pp_check "pre-push run: ... the summary names its step" grep -qE '^report cmd tests +FAIL' "$pp/out"
+pp_commit report/go/cmd/cmd.go 'package cmd\n\n// changed\n'
 pp_check "pre-push run: a cmd change passes" pp_run
-pp_check "pre-push run: ... runs cmd once per pass, not a second plain pass" bash -c 'want=$(for n in A B C D; do printf "TestCmd%s plain\nTestCmd%s race\n" $n $n; done | sort); [[ "$(sort "$1/ran")" == "$want" ]]' _ "$pp"
+pp_check "pre-push run: ... runs cmd once per pass, not a second plain pass" bash -c 'want=$(for n in A B C D; do printf "TestRcmd%s plain\nTestRcmd%s race\n" $n $n; done | sort); [[ "$(sort "$1/ran")" == "$want" ]]' _ "$pp"
 # A change to cmd and to book together: cmd is selected by its own path, so its plain pass is not added a second time.
-(cd "$pp/repo" && git reset -q --hard origin/main && printf 'package cmd\n\n// changed\n' > capsulectl/cmd/cmd.go && printf 'package book\n\n// changed\n' > capsulectl/internal/book/book.go && git add capsulectl && git commit -qm change)
+(cd "$pp/repo" && git reset -q --hard origin/main && printf 'package cmd\n\n// changed\n' > report/go/cmd/cmd.go && printf 'package book\n\n// changed\n' > report/go/internal/book/book.go && git add report && git commit -qm change)
 pp_check "pre-push run: a cmd and a book change together pass" pp_run
-pp_check "pre-push run: ... run cmd once per pass and book once per pass" bash -c 'want=$(for n in A B C D; do printf "TestCmd%s plain\nTestCmd%s race\nTestBook%s plain\nTestBook%s race\n" $n $n $n $n; done | sort); [[ "$(sort "$1/ran")" == "$want" ]]' _ "$pp"
-pp_commit capsulectl/internal/book/book.go 'package book\n\nfunc  F() {}\n'
-pp_check "pre-push run: unformatted code fails gofmt" failed_with '^capsulectl gofmt +FAIL'
-pp_check "pre-push run: the steps after a failed one still run" every_once Book
-pp_commit capsulectl/internal/book/book.go 'package book\n\nfunc {\n'
-pp_check "pre-push run: code gofmt cannot parse fails gofmt" failed_with '^capsulectl gofmt +FAIL'
-pp_commit capsulectl/internal/book/book.go 'package book\n\n// changed\n'
+pp_check "pre-push run: ... run cmd once per pass and book once per pass" bash -c 'want=$(for n in A B C D; do printf "TestRcmd%s plain\nTestRcmd%s race\nTestBook%s plain\nTestBook%s race\n" $n $n $n $n; done | sort); [[ "$(sort "$1/ran")" == "$want" ]]' _ "$pp"
+pp_commit report/go/internal/book/book.go 'package book\n\nfunc  F() {}\n'
+pp_check "pre-push run: unformatted code fails gofmt" failed_with '^report gofmt +FAIL'
+pp_check "pre-push run: the steps after a failed one still run" every_once Book Rcmd
+pp_commit report/go/internal/book/book.go 'package book\n\nfunc {\n'
+pp_check "pre-push run: code gofmt cannot parse fails gofmt" failed_with '^report gofmt +FAIL'
+pp_commit report/go/internal/book/book.go 'package book\n\n// changed\n'
 pp_check "pre-push run: PRE_PUSH_CHANGED is refused outside --plan" failed_with 'only goes with --plan' PRE_PUSH_CHANGED=/dev/null
 printf 'x\n' > "$pp/repo/uncommitted.txt"
 pp_check "pre-push run: a checkout with uncommitted changes is refused" failed_with 'uncommitted changes'
@@ -512,23 +538,23 @@ printf '#!/bin/sh\n[ "$1" != list ] || exit 1\nexec "%s" "$@"\n' "$(command -v g
 chmod +x "$pp/go"
 pp_check "pre-push run: a failed package selection stops the check" failed_with 'race-packages.sh root failed' PATH="$pp:$PATH"
 pp_check "pre-push run: ... before any test runs" test ! -s "$pp/ran"
-pp_commit capsulectl/internal/book/book.go 'package book\n\n// changed\n'
+pp_commit report/go/internal/book/book.go 'package book\n\n// changed\n'
 pp_check "pre-push run: a caller's test queue is not used" pp_run GO_TEST_QUEUE=/usr/bin/true
-pp_check "pre-push run: ... the tests still run" every_once Book
+pp_check "pre-push run: ... the tests still run" every_once Book Rcmd
 # ASG_CHECK_BASE: a deal commit that passed, then a book commit.
-pp_commit capsulectl/internal/deal/deal.go 'package deal\n\n// changed\n'
+pp_commit deal/go/internal/deal/deal.go 'package deal\n\n// changed\n'
 passed=$(git -C "$pp/repo" rev-parse HEAD)
-(cd "$pp/repo" && printf 'package book\n\n// changed again\n' > capsulectl/internal/book/book.go && git commit -qam second)
+(cd "$pp/repo" && printf 'package book\n\n// changed again\n' > report/go/internal/book/book.go && git commit -qam second)
 both() { grep -q '^TestDealA ' "$pp/ran" && grep -q '^TestBookA ' "$pp/ran"; }
 pp_check "pre-push run: without ASG_CHECK_BASE a two-commit branch passes" pp_run
 pp_check "pre-push run: ... and runs what both commits touch" both
 pp_check "pre-push run: with ASG_CHECK_BASE it passes" pp_run ASG_CHECK_BASE="$passed"
-pp_check "pre-push run: ... and runs only what changed since it" every_once Book
+pp_check "pre-push run: ... and runs only what changed since it" every_once Book Rcmd
 pp_check "pre-push run: an ASG_CHECK_BASE that is no ancestor is refused" failed_with 'is not a commit HEAD descends from' ASG_CHECK_BASE=0000000
-pp_commit $'capsulectl/internal/book/testdata-\xc3\xa9.json' '{}\n'
+pp_commit $'report/go/internal/book/testdata-\xc3\xa9.json' '{}\n'
 pp_check "pre-push run: a non-ASCII path still selects its package" pp_run
-pp_check "pre-push run: ... and runs its tests" every_once Book
-pp_commit $'capsulectl/internal/book/two\nlines.json' '{}\n'
+pp_check "pre-push run: ... and runs its tests" every_once Book Rcmd
+pp_commit $'report/go/internal/book/two\nlines.json' '{}\n'
 pp_check "pre-push run: a path holding a newline is refused" failed_with 'holds a newline'
 # A fake selector logs the bytes each call reads, for the two cases below.
 pp_base=$(git -C "$pp/repo" rev-parse origin/main)
@@ -539,10 +565,10 @@ pp_base=$(git -C "$pp/repo" rev-parse origin/main)
 ) || { printf 'FAIL pre-push run: could not commit the fake selector\n'; fails=$((fails + 1)); }
 # An empty diff hands the selectors nothing, not one blank line (evidencebook#1396).
 pp_check "pre-push run: an empty diff passes" pp_run
-pp_check "pre-push run: ... and the selectors read zero bytes" test "$(cat "$pp/ran.selector")" = $'0\n0'
+pp_check "pre-push run: ... and the selectors read zero bytes" test "$(cat "$pp/ran.selector")" = $'0\n0\n0\n0'
 # A scan that fails stops the check before any selection (evidencebook#1396).
 # The fake fails only the scan: the conversion's tr still works.
-pp_commit capsulectl/internal/book/book.go 'package book\n\n// changed\n'
+pp_commit report/go/internal/book/book.go 'package book\n\n// changed\n'
 mkdir -p "$pp/badtr"
 printf '#!/bin/sh\n[ "$1" != -cd ] || exit 1\nexec "%s" "$@"\n' "$(command -v tr)" > "$pp/badtr/tr"
 chmod +x "$pp/badtr/tr"
@@ -558,7 +584,7 @@ pp_check "pre-push run: ... before any test runs" test ! -s "$pp/ran"
 pp_check "pre-push run: ... and before any selector" test ! -e "$pp/ran.selector"
 git -C "$pp/repo" reset -q --hard "$pp_base" && git -C "$pp/repo" update-ref refs/remotes/origin/main "$pp_base"
 # A TERM to the script stops the running step and what it started.
-pp_commit capsulectl/internal/book/book.go 'package book\n\n// changed\n'
+pp_commit report/go/internal/book/book.go 'package book\n\n// changed\n'
 printf '#!/bin/sh\n[ "$1" != vet ] || { echo $$ > "%s/vet.pid"; exec sleep 60; }\nexec "%s" "$@"\n' "$pp" "$(command -v go)" > "$pp/go"
 (cd "$pp/repo" && exec env -u ASG_CHECK_BASE PATH="$pp:$PATH" RAN="$pp/ran" bash scripts/pre-push.sh) > "$pp/out" 2>&1 &
 script=$!
@@ -594,19 +620,19 @@ chmod +x "$pp/tools/cargo" "$pp/tools/uv"
   set -e
   cd "$pp/repo"
   git reset -q --hard origin/main
-  mkdir -p rust/evidencebook/scripts python/deal python/evidencebook .github
+  mkdir -p rust/evidencebook/scripts deal/python python/evidencebook .github
   printf '#!/bin/sh\n' > rust/evidencebook/scripts/check-vocabulary.sh
   chmod +x rust/evidencebook/scripts/check-vocabulary.sh
   printf 'x\n' > rust/evidencebook/lib.rs
-  printf 'x\n' > python/deal/x.py
+  printf 'x\n' > deal/python/x.py
   printf 'x\n' > python/evidencebook/x.py
   printf 'x\n' > .github/release.py
-  git add rust python .github/release.py
+  git add rust deal python .github/release.py
   git commit -qm change
 ) || { printf 'FAIL pre-push run: could not commit the Rust and Python change\n'; fails=$((fails + 1)); }
 pp_check "pre-push run: the Rust, Python and helper steps pass" pp_run PATH="$pp/tools:$PATH" FAIL_TOOL=
 for want in 'cargo rust fmt --all -- --check' 'cargo rust test --locked --all-features -p evidencebook' \
-  'pytest  -m pytest -q python/tests' 'pytest /python/deal -m pytest -q' 'uv repo run -q'; do
+  'pytest  -m pytest -q python/tests' 'pytest /deal/python -m pytest -q' 'uv repo run -q'; do
   pp_check "pre-push run: ran $want" grep -qF -- "$want" "$pp/ran"
 done
 for f in cargo-clippy:'rust clippy' pytest:'python tests' helper:'.github helper tests'; do
@@ -628,7 +654,7 @@ exec "$real_go" "\$@"
 FAKE
 chmod +x "$fake/go"
 fails_closed() { # description, FAIL_ON value
-  if printf 'capsulectl/internal/book/book.go\n' | PATH="$fake:$PATH" FAIL_ON=$2 bash "$here/race-packages.sh" capsulectl > /dev/null 2>&1; then
+  if printf 'report/go/internal/book/book.go\n' | PATH="$fake:$PATH" FAIL_ON=$2 bash "$here/race-packages.sh" report-go > /dev/null 2>&1; then
     printf 'FAIL %s: exited 0\n' "$1"
     fails=$((fails + 1))
   else printf 'ok   %s\n' "$1"; fi
@@ -802,7 +828,7 @@ paths "paths: a root Go file reaches Rust CI" true rust book.go
 paths "paths: a Go file in a subpackage does not reach Rust CI (*.go is root only)" false rust adapter/acp/acp.go
 paths "paths: a shelf fixture reaches Rust CI" true rust testdata/shelf/after-continue.json
 paths "paths: docs reach no module workflow" false rust docs/GUIDE.md
-paths "paths: report/ reaches report" true report report/report.go
+paths "paths: report/go reaches report" true report report/go/report.go
 paths "paths: capsulectl/ does not reach report" false report capsulectl/go.mod
 paths "paths: skills-result.sh reaches skills" true skills .github/scripts/skills-result.sh
 
@@ -837,6 +863,15 @@ paths "paths: docs/ still reaches no report job" false report docs/skills/README
 paths "paths: a capsulectl fixture tree reaches capsulectl" true capsulectl testdata/live16-ask/a.json
 paths "paths: the root module does not reach capsulectl" false capsulectl book.go
 paths "paths: the shared test queue reaches capsulectl" true capsulectl .github/scripts/go-test-queue.sh
+paths "paths: deal/go reaches capsulectl (evidencebook#1293)" true capsulectl deal/go/go.mod
+paths "paths: report/go reaches capsulectl (evidencebook#1293)" true capsulectl report/go/internal/book/book.go
+paths "paths: the shared plugin helpers reach capsulectl" true capsulectl internal/plugin/packfile/packfile.go
+paths "paths: the deal skill reaches capsulectl" true capsulectl skills/deal/SKILL.md
+paths "paths: deal/rust does not reach capsulectl" false capsulectl deal/rust/src/lib.rs
+paths "paths: the shared plugin helpers reach report" true report internal/plugin/currency/currency.go
+paths "paths: deal/go does not reach report" false report deal/go/go.mod
+paths "paths: deal/rust reaches rust" true rust deal/rust/src/lib.rs
+paths "paths: the moved dealprofile reaches rust" true rust deal/go/dealprofile/testdata/parity-vectors.json
 for f in release-set.pin release-set-pins.json release-set/schema.json scripts/release_set_drift.py scripts/check-release-set.sh; do
   paths "paths: $f reaches capsulectl's release dry run" true capsulectl "$f"
 done
@@ -884,11 +919,11 @@ for name in 'é.json' 'é"q.json' 'é\b.json'; do
   listing "listing: ci root jobs for $name" ci changes 0 root=true "docs/$name"
   listing "listing: ci skips root jobs for capsulectl/$name" ci changes 0 root=false "capsulectl/$name"
   listing "listing: ci Goose loop for $name" ci changes 0 goose=true "python/examples/goose/$name"
-  listing "listing: capsulectl runs for $name" capsulectl plan 0 run=true "capsulectl/internal/deal/testdata/$name"
+  listing "listing: capsulectl runs for $name" capsulectl plan 0 run=true "deal/go/internal/deal/testdata/$name"
   listing "listing: capsulectl skips docs/$name" capsulectl plan 0 run=false "docs/$name"
   listing "listing: rust runs for $name" rust changes 0 run=true "testdata/shelf/$name"
   listing "listing: rust skips docs/$name" rust changes 0 run=false "docs/$name"
-  listing "listing: report runs for $name" report changes 0 run=true "report/testdata/$name"
+  listing "listing: report runs for $name" report changes 0 run=true "report/go/testdata/$name"
   listing "listing: report skips docs/$name" report changes 0 run=false "docs/$name"
 done
 # A `git status` that fails (exit 128) does not fail a listing case (evidencebook#1436).
@@ -901,14 +936,14 @@ listing "listing: ci root jobs for a document a test reads" ci changes 0 root=tr
 listing "listing: ci root jobs for a non-Markdown file beside the design notes" ci changes 0 root=true docs/design/a.json
 listing "listing: ci races the package of a non-ASCII path" ci changes 0 ./rowstatus "rowstatus/testdata/é.json"
 # The aac-vectors job (evidencebook#1295) also runs for the folders whose Result producers it checks, which `root` skips.
-listing "listing: ci runs the AAC Result vectors for a report change" ci changes 0 aac=true report/report.go
+listing "listing: ci runs the AAC Result vectors for a report change" ci changes 0 aac=true report/go/report.go
 listing "listing: ci runs the AAC Result vectors for an engine change" ci changes 0 aac=true engine/go/go.mod
-listing "listing: ci runs the AAC Result vectors for a capsulectl book change" ci changes 0 aac=true capsulectl/internal/book/book.go
-listing "listing: ci runs the AAC Result vectors for a capsulectl deal change" ci changes 0 aac=true capsulectl/internal/deal/deal.go
+listing "listing: ci runs the AAC Result vectors for a capsulectl book change" ci changes 0 aac=true report/go/internal/book/book.go
+listing "listing: ci runs the AAC Result vectors for a capsulectl deal change" ci changes 0 aac=true deal/go/internal/deal/deal.go
 listing "listing: ci runs the AAC Result vectors for the check itself" ci changes 0 aac=true scripts/check_aac_result_vectors.py
 listing "listing: ci skips the AAC Result vectors for the design notes" ci changes 0 aac=false docs/design.md
-listing "listing: ci skips the AAC Result vectors for another capsulectl file" ci changes 0 aac=false capsulectl/internal/packfile/packfile.go
-listing "listing: capsulectl plans for a non-ASCII deal fixture" capsulectl plan 0 run=true "capsulectl/internal/deal/testdata/é.json"
+listing "listing: ci skips the AAC Result vectors for another capsulectl file" ci changes 0 aac=false capsulectl/internal/check/check.go
+listing "listing: capsulectl plans for a non-ASCII deal fixture" capsulectl plan 0 run=true "deal/go/internal/deal/testdata/é.json"
 if sed -n 's/^matrix=//p' "$lp/output" | jq -e 'any(.[]; .pass == "race" and (.pkgs | split(" ") | index("./cmd")))' > /dev/null; then
   printf 'ok   listing: capsulectl races cmd for a non-ASCII deal fixture\n'
 else
@@ -964,21 +999,21 @@ deal_shards() { # description, want (0 or 8 race jobs over internal/deal), chang
   listing "$what: plans" capsulectl plan 0 run=true "$@"
   if sed -n 's/^matrix=//p' "$lp/output" | jq -e --argjson n "$want" '
       def deal: .pkgs | split(" ") | index("./internal/deal");
-      ([.[] | select(.pass == "race" and deal)] as $d
+      ([.[] | select(.module == "deal/go" and .pass == "race" and deal)] as $d
         | ($d | length) == $n
         and ($d | all(.pkgs == "./internal/deal"))
         and ($d | map(.shard)) == [range(1; $n + 1) | "\(.)/\($n)"])
-      and ([.[] | select(.pass == "plain")] | length == 3 and all(.pkgs == "./..." or (deal != null)))' > /dev/null; then
+      and ([.[] | select(.module == "deal/go" and .pass == "plain")] | length == 3 and all(.pkgs == "./..." or (deal != null)))' > /dev/null; then
     printf 'ok   %s\n' "$what"
   else
     printf 'FAIL %s\n%s\n' "$what" "$(cat "$lp/output")"
     fails=$((fails + 1))
   fi
 }
-deal_shards "plan: a deal change races it in eight shards" 8 capsulectl/internal/deal/deal.go
-deal_shards "plan: a deal fixture races it too" 8 capsulectl/internal/deal/testdata/x.json
-deal_shards "plan: a change that only reaches it does not" 0 capsulectl/internal/packfile/packfile.go
-deal_shards "plan: a book change does not" 0 capsulectl/internal/book/report.go
+deal_shards "plan: a deal change races it in eight shards" 8 deal/go/internal/deal/deal.go
+deal_shards "plan: a deal fixture races it too" 8 deal/go/internal/deal/testdata/x.json
+deal_shards "plan: a change that only reaches it does not" 0 deal/go/internal/placeappend/placeappend.go
+deal_shards "plan: a book change does not" 0 report/go/internal/book/report.go
 for f in .github/workflows/capsulectl.yml .github/scripts/go-test-queue.sh .github/scripts/race-packages.sh \
   .github/scripts/paths-changed.sh capsulectl/scripts/test.sh; do
   # A comment, not a command: the step runs the scripts it changes.
@@ -987,16 +1022,17 @@ done
 # A dependency pin bump alone (evidencebook#1614): go.mod and go.sum race it too,
 # each edited so the file still parses; a nested testdata go.mod does not; the
 # root go.mod is not a capsulectl input, so the path gate skips the run.
-APPEND='// x' deal_shards "plan: capsulectl/go.mod alone races it" 8 capsulectl/go.mod
-APPEND=' ' deal_shards "plan: capsulectl/go.sum alone races it" 8 capsulectl/go.sum
-deal_shards "plan: a nested go.mod does not" 0 capsulectl/internal/book/testdata/go.mod
+APPEND='// x' deal_shards "plan: deal/go/go.mod alone races it" 8 deal/go/go.mod
+APPEND=' ' deal_shards "plan: deal/go/go.sum alone races it" 8 deal/go/go.sum
+deal_shards "plan: a nested go.mod does not" 0 report/go/internal/book/testdata/go.mod
+APPEND='// x' deal_shards "plan: another launcher module's go.mod does not" 0 capsulectl/go.mod
 APPEND='// x' listing "plan: the root go.mod is not a capsulectl input" capsulectl plan 0 run=false go.mod
 # A selector that fails fails the plan, never drops the shards. The fake fails
 # only the call that selects what the change touches.
 (cd "$lp/repo" && git checkout -q -B t base &&
   printf '#!/usr/bin/env bash\n[[ -z "${RACE_PACKAGES_TOUCHED:-}" ]] || { echo "touched selector failed" >&2; exit 3; }\n' > .github/scripts/race-packages.sh &&
   git -c user.name=t -c user.email=t@t commit -qam 'failing selector' && git tag -f broken > /dev/null && git tag -f good base > /dev/null && git tag -f base broken > /dev/null)
-listing "plan: a failing touched selector fails the plan" capsulectl plan 3 'touched selector failed' capsulectl/internal/deal/deal.go
+listing "plan: a failing touched selector fails the plan" capsulectl plan 3 'touched selector failed' deal/go/internal/deal/deal.go
 (cd "$lp/repo" && git tag -f base good > /dev/null)
 
 # Two paths, each deciding its own output: the conversion keeps every record.
@@ -1123,7 +1159,7 @@ want_q=$(printf '%s\n' "a TestA1" "a TestA2" "a TestA3" "a TestA4" "a TestA5" "a
 queued_run() { # description, want exit (0|1), record file, env...
   local what=$1 want=$2 rec=$3 st=0
   shift 3
-  (cd "$qmod" && env RECORD="$rec" CAPSULE_TEST_PASS=plain GO_TEST_QUEUE="$here/go-test-queue.sh" "$@" bash scripts/test.sh > "$rec.out" 2>&1) || st=1
+  (cd "$qmod" && env RECORD="$rec" CAPSULE_TEST_MODULE="$(basename "$qmod")" CAPSULE_TEST_PASS=plain GO_TEST_QUEUE="$here/go-test-queue.sh" "$@" bash scripts/test.sh > "$rec.out" 2>&1) || st=1
   if ((st != want)); then
     printf 'FAIL %s: exit %d, want %d\n%s\n' "$what" "$st" "$want" "$(tail -20 "$rec.out")"
     fails=$((fails + 1))

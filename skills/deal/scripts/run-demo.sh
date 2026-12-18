@@ -27,8 +27,8 @@ if [[ -z "$bin" ]]; then
   # and this repository's deal plugin on a plugin root of the run's own.
   bin="$work/capsulectl"
   mkdir -m 0700 "$work/plugins"
-  (cd "$skill_dir/../.." && go build -o "$bin" github.com/action-state-group/capsule-cli/cmd/capsulectl &&
-    go build -o "$work/plugins/capsulectl-deal" ./cmd/capsulectl-deal)
+  (cd "$skill_dir/../../capsulectl" && go build -o "$bin" github.com/action-state-group/capsule-cli/cmd/capsulectl) &&
+    (cd "$skill_dir/../../deal/go" && go build -o "$work/plugins/capsulectl-deal" ./cmd/capsulectl-deal)
   export CAPSULECTL_PLUGIN_ROOTS="$work/plugins"
 fi
 buyer() { "$bin" --profile buyer deal "$@"; }
