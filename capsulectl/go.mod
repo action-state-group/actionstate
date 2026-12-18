@@ -7,7 +7,7 @@ require (
 	github.com/action-state-group/capsule-cli v0.1.17
 	github.com/action-state-group/capsule-engine/go v0.9.1-0.20261213074512-0d2596332441
 	github.com/action-state-group/capsule-evidence/capsulectl v0.1.18
-	github.com/action-state-group/capsule-evidence/go v0.8.1
+	github.com/action-state-group/capsule-evidence/go v0.8.2-0.20261217072428-48aa8c2feae3
 	github.com/action-state-group/capsule-viewer/go v0.41.0
 	github.com/action-state-group/checkpointed-local-log/go v0.9.0
 	github.com/action-state-group/evidencebook v0.27.1-0.20261217103410-42574d067c9d
