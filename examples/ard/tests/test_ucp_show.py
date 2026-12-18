@@ -240,3 +240,20 @@ def test_a_demo_run_logs_to_the_runs_own_home(monkeypatch, tmp_path):
     import demo
     src = open(demo.__file__).read()
     assert 'os.environ["ARD_HOME"] = str(home)' in src.split("def cmd_run")[1].split("def ")[0]
+
+
+def test_steps_cuts_long_strings_unless_full(tmp_path, monkeypatch, capsys):
+    from ucp import exchange
+    monkeypatch.setenv("ARD_HOME", str(tmp_path))
+    long = "A" * 200
+    exchange.new_run("U1")
+    exchange.log("U1", "alder", "GET /x", {"url": "http://h/x", "keys": ["k" * 81, "short"]}, {"checkpoint": long, "n": 7, "ok": "fine"})
+    assert show.main(["steps", "U1"]) == 0
+    cut = capsys.readouterr().out
+    assert long not in cut and "A" * 60 + "…(200 chars)" in cut and "k" * 60 + "…(81 chars)" in cut
+    assert '"n": 7' in cut and '"ok": "fine"' in cut and '"short"' in cut and '"checkpoint"' in cut
+    for argv in (["steps", "U1", "--full"], ["steps", "--full", "U1"], ["steps", "--full"]):
+        assert show.main(argv) == 0
+        assert long in capsys.readouterr().out
+    assert show.shorten("x" * 80) == "x" * 80  # exactly the limit is kept
+    assert show.main(["steps", "U1", "U2"]) == 2  # more than a step and --full: usage
