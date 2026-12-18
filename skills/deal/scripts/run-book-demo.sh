@@ -19,7 +19,7 @@ set -euo pipefail
 # binaries and the skill from the same tags. It never touches a real profile
 # or a real log, or any path outside its own temp directory.
 
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)" # capsulectl/
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)" # the repository root
 work="${KEEP:-$(mktemp -d)}"
 trap '[[ -n "${KEEP:-}" ]] || rm -rf "$work"' EXIT
 
@@ -28,13 +28,13 @@ mkdir -p "$XDG_CONFIG_HOME"
 
 start_epoch=$(date +%s)
 
-# The core at the version capsulectl/go.mod pins, and the plugin from this
+# The core at the version capsulectl/go.mod pins, and the plugin (report/go) from this
 # checkout, in one directory the core finds plugins in.
 bin="$work/plugins/capsulectl"
 export CAPSULECTL_PLUGIN_ROOTS="$work/plugins"
 mkdir -p "$work/plugins"
-(cd "$repo_root" && go build -o "$bin" github.com/action-state-group/capsule-cli/cmd/capsulectl \
-  && go build -o "$work/plugins/capsulectl-book" ./cmd/capsulectl-book)
+(cd "$repo_root/capsulectl" && go build -o "$bin" github.com/action-state-group/capsule-cli/cmd/capsulectl) \
+  && (cd "$repo_root/report/go" && go build -o "$work/plugins/capsulectl-book" ./cmd/capsulectl-book)
 
 profile=demo
 seed="$work/signing.hex"
@@ -58,7 +58,7 @@ checkpoint_public_key=$(jq -r .public_key "$work/checkpoint-keygen.json")
 # and a log whose commit times go backwards cannot be closed at all.
 # bookdemo is a fixture helper, not part of capsulectl.
 bookdemo="$work/bookdemo"
-(cd "$repo_root" && go build -o "$bookdemo" ./scripts/bookdemo)
+(cd "$repo_root/report/go" && go build -o "$bookdemo" ./scripts/bookdemo)
 yesterday=$(date -u -v-1d +%Y-%m-%d 2>/dev/null || date -u -d yesterday +%Y-%m-%d)
 "$bookdemo" seed --store "$store" --log-id skill-demo --operator demo-operator \
   --signing-key-file "$seed" --checkpoint-key-file "$checkpoint_seed" --at "${yesterday}T12:00:00Z" \

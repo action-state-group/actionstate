@@ -18,7 +18,8 @@ skill_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-(cd "$skill_dir/../.." && go build -o "$work/capsulectl-book" ./cmd/capsulectl-book)
+# the book plugin is the report/go module (evidencebook#1293)
+(cd "$skill_dir/../../report/go" && go build -o "$work/capsulectl-book" ./cmd/capsulectl-book)
 
 # `book result build` in a table cell -> result build; flags are dropped
 named=$(grep -h '^|' "$skill_dir/SKILL.md" "$skill_dir/references/book.md" |
