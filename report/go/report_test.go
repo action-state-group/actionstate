@@ -174,7 +174,10 @@ func TestBuildRendersNothingForAnIncompleteBundle(t *testing.T) {
 	require.NotNil(t, page)
 	assert.Nil(t, page.HTML)
 	assert.Equal(t, "INCOMPLETE", page.Verdict)
-	assert.Equal(t, []string{"checkpoint withheld", "producer_signatures withheld"}, page.UnmetClaims)
+	// The verifier withholds interval coverage and membership under an unsigned
+	// checkpoint (checkpoint_unverified), so the core names them beside the two
+	// facts that cause it.
+	assert.Equal(t, []string{"checkpoint withheld", "interval_coverage withheld", "per_record_membership withheld", "producer_signatures withheld"}, page.UnmetClaims)
 	assert.Equal(t, "payload", page.Form)
 	assert.Equal(t, "agent_input", page.Member)
 	assert.Equal(t, 3, page.Claims)
@@ -875,7 +878,7 @@ func TestBuildAcceptsTheCommittedPacksViewKeys(t *testing.T) {
 			}
 		}
 	}
-	files, err := filepath.Glob("../packs/*/compiled/*.json")
+	files, err := filepath.Glob("../../packs/*/compiled/*.json")
 	require.NoError(t, err)
 	for _, file := range files {
 		if name := filepath.Base(file); name != "presentation.json" && name != "wording.en.json" {
@@ -889,4 +892,33 @@ func TestBuildAcceptsTheCommittedPacksViewKeys(t *testing.T) {
 	require.Contains(t, entries, "lane.routed.title")
 	_, err = Build(mustRead(t, bookFormBundle), View{Card: "outcome", Wording: wordingOfEntries(t, entries)})
 	require.NoError(t, err)
+}
+
+// An unsigned checkpoint makes the verifier withhold interval coverage and
+// membership with the one finding checkpoint_unverified: the bundle is
+// INCOMPLETE, which the page gate names, so it is not refused here as one that
+// does not verify. Anything else withheld, or failed, still is.
+func TestAWithheldCoverageIsAcceptedOnlyForAnUnsignedCheckpoint(t *testing.T) {
+	claim := func(status string, findings ...string) aacbundle.ClaimResult {
+		return aacbundle.ClaimResult{Status: status, Findings: findings}
+	}
+	result := func(interval, membership aacbundle.ClaimResult) aacbundle.VerificationResult {
+		return aacbundle.VerificationResult{GraphClosure: claim("pass"), IntervalCoverage: interval, PerRecordMembership: membership}
+	}
+	unsigned := claim("withheld", "checkpoint_unverified")
+	label, err := acceptHeldVerification(result(unsigned, unsigned))
+	require.NoError(t, err)
+	assert.Equal(t, VerificationPass, label)
+	for name, r := range map[string]aacbundle.VerificationResult{
+		"withheld for another reason":    result(claim("withheld", "something_else"), unsigned),
+		"withheld with two findings":     result(claim("withheld", "checkpoint_unverified", "something_else"), unsigned),
+		"withheld with no finding":       result(claim("withheld"), unsigned),
+		"membership failed":              result(unsigned, claim("fail", "checkpoint_unverified")),
+		"interval coverage failed":       result(claim("fail"), unsigned),
+		"unsigned checkpoint but a miss": result(unsigned, claim("withheld", "missing")),
+	} {
+		_, err := acceptHeldVerification(r)
+		require.Error(t, err, name)
+		assert.ErrorIs(t, err, ErrRefused, name)
+	}
 }

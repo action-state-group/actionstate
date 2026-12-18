@@ -745,6 +745,20 @@ func (p *Page) Permalink(base string) (string, error) {
 // so its link is refused rather than minted; a test lowers it.
 var permalinkMaxLength = emitter.FragmentURLMaxLength
 
+// coveragePasses says whether an interval-coverage or membership claim lets the
+// page gate decide. A checkpoint with no signature makes the verifier withhold
+// both claims with the one finding checkpoint_unverified; that bundle is not
+// invalid but INCOMPLETE, which the page gate names with cli.ErrPartial (a page
+// is drawn from it only as a diagnostic), so it is not refused here as a
+// bundle that does not verify. Any other withheld claim, or another finding,
+// still refuses.
+func coveragePasses(c aacbundle.ClaimResult) bool {
+	if c.Status == "pass" {
+		return true
+	}
+	return c.Status == "withheld" && len(c.Findings) == 1 && c.Findings[0] == "checkpoint_unverified"
+}
+
 // acceptHeldVerification is the acceptance rule: interval coverage and
 // per-record membership must pass, and no disclosed member may mismatch;
 // graph_closure may be withheld (the bundle declares records of its closure
@@ -752,7 +766,7 @@ var permalinkMaxLength = emitter.FragmentURLMaxLength
 // and the label says so. Anything else refuses.
 func acceptHeldVerification(result aacbundle.VerificationResult) (string, error) {
 	graph := result.GraphClosure.Status
-	if (graph != "pass" && graph != "withheld") || result.IntervalCoverage.Status != "pass" || result.PerRecordMembership.Status != "pass" {
+	if (graph != "pass" && graph != "withheld") || !coveragePasses(result.IntervalCoverage) || !coveragePasses(result.PerRecordMembership) {
 		return "", refusef("the bundle does not verify (graph_closure=%s, interval_coverage=%s, per_record_membership=%s); nothing was rendered", graph, result.IntervalCoverage.Status, result.PerRecordMembership.Status)
 	}
 	for _, d := range result.Disclosures {
