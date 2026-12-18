@@ -89,18 +89,15 @@ def test_open_windows_defaults_to_ucp_and_hosted_to_fake(monkeypatch, tmp_path):
     assert seen == ["ucp", "fake", "lightning"]
 
 
-def test_a_retry_names_the_runs_rail():
+def test_a_retry_names_the_runs_rail(monkeypatch):
     """The printed seed command keeps a non-default rail (a bare one would seed dollars under msat windows)."""
     import seed
 
     assert seed.seed_command("ucp") == seed.SEED_COMMAND
     assert seed.seed_command("fake").endswith("demo.py seed --rail fake)")
     assert seed.seed_command("local").endswith("demo.py seed --rail local)")
-    os.environ["ARD_RAIL"] = "fake"
-    try:
-        assert seed._seed_word() == "demo.py seed --rail fake"  # the refusal texts of seed() name the run's rail too
-    finally:
-        os.environ.pop("ARD_RAIL")
+    monkeypatch.setenv("ARD_RAIL", "fake")
+    assert seed._seed_word() == "demo.py seed --rail fake"  # the refusal texts of seed() name the run's rail too
 
 
 def test_the_catalog_route_names_the_runs_currency():

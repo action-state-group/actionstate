@@ -410,6 +410,7 @@ def test_tile_note_is_none_without_an_overlap():
 def test_the_hosted_line_states_the_per_buyer_limit_and_a_real_rail_is_refused(calls, monkeypatch, capsys):
     """#757: the hosted sellers take 3 deals in 24 hours from one buyer, on the simulated rail only."""
     monkeypatch.setenv("ARD_SELLERS", "local")
+    monkeypatch.setenv("ARD_RAIL", "x")  # main sets it: register it first so the teardown restores it
     monkeypatch.setattr(ow, "hosted_problem", lambda home: None)
     assert ow.main(["--rail", "fake", "--hosted"]) == 0
     said = capsys.readouterr().out
@@ -419,8 +420,6 @@ def test_the_hosted_line_states_the_per_buyer_limit_and_a_real_rail_is_refused(c
     spec = importlib.util.spec_from_file_location("ow_real", Path(__file__).resolve().parents[1] / "goose" / "open-windows.py")
     spec.loader.exec_module(real := importlib.util.module_from_spec(spec))
     assert "ARD_DNSAID_DOMAIN=example.org" in repr(real.recipe("maya", "fake", environ=env))
-    for var in ("ARD_RAIL", "ARD_SELLERS"):  # main sets them: register them so the teardown restores them
-        monkeypatch.setenv(var, "x")
     for rail in ("lightning", "local", "ucp"):
         with pytest.raises(SystemExit):
             ow.main(["--rail", rail, "--hosted"])
