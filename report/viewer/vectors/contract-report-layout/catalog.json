@@ -25,7 +25,164 @@
   ],
   "blocks": [
     {
-      "name": "body.outcomes",
+      "name": "outcomes.headline.counts",
+      "levels": [
+        "L0open"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "tiles.cases",
+      "levels": [
+        "L0"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "outcomes.title",
+      "levels": [
+        "L0"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "meta.pack",
+      "levels": [
+        "L0"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "lines.report",
+      "levels": [
+        "L0"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "canvas-notes",
+      "levels": [
+        "L0"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "rules",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "outcomes.not-yet-in-force",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "readiness"
+      ]
+    },
+    {
+      "name": "outcomes.human-checks",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "checks.human"
+      ]
+    },
+    {
+      "name": "outcomes.trust",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "provenance",
+        "judge.named"
+      ]
+    },
+    {
+      "name": "outcomes.conversation-list",
       "levels": [
         "L1"
       ],
@@ -36,14 +193,89 @@
       "single": true,
       "homes": true,
       "parameters": {},
+      "requires": [
+        "rules"
+      ],
+      "satisfies": []
+    },
+    {
+      "name": "proofs.cases",
+      "levels": [
+        "L2"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "proofs.terms",
+      "levels": [
+        "L2"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "outcomes.proofs.what-ran",
+      "levels": [
+        "L2"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
       "requires": [],
       "satisfies": [
-        "provenance",
-        "judge.named",
-        "checks.human",
-        "readiness",
         "run.what-ran"
       ]
+    },
+    {
+      "name": "outcomes.obligation.rows",
+      "levels": [],
+      "views": [
+        "obligation"
+      ],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "contact.history",
+      "levels": [],
+      "views": [
+        "contact"
+      ],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [
+        "outcomes.obligation.rows"
+      ],
+      "satisfies": []
     },
     {
       "name": "body.eu-ai-act",

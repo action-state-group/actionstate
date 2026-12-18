@@ -4,19 +4,139 @@
     "note": "a shipped document, with the reserved aac. prefix, checked as any carried one is",
     "catalog": "internal",
     "shipped": true,
-    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"aac.contract-report.outcomes/v1\",\n  \"blocks_api\": \"aac.contract-report-blocks/internal-1\",\n  \"frame\": \"outcomes\",\n  \"levels\": {\n    \"L1\": [{ \"block\": \"body.outcomes\" }]\n  }\n}\n",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"aac.contract-report.outcomes/v1\",\n  \"blocks_api\": \"aac.contract-report-blocks/internal-1\",\n  \"frame\": \"outcomes\",\n  \"levels\": {\n    \"L0open\": [{ \"block\": \"outcomes.headline.counts\" }],\n    \"L0\": [\n      { \"block\": \"tiles.cases\", \"when\": \"case_set\" },\n      { \"block\": \"outcomes.title\", \"when\": \"case_set\" },\n      { \"block\": \"meta.pack\" },\n      { \"block\": \"lines.report\" },\n      { \"block\": \"canvas-notes\" }\n    ],\n    \"L1\": [\n      { \"block\": \"rules\" },\n      { \"block\": \"outcomes.not-yet-in-force\" },\n      { \"block\": \"outcomes.human-checks\" },\n      { \"block\": \"outcomes.trust\" },\n      { \"block\": \"outcomes.conversation-list\" }\n    ],\n    \"L2\": [\n      { \"block\": \"proofs.cases\" },\n      { \"block\": \"proofs.terms\" },\n      { \"block\": \"outcomes.proofs.what-ran\" }\n    ]\n  },\n  \"views\": {\n    \"obligation\": { \"block\": \"outcomes.obligation.rows\" },\n    \"contact\": { \"block\": \"contact.history\" }\n  }\n}\n",
     "expect": {
       "valid": true,
       "id": "aac.contract-report.outcomes/v1",
       "frame": "outcomes",
-      "sha256": "affd7f6dd47b21c2ce77c085999827efa0a93d407fb65ec37823f44d23c43a97",
+      "sha256": "33371de928fcadbca9ef127aeb4f77ef9c89fa75634450f534322cebf849958a",
       "blocks": [
         {
+          "pointer": "/levels/L0open/0",
+          "name": "outcomes.headline.counts",
+          "when": "",
+          "level": "L0open",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L0/0",
+          "name": "tiles.cases",
+          "when": "case_set",
+          "level": "L0",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L0/1",
+          "name": "outcomes.title",
+          "when": "case_set",
+          "level": "L0",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L0/2",
+          "name": "meta.pack",
+          "when": "",
+          "level": "L0",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L0/3",
+          "name": "lines.report",
+          "when": "",
+          "level": "L0",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L0/4",
+          "name": "canvas-notes",
+          "when": "",
+          "level": "L0",
+          "view": "",
+          "params": {}
+        },
+        {
           "pointer": "/levels/L1/0",
-          "name": "body.outcomes",
+          "name": "rules",
           "when": "",
           "level": "L1",
           "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/1",
+          "name": "outcomes.not-yet-in-force",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/2",
+          "name": "outcomes.human-checks",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/3",
+          "name": "outcomes.trust",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/4",
+          "name": "outcomes.conversation-list",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L2/0",
+          "name": "proofs.cases",
+          "when": "",
+          "level": "L2",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L2/1",
+          "name": "proofs.terms",
+          "when": "",
+          "level": "L2",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L2/2",
+          "name": "outcomes.proofs.what-ran",
+          "when": "",
+          "level": "L2",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/views/contact",
+          "name": "contact.history",
+          "when": "",
+          "level": "",
+          "view": "contact",
+          "params": {}
+        },
+        {
+          "pointer": "/views/obligation",
+          "name": "outcomes.obligation.rows",
+          "when": "",
+          "level": "",
+          "view": "obligation",
           "params": {}
         }
       ]

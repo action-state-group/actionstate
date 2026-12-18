@@ -142,6 +142,72 @@ const GENERIC_BLOCKS: readonly BlockSpec[] = [
   part("proofs.what-ran", { level: "L2" }, { satisfies: ["run.what-ran"] }),
   part("obligation.rows", { view: "obligation" }),
 ];
+/**
+ * The Outcomes body cut into its parts (catalog v1, section 4.3,
+ * capsule-viewer#1232), in the old body's order: what `drawLines` drew, one
+ * block per step, each declaring the obligations it always shows. A name the
+ * generic body already holds for a block of its own is prefixed `outcomes.`,
+ * since a catalog name is one block. The proofs drawer is one toggle the
+ * `proofs.*` blocks fill; the Outcomes drawer has no quality or obligations
+ * section, so those two blocks of the design table are not drawn here.
+ */
+const outcomesPart = (
+  name: string,
+  place: { level?: string; view?: string },
+  more: {
+    homes?: boolean;
+    requires?: readonly string[];
+    satisfies?: readonly string[];
+  } = {},
+): BlockSpec => ({ ...part(name, place, more), frames: ["outcomes"] });
+const OUTCOMES_BLOCKS: readonly BlockSpec[] = [
+  outcomesPart("outcomes.headline.counts", { level: "L0open" }),
+  outcomesPart("tiles.cases", { level: "L0" }),
+  outcomesPart("outcomes.title", { level: "L0" }),
+  outcomesPart("meta.pack", { level: "L0" }),
+  outcomesPart("lines.report", { level: "L0" }),
+  outcomesPart("canvas-notes", { level: "L0" }),
+  outcomesPart("rules", { level: "L1" }),
+  outcomesPart(
+    "outcomes.not-yet-in-force",
+    { level: "L1" },
+    { satisfies: ["readiness"] },
+  ),
+  outcomesPart(
+    "outcomes.human-checks",
+    { level: "L1" },
+    { satisfies: ["checks.human"] },
+  ),
+  outcomesPart(
+    "outcomes.trust",
+    { level: "L1" },
+    { satisfies: ["provenance", "judge.named"] },
+  ),
+  // The cards of the All view are the rules' conversations: the home needs the rules.
+  outcomesPart(
+    "outcomes.conversation-list",
+    { level: "L1" },
+    { homes: true, requires: ["rules"] },
+  ),
+  outcomesPart("proofs.cases", { level: "L2" }),
+  outcomesPart("proofs.terms", { level: "L2" }),
+  outcomesPart(
+    "outcomes.proofs.what-ran",
+    { level: "L2" },
+    { satisfies: ["run.what-ran"] },
+  ),
+  outcomesPart("outcomes.obligation.rows", { view: "obligation" }),
+  // The contact view groups the claims the obligation view's block supplies.
+  outcomesPart(
+    "contact.history",
+    { view: "contact" },
+    { requires: ["outcomes.obligation.rows"] },
+  ),
+];
+/** The blocks the Outcomes body draws, by name. */
+export const OUTCOMES_BLOCK_NAMES: ReadonlySet<string> = new Set(
+  OUTCOMES_BLOCKS.map((b) => b.name),
+);
 /** The blocks the generic body draws, by name. */
 export const GENERIC_BLOCK_NAMES: ReadonlySet<string> = new Set(
   GENERIC_BLOCKS.map((b) => b.name),
@@ -161,7 +227,7 @@ export const INTERNAL_CATALOG: LayoutCatalog = Object.freeze({
   always: ["provenance"],
   frame_satisfies: ["judge.placeholder"],
   blocks: [
-    body("body.outcomes", "outcomes"),
+    ...OUTCOMES_BLOCKS,
     body("body.eu-ai-act", "eu-ai-act"),
     ...GENERIC_BLOCKS,
     {

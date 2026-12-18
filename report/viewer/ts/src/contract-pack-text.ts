@@ -32,7 +32,10 @@ import {
 } from "./contract-report-layouts.js";
 import type { WordingPackInput } from "./presentation-fragment.js";
 import { claimReasons } from "./claim-reasons.js";
-import { GENERIC_BLOCK_NAMES } from "./contract-report-layout.js";
+import {
+  GENERIC_BLOCK_NAMES,
+  OUTCOMES_BLOCK_NAMES,
+} from "./contract-report-layout.js";
 import type { ContractReportInput } from "./contract-report.js";
 
 export interface PackChoice {
@@ -259,7 +262,13 @@ const BODY_DATA: Readonly<
     ) => Partial<ContractReportInput>
   >
 > = Object.freeze({
-  "body.outcomes": () => ({ options: { percentages: false } }),
+  // Every block of the Outcomes body reads the same data; one of them being placed is enough.
+  ...Object.fromEntries(
+    [...OUTCOMES_BLOCK_NAMES].map((name) => [
+      name,
+      () => ({ options: { percentages: false } }),
+    ]),
+  ),
   "body.eu-ai-act": (choice, result) => {
     if (choice === undefined)
       throw new Error("body.eu-ai-act reads the pack that named it");

@@ -70,7 +70,10 @@ import {
   ruleAddress,
   type Worded,
 } from "./report-levels.js";
-import type { ResultRoot } from "@action-state-group/agent-action-capsule";
+import type {
+  ResultClaim,
+  ResultRoot,
+} from "@action-state-group/agent-action-capsule";
 import { renderLegend, tagSource } from "./report-legend.js";
 import { idText } from "./case-nested.js";
 import {
@@ -2222,48 +2225,30 @@ function renderLinesTiles(
 // Summary: report lines
 // ---------------------------------------------------------------------------
 
-function renderLines(
-  host: HTMLElement,
-  model: LinesModel,
-  runInfo: OutcomeReportRunInfo,
-  w: Words,
-  notes: HTMLElement,
-  opening: HTMLElement,
-  /**
-   * The case tiles above state each status's count (a case-set page), so
-   * the table states them no second time (#942): its status rows keep their
-   * label, help and drill, and only the rows no tile counts (held, added)
-   * keep a count.
-   */
-  tiled = false,
-  /** Every counted judged verdict is a mock or stand-in judge's (evidencebook-skills#965). */
-  placeholder?: Awaited<ReturnType<typeof headlinePlaceholder>>,
-): void {
-  const section = el("section", "");
-  section.dataset.section = "lines";
-  const table = document.createElement("table");
-  table.className = "lines";
-  table.dataset.rows = "report-lines";
-  const headline = el("p", "headline");
-  headline.dataset.headline = "lines";
-  // The one line stating the Result comes before the banner (#769).
-  opening.append(headline);
-  const thead = document.createElement("thead");
-  const headRow = document.createElement("tr");
-  headRow.append(element("th", w.t("lines.col.result")));
-  thead.append(headRow);
-  table.append(thead);
-  const tbody = document.createElement("tbody");
+/**
+ * The conversations of each status the headline sentence and the result
+ * table both count (the same classification as the case tiles).
+ */
+function statusGroups(model: LinesModel) {
   const byStatus = (status: ConversationStatus) =>
     model.conversations.filter(
       (c) => conversationStatus(c, model.gating) === status,
     );
-  const resolved = byStatus("resolved");
-  const missed = byStatus("missed");
-  const unverified = byStatus("unverified");
-  const undecided = [...byStatus("undecided"), ...byStatus("nothing-applied")];
-  const noneCounted = byStatus("none-counted");
-  // Each count names the conversations a status counts, and the total its model field (#533).
+  const judgedUndecided = byStatus("undecided");
+  const nothingApplied = byStatus("nothing-applied");
+  return {
+    resolved: byStatus("resolved"),
+    missed: byStatus("missed"),
+    unverified: byStatus("unverified"),
+    undecided: [...judgedUndecided, ...nothingApplied],
+    judgedUndecided,
+    nothingApplied,
+    noneCounted: byStatus("none-counted"),
+  };
+}
+
+/** The shown counts the headline and the table share, each naming the conversations it counts and the total its model field (#533). */
+function lineFigures(model: LinesModel, w: Words) {
   const sc = (kinds: string, n: number): string =>
     modelDerived(
       w,
@@ -2280,39 +2265,35 @@ function renderLines(
     fmtCount(model.totalCount),
     "number",
   );
-  const share = (n: number, kinds: string) =>
-    fmtShare(n, model.totalCount, model.options.percentages, w, {
-      count: sc(kinds, n),
-      total: totalShown,
-    });
-  // held is read from the calibration claim's cited ratings, resolved from claim rollups --
-  // two independent sources this card shows side by side and never
-  // subtracts one from the other.
-  type Line = {
-    key: string;
-    label: string;
-    help: string;
-    count: number;
-    shown: string;
-    behind?: readonly Conversation[];
-  };
-  const line = (
-    key: string,
-    count: number,
-    shown: string,
-    behind?: readonly Conversation[],
-  ): Line => ({
-    key,
-    label: w.t(`lines.line.${key}`),
-    help: w.t(`lines.line.${key}.help`),
-    count,
-    shown,
-    ...(behind === undefined ? {} : { behind }),
-  });
-  // The same counts as the table below, as the Terms Pack canvas opens with
-  // them: whole numbers, never a share. The first carries the total the rest
-  // are of. A conversation no rule applied to is not "could not be decided":
-  // the judge had nothing to decide, and the table says so in its own words.
+  return { sc, heldShown, totalShown };
+}
+
+/**
+ * The one line stating the Result, before the banner (#769): the same counts
+ * as the table below, as the Terms Pack canvas opens with them: whole
+ * numbers, never a share. The first carries the total the rest are of. A
+ * conversation no rule applied to is not "could not be decided": the judge
+ * had nothing to decide, and the table says so in its own words.
+ */
+function renderHeadline(
+  opening: HTMLElement,
+  model: LinesModel,
+  w: Words,
+  /** Every counted judged verdict is a mock or stand-in judge's (evidencebook-skills#965). */
+  placeholder?: Awaited<ReturnType<typeof headlinePlaceholder>>,
+): void {
+  const headline = el("p", "headline");
+  headline.dataset.headline = "lines";
+  opening.append(headline);
+  const {
+    resolved,
+    missed,
+    unverified,
+    judgedUndecided,
+    nothingApplied,
+    noneCounted,
+  } = statusGroups(model);
+  const { sc, totalShown } = lineFigures(model, w);
   const headlineParts = [
     w.p("lines.headline", model.totalCount, {
       resolved: sc("resolved", resolved.length),
@@ -2320,8 +2301,6 @@ function renderLines(
     }),
     w.t("lines.headline.missed", { n: sc("missed", missed.length) }),
   ];
-  const judgedUndecided = byStatus("undecided");
-  const nothingApplied = byStatus("nothing-applied");
   if (unverified.length > 0)
     headlineParts.push(
       w.t("lines.headline.unverified", {
@@ -2352,6 +2331,65 @@ function renderLines(
     headlineParts.unshift(w.t(`front.headline.${placeholder}`));
   headline.textContent = model.totalCount === 0 ? "" : headlineParts.join(" ");
   headline.hidden = model.totalCount === 0;
+}
+
+function renderLines(
+  host: HTMLElement,
+  model: LinesModel,
+  runInfo: OutcomeReportRunInfo,
+  w: Words,
+  notes: HTMLElement,
+  /**
+   * The case tiles above state each status's count (a case-set page), so
+   * the table states them no second time (#942): its status rows keep their
+   * label, help and drill, and only the rows no tile counts (held, added)
+   * keep a count.
+   */
+  tiled = false,
+): void {
+  const section = el("section", "");
+  section.dataset.section = "lines";
+  const table = document.createElement("table");
+  table.className = "lines";
+  table.dataset.rows = "report-lines";
+  const thead = document.createElement("thead");
+  const headRow = document.createElement("tr");
+  headRow.append(element("th", w.t("lines.col.result")));
+  thead.append(headRow);
+  table.append(thead);
+  const tbody = document.createElement("tbody");
+  const { resolved, missed, unverified, undecided, noneCounted } =
+    statusGroups(model);
+  const { sc, heldShown, totalShown } = lineFigures(model, w);
+  const share = (n: number, kinds: string) =>
+    fmtShare(n, model.totalCount, model.options.percentages, w, {
+      count: sc(kinds, n),
+      total: totalShown,
+    });
+  // held is read from the calibration claim's cited ratings, resolved from claim rollups --
+  // two independent sources this card shows side by side and never
+  // subtracts one from the other.
+  type Line = {
+    key: string;
+    label: string;
+    help: string;
+    count: number;
+    shown: string;
+    behind?: readonly Conversation[];
+  };
+  const line = (
+    key: string,
+    count: number,
+    shown: string,
+    behind?: readonly Conversation[],
+  ): Line => ({
+    key,
+    label: w.t(`lines.line.${key}`),
+    help: w.t(`lines.line.${key}.help`),
+    count,
+    shown,
+    ...(behind === undefined ? {} : { behind }),
+  });
   const lines: Line[] = [
     line(
       "resolved",
@@ -3305,50 +3343,36 @@ export function wordingRow(w: Words): [string, string] {
   ];
 }
 
-function renderReportProofs(
-  host: HTMLElement,
-  model: LinesModel,
-  runInfo: OutcomeReportRunInfo,
-  bundle: unknown,
-  verified: BundleVerificationResult,
-  w: Words,
-): void {
+/**
+ * The proofs drawer's toggle: one `details` that the `proofs.*` blocks fill,
+ * each adding its section to the body, built on first open like every other
+ * toggle. The tamper note closes it, whichever sections the layout places.
+ */
+interface ProofsDrawer {
+  readonly parts: ((box: HTMLElement) => void)[];
+}
+
+function proofsDrawer(host: HTMLElement, w: Words): ProofsDrawer {
   const section = el("section", "sec rp");
   section.dataset.section = "report-proofs";
-  // Built on first open, like every other toggle.
-  const toggle = levelToggle(
-    2,
-    w.t("lines.rp.toggle"),
-    () => {
-      const box = el("div", "pf-b");
-      // The legends are machinery: they wait in the drawer (#1282).
-      box.append(renderLegend(w));
-      box.append(
-        el("p", "na", w.t("proofs.terms.case_book")),
-        el("p", "na", w.t("proofs.terms.not_applicable")),
-      );
-      renderConversationProofs(box, model, runInfo, w);
-      const ids = proofList([
-        [
-          w.t("card.pf.result-capsule"),
-          modelText(w, model, "capsuleId", model.capsuleId),
-        ],
-        [w.t("lines.meta.pack"), packLine(model, w)],
-        wordingRow(w),
-      ]);
-      ids.dataset.reportIds = "true";
-      box.append(ids);
-      renderTerms(box, model, w);
-      renderWhatRan(box, runInfo, w, model.runInfo);
-      const tamper = el("p", "tamper-note", w.t("lines.rp.tamper"));
-      tamper.dataset.tamperNote = "verify-first";
-      box.append(tamper);
-      return box;
-    },
-    { className: "proofs" },
+  const parts: ((box: HTMLElement) => void)[] = [];
+  section.append(
+    levelToggle(
+      2,
+      w.t("lines.rp.toggle"),
+      () => {
+        const box = el("div", "pf-b");
+        for (const part of parts) part(box);
+        const tamper = el("p", "tamper-note", w.t("lines.rp.tamper"));
+        tamper.dataset.tamperNote = "verify-first";
+        box.append(tamper);
+        return box;
+      },
+      { className: "proofs" },
+    ),
   );
-  section.append(toggle);
   host.append(section);
+  return { parts };
 }
 
 /**
@@ -3614,18 +3638,197 @@ export function sealedDateOf(
       });
 }
 
+/** The region wrappers contract-report.ts made and put the stylesheet in. */
+type LinesLevels = {
+  readonly L0: HTMLElement;
+  /** Before the banner: the one line stating the Result (#769). */
+  readonly L0open: HTMLElement;
+  readonly L1: HTMLElement;
+  readonly L2: HTMLElement;
+};
+
 /**
- * Draw the `lines` grouping into `wrapper` (contract-report.ts made it and
- * put its stylesheet in it). Every word is `w`'s.
+ * What one Outcomes block reads and shares: the page's inputs, the model, and
+ * the sheet the L0 blocks draw into. `pad` and `notes` are the sheet's: the
+ * footnotes always close it, whichever blocks drew into them.
+ */
+interface LinesDraw {
+  readonly levels: LinesLevels;
+  readonly result: ResultRoot;
+  readonly bundle: unknown;
+  readonly verified: BundleVerificationResult;
+  readonly w: Words;
+  readonly trust: TrustOptions | undefined;
+  readonly model: LinesModel;
+  readonly runInfo: OutcomeReportRunInfo;
+  /** The claims of the model's conversations, as the trust section reads them. */
+  readonly claims: readonly ResultClaim[];
+  readonly caseSet: boolean;
+  readonly placeholder: Awaited<ReturnType<typeof headlinePlaceholder>>;
+  readonly coreWeek: boolean;
+  readonly coreTitle: boolean;
+  /** The dating note the core drew under its calendar, when it said the one this page would (#942). */
+  readonly datedElsewhere: boolean;
+  /** The views' region (All obligations' L1 and the calendar slot). */
+  readonly views: ViewRegions;
+  readonly pad: HTMLElement;
+  readonly notes: HTMLElement;
+  /** The names the layout places for this Result: a block reads whether a neighbour it leans on is there. */
+  readonly names: ReadonlySet<string>;
+  /** The proofs drawer, made by the first `proofs.*` block placed. */
+  proofs: ProofsDrawer | undefined;
+}
+
+/** The proofs drawer, made where the first `proofs.*` block draws. */
+function proofsOf(d: LinesDraw): ProofsDrawer {
+  d.proofs ??= proofsDrawer(d.levels.L2, d.w);
+  return d.proofs;
+}
+
+/**
+ * The Outcomes body's parts (catalog v1, capsule-viewer#1232), each keyed by
+ * its block name. The module places them in the layout's order, level by
+ * level; nothing here reads which layout placed them. A case-set page follows
+ * the site sample's order for what the viewer draws: the conversation tiles,
+ * the title, the pack card, what happened (capsule-viewer#862, #887).
+ */
+const LINES_DRAW: Readonly<Record<string, (d: LinesDraw) => void>> = {
+  "tiles.cases": (d) => {
+    renderLinesTiles(d.pad, d.model, d.w, d.placeholder);
+  },
+  "outcomes.title": (d) => {
+    renderTitle(d.pad, d.model, d.w, casePeriodOf(d.result), d.coreTitle);
+  },
+  "meta.pack": (d) => {
+    renderMeta(
+      d.pad,
+      d.model,
+      d.w,
+      d.notes,
+      casePeriodOf(d.result),
+      // A page that draws its title as a block of its own leaves it out of the pack card.
+      d.names.has("outcomes.title"),
+      d.datedElsewhere,
+    );
+  },
+  "outcomes.headline.counts": (d) => {
+    renderHeadline(d.levels.L0open, d.model, d.w, d.placeholder);
+  },
+  "lines.report": (d) => {
+    renderLines(
+      d.pad,
+      d.model,
+      d.runInfo,
+      d.w,
+      d.notes,
+      // The tiles state each status's count: the table says it no second time.
+      d.names.has("tiles.cases"),
+    );
+  },
+  "canvas-notes": (d) => {
+    renderCanvasNotes(d.notes, d.model, d.bundle, d.w);
+  },
+  rules: (d) => {
+    renderRules(d.views.L1, d.model, d.runInfo, d.result, d.w);
+  },
+  "outcomes.not-yet-in-force": (d) => {
+    renderNotYetInForce(d.views.L1, d.model, d.w);
+  },
+  "outcomes.human-checks": (d) => {
+    const { model, w } = d;
+    renderHumanChecks(
+      d.views.L1,
+      readable(model.calibration),
+      w,
+      calibrationClaimsOf(d.result),
+      d.coreWeek,
+      (clauseRef) => {
+        const dot = clauseRef.indexOf(".");
+        return dot < 0
+          ? undefined
+          : criterionLabel(
+              model,
+              clauseRef.slice(0, dot),
+              clauseRef.slice(dot + 1),
+              w,
+            ).label;
+      },
+      d.result.records,
+    );
+  },
+  "outcomes.trust": async (d) => {
+    const checks = trustChecks(
+      await provenanceLines(
+        d.result.records,
+        d.claims,
+        d.bundle,
+        d.verified,
+        d.w,
+        "lines",
+      ),
+      d.verified,
+      d.w,
+    );
+    d.levels.L1.append(
+      renderTrustSection(checks, d.bundle, d.w, d.trust, d.claims),
+    );
+  },
+  // The card home of the All view, and the views' sources, are the module's
+  // (contract-report.ts and linesViewSource), which read these blocks' places.
+  "outcomes.conversation-list": () => undefined,
+  "outcomes.obligation.rows": () => undefined,
+  "contact.history": () => undefined,
+  // The proofs drawer's sections, in the drawer's order.
+  "proofs.cases": (d) => {
+    const { model, runInfo, w } = d;
+    proofsOf(d).parts.push((box) => {
+      // The legends are machinery: they wait in the drawer (#1282).
+      box.append(renderLegend(w));
+      box.append(
+        el("p", "na", w.t("proofs.terms.case_book")),
+        el("p", "na", w.t("proofs.terms.not_applicable")),
+      );
+      renderConversationProofs(box, model, runInfo, w);
+    });
+  },
+  "proofs.terms": (d) => {
+    const { model, w } = d;
+    proofsOf(d).parts.push((box) => {
+      const ids = proofList([
+        [
+          w.t("card.pf.result-capsule"),
+          modelText(w, model, "capsuleId", model.capsuleId),
+        ],
+        [w.t("lines.meta.pack"), packLine(model, w)],
+        wordingRow(w),
+      ]);
+      ids.dataset.reportIds = "true";
+      box.append(ids);
+      renderTerms(box, model, w);
+    });
+  },
+  "outcomes.proofs.what-ran": (d) => {
+    const { model, runInfo, w } = d;
+    proofsOf(d).parts.push((box) => {
+      renderWhatRan(box, runInfo, w, model.runInfo);
+    });
+  },
+};
+
+/** The names this body draws a step for: the catalog's Outcomes blocks, no more and no fewer (contract-report-layout-blocks.test.ts). */
+export const LINES_DRAWN: readonly string[] = Object.keys(LINES_DRAW);
+
+const LINES_LEVEL_ORDER = ["L0open", "L0", "L1", "L2"] as const;
+
+/**
+ * Draw the `lines` grouping into the region wrappers (contract-report.ts
+ * made them and put its stylesheet in them): each placed block of the
+ * layout, level by level and in the layout's order within a level. A view
+ * block supplies that view's part of the source; a view with no block placed
+ * supplies none and draws its empty-state words. Every word is `w`'s.
  */
 export async function drawLines(
-  levels: {
-    readonly L0: HTMLElement;
-    /** Before the banner: the one line stating the Result (#769). */
-    readonly L0open: HTMLElement;
-    readonly L1: HTMLElement;
-    readonly L2: HTMLElement;
-  },
+  levels: LinesLevels,
   result: ResultRoot,
   options: OutcomeReportOptions,
   bundle: unknown,
@@ -3649,6 +3852,8 @@ export async function drawLines(
   views: ViewRegions,
   /** The core's header already holds the page's title (#868). */
   coreTitle = false,
+  /** The layout's active blocks of this body, in its order, each with the level it is placed at ("" for a view). */
+  placed: readonly { readonly name: string; readonly level: string }[] = [],
 ): Promise<ViewSource> {
   installScrollCues(levels.L0.ownerDocument);
   const built = outcomeModelOf(result, options);
@@ -3668,56 +3873,53 @@ export async function drawLines(
   const claims = model.conversations.flatMap((c) =>
     c.criteria.flatMap((cr) => (cr.claim === undefined ? [] : [cr.claim])),
   );
-
-  // L0, what matters, after the core's strip (the mock-judge mark and the
-  // sealed aggregate, core-strip.ts): the header, then the per-conversation
-  // lines, each opening its list.
-  const placeholder = await headlinePlaceholder(result);
   const caseSet = isCaseSet(result);
-  // The toggle legend and the source strip are in the proofs drawer (#1282).
-  const sheet = el("div", "sheet");
-  const pad = el("div", "pad");
+  const notes = el("aside", "footnotes");
   // Notes that explain a figure sit under the sheet, in small type, never
   // between the reader and the figures.
-  const notes = el("aside", "footnotes");
   notes.dataset.section = "footnotes";
-  // A case-set page follows the site sample's order for what the viewer
-  // draws: the conversation tiles, the title, the pack card, what happened,
-  // then Day by day as the sample's step 4 (capsule-viewer#862, #887); a
-  // report.sh page is drawn as before, its calendar among the details.
-  if (caseSet) {
-    renderLinesTiles(pad, model, w, placeholder);
-    renderTitle(pad, model, w, casePeriodOf(result), coreTitle);
-  }
-  renderMeta(
-    pad,
-    model,
+  const draw: LinesDraw = {
+    levels,
+    result,
+    bundle,
+    verified,
     w,
-    notes,
-    casePeriodOf(result),
-    caseSet,
-    // Dropped only when the core said this same statement under its
-    // calendar (evidence-graph-view.ts caseDatingNote): said once, never lost.
-    coreDating !== undefined &&
-      coreDating === stripMarks(datingNote(model, w) ?? ""),
-  );
-  renderLines(
-    pad,
+    trust,
     model,
     runInfo,
-    w,
-    notes,
-    levels.L0open,
+    claims,
     caseSet,
-    placeholder,
-  );
-  renderCanvasNotes(notes, model, bundle, w);
-  if (notes.childElementCount > 0) pad.append(notes);
-  // Days are the By day / week view's, from the producer's checked
-  // calendar only: the page dates no conversation by its records' times
-  // (capsule-viewer#801, retiring #942's Day by day).
-  sheet.append(pad);
-  levels.L0.append(sheet);
+    placeholder: await headlinePlaceholder(result),
+    coreWeek,
+    coreTitle,
+    // Dropped only when the core said this same statement under its
+    // calendar (evidence-graph-view.ts caseDatingNote): said once, never lost.
+    datedElsewhere:
+      coreDating !== undefined &&
+      coreDating === stripMarks(datingNote(model, w) ?? ""),
+    views,
+    pad: el("div", "pad"),
+    notes,
+    names: new Set(placed.map((b) => b.name)),
+    proofs: undefined,
+  };
+  for (const level of LINES_LEVEL_ORDER) {
+    for (const block of placed)
+      if (block.level === level) await LINES_DRAW[block.name]!(draw);
+    // L0, what matters, after the core's strip: the blocks drew into the
+    // sheet's pad (the toggle legend and the source strip are in the proofs
+    // drawer, #1282); the footnotes close it. Days are the By day / week
+    // view's, from the producer's checked calendar only: the page dates no
+    // conversation by its records' times (capsule-viewer#801).
+    if (level === "L0") {
+      if (notes.childElementCount > 0) draw.pad.append(notes);
+      if (draw.pad.childElementCount > 0) {
+        const sheet = el("div", "sheet");
+        sheet.append(draw.pad);
+        levels.L0.append(sheet);
+      }
+    }
+  }
   // Same customer in this report (Outcomes frame 5), when the Result carries
   // the producer's slice; every count in it is of this report's
   // conversations. It is the By contact view's (capsule-viewer#801).
@@ -3733,41 +3935,11 @@ export async function drawLines(
           w,
           statesTiers(model),
         );
-
-  // L1, why: rule by rule, led by who judged, who witnessed, what verified.
-  const why = views.L1;
-  renderRules(why, model, runInfo, result, w);
-  renderNotYetInForce(why, model, w);
-  renderHumanChecks(
-    why,
-    readable(model.calibration),
-    w,
-    calibrationClaimsOf(result),
-    coreWeek,
-    (clauseRef) => {
-      const dot = clauseRef.indexOf(".");
-      return dot < 0
-        ? undefined
-        : criterionLabel(
-            model,
-            clauseRef.slice(0, dot),
-            clauseRef.slice(dot + 1),
-            w,
-          ).label;
-    },
-    result.records,
-  );
-  const checks = trustChecks(
-    await provenanceLines(result.records, claims, bundle, verified, w, "lines"),
-    verified,
-    w,
-  );
-  levels.L1.append(renderTrustSection(checks, bundle, w, trust, claims));
-
-  // L2, module detail after the core's verification section.
-  renderReportProofs(levels.L2, model, runInfo, bundle, verified, w);
   // The page's last text (#593): after the core's section and the detail.
-  return linesViewSource(model, runInfo, w, slice, recorded, subject, caseSet);
+  return linesViewSource(model, runInfo, w, slice, recorded, subject, caseSet, {
+    obligation: draw.names.has("outcomes.obligation.rows"),
+    contact: draw.names.has("contact.history"),
+  });
 }
 
 /**
@@ -3786,29 +3958,34 @@ function linesViewSource(
   recorded: SubjectHistory | undefined,
   subject: () => HTMLElement | undefined,
   caseSet: boolean,
+  /** The view blocks the layout places: a view with none is supplied nothing. */
+  supplies: { readonly obligation: boolean; readonly contact: boolean },
 ): ViewSource {
   const requirements = new Map<string, ViewRequirement>();
   const claims: ViewClaim[] = [];
-  for (const c of model.conversations)
-    for (const cr of c.criteria) {
-      if (cr.claim === undefined) continue;
-      const key = `${cr.checkId}.${cr.criterionId}`;
-      if (!requirements.has(key))
-        requirements.set(key, {
-          key,
-          label: stripMarks(
-            criterionLabel(model, cr.checkId, cr.criterionId, w).label,
-          ),
+  // The claims and requirements are the By obligation view's source
+  // (`outcomes.obligation.rows`).
+  if (supplies.obligation)
+    for (const c of model.conversations)
+      for (const cr of c.criteria) {
+        if (cr.claim === undefined) continue;
+        const key = `${cr.checkId}.${cr.criterionId}`;
+        if (!requirements.has(key))
+          requirements.set(key, {
+            key,
+            label: stripMarks(
+              criterionLabel(model, cr.checkId, cr.criterionId, w).label,
+            ),
+          });
+        claims.push({
+          id: cr.claim.id,
+          caseId: c.conversationId,
+          requirement: key,
+          // The verdict the lines table draws (failed verification and
+          // missing evidence are not the stated verdict).
+          verdict: cr.verdict,
         });
-      claims.push({
-        id: cr.claim.id,
-        caseId: c.conversationId,
-        requirement: key,
-        // The verdict the lines table draws (failed verification and
-        // missing evidence are not the stated verdict).
-        verdict: cr.verdict,
-      });
-    }
+      }
   return {
     requirements: [...requirements.values()],
     claims,
@@ -3818,15 +3995,23 @@ function linesViewSource(
       name: stripMarks(caseParts(c.conversationId, w).label),
       card: () => renderConversation(c, model, runInfo, w, caseSet),
     })),
-    contactOf: (caseId) =>
-      slice?.grouped === true ? slice.entries.get(caseId)?.handle : undefined,
-    contactLabel: shortHandle,
-    // Recorded in the Result's subject history, but not grouped on this
-    // copy (a tier it may not group, or one the copy's scope holds back).
-    contactWithheld: (caseId) =>
-      recorded?.entries.get(caseId)?.recordsHandle === true &&
-      slice?.grouped !== true,
-    contactExtra: subject,
+    // The By contact view's source (`contact.history`): the producer's
+    // subject history where the slice groups it.
+    ...(supplies.contact
+      ? {
+          contactOf: (caseId: string) =>
+            slice?.grouped === true
+              ? slice.entries.get(caseId)?.handle
+              : undefined,
+          contactLabel: shortHandle,
+          // Recorded in the Result's subject history, but not grouped on this
+          // copy (a tier it may not group, or one the copy's scope holds back).
+          contactWithheld: (caseId: string) =>
+            recorded?.entries.get(caseId)?.recordsHandle === true &&
+            slice?.grouped !== true,
+          contactExtra: subject,
+        }
+      : {}),
     verdictWord: (verdict) => w.t(`lines.verdict.${verdict}`),
   };
 }

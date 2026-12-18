@@ -8,8 +8,8 @@
  * named by a default pack through the pack-reading selector
  * (contract-report-layout-select.ts). Nothing here is read by id.
  *
- * Outcomes and EU AI Act still place one coarse body block each; generic is
- * cut into the catalog's parts (capsule-viewer#1232).
+ * EU AI Act still places one coarse body block; Outcomes and generic are cut
+ * into the catalog's parts (capsule-viewer#1232).
  * The documents are the exact text below; a change to one changes its pin
  * (contract-report-layout-builtin.test.ts holds them together).
  */
@@ -26,7 +26,30 @@ const OUTCOMES = `{
   "blocks_api": "aac.contract-report-blocks/internal-1",
   "frame": "outcomes",
   "levels": {
-    "L1": [{ "block": "body.outcomes" }]
+    "L0open": [{ "block": "outcomes.headline.counts" }],
+    "L0": [
+      { "block": "tiles.cases", "when": "case_set" },
+      { "block": "outcomes.title", "when": "case_set" },
+      { "block": "meta.pack" },
+      { "block": "lines.report" },
+      { "block": "canvas-notes" }
+    ],
+    "L1": [
+      { "block": "rules" },
+      { "block": "outcomes.not-yet-in-force" },
+      { "block": "outcomes.human-checks" },
+      { "block": "outcomes.trust" },
+      { "block": "outcomes.conversation-list" }
+    ],
+    "L2": [
+      { "block": "proofs.cases" },
+      { "block": "proofs.terms" },
+      { "block": "outcomes.proofs.what-ran" }
+    ]
+  },
+  "views": {
+    "obligation": { "block": "outcomes.obligation.rows" },
+    "contact": { "block": "contact.history" }
   }
 }
 `;
@@ -75,7 +98,7 @@ const GENERIC = `{
 export const BUILTIN_LAYOUTS: readonly BuiltinLayoutSource[] = Object.freeze([
   {
     text: OUTCOMES,
-    sha256: "affd7f6dd47b21c2ce77c085999827efa0a93d407fb65ec37823f44d23c43a97",
+    sha256: "33371de928fcadbca9ef127aeb4f77ef9c89fa75634450f534322cebf849958a",
   },
   {
     text: EU_AI_ACT,

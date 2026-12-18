@@ -41,6 +41,7 @@ import { anchorCases, refusedWordingNotice } from "./report-levels.js";
 import {
   activeBlocks,
   GENERIC_BLOCK_NAMES,
+  OUTCOMES_BLOCK_NAMES,
   homesCards,
   type LayoutBlock,
 } from "./contract-report-layout.js";
@@ -797,22 +798,29 @@ export async function renderContractReport(
   // Each body block draws its whole page body of today (phase 1 blocks are
   // coarse), keyed by the block, never by the grouping it came from.
   const bodies: Readonly<Record<string, () => Promise<ViewSource>>> = {
-    "body.outcomes": () =>
-      drawLines(
-        levels,
-        result,
-        input.options ?? { percentages: false },
-        bundle,
-        verified,
-        w,
-        tierOf,
-        trust,
-        coreCalendar,
-        coreDating,
-        coreWeek,
-        viewRegions,
-        views.coreTitle === true,
-      ),
+    // The Outcomes body is the blocks of its own the layout places.
+    ...Object.fromEntries(
+      [...OUTCOMES_BLOCK_NAMES].map((name) => [
+        name,
+        () =>
+          drawLines(
+            levels,
+            result,
+            input.options ?? { percentages: false },
+            bundle,
+            verified,
+            w,
+            tierOf,
+            trust,
+            coreCalendar,
+            coreDating,
+            coreWeek,
+            viewRegions,
+            views.coreTitle === true,
+            active.filter((b) => OUTCOMES_BLOCK_NAMES.has(b.name)),
+          ),
+      ]),
+    ),
     "body.eu-ai-act": () => {
       if (input.presentation === undefined)
         throw new Error("body.eu-ai-act reads the EU presentation");

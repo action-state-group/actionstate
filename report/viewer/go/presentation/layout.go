@@ -761,8 +761,20 @@ func genericView(name, view string) BlockSpec {
 	return BlockSpec{Name: name, Levels: []string{}, Views: []string{view}, Frames: []string{"generic"}, Single: true, Homes: false, Parameters: map[string]ParamSpec{}, Requires: []string{}, Satisfies: []string{}}
 }
 
-// InternalLayoutCatalog is catalog v1 as it ships so far: the generic body
-// cut into its parts, the Outcomes and EU bodies still coarse, plus the EU
+// outcomesPart is one block of the Outcomes body cut into its parts
+// (capsule-viewer#1232), at one level or in one view.
+func outcomesPart(name string, levels, views, satisfies []string, homes bool, requires ...string) BlockSpec {
+	if satisfies == nil {
+		satisfies = []string{}
+	}
+	if requires == nil {
+		requires = []string{}
+	}
+	return BlockSpec{Name: name, Levels: levels, Views: views, Frames: []string{"outcomes"}, Single: true, Homes: homes, Parameters: map[string]ParamSpec{}, Requires: requires, Satisfies: satisfies}
+}
+
+// InternalLayoutCatalog is catalog v1 as it ships so far: the Outcomes and
+// generic bodies cut into their parts, the EU body still coarse, plus the EU
 // totals caveats, which sit in front of the EU body. It stays internal until phase 3 makes the catalog public.
 // vectors/contract-report-layout/catalog.json is this value, generated from
 // the TypeScript catalog; a test holds the two equal.
@@ -776,7 +788,22 @@ func InternalLayoutCatalog() *LayoutCatalog {
 		Always:         []string{"provenance"},
 		FrameSatisfies: []string{"judge.placeholder"},
 		Blocks: []BlockSpec{
-			{Name: "body.outcomes", Levels: []string{"L1"}, Views: []string{}, Frames: []string{"outcomes"}, Single: true, Homes: true, Parameters: map[string]ParamSpec{}, Requires: []string{}, Satisfies: every},
+			outcomesPart("outcomes.headline.counts", []string{"L0open"}, []string{}, nil, false),
+			outcomesPart("tiles.cases", []string{"L0"}, []string{}, nil, false),
+			outcomesPart("outcomes.title", []string{"L0"}, []string{}, nil, false),
+			outcomesPart("meta.pack", []string{"L0"}, []string{}, nil, false),
+			outcomesPart("lines.report", []string{"L0"}, []string{}, nil, false),
+			outcomesPart("canvas-notes", []string{"L0"}, []string{}, nil, false),
+			outcomesPart("rules", []string{"L1"}, []string{}, nil, false),
+			outcomesPart("outcomes.not-yet-in-force", []string{"L1"}, []string{}, []string{"readiness"}, false),
+			outcomesPart("outcomes.human-checks", []string{"L1"}, []string{}, []string{"checks.human"}, false),
+			outcomesPart("outcomes.trust", []string{"L1"}, []string{}, []string{"provenance", "judge.named"}, false),
+			outcomesPart("outcomes.conversation-list", []string{"L1"}, []string{}, nil, true, "rules"),
+			outcomesPart("proofs.cases", []string{"L2"}, []string{}, nil, false),
+			outcomesPart("proofs.terms", []string{"L2"}, []string{}, nil, false),
+			outcomesPart("outcomes.proofs.what-ran", []string{"L2"}, []string{}, []string{"run.what-ran"}, false),
+			outcomesPart("outcomes.obligation.rows", []string{}, []string{"obligation"}, nil, false),
+			outcomesPart("contact.history", []string{}, []string{"contact"}, nil, false, "outcomes.obligation.rows"),
 			{Name: "body.eu-ai-act", Levels: []string{"L1"}, Views: []string{}, Frames: []string{"eu-ai-act"}, Single: true, Homes: true, Parameters: map[string]ParamSpec{}, Requires: []string{}, Satisfies: every},
 			genericPart("headline.counts", []string{"L0open"}, nil, false),
 			genericPart("title", []string{"L0"}, nil, false),
