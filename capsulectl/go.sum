@@ -8,8 +8,8 @@ github.com/Microsoft/go-winio v0.6.2 h1:F2VQgta7ecxGYO8k3ZZz3RS8fVIXVxONVUPlNERo
 github.com/Microsoft/go-winio v0.6.2/go.mod h1:yd8OoFMLzJbo9gZq8j5qaps8bJ9aShtEA8Ipt1oGCvU=
 github.com/action-state-group/agent-action-capsule/go v0.31.0 h1:muK0uSqcI0HK+tAPgaEKJwTrIqDxYUW9z9F1eyJZKaM=
 github.com/action-state-group/agent-action-capsule/go v0.31.0/go.mod h1:62mEhKhfzt1VsqcbxmI9o/Um89XC9R1TtkbNiC50fVI=
-github.com/action-state-group/capsule-cli v0.1.17 h1:UZm6m1jMcgewbvE9E+ZTgj0rMA/wz1UF+UrOd6vSLoc=
-github.com/action-state-group/capsule-cli v0.1.17/go.mod h1:iNrvlmLcQKBAabuEy/fdNj0bjpSfoiVYAcV7puj0kI0=
+github.com/action-state-group/capsule-cli v0.1.18 h1:XNMAPipBGpUzN0geN48u+UwOEBhDnWunAU3vSkB1ETc=
+github.com/action-state-group/capsule-cli v0.1.18/go.mod h1:iNrvlmLcQKBAabuEy/fdNj0bjpSfoiVYAcV7puj0kI0=
 github.com/action-state-group/capsule-emit/go v0.7.1 h1:lZRjnDxeDkN0eYihjuuQx4sPT58OnW5hTGdpyNkkErk=
 github.com/action-state-group/capsule-emit/go v0.7.1/go.mod h1:qmKGLlM42v+XJKwr6V2os53KkF6Ohv+gMWcfySGDEn0=
 github.com/action-state-group/capsule-engine/go v0.9.1-0.20261213074512-0d2596332441 h1:T88mg8CCe5M1VLlminvKBTn1SU4EU7K+LWZ6a1rgqHw=
