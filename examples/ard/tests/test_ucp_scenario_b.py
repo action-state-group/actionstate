@@ -166,3 +166,22 @@ def test_the_dialog_shows_the_agreed_terms_and_the_listed_price_only_when_it_dif
     got = _demo(eps, asked).buy_agreed("tallbrook", "Tallbrook", "dock-usb4", 1500, code, DEAL, "delivery (days) 2; returns (days) 30")
     assert "for $15.00, the price you agreed? Agreed terms: delivery (days) 2; returns (days) 30. " in asked[0] and "listed at" not in asked[0]
     assert "at the price you agreed, $15.00. Order " in got.lines[0] and "listed at" not in got.lines[0]
+
+
+def test_a_second_use_says_so_in_words_not_in_the_sellers_raw_message(world):
+    home, eps, asked = world
+    code = _code(home)
+    d = _demo(eps, asked)
+    d.buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, code, DEAL)
+    with pytest.raises(demo.Refused) as err:
+        d.buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, code, DEAL)
+    text = str(err.value)
+    assert "the code for your agreed price was already used" in text and "nothing was ordered" in text
+    assert "{" not in text and "[" not in text and "discount_code_used" not in text
+
+
+def test_an_unknown_message_code_falls_back_to_the_sellers_own_text():
+    from ucp import shopper
+    assert shopper._said({"messages": [{"code": "odd", "content": "try later"}]}) == "the seller said: try later"
+    assert shopper._said({"messages": [{"code": "odd"}]}) == "the seller said: odd"
+    assert shopper._said({}) == "the seller's answer was not a success"
