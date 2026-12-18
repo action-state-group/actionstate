@@ -164,8 +164,17 @@ fi
 # (capsulectl/scripts/test.sh), so a test compiled only under it would be in no
 # shard of internal/deal's race jobs. The one race-only file may hold the
 # raceDetector constant and nothing else.
+race_files() { # root pattern: the Go files under the module folders that exist there whose lines match; grep's exit 1 is no match, any other failure is fatal
+  local d out st=0
+  local -a dirs=()
+  for d in capsulectl deal report internal; do [[ -d "$1/$d" ]] && dirs+=("$d"); done
+  ((${#dirs[@]})) || return 0
+  out=$(cd "$1" && grep -rlE "$2" --include='*.go' "${dirs[@]}") || st=$?
+  ((st <= 1)) || { printf 'race_files: grep exited %d\n' "$st" >&2; return 2; }
+  [[ -z "$out" ]] || printf '%s\n' "$out"
+}
 race_only() { # root: every line of a race-only Go file that is not that constant
-  (cd "$1" && { grep -rlE '^//go:build .*race' --include='*.go' capsulectl deal report internal 2> /dev/null || true; } | while read -r f; do
+  (cd "$1" && race_files "$1" '^//go:build .*race' | while read -r f; do
     grep -qxF '//go:build !race' "$f" && continue
     [[ "$f" == deal/go/internal/deal/race_on_test.go ]] || { echo "$f"; continue; }
     { grep -vE '^(//.*|package deal|const raceDetector = true)?$' "$f" || (($? == 1)); } | sed "s#^#$f: #"
@@ -187,6 +196,13 @@ else
   printf 'FAIL capsulectl shards: the race-only check missed:\n%s\n' "$got"
   fails=$((fails + 1))
 fi
+# A missing folder is skipped, and a grep that fails for another reason (a bad pattern) is not.
+if [[ "$(race_files "$ro" '^//go:build .*race')" == deal/go/internal/deal/* ]]; then
+  printf 'ok   capsulectl shards: a missing module folder is skipped by the race-only scan\n'
+else printf 'FAIL capsulectl shards: the scan did not skip the folders the fixture lacks\n'; fails=$((fails + 1)); fi
+if (race_files "$ro" '(' > /dev/null 2>&1); then
+  printf 'FAIL capsulectl shards: the race-only scan passed over an invalid pattern\n'; fails=$((fails + 1))
+else printf 'ok   capsulectl shards: an invalid pattern fails the race-only scan\n'; fi
 rm -rf "$ro"
 
 # scripts/pre-push.sh --plan: the steps each change selects (evidencebook#1392).
