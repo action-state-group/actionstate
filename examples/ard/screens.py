@@ -131,7 +131,10 @@ def local_time(iso: str, date: bool = False) -> str:
 
 
 def msat(n: int) -> str:
-    return f"{n:,} msat"
+    """An amount in the run's unit: ``1,000 msat`` on the Lightning run (as ever), ``$200.00`` on the dollar run, where ``n`` is cents."""
+    if pt.CURRENCY == "BTC":
+        return f"{n:,} msat"
+    return f"${n // 100:,}.{n % 100:02d}"
 
 
 def plural(n: int, one: str, many: str = "") -> str:

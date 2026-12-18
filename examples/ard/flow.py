@@ -723,7 +723,8 @@ def sample_buyer_decision(price_msat: int) -> dict:
 
 
 def _admission(pack: Path, price_msat: int) -> dict:
-    inputs = {"now": now_iso(), "amount": str(price_msat), "currency": "msat", "platform": {"release_attestation": "valid"},
+    amount, currency = pt.engine_amount(price_msat)
+    inputs = {"now": now_iso(), "amount": amount, "currency": currency, "platform": {"release_attestation": "valid"},
               "card": {}, "own": {"exchanges": 0, "settled": 0, "held_halves": 0, "conflicting": 0, "verdicts": []},
               "operator": {"deny_listed": False}, "vouches": [], "subject": "", "judged": {}, "asks": {}, "asks_made": 0}
     return pt.decide(pack, inputs, pt.empty_refs())

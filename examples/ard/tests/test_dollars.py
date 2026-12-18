@@ -47,3 +47,51 @@ def test_the_ucp_rail_pays_nothing_and_the_others_are_unchanged():
 
     assert type(pay.from_env("ucp")) is type(pay.from_env("fake")) is pay.FakeRail
     assert type(pay.from_env("lightning")) is pay.LightningRail
+
+
+def test_the_rail_flag_decides_the_run_and_ucp_is_a_choice_of_both_commands():
+    """``ucp`` is a ``--rail`` choice of demo.py and open-windows.py; the flag, never an ARD_RAIL left in the shell, sets the currency."""
+    import demo
+
+    assert demo.parser().parse_args(["run", "--rail", "ucp"]).rail == "ucp"
+    src = (ARD / "demo.py").read_text()
+    assert 'os.environ["ARD_RAIL"] = _args.rail' in src  # before the demo's modules load
+    assert 'os.environ["ARD_RAIL"] = args.rail' in (ARD / "goose" / "open-windows.py").read_text()
+
+
+def test_the_catalog_route_names_the_runs_currency():
+    probe = ("import json, stage, cast; s = stage.Stage.__new__(stage.Stage); s.home = __import__('pathlib').Path('/nonexistent'); "
+             "import feeds; feeds.catalog_read = lambda *a: None; "
+             "print(json.loads(s.page('/catalog/kestrel/badges-200.json'))['currency'])")
+    for rail, want in ((None, "msat"), ("ucp", "USD")):
+        env = {k: v for k, v in os.environ.items() if k != "ARD_RAIL"}
+        if rail:
+            env["ARD_RAIL"] = rail
+        out = subprocess.run([sys.executable, "-c", probe], cwd=ARD, env=env, capture_output=True, text=True, timeout=120)
+        assert out.returncode == 0, out.stderr
+        assert out.stdout.strip() == want
+
+
+@pytest.mark.parametrize("rail,minor,want", [(None, 1000, ("1000", "msat")), ("lightning", 1000, ("1000", "msat")),
+                                             ("ucp", 20000, ("200.00", "USD")), ("ucp", 24005, ("240.05", "USD")),
+                                             ("ucp", 5, ("0.05", "USD"))])
+def test_the_engine_reads_the_price_in_the_runs_currency(rail, minor, want):
+    probe = f"import json, party; print(json.dumps(party.engine_amount({minor})))"
+    env = {k: v for k, v in os.environ.items() if k != "ARD_RAIL"}
+    if rail:
+        env["ARD_RAIL"] = rail
+    out = subprocess.run([sys.executable, "-c", probe], cwd=ARD, env=env, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr
+    assert tuple(json.loads(out.stdout)) == want
+
+
+@pytest.mark.parametrize("rail,n,want", [(None, 1500, "1,500 msat"), ("lightning", 3000, "3,000 msat"),
+                                         ("ucp", 20000, "$200.00"), ("ucp", 1234567, "$12,345.67"), ("ucp", 5, "$0.05")])
+def test_screens_say_the_amount_in_the_runs_unit(rail, n, want):
+    probe = f"import screens; print(screens.msat({n}))"
+    env = {k: v for k, v in os.environ.items() if k != "ARD_RAIL"}
+    if rail:
+        env["ARD_RAIL"] = rail
+    out = subprocess.run([sys.executable, "-c", probe], cwd=ARD, env=env, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == want

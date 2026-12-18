@@ -142,7 +142,8 @@ HOSTED_AFTER_DEAL = ("Your deal is on this seller's card within about a minute. 
 #: A hosted seller takes this many deals from one buyer key in 24 hours (hosted/hostlimits.py).
 HOSTED_DEALS_PER_KEY = 3
 #: ``--hosted`` with any other rail (``demo.py run`` and ``goose/open-windows.py``; Sherlock2, buzz 670b45c8).
-HOSTED_FAKE_RAIL_ONLY = "--hosted is the guest run: the hosted sellers take the simulated rail only (no --rail other than fake)"
+HOSTED_FAKE_RAIL_ONLY = ("--hosted is the guest run: the hosted sellers take a simulated rail only "
+                         "(--rail fake or --rail ucp, no other)")
 #: What the hosted card's own note says of its "not final yet" deals (the twin's wording, 2026-11-30).
 HOSTED_NOT_FINAL_NOTE = f"\"{NOT_FINAL_YET.capitalize()}\" deals are still inside their {DISPUTE_DAYS}-day dispute window."
 def hosted_card_note(n: int | None, own_deal: bool) -> str:

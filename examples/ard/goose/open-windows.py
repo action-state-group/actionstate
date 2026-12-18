@@ -3,7 +3,7 @@
 """Open the four Goose Desktop windows of the ARD demo: Maya (buyer), Alder and Kestrel (sellers), and the demo's
 adjudicator.
 
-    python goose/open-windows.py [--rail fake|lightning] [--print]
+    python goose/open-windows.py [--rail fake|ucp|lightning] [--print]
 
 Each window is a recipe with its own embedded extension (``desktop_server.py`` with ``ARD_ROLE``), so each
 party's Goose has its own keys and data directory. It opens ``goose://recipe?config=...`` links, which
@@ -842,7 +842,7 @@ def hosted_problem(home: Path) -> str | None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="open-windows.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                  epilog=envhelp.help_text({"windows": "open-windows.py"}))
-    ap.add_argument("--rail", choices=["fake", "lightning", "local"], default="fake")
+    ap.add_argument("--rail", choices=["fake", "ucp", "lightning", "local"], default="fake")
     ap.add_argument("--print", action="store_true", dest="show")
     ap.add_argument("--only", choices=list(ALL_PARTIES), help="open one window only (scenario B's with ARD_SCENARIO=b)")
     ap.add_argument("--hosted", action="store_true",
@@ -857,8 +857,9 @@ def main(argv: list[str] | None = None) -> int:
     # the choice reaches the windows through the recipes' variables (recipe(), ARD_SELLERS); a person never types it, and one
     # left in the shell by an earlier run never decides: the flag does
     os.environ["ARD_SELLERS"] = "hosted" if args.hosted else "local"
+    os.environ["ARD_RAIL"] = args.rail  # likewise: the flag decides the run's currency
     if args.hosted:
-        if args.rail != "fake":
+        if args.rail not in ("fake", "ucp"):
             ap.error(wording.HOSTED_FAKE_RAIL_ONLY)
         if args.only not in (None, "maya"):
             ap.error("--hosted opens Maya's window only: the hosted sellers run elsewhere")

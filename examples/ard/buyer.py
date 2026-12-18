@@ -263,7 +263,8 @@ def inputs(ev: Evidence, price_msat: int, own: Own, now: datetime) -> dict:
                          "disputes": flow.decided(card), **OPERATOR_FACTS}
     if r:
         c["first_checkpoint_at"], c["latest_checkpoint_at"] = r.anchor_time, r.anchor_time
-    return {"now": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "amount": str(price_msat), "currency": "msat",
+    amount, currency = pt.engine_amount(price_msat)
+    return {"now": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "amount": amount, "currency": currency,
             "platform": {"release_attestation": "valid", "owner_signed": True}, "card": c,
             "selection": {"state": "unanswered", "unanswered_disputes": []},
             "own": {"exchanges": own.deals, "settled": own.settled, "held_halves": 0, "conflicting": 0,
