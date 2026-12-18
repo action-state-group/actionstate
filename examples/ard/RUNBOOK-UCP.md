@@ -45,7 +45,12 @@ Buy 2 from Kestrel Print's UCP catalog.
 **Expect:** a question in Maya's chat (or a form, see RUNBOOK.md "Before you type"):
 
 ```
-Buy 2 x 200 conference badges, delivered by Friday from Kestrel Print for $400.00? These are demo sellers, and the payment is simulated: no money moves. To answer Buy, type exactly: Buy
+Approve this purchase
+Buy 2 x 200 conference badges, delivered by Friday from Kestrel Print for $400.00? These are demo sellers, and the payment is simulated: no money moves.
+
+To answer Buy, type exactly: Buy
+To decline, type exactly: Cancel
+Any other reply is shown back to you and the question stays open. If you don't answer by <time ten minutes from now, for example 10:42 PM CST>, nothing will be paid.
 ```
 
 Answer No: type `Cancel` (if it is a form, pick the decline option and send it; a form that times out, after 5 minutes, also ends this way, a typed question waits 10 minutes and shows nothing until you type again):
