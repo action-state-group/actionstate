@@ -128,7 +128,7 @@ the page and fetched with an Evidence Request. The build still refuses a page of
 Selection rule (deterministic, so the same data gives the same page): the pairs
 to cover are (rule, `not_met`) and (rule, `met`) for every rule that has one; the
 carried set is built greedily, each step taking the case that covers the most
-uncovered pairs, ties broken by the smaller bundle, then by case id; it stops when
+uncovered pairs, ties broken by the smaller decoded bundle (its length in bytes after base64 decoding, not its compressed size), then by case id (byte order); it stops when
 every pair is covered. A case with `not_evaluable` or `out_of_scope` verdicts is never
 shown as an example of a rule it did not meet or fail. The number of carried cases
 is at most the number of pairs, and usually far fewer because cases overlap.
@@ -136,9 +136,9 @@ is at most the number of pairs, and usually far fewer because cases overlap.
 Measured on the reproduced page (mock judge, so its verdicts are placeholders;
 50 cases, 36 rules): 18 pairs to cover (9 rules with a failing case, 9 with a met
 case); the greedy rule carries 4 cases (a simpler pick of the first case by id per
-pair carries 7). Size with the sealed JSON unchanged: a case with its text is about
+pair carries 8). Size with the sealed JSON unchanged: a case with its text is about
 155 KB packed (310 KB decoded) and the base (viewer, Result, shell) about 2.1 MB,
-so 4 cases are about 2.7 MB, and 7 would be about 3.2 MB, which the build would
+so 4 cases are about 2.7 MB, and the simpler pick's 8 cases would be about 3.37 MB, which the build would
 refuse; hence the greedy rule. The headers-only page of the first measurement
 (`--payloads none`) is 11.94 MB and its cases are 49 KB packed.
 
@@ -151,8 +151,9 @@ digests. It would roughly double the number of cases that fit, but it changes th
 bundle's payload format (capsule-evidence and the viewer's verifier), so it is not in
 the first steps; the selection rule above fits the mock page without it.
 
-Case selection is checked by tests: every rule that has a failing case has one
-carried; a case is carried once; the rule is stable under input order; and the
+Case selection is checked by tests: every available (rule, verdict) pair, `not_met` and
+`met` alike, including rules that have only one of the two, has a carried case; a
+tie between candidates is resolved by decoded size, then case id; a case is carried once; the rule is stable under input order; and the
 refusal at 3,000,000 bytes, equality included.
 
 **Open item: who keeps the Evidence Request endpoint answering.** Every case not
