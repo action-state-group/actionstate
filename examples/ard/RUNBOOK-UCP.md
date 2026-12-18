@@ -1,6 +1,6 @@
 # Running the UCP purchase on the ARD demo
 
-Maya's agent finds a demo seller through ARD (the demo's seller directory), reads its UCP catalog (UCP is the shopping protocol the catalogs and checkout use), buys through a UCP checkout that carries our evidence link and an AP2 mandate (the signed permission Maya's agent gives for this one purchase), and checks the order and the signed record it links. **The sellers are demo sellers and the payment is simulated: no money moves.** Every UCP search result, question and order line Maya's window prints ends with that sentence; a `REFUSED` line does not, because nothing was ordered.
+Maya's agent finds a demo seller through ARD (the demo's seller directory), reads its UCP catalog (UCP is the shopping protocol the catalogs and checkout use), buys through a UCP checkout that carries our evidence link and an AP2 mandate (the signed permission Maya's agent gives for this one purchase), and checks the order and the signed record it links. **The sellers are demo sellers and the payment is simulated: no money moves.** Every UCP search result, question and order line Maya's window prints ends with that sentence; the `REFUSED` line for a question you did not approve does not, because nothing was ordered.
 
 This runs on the same four Goose windows as [RUNBOOK.md](RUNBOOK.md). Do its steps 1 to 8 as written (set up, set the paths, quit Goose and reset, make the sample history, start the countersigner, open the four windows with `--rail fake`, click Trust and Execute in every window, check each window's extensions), then come back here. It needs no other set-up and no real rail. The lines below are what the demo is expected to print; the hand runs are recorded in evidencebook#2011. Each says what to type and what to expect.
 
@@ -12,7 +12,7 @@ This runs on the same four Goose windows as [RUNBOOK.md](RUNBOOK.md). Do its ste
 Find sellers of conference badges.
 ```
 
-**Expect:** Maya's ARD find tool runs and finds the demo sellers (as in RUNBOOK.md Run 2). If a seller's History card cannot be read yet, wait a minute and ask again ([RUNBOOK.md Troubleshooting 4](RUNBOOK.md#troubleshooting)).
+**Expect:** Maya's ARD find tool runs and finds the demo sellers (as in RUNBOOK.md Run 2). If it finds only one seller, wait until both seller windows are open and ask again ([RUNBOOK.md Troubleshooting 4](RUNBOOK.md#troubleshooting)); if a History card cannot be read, see "Before you type" in RUNBOOK.md.
 
 ### U2. Maya's window: read the sellers' UCP catalogs
 
@@ -24,7 +24,7 @@ Find conference badges in the sellers' UCP catalogs.
 
 ```
 1. Kestrel Print: 200 conference badges, delivered by Friday (product badges-200), $200.00 each
-2. Alder Print Co.: 200 conference badges, delivered by Friday (product ...), $240.00 each
+2. Alder Print Co.: 200 conference badges, delivered by Friday (product badges-200), $240.00 each
 These are demo sellers, and the payment is simulated: no money moves.
 ```
 
@@ -42,7 +42,7 @@ Buy 2 from Kestrel Print's UCP catalog.
 Buy 2 x 200 conference badges, delivered by Friday from Kestrel Print for $400.00? These are demo sellers, and the payment is simulated: no money moves. To answer Buy, type exactly: Buy
 ```
 
-Type `Cancel` (or let it time out):
+Answer No: type `Cancel` (if it is a form, pick the decline option and send it; a form that times out, after 5 minutes, also ends this way, a typed question waits 10 minutes and shows nothing until you type again):
 
 ```
 REFUSED: Not approved, so no mandate was signed and nothing was ordered.
@@ -83,9 +83,9 @@ Find conference badges in the UCP catalogs.
 Kestrel Print: the seller's window is not running, so it is left out. These are demo sellers, and the payment is simulated: no money moves.
 ```
 
-Then `Buy 2 from Kestrel Print's UCP catalog.` is refused and nothing is ordered (`REFUSED: Search first with ard_ucp_find, then name a seller it listed ...`, or, if the window closed after a search listed it, `... window is not running, so nothing was ordered`). A seller whose window is open again is listed again by the next search; to reopen one window, quit Goose and run `open-windows.py --rail fake` again (it refuses `--only kestrel` while Goose is running).
+Then `Buy 2 from Kestrel Print's UCP catalog.` is refused and nothing is ordered (`REFUSED: Search first with ard_ucp_find, then name a seller it listed ...`, or, if the window closed after a search listed it, `... window is not running, so nothing was ordered`). A seller whose window is open again is listed again by the next search; to reopen one window, print its link and open it as in RUNBOOK.md "the seller who goes dark" step 4 (`open-windows.py --rail fake --only kestrel --print`, then `open '<the link it printed>'`).
 
-**Known, not yet fixed:** the first search right after a window closes can show Goose's own `The search didn't go through. The tool returned this error: Connection closed` in place of the line above. Ask again: the next answer is the one above. It comes from Goose's connection to Maya's window, not from the search (evidencebook#2109).
+**Known, not yet fixed:** the first search right after a window closes can show Goose's own `The search didn't go through. The tool returned this error: Connection closed` in place of the line above. Ask again (evidencebook#2109 tracks it).
 
 ### U7. Shut down and reset
 
