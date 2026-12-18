@@ -148,6 +148,12 @@ This is sample history, and the payment is simulated: no money moves.
 ### Run 2. Maya's window: set her limits and find sellers
 
 ```
+I am Maya. I need 200 conference badges by Friday. Set my spending limit to $220 for any one order and $440 over 7 days. Find sellers for me.
+```
+
+For the older run in msat:
+
+```
 I am Maya. I need 200 conference badges by Friday. Set my spending limit to 1,500 msat for any one order and 3,000 msat over 7 days (a msat is a thousandth of a satoshi: a token amount). Find sellers for me.
 ```
 
@@ -404,6 +410,8 @@ Shows that a seller cannot stall a dispute by going silent: the buyer already ho
    ```
    (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py run)
    ```
+
+   If you seeded with `--rail fake`, add `--rail fake` here too.
 9. **You used this guide before 2026-11-19.** Its set-up changed your own Goose: the provider became Claude Code ACP and the extensions were switched off in `~/.config/goose/config.yaml`, and it replaced your global `claude-agent-acp` adapter. In your normal Goose set your provider back in Settings, Models and switch your extensions back on; if you know which adapter version you had, `npm install -g @agentclientprotocol/claude-agent-acp@<that version>` (one ACP client stopped working above 0.94.0). The demo now uses its own Goose settings folder and its own adapter under `~/ard-demo/acp`.
 
 ## Real rail
@@ -448,14 +456,15 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
   ```
   ln-pay-local balance --wallet "$ARD_WALLET_BUYER"; ln-pay-local balance --wallet "$ARD_WALLET_SELLER"
   ```
-- Step 6: open the windows with `--rail local` instead of no `--rail` (and seed with `--rail local` in step 4).
+- Step 4: seed with `--rail local`: `(cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed --rail local)`
+- Step 6: add `--rail local` to the command that opens the windows. Prices and limits are in msat, so type Runs 2 to 14 as written.
 - Step 7: Maya's window is the one that pays, and its Trust and Execute prompt is your check of what it runs, so it must show it. If it opens with no prompt, quit Goose and start again from step 3; if it again has none, use the simulated rail.
 - Run 1: say the payments are real and small, not the simulated line. In a seller's window the paid line reads "paid: the buyer says it paid … msat; your own wallet is not checked here" and Kestrel's card line reads "after them came the only deal made in this run (on the real Lightning rail)". At Runs 6 and 14 the question says the payment is over Lightning and moves real money, and after you approve Maya says the buyer's wallet paid it. At Run 15 the receipt page does not say the payment was on a simulated rail.
 - After Run 16, read both balances again: the buyer's has gone down by the two payments and their fees (at least 3,200 msat in all); a balance that did not move means that payment did not go through. The wallets are not reset.
 
 ## The testbed: every role in one step
 
-`testbed.sh` brings up every role of the deal with one command: the four Goose windows, and four roles that run no agent (the witness, the payment rail, the catalog and the countersigner), each in a window of the tmux session `ard-testbed` that shows what the parties sent that role and got back. Which roles, witness and rail: `examples/ard/testbed.yaml`.
+`testbed.sh` brings up every role of the deal with one command: the four Goose windows, and four roles that run no agent (the witness, the payment rail, the catalog and the countersigner), each in a window of the tmux session `ard-testbed` that shows what the parties sent that role and got back. Which roles, witness and rail: `examples/ard/testbed.yaml`. The testbed runs the older run in msat, so type Runs 2 to 14 as written.
 
 1. Bring it up. It runs the set-up script first, quits Goose if it runs (it asks), then does steps 3 to 6 (reset, the sample history, the countersigner, the four windows):
 

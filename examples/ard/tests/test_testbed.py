@@ -50,7 +50,11 @@ def test_a_config_it_cannot_run_is_refused(tmp_path, text, says):
 @pytest.fixture
 def world(tmp_path, monkeypatch):
     """``up`` with every outside step recorded in ``steps`` instead of run; ``fail`` names a step that fails."""
-    steps, fail = [], set()
+    class Steps(list):
+        seeded: list = []
+
+    steps, fail = Steps(), set()
+    steps.seeded = []
     monkeypatch.setenv("ARD_TESTBED", str(tmp_path / "tb"))
     import reset
     monkeypatch.setattr(reset, "goose_running", lambda: "goose" in fail)
@@ -62,6 +66,8 @@ def world(tmp_path, monkeypatch):
         step = {"demo.py": argv[2] if len(argv) > 2 else "", "open-windows.py": "windows",
                 "countersigner.py": f"countersigner {argv[2] if len(argv) > 2 else ''}"}.get(name, name)
         steps.append(step)
+        if step == "seed":
+            steps.seeded.append(argv)
         if step == "seed" and "seed^C" in fail:
             raise KeyboardInterrupt
         if step == "osascript":
@@ -92,6 +98,8 @@ def _up(witness="local", ask=lambda q: "n", probe=True, agents="desktop"):
 def test_up_resets_then_starts_the_witness_seeds_and_opens_every_screen(world):
     steps, _ = world
     assert _up() == 0
+    # the seed and the windows share the config's rail: a history in dollars under msat windows would mix the two runs
+    assert [a[a.index("--rail") + 1] for a in steps.seeded] == [testbed.config()["rail"]]
     assert steps == ["agents closed", "reset", "witness down", "witness up", "seed", "countersigner up", "tmux closed",
                      "screen witness",
                      "screen rail",

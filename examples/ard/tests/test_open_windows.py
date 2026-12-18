@@ -419,7 +419,7 @@ def test_the_hosted_line_states_the_per_buyer_limit_and_a_real_rail_is_refused(c
     spec = importlib.util.spec_from_file_location("ow_real", Path(__file__).resolve().parents[1] / "goose" / "open-windows.py")
     spec.loader.exec_module(real := importlib.util.module_from_spec(spec))
     assert "ARD_DNSAID_DOMAIN=example.org" in repr(real.recipe("maya", "fake", environ=env))
-    for rail in ("lightning", "local"):
+    for rail in ("lightning", "local", "ucp"):
         with pytest.raises(SystemExit):
             ow.main(["--rail", rail, "--hosted"])
         assert ow.wording.HOSTED_FAKE_RAIL_ONLY in capsys.readouterr().err

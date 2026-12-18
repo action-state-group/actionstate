@@ -80,11 +80,27 @@ def test_open_windows_defaults_to_ucp_and_hosted_to_fake(monkeypatch, tmp_path):
     spec.loader.exec_module(ow)
     seen = []
     monkeypatch.setenv("ARD_HOME", str(tmp_path))
+    for var in ("ARD_RAIL", "ARD_SELLERS"):  # main sets both: register them so the teardown restores them
+        monkeypatch.setenv(var, "x")
     monkeypatch.setattr(ow.envhelp, "message", lambda command, rail, **k: seen.append(rail))
     monkeypatch.setattr(ow.reset, "goose_running", lambda: True)  # refuses before anything starts
     for argv in ([], ["--hosted"], ["--rail", "lightning"]):
         ow.main(argv)
     assert seen == ["ucp", "fake", "lightning"]
+
+
+def test_a_retry_names_the_runs_rail_and_the_flag_alone_decides_the_sellers(monkeypatch):
+    """The printed seed command keeps a non-default rail (a bare one would seed dollars under msat windows), and an ARD_SELLERS=hosted
+    left in the shell never turns an ordinary run into a hosted one (the flag decides, as open-windows.py does)."""
+    import demo
+    import seed
+
+    assert seed.seed_command("ucp") == seed.SEED_COMMAND
+    assert seed.seed_command("fake").endswith("demo.py seed --rail fake)")
+    monkeypatch.setenv("ARD_SELLERS", "hosted")
+    monkeypatch.setattr(demo.pt, "profile_exists", lambda home, name: False)  # a refused run starts nothing
+    assert demo.cmd_run(demo.parser().parse_args(["run", "--rail", "fake"])) == 2
+    assert os.environ["ARD_SELLERS"] == "local"
 
 
 def test_the_catalog_route_names_the_runs_currency():
