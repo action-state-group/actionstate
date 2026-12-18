@@ -1,0 +1,1 @@
+The ARD demo's pin (`examples/release-set.pin`) moves from release set 4 to set 6, published as `release-set/v6`; the hosted sellers' deploy and the demo's drift check read it. The repository's own release checks keep their pin (`release-set.pin`) (evidencebook#1928).

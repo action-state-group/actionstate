@@ -5,8 +5,8 @@
 # examples/release-set-pins.json. goose and acp are the third-party tools the demo is checked at: Goose Desktop and the Claude
 # Code ACP adapter, read by examples/ard/setup.sh and examples/ard/goose/open-windows.py.
 repo=action-state-group/evidencebook
-release_set=4
-manifest_sha256=dd09d92ccf270a663ade05c72e4204b0648578384138932c3b26ee110b241d72
+release_set=6
+manifest_sha256=6c3d25f53e40219c29215338eded52b20c4af91d264cffa78d82b08859a3cfe5
 tool_commit=536b9f03bc84a7bbe53f40535c13ab0395ba0d22
 goose=1.59.2
 acp=0.108.0
