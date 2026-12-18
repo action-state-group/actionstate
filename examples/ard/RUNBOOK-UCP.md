@@ -1,8 +1,8 @@
 # Running the UCP purchase on the ARD demo
 
-Maya's agent finds a demo seller through ARD, reads its UCP catalog, buys through a UCP checkout that carries our evidence link and AP2 mandates, and checks the order and the signed record it links. **The sellers are demo sellers and the payment is simulated: no money moves.** Every UCP line Maya's window prints ends with that sentence.
+Maya's agent finds a demo seller through ARD (the demo's seller directory), reads its UCP catalog (UCP is the shopping protocol the catalogs and checkout use), buys through a UCP checkout that carries our evidence link and an AP2 mandate (the signed permission Maya's agent gives for this one purchase), and checks the order and the signed record it links. **The sellers are demo sellers and the payment is simulated: no money moves.** Every UCP search result, question and order line Maya's window prints ends with that sentence; a `REFUSED` line does not, because nothing was ordered.
 
-This runs on the same four Goose windows as [RUNBOOK.md](RUNBOOK.md). Do its steps 1 to 8 as written (set up, set the paths, quit Goose and reset, make the sample history, start the countersigner, open the four windows with `--rail fake`, click Trust and Execute in every window, check each window's extensions), then come back here. It needs no other set-up and no real rail. The lines below are what a person saw on `main` (evidencebook#2011); each says what to type and what to expect.
+This runs on the same four Goose windows as [RUNBOOK.md](RUNBOOK.md). Do its steps 1 to 8 as written (set up, set the paths, quit Goose and reset, make the sample history, start the countersigner, open the four windows with `--rail fake`, click Trust and Execute in every window, check each window's extensions), then come back here. It needs no other set-up and no real rail. The lines below are what the demo is expected to print; the hand runs are recorded in evidencebook#2011. Each says what to type and what to expect.
 
 ## The steps
 
@@ -58,16 +58,16 @@ Ask again (`Buy 2 from Kestrel Print's UCP catalog.`), then type exactly `Buy`.
 
 ```
 Ordered 2 x 200 conference badges, delivered by Friday from Kestrel Print for $400.00 (order ord_...).
-The order carries our evidence link (deal deal-...), and the signed record it links matches this purchase. The seller's endpoint keeps that record at /records/deal-....json, readable only with your key (nothing shows it in the seller's own window). These are demo sellers, and the payment is simulated: no money moves.
+The order carries our evidence link (deal deal-...), and the signed record it links matches this purchase. The seller's endpoint keeps that record at /records/deal-....json, readable only with Maya's key (nothing shows it in the seller's own window). These are demo sellers, and the payment is simulated: no money moves.
 ```
 
-"Matches this purchase" means Maya's agent read the order back (`get_order`), followed the evidence link to the seller's signed order record and compared what was bought, the total and the deal. If the record does not match, the line says so instead and names what differs.
+"Matches this purchase" means Maya's agent read the order back, followed the evidence link to the seller's signed order record and compared what was bought, the total and the deal. If the record does not match, the line says so instead and names what differs.
 
 If the answer is `REFUSED: ... the History card was not built: the declaration or policy changed after the last checkpoint. The next checkpoint can be cut at <time>; run deal tick then and ask again`, the demo is still within the first minutes after the seed: wait until that time and ask for the purchase again. Nothing was ordered.
 
 ### U5. The seller side
 
-On `main` the seller's own window shows nothing about a UCP order (a line there is evidencebook#2108, not on `main` yet). The order and its record live in the seller's endpoint, which the stage serves; the record is read only with Maya's key, through ARD (`/records/deal-<id>.json`), which is what U4 did. Check that Kestrel's window has no new line after U4: that is expected today, not a fault.
+On `main` the seller's own window shows nothing about a UCP order (a line there is evidencebook#2108, not on `main` yet). The order and its record live in the seller's endpoint, which the demo serves; the record is read only with Maya's key, through ARD (`/records/deal-<id>.json`), which is what Maya's agent did in U4. Check that Kestrel's window has no new line after U4: that is expected today, not a fault.
 
 ### U6. A seller whose window is closed
 
