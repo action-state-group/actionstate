@@ -72,6 +72,7 @@ import screens  # noqa: E402
 import authorize as az  # noqa: E402
 import seller_b  # noqa: E402
 import stage  # noqa: E402
+from ucp import checkout as ucp_checkout  # noqa: E402
 from ucp import demo as ucp_demo  # noqa: E402
 import wire  # noqa: E402
 import wording  # noqa: E402
@@ -2184,6 +2185,25 @@ def _claim_dialog(c: dict) -> tuple[str, str]:
             "adjudicator can rule against you on that.")
 
 
+_ucp_orders_seen = 0  # the UCP orders this window has told its owner of (evidencebook#2108)
+
+
+def _ucp_order_lines(agent) -> list[str]:
+    """One line for each UCP order the seller's endpoint placed, oldest first. It says "placed", not paid or delivered; the
+    History card does not count a UCP order, so the line says so (the owner sees no disagreement between the two)."""
+    out = []
+    if getattr(agent, "home", None) is None:  # a window with no home of its own (a test's stand-in) has no orders to tell of
+        return out
+    for n in ucp_checkout.read_orders(ucp_checkout.orders_path(agent.home, agent.name)):
+        what = ", ".join(f"{q} x {t}" for t, q in n.get("lines", []))
+        link = (f"It carries the buyer's evidence link (deal {n['deal_id']})." if n.get("deal_id")
+                else "It carries no evidence link.")
+        out.append(f"Order placed through your UCP catalog: {what}, {ucp_demo.usd(int(n.get('total', 0)))} in all, "
+                   f"order {n['order_id']}. {link} The payment is simulated: no money moved. "
+                   "Your History card does not count UCP orders.")
+    return out
+
+
 @_tool(*_B_SELLERS, plain=True)
 def ard_seller_watch() -> None:
     """What your owner's shop did since this was last called, one line per event (the buyer found, the card read, an
@@ -2191,16 +2211,20 @@ def ard_seller_watch() -> None:
     agrees (or counters at the terms file's bound); a no, a closed dialog or no answer declines the counter, signed, and
     the shop's offer stands. Waits up to 50 seconds for something new first, so call it again each time it returns.
     Prints what was sent."""
-    global _watched
+    global _watched, _ucp_orders_seen
     agent = seller()
     _standing_approval(agent)
     stop = time.monotonic() + WATCH_S
-    while (len(agent.log) <= _watched and time.monotonic() < stop
+    while (len(agent.log) <= _watched and len(_ucp_order_lines(agent)) <= _ucp_orders_seen and time.monotonic() < stop
            and not (agent.b is not None and (agent.b.claims() or agent.b.owner_questions()))):
         time.sleep(WATCH_EVERY_S)
     lines = list(agent.log)
     for line in lines[_watched:]:
         print(line)
+    orders = _ucp_order_lines(agent)
+    for line in orders[_ucp_orders_seen:]:
+        print(line)
+    _ucp_orders_seen = len(orders)
     if agent.b is not None:  # scenario B: this window watches until the person types, so a ruling entered is said in
         # full here, as the activity says it; the person never has to stop the watch to read it (hand run of #1920)
         new = {l.split(flow.RULING_ENTERED_LINE + " ", 1)[1][:8] for l in lines[_watched:] if flow.RULING_ENTERED_LINE in l}
@@ -2351,6 +2375,11 @@ def ard_seller_activity() -> None:
     for line in lines:
         print("  " + line)
     _watched = max(_watched, len(lines))  # ard_seller_watch then shows only what came after these
+    global _ucp_orders_seen
+    orders = _ucp_order_lines(sel)  # the orders placed through the shop's UCP catalog, kept in a file so a reopen shows them
+    for line in orders:
+        print("  " + line)
+    _ucp_orders_seen = max(_ucp_orders_seen, len(orders))
     ruled = set()  # the deals whose ruling lines are printed below
     shown = []  # when each ruling whose lines are printed below was entered: the lag line speaks of those only
     # the note's own commit time, not the witness's stamp of the ruling, which can come later than the entry (Codex on #474)
