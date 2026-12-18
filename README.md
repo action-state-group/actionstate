@@ -31,6 +31,8 @@ loop, seal a Result, build a Report, and serve a History. Each path has a runnab
 `Example` on a corpus vector. [VECTORS.md](VECTORS.md) lists the vector sets
 this repository holds and where each comes from.
 
+Want to contribute? Start with the [contributor jump-start](docs/contributing/jump-start.md): run the ARD demo, then pick up a `help wanted` issue.
+
 ## Use
 
 Save this as `main.go` in that directory and run `go run .` (it ran as written
