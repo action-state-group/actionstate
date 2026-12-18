@@ -290,10 +290,10 @@ class SellerAgent:
         agreed)."""
         th = self.b.thread_of(deal_id) if self.b is not None else None
         if th is not None and deal_id in th.offers:
-            return f"{th.offers[deal_id]['terms']['price_msat']:,} msat for {self.item_of(deal_id)}"
+            return f"{pt.money(th.offers[deal_id]['terms']['price_msat'])} for {self.item_of(deal_id)}"
         try:
             body = json.loads(wire.path(self.home, self.name, deal_id, "offer").read_text())["agent_input"]["body"]
-            return f"{body['terms_rows']['rows'][0]['owed']['amount_minor']:,} msat for {body['terms']['item']}"
+            return f"{pt.money(body['terms_rows']['rows'][0]['owed']['amount_minor'])} for {body['terms']['item']}"
         except (OSError, ValueError, KeyError, IndexError, TypeError):
             return "the buyer's order"
 
@@ -328,7 +328,7 @@ class SellerAgent:
         wire.write_atomic(out / doc["lcap"]["policy_uri"], policy)  # first, so a served commitment's policy resolves
         wire.write_atomic(out / f"{self.name}.json", ard.commitment_octets(doc))
         # Sherlock2's words for a shop owner (evidencebook-skills#679 item 3): an offer, the shop's key, no key fingerprint
-        self.say(f"your shop published its offer at {SELLERS[self.name]['price_msat']:,} msat, signed with your shop's key")
+        self.say(f"your shop published its offer at {pt.money(SELLERS[self.name]['price_msat'])}, signed with your shop's key")
         return doc
 
     def wait_sample_held(self) -> None:
@@ -458,7 +458,7 @@ class SellerAgent:
         terms = SELLERS[self.name]["terms_pack"]
         refused = ""
         if price != listed:
-            refused = f"an offer at {price:,} msat, not the listed {listed:,} msat: not taken"
+            refused = f"an offer at {pt.money(price)}, not the listed {pt.money(listed)}: not taken"
         elif next((r.get("owed") for r in body["terms_rows"]["rows"] if r.get("id") == pt.DELIVERED), None) != terms:
             refused = (f"an offer that does not cite your deal terms pack exactly ({terms['terms_pack_id']} "
                        f"{terms['terms_pack_version']}): not taken")
@@ -478,7 +478,7 @@ class SellerAgent:
         wire.hand_to_buyer(self.home, self.name, self.buyer_of(deal_id), deal_id, "agree", agreed)
         self._mark(deal_id, "offer")
         # its own log only: the event a seller is told is the deal agreed by both (_agreements, #336)
-        self.party.log(f"a buyer offered {price:,} msat for {body['terms']['item']} (deal {deal_id}): agreed at the "
+        self.party.log(f"a buyer offered {pt.money(price)} for {body['terms']['item']} (deal {deal_id}): agreed at the "
                        "listed price, and your agreement sent to the buyer")
 
     def _agreements(self) -> None:
@@ -681,7 +681,7 @@ def paid_line(ref: dict, deal_id: str) -> str:
     """The payment, in what this seller knows: the buyer's word; its own wallet is not read by this process (#337,
     Sherlock2: "if the rail can't show that, it says the buyer says paid"). It names its deal as the agreement line
     does, so two deals at one price read as two (evidencebook#1833)."""
-    return (f"paid: the buyer says it paid {ref['amount_msat']:,} msat"
+    return (f"paid: the buyer says it paid {pt.money(ref['amount_msat'])}"
             + (" (simulated rail: no money moved)" if ref.get("simulated") else "; your own wallet is not checked here")
             + f" (deal {deal_id[5:13]})")
 
@@ -718,12 +718,15 @@ def seller_decision(price_msat: int) -> dict:
 
 
 def sample_buyer_decision(price_msat: int) -> dict:
-    """A sample or test buyer's admission decision, never the sellers' pack: the Goose reference's test pack."""
-    return _admission(gn.PACK, price_msat)
+    """A sample or test buyer's admission decision, never the sellers' pack: the Goose reference's test pack. On the dollar run
+    (#2027) that pack's USD tiers ask for evidence above $10, which a sample deal has none of, so the sample decision is the
+    placeholder pack that admits on no card (``SELLER_PACK``); the Lightning run is as it was."""
+    return _admission(gn.PACK if pt.CURRENCY == "BTC" else SELLER_PACK, price_msat)
 
 
 def _admission(pack: Path, price_msat: int) -> dict:
-    inputs = {"now": now_iso(), "amount": str(price_msat), "currency": "msat", "platform": {"release_attestation": "valid"},
+    amount, currency = pt.engine_amount(price_msat)
+    inputs = {"now": now_iso(), "amount": amount, "currency": currency, "platform": {"release_attestation": "valid"},
               "card": {}, "own": {"exchanges": 0, "settled": 0, "held_halves": 0, "conflicting": 0, "verdicts": []},
               "operator": {"deny_listed": False}, "vouches": [], "subject": "", "judged": {}, "asks": {}, "asks_made": 0}
     return pt.decide(pack, inputs, pt.empty_refs())

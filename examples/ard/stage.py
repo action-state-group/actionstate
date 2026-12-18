@@ -128,7 +128,7 @@ class Stage:
             return None
         feeds.catalog_read(self.home, m.group(1), m.group(2))
         return json.dumps({"seller": m.group(1), "product": m.group(2), "title": seller["item"],
-                           "price_msat": seller["price_msat"], "currency": "msat", "stand_in": True},
+                           "price_msat": seller["price_msat"], "currency": ard.listing_currency(), "stand_in": True},
                           sort_keys=True).encode()
 
     def serve_forever(self) -> None:

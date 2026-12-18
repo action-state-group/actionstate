@@ -47,3 +47,190 @@ def test_the_ucp_rail_pays_nothing_and_the_others_are_unchanged():
 
     assert type(pay.from_env("ucp")) is type(pay.from_env("fake")) is pay.FakeRail
     assert type(pay.from_env("lightning")) is pay.LightningRail
+
+
+def test_the_rail_flag_decides_the_run_and_ucp_is_a_choice_of_both_commands():
+    """``ucp`` is a ``--rail`` choice of demo.py and open-windows.py; the flag, never an ARD_RAIL left in the shell, sets the currency."""
+    import demo
+
+    assert demo.parser().parse_args(["run", "--rail", "ucp"]).rail == "ucp"
+    src = (ARD / "demo.py").read_text()
+    assert 'os.environ["ARD_RAIL"] = _args.rail' in src  # before the demo's modules load
+    assert 'os.environ["ARD_RAIL"] = args.rail' in (ARD / "goose" / "open-windows.py").read_text()
+
+
+def test_the_catalog_route_names_the_runs_currency():
+    probe = ("import json, stage, cast; s = stage.Stage.__new__(stage.Stage); s.home = __import__('pathlib').Path('/nonexistent'); "
+             "import feeds; feeds.catalog_read = lambda *a: None; "
+             "print(json.loads(s.page('/catalog/kestrel/badges-200.json'))['currency'])")
+    for rail, want in ((None, "msat"), ("ucp", "USD")):
+        env = {k: v for k, v in os.environ.items() if k != "ARD_RAIL"}
+        if rail:
+            env["ARD_RAIL"] = rail
+        out = subprocess.run([sys.executable, "-c", probe], cwd=ARD, env=env, capture_output=True, text=True, timeout=120)
+        assert out.returncode == 0, out.stderr
+        assert out.stdout.strip() == want
+
+
+@pytest.mark.parametrize("rail,minor,want", [(None, 1000, ("1000", "msat")), ("lightning", 1000, ("1000", "msat")),
+                                             ("ucp", 20000, ("200.00", "USD")), ("ucp", 24005, ("240.05", "USD")),
+                                             ("ucp", 5, ("0.05", "USD"))])
+def test_the_engine_reads_the_price_in_the_runs_currency(rail, minor, want):
+    probe = f"import json, party; print(json.dumps(party.engine_amount({minor})))"
+    env = {k: v for k, v in os.environ.items() if k != "ARD_RAIL"}
+    if rail:
+        env["ARD_RAIL"] = rail
+    out = subprocess.run([sys.executable, "-c", probe], cwd=ARD, env=env, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr
+    assert tuple(json.loads(out.stdout)) == want
+
+
+@pytest.mark.parametrize("rail,n,want", [(None, 1500, "1,500 msat"), ("lightning", 3000, "3,000 msat"),
+                                         ("ucp", 20000, "$200.00"), ("ucp", 1234567, "$12,345.67"), ("ucp", 5, "$0.05")])
+def test_screens_say_the_amount_in_the_runs_unit(rail, n, want):
+    probe = f"import screens; print(screens.msat({n}))"
+    env = {k: v for k, v in os.environ.items() if k != "ARD_RAIL"}
+    if rail:
+        env["ARD_RAIL"] = rail
+    out = subprocess.run([sys.executable, "-c", probe], cwd=ARD, env=env, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == want
+
+
+@pytest.mark.parametrize("rail,want", [(None, {"T0": 10, "T1": 1000, "T2": 10000}), ("lightning", {"T0": 10, "T1": 1000, "T2": 10000}),
+                                       ("ucp", {"T0": 100, "T1": 1000, "T2": 100000})])
+def test_the_packs_tier_ceilings_are_in_the_runs_unit(rail, want):
+    """The sat decades in msat on the Lightning run (as ever); the USD decades in cents on the dollar run ($1, $10 and $1,000)."""
+    probe = ("import json, pack, pathlib; "
+             f"p = pack.Pack('x', '1', 'd', pathlib.Path('{ARD.parent.parent}/packs/ard-demo-buyer/compiled/pack-definition.json'), 0); "
+             "print(json.dumps({t['id']: p.ceiling_msat(t['id']) for t in p.tiers()}))")
+    env = {k: v for k, v in os.environ.items() if k != "ARD_RAIL"}
+    if rail:
+        env["ARD_RAIL"] = rail
+    out = subprocess.run([sys.executable, "-c", probe], cwd=ARD, env=env, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout) == want
+
+
+@pytest.mark.parametrize("rail,unit", [(None, "msat"), ("lightning", "msat"), ("ucp", "cents")])
+def test_a_refused_limit_names_the_runs_unit(rail, unit):
+    probe = "import limits\ntry:\n    limits.check_amount(-1)\nexcept limits.LimitError as e:\n    print(e)"
+    env = {k: v for k, v in os.environ.items() if k != "ARD_RAIL"}
+    if rail:
+        env["ARD_RAIL"] = rail
+    out = subprocess.run([sys.executable, "-c", probe], cwd=ARD, env=env, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == f"a spending limit is a whole number of {unit} above 0, not -1"
+
+
+@pytest.mark.skipif(not os.environ.get("CAPSULE_ENGINE"), reason="CAPSULE_ENGINE names a capsule-engine binary")
+@pytest.mark.parametrize("rail,minor", [(None, 2000), ("ucp", 24000), ("ucp", 20000)])
+def test_the_sellers_pack_admits_a_deal_at_the_runs_prices(rail, minor):
+    """#2027: the sellers' admission pack reads the msat run's price and the dollar run's price (cents) and admits both."""
+    probe = f"import json, flow; print(flow.seller_decision({minor})['verdict'])"
+    env = {k: v for k, v in os.environ.items() if k != "ARD_RAIL"}
+    if rail:
+        env["ARD_RAIL"] = rail
+    out = subprocess.run([sys.executable, "-c", probe], cwd=ARD, env=env, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr[-500:]
+    assert out.stdout.strip() == "GO"
+
+
+@pytest.mark.parametrize("rail,want", [(None, "(fee 0 msat)"), ("lightning", "(fee 0 msat)"), ("ucp", "(fee $0.00)")])
+def test_the_fee_and_the_amount_lines_name_the_runs_unit(rail, want):
+    probe = "import screens, party; print(screens.fee_note(0, False), '|', party.money(1000))"
+    env = {k: v for k, v in os.environ.items() if k != "ARD_RAIL"}
+    if rail:
+        env["ARD_RAIL"] = rail
+    out = subprocess.run([sys.executable, "-c", probe], cwd=ARD, env=env, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr
+    fee, amount = out.stdout.strip().split(" | ")
+    assert fee.strip() == want
+    assert amount == ("1,000 msat" if rail != "ucp" else "$10.00")
+
+
+def _run_py(code: str, rail: str | None, extra_env: dict | None = None, cwd=None):
+    env = {k: v for k, v in os.environ.items() if k != "ARD_RAIL"}
+    if rail:
+        env["ARD_RAIL"] = rail
+    env.update(extra_env or {})
+    return subprocess.run([sys.executable, "-c", code], cwd=cwd or ARD, env=env, capture_output=True, text=True, timeout=180)
+
+
+@pytest.mark.parametrize("rail,price,unit", [(None, "2,000 msat", "msat"), ("ucp", "$240.00", "cents")])
+def test_the_generated_seller_and_buyer_recipes_say_the_runs_prices_and_unit(rail, price, unit):
+    code = ("import importlib.util, pathlib; s = importlib.util.spec_from_file_location('ow', 'goose/open-windows.py'); "
+            "m = importlib.util.module_from_spec(s); s.loader.exec_module(m); "
+            f"print(m.instructions('alder', {rail or 'fake'!r}, env={{}})); print('==='); print(m.instructions('maya', {rail or 'fake'!r}, env={{}}))")
+    out = _run_py(code, rail)
+    assert out.returncode == 0, out.stderr[-600:]
+    seller, buyer = out.stdout.split("===")
+    assert f"sells 200 conference badges at {price}" in seller
+    assert ("This run is in US dollars: the tools take amounts in cents" in buyer) == (unit == "cents")
+    assert "msat" not in seller.split("Follow the")[0] or unit == "msat"
+
+
+@pytest.mark.parametrize("rail,want", [(None, ["Alder Print Co.: product badges-200, 200 conference badges, delivered by Friday, 2,000 msat"]),
+                                       ("ucp", ["Alder Print Co.: product badges-200, 200 conference badges, delivered by Friday, $240.00"])])
+def test_the_catalog_monitor_lists_the_runs_prices_and_needs_no_checkout(rail, want):
+    """feeds.py is read by standalone monitors: no ARD_EVIDENCEBOOK, so no party import (#2027, Codex)."""
+    code = ("import feeds, cast; print('\\n'.join(feeds.catalog_lines(cast.catalog(), lambda s: cast.SELLERS[s]['label'])))")
+    out = _run_py(code, rail, {"ARD_EVIDENCEBOOK": ""})  # the standalone monitor has no checkout variable (testbed.py exports ARD_HOME only)
+    assert out.returncode == 0, out.stderr[-600:]
+    assert want[0] in out.stdout
+    code2 = "import feeds; print(feeds.money(1000))"
+    bare = _run_py(code2, rail, {"ARD_EVIDENCEBOOK": ""})
+    assert bare.returncode == 0, bare.stderr[-600:]
+    assert bare.stdout.strip() == ("1,000 msat" if rail is None else "$10.00")
+
+
+def test_a_limit_sealed_on_one_run_is_not_read_on_the_other(tmp_path):
+    """#2027 (Codex): sealed limits carry the run's currency; the Lightning run's records are as they were, and a profile
+    used on both runs never reads 3,000 msat as $30.00."""
+    code = (
+        "import limits\n"
+        "class B:\n"
+        "    def __init__(s): s.n = []\n"
+        "    def note(s, kind, st): s.n.append({'statement': st})\n"
+        "    def notes(s, kind): return s.n\n"
+        "import sys\n"
+        "b = B(); limits.seal(b, 3000, 'yes', 'per_order')\n"
+        "print(sorted(b.n[0]['statement']) if b.n else 'none')\n")
+    msat = _run_py(code, None)
+    usd = _run_py(code, "ucp")
+    assert msat.returncode == 0 and usd.returncode == 0, (msat.stderr[-400:], usd.stderr[-400:])
+    assert msat.stdout.strip() == "['limit_msat', 'period', 'said']"  # the Lightning run's record, unchanged
+    assert usd.stdout.strip() == "['currency', 'limit_msat', 'period', 'said']"
+    read = ("import limits\n"
+            "class B:\n    def notes(s, k): return [{'statement': {'period': 'per_order', 'limit_msat': 3000, 'said': 'y'}}]\n"
+            "print(limits.sealed(B()).per_order)")
+    assert _run_py(read, None).stdout.strip() == "3000"
+    assert _run_py(read, "ucp").stdout.strip() == "None"
+    usd = ("import limits\n"
+           "class B:\n    def notes(s, k): return [{'statement': {'period': 'per_order', 'limit_msat': 30000, 'currency': 'USD', 'said': 'y'}},"
+           " {'statement': {'period': 'weekly', 'limit_msat': 50000, 'currency': 'USD', 'said': 'y'}}]\n"
+           "l = limits.sealed(B()); print(l.per_order, l.weekly)")
+    assert _run_py(usd, "ucp").stdout.split() == ["30000", "50000"]  # both periods read back on the dollar run
+    assert _run_py(usd, None).stdout.split() == ["None", "None"]  # and never on the Lightning run
+
+
+@pytest.mark.skipif(not os.environ.get("CAPSULE_ENGINE"), reason="CAPSULE_ENGINE names a capsule-engine binary")
+def test_the_sellers_tier_admits_under_a_thousand_dollars_and_not_at_it():
+    """USD: 2 = under $1,000: $999.99 is admitted, $1,000.00 is not (cents on the dollar run)."""
+    code = "import flow; print(flow.seller_decision(99999)['verdict'], flow.seller_decision(100000)['verdict'])"
+    out = _run_py(code, "ucp")
+    assert out.returncode == 0, out.stderr[-500:]
+    assert out.stdout.split() == ["GO", "LIMIT"]
+
+
+@pytest.mark.parametrize("rail,has", [(None, "in msat"), ("ucp", "in cents")])
+def test_the_limit_tools_describe_the_runs_unit_and_the_lightning_text_is_unchanged(rail, has):
+    code = ("import anyio, desktop_server as ds\nfrom mcp.client.client import Client\n"
+            "async def run():\n    async with Client(ds.server, mode='legacy') as c:\n"
+            "        return {t.name: t.description for t in (await c.list_tools()).tools}\n"
+            "d = anyio.run(run)\nprint(d['ard_set_limit'] + '|||' + d['ard_find_sellers'])")
+    out = _run_py(code, rail, {"ARD_ROLE": "maya"})
+    assert out.returncode == 0, out.stderr[-600:]
+    text = out.stdout
+    assert has in text
+    assert ("in cents" in text) == (rail == "ucp") and ("in msat" in text) == (rail is None)

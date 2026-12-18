@@ -11,6 +11,7 @@ amount, who pays whom, and a payment reference cut short. Writing a feed never f
 from __future__ import annotations
 
 import json
+import os
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -88,9 +89,28 @@ def catalog_read(home: Path, seller: str, product: str) -> None:
     _append(home, "catalog", {"kind": "read", "seller": seller, "product": product})
 
 
+def _dollar_run() -> bool:
+    """Whether this is the dollar run (``ARD_RAIL=ucp``, evidencebook#2027). Read from the environment: these monitors run
+    without the demo's modules (``ARD_EVIDENCEBOOK`` unset), so they never import ``party``."""
+    return os.environ.get("ARD_RAIL") == "ucp"
+
+
+def money(minor: int) -> str:
+    """An amount for a person to read: ``1,000 msat`` (the Lightning run, as ever) or, on the dollar run, ``$10.00`` for cents."""
+    return f"${minor // 100:,}.{minor % 100:02d}" if _dollar_run() else f"{minor:,} msat"
+
+
 def catalog_lines(products: dict[str, dict[str, dict]], label: Callable[[str], str]) -> list[str]:
-    """What the catalog stand-in lists: each seller's products, titles and prices."""
-    return [f"  {label(seller)}: product {pid}, {p['title']}, {p['price_msat']:,} msat"
+    """What the catalog stand-in lists: each seller's products, titles and prices. On the dollar run the price is the seller's
+    own UCP catalog price in cents (the one place a dollar price is written), not the stand-in file's msat."""
+    def price(seller: str, pid: str, p: dict) -> int:
+        if not _dollar_run():
+            return p["price_msat"]
+        from ucp import catalog as ucp_catalog
+
+        return ucp_catalog.demo_catalogs()[seller].variant(pid)["price_cents"]
+
+    return [f"  {label(seller)}: product {pid}, {p['title']}, {money(price(seller, pid, p))}"
             for seller, items in products.items() for pid, p in items.items()]
 
 
@@ -268,7 +288,7 @@ def words(role: str, event: dict, label: Callable[[str], str]) -> str:
     if role == "catalog":
         return f"{at}  A buyer's agent read {label(event['seller'])}'s product {event['product']} to check its listing."
     simulated = " (simulated: no money moves)" if event["rail"] == "simulated" else ""
-    amount = f"{event['amount_msat']:,} msat"
+    amount = money(event["amount_msat"])
     if event["kind"] == "invoice":
         line = f"{label(event['payee'])} made an invoice for {amount} to {label(event['payer'])}"
     elif event["kind"] == "paid":

@@ -36,7 +36,7 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument("command", nargs="?", choices=["seed", "run", "reset"])
     ap.add_argument("--home", default=DEFAULT_HOME)
     ap.add_argument("--end-of-run", action="store_true", help="reset only: shutting a run down, so main is not refreshed")
-    ap.add_argument("--rail", choices=["fake", "lightning", "local"], default="fake")
+    ap.add_argument("--rail", choices=["fake", "ucp", "lightning", "local"], default="fake")
     ap.add_argument("--auto", action="store_true", help="no pauses; every question answered yes (simulated rail only)")
     ap.add_argument("--hosted", action="store_true", help="the hosted-sellers path (RUNBOOK-DNS.md). seed: make Maya's profile only "
                     "(the hosted sellers' sample history is their own). run: in this terminal, Maya finds "
@@ -51,6 +51,9 @@ if __name__ == "__main__":
     if _args.command is None:
         parser().print_help()
         sys.exit(2)
+    # the rail decides the run's currency (party.CURRENCY, read when the modules load): an ARD_RAIL left in the shell by an earlier
+    # run never decides, the flag does
+    os.environ["ARD_RAIL"] = _args.rail
     if _gap := envhelp.message(_args.command, _args.rail):
         sys.exit(_gap + "\n(demo.py --help lists every variable.)")
     if _args.command == "reset":

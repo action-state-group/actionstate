@@ -36,10 +36,15 @@ class Pack:
         return json.loads(self.path.read_text())["tiers"]
 
     def ceiling_msat(self, tier: str) -> int:
-        """The most a deal may be in ``tier``: tier ceilings are sat-band decades (10^(decade+1) sat)."""
+        """The most a deal may be in ``tier``, in the run's minor unit: tier ceilings are sat-band decades (10^(decade+1) sat,
+        in msat) on the Lightning run, and USD-band decades (10^(decade+1) dollars, in cents) on the dollar run."""
+        import party
+
         for t in self.tiers():
             if t["id"] == tier:
-                return int(10 ** (t["max_decade"]["sat"] + 1 + 3))
+                if party.CURRENCY == "BTC":
+                    return int(10 ** (t["max_decade"]["sat"] + 1 + 3))
+                return int(10 ** (t["max_decade"]["USD"] + 1 + 2))
         raise KeyError(tier)
 
 
