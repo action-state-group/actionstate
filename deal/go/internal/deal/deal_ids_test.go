@@ -1,9 +1,7 @@
 package deal
 
 import (
-	"os/exec"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -11,17 +9,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// dealprofileDir is EvidenceBook's dealprofile package as this module
-// requires it, and dealProfileDir the x-deal-v0 profile it ships: its
-// schemas, fixtures, reference checker (check_profile.py) and test data.
+// dealprofileDir is this module's dealprofile package (the profile moved into the
+// module with the launcher, evidencebook#1293), and dealProfileDir the x-deal-v0
+// profile it ships: its schemas, fixtures, reference checker (check_profile.py)
+// and test data.
 var (
-	dealprofileDir = func() string {
-		out, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/action-state-group/evidencebook").Output()
-		if err != nil {
-			panic("locating the evidencebook module: " + err.Error())
-		}
-		return filepath.Join(strings.TrimSpace(string(out)), "dealprofile")
-	}()
+	dealprofileDir = filepath.Join("..", "..", "dealprofile")
 	dealProfileDir = filepath.Join(dealprofileDir, "x-deal-v0")
 )
 

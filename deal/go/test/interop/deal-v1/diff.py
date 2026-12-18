@@ -9,7 +9,7 @@ same text at the record and agreement stages), alone or with a seal context, and
 status value and report built from mutated books is the same JCS text, or both
 refuse.
 
-    python3 test/interop/deal-v1/diff.py GO_BIN RUST_BIN [--python CMD] [--n N] [--seed S]
+    python3 deal/go/test/interop/deal-v1/diff.py GO_BIN RUST_BIN [--python CMD] [--n N] [--seed S]
 
 With --python, the Python side (python_side.py, run by CMD, a Python
 interpreter with the package installed) is compared with Go too, on the
@@ -30,11 +30,12 @@ import random
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[5]
+# parallel.py is shared with the other interop programs, which stay under the root's test/interop.
+sys.path.insert(0, str(ROOT / "test" / "interop"))
 import parallel
 
-ROOT = Path(__file__).resolve().parents[3]
-FIXTURES = ROOT / "dealprofile" / "x-deal-v1" / "fixtures"
+FIXTURES = ROOT / "deal" / "go" / "dealprofile" / "x-deal-v1" / "fixtures"
 VECTORS = ROOT / "testdata" / "deal-v1"
 
 STRINGS = ["", "x", "buyer", "seller", "met", "not_met", "cannot_tell", "agreement", "decline", "dispute",

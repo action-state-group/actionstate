@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! The Rust side of the x-deal-v1 differential check
-//! (test/interop/deal-v1/diff.py): one JSON request per line on stdin and one
-//! line out for each, as the Go side (test/interop/deal-v1/main.go) writes it.
+//! (deal/go/test/interop/deal-v1/diff.py): one JSON request per line on stdin and one
+//! line out for each, as the Go side (deal/go/test/interop/deal-v1/main.go) writes it.
 
 use std::io::{self, BufRead, BufWriter, Write};
 

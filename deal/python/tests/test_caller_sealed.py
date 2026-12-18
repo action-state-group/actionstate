@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """A record whose Capsule its caller seals (Book.append_capsule), and field
 commitments (Entry.fields), as Go's Book.AppendCapsule and Entry.Fields
-make them. test/interop/caller-sealed checks the same records across Go and
+make them. deal/go/test/interop/caller-sealed checks the same records across Go and
 Python on one shelf file."""
 from __future__ import annotations
 

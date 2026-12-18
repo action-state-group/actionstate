@@ -32,10 +32,10 @@ import (
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/internal/plugin/recordkey"
 	dealapi "github.com/action-state-group/evidencebook/deal/go"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/evidencebook/internal/plugin/recordkey"
 	"github.com/spf13/cobra"
 )
 

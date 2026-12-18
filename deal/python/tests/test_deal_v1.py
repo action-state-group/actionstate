@@ -17,7 +17,7 @@ from evidencebook_deal.v1 import (
 from evidencebook_deal.v1 import gotypes
 
 REPO = Path(__file__).resolve().parents[3]
-FIXTURES = REPO / "dealprofile" / "x-deal-v1" / "fixtures"
+FIXTURES = REPO / "deal" / "go" / "dealprofile" / "x-deal-v1" / "fixtures"
 VECTORS = REPO / "testdata" / "deal-v1"
 
 
@@ -42,7 +42,7 @@ def digests() -> dict[str, str]:
 
 
 def test_the_vendored_schema_is_the_profiles():
-    assert profile_schema() == (REPO / "dealprofile" / "x-deal-v1" / "x-deal-v1.schema.json").read_bytes()
+    assert profile_schema() == (REPO / "deal" / "go" / "dealprofile" / "x-deal-v1" / "x-deal-v1.schema.json").read_bytes()
 
 
 def test_the_types_table_names_every_record_type():
