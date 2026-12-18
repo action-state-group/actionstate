@@ -867,6 +867,7 @@ paths "paths: deal/go reaches capsulectl (evidencebook#1293)" true capsulectl de
 paths "paths: report/go reaches capsulectl (evidencebook#1293)" true capsulectl report/go/internal/book/book.go
 paths "paths: the shared plugin helpers reach capsulectl" true capsulectl internal/plugin/packfile/packfile.go
 paths "paths: the deal skill reaches capsulectl" true capsulectl skills/deal/SKILL.md
+paths "paths: a root deal-v1 vector reaches capsulectl (deal/go reads it)" true capsulectl testdata/deal-v1/pair-names/vectors.json
 paths "paths: deal/rust does not reach capsulectl" false capsulectl deal/rust/src/lib.rs
 paths "paths: the shared plugin helpers reach report" true report internal/plugin/currency/currency.go
 paths "paths: deal/go does not reach report" false report deal/go/go.mod

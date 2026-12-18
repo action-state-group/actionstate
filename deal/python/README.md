@@ -1,7 +1,7 @@
 # capsule-evidencebook-deal
 
 The x-deal-v0 and x-deal-v1 deal record profiles over
-[`capsule-evidencebook`](../README.md), byte for byte with Go's `dealprofile` and
+[`capsule-evidencebook`](../../python/README.md), byte for byte with Go's `dealprofile` and
 `dealprofile/xdealv1` and the Rust crate `evidencebook-deal`. They are a separate
 distribution so the core book installs without them or their dependencies
 (`jsonschema`, `idna`).
@@ -9,14 +9,14 @@ distribution so the core book installs without them or their dependencies
 ## Development
 
 ```bash
-python -m venv .venv && .venv/bin/pip install -e ".." -e ".[test]"
+python -m venv .venv && .venv/bin/pip install -e "../../python" -e ".[test]"
 .venv/bin/python -m pytest -q
 ```
 
 ## x-deal-v0
 
 `evidencebook_deal` is the x-deal-v0 deal record profile, at byte parity with Go's
-`dealprofile` (see `../../dealprofile/x-deal-v0/PROFILE.md`): counterparty fingerprints, a record's
+`dealprofile` (see `../go/dealprofile/x-deal-v0/PROFILE.md`): counterparty fingerprints, a record's
 payload and digest (`encode`, `check`), the sealed report and step members, and the
 `standard_history/1` deal entry (`standard_history_deal`) that
 `evidencebook.standard_history.derive_card` counts.
@@ -35,7 +35,7 @@ producer seals them with its own key.
 ## x-deal-v1
 
 `evidencebook_deal.v1` is the x-deal-v1 deal record profile, at byte parity with Go's
-`dealprofile/xdealv1` (see `../../dealprofile/x-deal-v1/PROFILE.md`): a record's strict reading
+`dealprofile/xdealv1` (see `../go/dealprofile/x-deal-v1/PROFILE.md`): a record's strict reading
 (`decode`, which refuses text Go's types would not write back), its checks (`check`,
 `check_sealed`, and `check_agreement`, `check_dispute` and `check_ruling`, which read one record
 against another), its payload and digest (`encode`, `digest`, `rows_digest`), where it is sealed

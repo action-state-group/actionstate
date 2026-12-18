@@ -128,6 +128,6 @@ const windowStoreProvenance = "" +
 	"- Use a copy: `deal window chain` and `deal window respond` write to the store. Copy `store/`\n" +
 	"  to a new directory, replace `@STORE@` in `deal.yaml` with it, and save the result as\n" +
 	"  `$XDG_CONFIG_HOME/capsule/profiles/deal.yaml`.\n" +
-	"- Fetch at a tag: `git archive <tag> capsulectl/internal/deal/testdata/deal/window-store | tar -x`\n" +
+	"- Fetch at a tag: `git archive <tag> deal/go/internal/deal/testdata/deal/window-store | tar -x`\n" +
 	"  (a clone of action-state-group/evidencebook; the module's own tags are `capsulectl/v<version>`).\n" +
 	"- The test that uses it: `deal/go/cmd/window_store_cli_test.go`.\n"

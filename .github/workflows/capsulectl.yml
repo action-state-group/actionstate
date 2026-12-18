@@ -27,7 +27,7 @@ name: capsulectl
 on:
   push:
     branches: [main]
-    paths: ["capsulectl/**", "deal/go/**", "report/go/**", "internal/plugin/**", "skills/deal/**", "testdata/card-registration-v0/**", "testdata/live16-ask/**", ".github/workflows/capsulectl.yml", ".github/workflows/release.yml", "release-set.pin", "release-set-pins.json", "release-set/schema.json", "scripts/release_set_drift.py", "scripts/check-release-set.sh", ".github/scripts/race-packages.sh", ".github/scripts/go-test-queue.sh", ".github/scripts/paths-changed.sh"]
+    paths: ["capsulectl/**", "deal/go/**", "report/go/**", "internal/plugin/**", "skills/deal/**", "testdata/card-registration-v0/**", "testdata/live16-ask/**", "testdata/deal-v1/**", "testdata/x-deal-v1-mldsa/**", "testdata/admission-node-baseline/**", "testdata/evidence-request/**", "testdata/mesh-history/**", ".github/workflows/capsulectl.yml", ".github/workflows/release.yml", "release-set.pin", "release-set-pins.json", "release-set/schema.json", "scripts/release_set_drift.py", "scripts/check-release-set.sh", ".github/scripts/race-packages.sh", ".github/scripts/go-test-queue.sh", ".github/scripts/paths-changed.sh"]
   # Every pull request, so `capsulectl result` can be a required check; the plan
   # job skips the rest when the pull request touches none of the push paths.
   pull_request:
