@@ -65,7 +65,7 @@ REFUSED = "REFUSED:"
 #: The key_id (64 hex) that signed the HTTP request being served, set by :class:`_Signed` for the length of the request.
 CALLER: contextvars.ContextVar[str | None] = contextvars.ContextVar("seller_mcp_caller", default=None)
 KEY_ID = re.compile(r"[0-9a-f]{64}")
-RECORD_PATH = re.compile(re.escape(ucp_checkout.RECORDS) + r"/(deal-[0-9a-f]{12})\.json")
+RECORD_PATH = re.compile(re.escape(ucp_checkout.RECORDS) + r"/(" + ucp_checkout.DEAL_ID.pattern + r")\.json")
 
 
 def offer_signer(doc: dict) -> str | None:

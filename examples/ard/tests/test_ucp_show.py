@@ -83,7 +83,7 @@ def test_another_key_reads_neither_the_record_nor_the_checkout(placed, tmp_path,
 @pytest.mark.parametrize("what", ["record", "checkout", "order"])
 @pytest.mark.parametrize("bad", [None, "", "deal-1", "chk_8040eb0a9674", "deal-8040eb0a9674/../x"])
 def test_a_deal_subcommand_needs_a_deal_id(what, bad):
-    with pytest.raises(SystemExit, match="deal-<12 hex>"):
+    with pytest.raises(SystemExit, match="deal-<12 to 32 hex>"):
         show.show(what, "kestrel", bad)
 
 
@@ -257,3 +257,34 @@ def test_steps_cuts_long_strings_unless_full(tmp_path, monkeypatch, capsys):
         assert long in capsys.readouterr().out
     assert show.shorten("x" * 80) == "x" * 80  # exactly the limit is kept
     assert show.main(["steps", "U1", "U2"]) == 2  # more than a step and --full: usage
+
+
+@pytest.mark.parametrize("what", ["checkout", "order"])
+def test_a_record_served_for_another_deal_is_not_followed(placed, monkeypatch, what):
+    deal, _ = placed
+    other = json.dumps({"record": {"deal_id": "deal-ffffffffffffffff", "checkout_id": "chk_ffffffffffff", "order_id": "ord_x"}})
+    monkeypatch.setattr(show.client, "signed_ard", lambda url, private: (lambda path: other))
+    with pytest.raises(SystemExit, match="is for deal-ffffffffffffffff"):
+        show.show(what, "kestrel", deal)
+
+
+@pytest.mark.parametrize("what", ["checkout", "order"])
+def test_a_checkout_or_order_of_another_deal_behind_a_matching_record_is_not_shown(placed, monkeypatch, what):
+    """The record names this deal but points at another deal's checkout and order: the answer's own deal id is held to the deal asked."""
+    deal, _ = placed
+    rec = json.loads(show.show("record", "kestrel", deal))
+    real_call = show.client.signed_caller
+
+    def caller(url, private):
+        call = real_call(url, private)
+
+        def swapped(tool, args):
+            got = call(tool, args)
+            if isinstance(got, dict):
+                got = {**got, show.EVIDENCE: {**(got.get(show.EVIDENCE) or {}), "deal_id": "deal-ffffffffffffffff"}}
+            return got
+        return swapped
+    monkeypatch.setattr(show.client, "signed_caller", caller)
+    with pytest.raises(SystemExit, match="not showing it"):
+        show.show(what, "kestrel", deal)
+    assert rec["record"]["deal_id"] == deal
