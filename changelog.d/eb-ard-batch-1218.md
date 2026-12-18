@@ -1,0 +1,2 @@
+- ARD demo fixes from the demo issues: `reset` waits up to 60 s for Goose to quit and then up to 30 s for the agents' helper processes to exit; the RUNBOOK explains "ruling id", "capsule-anchor", "dependency re-resolution" and "origin/main" in plain words (#1775, #1840, #1838, #1852).
+- The ARD demo's History page sends each row's raw amount (with `amount_is_floor` for a card's value band) to the viewer, which draws it with its own `amountText`; the demo's own copy of that text is gone (#1779).

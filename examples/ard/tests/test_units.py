@@ -184,7 +184,7 @@ def test_a_history_row_says_capsulectls_statuses_and_derives_no_outcome():
                      {"owed_by": "holder", "status": "ruled", "value": "not_met"}]}
     view = pages.history_input([deal], name="Kestrel Print", built_at="2026-11-25T10:00:00Z", witnessed=None)
     row = view["rows"][0]
-    assert row["asked"] == "Sold" and row["money"] == "1 sat or more"
+    assert row["asked"] == "Sold" and row["amount_is_floor"] is True and row["amount"]["assetCode"] == "BTC" and "money" not in row
     assert row["outcome"] == "Delivery ruled not met" and row["result"] == "ruled_not_met"
     assert "held" not in row["outcome"] and row["witness"] == {"state": "none"}
 
