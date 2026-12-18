@@ -99,24 +99,7 @@ def test_the_join_does_not_depend_on_the_order_of_the_listing():
         assert [(r["opened_at"], r["last_at"]) for r in view(entries, listing=listing)["rows"]] == want
 
 
-@pytest.mark.parametrize("amount, said", [
-    ({"value": "1", "assetCode": "BTC", "assetScale": 8}, "1 sat or more"),
-    ({"value": "1000", "assetCode": "BTC", "assetScale": 8}, "1,000 sat or more"),
-    ({"value": "1000", "assetCode": "USD", "assetScale": 2}, "10.00 USD or more"),
-    # BTC at scale 11 counts millisatoshi (capsule-viewer#824): a whole sat says sat, any other amount says msat first and
-    # the sat beside it, never the raw decimal "0.00000001000 BTC".
-    ({"value": "1000", "assetCode": "BTC", "assetScale": 11}, "1 sat or more"),
-    ({"value": "1500", "assetCode": "BTC", "assetScale": 11}, "1,500 msat \u00b7 1.5 sat or more"),
-    ({"value": "250000", "assetCode": "BTC", "assetScale": 11}, "250 sat or more"),
-    ({"value": "1234567", "assetCode": "BTC", "assetScale": 11}, "1,234,567 msat \u00b7 1,234.567 sat or more"),
-    ({"value": "1", "assetCode": "BTC", "assetScale": 11}, "1 msat \u00b7 0.001 sat or more"),
-    ({"value": 1000, "assetCode": "BTC", "assetScale": 8}, "1,000 sat or more"),  # scale 8 is unchanged
-    ({"value": "1500.5", "assetCode": "BTC", "assetScale": 11}, "0.000000015005 BTC or more"),
-    ({"value": "-1", "assetCode": "BTC", "assetScale": 11}, "-0.00000000001 BTC or more"),
-    ({"value": 1500.5, "assetCode": "BTC", "assetScale": 11}, "0.000000015005 BTC or more"),
-])
-def test_an_amount_is_a_plain_lower_bound_with_no_band_jargon(amount, said):
-    assert pages._money(amount) == said and "band" not in said
+MSAT_1000 = {"value": "1000", "assetCode": "BTC", "assetScale": 11}
 
 
 def rows_of(status, value=None):
@@ -411,9 +394,9 @@ def test_a_page_for_the_main_viewer_sends_the_raw_members_and_no_words(maya_page
     assert got["holder"] == {"name": "Maya"}  # a buyer has no site
     for r in got["rows"]:
         # the owner's own page keeps the exact money; the band is for pages other people see (#674, capsule-viewer#713 step 8)
-        assert "value_band" not in r and r["money"]
+        assert "value_band" not in r and "money" not in r and r["amount"] and "amount_is_floor" not in r
         assert r["other_side"] == {"side": "seller", "result": "met", "record": r["record"]}
-        assert r["money"] == "1,000 msat" and r["counterparty"] == "Alder Print Co."  # #674: from the book, not the listing
+        assert r["amount"] == MSAT_1000 and r["counterparty"] == "Alder Print Co."  # #674: from the book, not the listing
     for c in got["checks"]:  # every check that ran names capsulectl and its time (#713, capsule-viewer#790)
         assert c["status"] == "pass" and c["by"] == "capsulectl" and c["at"]
     # the witness check is named now: the owner's own capsulectl ran it (reverses #656); both checks reach the viewer
@@ -443,8 +426,8 @@ def test_a_main_page_for_a_seller_says_its_demo_site_and_leaves_sample_rows_with
                               v5={"site": "kestrel.test", "disputes": {"open": 0, "decided": 0}})
     assert got["holder"] == {"name": "Kestrel Print", "site": "kestrel.test", "demo": True}
     real, sample = got["rows"]
-    assert "value_band" not in real and "money" in real and "other_side" in real
-    assert sample["sample"] is True and "value_band" not in sample and "other_side" not in sample and "money" in sample
+    assert "value_band" not in real and "amount" in real and "other_side" in real
+    assert sample["sample"] is True and "value_band" not in sample and "other_side" not in sample and "amount" in sample
     assert "counterparty" not in sample  # the viewer refuses it on a sample row
 
 
@@ -537,31 +520,31 @@ def _owner_rows(listing, sealed=None):
 def test_an_owner_row_names_the_sellers_name_and_price_its_own_book_carries_674():
     # Sherlock2 (#674, capsule-viewer#713 step 8): the owner's own page says who the deal was with and what it cost
     row = _owner_rows([live_listed(1)], sealed={deal(1)["deal"]: {"name": "Alder Print Co.", "msat": 2000}})[0]
-    assert row["counterparty"] == "Alder Print Co." and row["money"] == "2,000 msat" and "value_band" not in row
+    assert row["counterparty"] == "Alder Print Co." and row["amount"] == {"value": "2000", "assetCode": "BTC", "assetScale": 11} and "amount_is_floor" not in row and "value_band" not in row
 
 
 def test_a_live_listing_alone_gives_the_deal_number_and_the_card_band_never_a_guess_674():
     row = _owner_rows([live_listed(1)])[0]  # the book gave nothing: only `deal list --json`'s own members
     # #1194: the number chat says for this deal, never a key reference that matches nothing a person has seen
     assert row["counterparty"] == f"deal {live_listed(1)['deal_id'][5:13]}"
-    assert row["money"] == "100 sat or more"  # the card's band text, which claims no more than the card does
+    assert row["amount_is_floor"] is True and "money" not in row  # the card's band amount, sent as a floor: claims no more than the card does
     assert "counterparty" not in _owner_rows([])[0]  # the entry joins to no listed deal
 
 
 def test_the_sealed_price_must_be_a_non_negative_whole_number_674():
     for bad in ({"msat": -1}, {"msat": "2000"}, {}):
-        assert _owner_rows([live_listed(1)], sealed={deal(1)["deal"]: bad})[0]["money"] == "100 sat or more"
+        assert _owner_rows([live_listed(1)], sealed={deal(1)["deal"]: bad})[0]["amount_is_floor"] is True
 
 
 def test_the_owners_page_says_the_deals_own_price_with_the_released_viewer_too_1136():
     """evidencebook-skills#1136: no v5 is the released viewer's page, still the owner's own, so the price is exact."""
     rows = view([deal(1)], listing=[live_listed(1)], sealed={deal(1)["deal"]: {"name": "Alder Print Co.", "msat": 2000}})["rows"]
-    assert "counterparty" not in rows[0] and rows[0]["money"] == "2,000 msat"
+    assert "counterparty" not in rows[0] and rows[0]["amount"] == {"value": "2000", "assetCode": "BTC", "assetScale": 11} and "amount_is_floor" not in rows[0]
 
 
 def test_a_page_given_no_sealed_price_keeps_the_band_674():
     rows = view([deal(1)], listing=[live_listed(1)])["rows"]
-    assert rows[0]["money"] == "100 sat or more"
+    assert rows[0]["amount_is_floor"] is True
 
 
 def test_a_sample_row_never_carries_the_other_side_or_the_deals_price_even_when_its_book_has_them_674():
@@ -571,7 +554,7 @@ def test_a_sample_row_never_carries_the_other_side_or_the_deals_price_even_when_
                               sealed={deal(1)["deal"]: {"name": "Alder Print Co.", "msat": 2000}},
                               sample_before=pages._when(AT.format(30)).timestamp(),
                               v5={"site": None, "disputes": {"open": 0, "decided": 0}})["rows"][0]
-    assert row["sample"] is True and "counterparty" not in row and row["money"] == "100 sat or more"
+    assert row["sample"] is True and "counterparty" not in row and row["amount_is_floor"] is True
 
 
 class Book:
@@ -723,9 +706,9 @@ def test_the_card_page_gives_two_overlapping_deals_each_its_own_price_and_name_7
     page = pages.card_page(p, "Maya", rail="simulated", seller=False).read_text()
     rows = json.loads(page.split('id="history-input">')[1].split("</script>")[0])["rows"]
     # each row keeps the details of its own deal, told apart by its own log's first and last record times
-    assert {r["opened_at"]: (r["money"], r["counterparty"], r["last_at"]) for r in rows} == {
-        "2026-11-29T10:00:00Z": ("2,000 msat", "Alder Print Co.", "2026-11-29T10:09:00Z"),
-        "2026-11-29T10:00:30Z": ("3,000 msat", "Birch Press", "2026-11-29T10:09:30Z")}
+    assert {r["opened_at"]: (r["amount"]["value"], r["counterparty"], r["last_at"]) for r in rows} == {
+        "2026-11-29T10:00:00Z": ("2000", "Alder Print Co.", "2026-11-29T10:09:00Z"),
+        "2026-11-29T10:00:30Z": ("3000", "Birch Press", "2026-11-29T10:09:30Z")}
 
 
 # evidencebook-skills#767: the card is counted as of the last witness stamp, so for a minute or so after both sides have

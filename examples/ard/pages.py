@@ -229,27 +229,6 @@ def _live_own_rows(p: pt.Party, entries: list[dict], sample_before: float | None
     return out
 
 
-def _money(amount: dict) -> str:
-    """A /3 entry's amount is its value band's floor (evidencebook ``bandAmount``), not the price: say "or more"."""
-    value, code, scale = amount.get("value", ""), amount.get("assetCode", ""), amount.get("assetScale")
-    if code == "BTC" and scale == 8:  # one unit is a satoshi
-        return f"{int(value):,} sat or more"
-    if code == "BTC" and scale == 11 and isinstance(value, str) and value.isascii() and value.isdigit():
-        # One unit is a millisatoshi. A whole sat says "sat"; any other amount says its msat first and the sat beside it
-        # ("1,500 msat \u00b7 1.5 sat or more", Sherlock2 on capsule-viewer#824 and the viewer's R5 form). A value that is
-        # not a plain non-negative integer string keeps the decimal text below.
-        n = int(value)
-        if n % 1000 == 0:
-            return f"{n // 1000:,} sat or more"
-        sat = f"{n // 1000:,}.{n % 1000:03d}".rstrip("0")
-        return f"{n:,} msat \u00b7 {sat} sat or more"
-    try:
-        shown = f"{Decimal(value).scaleb(-int(scale)):,f}"
-    except (ArithmeticError, TypeError, ValueError):
-        shown = value
-    return f"{shown} {code} or more".replace("  ", " ")
-
-
 def _when(stamp: str) -> datetime:
     """An RFC 3339 time as an aware datetime; a time with no offset is read as UTC (capsulectl writes UTC)."""
     at = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
@@ -308,14 +287,14 @@ def countersign_slot(stamp: dict | None) -> dict:
     return slot
 
 
-def _exact_money(sealed: dict | None) -> str | None:
-    """The deal's own price as its owner's book says it: the payment row's ``owed`` in the party's own report (the amount the
-    receipt reads), where the card entry carries only the value band's floor (:func:`_money`). A BTC ``amount_minor`` is msat
-    (party.py CURRENCY). None when no report was read or it holds no such amount: the row then keeps the card's band text,
-    which says "or more" and so claims nothing more. ``deal list --json`` is not the source: its ``summary`` says "not
-    recorded" and no amount for a live deal."""
+def _exact_amount(sealed: dict | None) -> dict | None:
+    """The deal's own price as its owner's book says it, as the raw amount the viewer says with its ``amountText`` (#841, #1779):
+    the payment row's ``owed`` in the party's own report (the amount the receipt reads), where the card entry carries only the
+    value band's floor. A BTC ``amount_minor`` is msat (party.py CURRENCY). None when no report was read or it holds no such
+    amount: the row then keeps the card's band amount, sent as a floor, which says "or more" and so claims nothing more.
+    ``deal list --json`` is not the source: its ``summary`` says "not recorded" and no amount for a live deal."""
     msat = (sealed or {}).get("msat")
-    return f"{msat:,} msat" if type(msat) is int and msat >= 0 else None
+    return {"value": str(msat), "assetCode": "BTC", "assetScale": 11} if type(msat) is int and msat >= 0 else None
 
 
 def _counterparty(listed: dict | None, sealed: dict | None) -> str | None:
@@ -389,7 +368,7 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
         opened, last = times.get(d["deal"], (d["agreed_at"], d["agreed_at"]))
         row = {"kind": "deal", "asked": verb, "outcome": _outcome(d.get("rows", []), d.get("role", "")),
                "result": _result(d.get("rows", [])),
-               "money": _money(d["amount"]), "opened_at": opened, "last_at": last,
+               "amount": dict(d["amount"]), "amount_is_floor": True, "opened_at": opened, "last_at": last,
                "record": d["deal"][:16],
                # a /5 card also counts a deal no witness has timed (no_witness_time): the card's own anchor is not its witness
                "witness": ({"state": "passed", **witnessed} if witnessed and not d.get("no_witness_time")
@@ -398,8 +377,9 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
         details = (sealed or {}).get(d["deal"])
         # The owner's own page says the deal's own price, not the card's band floor, and never a ``value_band``: the
         # band is for pages other people see (Sherlock2, capsule-viewer#713 step 8, evidencebook-skills#674, #1136).
-        if d["deal"] not in sampled and (exact := _exact_money(details)):
-            row["money"] = exact
+        if d["deal"] not in sampled and (exact := _exact_amount(details)):
+            row["amount"] = exact
+            del row["amount_is_floor"]
         if d["deal"] in sampled:
             row["sample"] = True
         elif v5 is not None:  # a sample deal's line draws neither (the viewer refuses them there)
