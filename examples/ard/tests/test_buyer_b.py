@@ -470,7 +470,7 @@ def test_on_the_dollar_run_the_agreeing_seller_hands_the_buyer_a_code_for_the_ag
     with uc.CodeBook(uc.codes_path(home, "sparrow")).edit() as grants:
         g = grants[agreed.code]
     assert g["deal_id"] == agreed.deal_id and g["agreed"] == agreed.terms["price_msat"] and g["item"] == "laptop-x1-used"
-    assert g["quantity"] == 1 and g["checkout"] is None and len(g["caller"]) == 64
+    assert g["quantity"] == 1 and g["checkout"] is None and g["caller"] == becket.key_id
 
 
 def test_on_the_older_runs_the_agreement_carries_no_code(world, monkeypatch):
