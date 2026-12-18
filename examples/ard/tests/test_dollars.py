@@ -207,7 +207,7 @@ def test_the_generated_seller_and_buyer_recipes_say_the_runs_prices_and_unit(rai
     assert out.returncode == 0, out.stderr[-600:]
     seller, buyer = out.stdout.split("===")
     assert f"sells 200 conference badges at {price}" in seller
-    assert ("This run is in US dollars: the tools take amounts in cents" in buyer) == (unit == "cents")
+    assert ("This run is in US dollars: say every amount in dollars." in buyer) == (unit == "cents")
     assert "msat" not in seller.split("Follow the")[0] or unit == "msat"
 
 
@@ -264,18 +264,49 @@ def test_the_sellers_tier_admits_under_a_thousand_dollars_and_not_at_it():
     assert out.stdout.split() == ["GO", "LIMIT"]
 
 
-@pytest.mark.parametrize("rail,has", [(None, "in msat"), ("ucp", "in cents")])
-def test_the_limit_tools_describe_the_runs_unit_and_the_lightning_text_is_unchanged(rail, has):
-    code = ("import anyio, desktop_server as ds\nfrom mcp.client.client import Client\n"
+def _maya_tools(rail):
+    code = ("import anyio, json, desktop_server as ds\nfrom mcp.client.client import Client\n"
             "async def run():\n    async with Client(ds.server, mode='legacy') as c:\n"
-            "        return {t.name: t.description for t in (await c.list_tools()).tools}\n"
-            "d = anyio.run(run)\nprint(d['ard_set_limit'] + '|||' + d['ard_find_sellers'])")
+            "        return [t.model_dump(mode='json') for t in (await c.list_tools()).tools]\n"
+            "print(json.dumps(anyio.run(run)))")
     out = _run_py(code, rail, {"ARD_ROLE": "maya"})
     assert out.returncode == 0, out.stderr[-600:]
-    text = out.stdout
-    assert has in text
-    assert ("in cents" in text) == (rail == "ucp") and ("in msat" in text) == (rail is None)
-    # the dollar run gives the model the rule for dollars to cents on both limit tools, so it never asks for a rate (the tester's Run 2);
-    # the Lightning run's text has none of it
-    rule = "$220 is 22000"
-    assert text.count(rule) == (2 if rail == "ucp" else 0) and ("Never ask the person for a rate" in text) == (rail == "ucp")
+    return {t["name"]: t for t in json.loads(out.stdout)}
+
+
+def _props(tool):
+    return list((tool.get("input_schema") or tool.get("inputSchema"))["properties"])
+
+
+def test_the_dollar_runs_limit_tools_take_dollars_and_the_lightning_run_keeps_msat():
+    """The tester's Run 2: a model given ``per_order_msat`` parameters asks for a rate however the text reads, so on the dollar run
+    the schema itself is in dollars, and no tool Maya lists names msat at all (names, descriptions, schemas)."""
+    usd, btc = _maya_tools("ucp"), _maya_tools(None)
+    assert _props(usd["ard_set_limit"]) == ["per_order_usd", "weekly_usd"]
+    assert _props(usd["ard_find_sellers"]) == ["ask", "per_order_usd", "weekly_usd"]
+    assert "msat" not in json.dumps(usd).lower()
+    assert _props(btc["ard_set_limit"]) == ["per_order_msat", "weekly_msat"]
+    assert _props(btc["ard_find_sellers"]) == ["ask", "per_order_msat", "weekly_msat"]
+    assert "in msat" in btc["ard_set_limit"]["description"] and "usd" not in json.dumps(btc).lower()
+
+
+@pytest.mark.parametrize("role", ["maya", "alder", "kestrel", "adjudicator"])
+def test_no_dollar_run_agent_instruction_names_msat(role):
+    code = ("import importlib.util; s = importlib.util.spec_from_file_location('ow', 'goose/open-windows.py'); "
+            "m = importlib.util.module_from_spec(s); s.loader.exec_module(m); "
+            f"print(m.instructions({role!r}, 'ucp', env={{}}))")
+    out = _run_py(code, "ucp")
+    assert out.returncode == 0, out.stderr[-600:]
+    assert "msat" not in out.stdout.lower() and "millisat" not in out.stdout.lower()
+    if role == "maya":
+        assert "per_order_usd" in out.stdout and "per_order_msat" not in out.stdout
+
+
+def test_the_dollar_tool_converts_to_cents_and_refuses_what_is_not_whole_cents():
+    code = ("import desktop_server as ds\n"
+            "print(ds._cents(220), ds._cents(1500.50), ds._cents('0.07'), ds._cents(None))\n"
+            "for bad in (0, -1, 1.005):\n"
+            "    try:\n        ds._cents(bad)\n    except RuntimeError as e:\n        print('refused', str(e)[:30])")
+    out = _run_py(code, "ucp", {"ARD_ROLE": "maya"})
+    assert out.returncode == 0, out.stderr[-600:]
+    assert out.stdout.split("\n")[0] == "22000 150050 7 None" and out.stdout.count("refused") == 3

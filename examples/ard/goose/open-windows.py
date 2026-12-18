@@ -22,6 +22,7 @@ import argparse
 import base64
 import json
 import os
+import re
 import shutil
 import shlex
 import subprocess
@@ -230,6 +231,15 @@ def roles(env=None) -> list[str]:
     return list(PARTIES_B if scenario_b(env) else ["alder", "kestrel", "adjudicator", "maya"])
 
 
+def dollar_run_text(text: str) -> str:
+    """The skill's words for the dollar run (#2027): the limit tools take ``per_order_usd`` and ``weekly_usd`` (desktop_server
+    ``_limit_tool``), and the skill's msat examples become dollar amounts (the figure read as cents), so no word of an agent's
+    instructions names a unit the run does not use: a model told msat asks for a rate."""
+    text = text.replace("per_order_msat", "per_order_usd").replace("weekly_msat", "weekly_usd")
+    text = re.sub(r"([\d,]+) msat", lambda m: f"${int(m.group(1).replace(',', '')) / 100:,.2f}", text)
+    return text.replace("millisatoshis", "cents").replace("msat", "cents")
+
+
 def instructions(role: str, rail: str, env=None) -> str:
     """The recipe's instructions: the party's facts, this run's rail, and the skill it follows."""
     p = ALL_PARTIES[role]
@@ -240,8 +250,6 @@ def instructions(role: str, rail: str, env=None) -> str:
         body = body.replace(ADJUDICATOR_SKILL_RULE, ADJUDICATOR_DEMO_RULE)
     facts = p["facts"]
     if rail == "ucp" and role in ("alder", "kestrel"):  # the dollar run (#2027): the seller's own UCP catalog price, in dollars
-        import re
-
         from ucp import catalog as ucp_catalog
 
         cents = ucp_catalog.demo_catalogs()[role].variant("badges-200")["price_cents"]
@@ -258,8 +266,9 @@ def instructions(role: str, rail: str, env=None) -> str:
             facts += f" The ARD registry to search is {registry_url(env)} (a local stand-in registry, run by the operator); referrals stay off."
     pays = ("This run pays over real Lightning: real money moves." if rail in ("lightning", "local")
             else "This run's payment rail is simulated: no money moves.")
-    if rail == "ucp":  # the dollar run (#2027): prices and limits are US dollars, and the tools take cents
-        pays += " This run is in US dollars: the tools take amounts in cents, so $300 is 30000."
+    if rail == "ucp":  # the dollar run (#2027): prices and limits are US dollars, and the limit tools take dollars
+        pays += " This run is in US dollars: say every amount in dollars."
+        body, facts = (dollar_run_text(t) for t in (body, facts))
     at = f" at evidencebook-skills {commit}" if commit else ""
     return f"{facts}\nWrite in English only. {pays}\nFollow the {p['skill']} skill below{at}.\n\n{body}\n"
 
