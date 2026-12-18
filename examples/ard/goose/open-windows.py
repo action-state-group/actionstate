@@ -851,7 +851,9 @@ def hosted_problem(home: Path) -> str | None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="open-windows.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                  epilog=envhelp.help_text({"windows": "open-windows.py"}))
-    ap.add_argument("--rail", choices=["fake", "ucp", "lightning", "local"], default="fake")
+    ap.add_argument("--rail", choices=["ucp", "fake", "lightning", "local"], default=None,
+                    help="ucp (the default): the main run, in US dollars, payment simulated; fake, lightning and local are the older msat runs "
+                    "(--hosted takes fake when none is named)")
     ap.add_argument("--print", action="store_true", dest="show")
     ap.add_argument("--only", choices=list(ALL_PARTIES), help="open one window only (scenario B's with ARD_SCENARIO=b)")
     ap.add_argument("--hosted", action="store_true",
@@ -866,6 +868,7 @@ def main(argv: list[str] | None = None) -> int:
     # the choice reaches the windows through the recipes' variables (recipe(), ARD_SELLERS); a person never types it, and one
     # left in the shell by an earlier run never decides: the flag does
     os.environ["ARD_SELLERS"] = "hosted" if args.hosted else "local"
+    args.rail = args.rail or ("fake" if args.hosted else "ucp")  # the hosted sellers take the simulated msat rail only (evidencebook#2133)
     os.environ["ARD_RAIL"] = args.rail  # likewise: the flag decides the run's currency
     if args.hosted:
         if args.rail != "fake":

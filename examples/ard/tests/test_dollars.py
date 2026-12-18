@@ -59,6 +59,34 @@ def test_the_rail_flag_decides_the_run_and_ucp_is_a_choice_of_both_commands():
     assert 'os.environ["ARD_RAIL"] = args.rail' in (ARD / "goose" / "open-windows.py").read_text()
 
 
+def test_ucp_is_the_default_rail_and_hosted_without_a_rail_is_fake():
+    """The main run is the dollar run (design note section 5): no ``--rail`` is ``ucp``; the hosted sellers take the simulated msat
+    rail only, so ``--hosted`` alone is ``fake`` (an explicit ``--hosted --rail ucp`` stays refused: tests/test_hosted_buyer.py; evidencebook#2133)."""
+    import demo
+
+    p = demo.parser()
+    assert p.parse_args(["run"]).rail is None and demo.resolve_rail(p.parse_args(["run"])) == "ucp"
+    assert demo.resolve_rail(p.parse_args(["seed"])) == "ucp"
+    assert demo.resolve_rail(p.parse_args(["run", "--hosted"])) == "fake"
+    for rail in ("fake", "lightning", "local"):
+        assert demo.resolve_rail(p.parse_args(["run", "--rail", rail])) == rail
+
+
+def test_open_windows_defaults_to_ucp_and_hosted_to_fake(monkeypatch, tmp_path):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("open_windows_default", ARD / "goose" / "open-windows.py")
+    ow = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ow)
+    seen = []
+    monkeypatch.setenv("ARD_HOME", str(tmp_path))
+    monkeypatch.setattr(ow.envhelp, "message", lambda command, rail, **k: seen.append(rail))
+    monkeypatch.setattr(ow.reset, "goose_running", lambda: True)  # refuses before anything starts
+    for argv in ([], ["--hosted"], ["--rail", "lightning"]):
+        ow.main(argv)
+    assert seen == ["ucp", "fake", "lightning"]
+
+
 def test_the_catalog_route_names_the_runs_currency():
     probe = ("import json, stage, cast; s = stage.Stage.__new__(stage.Stage); s.home = __import__('pathlib').Path('/nonexistent'); "
              "import feeds; feeds.catalog_read = lambda *a: None; "

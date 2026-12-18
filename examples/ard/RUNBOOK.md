@@ -64,13 +64,13 @@ Takes under a minute. Step 6 has you wait a little after it ends.
 (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed)
 ```
 
-For the dollar run (evidencebook#2027), paste this instead, and use `--rail ucp` in step 6 too:
+This is the main run: prices, limits and assessments are in US dollars (evidencebook#2027), and the payment is simulated. For the older run in msat (the version Runs 2 to 14 are written in), paste this instead, and use `--rail fake` in step 6 too:
 
 ```
-(cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed --rail ucp)
+(cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed --rail fake)
 ```
 
-Without `--rail ucp` here the sample history is in msat, and Run 4 then says "Small orders only: this history supports deals under $1.00; the $200.00 price is not under that".
+Seed and open the windows with the same rail: with a history made in msat, the main run's Run 4 says "Small orders only: this history supports deals under $1.00; the $200.00 price is not under that".
 
 **Expect:** "Sample history made in … s", and the time from which each seller's card counts it. If it says a seller's sample deals were not stamped in time: [Troubleshooting 2](#troubleshooting).
 
@@ -89,13 +89,13 @@ The countersigner is a program that adds its own signature to a deal record some
 First wait until the time step 4 printed ("counts it from …"), which is a minute or two after step 4 ended. A seller's window opened before then waits until that time to publish its card, so Maya may find no seller yet ([Troubleshooting 4](#troubleshooting)).
 
 ```
+(cd ~/ard-demo/evidencebook-skills && .venv/bin/python examples/ard/goose/open-windows.py)
+```
+
+For the older run in msat, paste this instead. Use it only if you seeded with `--rail fake` in step 4:
+
+```
 (cd ~/ard-demo/evidencebook-skills && .venv/bin/python examples/ard/goose/open-windows.py --rail fake)
-```
-
-For the dollar run, paste this instead. Use it only if you seeded with `--rail ucp` in step 4:
-
-```
-(cd ~/ard-demo/evidencebook-skills && .venv/bin/python examples/ard/goose/open-windows.py --rail ucp)
 ```
 
 **Expect:** four Goose windows in quarters, and the terminal prints "tiled the four windows in quarters" (or it prints "could not tile"; then use the line below). On a screen too short for two rows of Goose's smallest windows it prints "tiled the four windows in quarters as far as this screen allows" and says by how many points the top two windows overlap the bottom two: that is as tiled as the screen can be, so click a window to bring it forward. A window opens each card and receipt page in your browser when you ask for one. The first time, allow macOS's two prompts (System Events, Accessibility).
@@ -124,7 +124,7 @@ In each window open Extensions (the icon under the chat box).
 
 Every step names the window to type in (Cmd+\` moves between windows). A step can take a while: wait for the tool's answer before you type again. In Run 3, if a seller's History card cannot be read or the step ends in an error, do not wait for a retry: type `Show me each seller's History card.` again. If the answer says the seller's agent is not running and its window is closed, open it first, as in step 4 of [the seller who goes dark](#variant-the-seller-who-goes-dark) (with `--only alder` for Alder, and the `--rail` you opened the windows with), then type the line again. If its window is open and still starting, wait until its first answer gives the time its History card is as of, then type the line again; if the window shows an error, or the card still cannot be read, see [Troubleshooting 5](#troubleshooting).
 
-Runs 2 to 14 are written for `--rail fake`: prices and limits in msat. On the dollar run (`--rail ucp`, steps 4 and 6), read the prices as dollars (Kestrel Print $200.00, Alder Print Co. $240.00) and give limits in dollars. In Run 2, use $220 for any one order and $440 over 7 days: Alder Print Co. is then over the per-order limit in Run 4, and both orders fit the 7-day limit in Run 14.
+Runs 2 to 14 are written for the older run in msat (`--rail fake`): prices and limits in msat. On the main run (the dollar run, no `--rail` in steps 4 and 6), read the prices as dollars (Kestrel Print $200.00, Alder Print Co. $240.00) and give limits in dollars. In Run 2, use $220 for any one order and $440 over 7 days: Alder Print Co. is then over the per-order limit in Run 4, and both orders fit the 7-day limit in Run 14.
 
 - A question appears in that window's chat and you answer it by typing. Maya shows the question's words and the exact reply that says yes (for example "To answer Buy anyway, type exactly: Buy anyway"): type it as your next message, or the other answer exactly (Cancel or Don't buy). Any other reply changes nothing and the question stays open; capitals, spaces and a closing full stop do not matter.
 - If your Goose draws the question as a form instead (some other providers do), pick your answer in the form and send it with the form's button.
@@ -379,11 +379,11 @@ Shows that a seller cannot stall a dispute by going silent: the buyer already ho
 4. Open Kestrel's window again (the script refuses while Goose runs, so print the link and open it). If it asks, click Trust and Execute; it shows no prompt when Goose already trusts this recipe:
 
    ```
-   (cd ~/ard-demo/evidencebook-skills && ARD_OPEN_PAGES=1 .venv/bin/python examples/ard/goose/open-windows.py --rail fake --only kestrel --print)
+   (cd ~/ard-demo/evidencebook-skills && ARD_OPEN_PAGES=1 .venv/bin/python examples/ard/goose/open-windows.py --only kestrel --print)
    open 'THE-LINK-IT-PRINTED'
    ```
 
-   On the dollar run, use `--rail ucp` in the first command, as in step 6.
+   On the older run in msat, add `--rail fake` to the first command, as in step 6.
 
    The reopened window is not tiled: run the `osascript` line of step 6 ([Open the four windows](#6-open-the-four-windows)) to put the four back in quarters.
 
@@ -402,7 +402,7 @@ Shows that a seller cannot stall a dispute by going silent: the buyer already ho
 8. **Goose or the model misbehaves and you still need to show the deal.** Run both deals and the countersign upgrade in one terminal, without Goose (start the countersigner first, step 5; Enter moves on, each dialog is a yes or no at the prompt, Ctrl-C ends it):
 
    ```
-   (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py run --rail fake)
+   (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py run)
    ```
 9. **You used this guide before 2026-11-19.** Its set-up changed your own Goose: the provider became Claude Code ACP and the extensions were switched off in `~/.config/goose/config.yaml`, and it replaced your global `claude-agent-acp` adapter. In your normal Goose set your provider back in Settings, Models and switch your extensions back on; if you know which adapter version you had, `npm install -g @agentclientprotocol/claude-agent-acp@<that version>` (one ACP client stopped working above 0.94.0). The demo now uses its own Goose settings folder and its own adapter under `~/ard-demo/acp`.
 
@@ -448,7 +448,7 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
   ```
   ln-pay-local balance --wallet "$ARD_WALLET_BUYER"; ln-pay-local balance --wallet "$ARD_WALLET_SELLER"
   ```
-- Step 6: open the windows with `--rail local` instead of `--rail fake`.
+- Step 6: open the windows with `--rail local` instead of no `--rail` (and seed with `--rail local` in step 4).
 - Step 7: Maya's window is the one that pays, and its Trust and Execute prompt is your check of what it runs, so it must show it. If it opens with no prompt, quit Goose and start again from step 3; if it again has none, use the simulated rail.
 - Run 1: say the payments are real and small, not the simulated line. In a seller's window the paid line reads "paid: the buyer says it paid … msat; your own wallet is not checked here" and Kestrel's card line reads "after them came the only deal made in this run (on the real Lightning rail)". At Runs 6 and 14 the question says the payment is over Lightning and moves real money, and after you approve Maya says the buyer's wallet paid it. At Run 15 the receipt page does not say the payment was on a simulated rail.
 - After Run 16, read both balances again: the buyer's has gone down by the two payments and their fees (at least 3,200 msat in all); a balance that did not move means that payment did not go through. The wallets are not reset.
