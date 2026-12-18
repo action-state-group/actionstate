@@ -86,7 +86,7 @@ cd ~/ard-demo/evidencebook-skills/examples/ard
 ../../.venv/bin/python -m ucp.show order kestrel deal-<id>         # the order
 ```
 
-`steps` prints what Maya's agent sent and received in its last U1, U2 or U4, as it happened (not asked again): `../../.venv/bin/python -m ucp.show steps U4` shows each request and response in order, including the `complete_checkout` request with the mandate (`checkout_mandate`). Run it after the step in a terminal. Long strings (a signed checkpoint, a digest list, a token) are cut to their first 60 characters and their length so it fits a screen; add `--full` (`... steps U4 --full`) to print everything.
+`steps` prints what Maya's agent sent and received in its last U1, U2 or U4, as it happened (not asked again): `../../.venv/bin/python -m ucp.show steps U4` shows each request and response in order, including the `complete_checkout` request with the mandate (`checkout_mandate`). Run it after the step in a terminal. Strings over 80 characters (a signed checkpoint, a signature, Maya's AP2 mandate) are cut to their first 60 characters, followed by their full length, so there is less to scroll. SHA-256 digests are shown whole. Add `--full` (`... steps U4 --full`) to print everything, including the whole mandate.
 
 `<id>` is the 12 characters after `deal-` in Maya's U4 reply ("deal deal-..."). `alder` works in place of `kestrel` for the first two. The command reads `ARD_HOME` (default `~/.config/ard-commerce-demo`) for Maya's key.
 
