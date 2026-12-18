@@ -65,6 +65,29 @@ The order carries our evidence link (deal deal-...), and the signed record it li
 
 If the answer is `REFUSED: ... the History card was not built: the declaration or policy changed after the last checkpoint. The next checkpoint can be cut at <time>; run deal tick then and ask again`, the demo is still within the first minutes after the seed: wait until that time and ask for the purchase again. Nothing was ordered.
 
+### See the UCP payloads (after U4, in a terminal)
+
+For an audience that wants the JSON: these commands print the payloads the sellers' endpoints serve, read only (signed reads under Maya's deal key; they order nothing and change nothing). Run them from `examples/ard` in a terminal with the demo's paths set (RUNBOOK.md step 2, the same `ARD_EVIDENCEBOOK`), with the demo up:
+
+```
+python -m ucp.show profile kestrel                 # the seller's UCP business profile
+python -m ucp.show search kestrel badges           # a catalog search answer
+python -m ucp.show checkout kestrel deal-<id>      # the checkout, after U4
+python -m ucp.show record kestrel deal-<id>        # the seller's signed order record
+python -m ucp.show order kestrel deal-<id>         # the order
+```
+
+`<id>` is the 12 characters after `deal-` in Maya's U4 reply ("deal deal-..."). `alder` works in place of `kestrel` for the first two. The command reads `ARD_HOME` (default `~/.config/ard-commerce-demo`) for Maya's key.
+
+**Point at:**
+
+- `profile`: under `capabilities`, `org.agentactioncapsule.shopping.evidence_link` (our evidence link) and `dev.ucp.common.payment.ap2_mandate` (the AP2 mandate capability the seller requires), beside the UCP shopping ones.
+- `checkout`: the `org.agentactioncapsule.shopping.evidence_link` object (the `deal_id`; `terms`, the digest of the seller's signed terms; `buyer_card`, the digest of Maya's `standard_history/6` card) and `ap2.merchant_authorization`, the seller's signature over this checkout. The line items and totals are in cents (`20000` is $200.00).
+- `record`: the seller-signed order record (`type` `demo-order-record`): the deal, order, checkout, total, `terms_digest` and `buyer_card_digest` match the checkout's, and `signature` is the seller's detached signature over it.
+- `order`: the UCP order, with the same evidence link and a `deal` digest that is the digest of that record.
+
+Maya's AP2 mandate itself is not printed anywhere: it is the buyer's signed approval, sent to the seller inside `complete_checkout` and checked there (a seller that requires one refuses an order without it), and the seller does not serve it back. What the audience sees of it is the capability in `profile` and the seller's `merchant_authorization` on the checkout it covers. The record and the checkout are readable only with the key that opened the checkout; another key is told there is no such page.
+
 ### U5. The seller side
 
 On `main` the seller's own window shows nothing about a UCP order (a line there is evidencebook#2108, not on `main` yet). The order and its record live in the seller's endpoint, which the demo serves; the record is read only with Maya's key, through ARD (`/records/deal-<id>.json`), which is what Maya's agent did in U4. Check that Kestrel's window has no new line after U4: that is expected today, not a fault.
