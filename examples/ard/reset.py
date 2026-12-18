@@ -90,21 +90,28 @@ GOOSE_WAIT_S = 60.0
 ACP_WAIT_S = 30.0
 
 
-def acp_pids(home: Path) -> list[int]:
-    """The processes whose command line names ``<home>/acp/`` (the adapters Goose started for the demo's windows)."""
-    run = subprocess.run(["pgrep", "-f", f"{home}/acp/"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+def acp_prefix() -> Path:
+    """Where Goose's adapters are installed and started from: ``ARD_ACP_PREFIX``, else ``~/ard-demo/acp`` (goose/open-windows.py
+    ``acp_prefix``, which the window launcher sets for every Goose it starts)."""
+    return Path(os.environ.get("ARD_ACP_PREFIX", "~/ard-demo/acp")).expanduser()
+
+
+def acp_pids(prefix: Path | None = None) -> list[int]:
+    """The processes whose command line names ``<prefix>/`` (the adapters Goose started for the demo's windows); an error
+    that stops the check is raised as :class:`OSError`, never taken to mean none run."""
+    run = subprocess.run(["pgrep", "-f", f"{prefix or acp_prefix()}/"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
     if run.returncode not in (0, 1):
-        raise ResetRefused(f"could not check whether the demo's agent adapters run (pgrep: {run.stderr.strip() or run.returncode}).")
+        raise OSError(f"pgrep: {run.stderr.strip() or run.returncode}")
     return [pid for pid in map(int, run.stdout.split()) if pid != os.getpid()]
 
 
-def wait_acp_exit(home: Path, wait_s: float | None = None) -> list[int]:
+def wait_acp_exit(wait_s: float | None = None) -> list[int]:
     """Wait up to ``wait_s`` for the adapters to exit; the pids still running after that (empty when all went)."""
     end = time.monotonic() + (ACP_WAIT_S if wait_s is None else wait_s)
-    left = acp_pids(home)
+    left = acp_pids()
     while left and time.monotonic() < end:
         time.sleep(0.5)
-        left = acp_pids(home)
+        left = acp_pids()
     return left
 
 
@@ -542,7 +549,11 @@ def reset(home: Path, say=print, root: Path | None = None) -> int:
     if home.exists():
         shutil.rmtree(home)
     say(f"removed {home}")
-    still = wait_acp_exit(home)
+    try:  # the home is already gone: a check that cannot run is said, never a reason to leave the trust cleanup undone
+        still = wait_acp_exit()
+    except OSError as exc:
+        still = []
+        say(f"could not check whether the demo's agent adapters have exited ({exc}); the home was removed.")
     if still:
         say(f"the demo's agent adapters are still running after {ACP_WAIT_S:.0f} s (pid {', '.join(map(str, still))}): "
             "they stop when their Goose windows close; check again in a minute.")

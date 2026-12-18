@@ -537,7 +537,7 @@ def test_the_sealed_price_must_be_a_non_negative_whole_number_674():
 
 
 def test_the_owners_page_says_the_deals_own_price_with_the_released_viewer_too_1136():
-    """evidencebook-skills#1136: no v5 is the released viewer's page, still the owner's own, so the price is exact."""
+    """evidencebook-skills#1136: a page with no v5 members is still the owner's own, so the price is exact."""
     rows = view([deal(1)], listing=[live_listed(1)], sealed={deal(1)["deal"]: {"name": "Alder Print Co.", "msat": 2000}})["rows"]
     assert "counterparty" not in rows[0] and rows[0]["amount"] == {"value": "2000", "assetCode": "BTC", "assetScale": 11} and "amount_is_floor" not in rows[0]
 
