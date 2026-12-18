@@ -38,9 +38,9 @@ def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(line_buffering=True)
     print(fit(feeds.HEADINGS[args.role]))
     if args.role == "catalog":
-        from cast import catalog
+        from cast import listed_products
 
-        print("\n".join(fit(x) for x in feeds.catalog_lines(catalog(), label)))
+        print("\n".join(fit(x) for x in feeds.catalog_lines(listed_products(), label)))
     print()
     if args.once:
         if feeds.path(home, args.role).is_file():

@@ -74,6 +74,16 @@ def catalog(path: Path = CATALOG) -> dict[str, dict[str, dict]]:
     return products
 
 
+def listed_products() -> dict[str, dict[str, dict]]:
+    """What the sellers list: the dollar run's (``ARD_RAIL=ucp``) from each seller's own UCP catalog, so the main run never reads
+    ``catalog.yaml`` (evidencebook#2011); the older runs' from the catalog stand-in."""
+    if os.environ.get("ARD_RAIL") == "ucp":
+        from ucp import catalog as ucp_catalog
+
+        return {seller: cat.listed() for seller, cat in ucp_catalog.demo_catalogs().items()}
+    return catalog()
+
+
 def listings_b(path: Path = CATALOG_B) -> dict[str, dict[str, dict]]:
     """Scenario B's catalog whole: each product's title, price, condition, listed terms and any note a person reads."""
     return (yaml.safe_load(path.read_text()) or {}).get("products") or {}
@@ -154,7 +164,7 @@ def seller_file(name: str, products: dict[str, dict[str, dict]] | None = None) -
     title and price come from the catalog stand-in, by the product id the file names."""
     f = SELLERS_DIR / f"{name}.yaml"
     s = yaml.safe_load(f.read_text())
-    products = catalog() if products is None else products
+    products = listed_products() if products is None else products
     try:
         offer, discloses = s["offer"], s["discloses"]
         ok = (set(s) == {"label", "offer", "terms_pack", "discloses"} and set(offer) == {"product"} and isinstance(offer["product"], str)

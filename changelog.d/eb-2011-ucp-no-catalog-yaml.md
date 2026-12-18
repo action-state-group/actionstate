@@ -1,0 +1,1 @@
+The dollar run (the default `--rail ucp`) never reads `catalog.yaml`: each seller's title and price for its ARD listing, the stage's catalog route and the catalog's screen come from the seller's own UCP catalog (`ucp/products.yaml`); the older runs still read the stand-in (evidencebook#2011).

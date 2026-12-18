@@ -99,6 +99,12 @@ class Catalog:
             raise CatalogError("a catalog request has a catalog object")
         return cat
 
+    def listed(self) -> dict[str, dict]:
+        """``{product id: {title, price_msat}}`` in the shape the ARD side reads (cast.seller_file): the title and the price in the
+        run's minor unit, which on the dollar run is cents (the ``price_msat`` name is the older run's, kept so the readers need
+        no second shape)."""
+        return {p["id"]: {"title": p["title"], "price_msat": p["price_cents"]} for p in self._products}
+
     def variant(self, ident: str) -> dict | None:
         """What a checkout line needs of the product or variant ``ident``: its id, title and unit price in cents; None if unknown."""
         found = self._find(ident) if isinstance(ident, str) else None

@@ -100,6 +100,24 @@ def test_a_retry_names_the_runs_rail(monkeypatch):
     assert seed._seed_word() == "demo.py seed --rail fake"  # the refusal texts of seed() name the run's rail too
 
 
+@pytest.mark.parametrize("rail,reads", [("ucp", False), (None, True)])
+def test_the_main_run_never_reads_catalog_yaml_and_the_older_runs_still_do(rail, reads):
+    """#2011's box: on the dollar run (the default) the sellers' titles and prices come from their own UCP catalogs
+    (``ucp/products.yaml``), so ``catalog.yaml`` (the Lightning run's stand-in) is never opened: not by the cast the stage and the
+    sellers read, nor by the catalog's screen. The older runs still read it, as ever."""
+    code = ("import builtins, pathlib, os\nopened = []\n"
+            "real_open, real_read = builtins.open, pathlib.Path.read_text\n"
+            "builtins.open = lambda f, *a, **k: opened.append(str(f)) or real_open(f, *a, **k)\n"
+            "pathlib.Path.read_text = lambda self, *a, **k: opened.append(str(self)) or real_read(self, *a, **k)\n"
+            "import cast, watch\nwatch.main(['catalog', '--once', '--home', '/nonexistent-ard-home'])\n"
+            "print('READ', any(o.endswith('/examples/ard/catalog.yaml') for o in opened))\n"
+            "print('KESTREL', cast.SELLERS['kestrel']['item'], cast.SELLERS['kestrel']['price_msat'])")
+    out = _run_py(code, rail)
+    assert out.returncode == 0, out.stderr[-600:]
+    assert f"READ {reads}" in out.stdout
+    assert ("KESTREL 200 conference badges, delivered by Friday " + ("20000" if rail == "ucp" else "1000")) in out.stdout
+
+
 def test_the_catalog_route_names_the_runs_currency():
     probe = ("import json, stage, cast; s = stage.Stage.__new__(stage.Stage); s.home = __import__('pathlib').Path('/nonexistent'); "
              "import feeds; feeds.catalog_read = lambda *a: None; "
