@@ -8,7 +8,7 @@ witness's receipt:
 
 1. A throwaway capsulectl-deal profile in a new temporary folder (``deal init``, which names Action State's hosted
    witness, capsulectl's default). Its log id is random per ``deal init`` (evidencebook
-   ``capsulectl/internal/deal/deal.go``), so the check never touches a person's or a demo deal's log and cannot advance
+   ``deal/go/internal/deal/deal.go``), so the check never touches a person's or a demo deal's log and cannot advance
    or fork one. The folder is deleted afterwards.
 2. On-demand stamps (``deal tick --now``) for up to :data:`WAIT_S` seconds, until one tick reports a checkpoint
    ``delivered``: the witness answered it with a receipt capsulectl checked. Each tick gets the time left as its

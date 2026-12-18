@@ -22,9 +22,9 @@ import (
 // TestPresentationGoldens measures its own copy of these pages in a browser,
 // so a change here goes there too. bookFormBundle is a book-form
 // Result-root bundle as `disclose` writes it, with own capsules
-// (capsulectl/scripts/bookdemo/testdata); incompleteBundle is a payload-form
+// (report/go/scripts/bookdemo/testdata); incompleteBundle is a payload-form
 // one with no checkpoint or producer signatures
-// (capsulectl/internal/book/testdata/result).
+// (report/go/internal/book/testdata/result).
 const (
 	presentationDir  = "testdata/presentation"
 	bookFormBundle   = "testdata/book-form-bundle.json"

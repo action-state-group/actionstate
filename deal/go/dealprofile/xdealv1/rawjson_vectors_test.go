@@ -19,7 +19,7 @@ import (
 // book pair may hold (testdata/deal-v1/rawjson): json.Valid, checkText,
 // strictUnmarshal into a pair, json.Unmarshal into a map of raw members and
 // into a struct's capsule_id, and json.Marshal of a map holding the text as
-// a raw member. Python's reader (python/deal/evidencebook_deal/v1/rawjson.py,
+// a raw member. Python's reader (deal/python/evidencebook_deal/v1/rawjson.py,
 // goscan.py) is held to it.
 const rawJSONVectors = "../../../../testdata/deal-v1/rawjson/vectors.json"
 

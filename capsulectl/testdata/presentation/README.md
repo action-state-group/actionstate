@@ -12,7 +12,7 @@ viewer to it:
   does and checks the page gate's decision. While the runtime a page embeds is
   unchanged, the result must equal `page.html` byte for byte. The two pages `book report build`
   writes (`4-monthly-outcome`, `5-monthly-compliance`) are re-emitted by capsulectl-book's
-  `TestReportBuildGoldens` (evidencebook's `capsulectl/internal/book/presentation_golden_test.go`, evidencebook#104), which
+  `TestReportBuildGoldens` (evidencebook's `report/go/internal/book/presentation_golden_test.go`, evidencebook#104), which
   fails unless `page.html` is exactly what it writes now; the browser checks below
   read that page.
 - **With `CAPSULECTL_CHROME` set:** it also opens each page headless, with no network:
@@ -49,7 +49,7 @@ Two fixtures are hand-kept: a default run of the script does not write them.
   `PRESENTATION_OUT` set to a scratch directory, because the script clears a fixture's
   directory before writing it: `EB_REGENERATE_HANDKEPT=1 PRESENTATION_OUT=$(mktemp -d)
   scripts/presentation-goldens/build-fixtures.sh`.
-- `4b-monthly-outcome-informational` (kept in `report/testdata/presentation`, not here) is a month with one informational rule not met,
+- `4b-monthly-outcome-informational` (kept in `report/go/testdata/presentation`, not here) is a month with one informational rule not met,
   whose Result is the root itself: 33 records, all disclosed, and no calibration claims.
   The script never writes it.
 

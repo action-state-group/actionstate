@@ -293,7 +293,7 @@ write_calendar_record() {
     >"$CALENDAR_RECORD"
 }
 # The page is built under its final file name (the page names it in its own `capsulectl verify --bundle` line,
-# evidencebook capsulectl/internal/book/report.go) in a private folder beside --out, and reaches --out only by
+# evidencebook report/go/internal/book/report.go) in a private folder beside --out, and reaches --out only by
 # publish_page on that exact path (never into a directory --out names): a run that stops, a refused calendar
 # build included, never writes a page to --out (#916). The direct build without --seal refuses an existing
 # --out, as `book report build --out` refuses it, and keeps the page it built in the run directory; --seal and

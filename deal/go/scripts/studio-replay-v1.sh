@@ -3,7 +3,7 @@
 # studio-replay-v1.sh rule   FIXTURE SELLER_HOME BUYER_HOME REFEREE_HOME DEAL_ID
 #
 # The x-deal-v1 replay for the Terms Pack Studio (evidencebook#1344): the ten sticker trades of
-# testdata/studio/sticker-trades.json, told with the verbs capsulectl/skills/deal/references/
+# testdata/studio/sticker-trades.json, told with the verbs skills/deal/references/
 # purchase.md and sale.md teach, into a seller's and a buyer's deal store, and a referee's
 # profile that the offers name as their adjudicator. Same story as the x-deal-v0 replay: the
 # seller sells a fox sticker ten times; in trade 7 the buyer pays 175 where the offer said 150.

@@ -4,7 +4,7 @@
 
 It keeps what the cron skills depend on, as capsulectl and capsulectl-book on main do:
 - every record carries the time it was committed (FAKE_NOW), and a Close covers the records its book
-  committed in its period (evidencebook capsulectl/internal/book/book.go ownWindow);
+  committed in its period (evidencebook report/go/internal/book/book.go ownWindow);
 - `book close` refuses a period that has not ended by the clock, a repeat returns the Close with no
   window, and either writes the --capsule-out/--bundle-out files it is given (book.go closeOutputs);
 - `book case set seal` selects cases by the first source row (`--from/--to`, report.CaseSourceStart),
@@ -77,7 +77,7 @@ def main(argv):
                       "--cases person=<id>")
     if (argv[:4] == ["book", "case", "set", "seal"] and "--from" in opts
             and not any((s := first_source(b)) and opts["--from"] <= day_of(s) <= opts["--to"] for b in st["books"].values())):
-        # evidencebook capsulectl/internal/book/caseset.go: a period that holds no case seals nothing.
+        # evidencebook report/go/internal/book/caseset.go: a period that holds no case seals nothing.
         return refuse(f"no case book's first source row is on {opts['--from']} to {opts['--to']} (UTC): nothing was sealed")
     if argv[:4] == ["book", "case", "set", "seal"]:
         cases = []

@@ -177,7 +177,7 @@ def append_rows(capsulectl, profile, rows, pack):
 
 def current_book(capsulectl, profile):
     """The book `book result build` writes into and a dataset plan must read (evidencebook
-    capsulectl/internal/book/resultplan.go): the profile's newest window (`book window list` lists
+    report/go/internal/book/resultplan.go): the profile's newest window (`book window list` lists
     them oldest first), or None for a store not split by window, which has one book. Any other
     failure stops the run (EvidenceUnavailable), as judge/run_weekly.py `windowed` does."""
     proc = subprocess.run([capsulectl, "book", "window", "list", "--profile", profile], capture_output=True, text=True)
@@ -199,7 +199,7 @@ def plan_book(current, appended):
     """(book_id, through_seq, held elsewhere) for the dataset plan, given `current` (current_book) and the
     rows `appended` (each append's printed result): through_seq is the highest seq of the rows in that book,
     or in the one book a store not split by window has. A repeated row is returned where it was first
-    sealed, which can be an earlier window (evidencebook capsulectl/internal/book/record.go heldRow): such
+    sealed, which can be an earlier window (evidencebook report/go/internal/book/record.go heldRow): such
     rows are counted, never mixed into through_seq, since a plan reads one book. book_id is None when no row
     is in that book."""
     book = current

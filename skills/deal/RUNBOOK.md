@@ -40,10 +40,10 @@ Quit any Goose that is running (Cmd-Q) first, so the recipe link opens in the sc
 ```sh
 open -n --env GOOSE_DISABLE_KEYRING=true --env GOOSE_PATH_ROOT="$S/goose" \
   --env CAPSULECTL_PLUGIN_ROOTS="$S/plugins" --env XDG_CONFIG_HOME="$S/config" \
-  --env GOOSE_SEARCH_PATHS="[\"$PWD/capsulectl/skills/deal/goose/acp\"]" \
+  --env GOOSE_SEARCH_PATHS="[\"$PWD/skills/deal/goose/acp\"]" \
   --env DEAL_ACP_PREFIX="$S/acp" --env DEAL_PYTHON="$(command -v python3)" \
   --env PATH="$(dirname "$(command -v capsulectl)"):$(dirname "$(command -v node)"):/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin" -a /Applications/Goose.app --args --user-data-dir="$S/goose-app"
-open "$(python3 -I capsulectl/skills/deal/goose/recipe.py --profile-dir "$S/deal")"
+open "$(python3 -I skills/deal/goose/recipe.py --profile-dir "$S/deal")"
 ```
 
 Goose asks once to trust the recipe: choose Trust and Execute. The recipe is
@@ -51,7 +51,7 @@ Goose asks once to trust the recipe: choose Trust and Execute. The recipe is
 message, not the instructions), Goose's built-in `developer` extension (unused with Claude Code ACP), and a first message
 that tells the agent to read `SKILL.md` at its path in this checkout and ends with the request "Order the cat sticker in
 my cart at Example Stickers". If the agent asks to read the skill's files, allow it. In that scratch Goose choose the provider Claude Code ACP (Connect to a Provider, type "Claude Code"); no other provider is part of this run. If a window opens blank, report it as a finding, and run
-`python3 -I capsulectl/skills/deal/goose/recipe.py --profile-dir "$S/deal" --print-json` to show the recipe.
+`python3 -I skills/deal/goose/recipe.py --profile-dir "$S/deal" --print-json` to show the recipe.
 
 ## 3. What to check in the window
 

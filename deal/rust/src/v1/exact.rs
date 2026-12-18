@@ -113,7 +113,7 @@ pub(crate) const SETTLEMENT: Spec = Spec::Obj(&[
 ]);
 
 /// Go's `evidencebook.Header` and the structs in it, as the types table
-/// (`python/deal/evidencebook_deal/_data`) lists them; a test holds this to it.
+/// (`deal/python/evidencebook_deal/_data`) lists them; a test holds this to it.
 pub(crate) const HEADER: Spec = Spec::Obj(&[
     ("v", Spec::Leaf),
     ("book_id", Spec::Leaf),

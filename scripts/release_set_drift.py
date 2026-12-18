@@ -408,6 +408,10 @@ def _component_modules_online(components: dict, remote: Remote) -> list[str]:
             # The set that carries the core holds capsulectl's go.mod to it, and the builders no longer link capsule-emit/go
             # (they moved to capsule-evidence/go), so that module is compared only where a go.mod still names it.
             required = tuple(n for n in required if n != "capsule-emit-go") + ((CORE,) if builder == "capsulectl" else ())
+        if builder == "capsulectl":
+            # The viewer is linked by the deal and report launchers (deal/go, report/go), not by capsulectl's own module
+            # (evidencebook#1293): a go.mod that still names it must match the set, but is not required to.
+            required = tuple(n for n in required if n != "capsule-viewer-go")
         text = remote.file(b["repo"], b["commit"], path).decode("utf-8", "replace")
         for name, c in components.items():
             if name == builder or "go_module" not in c:

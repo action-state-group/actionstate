@@ -1516,3 +1516,13 @@ def test_a_set_that_carries_the_core_no_longer_requires_the_builders_to_link_cap
     old_remote = FakeRemote(old)
     old_remote.go_mod = cli_go_mod(old, capsule_emit_go=None)
     assert any("capsule-emit-go: " in e and "not at all" in e for e in rsd.verify_online(old, old_remote))
+
+
+def test_capsulectl_go_mod_need_not_name_the_viewer_since_the_launchers_moved_out():
+    """The deal and report launchers moved to deal/go and report/go (evidencebook#1293); only they link the viewer."""
+    d = doc()
+    remote = FakeRemote(d)
+    remote.ctl_go_mod = ctl_go_mod(d, capsule_viewer_go=None)
+    assert rsd.verify_online(d, remote) == []
+    remote.ctl_go_mod = ctl_go_mod(d, capsule_viewer_go="v0.0.1")
+    assert any("capsule-viewer-go: capsulectl" in e for e in rsd.verify_online(d, remote)), "a go.mod that still names it must match the set"

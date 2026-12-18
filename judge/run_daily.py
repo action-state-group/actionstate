@@ -457,7 +457,7 @@ def close_dir(closes, book_case):
 
 
 # capsulectl's refusals of a shelf that does not fit one case set (evidencebook
-# capsulectl/internal/book/caseset.go): the case bundles together exceed what a reader verifies
+# report/go/internal/book/caseset.go): the case bundles together exceed what a reader verifies
 # (tooManyCases), or one case's bundle exceeds what one case_bundle record holds, though headers only.
 SHELF_TOO_LARGE = ("too many cases:", "and one case_bundle record holds at most")
 
