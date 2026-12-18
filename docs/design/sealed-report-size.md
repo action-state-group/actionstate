@@ -17,7 +17,7 @@ page's digest.
 | Part | Bytes | What it is |
 |---|---|---|
 | `extensions["evidencebook/payloads"]` | 7.69 MB | 50 case bundles, each base64 of a 116 KB JSON bundle |
-| inside each case bundle | 67 KB records, 38 KB `completeness_certificate` (35 KB of it `memberships`: one inclusion proof per record, 45 records), 1.8 KB checkpoint, 8 KB disclosures | 50 cases: 1.75 MB are per-record inclusion proofs |
+| inside each case bundle | 67 KB records, 38 KB `completeness_certificate` (35 KB of it `memberships`: one inclusion proof per record, 45 records), 1.8 KB checkpoint, 8 KB disclosures | 50 cases: 1.75 MB are membership maps, of which 1.31 MB are the inclusion proofs |
 | `disclosures` (Result) | 2.06 MB | 1,800 claims; the same `x-judge-pin` appears 397 times |
 | top-level `records`, `completeness_certificate` | 0.14 MB, 0.09 MB | |
 | inlined viewer JS | 1.80 MB | keeps the page offline |
@@ -77,14 +77,22 @@ deflated, inflated by the viewer before verification (owner capsule-viewer;
 inflating happens before the digest check, so the verified bytes are the sealed
 bytes); (b) a smaller or shared viewer (1.80 MB); (c) changing the sealed Result's
 repeated per-claim fields, a sealed format change that goes through spec review.
-Chosen: two layers plus (a). (b) and (c), the judge pin included, are not needed for
+Packing needs matching changes in capsule-viewer, because the viewer loads the
+JSON synchronously (`emitter/shell.html:504-510` in v0.41.0) and the Go extractor
+recognizes only the existing loader forms (`emitter/extract.go:76-104`), which
+`report/seal.go:282-290` depends on. So the design specifies one packed form with
+a browser decoder (awaits inflation before rendering) and the same decoder in the
+Go extractor, an inflated-size bound, and tests: a packed page seals and verifies,
+a corrupted packed block fails closed, an oversized one is refused, and a legacy
+unpacked page still verifies. Chosen: two layers plus (a). (b) and (c), the judge pin included, are not needed for
 the target and are dropped from this issue's first steps.
 
 ## Proposal: two layers
 
 1. Layer one (the page): the Result, counts, one digest per case (the
-   `case_bundle` record id and `bundle_digest`) and the checkpoints the cases sit
-   under (50 distinct case-log checkpoints in the reproduced page). It gets its own
+   `case_bundle` record id and `bundle_digest`) and the outer checkpoint only. The 50 case-log
+   checkpoints live inside the case bundles and are not on the page; their
+   verification is deferred to retrieval (the measured 2.1 MB has none of them). It gets its own
    named verification result, "summary verified": the holder key obtained
    independently, the signed case-set entries and the claim-to-record bindings. It
    does not check case coverage or source days, which need the case records
@@ -114,6 +122,7 @@ and are deferred until the owners agree.
 - Size: a 50-case EU page is under 3 MB uncompressed.
 - Fresh page opens on Summary; each view uses one count unit (DOM assertions).
 - A successful Evidence Request retrieval, end to end, verifies against the page.
+- A fetched case is also run through the case set's source-time check (`CheckCaseSet`, `report/caseset.go:445-453`) before period coverage is reported; an otherwise valid case outside the signed period is refused.
 - Wrong holder key, wrong root and incomplete interval on a fetched case are refused.
 - Horizontal overflow asserted by script (`scrollWidth <= clientWidth`) at 393 and 1280, beside screenshots.
 - No horizontal overflow at 393 and 1280 px, headless Chrome screenshots.
