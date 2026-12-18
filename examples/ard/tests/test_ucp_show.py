@@ -83,7 +83,7 @@ def test_another_key_reads_neither_the_record_nor_the_checkout(placed, tmp_path,
 @pytest.mark.parametrize("what", ["record", "checkout", "order"])
 @pytest.mark.parametrize("bad", [None, "", "deal-1", "chk_8040eb0a9674", "deal-8040eb0a9674/../x"])
 def test_a_deal_subcommand_needs_a_deal_id(what, bad):
-    with pytest.raises(SystemExit, match="deal-<12 hex>"):
+    with pytest.raises(SystemExit, match="deal-<12 to 32 hex>"):
         show.show(what, "kestrel", bad)
 
 

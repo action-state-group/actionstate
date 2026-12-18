@@ -26,7 +26,7 @@ import httpsig  # noqa: E402
 import reset  # noqa: E402
 from ucp import client, exchange, profile, shopper  # noqa: E402
 
-DEAL = re.compile(r"deal-[0-9a-f]{12}")
+DEAL = re.compile(r"deal-[0-9a-f]{12,32}")
 USAGE = __doc__.split("Run from")[0].split("\n", 2)[2].rstrip()
 
 
@@ -51,7 +51,7 @@ def key():
 
 def show(what: str, seller: str, arg: str | None = None) -> str:
     if what in ("record", "checkout", "order") and not (arg and DEAL.fullmatch(arg)):
-        raise SystemExit(f"{what} needs a deal id, deal-<12 hex>, as Maya's reply names it")
+        raise SystemExit(f"{what} needs a deal id, deal-<12 to 32 hex>, as Maya's reply names it")
     url, private = url_of(seller), key()
     meta = {"ucp-agent": {"profile": shopper.AGENT_PROFILE}}
     if what == "profile":
@@ -63,7 +63,11 @@ def show(what: str, seller: str, arg: str | None = None) -> str:
         return client.signed_ard(url, private)(f"/records/{arg}.json")
     call = client.signed_caller(url, private)
     if what == "checkout":
-        return json.dumps(call("get_checkout", {"meta": meta, "id": "chk_" + arg[len("deal-"):]}), indent=2)
+        try:  # the checkout the deal's record names (a negotiated deal keeps the offer stage's id, not the checkout's)
+            cid = json.loads(client.signed_ard(url, private)(f"/records/{arg}.json"))["record"]["checkout_id"]
+        except Exception:  # noqa: BLE001 - no record yet (nothing ordered): a checkout's own deal id derives from its id
+            cid = "chk_" + arg[len("deal-"):]
+        return json.dumps(call("get_checkout", {"meta": meta, "id": cid}), indent=2)
     if what == "order":
         record = json.loads(client.signed_ard(url, private)(f"/records/{arg}.json"))["record"]
         return json.dumps(call("get_order", {"meta": meta, "id": record["order_id"]}), indent=2)

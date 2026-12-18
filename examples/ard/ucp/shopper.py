@@ -160,6 +160,8 @@ def _verify(c, offer: Offer, quantity: int, card: dict, agreed_total_cents: int,
     through exactly the code the seller issued, and the deal id is the agreement's."""
     if not isinstance(c, dict):
         raise CheckoutRefused("the seller's answer is not a checkout")
+    if type(agreed_total_cents) is not int or agreed_total_cents <= 0:
+        raise CheckoutRefused("the agreed total is not a whole number of cents above 0")
     if (c.get("ucp") or {}).get("status") != "success" or c.get("messages"):
         raise CheckoutRefused(f"the seller answered with an error or a message: {c.get('messages') or c.get('ucp')}")
     if c.get("currency") != "USD":
@@ -185,9 +187,15 @@ def _verify(c, offer: Offer, quantity: int, card: dict, agreed_total_cents: int,
         if sub != want:
             raise CheckoutRefused("the checkout's subtotal is not the list price times the quantity")
         d = c.get("discounts")
-        if not (isinstance(d, dict) and d.get("codes") == [agreement.code]
-                and [a.get("code") for a in d.get("applied", []) if isinstance(a, dict)] == [agreement.code]):
-            raise CheckoutRefused("the checkout does not show the agreed-price code applied")
+        ap = d.get("applied") if isinstance(d, dict) else None
+        cut = want - agreed_total_cents
+        if not (isinstance(d, dict) and d.get("codes") == [agreement.code] and isinstance(ap, list) and len(ap) == 1
+                and isinstance(ap[0], dict) and ap[0].get("code") == agreement.code and type(ap[0].get("amount")) is int
+                and ap[0]["amount"] == cut and isinstance(ap[0].get("title"), str)):
+            raise CheckoutRefused("the checkout does not show exactly the agreed-price code applied, for the agreed difference")
+        shown = [t["amount"] for t in c["totals"] if t["type"] == "discount"]
+        if shown != ([-cut] if cut else []):
+            raise CheckoutRefused("the checkout's discount line is not the agreed difference")
     link = c.get(EVIDENCE)
     if not isinstance(link, dict) or link.get("buyer_card") != card:
         raise CheckoutRefused("the seller did not echo our evidence card as sent")
@@ -328,6 +336,12 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
             found.append("the order lacks its permalink_url or fulfillment")
         if order.get("currency") != "USD" or _total(order, agreement is not None) != purchase.total_cents:
             found.append("the order's currency or total differs from the purchase")
+        if agreement is not None:
+            cut = offer.amount_cents * quantity - purchase.total_cents
+            shown = {t.get("type"): t.get("amount") for t in order.get("totals", []) if isinstance(t, dict)}
+            if purchase.deal_id != agreement.deal_id or shown.get("subtotal") != offer.amount_cents * quantity \
+                    or shown.get("discount", 0) != -cut or type(shown.get("total")) is not int:
+                found.append("the order's totals or deal are not the agreed price's")
         lines = order.get("line_items")
         li = lines[0] if isinstance(lines, list) and len(lines) == 1 and isinstance(lines[0], dict) else {}
         q, item = li.get("quantity"), li.get("item")

@@ -264,10 +264,11 @@ class Store:
     def create_checkout(self, arguments, caller: str | None = None) -> dict:
         """A checkout for the request's lines. With ``meta.idempotency-key`` a retry gets the first answer (and the code it spent)."""
         a = _meta(arguments)
-        if "idempotency-key" in a["meta"]:
-            _idempotency_key(a)
-            return self._once("create", a, caller, lambda: self._create(arguments, caller))
-        return self._create(arguments, caller)
+        with self._lock:  # a retry racing the first request waits for it, so one key spends one code and opens one checkout
+            if "idempotency-key" in a["meta"]:
+                _idempotency_key(a)
+                return self._once("create", a, caller, lambda: self._create(arguments, caller), a["meta"].get("ucp-agent"))
+            return self._create(arguments, caller)
 
     def _create(self, arguments, caller: str | None = None) -> dict:
         co = _meta(arguments).get("checkout")
@@ -306,7 +307,7 @@ class Store:
                     if cut:
                         c["totals"].append({"type": "discount", "display_text": "Agreed price", "amount": -cut})
                     c["totals"].append({"type": "total", "amount": grant["agreed"]})
-                    c["discounts"]["applied"] = [{"code": code, "title": "Agreed price"}]
+                    c["discounts"]["applied"] = [{"code": code, "title": "Agreed price", "amount": cut}]
             self._checkouts[c["id"]] = c
             self._owners[c["id"]] = caller
             self._platform[c["id"]] = keys
@@ -355,10 +356,11 @@ class Store:
                 c["totals"] = self._totals(c["line_items"])
             return self._view(c)
 
-    def _once(self, tool: str, a: dict, caller, run: Callable[[], dict]) -> dict:
-        """``run()`` once per (caller, tool, idempotency key): a retry gets the first answer, another request under the key is refused."""
+    def _once(self, tool: str, a: dict, caller, run: Callable[[], dict], agent=None) -> dict:
+        """``run()`` once per (caller, tool, idempotency key): a retry gets the first answer, another request under the key is refused.
+        ``agent`` is the part of ``meta`` the request is also held to (``create_checkout``: the platform's profile and keys)."""
         key = _idempotency_key(a)
-        fp = json.dumps({k: v for k, v in a.items() if k != "meta"}, sort_keys=True, default=str)
+        fp = json.dumps({**{k: v for k, v in a.items() if k != "meta"}, "agent": agent}, sort_keys=True, default=str)
         seen = self._idem.get((caller, tool, key))
         if seen is not None:
             if seen[0] != fp:
