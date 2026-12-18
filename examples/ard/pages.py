@@ -587,7 +587,7 @@ def _sealed_details(p: pt.Party, entries: list[dict], listing: list[dict], sampl
 
 
 def _v5(p: pt.Party, doc: dict, seller: bool) -> dict:
-    """The owner page's members the demo sends only to a main viewer (see :func:`history_input`): a seller's demo site, which is
+    """The owner page's members the demo sends to every viewer, release or main (see :func:`history_input`; #1793): a seller's demo site, which is
     its ``.test`` publisher domain (discovery.py), and the dispute counts of the party's own card (``disputes`` received and
     raised: open is no ruling yet, decided is a ruling of any outcome)."""
     rec = doc["records"][0]
@@ -939,7 +939,7 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
                          deal_reports=_deal_reports(p, entries, listing, before, joined),
                          live=_live_own_rows(p, entries, before, joined),
                          sealed=_sealed_details(p, entries, listing, before, joined),
-                         v5=_v5(p, doc, seller) if main_viewer_dir() is not None else None)
+                         v5=_v5(p, doc, seller))  # the release viewer reads them too (#1793)
     made = sum(1 for r in view["rows"] if r.get("sample"))
     if seller and made != SAMPLE_DEALS.get(p.name, 0):  # the seed's count is only a cross-check: a false row is worse
         raise pt.Refused(f"Your History card counts {made} sample deals from before this run, but the seed made "

@@ -396,11 +396,13 @@ def test_a_deal_whose_report_cannot_be_read_stays_none_and_is_logged(maya_page):
     assert any("deal-0000000000000002" in line and "countersign" in line for line in p.logged)
 
 
-def test_a_page_for_the_released_viewer_is_sent_none_of_the_main_only_members(maya_page):
-    _, got = maya_page({"deal-0000000000000001": STAMP, "deal-0000000000000002": STAMP})
-    assert "disputes" not in got and set(got["holder"]) == {"name"}
-    assert all("value_band" not in r and "other_side" not in r and "money" in r for r in got["rows"])
-    assert all("by" not in c and "at" not in c for c in got["checks"])
+def test_a_page_for_the_released_viewer_is_sent_the_same_members_as_main(maya_page):
+    # #1793: a release set-up (the default for people outside Action State) draws the disputes, other side and checks too
+    stamps = {"deal-0000000000000001": STAMP, "deal-0000000000000002": STAMP}
+    _, released = maya_page(stamps)
+    _, main = maya_page(stamps, main=True)
+    assert released == main
+    assert released["disputes"] == {"open": 2, "decided": 4} and all("other_side" in r for r in released["rows"])
 
 
 def test_a_page_for_the_main_viewer_sends_the_raw_members_and_no_words(maya_page):
