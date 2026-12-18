@@ -29,10 +29,9 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# The x-deal-v0 profile's example materiality predicate, as EvidenceBook
-# ships it (dealprofile/x-deal-v0) at the version this module requires;
-# go mod download extracts the module when the cache is cold.
-neutral="$(cd "$root" && go mod download -json github.com/action-state-group/evidencebook | jq -er .Dir)/dealprofile/x-deal-v0/materiality-predicate/neutral.json"
+# The x-deal-v0 profile's example materiality predicate: this module's own
+# dealprofile/x-deal-v0 (it was the root module's before evidencebook#1293).
+neutral="$root/dealprofile/x-deal-v0/materiality-predicate/neutral.json"
 # go mod download extracts the module when the cache is cold (go list -m
 # alone would print an empty directory).
 core="$(cd "$root" && go mod download -json github.com/action-state-group/capsule-cli | jq -er .Dir)"
@@ -70,7 +69,7 @@ mkdir "$work/out"
 
 # 1-2. The synthetic retail-checkout demo, sealed in typed records, shared
 # with the counterparty and exported.
-demo="$root/skills/deal/demo/retail-checkout"
+demo="$root/../../skills/deal/demo/retail-checkout"
 (
   cd "$session"
   export HOME="$session/home" XDG_CONFIG_HOME="$session/config" CAPSULECTL_PLUGIN_ROOTS="$session/plugins" CAPSULE_DEAL_CHECK_URL=
