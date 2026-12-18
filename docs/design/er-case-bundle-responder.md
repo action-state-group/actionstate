@@ -1,6 +1,6 @@
 # Fetching a case the sealed report page does not carry (evidencebook#2125)
 
-Status: draft for review (Codex rounds 1 and 2 applied; then Sherlock's what). No build before it converges.
+Status: Codex converged (21c47eda7). Sherlock confirmed the what, with the conditions written in below (buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=fca018f123abcf2378a0278e20290f5dcf4c672ee2c0d2dbb3dd62e3259194f7&thread=9ccf3d490a775df4828ae1f177e043b566ce0ff341cdfb154b61d4899f29cbca). Public hosting of the demo endpoint waits on Steven's yes, which Sherlock asked in the same thread. `record_payload/1` waits on Steven's approval of its agent-action-capsule spec PR.
 
 Read with [sealed-report-size.md](sealed-report-size.md) (#2102), whose layer two this
 note builds: "every case not on the page is fetched by Evidence Request", and whose
@@ -120,8 +120,19 @@ The proposal:
 - **The store hook:** a `RespondOptions` member naming the record ids opened, at what
   derivation. Its exact form is capsule-evidence's design.
 
-Who may read an uncarried case's conversation text is a product rule: **Sherlock's
-what to confirm**.
+**Sherlock confirmed:** anyone may fetch, for pages the holder names. A self-made key
+identifies nobody, so requiring a signature would add no protection. Steven may
+override this. Two conditions:
+
+- **The holder is told what naming a page opens.** `book serve`'s `--page` help and its
+  start output say, with the count: "Anyone who can reach this endpoint can fetch all N
+  cases this page lists, including the conversation text of cases sealed with it."
+- **A case sealed with `--payloads none` is served with its text still withheld.** The
+  artifact is the case bundle exactly as sealed, so its records keep their payloads
+  withheld. A test checks this.
+
+The Mesh rule that unsigned askers get no record bodies is unchanged. It covers peers,
+not pages a holder chose to publish.
 
 ## The auditor's fetch, end to end
 
@@ -159,7 +170,7 @@ what to confirm**.
    | reply failed verification | the envelope, the proof or the commitment did not check; this is not a refusal |
    | refused | a refusal whose signature verified and which binds the request, with its reason |
    | no answer | a transport error, an HTTP error or a timeout; never a refusal |
-   | not requested | the auditor did not ask for this case |
+   | not checked | the auditor did not ask for this case (the page's own word for it) |
 
    A case not fetched is never shown as passed. No line claims the whole set is covered
    while any case is not checked.
@@ -195,11 +206,15 @@ The reply limit applies to the encoded reply, so the check has to count encoded 
   --responder-key <key> [--endpoint <URL>] (--case <id> | --all)`, which carries out the
   steps above. It needs no book: it signs nothing and seals nothing.
 - **The page's fetch line** names that command and the holder's endpoint, and only when
-  the holder passes one at build (`--fetch-endpoint <URL>`). Without an endpoint the line
-  says the holder has published none, and **such a page is for local use only: it is
-  not delivered as a public demo page** (#2125; sealed-report-size.md, the open item).
-- **ASG's public demo pages:** ASG is the holder. The proposed operational owner is
-  Ethan's engineering team, running `book serve` in the existing hosted deploy
+  the holder passes one at build (`--fetch-endpoint <URL>`).
+- **Without an endpoint,** the page drops both "Each case not carried here can be
+  requested from the holder with an Evidence Request" and the fetch line, and says
+  instead (Sherlock's wording): "This page names no endpoint for fetching cases. To
+  check a case not carried here, ask the holder for it. A case that has not been
+  fetched shows as not checked." **Such a page is for local use only: it is not
+  delivered as a public demo page** (#2125; sealed-report-size.md, the open item).
+- **ASG's public demo pages:** ASG is the holder (Sherlock confirmed). The proposed
+  operational owner is Ethan's engineering team, which is Ethan's call, running `book serve` in the existing hosted deploy
   (`hosted-sellers-deploy.yml`, project `fluxxom`; `examples/ard/hosted/DEPLOY.md`)
   under the same approval environment. Public hosting needs Steven's yes and is outside
   #2125. No demo page carries an endpoint until that deployment answers a fetch. The
@@ -228,7 +243,11 @@ with at least two omitted cases.
 - A holder whose record and checkpoint keys differ. A wrong checkpoint key fails
   before any request is sent; a wrong responder key fails reply verification.
 - One omitted case, fetched over `book serve`, passes every step. The other omitted
-  case shows "not requested", and no complete-coverage line appears.
+  case shows "not checked", and no complete-coverage line appears.
+- A case sealed with `--payloads none` is fetched with its records' text still
+  withheld.
+- `book serve --page` prints the warning with the page's case count, and `--page`'s
+  help carries it.
 - The checked bytes are the sealed payload, read back through the real responder.
 - Two requesters, and the same request asked twice, get byte-identical artifacts.
 - A plain `record` request for the same id still gets today's preimage answer.
@@ -264,17 +283,18 @@ with at least two omitted cases.
 
 **Transport:** a timeout and an HTTP error each show "no answer".
 
-**The page:** the fetch line appears on a page built with `--fetch-endpoint` and is
-replaced by its "no endpoint" line without it.
+**The page:** the fetch line appears on a page built with `--fetch-endpoint`. Without
+it, both the request sentence and the fetch line are replaced by Sherlock's
+no-endpoint wording.
 
 **Hand run:** the standing tester, on an examples-only EU day page from the page lane,
 runs `book serve` as the holder and `book report fetch` as the auditor for one omitted
 case, from a fresh setup at the pinned version.
 
-## Questions for review
+## Open
 
-- Sherlock: is "anyone may fetch a case of a page the holder names as published" the
-  right audience for the conversation text, or should fetching need an identified
-  requester?
-- Sherlock: the fetch line's wording when the holder published no endpoint.
-- Coordinator: the spec addition (`record_payload/1`) and the capsule-evidence brief.
+- Steven: may Ethan's team host a public endpoint that serves every case listed on the
+  demo report pages, conversation text included (synthetic tau2 data)? Sherlock
+  recommends yes and asked in buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=fca018f123abcf2378a0278e20290f5dcf4c672ee2c0d2dbb3dd62e3259194f7&thread=9ccf3d490a775df4828ae1f177e043b566ce0ff341cdfb154b61d4899f29cbca.
+- Steven: approval of the `record_payload/1` spec PR (agent-action-capsule spec gate).
+- Coordinator: the agent-action-capsule and capsule-evidence work (What is built where).
