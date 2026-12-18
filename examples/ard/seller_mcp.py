@@ -117,7 +117,8 @@ class SellerEndpoint:
         # the seller's AP2 key lives as long as this endpoint (a demo seller restarts clean): its authorisation on every checkout answer, and its
         # public key in the profile; an order is placed only on a mandate the buyer's platform signed over the checkout as presented
         self.checkout = (ucp_checkout.Store(self.ucp, self._terms, signing=(ucp_ap2.new_key(), f"{seller}-ap2"), require_mandate=True,
-                                            on_order=self._note_order)
+                                            on_order=self._note_order,
+                                            codes=ucp_checkout.CodeBook(ucp_checkout.codes_path(self.home, seller)))
                          if self.ucp is not None else None)
         self.port, self._server, self._thread = port, None, None
 

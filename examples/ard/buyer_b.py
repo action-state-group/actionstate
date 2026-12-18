@@ -57,6 +57,8 @@ class Answer:
     under: str = ""
     #: the digest of the buyer's own counter this answers, when it answers one
     mine: str = ""
+    #: the single-use code an agreed price carries to the seller's UCP checkout (the dollar run's agreement), else ""
+    code: str = ""
 
 
 def new_thread() -> str:
@@ -95,7 +97,7 @@ def _yes(p: pt.Party, thread: str, seller_key: str, amount: int) -> dict:
 def _read(home: Path, p: pt.Party, seller: str, under: str, seconds: float) -> Answer:
     doc = json.loads(link.wait(home, p.name, seller, under, sb.ANSWER, seconds).read_text())
     a = Answer(doc["kind"], doc["deal_id"], doc.get("terms") or {}, doc.get("why") or {}, doc.get("file"),
-               doc.get("stands"), under)
+               doc.get("stands"), under, code=doc.get("code") if isinstance(doc.get("code"), str) else "")
     if a.file is not None:  # every signed answer is kept, so the buyer's records hold what the seller said
         p.receive(_write(p, "seller-answer.json", a.file))
     return a

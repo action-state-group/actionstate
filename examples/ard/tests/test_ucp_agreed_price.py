@@ -161,7 +161,7 @@ def test_without_an_agreement_a_discounted_checkout_is_refused(store):
     ag = _agreement(store)
     with pytest.raises(shopper.CheckoutRefused):
         shopper.buy(_direct(store, _on("create_checkout", lambda a: {**a, "totals": _totals()})), _offer(store), 1, CARD, 24000, TERMS["digest"])
-    assert ag.code in store._codes
+    assert store._codes._mem[ag.code]["checkout"] is None  # the refused request spent nothing
 
 
 def test_the_profile_advertises_the_discount_extension_a_code_needs():

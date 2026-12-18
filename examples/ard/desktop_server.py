@@ -2088,6 +2088,21 @@ def ard_accept(seller: str) -> None:
     _b_after(s, key, thread, offer, answer)
 
 
+def _pay_b_ucp(key: str, name: str, agreed: "buyer_b.Answer") -> None:
+    """Scenario B's order on the dollar run (evidencebook#2030): the seller's single-use code carries the agreed price to its UCP
+    checkout, and the order is placed only at exactly that total. The person's dialog is the approval, as ``ard_ucp_buy``'s."""
+    if not agreed.code:
+        raise RuntimeError(f"{name} sent no code for the agreed price, so nothing was ordered. Ask {name} for its offer again.")
+    if not _window_running({"id": key}, strict=True):
+        raise Said(f"{name}'s window is not running, so nothing was ordered. Start it, then order. {ucp_demo.NOTE}")
+    with _ucp_lock:
+        try:
+            got = _ucp().buy_agreed(key, name, _b_product(key), agreed.terms["price_msat"], agreed.code, agreed.deal_id)
+        except ucp_demo.Refused as exc:
+            raise Said(str(exc)) from None
+    print("\n".join(got.lines))
+
+
 def _pay_b(s, key: str) -> None:
     """Scenario B's payment: the agreed deal's, on its own item and price, on the person's yes."""
     thread, agreed = _b_negotiation(key)
@@ -2099,6 +2114,8 @@ def _pay_b(s, key: str) -> None:
         raise RuntimeError(f"{SELLERS[key]['label']} does not have your agreement yet, so nothing was paid. "
                            "Try the payment again in a moment.")
     name = SELLERS[key]["label"]
+    if os.environ.get("ARD_RAIL") == "ucp":  # the dollar run: the agreed price is ordered through the seller's UCP checkout
+        return _pay_b_ucp(key, name, agreed)
     item = seller_b.catalog()[key][_b_product(key)]["title"]  # the agreed offer's item, by the product asked about
     words = _RAIL_WORDS[1] if not _real() else _RAIL_WORDS[0].format(shared=name)
     deal = buyer_b.agreed_deal(key, s.keys[key], agreed, s.rail.SEALED, BUYER)

@@ -107,7 +107,20 @@ def catalog() -> dict[str, dict[str, dict]]:
 def listed(seller: str, product: str) -> dict[str, int]:
     """The listing's numeric terms for ``product`` at ``seller``."""
     p = catalog()[seller][product]
-    return {k: p[k] for k in NUMERIC if k in p}
+    out = {k: p[k] for k in NUMERIC if k in p}
+    if _dollar_run():  # the dollar run's price is the seller's own UCP catalog's (US cents), the one place a dollar price is written
+        from ucp import catalog as ucp_catalog
+
+        v = ucp_catalog.demo_catalogs().get(seller)
+        v = v.variant(product) if v is not None else None
+        if v is None:
+            raise ValueError(f"{seller} lists {product!r} for scenario B, but its UCP catalog does not")
+        out["price_msat"] = v["price_cents"]
+    return out
+
+
+def _dollar_run() -> bool:
+    return os.environ.get("ARD_RAIL") == "ucp"
 
 
 def window_months(card: dict | None) -> int | None:
@@ -424,6 +437,7 @@ class SellerB:
 
     def _agree(self, th: Thread, deal_id: str, digest: str, terms: dict[str, int], under: str, why: dict,
                narrated: str = "") -> None:
+        code = self._price_code(th, deal_id, terms["price_msat"])  # before the agreement: a refused code leaves nothing agreed
         self.p.admit(deal_id, flow.seller_decision(terms["price_msat"]))
         # the agreed terms are the owner's (its terms file's standing approval, or its yes), so the shop's own check
         # at delivery reads them as asked, not as the agent's picks it would pause on
@@ -434,11 +448,23 @@ class SellerB:
         done = self.p.agree(digest)
         th.agreed, th.agreed_terms = deal_id, dict(terms)
         self._answer(th, under, {"kind": "agree", "file": json.loads(Path(done["file"]).read_text()), "deal_id": deal_id,
-                                 "terms": terms, "why": why})
+                                 "terms": terms, "why": why, **({"code": code} if code else {})})
         self.tell_as(f"agreed with {cast.label(th.buyer)}: {terms_words(terms)}"
                      + (f", citing the sealed terms file {why['cites'][:12]}" if why.get("cites") else "")
                      + (f"; on {cast.label(th.buyer)}'s record: {why['standing']}" if why.get("standing") else ""),
                      narrated or f"I agreed to {terms_words(terms)}.")
+
+    def _price_code(self, th: Thread, deal_id: str, price: int) -> str | None:
+        """On the dollar run, the single-use code that carries the agreed price to this seller's UCP checkout (design note 3.1), bound
+        to the negotiation's buyer key, the product, one unit, the price and this deal's own id; None on the older runs. It travels
+        beside the signed agreement, in the answer (the signed file cannot carry it without a new AAC extension version)."""
+        if not _dollar_run():
+            return None
+        from ucp import catalog as ucp_catalog
+        from ucp import checkout as ucp_checkout
+
+        return ucp_checkout.issue_code(ucp_checkout.CodeBook(ucp_checkout.codes_path(self.home, self.p.name)),
+                                       ucp_catalog.demo_catalogs()[self.p.name], th.key_id, th.product, 1, price, deal_id)
 
     def _confirmed(self, deal_id: str, doc: dict) -> None:
         """The buyer's agreement after the seller agreed to its counter: kept, so both hold the agreement."""

@@ -13,7 +13,9 @@ a demo seller on this computer serves over HTTP, where the extension's schema as
 open point 3.2 of the design note)."""
 from __future__ import annotations
 
+import contextlib
 import copy
+import fcntl
 import hashlib
 import json
 import os
@@ -46,6 +48,63 @@ INCOMPLETE, READY, COMPLETED, CANCELED = "incomplete", "ready_for_complete", "co
 
 class CheckoutError(CatalogError):
     """A request the binding cannot take (JSON-RPC invalid params)."""
+
+
+def codes_path(home, seller: str) -> Path:
+    """Where a seller's agreed-price codes are kept: the seller's window (:mod:`seller_b`) issues one when it agrees a counter-offer,
+    and the endpoint's checkout store, in the stage process, takes it, so the codes are a file in the seller's home."""
+    return Path(home).expanduser() / f".ucp-codes-{seller}.json"
+
+
+class CodeBook:
+    """The agreed-price codes of one seller: ``code -> grant`` (:meth:`Store.issue_code`), in memory, or in a JSON file two processes
+    share (``path``): every read-and-change holds an exclusive lock on the file, so a code is issued once and spent once."""
+
+    def __init__(self, path: Path | None = None):
+        self.path, self._mem, self._lock = Path(path) if path else None, {}, threading.RLock()
+
+    @contextlib.contextmanager
+    def edit(self):
+        """The grants as a dict to read and change; what it holds when the block ends is kept."""
+        with self._lock:
+            if self.path is None:
+                yield self._mem
+                return
+            fd = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o600)
+            with os.fdopen(fd, "r+") as f:
+                fcntl.flock(f, fcntl.LOCK_EX)
+                text = f.read()
+                data = json.loads(text) if text.strip() else {}
+                yield data
+                f.seek(0)
+                f.truncate()
+                f.write(json.dumps(data, sort_keys=True))
+                f.flush()
+                os.fsync(f.fileno())
+
+
+def issue_code(book: CodeBook, catalog: cat.Catalog, caller: str | None, item: str, quantity: int, agreed_cents: int,
+               deal_id: str) -> str:
+    """The code that carries a price agreed in a negotiation: the seller issues it when it agrees to a counter-offer, and the
+    buyer submits it to ``create_checkout`` (UCP's discount extension: ``checkout.discounts.codes``). It is bound to the key that
+    will use it (``caller``, the signer of the checkout request), the item, the quantity, the agreed total in cents (at most the
+    list total) and the deal id the seller assigns the checkout when the code is applied; it works for ONE checkout, once."""
+    v = catalog.variant(item) if isinstance(item, str) else None
+    if v is None:
+        raise CheckoutError(f"{catalog.seller} has no item {item!r}")
+    if type(quantity) is not int or not 1 <= quantity <= MAX_QUANTITY:
+        raise CheckoutError(f"the quantity is an integer from 1 to {MAX_QUANTITY}")
+    if type(agreed_cents) is not int or not 0 < agreed_cents <= v["price_cents"] * quantity:
+        raise CheckoutError("the agreed total is a whole number of cents above 0 and at most the list total")
+    if not isinstance(deal_id, str) or not DEAL_ID.fullmatch(deal_id):
+        raise CheckoutError("the deal id is deal- and 12 to 32 lower-case hex digits")
+    with book.edit() as grants:
+        if any(g["deal_id"] == deal_id for g in grants.values()):
+            raise CheckoutError("this deal already has a code or a checkout")
+        code = "AGREED-" + secrets.token_hex(8).upper()
+        grants[code] = {"caller": caller, "item": v["product_id"], "quantity": quantity, "agreed": agreed_cents,
+                        "deal_id": deal_id, "checkout": None}
+        return code
 
 
 def capabilities(with_ap2: bool = False) -> dict:
@@ -149,7 +208,7 @@ class Store:
 
     def __init__(self, catalog: cat.Catalog, terms: dict | Callable[[], dict | None] | None = None,
                  orders_url: str = "https://demo-seller.invalid/orders", signing: tuple | None = None,
-                 require_mandate: bool = False, on_order: Callable[[dict], None] | None = None):
+                 require_mandate: bool = False, on_order: Callable[[dict], None] | None = None, codes: CodeBook | None = None):
         """``on_order(note)`` is called once for each order this store places (never for a refused, cancelled or repeated request),
         with ``order_id``, ``deal_id`` (None without an evidence link), ``lines`` (``[title, quantity]`` pairs) and ``total`` in
         cents; it must not raise: the order stands whatever the notice does. ``signing`` is the seller's AP2 key, ``(private key, kid)``: every answer then carries ``ap2.merchant_authorization``.
@@ -164,7 +223,7 @@ class Store:
         self._record_digests: dict[str, str] = {}
         self._orders_by_deal: dict[str, str] = {}
         self._checkout_of_deal: dict[str, str] = {}  # deal id -> the checkout that carries it
-        self._codes: dict[str, dict] = {}  # an agreed price's single-use code (:meth:`issue_code`)
+        self._codes = codes or CodeBook()  # an agreed price's single-use codes (:func:`issue_code`)
         self._platform: dict[str, list[dict]] = {}
         self.merchant_jwk = ap2.jwk(signing[0].public_key(), signing[1]) if signing else None
         self._checkouts: dict[str, dict] = {}
@@ -221,43 +280,31 @@ class Store:
     # -- an agreed price: a single-use code (design note 3.1, evidencebook#2030) ----------------------------------------
 
     def issue_code(self, caller: str | None, item: str, quantity: int, agreed_cents: int, deal_id: str) -> str:
-        """The code that carries a price agreed in a negotiation: the seller issues it when it agrees to a counter-offer, and the
-        buyer submits it to ``create_checkout`` (UCP's discount extension: ``checkout.discounts.codes``). It is bound to the key that
-        will use it (``caller``, the signer of the checkout request), the item, the quantity, the agreed total in cents (at most the
-        list total) and the deal id the seller assigns the checkout when the code is applied; it works for ONE checkout, once."""
-        v = self.catalog.variant(item) if isinstance(item, str) else None
-        if v is None:
-            raise CheckoutError(f"{self.catalog.seller} has no item {item!r}")
-        if type(quantity) is not int or not 1 <= quantity <= MAX_QUANTITY:
-            raise CheckoutError(f"the quantity is an integer from 1 to {MAX_QUANTITY}")
-        if type(agreed_cents) is not int or not 0 < agreed_cents <= v["price_cents"] * quantity:
-            raise CheckoutError("the agreed total is a whole number of cents above 0 and at most the list total")
-        if not isinstance(deal_id, str) or not DEAL_ID.fullmatch(deal_id):
-            raise CheckoutError("the deal id is deal- and 12 to 32 lower-case hex digits")
+        """:func:`issue_code` into this store's code book."""
         with self._lock:
-            if deal_id in self._checkout_of_deal or any(c["deal_id"] == deal_id for c in self._codes.values()):
+            if deal_id in self._checkout_of_deal:
                 raise CheckoutError("this deal already has a code or a checkout")
-            code = "AGREED-" + secrets.token_hex(8).upper()
-            self._codes[code] = {"caller": caller, "item": v["product_id"], "quantity": quantity, "agreed": agreed_cents,
-                                 "deal_id": deal_id, "checkout": None}
-            return code
+            return issue_code(self._codes, self.catalog, caller, item, quantity, agreed_cents, deal_id)
 
-    def _apply_code(self, code, caller, lines: list[dict], link) -> tuple[dict | None, list[dict]]:
-        """(the code's grant, the messages) for a checkout request that submitted ``code``: the grant is None, with a UCP message
-        saying why, when the code does not apply (the checkout is then priced at the list, which the buyer refuses)."""
+    def _apply_code(self, code, caller, lines: list[dict], link, cid: str) -> tuple[dict | None, list[dict]]:
+        """(the code's grant, the messages) for a checkout request that submitted ``code``, spending it on checkout ``cid``: the grant
+        is None, with a UCP message saying why, when the code does not apply (the checkout is then priced at the list, which the
+        buyer refuses). The check and the spending are one change of the code book."""
         def no(why: str, content: str) -> tuple[None, list[dict]]:
             return None, [{"type": "warning", "code": why, "content": content, "severity": "recoverable"}]
-        g = self._codes.get(code) if isinstance(code, str) else None
-        if g is None:
-            return no("discount_code_invalid", "this code is not one this seller issued")
-        if g["checkout"] is not None:
-            return no("discount_code_used", "this code was used for a checkout already")
-        if link is None:
-            return no("discount_code_not_applicable", "an agreed price applies to a checkout that carries the evidence link")
-        if g["caller"] != caller or len(lines) != 1 or lines[0]["quantity"] != g["quantity"] \
-                or self.catalog.variant(lines[0]["item"]["id"])["product_id"] != g["item"]:
-            return no("discount_code_not_applicable", "this code is for another buyer, item or quantity")
-        return g, []
+        with self._codes.edit() as grants:
+            g = grants.get(code) if isinstance(code, str) else None
+            if g is None:
+                return no("discount_code_invalid", "this code is not one this seller issued")
+            if g["checkout"] is not None:
+                return no("discount_code_used", "this code was used for a checkout already")
+            if link is None:
+                return no("discount_code_not_applicable", "an agreed price applies to a checkout that carries the evidence link")
+            if g["caller"] != caller or len(lines) != 1 or lines[0]["quantity"] != g["quantity"] \
+                    or self.catalog.variant(lines[0]["item"]["id"])["product_id"] != g["item"]:
+                return no("discount_code_not_applicable", "this code is for another buyer, item or quantity")
+            g["checkout"] = cid
+            return dict(g), []
 
     # -- the tools ------------------------------------------------------------------------------------------------
 
@@ -297,10 +344,9 @@ class Store:
             messages: list[dict] = []
             if disc is not None:
                 code = disc["codes"][0]
-                grant, messages = self._apply_code(code, caller, lines, c.get(CAP_EVIDENCE))
+                grant, messages = self._apply_code(code, caller, lines, c.get(CAP_EVIDENCE), c["id"])
                 c["discounts"] = {"codes": [code]}
                 if grant is not None:
-                    grant["checkout"] = c["id"]
                     c[CAP_EVIDENCE]["deal_id"] = grant["deal_id"]  # assigned when the code is applied: the deal's own id
                     cut = lines[0]["totals"][-1]["amount"] - grant["agreed"]
                     c["totals"] = [{"type": "subtotal", "amount": lines[0]["totals"][-1]["amount"]}]

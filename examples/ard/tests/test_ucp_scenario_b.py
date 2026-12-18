@@ -1,0 +1,149 @@
+# SPDX-License-Identifier: Apache-2.0
+"""evidencebook#2030 part 2, scenario B on the dollar run: the seller that agrees a counter-offer issues a single-use code for the
+agreed price (the seller's window and its UCP endpoint are two processes, so the codes are a file), and the buyer orders through the
+seller's UCP checkout at exactly that total: any other total, a second use, another deal are refused."""
+from __future__ import annotations
+
+import types
+
+import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+import seller_b as sb
+import seller_mcp
+from ucp import catalog, checkout, demo
+
+BUYER = Ed25519PrivateKey.from_private_bytes(bytes([7]) * 32)
+BUYER_ID = BUYER.public_key().public_bytes_raw().hex()
+CARD = {"form": "standard_history/5", "digest_alg": "SHA-256", "digest": "b" * 64, "expected_pin": "a" * 64,
+        "uri": "https://buyer.example/evidence"}
+COMMIT = {"tallbrook": b'{"seller": "tallbrook"}', "sparrow": b'{"seller": "sparrow"}'}
+DEAL = "deal-0123456789abcdef"
+
+
+@pytest.fixture()
+def world(tmp_path):
+    eps = {n: seller_mcp.SellerEndpoint(tmp_path, n, origin_get=lambda p, n=n: COMMIT[n] if p == f"/commitments/{n}.json" else None,
+                                        terms_origin=f"https://{n}.example").start() for n in COMMIT}
+    asked = []
+    yield tmp_path, eps, asked
+    for e in eps.values():
+        e.close()
+
+
+def _demo(eps, asked, yes=True):
+    def approve(text):
+        asked.append(text)
+        return yes
+    return demo.Demo({n: e.url for n, e in eps.items()}, BUYER, lambda: dict(CARD), approve,
+                     lambda seller: demo.terms_digest_of(COMMIT[seller]))
+
+
+def _code(home, seller="tallbrook", product="dock-usb4", agreed=1200, deal=DEAL, caller=BUYER_ID):
+    """What the seller's window does when it agrees: the file the endpoint (another process) reads."""
+    return checkout.issue_code(checkout.CodeBook(checkout.codes_path(home, seller)), catalog.demo_catalogs()[seller], caller, product, 1,
+                               agreed, deal)
+
+
+def test_the_agreed_price_is_ordered_at_exactly_that_total_through_a_code_issued_by_another_process(world):
+    home, eps, asked = world
+    code = _code(home)
+    got = _demo(eps, asked).buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, code, DEAL)
+    assert got.purchase.total_cents == 1200 and got.purchase.deal_id == DEAL and got.order.ok, got.order.problems
+    assert "$12.00" in asked[0] and "the price you agreed" in asked[0] and "listed at $15.00" in asked[0] and "simulated" in asked[0]
+    assert "at the price you agreed, $12.00 (listed at $15.00)" in got.lines[0] and "matches this purchase" in got.lines[1]
+    order = eps["tallbrook"].checkout.get_order({"meta": {"ucp-agent": {"profile": "https://x.example/p"}}, "id": got.purchase.order_id},
+                                                BUYER_ID)
+    assert [t["amount"] for t in order["totals"]] == [1500, -300, 1200]
+
+
+def test_the_code_works_once(world):
+    home, eps, asked = world
+    code = _code(home)
+    d = _demo(eps, asked)
+    d.buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, code, DEAL)
+    with pytest.raises(demo.Refused):
+        d.buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, code, DEAL)
+    assert len(eps["tallbrook"].checkout._orders) == 1
+
+
+@pytest.mark.parametrize("what,args", [("another total", {"agreed": 1100}), ("another price asked for", {"ask": 1500}),
+                                       ("another deal", {"deal": "deal-fedcba9876543210"}), ("another seller's code", {"seller": "sparrow"})])
+def test_any_other_total_or_deal_is_refused_and_nothing_is_ordered(world, what, args):
+    home, eps, asked = world
+    code = _code(home, agreed=1200)
+    seller = args.get("seller", "tallbrook")
+    with pytest.raises(demo.Refused):
+        _demo(eps, asked).buy_agreed(seller, "Seller", "dock-usb4", args.get("ask", args.get("agreed", 1200)) if what != "another total"
+                                     else 1100, code, args.get("deal", DEAL))
+    assert not eps["tallbrook"].checkout._orders and not eps["sparrow"].checkout._orders
+
+
+def test_a_code_for_another_buyers_key_orders_nothing(world):
+    home, eps, asked = world
+    code = _code(home, caller="2" * 64)
+    with pytest.raises(demo.Refused):
+        _demo(eps, asked).buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, code, DEAL)
+    assert not eps["tallbrook"].checkout._orders
+
+
+def test_no_yes_sends_nothing_and_leaves_the_code_unspent(world):
+    home, eps, asked = world
+    code = _code(home)
+    with pytest.raises(demo.Refused, match="Not approved"):
+        _demo(eps, asked, yes=False).buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, code, DEAL)
+    assert _demo(eps, asked).buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, code, DEAL).order.ok
+
+
+def test_a_product_the_sellers_catalog_does_not_list_orders_nothing(world):
+    home, eps, asked = world
+    with pytest.raises(demo.Refused, match="does not list|could not be reached"):
+        _demo(eps, asked).buy_agreed("tallbrook", "Tallbrook Graphics", "laptop-x1-used", 1200, "AGREED-0000000000000000", DEAL)
+    assert asked == []
+
+
+# -- the seller's window ------------------------------------------------------------------------------------------------------
+
+
+def _seller(tmp_path, name="tallbrook"):
+    s = sb.SellerB.__new__(sb.SellerB)
+    s.home, s.p = tmp_path, types.SimpleNamespace(name=name)
+    return s
+
+
+def test_the_agreeing_seller_issues_a_code_on_the_dollar_run_only(tmp_path, monkeypatch):
+    th = types.SimpleNamespace(key_id=BUYER_ID, product="dock-usb4")
+    monkeypatch.delenv("ARD_RAIL", raising=False)
+    assert _seller(tmp_path)._price_code(th, DEAL, 1200) is None
+    assert not checkout.codes_path(tmp_path, "tallbrook").exists()
+    monkeypatch.setenv("ARD_RAIL", "ucp")
+    code = _seller(tmp_path)._price_code(th, DEAL, 1200)
+    grant = checkout.CodeBook(checkout.codes_path(tmp_path, "tallbrook"))
+    with grant.edit() as g:
+        assert g[code] == {"caller": BUYER_ID, "item": "dock-usb4", "quantity": 1, "agreed": 1200, "deal_id": DEAL, "checkout": None}
+
+
+def test_a_second_code_for_one_deal_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setenv("ARD_RAIL", "ucp")
+    th = types.SimpleNamespace(key_id=BUYER_ID, product="dock-usb4")
+    _seller(tmp_path)._price_code(th, DEAL, 1200)
+    with pytest.raises(checkout.CheckoutError, match="already"):
+        _seller(tmp_path)._price_code(th, DEAL, 1100)
+
+
+def test_a_listing_is_priced_by_the_sellers_ucp_catalog_on_the_dollar_run(monkeypatch):
+    monkeypatch.delenv("ARD_RAIL", raising=False)
+    assert sb.listed("sparrow", "laptop-x1-used")["price_msat"] == 8490  # scenario B's own catalog, as ever
+    monkeypatch.setenv("ARD_RAIL", "ucp")
+    assert sb.listed("sparrow", "laptop-x1-used")["price_msat"] == catalog.demo_catalogs()["sparrow"].variant("laptop-x1-used")["price_cents"]
+    assert sb.listed("tallbrook", "dock-usb4")["delivery_days"] == 3  # the other terms are still scenario B's
+
+
+def test_the_code_book_keeps_one_spend_across_two_handles_on_one_file(tmp_path):
+    path = checkout.codes_path(tmp_path, "tallbrook")
+    a, b = checkout.CodeBook(path), checkout.CodeBook(path)
+    code = checkout.issue_code(a, catalog.demo_catalogs()["tallbrook"], BUYER_ID, "dock-usb4", 1, 1200, DEAL)
+    with b.edit() as g:
+        g[code]["checkout"] = "chk_1"
+    with a.edit() as g:
+        assert g[code]["checkout"] == "chk_1"
