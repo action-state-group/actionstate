@@ -352,3 +352,46 @@ func TestJSONLSuppressWithholdsACommittedInputOriginal(t *testing.T) {
 	_, err = evidencebook.VerifyBundle([]byte(strings.TrimSpace(withheld)))
 	require.NoError(t, err)
 }
+
+// disclose --withhold-payload leaves one record's originals out of the bundle
+// and lists them as withheld, and the bundle still verifies; --payloads all, an
+// id outside the closure and a plain bundle are refused or unaffected.
+func TestDiscloseWithholdsTheNamedRecordsOriginals(t *testing.T) {
+	p, stored := jsonlPublished(t)
+	published := stored.CapsuleID
+	withhold := []string{"disclose", "--profile", p.Name, "--root", published, "--payloads", "selected", "--withhold-payload", published}
+	out, err := invoke(t, "", withhold...)
+	require.NoError(t, err)
+	verified, err := evidencebook.VerifyBundle([]byte(strings.TrimSpace(out)))
+	require.NoError(t, err, "a bundle with a withheld record still verifies")
+	require.NotEmpty(t, stored.Artifacts)
+	for _, a := range stored.Artifacts {
+		_, carried := verified.Payloads[a.ContentSHA256]
+		assert.False(t, carried, "the named record's original is not carried (%s)", a.Name)
+	}
+	opened, err := openBook(t.Context(), p, false)
+	require.NoError(t, err)
+	records, err := opened.book.Query(t.Context(), evidencebook.Filter{RecordType: evidencebook.RecordTypeDisclosure})
+	require.NoError(t, err)
+	require.NoError(t, opened.release())
+	require.Len(t, records, 1)
+	var statement evidencebook.DisclosureStatement
+	require.NoError(t, json.Unmarshal(records[0].Header.Statement, &statement))
+	var bundle struct{ Withheld []evidencebook.WithheldItem }
+	bundle.Withheld = statement.Withheld
+	listed := map[string]bool{}
+	for _, item := range bundle.Withheld {
+		listed[item.PayloadCommitment] = true
+	}
+	for _, a := range stored.Artifacts {
+		assert.True(t, listed[a.ContentSHA256], "the disclosure lists the withheld original (%s)", a.Name)
+	}
+
+	_, err = invoke(t, "", "disclose", "--profile", p.Name, "--root", published, "--payloads", "selected", "--withhold-payload", published, "--attach-input-originals")
+	assert.ErrorIs(t, err, cli.ErrInput, "the input-originals extension would carry what was withheld")
+	_, err = invoke(t, "", "disclose", "--profile", p.Name, "--root", published, "--payloads", "all", "--withhold-payload", published)
+	assert.Error(t, err, "--payloads all carries every record")
+	_, err = invoke(t, "", "disclose", "--profile", p.Name, "--root", published, "--payloads", "selected", "--withhold-payload", strings.Repeat("ab", 32))
+	assert.ErrorIs(t, err, cli.ErrInput, "a record outside the closure is refused")
+	assert.Contains(t, err.Error(), "names no record of this bundle's closure")
+}

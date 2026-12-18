@@ -117,9 +117,13 @@ func (b *bookLog) Bundle(ctx context.Context, req cli.LogBundleRequest) ([]byte,
 	if err != nil {
 		return nil, err
 	}
-	bundle, err := bookBundle(ctx, b.opened.book, b.opened.originals, req.Root, req.ClosureDepth, req.Payloads, req.Suppress, req.Disclose, req.AttachOriginals, req.ProducerKey, conduct)
+	bundle, err := bookBundle(ctx, b.opened.book, b.opened.originals, req.Root, req.ClosureDepth, req.Payloads, req.Suppress, req.Withhold, req.Disclose, req.AttachOriginals, req.ProducerKey, conduct)
 	return bundle.JSON, err
 }
+
+// WithholdsPayloads says Bundle honors LogBundleRequest.Withhold, which
+// `disclose --withhold-payload` fills (cli.LogWithholder).
+func (b *bookLog) WithholdsPayloads() bool { return true }
 
 func (b *bookLog) Release() error { return b.opened.release() }
 

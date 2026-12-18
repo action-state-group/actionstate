@@ -392,6 +392,34 @@ func TestCaseBookResultReadsBackfillOnly(t *testing.T) {
 	value := readBundle(t, bundlePath)
 	assert.NotContains(t, string(mustJSON(t, value)), "mia_li_3668", "a disclosed copy never carries the person in clear")
 
+	// disclose --case honors --withhold-payload: the named record's originals
+	// stay out and the bundle still verifies; an id outside the closure is refused.
+	withheldPath := filepath.Join(t.TempDir(), "withheld.json")
+	out, err = invoke(t, "", "disclose", "--profile", p.Name, "--case", caseA, "--root", built.RecordID, "--payloads", "selected", "--withhold-payload", published.CapsuleID, "--out", withheldPath)
+	require.NoError(t, err, out)
+	verifiedWithheld, err := verifyBundleOutput(t, withheldPath)
+	require.NoError(t, err)
+	require.Equal(t, "VALID", verifiedWithheld["verdict"])
+	whole, err := evidencebook.VerifyBundle(mustJSON(t, value))
+	require.NoError(t, err)
+	partial, err := evidencebook.VerifyBundle(mustJSON(t, readBundle(t, withheldPath)))
+	require.NoError(t, err)
+	storedOriginals := map[string]bool{}
+	for _, d := range whole.Records {
+		if d.RecordID == published.CapsuleID {
+			for _, digest := range d.Header.PayloadCommitments {
+				storedOriginals[digest] = true
+			}
+		}
+	}
+	require.NotEmpty(t, storedOriginals, "the withheld record commits originals the whole bundle carries")
+	for digest := range whole.Payloads {
+		_, carried := partial.Payloads[digest]
+		assert.Equal(t, !storedOriginals[digest], carried, "exactly the named record's originals are left out (%s)", digest)
+	}
+	_, err = invoke(t, "", "disclose", "--profile", p.Name, "--case", caseA, "--root", built.RecordID, "--payloads", "selected", "--withhold-payload", strings.Repeat("ab", 32))
+	assert.ErrorIs(t, err, cli.ErrInput)
+
 	result, page, err := runReportBuild(t, bundlePath, "--card", "outcome")
 	require.NoError(t, err)
 	assert.Equal(t, "written", result.Page)
