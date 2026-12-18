@@ -1009,6 +1009,9 @@ def _tool(*roles: str, description: str | None = None, plain: bool = False):
             desc = description
             if pt.CURRENCY != "BTC":  # the dollar run (#2027): the limit tools take cents; the Lightning run's text is untouched
                 desc = (description if description is not None else inspect.getdoc(fn) or "").replace("in msat", "in cents")
+                if fn.__name__ in ("ard_find_sellers", "ard_set_limit"):  # the parameters keep their msat names; say what they carry now
+                    desc += ("\n\nThis run is in US dollars: the person speaks in dollars and the amount parameters (named _msat) take US "
+                             "cents. Convert it yourself: $220 is 22000, $1,500.50 is 150050. Never ask the person for a rate or a conversion.")
             return server.tool(description=desc, structured_output=False if plain else None)(run)
         return run
     return deco

@@ -275,3 +275,7 @@ def test_the_limit_tools_describe_the_runs_unit_and_the_lightning_text_is_unchan
     text = out.stdout
     assert has in text
     assert ("in cents" in text) == (rail == "ucp") and ("in msat" in text) == (rail is None)
+    # the dollar run gives the model the rule for dollars to cents on both limit tools, so it never asks for a rate (the tester's Run 2);
+    # the Lightning run's text has none of it
+    rule = "$220 is 22000"
+    assert text.count(rule) == (2 if rail == "ucp" else 0) and ("Never ask the person for a rate" in text) == (rail == "ucp")
