@@ -423,7 +423,8 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     assert case_page.is_file() and deal.deal_id[5:13] in case_html, case_html[:2000]
     adj_report = adj.Adjudicator(w["home"]).party.report(deal.deal_id)
     assert [r for r in adj_report.get("report", adj_report)["rows"] if r.get("ruling")], adj_report  # the ruling is on its copy
-    assert "ruling" in case_html.lower() or "ruled" in case_html.lower(), case_html[:3000]
+    shown = re.sub(r"<script.*?</script>|<style.*?</style>", "", case_html, flags=re.S).lower()  # the page's text, not its code
+    assert "ruling" in shown or "ruled" in shown, shown[:3000]
     # #628 (evidencebook#1185): her bundle's settle records say the rail they ran on, from the run's own setting
     legs = {p["body"]["leg"]: p["body"].get("rail") for p in _payloads(w["maya"].bundle(deal.deal_id))
             if p.get("x-deal-v1", {}).get("record_type") == "settle"}

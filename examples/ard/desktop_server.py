@@ -2630,7 +2630,8 @@ def ard_open_case_page(deal: str = "") -> None:
     (``deal report --html``, the page a party's receipt uses), with the ruling and its reason where the deal's rows
     carry them. Call it at once when the person asks to see the case, the ruling or the rule as a page, in any words.
     With no input it is the latest case; `deal` is the deal number the case lines print (for example 71ccc09d), never a
-    guess. It reads only: it asks no one, decides nothing and records nothing. Say only this tool's line."""
+    guess. It asks no one and decides nothing; like a party's receipt page it may first take a checkpoint of the adjudicator's own
+    book, so the page rests on one. Say only this tool's line."""
     import pages
     import receipt
 
@@ -2642,11 +2643,8 @@ def ard_open_case_page(deal: str = "") -> None:
     if deal.strip():
         want = [c for c in cases if c["deal_id"][5:].startswith(deal.strip().lower())]
         if len(want) != 1:
-            ids = [c["deal_id"][5:] for c in cases]
-            n = next(k for k in range(8, max(len(i) for i in ids) + 1) if len({i[:k] for i in ids}) == len(ids)) \
-                if len(set(ids)) == len(ids) else 8  # long enough to tell every case apart (the person types one back)
             print(f"{'No case' if not want else 'More than one case'} matches {deal.strip()!r}; the cases are "
-                  f"{', '.join(i[:n] for i in ids)}.")
+                  f"{', '.join(c['deal_id'][5:13] for c in cases)}.")
             return
         case = want[0]
     else:
