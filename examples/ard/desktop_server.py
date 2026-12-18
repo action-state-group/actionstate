@@ -1006,7 +1006,10 @@ def _tool(*roles: str, description: str | None = None, plain: bool = False):
         run.__annotations__ = {**fn.__annotations__, "ard_request": Context, "return": str}
         del run.__wrapped__
         if ROLE in (_CAST_ROLE.get(r, r) for r in roles):
-            return server.tool(description=description, structured_output=False if plain else None)(run)
+            desc = description
+            if pt.CURRENCY != "BTC":  # the dollar run (#2027): the limit tools take cents; the Lightning run's text is untouched
+                desc = (description if description is not None else inspect.getdoc(fn) or "").replace("in msat", "in cents")
+            return server.tool(description=desc, structured_output=False if plain else None)(run)
         return run
     return deco
 
@@ -1049,7 +1052,7 @@ def _seller_key(name: str) -> str:
 def ard_find_sellers(ask: str, per_order_msat: int | None = None, weekly_msat: int | None = None) -> None:
     """Step 1-2: Maya's ask and ARD discovery. Lists the sellers found, each with its price and whether its listing
     checks out. Call this first. ``ask`` is what the person asked for, in their own words, word for word: each deal's
-    intent seals it. When the ask names the most they will pay on one order, pass that amount in msat (on the dollar run, ARD_RAIL=ucp, in cents) as
+    intent seals it. When the ask names the most they will pay on one order, pass that amount in msat as
     ``per_order_msat``; when it names the most over 7 days, as ``weekly_msat``. Pass only the amounts the ask names, each
     for the limit it names: never copy one amount into the other. When the ask names an amount with no period, pass
     nothing for it: search, show the sellers, then ask the person one question, whether it is the most for any one order
@@ -1334,7 +1337,7 @@ def _limits_now(s: Session) -> str:
 def ard_set_limit(per_order_msat: int | None = None, weekly_msat: int | None = None) -> None:
     """Set or change the person's spending limits, only when they ask for them in their own words (the first limits are
     asked by ard_find_sellers). Never before the search: take the ask, call ard_find_sellers and show the sellers it
-    found first. Call this with the amounts the person named in msat (on the dollar run, ARD_RAIL=ucp, in cents), ``per_order_msat`` for the most on one order and
+    found first. Call this with the amounts the person named in msat, ``per_order_msat`` for the most on one order and
     ``weekly_msat`` for the most over 7 days: pass only what they named, each for the limit it names. An amount with
     no period is never guessed: ask the person which limit it is, and call this for their answer. It asks them in a dialog in this window for each amount, and only
     their answer there sets that limit. You cannot answer the dialog. If the step hands you a question to show, show it

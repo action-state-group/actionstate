@@ -61,10 +61,16 @@ class LimitError(RuntimeError):
     the person's figure. Nothing was paid."""
 
 
+def _dollar_run() -> bool:
+    """The dollar run (``ARD_RAIL=ucp``, evidencebook#2027): this module is read without the demo's modules, so the rail is
+    read from the environment."""
+    return os.environ.get("ARD_RAIL") == "ucp"
+
+
 def check_amount(limit: object) -> int:
     """``limit`` as a spending limit: a whole number of msat above 0 (of cents on the dollar run, ARD_RAIL=ucp: this module is read without the demo's modules, so the rail is read from the environment)."""
     if not isinstance(limit, int) or isinstance(limit, bool) or limit <= 0:
-        unit = "cents" if os.environ.get("ARD_RAIL") == "ucp" else "msat"
+        unit = "cents" if _dollar_run() else "msat"
         raise LimitError(f"a spending limit is a whole number of {unit} above 0, not {limit!r}")
     return limit
 
@@ -96,7 +102,9 @@ def seal(buyer: pt.Party, limit: int, said: str, period: str | None = None) -> N
     if period is not None and period not in PERIODS:
         raise LimitError(f"a spending limit is per_order or weekly, not {period!r}")
     for p in (period,) if period else PERIODS:
-        buyer.note(LIMIT_SET, {"period": p, "limit_msat": limit, "said": said})
+        # a limit of the dollar run says so (cents): one sealed on the Lightning run has no currency key, as ever, and each run
+        # reads only its own, so a profile used on both never reads 3,000 msat as $30.00
+        buyer.note(LIMIT_SET, {"period": p, "limit_msat": limit, "said": said, **({"currency": "USD"} if _dollar_run() else {})})
 
 
 def sealed(buyer: pt.Party) -> Limits:
@@ -105,6 +113,8 @@ def sealed(buyer: pt.Party) -> Limits:
     got: dict[str, int] = {}
     for note in buyer.notes(LIMIT_SET):
         st = note["statement"]
+        if st.get("currency", "msat") != ("USD" if _dollar_run() else "msat"):
+            continue
         for p in ((st["period"],) if st.get("period") else PERIODS):
             got[p] = int(st["limit_msat"])
     return Limits(per_order=got.get(PER_ORDER), weekly=got.get(WEEKLY))

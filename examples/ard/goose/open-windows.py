@@ -239,6 +239,13 @@ def instructions(role: str, rail: str, env=None) -> str:
             raise RuntimeError("the adjudicate-deal skill no longer holds the rule this demo replaces (ADJUDICATOR_SKILL_RULE)")
         body = body.replace(ADJUDICATOR_SKILL_RULE, ADJUDICATOR_DEMO_RULE)
     facts = p["facts"]
+    if rail == "ucp" and role in ("alder", "kestrel"):  # the dollar run (#2027): the seller's own UCP catalog price, in dollars
+        import re
+
+        from ucp import catalog as ucp_catalog
+
+        cents = ucp_catalog.demo_catalogs()[role].variant("badges-200")["price_cents"]
+        facts = re.sub(r"at [\d,]+ msat", f"at ${cents // 100:,}.{cents % 100:02d}", facts, count=1)
     src = os.environ if env is None else env
     if role in PARTIES_B and role != "adjudicator" and src.get("ARD_NARRATE") == "1":
         facts += " " + NARRATE
@@ -251,6 +258,8 @@ def instructions(role: str, rail: str, env=None) -> str:
             facts += f" The ARD registry to search is {registry_url(env)} (a local stand-in registry, run by the operator); referrals stay off."
     pays = ("This run pays over real Lightning: real money moves." if rail in ("lightning", "local")
             else "This run's payment rail is simulated: no money moves.")
+    if rail == "ucp":  # the dollar run (#2027): prices and limits are US dollars, and the tools take cents
+        pays += " This run is in US dollars: the tools take amounts in cents, so $300 is 30000."
     at = f" at evidencebook-skills {commit}" if commit else ""
     return f"{facts}\nWrite in English only. {pays}\nFollow the {p['skill']} skill below{at}.\n\n{body}\n"
 
