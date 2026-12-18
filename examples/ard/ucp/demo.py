@@ -14,7 +14,7 @@ import json
 from dataclasses import dataclass
 from typing import Callable
 
-from ucp import ap2, client, profile, shopper
+from ucp import ap2, client, exchange, profile, shopper
 
 NOTE = "These are demo sellers, and the payment is simulated: no money moves."
 
@@ -60,9 +60,14 @@ class Demo:
 
     # -- reading ------------------------------------------------------------------------------------------------------------
 
+    def _logged(self, step: str, seller: str):
+        """The seller's ``call`` and ``ard_get``, signed under the buyer's deal key, each exchange logged (:mod:`ucp.exchange`)."""
+        return exchange.calls(step, seller, client.signed_caller(self.endpoints[seller], self.private),
+                              client.signed_ard(self.endpoints[seller], self.private))
+
     def _profile(self, seller: str) -> dict:
         if seller not in self._profiles:
-            text = client.signed_ard(self.endpoints[seller], self.private)(profile.WELL_KNOWN)
+            text = self._logged("U2", seller)[1](profile.WELL_KNOWN)
             self._profiles[seller] = json.loads(text)
         return self._profiles[seller]
 
@@ -81,7 +86,7 @@ class Demo:
 
     def find(self, query: str, labels: dict[str, str] | None = None) -> list[Found]:
         """What each UCP seller's own catalog lists for ``query``, cheapest first, with the seller's own prices."""
-        calls = {n: client.signed_caller(self.endpoints[n], self.private) for n in self.sellers()}
+        calls = {n: self._logged("U2", n)[0] for n in self.sellers()}
         return [Found(o, (labels or {}).get(o.seller, o.seller)) for o in shopper.find(calls, query)]
 
     # -- buying -------------------------------------------------------------------------------------------------------------
@@ -99,7 +104,7 @@ class Demo:
             raise Refused("Not approved, so no mandate was signed and nothing was ordered.")
         if not self._reachable(seller):
             raise Refused(f"{found.label}'s window is not running, so nothing was ordered. Start it, search again, then order. {NOTE}")
-        call = client.signed_caller(self.endpoints[seller], self.private)
+        call, ard_get = self._logged("U4", seller)
         keys = self._profile(seller)["keys"]
         card = self._card()  # read once: the checkout, the mandate and the order check all hold the same pointer
         try:
@@ -112,7 +117,7 @@ class Demo:
         except Exception as exc:  # noqa: BLE001 - the seller's endpoint failed before an order was asked for
             raise Refused(f"{found.label} could not be reached or did not answer ({exc!r}), so nothing was ordered. {NOTE}") from None
         try:
-            check = shopper.check_order(call, client.signed_ard(self.endpoints[seller], self.private), p, o, quantity, card, keys)
+            check = shopper.check_order(call, ard_get, p, o, quantity, card, keys)
         except Exception as exc:  # noqa: BLE001 - the order exists; its check could not be made
             check = shopper.OrderCheck(p.order_id, (f"the order could not be checked ({exc!r})",))
         head = f"Ordered {quantity} x {o.title} from {found.label} for {usd(p.total_cents)} (order {p.order_id})."

@@ -112,3 +112,91 @@ def test_main_prints_the_record_exactly_so_its_digest_is_the_one_the_order_names
     printed = capsys.readouterr().out
     order = json.loads(show.show("order", "kestrel", deal))
     assert hashlib.sha256(printed.encode()).hexdigest() == order["org.agentactioncapsule.shopping.evidence_link"]["deal"]["digest"]
+
+
+def test_steps_prints_what_the_buyer_sent_and_got_for_find_and_buy(placed, capsys):
+    from ucp import exchange
+    exchange.path().unlink(missing_ok=True)
+    deal, eps = placed  # the order was placed before the log was cleared: place a second purchase through the demo to log it
+    from test_ucp_demo import CARD, COMMIT, BUYER  # noqa: F401
+    d = _demo(eps, [])
+    f = next(x for x in d.find("badges") if x.offer.seller == "kestrel")
+    d.buy(f, 1)
+    assert show.main(["steps", "U2"]) == 0
+    u2 = capsys.readouterr().out
+    assert "=== U2 kestrel search_catalog" in u2 and '"query": "badges"' in u2 and "--- sent" in u2 and '"badges-200"' in u2
+    assert "U4" not in u2
+    assert show.main(["steps", "U4"]) == 0
+    u4 = capsys.readouterr().out
+    order = [ln for ln in u4.splitlines() if ln.startswith("=== ")]
+    assert [ln.split()[2:4] for ln in order][:3] == [["kestrel", "create_checkout"], ["kestrel", "update_checkout"], ["kestrel", "complete_checkout"]] \
+        or "complete_checkout" in u4
+    assert "checkout_mandate" in u4 and "org.agentactioncapsule.shopping.evidence_link" in u4 and "get_order" in u4
+    assert "/records/deal-" in u4  # the record fetch
+    assert "BEGIN" not in u4 and "private" not in u4.lower() and "seed" not in u4.lower()  # no key material
+
+
+def test_steps_with_nothing_logged_says_where_it_looked(monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv("ARD_HOME", str(tmp_path))
+    with pytest.raises(SystemExit, match="nothing logged yet"):
+        show.main(["steps"])
+    with pytest.raises(SystemExit, match="U1 .ARD search., U2 .find. or U4"):
+        show.main(["steps", "U9"])
+
+
+def test_a_log_that_cannot_be_written_does_not_stop_the_purchase(world, monkeypatch, tmp_path):
+    eps, asked = world
+    blocked = tmp_path / "file"
+    blocked.write_text("x")
+    monkeypatch.setenv("ARD_HOME", str(blocked))  # maya/ cannot be made under a file
+    d = _demo(eps, asked)
+    assert d.buy(next(f for f in d.find("badges") if f.offer.seller == "kestrel"), 1).order.ok
+
+
+def test_steps_u1_shows_the_registry_search_and_the_sellers_own_page_as_fetched(tmp_path, monkeypatch, capsys):
+    """U1: ard._fetch (the buyer's every ARD read) logs the POST /search and the GET of a seller's page, request and response."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    import ard
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self._send(b'{"results": [{"identifier": "urn:air:alder.example:x:badges"}]}')
+
+        def do_GET(self):
+            self._send(b'{"entries": []}')
+
+        def _send(self, b):
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    monkeypatch.setenv("ARD_HOME", str(tmp_path))
+    monkeypatch.setenv("ARD_ROLE", "maya")
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+    try:
+        ard.search(base + "/search", "conference badges")
+        ard._fetch(base + "/.well-known/ard.json")
+    finally:
+        srv.shutdown()
+    assert show.main(["steps", "U1"]) == 0
+    out = capsys.readouterr().out
+    assert "=== U1" in out and "POST /search" in out and '"text": "conference badges"' in out and "urn:air:alder.example" in out
+    assert "GET /.well-known/ard.json" in out and '"entries": []' in out
+    monkeypatch.setenv("ARD_ROLE", "alder")  # a seller's process writes nothing
+    before = (tmp_path / "maya" / "ucp-exchanges.jsonl").read_text()
+    srv2 = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv2.serve_forever, daemon=True).start()
+    try:
+        ard._fetch(f"http://127.0.0.1:{srv2.server_address[1]}/x")
+    finally:
+        srv2.shutdown()
+    assert (tmp_path / "maya" / "ucp-exchanges.jsonl").read_text() == before

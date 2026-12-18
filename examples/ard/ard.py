@@ -16,8 +16,10 @@ import hashlib
 import json
 import urllib.request
 from typing import Any, Callable
+from urllib.parse import urlsplit
 
 import commitment as cm
+from ucp import exchange
 
 PROFILE = "evidence-commitment/1"
 WELL_KNOWN = "/.well-known/ard.json"
@@ -81,8 +83,16 @@ _OPENER = urllib.request.build_opener(_NoRedirect)
 
 def _fetch(url: str, body: bytes | None = None) -> bytes:
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"} if body else {})
-    with _OPENER.open(req, timeout=10) as r:  # demo-local servers; a redirect is an error, not followed
-        return r.read()
+    parts = urlsplit(url)
+    sent = {"method": "POST" if body else "GET", "url": url, **({"body": json.loads(body)} if body else {})}
+    try:
+        with _OPENER.open(req, timeout=10) as r:  # demo-local servers; a redirect is an error, not followed
+            got = r.read()
+    except Exception as exc:
+        exchange.log("U1", parts.netloc, f"{sent['method']} {parts.path}", sent, {"error": f"{type(exc).__name__}: {exc}"})
+        raise
+    exchange.log("U1", parts.netloc, f"{sent['method']} {parts.path}", sent, exchange.body(got.decode("utf-8", "replace")))  # as received
+    return got
 
 
 def search(registry_url: str, text: str) -> dict:

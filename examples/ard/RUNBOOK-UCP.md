@@ -14,6 +14,8 @@ Find sellers of conference badges.
 
 **Expect:** Maya's ARD find tool runs and finds the demo sellers (as in RUNBOOK.md Run 2). If it finds only one seller, wait until both seller windows are open and ask again ([RUNBOOK.md Troubleshooting 4](RUNBOOK.md#troubleshooting)); if a History card cannot be read, see "Before you type" in RUNBOOK.md.
 
+**See this step's JSON:** `../../.venv/bin/python -m ucp.show steps U1` (the registry search and each seller's own listing and signed terms, as Maya's agent sent and received them; the setup is in "See the UCP payloads" below).
+
 ### U2. Maya's window: read the sellers' UCP catalogs
 
 ```
@@ -29,6 +31,8 @@ These are demo sellers, and the payment is simulated: no money moves.
 ```
 
 A search lists only sellers whose window is open (U6). A later search replaces the earlier one: buy from the last search's list.
+
+**See this step's JSON:** `../../.venv/bin/python -m ucp.show steps U2` (each seller's UCP profile fetch and catalog search, request and response; the setup is in "See the UCP payloads" below).
 
 ### U3. Maya's window: ask to buy, and say no
 
@@ -65,6 +69,8 @@ The order carries our evidence link (deal deal-...), and the signed record it li
 
 If the answer is `REFUSED: ... the History card was not built: the declaration or policy changed after the last checkpoint. The next checkpoint can be cut at <time>; run deal tick then and ask again`, the demo is still within the first minutes after the seed: wait until that time and ask for the purchase again. Nothing was ordered.
 
+**See this step's JSON:** `../../.venv/bin/python -m ucp.show steps U4` (create, update and complete the checkout (the evidence link, and the AP2 mandate Maya's agent sent), the order read and the record fetch; the setup is in "See the UCP payloads" below).
+
 ### See the UCP payloads (after U4, in a terminal)
 
 For an audience that wants the JSON: these commands print the payloads the sellers' endpoints serve, read only (signed reads under Maya's deal key; they order nothing and change nothing). Run them in a terminal with the demo's paths set (RUNBOOK.md step 2, the same `ARD_EVIDENCEBOOK`), with the demo up, from the demo's `examples/ard` with its Python, as RUNBOOK.md steps 3 to 5 do:
@@ -78,6 +84,8 @@ cd ~/ard-demo/evidencebook-skills/examples/ard
 ../../.venv/bin/python -m ucp.show order kestrel deal-<id>         # the order
 ```
 
+``steps` prints what Maya's agent sent and received in its last U1, U2 or U4, as it happened (not asked again): `python -m ucp.show steps U4` shows each request and response in order, including the `complete_checkout` request with the mandate (`checkout_mandate`). Run it after the step in a terminal.
+
 `<id>` is the 12 characters after `deal-` in Maya's U4 reply ("deal deal-..."). `alder` works in place of `kestrel` for the first two. The command reads `ARD_HOME` (default `~/.config/ard-commerce-demo`) for Maya's key.
 
 **Point at:**
@@ -87,7 +95,7 @@ cd ~/ard-demo/evidencebook-skills/examples/ard
 - `record`: the seller-signed order record (`type` `demo-order-record`): the deal, order, checkout, total, `terms_digest` and `buyer_card_digest` match the checkout's, and `signature` is the seller's detached signature over it.
 - `order`: the UCP order. Its evidence link has the same `deal_id` and a `deal` reference to the record: its path and SHA-256 digest (`record ... | shasum -a 256` matches it: the command writes the record exactly as the seller holds it).
 
-Maya's AP2 mandate itself is not printed anywhere. Her agent's platform key signs it only after she approves, it goes to the seller inside `complete_checkout` and is checked there, and the seller does not serve it back. What the audience sees of it is the capability in `profile`, and an order this seller places only with a valid mandate. The record and the checkout are readable only with the key that opened the checkout; another key is told there is no such page.
+The mandate is shown only as sent: `steps U4` prints the `complete_checkout` request with it. `checkout`, `record` and `order` do not print it. Maya's AP2 mandate: her agent's platform key signs it only after she approves, it goes to the seller inside `complete_checkout` and is checked there, and the seller does not serve it back. What the audience sees of it is the capability in `profile`, and an order this seller places only with a valid mandate. The record and the checkout are readable only with the key that opened the checkout; another key is told there is no such page.
 
 ### U5. The seller side
 
