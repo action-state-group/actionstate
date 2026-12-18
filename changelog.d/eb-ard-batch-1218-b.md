@@ -1,0 +1,1 @@
+- **examples/ard:** the line that says a book is time-stamped and sent to the adjudicator now goes to the party's log instead of the screen, so nothing prints after a run ends (#1902); the agent log says the window drew no form and the question went to chat, instead of reading as a decline (#1839).

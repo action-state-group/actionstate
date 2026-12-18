@@ -273,7 +273,7 @@ def _ended(title: str, asked: float, what) -> str:
     Submit), and a client that cannot draw the form declines or cancels it at once (the Claude Code adapter without
     form support auto-declines), so none of these is ever the presenter's no."""
     if time.monotonic() - asked < SHOWN_AT_LEAST_S:
-        _log(f"dialog {title!r} not shown: {what!r}")
+        _log(f"dialog {title!r}: the window drew no form ({what!r}); the question goes to chat where the role allows it")
         return NOT_SHOWN
     _log(f"dialog {title!r}: nobody answered before the window ended it ({what!r})")
     return NO_ANSWER

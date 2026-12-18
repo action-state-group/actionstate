@@ -72,6 +72,17 @@ def test_the_dialog_says_how_it_ended_so_a_timeout_is_never_called_a_decline(mon
     assert expected == "yes" or "declined" not in ds.NOT_YES[expected] or expected == ds.NO
 
 
+def test_a_form_the_window_did_not_draw_is_logged_as_that_never_as_a_decline(monkeypatch):
+    """#1839: the line agent.log gets for a form ended at once says the window drew no form and the question goes
+    to chat, so nobody reading it takes a chat-answered dialog for a decline."""
+    lines = []
+    monkeypatch.setattr(ds, "_log", lines.append)
+    window(monkeypatch, mt.ElicitResult(action="decline"), took=0.1)
+    assert ds.dialog_answer("Approve this payment", "Pay X", "Pay") == ds.NOT_SHOWN
+    assert len(lines) == 1 and "the window drew no form" in lines[0] and "chat" in lines[0], lines
+    assert "not shown" not in lines[0] and "decline" in lines[0]  # the raw end is still named, but not as the verdict
+
+
 def test_no_window_means_not_shown(monkeypatch):
     monkeypatch.setattr(ds._call, "ctx", None, raising=False)
     assert ds.dialog_answer("Approve this payment", "Pay X", "Pay") == ds.NOT_SHOWN
