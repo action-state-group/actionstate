@@ -1,5 +1,7 @@
 [package]
 name = "evidencebook-deal"
+# The workspace is rust/ (evidencebook#1293 moved this crate out of it).
+workspace = "../../rust"
 version = "0.0.1"
 edition = "2021"
 rust-version = "1.88"
@@ -22,7 +24,7 @@ path = "src/lib.rs"
 
 [dependencies]
 # The core crate (its feature `shelf` through this crate's own, below).
-evidencebook = { path = "../evidencebook", version = "=0.0.27" }
+evidencebook = { path = "../../rust/evidencebook", version = "=0.0.27" }
 # Settlement checks for x-deal-v1 payments, and the envelope and Capsule
 # verifiers; ahead of the core crate's own AAC line, which waits on
 # capsule-evidence-artifact and -store.

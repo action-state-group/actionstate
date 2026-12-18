@@ -17,7 +17,7 @@ fn repo() -> PathBuf {
 }
 
 fn fixtures_dir() -> PathBuf {
-    repo().join("dealprofile/x-deal-v0/fixtures")
+    repo().join("deal/go/dealprofile/x-deal-v0/fixtures")
 }
 
 fn read(path: &Path) -> Value {
@@ -132,7 +132,7 @@ fn records_round_trip() {
             ));
         }
     }
-    let baseline = read(&repo().join("dealprofile/testdata/baseline-vectors.json"));
+    let baseline = read(&repo().join("deal/go/dealprofile/testdata/baseline-vectors.json"));
     for d in baseline["deals"].as_array().unwrap() {
         for s in d["steps"].as_array().unwrap() {
             samples.push((

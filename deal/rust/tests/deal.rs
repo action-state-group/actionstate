@@ -18,7 +18,7 @@ fn repo() -> PathBuf {
 }
 
 fn profile_dir() -> PathBuf {
-    repo().join("dealprofile/x-deal-v0")
+    repo().join("deal/go/dealprofile/x-deal-v0")
 }
 
 fn fixtures_dir() -> PathBuf {
@@ -80,14 +80,14 @@ fn vendored_schemas_are_the_profiles() {
 
 #[test]
 fn the_public_suffix_tables_are_the_go_modules() {
-    // The tables are golang.org/x/net v0.59.0's; a Go module on another
+    // The tables are golang.org/x/net v0.65.0's; a Go module on another
     // x/net needs that version's tables here.
-    let go_mod = fs::read_to_string(repo().join("go.mod")).unwrap();
+    let go_mod = fs::read_to_string(repo().join("deal/go/go.mod")).unwrap();
     assert!(
         go_mod
             .lines()
-            .any(|l| l.trim() == "golang.org/x/net v0.59.0"),
-        "go.mod moved off golang.org/x/net v0.59.0: vendor that version's publicsuffix/data"
+            .any(|l| l.trim() == "golang.org/x/net v0.65.0"),
+        "go.mod moved off golang.org/x/net v0.65.0: vendor that version's publicsuffix/data"
     );
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("vendor/x-net-publicsuffix");
     for (name, sha256) in [
@@ -101,7 +101,7 @@ fn the_public_suffix_tables_are_the_go_modules() {
     }
 }
 
-// SHA-256 of golang.org/x/net@v0.59.0/publicsuffix/data/{text,nodes,children}.
+// SHA-256 of golang.org/x/net@v0.65.0/publicsuffix/data/{text,nodes,children}.
 const TEXT_SHA256: &str = "9b649c8a6aeabdb8971286d07683a20dc00e406a99631f960e0a47bb85df4af8";
 const NODES_SHA256: &str = "47ed63d4f3763b7e4515345e1f06054d3bff97c6175a6f53466218e633a0b9cb";
 const CHILDREN_SHA256: &str = "761402a681757153843a161c71955577e76a5ef96abc1a845d20a9a96304bfb7";
@@ -707,7 +707,7 @@ struct BaselineReport {
 const PLUGIN_DEVELOPER: &str = "capsulectl-deal";
 
 fn baseline() -> Baseline {
-    let b: Baseline = read_json(&repo().join("dealprofile/testdata/baseline-vectors.json"));
+    let b: Baseline = read_json(&repo().join("deal/go/dealprofile/testdata/baseline-vectors.json"));
     assert!(!b.deals.is_empty());
     b
 }

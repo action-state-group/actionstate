@@ -1,5 +1,6 @@
 [workspace]
 resolver = "2"
-# evidencebook-deal is the deal record profiles (evidencebook#1282); interop
+# evidencebook-deal (deal/rust, moved there by evidencebook#1293) is the deal record
+# profiles (evidencebook#1282); interop
 # holds the programs the interop CI job runs and is never published.
-members = ["evidencebook", "evidencebook-deal", "interop"]
+members = ["evidencebook", "../deal/rust", "interop"]

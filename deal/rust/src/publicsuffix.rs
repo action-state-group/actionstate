@@ -2,7 +2,7 @@
 //!
 //! A domain's fingerprint is taken over its registrable domain (eTLD+1), so
 //! the Go and Rust implementations must agree on every public suffix. The
-//! tables here are golang.org/x/net v0.59.0's `publicsuffix/data` files, byte
+//! tables here are golang.org/x/net v0.65.0's `publicsuffix/data` files, byte
 //! for byte (the version the Go module requires; they hold
 //! publicsuffix.org's list at git revision
 //! d6c92f1bbb7433e5db7b8405c25d4035fb8ff376), and the lookup is a port of
@@ -14,7 +14,7 @@ const TEXT: &str = include_str!("../vendor/x-net-publicsuffix/text");
 const NODES: &[u8] = include_bytes!("../vendor/x-net-publicsuffix/nodes");
 const CHILDREN: &[u8] = include_bytes!("../vendor/x-net-publicsuffix/children");
 
-// x/net v0.59.0 publicsuffix/table.go.
+// x/net v0.65.0 publicsuffix/table.go.
 const NODES_BITS_CHILDREN: u32 = 10;
 const NODES_BITS_ICANN: u32 = 1;
 const NODES_BITS_TEXT_OFFSET: u32 = 16;
@@ -135,7 +135,7 @@ pub(crate) fn effective_tld_plus_one(domain: &str) -> Option<&str> {
 mod tests {
     use super::*;
 
-    // Cases from x/net v0.59.0 publicsuffix/list_test.go (eTLD+1).
+    // Cases from x/net v0.65.0 publicsuffix/list_test.go (eTLD+1).
     #[test]
     fn effective_tld_plus_one_as_x_net() {
         for (domain, want) in [

@@ -1130,7 +1130,7 @@ mod tests {
 
     fn fixture(rel: &str) -> Value {
         let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../dealprofile/x-deal-v1/fixtures/appendix-a")
+            .join("../../deal/go/dealprofile/x-deal-v1/fixtures/appendix-a")
             .join(rel);
         let v: Value = serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap();
         v["record"].clone()
