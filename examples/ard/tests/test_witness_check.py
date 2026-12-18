@@ -77,6 +77,16 @@ def test_classify():
                  "refused it as not continuing the checkpoint it last accepted (HTTP 409); it is sent once more at a "
                  "later capsulectl run, a minute or more after the refusal."}]}
     assert wc.classify(first_409) == wc.classify(REFUSED_409)
+    # status 0 (evidencebook#2100: a receipt the client does not accept) is no refusal and no answer: it says neither
+    no_status = {"delivered": [], "pending": [{"checkpoint": 3, "http_status": 0, "permanent": True, "reason":
+                 "witness_error", "text": "not delivered: the delivery failed; it is not retried."}]}
+    r = wc.classify(no_status)
+    assert not r.ok and "did not complete a test stamp" in r.line and "refused" not in r.line and "answered" not in r.line
+    assert wc.classify(no_status, "capsulectl-deal v0.1.15").line == r.line + " (capsulectl-deal v0.1.15)"
+    # an earlier checkpoint taken and a later one failing is still a failure, and the line does not claim none was taken
+    assert wc.classify({**no_status, "delivered": [2]}) == r
+    # the version of the plugin that stamped, read from its --version, or nothing when it cannot be read
+    assert wc._version("/nonexistent/capsulectl-deal") == ""
     assert wc.classify({"delivered": [], "pending": [{"reason": "not_attempted", "text": "pending: not sent yet"}]}) is None
     assert wc.classify({"delivered": [], "pending": [{"reason": "refused", "text": "pending: ... (HTTP 403) ..."}]}) is None
 
