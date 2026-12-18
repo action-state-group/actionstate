@@ -67,7 +67,7 @@ If the answer is `REFUSED: ... the History card was not built: the declaration o
 
 ### U5. The seller side
 
-The order and its signed record live in the seller's endpoint, which the demo serves; the record is read only with Maya's key, through ARD (`/records/deal-<id>.json`), which is what Maya's agent did in U4. Kestrel's own window tells its owner that the order was placed, once per order. Type this into Kestrel's window:
+The order and its signed record live in the seller's endpoint, which the demo serves; the record is read only with Maya's key, through ARD (`/records/deal-<id>.json`), which is what Maya's agent did in U4. Kestrel's own window tells its owner that the order was placed, once per order (a buyer's retry adds no second line), but the line comes when the seller's agent is asked: it does not appear by itself in the chat. Its activity (`ard_seller_activity`, the window's first reply) lists it too. Type this into Kestrel's window:
 
 ```
 Call ard_seller_watch and show me the lines it prints exactly as printed.
