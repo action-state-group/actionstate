@@ -135,7 +135,7 @@ def test_a_retry_of_the_same_agreement_gets_the_same_unused_code_and_another_pri
 def test_a_write_that_fails_leaves_the_book_whole_and_private(tmp_path, monkeypatch):
     import os
     import stat
-    os.umask(0o022)
+    restore = os.umask(0o022)
     path = checkout.codes_path(tmp_path, "tallbrook")
     book = checkout.CodeBook(path)
     code = checkout.issue_code(book, catalog.demo_catalogs()["tallbrook"], BUYER_ID, "dock-usb4", 1, 1200, DEAL)
@@ -146,6 +146,7 @@ def test_a_write_that_fails_leaves_the_book_whole_and_private(tmp_path, monkeypa
         with book.edit() as g:
             g[code]["checkout"] = "chk_1"
     assert open(path).read() == before  # the grants are as they were, not truncated
+    os.umask(restore)
 
 
 def test_only_this_runs_payments_count_against_its_limit(tmp_path, monkeypatch):
@@ -189,7 +190,6 @@ def test_the_code_book_keeps_one_spend_across_two_handles_on_one_file(tmp_path):
 
 def test_on_the_dollar_run_a_price_term_reads_in_dollars_and_a_limit_refusal_too(monkeypatch):
     import party as pt
-    import buyer_b as bb
     monkeypatch.setattr(pt, "CURRENCY", "USD")
     assert sb.term_text("price_msat", 1500) == "price $15.00" and sb.term_text("delivery_days", 3) == "delivery (days) 3"
     assert sb.terms_words({"price_msat": 820000 // 100, "delivery_days": 2}) == "price $82.00; delivery (days) 2"
