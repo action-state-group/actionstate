@@ -396,6 +396,29 @@ def stop(d: str | Path) -> bool:
     return was
 
 
+def _cast_names():
+    """The adjudicator's, buyer's and sellers' names from ``cast``. A countersigner started by hand has no ``ARD_RAIL``, and only names
+    are read, which no rail changes: the main run's source (the sellers' own UCP catalogs) keeps it from opening ``catalog.yaml``
+    (evidencebook#2011). Scenario B, and a seller file naming a product only the older runs' stand-in lists, read as the older run."""
+    rail = os.environ.get("ARD_RAIL")
+    names = None
+    if rail is None and os.environ.get("ARD_SCENARIO") != "b":
+        os.environ["ARD_RAIL"] = "ucp"
+        try:
+            import cast
+            names = cast.ADJUDICATOR, cast.BUYER, cast.SELLERS
+        except Exception as exc:  # noqa: BLE001
+            if type(exc).__name__ != "UnlistedProduct":
+                raise  # a broken UCP catalog or seller file is refused, never read around
+            sys.modules.pop("cast", None)  # a seller's product is not in its UCP catalog: the older run's stand-in decides
+        finally:
+            os.environ.pop("ARD_RAIL", None)
+    if names is None:
+        import cast
+        names = cast.ADJUDICATOR, cast.BUYER, cast.SELLERS
+    return names
+
+
 def main(argv: list[str] | None = None) -> int:
     import argparse
 
@@ -417,7 +440,7 @@ def main(argv: list[str] | None = None) -> int:
     except _paths.SetupError as exc:
         sys.exit(str(exc))
     import party as pt
-    from cast import ADJUDICATOR, BUYER, SELLERS
+    ADJUDICATOR, BUYER, SELLERS = _cast_names()
 
     parties = [pt.Party(home, n) for n in (BUYER, *SELLERS, ADJUDICATOR)]
     missing = [p.name for p in parties if not p.exists]

@@ -56,6 +56,10 @@ PRODUCT_ID = re.compile(r"[a-z0-9-]+")
 CATALOG = Path(__file__).resolve().parent / "catalog.yaml"
 
 
+class UnlistedProduct(ValueError):
+    """A seller's file offers a product its catalog does not list (the one refusal a hand-started countersigner reads around)."""
+
+
 def catalog(path: Path = CATALOG) -> dict[str, dict[str, dict]]:
     """``{seller: {product id: {title, price_msat}}}``, refused unless every product has a title and a price > 0."""
     c = yaml.safe_load(path.read_text()) or {}
@@ -72,6 +76,24 @@ def catalog(path: Path = CATALOG) -> dict[str, dict[str, dict]]:
     if not ok:
         raise ValueError(f"{path}: needs products: <seller>: <product id (a-z, 0-9, -)>: title and price_msat > 0, only")
     return products
+
+
+def listed_products() -> dict[str, dict[str, dict]]:
+    """What the sellers list: the dollar run's (``ARD_RAIL=ucp``) from each seller's own UCP catalog, so the main run never reads
+    ``catalog.yaml`` (evidencebook#2011); the older runs' from the catalog stand-in."""
+    if os.environ.get("ARD_RAIL") == "ucp":
+        from ucp import catalog as ucp_catalog
+
+        # only ids the stage's catalog route can serve (PRODUCT_ID): UCP accepts others, the route would answer none
+        return {seller: {pid: p for pid, p in cat.listed().items() if PRODUCT_ID.fullmatch(pid)}
+                for seller, cat in ucp_catalog.demo_catalogs().items()}
+    return catalog()
+
+
+def offered_products() -> dict[str, dict[str, dict]]:
+    """The products the sellers' own files offer, with the title and price they list: what the stage's catalog route serves and the
+    catalog's screen shows (whichever run: the stand-in's other products are not the sellers')."""
+    return {n: {s["product"]: {"title": s["item"], "price_msat": s["price_msat"]}} for n, s in SELLERS.items()}
 
 
 def listings_b(path: Path = CATALOG_B) -> dict[str, dict[str, dict]]:
@@ -154,7 +176,7 @@ def seller_file(name: str, products: dict[str, dict[str, dict]] | None = None) -
     title and price come from the catalog stand-in, by the product id the file names."""
     f = SELLERS_DIR / f"{name}.yaml"
     s = yaml.safe_load(f.read_text())
-    products = catalog() if products is None else products
+    products = listed_products() if products is None else products
     try:
         offer, discloses = s["offer"], s["discloses"]
         ok = (set(s) == {"label", "offer", "terms_pack", "discloses"} and set(offer) == {"product"} and isinstance(offer["product"], str)
@@ -176,7 +198,9 @@ def seller_file(name: str, products: dict[str, dict[str, dict]] | None = None) -
         raise ValueError(f"{f}: its disclosure pack answers anyone {', '.join(unlisted)}, which subjects and derivations do not list")
     listed = products.get(name, {}).get(offer["product"])
     if listed is None:
-        raise ValueError(f"{f}: offers product {offer['product']!r}, which {CATALOG.name} does not list for {name}")
+        raise UnlistedProduct(f"{f}: offers product {offer['product']!r}, which "
+                         f"{'its UCP catalog (ucp/products.yaml, ids a-z, 0-9, -)' if os.environ.get('ARD_RAIL') == 'ucp' else CATALOG.name} "
+                         f"does not list for {name}")
     return {"label": s["label"], "product": offer["product"], "item": listed["title"], "price_msat": _price(name, offer["product"], listed),
             "discloses": discloses, "policy": policy, "terms_pack": terms_pack_ref(s["terms_pack"], f)}
 

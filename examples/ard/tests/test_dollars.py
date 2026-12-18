@@ -100,6 +100,57 @@ def test_a_retry_names_the_runs_rail(monkeypatch):
     assert seed._seed_word() == "demo.py seed --rail fake"  # the refusal texts of seed() name the run's rail too
 
 
+@pytest.mark.parametrize("rail,reads", [("ucp", False), (None, True)])
+def test_the_main_run_never_reads_catalog_yaml_and_the_older_runs_still_do(rail, reads):
+    """#2011's box: on the dollar run (the default) the sellers' titles and prices come from their own UCP catalogs
+    (``ucp/products.yaml``), so ``catalog.yaml`` (the Lightning run's stand-in) is never opened: not by the cast the stage and the
+    sellers read, nor by the catalog's screen. The older runs still read it, as ever."""
+    code = ("import builtins, pathlib, os\nopened = []\n"
+            "real_open, real_read = builtins.open, pathlib.Path.read_text\n"
+            "builtins.open = lambda f, *a, **k: opened.append(str(f)) or real_open(f, *a, **k)\n"
+            "pathlib.Path.read_text = lambda self, *a, **k: opened.append(str(self)) or real_read(self, *a, **k)\n"
+            "import cast, watch\nwatch.main(['catalog', '--once', '--home', '/nonexistent-ard-home'])\n"
+            "print('READ', any(o.endswith('/examples/ard/catalog.yaml') for o in opened))\n"
+            "print('KESTREL', cast.SELLERS['kestrel']['item'], cast.SELLERS['kestrel']['price_msat'])")
+    out = _run_py(code, rail)
+    assert out.returncode == 0, out.stderr[-600:]
+    assert f"READ {reads}" in out.stdout
+    assert ("KESTREL 200 conference badges, delivered by Friday " + ("20000" if rail == "ucp" else "1000")) in out.stdout
+
+
+def test_a_countersigner_started_by_hand_never_opens_catalog_yaml_and_the_screen_lists_what_the_stage_serves(tmp_path):
+    """Review of #2011's box: the countersigner of RUNBOOK step 5 has no ``ARD_RAIL`` and imports cast for names; the catalog's screen
+    lists the products the stage serves (the sellers' offers), not every product of their UCP catalogs."""
+    code = ("import builtins, pathlib, os\nopened = []\nreal_open, real_read = builtins.open, pathlib.Path.read_text\n"
+            "builtins.open = lambda f, *a, **k: opened.append(str(f)) or real_open(f, *a, **k)\n"
+            "pathlib.Path.read_text = lambda self, *a, **k: opened.append(str(self)) or real_read(self, *a, **k)\n"
+            "os.environ.pop('ARD_RAIL', None)\nimport countersigner\nnames = countersigner._cast_names()\n"
+            "print('NAMES', sorted(names[2]), 'ENV', os.environ.get('ARD_RAIL'))\n"
+            "print('READ', any(o.endswith('/examples/ard/catalog.yaml') for o in opened))\n"
+            "os.environ['ARD_RAIL'] = 'ucp'\nimport cast, feeds\n"
+            "print('\\n'.join(feeds.catalog_lines(cast.offered_products(), lambda s: s)))")
+    out = _run_py(code, None)
+    assert out.returncode == 0, out.stderr[-600:]
+    assert "READ False" in out.stdout and "ENV None" in out.stdout and "'alder', 'kestrel'" in out.stdout
+    assert out.stdout.count("product ") == 2 and "lanyards" not in out.stdout and "stickers" not in out.stdout
+    # scenario B (its sellers are not in the UCP catalogs) and the older runs' stand-in keep working for a hand-started countersigner
+    b = _run_py("import countersigner\nprint(sorted(countersigner._cast_names()[2]))", None, {"ARD_SCENARIO": "b"})
+    assert b.returncode == 0, b.stderr[-600:]
+    assert "tallbrook" in b.stdout and "sparrow" in b.stdout
+    # a broken UCP catalog (a price of 0) is refused by a hand-started countersigner, not read around through catalog.yaml
+    import shutil
+    d = str(tmp_path)
+    shutil.copytree(Path(__file__).resolve().parent.parent / "ucp", Path(d) / "ucp", ignore=shutil.ignore_patterns("__pycache__"))
+    prod = Path(d) / "ucp" / "products.yaml"
+    prod.write_text(prod.read_text().replace("price_cents: 24000", "price_cents: 0", 1))
+    bad = _run_py("import countersigner, sys\nsys.path.insert(0, %r)\n" % d + "countersigner._cast_names()", None)
+    assert bad.returncode != 0
+    # a description that happens to say "does not list for" is still a broken catalog, not an unlisted product
+    prod.write_text(prod.read_text().replace("Full-colour printed badges", "The seller does not list for resale.", 1))
+    bad = _run_py("import countersigner, sys\nsys.path.insert(0, %r)\n" % d + "countersigner._cast_names()", None)
+    assert bad.returncode != 0 and "bad or repeated product" in bad.stderr
+
+
 def test_the_catalog_route_names_the_runs_currency():
     probe = ("import json, stage, cast; s = stage.Stage.__new__(stage.Stage); s.home = __import__('pathlib').Path('/nonexistent'); "
              "import feeds; feeds.catalog_read = lambda *a: None; "
