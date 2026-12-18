@@ -308,3 +308,21 @@ def test_the_sellers_record_route_serves_an_offer_stage_deal_id():
     assert seller_mcp.RECORD_PATH.fullmatch("/records/deal-0123456789abcdef.json")
     assert seller_mcp.RECORD_PATH.fullmatch("/records/deal-8040eb0a9674.json")
     assert not seller_mcp.RECORD_PATH.fullmatch("/records/deal-xyz.json")
+
+
+def test_check_order_reports_a_checkout_of_another_deal_returned_for_this_one():
+    st, ag, p, ard_get = _signed_world()
+
+    def other(a):
+        a[checkout.CAP_EVIDENCE] = {**a[checkout.CAP_EVIDENCE], "deal_id": "deal-ffffffffffffffff"}
+        return a
+    got = shopper.check_order(_direct(st, _on("get_checkout", other)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert any("agreed price's code" in x for x in got.problems)
+
+
+@pytest.mark.parametrize("name,fix", APPLIED, ids=[x[0] for x in APPLIED])
+def test_check_order_holds_the_checkout_to_the_exact_applied_discount(name, fix):
+    st, ag, p, ard_get = _signed_world()
+    tamper = _on("get_checkout", lambda a: {**a, "discounts": {**a["discounts"], "applied": fix(a["discounts"]["applied"])}})
+    got = shopper.check_order(_direct(st, tamper), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert any("agreed price's code" in x for x in got.problems)

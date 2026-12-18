@@ -186,12 +186,8 @@ def _verify(c, offer: Offer, quantity: int, card: dict, agreed_total_cents: int,
         sub = next(t["amount"] for t in c["totals"] if t["type"] == "subtotal")
         if sub != want:
             raise CheckoutRefused("the checkout's subtotal is not the list price times the quantity")
-        d = c.get("discounts")
-        ap = d.get("applied") if isinstance(d, dict) else None
         cut = want - agreed_total_cents
-        if not (isinstance(d, dict) and d.get("codes") == [agreement.code] and isinstance(ap, list) and len(ap) == 1
-                and isinstance(ap[0], dict) and ap[0].get("code") == agreement.code and type(ap[0].get("amount")) is int
-                and ap[0]["amount"] == cut and isinstance(ap[0].get("title"), str)):
+        if not _discount_applied(c, agreement.code, cut):
             raise CheckoutRefused("the checkout does not show exactly the agreed-price code applied, for the agreed difference")
         shown = [t["amount"] for t in c["totals"] if t["type"] == "discount"]
         if shown != ([-cut] if cut else []):
@@ -209,6 +205,15 @@ def _verify(c, offer: Offer, quantity: int, card: dict, agreed_total_cents: int,
     if agreement is not None and deal != agreement.deal_id:
         raise CheckoutRefused("the checkout's deal id is not the agreement's")
     return total, link
+
+
+def _discount_applied(c: dict, code: str, cut: int) -> bool:
+    """Whether ``c.discounts`` is exactly the agreed code, applied once, for ``cut`` cents (a whole number, title a string)."""
+    d = c.get("discounts") if isinstance(c, dict) else None
+    ap = d.get("applied") if isinstance(d, dict) else None
+    return (isinstance(d, dict) and d.get("codes") == [code] and isinstance(ap, list) and len(ap) == 1 and isinstance(ap[0], dict)
+            and ap[0].get("code") == code and type(ap[0].get("amount")) is int and ap[0]["amount"] == cut
+            and isinstance(ap[0].get("title"), str))
 
 
 @dataclass(frozen=True)
@@ -339,10 +344,11 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
         if order.get("currency") != "USD" or _total(order, agreement is not None) != purchase.total_cents:
             found.append("the order's currency or total differs from the purchase")
         if agreement is not None:
-            co = call("get_checkout", {"meta": _meta(), "id": purchase.checkout_id})
-            if (co.get("discounts") or {}).get("codes") != [agreement.code]:
-                found.append("the checkout was not placed under the agreed price's code")
             cut = offer.amount_cents * quantity - purchase.total_cents
+            co = call("get_checkout", {"meta": _meta(), "id": purchase.checkout_id})
+            if not (isinstance(co, dict) and co.get("id") == purchase.checkout_id
+                    and (co.get(EVIDENCE) or {}).get("deal_id") == purchase.deal_id and _discount_applied(co, agreement.code, cut)):
+                found.append("the checkout was not placed under the agreed price's code, for the agreed difference, under this deal")
             shown = {t.get("type"): t.get("amount") for t in order.get("totals", []) if isinstance(t, dict)}
             if purchase.deal_id != agreement.deal_id or shown.get("subtotal") != offer.amount_cents * quantity \
                     or shown.get("discount", 0) != -cut or type(shown.get("total")) is not int:

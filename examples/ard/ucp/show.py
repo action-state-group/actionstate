@@ -26,6 +26,8 @@ import httpsig  # noqa: E402
 import reset  # noqa: E402
 from ucp import client, exchange, profile, shopper  # noqa: E402
 
+EVIDENCE = shopper.EVIDENCE
+
 DEAL = re.compile(r"deal-[0-9a-f]{12,32}")
 USAGE = __doc__.split("Run from")[0].split("\n", 2)[2].rstrip()
 
@@ -72,12 +74,19 @@ def show(what: str, seller: str, arg: str | None = None) -> str:
             raise
         except Exception:  # noqa: BLE001 - no record yet (nothing ordered): a checkout's own deal id derives from its id
             cid = "chk_" + arg[len("deal-"):]
-        return json.dumps(call("get_checkout", {"meta": meta, "id": cid}), indent=2)
+        got = call("get_checkout", {"meta": meta, "id": cid})
+        if (got.get("ucp") or {}).get("status") != "error" and (got.get("id") != cid or (got.get(EVIDENCE) or {}).get("deal_id") != arg):
+            raise SystemExit(f"the checkout the seller returned is not {arg}'s: not showing it")
+        return json.dumps(got, indent=2)
     if what == "order":
         record = json.loads(client.signed_ard(url, private)(f"/records/{arg}.json"))["record"]
         if record["deal_id"] != arg:
             raise SystemExit(f"the record served for {arg} is for {record['deal_id']}: not showing its order")
-        return json.dumps(call("get_order", {"meta": meta, "id": record["order_id"]}), indent=2)
+        got = call("get_order", {"meta": meta, "id": record["order_id"]})
+        if (got.get("ucp") or {}).get("status") != "error" and (
+                got.get("id") != record["order_id"] or (got.get(EVIDENCE) or {}).get("deal_id") != arg):
+            raise SystemExit(f"the order the seller returned is not {arg}'s: not showing it")
+        return json.dumps(got, indent=2)
     raise SystemExit(USAGE)
 
 

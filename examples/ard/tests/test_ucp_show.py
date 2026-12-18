@@ -266,3 +266,25 @@ def test_a_record_served_for_another_deal_is_not_followed(placed, monkeypatch, w
     monkeypatch.setattr(show.client, "signed_ard", lambda url, private: (lambda path: other))
     with pytest.raises(SystemExit, match="is for deal-ffffffffffffffff"):
         show.show(what, "kestrel", deal)
+
+
+@pytest.mark.parametrize("what", ["checkout", "order"])
+def test_a_checkout_or_order_of_another_deal_behind_a_matching_record_is_not_shown(placed, monkeypatch, what):
+    """The record names this deal but points at another deal's checkout and order: the answer's own deal id is held to the deal asked."""
+    deal, _ = placed
+    rec = json.loads(show.show("record", "kestrel", deal))
+    real_call = show.client.signed_caller
+
+    def caller(url, private):
+        call = real_call(url, private)
+
+        def swapped(tool, args):
+            got = call(tool, args)
+            if isinstance(got, dict):
+                got = {**got, show.EVIDENCE: {**(got.get(show.EVIDENCE) or {}), "deal_id": "deal-ffffffffffffffff"}}
+            return got
+        return swapped
+    monkeypatch.setattr(show.client, "signed_caller", caller)
+    with pytest.raises(SystemExit, match="not showing it"):
+        show.show(what, "kestrel", deal)
+    assert rec["record"]["deal_id"] == deal
