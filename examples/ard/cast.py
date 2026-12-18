@@ -56,6 +56,10 @@ PRODUCT_ID = re.compile(r"[a-z0-9-]+")
 CATALOG = Path(__file__).resolve().parent / "catalog.yaml"
 
 
+class UnlistedProduct(ValueError):
+    """A seller's file offers a product its catalog does not list (the one refusal a hand-started countersigner reads around)."""
+
+
 def catalog(path: Path = CATALOG) -> dict[str, dict[str, dict]]:
     """``{seller: {product id: {title, price_msat}}}``, refused unless every product has a title and a price > 0."""
     c = yaml.safe_load(path.read_text()) or {}
@@ -194,7 +198,7 @@ def seller_file(name: str, products: dict[str, dict[str, dict]] | None = None) -
         raise ValueError(f"{f}: its disclosure pack answers anyone {', '.join(unlisted)}, which subjects and derivations do not list")
     listed = products.get(name, {}).get(offer["product"])
     if listed is None:
-        raise ValueError(f"{f}: offers product {offer['product']!r}, which "
+        raise UnlistedProduct(f"{f}: offers product {offer['product']!r}, which "
                          f"{'its UCP catalog (ucp/products.yaml, ids a-z, 0-9, -)' if os.environ.get('ARD_RAIL') == 'ucp' else CATALOG.name} "
                          f"does not list for {name}")
     return {"label": s["label"], "product": offer["product"], "item": listed["title"], "price_msat": _price(name, offer["product"], listed),

@@ -405,17 +405,17 @@ def _cast_names():
     if rail is None and os.environ.get("ARD_SCENARIO") != "b":
         os.environ["ARD_RAIL"] = "ucp"
         try:
-            from cast import ADJUDICATOR, BUYER, SELLERS
-            names = ADJUDICATOR, BUYER, SELLERS
-        except ValueError as exc:
-            if "does not list for" not in str(exc):
+            import cast
+            names = cast.ADJUDICATOR, cast.BUYER, cast.SELLERS
+        except Exception as exc:  # noqa: BLE001
+            if type(exc).__name__ != "UnlistedProduct":
                 raise  # a broken UCP catalog or seller file is refused, never read around
             sys.modules.pop("cast", None)  # a seller's product is not in its UCP catalog: the older run's stand-in decides
         finally:
             os.environ.pop("ARD_RAIL", None)
     if names is None:
-        from cast import ADJUDICATOR, BUYER, SELLERS
-        names = ADJUDICATOR, BUYER, SELLERS
+        import cast
+        names = cast.ADJUDICATOR, cast.BUYER, cast.SELLERS
     return names
 
 

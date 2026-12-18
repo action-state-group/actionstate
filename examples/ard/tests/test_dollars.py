@@ -145,6 +145,10 @@ def test_a_countersigner_started_by_hand_never_opens_catalog_yaml_and_the_screen
     prod.write_text(prod.read_text().replace("price_cents: 24000", "price_cents: 0", 1))
     bad = _run_py("import countersigner, sys\nsys.path.insert(0, %r)\n" % d + "countersigner._cast_names()", None)
     assert bad.returncode != 0
+    # a description that happens to say "does not list for" is still a broken catalog, not an unlisted product
+    prod.write_text(prod.read_text().replace("Full-colour printed badges", "The seller does not list for resale.", 1))
+    bad = _run_py("import countersigner, sys\nsys.path.insert(0, %r)\n" % d + "countersigner._cast_names()", None)
+    assert bad.returncode != 0 and "bad or repeated product" in bad.stderr
 
 
 def test_the_catalog_route_names_the_runs_currency():
