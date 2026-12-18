@@ -124,24 +124,39 @@ case id in the report's own order, so the same data gives the same page). Every
 other case is fetched.
 
 Size of that selection, measured on the reproduced page (mock judge, so its
-verdicts are placeholders): a case bundle is 23 KB deflated, 31 KB as base64;
-47 of the 50 cases hold an unmet requirement, so "every unmet" would add about
-1.46 MB to the 2.1 MB base, about 3.6 MB: over 3 MB. About 29 cases fit under
-3 MB. The mock's hash verdicts overstate the unmet rate (tau2's real run is
-different), so this is a worst case, not a prediction, but the build must not
-assume it. Rule: `book report build` computes the page size for the selection
-and, if it would exceed 3 MB uncompressed, fails with the count of unmet cases and
-the size, rather than silently dropping unmet cases; what to do for an
-unmet-heavy day (a larger limit, a cap with a named remainder) goes back to Steven.
-The size test builds a page from a selection of unmet cases plus samples, with
-the text carried, and asserts it is under 3 MB; the over-budget case is a
-separate test that asserts the refusal.
+verdicts are placeholders), with the sealed JSON unchanged (a case bundle is
+carried as a base64 string inside the page JSON, which deflate compresses poorly):
+49 KB per case as packed; 47 of the 50 cases hold an unmet requirement, so "every
+unmet" is about 2.3 MB on top of the 2.1 MB base, about 4.4 MB: over 3 MB. Only
+18 cases fit under 3 MB (about 0.89 MB). Carrying a case as a JSON object instead
+of a base64 string (a change to the bundle's payload format, owned by
+capsule-evidence and the viewer's verifier) would cost about 31 KB per case and fit
+about 29; that format change is not in this issue's first steps.
+The mock's hash verdicts overstate the unmet rate, so this is a worst case, not a
+prediction, but the build must not assume it. Rule: `book report build` computes
+the page size for the selection and refuses, with the count of unmet cases and the
+size, when it would be 3,000,000 bytes or more (the boundary is strict, equality
+refuses), rather than silently dropping unmet cases. **Open for Steven:** for a
+day whose unmet cases do not fit, Steven's "every unmet case" and the issue's
+"under 3 MB" cannot both hold; the options are a larger limit for that page, the
+JSON-object format change above, or a cap with a named remainder fetched on
+request. The coordinator takes this to Steven; the first PRs do not depend on it.
+
+Samples: 2 to 3 cases chosen by the fixed rule (fewest `not_met` requirements,
+then fewest `not_evaluable`, then case id), carried and labelled with their own
+statuses: a case with `not_evaluable` requirements is never shown as met. In the
+reproduced page all three cases without an unmet requirement hold `not_evaluable`
+verdicts, so the samples are the best available, not "all met".
+
+Carried versus fetched: a carried case is checked offline with `CheckCaseBundle`
+and the period check, and the page shows its own result; an unselected case shows
+"not checked until fetched". Tests cover both statuses.
 
 Not yet done: the viewer change that reads packed blocks, and the place
 `report/` records which cases are carried (the Result already lists every case's
 `case_bundle`; carried versus not is the page's payload map).
 
-## Viewer change (one capsule-viewer PR, `go/emitter/shell.html` and `go/emitter/extract.go`)
+## Viewer change (one capsule-viewer PR: `go/emitter/shell.html`, `go/emitter/extract.go`, `go/emitter/emitter.go`)
 
 One packed form for the page's embedded JSON, no change to the sealed bytes:
 
@@ -158,8 +173,13 @@ One packed form for the page's embedded JSON, no change to the sealed bytes:
   the same bound, return the same JSON bytes, so `report check` and seal
   (`report/seal.go:282-290`) work on packed pages. An unpacked page is extracted
   as before.
-- Who packs: `report.Build` (this repository) writes the packed form when the
-  viewer version it embeds reads it; the viewer only reads.
+- Who packs: the emitter (`go/emitter/emitter.go:223-227,297-315`, which
+  `report/report.go:653` calls) gets an opt-in packing option that `report.Build`
+  selects once the pinned viewer reads the form; the default stays unpacked.
+- Trailing data: the browser rejects trailing bytes after the deflate stream, but
+  Go's `flate` reader ignores them, so the Go extractor must require complete input
+  consumption; a shared test feeds both decoders a block with trailing bytes and
+  both refuse.
 - Tests (viewer): packed round trip is byte-identical to the unpacked JSON; a
   legacy page still verifies; a corrupt block and an oversized block fail closed;
   the DOM snapshot of a packed page equals that of the same page unpacked.
