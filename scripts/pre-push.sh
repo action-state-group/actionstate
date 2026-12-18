@@ -8,20 +8,21 @@
 #
 # The steps follow the paths HEAD changes since its merge base with
 # origin/main, or since ASG_CHECK_BASE when that is set:
-#   - each touched Go module (root, capsulectl, report): gofmt, go mod tidy,
+#   - each touched Go module (root, capsulectl, deal/go, report/go, internal/plugin;
+#     evidencebook#1293): gofmt, go mod tidy,
 #     go vet; then go test and go test -race on the packages the change touches
 #     (.github/scripts/race-packages.sh with RACE_PACKAGES_TOUCHED=1: not the
 #     packages that only import them, which the pull request runs);
-#     capsulectl/internal/deal only when the change touches that package, its
+#     deal/go/internal/deal only when the change touches that package, its
 #     plain pass alone, as one queue with more, smaller batches and GOGC=400
 #     (evidencebook#1395). Its race pass is the pull request's eight
 #     `capsulectl test (race i/8)` jobs (evidencebook#1404);
 #     PRE_PUSH_DEAL_SHARDS splits it into that many steps run one after another
 #     (default 1, evidencebook#1079);
-#     a change to capsulectl/internal/deal or internal/book also runs capsulectl/cmd's
-#     plain tests, which read those packages' command trees, unless the change
-#     already selects capsulectl/cmd itself (evidencebook#1677);
-#   - capsulectl/internal/deal's browser assertions (evidencebook#1636), when the
+#     a change to deal/go/internal/deal also runs deal/go/cmd's plain tests, and one to
+#     report/go/internal/book report/go/cmd's, which read those packages' command
+#     trees, unless the change already selects that cmd itself (evidencebook#1677);
+#   - deal/go/internal/deal's browser assertions (evidencebook#1636), when the
 #     change touches that package, capsulectl/testdata/presentation or the
 #     module's go.mod or go.sum (the viewer pin): the tests CI runs in headless
 #     Chrome without the pinned fonts (the deal-pages job's drawn-text list,
@@ -169,6 +170,7 @@ touches() {
 go_checks() { # module dir
   local dir=$1 label=$1
   [[ "$dir" == . ]] && label=root
+  [[ "$dir" == capsulectl ]] || [[ "$dir" == . ]] || label=${dir%/go} # deal/go -> deal, report/go -> report
   step "$label gofmt" "cd $dir && out=\$(gofmt -l .) && [ -z \"\$out\" ] || { echo \"gofmt: \$out\"; exit 1; }"
   step "$label go mod tidy" "cd $dir && go mod tidy -diff"
   step "$label go vet" "cd $dir && go vet ./..."
@@ -180,20 +182,24 @@ touched() { # module: its touched packages, space separated
 }
 root_pkgs=$(touched root) || { echo "race-packages.sh root failed" >&2; exit 2; }
 capsulectl_pkgs=$(touched capsulectl) || { echo "race-packages.sh capsulectl failed" >&2; exit 2; }
+deal_pkgs=$(touched deal-go) || { echo "race-packages.sh deal-go failed" >&2; exit 2; }
+report_pkgs=$(touched report-go) || { echo "race-packages.sh report-go failed" >&2; exit 2; }
 gomod='(\.go|(^|/)go\.(mod|sum))$'
 # A module's checks also run for a change that only selects its tests (a fixture).
-if touches "$gomod" '^(capsulectl|report|engine)/' || [[ -n "$root_pkgs" ]]; then go_checks .; fi
+if touches "$gomod" '^(capsulectl|deal|report|internal/plugin|engine)/' || [[ -n "$root_pkgs" ]]; then go_checks .; fi
 if touches '^capsulectl/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$capsulectl_pkgs" ]]; then go_checks capsulectl; fi
-if touches '^report/' '\.md$'; then go_checks report; fi
+if touches '^deal/go/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$deal_pkgs" ]]; then go_checks deal/go; fi
+if touches '^report/go/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$report_pkgs" ]]; then go_checks report/go; fi
+if touches '^internal/plugin/'; then go_checks internal/plugin; fi
 if [[ -n "$root_pkgs" ]]; then
   step "root go test" "go test -count=1 $root_pkgs"
   step "root go test -race" "bash .github/scripts/go-test-queue.sh --label race --timeout 10m --flag -race --jobs $cpus -- $root_pkgs"
 fi
-# capsulectl's tests through its own scripts/test.sh, which runs both passes
-# (race and plain) as CI's jobs do. Every variable it reads is set here, so a
-# caller's shard or pass cannot narrow the run.
-capsulectl_test() { # packages, shard i/n, pass (default all)
-  printf '%s' "cd capsulectl && CAPSULE_TEST_PASS=${3:-all} CAPSULE_TEST_SHARD=$2 CAPSULE_TEST_JOBS=$cpus CAPSULE_TEST_PKGS='$1' CAPSULE_TEST_RACE_TIMEOUT=60m CAPSULE_TEST_RACE_FULL= GO_TEST_QUEUE= bash scripts/test.sh"
+# The launcher modules' tests through capsulectl/scripts/test.sh, which runs both
+# passes (race and plain) as CI's jobs do. Every variable it reads is set here, so
+# a caller's shard or pass cannot narrow the run.
+module_test() { # module dir, packages, shard i/n, pass (default all)
+  printf '%s' "CAPSULE_TEST_MODULE=$1 CAPSULE_TEST_PASS=${4:-all} CAPSULE_TEST_SHARD=$3 CAPSULE_TEST_JOBS=$cpus CAPSULE_TEST_PKGS='$2' CAPSULE_TEST_RACE_TIMEOUT=60m CAPSULE_TEST_RACE_FULL= GO_TEST_QUEUE= bash capsulectl/scripts/test.sh"
 }
 # internal/deal's own settings (evidencebook#1395): shards run one after another
 # and each waits for its slowest batch, so one queue per pass with 12 batches per
@@ -201,20 +207,33 @@ capsulectl_test() { # packages, shard i/n, pass (default all)
 # tests run.
 deal_env="export GOGC=400 CAPSULE_TEST_BATCHES=12; "
 others="" deal=0
-for p in $capsulectl_pkgs; do
-  if [[ "$p" == ./internal/deal ]]; then deal=1; else others+="${others:+ }$p"; fi
+for p in $capsulectl_pkgs; do others+="${others:+ }$p"; done
+[[ -z "$others" ]] || step "capsulectl tests" "$(module_test capsulectl "$others" 1/1)"
+dothers=""
+for p in $deal_pkgs; do
+  if [[ "$p" == ./internal/deal ]]; then deal=1; else dothers+="${dothers:+ }$p"; fi
 done
-[[ -z "$others" ]] || step "capsulectl tests" "$(capsulectl_test "$others" 1/1)"
-# capsulectl/cmd imports internal/deal and internal/book and its tests read their
-# command trees (the help groups), so a change confined to either can break it
-# without touching the package; run its plain pass, not its importers' (evidencebook#1677).
-# A change that selects ./cmd itself already ran it above, both passes.
-if touches '^capsulectl/internal/(deal|book)/' && [[ " $capsulectl_pkgs " != *" ./cmd "* ]]; then
-  step "capsulectl cmd tests" "$(capsulectl_test ./cmd 1/1 plain)"
+[[ -z "$dothers" ]] || step "deal tests" "$(module_test deal/go "$dothers" 1/1)"
+rothers=""
+for p in $report_pkgs; do rothers+="${rothers:+ }$p"; done
+[[ -z "$rothers" ]] || step "report tests" "$(module_test report/go "$rothers" 1/1)"
+# deal/go/cmd imports internal/deal and its tests read its command tree (the help
+# groups), so a change confined to internal/deal can break it without touching the
+# package; likewise report/go/cmd and internal/book. Run its plain pass, not its
+# importers' (evidencebook#1677). A change that selects ./cmd itself already ran it
+# above, both passes.
+if touches '^deal/go/internal/deal/' && [[ " $deal_pkgs " != *" ./cmd "* ]]; then
+  step "deal cmd tests" "$(module_test deal/go ./cmd 1/1 plain)"
+fi
+if touches '^report/go/internal/book/' && [[ " $report_pkgs " != *" ./cmd "* ]]; then
+  step "report cmd tests" "$(module_test report/go ./cmd 1/1 plain)"
+fi
+if touches '^internal/plugin/'; then
+  step "internal/plugin tests" "$(module_test internal/plugin ./... 1/1)"
 fi
 if ((deal)); then
   for ((i = 1; i <= deal_shards; i++)); do
-    step "internal/deal $i/$deal_shards" "$deal_env$(capsulectl_test ./internal/deal "$i/$deal_shards" plain)"
+    step "internal/deal $i/$deal_shards" "$deal_env$(module_test deal/go ./internal/deal "$i/$deal_shards" plain)"
   done
 fi
 # The tests the deal-pages job runs without the pinned fonts. Keep it equal to
@@ -222,12 +241,12 @@ fi
 # first two are prefixes (TestV1ReportPage names three tests), the rest exact
 # (ci-scripts_test.sh checks both).
 deal_browser_tests='^(TestV1ReportPage|TestSentCopyPagePrintsTheSendersTimes|(TestDealHistoryHtmlHasForCheckers|TestDrawnPagesNameTheReCheckCommand|TestTheJourneyWordsAnOtherReasonByItsDetail|TestTheUsersAnswerIsTheirMove|TestV0PageAdjudicatorCopyNamesTheReferee|TestV0PageDrawsCapsulectlsCountersignatures|TestV0PageDrawsTheHoldersLines|TestV0PageDrawsTheHoldersWitnessTime|TestV0PageOfAChainedCopyDrawsNoWitnessTimeOfItsOwn|TestV0PageStatesALightningSettlementAndItsBand|TestV0PageWithNoActDrawsNoAfterYesLine)$)|^(TestPresentation|TestOverflowBaselineCheck)'
-if touches '^capsulectl/(internal/deal/|testdata/presentation/|go\.(mod|sum)$)'; then
-  step "deal browser tests" "CAPSULECTL_CHROME=\$(bash scripts/find-chrome.sh) || exit 1; export CAPSULECTL_CHROME; echo \"Chrome: \$CAPSULECTL_CHROME (\$(\"\$CAPSULECTL_CHROME\" --version 2> /dev/null))\" && cd capsulectl && go test -count=1 -p 1 -run '$deal_browser_tests' ./internal/deal"
+if touches '^(deal/go/(internal/deal/|go\.(mod|sum)$)|capsulectl/testdata/presentation/)'; then
+  step "deal browser tests" "CAPSULECTL_CHROME=\$(bash scripts/find-chrome.sh) || exit 1; export CAPSULECTL_CHROME; echo \"Chrome: \$CAPSULECTL_CHROME (\$(\"\$CAPSULECTL_CHROME\" --version 2> /dev/null))\" && cd deal/go && go test -count=1 -p 1 -run '$deal_browser_tests' ./internal/deal"
 fi
-if touches '^report/' '\.md$'; then
-  step "report go test" "cd report && go test -count=1 ./..."
-  step "report go test -race" "cd report && go test -race -count=1 ./..."
+if touches '^report/go/[^/]*(\.go|\.mod|\.sum)$|^report/go/testdata/'; then
+  step "report go test" "cd report/go && go test -count=1 ."
+  step "report go test -race" "cd report/go && go test -race -count=1 ."
 fi
 
 # Rust: the workspace's lint and format, and the touched crates' tests (the
@@ -237,11 +256,11 @@ if touches '^rust/' '\.md$'; then
   step "rust fmt" "cd rust && cargo fmt --all -- --check"
   step "rust clippy" "cd rust && cargo clippy --locked --all-targets --all-features -- -D warnings"
   crates=""
-  if touches '^rust/' '\.md$|^rust/(evidencebook|evidencebook-deal|interop)/'; then
+  if touches '^rust/' '\.md$|^rust/(evidencebook|interop)/'; then
     crates=" --workspace"
   else
     touches '^rust/evidencebook/' && crates+=" -p evidencebook"
-    touches '^rust/evidencebook-deal/' && crates+=" -p evidencebook-deal"
+    touches '^deal/rust/' && crates+=" -p evidencebook-deal"
     touches '^rust/interop/' && crates+=" -p evidencebook-interop"
   fi
   step "rust tests" "cd rust && cargo test --locked --all-features$crates"

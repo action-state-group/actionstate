@@ -3,13 +3,17 @@
 # What our own runs do with capsule-viewer's main (evidencebook-skills#525), shared by setup.sh --main and the ard-demo CI
 # job so both build the pages the same way. Source it; it defines functions and runs nothing.
 #
-#   viewer_modfile CAPSULECTL_DIR VIEWER_CHECKOUT OUT_DIR [MODULE=FOLDER ...]
-#     writes OUT_DIR/go.mod and go.sum: evidencebook's capsulectl module with capsule-viewer/go replaced by the checkout's
+#   viewer_modfile MODULE_DIR VIEWER_CHECKOUT OUT_DIR [MODULE=FOLDER ...]
+#     writes OUT_DIR/go.mod and go.sum: one of evidencebook's launcher modules (deal/go or report/go; it was capsulectl's
+#     before evidencebook#1293) with capsule-viewer/go replaced by the checkout's
 #     own go folder. Build with GOFLAGS=-modfile=OUT_DIR/go.mod (and no other change) and the receipt page the deal
 #     plugin draws comes from that commit; evidencebook's own go.mod and go.sum are never written. The staged go.mod is
 #     also tidied, so requirements the viewer's main raised past evidencebook's pins (a newer module both need) are
 #     resolved there, never by a bump of evidencebook's manifest (evidencebook-skills#1120). Each MODULE=FOLDER is a further
 #     replace, put in before that resolution so a module the caller has a checkout of is not fetched.
+#   viewer_modfiles EVIDENCEBOOK_CHECKOUT VIEWER_CHECKOUT OUT_DIR
+#     viewer_modfile for each of evidencebook's launcher modules (deal/go, report/go; capsulectl's own is copied), the
+#     folder capsulectl/scripts/release-build.sh reads as RELEASE_BUILD_MODFILES.
 #   viewer_history_bundle VIEWER_CHECKOUT OUT_DIR
 #     builds the History view's script from the checkout (ts/, the repository's own build), checks it against the
 #     sha256 file the build writes beside it, and puts both in OUT_DIR, which pages.py reads (ARD_VIEWER_MAIN).
@@ -25,6 +29,22 @@ viewer_modfile() {  # built beside OUT_DIR, checked, and moved in whole: a stop 
     && go mod edit -json "$stage/go.mod" \
       | jq -e --arg m "$VIEWER_GO_MODULE" --arg p "$viewer/go" '(.Replace // []) | any(.Old.Path == $m and .New.Path == $p)' >/dev/null \
     && (cd "$ctl" && go mod tidy -modfile="$stage/go.mod") \
+    && rm -rf "$out" && mv "$stage" "$out"
+  local rc=$?
+  rm -rf "$stage"
+  return $rc
+}
+
+# The three launcher modules' replacement manifests for one release build (evidencebook#1293): capsulectl's own
+# (it never links capsule-viewer), and deal/go's and report/go's with the viewer replaced, in OUT_DIR/capsulectl,
+# OUT_DIR/deal-go and OUT_DIR/report-go, the layout capsulectl/scripts/release-build.sh reads through
+# RELEASE_BUILD_MODFILES. All three are in or none: a stop midway leaves OUT_DIR absent.
+viewer_modfiles() {  # EVIDENCEBOOK_CHECKOUT VIEWER_CHECKOUT OUT_DIR
+  local eb=$1 viewer=$2 out=$3 stage="$3.partial.$$"
+  rm -rf "$stage" && mkdir -p "$stage/capsulectl" \
+    && cp "$eb/capsulectl/go.mod" "$eb/capsulectl/go.sum" "$stage/capsulectl/" \
+    && viewer_modfile "$eb/deal/go" "$viewer" "$stage/deal-go" \
+    && viewer_modfile "$eb/report/go" "$viewer" "$stage/report-go" \
     && rm -rf "$out" && mv "$stage" "$out"
   local rc=$?
   rm -rf "$stage"

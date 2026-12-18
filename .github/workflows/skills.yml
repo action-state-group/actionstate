@@ -15,7 +15,7 @@ name: skills
 on:
   push:
     branches: [main]
-    paths: [".github/workflows/skills.yml", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/pip-install-retry.sh", ".github/scripts/paths-changed.sh", ".github/scripts/skills-result.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "vectors/skills/**", "docs/skills/**", "scripts/skills-check.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "python/countersign/**", "capsulectl/**", "README.md", "python/examples/goose/**", ".github/workflows/hosted-sellers-deploy.yml", ".github/workflows/hosted-skew.yml"]
+    paths: [".github/workflows/skills.yml", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/pip-install-retry.sh", ".github/scripts/paths-changed.sh", ".github/scripts/skills-result.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "vectors/skills/**", "docs/skills/**", "scripts/skills-check.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "python/countersign/**", "capsulectl/**", "deal/go/**", "report/go/**", "internal/plugin/**", "skills/deal/**", "README.md", "python/examples/goose/**", ".github/workflows/hosted-sellers-deploy.yml", ".github/workflows/hosted-skew.yml"]
   pull_request:
   schedule:
     - cron: "30 7 * * *"
@@ -124,7 +124,7 @@ jobs:
           [[ "$ce_commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::capsule-evidence main did not resolve to a commit ($ce_commit)"; exit 1; }
           echo "capsule-evidence main at $ce_commit (capsulectl $ce_version)" | tee -a "$GITHUB_STEP_SUMMARY"
           (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
-          (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
+          (cd report/go && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
           # capsule-cli's own plugins too (contract, judge, result): with CAPSULECTL set the tests that need them run
           bash judge/install-capsulectl-plugins.sh root .deps/capsule-cli "$RUNNER_TEMP/bin/capsulectl" "$RUNNER_TEMP/plugins"
           echo "CAPSULECTL=$RUNNER_TEMP/bin/capsulectl" >> "$GITHUB_ENV"
@@ -310,7 +310,7 @@ jobs:
           [[ "$ce_commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::capsule-evidence main did not resolve to a commit ($ce_commit)"; exit 1; }
           echo "capsule-evidence main at $ce_commit (capsulectl $ce_version)" | tee -a "$GITHUB_STEP_SUMMARY"
           (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
-          (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
+          (cd report/go && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
           # judge, contract, result and the rest are capsule-cli's plugins since capsule-cli#839 (evidencebook-skills#1218)
           bash judge/install-capsulectl-plugins.sh root .deps/capsule-cli "$RUNNER_TEMP/bin/capsulectl" "$RUNNER_TEMP/plugins"
       - name: the three grades, end to end
@@ -389,7 +389,7 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/.cache/go-build
-          key: guide-go-${{ runner.os }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('capsulectl/go.sum', '.deps/capsule-cli/go.sum', '.deps/capsule-viewer/go/go.sum') }}
+          key: guide-go-${{ runner.os }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('capsulectl/go.sum', 'report/go/go.sum', '.deps/capsule-cli/go.sum', '.deps/capsule-viewer/go/go.sum') }}
           restore-keys: guide-go-${{ runner.os }}-
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
@@ -412,7 +412,7 @@ jobs:
           [[ "$ce_commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::capsule-evidence main did not resolve to a commit ($ce_commit)"; exit 1; }
           echo "capsule-evidence main at $ce_commit (capsulectl $ce_version)" | tee -a "$GITHUB_STEP_SUMMARY"
           (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
-          (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
+          (cd report/go && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
           # judge, contract, result and the rest are capsule-cli's plugins since capsule-cli#839 (evidencebook-skills#1218)
           bash judge/install-capsulectl-plugins.sh root .deps/capsule-cli "$RUNNER_TEMP/bin/capsulectl" "$RUNNER_TEMP/plugins"
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
@@ -524,7 +524,7 @@ jobs:
           echo "capsule-evidence main at $ce_commit (capsulectl $ce_version)" | tee -a "$GITHUB_STEP_SUMMARY"
           (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
           (cd .deps/capsule-cli && for n in contract judge calibration result settlement; do go build -o "$RUNNER_TEMP/plugins/capsulectl-$n" "./cmd/capsulectl-$n"; done)  # the base verbs moved to plugins (capsule-cli#837)
-          (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-deal" ./cmd/capsulectl-deal)
+          (cd deal/go && go build -o "$RUNNER_TEMP/plugins/capsulectl-deal" ./cmd/capsulectl-deal)
       - name: the Studio over the x-deal-v1 replay store, a skip failing the job
         run: |
           STUDIO_V1_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
@@ -689,11 +689,11 @@ jobs:
           [[ "$ce_commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::capsule-evidence main did not resolve to a commit ($ce_commit)"; exit 1; }
           echo "capsule-evidence main at $ce_commit (capsulectl $ce_version)" | tee -a "$GITHUB_STEP_SUMMARY"
           (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
-          viewer_modfile "$GITHUB_WORKSPACE/capsulectl" "$GITHUB_WORKSPACE/.deps/capsule-viewer" "$RUNNER_TEMP/modfile"
-          (cd capsulectl && GOFLAGS="-modfile=$RUNNER_TEMP/modfile/go.mod" go build -o "$RUNNER_TEMP/bin/capsulectl-deal" ./cmd/capsulectl-deal)
+          viewer_modfile "$GITHUB_WORKSPACE/deal/go" "$GITHUB_WORKSPACE/.deps/capsule-viewer" "$RUNNER_TEMP/modfile"
+          (cd deal/go && GOFLAGS="-modfile=$RUNNER_TEMP/modfile/go.mod" go build -o "$RUNNER_TEMP/bin/capsulectl-deal" ./cmd/capsulectl-deal)
           # the plugin really carries capsule-viewer main (go lists the replacement's folder), not evidencebook's pin of it, and evidencebook's own go.mod is unchanged
           go version -m "$RUNNER_TEMP/bin/capsulectl-deal" | grep -F "$GITHUB_WORKSPACE/.deps/capsule-viewer/go"
-          git diff --exit-code -- capsulectl/go.mod capsulectl/go.sum
+          git diff --exit-code -- deal/go/go.mod deal/go/go.sum
           (cd engine/go && go build -o "$RUNNER_TEMP/bin/capsule-engine" ./cmd/capsule-engine)
           # the public rules-check launcher a buyer's spending limit runs through (evidencebook#1816), from this commit
           (cd capsulectl && go build -o "$RUNNER_TEMP/bin/capsulectl-actionstate" ./cmd/capsulectl-actionstate)
@@ -702,7 +702,7 @@ jobs:
           # CAPSULECTL_PLUGIN_ROOTS (evidencebook#2088). capsulectl-book declares it; the runner user's own root is trusted.
           mkdir -p "$HOME/.local/lib/capsulectl/plugins"
           chmod go-w "$HOME/.local" "$HOME/.local/lib" "$HOME/.local/lib/capsulectl" "$HOME/.local/lib/capsulectl/plugins"  # the trust walk refuses a group- or other-writable directory
-          (cd capsulectl && go build -o "$HOME/.local/lib/capsulectl/plugins/capsulectl-book" ./cmd/capsulectl-book)
+          (cd report/go && go build -o "$HOME/.local/lib/capsulectl/plugins/capsulectl-book" ./cmd/capsulectl-book)
           viewer_history_bundle "$GITHUB_WORKSPACE/.deps/capsule-viewer" "$RUNNER_TEMP/viewer-main"
           echo "ARD_VIEWER_MAIN=$RUNNER_TEMP/viewer-main" >> "$GITHUB_ENV"
       - name: the demo's countersigner, installed fresh from the run's capsule-anchor commit
@@ -866,8 +866,8 @@ jobs:
           echo "capsule-evidence main at $ce_commit (capsulectl $ce_version)" | tee -a "$GITHUB_STEP_SUMMARY"
           (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
           (cd .deps/capsule-cli && for n in contract judge calibration result settlement; do go build -o "$RUNNER_TEMP/plugins/capsulectl-$n" "./cmd/capsulectl-$n"; done)  # the base verbs moved to plugins (capsule-cli#837)
-          (cd capsulectl && go build -o "$RUNNER_TEMP/plugins/capsulectl-deal" ./cmd/capsulectl-deal \
-            && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
+          (cd deal/go && go build -o "$RUNNER_TEMP/plugins/capsulectl-deal" ./cmd/capsulectl-deal \
+            && cd ../../report/go && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
           (cd engine/go && go build -o "$RUNNER_TEMP/bin/capsule-engine" ./cmd/capsule-engine)
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: unit tests

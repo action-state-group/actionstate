@@ -750,8 +750,8 @@ ard_setup() {
   helper=$(shasum -a 256 examples/ard/main_viewer.sh | cut -c1-12)
   mods="$deps/modfile/${eb_sha:0:12}-${viewer_sha:0:12}-$helper"
   deal=$(. examples/ard/main_viewer.sh
-    if [[ ! -f "$mods/go.mod" ]]; then deps_lock; [[ -f "$mods/go.mod" ]] || viewer_modfile "$eb/capsulectl" "$vw" "$mods" >&2; deps_unlock; fi
-    GOFLAGS="-modfile=$mods/go.mod" gobuild "$eb/capsulectl" capsulectl-deal "$eb_sha-$viewer_sha-$helper" ./cmd/capsulectl-deal)
+    if [[ ! -f "$mods/go.mod" ]]; then deps_lock; [[ -f "$mods/go.mod" ]] || viewer_modfile "$eb/deal/go" "$vw" "$mods" >&2; deps_unlock; fi
+    GOFLAGS="-modfile=$mods/go.mod" gobuild "$eb/deal/go" capsulectl-deal "$eb_sha-$viewer_sha-$helper" ./cmd/capsulectl-deal)
   vm="$deps/viewer-main/$viewer_sha"
   if [[ ! -f "$vm/history-view.iife.js.sha256" ]]; then
     deps_lock
@@ -774,7 +774,7 @@ ard_setup() {
   mkdir -p "$home/.local/lib/capsulectl/plugins"
   # the trust walk refuses a group- or other-writable directory (skills.yml's ard-demo job does the same, evidencebook#2094)
   chmod 755 "$home/.local" "$home/.local/lib" "$home/.local/lib/capsulectl" "$home/.local/lib/capsulectl/plugins"
-  install -m 755 "$(gobuild "$eb/capsulectl" capsulectl-book "$eb_sha" ./cmd/capsulectl-book)" "$home/.local/lib/capsulectl/plugins/capsulectl-book"
+  install -m 755 "$(gobuild "$eb/report/go" capsulectl-book "$eb_sha" ./cmd/capsulectl-book)" "$home/.local/lib/capsulectl/plugins/capsulectl-book"
   py=$(venv ard cryptography pyyaml rfc8785 "mcp==2.3.0" "dns-aid==0.28.1" pytest pytest-xdist)
 }
 
@@ -904,7 +904,7 @@ build_capsulectl() {
   eb=$(checkout evidencebook "$eb_ref")
   cli=$(checkout capsule-cli "$cli_ref")
   ctl=$(ctl_build "$cli_ref")
-  book=$(gobuild "$eb/capsulectl" capsulectl-book "$eb_ref" ./cmd/capsulectl-book)
+  book=$(gobuild "$eb/report/go" capsulectl-book "$eb_ref" ./cmd/capsulectl-book)
   roots=$(plugin_root "capsulectl-book=$book")
   printf '%s %s %s\n' "$ctl" "$roots" "$cli"
 }
@@ -938,7 +938,7 @@ book_tools() {
   eb_ref=$(main_sha evidencebook)
   cli_ref=$(main_sha capsule-cli)
   ctl=$(ctl_build "$cli_ref")
-  book=$(gobuild "$(checkout evidencebook "$eb_ref")/capsulectl" capsulectl-book "$eb_ref" ./cmd/capsulectl-book)
+  book=$(gobuild "$(checkout evidencebook "$eb_ref")/report/go" capsulectl-book "$eb_ref" ./cmd/capsulectl-book)
   roots=$(plugin_root "capsulectl-book=$book")
   bash judge/install-capsulectl-plugins.sh root "$(checkout capsule-cli "$cli_ref")" "$ctl" "$roots" >&2  # capsule-cli's own plugins (#1218)
   py=$(venv bare)
@@ -972,7 +972,7 @@ job_terms_studio_v1() {
   cli_ref=$(main_sha capsule-cli)
   eb=$(checkout evidencebook "$eb_ref")
   ctl=$(ctl_build "$cli_ref")
-  deal=$(gobuild "$eb/capsulectl" capsulectl-deal "$eb_ref" ./cmd/capsulectl-deal)
+  deal=$(gobuild "$eb/deal/go" capsulectl-deal "$eb_ref" ./cmd/capsulectl-deal)
   roots=$(plugins "capsulectl-deal=$deal")
   py=$(venv "$(req_venv)" -r scripts/skills-requirements.txt)
   # the Studio on a real x-deal-v1 replay store (#958); a skip fails the job
@@ -995,8 +995,8 @@ tau2_setup() {
   eb_sha=$(main_sha evidencebook)
   ce=$(engine "$(main_sha capsule-engine)")
   ctl=$(ctl_build "$cli_sha")
-  deal=$(gobuild "$(checkout evidencebook "$eb_sha")/capsulectl" capsulectl-deal "$eb_sha" ./cmd/capsulectl-deal)
-  book=$(gobuild "$(checkout evidencebook "$eb_sha")/capsulectl" capsulectl-book "$eb_sha" ./cmd/capsulectl-book)
+  deal=$(gobuild "$(checkout evidencebook "$eb_sha")/deal/go" capsulectl-deal "$eb_sha" ./cmd/capsulectl-deal)
+  book=$(gobuild "$(checkout evidencebook "$eb_sha")/report/go" capsulectl-book "$eb_sha" ./cmd/capsulectl-book)
   roots=$(plugins "capsulectl-deal=$deal" "capsulectl-book=$book")
   bin=$(mktemp -d "$tmp/tau2-bin.XXXX")
   ln -sf "$ctl" "$bin/capsulectl"
