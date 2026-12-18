@@ -154,10 +154,11 @@ def test_a_refused_pick_lists_the_sellers(session):
 
 def test_a_new_search_clears_the_pick_and_its_words(session, monkeypatch):
     ds.ard_pick("kestrel", "Pick Kestrel Print.")
-    monkeypatch.setattr(ds.ard, "lookup", lambda *a: [])
+    # finder.find reads DNS and the wire: stub it, or another test's env on the same worker can fail the search (#1767)
+    monkeypatch.setattr(ds.finder, "find", lambda *a, **k: ds.finder.Found([], "registry", [], "registry"))
     monkeypatch.setattr(buyer, "record_search", lambda *a: None)
-    ds.ard_find_sellers("30 lanyards by Monday")
-    assert session.picked == {}
+    out = ds.ard_find_sellers("30 lanyards by Monday")
+    assert session.picked == {}, out
 
 
 def test_ard_pay_without_a_seller_is_a_plain_line(session):

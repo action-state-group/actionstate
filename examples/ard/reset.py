@@ -28,6 +28,7 @@ import hashlib
 import json
 import os
 import pwd
+import re
 import shutil
 import signal
 import subprocess
@@ -83,7 +84,37 @@ def goose_running() -> bool:
 
 
 #: How long reset waits for Goose to exit: `osascript -e 'quit app "Goose"'` returns before Goose has gone.
-GOOSE_WAIT_S = 15.0
+#: Goose with four windows needs longer than 15 s to quit (#1840).
+GOOSE_WAIT_S = 60.0
+#: How long reset waits for the Claude Code ACP adapters Goose started under the demo's folder to exit (#1775): they outlive the reset by
+#: about 8 s, which the RUNBOOK's shut-down `ps` check then shows as leftovers.
+ACP_WAIT_S = 30.0
+
+
+def acp_prefix() -> Path:
+    """Where Goose's adapters are installed and started from: ``ARD_ACP_PREFIX``, else ``~/ard-demo/acp`` (goose/open-windows.py
+    ``acp_prefix``, which the window launcher sets for every Goose it starts)."""
+    return Path(os.environ.get("ARD_ACP_PREFIX", "~/ard-demo/acp")).expanduser()
+
+
+def acp_pids(prefix: Path | None = None) -> list[int]:
+    """The processes whose command line names ``<prefix>/`` (the adapters Goose started for the demo's windows); an error
+    that stops the check is raised as :class:`OSError`, never taken to mean none run."""
+    pattern = re.escape(f"{prefix or acp_prefix()}/")  # pgrep -f takes a pattern: a prefix with ( or . is matched as written
+    run = subprocess.run(["pgrep", "-f", pattern], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if run.returncode not in (0, 1):
+        raise OSError(f"pgrep: {run.stderr.strip() or run.returncode}")
+    return [pid for pid in map(int, run.stdout.split()) if pid != os.getpid()]
+
+
+def wait_acp_exit(wait_s: float | None = None) -> list[int]:
+    """Wait up to ``wait_s`` for the adapters to exit; the pids still running after that (empty when all went)."""
+    end = time.monotonic() + (ACP_WAIT_S if wait_s is None else wait_s)
+    left = acp_pids()
+    while left and time.monotonic() < end:
+        time.sleep(0.5)
+        left = acp_pids()
+    return left
 
 
 def goose_quitting(wait_s: float | None = None) -> bool:
@@ -520,6 +551,14 @@ def reset(home: Path, say=print, root: Path | None = None) -> int:
     if home.exists():
         shutil.rmtree(home)
     say(f"removed {home}")
+    try:  # the home is already gone: a check that cannot run is said, never a reason to leave the trust cleanup undone
+        still = wait_acp_exit()
+    except OSError as exc:
+        still = []
+        say(f"could not check whether the agents' helper processes have exited ({exc}); the home was removed.")
+    if still:
+        say(f"the agents' helper processes are still running after {ACP_WAIT_S:.0f} s (pid {', '.join(map(str, still))}). "
+            "Goose has quit, so they should stop on their own; check again in a minute.")
     saved = _saved_recipe().is_file()  # said only if there was one: clear_recipe_trust removes it either way
     gone = clear_recipe_trust(root or goose_root())
     for line in reset_lines(gone, saved):
