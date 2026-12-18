@@ -6,7 +6,7 @@ This runs on the same four Goose windows as [RUNBOOK.md](RUNBOOK.md). Do its ste
 
 ## The steps
 
-**To see a step's JSON** (the "See this step's JSON" lines below): open a separate terminal window (not a Goose window), paste the `export` line of [RUNBOOK.md](RUNBOOK.md) step 2 into it, and `cd ~/ard-demo/evidencebook-skills/examples/ard`. Then type each such line exactly as written, in that terminal, after the step it follows.
+**To see a step's JSON** (the "See this step's JSON" lines below): open a separate terminal window (not a Goose window), paste the `export` line of [RUNBOOK.md](RUNBOOK.md) step 2 into it, and `cd ~/ard-demo/evidencebook-skills/examples/ard`. After each step, paste only the command from its "See this step's JSON" line (the part that starts `../../.venv/bin/python`) into that terminal and press Return.
 
 ### U1. Maya's window: find a seller through ARD
 
