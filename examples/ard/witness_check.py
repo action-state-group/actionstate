@@ -52,6 +52,8 @@ MIN_TRY_S = 2
 #: heavier modules).
 WITNESS_NAME = "Action State's witness"
 PROFILE = "ard-witness-check"
+#: How long the plugin's ``--version`` may take; the line is printed without it when it does not answer.
+_VERSION_TIMEOUT_S = 10
 _HTTP = re.compile(r"HTTP (\d{3})")
 
 
@@ -110,7 +112,7 @@ def _version(binary: str | None) -> str:
     the receipt check, so its version tells a helper whether it predates v0.1.18's alg -19 (evidencebook#2100). Empty
     when it cannot be read."""
     try:
-        out = subprocess.run([binary or "capsulectl-deal", "--version"], capture_output=True, text=True, timeout=10,
+        out = subprocess.run([binary or "capsulectl-deal", "--version"], capture_output=True, text=True, timeout=_VERSION_TIMEOUT_S,
                              check=False).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return ""

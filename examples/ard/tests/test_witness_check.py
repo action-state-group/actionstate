@@ -85,10 +85,31 @@ def test_classify():
     assert wc.classify(no_status, "capsulectl-deal v0.1.15").line == r.line + " (capsulectl-deal v0.1.15)"
     # an earlier checkpoint taken and a later one failing is still a failure, and the line does not claim none was taken
     assert wc.classify({**no_status, "delivered": [2]}) == r
-    # the version of the plugin that stamped, read from its --version, or nothing when it cannot be read
-    assert wc._version("/nonexistent/capsulectl-deal") == ""
     assert wc.classify({"delivered": [], "pending": [{"reason": "not_attempted", "text": "pending: not sent yet"}]}) is None
     assert wc.classify({"delivered": [], "pending": [{"reason": "refused", "text": "pending: ... (HTTP 403) ..."}]}) is None
+
+
+def _plugin(tmp_path, body):
+    f = tmp_path / "capsulectl-deal"
+    f.write_text("#!/bin/sh\n" + body + "\n")
+    f.chmod(0o755)
+    return str(f)
+
+
+def test_the_version_is_the_plugins_own_line(tmp_path):
+    # the plugin carries the receipt check, so its version is what a helper needs (evidencebook#2100)
+    plugin = _plugin(tmp_path, 'echo "capsulectl-deal v0.1.15 (commit 64d4c5aa9cb2f09fdbf8aab7caec33c433ddf43e)"')
+    assert wc._version(plugin) == "capsulectl-deal v0.1.15"
+
+
+@pytest.mark.parametrize("body", ["exit 1", "echo not a version line", "echo", "sleep 30"])
+def test_a_version_that_cannot_be_read_leaves_the_line_without_it(tmp_path, monkeypatch, body):
+    monkeypatch.setattr(wc, "_VERSION_TIMEOUT_S", 0.5)  # only the hanging plugin waits
+    assert wc._version(_plugin(tmp_path, body)) == ""
+    assert wc._version(str(tmp_path / "absent")) == ""
+    line = wc.classify({"delivered": [], "pending": [{"http_status": 0, "reason": "witness_error",
+                                                       "text": "not delivered: the delivery failed; it is not retried."}]}, "").line
+    assert line.endswith("would not be time-stamped.")
 
 
 # -- against capsulectl-deal, with a local witness -------------------------------------------------------------------
