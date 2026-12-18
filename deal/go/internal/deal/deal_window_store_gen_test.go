@@ -130,4 +130,4 @@ const windowStoreProvenance = "" +
 	"  `$XDG_CONFIG_HOME/capsule/profiles/deal.yaml`.\n" +
 	"- Fetch at a tag: `git archive <tag> deal/go/internal/deal/testdata/deal/window-store | tar -x`\n" +
 	"  (a clone of action-state-group/evidencebook; the module's own tags are `capsulectl/v<version>`).\n" +
-	"- The test that uses it: `deal/go/cmd/window_store_cli_test.go`.\n"
+	"- The test that uses it: `capsulectl/cmd/window_store_cli_test.go`.\n"

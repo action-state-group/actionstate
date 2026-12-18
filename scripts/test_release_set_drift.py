@@ -1546,3 +1546,13 @@ def test_a_commit_from_before_the_move_has_no_launcher_modules():
     remote = FakeRemote(d)
     remote.launcher_go_mod = {p: None for p in rsd.LAUNCHER_MODS}
     assert rsd.verify_online(d, remote) == []
+
+
+def test_one_launcher_module_without_the_other_is_refused_and_a_pre_move_commit_keeps_the_viewer_in_capsulectls_go_mod():
+    d = doc()
+    remote = FakeRemote(d)
+    remote.launcher_go_mod["deal/go/go.mod"] = None
+    assert any("has report/go/go.mod but not deal/go/go.mod" in e for e in rsd.verify_online(d, remote))
+    remote.launcher_go_mod = {p: None for p in rsd.LAUNCHER_MODS}
+    remote.ctl_go_mod = ctl_go_mod(d, capsule_viewer_go=None)
+    assert any("capsule-viewer-go: capsulectl" in e and "not at all" in e for e in rsd.verify_online(d, remote))

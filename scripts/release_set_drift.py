@@ -415,17 +415,22 @@ def _component_modules_online(components: dict, remote: Remote) -> list[str]:
             required = tuple(n for n in required if n != "capsule-emit-go") + ((CORE,) if builder == "capsulectl" else ())
         manifests = [(path, required)]
         if builder == "capsulectl":
-            # The viewer is linked by the deal and report launchers, not by capsulectl's own module: a go.mod that still names
-            # it must match the set, but capsulectl's is not required to. The launcher modules are required to.
-            manifests = [(path, tuple(n for n in required if n != "capsule-viewer-go"))]
+            # The viewer is linked by the deal and report launchers, not by capsulectl's own module, once both exist (evidencebook#1293):
+            # then a capsulectl go.mod that still names it must match the set but is not required to, and the launcher modules are
+            # required to. A commit from before the move has neither launcher module and keeps the viewer in capsulectl's; one with
+            # only one of them is not a layout this check knows.
+            found = []
             for extra in LAUNCHER_MODS:
                 try:
                     remote.file(b["repo"], b["commit"], extra)
+                    found.append(extra)
                 except Cannot as exc:
                     if "HTTP 404" not in str(exc):
                         raise
-                    continue  # a commit from before the move
-                manifests.append((extra, ("capsule-viewer-go",)))
+            if found and len(found) != len(LAUNCHER_MODS):
+                errs.append(f"{builder} {b['commit'][:12]} has {', '.join(found)} but not {', '.join(m for m in LAUNCHER_MODS if m not in found)}")
+            elif found:
+                manifests = [(path, tuple(n for n in required if n != "capsule-viewer-go"))] + [(m, ("capsule-viewer-go",)) for m in found]
         for mpath, mreq in manifests:
             text = remote.file(b["repo"], b["commit"], mpath).decode("utf-8", "replace")
             for name, c in components.items():
