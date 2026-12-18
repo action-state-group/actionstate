@@ -522,6 +522,13 @@ func CheckCaseBundle(st CaseBundleStatement, payload []byte, key string) (CaseLi
 	if verified.Digest != st.BundleDigest {
 		return fail("its bundle is %s, not the %s its case_bundle names", verified.Digest, st.BundleDigest)
 	}
+	// An unsigned checkpoint is said so before anything else: it also makes the
+	// verifier withhold interval coverage and membership
+	// (checkpoint_unverified), which FullyVerified would report as a failure
+	// that sends the caller looking for another fault.
+	if !verified.AnchorAuthenticated {
+		return fail("its bundle's checkpoint is not signed")
+	}
 	if err := verified.FullyVerified(); err != nil {
 		return fail("its bundle does not verify in full: %v", err)
 	}
@@ -780,15 +787,19 @@ func VerifyCaseSet(bundle []byte, opts CaseSetOptions) (CaseSetCoverage, error) 
 	if err != nil {
 		return CaseSetCoverage{}, err
 	}
+	// Unsigned is named before FullyVerified: an unsigned checkpoint makes the
+	// verifier withhold interval coverage and membership (checkpoint_unverified),
+	// which FullyVerified would report as a bundle that does not verify, never as
+	// the unsigned checkpoint it is.
+	if !verified.AnchorAuthenticated {
+		return CaseSetCoverage{}, errors.New("the bundle's checkpoint is not signed, so it is anchored under no key: check a bundle whose checkpoint the holder signed")
+	}
 	if err := verified.FullyVerified(); err != nil {
 		return CaseSetCoverage{}, fmt.Errorf("the bundle does not verify in full: %w", err)
 	}
 	// The set, the person it commits and the Result are the holder's only
 	// when the bundle is anchored under the holder's key: case bundles
 	// copied into a bundle another key signs are not the holder's set.
-	if !verified.AnchorAuthenticated {
-		return CaseSetCoverage{}, errors.New("the bundle's checkpoint is not signed, so it is anchored under no key: check a bundle whose checkpoint the holder signed")
-	}
 	if verified.AnchorKeyID != opts.CheckpointKey {
 		// The message never names the anchor key, which a caller with a
 		// wrong key could paste back (#1263).
