@@ -63,15 +63,22 @@ case bundle:
 | no case bundles in the page (two layers; the two steps above are then moot) | about 4.25 MB |
 | and the judge pin named once (216 K) | about 4.03 MB |
 
-The two-layer page plus the pin change is therefore not under 3 MB: it leaves a
-gap above 1 MB. Reaching 3 MB needs a further, measured change, and the choices
-are (a) a lossless page-level packing (the sealed Result JSON unchanged, embedded
-deflated and inflated by the viewer before verification), which keeps the sealed
-format and needs no spec review; (b) a smaller or shared viewer (1.80 MB); (c)
-changing the sealed Result's repeated per-claim fields (`presentation`, `x-gate`,
-`declared_by`, `digest`), which is a sealed format change and goes through spec
-review. This note picks none yet: the next step is to measure (a) on the
-reproduced page and report the size, before any format change is proposed.
+The two-layer page plus the pin change is therefore not under 3 MB (about
+4.03 MB). Measured on the reproduced page, option (a) of the choices below does:
+the sealed JSON without case bundles is 2,294,814 bytes, 114,030 deflated
+(level 9), 152,040 as base64. The page would be the viewer (1.80 MB) plus about
+0.15 MB plus the page shell, about 2.1 MB, with the sealed Result JSON
+byte-identical, so no judge-pin change and no spec review. Deflating the carried
+cases as well (all 50, 1.95 MB deflated, 2.6 MB base64) gives about 4.5 MB, so
+packing alone does not meet the target: the two layers are both needed.
+
+Choices considered: (a) lossless page-level packing: the sealed JSON embedded
+deflated, inflated by the viewer before verification (owner capsule-viewer;
+inflating happens before the digest check, so the verified bytes are the sealed
+bytes); (b) a smaller or shared viewer (1.80 MB); (c) changing the sealed Result's
+repeated per-claim fields, a sealed format change that goes through spec review.
+Chosen: two layers plus (a). (b) and (c), the judge pin included, are not needed for
+the target and are dropped from this issue's first steps.
 
 ## Proposal: two layers
 
