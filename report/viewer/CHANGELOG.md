@@ -61,6 +61,7 @@ Both state viewer 0.42.0: `ts/v0.42.0`, then `go/v0.42.0` on the commit that shi
 - #1608 fix(report): the evidence list's uncited count carries a source mark (#1597)
 - #1611 fix(report): the not-yet-in-force list's conversation id carries a source mark (#1610)
 - #1612 build(pageruntime): refresh the shipped runtime at 44077126
+- #1614 build(pageruntime): refresh the shipped runtime at e734680d
 
 ## ts 0.41.0 and go 0.41.0 (2026-12-15)
 
