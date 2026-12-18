@@ -279,7 +279,7 @@ it from the first deploy; adding it would break the path where Steven grants `al
 and checks `/health` and that `/build.json` names the deployed commit, service by service in the same loop (so a later service's
 failure never leaves an earlier one's new revision unchecked). The commit is resolved by a first job before the environment approval
 and shown in its summary, and the deploy job builds exactly that commit. The same job reads the pinned set (`examples/release-set.pin`): the capsulectl version, the
-capsule-cli and evidencebook commits and the capsule-engine asset (its name and digest) and shows them; the build reads the same pin for
+core's commit (`capsule-evidence-capsulectl` from release set 6, `capsule-cli` before) and the evidencebook commit and the capsule-engine asset (its name and digest) and shows them; the build reads the same pin for
 itself, and after the push the run compares the image's `/home/ard/ard-hosted-build` with what was approved, deploying nothing on
 a difference. This catches a build that differs from what was approved; it is no check on the chosen commit, whose own
 code writes the record, so approving a run is trusting that commit. The image is built before the auth step runs, and the
