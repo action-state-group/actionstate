@@ -134,7 +134,7 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
             continue
         if card["outcomes"]["did_not_hold"] or card["disputes"]["received"]["of"] or card["outcomes"]["of"] > SAMPLE_DEALS[name]:
             raise SystemExit(f"{name}'s card already counts deals of a run ({card['outcomes']['of']} deals, "
-                             f"{card['disputes']['received']['of']} disputes): run `demo.py reset`, then `demo.py seed`")
+                             f"{card['disputes']['received']['of']} disputes): run `demo.py reset`, then `{_seed_word()}`")
 
     if (home / HELD_FROM).is_file():
         say("already seeded: the sample history is made and stamped")
@@ -142,7 +142,7 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
     for name in SELLERS:
         if ps[name].deals():
             raise SystemExit(f"{name} has sample deals from a seed that did not finish: their windows are over, so they "
-                             "can never count as held. Run `demo.py reset`, then `demo.py seed`")
+                             f"can never count as held. Run `demo.py reset`, then `{_seed_word()}`")
     # Whole seconds: each deal's terms state this exact time (party._iso writes whole seconds), so the check below and
     # every deal's window end are the same instant.
     started, window_end = time.monotonic(), int(time.time()) + MAKE_S
@@ -223,6 +223,12 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
 #: The RUNBOOK's step 3 and step 4 commands, as written there, for a seed that stopped part way.
 RESET_COMMAND = "osascript -e 'quit app \"Goose\"'; (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py reset)"
 SEED_COMMAND = "(cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed)"
+
+
+def _seed_word() -> str:
+    """``demo.py seed`` as this run types it: a rail other than the default is named, so the retry makes the same history."""
+    rail = os.environ.get("ARD_RAIL", "ucp")
+    return "demo.py seed" if rail == "ucp" else f"demo.py seed --rail {rail}"
 
 
 def seed_command(rail: str) -> str:

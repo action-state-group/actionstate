@@ -451,20 +451,20 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
   export ARD_WALLET_BUYER=$HOME/ard-wallets/buyer ARD_WALLET_SELLER=$HOME/ard-wallets/seller \
     ARD_PAY_LOCAL=$(command -v ln-pay-local)
   ```
+- Step 4: seed with `--rail local`: `(cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed --rail local)`
 - After step 5, read both balances; the buyer needs at least 3,200 msat (`spendable_msat`), else fund it again (Once, step 3):
 
   ```
   ln-pay-local balance --wallet "$ARD_WALLET_BUYER"; ln-pay-local balance --wallet "$ARD_WALLET_SELLER"
   ```
-- Step 4: seed with `--rail local`: `(cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed --rail local)`
-- Step 6: add `--rail local` to the command that opens the windows. Prices and limits are in msat, so type Runs 2 to 14 as written.
+- Step 6: add `--rail local` to the command that opens the windows. Prices and limits are in msat, so in Run 2 type the message under "For the older run in msat", and type Runs 3 to 14 as written.
 - Step 7: Maya's window is the one that pays, and its Trust and Execute prompt is your check of what it runs, so it must show it. If it opens with no prompt, quit Goose and start again from step 3; if it again has none, use the simulated rail.
 - Run 1: say the payments are real and small, not the simulated line. In a seller's window the paid line reads "paid: the buyer says it paid … msat; your own wallet is not checked here" and Kestrel's card line reads "after them came the only deal made in this run (on the real Lightning rail)". At Runs 6 and 14 the question says the payment is over Lightning and moves real money, and after you approve Maya says the buyer's wallet paid it. At Run 15 the receipt page does not say the payment was on a simulated rail.
 - After Run 16, read both balances again: the buyer's has gone down by the two payments and their fees (at least 3,200 msat in all); a balance that did not move means that payment did not go through. The wallets are not reset.
 
 ## The testbed: every role in one step
 
-`testbed.sh` brings up every role of the deal with one command: the four Goose windows, and four roles that run no agent (the witness, the payment rail, the catalog and the countersigner), each in a window of the tmux session `ard-testbed` that shows what the parties sent that role and got back. Which roles, witness and rail: `examples/ard/testbed.yaml`. The testbed runs the older run in msat, so type Runs 2 to 14 as written.
+`testbed.sh` brings up every role of the deal with one command: the four Goose windows, and four roles that run no agent (the witness, the payment rail, the catalog and the countersigner), each in a window of the tmux session `ard-testbed` that shows what the parties sent that role and got back. Which roles, witness and rail: `examples/ard/testbed.yaml`. The testbed runs the older run in msat, so in Run 2 type the message under "For the older run in msat", and type Runs 3 to 14 as written.
 
 1. Bring it up. It runs the set-up script first, quits Goose if it runs (it asks), then does steps 3 to 6 (reset, the sample history, the countersigner, the four windows):
 

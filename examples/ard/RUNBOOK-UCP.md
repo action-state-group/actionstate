@@ -18,7 +18,7 @@ Find sellers of conference badges.
 
 **Expect:** Maya's ARD find tool runs and finds the demo sellers (as in RUNBOOK.md Run 2). If it finds only one seller, wait until both seller windows are open and ask again ([RUNBOOK.md Troubleshooting 4](RUNBOOK.md#troubleshooting)); if a History card cannot be read, see "Before you type" in RUNBOOK.md.
 
-**See this step's JSON:** `../../.venv/bin/python -m ucp.show steps U1` (the registry search, then each seller's own listing, its entry in the demo's catalog stand-in and its signed terms, as Maya's agent sent and received them. Prices here are in dollars, or in msat with `--rail fake` (the older run); each seller's UCP catalog comes in U2; the setup is in "See the UCP payloads" below).
+**See this step's JSON:** `../../.venv/bin/python -m ucp.show steps U1` (the registry search, then each seller's own listing, its entry in the demo's catalog stand-in and its signed terms, as Maya's agent sent and received them. Prices here are in dollars (the JSON's `price_msat` fields carry cents on this run: 20000 is $200.00), or in msat with `--rail fake` (the older run); each seller's UCP catalog comes in U2; the setup is in "See the UCP payloads" below).
 
 ### U2. Maya's window: read the sellers' UCP catalogs
 

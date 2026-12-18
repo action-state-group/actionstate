@@ -96,6 +96,11 @@ def test_a_retry_names_the_runs_rail():
     assert seed.seed_command("ucp") == seed.SEED_COMMAND
     assert seed.seed_command("fake").endswith("demo.py seed --rail fake)")
     assert seed.seed_command("local").endswith("demo.py seed --rail local)")
+    os.environ["ARD_RAIL"] = "fake"
+    try:
+        assert seed._seed_word() == "demo.py seed --rail fake"  # the refusal texts of seed() name the run's rail too
+    finally:
+        os.environ.pop("ARD_RAIL")
 
 
 def test_the_catalog_route_names_the_runs_currency():
