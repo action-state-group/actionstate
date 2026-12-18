@@ -241,6 +241,8 @@ def buy(call: Call, offer: Offer, quantity: int, card: dict, agreed_total_cents:
     and again on the completed checkout (its id, order and total)."""
     if platform is not None and not merchant_keys:
         raise CheckoutRefused("an AP2 purchase needs the seller's published keys")
+    if type(agreed_total_cents) is not int or agreed_total_cents <= 0:  # before anything is sent: a single-use code is not spent on it
+        raise CheckoutRefused("the agreed total is not a whole number of cents above 0")
     meta = _meta()
     if platform is not None:
         meta["ucp-agent"]["keys"] = [platform.jwk]
@@ -337,6 +339,9 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
         if order.get("currency") != "USD" or _total(order, agreement is not None) != purchase.total_cents:
             found.append("the order's currency or total differs from the purchase")
         if agreement is not None:
+            co = call("get_checkout", {"meta": _meta(), "id": purchase.checkout_id})
+            if (co.get("discounts") or {}).get("codes") != [agreement.code]:
+                found.append("the checkout was not placed under the agreed price's code")
             cut = offer.amount_cents * quantity - purchase.total_cents
             shown = {t.get("type"): t.get("amount") for t in order.get("totals", []) if isinstance(t, dict)}
             if purchase.deal_id != agreement.deal_id or shown.get("subtotal") != offer.amount_cents * quantity \

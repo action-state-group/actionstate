@@ -9,7 +9,9 @@ import uuid
 
 import pytest
 
-from ucp import catalog, checkout, shopper
+import threading
+
+from ucp import ap2, catalog, checkout, shopper
 from test_ucp_checkout import CARD, ME, META, OTHER, PAY, TERMS, _complete, _direct, _offer, _on
 
 DEAL = "deal-0123456789abcdef"
@@ -178,3 +180,131 @@ def test_the_checkout_with_an_agreed_price_is_valid_under_the_release_schema(sto
                                                            "discounts": {"codes": [ag.code]}}}, ME)
     ok, said = ucp_validate.validate_response(c)
     assert ok, said
+
+
+# -- review findings (Codex on d29e1f91) -------------------------------------------------------------------------------------------
+
+def _req(code, key=None, platform_keys=None):
+    m = {**META, "idempotency-key": key or str(uuid.uuid4())}
+    if platform_keys:
+        m = {"ucp-agent": {**m["ucp-agent"], "keys": platform_keys}, "idempotency-key": m["idempotency-key"]}
+    return {"meta": m, "checkout": {"currency": "USD", "line_items": [{"item": {"id": "badges-200"}, "quantity": 1}],
+                                    checkout.CAP_EVIDENCE: {"buyer_card": copy.deepcopy(CARD)}, "discounts": {"codes": [code]}}}
+
+
+def test_one_key_sent_at_the_same_moment_opens_one_checkout(store):
+    ag = _agreement(store)
+    req = _req(ag.code)
+    got, gate = [], threading.Barrier(8)
+
+    def go():
+        gate.wait()
+        got.append(store.create_checkout(copy.deepcopy(req), ME))
+    ts = [threading.Thread(target=go) for _ in range(8)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert len({c["id"] for c in got}) == 1 and all(c["totals"][-1]["amount"] == AGREED for c in got) and len(store._checkouts) == 1
+
+
+def test_the_idempotency_key_is_held_to_the_platform_keys_of_the_request(store):
+    ag = _agreement(store)
+    key = str(uuid.uuid4())
+    ja, jb = shopper.Platform(ap2.new_key(), "a").jwk, shopper.Platform(ap2.new_key(), "b").jwk
+    store.create_checkout(_req(ag.code, key, [ja]), ME)
+    got = store.create_checkout(_req(ag.code, key, [jb]), ME)
+    assert got["messages"][0]["code"] == "idempotency_conflict"
+
+
+def test_the_applied_discount_states_its_amount_as_the_extension_requires(store):
+    ag = _agreement(store)
+    c = store.create_checkout(_req(ag.code), ME)
+    assert c["discounts"]["applied"] == [{"code": ag.code, "title": "Agreed price", "amount": 4000}]
+
+
+@pytest.mark.parametrize("bad", [True, 1.0, 0, -5])
+def test_the_agreed_total_is_a_whole_number_of_cents(store, bad):
+    ag = shopper.Agreement("AGREED-0000000000000000", DEAL)
+    with pytest.raises(shopper.CheckoutRefused, match="whole number"):
+        _buy(store, ag, agreed=bad)
+
+
+APPLIED = [
+    ("a stray member", lambda a: [*a, "x"]), ("a second discount", lambda a: [*a, {"code": "Y", "title": "t", "amount": 1}]),
+    ("another amount", lambda a: [{**a[0], "amount": 4001}]), ("a bool amount", lambda a: [{**a[0], "amount": True}]),
+    ("no title", lambda a: [{k: v for k, v in a[0].items() if k != "title"}]), ("none applied", lambda a: [])]
+
+
+@pytest.mark.parametrize("name,fix", APPLIED, ids=[x[0] for x in APPLIED])
+def test_the_buyer_refuses_an_applied_list_that_is_not_exactly_the_agreed_code_and_difference(store, name, fix):
+    ag = _agreement(store)
+    tamper = _on("create_checkout", lambda a: {**a, "discounts": {**a["discounts"], "applied": fix(a["discounts"]["applied"])}})
+    with pytest.raises(shopper.CheckoutRefused):
+        _buy(store, ag, call=_direct(store, tamper))
+
+
+def test_the_buyer_refuses_a_discount_line_that_is_not_the_applied_amount(store):
+    ag = _agreement(store)
+    tamper = _on("create_checkout", lambda a: {**a, "totals": [{"type": "subtotal", "amount": 24000},
+                                                              {"type": "discount", "amount": -3000}, {"type": "discount", "amount": -1000},
+                                                              {"type": "total", "amount": AGREED}]})
+    with pytest.raises(shopper.CheckoutRefused):
+        _buy(store, ag, call=_direct(store, tamper))
+
+
+def _signed_world(agreed=AGREED):
+    key, kid = ap2.new_key(), "alder-ap2"
+    st = checkout.Store(catalog.catalogs()["alder"], TERMS, signing=(key, kid), require_mandate=True)
+    ag = _agreement(st, agreed=agreed)
+    plat = shopper.Platform(ap2.new_key(), "buyer-platform")
+    p = shopper.buy(_direct(st), _offer(st), 1, CARD, agreed, TERMS["digest"], plat, [st.merchant_jwk], approved=True, agreement=ag)
+
+    def ard_get(path):
+        text = st.record_text(path.split("/")[-1][:-5], ME)
+        if text is None:
+            raise RuntimeError("no such page")
+        return text
+    return st, ag, p, ard_get
+
+
+def test_the_order_and_its_signed_record_match_an_agreed_price():
+    st, ag, p, ard_get = _signed_world()
+    got = shopper.check_order(_direct(st), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert got.ok, got.problems
+
+
+def test_check_order_reports_an_agreement_that_is_not_the_one_the_order_was_placed_under():
+    st, ag, p, ard_get = _signed_world()
+    other = shopper.Agreement(ag.code, "deal-fedcba9876543210")
+    got = shopper.check_order(_direct(st), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], other)
+    assert any("agreed price" in x for x in got.problems)
+
+
+def test_check_order_reports_an_order_whose_discount_or_subtotal_was_changed():
+    st, ag, p, ard_get = _signed_world()
+
+    def fix(a):
+        a["totals"] = [{"type": "subtotal", "amount": 25000}, {"type": "discount", "amount": -5000}, {"type": "total", "amount": AGREED}]
+        return a
+    got = shopper.check_order(_direct(st, _on("get_order", fix)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert any("agreed price" in x for x in got.problems)
+
+
+def test_check_order_reports_an_order_placed_under_another_code():
+    st, ag, p, ard_get = _signed_world()
+    other = shopper.Agreement("AGREED-FFFFFFFFFFFFFFFF", ag.deal_id)
+    got = shopper.check_order(_direct(st), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], other)
+    assert any("code" in x for x in got.problems)
+
+
+def test_a_bad_agreed_total_is_refused_before_the_code_is_spent(store):
+    ag = _agreement(store)
+    with pytest.raises(shopper.CheckoutRefused):
+        _buy(store, ag, agreed=True)
+    assert _buy(store, ag).total_cents == AGREED  # the same code still works
+
+
+def test_the_sellers_record_route_serves_an_offer_stage_deal_id():
+    import seller_mcp
+    assert seller_mcp.RECORD_PATH.fullmatch("/records/deal-0123456789abcdef.json")
+    assert seller_mcp.RECORD_PATH.fullmatch("/records/deal-8040eb0a9674.json")
+    assert not seller_mcp.RECORD_PATH.fullmatch("/records/deal-xyz.json")

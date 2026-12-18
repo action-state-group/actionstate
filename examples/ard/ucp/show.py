@@ -64,12 +64,19 @@ def show(what: str, seller: str, arg: str | None = None) -> str:
     call = client.signed_caller(url, private)
     if what == "checkout":
         try:  # the checkout the deal's record names (a negotiated deal keeps the offer stage's id, not the checkout's)
-            cid = json.loads(client.signed_ard(url, private)(f"/records/{arg}.json"))["record"]["checkout_id"]
+            rec = json.loads(client.signed_ard(url, private)(f"/records/{arg}.json"))["record"]
+            if rec["deal_id"] != arg:
+                raise SystemExit(f"the record served for {arg} is for {rec['deal_id']}: not showing its checkout")
+            cid = rec["checkout_id"]
+        except SystemExit:
+            raise
         except Exception:  # noqa: BLE001 - no record yet (nothing ordered): a checkout's own deal id derives from its id
             cid = "chk_" + arg[len("deal-"):]
         return json.dumps(call("get_checkout", {"meta": meta, "id": cid}), indent=2)
     if what == "order":
         record = json.loads(client.signed_ard(url, private)(f"/records/{arg}.json"))["record"]
+        if record["deal_id"] != arg:
+            raise SystemExit(f"the record served for {arg} is for {record['deal_id']}: not showing its order")
         return json.dumps(call("get_order", {"meta": meta, "id": record["order_id"]}), indent=2)
     raise SystemExit(USAGE)
 

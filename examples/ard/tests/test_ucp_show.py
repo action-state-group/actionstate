@@ -257,3 +257,12 @@ def test_steps_cuts_long_strings_unless_full(tmp_path, monkeypatch, capsys):
         assert long in capsys.readouterr().out
     assert show.shorten("x" * 80) == "x" * 80  # exactly the limit is kept
     assert show.main(["steps", "U1", "U2"]) == 2  # more than a step and --full: usage
+
+
+@pytest.mark.parametrize("what", ["checkout", "order"])
+def test_a_record_served_for_another_deal_is_not_followed(placed, monkeypatch, what):
+    deal, _ = placed
+    other = json.dumps({"record": {"deal_id": "deal-ffffffffffffffff", "checkout_id": "chk_ffffffffffff", "order_id": "ord_x"}})
+    monkeypatch.setattr(show.client, "signed_ard", lambda url, private: (lambda path: other))
+    with pytest.raises(SystemExit, match="is for deal-ffffffffffffffff"):
+        show.show(what, "kestrel", deal)
