@@ -117,6 +117,12 @@ export function resolveReport(ref: string, inputs: ReportInputs): unknown {
   return undefined;
 }
 
+/** A conversation of the Outcomes model, as the provenance check reads it. */
+type LaterCriteria = {
+  criteria: { claim?: { id: string } }[];
+  notYetInForce: { claim?: { id: string } }[];
+};
+
 /** What a derivation names says about its sources' values (recomputed here, never read off the page). */
 export function deriveReport(
   how: string,
@@ -180,21 +186,29 @@ export function deriveReport(
       judgeAt![1] === "all"
         ? all.map((c) => c.id)
         : judgeAt![1] === "lines"
-          ? (
+          ? // Every conversation's claims, those not yet in force too (outcome-report-view.ts everyClaim).
+            (
               (
                 inputs?.model as
                   | {
-                      conversations?: {
-                        criteria: { claim?: { id: string } }[];
-                      }[];
+                      conversations?: LaterCriteria[];
+                      notYetInForce?: LaterCriteria[];
                     }
                   | undefined
               )?.conversations ?? []
-            ).flatMap((c) =>
-              c.criteria.flatMap((cr) =>
-                cr.claim === undefined ? [] : [cr.claim.id],
-              ),
             )
+              .concat(
+                (
+                  inputs?.model as
+                    | { notYetInForce?: LaterCriteria[] }
+                    | undefined
+                )?.notYetInForce ?? [],
+              )
+              .flatMap((c) =>
+                [...c.criteria, ...c.notYetInForce].flatMap((cr) =>
+                  cr.claim === undefined ? [] : [cr.claim.id],
+                ),
+              )
           : judgeAt![1] === "groups"
             ? (
                 (inputs?.model as { sessions?: Session[] } | undefined)
@@ -760,6 +774,13 @@ export function deriveReport(
       return new Set(
         read.flatMap((c) => signedEvidence(c!).map((r) => r.digest)),
       ).size.toLocaleString();
+    }
+    case "later-calibration": {
+      // compliance-view.ts laterCalibrationClaims: the Result's calibration claims that apply from a later date.
+      const want = all
+        .filter((c) => c.later && c.type === "calibration")
+        .map((c) => c.id);
+      return sameSet(want) ? want.length.toLocaleString() : null;
     }
     case "counted":
       return sameSet(counted()) ? counted().length.toLocaleString() : null;

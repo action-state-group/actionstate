@@ -1007,3 +1007,45 @@ describe("a carried layout cannot break the EU body", () => {
     );
   });
 });
+
+// capsule-viewer#1602: the Outcomes trust section's judge line reads the
+// claims not yet in force too, so a Result whose judged claims are all later
+// still names its judge (the shared trigger declares judge.named for it).
+describe("the Outcomes judge line counts the claims not yet in force (#1602)", () => {
+  /** The pinned, witnessed Outcomes fixture with every claim not yet in force. */
+  const ALL_LATER: Case = {
+    ...JUDGED,
+    name: "outcome-all-later",
+    mutate: async (source) => {
+      await JUDGED.mutate?.(source);
+      const doc = (
+        (source.disclosures as Record<string, unknown>).result as Record<
+          string,
+          unknown
+        >
+      ).agent_input as {
+        claims: Record<string, unknown>[];
+        aggregate: Record<string, unknown>;
+      };
+      for (const claim of doc.claims) claim.applies_from = "2999-01-01";
+      const buckets = doc.aggregate.buckets as Record<string, string[]>;
+      for (const k of Object.keys(buckets)) buckets[k] = [];
+      const coverage = doc.aggregate.coverage as Record<string, number>;
+      coverage.not_yet_in_force = doc.claims.length;
+      coverage.evaluated_population = 0;
+    },
+  };
+
+  it("names the judge when every judged claim is not yet in force", async () => {
+    const root = await drawn(ALL_LATER, withoutBlocks(0));
+    const trust = root.querySelector('[data-section="trust"]');
+    expect(trust).not.toBeNull();
+    expect(trust!.textContent).not.toContain(
+      "no result in this bundle cites a report",
+    );
+    // The judge line states a judge, as on the page whose claims are in force.
+    expect(trust!.querySelector('[data-prov="judge"]')?.textContent).toContain(
+      "judge-model-1.2.3",
+    );
+  });
+});

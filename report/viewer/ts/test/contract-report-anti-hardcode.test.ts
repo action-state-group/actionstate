@@ -1038,3 +1038,92 @@ it("a generic report's blind-check table marks a rule it has no name for (#1457)
     problemsIn(page).filter((p) => p.includes("data-calibration")),
   ).toEqual([]);
 }, 60_000);
+
+it("an Outcomes report with a requirement not yet in force marks a judge line that counts its claims (#1602)", async () => {
+  const later: Case = {
+    name: "outcome-later",
+    file: "outcome-report-bundle.json",
+    page: "outcome-report",
+    mutate: (source) => {
+      const doc = (
+        (source.disclosures as Record<string, unknown>).result as Record<
+          string,
+          unknown
+        >
+      ).agent_input as {
+        claims: Record<string, unknown>[];
+        aggregate: Record<string, unknown>;
+      };
+      const ref = doc.claims[0]!.requirement_ref;
+      const gone = new Set<string>();
+      for (const claim of doc.claims)
+        if (claim.requirement_ref === ref) {
+          claim.applies_from = "2999-01-01";
+          gone.add(String(claim.id));
+        }
+      const buckets = doc.aggregate.buckets as Record<string, string[]>;
+      for (const k of Object.keys(buckets))
+        buckets[k] = buckets[k]!.filter((id) => !gone.has(id));
+      const coverage = doc.aggregate.coverage as Record<string, number>;
+      coverage.evaluated_population =
+        coverage.evaluated_population! - gone.size;
+      coverage.not_yet_in_force = gone.size;
+    },
+  };
+  const page = await drawn(later);
+  expect(page.regions.length).toBeGreaterThan(0);
+  // The not-yet-in-force list's own separator text is unmarked on main (apart from this); the trust section is the subject here.
+  expect(
+    problemsIn(page).filter(
+      (p) => !p.includes("data-section=not-yet-in-force"),
+    ),
+  ).toEqual([]);
+}, 60_000);
+
+it("the EU readiness line for a later calibration claim marks its count, and a wrong count fails the gate (#1605)", async () => {
+  const later: Case = {
+    name: "eu-later-calibration",
+    file: "compliance-bundle.json",
+    page: "compliance",
+    mutate: (source) => {
+      addCalibration(source, SUMMARY);
+      const doc = (
+        (source.disclosures as Record<string, unknown>).result as Record<
+          string,
+          unknown
+        >
+      ).agent_input as {
+        claims: Record<string, unknown>[];
+        aggregate: { coverage: Record<string, number> };
+      };
+      const cal = doc.claims.find((c) => c.type === "calibration")!;
+      cal.applies_from = "2999-01-01";
+      // A later claim is in no bucket (ER 4.3).
+      const buckets = (
+        doc.aggregate as unknown as {
+          buckets: Record<string, string[]>;
+        }
+      ).buckets;
+      for (const k of Object.keys(buckets))
+        buckets[k] = buckets[k]!.filter((id) => id !== cal.id);
+      doc.aggregate.coverage.not_yet_in_force =
+        (doc.aggregate.coverage.not_yet_in_force ?? 0) + 1;
+    },
+  };
+  const page = await drawn(later);
+  const word = page.regions
+    .flatMap((r) => [
+      ...r.querySelectorAll(
+        "[data-later-calibration] data[data-derive=later-calibration]",
+      ),
+    ])
+    .at(0)!;
+  expect(word).toBeDefined();
+  expect(
+    problemsIn(page).filter((p) => p.includes("later.calibration")),
+  ).toEqual([]);
+  word.textContent = "99";
+  expect(problemsIn(page).join("\n")).toContain(
+    "later-calibration says 99, its sources give 1",
+  );
+}, 60_000);

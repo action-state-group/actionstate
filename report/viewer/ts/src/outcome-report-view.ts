@@ -272,16 +272,23 @@ const wordingFallback = (
   w: Words,
 ): string => w.t(`lines.wording.${source}`);
 
-/** Whether every claim on the page was judged on text this copy withholds,
- * so the reports that would state the rule wording are not carried (#889). */
-function allWordingWithheld(model: LinesModel): boolean {
-  // Every claim the page draws, the not-yet-in-force ones included: one
-  // shown claim keeps the old wording (#931 review round 4).
-  const claims = [...model.conversations, ...model.notYetInForce].flatMap((c) =>
+/**
+ * Every claim the page draws, the not-yet-in-force ones included: one shown
+ * claim keeps the old wording (#931 review round 4), and the trust section's
+ * judge line names the judge of a later claim too (#1602).
+ */
+export function everyClaim(model: LinesModel): ResultClaim[] {
+  return [...model.conversations, ...model.notYetInForce].flatMap((c) =>
     [...c.criteria, ...c.notYetInForce].flatMap((k) =>
       k.claim === undefined ? [] : [k.claim],
     ),
   );
+}
+
+/** Whether every claim on the page was judged on text this copy withholds,
+ * so the reports that would state the rule wording are not carried (#889). */
+function allWordingWithheld(model: LinesModel): boolean {
+  const claims = everyClaim(model);
   return claims.length > 0 && claims.every((c) => caseTextWithheld(c));
 }
 
@@ -3760,7 +3767,7 @@ const LINES_DRAW: Readonly<Record<string, (d: LinesDraw) => void>> = {
     const checks = trustChecks(
       await provenanceLines(
         d.result.records,
-        d.claims,
+        everyClaim(d.model),
         d.bundle,
         d.verified,
         d.w,

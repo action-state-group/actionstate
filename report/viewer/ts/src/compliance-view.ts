@@ -8,6 +8,8 @@ import type {
 import { idText } from "./case-nested.js";
 import { caseTextNote, caseTextWithheld } from "./case-text-withheld.js";
 import {
+  claimsDerived,
+  claimText,
   expandMarksIn,
   modelDerived,
   modelRef,
@@ -1080,7 +1082,9 @@ interface SummaryPaint {
 /** The readiness section (module spec section 2): titled and noted by the pack's applicability words, after every in-force test. */
 function drawLaterRows(table: HTMLElement, c: SummaryPaint): void {
   const { w, rows } = c;
-  if (rows.laterRows.length === 0) return;
+  const laterClaims = laterCalibrationClaims(c.result);
+  const laterCalibration = laterClaims.length;
+  if (rows.laterRows.length === 0 && laterCalibration === 0) return;
   const head = document.createElement("tbody");
   head.dataset.section = "not-yet-in-force";
   const tr = el("tr", "tier later");
@@ -1098,8 +1102,61 @@ function drawLaterRows(table: HTMLElement, c: SummaryPaint): void {
   );
   tr.append(cell);
   head.append(tr);
+  // A calibration claim is no rule row, so the summary cannot show it: the
+  // section says it in one line, as the shared readiness trigger declares (#1605).
+  if (laterCalibration > 0) {
+    const earliest = earliestStart(laterClaims);
+    const line = el("tr", "tier later");
+    const text = el("td", "");
+    text.setAttribute("colspan", "3");
+    text.append(
+      el(
+        "small",
+        "",
+        w.p(laterCalibrationKey(laterClaims), laterCalibration, {
+          n: claimsDerived(
+            w,
+            "later-calibration",
+            laterClaims,
+            fmt(laterCalibration),
+          ),
+          date:
+            earliest === undefined
+              ? ""
+              : claimText(w, earliest, "applies_from", earliest.appliesFrom!),
+        }),
+      ),
+    );
+    line.dataset.laterCalibration = String(laterCalibration);
+    line.append(text);
+    head.append(line);
+  }
   table.append(head);
   drawSummaryRows(table, undefined, true, c);
+}
+
+/** The claim whose start date comes first (an ISO date sorts as text), or undefined when none states one. */
+function earliestStart(
+  claims: readonly ResultClaim[],
+): ResultClaim | undefined {
+  return claims
+    .filter((c) => c.appliesFrom !== undefined)
+    .sort((a, b) => a.appliesFrom!.localeCompare(b.appliesFrom!))[0];
+}
+
+/** Which wording says the later calibration claims: with the one date they share, or with the earliest of several (Sherlock, #1605). A later claim always carries `applies_from` (Result v0 4.3). */
+function laterCalibrationKey(claims: readonly ResultClaim[]): string {
+  const dates = new Set(claims.flatMap((c) => c.appliesFrom ?? []));
+  return dates.size <= 1
+    ? "groups.later.calibration.on"
+    : "groups.later.calibration.first";
+}
+
+/** The Result's calibration claims that apply from a later date: no summary row holds them. */
+function laterCalibrationClaims(result: ResultRoot): ResultClaim[] {
+  return result.claims.filter(
+    (claim) => claim.later === true && claim.type === "calibration",
+  );
 }
 
 function renderSummary(
@@ -1501,7 +1558,11 @@ function renderNotYetInForceAlone(
   host: HTMLElement,
   paint: SummaryPaint,
 ): void {
-  if (paint.rows.laterRows.length === 0) return;
+  if (
+    paint.rows.laterRows.length === 0 &&
+    laterCalibrationClaims(paint.result).length === 0
+  )
+    return;
   const section = el("section", "");
   section.dataset.section = "summary-later";
   const table = summaryTable(paint.w);
