@@ -97,7 +97,7 @@ the target and are dropped from this issue's first steps.
    verification result, "Summary verified", never "Verified". Page line (Sherlock's
    wording): "Summary verified: the holder's signature, the case list, and each
    finding's link to its records. A case's records and its period coverage are
-   checked only when you fetch that case." Case coverage and source days need the case
+   checked only when you fetch that case." (superseded by the lines under "Carried versus fetched" below). Case coverage and source days need the case
    records (`report/caseset.go:495-498,916-943` fail today when a payload is
    missing); for an unselected case they read "not checked until the case is
    fetched", never "passed".
@@ -118,29 +118,33 @@ the target and are dropped from this issue's first steps.
 
 Layer one carries the full case bundle (with the conversation text,
 `--payloads selected`) of every case that has at least one unmet requirement
-(a claim with verdict `not_met`), plus 2 to 3 cases whose requirements are all met
-or out of scope, the samples chosen by a fixed rule (the first three such cases by
-case id in the report's own order, so the same data gives the same page). Every
-other case is fetched.
+(a claim with verdict `not_met`), plus 2 to 3 sample cases (rule below). Every other case is fetched.
 
 Size of that selection, measured on the reproduced page (mock judge, so its
-verdicts are placeholders), with the sealed JSON unchanged (a case bundle is
-carried as a base64 string inside the page JSON, which deflate compresses poorly):
-49 KB per case as packed; 47 of the 50 cases hold an unmet requirement, so "every
-unmet" is about 2.3 MB on top of the 2.1 MB base, about 4.4 MB: over 3 MB. Only
-18 cases fit under 3 MB (about 0.89 MB). Carrying a case as a JSON object instead
-of a base64 string (a change to the bundle's payload format, owned by
-capsule-evidence and the viewer's verifier) would cost about 31 KB per case and fit
-about 29; that format change is not in this issue's first steps.
+verdicts are placeholders). A case bundle is carried as a base64 string inside the
+page JSON (the sealed bytes are unchanged), which deflate compresses poorly.
+Headers-only bundles (`--payloads none`, the page of the first measurement): 49 KB
+per case as packed. **With the conversation text carried (`--payloads selected`,
+which Steven turned on for public pages): the page is 24.96 MB, a case is about
+155 KB packed (310 KB decoded), and the base (viewer, Result, shell) is about
+2.1 MB.** Under 3 MB there is room for about 5 cases with text (about 0.78 MB).
+In this run 47 of the 50 cases hold an unmet requirement, so "every unmet case,
+with text" is about 7.3 MB on top of the base, about 9.4 MB.
 The mock's hash verdicts overstate the unmet rate, so this is a worst case, not a
-prediction, but the build must not assume it. Rule: `book report build` computes
-the page size for the selection and refuses, with the count of unmet cases and the
-size, when it would be 3,000,000 bytes or more (the boundary is strict, equality
-refuses), rather than silently dropping unmet cases. **Open for Steven:** for a
-day whose unmet cases do not fit, Steven's "every unmet case" and the issue's
-"under 3 MB" cannot both hold; the options are a larger limit for that page, the
-JSON-object format change above, or a cap with a named remainder fetched on
-request. The coordinator takes this to Steven; the first PRs do not depend on it.
+prediction, but the build must not assume it, and even a quarter of the cases
+unmet (12) would be about 3.9 MB.
+
+Rule: `book report build` computes the page size for the selection and refuses, with
+the count of unmet cases and the size, when it would be 3,000,000 bytes or more (the
+boundary is strict, equality refuses), rather than silently dropping unmet cases.
+
+**Open for Steven (the coordinator takes it to him; code for the first PRs does
+not depend on it):** "every unmet case with its text" and the issue's "under 3 MB"
+cannot both hold on a day with more than about 5 unmet cases. Options: a cap on
+carried cases (the unmet cases with the fewest records first, the rest named and
+fetched on request); a larger limit for that page; or text for only the carried
+cases' findings rather than the whole conversation. Steven chooses; until then
+the build refuses over 3 MB.
 
 Samples: 2 to 3 cases chosen by the fixed rule (fewest `not_met` requirements,
 then fewest `not_evaluable`, then case id), carried and labelled with their own
@@ -150,7 +154,13 @@ verdicts, so the samples are the best available, not "all met".
 
 Carried versus fetched: a carried case is checked offline with `CheckCaseBundle`
 and the period check, and the page shows its own result; an unselected case shows
-"not checked until fetched". Tests cover both statuses.
+"not checked until fetched". Tests cover both statuses. The page lines therefore
+read: "Summary verified: the holder's signature, the case list, and each finding's
+link to its records. The cases carried on this page are also checked here: their
+records and period coverage. Any other case is checked only when you fetch it." and
+"Each case not carried here can be requested from the holder with an Evidence
+Request. A case that has not been fetched shows as not checked." Sherlock confirms
+these lines.
 
 Not yet done: the viewer change that reads packed blocks, and the place
 `report/` records which cases are carried (the Result already lists every case's
