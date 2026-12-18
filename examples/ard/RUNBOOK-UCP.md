@@ -83,11 +83,11 @@ cd ~/ard-demo/evidencebook-skills/examples/ard
 **Point at:**
 
 - `profile`: under `capabilities`, `org.agentactioncapsule.shopping.evidence_link` (our evidence link) and `dev.ucp.common.payment.ap2_mandate` (the AP2 mandate capability the seller requires), beside the UCP shopping ones.
-- `checkout`: the `org.agentactioncapsule.shopping.evidence_link` object (the `deal_id`; `terms`, the digest of the seller's signed terms; `buyer_card`, the digest of Maya's `standard_history/6` card) and `ap2.merchant_authorization`, the seller's signature over the checkout as it stands now (completed). Maya's mandate covered the checkout one step earlier, when it was ready to complete; the seller verified it then. The line items and totals are in cents (`20000` is $200.00).
+- `checkout`: the `org.agentactioncapsule.shopping.evidence_link` object (the `deal_id`; `terms`, the digest of the seller's signed terms; `buyer_card`, the digest of Maya's `standard_history/6` card) and `ap2.merchant_authorization`, the seller's signature over the checkout as printed here (now `completed`, with the order in it). The line items and totals are in cents (`20000` is $200.00).
 - `record`: the seller-signed order record (`type` `demo-order-record`): the deal, order, checkout, total, `terms_digest` and `buyer_card_digest` match the checkout's, and `signature` is the seller's detached signature over it.
-- `order`: the UCP order. Its evidence link names the same `deal_id` and carries a `deal` digest, which is the SHA-256 of the order record's text (the terms and card digests are in the checkout and the record, not repeated here).
+- `order`: the UCP order. Its evidence link has the same `deal_id` and a `deal` reference to the record: its path and SHA-256 digest (`record ... | shasum -a 256` matches it: the command writes the record exactly as the seller holds it).
 
-Maya's AP2 mandate itself is not printed anywhere: it is the buyer's signed approval, sent to the seller inside `complete_checkout` and checked there (a seller that requires one refuses an order without it), and the seller does not serve it back. What the audience sees of it is the capability in `profile` and the seller's `merchant_authorization` on the checkout it covers. The record and the checkout are readable only with the key that opened the checkout; another key is told there is no such page.
+Maya's AP2 mandate itself is not printed anywhere. Her agent's platform key signs it only after she approves, it goes to the seller inside `complete_checkout` and is checked there, and the seller does not serve it back. What the audience sees of it is the capability in `profile`, and an order this seller places only with a valid mandate. The record and the checkout are readable only with the key that opened the checkout; another key is told there is no such page.
 
 ### U5. The seller side
 
