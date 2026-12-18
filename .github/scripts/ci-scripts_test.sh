@@ -165,7 +165,7 @@ fi
 # shard of internal/deal's race jobs. The one race-only file may hold the
 # raceDetector constant and nothing else.
 race_only() { # root: every line of a race-only Go file that is not that constant
-  (cd "$1" && grep -rlE '^//go:build .*race' --include='*.go' capsulectl deal report internal 2> /dev/null | while read -r f; do
+  (cd "$1" && { grep -rlE '^//go:build .*race' --include='*.go' capsulectl deal report internal 2> /dev/null || true; } | while read -r f; do
     grep -qxF '//go:build !race' "$f" && continue
     [[ "$f" == deal/go/internal/deal/race_on_test.go ]] || { echo "$f"; continue; }
     { grep -vE '^(//.*|package deal|const raceDetector = true)?$' "$f" || (($? == 1)); } | sed "s#^#$f: #"
