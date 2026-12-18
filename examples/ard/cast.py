@@ -80,8 +80,16 @@ def listed_products() -> dict[str, dict[str, dict]]:
     if os.environ.get("ARD_RAIL") == "ucp":
         from ucp import catalog as ucp_catalog
 
-        return {seller: cat.listed() for seller, cat in ucp_catalog.demo_catalogs().items()}
+        # only ids the stage's catalog route can serve (PRODUCT_ID): UCP accepts others, the route would answer none
+        return {seller: {pid: p for pid, p in cat.listed().items() if PRODUCT_ID.fullmatch(pid)}
+                for seller, cat in ucp_catalog.demo_catalogs().items()}
     return catalog()
+
+
+def offered_products() -> dict[str, dict[str, dict]]:
+    """The products the sellers' own files offer, with the title and price they list: what the stage's catalog route serves and the
+    catalog's screen shows (whichever run: the stand-in's other products are not the sellers')."""
+    return {n: {s["product"]: {"title": s["item"], "price_msat": s["price_msat"]}} for n, s in SELLERS.items()}
 
 
 def listings_b(path: Path = CATALOG_B) -> dict[str, dict[str, dict]]:
@@ -186,7 +194,8 @@ def seller_file(name: str, products: dict[str, dict[str, dict]] | None = None) -
         raise ValueError(f"{f}: its disclosure pack answers anyone {', '.join(unlisted)}, which subjects and derivations do not list")
     listed = products.get(name, {}).get(offer["product"])
     if listed is None:
-        raise ValueError(f"{f}: offers product {offer['product']!r}, which {CATALOG.name} does not list for {name}")
+        raise ValueError(f"{f}: offers product {offer['product']!r}, which "
+                         f"{'its UCP catalog (ucp/products.yaml)' if os.environ.get('ARD_RAIL') == 'ucp' else CATALOG.name} does not list for {name}")
     return {"label": s["label"], "product": offer["product"], "item": listed["title"], "price_msat": _price(name, offer["product"], listed),
             "discloses": discloses, "policy": policy, "terms_pack": terms_pack_ref(s["terms_pack"], f)}
 

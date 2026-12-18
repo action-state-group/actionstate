@@ -396,6 +396,20 @@ def stop(d: str | Path) -> bool:
     return was
 
 
+def _cast_names():
+    """The adjudicator's, buyer's and sellers' names from ``cast``. A countersigner started by hand has no ``ARD_RAIL``; only names
+    are read, which do not depend on the rail, and the dollar run's source (the sellers' own UCP catalogs) keeps the main run from
+    opening ``catalog.yaml`` (evidencebook#2011)."""
+    rail = os.environ.get("ARD_RAIL")
+    os.environ.setdefault("ARD_RAIL", "ucp")
+    try:
+        from cast import ADJUDICATOR, BUYER, SELLERS
+    finally:
+        if rail is None:
+            os.environ.pop("ARD_RAIL", None)
+    return ADJUDICATOR, BUYER, SELLERS
+
+
 def main(argv: list[str] | None = None) -> int:
     import argparse
 
@@ -417,7 +431,7 @@ def main(argv: list[str] | None = None) -> int:
     except _paths.SetupError as exc:
         sys.exit(str(exc))
     import party as pt
-    from cast import ADJUDICATOR, BUYER, SELLERS
+    ADJUDICATOR, BUYER, SELLERS = _cast_names()
 
     parties = [pt.Party(home, n) for n in (BUYER, *SELLERS, ADJUDICATOR)]
     missing = [p.name for p in parties if not p.exists]

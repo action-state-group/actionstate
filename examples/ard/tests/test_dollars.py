@@ -118,6 +118,23 @@ def test_the_main_run_never_reads_catalog_yaml_and_the_older_runs_still_do(rail,
     assert ("KESTREL 200 conference badges, delivered by Friday " + ("20000" if rail == "ucp" else "1000")) in out.stdout
 
 
+def test_a_countersigner_started_by_hand_never_opens_catalog_yaml_and_the_screen_lists_what_the_stage_serves():
+    """Review of #2011's box: the countersigner of RUNBOOK step 5 has no ``ARD_RAIL`` and imports cast for names; the catalog's screen
+    lists the products the stage serves (the sellers' offers), not every product of their UCP catalogs."""
+    code = ("import builtins, pathlib, os\nopened = []\nreal_open, real_read = builtins.open, pathlib.Path.read_text\n"
+            "builtins.open = lambda f, *a, **k: opened.append(str(f)) or real_open(f, *a, **k)\n"
+            "pathlib.Path.read_text = lambda self, *a, **k: opened.append(str(self)) or real_read(self, *a, **k)\n"
+            "os.environ.pop('ARD_RAIL', None)\nimport countersigner\nnames = countersigner._cast_names()\n"
+            "print('NAMES', sorted(names[2]), 'ENV', os.environ.get('ARD_RAIL'))\n"
+            "print('READ', any(o.endswith('/examples/ard/catalog.yaml') for o in opened))\n"
+            "os.environ['ARD_RAIL'] = 'ucp'\nimport cast, feeds\n"
+            "print('\\n'.join(feeds.catalog_lines(cast.offered_products(), lambda s: s)))")
+    out = _run_py(code, None)
+    assert out.returncode == 0, out.stderr[-600:]
+    assert "READ False" in out.stdout and "ENV None" in out.stdout and "'alder', 'kestrel'" in out.stdout
+    assert out.stdout.count("product ") == 2 and "lanyards" not in out.stdout and "stickers" not in out.stdout
+
+
 def test_the_catalog_route_names_the_runs_currency():
     probe = ("import json, stage, cast; s = stage.Stage.__new__(stage.Stage); s.home = __import__('pathlib').Path('/nonexistent'); "
              "import feeds; feeds.catalog_read = lambda *a: None; "
