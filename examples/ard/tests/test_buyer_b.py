@@ -429,3 +429,26 @@ def test_a_return_sealed_but_not_sent_is_sent_once_by_the_next_call(world, monke
     got = pt.return_record(json.loads(wire.path(home, "becket", deal.deal_id, "return-received").read_text()))
     assert got["answers"] == first
     assert len([n for n in becket.notes(bb.RETURNED) if n["statement"]["deal_id"] == deal.deal_id]) == 1
+
+
+def test_a_receipt_that_came_late_is_taken_in_once_by_the_repeat_call(world, monkeypatch):
+    # the first call times out before the seller's receipt is read; the repeat is refused, takes the receipt in once and sends nothing
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    deal, _ = _paid_laptop(home, becket, sellers)
+    real_wait = bb.link.wait
+    monkeypatch.setattr(bb.link, "wait", lambda *a, **k: (_ for _ in ()).throw(pt.Refused("not there yet")))
+    said = []
+    first = bb.return_item(home, becket, deal, "Used business laptop", "used", said.append, seconds=0.5)
+    assert said[-1].startswith("the seller has not recorded it yet")
+    assert not [n for n in becket.notes(bb.RETURN_RECEIVED) if n["statement"]["deal_id"] == deal.deal_id]
+    monkeypatch.setattr(bb.link, "wait", real_wait)
+    sent = []
+    real_send = bb.link.send_json
+    monkeypatch.setattr(bb.link, "send_json", lambda *a, **k: sent.append(a) or real_send(*a, **k))
+    for _ in range(2):  # the second repeat finds the receipt already taken in
+        with pytest.raises(pt.Refused, match="already returned: that return stands, and nothing was sent"):
+            bb.return_item(home, becket, deal, "Used business laptop", "used", lambda line: None, seconds=30)
+    assert sent == []
+    got = [n["statement"] for n in becket.notes(bb.RETURN_RECEIVED) if n["statement"]["deal_id"] == deal.deal_id]
+    assert len(got) == 1 and got[0]["record_id"] == first
