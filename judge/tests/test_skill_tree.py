@@ -117,6 +117,8 @@ class OneSkillTree(unittest.TestCase):
 
     def test_agents_md_is_a_byte_identical_copy(self):
         for d in skill_dirs():
+            if d.name == "deal":  # shipped in the capsulectl release as its own tree (skills/deal, evidencebook#1293)
+                continue
             self.assertTrue((d / "AGENTS.md").is_file(), f"{d.name} has no AGENTS.md")
             self.assertEqual((d / "AGENTS.md").read_bytes(), (d / "SKILL.md").read_bytes(),
                              f"{d.name}/AGENTS.md differs from its SKILL.md")
