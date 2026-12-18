@@ -90,7 +90,9 @@ def catalog_read(home: Path, seller: str, product: str) -> None:
 
 def catalog_lines(products: dict[str, dict[str, dict]], label: Callable[[str], str]) -> list[str]:
     """What the catalog stand-in lists: each seller's products, titles and prices."""
-    return [f"  {label(seller)}: product {pid}, {p['title']}, {p['price_msat']:,} msat"
+    import party as pt
+
+    return [f"  {label(seller)}: product {pid}, {p['title']}, {pt.money(p['price_msat'])}"
             for seller, items in products.items() for pid, p in items.items()]
 
 
@@ -268,7 +270,9 @@ def words(role: str, event: dict, label: Callable[[str], str]) -> str:
     if role == "catalog":
         return f"{at}  A buyer's agent read {label(event['seller'])}'s product {event['product']} to check its listing."
     simulated = " (simulated: no money moves)" if event["rail"] == "simulated" else ""
-    amount = f"{event['amount_msat']:,} msat"
+    import party as pt
+
+    amount = pt.money(event["amount_msat"])
     if event["kind"] == "invoice":
         line = f"{label(event['payee'])} made an invoice for {amount} to {label(event['payer'])}"
     elif event["kind"] == "paid":

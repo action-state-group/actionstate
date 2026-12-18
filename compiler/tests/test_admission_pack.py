@@ -1029,6 +1029,12 @@ class ArdDemoSeller(unittest.TestCase):
         self.assertEqual((ARD_SELLER / "compiled/contract.json").read_bytes(),
                          ec.to_bytes(admission_pack.from_admission(self.pack)))
 
+    def test_it_takes_dollars_for_the_dollar_run_and_keeps_its_sat_row(self):
+        """#2027: the dollar run's sellers decide in whole dollars; the Lightning run's rows and tier figure are as they were."""
+        self.assertEqual(self.pack["accept"], {"msat": {"band": "sat", "scale": -3}, "sat": {"band": "sat", "scale": 0},
+                                               "USD": {"band": "USD", "scale": 0}})
+        self.assertEqual(self.pack["tiers"], [{"id": "T0", "max_decade": {"sat": 3, "USD": 4}}])
+
     def test_its_placeholders_are_marked_and_it_needs_no_card(self):
         self.assertIn("placeholder", self.pack["source"])
         self.assertEqual({r["source"] for r in self.pack["rows"]}, {"platform", "operator", "own_history"})

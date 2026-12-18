@@ -21,7 +21,9 @@ SCENARIO = "b" if os.environ.get(SCENARIO_ENV) == "b" else "a"
 _B = SCENARIO == "b"
 
 #: What the buyer asks for (their words, sealed as each deal's intent).
-ASK = "I need a USB4 laptop dock by Thursday." if _B else "I need 200 conference badges by Friday, under 3,000 msat."
+ASK = ("I need a USB4 laptop dock by Thursday." if _B else
+       "I need 200 conference badges by Friday, under $300." if os.environ.get("ARD_RAIL") == "ucp" else
+       "I need 200 conference badges by Friday, under 3,000 msat.")
 
 #: Each seller's own file (``sellers/<name>.yaml``, #299): its label, its offer, its deal terms pack and what it discloses.
 SELLERS_DIR = Path(__file__).resolve().parent / "sellers"

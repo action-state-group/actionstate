@@ -310,7 +310,7 @@ def cmd_run(args) -> int:
         print("--auto answers every question yes, so it is refused on a rail that moves real money")
         return 2
     wait = True  # whether closing the stage waits for and takes rulings
-    if args.hosted and args.rail not in ("fake", "ucp"):
+    if args.hosted and args.rail != "fake":
         print(wording.HOSTED_FAKE_RAIL_ONLY)
         return 2
     dns = None

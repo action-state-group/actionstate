@@ -859,7 +859,7 @@ def main(argv: list[str] | None = None) -> int:
     os.environ["ARD_SELLERS"] = "hosted" if args.hosted else "local"
     os.environ["ARD_RAIL"] = args.rail  # likewise: the flag decides the run's currency
     if args.hosted:
-        if args.rail not in ("fake", "ucp"):
+        if args.rail != "fake":
             ap.error(wording.HOSTED_FAKE_RAIL_ONLY)
         if args.only not in (None, "maya"):
             ap.error("--hosted opens Maya's window only: the hosted sellers run elsewhere")

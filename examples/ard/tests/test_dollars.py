@@ -110,3 +110,40 @@ def test_the_packs_tier_ceilings_are_in_the_runs_unit(rail, want):
     out = subprocess.run([sys.executable, "-c", probe], cwd=ARD, env=env, capture_output=True, text=True, timeout=120)
     assert out.returncode == 0, out.stderr
     assert json.loads(out.stdout) == want
+
+
+@pytest.mark.parametrize("rail,unit", [(None, "msat"), ("lightning", "msat"), ("ucp", "cents")])
+def test_a_refused_limit_names_the_runs_unit(rail, unit):
+    probe = "import limits\ntry:\n    limits.check_amount(-1)\nexcept limits.LimitError as e:\n    print(e)"
+    env = {k: v for k, v in os.environ.items() if k != "ARD_RAIL"}
+    if rail:
+        env["ARD_RAIL"] = rail
+    out = subprocess.run([sys.executable, "-c", probe], cwd=ARD, env=env, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == f"a spending limit is a whole number of {unit} above 0, not -1"
+
+
+@pytest.mark.skipif(not os.environ.get("CAPSULE_ENGINE"), reason="CAPSULE_ENGINE names a capsule-engine binary")
+@pytest.mark.parametrize("rail,minor", [(None, 2000), ("ucp", 24000), ("ucp", 20000)])
+def test_the_sellers_pack_admits_a_deal_at_the_runs_prices(rail, minor):
+    """#2027: the sellers' admission pack reads the msat run's price and the dollar run's price (cents) and admits both."""
+    probe = f"import json, flow; print(flow.seller_decision({minor})['verdict'])"
+    env = {k: v for k, v in os.environ.items() if k != "ARD_RAIL"}
+    if rail:
+        env["ARD_RAIL"] = rail
+    out = subprocess.run([sys.executable, "-c", probe], cwd=ARD, env=env, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr[-500:]
+    assert out.stdout.strip() == "GO"
+
+
+@pytest.mark.parametrize("rail,want", [(None, "(fee 0 msat)"), ("lightning", "(fee 0 msat)"), ("ucp", "(fee $0.00)")])
+def test_the_fee_and_the_amount_lines_name_the_runs_unit(rail, want):
+    probe = "import screens, party; print(screens.fee_note(0, False), '|', party.money(1000))"
+    env = {k: v for k, v in os.environ.items() if k != "ARD_RAIL"}
+    if rail:
+        env["ARD_RAIL"] = rail
+    out = subprocess.run([sys.executable, "-c", probe], cwd=ARD, env=env, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr
+    fee, amount = out.stdout.strip().split(" | ")
+    assert fee.strip() == want
+    assert amount == ("1,000 msat" if rail != "ucp" else "$10.00")

@@ -62,9 +62,10 @@ class LimitError(RuntimeError):
 
 
 def check_amount(limit: object) -> int:
-    """``limit`` as a spending limit: a whole number of msat above 0."""
+    """``limit`` as a spending limit: a whole number of msat above 0 (of cents on the dollar run, ARD_RAIL=ucp: this module is read without the demo's modules, so the rail is read from the environment)."""
     if not isinstance(limit, int) or isinstance(limit, bool) or limit <= 0:
-        raise LimitError(f"a spending limit is a whole number of msat above 0, not {limit!r}")
+        unit = "cents" if os.environ.get("ARD_RAIL") == "ucp" else "msat"
+        raise LimitError(f"a spending limit is a whole number of {unit} above 0, not {limit!r}")
     return limit
 
 
