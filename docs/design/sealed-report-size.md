@@ -1,6 +1,6 @@
 # Sealed report size (evidencebook#2102)
 
-Status: draft for Codex and Sherlock convergence. No code before it converges.
+Status: Codex converged (e7b8907ce); Sherlock confirmed the size plan and wording (Buzz ff0cba5f) and Steven ruled yes on layer one's content (Buzz 086e422fe924), written in below. No code before the updated note is confirmed.
 
 ## Problem
 
@@ -50,7 +50,7 @@ Result disclosure, measured by JSON key (bytes, 1,800 claims): `evidence` 731 K,
 `digest` 479 K, `presentation` 463 K, `x-gate` 277 K, `x-judge-pin` 216 K (397
 copies of 545 bytes; the issue's 1.1 MB estimate does not hold for this build),
 `declared_by` 132 K. Per-record membership maps are 1.75 MB for 50 cases, of which
-the inclusion proofs themselves are 1.31 MB (Codex measurement, to be re-checked).
+the inclusion proofs themselves are 1.31 MB (Codex measurement; moot under the chosen plan, which carries no per-record proofs for unselected cases).
 
 The viewer (1.80 MB) plus the Result disclosure (2.06 MB) is 3.86 MB before any
 case bundle:
@@ -90,27 +90,81 @@ the target and are dropped from this issue's first steps.
 ## Proposal: two layers
 
 1. Layer one (the page): the Result, counts, one digest per case (the
-   `case_bundle` record id and `bundle_digest`) and the outer checkpoint only. The 50 case-log
-   checkpoints live inside the case bundles and are not on the page; their
-   verification is deferred to retrieval (the measured 2.1 MB has none of them). It gets its own
-   named verification result, "summary verified": the holder key obtained
-   independently, the signed case-set entries and the claim-to-record bindings. It
-   does not check case coverage or source days, which need the case records
-   (`report/caseset.go:495-498,916-943` fail today when a payload is missing); those
-   are reported as "not checked until the case is fetched", never as passed.
-2. Layer two (a case): the holder keeps the case bundles and answers an Evidence
-   Request; the auditor checks the fetched payload against its payload commitment,
-   then runs `CheckCaseBundle` (`report/caseset.go`) with the authenticated
-   statement and the independently obtained holder key. `bundle_digest` excludes
+   `case_bundle` record id and `bundle_digest`), the outer checkpoint only, and the
+   full case bundles of the selected cases (below). The 50 case-log
+   checkpoints live inside the case bundles; those of unselected cases are not on
+   the page and their verification is deferred to retrieval. It gets its own named
+   verification result, "Summary verified", never "Verified". Page line (Sherlock's
+   wording): "Summary verified: the holder's signature, the case list, and each
+   finding's link to its records. A case's records and its period coverage are
+   checked only when you fetch that case." Case coverage and source days need the case
+   records (`report/caseset.go:495-498,916-943` fail today when a payload is
+   missing); for an unselected case they read "not checked until the case is
+   fetched", never "passed".
+2. Layer two (a case): every case not on the page is fetched by Evidence Request.
+   The page says: "Each case can be requested from the holder with an Evidence
+   Request. A case that has not been fetched shows as not checked." The auditor
+   checks the fetched payload against its payload commitment, then runs
+   `CheckCaseBundle` (`report/caseset.go`) with the authenticated statement and the
+   independently obtained holder key, then the case set's source-time check
+   (`CheckCaseSet`, `report/caseset.go:445-453`). `bundle_digest` excludes
    countersignatures and differs from the payload commitment, so digest equality
-   alone is not the check.
-   The page shows a case that has not been fetched as "not fetched", never as
-   passed. The holder must keep case bundles available (issue open question).
+   alone is not the check. The holder must keep the case bundles and answer
+   requests. For the public demo pages ASG is the holder; the owner of the
+   endpoint that keeps answering is not named yet and is an open item for the
+   coordinator before any demo page ships.
 
-First in-format steps (JSON payloads, one proof per case) are format changes in
-capsule-evidence and the viewer; they are worth doing only if the two-layer page
-keeps a carried-cases mode (the archival copy). They are not needed for the target
-and are deferred until the owners agree.
+### Which cases go on the page (Steven, Buzz 086e422fe924)
+
+Layer one carries the full case bundle (with the conversation text,
+`--payloads selected`) of every case that has at least one unmet requirement
+(a claim with verdict `not_met`), plus 2 to 3 cases whose requirements are all met
+or out of scope, the samples chosen by a fixed rule (the first three such cases by
+case id in the report's own order, so the same data gives the same page). Every
+other case is fetched.
+
+Size of that selection, measured on the reproduced page (mock judge, so its
+verdicts are placeholders): a case bundle is 23 KB deflated, 31 KB as base64;
+47 of the 50 cases hold an unmet requirement, so "every unmet" would add about
+1.46 MB to the 2.1 MB base, about 3.6 MB: over 3 MB. About 29 cases fit under
+3 MB. The mock's hash verdicts overstate the unmet rate (tau2's real run is
+different), so this is a worst case, not a prediction, but the build must not
+assume it. Rule: `book report build` computes the page size for the selection
+and, if it would exceed 3 MB uncompressed, fails with the count of unmet cases and
+the size, rather than silently dropping unmet cases; what to do for an
+unmet-heavy day (a larger limit, a cap with a named remainder) goes back to Steven.
+The size test builds a page from a selection of unmet cases plus samples, with
+the text carried, and asserts it is under 3 MB; the over-budget case is a
+separate test that asserts the refusal.
+
+Not yet done: the viewer change that reads packed blocks, and the place
+`report/` records which cases are carried (the Result already lists every case's
+`case_bundle`; carried versus not is the page's payload map).
+
+## Viewer change (one capsule-viewer PR, `go/emitter/shell.html` and `go/emitter/extract.go`)
+
+One packed form for the page's embedded JSON, no change to the sealed bytes:
+
+- Form: the existing JSON loader block holds, instead of the JSON text, a block
+  marked packed (a distinct `type`/marker so legacy pages are unmistakable) whose
+  content is the base64 of the raw-deflate (RFC 1951) of the UTF-8 JSON text.
+- Browser (`shell.html`, loader at `:504-510` in v0.41.0): detect the marker,
+  decode base64, inflate with `DecompressionStream("deflate-raw")`, await the result
+  before parsing and rendering, then continue exactly as for an unpacked page. The
+  verifier sees the inflated bytes, identical to what was sealed. An inflated size
+  over a bound (64 MiB, matching capsulectl's bundle limit) fails closed with a
+  visible error; a corrupt block fails closed.
+- Go (`extract.go`, forms at `:76-104`): recognize the same marker, inflate with
+  the same bound, return the same JSON bytes, so `report check` and seal
+  (`report/seal.go:282-290`) work on packed pages. An unpacked page is extracted
+  as before.
+- Who packs: `report.Build` (this repository) writes the packed form when the
+  viewer version it embeds reads it; the viewer only reads.
+- Tests (viewer): packed round trip is byte-identical to the unpacked JSON; a
+  legacy page still verifies; a corrupt block and an oversized block fail closed;
+  the DOM snapshot of a packed page equals that of the same page unpacked.
+- Separately in the viewer (the same renderer lane): open on Summary, one count unit
+  per view, and no horizontal overflow at 393 px.
 
 ## Failure modes and tests
 
@@ -125,7 +179,6 @@ and are deferred until the owners agree.
 - A fetched case is also run through the case set's source-time check (`CheckCaseSet`, `report/caseset.go:445-453`) before period coverage is reported; an otherwise valid case outside the signed period is refused.
 - Wrong holder key, wrong root and incomplete interval on a fetched case are refused.
 - Horizontal overflow asserted by script (`scrollWidth <= clientWidth`) at 393 and 1280, beside screenshots.
-- No horizontal overflow at 393 and 1280 px, headless Chrome screenshots.
 
 ## Out of scope
 
