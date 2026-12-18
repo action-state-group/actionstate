@@ -800,7 +800,15 @@ export async function drawGeneric(
   );
   const why = views.L1;
   why.append(section);
-  renderHumanChecks(why, calibrationOf(result), w, calibrationClaimsOf(result));
+  renderHumanChecks(
+    why,
+    calibrationOf(result),
+    w,
+    calibrationClaimsOf(result),
+    false,
+    undefined,
+    result.records,
+  );
   const checks = trustChecks(
     await provenanceLines(
       result.records,

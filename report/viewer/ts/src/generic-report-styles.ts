@@ -34,6 +34,14 @@ export const GENERIC_REPORT_CSS =
 .gr .rcpt button{font:inherit;color:var(--navy);background:var(--aac-lit-surface,#fff);border:1px solid var(--navy);border-radius:6px;padding:2px 10px;cursor:pointer}
 .gr .rcpt-note{color:var(--slate);margin:0}
 .gr .rcpt-panel{margin-top:8px;border-top:1px solid var(--aac-lit-cool-line,#D9DDE3);padding-top:8px}
+/* The blind-check table (report-calibration.ts); on a phone each row stacks, as on the other report frames (#1454 F1). */
+.gr table.hct{width:100%;border-collapse:collapse;font-size:14px}
+.gr table.hct th,.gr table.hct td{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+@media screen and (max-width:600px){.gr table.hct.pft,.gr table.hct.pft > tbody,.gr table.hct.pft > tbody > tr,.gr table.hct.pft > tbody > tr > td{display:block;min-width:0}
+.gr table.hct.pft > thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.gr table.hct.pft > tbody > tr{border-bottom:1px solid var(--line);padding:0 0 10px}
+.gr table.hct.pft > tbody > tr > td{border-bottom:0;padding:8px 0 0}
+.gr table.hct.pft > tbody > tr > td[data-head]::before{content:attr(data-head);display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--slate)}}
 ` +
   levelCss("gr") +
   frontCss(".gr") +

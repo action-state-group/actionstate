@@ -268,19 +268,28 @@ describe.each([
     expect(section.querySelector("h2")!.textContent).toBe(
       "How you can trust this report",
     );
-    // V6: every pill's count equals the rows in that state.
-    for (const state of CHECK_STATES) {
-      const rows = section.querySelectorAll(
-        `.trust-state[data-state="${state}"]`,
-      ).length;
-      const pill = section.querySelector(`.trust-pill[data-state="${state}"]`);
-      if (rows === 0) expect(pill).toBeNull();
-      else {
-        const [mark, ...word] = STATE_WORDS[state]!.split(" ");
-        expect(pill!.textContent).toBe(
-          `${mark} ${word.join(" ")}: ${rows} ${rows === 1 ? "row" : "rows"}`,
+    // No tally of rows by state: each row says its own checks, and the counts line is their sum (#1457 F5).
+    expect(section.querySelector(".trust-pill")).toBeNull();
+    const line = root.querySelector<HTMLElement>(
+      '[data-section="check-counts"]',
+    )!;
+    for (const key of ["passed", "failed", "notChecked"]) {
+      const sum = [
+        ...section.querySelectorAll<HTMLElement>(".trust-counts"),
+      ].reduce((n, said) => n + Number(said.dataset[key]), 0);
+      expect(String(sum)).toBe(line.dataset[key]);
+    }
+    // A row that did not pass counts its own check, not the records row for it.
+    for (const row of section.querySelectorAll(
+      '[data-trust-row="witness-receipts"], [data-trust-row="judge"]',
+    )) {
+      const state =
+        row.querySelector<HTMLElement>(".trust-state")!.dataset.state;
+      const said = row.querySelector<HTMLElement>(".trust-counts")!.dataset;
+      if (state !== "passed")
+        expect(Number(said.notChecked) + Number(said.failed)).toBeGreaterThan(
+          0,
         );
-      }
     }
     // The four state words are the issue's, nothing else marks a state.
     for (const word of section.querySelectorAll(".trust-state"))

@@ -283,41 +283,6 @@ export function renderTrustSection(
   section.dataset.section = "trust";
   section.append(el("h2", "", w.t("front.trust.h")));
 
-  const pills = el("div", "trust-pills");
-  for (const state of CHECK_STATES) {
-    const n = checks.filter((check) => check.state === state).length;
-    if (n === 0) continue;
-    // The state word starts with its mark ("✓ passed"); a pill reads mark,
-    // words, count and unit ("✓ passed: 2 rows").
-    // Split as text: the state word's mark and words are worked out from that one pack entry (#533).
-    const stateKey = `front.trust.state.${state}`;
-    const said = w.t(stateKey);
-    const [mark = "", ...rest] = plain(said).split(" ");
-    // Plain words (a caller that marks none) stay plain.
-    const part = (how: string, text: string): string =>
-      said === plain(said)
-        ? text
-        : derivedText(how, [`entry:${stateKey}`], text);
-    const symbol = part("firstword", mark);
-    const pill = el(
-      "span",
-      `trust-pill ${state}`,
-      w.t("front.trust.pill", {
-        symbol,
-        unit: w.t(n === 1 ? "front.trust.unit.one" : "front.trust.unit.other"),
-        // The rows below in this state, which the check counts on the page (#533).
-        n:
-          said === plain(said)
-            ? String(n)
-            : derivedText(`trustrows:${state}`, ["bundle:"], String(n)),
-        word: part("restwords", rest.join(" ")),
-      }),
-    );
-    pill.dataset.state = state;
-    pills.append(pill);
-  }
-  section.append(pills);
-
   const list = el("div", "trust-rows");
   for (const check of checks) {
     const row = levelToggle(
@@ -336,6 +301,12 @@ export function renderTrustSection(
       () => {
         const body = document.createDocumentFragment();
         const text = el("p", "trust-text", check.text);
+        const lead = check.prov?.coreLead;
+        if (lead !== undefined)
+          text.replaceChildren(
+            el("span", "core-lead", lead),
+            check.text.slice(lead.length),
+          );
         if (check.prov !== undefined) {
           text.dataset.prov = check.prov.key;
           text.dataset.state = check.prov.state;

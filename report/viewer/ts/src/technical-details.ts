@@ -232,7 +232,9 @@ export function renderTechnicalDetails(
   const root = el("div", "td");
   root.dataset.technicalDetails = "";
 
-  root.append(heading(1, sections.ladderHeading));
+  // Numbered as they are drawn, so a page without terms does not skip from 2 to 4 (#1454).
+  let section = 0;
+  root.append(heading(++section, sections.ladderHeading));
   const ladderNode = renderLadderRows(input, w, words, {
     title: sections.ladderHeading,
     lede: sections.ladderLede,
@@ -267,7 +269,7 @@ export function renderTechnicalDetails(
     root.append(box);
   }
 
-  root.append(heading(2, sections.recordsHeading));
+  root.append(heading(++section, sections.recordsHeading));
   root.append(el("p", "td-lede", sections.recordsLede));
   if (sections.recordsNote !== undefined) root.append(sections.recordsNote);
   root.append(sections.records);
@@ -275,11 +277,11 @@ export function renderTechnicalDetails(
     root.append(...sections.recordsExtra);
 
   if (sections.terms !== undefined) {
-    root.append(heading(3, sections.terms.heading));
+    root.append(heading(++section, sections.terms.heading));
     root.append(...sections.terms.nodes);
   }
 
-  root.append(heading(4, sections.aboutHeading));
+  root.append(heading(++section, sections.aboutHeading));
   const dl = el("dl", "td-foot");
   dl.dataset.about = "";
   for (const [label, value] of sections.about) {

@@ -12,6 +12,7 @@ import { resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { buildVerifiedBundleContext } from "@action-state-group/agent-action-capsule";
 import { renderEvidenceGraph } from "../src/browser.js";
+import { witnessLine } from "../src/report-provenance.js";
 import {
   parentWitnessLine,
   parentWitnessTime,
@@ -152,5 +153,34 @@ describe("parent-log witness wording", () => {
     expect(parentWitnessTime(Number.MAX_SAFE_INTEGER)).toContain(
       "not a valid date",
     );
+  });
+});
+
+describe("the report's witness row and a parent-log chain (#1471)", () => {
+  async function line(id: string, directory: boolean) {
+    const bundle = vectors.cases.find((c) => c.id === id)!.bundle;
+    const context = await buildVerifiedBundleContext(bundle, {
+      ...(directory ? { witnessDirectory: vectors.witness_directory } : {}),
+    });
+    // The report views read the strict verdict beside the plain one.
+    return witnessLine(bundle, {
+      ...context.verification,
+      ...(context.strict === undefined ? {} : { strict: context.strict }),
+    });
+  }
+
+  it("passes when the page verified the chain, in Technical details' words", async () => {
+    const row = await line("pos-witnessed-whole", true);
+    expect(row.witness).toBe("verified");
+    expect(row.text).toContain(
+      "witnessed through a parent log: all 3 entries.",
+    );
+    expect(row.text).not.toContain("None.");
+  });
+
+  it("does not pass a chain the page only carries", async () => {
+    const row = await line("pos-witnessed-whole", false);
+    expect(row.witness).toBe("absent");
+    expect(row.witnessEvidenceCarried).toBe(true);
   });
 });

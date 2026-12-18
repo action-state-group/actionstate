@@ -103,7 +103,7 @@ describe.each(WEEKS)("%s: Technical details", (name) => {
     expect(headings).toEqual([
       "1How it was checked",
       "2Every sealed record",
-      "4About this file",
+      "3About this file",
     ]);
   });
 

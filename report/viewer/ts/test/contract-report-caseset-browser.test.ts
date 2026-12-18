@@ -478,7 +478,7 @@ describe.skipIf(executablePath === undefined)(
         expect(seen.rowText["art5.no_manipulation_or_deception"]).toContain(
           "1 Not met",
         );
-        expect(seen.notMetLinks.some((l) => l.endsWith("1 Not met"))).toBe(
+        expect(seen.notMetLinks.some((l) => l.endsWith("1 not met"))).toBe(
           true,
         );
         expect(Object.values(seen.rowText).join(" ")).not.toMatch(

@@ -28,11 +28,11 @@ const link = (mock: number, standIn: number): string => {
 
 describe("a placeholder judge's counts say so (evidencebook-skills#965)", () => {
   it("never draws a placeholder count unmarked", () => {
-    expect(link(22, 0)).toBe("Rule · Mock judge · 22 Not met");
-    expect(link(0, 22)).toBe("Rule · Stand-in judge · 22 Not met");
-    expect(link(5, 0)).toBe("Rule · 22 Not met (5 by a mock judge)");
+    expect(link(22, 0)).toBe("Rule · Mock judge · 22 not met");
+    expect(link(0, 22)).toBe("Rule · Stand-in judge · 22 not met");
+    expect(link(5, 0)).toBe("Rule · 22 not met (5 by a mock judge)");
     expect(link(2, 3)).toBe(
-      "Rule · 22 Not met (2 by a mock judge, 3 by a stand-in judge)",
+      "Rule · 22 not met (2 by a mock judge, 3 by a stand-in judge)",
     );
     for (const [m, s] of [
       [22, 0],
@@ -43,7 +43,7 @@ describe("a placeholder judge's counts say so (evidencebook-skills#965)", () => 
       expect(link(m!, s!)).toMatch(/mock judge|stand-in judge/iu);
   });
   it("leaves a model's counts unmarked", () => {
-    expect(link(0, 0)).toBe("Rule · 22 Not met");
+    expect(link(0, 0)).toBe("Rule · 22 not met");
   });
 });
 

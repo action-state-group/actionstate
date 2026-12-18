@@ -724,8 +724,9 @@ describe.skipIf(executablePath === undefined)(
       };
       const read1 = await read(SUMMARY);
       expect(read1.states).toEqual(["read"]);
-      expect(read1.cells.slice(0, 3)).toEqual([
+      expect(read1.cells.slice(0, 4)).toEqual([
         "policy_compliance.refund",
+        "\u2013",
         "7 of 9",
         "1 of 9",
       ]);

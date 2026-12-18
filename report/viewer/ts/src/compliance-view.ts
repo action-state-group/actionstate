@@ -3722,6 +3722,18 @@ export async function drawGroups(
       calibrationOf(result),
       w,
       calibrationClaimsOf(result),
+      false,
+      // The rule's name as the requirements table says it, never its key (#1457 F2).
+      (clauseRef) => {
+        const row = model.obligations
+          .flatMap((o) => o.rows)
+          .find((r) => r.criterionId === clauseRef);
+        return (
+          w.row(clauseRef, "label") ??
+          (row === undefined ? undefined : modelText(w, row, "name", row.name))
+        );
+      },
+      result.records,
     );
   const slot = views.daySlot;
   slot.addEventListener(CHARTS_PLACED_EVENT, (event) =>

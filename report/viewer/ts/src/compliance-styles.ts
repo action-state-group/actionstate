@@ -89,6 +89,8 @@ export const COMPLIANCE_CSS =
 .cc table.sum tr.test td.tn{padding-left:22px}
 .cc table.sum .tnh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .cc table.sum .tnh b{color:var(--navy)}
+/* a row with nothing to open keeps the marker's width, so the titles line up (#1454 F7) */
+.cc table.sum:has(tr.test.x) tr.test:not(.x) .tnh{padding-left:18px}
 .cc table.sum td .applic{margin-top:4px}
 .cc .fnd{margin:8px 0 0;padding:8px 12px;border-color:var(--bad-l);background:var(--aac-lit-rose-l,#FDF8F6)}
 .cc .fnd .fh{margin-bottom:4px}
@@ -134,6 +136,11 @@ ${L1} > section.rp{padding:0}${L1} > section.rp>details.lv2{border:0;background:
 .cc .hd-meta .pk{font-size:11.5px;letter-spacing:.05em;text-transform:uppercase}
 .cc .hd-meta .pv{color:var(--ink);font-weight:600}
 .cc .pins{display:flex;flex-wrap:wrap;gap:8px}
+.cc table.hct{width:100%;border-collapse:collapse;font-size:14px}
+.cc table.hct th{text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid var(--navy);padding:7px 10px}
+.cc table.hct td{padding:9px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.cc table.hct .n{text-align:right}
+@media screen and (max-width:600px){.cc .hd-meta,.cc .pins{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.cc .hd-meta>*,.cc .pin{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr);gap:8px;border-radius:8px}}
 .cc .pin{display:inline-flex;gap:6px;align-items:baseline;background:var(--cream);border-radius:99px;padding:4px 12px;font-size:13px;max-width:100%}
 .cc .pin .pk{color:var(--slate);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase}
 .cc .pin .pv{color:var(--navy);font-weight:600;overflow-wrap:anywhere}
@@ -239,7 +246,7 @@ ${b}{display:block;max-width:none;overflow:visible}
 ${b} > thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 ${b} > tbody,${b} > tbody > tr,${b} > tbody > tr > td{display:block;min-width:0}
 ${b} > tbody > tr{border-bottom:1px solid var(--line);padding:0 0 10px}
-${b} > tbody > tr > td{border-bottom:0;padding:8px 0 0;text-align:left}
+${b} > tbody > tr > td{border-bottom:0;padding:8px 0 0;text-align:left;width:auto;white-space:normal;overflow-wrap:anywhere}
 ${b} > tbody > tr > td[data-head]::before{content:attr(data-head);display:block;margin:0 0 2px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);white-space:normal;overflow-wrap:anywhere}
 }
 `;

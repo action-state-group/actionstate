@@ -19,6 +19,7 @@ import {
   type ResultRoot,
 } from "@action-state-group/agent-action-capsule";
 import type { Words } from "./contract-report-wording.js";
+import { sourced, sourcedList } from "./report-marks.js";
 
 function element(tag: string, text?: string): HTMLElement {
   const node = document.createElement(tag);
@@ -85,6 +86,10 @@ export function renderHumanChecks(
   w: Words,
   cited: number,
   weekColumn = false,
+  ruleName: (clauseRef: string) => string | undefined = (clauseRef) =>
+    w.row(clauseRef, "label"),
+  /** The page's records: a book-form record's payload is its carried capsule's, so no bundle pointer names its members. */
+  records?: ReadonlyMap<string, { readonly carriedInput?: unknown }>,
 ): void {
   if (calibration.length === 0 && cited === 0 && weekColumn) return;
   const section = el("section", "sec");
@@ -109,9 +114,31 @@ export function renderHumanChecks(
     unread.dataset.calibration = "unread";
     section.append(unread);
   }
-  // One table per calibration claim, one row per clause the summary tallies.
+  // One table for every calibration claim, one row per clause each summary tallies (#1457 F2).
   // Every figure is k of n as the record states it; no rate is computed. A
   // summary the reader did not read draws no counts and says why.
+  // A cell's column name, for the stacked rows of a phone.
+  const headed = (cell: HTMLElement, key: string): HTMLElement => {
+    cell.dataset.head = w.t(key);
+    return cell;
+  };
+  const table = document.createElement("table");
+  // `pft`: on a phone each row stacks, its cells under their column's name,
+  // rather than clipping the table at the page's edge (#1417).
+  table.className = "hct pft";
+  table.dataset.calibration = "read";
+  const thead = document.createElement("thead");
+  const headRow = document.createElement("tr");
+  headRow.append(
+    element("th", w.t("front.cal.col.clause")),
+    element("th", w.t("front.cal.col.rater")),
+    el("th", "n", w.t("front.cal.col.agreed")),
+    el("th", "n", w.t("front.cal.col.drift")),
+    element("th", w.t("front.cal.col.recount")),
+  );
+  thead.append(headRow);
+  table.append(thead);
+  const tbody = document.createElement("tbody");
   for (const reading of calibration) {
     if (reading.state !== "read") {
       const note = el(
@@ -127,44 +154,76 @@ export function renderHumanChecks(
       section.append(note);
       continue;
     }
-    const table = document.createElement("table");
-    // `pft`: on a phone each row stacks, its cells under their column's name,
-    // rather than clipping the table at the page's edge (#1417).
-    table.className = "hct pft";
-    table.dataset.calibration = "read";
-    table.dataset.clauses = String(reading.clauses.length);
-    // A cell's column name, for the stacked rows of a phone.
-    const headed = (cell: HTMLElement, key: string): HTMLElement => {
-      cell.dataset.head = w.t(key);
-      return cell;
-    };
-    const thead = document.createElement("thead");
-    const headRow = document.createElement("tr");
-    headRow.append(
-      element("th", w.t("front.cal.col.clause")),
-      el("th", "n", w.t("front.cal.col.agreed")),
-      el("th", "n", w.t("front.cal.col.drift")),
-      element("th", w.t("front.cal.col.recount")),
-    );
-    thead.append(headRow);
-    table.append(thead);
-    const tbody = document.createElement("tbody");
-    for (const clause of reading.clauses) {
+    // What the summary and the ratings state, marked with where they state it (#533).
+    const marked = (digest: string, member: string, text: string): string =>
+      records?.get(digest)?.carriedInput === undefined
+        ? sourced(
+            w,
+            `bundle:/disclosures/${digest}/agent_input/${member}`,
+            text,
+          )
+        : text;
+    for (const [at, clause] of reading.clauses.entries()) {
+      const stated = (
+        field: "agreement" | "drift",
+        part: "k" | "n",
+        value: number,
+      ): string =>
+        marked(
+          reading.summaryDigest,
+          `clauses/${at}/${field}/${part}`,
+          String(value),
+        );
+      const raters = new Map(
+        reading.ratings
+          .filter((r) => r.judged?.requirementRef === clause.clauseRef)
+          .map((r) => [r.rating.raterRef, r.digest]),
+      );
       const tr = document.createElement("tr");
       tr.dataset.clause = clause.clauseRef;
       tr.dataset.k = String(clause.agreement.k);
       tr.dataset.n = String(clause.agreement.n);
       tr.dataset.agreementCheck = clause.agreementCheck;
       tr.append(
-        headed(el("td", "", clause.clauseRef), "front.cal.col.clause"),
+        headed(
+          el(
+            "td",
+            "",
+            ruleName(clause.clauseRef) ??
+              marked(
+                reading.summaryDigest,
+                `clauses/${at}/clause_ref`,
+                clause.clauseRef,
+              ),
+          ),
+          "front.cal.col.clause",
+        ),
+        headed(
+          el(
+            "td",
+            "",
+            raters.size === 0
+              ? "\u2013"
+              : sourcedList(
+                  w,
+                  [...raters].map(([ref, digest]) =>
+                    marked(digest, "rater_ref", ref),
+                  ),
+                  ", ",
+                ),
+          ),
+          "front.cal.col.rater",
+        ),
         headed(
           el(
             "td",
             "n",
-            w.t("front.cal.agreed", {
-              k: String(clause.agreement.k),
-              n: String(clause.agreement.n),
-            }),
+            clause.agreement.n === 0
+              ? "\u2013"
+              : w.t("front.cal.agreed", {
+                  k: stated("agreement", "k", clause.agreement.k),
+                  n: stated("agreement", "n", clause.agreement.n),
+                }),
           ),
           "front.cal.col.agreed",
         ),
@@ -172,10 +231,13 @@ export function renderHumanChecks(
           el(
             "td",
             "n",
-            w.t("front.cal.drift", {
-              k: String(clause.drift.k),
-              n: String(clause.drift.n),
-            }),
+            // Nothing to compare is a dash, as a signature row's is, never "0 of 0".
+            clause.drift.n === 0
+              ? "\u2013"
+              : w.t("front.cal.drift", {
+                  k: stated("drift", "k", clause.drift.k),
+                  n: stated("drift", "n", clause.drift.n),
+                }),
           ),
           "front.cal.col.drift",
         ),
@@ -186,6 +248,9 @@ export function renderHumanChecks(
       );
       tbody.append(tr);
     }
+  }
+  if (tbody.childElementCount > 0) {
+    table.dataset.clauses = String(tbody.childElementCount);
     table.append(tbody);
     section.append(table);
   }

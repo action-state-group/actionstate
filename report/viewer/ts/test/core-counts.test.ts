@@ -174,7 +174,7 @@ describe("the first screen's check counts", () => {
       // The three counts are the page's own, as data and as words.
       const { passed, failed, notChecked } = node.dataset;
       expect(node.querySelector(".counts-line")!.textContent).toBe(
-        `Checks: ${passed} passed · ${failed} failed · ${notChecked} not checked here`,
+        `Report checks: ${passed} passed · ${failed} failed · ${notChecked} not checked here`,
       );
       // The counts are said once, here: the banner draws no copy of them (hand run 0.36.0, F5).
       expect(root.querySelector("[data-verify-summary]")).toBeNull();
@@ -198,7 +198,7 @@ describe("the first screen's check counts", () => {
       expect(
         links.map((a) => a.textContent!.replaceAll("\u00a0", " ")),
       ).toEqual(
-        rows.map((r, i) => `${r.dataset.rowName} · ${owned[i]} Not met`),
+        rows.map((r, i) => `${r.dataset.rowName} · ${owned[i]} not met`),
       );
       links.forEach((link, i) => {
         expect(link.getAttribute("href")).toBe(`#${rows[i]!.id}`);

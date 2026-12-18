@@ -142,8 +142,8 @@ describe.each([
       '[data-clause="policy_compliance.refund"]',
     )!;
     expect(
-      [...row.querySelectorAll("td")].map((td) => td.textContent).slice(0, 3),
-    ).toEqual(["policy_compliance.refund", "7 of 9", "1 of 9"]);
+      [...row.querySelectorAll("td")].map((td) => td.textContent).slice(0, 4),
+    ).toEqual(["policy_compliance.refund", "\u2013", "7 of 9", "1 of 9"]);
     // No ratings are cited: nothing is recounted, and the page says so.
     expect(row.dataset.agreementCheck).toBe("not_recomputable");
     expect(table.textContent).not.toContain("%");

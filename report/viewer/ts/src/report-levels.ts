@@ -1842,6 +1842,7 @@ ${s} details.lv2.conv > summary.conv-h{grid-template-columns:1em 110px auto 1fr 
 ${s} details.lv2.conv:not([open]) > summary.conv-h{border-bottom:0;border-radius:10px}
 ${s} details.lv2.conv > summary.conv-h .tg{margin:0}
 ${s} details.lv2.conv > summary.conv-h > :nth-child(n+6){grid-column:2 / -1}
+@media (min-width:761px){${s} details.lv2.conv > summary.conv-h:has(> [data-trust-glyph]){grid-template-columns:1em auto 110px auto 1fr auto}${s} details.lv2.conv > summary.conv-h:has(> [data-trust-glyph]) > .pill{justify-self:start}${s} details.lv2.conv > summary.conv-h:has(> [data-trust-glyph]) > :nth-child(6){grid-column:auto}${s} details.lv2.conv > summary.conv-h:has(> [data-trust-glyph]) > :nth-child(n+7){grid-column:2 / -1}}
 ${s} .sc-in-place > .sc-body{display:grid;gap:14px}
 ${s} .chat-in-place,${s} .sc-in-place{margin-top:12px}
 ${s} .chat-in-place > h4,${s} .sc-in-place > h4{margin:16px 0 6px}

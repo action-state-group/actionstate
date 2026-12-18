@@ -22,29 +22,14 @@ function rebuildBuckets(claims: Obj[]): Obj {
   return buckets;
 }
 
-/**
- * test/testdata/outcome-report-bundle.json sealed with a calibration claim
- * citing one `summary` record (a payload that is or is not a valid
- * calibration-summary/v1), disclosed unless `summary` is undefined (the
- * claim then cites a summary the bundle does not carry, capsule-viewer#987).
- * `citedFor` gives further disclosed records (alias -> payload) the same
- * claim cites, from the source bundle (so a rating can name one of its cases).
- */
-export async function calibrationBundle(
+/** The calibration claim and the records it cites, added to an unsealed source. */
+export function addCalibration(
+  source: Obj,
   summary: Obj | undefined,
   citedFor: (source: Obj) => Record<string, Obj> = () => ({}),
-  /** The calibration claim's contract, from the requirement claims'. */
   calibrationRef: (contractRef: string) => string = (ref) =>
     `${ref.slice(0, ref.lastIndexOf("@"))}-calibration@1`,
-  /** Change the unsealed source before it is sealed. */
-  edit: (source: Obj) => void = () => {},
-): Promise<Obj> {
-  const source = JSON.parse(
-    readFileSync(
-      resolve(process.cwd(), "test", "testdata", "outcome-report-bundle.json"),
-      "utf8",
-    ),
-  ) as Obj;
+): void {
   const resultDoc = ((source.disclosures as Obj).result as Obj)
     .agent_input as Obj;
   const claims = resultDoc.claims as Obj[];
@@ -87,6 +72,32 @@ export async function calibrationBundle(
     (source.disclosures as Obj)["cal-summary"] = { agent_input: summary };
   for (const [alias, payload] of Object.entries(cited))
     (source.disclosures as Obj)[alias] = { agent_input: payload };
+}
+
+/**
+ * test/testdata/outcome-report-bundle.json sealed with a calibration claim
+ * citing one `summary` record (a payload that is or is not a valid
+ * calibration-summary/v1), disclosed unless `summary` is undefined (the
+ * claim then cites a summary the bundle does not carry, capsule-viewer#987).
+ * `citedFor` gives further disclosed records (alias -> payload) the same
+ * claim cites, from the source bundle (so a rating can name one of its cases).
+ */
+export async function calibrationBundle(
+  summary: Obj | undefined,
+  citedFor: (source: Obj) => Record<string, Obj> = () => ({}),
+  /** The calibration claim's contract, from the requirement claims'. */
+  calibrationRef: (contractRef: string) => string = (ref) =>
+    `${ref.slice(0, ref.lastIndexOf("@"))}-calibration@1`,
+  /** Change the unsealed source before it is sealed. */
+  edit: (source: Obj) => void = () => {},
+): Promise<Obj> {
+  const source = JSON.parse(
+    readFileSync(
+      resolve(process.cwd(), "test", "testdata", "outcome-report-bundle.json"),
+      "utf8",
+    ),
+  ) as Obj;
+  addCalibration(source, summary, citedFor, calibrationRef);
   edit(source);
   return (await sealEvidenceBundle(source)).bundle;
 }
@@ -115,3 +126,70 @@ export const SUMMARY = {
     },
   ],
 };
+
+/** The summary of the one clause `ratedPair` rates twice. */
+export const MIXED_SUMMARY = {
+  ...SUMMARY,
+  clauses: [
+    {
+      clause_ref: "policy_compliance.mixed",
+      agreement: { k: 2, n: 2 },
+      drift: { k: 0, n: 2 },
+    },
+  ],
+};
+
+/** Two rated conversations of one clause; `first` is what the first rater said. */
+export function ratedPair(
+  first: "met" | "not_met",
+): (source: Obj) => Record<string, Obj> {
+  return (source) => {
+    const claims = (
+      ((source.disclosures as Obj).result as Obj).agent_input as Obj
+    ).claims as Obj[];
+    const cites = (c: Obj, digest: string) =>
+      (c.evidence as Obj[]).some((e) => e.digest === digest);
+    const own = claims
+      .filter((c) => {
+        const digest = (c.evidence as Obj[])[0]?.digest as string | undefined;
+        return (
+          c.verdict === "met" &&
+          digest !== undefined &&
+          claims.filter((o) => cites(o, digest)).length === 1
+        );
+      })
+      .slice(0, 2);
+    if (own.length !== 2) throw new Error("two judged claims are needed");
+    const rating = (id: string, claim: Obj, extra: Obj): Obj => ({
+      record_version: "human-rating/v1",
+      record_id: id,
+      epistemic_type: "human_report",
+      rated_at: "2026-09-21T00:00:00Z",
+      blind: true,
+      rater_ref: `rater-${id}`,
+      case: {
+        type: "agent-action-capsule",
+        digest_alg: "SHA-256",
+        digest: (claim.evidence as Obj[])[0]!.digest,
+        citation_purpose: "rated_case",
+      },
+      label: "met",
+      ...extra,
+    });
+    for (const c of own) c.requirement_ref = "policy_compliance.mixed";
+    // A contract report draws one row per (conversation, requirement): the
+    // two claims name different conversations.
+    own[1]!.id = `${String(own[1]!.id).split("::")[0]}-b::policy_compliance.mixed`;
+    return {
+      "human-rating-1": rating("human-rating-1", own[0]!, {
+        label: first,
+        rater: {
+          role: "airline support lead",
+          qualification: "EU AI Act counsel",
+          stated_by: "rater",
+        },
+      }),
+      "human-rating-2": rating("human-rating-2", own[1]!, {}),
+    };
+  };
+}

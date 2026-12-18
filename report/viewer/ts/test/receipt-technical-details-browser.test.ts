@@ -314,7 +314,12 @@ describe.skipIf(executablePath === undefined)(
         // No Terms: nothing is read from a copy the module refused.
         const own = await headings(tab);
         expect(receipts).toHaveLength(4);
-        expect(own).toEqual(receipts.filter((_, i) => i !== 2));
+        // The sections number as they are drawn, so none is skipped (#1454 D3).
+        expect(own).toEqual(
+          receipts
+            .filter((_, i) => i !== 2)
+            .map((h, i) => h.replace(/^\d+/u, String(i + 1))),
+        );
         expect(
           await tab.locator("[data-verify]").getAttribute("data-verify"),
         ).toBe("incomplete");

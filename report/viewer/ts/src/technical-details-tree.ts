@@ -276,6 +276,7 @@ export const TECHNICAL_DETAILS_CSS = `
 .td-lede{font-size:13px;margin:0 0 6px}
 .td .cv-td-ladder{margin:0}
 .td .cv-td-ladder .l3-card{border:0;padding:0;background:none}
+.td .l3-anatomy{border:1px solid var(--l3-line,#e8e8ed);border-radius:10px;padding:12px 14px;margin:8px 0}
 .td-rungs{list-style:none;margin:0;padding:0}
 .td-rungs>li{border-top:1px solid var(--l3-line,#e8e8ed)}
 .td-rungs>li:first-child{border-top:0}

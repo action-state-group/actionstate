@@ -609,6 +609,33 @@ function names(model: LinesModel, list: readonly DrawnCriterion[], w: Words) {
   );
 }
 
+const HELD = new WeakMap<LinesModel, ReadonlySet<Conversation>>();
+
+/**
+ * The conversations a blind check holds for a person: the judge said met and the rater not met, in a calibration claim
+ * the page draws. Worked out once per report.
+ */
+function heldConversations(model: LinesModel): ReadonlySet<Conversation> {
+  const known = HELD.get(model);
+  if (known !== undefined) return known;
+  const claims = new Set<string>();
+  for (const reading of readable(model.calibration)) {
+    if (reading.state !== "read") continue;
+    for (const { rating, judged } of reading.ratings)
+      if (judged?.verdict === "met" && rating.label === "not_met")
+        claims.add(judged.claimId);
+  }
+  const held = new Set(
+    model.conversations.filter((c) =>
+      c.criteria.some(
+        (cr) => cr.claim !== undefined && claims.has(cr.claim.id),
+      ),
+    ),
+  );
+  HELD.set(model, held);
+  return held;
+}
+
 /** A count in words up to twelve, in digits above. */
 function countWord(n: number, w: Words): string {
   return Number.isInteger(n) && n >= 0 && n <= 12
@@ -814,6 +841,10 @@ function renderConversation(
                     ),
     ),
   );
+  if (heldConversations(model).has(conversation))
+    head
+      .querySelector(".cwhy")!
+      .append(" ", el("span", "pill held", w.t("lines.line.held")));
   head.append(el("span", "cmodel", parts.model ?? ""));
   // One note for the conversation's judged rules, in the header: seen with
   // the block folded, and with the block however a rule is reached.
@@ -1815,8 +1846,10 @@ function whyMissed(
 /** The pack and version as one line: both come from the claims' `contract_ref` (see `readOutcomeReportTerms`), or read "not stated". */
 function packLine(model: LinesModel, w: Words): string {
   const { id, version } = model.terms.pack;
-  return id === NOT_STATED
-    ? w.t("card.not-stated")
+  if (id === NOT_STATED) return w.t("card.not-stated");
+  // An id that ends in its version says it once (#1457 F6).
+  return id.endsWith(`/v${version}`)
+    ? modelText(w, model.terms.pack, "id", id)
     : w.t("lines.pack-line", {
         id: modelText(w, model.terms.pack, "id", id),
         version: modelText(w, model.terms.pack, "version", version),
@@ -2238,6 +2271,8 @@ function renderLines(
       [[model.conversations]],
       fmtCount(n),
     );
+  const heldShown = (n: number): string =>
+    modelDerived(w, "heldconversations", [[model.conversations]], fmtCount(n));
   const totalShown = modelText(
     w,
     model,
@@ -2355,12 +2390,17 @@ function renderLines(
     );
   // A person's re-grades are lines only when this bundle has one; their
   // absence is said where the re-grade records are (renderHumanChecks).
-  if (model.heldCount > 0)
+  const held = [...heldConversations(model)];
+  if (held.length > 0)
     lines.push(
       line(
         "held",
-        model.heldCount,
-        modelText(w, model, "heldCount", fmtCount(model.heldCount), "number"),
+        held.length,
+        w.p("lines.line.held.share", model.totalCount, {
+          n: heldShown(held.length),
+          total: totalShown,
+        }),
+        held,
       ),
     );
   if (model.addedCount > 0)
@@ -2391,10 +2431,15 @@ function renderLines(
     desc.append(el("small", "", line.help));
     if (line.behind !== undefined && line.behind.length > 0) {
       const label = w.p("lines.drill.show", line.behind.length, {
-        n: sc(
-          line.key === "undecided" ? "undecided+nothing-applied" : line.key,
-          line.behind.length,
-        ),
+        n:
+          line.key === "held"
+            ? heldShown(line.behind.length)
+            : sc(
+                line.key === "undecided"
+                  ? "undecided+nothing-applied"
+                  : line.key,
+                line.behind.length,
+              ),
       });
       const behind = line.behind;
       let details: HTMLDetailsElement;
@@ -3699,6 +3744,18 @@ export async function drawLines(
     w,
     calibrationClaimsOf(result),
     coreWeek,
+    (clauseRef) => {
+      const dot = clauseRef.indexOf(".");
+      return dot < 0
+        ? undefined
+        : criterionLabel(
+            model,
+            clauseRef.slice(0, dot),
+            clauseRef.slice(dot + 1),
+            w,
+          ).label;
+    },
+    result.records,
   );
   const checks = trustChecks(
     await provenanceLines(result.records, claims, bundle, verified, w, "lines"),

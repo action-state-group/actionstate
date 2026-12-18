@@ -432,6 +432,8 @@ const DISTINCT: readonly (readonly (string | readonly string[])[])[] = [
     "lines.line.none-counted",
     "lines.line.unverified",
     "lines.line.held",
+    "lines.line.held.share.one",
+    "lines.line.held.share.other",
     "lines.line.added",
   ],
   // An obligation's summary pill (EU card): "could not be checked" must
@@ -1775,9 +1777,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "e7d89babd684f4a67d4553434263bb5753db1119183ab94eda33a0e9ef607864",
-  groups: "4e27ed550fa81145d9b6a8f68b569a39257b34b619b4d221cebb380fb9774fb0",
-  generic: "c91c65fb3afa3d96ca64da5cc307229869c2beec2dc3ab0d626e7b5411067504",
+  lines: "7b6927a7e536afb965f04e8db9f718efcda311b08ec60537ce4996b9ed25aa0b",
+  groups: "0b6c41606c30b5a69823cf7a0906b24ccfdabf3fb64e71c6e2d11dfeaf5391c3",
+  generic: "a679cf327b7e36171604af168d1835b89c7ed211f74af15444b9640c2126d6f3",
 });
 
 export interface Words {

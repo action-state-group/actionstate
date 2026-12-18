@@ -18,7 +18,10 @@ import {
   type ResultClaim,
   type ResultRoot,
 } from "@action-state-group/agent-action-capsule";
-import { buildVerificationPageModel } from "@action-state-group/agent-action-capsule";
+import {
+  buildVerificationPageModel,
+  type ParentWitnessEntry,
+} from "@action-state-group/agent-action-capsule";
 import { VIEWER_BUILD, type ViewerBuild } from "./viewer-build.js";
 import { DEFAULT_WORDS, type Words } from "./contract-report-wording.js";
 
@@ -395,6 +398,8 @@ export interface ProvenanceLine {
    * that says "none in this file" never contradicts one that carries it.
    */
   readonly witnessEvidenceCarried?: boolean;
+  /** The start of `text` that the core words itself, when it does. */
+  readonly coreLead?: string;
 }
 
 const fmt = (n: number): string => n.toLocaleString();
@@ -849,6 +854,28 @@ function carriesWitnessEvidence(bundle: unknown): boolean {
   );
 }
 
+// A checkpoint witnessed through a parent log (parent-log-witness/v1). AAC
+// computes the extent and verifies every link; this only draws the result
+// (J.8), set on the model only when its strict check passed. `entries` is the
+// leaf count of the covered checkpoint, so the witness covers entries 1 to
+// `entries` and not the rest. The wording is Sherlock2's (capsule-viewer#237,
+// buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=1820d0aa7ea16203935db04ea2c034154922a7d1cd70ccec55a9faa06337f087).
+export function parentWitnessLine(parent: ParentWitnessEntry): string {
+  const lead = "witnessed through a parent log: ";
+  if (parent.whole)
+    return parent.of === 1
+      ? `${lead}its only entry`
+      : `${lead}all ${parent.of} entries`;
+  const covered =
+    parent.entries === 1 ? "entry 1" : `entries 1\u2013${parent.entries}`;
+  const first = parent.entries + 1;
+  const rest =
+    first === parent.of
+      ? `entry ${parent.of} is`
+      : `entries ${first}\u2013${parent.of} are`;
+  return `${lead}${covered} of ${parent.of}; ${rest} not covered by this witness`;
+}
+
 /**
  * "Witnessed by": the bundle's witness receipts, the status AAC's strict
  * verifier gave each, and the checkpoint they would cover. A receipt reads
@@ -865,7 +892,9 @@ export function witnessLine(
   w: Words = DEFAULT_WORDS.lines,
 ): ProvenanceLine {
   const checkpoint = isObject(bundle) ? bundle.checkpoint : undefined;
-  const page = buildVerificationPageModel(bundle, verified);
+  const page = buildVerificationPageModel(bundle, verified, undefined, {
+    ...(verified.strict === undefined ? {} : { strict: verified.strict }),
+  });
   const logId = isObject(checkpoint) ? asString(checkpoint.log_id) : undefined;
   const facts: string[] = [];
   // The checkpoint's own members (#533): the page's model read them from the bundle's checkpoint.
@@ -1006,6 +1035,21 @@ export function witnessLine(
                 : w.t("prov.witness.both", { a: others[0]!, b: others[1]! }),
           }),
         ];
+  // A parent log's chain the page's own strict check verified witnesses this
+  // log (#1471): the row says what Technical details says.
+  if (status === "absent" && page.parentWitness !== undefined) {
+    const chain = parentWitnessLine(page.parentWitness);
+    return {
+      key: "witness",
+      label,
+      text: [`${chain}.`, ...besides, ...about].join(" "),
+      // The chain's sentence is the core's, not the pack's: the trust row draws it as such.
+      coreLead: `${chain}.`,
+      brief: chain,
+      state: "stated",
+      witness: "verified",
+    };
+  }
   if (status === "absent")
     return {
       key: "witness",

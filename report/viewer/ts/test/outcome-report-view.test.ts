@@ -20,7 +20,12 @@ import { jsonDigest } from "@action-state-group/agent-action-capsule";
 import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import { ladderWords } from "./helpers/ladder-pack.js";
-import { calibrationBundle, SUMMARY } from "./helpers/calibration-bundle.js";
+import {
+  MIXED_SUMMARY,
+  calibrationBundle,
+  ratedPair,
+  SUMMARY,
+} from "./helpers/calibration-bundle.js";
 import { citeCaseBundle } from "./helpers/case-bundle.js";
 import {
   CASE_SET_MESSAGES,
@@ -163,7 +168,7 @@ it("renders the header meta: pack id/version, period, conversation count, result
   const meta = root.querySelector<HTMLElement>('[data-section="meta"]')!;
   // pack and version from the claims' contract_ref; the lock date is stated
   // by nothing in the bundle, so the header draws no lock line at all
-  expect(meta.textContent).toContain("tau2-airline-outcomes/v1 v1");
+  expect(meta.textContent).toContain("tau2-airline-outcomes/v1");
   expect(meta.textContent).not.toContain("Terms locked");
   expect(meta.textContent).not.toContain("2026-08-31");
   // No conversation dates itself: the span is the days judged, and the
@@ -302,14 +307,10 @@ it("renders human spot checks: one row per clause of a calibration-summary/v1, a
   expect(row.dataset.k).toBe("7");
   expect(row.dataset.n).toBe("9");
   const cells = [...row.querySelectorAll("td")].map((td) => td.textContent);
-  expect(cells.slice(0, 3)).toEqual([
-    "policy_compliance.refund",
-    "7 of 9",
-    "1 of 9",
-  ]);
+  expect(cells.slice(1, 4)).toEqual(["\u2013", "7 of 9", "1 of 9"]);
   // no ratings are cited, so nothing is recounted and the page says so
   expect(row.dataset.agreementCheck).toBe("not_recomputable");
-  expect(cells[3]).toBe(
+  expect(cells[4]).toBe(
     "not recounted here: the ratings are missing, or not tied to a judged term",
   );
   // every figure is k of n; no rate or percentage is drawn
@@ -412,70 +413,35 @@ it("recounts a clause's agreement from the cited ratings: the stated count match
 // A rating may carry `rater` (human-rating/v1, AAC 0.18.0: the rater's stated
 // role and qualification) or not. The page must read a report holding both
 // kinds: neither is dropped, and both count in the recount.
+
 it("recounts agreement over a mix of ratings with and without `rater`", async () => {
-  const summary = {
-    ...SUMMARY,
-    clauses: [
-      {
-        clause_ref: "policy_compliance.mixed",
-        agreement: { k: 2, n: 2 },
-        drift: { k: 0, n: 2 },
-      },
-    ],
-  };
-  const bundle = await calibrationBundle(summary, (source) => {
-    const claims = (
-      ((source.disclosures as Obj).result as Obj).agent_input as Obj
-    ).claims as Obj[];
-    const cites = (c: Obj, digest: string) =>
-      (c.evidence as Obj[]).some((e) => e.digest === digest);
-    const own = claims
-      .filter((c) => {
-        const digest = (c.evidence as Obj[])[0]?.digest as string | undefined;
-        return (
-          c.verdict === "met" &&
-          digest !== undefined &&
-          claims.filter((o) => cites(o, digest)).length === 1
-        );
-      })
-      .slice(0, 2);
-    expect(own).toHaveLength(2);
-    const rating = (id: string, claim: Obj, extra: Obj): Obj => ({
-      record_version: "human-rating/v1",
-      record_id: id,
-      epistemic_type: "human_report",
-      rated_at: "2026-09-21T00:00:00Z",
-      blind: true,
-      rater_ref: `rater-${id}`,
-      case: {
-        type: "agent-action-capsule",
-        digest_alg: "SHA-256",
-        digest: (claim.evidence as Obj[])[0]!.digest,
-        citation_purpose: "rated_case",
-      },
-      label: "met",
-      ...extra,
-    });
-    for (const c of own) c.requirement_ref = "policy_compliance.mixed";
-    // A contract report draws one row per (conversation, requirement): the
-    // two claims name different conversations.
-    own[1]!.id = `${String(own[1]!.id).split("::")[0]}-b::policy_compliance.mixed`;
-    return {
-      "human-rating-1": rating("human-rating-1", own[0]!, {
-        rater: {
-          role: "airline support lead",
-          qualification: "EU AI Act counsel",
-          stated_by: "rater",
-        },
-      }),
-      "human-rating-2": rating("human-rating-2", own[1]!, {}),
-    };
-  });
+  const bundle = await calibrationBundle(MIXED_SUMMARY, ratedPair("met"));
   const root = await render(bundle);
   const row = root.querySelector<HTMLElement>(
     '[data-clause="policy_compliance.mixed"]',
   )!;
   expect(row.dataset.agreementCheck).toBe("matches");
+});
+
+it("a blind check that disagreed with a met result holds that conversation, counted, linked and marked (#1457)", async () => {
+  const root = await render(
+    await calibrationBundle(MIXED_SUMMARY, ratedPair("not_met")),
+  );
+  const held = root.querySelector<HTMLElement>(
+    '[data-rows="report-lines"] [data-line="held"]',
+  )!;
+  expect(held.textContent).toMatch(/1 of \d+ conversations/u);
+  expect(held.querySelector("details")).not.toBeNull();
+  expect(root.querySelectorAll(".pill.held")).toHaveLength(1);
+  expect(root.querySelector(".pill.held")!.textContent).toBe(
+    "Held for a person to decide",
+  );
+  const cells = root.querySelectorAll(
+    '[data-clause="policy_compliance.mixed"] td',
+  );
+  expect(cells[1]!.textContent).toBe(
+    "rater-human-rating-1, rater-human-rating-2",
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -2793,4 +2759,14 @@ it.each([
   expect(
     root.querySelector('[data-line="not-applicable"]')?.textContent ?? null,
   ).toBe(text);
+});
+
+it("numbers the technical details sections in order, with none skipped (#1454 D3)", async () => {
+  const { bundle } = await sealedOutcomeReportBundle();
+  const root = await render(bundle);
+  const numbers = [...root.querySelectorAll(".td-h .td-n")].map((n) =>
+    Number(n.textContent),
+  );
+  expect(numbers.length).toBeGreaterThan(1);
+  expect(numbers).toEqual(numbers.map((_, i) => i + 1));
 });

@@ -208,6 +208,7 @@ import {
   readDepthView,
 } from "./report-front.js";
 import {
+  parentWitnessLine,
   registerStatedJudgePins,
   verifierLine,
   WITNESS_NOTICE_LINES,
@@ -850,6 +851,90 @@ const REPORT_TRUST_ROW_RUNG: Readonly<Record<string, string>> = {
   judge: "10",
 };
 
+type Counts = { passed: number; failed: number; notChecked: number };
+
+/** A rung's row in one state: what the Technical details ladder says about it. */
+function rungStates(root: HTMLElement, rung: string): string[] {
+  return (
+    root.querySelector<HTMLElement>(`[data-rung="${rung}"]`)?.dataset
+      .rungStatus ?? ""
+  ).split(" ");
+}
+
+/**
+ * The check a trust row stands for beyond its ladder rung: a row that is not checked here, or failed, where the rung
+ * does not already say so. "none" (no witness receipt in the file) is still a check this page did not run.
+ */
+function beyondRung(
+  root: HTMLElement,
+  row: HTMLElement,
+): "failed" | "notChecked" | undefined {
+  const rung = REPORT_TRUST_ROW_RUNG[row.dataset.trustRow ?? ""];
+  if (rung === undefined) return undefined;
+  const state = row.querySelector<HTMLElement>(".trust-state")?.dataset.state;
+  const states = rungStates(root, rung);
+  if (state === "not-checked" || state === "reported" || state === "none")
+    return states.includes("NOT_CHECKED") ? undefined : "notChecked";
+  return state === "failed" && !states.includes("FAIL") ? "failed" : undefined;
+}
+
+/**
+ * Each row of the trust section says its own share of the counts line, in the line's words, so the rows add up to it
+ * (#1457 F5, Sherlock2): the witness and judge rows have their ladder rung's check and any counted beyond it, and the
+ * records row the rest.
+ */
+export function annotateTrustRows(
+  root: HTMLElement,
+  totals: Readonly<Counts>,
+  w: Words,
+): void {
+  const rows = [
+    ...root.querySelectorAll<HTMLElement>(
+      '[data-section="trust"] [data-trust-row]',
+    ),
+  ];
+  const rest: Counts = { ...totals };
+  const shares = new Map<HTMLElement, Counts>();
+  for (const row of rows) {
+    const rung = REPORT_TRUST_ROW_RUNG[row.dataset.trustRow ?? ""];
+    if (rung === undefined) continue;
+    const share: Counts = { passed: 0, failed: 0, notChecked: 0 };
+    const states = rungStates(root, rung);
+    if (states.includes("FAIL")) share.failed += 1;
+    else if (states.includes("NOT_CHECKED") || states.includes("INCONCLUSIVE"))
+      share.notChecked += 1;
+    else if (states.includes("PASS")) share.passed += 1;
+    const extra = beyondRung(root, row);
+    if (extra !== undefined) share[extra] += 1;
+    for (const key of ["passed", "failed", "notChecked"] as const)
+      rest[key] -= share[key];
+    shares.set(row, share);
+  }
+  const records = rows.find(
+    (row) => row.dataset.trustRow === "producer-signatures",
+  );
+  if (records !== undefined) shares.set(records, rest);
+  // Counts the rows cannot account for are left to the line alone, never shown as a row's negative.
+  if ([...shares.values()].some((c) => Object.values(c).some((n) => n < 0)))
+    return;
+  for (const [row, share] of shares) {
+    const parts = (["passed", "failed", "notChecked"] as const)
+      .filter((key) => share[key] > 0)
+      .map(
+        (key) =>
+          `${String(share[key])} ${w.t(`front.counts.${key === "notChecked" ? "not_checked" : key}`)}`,
+      );
+    const label = row.querySelector<HTMLElement>(".trust-label");
+    if (label === null || parts.length === 0) continue;
+    const said = document.createElement("span");
+    said.className = "trust-counts";
+    for (const key of ["passed", "failed", "notChecked"] as const)
+      said.dataset[key] = String(share[key]);
+    said.textContent = `: ${parts.join(w.t("front.counts.sep"))}`;
+    label.after(said);
+  }
+}
+
 /**
  * A report page's counts line and its "How you can trust this report" section say one count (hand run 0.36.0, F5): a
  * trust row that is not checked here, or failed, is counted on the line unless the ladder's rung for it already is.
@@ -870,26 +955,11 @@ export function withTrustRows(
   for (const row of root.querySelectorAll<HTMLElement>(
     '[data-section="trust"] [data-trust-row]',
   )) {
-    const state = row.querySelector<HTMLElement>(".trust-state")?.dataset.state;
-    const rung = REPORT_TRUST_ROW_RUNG[row.dataset.trustRow ?? ""];
-    if (rung === undefined) continue;
-    const counted = (word: string): boolean =>
-      (
-        root
-          .querySelector<HTMLElement>(`[data-rung="${rung}"]`)
-          ?.dataset.rungStatus?.split(" ") ?? []
-      ).includes(word);
+    const extra = beyondRung(root, row);
     const id = row.dataset.trustRow ?? "";
-    // "none" (no witness receipt in the file) is still a check this page did not run, so the line counts it as before.
-    if (state === "not-checked" || state === "reported" || state === "none") {
-      if (!counted("NOT_CHECKED") && !listed.notChecked.includes(id))
-        notChecked += 1;
-    } else if (
-      state === "failed" &&
-      !counted("FAIL") &&
-      !listed.failed.includes(id)
-    )
-      failed += 1;
+    if (extra === "notChecked" && !listed.notChecked.includes(id))
+      notChecked += 1;
+    else if (extra === "failed" && !listed.failed.includes(id)) failed += 1;
   }
   return { passed: counts.passed, failed, notChecked };
 }
@@ -1386,27 +1456,7 @@ function renderReceipts(
   host.append(list);
 }
 
-// A checkpoint witnessed through a parent log (parent-log-witness/v1). AAC
-// computes the extent and verifies every link; this only draws the result
-// (J.8), set on the model only when its strict check passed. `entries` is the
-// leaf count of the covered checkpoint, so the witness covers entries 1 to
-// `entries` and not the rest. The wording is Sherlock2's (capsule-viewer#237,
-// buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=1820d0aa7ea16203935db04ea2c034154922a7d1cd70ccec55a9faa06337f087).
-export function parentWitnessLine(parent: ParentWitnessEntry): string {
-  const lead = "witnessed through a parent log: ";
-  if (parent.whole)
-    return parent.of === 1
-      ? `${lead}its only entry`
-      : `${lead}all ${parent.of} entries`;
-  const covered =
-    parent.entries === 1 ? "entry 1" : `entries 1\u2013${parent.entries}`;
-  const first = parent.entries + 1;
-  const rest =
-    first === parent.of
-      ? `entry ${parent.of} is`
-      : `entries ${first}\u2013${parent.of} are`;
-  return `${lead}${covered} of ${parent.of}; ${rest} not covered by this witness`;
-}
+export { parentWitnessLine };
 
 // The time the witness recorded the parent checkpoint, seconds since the
 // epoch, as "2026-11-04 23:22:21 UTC". AAC accepts any integer up to 2^53-1,
@@ -8661,12 +8711,15 @@ async function drawVerifiedContext(
     } else summary.textContent = checked.line;
   }
   // The first screen's counts, and a link to every Not met row (#605).
-  if (countsNode !== undefined)
+  if (countsNode !== undefined) {
+    const totals = withTrustRows(root, checked.counts, checked.listed);
     fillCoreCounts(
       countsNode,
-      withTrustRows(root, checked.counts, checked.listed),
+      totals,
       await notMetRowLinks(root, CHECKED_SECTION_ID, strip!.result),
     );
+    annotateTrustRows(root, totals, strip!.words);
+  }
   // The receipt's links to the core's check list (#489) open it, as the
   // banner's own link does.
   if (receipt !== undefined) {

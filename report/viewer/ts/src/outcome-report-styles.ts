@@ -242,7 +242,7 @@ export const OUTCOME_REPORT_CSS =
 .oi table.pft > tbody,.oi table.pft > tbody > tr:not(.x-detail),.oi table.pft > tbody > tr > td{display:block;min-width:0}
 .oi table.pft > tbody > tr.x:has(details.rx[open]) + tr.x-detail,body:has(.aac-static-notice) .oi table.pft > tbody > tr.x-detail:has(:target){display:block}
 .oi table.pft > tbody > tr{border-bottom:1px solid var(--line);padding:0 0 10px}
-.oi table.crit.pft > tbody > tr > td,.oi table.hct.pft > tbody > tr > td{border-bottom:0;padding:8px 0 0;text-align:left}
+.oi table.crit.pft > tbody > tr > td,.oi table.hct.pft > tbody > tr > td{border-bottom:0;padding:8px 0 0;text-align:left;overflow-wrap:anywhere}
 .oi table.rules.pft > tbody > tr > td.n{border-bottom:0;padding:8px 0 0;text-align:left;width:auto;white-space:normal}
 .oi table.rules.pft > tbody > tr > td.n .nof{white-space:nowrap}
 .oi .tscroll > table.rules.pft{display:block}

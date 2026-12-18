@@ -520,6 +520,14 @@ export function deriveReport(
       (inputs?.model as { days?: { date: string }[] } | undefined)?.days ?? [];
     return `model:/days/${days.findIndex((d) => d.date === day)}/conversations`;
   };
+  if (how === "heldconversations") {
+    // The conversations marked held, counted on their cards.
+    let top: Element | null | undefined = el;
+    while (top?.parentElement != null) top = top.parentElement;
+    return top === null || top === undefined
+      ? null
+      : top.querySelectorAll(".pill.held").length.toLocaleString();
+  }
   const convStatus = /^convstatus:(.+)$/u.exec(how)?.[1];
   if (convStatus !== undefined) {
     // outcome-report-view.ts conversationStatus over the conversations (a page without a contract has no gating).
