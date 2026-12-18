@@ -31,8 +31,10 @@ page's digest.
   same string form. Changing it changes the bundle format: capsule-evidence and
   capsule-viewer, not `report/`.
 - Per-record `memberships` come from the completeness certificate, produced by
-  capsule-evidence (`store/bundle_producer.go:248`, `substrate_cll.go:496`) and read
-  at `bundle.go:1040`. The certificate already carries one `range_proof` per case;
+  agent-action-capsule's bundle package (`bundle/producer.go:490`, `bundle/bundle.go:475,677`
+  at v0.31.0) through capsule-evidence (`store/bundle_producer.go:248`,
+  `substrate_cll.go:496`), and capsule-evidence reads sequence coordinates from them
+  at `bundle.go:1040`; agent-action-capsule is an implementation owner. The certificate already carries one `range_proof` per case;
   dropping per-record proofs changes what the verifier accepts, so it is a
   capsule-evidence change with a spec question for agent-action-capsule.
 - Whether a report page carries case bundles at all is evidencebook's:
@@ -44,32 +46,49 @@ page's digest.
 
 ## Size arithmetic
 
+Result disclosure, measured by JSON key (bytes, 1,800 claims): `evidence` 731 K,
+`digest` 479 K, `presentation` 463 K, `x-gate` 277 K, `x-judge-pin` 216 K (397
+copies of 545 bytes; the issue's 1.1 MB estimate does not hold for this build),
+`declared_by` 132 K. Per-record membership maps are 1.75 MB for 50 cases, of which
+the inclusion proofs themselves are 1.31 MB (Codex measurement, to be re-checked).
+
 The viewer (1.80 MB) plus the Result disclosure (2.06 MB) is 3.86 MB before any
-case bundle, so the two cheap in-format steps cannot reach 3 MB:
+case bundle:
 
 | Change | Page after |
 |---|---|
 | today | 11.94 MB |
-| payloads as JSON, not base64 (about 4/3 smaller) | about 10.0 MB |
-| and one range proof per case, no per-record proofs | about 8.3 MB |
-| no case bundles in the page (two layers; JSON and proof steps then moot) | about 4.25 MB |
-| and the judge pin named once (about 1.1 MB) | about 3.15 MB |
+| payloads as JSON, not base64 | about 10.0 MB |
+| and per-record proofs removed (1.31 MB) | about 8.7 MB |
+| no case bundles in the page (two layers; the two steps above are then moot) | about 4.25 MB |
+| and the judge pin named once (216 K) | about 4.03 MB |
 
-So the target needs the two-layer page and the judge-pin change, and even then
-the page is about 0.15 MB over 3 MB: the design must find that remainder (other
-repeated text in the 2.06 MB of disclosures, which this note has not yet
-broken down, or a smaller viewer). The judge-pin change
-changes the sealed result format and goes through spec review (and Steven) first.
-A smaller or shared viewer would also count and is not in this issue.
+The two-layer page plus the pin change is therefore not under 3 MB: it leaves a
+gap above 1 MB. Reaching 3 MB needs a further, measured change, and the choices
+are (a) a lossless page-level packing (the sealed Result JSON unchanged, embedded
+deflated and inflated by the viewer before verification), which keeps the sealed
+format and needs no spec review; (b) a smaller or shared viewer (1.80 MB); (c)
+changing the sealed Result's repeated per-claim fields (`presentation`, `x-gate`,
+`declared_by`, `digest`), which is a sealed format change and goes through spec
+review. This note picks none yet: the next step is to measure (a) on the
+reproduced page and report the size, before any format change is proposed.
 
 ## Proposal: two layers
 
 1. Layer one (the page): the Result, counts, one digest per case (the
-   `case_bundle` record id and `bundle_digest`) and the log checkpoint the cases
-   sit under. It verifies offline: signatures, checkpoint, the Result's claims
-   against the case digests. It does not check a case's records.
+   `case_bundle` record id and `bundle_digest`) and the checkpoints the cases sit
+   under (50 distinct case-log checkpoints in the reproduced page). It gets its own
+   named verification result, "summary verified": the holder key obtained
+   independently, the signed case-set entries and the claim-to-record bindings. It
+   does not check case coverage or source days, which need the case records
+   (`report/caseset.go:495-498,916-943` fail today when a payload is missing); those
+   are reported as "not checked until the case is fetched", never as passed.
 2. Layer two (a case): the holder keeps the case bundles and answers an Evidence
-   Request; the auditor verifies the fetched bundle against the digest on the page.
+   Request; the auditor checks the fetched payload against its payload commitment,
+   then runs `CheckCaseBundle` (`report/caseset.go`) with the authenticated
+   statement and the independently obtained holder key. `bundle_digest` excludes
+   countersignatures and differs from the payload commitment, so digest equality
+   alone is not the check.
    The page shows a case that has not been fetched as "not fetched", never as
    passed. The holder must keep case bundles available (issue open question).
 
@@ -86,6 +105,10 @@ and are deferred until the owners agree.
 - An unavailable case shows as not fetched, never as passed.
 - The summary-only page verifies offline.
 - Size: a 50-case EU page is under 3 MB uncompressed.
+- Fresh page opens on Summary; each view uses one count unit (DOM assertions).
+- A successful Evidence Request retrieval, end to end, verifies against the page.
+- Wrong holder key, wrong root and incomplete interval on a fetched case are refused.
+- Horizontal overflow asserted by script (`scrollWidth <= clientWidth`) at 393 and 1280, beside screenshots.
 - No horizontal overflow at 393 and 1280 px, headless Chrome screenshots.
 
 ## Out of scope
