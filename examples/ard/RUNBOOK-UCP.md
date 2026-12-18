@@ -4,6 +4,8 @@ Maya's agent finds a demo seller through ARD (the demo's seller directory), read
 
 This runs on the same four Goose windows as [RUNBOOK.md](RUNBOOK.md). Do its steps 1 to 8 as written (set up, set the paths, quit Goose and reset, make the sample history, start the countersigner, open the four windows with `--rail fake`, click Trust and Execute in every window, check each window's extensions), then come back here. It needs no other set-up and no real rail. The lines below are what the demo is expected to print; the hand runs are recorded in evidencebook#2011. Each says what to type and what to expect.
 
+**The dollar run.** For the run in US dollars (prices, limits, assessments and screens in dollars, the limit tools in cents; evidencebook#2027), use `--rail ucp` in two of those steps and no other change: step 4 is `demo.py seed --rail ucp` and step 6 is `open-windows.py --rail ucp`. Seed and open the windows with the same rail. A plain `demo.py seed` makes the sample history in msat, and the dollar run's Assess then reads "Small orders only: deals under $1.00" for both sellers, because the history is not in dollars. With the default `--rail fake` the run is the one below (Lightning-sized msat prices beside the UCP catalogs' dollars).
+
 ## The steps
 
 **To see a step's JSON** (the "See this step's JSON" lines below): open a separate terminal window (not a Goose window), paste the `export` line of [RUNBOOK.md](RUNBOOK.md) step 2 into it, and `cd ~/ard-demo/evidencebook-skills/examples/ard`. After each step, paste only the command from its "See this step's JSON" line (the part that starts `../../.venv/bin/python`) into that terminal and press Return.
