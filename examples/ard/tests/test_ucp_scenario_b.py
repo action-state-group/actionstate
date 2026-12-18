@@ -168,7 +168,7 @@ def test_the_dialog_shows_the_agreed_terms_and_the_listed_price_only_when_it_dif
     assert "at the price you agreed, $15.00. Order " in got.lines[0] and "listed at" not in got.lines[0]
 
 
-def test_a_second_use_says_so_in_words_not_in_the_sellers_raw_message(world):
+def test_a_second_use_says_so_in_words_and_that_an_order_may_exist(world):
     home, eps, asked = world
     code = _code(home)
     d = _demo(eps, asked)
@@ -176,12 +176,43 @@ def test_a_second_use_says_so_in_words_not_in_the_sellers_raw_message(world):
     with pytest.raises(demo.Refused) as err:
         d.buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, code, DEAL)
     text = str(err.value)
-    assert "the code for your agreed price was already used" in text and "nothing was ordered" in text
+    assert text.startswith("Nothing new was ordered: the code for your agreed price with Tallbrook Graphics was already used, so you may "
+                           "already have this order. Check with Tallbrook Graphics before ordering again.")
     assert "{" not in text and "[" not in text and "discount_code_used" not in text
+
+
+def test_a_code_the_seller_does_not_know_or_that_does_not_fit_is_said_in_words(world):
+    home, eps, asked = world
+    with pytest.raises(demo.Refused) as err:
+        _demo(eps, asked).buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, "AGREED-0000000000000000", DEAL)
+    assert str(err.value).startswith("Nothing was ordered: Tallbrook Graphics does not recognize the code for your agreed price.")
+    code = _code(home, caller="2" * 64)
+    with pytest.raises(demo.Refused) as err:
+        _demo(eps, asked).buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, code, DEAL)
+    assert str(err.value).startswith("Nothing was ordered: the code for your agreed price with Tallbrook Graphics is for another buyer")
 
 
 def test_an_unknown_message_code_falls_back_to_the_sellers_own_text():
     from ucp import shopper
-    assert shopper._said({"messages": [{"code": "odd", "content": "try later"}]}) == "the seller said: try later"
-    assert shopper._said({"messages": [{"code": "odd"}]}) == "the seller said: odd"
-    assert shopper._said({}) == "the seller's answer was not a success"
+    assert str(shopper._said({"messages": [{"code": "odd", "content": "try later"}]})) == "the seller said: try later"
+    assert str(shopper._said({"messages": [{"code": "odd"}]})) == "the seller said: odd"
+    assert str(shopper._said({})) == "the seller's answer was not a success"
+
+
+def test_an_order_that_may_exist_still_counts_against_the_7_day_limit(monkeypatch):
+    import threading
+    import types
+    from ucp import demo as d
+    noted = []
+    agreed = types.SimpleNamespace(code="AGREED-0", deal_id=DEAL, terms={"price_msat": 8000})
+
+    def lost(*a):
+        raise d.Refused("An order may have been placed", order_unknown=True)
+    import desktop_server as ds
+    monkeypatch.setattr(ds, "_ucp", lambda: types.SimpleNamespace(buy_agreed=lost))
+    monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
+    monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
+    monkeypatch.setattr(ds.az, "note_paid", lambda p, deal_id, cents: noted.append((deal_id, cents)))
+    with pytest.raises(ds.Said):
+        ds._pay_b_ucp(types.SimpleNamespace(maya="m", pay_lock=threading.Lock()), "sparrow", "Sparrow Refurb", agreed)
+    assert noted == [(DEAL, 8000)]

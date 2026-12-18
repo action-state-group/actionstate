@@ -2107,6 +2107,9 @@ def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer") -> None:
             got = _ucp().buy_agreed(key, name, _b_product(key), agreed.terms["price_msat"], agreed.code, agreed.deal_id,
                                     seller_b.terms_words({k: v for k, v in agreed.terms.items() if k != "price_msat"}))
         except ucp_demo.Refused as exc:
+            if exc.order_unknown:  # an order may exist: the limit counts the agreed amount, as it would for a placed order
+                with s.pay_lock:
+                    az.note_paid(s.maya, agreed.deal_id, agreed.terms["price_msat"])
             raise Said(str(exc)) from None
         # the 7-day limit counts this order, as the older payment path counts its own (the claim and return on this run follow)
         with s.pay_lock:

@@ -134,6 +134,8 @@ class Demo:
         except shopper.OrderUnknown as exc:
             raise Refused(f"An order with {found.label} may have been placed, and it cannot be taken back here: {exc}. Check with "
                           f"{found.label} before ordering again. {NOTE}", order_unknown=True) from None
+        except shopper.CodeRefused as exc:
+            raise Refused(f"{shopper.CODE_WORDS[exc.code].format(seller=found.label)} {NOTE}") from None
         except shopper.CheckoutRefused as exc:
             raise Refused(f"{found.label}'s checkout is not what you agreed to, so nothing was ordered: {exc}. {NOTE}") from None
         except Exception as exc:  # noqa: BLE001 - the seller's endpoint failed before an order was asked for
