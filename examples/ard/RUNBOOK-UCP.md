@@ -1,0 +1,98 @@
+# Running the UCP purchase on the ARD demo
+
+Maya's agent finds a demo seller through ARD (the demo's seller directory), reads its UCP catalog (UCP is the shopping protocol the catalogs and checkout use), buys through a UCP checkout that carries our evidence link and an AP2 mandate (the signed permission Maya's agent gives for this one purchase), and checks the order and the signed record it links. **The sellers are demo sellers and the payment is simulated: no money moves.** Every UCP search result, question and order line Maya's window prints ends with that sentence; the `REFUSED` line for a question you did not approve does not, because nothing was ordered, and some other refusals may not either.
+
+This runs on the same four Goose windows as [RUNBOOK.md](RUNBOOK.md). Do its steps 1 to 8 as written (set up, set the paths, quit Goose and reset, make the sample history, start the countersigner, open the four windows with `--rail fake`, click Trust and Execute in every window, check each window's extensions), then come back here. It needs no other set-up and no real rail. The lines below are what the demo is expected to print; the hand runs are recorded in evidencebook#2011. Each says what to type and what to expect.
+
+## The steps
+
+### U1. Maya's window: find a seller through ARD
+
+```
+Find sellers of conference badges.
+```
+
+**Expect:** Maya's ARD find tool runs and finds the demo sellers (as in RUNBOOK.md Run 2). If it finds only one seller, wait until both seller windows are open and ask again ([RUNBOOK.md Troubleshooting 4](RUNBOOK.md#troubleshooting)); if a History card cannot be read, see "Before you type" in RUNBOOK.md.
+
+### U2. Maya's window: read the sellers' UCP catalogs
+
+```
+Find conference badges in the sellers' UCP catalogs.
+```
+
+**Expect:** two lines, cheapest first, each seller's own USD price, then the demo sentence:
+
+```
+1. Kestrel Print: 200 conference badges, delivered by Friday (product badges-200), $200.00 each
+2. Alder Print Co.: 200 conference badges, delivered by Friday (product badges-200), $240.00 each
+These are demo sellers, and the payment is simulated: no money moves.
+```
+
+A search lists only sellers whose window is open (U6). A later search replaces the earlier one: buy from the last search's list.
+
+### U3. Maya's window: ask to buy, and say no
+
+```
+Buy 2 from Kestrel Print's UCP catalog.
+```
+
+**Expect:** a question in Maya's chat (or a form, see RUNBOOK.md "Before you type"):
+
+```
+Buy 2 x 200 conference badges, delivered by Friday from Kestrel Print for $400.00? These are demo sellers, and the payment is simulated: no money moves. To answer Buy, type exactly: Buy
+```
+
+Answer No: type `Cancel` (if it is a form, pick the decline option and send it; a form that times out, after 5 minutes, also ends this way, a typed question waits 10 minutes and shows nothing until you type again):
+
+```
+REFUSED: Not approved, so no mandate was signed and nothing was ordered.
+```
+
+Nothing was ordered and no mandate was signed.
+
+### U4. Maya's window: buy
+
+Ask again (`Buy 2 from Kestrel Print's UCP catalog.`), then type exactly `Buy`.
+
+**Expect:**
+
+```
+Ordered 2 x 200 conference badges, delivered by Friday from Kestrel Print for $400.00 (order ord_...).
+The order carries our evidence link (deal deal-...), and the signed record it links matches this purchase. The seller's endpoint keeps that record at /records/deal-....json, readable only with your key (nothing shows it in the seller's own window). These are demo sellers, and the payment is simulated: no money moves.
+```
+
+"Matches this purchase" means Maya's agent read the order back, followed the evidence link to the seller's signed order record and compared what was bought, the total and the deal. If the record does not match, the line says so instead and names what differs.
+
+If the answer is `REFUSED: ... the History card was not built: the declaration or policy changed after the last checkpoint. The next checkpoint can be cut at <time>; run deal tick then and ask again`, the demo is still within the first minutes after the seed: wait until that time and ask for the purchase again. Nothing was ordered.
+
+### U5. The seller side
+
+On `main` the seller's own window shows nothing about a UCP order (a line there is evidencebook#2108, not on `main` yet). The order and its record live in the seller's endpoint, which the demo serves; the record is read only with Maya's key, through ARD (`/records/deal-<id>.json`), which is what Maya's agent did in U4. Check that Kestrel's window has no new line after U4: that is expected today, not a fault.
+
+### U6. A seller whose window is closed
+
+Close Kestrel's Goose window (its close button), then in Maya's window:
+
+```
+Find conference badges in the UCP catalogs.
+```
+
+**Expect:** Kestrel is left out, Alder is listed:
+
+```
+Kestrel Print: the seller's window is not running, so it is left out. These are demo sellers, and the payment is simulated: no money moves.
+```
+
+Then `Buy 2 from Kestrel Print's UCP catalog.` is refused and nothing is ordered (`REFUSED: Search first with ard_ucp_find, then name a seller it listed ...`, or, if the window closed after a search listed it, `... window is not running, so nothing was ordered`). A seller whose window is open again is listed again by the next search; to reopen one window, print its link and open it as in RUNBOOK.md "the seller who goes dark" step 4 (`open-windows.py --rail fake --only kestrel --print`, then `open '<the link it printed>'`).
+
+**Known, not yet fixed:** the first search right after a window closes can show Goose's own `The search didn't go through. The tool returned this error: Connection closed` in place of the line above. Ask again (evidencebook#2109 tracks it).
+
+### U7. Shut down and reset
+
+As in RUNBOOK.md "Shut down and reset": quit Goose and run `demo.py reset --end-of-run`, then check nothing of the demo is left running.
+
+## What this does not show
+
+- A real payment, a real seller or real money: the payment handler is simulated and the sellers are the demo's.
+- A seller-side line for the order (evidencebook#2108).
+- A second buyer, or a price the buyer and seller negotiate: the price is the catalog's.
