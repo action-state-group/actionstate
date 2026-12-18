@@ -1007,7 +1007,10 @@ def _tool(*roles: str, description: str | None = None, plain: bool = False):
         run.__annotations__ = {**fn.__annotations__, "ard_request": Context, "return": str}
         del run.__wrapped__
         if ROLE in (_CAST_ROLE.get(r, r) for r in roles):
-            return server.tool(description=description, structured_output=False if plain else None)(run)
+            desc = description
+            if pt.CURRENCY != "BTC":  # the dollar run (#2027): the limit tools take cents; the Lightning run's text is untouched
+                desc = (description if description is not None else inspect.getdoc(fn) or "").replace("in msat", "in cents")
+            return server.tool(description=desc, structured_output=False if plain else None)(run)
         return run
     return deco
 

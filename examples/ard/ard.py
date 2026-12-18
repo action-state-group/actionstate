@@ -18,6 +18,7 @@ import urllib.request
 from typing import Any, Callable
 
 import commitment as cm
+from ucp import exchange
 
 PROFILE = "evidence-commitment/1"
 WELL_KNOWN = "/.well-known/ard.json"
@@ -41,6 +42,13 @@ def commitment_octets(doc: dict) -> bytes:
     return json.dumps(doc, sort_keys=True, indent=2).encode()
 
 
+def listing_currency() -> str:
+    """What the listing's ``price_msat`` is counted in: msat on the Lightning run (as ever), US cents' currency on the ``ucp`` rail."""
+    import party
+
+    return "msat" if party.CURRENCY == "BTC" else party.CURRENCY
+
+
 def entry(name: str, seller: dict, doc: dict, origin: str) -> dict:
     uri = f"{origin}/commitments/{name}.json"
     return {"identifier": identifier(name), "displayName": seller["label"], "type": MEDIA, "url": uri,
@@ -48,7 +56,7 @@ def entry(name: str, seller: dict, doc: dict, origin: str) -> dict:
             "trustManifest": {"identity": publisher(name), "attestations": [{
                 "type": PROFILE, "uri": uri, "mediaType": MEDIA,
                 "digest": "sha256:" + hashlib.sha256(commitment_octets(doc)).hexdigest(), "description": DESCRIPTION}]},
-            "x-demo-offer": {"item": seller["item"], "price_msat": seller["price_msat"], "currency": "msat",
+            "x-demo-offer": {"item": seller["item"], "price_msat": seller["price_msat"], "currency": listing_currency(),
                              # the product it offers in the catalog stand-in, and where that catalog serves it (#382)
                              **({"product": seller["product"], "catalog": seller["catalog_url"]}
                                 if seller.get("catalog_url") else {})},
@@ -74,8 +82,14 @@ _OPENER = urllib.request.build_opener(_NoRedirect)
 
 def _fetch(url: str, body: bytes | None = None) -> bytes:
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"} if body else {})
-    with _OPENER.open(req, timeout=10) as r:  # demo-local servers; a redirect is an error, not followed
-        return r.read()
+    try:
+        with _OPENER.open(req, timeout=10) as r:  # demo-local servers; a redirect is an error, not followed
+            got = r.read()
+    except Exception as exc:
+        exchange.fetched(url, body, None, exc)
+        raise
+    exchange.fetched(url, body, got, None)  # as received
+    return got
 
 
 def search(registry_url: str, text: str) -> dict:
@@ -200,6 +214,7 @@ def lookup(registry_url: str, origins: dict[str, str], text: str, catalog: str |
     ``detail`` when there is more to keep, and no ``commitment``. ``origins`` maps a publisher domain to the address it
     is served at."""
     found = []
+    exchange.new_run("U1")
     for result in search(registry_url, text).get("results", []):
         ident = result.get("identifier", "")
         domain = _publisher_of(ident)

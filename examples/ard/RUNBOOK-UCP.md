@@ -4,7 +4,11 @@ Maya's agent finds a demo seller through ARD (the demo's seller directory), read
 
 This runs on the same four Goose windows as [RUNBOOK.md](RUNBOOK.md). Do its steps 1 to 8 as written (set up, set the paths, quit Goose and reset, make the sample history, start the countersigner, open the four windows with `--rail fake`, click Trust and Execute in every window, check each window's extensions), then come back here. It needs no other set-up and no real rail. The lines below are what the demo is expected to print; the hand runs are recorded in evidencebook#2011. Each says what to type and what to expect.
 
+**The dollar run.** To see prices, limits and assessments in US dollars (evidencebook#2027), use the dollar-run commands in RUNBOOK.md steps 4 and 6. Wherever a later command says `--rail fake`, such as reopening a window in U6, use `--rail ucp`. Don't mix the two: with a history made in msat, assessing the sellers says "Small orders only: this history supports deals under $1.00". With `--rail fake`, the ARD listings are in msat and the UCP catalogs are in dollars.
+
 ## The steps
+
+**To see a step's JSON** (the "See this step's JSON" lines below): open a separate terminal window (not a Goose window), paste the `export` line of [RUNBOOK.md](RUNBOOK.md) step 2 into it, and `cd ~/ard-demo/evidencebook-skills/examples/ard`. After each step, paste only the command from its "See this step's JSON" line (the part that starts `../../.venv/bin/python`) into that terminal and press Return.
 
 ### U1. Maya's window: find a seller through ARD
 
@@ -13,6 +17,8 @@ Find sellers of conference badges.
 ```
 
 **Expect:** Maya's ARD find tool runs and finds the demo sellers (as in RUNBOOK.md Run 2). If it finds only one seller, wait until both seller windows are open and ask again ([RUNBOOK.md Troubleshooting 4](RUNBOOK.md#troubleshooting)); if a History card cannot be read, see "Before you type" in RUNBOOK.md.
+
+**See this step's JSON:** `../../.venv/bin/python -m ucp.show steps U1` (the registry search, then each seller's own listing, its entry in the demo's catalog stand-in and its signed terms, as Maya's agent sent and received them. Prices here are in msat with `--rail fake`, from the older Lightning run; the dollar prices come from each seller's UCP catalog in U2; the setup is in "See the UCP payloads" below).
 
 ### U2. Maya's window: read the sellers' UCP catalogs
 
@@ -30,6 +36,8 @@ These are demo sellers, and the payment is simulated: no money moves.
 
 A search lists only sellers whose window is open (U6). A later search replaces the earlier one: buy from the last search's list.
 
+**See this step's JSON:** `../../.venv/bin/python -m ucp.show steps U2` (each seller's catalog search, request and response, and its UCP profile fetch the first time this window reads it; the setup is in "See the UCP payloads" below).
+
 ### U3. Maya's window: ask to buy, and say no
 
 ```
@@ -39,7 +47,12 @@ Buy 2 from Kestrel Print's UCP catalog.
 **Expect:** a question in Maya's chat (or a form, see RUNBOOK.md "Before you type"):
 
 ```
-Buy 2 x 200 conference badges, delivered by Friday from Kestrel Print for $400.00? These are demo sellers, and the payment is simulated: no money moves. To answer Buy, type exactly: Buy
+Approve this purchase
+Buy 2 x 200 conference badges, delivered by Friday from Kestrel Print for $400.00? These are demo sellers, and the payment is simulated: no money moves.
+
+To answer Buy, type exactly: Buy
+To decline, type exactly: Cancel
+Any other reply is shown back to you and the question stays open. If you don't answer by <time ten minutes from now, for example 10:42 PM CST>, nothing will be paid.
 ```
 
 Answer No: type `Cancel` (if it is a form, pick the decline option and send it; a form that times out, after 5 minutes, also ends this way, a typed question waits 10 minutes and shows nothing until you type again):
@@ -64,6 +77,34 @@ The order carries our evidence link (deal deal-...), and the signed record it li
 "Matches this purchase" means Maya's agent read the order back, followed the evidence link to the seller's signed order record and compared what was bought, the total and the deal. If the record does not match, the line says so instead and names what differs.
 
 If the answer is `REFUSED: ... the History card was not built: the declaration or policy changed after the last checkpoint. The next checkpoint can be cut at <time>; run deal tick then and ask again`, the demo is still within the first minutes after the seed: wait until that time and ask for the purchase again. Nothing was ordered.
+
+**See this step's JSON:** `../../.venv/bin/python -m ucp.show steps U4` (the checkout created (with the evidence link) and completed (with the AP2 mandate Maya's agent sent), the order read and the record fetch; the setup is in "See the UCP payloads" below).
+
+### See the UCP payloads (after U4, in a terminal)
+
+For an audience that wants the JSON: these commands print the payloads the sellers' endpoints serve, read only (signed reads under Maya's deal key; they order nothing and change nothing). Run them in the terminal set up as at the top of this runbook (the `export` line of RUNBOOK.md step 2 pasted in, the demo up), from the demo's `examples/ard` with its Python, as RUNBOOK.md steps 3 to 5 do:
+
+```
+cd ~/ard-demo/evidencebook-skills/examples/ard
+../../.venv/bin/python -m ucp.show profile kestrel                 # the seller's UCP business profile
+../../.venv/bin/python -m ucp.show search kestrel badges           # a catalog search answer
+../../.venv/bin/python -m ucp.show checkout kestrel deal-<id>      # the checkout, after U4
+../../.venv/bin/python -m ucp.show record kestrel deal-<id>        # the seller's signed order record
+../../.venv/bin/python -m ucp.show order kestrel deal-<id>         # the order
+```
+
+`steps` prints what Maya's agent sent and received in its last U1, U2 or U4, as it happened (not asked again): `../../.venv/bin/python -m ucp.show steps U4` shows each request and response in order, including the `complete_checkout` request with the mandate (`checkout_mandate`). Run it after the step in a terminal. Strings over 80 characters (a signed checkpoint, a signature, Maya's AP2 mandate) are cut to their first 60 characters, followed by their full length, so there is less to scroll. SHA-256 digests are shown whole. Add `--full` (`... steps U4 --full`) to print everything, including the whole mandate.
+
+`<id>` is the 12 characters after `deal-` in Maya's U4 reply ("deal deal-..."). `alder` works in place of `kestrel` for the first two. The command reads `ARD_HOME` (default `~/.config/ard-commerce-demo`) for Maya's key.
+
+**Point at:**
+
+- `profile`: under `capabilities`, `org.agentactioncapsule.shopping.evidence_link` (our evidence link) and `dev.ucp.common.payment.ap2_mandate` (the AP2 mandate capability the seller requires), beside the UCP shopping ones.
+- `checkout`: the `org.agentactioncapsule.shopping.evidence_link` object (the `deal_id`; `terms`, the digest of the seller's signed terms; `buyer_card`, the digest of Maya's `standard_history/6` card) and `ap2.merchant_authorization`, the seller's signature over the checkout as printed here (now `completed`, with the order in it). The line items and totals are in cents (`20000` is $200.00).
+- `record`: the seller-signed order record (`type` `demo-order-record`): the deal, order, checkout, total, `terms_digest` and `buyer_card_digest` match the checkout's, and `signature` is the seller's detached signature over it.
+- `order`: the UCP order. Its evidence link has the same `deal_id` and a `deal` reference to the record: its path and SHA-256 digest (`record ... | shasum -a 256` matches it: the command writes the record exactly as the seller holds it).
+
+Maya's AP2 mandate appears only in `steps U4`, as the `checkout_mandate` in the `complete_checkout` request her agent sent. Her agent's platform key signs it only after she approves, it goes to the seller inside `complete_checkout` and is checked there, and the seller does not serve it back, so `checkout`, `record` and `order` do not show it. Besides that request, the audience sees the capability in `profile`, and an order this seller places only with a valid mandate. The record and the checkout are readable only with the key that opened the checkout; another key is told there is no such page.
 
 ### U5. The seller side
 
@@ -95,7 +136,7 @@ Find conference badges in the UCP catalogs.
 Kestrel Print: the seller's window is not running, so it is left out. These are demo sellers, and the payment is simulated: no money moves.
 ```
 
-Then `Buy 2 from Kestrel Print's UCP catalog.` is refused and nothing is ordered (`REFUSED: Search first with ard_ucp_find, then name a seller it listed ...`, or, if the window closed after a search listed it, `... window is not running, so nothing was ordered`). A seller whose window is open again is listed again by the next search; to reopen one window, print its link and open it as in RUNBOOK.md "the seller who goes dark" step 4 (`open-windows.py --rail fake --only kestrel --print`, then `open '<the link it printed>'`).
+Then `Buy 2 from Kestrel Print's UCP catalog.` is refused and nothing is ordered (`REFUSED: Search first with ard_ucp_find, then name a seller it listed ...`, or, if the window closed after a search listed it, `... window is not running, so nothing was ordered`). A seller whose window is open again is listed again by the next search; to reopen one window, print its link and open it as in RUNBOOK.md "the seller who goes dark" step 4 (`open-windows.py --rail fake --only kestrel --print`, or `--rail ucp` on the dollar run, then `open '<the link it printed>'`).
 
 **Known, not yet fixed:** the first search right after a window closes can show Goose's own `The search didn't go through. The tool returned this error: Connection closed` in place of the line above. Ask again (evidencebook#2109 tracks it).
 

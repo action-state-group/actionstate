@@ -81,7 +81,27 @@ FORUM = "external:ard-demo"
 PAID, DELIVERED = gn.ROW, gn.DELIVERED
 #: How long one capsule-cli ``capsulectl`` call may take: a countersign request waits up to 30 s for the service.
 CORE_TIMEOUT_S = 90
-CURRENCY = "BTC"  # capsulectl reads a BTC amount_minor in msat (deal_rules.go msatCurrency)
+#: The run's currency (evidencebook#2027). The ``ucp`` rail is the dollar run: every amount a deal carries is in US cents, and the
+#: sellers' prices are their UCP catalogs'. Any other rail keeps the frozen Lightning run: BTC, where capsulectl reads an
+#: ``amount_minor`` in msat (deal_rules.go msatCurrency). The ``*_msat`` names below carry the run's minor unit, whichever it is.
+CURRENCY = "USD" if os.environ.get("ARD_RAIL") == "ucp" else "BTC"
+
+
+def money(minor: int) -> str:
+    """An amount in the run's unit for a person to read: ``1,000 msat`` on the Lightning run (as ever), ``$200.00`` on the
+    dollar run, where ``minor`` is cents."""
+    if CURRENCY == "BTC":
+        return f"{minor:,} msat"
+    return f"${minor // 100:,}.{minor % 100:02d}"
+
+
+def engine_amount(minor: int) -> tuple[str, str]:
+    """``(amount, currency)`` as capsule-engine's admission input reads them for ``minor``: msat on the Lightning run as ever
+    (``("1000", "msat")``), and, on the dollar run, dollars with the cents (``("200.00", "USD")``: the pack's USD tiers count
+    dollars, so a price in cents must not be read as dollars)."""
+    if CURRENCY == "BTC":
+        return str(minor), "msat"
+    return f"{minor // 100}.{minor % 100:02d}", CURRENCY
 
 
 class WitnessSlow(Refused):

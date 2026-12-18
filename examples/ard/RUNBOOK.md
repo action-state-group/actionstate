@@ -1,6 +1,6 @@
 # Reproducing the ARD Deal
 
-Run a two-seller shopping deal on your own Mac, in four Goose windows: Maya (the buyer), Alder and Kestrel (the sellers) and the adjudicator. In deal 1 Kestrel ships short, Maya disputes and the adjudicator rules against it; in deal 2 Maya's records show that ruling and she buys from Alder. No money moves: this is the simulated rail. A second path, with hosted sellers found through DNS-AID (a way for an agent to find a seller by looking its name up in DNS records), is in [RUNBOOK-DNS.md](RUNBOOK-DNS.md); a real-money path is under [Real rail](#real-rail). After step 1, bring the demo up by hand with steps 2 to 8, the default; use [The testbed](#the-testbed-every-role-in-one-step) instead when you also want to watch the roles that run no agent (the witness, which time-stamps each party's records; the payment rail, which carries the payment, here a pretend one; the catalog, the list of products the sellers' listings point to; and the countersigner, which adds its signature to a record shown to it): its one command does steps 3 to 6 and adds a tmux screen for each of those roles, and you carry on from step 7.
+Run a two-seller shopping deal on your own Mac, in four Goose windows: Maya (the buyer), Alder and Kestrel (the sellers) and the adjudicator. In deal 1 Kestrel ships short, Maya disputes and the adjudicator rules against it; in deal 2 Maya's records show that ruling and she buys from Alder. No money moves: this is the simulated rail. A path where Maya buys through a seller's UCP catalog is in [RUNBOOK-UCP.md](RUNBOOK-UCP.md). Another path, with hosted sellers found through DNS-AID (a way for an agent to find a seller by looking its name up in DNS records), is in [RUNBOOK-DNS.md](RUNBOOK-DNS.md); a real-money path is under [Real rail](#real-rail). After step 1, bring the demo up by hand with steps 2 to 8, the default; use [The testbed](#the-testbed-every-role-in-one-step) instead when you also want to watch the roles that run no agent (the witness, which time-stamps each party's records; the payment rail, which carries the payment, here a pretend one; the catalog, the list of products the sellers' listings point to; and the countersigner, which adds its signature to a record shown to it): its one command does steps 3 to 6 and adds a tmux screen for each of those roles, and you carry on from step 7.
 
 You need a Mac on Apple silicon with an internet connection and its password, and a model for the agents (a Claude Code subscription, else a ChatGPT account, else an API key). Do the steps in order; each is one command or line to paste and what to expect. If a screen differs from an Expect line, stop at that step and note which one.
 
@@ -64,6 +64,14 @@ Takes under a minute. Step 6 has you wait a little after it ends.
 (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed)
 ```
 
+For the dollar run (evidencebook#2027), paste this instead, and use `--rail ucp` in step 6 too:
+
+```
+(cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed --rail ucp)
+```
+
+Without `--rail ucp` here the sample history is in msat, and Run 4 then says "Small orders only: this history supports deals under $1.00; the $200.00 price is not under that".
+
 **Expect:** "Sample history made in … s", and the time from which each seller's card counts it. If it says a seller's sample deals were not stamped in time: [Troubleshooting 2](#troubleshooting).
 
 ### 5. Start the countersigner
@@ -82,6 +90,12 @@ First wait until the time step 4 printed ("counts it from …"), which is a minu
 
 ```
 (cd ~/ard-demo/evidencebook-skills && .venv/bin/python examples/ard/goose/open-windows.py --rail fake)
+```
+
+For the dollar run, paste this instead. Use it only if you seeded with `--rail ucp` in step 4:
+
+```
+(cd ~/ard-demo/evidencebook-skills && .venv/bin/python examples/ard/goose/open-windows.py --rail ucp)
 ```
 
 **Expect:** four Goose windows in quarters, and the terminal prints "tiled the four windows in quarters" (or it prints "could not tile"; then use the line below). On a screen too short for two rows of Goose's smallest windows it prints "tiled the four windows in quarters as far as this screen allows" and says by how many points the top two windows overlap the bottom two: that is as tiled as the screen can be, so click a window to bring it forward. A window opens each card and receipt page in your browser when you ask for one. The first time, allow macOS's two prompts (System Events, Accessibility).
@@ -109,6 +123,8 @@ In each window open Extensions (the icon under the chat box).
 ### Before you type
 
 Every step names the window to type in (Cmd+\` moves between windows). A step can take a while: wait for the tool's answer before you type again. In Run 3, if a seller's History card cannot be read or the step ends in an error, do not wait for a retry: type `Show me each seller's History card.` again. If the answer says the seller's agent is not running and its window is closed, open it first, as in step 4 of [the seller who goes dark](#variant-the-seller-who-goes-dark) (with `--only alder` for Alder, and the `--rail` you opened the windows with), then type the line again. If its window is open and still starting, wait until its first answer gives the time its History card is as of, then type the line again; if the window shows an error, or the card still cannot be read, see [Troubleshooting 5](#troubleshooting).
+
+Runs 2 to 14 are written for `--rail fake`: prices and limits in msat. On the dollar run (`--rail ucp`, steps 4 and 6), read the prices as dollars (Kestrel Print $200.00, Alder Print Co. $240.00) and give limits in dollars. In Run 2, use $220 for any one order and $440 over 7 days: Alder Print Co. is then over the per-order limit in Run 4, and both orders fit the 7-day limit in Run 14.
 
 - A question appears in that window's chat and you answer it by typing. Maya shows the question's words and the exact reply that says yes (for example "To answer Buy anyway, type exactly: Buy anyway"): type it as your next message, or the other answer exactly (Cancel or Don't buy). Any other reply changes nothing and the question stays open; capitals, spaces and a closing full stop do not matter.
 - If your Goose draws the question as a form instead (some other providers do), pick your answer in the form and send it with the form's button.
@@ -366,6 +382,8 @@ Shows that a seller cannot stall a dispute by going silent: the buyer already ho
    (cd ~/ard-demo/evidencebook-skills && ARD_OPEN_PAGES=1 .venv/bin/python examples/ard/goose/open-windows.py --rail fake --only kestrel --print)
    open 'THE-LINK-IT-PRINTED'
    ```
+
+   On the dollar run, use `--rail ucp` in the first command, as in step 6.
 
    The reopened window is not tiled: run the `osascript` line of step 6 ([Open the four windows](#6-open-the-four-windows)) to put the four back in quarters.
 

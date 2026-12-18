@@ -3,7 +3,7 @@
 """Open the four Goose Desktop windows of the ARD demo: Maya (buyer), Alder and Kestrel (sellers), and the demo's
 adjudicator.
 
-    python goose/open-windows.py [--rail fake|lightning] [--print]
+    python goose/open-windows.py [--rail fake|ucp|lightning] [--print]
 
 Each window is a recipe with its own embedded extension (``desktop_server.py`` with ``ARD_ROLE``), so each
 party's Goose has its own keys and data directory. It opens ``goose://recipe?config=...`` links, which
@@ -239,6 +239,13 @@ def instructions(role: str, rail: str, env=None) -> str:
             raise RuntimeError("the adjudicate-deal skill no longer holds the rule this demo replaces (ADJUDICATOR_SKILL_RULE)")
         body = body.replace(ADJUDICATOR_SKILL_RULE, ADJUDICATOR_DEMO_RULE)
     facts = p["facts"]
+    if rail == "ucp" and role in ("alder", "kestrel"):  # the dollar run (#2027): the seller's own UCP catalog price, in dollars
+        import re
+
+        from ucp import catalog as ucp_catalog
+
+        cents = ucp_catalog.demo_catalogs()[role].variant("badges-200")["price_cents"]
+        facts = re.sub(r"at [\d,]+ msat", f"at ${cents // 100:,}.{cents % 100:02d}", facts, count=1)
     src = os.environ if env is None else env
     if role in PARTIES_B and role != "adjudicator" and src.get("ARD_NARRATE") == "1":
         facts += " " + NARRATE
@@ -251,6 +258,8 @@ def instructions(role: str, rail: str, env=None) -> str:
             facts += f" The ARD registry to search is {registry_url(env)} (a local stand-in registry, run by the operator); referrals stay off."
     pays = ("This run pays over real Lightning: real money moves." if rail in ("lightning", "local")
             else "This run's payment rail is simulated: no money moves.")
+    if rail == "ucp":  # the dollar run (#2027): prices and limits are US dollars, and the tools take cents
+        pays += " This run is in US dollars: the tools take amounts in cents, so $300 is 30000."
     at = f" at evidencebook-skills {commit}" if commit else ""
     return f"{facts}\nWrite in English only. {pays}\nFollow the {p['skill']} skill below{at}.\n\n{body}\n"
 
@@ -842,7 +851,7 @@ def hosted_problem(home: Path) -> str | None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="open-windows.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                  epilog=envhelp.help_text({"windows": "open-windows.py"}))
-    ap.add_argument("--rail", choices=["fake", "lightning", "local"], default="fake")
+    ap.add_argument("--rail", choices=["fake", "ucp", "lightning", "local"], default="fake")
     ap.add_argument("--print", action="store_true", dest="show")
     ap.add_argument("--only", choices=list(ALL_PARTIES), help="open one window only (scenario B's with ARD_SCENARIO=b)")
     ap.add_argument("--hosted", action="store_true",
@@ -857,6 +866,7 @@ def main(argv: list[str] | None = None) -> int:
     # the choice reaches the windows through the recipes' variables (recipe(), ARD_SELLERS); a person never types it, and one
     # left in the shell by an earlier run never decides: the flag does
     os.environ["ARD_SELLERS"] = "hosted" if args.hosted else "local"
+    os.environ["ARD_RAIL"] = args.rail  # likewise: the flag decides the run's currency
     if args.hosted:
         if args.rail != "fake":
             ap.error(wording.HOSTED_FAKE_RAIL_ONLY)

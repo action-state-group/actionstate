@@ -263,7 +263,8 @@ def inputs(ev: Evidence, price_msat: int, own: Own, now: datetime) -> dict:
                          "disputes": flow.decided(card), **OPERATOR_FACTS}
     if r:
         c["first_checkpoint_at"], c["latest_checkpoint_at"] = r.anchor_time, r.anchor_time
-    return {"now": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "amount": str(price_msat), "currency": "msat",
+    amount, currency = pt.engine_amount(price_msat)
+    return {"now": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "amount": amount, "currency": currency,
             "platform": {"release_attestation": "valid", "owner_signed": True}, "card": c,
             "selection": {"state": "unanswered", "unanswered_disputes": []},
             "own": {"exchanges": own.deals, "settled": own.settled, "held_halves": 0, "conflicting": 0,
@@ -384,7 +385,7 @@ def draft_deal(maya: pt.Party, seller: str, seller_key: str, chosen: Assessment,
     check reads (her weekly limit is the rules checker's alone, over the deals she has paid)."""
     if chosen.verdict != "GO":
         raise pt.Refused(f"the assessment is {chosen.verdict}"
-                         + (f": deals under {chosen.cap_msat:,} msat" if chosen.cap_msat else "")
+                         + (f": deals under {pt.money(chosen.cap_msat)}" if chosen.cap_msat else "")
                          + "; no deal opens and nothing is paid")
     item = SELLERS[seller]["item"]  # the seller's own listing (sellers/<name>.yaml)
     o = maya.offer(seller_key, item, chosen.price_msat, chosen.pack_digest, adjudicator, SELLERS[seller]["terms_pack"])
@@ -433,7 +434,7 @@ def send_deal(home: Path, maya: pt.Party, deal: Deal, chosen: Assessment, say: C
     maya.note(DEAL_OPENED, {"deal_id": deal.deal_id, "seller": deal.seller_key, "seller_name": seller, "price_msat": deal.price_msat,
                             "offer": deal.offer, "rail": deal.rail, "me": me})
     named = pt.WITNESS_NAME if link.hosted(me, seller) else f"the deal's adjudicator and {pt.WITNESS_NAME}"  # a hosted run has no adjudicator
-    say(f"offer sent to {label(seller)}: {deal.price_msat:,} msat for {SELLERS[seller]['item']}; the agreement names {named}")
+    say(f"offer sent to {label(seller)}: {pt.money(deal.price_msat)} for {SELLERS[seller]['item']}; the agreement names {named}")
     try:
         agreed_by_seller = link.wait(home, me, seller, deal.deal_id, "agree", flow.WAIT_S)
     except pt.Refused:
