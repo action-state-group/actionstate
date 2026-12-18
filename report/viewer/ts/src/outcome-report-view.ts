@@ -2845,6 +2845,15 @@ function renderRules(
             ),
             result,
             w,
+            undefined,
+            // The conversations of the cell that hold no claim have no record to cite; the count is the cell's own, less the claims.
+            (n) =>
+              modelDerived(
+                w,
+                `ruleuncited:${column}:${ref}`,
+                [[model.conversations]],
+                n,
+              ),
           );
           if (action !== undefined) cell.append(action);
           return cell;

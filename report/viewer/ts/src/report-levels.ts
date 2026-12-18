@@ -944,6 +944,8 @@ export function evidenceAction(
   result: ResultRoot,
   w: Words,
   what?: string,
+  /** Marks the uncited count with where it comes from, when the caller can name that (the count has no claim to point at, #1597). */
+  markUncited: (n: string) => string = (n) => n,
 ): HTMLElement | undefined {
   if (counted.length === 0) return undefined;
   const claims = counted.filter((c): c is ResultClaim => c !== undefined);
@@ -1025,7 +1027,12 @@ export function evidenceAction(
   }
   const uncited = counted.length - claims.length;
   if (uncited > 0) {
-    const item = element("li", w.p("evidence.uncited", uncited));
+    const item = element(
+      "li",
+      w.p("evidence.uncited", uncited, {
+        n: markUncited(uncited.toLocaleString()),
+      }),
+    );
     item.dataset.uncited = String(uncited);
     list.append(item);
   }

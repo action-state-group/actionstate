@@ -1015,10 +1015,26 @@ it("a report with a held conversation and a blind-check table has no unmarked te
   expect(page.regions.some((r) => r.querySelector(".pill.held") !== null)).toBe(
     true,
   );
-  // The uncited-evidence line of the calibration claim's own card predates this (filed apart).
-  expect(
-    problemsIn(page).filter((p) => !p.startsWith("evidence.uncited.")),
-  ).toEqual([]);
+  expect(problemsIn(page)).toEqual([]);
+}, 60_000);
+
+it("a wrong uncited count in the evidence list fails the gate (#1597)", async () => {
+  const held: Case = {
+    name: "outcome-held",
+    file: "outcome-report-bundle.json",
+    page: "outcome-report",
+    mutate: (source) =>
+      addCalibration(source, MIXED_SUMMARY, ratedPair("not_met")),
+  };
+  const page = await drawn(held);
+  const word = page.regions
+    .flatMap((r) => [
+      ...r.querySelectorAll("li[data-uncited] data[data-derive^=ruleuncited]"),
+    ])
+    .at(0)!;
+  expect(problemsIn(page)).toEqual([]);
+  word.textContent = "99";
+  expect(problemsIn(page).join("\n")).toContain("ruleuncited");
 }, 60_000);
 
 it("a generic report's blind-check table marks a rule it has no name for (#1457)", async () => {

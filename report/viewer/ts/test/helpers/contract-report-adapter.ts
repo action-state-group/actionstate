@@ -665,9 +665,9 @@ export function deriveReport(
     const p = cr.probabilities?.[cr.claim?.verdict ?? cr.verdict ?? ""];
     return p === undefined ? null : p.toFixed(2);
   }
-  const ruleCount = /^rulecount:([^:]+):(.+)$/u.exec(how);
+  const ruleCount = /^rule(count|uncited):([^:]+):(.+)$/u.exec(how);
   if (ruleCount !== null) {
-    const [, column, ref] = ruleCount;
+    const [, kind, column, ref] = ruleCount;
     // The rule of the row the figure sits in, over the report's conversations, in the column's own cell.
     const cell = el?.closest("td[data-column]")?.getAttribute("data-column");
     if (
@@ -686,6 +686,7 @@ export function deriveReport(
     };
     const pick = picks[column ?? ""];
     if (pick === undefined || !Array.isArray(v)) return null;
+    // `ruleuncited`: of those conversations, the ones whose criterion drew no claim (nothing to cite).
     return v
       .filter((c) =>
         (
@@ -694,10 +695,14 @@ export function deriveReport(
               checkId: string;
               criterionId: string;
               verdict: string;
+              claim?: unknown;
             }[];
           }
         ).criteria.some(
-          (cr) => `${cr.checkId}.${cr.criterionId}` === ref && pick(cr.verdict),
+          (cr) =>
+            `${cr.checkId}.${cr.criterionId}` === ref &&
+            pick(cr.verdict) &&
+            (kind === "count" || cr.claim === undefined),
         ),
       )
       .length.toLocaleString();
