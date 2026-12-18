@@ -781,6 +781,7 @@ def cli_commands(rail: str, environ: dict[str, str], folder: Path, refresh: bool
     or the reason it cannot start as a :class:`ConfigError`. Each recipe is written to ``folder`` (the testbed's own
     folder) and read from the testbed's environment, so a witness or stage port this shell carries from an earlier run
     cannot reach it; ``GOOSE_ADDITIONAL_CONFIG_FILES`` is unset in the session, the provider check having refused it."""
+    folder = folder.resolve()  # the sessions cd to it: a relative ARD_TESTBED must not be read twice (#1757)
     binary = goose_cli(environ.get("PATH"))
     if not binary:
         raise ConfigError("the goose command line is not installed: it is part of Goose.app (set-up step 7), or put `goose` on the PATH")
@@ -798,7 +799,8 @@ def cli_commands(rail: str, environ: dict[str, str], folder: Path, refresh: bool
     for role in roles(environ):
         f = folder / f"recipe-{role}.yaml"  # JSON, which is YAML
         f.write_text(json.dumps(recipe(role, rail, environ=environ, root=root, open_pages=False)))
-        out[role] = (f"exec env -u GOOSE_ADDITIONAL_CONFIG_FILES {exports} {shlex.quote(binary)} run "
+        # from the testbed's own folder, never the caller's: a checkout's git state is no part of the deal (#1757)
+        out[role] = (f"cd {shlex.quote(str(folder))} && exec env -u GOOSE_ADDITIONAL_CONFIG_FILES {exports} {shlex.quote(binary)} run "
                      f"--recipe {shlex.quote(str(f))} --interactive")
     return out
 

@@ -302,6 +302,12 @@ def open_windows(env: dict[str, str], rail: str) -> int:
 
 # -- the agents as goose command line sessions (evidencebook-skills#447) ----------------------------------------------------
 
+def by_hand(command: str) -> str:
+    """A session's command as a person types it in a terminal of their own: without the ``exec`` that replaces the
+    shell (after the ``cd ... &&`` the session starts with, or at the start), so Goose ending does not end their terminal."""
+    return re.sub(r"(^|&& )exec ", r"\1", command, count=1)
+
+
 def agent_window(role: str) -> str:
     return role.capitalize() + " (agent)"
 
@@ -367,7 +373,7 @@ def open_agents_cli(env: dict[str, str], rail: str, refresh: bool, say=print) ->
     if gone:
         for role in gone:
             say(f"the {role} goose session ended at start" + (f"; it printed:\n{why}" if (why := _why_it_ended(role)) else ""))
-        say(f"To run one by hand in a terminal of your own:\n  {commands[gone[0]].removeprefix('exec ')}")
+        say(f"To run one by hand in a terminal of your own:\n  {by_hand(commands[gone[0]])}")
         return 1
     say(f"started the {', '.join(todo)} goose session{'s' if len(todo) > 1 else ''}")  # which ones, for a reopen
     # wrapped at words (a terminal breaks a long line mid-word, #736), but never inside the attach command, which is pasted

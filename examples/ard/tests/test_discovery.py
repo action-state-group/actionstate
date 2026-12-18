@@ -9,6 +9,7 @@ import urllib.request
 import pytest
 
 import ard
+import discovery
 import commitment as cm
 from discovery import Discovery
 
@@ -157,3 +158,43 @@ def test_the_sellers_publishers_are_different_registrable_domains():
     registrable = {n: ard.publisher(n).rsplit(".", 2)[-2:] for n in SELLERS}
     assert len({tuple(v) for v in registrable.values()}) == len(SELLERS), registrable
     assert all(ard.publisher(n) == f"{n}.test" for n in SELLERS)
+
+
+def test_a_busy_port_is_a_plain_refusal_naming_the_port_not_a_traceback():
+    # evidencebook#1746
+    import socket
+
+    import pytest
+
+    with socket.socket() as held:
+        held.bind(("127.0.0.1", 0))
+        held.listen()
+        port = held.getsockname()[1]
+        with pytest.raises(RuntimeError) as err:
+            discovery._serve(port, lambda *a: None)
+    assert f"port {port} is in use" in str(err.value) and f"lsof -nP -iTCP:{port}" in str(err.value)
+
+
+def test_only_a_busy_port_is_refused_plainly(monkeypatch):
+    import errno
+
+    import pytest
+
+    def refuse(*a, **k):
+        raise OSError(errno.EACCES, "Permission denied")
+
+    monkeypatch.setattr(discovery, "ThreadingHTTPServer", refuse)
+    with pytest.raises(OSError) as err:  # another failure is not called a busy port
+        discovery._serve(80, lambda *a: None)
+    assert not isinstance(err.value, RuntimeError)
+
+
+def test_a_stage_that_cannot_bind_says_why_plainly_and_exits_1(monkeypatch, tmp_path, capsys):
+    import stage
+
+    def busy(home):
+        raise RuntimeError("the demo's local port 1 is in use: another demo run or test holds it.")
+
+    monkeypatch.setattr(stage, "Stage", busy)
+    assert stage.main(["stage.py", str(tmp_path)]) == 1
+    assert "stage: the demo's local port 1 is in use" in capsys.readouterr().err

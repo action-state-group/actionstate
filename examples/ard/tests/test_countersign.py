@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import types
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -205,7 +206,7 @@ def fake_start(tmp_path, monkeypatch):
         p = real(*a, **k)
         started.append(p)
         return p
-    monkeypatch.setattr(cs, "_python", lambda d: fake)
+    monkeypatch.setattr(cs, "_python", lambda d, say=None: fake)
     monkeypatch.setattr(cs, "_keys", lambda d: ("seed", "ab" * 32))
     monkeypatch.setattr(cs, "_certificate", lambda d: None)
     monkeypatch.setattr(cs, "_ca_bundle", lambda d, ca: None)
@@ -235,3 +236,19 @@ def test_a_start_that_fails_after_the_service_is_up_leaves_nothing_running(tmp_p
     assert cs.start(d, [maya], say=lambda *_: None)["ARD_COUNTERSIGN_KEY"] == "ab" * 32
     assert cs.running(d)["pid"] == fake_start[1].pid
     assert cs.stop(d) is True
+
+
+def test_it_says_it_is_installing_only_when_it_installs(tmp_path, monkeypatch):
+    # evidencebook#1758: a restart that finds capsule-anchor at its ref says nothing about installing
+    monkeypatch.delenv("ARD_COUNTERSIGN_PYTHON", raising=False)
+    py = tmp_path / "venv" / "bin" / "python"
+    py.parent.mkdir(parents=True)
+    py.write_text("")
+    (tmp_path / "venv" / ".capsule-anchor-ref").write_text(cs.ANCHOR_REF)
+    said = []
+    assert cs._python(tmp_path, said.append) == py and said == []
+    (tmp_path / "venv" / ".capsule-anchor-ref").write_text("another ref")
+    monkeypatch.setattr(cs, "_python_311", lambda: "/usr/bin/true")
+    monkeypatch.setattr(cs.subprocess, "run", lambda *a, **k: types.SimpleNamespace(returncode=0, stderr=""))
+    cs._python(tmp_path, said.append)
+    assert said == ["installing capsule-anchor (once per demo home)"]

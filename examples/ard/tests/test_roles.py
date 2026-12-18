@@ -218,6 +218,11 @@ FOR_SELLER = {"rows": [{"id": "paid_as_agreed", "status": "agreed"},
 STAMPED = "2026-11-26T05:49:28Z"
 
 
+@pytest.fixture(autouse=True)
+def witness_named(monkeypatch):
+    monkeypatch.setenv("ARD_WITNESS", "public")
+
+
 def test_a_ruling_against_the_seller_says_the_witness_time_and_no_refund():
     at = screens.local_time(STAMPED, date=True)  # this Mac's zone, as every time the windows show
     assert screens.ruled_for_seller(AGAINST_SELLER, STAMPED) == [
@@ -340,3 +345,15 @@ def test_a_waiting_row_says_what_the_one_side_said_never_a_bare_value(value, sai
     # a waiting row with no value keeps the plain status words
     assert receipt.row_lines({"rows": [{"id": "paid_as_agreed", "status": "waiting"}]}) == [
         "payment: one side has said; waiting for the other"]
+
+
+def test_with_no_witness_named_the_ruling_line_says_none_is_coming(monkeypatch):
+    # evidencebook#1756: "not time-stamped yet" promises a stamp; with ARD_WITNESS=off none ever comes, as the receipt says
+    monkeypatch.setenv("ARD_WITNESS", "off")
+    [line] = screens.ruled_for_seller(AGAINST_SELLER, "")
+    assert "this run names no witness (ARD_WITNESS=off)" in line and "yet" not in line
+    [first, *_] = flow.entry_lines("deal-00000000aaaaaaaa", [{"party": "x"}], {})
+    assert first.endswith("is not time-stamped: this run names no witness (ARD_WITNESS=off)")
+    monkeypatch.setenv("ARD_WITNESS", "public")
+    [first, *_] = flow.entry_lines("deal-00000000aaaaaaaa", [{"party": "x"}], {})
+    assert "has not taken its stamp" in first

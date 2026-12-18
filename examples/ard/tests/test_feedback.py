@@ -21,6 +21,12 @@ DEAL = "deal-0123456789abcdef"
 
 
 @pytest.fixture(autouse=True)
+def witness_named(monkeypatch):
+    # the suite runs with ARD_WITNESS=off (conftest); these tests are about a run whose witness is named (evidencebook#1756)
+    monkeypatch.setenv("ARD_WITNESS", "public")
+
+
+@pytest.fixture(autouse=True)
 def _fresh_proof_tries():
     """Each test is its own process as far as the proof's pace and deadline go."""
     adj._PROOF_TRIES.clear()

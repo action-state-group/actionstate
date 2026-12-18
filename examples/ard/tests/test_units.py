@@ -1276,6 +1276,8 @@ def test_the_buyer_skill_asks_nothing_before_the_payment_s_own_question():
     skill tells the agent to ask nothing of its own first, nor an order-again question after a no (Sherlock2's words)."""
     from pathlib import Path
 
+    from pathlib import Path
+
     root = Path(__file__).resolve().parents[3] / "skills" / "buy-with-evidence"
     for name in ("SKILL.md", "AGENTS.md"):
         flat = " ".join((root / name).read_text().split())
@@ -1769,3 +1771,29 @@ def test_the_go_caution_words_the_card_as_its_history_line_does():
     assert wording.received_disputes(card(open_=1), "Kestrel Print") in screens.card_line(card(open_=1), holder="Kestrel Print")
     assert screens.open_disputes_line("Kestrel Print", card(open_=1), unsplit=True) == ""
     assert wording.DISPUTES_NOT_SHOWN in screens.card_line(card(open_=1), samples=(10, None))
+
+
+def test_the_skills_say_a_limit_as_the_tool_gives_it_and_the_registry_and_card_as_sherlock_worded():
+    # Sherlock's wording for evidencebook#1743 (Buzz 071eea77); AGENTS.md is the same text as SKILL.md
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[3] / "skills"
+    for name in ("SKILL.md", "AGENTS.md"):
+        buy = (root / "buy-with-evidence" / name).read_text()
+        sell = (root / "sell-with-evidence" / name).read_text()
+        assert ("Tell the person this seller's limit exactly as the tool gives it (for example \"deals under 10,000 msat\"), "
+                "and offer a smaller order within it or another seller.") in buy
+        assert "the most it admits" not in buy
+        assert ("The registry is a local stand-in, run by the operator, and the sellers' domains are local stand-ins; "
+                "the recipe gives its search URL.") in buy
+        assert "Call the card time-stamped only when a tool's line says it is. The time-stamp comes from Action State's witness" in sell
+
+
+def test_a_seed_that_stopped_says_the_witness_in_one_line_and_gives_the_runbooks_commands():
+    """F4 of the 2026-12-17 hand run: no raw cut-off JSON, and the RUNBOOK's step 3 and 4 commands as written there."""
+    import seed
+    raw = {"error": "witness answered 503: busy\n" + "x" * 500, "extra": {"deep": [1, 2, 3]}}
+    assert seed._why(raw) == "witness answered 503: busy" and seed._why({}) == "it took no stamp"
+    assert len(seed._why({"error": "y" * 900})) == 160
+    runbook = (__import__("pathlib").Path(__file__).resolve().parents[1] / "RUNBOOK.md").read_text()
+    assert seed.RESET_COMMAND in runbook and seed.SEED_COMMAND in runbook

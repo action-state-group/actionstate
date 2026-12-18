@@ -181,9 +181,10 @@ def env(d: str | Path) -> dict[str, str]:
             "ARD_COUNTERSIGN_DIRECTORY": str(d / "directory.json"), "SSL_CERT_FILE": str(d / "ca-bundle.pem")}
 
 
-def _python(d: Path) -> Path:
+def _python(d: Path, say=lambda line: None) -> Path:
     """The service's own Python (3.11 or later, capsule-anchor's pyproject), with capsule-anchor at :data:`ANCHOR_REF`;
-    made once per folder. ``ARD_COUNTERSIGN_PYTHON`` names one already made instead."""
+    made once per folder, and ``say`` tells the person only when it is made now (evidencebook#1758).
+    ``ARD_COUNTERSIGN_PYTHON`` names one already made instead."""
     # CI's ard-demo job and scripts/skills-check.sh set it: capsule-anchor at the run's commit of its main (#892)
     if given := os.environ.get("ARD_COUNTERSIGN_PYTHON"):
         return Path(given)
@@ -192,6 +193,7 @@ def _python(d: Path) -> Path:
     if py.exists() and marker.exists() and marker.read_text().strip() == ANCHOR_REF:
         return py
     base = _python_311()
+    say("installing capsule-anchor (once per demo home)")
     subprocess.run([base, "-m", "venv", "--clear", str(d / "venv")], check=True, capture_output=True)
     done = subprocess.run([str(py), "-m", "pip", "install", "--quiet", "--disable-pip-version-check", ANCHOR_PIP],
                           capture_output=True, text=True, stdin=subprocess.DEVNULL)
@@ -324,8 +326,7 @@ def start(d: str | Path, parties, ca_bundle: str | Path | None = None, say=lambd
         _name_directory(d, parties)
         return env(d)
     stop(d)
-    say("installing capsule-anchor (once per demo home)")
-    py = _python(d)
+    py = _python(d, say)
     seed, key = _keys(d)
     _certificate(d)
     _ca_bundle(d, ca_bundle)

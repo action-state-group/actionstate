@@ -6,6 +6,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -897,7 +898,7 @@ def test_cli_commands_run_each_agent_on_the_testbeds_own_root_with_the_keychain_
     assert list(cmds) == ["alder", "kestrel", "adjudicator", "maya"]  # Maya last
     root = folder / "goose-root"
     for role, cmd in cmds.items():
-        assert cmd.startswith("exec env -u GOOSE_ADDITIONAL_CONFIG_FILES ")
+        assert cmd.startswith(f"cd {folder} && exec env -u GOOSE_ADDITIONAL_CONFIG_FILES ")  # not the checkout (#1757)
         for want in ("GOOSE_DISABLE_KEYRING=true", f"GOOSE_PATH_ROOT={root}", "GOOSE_PROVIDER=claude-acp", "ARD_ACP_PREFIX=",
                      "ARD_PYTHON=", "GOOSE_SEARCH_PATHS="):
             assert want in cmd
@@ -1147,3 +1148,14 @@ def test_the_start_wait_outlasts_the_hold_so_a_late_failure_is_still_seen(monkey
     monkeypatch.setattr(testbed.time, "sleep", slept.append)
     assert testbed.open_agents_cli({}, "fake", True, lambda *_: None) == 0
     assert slept == [testbed.START_WAIT_S + testbed.FAIL_HOLD_S]
+
+
+def test_cli_commands_resolve_a_relative_folder_and_a_failed_start_prints_a_command_without_exec(ow, tmp_path, monkeypatch):
+    # Codex on PR 2076: the `cd` must not be read against itself, and the by-hand line must not replace the shell
+    monkeypatch.chdir(tmp_path)
+    cmds = ow.cli_commands("fake", ow.test_env, Path("agents"), refresh=True)
+    for role, cmd in cmds.items():
+        assert cmd.startswith(f"cd {tmp_path.resolve()}/agents && exec env ")
+        assert f"GOOSE_PATH_ROOT={tmp_path.resolve()}/agents/goose-root" in cmd
+        by_hand = testbed.by_hand(cmd)
+        assert by_hand.startswith(f"cd {tmp_path.resolve()}/agents && env ") and "exec" not in by_hand.split(" && ")[1][:6]
