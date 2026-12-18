@@ -298,8 +298,8 @@ def test_the_case_page_takes_a_deal_number_and_names_the_cases_when_it_matches_n
     ds, drawn = _adjudicator_window(monkeypatch, [{"deal_id": "deal-aaaaaaaa11"}, {"deal_id": "deal-aaaaaaaa22"}], page)
     ds.ard_open_case_page("aaaaaaaa22")
     assert drawn[0][0][2] == "deal-aaaaaaaa22"
-    assert "No case matches 'zzzz'; the cases are aaaaaaaa, aaaaaaaa." in ds.ard_open_case_page("zzzz")
-    assert "More than one case matches 'aaaaaaaa'" in ds.ard_open_case_page("aaaaaaaa")
+    assert "No case matches 'zzzz'; the cases are aaaaaaaa1, aaaaaaaa2." in ds.ard_open_case_page("zzzz")  # told apart
+    assert "More than one case matches 'aaaaaaaa'; the cases are aaaaaaaa1, aaaaaaaa2." in ds.ard_open_case_page("aaaaaaaa")
     assert len(drawn) == 1
 
 

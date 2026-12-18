@@ -2642,8 +2642,11 @@ def ard_open_case_page(deal: str = "") -> None:
     if deal.strip():
         want = [c for c in cases if c["deal_id"][5:].startswith(deal.strip().lower())]
         if len(want) != 1:
+            ids = [c["deal_id"][5:] for c in cases]
+            n = next(k for k in range(8, max(len(i) for i in ids) + 1) if len({i[:k] for i in ids}) == len(ids)) \
+                if len(set(ids)) == len(ids) else 8  # long enough to tell every case apart (the person types one back)
             print(f"{'No case' if not want else 'More than one case'} matches {deal.strip()!r}; the cases are "
-                  f"{', '.join(c['deal_id'][5:13] for c in cases)}.")
+                  f"{', '.join(i[:n] for i in ids)}.")
             return
         case = want[0]
     else:
