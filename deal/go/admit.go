@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/dealprofile/xdealv1"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 )
 
 // engineDecision is the part of `capsule-engine admission evaluate --admit`'s

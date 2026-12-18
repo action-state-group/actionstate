@@ -14,8 +14,8 @@ import (
 
 	"github.com/action-state-group/agent-action-capsule/go/settlement"
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/dealprofile"
-	"github.com/action-state-group/evidencebook/dealprofile/xdealv1"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 )
 
 // The statuses an observed leg takes (AAC's statuses, less reversed: a

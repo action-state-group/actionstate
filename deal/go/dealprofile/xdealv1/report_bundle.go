@@ -11,7 +11,7 @@ import (
 	"slices"
 
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 // The x-deal-v1 bundle extension (design §9, "The bundle extension";

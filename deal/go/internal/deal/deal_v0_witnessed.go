@@ -7,7 +7,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
-	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 	"os"
 	"path/filepath"
 	"time"

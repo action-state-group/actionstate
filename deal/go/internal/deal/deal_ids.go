@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 // Counterparty identifiers never enter a sealed record raw. A record carries

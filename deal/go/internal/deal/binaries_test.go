@@ -11,7 +11,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/action-state-group/evidencebook/capsulectl/internal/testtmp"
+	"github.com/action-state-group/evidencebook/internal/plugin/testtmp"
 )
 
 // coreDir is the capsule-cli module this plugin builds against, as go
@@ -59,7 +59,7 @@ func buildInstalled() (string, error) {
 		}
 		for path, pkg := range map[string]string{
 			filepath.Join(installed.dir, "capsulectl"): "github.com/action-state-group/capsule-cli/cmd/capsulectl",
-			filepath.Join(plugins, "capsulectl-deal"):  "github.com/action-state-group/evidencebook/capsulectl/cmd/capsulectl-deal",
+			filepath.Join(plugins, "capsulectl-deal"):  "github.com/action-state-group/evidencebook/deal/go/cmd/capsulectl-deal",
 			// presentation build is a plugin since capsule-cli#719.
 			filepath.Join(plugins, "capsulectl-presentation"): "github.com/action-state-group/capsule-cli/cmd/capsulectl-presentation",
 		} {

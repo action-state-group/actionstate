@@ -6,8 +6,8 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/action-state-group/evidencebook/dealprofile"
-	"github.com/action-state-group/evidencebook/dealprofile/xdealv1"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 )
 
 // v1Opening is the opening member of a holder's stand-alone keep copy

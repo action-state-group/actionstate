@@ -12,7 +12,7 @@ import (
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	emit "github.com/action-state-group/capsule-evidence/go"
-	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 // StageReport is a sealed report read against its deal's first record

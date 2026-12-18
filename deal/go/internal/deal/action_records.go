@@ -2,7 +2,7 @@ package deal
 
 import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 func typedRef(digest string) map[string]interface{} {

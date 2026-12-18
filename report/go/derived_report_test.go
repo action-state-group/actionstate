@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/action-state-group/evidencebook/report"
+	"github.com/action-state-group/evidencebook/report/go"
 )
 
 // testdata/derived-report/bundle.json is the bundle capsule-evidence's

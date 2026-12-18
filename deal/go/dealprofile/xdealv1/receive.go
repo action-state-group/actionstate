@@ -18,7 +18,7 @@ import (
 	upstreamenvelope "github.com/action-state-group/agent-action-capsule/go/envelope"
 	emit "github.com/action-state-group/capsule-evidence/go"
 	evidencebook "github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 // Records the holder receives (design §8.3). A deal-book or case-book record

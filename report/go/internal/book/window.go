@@ -22,8 +22,8 @@ import (
 	emit "github.com/action-state-group/capsule-evidence/go"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/capsulectl/internal/recordkey"
-	"github.com/action-state-group/evidencebook/report"
+	"github.com/action-state-group/evidencebook/internal/plugin/recordkey"
+	"github.com/action-state-group/evidencebook/report/go"
 )
 
 // A book profile's store split into one book per time window

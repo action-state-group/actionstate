@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	dealapi "github.com/action-state-group/evidencebook/deal"
-	"github.com/action-state-group/evidencebook/dealprofile/xdealv1"
+	dealapi "github.com/action-state-group/evidencebook/deal/go"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 	"github.com/spf13/cobra"
 )
 

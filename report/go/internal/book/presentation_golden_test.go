@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
-	"github.com/action-state-group/evidencebook/report"
+	"github.com/action-state-group/evidencebook/report/go"
 	"github.com/stretchr/testify/require"
 )
 

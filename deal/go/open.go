@@ -10,7 +10,7 @@ import (
 	"slices"
 
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/dealprofile/xdealv1"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 )
 
 // Offer seals an offer, or a counter-offer when body.CounterTo is set, in the

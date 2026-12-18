@@ -12,7 +12,7 @@ import (
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
-	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 // dealSealReport seals one copy's own deal text (ext: the extension that copy

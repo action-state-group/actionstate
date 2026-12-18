@@ -22,7 +22,7 @@ import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/dealprofile"
+	plugincurrency "github.com/action-state-group/evidencebook/internal/plugin/currency"
 	"github.com/spf13/cobra"
 )
 
@@ -444,7 +444,7 @@ func (r backfillSourceRecord) sourceDigest() (string, error) {
 
 // minorWords writes a non-negative minor amount at its currency's own scale
 // and names the currency: "1500 KRW", "1.500 KWD", "15.00 USD". The scale is
-// ISO 4217's (dealprofile.MinorUnits); BTC is counted in millisatoshi, a whole
+// ISO 4217's (plugincurrency.MinorUnits); BTC is counted in millisatoshi, a whole
 // number, and a code with no known scale has two decimals. It mirrors
 // package deal's currencyDecimals, which the two plugins cannot share
 // (capsulectl-book does not link capsulectl-deal's package).
@@ -453,7 +453,7 @@ func minorWords(minor int64, currency string) string {
 	scale := 2
 	if cur == "BTC" {
 		scale = 0
-	} else if d, ok := dealprofile.MinorUnits(cur); ok {
+	} else if d, ok := plugincurrency.MinorUnits(cur); ok {
 		scale = d
 	}
 	if scale == 0 {

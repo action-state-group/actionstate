@@ -11,7 +11,7 @@ import (
 
 	aacsettlement "github.com/action-state-group/agent-action-capsule/go/settlement"
 	"github.com/action-state-group/capsule-cli/settlement"
-	"github.com/action-state-group/evidencebook/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 )
 
 // A Lightning payment the payee received, read from the payee's own wallet:

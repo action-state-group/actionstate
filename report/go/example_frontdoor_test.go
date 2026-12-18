@@ -11,7 +11,7 @@ import (
 
 	"github.com/action-state-group/capsule-engine/go/pack"
 	"github.com/action-state-group/evidencebook/agentact"
-	"github.com/action-state-group/evidencebook/report"
+	"github.com/action-state-group/evidencebook/report/go"
 )
 
 // The front door's record and report calls, end to end (docs/GUIDE.md,

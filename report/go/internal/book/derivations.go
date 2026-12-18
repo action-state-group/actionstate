@@ -11,7 +11,7 @@ import (
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/capsulectl/internal/packfile"
+	"github.com/action-state-group/evidencebook/internal/plugin/packfile"
 )
 
 // derivationsDirName is where a book profile keeps the Terms Packs its holder

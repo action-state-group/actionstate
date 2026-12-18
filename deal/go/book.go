@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/action-state-group/evidencebook"
-	"github.com/action-state-group/evidencebook/dealprofile/xdealv1"
-	"github.com/action-state-group/evidencebook/internal/placeappend"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/evidencebook/deal/go/internal/placeappend"
 )
 
 // BookRecord is what a deal-book call gives the writer: the body and the

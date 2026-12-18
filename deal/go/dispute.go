@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/action-state-group/evidencebook/dealprofile/xdealv1"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 )
 
 // disputeOf is a dispute record's body.

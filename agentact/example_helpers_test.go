@@ -6,9 +6,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"encoding/hex"
-	"encoding/json"
 	"log"
-	"os"
 	"path/filepath"
 	"time"
 
@@ -64,38 +62,4 @@ func openNode(ctx context.Context, dir, id string, seed byte) node {
 		Signer:     evidencebook.KeyID(signer),
 		Checkpoint: hex.EncodeToString(checkpointKey.Public().(ed25519.PublicKey)),
 	}}
-}
-
-// requestCase is one case of the request draft's request.json corpus.
-type requestCase struct {
-	ID          string `json:"id"`
-	RequestJSON string `json:"request_json"`
-	Expect      struct {
-		WellFormed bool   `json:"well_formed"`
-		Reason     string `json:"reason"`
-	} `json:"expect"`
-}
-
-func requestCases() []requestCase {
-	data, err := os.ReadFile("../testdata/evidence-request/request.json")
-	if err != nil {
-		log.Fatal(err)
-	}
-	var corpus struct {
-		Cases []requestCase `json:"cases"`
-	}
-	if err := json.Unmarshal(data, &corpus); err != nil {
-		log.Fatal(err)
-	}
-	return corpus.Cases
-}
-
-func requestCaseByID(id string) requestCase {
-	for _, c := range requestCases() {
-		if c.ID == id {
-			return c
-		}
-	}
-	log.Fatalf("no request case %s", id)
-	return requestCase{}
 }

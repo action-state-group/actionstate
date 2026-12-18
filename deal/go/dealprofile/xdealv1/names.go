@@ -2,7 +2,7 @@
 
 package xdealv1
 
-import "github.com/action-state-group/evidencebook/dealprofile"
+import "github.com/action-state-group/evidencebook/deal/go/dealprofile"
 
 // The profile's names (design §2.2, §3.1).
 const (
