@@ -2603,7 +2603,10 @@ function renderNotYetInForce(
       item.dataset.rule = `${cr.checkId}.${cr.criterionId}`;
       item.append(
         el("b", "", label.label),
-        document.createTextNode(` · ${c.conversationId} · `),
+        document.createTextNode(" · "),
+        // The conversation's id is a value of the model, so it carries its source (#1610).
+        el("span", "cid", modelText(w, c, "conversationId", c.conversationId)),
+        document.createTextNode(" · "),
         el(
           "span",
           "readiness",

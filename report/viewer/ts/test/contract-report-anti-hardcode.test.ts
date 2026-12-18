@@ -1088,12 +1088,7 @@ it("an Outcomes report with a requirement not yet in force marks a judge line th
   };
   const page = await drawn(later);
   expect(page.regions.length).toBeGreaterThan(0);
-  // The not-yet-in-force list's own separator text is unmarked on main (apart from this); the trust section is the subject here.
-  expect(
-    problemsIn(page).filter(
-      (p) => !p.includes("data-section=not-yet-in-force"),
-    ),
-  ).toEqual([]);
+  expect(problemsIn(page)).toEqual([]);
 }, 60_000);
 
 it("the EU readiness line for a later calibration claim marks its count, and a wrong count fails the gate (#1605)", async () => {
