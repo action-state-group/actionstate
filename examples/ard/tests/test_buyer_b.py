@@ -452,3 +452,44 @@ def test_a_receipt_that_came_late_is_taken_in_once_by_the_repeat_call(world, mon
     assert sent == []
     got = [n["statement"] for n in becket.notes(bb.RETURN_RECEIVED) if n["statement"]["deal_id"] == deal.deal_id]
     assert len(got) == 1 and got[0]["record_id"] == first
+
+
+def test_on_the_dollar_run_the_agreeing_seller_hands_the_buyer_a_code_for_the_agreed_price(world, monkeypatch):
+    """evidencebook#2030 part 2: the answer that agrees carries the single-use code the buyer orders with (bound to the buyer's key,
+    the product and this deal); on the older runs it carries none."""
+    from ucp import checkout as uc
+    monkeypatch.setenv("ARD_RAIL", "ucp")
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    sparrow = sellers["sparrow"].p
+    thread, opening = bb.ask_offer(home, becket, "sparrow", sparrow.key_id, "laptop-x1-used", 8490, seconds=30)
+    counter_id, held = bb.counter(home, becket, "sparrow", sparrow.key_id, thread, opening, {"warranty_days": 60}, "c" * 64, seconds=30)
+    sellers["sparrow"].owner_answer(counter_id, True)
+    agreed = bb.answer_to(home, becket, "sparrow", counter_id, held.mine, seconds=30)
+    assert agreed.kind == "agree" and agreed.code.startswith("AGREED-")
+    with uc.CodeBook(uc.codes_path(home, "sparrow")).edit() as grants:
+        g = grants[agreed.code]
+    assert g["deal_id"] == agreed.deal_id and g["agreed"] == agreed.terms["price_msat"] and g["item"] == "laptop-x1-used"
+    assert g["quantity"] == 1 and g["checkout"] is None and g["caller"] == becket.key_id
+
+
+def test_on_the_older_runs_the_agreement_carries_no_code(world, monkeypatch):
+    monkeypatch.delenv("ARD_RAIL", raising=False)
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    sparrow = sellers["sparrow"].p
+    thread, opening = bb.ask_offer(home, becket, "sparrow", sparrow.key_id, "laptop-x1-used", 8490, seconds=30)
+    counter_id, held = bb.counter(home, becket, "sparrow", sparrow.key_id, thread, opening, {"warranty_days": 60}, "c" * 64, seconds=30)
+    sellers["sparrow"].owner_answer(counter_id, True)
+    agreed = bb.answer_to(home, becket, "sparrow", counter_id, held.mine, seconds=30)
+    assert agreed.kind == "agree" and agreed.code == ""
+
+
+def test_on_the_dollar_run_a_counter_above_the_listing_is_declined_before_the_owner_is_asked(world, monkeypatch):
+    monkeypatch.setenv("ARD_RAIL", "ucp")
+    home, becket, sellers = world
+    _limit(becket, 20_000)
+    sparrow = sellers["sparrow"].p
+    thread, opening = bb.ask_offer(home, becket, "sparrow", sparrow.key_id, "laptop-x1-used", 8490, seconds=30)
+    _, a = bb.counter(home, becket, "sparrow", sparrow.key_id, thread, opening, {"price_msat": 8500}, "c" * 64, seconds=30)
+    assert a.kind == "decline"

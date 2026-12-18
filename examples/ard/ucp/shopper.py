@@ -152,6 +152,33 @@ def _total(c: dict, agreed_price: bool = False) -> int:
 HEX64 = re.compile(r"[0-9a-f]{64}")
 
 
+#: What the seller's refusal of the price code says to the person, whole sentences (Sherlock on #2030 part 2, Buzz b4d17fcf): the
+#: code was refused and the checkout did not change; a used code may mean the first use placed an order.
+CODE_WORDS = {"discount_code_used": "Nothing new was ordered: the code for your agreed price with {seller} was already used, so you may "
+                                    "already have this order. Check with {seller} before ordering again.",
+              "discount_code_invalid": "Nothing was ordered: {seller} does not recognize the code for your agreed price.",
+              "discount_code_not_applicable": "Nothing was ordered: the code for your agreed price with {seller} is for another buyer, "
+                                              "item or quantity."}
+
+
+class CodeRefused(CheckoutRefused):
+    """The seller refused the code for the agreed price (``code`` is its message code, a key of ``CODE_WORDS``)."""
+
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+def _said(c: dict) -> CheckoutRefused:
+    """The seller's refusal or message as an exception: a refused price code is a ``CodeRefused``, any other message says the seller's
+    own text."""
+    codes = [m.get("code") for m in c.get("messages") or [] if isinstance(m, dict)]
+    if len(codes) == 1 and codes[0] in CODE_WORDS:
+        return CodeRefused(codes[0])
+    said = [str(m.get("content") or m.get("code") or "a message with no text") for m in c.get("messages") or [] if isinstance(m, dict)]
+    return CheckoutRefused("the seller said: " + "; ".join(said) if said else "the seller's answer was not a success")
+
+
 def _verify(c, offer: Offer, quantity: int, card: dict, agreed_total_cents: int, terms_digest: str,
             agreement: "Agreement | None" = None) -> tuple[int, dict]:
     """What the buyer holds a checkout answer to, both when it opens and when it completes: it is a success, in US dollars, one
@@ -163,7 +190,7 @@ def _verify(c, offer: Offer, quantity: int, card: dict, agreed_total_cents: int,
     if type(agreed_total_cents) is not int or agreed_total_cents <= 0:
         raise CheckoutRefused("the agreed total is not a whole number of cents above 0")
     if (c.get("ucp") or {}).get("status") != "success" or c.get("messages"):
-        raise CheckoutRefused(f"the seller answered with an error or a message: {c.get('messages') or c.get('ucp')}")
+        raise _said(c)
     if c.get("currency") != "USD":
         raise CheckoutRefused(f"the checkout is in {c.get('currency')!r}, not US dollars")
     lines = c.get("line_items")

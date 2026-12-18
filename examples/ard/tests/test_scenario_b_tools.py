@@ -368,3 +368,20 @@ def test_the_watch_says_a_ruling_entered_in_full_once(monkeypatch):
     monkeypatch.setattr(ds, "WATCH_S", 0.1)
     ds.ard_seller_watch()
     assert said == [(new, "t")]  # said once
+
+
+def test_an_order_on_the_dollar_run_counts_against_the_7_day_limit(monkeypatch):
+    """Sherlock on #2030 part 2: the order goes through the UCP checkout, and the person's 7-day limit still counts it."""
+    import threading
+    import types
+    noted = []
+    agreed = types.SimpleNamespace(code="AGREED-0", deal_id="deal-0123456789abcdef", terms={"price_msat": 8000, "warranty_days": 60})
+    bought = types.SimpleNamespace(purchase=types.SimpleNamespace(total_cents=8000), lines=("Ordered ...",))
+    stub = types.SimpleNamespace(buy_agreed=lambda *a: bought)
+    monkeypatch.setattr(ds, "_ucp", lambda: stub)
+    monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
+    monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
+    monkeypatch.setattr(ds.az, "note_paid", lambda p, deal_id, cents: noted.append((p, deal_id, cents)))
+    s = types.SimpleNamespace(maya="maya", pay_lock=threading.Lock())
+    ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
+    assert noted == [("maya", "deal-0123456789abcdef", 8000)]

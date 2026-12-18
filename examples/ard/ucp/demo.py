@@ -92,16 +92,36 @@ class Demo:
 
     # -- buying -------------------------------------------------------------------------------------------------------------
 
-    def buy(self, found: Found, quantity: int) -> Bought:
-        """The purchase of ``quantity`` of ``found`` after the person approves it. Nothing is signed or placed without a yes."""
+    def buy_agreed(self, seller: str, label: str, product_id: str, agreed_cents: int, code: str, deal_id: str,
+                   terms: str = "") -> Bought:
+        """One unit of ``product_id`` at the price the person's negotiation with ``seller`` agreed (``agreed_cents``, under ``deal_id``),
+        ordered through the seller's checkout with the seller's single-use ``code`` (design note 3.1): the order is placed only at
+        exactly that total. ``terms`` is the other agreed terms in words, shown to the person with the price. The offer's list price is read from the seller's own catalog, never taken from the negotiation."""
+        try:
+            exchange.new_run("U2")
+            call = self._logged("U2", seller)[0]
+            listed = shopper.lookup(seller, call, [product_id])
+        except Exception as exc:  # noqa: BLE001 - the seller's endpoint failed before an order was asked for
+            raise Refused(f"{label} could not be reached or did not answer ({exc!r}), so nothing was ordered. {NOTE}") from None
+        if len(listed) != 1 or listed[0].product_id != product_id:
+            raise Refused(f"{label}'s catalog does not list {product_id!r}, so nothing was ordered. {NOTE}")
+        return self.buy(Found(listed[0], label), 1, shopper.Agreement(code, deal_id), agreed_cents, terms)
+
+    def buy(self, found: Found, quantity: int, agreement: shopper.Agreement | None = None, agreed_cents: int | None = None,
+            terms: str = "") -> Bought:
+        """The purchase of ``quantity`` of ``found`` after the person approves it. Nothing is signed or placed without a yes. With an
+        ``agreement`` (a price negotiated first) the total is ``agreed_cents`` and no other."""
         o, seller = found.offer, found.offer.seller
         if not isinstance(quantity, int) or isinstance(quantity, bool) or not 1 <= quantity <= 1000:
             raise Refused("A quantity is a whole number from 1 to 1000.")
         digest = self._terms(seller)
         if digest is None:
             raise Refused(f"{found.label}'s signed terms were not read through ARD, so there is nothing to link this order to.")
-        total = o.amount_cents * quantity
-        if self.approve(f"Buy {quantity} x {o.title} from {found.label} for {usd(total)}? {NOTE}") is not True:
+        total = o.amount_cents * quantity if agreement is None else agreed_cents
+        listed = o.amount_cents * quantity
+        cost = usd(total) if agreement is None else (f"{usd(total)}, the price you agreed" + (f" (listed at {usd(listed)})" if total != listed else ""))
+        agreed_terms = f" Agreed terms: {terms}." if terms else ""
+        if self.approve(f"Buy {quantity} x {o.title} from {found.label} for {cost}?{agreed_terms} {NOTE}") is not True:
             raise Refused("Not approved, so no mandate was signed and nothing was ordered.")
         if not self._reachable(seller):
             raise Refused(f"{found.label}'s window is not running, so nothing was ordered. Start it, search again, then order. {NOTE}")
@@ -110,19 +130,23 @@ class Demo:
         keys = self._profile(seller)["keys"]
         card = self._card()  # read once: the checkout, the mandate and the order check all hold the same pointer
         try:
-            p = shopper.buy(call, o, quantity, card, total, digest, self._platform, keys, approved=True)
+            p = shopper.buy(call, o, quantity, card, total, digest, self._platform, keys, approved=True, agreement=agreement)
         except shopper.OrderUnknown as exc:
             raise Refused(f"An order with {found.label} may have been placed, and it cannot be taken back here: {exc}. Check with "
                           f"{found.label} before ordering again. {NOTE}", order_unknown=True) from None
+        except shopper.CodeRefused as exc:
+            raise Refused(f"{shopper.CODE_WORDS[exc.code].format(seller=found.label)} {NOTE}") from None
         except shopper.CheckoutRefused as exc:
             raise Refused(f"{found.label}'s checkout is not what you agreed to, so nothing was ordered: {exc}. {NOTE}") from None
         except Exception as exc:  # noqa: BLE001 - the seller's endpoint failed before an order was asked for
             raise Refused(f"{found.label} could not be reached or did not answer ({exc!r}), so nothing was ordered. {NOTE}") from None
         try:
-            check = shopper.check_order(call, ard_get, p, o, quantity, card, keys)
+            check = shopper.check_order(call, ard_get, p, o, quantity, card, keys, agreement)
         except Exception as exc:  # noqa: BLE001 - the order exists; its check could not be made
             check = shopper.OrderCheck(p.order_id, (f"the order could not be checked ({exc!r})",))
-        head = f"Ordered {quantity} x {o.title} from {found.label} for {usd(p.total_cents)} (order {p.order_id})."
+        head = (f"Ordered {quantity} x {o.title} from {found.label} for {usd(p.total_cents)} (order {p.order_id})." if agreement is None else
+                f"Ordered {quantity} x {o.title} from {found.label} at the price you agreed, {usd(p.total_cents)}"
+                + (f" (listed at {usd(listed)})" if p.total_cents != listed else "") + f". Order {p.order_id}.")
         if check.ok:
             lines = (head, f"The order carries our evidence link (deal {p.deal_id}), and the signed record it links matches this "
                            f"purchase. The seller's endpoint keeps that record at /records/{p.deal_id}.json, readable only with "

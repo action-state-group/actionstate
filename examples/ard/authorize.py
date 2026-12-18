@@ -66,6 +66,8 @@ def committed(buyer: pt.Party, now: float | None = None) -> int:
                 continue
         except ValueError:
             pass
+        if n.get("statement", {}).get("currency", "msat") != ("msat" if pt.CURRENCY == "BTC" else "USD"):
+            continue  # the other run's payments are in another unit
         amount = n.get("statement", {}).get("amount_msat")
         total += amount if isinstance(amount, int) else 0
     return total
@@ -73,7 +75,8 @@ def committed(buyer: pt.Party, now: float | None = None) -> int:
 
 def note_paid(buyer: pt.Party, deal_id: str, amount_msat: int) -> None:
     """Note in the buyer's node book that it sent ``amount_msat`` for ``deal_id``, once per deal (:func:`committed`)."""
-    buyer.note(PAID, {"deal_id": deal_id, "amount_msat": amount_msat}, once="deal_id")
+    buyer.note(PAID, {"deal_id": deal_id, "amount_msat": amount_msat, **({"currency": "USD"} if pt.CURRENCY != "BTC" else {})},
+               once="deal_id")
 
 
 def mandate_yes(buyer: pt.Party, order: str, seller_key: str, amount_msat: int, per_order_msat: int | None,

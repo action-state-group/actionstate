@@ -29,6 +29,16 @@ kestrel:
 sparrow:
   label: Sparrow Press
   products:
+    - id: dock-usb4
+      title: USB4 laptop dock
+      description: Scenario B's new dock (evidencebook#1818); its price is the unit the negotiation counts in, here US cents.
+      price_cents: 1500
+      keywords: [dock, usb4, laptop dock]
+    - id: laptop-x1-used
+      title: Used business laptop
+      description: Scenario B's used laptop, battery tested (evidencebook#1818).
+      price_cents: 8490
+      keywords: [laptop, used laptop, business laptop]
     - id: posters-50
       title: 50 A2 posters
       description: Satin-finish A2 posters, 50 to a roll.
@@ -37,6 +47,11 @@ sparrow:
 tallbrook:
   label: Tallbrook Graphics
   products:
+    - id: dock-usb4
+      title: USB4 laptop dock
+      description: Scenario B's new dock (evidencebook#1818); its price is the unit the negotiation counts in, here US cents.
+      price_cents: 1500
+      keywords: [dock, usb4, laptop dock]
     - id: badges-200
       title: 200 conference badges, rush
       description: Rush-printed badges, 200 to a box.

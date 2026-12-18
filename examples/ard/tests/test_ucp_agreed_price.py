@@ -104,9 +104,13 @@ def test_the_seller_issues_no_code_for_a_total_it_would_not_honour(store, args, 
 
 
 def test_a_deal_has_one_code(store):
-    _agreement(store)
+    first = _agreement(store)
+    assert _agreement(store).code == first.code  # the same agreement again: the same unused code
     with pytest.raises(checkout.CheckoutError, match="already"):
-        _agreement(store)
+        _agreement(store, agreed=AGREED - 1)
+    _buy(store, first)
+    with pytest.raises(checkout.CheckoutError, match="already"):
+        _agreement(store)  # once spent, the deal has its checkout
 
 
 @pytest.mark.parametrize("disc", [{"codes": []}, {"codes": ["a", "b"]}, {"codes": [3]}, {"codes": ["a"], "x": 1}, "AGREED-1"])
@@ -161,7 +165,7 @@ def test_without_an_agreement_a_discounted_checkout_is_refused(store):
     ag = _agreement(store)
     with pytest.raises(shopper.CheckoutRefused):
         shopper.buy(_direct(store, _on("create_checkout", lambda a: {**a, "totals": _totals()})), _offer(store), 1, CARD, 24000, TERMS["digest"])
-    assert ag.code in store._codes
+    assert store._codes._mem[ag.code]["checkout"] is None  # the refused request spent nothing
 
 
 def test_the_profile_advertises_the_discount_extension_a_code_needs():
