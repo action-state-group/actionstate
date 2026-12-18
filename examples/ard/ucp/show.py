@@ -72,7 +72,11 @@ def main(argv: list[str]) -> int:
     if len(argv) < 2 or argv[0] not in ("profile", "search", "checkout", "record", "order"):
         print(USAGE, file=sys.stderr)
         return 2
-    print(show(argv[0], argv[1], argv[2] if len(argv) > 2 else None))
+    text = show(argv[0], argv[1], argv[2] if len(argv) > 2 else None)
+    # the record is printed exactly as the seller holds it, so its SHA-256 is the digest the order names; a terminal gets its newline
+    sys.stdout.write(text if argv[0] != "record" or not sys.stdout.isatty() else text + "\n")
+    if argv[0] != "record":
+        sys.stdout.write("\n")
     return 0
 
 

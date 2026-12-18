@@ -67,14 +67,15 @@ If the answer is `REFUSED: ... the History card was not built: the declaration o
 
 ### See the UCP payloads (after U4, in a terminal)
 
-For an audience that wants the JSON: these commands print the payloads the sellers' endpoints serve, read only (signed reads under Maya's deal key; they order nothing and change nothing). Run them from `examples/ard` in a terminal with the demo's paths set (RUNBOOK.md step 2, the same `ARD_EVIDENCEBOOK`), with the demo up:
+For an audience that wants the JSON: these commands print the payloads the sellers' endpoints serve, read only (signed reads under Maya's deal key; they order nothing and change nothing). Run them in a terminal with the demo's paths set (RUNBOOK.md step 2, the same `ARD_EVIDENCEBOOK`), with the demo up, from the demo's `examples/ard` with its Python, as RUNBOOK.md steps 3 to 5 do:
 
 ```
-python -m ucp.show profile kestrel                 # the seller's UCP business profile
-python -m ucp.show search kestrel badges           # a catalog search answer
-python -m ucp.show checkout kestrel deal-<id>      # the checkout, after U4
-python -m ucp.show record kestrel deal-<id>        # the seller's signed order record
-python -m ucp.show order kestrel deal-<id>         # the order
+cd ~/ard-demo/evidencebook-skills/examples/ard
+../../.venv/bin/python -m ucp.show profile kestrel                 # the seller's UCP business profile
+../../.venv/bin/python -m ucp.show search kestrel badges           # a catalog search answer
+../../.venv/bin/python -m ucp.show checkout kestrel deal-<id>      # the checkout, after U4
+../../.venv/bin/python -m ucp.show record kestrel deal-<id>        # the seller's signed order record
+../../.venv/bin/python -m ucp.show order kestrel deal-<id>         # the order
 ```
 
 `<id>` is the 12 characters after `deal-` in Maya's U4 reply ("deal deal-..."). `alder` works in place of `kestrel` for the first two. The command reads `ARD_HOME` (default `~/.config/ard-commerce-demo`) for Maya's key.
@@ -82,9 +83,9 @@ python -m ucp.show order kestrel deal-<id>         # the order
 **Point at:**
 
 - `profile`: under `capabilities`, `org.agentactioncapsule.shopping.evidence_link` (our evidence link) and `dev.ucp.common.payment.ap2_mandate` (the AP2 mandate capability the seller requires), beside the UCP shopping ones.
-- `checkout`: the `org.agentactioncapsule.shopping.evidence_link` object (the `deal_id`; `terms`, the digest of the seller's signed terms; `buyer_card`, the digest of Maya's `standard_history/6` card) and `ap2.merchant_authorization`, the seller's signature over this checkout. The line items and totals are in cents (`20000` is $200.00).
+- `checkout`: the `org.agentactioncapsule.shopping.evidence_link` object (the `deal_id`; `terms`, the digest of the seller's signed terms; `buyer_card`, the digest of Maya's `standard_history/6` card) and `ap2.merchant_authorization`, the seller's signature over the checkout as it stands now (completed). Maya's mandate covered the checkout one step earlier, when it was ready to complete; the seller verified it then. The line items and totals are in cents (`20000` is $200.00).
 - `record`: the seller-signed order record (`type` `demo-order-record`): the deal, order, checkout, total, `terms_digest` and `buyer_card_digest` match the checkout's, and `signature` is the seller's detached signature over it.
-- `order`: the UCP order, with the same evidence link and a `deal` digest that is the digest of that record.
+- `order`: the UCP order. Its evidence link names the same `deal_id` and carries a `deal` digest, which is the SHA-256 of the order record's text (the terms and card digests are in the checkout and the record, not repeated here).
 
 Maya's AP2 mandate itself is not printed anywhere: it is the buyer's signed approval, sent to the seller inside `complete_checkout` and checked there (a seller that requires one refuses an order without it), and the seller does not serve it back. What the audience sees of it is the capability in `profile` and the seller's `merchant_authorization` on the checkout it covers. The record and the checkout are readable only with the key that opened the checkout; another key is told there is no such page.
 

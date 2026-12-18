@@ -76,7 +76,8 @@ def test_another_key_reads_neither_the_record_nor_the_checkout(placed, tmp_path,
     with pytest.raises(Exception, match="no such page"):
         show.show("record", "kestrel", deal)
     got = show.show("checkout", "kestrel", deal)  # a checkout it did not open is answered as an error, never as the checkout
-    assert "evidence_link\": {" not in got and "merchant_authorization" not in got, got[:300]
+    assert json.loads(got)["messages"][0]["code"] == "not_found" and "no such checkout" in got
+    assert "merchant_authorization" not in got and "evidence_link" not in got
 
 
 @pytest.mark.parametrize("what", ["record", "checkout", "order"])
@@ -102,3 +103,12 @@ def test_key_without_a_demo_home_says_where_it_looked(monkeypatch, tmp_path):
     monkeypatch.setenv("ARD_HOME", str(tmp_path))
     with pytest.raises(SystemExit, match="no deal key at"):
         show.key()
+
+
+def test_main_prints_the_record_exactly_so_its_digest_is_the_one_the_order_names(placed, capsys):
+    import hashlib
+    deal, _ = placed
+    assert show.main(["record", "kestrel", deal]) == 0
+    printed = capsys.readouterr().out
+    order = json.loads(show.show("order", "kestrel", deal))
+    assert hashlib.sha256(printed.encode()).hexdigest() == order["org.agentactioncapsule.shopping.evidence_link"]["deal"]["digest"]
