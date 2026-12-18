@@ -14,7 +14,7 @@ Find sellers of conference badges.
 
 **Expect:** Maya's ARD find tool runs and finds the demo sellers (as in RUNBOOK.md Run 2). If it finds only one seller, wait until both seller windows are open and ask again ([RUNBOOK.md Troubleshooting 4](RUNBOOK.md#troubleshooting)); if a History card cannot be read, see "Before you type" in RUNBOOK.md.
 
-**See this step's JSON:** `../../.venv/bin/python -m ucp.show steps U1` (the registry search and each seller's own listing and signed terms, as Maya's agent sent and received them; the setup is in "See the UCP payloads" below).
+**See this step's JSON:** `../../.venv/bin/python -m ucp.show steps U1` (the registry search, then each seller's own listing, its entry in the demo's catalog stand-in and its signed terms, as Maya's agent sent and received them. Prices here are in msat, from the older Lightning run; the dollar prices come from each seller's UCP catalog in U2; the setup is in "See the UCP payloads" below).
 
 ### U2. Maya's window: read the sellers' UCP catalogs
 
@@ -32,7 +32,7 @@ These are demo sellers, and the payment is simulated: no money moves.
 
 A search lists only sellers whose window is open (U6). A later search replaces the earlier one: buy from the last search's list.
 
-**See this step's JSON:** `../../.venv/bin/python -m ucp.show steps U2` (each seller's UCP profile fetch and catalog search, request and response; the setup is in "See the UCP payloads" below).
+**See this step's JSON:** `../../.venv/bin/python -m ucp.show steps U2` (each seller's catalog search, request and response, and its UCP profile fetch the first time this window reads it; the setup is in "See the UCP payloads" below).
 
 ### U3. Maya's window: ask to buy, and say no
 
@@ -84,7 +84,7 @@ cd ~/ard-demo/evidencebook-skills/examples/ard
 ../../.venv/bin/python -m ucp.show order kestrel deal-<id>         # the order
 ```
 
-``steps` prints what Maya's agent sent and received in its last U1, U2 or U4, as it happened (not asked again): `python -m ucp.show steps U4` shows each request and response in order, including the `complete_checkout` request with the mandate (`checkout_mandate`). Run it after the step in a terminal.
+`steps` prints what Maya's agent sent and received in its last U1, U2 or U4, as it happened (not asked again): `python -m ucp.show steps U4` shows each request and response in order, including the `complete_checkout` request with the mandate (`checkout_mandate`). Run it after the step in a terminal.
 
 `<id>` is the 12 characters after `deal-` in Maya's U4 reply ("deal deal-..."). `alder` works in place of `kestrel` for the first two. The command reads `ARD_HOME` (default `~/.config/ard-commerce-demo`) for Maya's key.
 
@@ -95,7 +95,7 @@ cd ~/ard-demo/evidencebook-skills/examples/ard
 - `record`: the seller-signed order record (`type` `demo-order-record`): the deal, order, checkout, total, `terms_digest` and `buyer_card_digest` match the checkout's, and `signature` is the seller's detached signature over it.
 - `order`: the UCP order. Its evidence link has the same `deal_id` and a `deal` reference to the record: its path and SHA-256 digest (`record ... | shasum -a 256` matches it: the command writes the record exactly as the seller holds it).
 
-The mandate is shown only as sent: `steps U4` prints the `complete_checkout` request with it. `checkout`, `record` and `order` do not print it. Maya's AP2 mandate: her agent's platform key signs it only after she approves, it goes to the seller inside `complete_checkout` and is checked there, and the seller does not serve it back. What the audience sees of it is the capability in `profile`, and an order this seller places only with a valid mandate. The record and the checkout are readable only with the key that opened the checkout; another key is told there is no such page.
+Maya's AP2 mandate appears only in `steps U4`, as the `checkout_mandate` in the `complete_checkout` request her agent sent. Her agent's platform key signs it only after she approves, it goes to the seller inside `complete_checkout` and is checked there, and the seller does not serve it back, so `checkout`, `record` and `order` do not show it. Besides that request, the audience sees the capability in `profile`, and an order this seller places only with a valid mandate. The record and the checkout are readable only with the key that opened the checkout; another key is told there is no such page.
 
 ### U5. The seller side
 
