@@ -124,7 +124,7 @@ In each window open Extensions (the icon under the chat box).
 
 Every step names the window to type in (Cmd+\` moves between windows). A step can take a while: wait for the tool's answer before you type again. In Run 3, if a seller's History card cannot be read or the step ends in an error, do not wait for a retry: type `Show me each seller's History card.` again. If the answer says the seller's agent is not running and its window is closed, open it first, as in step 4 of [the seller who goes dark](#variant-the-seller-who-goes-dark) (with `--only alder` for Alder, and the `--rail` you opened the windows with), then type the line again. If its window is open and still starting, wait until its first answer gives the time its History card is as of, then type the line again; if the window shows an error, or the card still cannot be read, see [Troubleshooting 5](#troubleshooting).
 
-Runs 2 to 14 are written for `--rail fake`: prices and limits in msat. On the dollar run (`--rail ucp`, steps 4 and 6), read the prices as dollars (Kestrel Print $200.00, Alder Print Co. $240.00) and give limits in dollars; a per-order limit of $220, for example, keeps Alder Print Co. over it in Run 4.
+Runs 2 to 14 are written for `--rail fake`: prices and limits in msat. On the dollar run (`--rail ucp`, steps 4 and 6), read the prices as dollars (Kestrel Print $200.00, Alder Print Co. $240.00) and give limits in dollars. In Run 2, use $220 for any one order and $440 over 7 days: Alder Print Co. is then over the per-order limit in Run 4, and both orders fit the 7-day limit in Run 14.
 
 - A question appears in that window's chat and you answer it by typing. Maya shows the question's words and the exact reply that says yes (for example "To answer Buy anyway, type exactly: Buy anyway"): type it as your next message, or the other answer exactly (Cancel or Don't buy). Any other reply changes nothing and the question stays open; capitals, spaces and a closing full stop do not matter.
 - If your Goose draws the question as a form instead (some other providers do), pick your answer in the form and send it with the form's button.
@@ -383,7 +383,7 @@ Shows that a seller cannot stall a dispute by going silent: the buyer already ho
    open 'THE-LINK-IT-PRINTED'
    ```
 
-   On the dollar run, use `--rail ucp` in that command, as in step 6.
+   On the dollar run, use `--rail ucp` in the first command, as in step 6.
 
    The reopened window is not tiled: run the `osascript` line of step 6 ([Open the four windows](#6-open-the-four-windows)) to put the four back in quarters.
 
