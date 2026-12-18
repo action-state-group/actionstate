@@ -95,3 +95,18 @@ def test_screens_say_the_amount_in_the_runs_unit(rail, n, want):
     out = subprocess.run([sys.executable, "-c", probe], cwd=ARD, env=env, capture_output=True, text=True, timeout=120)
     assert out.returncode == 0, out.stderr
     assert out.stdout.strip() == want
+
+
+@pytest.mark.parametrize("rail,want", [(None, {"T0": 10, "T1": 1000, "T2": 10000}), ("lightning", {"T0": 10, "T1": 1000, "T2": 10000}),
+                                       ("ucp", {"T0": 100, "T1": 1000, "T2": 100000})])
+def test_the_packs_tier_ceilings_are_in_the_runs_unit(rail, want):
+    """The sat decades in msat on the Lightning run (as ever); the USD decades in cents on the dollar run ($1, $10 and $1,000)."""
+    probe = ("import json, pack, pathlib; "
+             f"p = pack.Pack('x', '1', 'd', pathlib.Path('{ARD.parent.parent}/packs/ard-demo-buyer/compiled/pack-definition.json'), 0); "
+             "print(json.dumps({t['id']: p.ceiling_msat(t['id']) for t in p.tiers()}))")
+    env = {k: v for k, v in os.environ.items() if k != "ARD_RAIL"}
+    if rail:
+        env["ARD_RAIL"] = rail
+    out = subprocess.run([sys.executable, "-c", probe], cwd=ARD, env=env, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout) == want
