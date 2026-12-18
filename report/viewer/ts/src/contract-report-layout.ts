@@ -76,28 +76,11 @@ export interface LayoutCatalog {
 }
 
 /**
- * Catalog v1 as phase 1 ships it: today's three groupings as coarse bodies,
- * and the EU totals caveats, which sit in front of the EU body. Internal
- * until phase 3. vectors/contract-report-layout/catalog.json is this value.
+ * Catalog v1 as it ships so far: the three bodies cut into their parts (the
+ * generic and Outcomes bodies' parts, the EU body's parts) and the EU totals
+ * caveats, which sit in front of the EU body. Internal until phase 3.
+ * vectors/contract-report-layout/catalog.json is this value.
  */
-const EVERY_OBLIGATION = [
-  "provenance",
-  "judge.named",
-  "checks.human",
-  "readiness",
-  "run.what-ran",
-] as const;
-const body = (name: string, frame: string): BlockSpec => ({
-  name,
-  levels: ["L1"],
-  views: [],
-  frames: [frame],
-  single: true,
-  homes: true,
-  parameters: {},
-  requires: [],
-  satisfies: EVERY_OBLIGATION,
-});
 /**
  * The generic body cut into its parts (catalog v1, section 4.3,
  * capsule-viewer#1232): each block draws what one step of the old body drew,
@@ -208,6 +191,67 @@ const OUTCOMES_BLOCKS: readonly BlockSpec[] = [
 export const OUTCOMES_BLOCK_NAMES: ReadonlySet<string> = new Set(
   OUTCOMES_BLOCKS.map((b) => b.name),
 );
+/**
+ * The EU AI Act body cut into its parts (catalog v1, section 4.3,
+ * capsule-viewer#1232), in the old body's order: what `drawGroups` drew, one
+ * block per step. A name the generic or Outcomes body already holds for a block
+ * of its own is prefixed `eu.`, since a catalog name is one block. The body
+ * block, the one that gives each claim its row, is `summary.tiers`. The
+ * proofs drawer is one toggle the proof blocks fill. Not blocks of their own:
+ * the `contact.counterparty` source (the module reads each case's committed
+ * counterparty for every frame, it is no EU source) and the EU totals line
+ * (`totals.caveats`, already one).
+ */
+const euPart = (
+  name: string,
+  place: { level?: string; view?: string },
+  more: {
+    homes?: boolean;
+    requires?: readonly string[];
+    satisfies?: readonly string[];
+  } = {},
+): BlockSpec => ({ ...part(name, place, more), frames: ["eu-ai-act"] });
+const EU_BLOCKS: readonly BlockSpec[] = [
+  euPart("eu.headline.counts", { level: "L0open" }),
+  euPart("eu.title", { level: "L0" }),
+  euPart("eu.meta.pack", { level: "L0" }),
+  euPart("pins", { level: "L0" }),
+  euPart("reports-compared", { level: "L0" }),
+  euPart("eu.tiles", { level: "L0" }),
+  euPart("summary.tiers", { level: "L1" }),
+  euPart("eu.not-yet-in-force", { level: "L1" }, { satisfies: ["readiness"] }),
+  euPart("findings", { level: "L1" }),
+  euPart("eu.canvas-notes", { level: "L1" }),
+  // Each draws the check on the judge whenever it is placed alone; placed together they say it once, by the Result's own re-grade statement.
+  euPart("judge-checked", { level: "L1" }, { satisfies: ["checks.human"] }),
+  euPart("eu.human-checks", { level: "L1" }, { satisfies: ["checks.human"] }),
+  euPart(
+    "eu.trust",
+    { level: "L1" },
+    { satisfies: ["provenance", "judge.named"] },
+  ),
+  // The cards of the All view are the sessions the summary's tests are read in: the home needs the summary, which owns the body's fit.
+  euPart(
+    "eu.conversation-list",
+    { level: "L1" },
+    { homes: true, requires: ["summary.tiers"] },
+  ),
+  euPart("legend", { level: "L2" }),
+  euPart("eu.proofs.cases", { level: "L2" }),
+  euPart("proofs.obligations", { level: "L2" }),
+  euPart("proofs.quality", { level: "L2" }),
+  euPart(
+    "eu.proofs.what-ran",
+    { level: "L2" },
+    { satisfies: ["run.what-ran"] },
+  ),
+  euPart("obligation.cards", { view: "obligation" }),
+  euPart("day.calendar-decorated", { view: "day" }),
+];
+/** The blocks the EU body draws, by name. */
+export const EU_BLOCK_NAMES: ReadonlySet<string> = new Set(
+  EU_BLOCKS.map((b) => b.name),
+);
 /** The blocks the generic body draws, by name. */
 export const GENERIC_BLOCK_NAMES: ReadonlySet<string> = new Set(
   GENERIC_BLOCKS.map((b) => b.name),
@@ -228,7 +272,7 @@ export const INTERNAL_CATALOG: LayoutCatalog = Object.freeze({
   frame_satisfies: ["judge.placeholder"],
   blocks: [
     ...OUTCOMES_BLOCKS,
-    body("body.eu-ai-act", "eu-ai-act"),
+    ...EU_BLOCKS,
     ...GENERIC_BLOCKS,
     {
       name: "totals.caveats",

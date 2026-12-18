@@ -8,8 +8,7 @@
  * named by a default pack through the pack-reading selector
  * (contract-report-layout-select.ts). Nothing here is read by id.
  *
- * EU AI Act still places one coarse body block; Outcomes and generic are cut
- * into the catalog's parts (capsule-viewer#1232).
+ * Each document places the catalog's parts of its body (capsule-viewer#1232).
  * The documents are the exact text below; a change to one changes its pin
  * (contract-report-layout-builtin.test.ts holds them together).
  */
@@ -60,8 +59,36 @@ const EU_AI_ACT = `{
   "blocks_api": "aac.contract-report-blocks/internal-1",
   "frame": "eu-ai-act",
   "levels": {
-    "L0": [{ "block": "totals.caveats" }],
-    "L1": [{ "block": "body.eu-ai-act" }]
+    "L0open": [{ "block": "eu.headline.counts" }],
+    "L0": [
+      { "block": "totals.caveats" },
+      { "block": "eu.title" },
+      { "block": "eu.meta.pack" },
+      { "block": "pins" },
+      { "block": "reports-compared" },
+      { "block": "eu.tiles" }
+    ],
+    "L1": [
+      { "block": "summary.tiers" },
+      { "block": "eu.not-yet-in-force" },
+      { "block": "findings" },
+      { "block": "eu.canvas-notes" },
+      { "block": "judge-checked" },
+      { "block": "eu.human-checks" },
+      { "block": "eu.trust" },
+      { "block": "eu.conversation-list" }
+    ],
+    "L2": [
+      { "block": "legend" },
+      { "block": "eu.proofs.cases" },
+      { "block": "proofs.obligations" },
+      { "block": "proofs.quality" },
+      { "block": "eu.proofs.what-ran" }
+    ]
+  },
+  "views": {
+    "day": { "block": "day.calendar-decorated" },
+    "obligation": { "block": "obligation.cards" }
   }
 }
 `;
@@ -102,7 +129,7 @@ export const BUILTIN_LAYOUTS: readonly BuiltinLayoutSource[] = Object.freeze([
   },
   {
     text: EU_AI_ACT,
-    sha256: "6d5c6858df9483dae9440bebdd0ac16b509446d95e1b2e63b3fc0eaa2cc1c051",
+    sha256: "cfe9f3f202faf979639150730affb13fb5ced6288e9b99c1019954b0b2e8a4d9",
   },
   {
     text: GENERIC,

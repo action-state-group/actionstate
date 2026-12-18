@@ -117,7 +117,7 @@ export function frameOf(id: string): FrameTraits {
 /**
  * What a body block says of the claims it can draw, and how the module
  * reads its page. A body is the block that gives each claim a row of its own
- * (a whole page body of today for EU AI Act, `rules` for Outcomes, `rows` for generic);
+ * (`summary.tiers` for EU AI Act, `rules` for Outcomes, `rows` for generic);
  * a rule keyed to a grouping is a property here, never a branch.
  */
 export interface BodyTraits {
@@ -144,7 +144,7 @@ const BODIES: Readonly<Record<string, BodyTraits>> = Object.freeze({
     saysNoText: false,
     tiers: "unless_all_must_have",
   },
-  "body.eu-ai-act": {
+  "summary.tiers": {
     pairsCalibration: true,
     groupedRequirement: true,
     placedByTerms: false,

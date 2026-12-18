@@ -773,13 +773,24 @@ func outcomesPart(name string, levels, views, satisfies []string, homes bool, re
 	return BlockSpec{Name: name, Levels: levels, Views: views, Frames: []string{"outcomes"}, Single: true, Homes: homes, Parameters: map[string]ParamSpec{}, Requires: requires, Satisfies: satisfies}
 }
 
-// InternalLayoutCatalog is catalog v1 as it ships so far: the Outcomes and
-// generic bodies cut into their parts, the EU body still coarse, plus the EU
+// euPart is one block of the EU AI Act body cut into its parts
+// (capsule-viewer#1232), at one level or in one view.
+func euPart(name string, levels, views, satisfies []string, homes bool, requires ...string) BlockSpec {
+	if satisfies == nil {
+		satisfies = []string{}
+	}
+	if requires == nil {
+		requires = []string{}
+	}
+	return BlockSpec{Name: name, Levels: levels, Views: views, Frames: []string{"eu-ai-act"}, Single: true, Homes: homes, Parameters: map[string]ParamSpec{}, Requires: requires, Satisfies: satisfies}
+}
+
+// InternalLayoutCatalog is catalog v1 as it ships so far: the Outcomes,
+// EU AI Act and generic bodies cut into their parts, plus the EU
 // totals caveats, which sit in front of the EU body. It stays internal until phase 3 makes the catalog public.
 // vectors/contract-report-layout/catalog.json is this value, generated from
 // the TypeScript catalog; a test holds the two equal.
 func InternalLayoutCatalog() *LayoutCatalog {
-	every := []string{"provenance", "judge.named", "checks.human", "readiness", "run.what-ran"}
 	return &LayoutCatalog{
 		BlocksAPI:      "aac.contract-report-blocks/internal-1",
 		Frames:         []string{"outcomes", "eu-ai-act", "generic"},
@@ -804,7 +815,27 @@ func InternalLayoutCatalog() *LayoutCatalog {
 			outcomesPart("outcomes.proofs.what-ran", []string{"L2"}, []string{}, []string{"run.what-ran"}, false),
 			outcomesPart("outcomes.obligation.rows", []string{}, []string{"obligation"}, nil, false),
 			outcomesPart("contact.history", []string{}, []string{"contact"}, nil, false, "outcomes.obligation.rows"),
-			{Name: "body.eu-ai-act", Levels: []string{"L1"}, Views: []string{}, Frames: []string{"eu-ai-act"}, Single: true, Homes: true, Parameters: map[string]ParamSpec{}, Requires: []string{}, Satisfies: every},
+			euPart("eu.headline.counts", []string{"L0open"}, []string{}, nil, false),
+			euPart("eu.title", []string{"L0"}, []string{}, nil, false),
+			euPart("eu.meta.pack", []string{"L0"}, []string{}, nil, false),
+			euPart("pins", []string{"L0"}, []string{}, nil, false),
+			euPart("reports-compared", []string{"L0"}, []string{}, nil, false),
+			euPart("eu.tiles", []string{"L0"}, []string{}, nil, false),
+			euPart("summary.tiers", []string{"L1"}, []string{}, nil, false),
+			euPart("eu.not-yet-in-force", []string{"L1"}, []string{}, []string{"readiness"}, false),
+			euPart("findings", []string{"L1"}, []string{}, nil, false),
+			euPart("eu.canvas-notes", []string{"L1"}, []string{}, nil, false),
+			euPart("judge-checked", []string{"L1"}, []string{}, []string{"checks.human"}, false),
+			euPart("eu.human-checks", []string{"L1"}, []string{}, []string{"checks.human"}, false),
+			euPart("eu.trust", []string{"L1"}, []string{}, []string{"provenance", "judge.named"}, false),
+			euPart("eu.conversation-list", []string{"L1"}, []string{}, nil, true, "summary.tiers"),
+			euPart("legend", []string{"L2"}, []string{}, nil, false),
+			euPart("eu.proofs.cases", []string{"L2"}, []string{}, nil, false),
+			euPart("proofs.obligations", []string{"L2"}, []string{}, nil, false),
+			euPart("proofs.quality", []string{"L2"}, []string{}, nil, false),
+			euPart("eu.proofs.what-ran", []string{"L2"}, []string{}, []string{"run.what-ran"}, false),
+			euPart("obligation.cards", []string{}, []string{"obligation"}, nil, false),
+			euPart("day.calendar-decorated", []string{}, []string{"day"}, nil, false),
 			genericPart("headline.counts", []string{"L0open"}, nil, false),
 			genericPart("title", []string{"L0"}, nil, false),
 			genericPart("rows", []string{"L1"}, nil, false),

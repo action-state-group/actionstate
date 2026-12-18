@@ -147,13 +147,21 @@
     "note": "a shipped document, with the reserved aac. prefix, checked as any carried one is",
     "catalog": "internal",
     "shipped": true,
-    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"aac.contract-report.eu-ai-act/v1\",\n  \"blocks_api\": \"aac.contract-report-blocks/internal-1\",\n  \"frame\": \"eu-ai-act\",\n  \"levels\": {\n    \"L0\": [{ \"block\": \"totals.caveats\" }],\n    \"L1\": [{ \"block\": \"body.eu-ai-act\" }]\n  }\n}\n",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"aac.contract-report.eu-ai-act/v1\",\n  \"blocks_api\": \"aac.contract-report-blocks/internal-1\",\n  \"frame\": \"eu-ai-act\",\n  \"levels\": {\n    \"L0open\": [{ \"block\": \"eu.headline.counts\" }],\n    \"L0\": [\n      { \"block\": \"totals.caveats\" },\n      { \"block\": \"eu.title\" },\n      { \"block\": \"eu.meta.pack\" },\n      { \"block\": \"pins\" },\n      { \"block\": \"reports-compared\" },\n      { \"block\": \"eu.tiles\" }\n    ],\n    \"L1\": [\n      { \"block\": \"summary.tiers\" },\n      { \"block\": \"eu.not-yet-in-force\" },\n      { \"block\": \"findings\" },\n      { \"block\": \"eu.canvas-notes\" },\n      { \"block\": \"judge-checked\" },\n      { \"block\": \"eu.human-checks\" },\n      { \"block\": \"eu.trust\" },\n      { \"block\": \"eu.conversation-list\" }\n    ],\n    \"L2\": [\n      { \"block\": \"legend\" },\n      { \"block\": \"eu.proofs.cases\" },\n      { \"block\": \"proofs.obligations\" },\n      { \"block\": \"proofs.quality\" },\n      { \"block\": \"eu.proofs.what-ran\" }\n    ]\n  },\n  \"views\": {\n    \"day\": { \"block\": \"day.calendar-decorated\" },\n    \"obligation\": { \"block\": \"obligation.cards\" }\n  }\n}\n",
     "expect": {
       "valid": true,
       "id": "aac.contract-report.eu-ai-act/v1",
       "frame": "eu-ai-act",
-      "sha256": "6d5c6858df9483dae9440bebdd0ac16b509446d95e1b2e63b3fc0eaa2cc1c051",
+      "sha256": "cfe9f3f202faf979639150730affb13fb5ced6288e9b99c1019954b0b2e8a4d9",
       "blocks": [
+        {
+          "pointer": "/levels/L0open/0",
+          "name": "eu.headline.counts",
+          "when": "",
+          "level": "L0open",
+          "view": "",
+          "params": {}
+        },
         {
           "pointer": "/levels/L0/0",
           "name": "totals.caveats",
@@ -163,11 +171,163 @@
           "params": {}
         },
         {
+          "pointer": "/levels/L0/1",
+          "name": "eu.title",
+          "when": "",
+          "level": "L0",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L0/2",
+          "name": "eu.meta.pack",
+          "when": "",
+          "level": "L0",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L0/3",
+          "name": "pins",
+          "when": "",
+          "level": "L0",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L0/4",
+          "name": "reports-compared",
+          "when": "",
+          "level": "L0",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L0/5",
+          "name": "eu.tiles",
+          "when": "",
+          "level": "L0",
+          "view": "",
+          "params": {}
+        },
+        {
           "pointer": "/levels/L1/0",
-          "name": "body.eu-ai-act",
+          "name": "summary.tiers",
           "when": "",
           "level": "L1",
           "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/1",
+          "name": "eu.not-yet-in-force",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/2",
+          "name": "findings",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/3",
+          "name": "eu.canvas-notes",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/4",
+          "name": "judge-checked",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/5",
+          "name": "eu.human-checks",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/6",
+          "name": "eu.trust",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L1/7",
+          "name": "eu.conversation-list",
+          "when": "",
+          "level": "L1",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L2/0",
+          "name": "legend",
+          "when": "",
+          "level": "L2",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L2/1",
+          "name": "eu.proofs.cases",
+          "when": "",
+          "level": "L2",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L2/2",
+          "name": "proofs.obligations",
+          "when": "",
+          "level": "L2",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L2/3",
+          "name": "proofs.quality",
+          "when": "",
+          "level": "L2",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/levels/L2/4",
+          "name": "eu.proofs.what-ran",
+          "when": "",
+          "level": "L2",
+          "view": "",
+          "params": {}
+        },
+        {
+          "pointer": "/views/day",
+          "name": "day.calendar-decorated",
+          "when": "",
+          "level": "",
+          "view": "day",
+          "params": {}
+        },
+        {
+          "pointer": "/views/obligation",
+          "name": "obligation.cards",
+          "when": "",
+          "level": "",
+          "view": "obligation",
           "params": {}
         }
       ]

@@ -40,6 +40,7 @@ import {
 import { anchorCases, refusedWordingNotice } from "./report-levels.js";
 import {
   activeBlocks,
+  EU_BLOCK_NAMES,
   GENERIC_BLOCK_NAMES,
   OUTCOMES_BLOCK_NAMES,
   homesCards,
@@ -795,8 +796,8 @@ export async function renderContractReport(
   const viewStyle = document.createElement("style");
   viewStyle.textContent = VIEWSET_CSS;
   levels.L0.append(viewStyle);
-  // Each body block draws its whole page body of today (phase 1 blocks are
-  // coarse), keyed by the block, never by the grouping it came from.
+  // The body block draws the whole body: each placed block of its own,
+  // keyed by the block, never by the grouping it came from.
   const bodies: Readonly<Record<string, () => Promise<ViewSource>>> = {
     // The Outcomes body is the blocks of its own the layout places.
     ...Object.fromEntries(
@@ -821,24 +822,31 @@ export async function renderContractReport(
           ),
       ]),
     ),
-    "body.eu-ai-act": () => {
-      if (input.presentation === undefined)
-        throw new Error("body.eu-ai-act reads the EU presentation");
-      return drawGroups(
-        levels,
-        result,
-        input.presentation,
-        bundle,
-        verified,
-        w,
-        tierOf,
-        trust,
-        coreCalendar,
-        coreDating,
-        resultDoc,
-        viewRegions,
-      );
-    },
+    // The EU body is the blocks of its own the layout places.
+    ...Object.fromEntries(
+      [...EU_BLOCK_NAMES].map((name) => [
+        name,
+        () => {
+          if (input.presentation === undefined)
+            throw new Error(`${name} reads the EU presentation`);
+          return drawGroups(
+            levels,
+            result,
+            input.presentation,
+            bundle,
+            verified,
+            w,
+            tierOf,
+            trust,
+            coreCalendar,
+            coreDating,
+            resultDoc,
+            viewRegions,
+            active.filter((b) => EU_BLOCK_NAMES.has(b.name)),
+          );
+        },
+      ]),
+    ),
     // The generic body is the blocks of its own the layout places.
     ...Object.fromEntries(
       [...GENERIC_BLOCK_NAMES].map((name) => [

@@ -33,6 +33,7 @@ import {
 import type { WordingPackInput } from "./presentation-fragment.js";
 import { claimReasons } from "./claim-reasons.js";
 import {
+  EU_BLOCK_NAMES,
   GENERIC_BLOCK_NAMES,
   OUTCOMES_BLOCK_NAMES,
 } from "./contract-report-layout.js";
@@ -269,12 +270,21 @@ const BODY_DATA: Readonly<
       () => ({ options: { percentages: false } }),
     ]),
   ),
-  "body.eu-ai-act": (choice, result) => {
-    if (choice === undefined)
-      throw new Error("body.eu-ai-act reads the pack that named it");
-    const { presentation, hasText } = presentationFromPack(choice, result);
-    return { presentation, ...(hasText ? {} : { noText: true as const }) };
-  },
+  // Every block of the EU body reads the pack that named it; one of them being placed is enough.
+  ...Object.fromEntries(
+    [...EU_BLOCK_NAMES].map((name) => [
+      name,
+      (choice: PackChoice | undefined, result: ResultRoot) => {
+        if (choice === undefined)
+          throw new Error(`${name} reads the pack that named it`);
+        const { presentation, hasText } = presentationFromPack(choice, result);
+        return {
+          presentation,
+          ...(hasText ? {} : { noText: true as const }),
+        };
+      },
+    ]),
+  ),
   // Every block of the generic body reads the same data; one of them being placed is enough.
   ...Object.fromEntries(
     [...GENERIC_BLOCK_NAMES].map((name) => [

@@ -546,22 +546,27 @@ export function obligationWorst(
 // Header
 // ---------------------------------------------------------------------------
 
-function renderHeader(
-  host: HTMLElement,
-  model: ComplianceModel,
-  w: Words,
-  tierOf: TierOf | undefined,
-  opening: HTMLElement,
-  placeholder: Awaited<ReturnType<typeof headlinePlaceholder>>,
-): void {
+/** The header box the title and the pack line share (`eu.title`, `eu.meta.pack`). */
+function headerBox(): HTMLElement {
   const hd = el("div", "hd");
   hd.dataset.section = "header";
+  return hd;
+}
+
+function renderHeaderTitle(hd: HTMLElement, w: Words): void {
   // The report's name is the pack's (`groups.kicker`). The regulation is
   // the producer's mapping, so it opens L1 (renderSummary), never L0
   // (presentation contract section 6).
   hd.append(el("h1", "", w.t("groups.kicker")));
   const summary = reportSummary(w);
   if (summary !== undefined) hd.append(summary);
+}
+
+function renderHeaderSub(
+  hd: HTMLElement,
+  model: ComplianceModel,
+  w: Words,
+): void {
   const pack =
     model.pack.id === NOT_STATED
       ? w.t("groups.pack.not-stated")
@@ -608,6 +613,15 @@ function renderHeader(
           ),
     ),
   );
+}
+
+function renderHeadline(
+  opening: HTMLElement,
+  model: ComplianceModel,
+  w: Words,
+  tierOf: TierOf | undefined,
+  placeholder: Awaited<ReturnType<typeof headlinePlaceholder>>,
+): void {
   const plain = headlineSentence(model, w, tierOf);
   // A mock or stand-in judge's counts say so in the sentence itself (evidencebook-skills#965).
   const sentence =
@@ -620,7 +634,6 @@ function renderHeader(
     // The one line stating the Result comes before the banner (#769).
     opening.append(headline);
   }
-  host.append(hd);
 }
 
 // ---------------------------------------------------------------------------
@@ -968,16 +981,132 @@ function populationClaims(
     .map((s) => s.tests.find((t) => t.criterionId === row.criterionId)?.claim);
 }
 
+/**
+ * The summary table's rows cut the way both of its blocks read them
+ * (`summary.tiers` draws the in-force sections, `eu.not-yet-in-force` the
+ * section after them): one cut, so the two never disagree.
+ */
+interface SummaryRows {
+  readonly allRows: readonly ObligationRowModel[];
+  readonly laterRows: readonly ObligationRowModel[];
+  readonly sections: readonly (RowTier | undefined)[];
+  readonly folded: (row: ObligationRowModel) => boolean;
+  readonly tiersOfRow: (row: ObligationRowModel) => ReadonlySet<RowTier>;
+  readonly tierOfRow: (row: ObligationRowModel) => RowTier | undefined;
+}
+
+function summaryRowsOf(
+  model: ComplianceModel,
+  tierOf: TierOf | undefined,
+  caseSet: boolean,
+): SummaryRows {
+  // With a contract, each test's requirement tier (contract-report/v1
+  // section 2): tests are drawn in tier sections, must-have first, then
+  // informational, then those whose tier is not stated, and an obligation
+  // heads each section it has tests in. Its worst line reads only that
+  // section's tests, so an informational test changes no must-have line.
+  // Without a contract, one section, as before.
+  // Read by the contract_ref of the claims behind the test, as the
+  // headline reads each session's test (`sessionStatus`): the claims the row
+  // counts, or all of them for a test not yet in force. Claims that read
+  // different tiers leave the row's tier not stated (#1175).
+  const tiersOfRow = (row: ObligationRowModel): ReadonlySet<RowTier> => {
+    if (tierOf === undefined) return new Set();
+    const claims = allLater(row)
+      ? model.sessions.map(
+          (s) => s.tests.find((t) => t.criterionId === row.criterionId)?.claim,
+        )
+      : populationClaims(row, model);
+    const tiers = new Set(
+      claims.flatMap((c) =>
+        c === undefined ? [] : [tierOf(c.contractRef, row.criterionId)],
+      ),
+    );
+    return tiers.size > 0
+      ? tiers
+      : new Set([tierOf(undefined, row.criterionId)]);
+  };
+  const tierOfRow = (row: ObligationRowModel): RowTier | undefined => {
+    const [first, ...others] = tiersOfRow(row);
+    return others.length > 0 ? "unstated" : first;
+  };
+  // Tests whose every claim is not yet in force are drawn in their own
+  // section after the in-force tests, never merged with them (Result v0
+  // section 4.3, contract-report module spec section 2).
+  // On a case-set page a requirement out of scope in every session takes no
+  // row: it is named once under the table (Sherlock2, capsule-viewer#892).
+  const folded = (row: ObligationRowModel): boolean =>
+    caseSet && outOfScopeEverywhere(row, model.totalSessions);
+  const allRows = model.obligations.flatMap((o) =>
+    o.rows.filter((r) => !allLater(r) && !folded(r)),
+  );
+  const laterRows = model.obligations.flatMap((o) => o.rows.filter(allLater));
+  const sections: readonly (RowTier | undefined)[] =
+    tierOf === undefined
+      ? [undefined]
+      : ROW_TIERS.filter((tier) => allRows.some((r) => tierOfRow(r) === tier));
+  return { allRows, laterRows, sections, folded, tiersOfRow, tierOfRow };
+}
+
+/** The summary table, with its head. */
+function summaryTable(w: Words): HTMLTableElement {
+  const table = document.createElement("table");
+  table.className = "grid sum";
+  table.dataset.rows = "summary";
+  const thead = document.createElement("thead");
+  const headRow = document.createElement("tr");
+  headRow.append(
+    element("th", w.t("groups.summary.col.test")),
+    el("th", "n", w.t("groups.summary.col.checked-in")),
+    element("th", w.t("groups.summary.col.result")),
+  );
+  thead.append(headRow);
+  table.append(thead);
+  return table;
+}
+
+/** What drawing rows into the summary table reads besides its cut. */
+interface SummaryPaint {
+  readonly model: ComplianceModel;
+  readonly presentation: CompliancePresentation;
+  readonly result: ResultRoot;
+  readonly w: Words;
+  readonly tierOf: TierOf | undefined;
+  readonly rows: SummaryRows;
+  /** The obligations whose heading already holds their card's anchor: one heading each, across every table. */
+  readonly anchored: Set<string>;
+}
+
+/** The readiness section (module spec section 2): titled and noted by the pack's applicability words, after every in-force test. */
+function drawLaterRows(table: HTMLElement, c: SummaryPaint): void {
+  const { w, rows } = c;
+  if (rows.laterRows.length === 0) return;
+  const head = document.createElement("tbody");
+  head.dataset.section = "not-yet-in-force";
+  const tr = el("tr", "tier later");
+  const cell = el("td", "");
+  cell.setAttribute("colspan", "3");
+  cell.append(
+    el(
+      "b",
+      "",
+      w.t("applicability.not_yet_in_force.title", {
+        n: fmt(rows.laterRows.length),
+      }),
+    ),
+    el("small", "", w.t("applicability.not_yet_in_force.note")),
+  );
+  tr.append(cell);
+  head.append(tr);
+  table.append(head);
+  drawSummaryRows(table, undefined, true, c);
+}
+
 function renderSummary(
   host: HTMLElement,
-  model: ComplianceModel,
-  presentation: CompliancePresentation,
-  result: ResultRoot,
-  w: Words,
-  tierOf: TierOf | undefined,
-  caseSet = false,
-): void {
-  const anchored = new Set<string>();
+  paint: SummaryPaint,
+): { readonly table: HTMLElement; readonly close: () => void } {
+  const { model, result, w, rows } = paint;
   const section = el("section", "");
   section.dataset.section = "summary";
   const regulation = maybeProducer(
@@ -1077,350 +1206,307 @@ function renderSummary(
     box.append(list);
     section.append(box);
   }
-  const table = document.createElement("table");
-  table.className = "grid sum";
-  table.dataset.rows = "summary";
-  const thead = document.createElement("thead");
-  const headRow = document.createElement("tr");
-  headRow.append(
-    element("th", w.t("groups.summary.col.test")),
-    el("th", "n", w.t("groups.summary.col.checked-in")),
-    element("th", w.t("groups.summary.col.result")),
-  );
-  thead.append(headRow);
-  table.append(thead);
-  // With a contract, each test's requirement tier (contract-report/v1
-  // section 2): tests are drawn in tier sections, must-have first, then
-  // informational, then those whose tier is not stated, and an obligation
-  // heads each section it has tests in. Its worst line reads only that
-  // section's tests, so an informational test changes no must-have line.
-  // Without a contract, one section, as before.
-  // Read by the contract_ref of the claims behind the test, as the
-  // headline reads each session's test (`sessionStatus`): the claims the row
-  // counts, or all of them for a test not yet in force. Claims that read
-  // different tiers leave the row's tier not stated (#1175).
-  const tiersOfRow = (row: ObligationRowModel): ReadonlySet<RowTier> => {
-    if (tierOf === undefined) return new Set();
-    const claims = allLater(row)
-      ? model.sessions.map(
-          (s) => s.tests.find((t) => t.criterionId === row.criterionId)?.claim,
-        )
-      : populationClaims(row, model);
-    const tiers = new Set(
-      claims.flatMap((c) =>
-        c === undefined ? [] : [tierOf(c.contractRef, row.criterionId)],
-      ),
+  const table = summaryTable(w);
+  for (const tier of rows.sections) drawSummaryRows(table, tier, false, paint);
+  section.append(table);
+  // The out-of-scope fold and the footnotes close the section, after whatever
+  // draws into the table (the readiness section), so they are made last.
+  const close = (): void => {
+    const foldedRows = model.obligations.flatMap((o) =>
+      o.rows.filter(rows.folded),
     );
-    return tiers.size > 0
-      ? tiers
-      : new Set([tierOf(undefined, row.criterionId)]);
+    if (foldedRows.length > 0)
+      section.append(renderOutOfScopeFold(foldedRows, model, result, w));
+    const notes = el("aside", "footnotes");
+    notes.dataset.section = "footnotes";
+    // The EU model is always built from the host's pack (#97): the mapping
+    // blocks that once carried it are no longer read.
+    const basis = el("p", "", w.t("groups.summary.basis.pack"));
+    basis.dataset.basis = "terms";
+    notes.append(basis);
+    section.append(notes);
   };
-  const tierOfRow = (row: ObligationRowModel): RowTier | undefined => {
-    const [first, ...others] = tiersOfRow(row);
-    return others.length > 0 ? "unstated" : first;
-  };
-  // Tests whose every claim is not yet in force are drawn in their own
-  // section after the in-force tests, never merged with them (Result v0
-  // section 4.3, contract-report module spec section 2).
-  // On a case-set page a requirement out of scope in every session takes no
-  // row: it is named once under the table (Sherlock2, capsule-viewer#892).
-  const folded = (row: ObligationRowModel): boolean =>
-    caseSet && outOfScopeEverywhere(row, model.totalSessions);
-  const allRows = model.obligations.flatMap((o) =>
-    o.rows.filter((r) => !allLater(r) && !folded(r)),
-  );
-  const laterRows = model.obligations.flatMap((o) => o.rows.filter(allLater));
-  const sections: readonly (RowTier | undefined)[] =
-    tierOf === undefined
-      ? [undefined]
-      : ROW_TIERS.filter((tier) => allRows.some((r) => tierOfRow(r) === tier));
-  const drawSection = (tier: RowTier | undefined, later: boolean): void => {
-    if (tier !== undefined && !later) {
-      const head = document.createElement("tbody");
-      head.dataset.requirementTier = tier;
-      const tr = el("tr", "tier");
-      tr.dataset.requirementTier = tier;
-      const cell = el("td", "");
-      cell.setAttribute("colspan", "3");
-      cell.append(
-        el(
-          "b",
-          "",
-          w.t(`groups.rtier.${tier}.title`, {
-            n: fmt(allRows.filter((r) => tierOfRow(r) === tier).length),
-          }),
-        ),
-        el(
-          "small",
-          "",
-          w.t(
-            tier === "unstated" && allRows.some((r) => tiersOfRow(r).size > 1)
-              ? "groups.rtier.unstated.note.mixed"
-              : `groups.rtier.${tier}.note`,
-          ),
-        ),
-      );
-      tr.append(cell);
-      head.append(tr);
-      table.append(head);
-    }
-    for (const given of model.obligations) {
-      const obligation: ObligationModel = {
-        ...given,
-        rows: given.rows.filter(
-          (r) =>
-            !folded(r) &&
-            allLater(r) === later &&
-            (tier === undefined || tierOfRow(r) === tier),
-        ),
-      };
-      if (obligation.rows.length === 0) continue;
-      const tbody = document.createElement("tbody");
-      tbody.dataset.obligationGroup = obligation.key;
-      const row = el("tr", "ob");
-      row.dataset.obligation = obligation.key;
-      // The first heading of an obligation is where its card's drill lands (#943).
-      if (!anchored.has(obligation.key)) {
-        anchored.add(obligation.key);
-        row.id = obligationAnchor(obligation.key);
-      }
-      // A group heading (contract-report/v1 section 2): its tests are the
-      // rows. No tally sums the tests' sessions here. The heading opens to
-      // the obligation's plain-language text and when it applies, kept
-      // together (decision D3).
-      const title = el("td", "");
-      title.setAttribute("colspan", "3");
-      const name = el("b", "obn");
-      name.append(
-        ...obligationName(
-          w,
-          // The model's own object: the copy above keeps its fields, not its place (#533).
-          given,
-          el("span", "art", modelText(w, given, "article", obligation.article)),
-        ),
-      );
-      title.append(name);
-      const worst = obligationWorst(obligation, model.totalSessions, w, model);
-      if (worst !== undefined) {
-        const line = el("div", "applic worst", worst.text);
-        line.dataset.worst = worst.kind;
-        title.append(line);
-      }
-      row.append(title);
-      tbody.append(row);
-      // An obligation drawn as a card above already says its plain text and
-      // when it applies (#943): its heading here only names it.
-      if (!isCardObligation(given)) {
-        const about = el("tr", "drill-row ob-about");
-        about.dataset.aboutFor = obligation.key;
-        const aboutCell = el("td", "");
-        aboutCell.setAttribute("colspan", "3");
-        about.append(aboutCell);
-        expandableRow(
-          row,
-          name,
-          about,
-          () => {
-            const body = el("div", "ob-x");
-            if (obligation.plain !== NOT_STATED)
-              body.append(
-                maybeProducer(
-                  w,
-                  "div",
-                  "plain",
-                  modelText(w, given, "plain", obligation.plain),
-                  true,
-                ),
-              );
-            body.append(
-              maybeProducer(
-                w,
-                "div",
-                "applic",
-                modelText(
-                  w,
-                  given.applicability,
-                  "note",
-                  obligation.applicability.note,
-                ),
-                obligation.mapped,
-              ),
-            );
-            return body;
-          },
-          later
-            ? `ob-${obligation.key}-later`
-            : tier === undefined
-              ? `ob-${obligation.key}`
-              : `ob-${obligation.key}-${tier}`,
-          true,
-        );
-        tbody.append(about);
-      }
-      for (const test of obligation.rows) {
-        const tr = el("tr", "test");
-        tr.dataset.criterion = test.criterionId;
-        const counted = population(test, model.totalSessions);
-        tr.dataset.population = String(counted);
-        tr.dataset.outOfScope = String(test.outOfScopeCount);
-        tr.dataset.notYetInForce = String(test.notYetInForceCount);
-        tr.dataset.exceptions = String(test.notMetCount);
-        tr.dataset.notEvaluable = String(test.notEvaluableCount);
-        tr.dataset.unverified = String(test.unverifiedCount);
-        const nameCell = el("td", "tn");
-        const head = el("div", "tnh");
-        const testName = rowName(w, "b", "", test);
-        head.append(testName, tierBadge(test.tier, w));
-        const rowTier = tier ?? (later ? tierOfRow(test) : undefined);
-        if (test.notMetCount > 0) {
-          const failed = (test.sessionsByVerdict.get("not_met") ?? []).flatMap(
-            (id) => {
-              const claim = claimOf(model, id, test.criterionId);
-              return claim === undefined ? [] : [{ claim, caseId: id }];
-            },
-          );
-          // The counts' link says an informational rule is one (#1163): when
-          // each failure it counts is, by its own claim's contract, whatever
-          // tier the row is drawn under.
-          const informational =
-            failed.length > 0 &&
-            failed.every(
-              ({ claim }) =>
-                tierOf?.(claim.contractRef, test.criterionId) ===
-                "informational",
-            );
-          markNotMetRow(
-            tr,
-            [
-              testName.textContent ?? test.criterionId,
-              ...(informational
-                ? [stripMarks(w.t("requirement_tier.informational"))]
-                : []),
-            ].join(" · "),
-            // The claim is in its session's card, which has the one address.
-            failed.map(({ claim, caseId }) => ({ id: claim.id, caseId })),
-          );
-        }
-        if (rowTier !== undefined) {
-          tr.dataset.requirementTier = rowTier;
-          const chip = el("span", "rtier", w.t(`requirement_tier.${rowTier}`));
-          chip.dataset.requirementTier = rowTier;
-          head.append(chip);
-        }
-        nameCell.append(head);
-        const detail = w.row(test.criterionId, "detail");
-        if (detail !== undefined)
-          nameCell.append(packWord("div", "plain", detail));
-        const sessionIds = [
-          ...(test.sessionsByVerdict.get("not_met") ?? []),
-          ...(test.sessionsByVerdict.get("unverified") ?? []),
-          ...(test.sessionsByVerdict.get("not_evaluable") ?? []),
-        ].sort(byCaseNumber);
-        const checkedIn = el("td", "n");
-        checkedIn.dataset.column = "checked-in";
-        checkedIn.append(
-          el(
-            "span",
-            "nv",
-            count(
-              w,
-              "session",
-              counted,
-              modelDerived(
-                w,
-                "population",
-                [
-                  [model, "totalSessions"],
-                  [test, "notApplicableCount"],
-                  [test, "notYetInForceCount"],
-                ],
-                fmt(counted),
-              ),
-            ),
-          ),
-        );
-        const action = evidenceAction(
-          `test:${test.criterionId}:checked-in`,
-          `${test.name} · ${w.t("groups.summary.col.checked-in")}: ${count(w, "session", counted)}`,
-          populationClaims(test, model),
-          result,
-          w,
-        );
-        if (action !== undefined) checkedIn.append(action);
-        const resultCell = rowResult(test, model, result, w);
-        // Each count cell says its column's head where a phone draws the
-        // row as a block without the table head (#956): the same words.
-        checkedIn.dataset.head = w.t("groups.summary.col.checked-in");
-        resultCell.dataset.head = w.t("groups.summary.col.result");
-        tr.append(nameCell, checkedIn, resultCell);
-        tbody.append(tr);
-        // The row itself opens the sessions behind it, in a full-width row
-        // below it, so each one reads at the table's width.
-        if (sessionIds.length > 0) {
-          const drillRow = el("tr", "drill-row");
-          drillRow.dataset.drillFor = test.criterionId;
-          const cell = document.createElement("td");
-          cell.setAttribute("colspan", "3");
-          drillRow.append(cell);
-          const toggle = expandableRow(
-            tr,
-            testName,
-            drillRow,
-            () =>
-              renderSessionList(
-                sessionIds,
-                model,
-                presentation,
-                w,
-                test.criterionId,
-              ),
-            `test-${obligation.key}-${test.criterionId}${later ? "-later" : ""}`,
-          );
-          toggle.dataset.records = "sessions";
-          toggle.dataset.drill = test.criterionId;
-          listsCases(toggle, sessionIds);
-          tbody.append(drillRow);
-        }
-      }
-      table.append(tbody);
-    }
-  };
-  for (const tier of sections) drawSection(tier, false);
-  if (laterRows.length > 0) {
-    // The readiness section (module spec section 2): titled and noted by
-    // the pack's applicability words, after every in-force test.
+  host.append(section);
+  return { table, close };
+}
+
+/**
+ * One section of the summary table: the tests of one requirement tier (or,
+ * with no contract, all of them), or the ones not yet in force, each obligation heading its own tests.
+ */
+function drawSummaryRows(
+  table: HTMLElement,
+  tier: RowTier | undefined,
+  later: boolean,
+  c: SummaryPaint,
+): void {
+  const { model, presentation, result, w, tierOf, rows, anchored } = c;
+  const { allRows, folded, tiersOfRow, tierOfRow } = rows;
+  if (tier !== undefined && !later) {
     const head = document.createElement("tbody");
-    head.dataset.section = "not-yet-in-force";
-    const tr = el("tr", "tier later");
+    head.dataset.requirementTier = tier;
+    const tr = el("tr", "tier");
+    tr.dataset.requirementTier = tier;
     const cell = el("td", "");
     cell.setAttribute("colspan", "3");
     cell.append(
       el(
         "b",
         "",
-        w.t("applicability.not_yet_in_force.title", {
-          n: fmt(laterRows.length),
+        w.t(`groups.rtier.${tier}.title`, {
+          n: fmt(allRows.filter((r) => tierOfRow(r) === tier).length),
         }),
       ),
-      el("small", "", w.t("applicability.not_yet_in_force.note")),
+      el(
+        "small",
+        "",
+        w.t(
+          tier === "unstated" && allRows.some((r) => tiersOfRow(r).size > 1)
+            ? "groups.rtier.unstated.note.mixed"
+            : `groups.rtier.${tier}.note`,
+        ),
+      ),
     );
     tr.append(cell);
     head.append(tr);
     table.append(head);
-    drawSection(undefined, true);
   }
+  for (const given of model.obligations) {
+    const obligation: ObligationModel = {
+      ...given,
+      rows: given.rows.filter(
+        (r) =>
+          !folded(r) &&
+          allLater(r) === later &&
+          (tier === undefined || tierOfRow(r) === tier),
+      ),
+    };
+    if (obligation.rows.length === 0) continue;
+    const tbody = document.createElement("tbody");
+    tbody.dataset.obligationGroup = obligation.key;
+    const row = el("tr", "ob");
+    row.dataset.obligation = obligation.key;
+    // The first heading of an obligation is where its card's drill lands (#943).
+    if (!anchored.has(obligation.key)) {
+      anchored.add(obligation.key);
+      row.id = obligationAnchor(obligation.key);
+    }
+    // A group heading (contract-report/v1 section 2): its tests are the
+    // rows. No tally sums the tests' sessions here. The heading opens to
+    // the obligation's plain-language text and when it applies, kept
+    // together (decision D3).
+    const title = el("td", "");
+    title.setAttribute("colspan", "3");
+    const name = el("b", "obn");
+    name.append(
+      ...obligationName(
+        w,
+        // The model's own object: the copy above keeps its fields, not its place (#533).
+        given,
+        el("span", "art", modelText(w, given, "article", obligation.article)),
+      ),
+    );
+    title.append(name);
+    const worst = obligationWorst(obligation, model.totalSessions, w, model);
+    if (worst !== undefined) {
+      const line = el("div", "applic worst", worst.text);
+      line.dataset.worst = worst.kind;
+      title.append(line);
+    }
+    row.append(title);
+    tbody.append(row);
+    // An obligation drawn as a card above already says its plain text and
+    // when it applies (#943): its heading here only names it.
+    if (!isCardObligation(given)) {
+      const about = el("tr", "drill-row ob-about");
+      about.dataset.aboutFor = obligation.key;
+      const aboutCell = el("td", "");
+      aboutCell.setAttribute("colspan", "3");
+      about.append(aboutCell);
+      expandableRow(
+        row,
+        name,
+        about,
+        () => {
+          const body = el("div", "ob-x");
+          if (obligation.plain !== NOT_STATED)
+            body.append(
+              maybeProducer(
+                w,
+                "div",
+                "plain",
+                modelText(w, given, "plain", obligation.plain),
+                true,
+              ),
+            );
+          body.append(
+            maybeProducer(
+              w,
+              "div",
+              "applic",
+              modelText(
+                w,
+                given.applicability,
+                "note",
+                obligation.applicability.note,
+              ),
+              obligation.mapped,
+            ),
+          );
+          return body;
+        },
+        later
+          ? `ob-${obligation.key}-later`
+          : tier === undefined
+            ? `ob-${obligation.key}`
+            : `ob-${obligation.key}-${tier}`,
+        true,
+      );
+      tbody.append(about);
+    }
+    for (const test of obligation.rows) {
+      const tr = el("tr", "test");
+      tr.dataset.criterion = test.criterionId;
+      const counted = population(test, model.totalSessions);
+      tr.dataset.population = String(counted);
+      tr.dataset.outOfScope = String(test.outOfScopeCount);
+      tr.dataset.notYetInForce = String(test.notYetInForceCount);
+      tr.dataset.exceptions = String(test.notMetCount);
+      tr.dataset.notEvaluable = String(test.notEvaluableCount);
+      tr.dataset.unverified = String(test.unverifiedCount);
+      const nameCell = el("td", "tn");
+      const head = el("div", "tnh");
+      const testName = rowName(w, "b", "", test);
+      head.append(testName, tierBadge(test.tier, w));
+      const rowTier = tier ?? (later ? tierOfRow(test) : undefined);
+      if (test.notMetCount > 0) {
+        const failed = (test.sessionsByVerdict.get("not_met") ?? []).flatMap(
+          (id) => {
+            const claim = claimOf(model, id, test.criterionId);
+            return claim === undefined ? [] : [{ claim, caseId: id }];
+          },
+        );
+        // The counts' link says an informational rule is one (#1163): when
+        // each failure it counts is, by its own claim's contract, whatever
+        // tier the row is drawn under.
+        const informational =
+          failed.length > 0 &&
+          failed.every(
+            ({ claim }) =>
+              tierOf?.(claim.contractRef, test.criterionId) === "informational",
+          );
+        markNotMetRow(
+          tr,
+          [
+            testName.textContent ?? test.criterionId,
+            ...(informational
+              ? [stripMarks(w.t("requirement_tier.informational"))]
+              : []),
+          ].join(" · "),
+          // The claim is in its session's card, which has the one address.
+          failed.map(({ claim, caseId }) => ({ id: claim.id, caseId })),
+        );
+      }
+      if (rowTier !== undefined) {
+        tr.dataset.requirementTier = rowTier;
+        const chip = el("span", "rtier", w.t(`requirement_tier.${rowTier}`));
+        chip.dataset.requirementTier = rowTier;
+        head.append(chip);
+      }
+      nameCell.append(head);
+      const detail = w.row(test.criterionId, "detail");
+      if (detail !== undefined)
+        nameCell.append(packWord("div", "plain", detail));
+      const sessionIds = [
+        ...(test.sessionsByVerdict.get("not_met") ?? []),
+        ...(test.sessionsByVerdict.get("unverified") ?? []),
+        ...(test.sessionsByVerdict.get("not_evaluable") ?? []),
+      ].sort(byCaseNumber);
+      const checkedIn = el("td", "n");
+      checkedIn.dataset.column = "checked-in";
+      checkedIn.append(
+        el(
+          "span",
+          "nv",
+          count(
+            w,
+            "session",
+            counted,
+            modelDerived(
+              w,
+              "population",
+              [
+                [model, "totalSessions"],
+                [test, "notApplicableCount"],
+                [test, "notYetInForceCount"],
+              ],
+              fmt(counted),
+            ),
+          ),
+        ),
+      );
+      const action = evidenceAction(
+        `test:${test.criterionId}:checked-in`,
+        `${test.name} · ${w.t("groups.summary.col.checked-in")}: ${count(w, "session", counted)}`,
+        populationClaims(test, model),
+        result,
+        w,
+      );
+      if (action !== undefined) checkedIn.append(action);
+      const resultCell = rowResult(test, model, result, w);
+      // Each count cell says its column's head where a phone draws the
+      // row as a block without the table head (#956): the same words.
+      checkedIn.dataset.head = w.t("groups.summary.col.checked-in");
+      resultCell.dataset.head = w.t("groups.summary.col.result");
+      tr.append(nameCell, checkedIn, resultCell);
+      tbody.append(tr);
+      // The row itself opens the sessions behind it, in a full-width row
+      // below it, so each one reads at the table's width.
+      if (sessionIds.length > 0) {
+        const drillRow = el("tr", "drill-row");
+        drillRow.dataset.drillFor = test.criterionId;
+        const cell = document.createElement("td");
+        cell.setAttribute("colspan", "3");
+        drillRow.append(cell);
+        const toggle = expandableRow(
+          tr,
+          testName,
+          drillRow,
+          () =>
+            renderSessionList(
+              sessionIds,
+              model,
+              presentation,
+              w,
+              test.criterionId,
+            ),
+          `test-${obligation.key}-${test.criterionId}${later ? "-later" : ""}`,
+        );
+        toggle.dataset.records = "sessions";
+        toggle.dataset.drill = test.criterionId;
+        listsCases(toggle, sessionIds);
+        tbody.append(drillRow);
+      }
+    }
+    table.append(tbody);
+  }
+}
+
+/**
+ * The readiness section on its own, where no summary table is open beside it
+ * (the layout placed another block between it and `summary.tiers`, or no
+ * `summary.tiers`): the same rows under the same head, in a section of their own.
+ */
+function renderNotYetInForceAlone(
+  host: HTMLElement,
+  paint: SummaryPaint,
+): void {
+  if (paint.rows.laterRows.length === 0) return;
+  const section = el("section", "");
+  section.dataset.section = "summary-later";
+  const table = summaryTable(paint.w);
+  drawLaterRows(table, paint);
   section.append(table);
-  const foldedRows = model.obligations.flatMap((o) => o.rows.filter(folded));
-  if (foldedRows.length > 0)
-    section.append(renderOutOfScopeFold(foldedRows, model, result, w));
-  const notes = el("aside", "footnotes");
-  notes.dataset.section = "footnotes";
-  // The EU model is always built from the host's pack (#97): the mapping
-  // blocks that once carried it are no longer read.
-  const basis = el("p", "", w.t("groups.summary.basis.pack"));
-  basis.dataset.basis = "terms";
-  notes.append(basis);
-  section.append(notes);
   host.append(section);
 }
 
@@ -2101,39 +2187,41 @@ function pinText(model: ComplianceModel, w: Words): string {
   );
 }
 
-function renderReportProofs(
-  host: HTMLElement,
-  model: ComplianceModel,
-  bundle: unknown,
-  verified: BundleVerificationResult,
-  w: Words,
-  /** The core's calendar says the dating under its grid, so it is not said again here (#942). */
-  datedByCore = false,
-): void {
+/**
+ * The proofs drawer's toggle: one `details` that the proof blocks fill, each
+ * adding its section to the body, built on first open like every other toggle.
+ */
+interface ProofsDrawer {
+  readonly parts: ((box: HTMLElement) => void)[];
+}
+
+function proofsDrawer(host: HTMLElement, w: Words): ProofsDrawer {
   const section = el("section", "rp");
   section.dataset.section = "report-proofs";
+  const parts: ((box: HTMLElement) => void)[] = [];
   section.append(
     levelToggle(
       2,
       w.t("groups.rp.toggle"),
       () => {
         const box = el("div", "pf-b");
-        // The legends are machinery: they wait in the drawer (#1282).
-        box.append(renderLegend(w));
-        box.append(
-          el("p", "na", w.t("proofs.terms.case_book")),
-          el("p", "na", w.t("proofs.terms.not_applicable")),
-        );
-        renderSessionProofs(box, model, w);
-        renderObligationDetails(box, model, w);
-        renderQuality(box, model, w);
-        renderWhatRan(box, model, w, datedByCore);
+        for (const part of parts) part(box);
         return box;
       },
       { className: "proofs" },
     ),
   );
   host.append(section);
+  return { parts };
+}
+
+/** The legends are machinery: they wait in the drawer (#1282). */
+function renderProofsLegend(box: HTMLElement, w: Words): void {
+  box.append(renderLegend(w));
+  box.append(
+    el("p", "na", w.t("proofs.terms.case_book")),
+    el("p", "na", w.t("proofs.terms.not_applicable")),
+  );
 }
 
 /** Each session's record ids and digests, named by the session, once, where hashes belong (#594). */
@@ -3645,18 +3733,260 @@ export const GROUPS_FRAME = {
   css: COMPLIANCE_CSS,
 } as const;
 
+/** The region wrappers contract-report.ts made and put the stylesheet in. */
+type GroupsLevels = {
+  readonly L0: HTMLElement;
+  /** Before the banner: the one line stating the Result (#769). */
+  readonly L0open: HTMLElement;
+  readonly L1: HTMLElement;
+  readonly L2: HTMLElement;
+};
+
 /**
- * Draw the `groups` grouping into `wrapper` (contract-report.ts made it and
- * put its stylesheet in it). Every word is `w`'s.
+ * What one EU block reads and shares: the page's inputs, the model, and the
+ * containers that neighbouring blocks draw into. The sheet, the header box
+ * and the open summary table are shared only by blocks drawn one after
+ * another: a block between two of them keeps its own place.
+ */
+interface GroupsDraw {
+  readonly levels: GroupsLevels;
+  readonly result: ResultRoot;
+  readonly presentation: CompliancePresentation;
+  readonly bundle: unknown;
+  readonly verified: BundleVerificationResult;
+  readonly w: Words;
+  readonly tierOf: TierOf | undefined;
+  readonly trust: TrustOptions | undefined;
+  /** The views' region (All obligations' L1 and the calendar slot). */
+  readonly views: ViewRegions;
+  readonly model: ComplianceModel;
+  /** The claims of the model's sessions, as the trust section reads them. */
+  readonly claims: readonly ResultClaim[];
+  readonly caseSet: boolean;
+  readonly placeholder: Awaited<ReturnType<typeof headlinePlaceholder>>;
+  /** The core said this same dating statement under its calendar, so it is not said again here (#942). */
+  readonly datedElsewhere: boolean;
+  /** The names the layout places for this Result: a block reads whether a neighbour it leans on is there. */
+  readonly names: ReadonlySet<string>;
+  /** The check on the judge has been drawn (by `judge-checked` or `eu.human-checks`). */
+  checksDrawn: boolean;
+  readonly anchored: Set<string>;
+  readonly summaryRows: SummaryRows;
+  /** The L0 card the title, the pack line and the pins share. */
+  sheet: HTMLElement | undefined;
+  /** The header box the title and the pack line share. */
+  header: HTMLElement | undefined;
+  /** The summary section `summary.tiers` made, until the next block that is not the readiness section. */
+  summary:
+    | { readonly table: HTMLElement; readonly close: () => void }
+    | undefined;
+  /** The proofs drawer, made by the first proofs block placed. */
+  proofs: ProofsDrawer | undefined;
+}
+
+const sheetOf = (d: GroupsDraw): HTMLElement => {
+  if (d.sheet === undefined) {
+    d.sheet = el("div", "l0-card");
+    d.levels.L0.append(d.sheet);
+  }
+  return d.sheet;
+};
+
+const headerOf = (d: GroupsDraw): HTMLElement => {
+  if (d.header === undefined) {
+    d.header = headerBox();
+    sheetOf(d).append(d.header);
+  }
+  return d.header;
+};
+
+const proofsOf = (d: GroupsDraw): ProofsDrawer => {
+  d.proofs ??= proofsDrawer(d.levels.L2, d.w);
+  return d.proofs;
+};
+
+const summaryPaint = (d: GroupsDraw): SummaryPaint => ({
+  model: d.model,
+  presentation: d.presentation,
+  result: d.result,
+  w: d.w,
+  tierOf: d.tierOf,
+  rows: d.summaryRows,
+  anchored: d.anchored,
+});
+
+/** The calibration summaries section, as the EU page words each rule. */
+/** The check on the judge, drawn once whichever of the two blocks that say it comes first. */
+function drawChecksOnce(d: GroupsDraw): void {
+  if (d.checksDrawn) return;
+  d.checksDrawn = true;
+  if (d.model.statements.regrades !== undefined)
+    renderJudgeChecked(d.views.L1, d.model, d.w);
+  else humanChecksOf(d);
+}
+
+function humanChecksOf(d: GroupsDraw): void {
+  const { model, w, result } = d;
+  renderHumanChecks(
+    d.views.L1,
+    calibrationOf(result),
+    w,
+    calibrationClaimsOf(result),
+    false,
+    // The rule's name as the requirements table says it, never its key (#1457 F2).
+    (clauseRef) => {
+      const row = model.obligations
+        .flatMap((o) => o.rows)
+        .find((r) => r.criterionId === clauseRef);
+      return (
+        w.row(clauseRef, "label") ??
+        (row === undefined ? undefined : modelText(w, row, "name", row.name))
+      );
+    },
+    result.records,
+  );
+}
+
+/**
+ * The EU body's parts (catalog v1, capsule-viewer#1232), each keyed by its
+ * block name. The module places them in the layout's order, level by level;
+ * nothing here reads which layout placed them.
+ */
+const GROUPS_DRAW: Readonly<
+  Record<string, (d: GroupsDraw) => void | Promise<void>>
+> = {
+  "eu.headline.counts": (d) => {
+    renderHeadline(d.levels.L0open, d.model, d.w, d.tierOf, d.placeholder);
+  },
+  "eu.title": (d) => {
+    renderHeaderTitle(headerOf(d), d.w);
+  },
+  "eu.meta.pack": (d) => {
+    renderHeaderSub(headerOf(d), d.model, d.w);
+  },
+  pins: (d) => {
+    renderPins(sheetOf(d), d.model, d.w);
+  },
+  "reports-compared": (d) => {
+    renderReports(d.levels.L0, d.model, d.w);
+  },
+  "eu.tiles": (d) => {
+    renderEuTiles(d.levels.L0, d.model, d.w, calibrationClaimsOf(d.result) > 0);
+  },
+  "summary.tiers": (d) => {
+    d.summary = renderSummary(d.views.L1, summaryPaint(d));
+  },
+  // The readiness section is the rows of the summary table that are not yet
+  // in force: drawn into the table `summary.tiers` made just before it, else
+  // in a section of its own.
+  "eu.not-yet-in-force": (d) => {
+    if (d.summary !== undefined)
+      drawLaterRows(d.summary.table, summaryPaint(d));
+    else renderNotYetInForceAlone(d.views.L1, summaryPaint(d));
+  },
+  findings: (d) => {
+    renderFindings(d.views.L1, d.model, d.w);
+  },
+  "eu.canvas-notes": (d) => {
+    renderCanvasNotes(
+      d.views.L1,
+      d.model,
+      d.bundle,
+      d.w,
+      d.tierOf !== undefined,
+    );
+  },
+  // Who checked the judge: the Result's own re-grade statement when it
+  // carries one, else the calibration summaries it cites. Whichever of the
+  // two blocks is placed first draws it, by what the Result has, and a
+  // layout that places both says it once.
+  "judge-checked": (d) => {
+    drawChecksOnce(d);
+  },
+  "eu.human-checks": (d) => {
+    drawChecksOnce(d);
+  },
+  "eu.trust": async (d) => {
+    const checks = trustChecks(
+      await provenanceLines(
+        d.result.records,
+        d.claims,
+        d.bundle,
+        d.verified,
+        d.w,
+        "groups",
+      ),
+      d.verified,
+      d.w,
+    );
+    d.levels.L1.append(
+      renderTrustSection(checks, d.bundle, d.w, d.trust, d.claims),
+    );
+  },
+  // The card home of the All view and the obligation view's source are the
+  // module's (contract-report.ts and groupsViewSource), which read these
+  // blocks' places.
+  "eu.conversation-list": () => undefined,
+  "obligation.cards": () => undefined,
+  // The core places the charts into the day slot; the calendar's decoration
+  // follows on the slot interface the core gives every grouping.
+  "day.calendar-decorated": (d) => {
+    const { model, w } = d;
+    const slot = d.views.daySlot;
+    slot.addEventListener(CHARTS_PLACED_EVENT, (event) =>
+      decorateCalendar(
+        slot,
+        model,
+        w,
+        (event as CustomEvent<ChartsPlaced>).detail.caseOf,
+      ),
+    );
+  },
+  // The proofs drawer's sections, in the drawer's order.
+  legend: (d) => {
+    proofsOf(d).parts.push((box) => renderProofsLegend(box, d.w));
+  },
+  "eu.proofs.cases": (d) => {
+    proofsOf(d).parts.push((box) => renderSessionProofs(box, d.model, d.w));
+  },
+  "proofs.obligations": (d) => {
+    proofsOf(d).parts.push((box) => renderObligationDetails(box, d.model, d.w));
+  },
+  "proofs.quality": (d) => {
+    proofsOf(d).parts.push((box) => renderQuality(box, d.model, d.w));
+  },
+  "eu.proofs.what-ran": (d) => {
+    proofsOf(d).parts.push((box) =>
+      renderWhatRan(box, d.model, d.w, d.datedElsewhere),
+    );
+  },
+};
+
+/** The names this body draws a step for: the catalog's EU blocks, no more and no fewer (contract-report-layout-blocks.test.ts). */
+export const GROUPS_DRAWN: readonly string[] = Object.keys(GROUPS_DRAW);
+
+/** The blocks that draw into the L0 card, and into its header box. */
+const SHEET_BLOCKS: ReadonlySet<string> = new Set([
+  "eu.title",
+  "eu.meta.pack",
+  "pins",
+]);
+const HEADER_BLOCKS: ReadonlySet<string> = new Set([
+  "eu.title",
+  "eu.meta.pack",
+]);
+
+const GROUPS_LEVEL_ORDER = ["L0open", "L0", "L1", "L2"] as const;
+
+/**
+ * Draw the `groups` grouping into the region wrappers (contract-report.ts
+ * made them and put its stylesheet in them): each placed block of the
+ * layout, level by level and in the layout's order within a level. A view
+ * block supplies that view's part of the source; a view with no block placed
+ * supplies none and draws its empty-state words. Every word is `w`'s.
  */
 export async function drawGroups(
-  levels: {
-    readonly L0: HTMLElement;
-    /** Before the banner: the one line stating the Result (#769). */
-    readonly L0open: HTMLElement;
-    readonly L1: HTMLElement;
-    readonly L2: HTMLElement;
-  },
+  levels: GroupsLevels,
   result: ResultRoot,
   presentation: CompliancePresentation,
   bundle: unknown,
@@ -3672,6 +4002,8 @@ export async function drawGroups(
   resultDoc: unknown | undefined,
   /** All obligations' own regions (capsule-viewer#801): what the view holds goes there. */
   views: ViewRegions,
+  /** The layout's active blocks of this body, in its order, each with the level it is placed at ("" for a view). */
+  placed: readonly { readonly name: string; readonly level: string }[],
 ): Promise<ViewSource> {
   installScrollCues(levels.L0.ownerDocument);
   const model = buildComplianceModel(
@@ -3681,99 +4013,73 @@ export async function drawGroups(
   );
   // Each model object's place, so a value the card reads from one names its source (#533).
   registerModel(model);
-  const claims = model.sessions.flatMap((s) =>
-    s.tests.flatMap((t) => (t.claim === undefined ? [] : [t.claim])),
-  );
-
-  // L0, what matters, after the core's strip (the mock-judge mark and the
-  // sealed aggregate, core-strip.ts): one card, the header. A case-set page
-  // opens the card with its session tiles. The legend is in the proofs
-  // drawer (#1282).
   const caseSet = isCaseSet(result);
-  const sheet = el("div", "l0-card");
-  renderHeader(
-    sheet,
-    model,
-    w,
-    tierOf,
-    levels.L0open,
-    await headlinePlaceholder(result),
-  );
-  renderPins(sheet, model, w);
-  levels.L0.append(sheet);
-  renderReports(levels.L0, model, w);
-  renderEuTiles(levels.L0, model, w, calibrationClaimsOf(result) > 0);
-
-  // L1, why: one card per decided obligation, the tests behind them, the
-  // judge blind-checked, then the month day by day (#943). With views
-  // (capsule-viewer#801) the obligation cards are By obligation's and the
-  // calendar By day / week's; the rest is All obligations'.
-  const why = views.L1;
-  renderSummary(why, model, presentation, result, w, tierOf, caseSet);
-  renderFindings(why, model, w);
-  renderCanvasNotes(why, model, bundle, w, tierOf !== undefined);
-  // The Result's own re-grade statement when it carries one; else the
-  // calibration summaries it cites, as before.
-  if (model.statements.regrades !== undefined)
-    renderJudgeChecked(why, model, w);
-  else
-    renderHumanChecks(
-      why,
-      calibrationOf(result),
-      w,
-      calibrationClaimsOf(result),
-      false,
-      // The rule's name as the requirements table says it, never its key (#1457 F2).
-      (clauseRef) => {
-        const row = model.obligations
-          .flatMap((o) => o.rows)
-          .find((r) => r.criterionId === clauseRef);
-        return (
-          w.row(clauseRef, "label") ??
-          (row === undefined ? undefined : modelText(w, row, "name", row.name))
-        );
-      },
-      result.records,
-    );
-  const slot = views.daySlot;
-  slot.addEventListener(CHARTS_PLACED_EVENT, (event) =>
-    decorateCalendar(
-      slot,
-      model,
-      w,
-      (event as CustomEvent<ChartsPlaced>).detail.caseOf,
-    ),
-  );
-  const checks = trustChecks(
-    await provenanceLines(
-      result.records,
-      claims,
-      bundle,
-      verified,
-      w,
-      "groups",
-    ),
-    verified,
-    w,
-  );
-  levels.L1.append(renderTrustSection(checks, bundle, w, trust, claims));
-
-  // L2, module detail after the core's verification section.
-  // Dropped only when the core said this same statement under its calendar
-  // (evidence-graph-view.ts caseDatingNote, built from the Outcomes model,
-  // which can differ from this one): said once, never lost (#942).
-  renderReportProofs(
-    levels.L2,
-    model,
+  const draw: GroupsDraw = {
+    levels,
+    result,
+    presentation,
     bundle,
     verified,
     w,
-    coreDating !== undefined &&
+    tierOf,
+    trust,
+    views,
+    model,
+    claims: model.sessions.flatMap((s) =>
+      s.tests.flatMap((t) => (t.claim === undefined ? [] : [t.claim])),
+    ),
+    caseSet,
+    placeholder: await headlinePlaceholder(result),
+    // Dropped only when the core said this same statement under its
+    // calendar (evidence-graph-view.ts caseDatingNote, built from the Outcomes
+    // model, which can differ from this one): said once, never lost (#942).
+    datedElsewhere:
+      coreDating !== undefined &&
       coreDating ===
         stripMarks(datingStatement(model.dating, model.totalSessions, w) ?? ""),
-  );
+    names: new Set(placed.map((b) => b.name)),
+    anchored: new Set(),
+    summaryRows: summaryRowsOf(model, tierOf, caseSet),
+    sheet: undefined,
+    header: undefined,
+    summary: undefined,
+    checksDrawn: false,
+    proofs: undefined,
+  };
+  // L0, what matters, after the core's strip (the mock-judge mark and the
+  // sealed aggregate, core-strip.ts): the header card, then the reports and
+  // tiles; a case-set page opens with its session tiles. L1, why: the
+  // summary and the tests behind it, the judge blind-checked, then the month
+  // day by day (#943). With views (capsule-viewer#801) the obligation cards
+  // are By obligation's and the calendar By day / week's; the rest is All
+  // obligations'. L2, module detail after the core's verification section.
+  // The legend is in the proofs drawer (#1282).
+  for (const level of GROUPS_LEVEL_ORDER)
+    for (const block of placed) {
+      if (block.level !== level) continue;
+      if (!SHEET_BLOCKS.has(block.name)) draw.sheet = undefined;
+      if (!HEADER_BLOCKS.has(block.name)) draw.header = undefined;
+      // The summary section closes (the fold and the footnotes) once no
+      // readiness section follows it directly.
+      if (block.name !== "eu.not-yet-in-force") {
+        draw.summary?.close();
+        draw.summary = undefined;
+      }
+      await GROUPS_DRAW[block.name]!(draw);
+    }
+  draw.summary?.close();
+  // A view block (level "") draws into its view's region.
+  for (const block of placed)
+    if (block.level === "") await GROUPS_DRAW[block.name]!(draw);
   // The page's last text (#593): after the core's section and the detail.
-  return groupsViewSource(model, presentation, w, tierOf, caseSet);
+  return groupsViewSource(
+    model,
+    presentation,
+    w,
+    tierOf,
+    caseSet,
+    draw.names.has("obligation.cards"),
+  );
 }
 
 /**
@@ -3787,10 +4093,12 @@ function groupsViewSource(
   w: Words,
   tierOf: TierOf | undefined,
   caseSet: boolean,
+  /** The block that supplies the By obligation view's source is placed (`obligation.cards`). */
+  suppliesObligation: boolean,
 ): ViewSource {
   const names = testNames(model, w);
   const requirements = new Map<string, ViewRequirement>();
-  for (const o of model.obligations)
+  for (const o of suppliesObligation ? model.obligations : [])
     for (const r of o.rows)
       if (!requirements.has(r.criterionId))
         requirements.set(r.criterionId, {
@@ -3800,7 +4108,7 @@ function groupsViewSource(
             isCardObligation(o) ? obligationCard(o, model, w) : undefined,
         });
   const claims: ViewClaim[] = [];
-  for (const session of model.sessions)
+  for (const session of suppliesObligation ? model.sessions : [])
     for (const test of session.tests) {
       if (test.claim === undefined) continue;
       if (!requirements.has(test.criterionId))
@@ -3821,7 +4129,9 @@ function groupsViewSource(
     }
   return {
     requirements: [...requirements.values()],
-    obligationHead: () => obligationCardsHead(model, w),
+    ...(suppliesObligation
+      ? { obligationHead: () => obligationCardsHead(model, w) }
+      : {}),
     verdictWord: (verdict) => w.t(`groups.verdict.${verdict}`),
     claims,
     regraded:
