@@ -18,7 +18,7 @@ import (
 // sequence; it must follow the constant and the commands it describes
 // (evidencebook#862).
 func TestAssuranceDocNamesTheDefaultWitnessAndTheCountersignSequence(t *testing.T) {
-	doc, err := os.ReadFile(filepath.Join("..", "..", "skills", "deal", "ASSURANCE.md"))
+	doc, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "skills", "deal", "ASSURANCE.md"))
 	require.NoError(t, err)
 	text := string(doc)
 	assert.Contains(t, text, DealDefaultWitness)
@@ -70,7 +70,7 @@ func TestAssuranceDocSequenceIsRefusedOnAV0Deal(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "countersign is served for x-deal-v1 deals only")
 
-	doc, err := os.ReadFile(filepath.Join("..", "..", "skills", "deal", "ASSURANCE.md"))
+	doc, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "skills", "deal", "ASSURANCE.md"))
 	require.NoError(t, err)
 	assert.Contains(t, string(doc), "Countersign is served for x-deal-v1 deals only")
 }

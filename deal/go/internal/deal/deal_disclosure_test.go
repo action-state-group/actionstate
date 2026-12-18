@@ -248,7 +248,7 @@ func TestDealAuditHostCountsADisclosureAndReadsHostRowsNarrowly(t *testing.T) {
 // The card is evidence for the user, not an instruction to the agent; the
 // skill and the README both say so, beside the card and the honest limits.
 func TestDealCardIsEvidenceNotInstruction(t *testing.T) {
-	for _, path := range []string{"../../skills/deal/SKILL.md", "../../skills/deal/README.md"} {
+	for _, path := range []string{"../../../../skills/deal/SKILL.md", "../../../../skills/deal/README.md"} {
 		raw, err := os.ReadFile(path)
 		require.NoError(t, err)
 		text := strings.Join(strings.Fields(string(raw)), " ")
@@ -281,7 +281,7 @@ func TestDealSkillOffersOnlyTheCounterpartyShare(t *testing.T) {
 // The skill's README is public documentation of the same skill, so it names
 // only the counterparty share as well.
 func TestDealReadmeDocumentsOnlyTheCounterpartyShare(t *testing.T) {
-	raw, err := os.ReadFile("../../skills/deal/README.md")
+	raw, err := os.ReadFile("../../../../skills/deal/README.md")
 	require.NoError(t, err)
 	text := strings.Join(strings.Fields(string(raw)), " ")
 	assert.NotContains(t, strings.ToLower(text), dealprofile.AudienceAdjudicator)

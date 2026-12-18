@@ -81,9 +81,9 @@ func TestAnAnswerToAReplacedCardAuthorizesNothing(t *testing.T) {
 // The skill tells the agent to run the check with --summary, show the card
 // alone first, and discard an answer typed before the card was shown.
 func TestTheSkillShowsTheCardFirstAndDiscardsAnEarlyAnswer(t *testing.T) {
-	skill, err := os.ReadFile("../../skills/deal/SKILL.md")
+	skill, err := os.ReadFile("../../../../skills/deal/SKILL.md")
 	require.NoError(t, err)
-	purchase, err := os.ReadFile("../../skills/deal/references/purchase.md")
+	purchase, err := os.ReadFile("../../../../skills/deal/references/purchase.md")
 	require.NoError(t, err)
 	for name, text := range map[string]string{"SKILL.md": string(skill), "purchase.md": string(purchase)} {
 		assert.Contains(t, text, "--summary", name)

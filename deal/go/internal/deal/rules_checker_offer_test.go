@@ -45,7 +45,7 @@ func pinCapture(t *testing.T) string {
 // pinned release, which does not yet declare offer.
 func validateOfferInput(t *testing.T, raw []byte) {
 	t.Helper()
-	schema, err := os.ReadFile(filepath.Join("..", "..", "..", "dealprofile", "x-deal-v0", "external-check-input-v0.schema.json"))
+	schema, err := os.ReadFile(filepath.Join("..", "..", "dealprofile", "x-deal-v0", "external-check-input-v0.schema.json"))
 	require.NoError(t, err)
 	doc, err := jsonschema.UnmarshalJSON(strings.NewReader(string(schema)))
 	require.NoError(t, err)

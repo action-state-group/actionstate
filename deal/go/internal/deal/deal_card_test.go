@@ -341,7 +341,7 @@ func TestOnlyAPromiseMadeIsKept(t *testing.T) {
 // agent's own; options as buttons, never text; "Next" is a promise. The
 // skill is public and names no product.
 func TestTheDealSkillPresentsTheCardAsRuled(t *testing.T) {
-	raw, err := os.ReadFile("../../skills/deal/SKILL.md")
+	raw, err := os.ReadFile("../../../../skills/deal/SKILL.md")
 	require.NoError(t, err)
 	text := strings.Join(strings.Fields(string(raw)), " ")
 	for _, rule := range []string{

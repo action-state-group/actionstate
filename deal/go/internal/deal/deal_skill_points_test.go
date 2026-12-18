@@ -15,7 +15,7 @@ import (
 // accepts, per deal type, as dealPointsOfNoReturn and the represent check
 // define them. A seller's offer and represent sit in their own row.
 func TestSkillPointsOfNoReturnTableMatchesThePlugin(t *testing.T) {
-	raw, err := os.ReadFile("../../skills/deal/SKILL.md")
+	raw, err := os.ReadFile("../../../../skills/deal/SKILL.md")
 	require.NoError(t, err)
 	_, tail, ok := strings.Cut(string(raw), "\n## Points of no return\n")
 	require.True(t, ok, "the Points of no return section is missing")

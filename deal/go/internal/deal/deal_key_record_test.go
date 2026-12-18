@@ -164,7 +164,7 @@ func TestTheDealSkillNeverAsksTheUserToDoDNS(t *testing.T) {
 	// On x-deal-v1 the email is refused, not deferred; the legacy file keeps
 	// the x-deal-v0 deferral.
 	assert.Contains(t, flat, "the note is refused and nothing is sealed")
-	legacy, err := os.ReadFile(filepath.Join("..", "..", "skills", "deal", "LEGACY-X-DEAL-V0.md"))
+	legacy, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "skills", "deal", "LEGACY-X-DEAL-V0.md"))
 	require.NoError(t, err)
 	assert.Contains(t, strings.Join(strings.Fields(string(legacy)), " "), `"state": "deferred"`)
 	for _, instruction := range []string{"TXT record", "_domainkey", "_dmarc", "dig ", "nslookup", "--key-record", "--dmarc-record", "look up the merchant", "host -t", "resolver"} {

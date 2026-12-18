@@ -17,7 +17,7 @@ import (
 // a record that was never checked may carry (testdata/deal-v1/time): the
 // instant, or Go's error text. Python's port of the parser
 // (python/deal/evidencebook_deal/v1/gotime.py) is held to it.
-const timeVectors = "../../testdata/deal-v1/time/vectors.json"
+const timeVectors = "../../../../testdata/deal-v1/time/vectors.json"
 
 // TestTimeVectors writes and checks testdata/deal-v1/time/vectors.json
 // (EB_WRITE_DEAL_V1_VECTORS=1): hand-picked times, then times mutated from
@@ -75,7 +75,7 @@ func TestTimeVectors(t *testing.T) {
 	require.NoError(t, err)
 	out = append(out, '\n')
 	if os.Getenv("EB_WRITE_DEAL_V1_VECTORS") == "1" {
-		require.NoError(t, os.MkdirAll("../../testdata/deal-v1/time", 0o755))
+		require.NoError(t, os.MkdirAll("../../../../testdata/deal-v1/time", 0o755))
 		require.NoError(t, os.WriteFile(timeVectors, out, 0o644))
 	}
 	want, err := os.ReadFile(timeVectors)

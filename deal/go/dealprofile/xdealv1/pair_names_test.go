@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const pairNamesVectors = "../../testdata/deal-v1/pair-names/vectors.json"
+const pairNamesVectors = "../../../../testdata/deal-v1/pair-names/vectors.json"
 
 // pairNameCase is one vector: a sent or book pair and what VerifySent or
 // VerifyBook gives, valid or the stage of the refusal.

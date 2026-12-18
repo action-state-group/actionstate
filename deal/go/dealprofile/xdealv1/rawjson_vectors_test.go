@@ -21,7 +21,7 @@ import (
 // into a struct's capsule_id, and json.Marshal of a map holding the text as
 // a raw member. Python's reader (python/deal/evidencebook_deal/v1/rawjson.py,
 // goscan.py) is held to it.
-const rawJSONVectors = "../../testdata/deal-v1/rawjson/vectors.json"
+const rawJSONVectors = "../../../../testdata/deal-v1/rawjson/vectors.json"
 
 type rawPair struct {
 	Record     map[string]json.RawMessage `json:"record"`
@@ -176,7 +176,7 @@ func TestRawJSONVectors(t *testing.T) {
 	require.NoError(t, err)
 	out = append(out, '\n')
 	if os.Getenv("EB_WRITE_DEAL_V1_VECTORS") == "1" {
-		require.NoError(t, os.MkdirAll("../../testdata/deal-v1/rawjson", 0o755))
+		require.NoError(t, os.MkdirAll("../../../../testdata/deal-v1/rawjson", 0o755))
 		require.NoError(t, os.WriteFile(rawJSONVectors, out, 0o644))
 	}
 	want, err := os.ReadFile(rawJSONVectors)

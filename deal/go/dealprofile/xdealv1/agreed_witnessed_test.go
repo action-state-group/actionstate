@@ -16,7 +16,7 @@ import (
 // The agreed_at check's vectors (testdata/deal-v1/agreed-at), hand-written
 // from AAC spec/standard-history-v0.md §11.2 "Agreed no later than witnessed".
 func TestCheckAgreedAtVectors(t *testing.T) {
-	raw, err := os.ReadFile("../../testdata/deal-v1/agreed-at/vectors.json")
+	raw, err := os.ReadFile("../../../../testdata/deal-v1/agreed-at/vectors.json")
 	require.NoError(t, err)
 	var file struct {
 		Cases []struct {

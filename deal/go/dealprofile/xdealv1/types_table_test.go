@@ -19,7 +19,7 @@ import (
 // an x-deal-v1 record in field order, with each member's JSON name, Go kind
 // and omitzero tag. The Python package reads a record as encoding/json
 // reads it into these types.
-const typesTable = "../../python/deal/evidencebook_deal/_data/x-deal-v1-types.json"
+const typesTable = "../../../python/evidencebook_deal/_data/x-deal-v1-types.json"
 
 // TestTypesTable checks the vendored types table is this package's types;
 // EB_WRITE_TYPES_TABLE=1 rewrites it.
@@ -78,6 +78,10 @@ func goTypeName(t reflect.Type) string {
 	if path == "github.com/action-state-group/capsule-evidence/go/store" {
 		path = "github.com/action-state-group/evidencebook"
 	}
+	// The names stay what they were when these packages were the root module's
+	// (dealprofile/xdealv1.Block): the Python reader keys on them, and the
+	// move into deal/go (evidencebook#1293) does not rename a type.
+	path = strings.TrimPrefix(path, "github.com/action-state-group/evidencebook/deal/go/")
 	return strings.TrimPrefix(path, "github.com/action-state-group/evidencebook/") + "." + t.Name()
 }
 

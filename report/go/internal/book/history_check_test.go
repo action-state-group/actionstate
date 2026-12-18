@@ -17,7 +17,7 @@ import (
 // vector: a card the checker accepts.
 func stapledStandardCard(t *testing.T) []byte {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("..", "..", "..", "testdata", "staple", "staples.json"))
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "testdata", "staple", "staples.json"))
 	require.NoError(t, err)
 	var vectors []struct {
 		Name  string `json:"name"`
@@ -102,7 +102,7 @@ func TestHistoryCheckAnswersEachRoutedTokenFromTheVectors(t *testing.T) {
 		"standard_history/4": "vectors-4.json", "standard_history/5": "vectors-5.json",
 	}
 	for token, file := range files {
-		data, err := os.ReadFile(filepath.Join("..", "..", "..", "testdata", "standard-history-v0", file))
+		data, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "testdata", "standard-history-v0", file))
 		require.NoError(t, err)
 		var set struct {
 			Cases []struct {

@@ -545,7 +545,7 @@ type card2Vector struct {
 func card2Vectors(t *testing.T) map[string]card2Vector {
 	t.Helper()
 	var vs []card2Vector
-	require.NoError(t, json.Unmarshal(mustRead(t, filepath.Join("..", "..", "..", "testdata", "history-card-2", "staples.json")), &vs))
+	require.NoError(t, json.Unmarshal(mustRead(t, filepath.Join("..", "..", "..", "..", "testdata", "history-card-2", "staples.json")), &vs))
 	out := map[string]card2Vector{}
 	for _, v := range vs {
 		out[v.Name] = v

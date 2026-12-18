@@ -20,7 +20,23 @@ import (
 
 // portParityPackages are the Go packages whose exported APIs docs/PORT-PARITY.tsv
 // covers. The adapter packages are Go-only carriage run by cmd/evidencebook.
+//
+// The rows keep the package names the table was written with; dealprofile and
+// its xdealv1 package now live in the deal/go module (evidencebook#1293), so
+// portParitySource resolves a name to the folder its files are in.
 var portParityPackages = []string{".", "agentact", "dealprofile", "dealprofile/xdealv1", "rowstatus"}
+
+var portParitySources = map[string]string{
+	"dealprofile":         "deal/go/dealprofile",
+	"dealprofile/xdealv1": "deal/go/dealprofile/xdealv1",
+}
+
+func portParitySource(pkg string) string {
+	if dir, ok := portParitySources[pkg]; ok {
+		return dir
+	}
+	return pkg
+}
 
 var portParityStatus = regexp.MustCompile(`^(ported|not needed|(frozen|needed-by-mesh) #[1-9][0-9]*)$`)
 
@@ -30,13 +46,14 @@ var portParityStatus = regexp.MustCompile(`^(ported|not needed|(frozen|needed-by
 func exportedAPIs(t *testing.T, dir string) map[string]bool {
 	t.Helper()
 	// build.ImportDir honors build constraints and leaves out _test.go files.
-	pkg, err := build.ImportDir(dir, 0)
+	src := portParitySource(dir)
+	pkg, err := build.ImportDir(src, 0)
 	require.NoError(t, err)
 	fset := token.NewFileSet()
 	out := map[string]bool{}
 	add := func(kind, name string) { out[dir+"\t"+kind+"\t"+name] = true }
 	for _, name := range pkg.GoFiles {
-		file, err := parser.ParseFile(fset, filepath.Join(dir, name), nil, 0)
+		file, err := parser.ParseFile(fset, filepath.Join(src, name), nil, 0)
 		require.NoError(t, err)
 		for _, decl := range file.Decls {
 			switch d := decl.(type) {

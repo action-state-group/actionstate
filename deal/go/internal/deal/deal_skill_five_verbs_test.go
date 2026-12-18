@@ -18,7 +18,7 @@ import (
 // 2026-11-25; evidencebook#995). Every other command it taught is an expert
 // command, kept with its instructions in a reference file.
 
-const dealSkillDir = "../../skills/deal"
+const dealSkillDir = "../../../../skills/deal"
 
 var fiveVerbs = []string{"check", "record", "ask", "verify", "show"}
 

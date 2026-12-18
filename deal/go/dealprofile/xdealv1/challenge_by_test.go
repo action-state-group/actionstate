@@ -19,7 +19,7 @@ import (
 // (PROFILE.md section 5, evidencebook#2006). The frozen Rust and Python
 // ports read the same file with their own expectations.
 func TestChallengeByRecords(t *testing.T) {
-	raw, err := os.ReadFile("../../testdata/deal-v1/records/challenge-by.json")
+	raw, err := os.ReadFile("../../../../testdata/deal-v1/records/challenge-by.json")
 	require.NoError(t, err)
 	var v struct {
 		Cases []struct {

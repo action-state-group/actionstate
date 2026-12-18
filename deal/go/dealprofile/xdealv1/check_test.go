@@ -18,7 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const vectorDir = "../../testdata/deal-v1/records"
+const vectorDir = "../../../../testdata/deal-v1/records"
 
 func stageOf(err error) string {
 	var se *StageError

@@ -24,7 +24,7 @@ import (
 // The card registration vectors AAC defines (SH §13.3), shared with the
 // root package's tests: the holder key is derived from a public label, so the
 // profile signs the same statement the vector holds, byte for byte.
-const cardVectorsPath = "../../../testdata/card-registration-v0/vectors.json"
+const cardVectorsPath = "../../../../testdata/card-registration-v0/vectors.json"
 
 type cardVector struct {
 	Card       string   `json:"card"`

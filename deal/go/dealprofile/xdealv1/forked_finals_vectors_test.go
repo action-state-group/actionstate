@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const forkedFinalsVectors = "../../testdata/deal-v1/forked-finals/vectors.json"
+const forkedFinalsVectors = "../../../../testdata/deal-v1/forked-finals/vectors.json"
 
 type forkedHeld struct {
 	Digest   string `json:"digest"`

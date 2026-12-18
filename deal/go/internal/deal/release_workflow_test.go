@@ -15,7 +15,7 @@ import (
 // producer's version: a release's sealed records name the tag, and a shared
 // copy refuses a producer outside producerVersion's shape (evidencebook-deal#3).
 func TestReleaseTagPolicyIsTheProducerShape(t *testing.T) {
-	workflow, err := os.ReadFile(filepath.Join("..", "..", "..", ".github", "workflows", "release.yml"))
+	workflow, err := os.ReadFile(filepath.Join("..", "..", "..", "..", ".github", "workflows", "release.yml"))
 	require.NoError(t, err)
 	m := regexp.MustCompile(`(?s)name: Check the tag is a version a shared copy keeps.*?grep -Eqx '([^']+)'`).FindSubmatch(workflow)
 	require.NotNil(t, m, "the release workflow checks the tag")
@@ -34,7 +34,7 @@ func TestReleaseTagPolicyIsTheProducerShape(t *testing.T) {
 // workflow's attestation never names them, and they are added after it and
 // before the release is published, with SHA256SUMS checked over every file.
 func TestReleaseAddsTheCoreAfterThePluginsAttestation(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", ".github", "workflows", "release.yml"))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", ".github", "workflows", "release.yml"))
 	require.NoError(t, err)
 	workflow := string(raw)
 	step := func(name string) int {

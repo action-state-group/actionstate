@@ -285,7 +285,7 @@ func TestBookRequestSent(t *testing.T) {
 	x := newEvidenceExchange(t)
 	const key = "1dd25d9938ba4841f5e127e39e8dcc71df82b2072d9186ece75e431063ab26d9"
 	for _, name := range []string{"checkpoints", "history_card", "exchange"} {
-		raw, err := os.ReadFile(filepath.Join("..", "..", "..", "testdata", "live16-ask", name+".json"))
+		raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "testdata", "live16-ask", name+".json"))
 		require.NoError(t, err)
 		var fixture struct {
 			Request json.RawMessage `json:"request"`
