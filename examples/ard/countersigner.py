@@ -407,7 +407,9 @@ def _cast_names():
         try:
             from cast import ADJUDICATOR, BUYER, SELLERS
             names = ADJUDICATOR, BUYER, SELLERS
-        except ValueError:
+        except ValueError as exc:
+            if "does not list for" not in str(exc):
+                raise  # a broken UCP catalog or seller file is refused, never read around
             sys.modules.pop("cast", None)  # a seller's product is not in its UCP catalog: the older run's stand-in decides
         finally:
             os.environ.pop("ARD_RAIL", None)

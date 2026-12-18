@@ -118,7 +118,7 @@ def test_the_main_run_never_reads_catalog_yaml_and_the_older_runs_still_do(rail,
     assert ("KESTREL 200 conference badges, delivered by Friday " + ("20000" if rail == "ucp" else "1000")) in out.stdout
 
 
-def test_a_countersigner_started_by_hand_never_opens_catalog_yaml_and_the_screen_lists_what_the_stage_serves():
+def test_a_countersigner_started_by_hand_never_opens_catalog_yaml_and_the_screen_lists_what_the_stage_serves(tmp_path):
     """Review of #2011's box: the countersigner of RUNBOOK step 5 has no ``ARD_RAIL`` and imports cast for names; the catalog's screen
     lists the products the stage serves (the sellers' offers), not every product of their UCP catalogs."""
     code = ("import builtins, pathlib, os\nopened = []\nreal_open, real_read = builtins.open, pathlib.Path.read_text\n"
@@ -137,6 +137,14 @@ def test_a_countersigner_started_by_hand_never_opens_catalog_yaml_and_the_screen
     b = _run_py("import countersigner\nprint(sorted(countersigner._cast_names()[2]))", None, {"ARD_SCENARIO": "b"})
     assert b.returncode == 0, b.stderr[-600:]
     assert "tallbrook" in b.stdout and "sparrow" in b.stdout
+    # a broken UCP catalog (a price of 0) is refused by a hand-started countersigner, not read around through catalog.yaml
+    import shutil
+    d = str(tmp_path)
+    shutil.copytree(Path(__file__).resolve().parent.parent / "ucp", Path(d) / "ucp", ignore=shutil.ignore_patterns("__pycache__"))
+    prod = Path(d) / "ucp" / "products.yaml"
+    prod.write_text(prod.read_text().replace("price_cents: 24000", "price_cents: 0", 1))
+    bad = _run_py("import countersigner, sys\nsys.path.insert(0, %r)\n" % d + "countersigner._cast_names()", None)
+    assert bad.returncode != 0
 
 
 def test_the_catalog_route_names_the_runs_currency():
