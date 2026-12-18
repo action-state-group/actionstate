@@ -133,6 +133,20 @@ def disclosure_policy(pack: str, seller_file_path: Path) -> dict:
     return disclosure_pack.member(source)
 
 
+def _price(seller: str, product: str, listed: dict) -> int:
+    """The price a seller lists, in the run's minor unit: the catalog stand-in's msat, or, on the ``ucp`` rail (the dollar run,
+    evidencebook#2027), the cents of the seller's own UCP catalog, the one place a dollar price is written."""
+    if os.environ.get("ARD_RAIL") != "ucp":
+        return listed["price_msat"]
+    from ucp import catalog as ucp_catalog
+
+    v = ucp_catalog.demo_catalogs().get(seller, None)
+    v = v.variant(product) if v is not None else None
+    if v is None:
+        raise ValueError(f"{seller} offers {product!r} on the ucp rail, but its UCP catalog does not list it")
+    return v["price_cents"]
+
+
 def seller_file(name: str, products: dict[str, dict[str, dict]] | None = None) -> dict:
     """One seller's file, refused unless it has exactly the members the commitment and the ARD entry read; its offer's
     title and price come from the catalog stand-in, by the product id the file names."""
@@ -161,7 +175,7 @@ def seller_file(name: str, products: dict[str, dict[str, dict]] | None = None) -
     listed = products.get(name, {}).get(offer["product"])
     if listed is None:
         raise ValueError(f"{f}: offers product {offer['product']!r}, which {CATALOG.name} does not list for {name}")
-    return {"label": s["label"], "product": offer["product"], "item": listed["title"], "price_msat": listed["price_msat"],
+    return {"label": s["label"], "product": offer["product"], "item": listed["title"], "price_msat": _price(name, offer["product"], listed),
             "discloses": discloses, "policy": policy, "terms_pack": terms_pack_ref(s["terms_pack"], f)}
 
 
