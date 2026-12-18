@@ -372,19 +372,60 @@ def test_the_shop_answers_the_signed_record_not_the_wrapper_around_it(world):
     assert got["act"] == "return_received_used" and got["answers"] == record_id
 
 
-def test_a_second_return_of_the_same_deal_is_refused_and_sends_nothing(world):
+def test_a_second_return_of_the_same_deal_is_refused_and_seals_and_sends_nothing(world, monkeypatch):
     # Sherlock/Steven on PR 1: the return count drives the used-returns terms, so a repeated call must not add a return
     home, becket, sellers = world
     _limit(becket, 10_000)
     deal, _ = _paid_laptop(home, becket, sellers)
     first = bb.return_item(home, becket, deal, "Used business laptop", "used", lambda line: None, seconds=30)
-    receipt = wire.path(home, "becket", deal.deal_id, "return-received").read_text()
+    sealed, sent = [], []
+    real_perform, real_send = becket.perform_return, bb.link.send_json
+    monkeypatch.setattr(becket, "perform_return", lambda *a, **k: sealed.append(a) or real_perform(*a, **k))
+    monkeypatch.setattr(bb.link, "send_json", lambda *a, **k: sent.append(a) or real_send(*a, **k))
     said = []
     with pytest.raises(pt.Refused, match="already returned.*nothing was sent"):
         bb.return_item(home, becket, deal, "Used business laptop", "used", said.append, seconds=30)
-    assert said == []  # nothing was said as sent
-    assert wire.path(home, "becket", deal.deal_id, "return-received").read_text() == receipt  # the seller got nothing new
-    got = pt.return_record(json.loads(receipt))
+    assert sealed == [] and sent == [] and said == []  # nothing sealed, nothing sent, nothing said as sent
+    got = pt.return_record(json.loads(wire.path(home, "becket", deal.deal_id, "return-received").read_text()))
+    assert got["answers"] == first  # the one receipt answers the one return
+    assert len([n for n in becket.notes(bb.RETURNED) if n["statement"]["deal_id"] == deal.deal_id]) == 1
+
+
+def test_two_calls_at_once_seal_and_send_one_return(world, monkeypatch):
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    deal, _ = _paid_laptop(home, becket, sellers)
+    sealed = []
+    real_perform = becket.perform_return
+    monkeypatch.setattr(becket, "perform_return", lambda *a, **k: sealed.append(a) or real_perform(*a, **k))
+    results = []
+
+    def call():
+        try:
+            results.append(bb.return_item(home, becket, deal, "Used business laptop", "used", lambda line: None, seconds=30))
+        except pt.Refused as exc:
+            results.append(exc)
+
+    threads = [threading.Thread(target=call) for _ in range(2)]
+    for th in threads:
+        th.start()
+    for th in threads:
+        th.join(60)
+    assert len(sealed) == 1  # one return sealed
+    assert sum(isinstance(r, str) for r in results) == 1 and sum(isinstance(r, pt.Refused) for r in results) == 1
+
+
+def test_a_return_sealed_but_not_sent_is_sent_once_by_the_next_call(world, monkeypatch):
+    # a failure after the sealing and before the send: the retry sends the same record, never a second one
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    deal, _ = _paid_laptop(home, becket, sellers)
+    real_send = bb.link.send_json
+    monkeypatch.setattr(bb.link, "send_json", lambda *a, **k: (_ for _ in ()).throw(pt.Refused("the line dropped")))
+    with pytest.raises(pt.Refused, match="line dropped"):
+        bb.return_item(home, becket, deal, "Used business laptop", "used", lambda line: None, seconds=1)
+    monkeypatch.setattr(bb.link, "send_json", real_send)
+    first = bb.return_item(home, becket, deal, "Used business laptop", "used", lambda line: None, seconds=30)
+    got = pt.return_record(json.loads(wire.path(home, "becket", deal.deal_id, "return-received").read_text()))
     assert got["answers"] == first
-    returns = [n for n in becket.notes(bb.RETURNED) if n["statement"]["deal_id"] == deal.deal_id]
-    assert len(returns) == 1  # one return on this deal
+    assert len([n for n in becket.notes(bb.RETURNED) if n["statement"]["deal_id"] == deal.deal_id]) == 1
