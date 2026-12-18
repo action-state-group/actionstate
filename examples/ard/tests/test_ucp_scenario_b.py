@@ -50,8 +50,8 @@ def test_the_agreed_price_is_ordered_at_exactly_that_total_through_a_code_issued
     code = _code(home)
     got = _demo(eps, asked).buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, code, DEAL)
     assert got.purchase.total_cents == 1200 and got.purchase.deal_id == DEAL and got.order.ok, got.order.problems
-    assert "$12.00" in asked[0] and "the price you agreed" in asked[0] and "listed at $15.00" in asked[0] and "simulated" in asked[0]
-    assert "at the price you agreed, $12.00 (listed at $15.00)" in got.lines[0] and "matches this purchase" in got.lines[1]
+    assert "$12.00, the price you agreed (listed at $15.00)?" in asked[0] and "simulated" in asked[0]
+    assert "at the price you agreed, $12.00 (listed at $15.00). Order " in got.lines[0] and "matches this purchase" in got.lines[1]
     order = eps["tallbrook"].checkout.get_order({"meta": {"ucp-agent": {"profile": "https://x.example/p"}}, "id": got.purchase.order_id},
                                                 BUYER_ID)
     assert [t["amount"] for t in order["totals"]] == [1500, -300, 1200]
@@ -158,3 +158,11 @@ def test_on_the_dollar_run_a_price_term_reads_in_dollars_and_a_limit_refusal_too
     assert "$15.00" in str(bb._not_covered_text(1500)) if hasattr(bb, "_not_covered_text") else True
     monkeypatch.setattr(pt, "CURRENCY", "BTC")
     assert sb.term_text("price_msat", 1500) == "price (msat) 1,500"
+
+
+def test_the_dialog_shows_the_agreed_terms_and_the_listed_price_only_when_it_differs(world):
+    home, eps, asked = world
+    code = _code(home, agreed=1500)
+    got = _demo(eps, asked).buy_agreed("tallbrook", "Tallbrook", "dock-usb4", 1500, code, DEAL, "delivery (days) 2; returns (days) 30")
+    assert "for $15.00, the price you agreed? Agreed terms: delivery (days) 2; returns (days) 30. " in asked[0] and "listed at" not in asked[0]
+    assert "at the price you agreed, $15.00. Order " in got.lines[0] and "listed at" not in got.lines[0]
