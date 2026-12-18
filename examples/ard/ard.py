@@ -41,6 +41,13 @@ def commitment_octets(doc: dict) -> bytes:
     return json.dumps(doc, sort_keys=True, indent=2).encode()
 
 
+def _listing_currency() -> str:
+    """What the listing's ``price_msat`` is counted in: msat on the Lightning run (as ever), US cents' currency on the ``ucp`` rail."""
+    import party
+
+    return "msat" if party.CURRENCY == "BTC" else party.CURRENCY
+
+
 def entry(name: str, seller: dict, doc: dict, origin: str) -> dict:
     uri = f"{origin}/commitments/{name}.json"
     return {"identifier": identifier(name), "displayName": seller["label"], "type": MEDIA, "url": uri,
@@ -48,7 +55,7 @@ def entry(name: str, seller: dict, doc: dict, origin: str) -> dict:
             "trustManifest": {"identity": publisher(name), "attestations": [{
                 "type": PROFILE, "uri": uri, "mediaType": MEDIA,
                 "digest": "sha256:" + hashlib.sha256(commitment_octets(doc)).hexdigest(), "description": DESCRIPTION}]},
-            "x-demo-offer": {"item": seller["item"], "price_msat": seller["price_msat"], "currency": "msat",
+            "x-demo-offer": {"item": seller["item"], "price_msat": seller["price_msat"], "currency": _listing_currency(),
                              # the product it offers in the catalog stand-in, and where that catalog serves it (#382)
                              **({"product": seller["product"], "catalog": seller["catalog_url"]}
                                 if seller.get("catalog_url") else {})},

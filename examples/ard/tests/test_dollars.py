@@ -13,7 +13,10 @@ from pathlib import Path
 import pytest
 
 ARD = Path(__file__).resolve().parent.parent
-PROBE = "import json, party, cast; print(json.dumps({'cur': party.CURRENCY, 'price': {n: s['price_msat'] for n, s in cast.SELLERS.items()}}))"
+PROBE = ("import json, party, cast, ard; d = {'name': 'kestrel'}; "
+         "e = ard.entry('kestrel', cast.SELLERS['kestrel'], d, 'http://x'); "
+         "print(json.dumps({'cur': party.CURRENCY, 'price': {n: s['price_msat'] for n, s in cast.SELLERS.items()}, "
+         "'listed': e['x-demo-offer']}, sort_keys=True))")
 
 
 def _run(rail: str | None) -> dict:
@@ -29,11 +32,14 @@ def _run(rail: str | None) -> dict:
 def test_every_other_rail_keeps_the_frozen_msat_run(rail):
     got = _run(rail)
     assert got["cur"] == "BTC" and got["price"] == {"alder": 2000, "kestrel": 1000}  # catalog.yaml's msat, as before
+    # the listing the buyer reads, exactly as the frozen run publishes it
+    assert got["listed"] == {"item": "200 conference badges, delivered by Friday", "price_msat": 1000, "currency": "msat"}
 
 
 def test_the_ucp_rail_is_dollars_at_the_sellers_own_ucp_catalog_price():
     got = _run("ucp")
     assert got["cur"] == "USD" and got["price"] == {"alder": 24000, "kestrel": 20000}  # ucp/products.yaml, in cents
+    assert got["listed"]["price_msat"] == 20000 and got["listed"]["currency"] == "USD"  # not published as msat
 
 
 def test_the_ucp_rail_pays_nothing_and_the_others_are_unchanged():
