@@ -114,44 +114,52 @@ the target and are dropped from this issue's first steps.
    endpoint that keeps answering is not named yet and is an open item for the
    coordinator before any demo page ships.
 
-### Which cases go on the page (Steven, Buzz 086e422fe924)
+### Which cases go on the page (Steven chose option (a), Buzz 27b0ce18210c; Sherlock's record f5499faa8177)
 
 Layer one carries the full case bundle (with the conversation text,
-`--payloads selected`) of every case that has at least one unmet requirement
-(a claim with verdict `not_met`), plus 2 to 3 sample cases (rule below). Every other case is fetched.
+`--payloads selected`, which Steven turned on for public pages) of the examples
+chosen **per rule**, not of every case with an unmet requirement: for each rule
+(requirement) that some case did not meet, 1 case that failed it; and for each rule
+where one exists, 1 case that met it. The examples are deduped across rules, so a
+case that serves several rules is carried once. Every other case is listed by id on
+the page and fetched with an Evidence Request. The build still refuses a page of
+3,000,000 bytes or more.
 
-Size of that selection, measured on the reproduced page (mock judge, so its
-verdicts are placeholders). A case bundle is carried as a base64 string inside the
-page JSON (the sealed bytes are unchanged), which deflate compresses poorly.
-Headers-only bundles (`--payloads none`, the page of the first measurement): 49 KB
-per case as packed. **With the conversation text carried (`--payloads selected`,
-which Steven turned on for public pages): the page is 24.96 MB, a case is about
-155 KB packed (310 KB decoded), and the base (viewer, Result, shell) is about
-2.1 MB.** Under 3 MB there is room for about 5 cases with text (about 0.78 MB).
-In this run 47 of the 50 cases hold an unmet requirement, so "every unmet case,
-with text" is about 7.3 MB on top of the base, about 9.4 MB.
-The mock's hash verdicts overstate the unmet rate, so this is a worst case, not a
-prediction, but the build must not assume it, and even a quarter of the cases
-unmet (12) would be about 3.9 MB.
+Selection rule (deterministic, so the same data gives the same page): the pairs
+to cover are (rule, `not_met`) and (rule, `met`) for every rule that has one; the
+carried set is built greedily, each step taking the case that covers the most
+uncovered pairs, ties broken by the smaller bundle, then by case id; it stops when
+every pair is covered. A case with `not_evaluable` or `out_of_scope` verdicts is never
+shown as an example of a rule it did not meet or fail. The number of carried cases
+is at most the number of pairs, and usually far fewer because cases overlap.
 
-Rule: `book report build` computes the page size for the selection and refuses, with
-the count of unmet cases and the size, when it would be 3,000,000 bytes or more (the
-boundary is strict, equality refuses), rather than silently dropping unmet cases.
+Measured on the reproduced page (mock judge, so its verdicts are placeholders;
+50 cases, 36 rules): 18 pairs to cover (9 rules with a failing case, 9 with a met
+case); the greedy rule carries 4 cases (a simpler pick of the first case by id per
+pair carries 7). Size with the sealed JSON unchanged: a case with its text is about
+155 KB packed (310 KB decoded) and the base (viewer, Result, shell) about 2.1 MB,
+so 4 cases are about 2.7 MB, and 7 would be about 3.2 MB, which the build would
+refuse; hence the greedy rule. The headers-only page of the first measurement
+(`--payloads none`) is 11.94 MB and its cases are 49 KB packed.
 
-**Open for Steven (the coordinator takes it to him; code for the first PRs does
-not depend on it):** "every unmet case with its text" and the issue's "under 3 MB"
-cannot both hold on a day with more than about 5 unmet cases. Options: a cap on
-carried cases (the unmet cases with the fewest records first, the rest named and
-fetched on request); a larger limit for that page; or text for only the carried
-cases' findings rather than the whole conversation, only together with a cap
-or a larger limit (headers-only cases alone are 4.4 MB for 47 cases). Steven chooses; until then
-the build refuses over 3 MB.
+Base64 versus JSON, one case measured (Sherlock's request): carrying a case as a
+JSON object instead of a base64 string in the page JSON deflates 1.72 times smaller
+(116,012 bytes as a base64 string, 67,255 as a JSON object, for one 310 KB decoded
+case; over all 50 cases 155 KB against 90 KB per case as base64-armoured packed
+data), not the 4 times hoped for, because most of a case bundle is signatures and
+digests. It would roughly double the number of cases that fit, but it changes the
+bundle's payload format (capsule-evidence and the viewer's verifier), so it is not in
+the first steps; the selection rule above fits the mock page without it.
 
-Samples: 2 to 3 cases chosen by the fixed rule (fewest `not_met` requirements,
-then fewest `not_evaluable`, then case id), carried and labelled with their own
-statuses: a case with `not_evaluable` requirements is never shown as met. In the
-reproduced page all three cases without an unmet requirement hold `not_evaluable`
-verdicts, so the samples are the best available, not "all met".
+Case selection is checked by tests: every rule that has a failing case has one
+carried; a case is carried once; the rule is stable under input order; and the
+refusal at 3,000,000 bytes, equality included.
+
+**Open item: who keeps the Evidence Request endpoint answering.** Every case not
+carried is fetched from the holder; for the public demo pages ASG is the holder.
+The owner of that endpoint is not named, and must be named and the endpoint
+running before any demo page ships. The coordinator names it; this issue's PRs do
+not ship a page that points to an endpoint no one owns.
 
 Carried versus fetched: a carried case is checked offline with `CheckCaseBundle`
 and the period check, and the page shows its own result; an unselected case shows
