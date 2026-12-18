@@ -4098,7 +4098,11 @@
           "kind": "deal",
           "asked": "Sold",
           "outcome": "Delivery ruled not met",
-          "money": "1,000,000,000,000,000,000 millisatoshi-equivalents recorded as settled by the long named unit-without-break",
+          "amount": {
+            "value": "1000000000000000000000000000000",
+            "assetCode": "BTC",
+            "assetScale": 8
+          },
           "opened_at": "2026-11-30T02:09:22Z",
           "last_at": "2026-11-30T02:14:00Z",
           "record": "d92cca70d63f2719",

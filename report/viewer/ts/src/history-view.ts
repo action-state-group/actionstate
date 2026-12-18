@@ -93,13 +93,8 @@ export interface DealRow {
   readonly asked: string;
   readonly outcome: string;
   /**
-   * The host's own text for what the deal moved: the retired form, drawn as given only when `amount` is absent, and
-   * not drawn beside it. Refused once evidencebook-skills#772 sends `amount` (#841, step 4).
-   */
-  readonly money?: string;
-  /**
    * What the deal moved, as the raw amount the card path's `deals[].amount` carries (#841). The view says it with
-   * `amountText`; where a row carries both, this is drawn and `money` is not.
+   * `amountText`; a host never formats it: a row's `money` string is refused (#925).
    */
   readonly amount?: {
     readonly value: string;
@@ -1018,8 +1013,6 @@ interface ReadDeal {
   readonly termWord?: string | undefined;
   /** The other side's rulings said beside the result, each its own line (#843). */
   readonly theirWords?: readonly string[] | undefined;
-  /** The host's own text, drawn only when `amount` is absent (#841: retired, refused in a later step). */
-  readonly money: string | undefined;
   readonly amount: Amount | undefined;
   /** `amount` is a value band's floor: drawn "{amount} or more". */
   readonly floor: boolean;
@@ -1264,10 +1257,12 @@ function readRow(
     r.refuse(`${path}.receipt`, "is not a plain .html file name");
   if ("counterparty" in o && o["sample"] === true)
     r.refuse(`${path}.counterparty`, "is not for a sample deal");
-  // #841: the view says a raw `amount` itself; a host's `money` string is still read (and drawn only without `amount`)
-  // until its one producer, evidencebook-skills#772, sends `amount`.
-  const rowMoney =
-    "money" in o ? r.string(o["money"], `${path}.money`, 200) : undefined;
+  // #841, #925: the view says a raw `amount` itself; a host's `money` string is retired and refused by name.
+  if ("money" in o)
+    r.refuse(
+      `${path}.money`,
+      "is retired: send amount ({value, assetCode, assetScale}), which the view says itself",
+    );
   const rowAmount =
     "amount" in o
       ? readAmount(
@@ -1293,8 +1288,6 @@ function readRow(
     // A sample deal's expanded line draws no money or tier, so a member for it would be dropped, not shown.
     if ("sample" in o && o["sample"] === true)
       r.refuse(`${path}.value_band`, "is not for a sample deal");
-    if ("money" in o)
-      r.refuse(`${path}.value_band`, "is given beside money; send one");
     if ("amount" in o)
       r.refuse(`${path}.value_band`, "is given beside amount; send one");
     const bo = r.object(
@@ -1345,7 +1338,6 @@ function readRow(
     at: pointerOf(path),
     asked: r.string(o["asked"], `${path}.asked`) ?? "",
     outcome: r.string(o["outcome"], `${path}.outcome`, 200) ?? "",
-    money: rowAmount === undefined ? rowMoney : undefined,
     amount: rowAmount,
     floor,
     receipt: receiptFile,
@@ -2470,7 +2462,6 @@ function cardOwnerPage(f: {
           ? say("card.row.live", { status: say(`card.status.${x.live}`) })
           : undefined,
       outcomeWord: line,
-      money: undefined,
       amount:
         amount !== undefined && (exact || amount.value !== "0")
           ? amount
@@ -7009,9 +7000,7 @@ function drawRowsPage(
         x.outcomeWord ?? inputText(`${x.at}/outcome`, x.outcome),
         ...(x.amount !== undefined
           ? [rowAmount(x)!]
-          : x.money !== undefined
-            ? [inputText(`${x.at}/money`, x.money)]
-            : [say("row.amount.none")]),
+          : [say("row.amount.none")]),
         say("row.opened", { at: minuteOf(x.opened) }),
         say("row.last", { at: minuteOf(x.last) }),
       ].join(" · ");
@@ -8541,18 +8530,16 @@ function drawRowsPage(
                 ]
               : []),
           ),
-          // A row with no amount, money or band says so (#815 item 3), a fact about the record, not that nothing was paid.
+          // A row with no amount or band says so (#815 item 3), a fact about the record, not that nothing was paid.
           el(
             "span",
             { class: "cvh-deal-amount" },
             el("span", { class: "cvh-sep" }, " · "),
             x.amount !== undefined
               ? rowAmount(x)!
-              : x.money !== undefined
-                ? inputText(`${x.at}/money`, x.money)
-                : x.band !== undefined
-                  ? tierOf(x)
-                  : say("row.amount.none"),
+              : x.band !== undefined
+                ? tierOf(x)
+                : say("row.amount.none"),
           ),
         ),
         // A ruled deal leads with the caller's own words, its result small beneath; any other deal leads with its result and keeps

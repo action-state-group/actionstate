@@ -815,12 +815,11 @@ describe("sample deals on the owner page (capsule-viewer#871)", () => {
     ).toMatch(/^✗ failed: Witnessed:/u);
   });
 
-  it("an owner row with no amount, money or band says so, and says nothing about payment (#815 item 3)", () => {
+  it("an owner row with no amount or band says so, and says nothing about payment (#815 item 3)", () => {
     const input = run();
     const row = rowsOf(input)[0]!;
     delete row["amount"];
     delete row["amount_is_floor"];
-    delete row["money"];
     delete row["band"];
     const text = pageOf(input).querySelector(".cvh-deal-amount")?.textContent;
     expect(text).toBe(" · No amount recorded");

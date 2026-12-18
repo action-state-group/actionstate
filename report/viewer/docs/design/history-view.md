@@ -178,9 +178,7 @@ caller passes is drawn as text, never parsed as HTML.
 - `rows`: deals, newest first, each `asked`, `outcome`, `amount` (the raw
   `{value, assetCode, assetScale}` of the card path's `deals[].amount`, optional; the view says it with `amountText` (`ts/src/amount-format.ts`, the one exact form: a whole sat as "1,500 sat", else msat; #844),
   never a host-formatted string, #841), `amount_is_floor` (only `true`, only beside `amount`: the amount is a value
-  band's floor and is drawn "<amount> or more"; absent means exact), `money` (the retired host text, at most 200
-  characters: drawn as given only when `amount` is absent, never beside it; refused once evidencebook-skills#772 sends
-  `amount`, #841 step 4), `opened_at`, `last_at`, `record` (record id) and the three slots:
+  band's floor and is drawn "<amount> or more"; absent means exact; a row's retired host-formatted `money` string is refused by name, "is retired: send amount", alone or beside an `amount`: a breaking input change, #925), `opened_at`, `last_at`, `record` (record id) and the three slots:
   `both_sides_signed` (optional; absent reads "Not checked here"), `witness` and
   `second_signature`. A mesh exchange is a row like a Muse deal; the node's
   payer is the buyer and its provider the seller. The caller orders the rows;
@@ -950,7 +948,7 @@ history"; the closing line; the zone line.
   the builder's own separate card page being what it opens; a row's `value_band` (`currency`, `decade`: the book's
   own band, the power of ten of the floor in the asset's own unit, BTC down to -11) draws "<floor> tier" ("1 sat
   tier", "1,000 sat tier", "$10 tier", "100 msat tier") with the band in its tip, and is sent instead of the row's
-  `amount` (or the retired `money`), never beside either. An owner row carries its exact `amount`, or the band's floor with `amount_is_floor: true` where the book holds only the band; `value_band` is for pages other people see
+  `amount`, never beside it. An owner row carries its exact `amount`, or the band's floor with `amount_is_floor: true` where the book holds only the band; `value_band` is for pages other people see
   (Sherlock2, #713 step 8). A row's optional `counterparty` is the other side's display name, or its key reference where it
   has none: it is drawn on the row's first line ("Sold · Alder Print Co. · <time>"), only on the owner's own page, never on a
   sample row, and the shareable card made from the page never carries it (a page that is not the owner's refuses the member,
