@@ -1,6 +1,6 @@
 # Fetching a case the sealed report page does not carry (evidencebook#2125)
 
-Status: Codex converged (21c47eda7). Sherlock confirmed the what, with the conditions written in below (buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=fca018f123abcf2378a0278e20290f5dcf4c672ee2c0d2dbb3dd62e3259194f7&thread=9ccf3d490a775df4828ae1f177e043b566ce0ff341cdfb154b61d4899f29cbca). Public hosting of the demo endpoint waits on Steven's yes, which Sherlock asked in the same thread. `record_payload/1` waits on Steven's approval of its agent-action-capsule spec PR.
+Status: Codex converged (21c47eda7). Sherlock confirmed the what, with the conditions written in below (recorded in https://github.com/action-state-group/evidencebook/pull/2126#issuecomment-7841662424). Public hosting of the demo endpoint waits on Steven's yes, which Sherlock asked in the same thread. `record_payload/1` waits on Steven's approval of its agent-action-capsule spec PR.
 
 Read with [sealed-report-size.md](sealed-report-size.md) (#2102), whose layer two this
 note builds: "every case not on the page is fetched by Evidence Request", and whose
@@ -295,6 +295,7 @@ case, from a fresh setup at the pinned version.
 
 - Steven: may Ethan's team host a public endpoint that serves every case listed on the
   demo report pages, conversation text included (synthetic tau2 data)? Sherlock
-  recommends yes and asked in buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=fca018f123abcf2378a0278e20290f5dcf4c672ee2c0d2dbb3dd62e3259194f7&thread=9ccf3d490a775df4828ae1f177e043b566ce0ff341cdfb154b61d4899f29cbca.
+  recommends yes and asked it in the thread the review record links
+  (https://github.com/action-state-group/evidencebook/pull/2126#issuecomment-7841662424).
 - Steven: approval of the `record_payload/1` spec PR (agent-action-capsule spec gate).
 - Coordinator: the agent-action-capsule and capsule-evidence work (What is built where).
