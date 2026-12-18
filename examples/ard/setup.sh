@@ -36,6 +36,7 @@ RELEASE_SET=""
 ENGINE_DIGEST=""
 LAUNCHER_ASSET=""  # release mode: the capsulectl-actionstate asset (the public rules-check launcher) and its SHA-256 in the release set
 LAUNCHER_DIGEST=""
+CORE_DIGEST=""  # release mode: the sha256 the set lists for the capsulectl core
 ENGINE_FRESH=0  # 1: this run's capsulectl update also installed the engine, so the engine step says installed, not already installed
 EVIDENCEBOOK_COMMIT=""
 CAPSULE_CLI_COMMIT=""
@@ -56,6 +57,7 @@ LOCAL_BIN="$HOME/.local/bin"
 PLUGINS="$HOME/.local/lib/capsulectl/plugins"
 APP=/Applications/Goose.app
 CORE_V=""
+CORE_NOTE=""
 PLATFORM=darwin-arm64
 REAL_RAIL=0
 CONTINUED=0
@@ -179,17 +181,26 @@ resolve_release_set() {
     || stop "could not resolve the newest release set from evidencebook. Check the network, then run this again. ($(tail -n 1 "$LOG"))"
   local tag
   # shellcheck disable=SC2015  # `stop` ends the script, so it runs only when one of the reads fails
-  tag=$(rs_get "$SET_FILE" components.capsulectl.tag) && CORE_V=${tag#capsulectl/} \
-    && CAPSULE_CLI_COMMIT=$(rs_get "$SET_FILE" components.capsule-cli.commit) \
+  tag=$(rs_get "$SET_FILE" components.capsulectl.tag) && PLUGIN_V=${tag#capsulectl/} \
     && EVIDENCEBOOK_COMMIT=$(rs_get "$SET_FILE" components.capsulectl.commit) \
-    || stop "$SET_FILE does not name capsulectl and capsule-cli."
-  PLUGIN_V=$CORE_V
+    || stop "$SET_FILE does not name capsulectl."
+  # The core: from set 6 it is capsule-evidence's own release with its own version (evidencebook#1950); an older set takes it
+  # from capsule-cli's release, numbered as capsulectl is. Its digest is the one the set lists, either way.
+  if CORE_TAG=$(rs_get "$SET_FILE" components.capsule-evidence-capsulectl.tag 2>/dev/null) && [ -n "$CORE_TAG" ]; then
+    CORE_COMPONENT=capsule-evidence-capsulectl CORE_REPO=capsule-evidence CORE_V=${CORE_TAG#capsulectl/} CORE_URL="$ORG/capsule-evidence/releases/download/$CORE_TAG"
+    CAPSULE_CLI_COMMIT=$(rs_get "$SET_FILE" components.capsule-evidence-capsulectl.commit) || stop "$SET_FILE names no commit for the capsulectl core."
+  else
+    CORE_COMPONENT=capsule-cli CORE_REPO=capsule-cli CORE_V=$PLUGIN_V CORE_URL="$ORG/capsule-cli/releases/download/$PLUGIN_V"
+    CAPSULE_CLI_COMMIT=$(rs_get "$SET_FILE" components.capsule-cli.commit) || stop "$SET_FILE does not name capsule-cli."
+  fi
+  CORE_NOTE=""; [ "$CORE_V" = "$PLUGIN_V" ] || CORE_NOTE=", core $CORE_V"  # a split set names the core's own version
   RELEASE_SET=$(rs_get "$SET_FILE" release_set) || stop "$SET_FILE names no release set number."
-  ENGINE_ASSET="capsule-engine-$CORE_V-$PLATFORM"
+  ENGINE_ASSET="capsule-engine-$PLUGIN_V-$PLATFORM"
   ENGINE_DIGEST=$(set_digest capsulectl "$ENGINE_ASSET") || stop "release set $RELEASE_SET lists no $ENGINE_ASSET."
-  LAUNCHER_ASSET="capsulectl-actionstate-$CORE_V-$PLATFORM"
+  CORE_DIGEST=$(set_digest "$CORE_COMPONENT" "capsulectl-$CORE_V-$PLATFORM") || stop "release set $RELEASE_SET lists no capsulectl-$CORE_V-$PLATFORM for $CORE_COMPONENT."
+  LAUNCHER_ASSET="capsulectl-actionstate-$PLUGIN_V-$PLATFORM"
   LAUNCHER_DIGEST=$(set_digest capsulectl "$LAUNCHER_ASSET") || stop "release set $RELEASE_SET lists no $LAUNCHER_ASSET."
-  say "  Release set $RELEASE_SET: capsulectl $CORE_V (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), $(engine_label)."
+  say "  Release set $RELEASE_SET: capsulectl $PLUGIN_V, core $CORE_V ($CORE_REPO ${CAPSULE_CLI_COMMIT:0:7}), evidencebook ${EVIDENCEBOOK_COMMIT:0:7}, $(engine_label)."
 }
 # set_digest COMPONENT FILE: the sha256 the resolved set lists for that release file
 set_digest() {
@@ -289,6 +300,8 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
 # ---- Step 3: capsulectl with the book and deal plugins -------------------------------------------------------------
 capsulectl_at_pin() {
   local l
+  # a release's core is the file the set names, not only one that says its version and commit (checked when it is downloaded, too)
+  [ "$MAIN_MODE" = 1 ] || [ "$(shasum -a 256 "$LOCAL_BIN/capsulectl" 2>/dev/null | awk '{print $1}')" = "$CORE_DIGEST" ] || return 1
   "$LOCAL_BIN/capsulectl" --version 2>/dev/null | grep -F "capsulectl $CORE_V (commit $CAPSULE_CLI_COMMIT" >/dev/null || return 1
   for l in book deal; do  # each plugin names the evidencebook commit it was built from
     "$PLUGINS/capsulectl-$l" --version 2>/dev/null | grep -F "capsulectl-$l $PLUGIN_V (commit $EVIDENCEBOOK_COMMIT" >/dev/null || return 1
@@ -310,7 +323,7 @@ launcher_at_pin() {
 }
 install_launcher() {  # the staged launcher put in place whole (a stop midway keeps the old one)
   local from
-  if [ "$MAIN_MODE" = 0 ]; then from="$DEMO/dist/$CORE_V/evidencebook/$LAUNCHER_ASSET"
+  if [ "$MAIN_MODE" = 0 ]; then from="$DEMO/dist/$PLUGIN_V/evidencebook/$LAUNCHER_ASSET"
   else from="$DEMO/dist/$PLUGIN_V/capsulectl-actionstate-$PLUGIN_V-$PLATFORM"; fi
   mkdir -p "$DEMO/bin" && install -m 0755 "$from" "$DEMO/bin/capsulectl-actionstate"
 }
@@ -327,34 +340,34 @@ fetch_release() {
     [ "${got%% *}" = "$want" ] || { echo "$f: FAILED (sha256 ${got%% *}, release set $RELEASE_SET lists $want)"; return 1; }
   done
 }
-download_release() {  # capsulectl from capsule-cli's release, its plugins and their views from evidencebook's
-  fetch_release "$ORG/capsule-cli/releases/download/$CORE_V" "$DEMO/dist/$CORE_V/capsule-cli" capsule-cli \
+download_release() {  # the core from its own release (capsule-evidence's from set 6), the plugins and their views from evidencebook's
+  fetch_release "$CORE_URL" "$DEMO/dist/$PLUGIN_V/core" "$CORE_COMPONENT" \
     "capsulectl-$CORE_V-$PLATFORM" \
-    && fetch_release "$ORG/evidencebook/releases/download/capsulectl/$CORE_V" "$DEMO/dist/$CORE_V/evidencebook" capsulectl \
-      "capsulectl-book-$CORE_V-$PLATFORM" "capsulectl-deal-$CORE_V-$PLATFORM" "$LAUNCHER_ASSET" \
-      "standard-history-$CORE_V.tar.gz" "deal-view-$CORE_V.tar.gz" \
+    && fetch_release "$ORG/evidencebook/releases/download/capsulectl/$PLUGIN_V" "$DEMO/dist/$PLUGIN_V/evidencebook" capsulectl \
+      "capsulectl-book-$PLUGIN_V-$PLATFORM" "capsulectl-deal-$PLUGIN_V-$PLATFORM" "$LAUNCHER_ASSET" \
+      "standard-history-$PLUGIN_V.tar.gz" "deal-view-$PLUGIN_V.tar.gz" \
     && { engine_at_pin || stage_engine; }  # everything this update needs is downloaded and checked before anything is installed
 }
 install_release() {  # the views first, the plugins last: a plugin at the pin then means its views are from the same release
-  local d="$DEMO/dist/$CORE_V"
-  install -m 0755 "$d/capsule-cli/capsulectl-$CORE_V-$PLATFORM" "$LOCAL_BIN/capsulectl" \
-    && tar -xzf "$d/evidencebook/standard-history-$CORE_V.tar.gz" -C "$PLUGINS" \
-    && tar -xzf "$d/evidencebook/deal-view-$CORE_V.tar.gz" -C "$PLUGINS" \
-    && "$LOCAL_BIN/capsulectl" plugin install "$d/evidencebook/capsulectl-book-$CORE_V-$PLATFORM" \
-    && "$LOCAL_BIN/capsulectl" plugin install "$d/evidencebook/capsulectl-deal-$CORE_V-$PLATFORM" \
+  local d="$DEMO/dist/$PLUGIN_V"
+  install -m 0755 "$d/core/capsulectl-$CORE_V-$PLATFORM" "$LOCAL_BIN/capsulectl" \
+    && tar -xzf "$d/evidencebook/standard-history-$PLUGIN_V.tar.gz" -C "$PLUGINS" \
+    && tar -xzf "$d/evidencebook/deal-view-$PLUGIN_V.tar.gz" -C "$PLUGINS" \
+    && "$LOCAL_BIN/capsulectl" plugin install "$d/evidencebook/capsulectl-book-$PLUGIN_V-$PLATFORM" \
+    && "$LOCAL_BIN/capsulectl" plugin install "$d/evidencebook/capsulectl-deal-$PLUGIN_V-$PLATFORM" \
     && install_launcher \
     && { engine_at_pin || install_engine; }
 }
 capsulectl_step() {
   say "capsulectl and its book and deal plugins ..."
-  if installed_at_pin; then already "already installed ($CORE_V)"; return 0; fi
-  say "  Downloading the $CORE_V release ..."
+  if installed_at_pin; then already "already installed ($PLUGIN_V$CORE_NOTE)"; return 0; fi
+  say "  Downloading the $PLUGIN_V release ..."
   engine_at_pin || ENGINE_FRESH=1  # the update downloads and installs the engine with the rest
   mkdir -p "$LOCAL_BIN" "$PLUGINS"
-  DOING="downloading the capsulectl $CORE_V release"; run download_release
+  DOING="downloading the capsulectl $PLUGIN_V release"; run download_release
   DOING="installing capsulectl and its book and deal plugins"; run install_release
   DOING="checking capsulectl and its plugins"; run installed_at_pin
-  say "  Installed $CORE_V."
+  say "  Installed $PLUGIN_V$CORE_NOTE."
 }
 
 # --main: capsulectl from the capsule-cli checkout and the book and deal plugins from the evidencebook checkout, each
@@ -420,11 +433,11 @@ build_engine() {
   mkdir -p "$DEMO/bin" && (cd "$DEMO/capsule-engine/go" && go build -o "$DEMO/bin/capsule-engine" ./cmd/capsule-engine)
 }
 stage_engine() {  # the asset into $DEMO/dist/<version>/engine, checked against the release set's digest, nothing installed
-  local d="$DEMO/dist/$CORE_V/engine"
-  fetch_release "$ORG/evidencebook/releases/download/capsulectl/$CORE_V" "$d" capsulectl "$ENGINE_ASSET"
+  local d="$DEMO/dist/$PLUGIN_V/engine"
+  fetch_release "$ORG/evidencebook/releases/download/capsulectl/$PLUGIN_V" "$d" capsulectl "$ENGINE_ASSET"
 }
 install_engine() {  # the staged asset put in place whole (a stop midway keeps the old one)
-  mkdir -p "$DEMO/bin" && install -m 0755 "$DEMO/dist/$CORE_V/engine/$ENGINE_ASSET" "$DEMO/bin/capsule-engine"
+  mkdir -p "$DEMO/bin" && install -m 0755 "$DEMO/dist/$PLUGIN_V/engine/$ENGINE_ASSET" "$DEMO/bin/capsule-engine"
 }
 download_engine() { stage_engine && install_engine; }
 venv_ready() {
@@ -439,7 +452,7 @@ PY
 }
 engine_and_venv_step() {
   say "capsule-engine ..."
-  if [ "$ENGINE_FRESH" = 1 ] && engine_at_pin; then say "  Installed $ENGINE_ASSET from the capsulectl $CORE_V release."
+  if [ "$ENGINE_FRESH" = 1 ] && engine_at_pin; then say "  Installed $ENGINE_ASSET from the capsulectl $PLUGIN_V release."
   elif engine_at_pin; then
     if [ "$MAIN_MODE" = 1 ]; then already "already built (${CAPSULE_ENGINE_COMMIT:0:7})"; else already "already installed ($ENGINE_ASSET)"; fi
   elif [ "$MAIN_MODE" = 0 ]; then
@@ -696,17 +709,18 @@ record_resolved() {
   tmp=$(mktemp "$DEMO/resolved.XXXXXX") || stop "$DEMO/resolved.txt could not be written."
   {
     printf 'mode: %s\n' "$mode"
-    [ "$MAIN_MODE" = 1 ] || printf 'release-set: %s\ncapsulectl: %s\ncapsule-engine-asset: %s\ncapsule-engine-sha256: %s\ncapsulectl-actionstate-asset: %s\ncapsulectl-actionstate-sha256: %s\n' "$RELEASE_SET" "$CORE_V" "$ENGINE_ASSET" "$ENGINE_DIGEST" "$LAUNCHER_ASSET" "$LAUNCHER_DIGEST"
+    [ "$MAIN_MODE" = 1 ] || printf 'release-set: %s\ncapsulectl: %s\ncapsule-engine-asset: %s\ncapsule-engine-sha256: %s\ncapsulectl-actionstate-asset: %s\ncapsulectl-actionstate-sha256: %s\n' "$RELEASE_SET" "$PLUGIN_V" "$ENGINE_ASSET" "$ENGINE_DIGEST" "$LAUNCHER_ASSET" "$LAUNCHER_DIGEST"
     # the full commit of a tried evidencebook-skills ref (ARD_SKILLS_REF), so a later --update stays on it even if the branch moves
     [ "$MAIN_MODE" = 0 ] || [ -z "${ARD_SKILLS_REF:-}" ] || printf 'evidencebook-skills-ref: %s\n' "$(git -C "$SKILLS" rev-parse HEAD)"
-    printf 'evidencebook: %s\ncapsule-cli: %s\n' "$EVIDENCEBOOK_COMMIT" "$CAPSULE_CLI_COMMIT"
+    printf 'evidencebook: %s\n%s: %s\n' "$EVIDENCEBOOK_COMMIT" "${CORE_REPO:-capsule-cli}" "$CAPSULE_CLI_COMMIT"
+    [ -z "$CORE_NOTE" ] || printf 'capsulectl-core: %s\n' "$CORE_V"
     [ "$MAIN_MODE" = 0 ] || printf 'capsule-engine: %s\n' "$CAPSULE_ENGINE_COMMIT"
     if [ "$MAIN_MODE" = 1 ]; then  # the repository's name is the key, as for the others; the script's digest is what pages.py reads
       printf 'capsule-viewer: %s\ncapsule-viewer-history-sha256: %s\n' "$VIEWER_COMMIT" "$digest"
     fi
   } >"$tmp" || stop "$DEMO/resolved.txt could not be written."
   mv -f "$tmp" "$DEMO/resolved.txt" || stop "$DEMO/resolved.txt could not be written."
-  built="evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), evidencebook $EVIDENCEBOOK_COMMIT, capsule-cli $CAPSULE_CLI_COMMIT, $([ "$MAIN_MODE" = 0 ] && engine_label || echo "capsule-engine $CAPSULE_ENGINE_COMMIT")"
+  built="evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), evidencebook $EVIDENCEBOOK_COMMIT, ${CORE_REPO:-capsule-cli} $CAPSULE_CLI_COMMIT, $([ "$MAIN_MODE" = 0 ] && engine_label || echo "capsule-engine $CAPSULE_ENGINE_COMMIT")"
   [ "$MAIN_MODE" = 0 ] || built="$built, capsule-viewer $VIEWER_COMMIT"
   say "Built from ($mode, recorded in $DEMO/resolved.txt): $built."
 }
@@ -778,7 +792,7 @@ main() {
   goose_settings_step
   witness_step
   say ""
-  say "Set-up is done at evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), capsulectl $CORE_V (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, plugins built from evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), $(engine_label)$([ "$MAIN_MODE" = 0 ] || printf ', capsule-viewer %s' "${VIEWER_COMMIT:0:7}"), Goose Desktop $GOOSE_VERSION, provider $PROVIDER."
+  say "Set-up is done at evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), capsulectl $([ "$MAIN_MODE" = 1 ] && echo "$CORE_V" || echo "$PLUGIN_V$CORE_NOTE") (${CORE_REPO:-capsule-cli} ${CAPSULE_CLI_COMMIT:0:7}, plugins built from evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), $(engine_label)$([ "$MAIN_MODE" = 0 ] || printf ', capsule-viewer %s' "${VIEWER_COMMIT:0:7}"), Goose Desktop $GOOSE_VERSION, provider $PROVIDER."
   # testbed.sh runs the set-up and then brings everything up itself: no page to go to next
   [ "${ARD_SETUP_WITNESS:-}" = testbed ] || say "Next: \"In every terminal\" in the RUNBOOK."
   # Tell the run's reset that this set-up has just resolved and built main, so it does not print it all again (#542). A child

@@ -434,7 +434,8 @@ esac""")
     for name in ("book", "deal"):
         _exe(plugins / f"capsulectl-{name}", f'echo "capsulectl-{name} v1 (commit def)" && {more}')
     env = {**os.environ, "LOCAL_BIN": str(bin_dir), "PLUGINS": str(plugins), "CORE_V": "v1", "PLUGIN_V": "v1",
-           "CAPSULE_CLI_COMMIT": "abc", "EVIDENCEBOOK_COMMIT": "def"}
+           "CAPSULE_CLI_COMMIT": "abc", "EVIDENCEBOOK_COMMIT": "def",
+           "MAIN_MODE": "1"}  # main's core is not a release file, so no digest is compared
     run = subprocess.run(["/bin/bash", "-c", f"set -euo pipefail\n{function}\ncapsulectl_at_pin"], env=env,
                          capture_output=True, text=True)
     assert (run.returncode == 0) is at_pin, run.stderr
@@ -538,6 +539,63 @@ def test_a_fresh_mac_gets_the_release(mac):
     assert _downloads(mac) == _release_urls()
     assert _installed(mac)[0] == f"capsulectl {CORE_V} (commit {PIN['CAPSULE_CLI_PIN']})"
     assert not (mac.demo / "capsule-cli").exists()
+
+
+SPLIT_CORE_V, SPLIT_CORE_COMMIT = "v0.1.99", "9" * 40
+
+
+def _split_set(mac) -> Path:
+    """The release set from set 6 (evidencebook#1928): the capsulectl core is capsule-evidence's own release with its own
+    version, listed under capsule-evidence-capsulectl; capsule-cli no longer carries it. Returns the core's file."""
+    d = mac.stubs / "releases" / "capsule-evidence" / f"capsulectl/{SPLIT_CORE_V}"
+    d.mkdir(parents=True)
+    core = d / f"capsulectl-{SPLIT_CORE_V}-darwin-arm64"
+    core.write_text("#!/bin/bash\n" + _core(SPLIT_CORE_V, SPLIT_CORE_COMMIT) + "\n")
+    f = mac.stubs / "set.json"
+    doc = json.loads(f.read_text())
+    del doc["components"]["capsule-cli"]
+    doc["components"]["capsule-evidence-capsulectl"] = {
+        "commit": SPLIT_CORE_COMMIT, "tag": f"capsulectl/{SPLIT_CORE_V}",
+        "assets": {core.name: hashlib.sha256(core.read_bytes()).hexdigest()}}
+    f.write_text(json.dumps(doc))
+    return core
+
+
+def test_a_split_set_takes_the_core_from_capsule_evidence_and_checks_its_digest(mac):
+    shutil.rmtree(mac.home / ".local")
+    core = _split_set(mac)
+    run = mac.run()
+    assert run.returncode == 0, run.stdout + run.stderr
+    core_url = f"{ORG}/capsule-evidence/releases/download/capsulectl/{SPLIT_CORE_V}/{core.name}"
+    assert _downloads(mac) == [core_url] + _release_urls()[1:]  # the plugins and views stay evidencebook's, at its own version
+    assert not [c for c in mac.calls() if "/capsule-cli/releases/" in c], "nothing from capsule-cli's release"
+    assert _installed(mac) == [f"capsulectl {SPLIT_CORE_V} (commit {SPLIT_CORE_COMMIT})"] + [
+        f"capsulectl-{n} {CORE_V} (commit {PIN['EVIDENCEBOOK_PIN']})" for n in ("book", "deal")]
+    assert f"capsulectl {CORE_V}, core {SPLIT_CORE_V} (capsule-evidence {SPLIT_CORE_COMMIT[:7]})" in run.stdout
+    run = mac.run()
+    assert run.returncode == 0 and _downloads(mac) == [] and f"already installed ({CORE_V}, core {SPLIT_CORE_V})" in run.stdout
+
+
+def test_an_installed_core_that_is_not_the_file_the_set_names_is_replaced(mac):
+    """Same version and commit are not enough: the installed core is the set's file by digest, or it is downloaded again."""
+    shutil.rmtree(mac.home / ".local")
+    core = _split_set(mac)
+    assert mac.run().returncode == 0
+    (mac.local_bin / "capsulectl").write_text(core.read_text() + "# same version and commit, other bytes\n")
+    run = mac.run()
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert core.name in " ".join(_downloads(mac)) and (mac.local_bin / "capsulectl").read_bytes() == core.read_bytes()
+
+
+def test_a_split_sets_core_that_does_not_match_its_digest_installs_nothing(mac):
+    shutil.rmtree(mac.home / ".local")
+    core = _split_set(mac)
+    doc = json.loads((mac.stubs / "set.json").read_text())
+    doc["components"]["capsule-evidence-capsulectl"]["assets"][core.name] = "0" * 64  # the set names another file
+    (mac.stubs / "set.json").write_text(json.dumps(doc))
+    run = mac.run()
+    assert run.returncode == 1 and not (mac.local_bin / "capsulectl").exists()
+    assert "release set 2 lists" in run.stdout + run.stderr + "".join(Path(m).read_text() for m in re.findall(r"details are in (\S+);", run.stderr))
 
 
 @pytest.mark.parametrize("fault", ["missing", "not-listed", "changed"])

@@ -1,0 +1,1 @@
+The ARD demo's set-up takes the capsulectl core from the release set's `capsule-evidence-capsulectl` entry (capsule-evidence's own release, its own version) and checks its digest against the set, and release set 6 names the `capsulectl/v0.1.16` release graph (evidencebook#1928).

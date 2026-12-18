@@ -17,7 +17,7 @@ A set has an integer version `release_set`, its `components`, and `packs`.
 
 | Component | What it is |
 |---|---|
-| `capsule-cli` | the neutral core's release (`vX.Y.Z`), owned by capsule-cli |
+| `capsule-cli` | capsule-cli's release (`vX.Y.Z`): in sets 1 to 5 the neutral core, from set 6 the presentation and result plugins (the core is the `capsule-evidence-capsulectl` entry, see below) |
 | `capsulectl` | the release this repository builds (`capsulectl/vX.Y.Z`) with the plugins, and the assets it ships (capsulectl, the book and deal plugins, from v0.1.15 the `capsulectl-actionstate` rules-check launcher, the engine, the skill and module archives), each with its sha256: the one release a product installs. The presentation plugin (`capsulectl presentation`) is not in it: a product that builds pages takes it from the set's `capsule-cli` release, by that entry's digest |
 | `capsule-engine` | the capsule-engine Go module the release's engine binaries are built from |
 | `capsule-viewer-go`, `capsule-viewer-ts` | the capsule-viewer Go module and the TypeScript page runtime |
@@ -129,15 +129,28 @@ checkpointed-local-log and gate modules at their versions (the Collector's modul
 [`release-set.pin`](../release-set.pin) and [`release-set-pins.json`](../release-set-pins.json) hold `capsulectl/go.mod` and
 `report/go.mod` against the set. [`scripts/check-release-set.sh`](../scripts/check-release-set.sh) reads the manifest from the
 pinned set's release and runs `pins`, or with `--artifacts FILE...` runs `artifacts`: the Release set workflow runs the pins on every pull request,
-and the capsulectl release dry run and the release run both, over the built binaries and the core copied from capsule-cli.
+and the capsulectl release dry run and the release run both, over the built binaries and the core copied from the release `capsulectl/go.mod` requires (capsule-evidence's core from `capsulectl/v0.1.16`; capsule-cli's before).
 
 ## Set 6
 
-Set 6 is set 5 with the `packs` entry moved from the archived `evidencebook-skills` repository to this one (evidencebook#1987):
-repo `action-state-group/evidencebook`, commit `62cddff06fd9`, a commit on `main` whose `packs/catalog.json` is
-byte-identical to set 5's `catalog_sha256`, so the 17 pack ids and digests are unchanged. Every other entry is set 5's. It is committed
-and not cut or published yet. `scripts/release_set_drift.py` reads the packs from the repository the entry names, so from this set
-`resolve --main` and the drift check see a pack change made here; `packs` and `capsulectl` now share a repository and get one commit.
+Set 6 is set 5 with two changes, both made before it is cut or published, so it is completed in place and there is no set 7
+(evidencebook#1928, #1987):
+
+- The `packs` entry moved from the archived `evidencebook-skills` repository to this one: repo `action-state-group/evidencebook`,
+  commit `62cddff06fd9`, a commit on `main` whose `packs/catalog.json` is byte-identical to set 5's `catalog_sha256`, so the 17
+  pack ids and digests are unchanged. `scripts/release_set_drift.py` reads the packs from the repository the entry names, so
+  from this set `resolve --main` and the drift check see a pack change made here.
+- The components are the released graph of `capsulectl/v0.1.16` (evidencebook#1950): `capsulectl` at `capsulectl/v0.1.16`
+  (`3596e74f91`), the core as its own entry `capsule-evidence-capsulectl` at `capsulectl/v0.1.18` (`9550e589d7`, capsule-evidence's
+  release, with the three core binaries), `capsule-cli` at `v0.1.17` (the presentation and result plugins, no longer the core),
+  `capsule-viewer` Go and TypeScript at `v0.41.0`, `capsule-evidence/go` at `go/v0.8.1`, `capsule-emit/go` at `go/v0.7.1`,
+  `checkpointed-local-log/go` at `go/v0.9.0`, the gate at `go/v0.31.0` and the engine at `0d2596332441`. Each is what
+  `capsulectl/v0.1.16`'s `go.mod` requires, and `manifest --online` reads every entry live.
+
+An installer (`examples/ard/setup.sh`) takes the core from the set's `capsule-evidence-capsulectl` entry and checks its digest
+against the set; the plugins, views and engine come from the `capsulectl` entry at its own version. A set without that entry (sets
+1 to 5) still takes the core from `capsule-cli`'s release. `examples/release-set.pin` names the checker's commit
+(`tool_commit`, which must accept a set that carries the core entry) and, once set 6 is published, its number and digest.
 
 ## The core pin (from set 6)
 
