@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Command deal-v1 is the Go side of the x-deal-v1 differential check
-// (test/interop/deal-v1/diff.py): one JSON request per line on stdin,
+// (deal/go/test/interop/deal-v1/diff.py): one JSON request per line on stdin,
 // {"kind": "check", "record": <text>}, {"kind": "status", "books": ...} or
 // {"kind": "report", "books": ..., "copy": ...} or {"kind": "verify_report",
 // "payload": ..., "first": <hex>} or {"kind": "verify_report_bundle", "report": <hex>,

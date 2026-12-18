@@ -34,7 +34,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bin="$1" plugins="$2" out="${3:-$here}"
-neutral="$(cd "$here/../../../../../.." && pwd)/dealprofile/x-deal-v0/materiality-predicate/neutral.json"
+neutral="$(cd "$here/../../../../.." && pwd)/dealprofile/x-deal-v0/materiality-predicate/neutral.json"
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 export HOME="$work/home" XDG_CONFIG_HOME="$work/home/.config" CAPSULECTL_PLUGIN_ROOTS="$plugins" CAPSULE_DEAL_CHECK_URL=
 mkdir -p "$HOME"

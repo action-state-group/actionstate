@@ -1453,7 +1453,7 @@ class V1ReplayStore(unittest.TestCase):
         (root / "bin" / "capsulectl").symlink_to(pathlib.Path(os.environ["CAPSULECTL"]).resolve())
         cls.env = dict(os.environ, PATH=f"{root / 'bin'}{os.pathsep}{os.environ['PATH']}")
         cls.seller = root / "seller"
-        replay = pathlib.Path(V1_BUILD) / "capsulectl"
+        replay = pathlib.Path(V1_BUILD) / "deal" / "go"
         seed = subprocess.run([str(replay / "scripts" / "studio-replay-v1.sh"), "seed", str(replay / "testdata" / "studio" / "sticker-trades.json"),
                                str(cls.seller), str(root / "buyer"), str(root / "referee")],
                               env=cls.env, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=600)

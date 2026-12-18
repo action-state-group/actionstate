@@ -5,7 +5,7 @@ request per line on stdin, and one answer line for each, as the Go side
 (check, sealed, against, status, report, verify_report, verify_report_bundle, verify_pair) and
 "skip" for any other.
 
-    python3 test/interop/deal-v1/python_side.py < requests
+    python3 deal/go/test/interop/deal-v1/python_side.py < requests
 """
 
 import hashlib

@@ -9,8 +9,8 @@ made in real time has only its open window.
 
 - Generator: `TestWriteWindowStoreFixture` in `deal/go/internal/deal/deal_window_store_gen_test.go`,
   which sets `cli.DealClock` and runs the commands in process.
-- Command, from `capsulectl/`: `EB_WRITE_WINDOW_STORE=1 go test -run TestWriteWindowStoreFixture ./internal/deal`
-- capsulectl: this module (`capsulectl/go.mod`) at the commit that last changed this directory (`git log -1 -- <this directory>`), against capsule-cli `v0.1.0-rc53`.
+- Command, from `deal/go/`: `EB_WRITE_WINDOW_STORE=1 go test -run TestWriteWindowStoreFixture ./internal/deal`
+- capsulectl: this module (`deal/go/go.mod`) at the commit that last changed this directory (`git log -1 -- <this directory>`), against capsule-cli `v0.1.0-rc53`.
 - Files: `deal.yaml` is the deal profile with the store directory written as `@STORE@`;
   `store/` holds the SQLite store and its seeds. The seeds are made for this fixture and protect
   nothing.
@@ -19,4 +19,4 @@ made in real time has only its open window.
   `$XDG_CONFIG_HOME/capsule/profiles/deal.yaml`.
 - Fetch at a tag: `git archive <tag> capsulectl/internal/deal/testdata/deal/window-store | tar -x`
   (a clone of action-state-group/evidencebook; the module's own tags are `capsulectl/v<version>`).
-- The test that uses it: `capsulectl/cmd/window_store_cli_test.go`.
+- The test that uses it: `deal/go/cmd/window_store_cli_test.go`.

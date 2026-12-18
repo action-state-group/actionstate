@@ -21,8 +21,8 @@ import (
 	"testing"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/action-state-group/evidencebook/internal/plugin/testtmp"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
+	"github.com/action-state-group/evidencebook/internal/plugin/testtmp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

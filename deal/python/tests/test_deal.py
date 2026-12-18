@@ -19,9 +19,9 @@ import evidencebook_deal as deal
 from evidencebook_deal.keys import fold
 
 REPO = Path(__file__).resolve().parents[3]
-PROFILE = REPO / "dealprofile" / "x-deal-v0"
+PROFILE = REPO / "deal" / "go" / "dealprofile" / "x-deal-v0"
 FIXTURES = PROFILE / "fixtures"
-TESTDATA = REPO / "dealprofile" / "testdata"
+TESTDATA = REPO / "deal" / "go" / "dealprofile" / "testdata"
 PACKAGE = Path(deal.__file__).resolve().parent
 
 # The Unicode tables are Python's, not Go 1.27's (Unicode 17): the parity
@@ -53,7 +53,7 @@ def test_vendored_schemas_are_the_profiles():
 
 def test_public_suffix_tables_are_the_rust_crates():
     # The Rust deal crate vendors the same x/net tables the Go module reads.
-    rust = REPO / "rust" / "evidencebook-deal" / "vendor" / "x-net-publicsuffix"
+    rust = REPO / "deal" / "rust" / "vendor" / "x-net-publicsuffix"
     for name in ("text", "nodes", "children", "LICENSE"):
         assert (PACKAGE / "_data/publicsuffix" / name).read_bytes() == (rust / name).read_bytes(), name
 

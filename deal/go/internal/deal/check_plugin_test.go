@@ -22,8 +22,8 @@ import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
 	emitartifact "github.com/action-state-group/capsule-evidence/go/artifact"
-	"github.com/action-state-group/evidencebook/internal/plugin/testtmp"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/evidencebook/internal/plugin/testtmp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

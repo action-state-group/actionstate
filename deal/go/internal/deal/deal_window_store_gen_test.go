@@ -120,8 +120,8 @@ const windowStoreProvenance = "" +
 	"made in real time has only its open window.\n\n" +
 	"- Generator: `TestWriteWindowStoreFixture` in `deal/go/internal/deal/deal_window_store_gen_test.go`,\n" +
 	"  which sets `cli.Clock` and runs the commands in process.\n" +
-	"- Command, from `capsulectl/`: `EB_WRITE_WINDOW_STORE=1 go test -run TestWriteWindowStoreFixture ./internal/deal`\n" +
-	"- capsulectl: this module (`capsulectl/go.mod`) at the commit that last changed this directory (`git log -1 -- <this directory>`), against capsule-cli `@CAPSULE_CLI@`.\n" +
+	"- Command, from `deal/go/`: `EB_WRITE_WINDOW_STORE=1 go test -run TestWriteWindowStoreFixture ./internal/deal`\n" +
+	"- capsulectl: this module (`deal/go/go.mod`) at the commit that last changed this directory (`git log -1 -- <this directory>`), against capsule-cli `@CAPSULE_CLI@`.\n" +
 	"- Files: `deal.yaml` is the deal profile with the store directory written as `@STORE@`;\n" +
 	"  `store/` holds the SQLite store and its seeds. The seeds are made for this fixture and protect\n" +
 	"  nothing.\n" +
@@ -130,4 +130,4 @@ const windowStoreProvenance = "" +
 	"  `$XDG_CONFIG_HOME/capsule/profiles/deal.yaml`.\n" +
 	"- Fetch at a tag: `git archive <tag> capsulectl/internal/deal/testdata/deal/window-store | tar -x`\n" +
 	"  (a clone of action-state-group/evidencebook; the module's own tags are `capsulectl/v<version>`).\n" +
-	"- The test that uses it: `capsulectl/cmd/window_store_cli_test.go`.\n"
+	"- The test that uses it: `deal/go/cmd/window_store_cli_test.go`.\n"
