@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 import random
+import re
 import shutil
 import signal
 import socket
@@ -878,7 +879,12 @@ def test_acp_pids_searches_the_launchers_adapter_prefix(monkeypatch, tmp_path):
     seen = []
     monkeypatch.setattr(reset.subprocess, "run", lambda cmd, **kw: seen.append(cmd) or types.SimpleNamespace(returncode=1, stdout="", stderr=""))
     monkeypatch.setenv("ARD_ACP_PREFIX", str(tmp_path / "acp"))
-    assert reset.acp_pids() == [] and seen == [["pgrep", "-f", f"{tmp_path}/acp/"]]
+    assert reset.acp_pids() == [] and seen == [["pgrep", "-f", re.escape(f"{tmp_path}/acp/")]]
+    # pgrep -f takes a pattern: a prefix with parentheses must still match itself
+    seen.clear()
+    monkeypatch.setenv("ARD_ACP_PREFIX", str(tmp_path / "ARD (demo)" / "acp"))
+    reset.acp_pids()
+    assert seen == [["pgrep", "-f", re.escape(f"{tmp_path}/ARD (demo)/acp/")]]
     monkeypatch.delenv("ARD_ACP_PREFIX")
     assert reset.acp_prefix() == Path("~/ard-demo/acp").expanduser()
 

@@ -28,6 +28,7 @@ import hashlib
 import json
 import os
 import pwd
+import re
 import shutil
 import signal
 import subprocess
@@ -99,7 +100,8 @@ def acp_prefix() -> Path:
 def acp_pids(prefix: Path | None = None) -> list[int]:
     """The processes whose command line names ``<prefix>/`` (the adapters Goose started for the demo's windows); an error
     that stops the check is raised as :class:`OSError`, never taken to mean none run."""
-    run = subprocess.run(["pgrep", "-f", f"{prefix or acp_prefix()}/"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    pattern = re.escape(f"{prefix or acp_prefix()}/")  # pgrep -f takes a pattern: a prefix with ( or . is matched as written
+    run = subprocess.run(["pgrep", "-f", pattern], capture_output=True, text=True, stdin=subprocess.DEVNULL)
     if run.returncode not in (0, 1):
         raise OSError(f"pgrep: {run.stderr.strip() or run.returncode}")
     return [pid for pid in map(int, run.stdout.split()) if pid != os.getpid()]
