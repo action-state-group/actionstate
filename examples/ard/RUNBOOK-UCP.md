@@ -69,7 +69,7 @@ The order carries our evidence link (deal deal-...), and the signed record it li
 
 If the answer is `REFUSED: ... the History card was not built: the declaration or policy changed after the last checkpoint. The next checkpoint can be cut at <time>; run deal tick then and ask again`, the demo is still within the first minutes after the seed: wait until that time and ask for the purchase again. Nothing was ordered.
 
-**See this step's JSON:** `../../.venv/bin/python -m ucp.show steps U4` (create, update and complete the checkout (the evidence link, and the AP2 mandate Maya's agent sent), the order read and the record fetch; the setup is in "See the UCP payloads" below).
+**See this step's JSON:** `../../.venv/bin/python -m ucp.show steps U4` (the checkout created (with the evidence link) and completed (with the AP2 mandate Maya's agent sent), the order read and the record fetch; the setup is in "See the UCP payloads" below).
 
 ### See the UCP payloads (after U4, in a terminal)
 

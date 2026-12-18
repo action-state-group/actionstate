@@ -125,15 +125,16 @@ def test_steps_prints_what_the_buyer_sent_and_got_for_find_and_buy(placed, capsy
     assert show.main(["steps", "U2"]) == 0
     u2 = capsys.readouterr().out
     assert "=== U2 kestrel search_catalog" in u2 and '"query": "badges"' in u2 and "--- sent" in u2 and '"badges-200"' in u2
-    assert "U4" not in u2
+    assert not [ln for ln in u2.splitlines() if ln.startswith("=== U4")]
     assert show.main(["steps", "U4"]) == 0
     u4 = capsys.readouterr().out
-    order = [ln for ln in u4.splitlines() if ln.startswith("=== ")]
-    assert [ln.split()[2:4] for ln in order][:3] == [["kestrel", "create_checkout"], ["kestrel", "update_checkout"], ["kestrel", "complete_checkout"]] \
-        or "complete_checkout" in u4
+    headers = [ln.split()[1:4] for ln in u4.splitlines() if ln.startswith("=== ")]
+    assert headers == [["U4", "kestrel", "create_checkout"], ["U4", "kestrel", "complete_checkout"], ["U4", "kestrel", "get_order"],
+                       ["U4", "kestrel", "ard_get"]]
     assert "checkout_mandate" in u4 and "org.agentactioncapsule.shopping.evidence_link" in u4 and "get_order" in u4
     assert "/records/deal-" in u4  # the record fetch
     assert "BEGIN" not in u4 and "private" not in u4.lower() and "seed" not in u4.lower()  # no key material
+    assert not [ln for ln in u4.splitlines() if ln.startswith("=== U2")]
 
 
 def test_steps_with_nothing_logged_says_where_it_looked(monkeypatch, tmp_path, capsys):
@@ -200,3 +201,42 @@ def test_steps_u1_shows_the_registry_search_and_the_sellers_own_page_as_fetched(
     finally:
         srv2.shutdown()
     assert (tmp_path / "maya" / "ucp-exchanges.jsonl").read_text() == before
+
+
+def test_a_second_find_is_its_own_run_and_steps_shows_only_the_latest(placed, capsys):
+    from ucp import exchange
+    deal, eps = placed
+    exchange.path().unlink(missing_ok=True)
+    d = _demo(eps, [])
+    d.find("badges")
+    d.find("badges")
+    assert show.main(["steps", "U2"]) == 0
+    out = capsys.readouterr().out
+    assert len([ln for ln in out.splitlines() if ln.startswith("=== U2")]) == len(eps)  # one search per seller, the second find's only
+
+
+def test_a_cut_short_log_line_does_not_hide_the_steps_before_it(tmp_path, monkeypatch, capsys):
+    from ucp import exchange
+    monkeypatch.setenv("ARD_HOME", str(tmp_path))
+    exchange.new_run("U2")
+    exchange.log("U2", "kestrel", "search_catalog", {"q": 1}, {"ok": True})
+    with exchange.path().open("a") as f:
+        f.write('{"step": "U4", "seller": "kes')  # a write cut short
+    assert show.main(["steps", "U2"]) == 0 and "search_catalog" in capsys.readouterr().out
+    assert [r["tool"] for r in exchange.read()] == ["search_catalog"]
+
+
+def test_logging_never_changes_an_ard_read(tmp_path, monkeypatch):
+    """A response too deep for the JSON reader is logged as text, not raised (the digest check that follows must see the bytes)."""
+    from ucp import exchange
+    monkeypatch.setenv("ARD_HOME", str(tmp_path))
+    deep = b"[" * 20000 + b"]" * 20000
+    exchange.fetched("http://127.0.0.1:1/x", None, deep, None)  # no exception
+    assert exchange.read()[0]["response"].startswith("[[[")
+
+
+def test_a_demo_run_logs_to_the_runs_own_home(monkeypatch, tmp_path):
+    monkeypatch.delenv("ARD_HOME", raising=False)
+    import demo
+    src = open(demo.__file__).read()
+    assert 'os.environ["ARD_HOME"] = str(home)' in src.split("def cmd_run")[1].split("def ")[0]

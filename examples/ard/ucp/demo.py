@@ -86,6 +86,7 @@ class Demo:
 
     def find(self, query: str, labels: dict[str, str] | None = None) -> list[Found]:
         """What each UCP seller's own catalog lists for ``query``, cheapest first, with the seller's own prices."""
+        exchange.new_run("U2")
         calls = {n: self._logged("U2", n)[0] for n in self.sellers()}
         return [Found(o, (labels or {}).get(o.seller, o.seller)) for o in shopper.find(calls, query)]
 
@@ -104,6 +105,7 @@ class Demo:
             raise Refused("Not approved, so no mandate was signed and nothing was ordered.")
         if not self._reachable(seller):
             raise Refused(f"{found.label}'s window is not running, so nothing was ordered. Start it, search again, then order. {NOTE}")
+        exchange.new_run("U4")
         call, ard_get = self._logged("U4", seller)
         keys = self._profile(seller)["keys"]
         card = self._card()  # read once: the checkout, the mandate and the order check all hold the same pointer
