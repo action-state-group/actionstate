@@ -5,7 +5,7 @@ admission rules pack, at a known shop, is told so before any offer is written. E
 a scratch Goose (its own data and app-data directories) and a scratch config, so nothing here touches your own Goose, profiles or plugins.
 
 Needs: macOS, Goose Desktop at `/Applications/Goose.app`, Go, Node with `npm`, a Claude sign-in on this Mac (Claude Code), and capsule-cli's `capsulectl` core on your `PATH`
-(`capsulectl --version` prints a version; see [capsulectl/README.md](../../README.md#install-a-release)).
+(`capsulectl --version` prints a version; see [capsulectl/README.md](../../capsulectl/README.md#install-a-release)).
 No `capsule-engine`, and no admission file: the run is about having none.
 
 ## 1. Set up (a terminal, at the repository root)

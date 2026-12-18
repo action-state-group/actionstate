@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
+# The module whose tests run: CAPSULE_TEST_MODULE, a folder of the repository
+# (capsulectl, deal/go or report/go), default capsulectl. The three modules'
+# launchers are built and released together, so one script and one queue serve
+# them (evidencebook#1293).
+root=$(cd "$(dirname "$0")/../.." && pwd)
+cd "$root/${CAPSULE_TEST_MODULE:-capsulectl}"
 
 # Which pass and shard to run (see below).
 pass="${CAPSULE_TEST_PASS:-all}"
@@ -23,7 +28,7 @@ shard_count=${BASH_REMATCH[2]}
 
 # Arguments are passed to go test. Two passes: the race detector, under which the
 # slowest single-goroutine case loops run a fixed sample (see
-# raceSample in internal/deal/corehelpers_test.go; CAPSULE_TEST_RACE_FULL=1 runs them all),
+# raceSample in deal/go/internal/deal/corehelpers_test.go; CAPSULE_TEST_RACE_FULL=1 runs them all),
 # then every case without it.
 #
 # CI runs the passes as separate jobs and splits the race pass across several:
@@ -46,7 +51,7 @@ shard_count=${BASH_REMATCH[2]}
 # Each pass ends with its per-package times (per-batch times when queued) and
 # slowest tests, and warns when a package (a batch, when queued) takes longer
 # than CAPSULE_TEST_BUDGET seconds (default 420).
-# One module: the repository root.
+# One module: the one named above.
 modules=(.)
 read -r -a packages <<<"${CAPSULE_TEST_PKGS:-./...}"
 if ((${#packages[@]} == 0)); then
@@ -115,7 +120,7 @@ timed() {
 # the root module's race job): the pass's flags, its timeout and, when sharded,
 # only the shard's test names. GO_TEST_QUEUE names the script elsewhere
 # (.github/scripts/ci-scripts_test.sh runs a copy of this one).
-queue_sh=${GO_TEST_QUEUE:-$PWD/../.github/scripts/go-test-queue.sh}
+queue_sh=${GO_TEST_QUEUE:-$root/.github/scripts/go-test-queue.sh}
 queued() { # label, race|plain, go test -timeout value
   local label=$1 kind=$2 timeout=$3 args=() f
   [[ "$kind" == race ]] && for f in "${race_flags[@]}"; do args+=(--flag "$f"); done
