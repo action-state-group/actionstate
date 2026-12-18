@@ -13,8 +13,10 @@ from types import SimpleNamespace
 import pytest
 
 import cast
+import adjudicator as adj
 import flow
 import party as pt
+import seed
 import wire
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -271,3 +273,16 @@ def test_a_live_buy_is_agreed_by_both_over_the_offer_that_names_the_pack(tmp_pat
         s.close()
         maya.close()
     _agreed_over_the_pack(offers, agreements, {seller, "maya"})
+
+
+def test_a_sample_deal_can_end_in_a_used_return_both_sides_recorded(tmp_path, monkeypatch):
+    # the backfilled history's one used return (#1818 Act 3): the card then counts it as used by both sides
+    monkeypatch.setenv("ARD_WITNESS", "off")
+    mk = lambda n: pt.Party(tmp_path, n).create("node", neutral=True, witness=False)
+    b, s, judge = mk("becket"), mk("sample-seller-becket"), mk("adjudicator")
+    named = {"key_id": judge.key_id, "rules_digest": adj.rules_digest(), "rules_url": adj.rules_url()}
+    seed.sample_deal(b, s, 0, named, int(time.time()) + seed.MAKE_S, "Sample purchase", "sample history", returned=True)
+    seed.sample_deal(b, s, 0, named, int(time.time()) + seed.MAKE_S, "Sample purchase", "sample history")
+    b.stamp()
+    card, _, _ = flow.read_card(b.card_bundle(shared=True))
+    assert card["returns"]["used_both"] == 1 and card["returns"]["of"] == 1, card["returns"]

@@ -1789,6 +1789,8 @@ def _b_answer_lines(key: str, a: "buyer_b.Answer") -> None:
         print(f"It read {a.why['rows']}.")
     if a.why.get("cites"):
         print(f"Under its owner's sealed terms file {a.why['cites'][:12]}.")
+    if a.why.get("rule"):  # the used-returns rule, with the card row behind it (design note §3.3 step 3a, Returns)
+        print(a.why["rule"])
     if a.why.get("standing") and a.kind == "agree":  # why the standing approval covers this buyer (Sherlock2, Buzz ec7aa63c)
         print(f"It agreed on your record: {a.why['standing']}.")
     if a.why.get("reason") and a.kind == "decline":
@@ -2036,6 +2038,12 @@ def _approval_dialog(t) -> tuple[str, str]:
                   for k, v in b.limits.items()]
         agrees.append(f"a counter on the {items[product]['title']} if {', '.join(bounds)}")
     a = t.auto_agree
+    u = t.used_returns_rule
+    if u:  # the rule is a term the owner approves with the file (design note §3.3 step 3a, Returns)
+        offers.append(f"{u['return_days']}-day returns, refunded after inspecting the item, to a buyer whose card shows "
+                      f"{u['min']} or more used returns in the last {u['months']} months"
+                      + (f" (this applies to that buyer in place of the {clean['return_days']}-day offer)"
+                         if "return_days" in clean else ""))
     lost = "no disputes lost" if a["disputes_lost_max"] == 0 else f"at most {a['disputes_lost_max']} disputes lost"
     record = f"the buyer has {a['bought_min']} or more purchases on record and {lost}"
     rounds = f"up to {t.max_rounds} counter{'s' if t.max_rounds != 1 else ''}"
@@ -2138,6 +2146,22 @@ def ard_claim_warranty(seller: str, battery_pct: int) -> None:
     except pt.Refused as exc:
         raise Said(f"{exc}.") from None
     print(f"{SELLERS[key]['label']}'s owner is asked to accept it.")
+
+
+@_tool(*_B_BUYER)
+def ard_return_item(seller: str, condition: str) -> None:
+    """Return the item on the deal paid to ``seller``, as ``used`` or ``unused`` (what the person says it is). The
+    return is an event on that deal: the shop records it received, and the two records pair on the History card.
+    Returns stay free; only returns both sides record as used count toward a shop's used-returns rule."""
+    s = session()
+    key = _seller_key(seller)
+    deal = s.latest(key)
+    if deal is None:
+        raise RuntimeError(f"No deal with {SELLERS[key]['label']} is paid in this window. Nothing was sent.")
+    try:
+        buyer_b.return_item(s.home, s.maya, deal, seller_b.catalog()[key][_b_product(key)]["title"], condition, print)
+    except pt.Refused as exc:
+        raise Said(f"{exc}.") from None
 
 
 #: The product each seller's negotiation in this window is about.

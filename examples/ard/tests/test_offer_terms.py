@@ -220,3 +220,60 @@ def test_the_standing_line_says_purchases_on_record_in_the_cards_window():
     line = ot.standing_line(ot.record_of(_card(7, 5), "verified"), 3)
     assert line == "5 purchases on record in the last 3 months, no disputes lost"
     assert not any(w in line for w in ("completed", "confirmed", "at list"))
+
+
+# -- the used-returns rule (Act 3; design note §3.3 step 3a, Returns) -------------------------------------------
+
+def _with_returns(card: dict, used_both: int, buyer_only: int = 0, seller_only: int = 0) -> dict:
+    both = used_both
+    return {**card, "returns": {"of": both + buyer_only + seller_only, "both": both, "buyer_only": buyer_only,
+                                "seller_only": seller_only, "used_both": used_both, "condition_differs": 0}}
+
+
+@pytest.mark.parametrize("used,applies", [(0, False), (1, False), (2, True), (3, True)])
+def test_two_or_more_used_returns_in_the_cards_window_change_the_return_term(tallbrook, used, applies):
+    r = ot.record_of(_with_returns(_card(7, 7), used), "verified")
+    assert r.used_returns == used
+    assert ot.used_returns_apply(tallbrook, r, 3) is applies
+    terms = ot.per_buyer_terms(tallbrook, r, tallbrook.digest, True, 3)
+    assert terms == {"return_days": 14 if applies else 30}  # a clean record is 30 days; the rule's term is 14
+
+
+def test_the_rule_reads_only_a_card_of_its_own_window(tallbrook):
+    r = ot.record_of(_with_returns(_card(7, 7), 5), "verified")
+    for months in (None, 1, 6):
+        assert not ot.used_returns_apply(tallbrook, r, months)
+        assert ot.per_buyer_terms(tallbrook, r, tallbrook.digest, True, months) == {"return_days": 30}
+
+
+def test_a_return_one_side_recorded_does_not_count_and_an_older_card_has_none(tallbrook):
+    one_sided = ot.record_of(_with_returns(_card(7, 7), 1, buyer_only=3, seller_only=2), "verified")
+    assert one_sided.used_returns == 1 and not ot.used_returns_apply(tallbrook, one_sided, 3)
+    assert ot.record_of(_card(7, 7), "verified").used_returns == 0  # a /5 card has no returns tally
+
+
+def test_no_card_or_an_unchecked_one_never_triggers_the_rule(tallbrook):
+    for state in ("unavailable", "invalid"):
+        assert not ot.used_returns_apply(tallbrook, ot.record_of(None, state), 3)
+
+
+def test_a_rule_without_its_row_or_with_an_unknown_key_is_refused():
+    d = _yaml("tallbrook")
+    d["reads_from_buyer_card"] = [r for r in d["reads_from_buyer_card"] if r != "used_returns"]
+    with pytest.raises(ot.TermsError, match="used_returns"):
+        ot.parse(_file(d))
+    d = _yaml("tallbrook")
+    d["used_returns_rule"]["score"] = 1
+    with pytest.raises(ot.TermsError, match="unknown keys"):
+        ot.parse(_file(d))
+    d = _yaml("tallbrook")
+    d["used_returns_rule"]["min"] = 0
+    with pytest.raises(ot.TermsError, match="at least 1"):
+        ot.parse(_file(d))
+
+
+def test_the_terms_file_says_the_rule_in_the_cards_words_and_no_score(tallbrook):
+    text = (TERMS / "tallbrook.md").read_text().lower()
+    assert "in the last 3 months" in text and "90 days" not in text
+    for word in ("score", "rating", "trusted", "limit"):
+        assert word not in text, word

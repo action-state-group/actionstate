@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -276,6 +277,76 @@ def pay_agreed(home: Path, p: pt.Party, deal: by.Deal, item: str, who: str, rail
     az.note_paid(p, deal.deal_id, deal.price_msat)  # what the 7-day limit has left for the next yes
     by.pay(home, p, deal, check, payment.reference, simulated=simulated)
     return payment
+
+
+# A deal's item is returned once. Three notes on the party's node book keep that across a repeated or concurrent call and
+# a failure midway: the return sealed (its file and id), sent to the seller, and the seller's receipt taken in.
+RETURNED = "ard_returned"
+RETURN_SENT = "ard_return_sent"
+RETURN_RECEIVED = "ard_return_received"
+_RETURN_LOCK = threading.Lock()  # one process holds the party: it serializes the check, the sealing and the sending
+
+
+def _noted(p: pt.Party, kind: str, deal_id: str) -> dict | None:
+    return next((n["statement"] for n in p.notes(kind) if n["statement"]["deal_id"] == deal_id), None)
+
+
+def _collect_receipt(home: Path, p: pt.Party, deal: by.Deal, record_id: str, say: Callable[[str], None],
+                     seconds: float) -> bool:
+    """Take in the seller's own record that answers THIS return, waiting up to ``seconds``; True once it is in (now or
+    before). Taken in once: a second call finds the note and does not receive it again."""
+    stop = time.monotonic() + seconds
+    while True:
+        with _RETURN_LOCK:
+            if _noted(p, RETURN_RECEIVED, deal.deal_id):
+                return True
+            try:
+                link.refresh(p.name, (deal.seller,))  # over MCP the inbox is brought up to date: an older receipt may be there
+                got = link.wait(home, p.name, deal.seller, deal.deal_id, "return-received", 1)
+                if pt.return_record(json.loads(got.read_text()))["answers"] == record_id:
+                    p.receive(got)
+                    p.note(RETURN_RECEIVED, {"deal_id": deal.deal_id, "record_id": record_id})
+                    say("the seller recorded it received")
+                    return True
+            except pt.Refused:
+                pass
+        if time.monotonic() >= stop:
+            return False
+        time.sleep(0.3)
+
+
+def return_item(home: Path, p: pt.Party, deal: by.Deal, item: str, condition: str, say: Callable[[str], None],
+                seconds: float = 30) -> str:
+    """Becket's return of the item on an agreed deal (#1818 Act 3): an event on the deal's own id, ``return_used`` or
+    ``return_unused``, sealed here and sent to the seller, whose own record answers it (pairing the two on the card).
+    A deal's item is returned once: a repeated call (a repeated model call) is refused, so it never counts a second
+    return; one that finds the return sealed but not yet sent sends that same record. Returns stay free: this asks for
+    no money back and sets no score. Returns the record's id."""
+    if condition not in ("used", "unused"):
+        raise pt.Refused("A return is used or unused")
+    with _RETURN_LOCK:
+        sealed = _noted(p, RETURNED, deal.deal_id)
+        if sealed is None:
+            f, record_id = p.perform_return(deal.deal_id, f"return_{condition}", item, deal.seller,
+                                            f"I am returning the item as {condition}.")
+            sealed = {"deal_id": deal.deal_id, "record_id": record_id, "file": f, "condition": condition}
+            p.note(RETURNED, sealed)
+        record_id = sealed["record_id"]
+        sent = _noted(p, RETURN_SENT, deal.deal_id)
+        if sent is None:
+            link.send_json(home, p.name, deal.seller, deal.deal_id, sb.RETURN,
+                           {"file": json.loads(Path(sealed["file"]).read_text()), "record_id": record_id,
+                            "condition": sealed["condition"]})
+            p.note(RETURN_SENT, {"deal_id": deal.deal_id, "record_id": record_id})
+            say(f"return sent to the seller, as {sealed['condition']}")
+    if sent is not None:  # a repeat: nothing is sealed or sent again; a receipt that came late is taken in now
+        if _collect_receipt(home, p, deal, record_id, say, 3):
+            raise pt.Refused("This deal's item was already returned: that return stands, and nothing was sent")
+        raise pt.Refused("This deal's item was already returned: that return stands, the seller has not recorded it "
+                         "yet, and nothing was sent")
+    if not _collect_receipt(home, p, deal, record_id, say, seconds):
+        say("the seller has not recorded it yet: until it does, this return counts on your side only")
+    return record_id
 
 
 def claim_warranty(home: Path, p: pt.Party, deal: by.Deal, battery_pct: int, say: Callable[[str], None]) -> dict:

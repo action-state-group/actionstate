@@ -8,10 +8,10 @@ seller never passes, and how it agrees off its listing inside them: by standing 
 asking its owner (``confirm_with_owner: always``, Sparrow). Everything here is a pure function of the file, the buyer's
 verified card and the terms asked: no process, no file written, so each rule has a unit test.
 
-The card is ``standard_history/5`` (evidencebook spec/standard-history-v0.md §14), which carries purchases
-(``roles.bought``) and disputes decided against the holder (``disputes.raised`` and ``disputes.received``,
-``by_outcome.against``), but not purchases at list terms vs negotiated, returns or condition claims: those rows wait for
-evidencebook#1916, and this file names only what the card has.
+The card is ``standard_history/6`` (evidencebook spec/standard-history-v0.md §15), which carries purchases
+(``roles.bought``), disputes decided against the holder (``disputes.raised`` and ``disputes.received``,
+``by_outcome.against``) and returns by kind (``returns.used_both``, spec §15.1). It has no purchases-at-list-terms vs
+negotiated count (dropped, Steven 2026-12-15, evidencebook#1916), and this file names only what the card has.
 """
 from __future__ import annotations
 
@@ -27,8 +27,8 @@ import yaml
 #: battery minimum, return days).
 TERMS = {"price_msat": "min", "delivery_days": "min", "warranty_days": "max", "battery_min_pct": "max",
          "return_days": "max"}
-#: What a terms file may read from a buyer's card: the counts ``standard_history/5`` carries.
-CARD_ROWS = ("deals", "bought", "disputes_lost")
+#: What a terms file may read from a buyer's card: the counts ``standard_history/6`` carries.
+CARD_ROWS = ("deals", "bought", "disputes_lost", "used_returns")
 #: The kinds of buyer record a file gives terms for. A buyer with no card, or one that did not check, is ``no_record``.
 RECORDS = ("no_record", "clean_record", "any_dispute_lost")
 PER_BUYER_TERMS = ("return_days", "restocking_fee_pct")
@@ -60,6 +60,7 @@ class OfferTerms:
     confirm_with_owner: bool
     beyond_bounds: str  # "decline", or "counter" at the bound
     never_changes: tuple[str, ...]
+    used_returns_rule: dict | None = None  # {min, months, return_days}: the used-returns rule; None: no such rule
 
 
 def _int(v, what: str, low: int = 0) -> int:
@@ -90,8 +91,8 @@ def parse(raw: bytes, where: str = "the terms file") -> OfferTerms:
     except yaml.YAMLError as exc:
         raise TermsError(f"{where}: its yaml block does not read: {exc}") from None
     top = {"seller", "reads_from_buyer_card", "per_buyer", "bounds", "max_rounds", "auto_agree", "confirm_with_owner",
-           "beyond_bounds", "never_changes"}
-    _keys(d, top, top - {"auto_agree"}, where)
+           "beyond_bounds", "never_changes", "used_returns_rule"}
+    _keys(d, top, top - {"auto_agree", "used_returns_rule"}, where)
     if not isinstance(d["seller"], str) or not re.fullmatch(r"[a-z][a-z0-9-]*", d["seller"]):
         raise TermsError(f"{where}: seller must be a name (a-z, 0-9, -)")
     reads = d["reads_from_buyer_card"]
@@ -118,6 +119,13 @@ def parse(raw: bytes, where: str = "the terms file") -> OfferTerms:
                                   f"{where}: auto_agree").items()}
         if "bought" not in reads or "disputes_lost" not in reads:
             raise TermsError(f"{where}: auto_agree reads bought and disputes_lost, so reads_from_buyer_card lists both")
+    rule = d.get("used_returns_rule")
+    if rule is not None:
+        rule = {k: _int(v, f"{where}: used_returns_rule.{k}", 1 if k != "return_days" else 0)
+                for k, v in _keys(rule, {"min", "months", "return_days"}, {"min", "months", "return_days"},
+                                  f"{where}: used_returns_rule").items()}
+        if "used_returns" not in reads:
+            raise TermsError(f"{where}: used_returns_rule reads used_returns, so reads_from_buyer_card lists it")
     if d["confirm_with_owner"] not in ("always", "never"):
         raise TermsError(f"{where}: confirm_with_owner is always or never")
     if d["beyond_bounds"] not in ("decline", "counter"):
@@ -128,7 +136,7 @@ def parse(raw: bytes, where: str = "the terms file") -> OfferTerms:
     return OfferTerms(seller=d["seller"], digest=hashlib.sha256(raw).hexdigest(), reads=tuple(reads), per_buyer=per_buyer,
                       bounds=bounds, max_rounds=_int(d["max_rounds"], f"{where}: max_rounds", 1), auto_agree=auto,
                       confirm_with_owner=d["confirm_with_owner"] == "always", beyond_bounds=d["beyond_bounds"],
-                      never_changes=tuple(never))
+                      never_changes=tuple(never), used_returns_rule=rule)
 
 
 def load(path: Path) -> OfferTerms:
@@ -149,6 +157,7 @@ class BuyerRecord:
     deals: int = 0
     bought: int = 0
     disputes_lost: int = 0
+    used_returns: int = 0  # returns.used_both: returns both sides recorded, as used, in the card's window
 
     @property
     def kind(self) -> str:
@@ -160,7 +169,7 @@ class BuyerRecord:
 
 
 def record_of(card: dict | None, state: str) -> BuyerRecord:
-    """The counts a seller reads from a ``standard_history/5`` card it verified. Disputes lost are those decided against
+    """The counts a seller reads from a ``standard_history/6`` card it verified. Disputes lost are those decided against
     the holder, raised or received (spec §5.4)."""
     if state != "verified":
         return BuyerRecord(state)
@@ -173,7 +182,13 @@ def record_of(card: dict | None, state: str) -> BuyerRecord:
         raise TermsError("the card has no roles or disputes counts") from None
     if not all(type(v) is int and v >= 0 for v in (deals, bought, lost)):
         raise TermsError("the card's counts are not whole numbers")
-    return BuyerRecord("verified", deals, bought, lost)
+    try:  # /6 only: an older card has no returns tally, so no used returns are counted
+        used = card.get("returns", {}).get("used_both", 0)
+    except AttributeError:
+        raise TermsError("the card's returns is not a tally") from None
+    if type(used) is not int or used < 0:
+        raise TermsError("the card's counts are not whole numbers")
+    return BuyerRecord("verified", deals, bought, lost, used)
 
 
 def rows_read(t: OfferTerms, r: BuyerRecord) -> list[tuple[str, int]]:
@@ -181,13 +196,25 @@ def rows_read(t: OfferTerms, r: BuyerRecord) -> list[tuple[str, int]]:
     return [(name, getattr(r, name)) for name in t.reads] if r.state == "verified" else []
 
 
-def per_buyer_terms(t: OfferTerms, r: BuyerRecord, sealed_digest: str | None, mandate_ok: bool) -> dict[str, int] | None:
+def per_buyer_terms(t: OfferTerms, r: BuyerRecord, sealed_digest: str | None, mandate_ok: bool,
+                    months: int | None = None) -> dict[str, int] | None:
     """The per-buyer terms for this record, or None, when the seller offers its listing only: a card that was not
     verified, no current mandate yes from the buyer, or a terms file that is not the one its owner signed and sealed
     (per-buyer terms are terms off the listing, design note §3.3 step 3a)."""
     if r.kind not in t.per_buyer or not mandate_ok or sealed_digest != t.digest:
         return None
-    return dict(t.per_buyer[r.kind])
+    terms = dict(t.per_buyer[r.kind])
+    if used_returns_apply(t, r, months):
+        terms["return_days"] = t.used_returns_rule["return_days"]
+    return terms
+
+
+def used_returns_apply(t: OfferTerms, r: BuyerRecord, months: int | None) -> bool:
+    """Whether the file's used-returns rule covers this buyer: the card verified, its window is the rule's (the rule
+    says "in the last N months", so a card of another window is not read as that), and ``used_returns`` is at least the
+    rule's minimum. Returns themselves stay free: only returns both sides recorded as used count."""
+    u = t.used_returns_rule
+    return u is not None and r.state == "verified" and months == u["months"] and r.used_returns >= u["min"]
 
 
 def standing_covers(t: OfferTerms, r: BuyerRecord) -> bool:

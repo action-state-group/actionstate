@@ -197,9 +197,23 @@ def test_tallbrooks_approval_question_names_every_limit_its_file_sets():
     title, text = ds._approval_dialog(t)
     assert title == "Your offer-terms file"
     assert ("It offers 30-day returns to a buyer on record with no disputes lost, and 14-day returns to any other "
-            "buyer. It agrees to a counter on the USB4 laptop dock if delivery is 2 days or more, the price is 1,500 "
+            "buyer, and 14-day returns, refunded after inspecting the item, to a buyer whose card shows 2 or more used "
+            "returns in the last 3 months (this applies to that buyer in place of the 30-day offer). It agrees to a counter on the USB4 laptop dock if delivery is 2 days or more, the price is 1,500 "
             "msat or more, and the buyer has 5 or more purchases on record and no disputes lost. It answers up to 2 "
             "counters in one negotiation and declines anything else.") in text
+
+
+def test_the_approval_question_names_the_files_own_return_days_not_a_fixed_30():
+    import dataclasses
+
+    import offer_terms as ot
+
+    import seller_b
+
+    t = ot.load(seller_b.TERMS_DIR / "tallbrook.md")
+    t = dataclasses.replace(t, per_buyer={**t.per_buyer, "clean_record": {"return_days": 21}})
+    _, text = ds._approval_dialog(t)
+    assert "in place of the 21-day offer" in text and "30-day" not in text
 
 
 def test_an_agreement_is_assessed_at_its_own_amount_and_only_a_go_agrees(becket):

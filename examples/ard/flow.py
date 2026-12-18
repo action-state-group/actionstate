@@ -119,7 +119,7 @@ def publish_card(home: Path, p: pt.Party, keep_stamped: bool = False) -> Path:
 def fetch_card(home: Path, reader: pt.Party, seller: str, key_id: str,
                remote: Callable[[], bytes] | None = None) -> CardRead:
     """Fetch a seller's shared card from the stage (or, for a hosted seller, with ``remote``: its endpoint's answer) and verify
-    it with ``capsulectl verify --bundle``: VALID, signed by the key the seller's commitment names, a ``standard_history/5`` card."""
+    it with ``capsulectl verify --bundle``: VALID, signed by the key the seller's commitment names, a ``standard_history/6`` card."""
     local = Path(reader.tmp(f"{seller}-card.json"))
     if remote is not None:
         try:

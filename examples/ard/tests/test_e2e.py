@@ -1107,14 +1107,14 @@ def test_scenario_b_story(tmp_path_factory):
             # Becket: his limits, the search, the cards and the assessment
             answers[:] = ["yes", "yes"]
             out = tool(ds.ard_find_sellers, "I need a USB4 laptop dock by Thursday.", per_order_msat=10000,
-                       weekly_msat=10000)
+                       weekly_msat=12000)
             assert "Tallbrook" in out and "Sparrow Refurb" in out
             tool(ds.ard_show_history)
             assert "Good to buy" in tool(ds.ard_assess)
             # Tallbrook offers its per-buyer terms under the sealed file, from Becket's card rows
             out = tool(ds.ard_ask_offer, "Tallbrook")
             assert "Tallbrook offers:" in out and "returns (days) 30" in out and "Under its owner's sealed terms file" in out
-            assert "deals 7, bought 7, disputes lost 0 (sample history, backfilled by the demo operator)" in out
+            assert "deals 7, bought 7, disputes lost 0, used returns 1 (sample history, backfilled by the demo operator)" in out
             # Act 1: Wednesday is outside auto_agree: a signed decline, the offer standing; Thursday is inside: agreed
             out = tool(ds.ard_counter, "Tallbrook", delivery_days=1)
             assert "Tallbrook declined your counter, signed. Its offer still stands:" in out

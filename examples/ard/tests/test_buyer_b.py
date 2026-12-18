@@ -6,12 +6,14 @@ from __future__ import annotations
 import json
 import os
 import threading
+from pathlib import Path
 
 import pytest
 
 import adjudicator as adj
 import authorize as az
 import buyer_b as bb
+import cast
 import flow
 import limits
 import offer_terms as ot
@@ -231,7 +233,7 @@ def test_with_narration_each_seller_event_is_one_first_person_line(world, monkey
     bb.counter(home, becket, "tallbrook", tallbrook.key_id, thread, opening, {"delivery_days": 1}, "c" * 64, seconds=30)
     lines = sellers["tallbrook"].lines
     assert lines[:2] == ["becket found my listing and asked for my offer.",
-                         "I read becket's History card: deals 0, bought 0, disputes lost 0."]
+                         "I read becket's History card: deals 0, bought 0, disputes lost 0, used returns 0."]
     assert lines[2].startswith("I offered becket price (msat) 1,500;")
     assert lines[3] == ("becket asked for delivery (days) 1. I declined because delivery (days) is beyond what the terms "
                         "file allows; my offer stands.")
@@ -302,3 +304,151 @@ def test_a_seller_agreement_to_a_counter_is_confirmed_only_within_what_is_left(m
     with pytest.raises(buyer_b.NotCovered, match=r"^Sparrow Refurb agreed to your counter, but 8,490 msat is more than "
                                                   r"is left of your 7-day limit\. You have not agreed, and nothing was paid\.$"):
         buyer_b.confirm(None, None, "sparrow", agreed, None)
+
+
+def test_a_return_is_an_event_on_the_deal_that_the_shop_answers_with_its_own_paired_record(world):
+    # #1818 Act 3: Becket returns the item; the shop records it received; the two pair by `answers`
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    deal, _ = _paid_laptop(home, becket, sellers)
+    said = []
+    record_id = bb.return_item(home, becket, deal, "Used business laptop", "used", said.append, seconds=30)
+    assert said == ["return sent to the seller, as used", "the seller recorded it received"]
+    assert wire.path(home, "becket", deal.deal_id, "return-received").is_file()
+    becket.stamp()  # a card rests on a checkpoint (no witness here)
+    card, _, _ = flow.read_card(becket.card_bundle(shared=True))
+    assert card["derivation"] == "standard_history/6"
+    assert sb.window_months(card) == 3, card.get("window")  # the rule reads "in the last 3 months"
+    assert card["returns"]["used_both"] == 1 and card["returns"]["both"] == 1, card["returns"]
+    assert card["returns"]["buyer_only"] == 0 and card["returns"]["seller_only"] == 0
+
+
+def test_a_return_is_used_or_unused_only(world):
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    deal, _ = _paid_laptop(home, becket, sellers)
+    with pytest.raises(pt.Refused, match="used or unused"):
+        bb.return_item(home, becket, deal, "Used business laptop", "broken", lambda line: None)
+
+
+@pytest.mark.parametrize("used,offered", [(1, 30), (2, 14)])
+def test_the_opening_offer_states_the_used_returns_rule_only_when_the_card_meets_it(world, monkeypatch, used, offered):
+    # Sherlock's approved line (Buzz 19cc8def); the rule sets the new order's terms, citing the file's digest
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    tallbrook = sellers["tallbrook"]
+    monkeypatch.setattr(tallbrook, "read_buyer", lambda card, key_id: (ot.BuyerRecord("verified", 8, 8, 0, used), 3))
+    monkeypatch.setattr(cast, "BACKFILL", {"becket": 7})
+    monkeypatch.setattr(cast, "BACKFILL_RETURNS", 1)
+    _, opening = bb.ask_offer(home, becket, "tallbrook", tallbrook.p.key_id, "dock-usb4", 1500, seconds=30)
+    assert opening.terms["return_days"] == offered
+    if used < 2:
+        assert "rule" not in opening.why
+        return
+    digest = tallbrook.t.digest[:12]
+    assert opening.why["rule"] == (
+        "Returns are free. Our terms: with 2 or more used returns in the last 3 months, we refund after inspecting the "
+        "item, not at drop-off. Your History card shows 2, both recorded by you and the seller. One of the 2 returns is "
+        f"sample history, backfilled by the demo operator. Terms file: {digest}.")
+    assert not any(w in opening.why["rule"].lower() for w in ("score", "rating", "trusted"))
+
+
+def test_a_return_travels_over_the_default_mcp_transport_lists():
+    assert "return" in wire.TO_SELLER and "return-received" in wire.TO_BUYER
+
+
+def test_the_shop_answers_the_signed_record_not_the_wrapper_around_it(world):
+    # Codex on PR 1: the shop signs what the signed record says (its act, its id), whatever the wrapper around it says
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    deal, _ = _paid_laptop(home, becket, sellers)
+    f, record_id = becket.perform_return(deal.deal_id, "return_used", "Used business laptop", deal.seller, "I return it.")
+    doc = json.loads(Path(f).read_text())
+    sparrow = sellers["sparrow"]
+    sparrow.step()
+    lying = {"file": doc, "record_id": "0" * 64, "condition": "unused"}  # the wrapper says unused; the record says used
+    sparrow._return(deal.deal_id, lying)  # the signed act is what counts: it answers THIS record, as used
+    got = pt.return_record(json.loads(wire.path(home, "becket", deal.deal_id, "return-received").read_text()))
+    assert got["act"] == "return_received_used" and got["answers"] == record_id
+
+
+def test_a_second_return_of_the_same_deal_is_refused_and_seals_and_sends_nothing(world, monkeypatch):
+    # Sherlock/Steven on PR 1: the return count drives the used-returns terms, so a repeated call must not add a return
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    deal, _ = _paid_laptop(home, becket, sellers)
+    first = bb.return_item(home, becket, deal, "Used business laptop", "used", lambda line: None, seconds=30)
+    sealed, sent = [], []
+    real_perform, real_send = becket.perform_return, bb.link.send_json
+    monkeypatch.setattr(becket, "perform_return", lambda *a, **k: sealed.append(a) or real_perform(*a, **k))
+    monkeypatch.setattr(bb.link, "send_json", lambda *a, **k: sent.append(a) or real_send(*a, **k))
+    said = []
+    with pytest.raises(pt.Refused, match="already returned.*nothing was sent"):
+        bb.return_item(home, becket, deal, "Used business laptop", "used", said.append, seconds=30)
+    assert sealed == [] and sent == [] and said == []  # nothing sealed, nothing sent, nothing said as sent
+    got = pt.return_record(json.loads(wire.path(home, "becket", deal.deal_id, "return-received").read_text()))
+    assert got["answers"] == first  # the one receipt answers the one return
+    assert len([n for n in becket.notes(bb.RETURNED) if n["statement"]["deal_id"] == deal.deal_id]) == 1
+
+
+def test_two_calls_at_once_seal_and_send_one_return(world, monkeypatch):
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    deal, _ = _paid_laptop(home, becket, sellers)
+    sealed = []
+    real_perform = becket.perform_return
+    monkeypatch.setattr(becket, "perform_return", lambda *a, **k: sealed.append(a) or real_perform(*a, **k))
+    results = []
+
+    def call():
+        try:
+            results.append(bb.return_item(home, becket, deal, "Used business laptop", "used", lambda line: None, seconds=30))
+        except pt.Refused as exc:
+            results.append(exc)
+
+    threads = [threading.Thread(target=call) for _ in range(2)]
+    for th in threads:
+        th.start()
+    for th in threads:
+        th.join(60)
+    assert len(sealed) == 1  # one return sealed
+    assert sum(isinstance(r, str) for r in results) == 1 and sum(isinstance(r, pt.Refused) for r in results) == 1
+
+
+def test_a_return_sealed_but_not_sent_is_sent_once_by_the_next_call(world, monkeypatch):
+    # a failure after the sealing and before the send: the retry sends the same record, never a second one
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    deal, _ = _paid_laptop(home, becket, sellers)
+    real_send = bb.link.send_json
+    monkeypatch.setattr(bb.link, "send_json", lambda *a, **k: (_ for _ in ()).throw(pt.Refused("the line dropped")))
+    with pytest.raises(pt.Refused, match="line dropped"):
+        bb.return_item(home, becket, deal, "Used business laptop", "used", lambda line: None, seconds=1)
+    monkeypatch.setattr(bb.link, "send_json", real_send)
+    first = bb.return_item(home, becket, deal, "Used business laptop", "used", lambda line: None, seconds=30)
+    got = pt.return_record(json.loads(wire.path(home, "becket", deal.deal_id, "return-received").read_text()))
+    assert got["answers"] == first
+    assert len([n for n in becket.notes(bb.RETURNED) if n["statement"]["deal_id"] == deal.deal_id]) == 1
+
+
+def test_a_receipt_that_came_late_is_taken_in_once_by_the_repeat_call(world, monkeypatch):
+    # the first call times out before the seller's receipt is read; the repeat is refused, takes the receipt in once and sends nothing
+    home, becket, sellers = world
+    _limit(becket, 10_000)
+    deal, _ = _paid_laptop(home, becket, sellers)
+    real_wait = bb.link.wait
+    monkeypatch.setattr(bb.link, "wait", lambda *a, **k: (_ for _ in ()).throw(pt.Refused("not there yet")))
+    said = []
+    first = bb.return_item(home, becket, deal, "Used business laptop", "used", said.append, seconds=0.5)
+    assert said[-1].startswith("the seller has not recorded it yet")
+    assert not [n for n in becket.notes(bb.RETURN_RECEIVED) if n["statement"]["deal_id"] == deal.deal_id]
+    monkeypatch.setattr(bb.link, "wait", real_wait)
+    sent = []
+    real_send = bb.link.send_json
+    monkeypatch.setattr(bb.link, "send_json", lambda *a, **k: sent.append(a) or real_send(*a, **k))
+    for _ in range(2):  # the second repeat finds the receipt already taken in
+        with pytest.raises(pt.Refused, match="already returned: that return stands, and nothing was sent"):
+            bb.return_item(home, becket, deal, "Used business laptop", "used", lambda line: None, seconds=30)
+    assert sent == []
+    got = [n["statement"] for n in becket.notes(bb.RETURN_RECEIVED) if n["statement"]["deal_id"] == deal.deal_id]
+    assert len(got) == 1 and got[0]["record_id"] == first
