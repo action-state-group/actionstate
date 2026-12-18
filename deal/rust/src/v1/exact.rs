@@ -183,7 +183,7 @@ mod tests {
     #[test]
     fn header_is_the_go_headers() {
         let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../python/deal/evidencebook_deal/_data/x-deal-v1-types.json");
+            .join("../../deal/python/evidencebook_deal/_data/x-deal-v1-types.json");
         let t: Value = serde_json::from_slice(&std::fs::read(&p).unwrap()).unwrap();
         let go = |s: &str| -> Vec<String> {
             t["structs"][format!("github.com/action-state-group/evidencebook.{s}")]

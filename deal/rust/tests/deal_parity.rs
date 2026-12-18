@@ -15,7 +15,7 @@ use serde_json::Value;
 
 fn vectors() -> Value {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../dealprofile/testdata/parity-vectors.json");
+        .join("../../deal/go/dealprofile/testdata/parity-vectors.json");
     serde_json::from_slice(&fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display())))
         .unwrap()
 }

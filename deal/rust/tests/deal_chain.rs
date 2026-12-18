@@ -14,7 +14,7 @@ use evidencebook_deal::{check_chain_values, Error, STAGE_CHAIN};
 use serde_json::Value;
 
 fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../dealprofile")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../deal/go/dealprofile")
 }
 
 fn read(path: &Path) -> Value {

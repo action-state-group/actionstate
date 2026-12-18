@@ -13,7 +13,7 @@ use evidencebook_deal::v1;
 use serde_json::Value;
 
 fn fixtures() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../dealprofile/x-deal-v1/fixtures")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../deal/go/dealprofile/x-deal-v1/fixtures")
 }
 
 fn read(path: &Path) -> Value {
