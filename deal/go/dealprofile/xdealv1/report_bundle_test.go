@@ -131,7 +131,7 @@ func TestReportWithBook(t *testing.T) {
 	}
 }
 
-const reportBundleVectors = "../../testdata/deal-v1/report-bundle/vectors.json"
+const reportBundleVectors = "../../../../testdata/deal-v1/report-bundle/vectors.json"
 
 // bundleCase is one VerifyReportBundle vector: a report pair (hex) and the
 // x-deal-v1 extension carrying it, and what VerifyReportBundle gives (the

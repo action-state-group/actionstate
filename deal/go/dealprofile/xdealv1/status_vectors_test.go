@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const statusDir = "../../testdata/deal-v1/status"
+const statusDir = "../../../../testdata/deal-v1/status"
 
 // resolve is ResolveRow, failing the test on an error.
 func resolve(t *testing.T, row StatusRow, at string, stamps map[uint64]string) rowstatus.Input {

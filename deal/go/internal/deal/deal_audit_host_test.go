@@ -15,14 +15,14 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const retailDemo = "../../skills/deal/demo/retail-checkout"
+const retailDemo = "../../../../skills/deal/demo/retail-checkout"
 
 var procedureStep = regexp.MustCompile(`^\d+\. (.+)$`)
 
 // The legacy file keeps the x-deal-v0 procedures (evidencebook#626 B6); the
 // x-deal-v1 procedures are in the reference files SKILL.md points to
 // (dealProcedures, evidencebook#1025).
-const legacyFile = "../../skills/deal/LEGACY-X-DEAL-V0.md"
+const legacyFile = "../../../../skills/deal/LEGACY-X-DEAL-V0.md"
 
 // procedureSteps returns the numbered steps of one procedure in file.
 func procedureSteps(t *testing.T, file, name string) []string {
@@ -155,7 +155,7 @@ func TestDealV1ProceduresEndInTheFinalReview(t *testing.T) {
 }
 
 func TestDealSkillSaysInvocationIsAdvisoryAndRetailIsInScope(t *testing.T) {
-	raw, err := os.ReadFile("../../skills/deal/SKILL.md")
+	raw, err := os.ReadFile("../../../../skills/deal/SKILL.md")
 	require.NoError(t, err)
 	skill := strings.Join(strings.Fields(string(raw)), " ")
 	assert.Contains(t, skill, "## Invocation is advisory")

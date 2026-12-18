@@ -34,7 +34,7 @@ func resealPayloadDeal(t *testing.T, d *paymentDeal) []byte {
 	return pair
 }
 
-const paymentDir = "../../testdata/deal-v1/payment"
+const paymentDir = "../../../../testdata/deal-v1/payment"
 
 // paymentVectorInput is a PaymentInput as the vectors write it.
 type paymentVectorInput struct {

@@ -532,7 +532,7 @@ func TestSealGatheredRuling(t *testing.T) {
 	assert.Equal(t, uint64(2), sealed.Seq)
 }
 
-const caseGatherDir = "../../testdata/deal-v1/case-gather"
+const caseGatherDir = "../../../../testdata/deal-v1/case-gather"
 
 // gatherCopy and gatherAnswer carry the bytes as text: the extension and
 // the evidence exactly as a host hands them over (an indented file would

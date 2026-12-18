@@ -20,7 +20,7 @@ import (
 // each step a party takes, with what Go gave. Python replays each on its
 // own shelves with the same keys and clock and compares every output
 // (python/tests/test_deal_v1_holder.py).
-const holderTranscripts = "../../testdata/deal-v1/holder/transcripts.json"
+const holderTranscripts = "../../../../testdata/deal-v1/holder/transcripts.json"
 
 // txOp is one step of a transcript.
 type txOp struct {
@@ -323,7 +323,7 @@ func TestHolderTranscripts(t *testing.T) {
 	require.NoError(t, err)
 	b = append(b, '\n')
 	if os.Getenv("EB_WRITE_DEAL_V1_VECTORS") == "1" {
-		require.NoError(t, os.MkdirAll("../../testdata/deal-v1/holder", 0o755))
+		require.NoError(t, os.MkdirAll("../../../../testdata/deal-v1/holder", 0o755))
 		require.NoError(t, os.WriteFile(holderTranscripts, b, 0o644))
 	}
 	want, err := os.ReadFile(holderTranscripts)

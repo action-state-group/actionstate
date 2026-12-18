@@ -17,7 +17,7 @@ import (
 // and one leg each, and a leg of a third key. The signatures differ on every
 // signing, so the file is committed: EB_WRITE_MLDSA_VECTORS=1 rewrites it.
 // Go, Rust and Python run the payment check over it (evidencebook#1552).
-const mldsaPaymentVectors = "../../testdata/x-deal-v1-mldsa/payment.json"
+const mldsaPaymentVectors = "../../../../testdata/x-deal-v1-mldsa/payment.json"
 
 type mldsaPayment struct {
 	Description string            `json:"description"`

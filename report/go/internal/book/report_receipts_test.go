@@ -25,8 +25,8 @@ import (
 // receipts are real deal receipts (a deal view fixture) paired to that capsule
 // by the caller's file, as a node's settlement-report.sh pairs them.
 const (
-	settlementDir = "../../../report/testdata/settlement-receipts"
-	dealReceipt   = "../../testdata/presentation/2-unilateral-receipt/bundle.json"
+	settlementDir = "../../testdata/settlement-receipts"
+	dealReceipt   = "../../../../capsulectl/testdata/presentation/2-unilateral-receipt/bundle.json"
 )
 
 // settlementExchange is the capsule the settlement Result's claims cite.
@@ -401,7 +401,7 @@ func TestDealVerifyAdmitsOnlyAProducerSelection(t *testing.T) {
 func TestDealVerifyTakesAMeshProducerSelection(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("CAPSULECTL_BIN", filepath.Join(installedCapsulectl(t), "capsulectl"))
-	mesh := mustRead(t, "../../../report/testdata/viewer-receipts/mesh-payer.bundle.json")
+	mesh := mustRead(t, "../../testdata/viewer-receipts/mesh-payer.bundle.json")
 	require.NoError(t, dealVerify(mesh))
 
 	var bundle map[string]any

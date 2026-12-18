@@ -336,7 +336,7 @@ func TestReasonCodeNamesTheCauseOfEachDeferral(t *testing.T) {
 
 // Every code is documented in the deal skill's README.
 func TestEveryReasonCodeIsDocumented(t *testing.T) {
-	readme, err := os.ReadFile("../../skills/deal/README.md")
+	readme, err := os.ReadFile("../../../../skills/deal/README.md")
 	require.NoError(t, err)
 	for _, code := range []string{reasonResolverProxied, reasonDoHOff, reasonDoHInvalid, reasonDoHUnreachable, reasonDNSUnreachable, keyAbsentUnchecked} {
 		assert.Contains(t, string(readme), "`"+code+"`")

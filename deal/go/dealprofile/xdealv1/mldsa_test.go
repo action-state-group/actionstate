@@ -26,7 +26,7 @@ import (
 // Rust and Python read the same way. An ML-DSA signature differs on every
 // signing, so the file is committed and never regenerated to compare:
 // EB_WRITE_MLDSA_VECTORS=1 rewrites it.
-const mldsaVectors = "../../testdata/x-deal-v1-mldsa/vectors.json"
+const mldsaVectors = "../../../../testdata/x-deal-v1-mldsa/vectors.json"
 
 type mldsaCase struct {
 	Name string `json:"name"`
@@ -245,7 +245,7 @@ func TestMLDSAPairVectors(t *testing.T) {
 			"cases":       buildMLDSACases(t),
 		}, "", " ")
 		require.NoError(t, err)
-		require.NoError(t, os.MkdirAll("../../testdata/x-deal-v1-mldsa", 0o755))
+		require.NoError(t, os.MkdirAll("../../../../testdata/x-deal-v1-mldsa", 0o755))
 		require.NoError(t, os.WriteFile(mldsaVectors, append(out, '\n'), 0o644))
 	}
 	raw, err := os.ReadFile(mldsaVectors)

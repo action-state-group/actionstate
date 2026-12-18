@@ -42,7 +42,7 @@ func TestASellerDealSealsItsRole(t *testing.T) {
 
 func TestADealWithNoRoleSealsNone(t *testing.T) {
 	dealFixture(t)
-	id := dealRun(t, "open", "--input", filepath.Join("../../skills/deal/demo/retail-checkout", "open.json"))["deal_id"].(string)
+	id := dealRun(t, "open", "--input", filepath.Join("../../../../skills/deal/demo/retail-checkout", "open.json"))["deal_id"].(string)
 	assert.False(t, strings.Contains(dealOwnBundle(t, id), "party_role"), "no role is written in for a deal that states none")
 }
 

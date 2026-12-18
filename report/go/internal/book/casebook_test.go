@@ -649,7 +649,7 @@ func TestCaseBooksRequestAndRespondUseTheCaseBook(t *testing.T) {
 	logID := "effects/case/" + caseA
 	view := caseProfile(p, logID)
 	before := caseBookSize(t, view)
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "testdata", "live16-ask", "checkpoints.json"))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "testdata", "live16-ask", "checkpoints.json"))
 	require.NoError(t, err)
 	var fixture struct {
 		Request json.RawMessage `json:"request"`

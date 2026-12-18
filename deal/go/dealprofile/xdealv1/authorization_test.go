@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const authDir = "../../testdata/deal-v1/authorization"
+const authDir = "../../../../testdata/deal-v1/authorization"
 
 // authFlow is one task's journal and acts, built step by step: each record
 // gets the next minute as its at, so journal order and time agree.

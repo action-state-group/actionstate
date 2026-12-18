@@ -21,7 +21,7 @@ func TestSkillCadenceWordsMatchTheProfileDefault(t *testing.T) {
 	require.Zero(t, cfg.Interval%60e9, "the default interval is whole minutes")
 	minutes := int(cfg.Interval.Minutes())
 
-	raw, err := os.ReadFile("../../skills/deal/references/setup.md")
+	raw, err := os.ReadFile("../../../../skills/deal/references/setup.md")
 	require.NoError(t, err)
 	skill := string(raw)
 

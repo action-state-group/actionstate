@@ -157,15 +157,17 @@ func installedCapsulectl(t *testing.T) string {
 		if installed.err = os.Mkdir(plugins, 0o700); installed.err != nil {
 			return
 		}
-		for path, pkg := range map[string]string{
-			filepath.Join(installed.dir, "capsulectl"): "github.com/action-state-group/capsule-cli/cmd/capsulectl",
-			filepath.Join(plugins, "capsulectl-book"):  "github.com/action-state-group/evidencebook/report/go/cmd/capsulectl-book",
+		// The deal plugin is its own module (deal/go): built there with go -C, so
+		// go test's cache does not see its sources; run these tests with -count=1.
+		for _, b := range []struct{ dir, path, pkg string }{
+			{".", filepath.Join(installed.dir, "capsulectl"), "github.com/action-state-group/capsule-cli/cmd/capsulectl"},
+			{".", filepath.Join(plugins, "capsulectl-book"), "github.com/action-state-group/evidencebook/report/go/cmd/capsulectl-book"},
 			// --receipts checks each receipt with the deal plugin's verify.
-			filepath.Join(plugins, "capsulectl-deal"): "github.com/action-state-group/evidencebook/deal/go/cmd/capsulectl-deal",
+			{"../../../../deal/go", filepath.Join(plugins, "capsulectl-deal"), "./cmd/capsulectl-deal"},
 			// presentation build is a plugin since capsule-cli#719.
-			filepath.Join(plugins, "capsulectl-presentation"): "github.com/action-state-group/capsule-cli/cmd/capsulectl-presentation",
+			{".", filepath.Join(plugins, "capsulectl-presentation"), "github.com/action-state-group/capsule-cli/cmd/capsulectl-presentation"},
 		} {
-			out, err := testtmp.Exec("go", "build", "-o", path, pkg)
+			out, err := testtmp.Exec("go", "-C", b.dir, "build", "-o", b.path, b.pkg)
 			if err != nil {
 				installed.err, installed.out = err, string(out)
 				return

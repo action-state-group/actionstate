@@ -81,7 +81,7 @@ func TestWordingKeysOfTheCommittedPacksAreRead(t *testing.T) {
 			}
 		}
 	}
-	files, err := filepath.Glob("../../../packs/*/compiled/*.json")
+	files, err := filepath.Glob("../../../../packs/*/compiled/*.json")
 	require.NoError(t, err)
 	for _, file := range files {
 		if name := filepath.Base(file); name == "presentation.json" || name == "wording.en.json" {

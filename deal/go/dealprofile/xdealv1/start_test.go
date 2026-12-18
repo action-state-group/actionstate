@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const startDir = "../../testdata/deal-v1/start"
+const startDir = "../../../../testdata/deal-v1/start"
 
 func strp(s string) *string { return &s }
 func boolp(b bool) *bool    { return &b }

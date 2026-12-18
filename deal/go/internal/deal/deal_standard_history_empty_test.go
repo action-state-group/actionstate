@@ -128,7 +128,7 @@ func shippedModuleModel(t *testing.T, path string) shippedModel {
 	if err != nil {
 		t.Skip("node is not on PATH; the History card module is JavaScript")
 	}
-	module, err := filepath.Abs("../book/assets/standard-history/standard_history_card.js")
+	module, err := filepath.Abs("../../../../report/go/internal/book/assets/standard-history/standard_history_card.js")
 	require.NoError(t, err)
 	const harness = `
 const fs = require("fs");

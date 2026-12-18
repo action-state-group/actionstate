@@ -18,7 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const jetSkiDemo = "../../skills/deal/demo/jet-ski"
+const jetSkiDemo = "../../../../skills/deal/demo/jet-ski"
 const bookingFixture = "testdata/deal/booking"
 
 // dealFixture creates a fresh deal profile named "deal" in a temp config dir.
@@ -541,7 +541,7 @@ func TestDealDemoScriptIgnoresTrailingWhitespace(t *testing.T) {
 		t.Run(c.script, func(t *testing.T) {
 			skill := filepath.Join(t.TempDir(), "deal")
 			for _, dir := range []string{"scripts", c.demo} {
-				require.NoError(t, os.CopyFS(filepath.Join(skill, dir), os.DirFS(filepath.Join("../../skills/deal", dir))))
+				require.NoError(t, os.CopyFS(filepath.Join(skill, dir), os.DirFS(filepath.Join("../../../../skills/deal", dir))))
 			}
 			card := filepath.Join(skill, c.demo, "expected-card.txt")
 			want, err := os.ReadFile(card)

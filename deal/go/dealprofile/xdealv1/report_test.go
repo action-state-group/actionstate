@@ -20,7 +20,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const reportDir = "../../testdata/deal-v1/report"
+const reportDir = "../../../../testdata/deal-v1/report"
 
 var (
 	reportNonceA = strings.Repeat("a", 64)
@@ -404,7 +404,7 @@ func TestSettled(t *testing.T) {
 		}
 		assert.Equal(t, c.Settled, settled(st, rows), c.Name)
 	}
-	writeOrCompare(t, filepath.Join("../../testdata/deal-v1/settled", "vectors.json"), map[string]any{
+	writeOrCompare(t, filepath.Join("../../../../testdata/deal-v1/settled", "vectors.json"), map[string]any{
 		"description": "x-deal-v1 settled (docs/design/461-deal-profile.md §9): a deal is settled when it has started and every row that is not not_reached is agreed (met, or not met with a remedy made), uncontested, or ruled with remedy none or made. Each row is \"status\", \"ruled:remedy\" or \"agreed:value\", with \"+made\" for a remedy held. Written by dealprofile/xdealv1's TestSettled (EB_WRITE_DEAL_V1_VECTORS=1).",
 		"cases":       cases,
 	})

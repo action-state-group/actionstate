@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const reportVerifyVectors = "../../testdata/deal-v1/report-verify/vectors.json"
+const reportVerifyVectors = "../../../../testdata/deal-v1/report-verify/vectors.json"
 
 // verifyCase is one VerifyReport vector: a report pair and the first record
 // it is read against, and what VerifyReport gives (the key, or the stage and
@@ -37,7 +37,7 @@ type verifyCase struct {
 // moved to the handshake seller's book, as a mutable JSON object.
 func sampleReport(t *testing.T, h *handshake, name string) map[string]any {
 	t.Helper()
-	raw, err := os.ReadFile("../../testdata/deal-v1/report/vectors.json")
+	raw, err := os.ReadFile("../../../../testdata/deal-v1/report/vectors.json")
 	require.NoError(t, err)
 	var f struct {
 		Cases []struct {
