@@ -122,8 +122,9 @@ chosen **per rule**, not of every case with an unmet requirement: for each rule
 (requirement) that some case did not meet, 1 case that failed it; and for each rule
 where one exists, 1 case that met it. The examples are deduped across rules, so a
 case that serves several rules is carried once. Every other case is listed by id on
-the page and fetched with an Evidence Request. The build still refuses a page of
-3,000,000 bytes or more.
+the page and fetched with an Evidence Request. The page stays under
+3,000,000 bytes: past that the budget step below drops examples, and the build refuses
+only when the base page alone reaches it.
 
 Selection rule (deterministic, so the same data gives the same page): the pairs
 to cover are (rule, `not_met`) and (rule, `met`) for every rule that has one; the
@@ -150,6 +151,16 @@ data), not the 4 times hoped for, because most of a case bundle is signatures an
 digests. It would roughly double the number of cases that fit, but it changes the
 bundle's payload format (capsule-evidence and the viewer's verifier), so it is not in
 the first steps; the selection rule above fits the mock page without it.
+
+Budget step (Sherlock, Buzz 5f563c8c257b): the margin is thin (4 cases is about
+2.7 MB against 3.0 MB on the mock judge with 9 + 9 pairs; a real day can have up to
+36 + 36), and a refusal would leave the auditor with no page. So when the greedy
+cover would reach 3,000,000 bytes or more, the build instead takes the `not_met`
+pairs first (rule order, smallest case), then the `met` pairs, adding a case only
+while the page stays under 3,000,000 bytes, and every rule left uncovered shows
+"example not carried, fetch". The build refuses only when the base page alone is
+3,000,000 bytes or more. This stays inside option (a): the examples are still per
+rule, and none is silently dropped; the page names each one not carried.
 
 Case selection is checked by tests: every available (rule, verdict) pair, `not_met` and
 `met` alike, including rules that have only one of the two, has a carried case; a
