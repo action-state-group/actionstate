@@ -1552,6 +1552,8 @@ def test_a_branch_deleted_on_origin_is_not_built_from_its_old_tracking_ref(tmp_p
     git(origin, "branch", "claude/a-branch")
     git(tmp_path, "clone", "-q", str(origin), str(tmp_path / "examples" / "repo"))  # holds origin/claude/a-branch
     git(origin, "branch", "-q", "-D", "claude/a-branch")
+    git(origin, "tag", "claude/a-branch")  # a tag of the same name is not the branch
+    git(tmp_path / "examples" / "repo", "tag", "origin/claude/a-branch")  # nor a local one spelled like its tracking ref
     text = (HERE / "setup.sh").read_text()
     at_commit = text[text.index("at_commit() {"):]
     at_commit = at_commit[:at_commit.index("\n}\n") + 3]
