@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import time
+from pathlib import Path
 
 import pytest
 
@@ -139,6 +140,13 @@ SAMPLE_DEALS = [{"deal": "deal-0123456789abcdef", "role": "provided", "agreed_at
 ABSENT = object()
 
 
+def bound(bundle, out: dict) -> dict:
+    """capsulectl's ``verify`` answer binds the bundle it read by its digest, which the viewer checks (``machine.verify``)."""
+    import hashlib
+    text = pages._canonical(json.loads(Path(bundle).read_text()))
+    return {**out, "bundle_digest": hashlib.sha256(text.encode()).hexdigest()}
+
+
 class OwnCard:
     name = "alder"
 
@@ -164,7 +172,7 @@ class OwnCard:
 
     def verify(self, bundle, report_on_fail=False):
         assert report_on_fail  # the report of a failed verdict says which check failed
-        return self.out
+        return bound(bundle, self.out)
 
 
 @pytest.mark.parametrize("stamp, witnessed", [("pass", True), ("withheld", False), (None, False)])
@@ -174,8 +182,10 @@ def test_a_partys_own_card_page_is_time_stamped_only_when_its_receipt_passed(mon
     (tmp_path / "sample-held-from").write_text(str(int(pages._when("2026-11-25T18:00:00Z").timestamp())))
     text = pages.card_page(OwnCard(tmp_path, report(stamp)), "Alder Print Co.", rail="simulated", seller=True).read_text()
     assert "Time-stamped by" not in text  # nothing is written above the view (capsule-viewer#681)
-    checks = json.loads(text.split('id="history-input">')[1].split("</script>")[0])["checks"]
-    assert any(c["id"] == "witness" and c["status"] == "pass" for c in checks) is witnessed  # a main run names who ran it too
+    got = json.loads(text.split('id="history-input">')[1].split("</script>")[0])
+    # the card's witness is capsulectl's own verify answer, passed to the viewer as it is, and the deal's time-stamp slot
+    assert ("witness" in got["machine"]["verify"]) is witnessed
+    assert [d["time_stamped"]["state"] for d in got["deals"].values()] == (["passed"] if witnessed else ["none"])
 
 
 def test_a_partys_own_card_page_never_draws_a_failed_receipt_as_not_run(monkeypatch, tmp_path):
@@ -186,17 +196,24 @@ def test_a_partys_own_card_page_never_draws_a_failed_receipt_as_not_run(monkeypa
     assert str(exc.value) == "Your History card does not verify: its time-stamp receipt does not check out."
 
 
-@pytest.mark.parametrize("deals", [None, ABSENT, []], ids=["null", "absent", "empty"])
-def test_a_partys_own_card_page_before_its_first_deal_is_an_empty_history(monkeypatch, tmp_path, deals):
-    # #449: capsulectl writes `deals: null` in the own copy of a card that counts no deal; the buyer who opens her
-    # History card before her first deal gets an empty History page, not a refusal
+def test_a_partys_own_card_page_before_its_first_deal_is_an_empty_history(monkeypatch, tmp_path):
+    monkeypatch.setattr(pages, "home", lambda: tmp_path)
+    card = OwnCard(tmp_path, report("pass"), deals=[])
+    card.name = "maya"
+    text = pages.card_page(card, "Maya", rail="simulated", seller=False).read_text()
+    got = json.loads(text.split('id="history-input">')[1].split("</script>")[0])
+    assert got["deals"] == {} and got["rows"] == [] and got["checks"] == [] and got["deal_report"] == "not_run"
+
+
+@pytest.mark.parametrize("deals", [None, ABSENT], ids=["null", "absent"])
+def test_a_partys_own_card_that_lists_no_deals_has_no_page_the_viewer_would_refuse(monkeypatch, tmp_path, deals):
+    # #449: capsulectl writes `deals: null` in the own copy of a card that counts no deal. capsule-viewer 0.41.0 refuses an
+    # owner's card whose deals are not a list, and the digest binds the text, so the page says so in plain words instead.
     monkeypatch.setattr(pages, "home", lambda: tmp_path)
     card = OwnCard(tmp_path, report("pass"), deals=deals)
     card.name = "maya"
-    text = pages.card_page(card, "Maya", rail="simulated", seller=False).read_text()
-    assert '"rows": []' in text
-    assert '{"id": "both_sides_signed", "status": "not_run"}' in text
-    assert '{"id": "witness", "status": "not_run"}' in text
+    with pytest.raises(pt.Refused, match="counts no deal yet"):
+        pages.card_page(card, "Maya", rail="simulated", seller=False)
 
 
 class Seller:
