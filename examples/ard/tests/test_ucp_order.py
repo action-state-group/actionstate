@@ -104,7 +104,7 @@ def test_an_order_that_differs_from_the_purchase_is_reported():
 
 def test_the_seller_not_having_the_order_is_reported():
     st, call, ard_get, offer, p, keys = _world()
-    got = shopper.check_order(lambda t, a: {"ucp": {"status": "error"}}, ard_get, p, offer, 2, CARD, keys)
+    got = shopper.check_order(lambda t, a: call(t, {**a, "id": "ord_none"}), ard_get, p, offer, 2, CARD, keys)
     assert not got.ok and got.problems == ("the seller has no such order",)
 
 
@@ -313,3 +313,56 @@ def test_a_delivery_noted_in_the_file_by_another_process_shows_on_the_order(tmp_
     checkout.note_delivery(path, p.order_id, "2027-01-01T00:00:00Z")  # a second notice changes nothing
     ev = call("get_order", {"meta": META, "id": p.order_id})["fulfillment"]["events"][0]
     assert ev["occurred_at"] == "2026-12-18T12:00:00Z" and st.deliver(p.order_id) is False
+
+
+def test_a_seller_error_that_is_not_not_found_is_no_answer_and_accuses_nobody():
+    st, call, ard_get, offer, p, keys = _world()
+
+    def down(tool, args):
+        out = call(tool, args)
+        return {"ucp": {"version": out["ucp"]["version"], "status": "error"}, "messages": [{"type": "error", "code": "unavailable"}]} \
+            if tool == "get_order" else out
+    got = shopper.check_order(down, ard_get, p, offer, 2, CARD, keys)
+    assert got.unchecked and not got.ok
+    gone = shopper.check_order(lambda t, a: call(t, {**a, "id": "ord_none"}), ard_get, p, offer, 2, CARD, keys)
+    assert not gone.unchecked and "no such order" in gone.problems[0]  # not_found is the seller's own word: a finding
+
+
+def test_a_mismatch_already_found_is_not_taken_back_by_a_later_failure_to_read():
+    st, call, ard_get, offer, p, keys = _world()
+
+    def altered(tool, args):
+        out = call(tool, args)
+        return {**out, "checkout_id": "chk_other"} if tool == "get_order" else out
+
+    def no_page(path):
+        raise RuntimeError("the page is down")
+    got = shopper.check_order(altered, no_page, p, offer, 2, CARD, keys)
+    assert not got.ok and not got.unchecked and any("not the one placed" in x for x in got.problems)
+
+
+def test_a_delivery_for_another_line_than_the_one_completed_is_reported_even_when_order_and_event_agree():
+    st, call, ard_get, offer, p, keys = _world()
+    st.deliver(p.order_id)
+
+    def relabelled(tool, args):
+        out = call(tool, args)
+        if tool == "get_order":
+            line = {**out["line_items"][0], "id": "li_other"}
+            ev = {**out["fulfillment"]["events"][0], "line_items": [{"id": "li_other", "quantity": 2}]}
+            out = {**out, "line_items": [line], "fulfillment": {"events": [ev]}}
+        return out
+    got = shopper.check_order(relabelled, ard_get, p, offer, 2, CARD, keys)
+    assert not got.ok and any("line is not the one" in x for x in got.problems)
+
+
+@pytest.mark.parametrize("edit", [lambda e: {**e, "occurred_at": "2026-02-30T10:00:00Z"}, lambda e: {**e, "tracking_number": 5},
+                                  lambda e: {**e, "carrier": ""}, lambda e: {**e, "description": None}])
+def test_a_malformed_delivery_event_is_reported(edit):
+    st, call, ard_get, offer, p, keys = _world()
+    st.deliver(p.order_id)
+
+    def edited(tool, args):
+        out = call(tool, args)
+        return {**out, "fulfillment": {"events": [edit(out["fulfillment"]["events"][0])]}} if tool == "get_order" else out
+    assert not shopper.check_order(edited, ard_get, p, offer, 2, CARD, keys).ok

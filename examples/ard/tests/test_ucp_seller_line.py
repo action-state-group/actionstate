@@ -213,3 +213,13 @@ def test_a_check_that_cannot_be_made_after_the_order_says_so_and_accuses_no_one(
     out = desk.ard_ucp_buy("kestrel", 2)
     assert "Ordered 2" in out and "its linked record could not be checked (OSError: connection reset). Ask about the order again" in out
     assert "does NOT match" not in out
+
+
+def test_a_lost_order_answer_is_remembered_not_denied(desk, monkeypatch):
+    from ucp import shopper as sh
+    monkeypatch.setenv("ARD_APPROVAL", "none")
+    monkeypatch.setattr(sh, "buy", lambda *a, **k: (_ for _ in ()).throw(sh.OrderUnknown("no answer")))
+    desk.ard_ucp_find("badges")
+    assert "may have been placed" in desk.ard_ucp_buy("kestrel", 2)
+    out = desk.ard_ucp_order("kestrel")
+    assert "may have been placed: its answer was lost" in out and "No order was placed" not in out

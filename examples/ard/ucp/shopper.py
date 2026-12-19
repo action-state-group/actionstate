@@ -6,6 +6,7 @@ The agent searches by what the person asked for, and the price it shows is the s
 catalog answer, never one it was told."""
 from __future__ import annotations
 
+import datetime
 import hashlib
 import json
 import re
@@ -131,6 +132,8 @@ class Purchase:
     terms_digest: str
     #: the digests of the checkout mandate and the payment mandate the order was placed on (None: placed without mandates)
     mandates: tuple[str, str] | None = None
+    #: the id of the one line of the completed checkout: the order's line and its delivery event must name this one
+    line_id: str = ""
 
 
 def _total(c: dict, agreed_price: bool = False) -> int:
@@ -326,7 +329,8 @@ def buy(call: Call, offer: Offer, quantity: int, card: dict, agreed_total_cents:
             raise
         except (CheckoutRefused, KeyError, TypeError, AttributeError, ValueError) as exc:
             raise OrderUnknown(f"the seller's answer to placing the order is not what was agreed ({exc})") from None
-        return Purchase(offer.seller, cid, order["id"], done_total, link["deal_id"], link["terms"]["digest"], mandates)
+        return Purchase(offer.seller, cid, order["id"], done_total, link["deal_id"], link["terms"]["digest"], mandates,
+                        done["line_items"][0].get("id", ""))
     except (CheckoutRefused, NotApproved, KeyError, TypeError, AttributeError, ValueError) as exc:
         if isinstance(cid, str):
             try:
@@ -360,14 +364,26 @@ class OrderCheck:
 _RFC3339 = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})")
 
 
+def _real_time(text: str) -> bool:
+    """An RFC 3339 date-time that is a real moment (a calendar date that exists)."""
+    if not _RFC3339.fullmatch(text):
+        return False
+    try:
+        datetime.datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return True
+
+
 def _delivery_event_ok(events, line: dict, quantity: int) -> bool:
     """One ``delivered`` fulfillment event (UCP's append-only log) that names the bought line and its whole quantity."""
     if not (isinstance(events, list) and len(events) == 1 and isinstance(events[0], dict)):
         return False
     e = events[0]
     return (set(e) == {"id", "occurred_at", "type", "line_items", "tracking_number", "carrier", "description"} and e["type"] == "delivered"
-            and isinstance(e["id"], str) and e["id"] and isinstance(e["occurred_at"], str) and bool(_RFC3339.fullmatch(e["occurred_at"]))
-            and e["line_items"] == [{"id": line.get("id"), "quantity": quantity}] and type(e["line_items"][0]["quantity"]) is int)
+            and isinstance(e["id"], str) and e["id"] and isinstance(e["occurred_at"], str) and _real_time(e["occurred_at"])
+            and e["line_items"] == [{"id": line.get("id"), "quantity": quantity}] and type(e["line_items"][0]["quantity"]) is int
+            and all(isinstance(e[k], str) and e[k] for k in ("tracking_number", "carrier", "description")))
 
 
 def _strict_eq(a, b) -> bool:
@@ -388,7 +404,12 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
     try:
         order = call("get_order", {"meta": _meta(), "id": purchase.order_id})
         if (order.get("ucp") or {}).get("status") != "success":
-            return OrderCheck(purchase.order_id, ("the seller has no such order",))
+            codes = [m.get("code") for m in order.get("messages") or [] if isinstance(m, dict)]
+            if codes == ["not_found"]:  # only the seller saying it has no such order is a finding; any other error is no answer
+                return OrderCheck(purchase.order_id, ("the seller has no such order",))
+            raise RuntimeError(f"the seller answered with an error ({codes or order.get('ucp')})")
+        if purchase.line_id and not any(isinstance(x, dict) and x.get("id") == purchase.line_id for x in order.get("line_items") or []):
+            found.append("the order's line is not the one of the checkout that was completed")
         if order.get("id") != purchase.order_id or order.get("checkout_id") != purchase.checkout_id:
             found.append("the order is not the one placed for this checkout")
         if not isinstance(order.get("permalink_url"), str) or not order["permalink_url"] or not isinstance(order.get("fulfillment"), dict):
@@ -464,5 +485,7 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
             found.append("the record is not signed by the seller's published key")
     except Exception as exc:  # noqa: BLE001 - whatever the seller's answer or page does, it is a finding about this order
         found.append(f"the seller's answer cannot be read as an order and record: {exc!r}")
+        if len(found) > 1:  # something was already found wrong: a later failure to read does not take that finding back
+            return OrderCheck(purchase.order_id, tuple(found))
         return OrderCheck(purchase.order_id, tuple(found), unchecked=f"{type(exc).__name__}: {exc}"[:200])
     return OrderCheck(purchase.order_id, tuple(found), delivered and not found)

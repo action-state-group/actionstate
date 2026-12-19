@@ -57,6 +57,7 @@ class Demo:
         self._reachable = reachable  # asked again after the person approves: the seller may have closed while the dialog was open
         self._platform = shopper.Platform(ap2.new_key(), "buyer-platform")  # this window's platform key, never stored
         self._profiles: dict[str, dict] = {}
+        self._unknown: set[str] = set()  # sellers with whom an order may have been placed whose answer was lost
         self._bought: dict[str, tuple] = {}  # seller -> the last order placed with it, to read again (order_status)
 
     # -- reading ------------------------------------------------------------------------------------------------------------
@@ -133,6 +134,7 @@ class Demo:
         try:
             p = shopper.buy(call, o, quantity, card, total, digest, self._platform, keys, approved=True, agreement=agreement)
         except shopper.OrderUnknown as exc:
+            self._unknown.add(seller)  # an order may exist with this seller: a later question is answered with that, not "none"
             raise Refused(f"An order with {found.label} may have been placed, and it cannot be taken back here: {exc}. Check with "
                           f"{found.label} before ordering again. {NOTE}", order_unknown=True) from None
         except shopper.CodeRefused as exc:
@@ -164,6 +166,9 @@ class Demo:
     def order_status(self, seller: str) -> tuple[str, ...]:
         """The last order placed with ``seller`` read again through ``get_order`` and held to what was bought, said in plain words: not
         delivered yet, or delivered by the seller (simulated), and whether the order and the record it links still match."""
+        if seller not in self._bought and seller in self._unknown:
+            raise Refused(f"An order with {seller} may have been placed: its answer was lost, so I cannot read it. Check with {seller} "
+                          f"before ordering again. {NOTE}")
         if seller not in self._bought:
             raise Refused(f"No order was placed with {seller} in this run. {NOTE}")
         p, o, quantity, card, keys, agreement, label = self._bought[seller]
