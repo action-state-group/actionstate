@@ -1538,7 +1538,7 @@ def test_a_branch_is_tried_by_its_name_alone_as_well(tmp_path, ref):
     assert git(tmp_path / "examples" / "repo", "rev-parse", "HEAD") == tip
 
 
-@pytest.mark.parametrize("ref", ["claude/a-branch", "origin/claude/a-branch"])
+@pytest.mark.parametrize("ref", ["claude/a-branch", "origin/claude/a-branch", "origin/main~1", "main~1"])
 def test_a_branch_deleted_on_origin_is_not_built_from_its_old_tracking_ref(tmp_path, ref):
     env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
@@ -1549,6 +1549,7 @@ def test_a_branch_deleted_on_origin_is_not_built_from_its_old_tracking_ref(tmp_p
     origin.mkdir()
     git(origin, "init", "-q", "-b", "main")
     git(origin, "commit", "-q", "--allow-empty", "-m", "one")
+    git(origin, "commit", "-q", "--allow-empty", "-m", "one more")  # so main~1 names a commit
     git(origin, "branch", "claude/a-branch")
     git(tmp_path, "clone", "-q", str(origin), str(tmp_path / "examples" / "repo"))  # holds origin/claude/a-branch
     git(origin, "branch", "-q", "-D", "claude/a-branch")

@@ -289,7 +289,10 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
       || stop "$dir has changes of its own, and the demo is built only from ${want#origin/}, unchanged. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
     DOING="getting $name"
     run git -C "$dir" fetch -q --prune origin  # a branch deleted on origin must not be built from its old tracking ref
-    target=$(git -C "$dir" rev-parse "refs/remotes/$want") || stop "origin has no ${want#origin/} branch for $name. Name a commit or a branch that is on origin."
+    # an exact ref name: origin/main~1 and the like are not a branch
+    git -C "$dir" show-ref --verify -q "refs/remotes/$want" \
+      || stop "origin has no ${want#origin/} branch for $name. Name a full commit or a branch that is on origin."
+    target=$(git -C "$dir" rev-parse "refs/remotes/$want")
     if [ "$head" = "$target" ]; then [ "$cloned" = 1 ] || already "$name: already at ${target:0:7}"; return 0; fi
   fi
   [ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ] \
