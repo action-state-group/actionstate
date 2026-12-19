@@ -2643,7 +2643,7 @@ def ard_open_case_page(deal: str = "") -> None:
     if deal.strip():
         want = [c for c in cases if c["deal_id"][5:].startswith(deal.strip().lower())]
         if len(want) != 1:
-            print(f"{'No case' if not want else 'More than one case'} matches {deal.strip()!r}; the cases are "
+            print(f"{'No case' if not want else 'More than one case'} matches {deal.strip()!r}. Cases in this window: "
                   f"{', '.join(c['deal_id'][5:13] for c in cases)}.")
             return
         case = want[0]
@@ -2654,7 +2654,10 @@ def ard_open_case_page(deal: str = "") -> None:
         path = receipt.receipt_page(a.party, ADJUDICATOR, deal_id, rail=_rail_name(), seller=False)
     except receipt.ReceiptError as exc:
         a.party.log(f"case page of {deal_id}: {exc!r}")
-        print(f"No case page was written: {receipt.unreadable(exc, receipt.whose(receipt.YOU))}.")
+        # Sherlock2 on #1768: "it" must not read as the page, so the stamp case names the adjudicator's book
+        why = ("the adjudicator's book has records newer than its last stamp, and a new stamp could not be made"
+               if receipt.NEEDS_CHECKPOINT in str(exc) else receipt.unreadable(exc, receipt.whose(receipt.YOU)))
+        print(f"No case page was written: {why}.")
         return
     opened = pages.open_page(path)
     print("The case page " + ("opened in the browser." if opened else f"was written (not opened): {path}"))

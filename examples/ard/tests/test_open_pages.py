@@ -298,8 +298,8 @@ def test_the_case_page_takes_a_deal_number_and_names_the_cases_when_it_matches_n
     ds, drawn = _adjudicator_window(monkeypatch, [{"deal_id": "deal-aaaaaaaa11"}, {"deal_id": "deal-aaaaaaaa22"}], page)
     ds.ard_open_case_page("aaaaaaaa22")
     assert drawn[0][0][2] == "deal-aaaaaaaa22"
-    assert "No case matches 'zzzz'; the cases are aaaaaaaa, aaaaaaaa." in ds.ard_open_case_page("zzzz")
-    assert "More than one case matches 'aaaaaaaa'" in ds.ard_open_case_page("aaaaaaaa")
+    assert "No case matches 'zzzz'. Cases in this window: aaaaaaaa, aaaaaaaa." in ds.ard_open_case_page("zzzz")
+    assert "More than one case matches 'aaaaaaaa'. Cases in this window: aaaaaaaa, aaaaaaaa." in ds.ard_open_case_page("aaaaaaaa")
     assert len(drawn) == 1
 
 
@@ -315,3 +315,16 @@ def test_the_case_page_says_so_when_there_is_no_case_and_when_capsulectl_refuses
     monkeypatch.setattr(receipt, "receipt_page", refuse)
     out = ds.ard_open_case_page()
     assert out.startswith("No case page was written") and "/secret/path" not in out
+
+
+def test_the_case_page_names_the_adjudicators_book_when_a_stamp_could_not_be_made(monkeypatch, tmp_path):
+    """Sherlock2 on #1768: the stamp refusal reads "the adjudicator's book has records newer than its last stamp", not "it"."""
+    import receipt
+
+    ds, _ = _adjudicator_window(monkeypatch, [{"deal_id": "deal-aaaaaaaa11"}], tmp_path / "x.html")
+
+    def refuse(*args, **kw):
+        raise receipt.ReceiptError("report refused: records after its last checkpoint")
+    monkeypatch.setattr(receipt, "receipt_page", refuse)
+    assert ds.ard_open_case_page().strip() == ("No case page was written: the adjudicator's book has records newer than its "
+                                               "last stamp, and a new stamp could not be made.")
