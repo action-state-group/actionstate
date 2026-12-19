@@ -69,6 +69,9 @@ def test_the_input_is_the_signed_card_and_the_demo_adds_no_row_check_or_wording(
     got = view([deal(1), deal(2)])
     assert (got["reader"], got["page"], got["audience"]) == ("owner", "deals", {"kind": "private"})
     assert got["rows"] == [] and got["checks"] == []  # the viewer shows capsulectl verify's checks, not the demo's
+    # every check the viewer draws is credited to this source (history-view ranBy), and some checks are the deal copy's and the
+    # report's, not the card's verify: it names the party's own profile, never "capsulectl verify" alone (Codex on #1782)
+    assert got["checked"]["by"] == "this party's own profile, from its sealed records (capsulectl)"
     assert json.loads(got["machine"]["text"]) == card_doc([deal(1), deal(2)])
     for member in got["deals"].values():  # every member is raw: no outcome, result, status or wording of the demo's own
         assert set(member) <= {"opened_at", "last_at", "time_stamped", "countersigned", "sample", "amount", "counterparty",

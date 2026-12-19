@@ -313,7 +313,7 @@ def owner_card_input(doc: dict, verify_out: dict, *, name: str, built_at: str, w
         holder.update(site=v5["site"], demo=True)
     out = {"view": "history-view/v0", "kind": "deal", "surface": "neutral", "reader": "owner", "page": "deals",
            "holder": holder, "audience": {"kind": "private"}, "built_at": built_at,
-           "checked": {"where": "builder", "by": "capsulectl verify, on the card this page carries"},
+           "checked": {"where": "builder", "by": "this party's own profile, from its sealed records (capsulectl)"},
            "rows": [], "checks": [], "machine": machine,
            "deal_report": "not_run" if not read else "pass" if all(read) else "fail", "deals": deals}
     if v5.get("disputes") is not None:
