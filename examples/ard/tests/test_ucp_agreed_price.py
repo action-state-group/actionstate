@@ -424,3 +424,24 @@ def test_an_answer_with_no_status_and_an_events_member_that_is_null_are_findings
         return {**out, "fulfillment": {"events": None}} if tool == "get_order" else out
     got = shopper.check_order(null_events, ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
     assert not got.ok and any("delivery" in x for x in got.problems)
+
+
+@pytest.mark.parametrize("messages,finding", [([{"code": "not_found"}, {"code": "info"}], True), ([{"code": "not_found"}] * 2, True),
+                                              (1, False), ([{"code": "unavailable"}], False)])
+def test_only_a_not_found_among_the_error_messages_is_the_seller_saying_it_has_no_order(messages, finding):
+    st, ag, p, ard_get = _signed_world()
+    err = {"ucp": {"version": "2026-08-25", "status": "error"}, "messages": messages}
+    got = shopper.check_order(lambda t, a: err, ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert (not got.unchecked) == finding and not got.ok
+
+
+def test_a_checkout_error_with_malformed_messages_skips_only_its_check():
+    st, ag, p, ard_get = _signed_world()
+    direct = _direct(st)
+    doc = json.loads(st._records[p.deal_id])
+    doc["record"]["total"] = 1
+    st._records[p.deal_id] = json.dumps(doc, sort_keys=True, indent=2)
+    err = {"ucp": {"version": "2026-08-25", "status": "error"}, "messages": 1}
+    got = shopper.check_order(lambda t, a: err if t == "get_checkout" else direct(t, a), ard_get, p, _offer(st), 1, CARD,
+                              [st.merchant_jwk], ag)
+    assert not got.ok and not got.unchecked and any("record" in x for x in got.problems)

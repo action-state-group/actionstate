@@ -364,6 +364,12 @@ class OrderCheck:
 _RFC3339 = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)")
 
 
+def _message_codes(answer: dict) -> list:
+    """The codes of an answer's messages, whatever shape the messages have (a seller's malformed ``messages`` yields none)."""
+    msgs = answer.get("messages")
+    return [m.get("code") for m in msgs if isinstance(m, dict)] if isinstance(msgs, list) else []
+
+
 def _real_time(text: str) -> bool:
     """An RFC 3339 date-time that is a real moment (a calendar date that exists)."""
     if not _RFC3339.fullmatch(text):
@@ -405,8 +411,9 @@ RECORD_KEYS = {"type", "deal_id", "order_id", "checkout_id", "currency", "total"
 def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, offer: Offer, quantity: int, card: dict,
                 merchant_keys: list[dict], agreement: Agreement | None = None) -> OrderCheck:
     """``get_order`` for ``purchase``, then the record it links (read through ``ard_get`` at the path the order names), each held to
-    what was bought. Findings are returned, never raised: a swapped or altered record, an answer that cannot be read, a page that
-    cannot be fetched are all findings."""
+    what was bought. Findings are returned, never raised: a swapped or altered record or an answer that is no order is a finding. A
+    call that gets no answer (the seller cannot be reached, or answers with an error that is not "not found") is not: nothing is known
+    then, so ``OrderCheck.unchecked`` says why, and what was already found wrong stands."""
     found: list[str] = []
     delivered, unavailable = False, ""
 
@@ -422,8 +429,8 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
         if (order.get("ucp") or {}).get("status") not in ("success", "error"):
             return OrderCheck(purchase.order_id, ("the seller's answer is neither a success nor an error",))
         if (order.get("ucp") or {}).get("status") != "success":
-            codes = [m.get("code") for m in order.get("messages") or [] if isinstance(m, dict)]
-            if codes == ["not_found"]:  # only the seller saying it has no such order is a finding; any other error is no answer
+            codes = _message_codes(order)
+            if "not_found" in codes:  # only the seller saying it has no such order is a finding; any other error is no answer
                 return OrderCheck(purchase.order_id, ("the seller has no such order",))
             raise Unreadable(f"the seller answered with an error ({codes or order.get('ucp')})")
         if not purchase.line_id or not any(isinstance(x, dict) and x.get("id") == purchase.line_id for x in order.get("line_items") or []):
@@ -441,7 +448,7 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
             except Unreadable as exc:  # no answer to this one: the other checks go on
                 unavailable, co = str(exc), None
             if isinstance(co, dict) and (co.get("ucp") or {}).get("status") == "error":  # no answer: the other checks go on
-                unavailable = f"the seller answered the checkout with an error ({[m.get('code') for m in co.get('messages') or [] if isinstance(m, dict)]})"
+                unavailable = f"the seller answered the checkout with an error ({_message_codes(co)})"
                 co = None
             try:
                 if co is None:
