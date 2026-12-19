@@ -353,3 +353,12 @@ def test_check_order_holds_the_returned_checkout_to_each_comparison_alone(name, 
     st, ag, p, ard_get = _signed_world()
     got = shopper.check_order(_direct(st, _on("get_checkout", fix)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
     assert any("agreed price's code" in x for x in got.problems), name
+
+
+def test_an_agreed_order_whose_checkout_the_seller_cannot_answer_is_no_answer_and_keeps_findings():
+    st, ag, p, ard_get = _signed_world()
+
+    def unavailable(out):
+        return {"ucp": {"version": out["ucp"]["version"], "status": "error"}, "messages": [{"type": "error", "code": "unavailable"}]}
+    got = shopper.check_order(_direct(st, _on("get_checkout", unavailable)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert got.unchecked and "agreed price's code" not in " ".join(got.problems)

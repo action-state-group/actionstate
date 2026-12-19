@@ -366,3 +366,15 @@ def test_a_malformed_delivery_event_is_reported(edit):
         out = call(tool, args)
         return {**out, "fulfillment": {"events": [edit(out["fulfillment"]["events"][0])]}} if tool == "get_order" else out
     assert not shopper.check_order(edited, ard_get, p, offer, 2, CARD, keys).ok
+
+
+def test_a_completed_checkout_with_no_line_id_binds_nothing_and_is_reported():
+    import dataclasses
+    st, call, ard_get, offer, p, keys = _world()
+    got = shopper.check_order(call, ard_get, dataclasses.replace(p, line_id=""), offer, 2, CARD, keys)
+    assert not got.ok and any("line is not the one" in x for x in got.problems)
+
+
+def test_a_timezone_offset_that_is_not_a_real_one_is_not_a_delivery_time():
+    assert shopper._real_time("2026-12-18T10:00:00+05:30") and shopper._real_time("2026-12-18T10:00:00Z")
+    assert not shopper._real_time("2026-12-18T10:00:00+00:60") and not shopper._real_time("2026-12-18T10:00:00+24:00")

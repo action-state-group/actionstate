@@ -166,14 +166,15 @@ class Demo:
     def order_status(self, seller: str) -> tuple[str, ...]:
         """The last order placed with ``seller`` read again through ``get_order`` and held to what was bought, said in plain words: not
         delivered yet, or delivered by the seller (simulated), and whether the order and the record it links still match."""
-        if seller not in self._bought and seller in self._unknown:
-            raise Refused(f"An order with {seller} may have been placed: its answer was lost, so I cannot read it. Check with {seller} "
-                          f"before ordering again. {NOTE}")
+        lost = (f"An order with {seller} may have been placed: its answer was lost, so I cannot read it. Check with {seller} "
+                f"before ordering again. {NOTE}",) if seller in self._unknown else ()
+        if seller not in self._bought and lost:
+            raise Refused(lost[0])
         if seller not in self._bought:
             raise Refused(f"No order was placed with {seller} in this run. {NOTE}")
         p, o, quantity, card, keys, agreement, label = self._bought[seller]
         if not self._reachable(seller):
-            return (self._unchecked(label, p.order_id, "its window is not running"),)
+            return (*lost, self._unchecked(label, p.order_id, "its window is not running"))
         exchange.new_run("U5")
         call, ard_get = self._logged("U5", seller)
         try:
@@ -181,13 +182,13 @@ class Demo:
         except Exception as exc:  # noqa: BLE001 - whatever the seller does, the order could not be read
             check = shopper.OrderCheck(p.order_id, (str(exc),), unchecked=f"{type(exc).__name__}: {exc}"[:200])
         if check.unchecked:
-            return (self._unchecked(label, p.order_id, check.unchecked),)
+            return (*lost, self._unchecked(label, p.order_id, check.unchecked))
         if not check.ok:
-            return (f"Order {p.order_id} from {label} does NOT match this purchase: " + "; ".join(check.problems)
-                    + f". Check with {label} before ordering again. {NOTE}",)
+            return (*lost, f"Order {p.order_id} from {label} does NOT match this purchase: " + "; ".join(check.problems)
+                    + f". Check with {label} before ordering again. {NOTE}")
         state = (f"{label} marked order {p.order_id} as delivered. The delivery is simulated: nothing was shipped." if check.delivered
                  else f"{label} has not marked order {p.order_id} as delivered yet.")
-        return (f"{state} The order and the signed record it links still match this purchase (deal {p.deal_id}). {NOTE}",)
+        return (*lost, f"{state} The order and the signed record it links still match this purchase (deal {p.deal_id}). {NOTE}")
 
     @staticmethod
     def _unchecked(label: str, order_id: str, why: str) -> str:

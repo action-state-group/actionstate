@@ -223,3 +223,17 @@ def test_a_lost_order_answer_is_remembered_not_denied(desk, monkeypatch):
     assert "may have been placed" in desk.ard_ucp_buy("kestrel", 2)
     out = desk.ard_ucp_order("kestrel")
     assert "may have been placed: its answer was lost" in out and "No order was placed" not in out
+
+
+def test_a_first_order_that_stands_does_not_hide_a_second_whose_answer_was_lost(desk, monkeypatch):
+    from ucp import shopper as sh
+    monkeypatch.setenv("ARD_APPROVAL", "none")
+    desk.ard_ucp_find("badges")
+    assert "Ordered 2" in desk.ard_ucp_buy("kestrel", 2)
+    real = sh.buy
+    monkeypatch.setattr(sh, "buy", lambda *a, **k: (_ for _ in ()).throw(sh.OrderUnknown("no answer")))
+    desk.ard_ucp_find("badges")
+    assert "may have been placed" in desk.ard_ucp_buy("kestrel", 1)
+    monkeypatch.setattr(sh, "buy", real)
+    out = desk.ard_ucp_order("kestrel")
+    assert "may have been placed: its answer was lost" in out and "has not marked order ord_" in out

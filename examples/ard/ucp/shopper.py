@@ -361,7 +361,7 @@ class OrderCheck:
         return not self.problems
 
 
-_RFC3339 = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})")
+_RFC3339 = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)")
 
 
 def _real_time(text: str) -> bool:
@@ -408,7 +408,7 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
             if codes == ["not_found"]:  # only the seller saying it has no such order is a finding; any other error is no answer
                 return OrderCheck(purchase.order_id, ("the seller has no such order",))
             raise RuntimeError(f"the seller answered with an error ({codes or order.get('ucp')})")
-        if purchase.line_id and not any(isinstance(x, dict) and x.get("id") == purchase.line_id for x in order.get("line_items") or []):
+        if not purchase.line_id or not any(isinstance(x, dict) and x.get("id") == purchase.line_id for x in order.get("line_items") or []):
             found.append("the order's line is not the one of the checkout that was completed")
         if order.get("id") != purchase.order_id or order.get("checkout_id") != purchase.checkout_id:
             found.append("the order is not the one placed for this checkout")
@@ -419,6 +419,8 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
         if agreement is not None:
             cut = offer.amount_cents * quantity - purchase.total_cents
             co = call("get_checkout", {"meta": _meta(), "id": purchase.checkout_id})
+            if isinstance(co, dict) and (co.get("ucp") or {}).get("status") == "error":
+                raise RuntimeError(f"the seller answered the checkout with an error ({[m.get('code') for m in co.get('messages') or [] if isinstance(m, dict)]})")
             try:  # the checkout is held to what buy() held it to (item, quantity, totals, the code and its discount, the deal), completed
                 _verify(co, offer, quantity, card, purchase.total_cents, purchase.terms_digest, agreement)
                 done = co.get("order")
