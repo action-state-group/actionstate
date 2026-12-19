@@ -41,7 +41,7 @@ cleanup_work() { # [STATUS], default the status the shell is exiting with
   if [[ -n "${tee_pid:-}" ]]; then
     exec >&- 2>&- # tee sees end of input; this function's own messages go to fd 3
     local waited=0 limit=${TEE_WAIT_TENTHS:-100}
-    [[ $limit =~ ^[0-9]+$ ]] || limit=100 # a bad value must not abort the cleanup under set -e
+    if [[ $limit =~ ^[0-9]+$ ]]; then limit=$((10#$limit)); else limit=100; fi # a bad value must not abort the cleanup under set -e; 08 is decimal
     while kill -0 "$tee_pid" 2>/dev/null && ((waited < limit)); do
       sleep 0.1 || break # a failing sleep must not abort the cleanup either: the timeout check below still runs
       waited=$((waited + 1))

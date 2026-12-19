@@ -211,7 +211,7 @@ for s in "${scripts[@]}"; do
     rm -f "$base/h.pid"
     env TMPDIR="$base/h" TEE_WAIT_TENTHS=2 "$@" bash -c 'set -euo pipefail
       work=$(mktemp -d "$TMPDIR/work.XXXXXX")
-      sleep 20 & tee_pid=$!
+      /bin/sleep "${TEE_LIFE:-20}" & tee_pid=$!
       echo "$tee_pid" >"$TMPDIR/../h.pid"
       . "$1"
       exit "$2"' _ "$base/$s.block" "$code" 2>"$base/h.err"
@@ -224,13 +224,16 @@ for s in "${scripts[@]}"; do
   else fail "$s: stuck tee, exit 0: rc $rc, err: $(cat "$base/h.err")"; fi
   tee_harness 42; rc=$?
   if [[ $rc == 42 && -z "$(ls -A "$base/h")" ]]; then ok "$s: a stuck tee keeps a nonzero status (42)"; else fail "$s: stuck tee, exit 42: rc $rc"; fi
+  tee_harness 0 TEE_WAIT_TENTHS=08 TEE_LIFE=0.4; rc=$?
+  if [[ $rc == 0 && -z "$(ls -A "$base/h")" ]]; then ok "$s: TEE_WAIT_TENTHS=08 is read as decimal (a tee that ends within 0.8 s is waited for)"; else fail "$s: TEE_WAIT_TENTHS=08: rc $rc, err: $(cat "$base/h.err")"; fi
   tee_harness 42 TEE_WAIT_TENTHS=bad; rc=$?
   if [[ $rc == 42 && -z "$(ls -A "$base/h")" ]]; then ok "$s: a bad TEE_WAIT_TENTHS does not abort the cleanup"; else fail "$s: bad TEE_WAIT_TENTHS: rc $rc, left: $(ls -A "$base/h")"; fi
   mkdir -p "$base/nosleep"
-  printf '#!/bin/sh\nexit 1\n' >"$base/nosleep/sleep"
+  printf '#!/bin/sh\necho called >>"%s"\nexit 1\n' "$base/nosleep/called" >"$base/nosleep/sleep"
   chmod +x "$base/nosleep/sleep"
+  rm -f "$base/nosleep/called"
   tee_harness 42 PATH="$base/nosleep:$PATH"; rc=$?
-  if [[ $rc == 42 && -z "$(ls -A "$base/h")" ]]; then ok "$s: a failing sleep does not abort the cleanup"; else fail "$s: failing sleep: rc $rc, left: $(ls -A "$base/h")"; fi
+  if [[ $rc == 42 && -z "$(ls -A "$base/h")" && -s "$base/nosleep/called" ]]; then ok "$s: a failing sleep does not abort the cleanup"; else fail "$s: failing sleep: rc $rc, left: $(ls -A "$base/h")"; fi
 done
 
 same=1
