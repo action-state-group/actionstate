@@ -7,6 +7,7 @@ import contextlib
 import copy
 import io
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -63,6 +64,11 @@ def call(*argv):
 
 class Workspace(unittest.TestCase):
     def setUp(self):
+        # publish refuses an ambient CAPSULECTL_PLUGIN_ROOTS that leaves out the user root (#1224)
+        patcher = unittest.mock.patch.dict("os.environ")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        os.environ.pop("CAPSULECTL_PLUGIN_ROOTS", None)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.dir = pathlib.Path(self.tmp.name)
