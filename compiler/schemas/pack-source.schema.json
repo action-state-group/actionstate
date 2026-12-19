@@ -594,7 +594,10 @@
                 "pattern": "\\S"
               },
               "tier": {
-                "const": "recomputed"
+                "enum": [
+                  "recomputed",
+                  "judged"
+                ]
               },
               "check": {
                 "type": "string",
@@ -604,14 +607,23 @@
               "proves": {
                 "type": "array",
                 "items": {
-                  "enum": [
-                    "offered_price",
-                    "accepted_price",
-                    "paid_at",
-                    "delivered_at"
-                  ]
+                  "type": "string"
                 },
                 "minItems": 1
+              },
+              "ask": {
+                "type": "object",
+                "properties": {
+                  "derivation": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "derivation"
+                ]
               }
             },
             "additionalProperties": false,
@@ -619,11 +631,99 @@
               "id",
               "statement",
               "tier",
-              "check",
               "proves"
+            ],
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "tier": {
+                      "const": "judged"
+                    }
+                  },
+                  "required": [
+                    "tier"
+                  ]
+                },
+                "then": {
+                  "not": {
+                    "required": [
+                      "check"
+                    ]
+                  },
+                  "properties": {
+                    "proves": {
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]*$"
+                      }
+                    }
+                  }
+                },
+                "else": {
+                  "required": [
+                    "check"
+                  ],
+                  "not": {
+                    "required": [
+                      "ask"
+                    ]
+                  },
+                  "properties": {
+                    "proves": {
+                      "items": {
+                        "enum": [
+                          "offered_price",
+                          "accepted_price",
+                          "paid_at",
+                          "delivered_at"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
             ]
           },
           "minItems": 1
+        },
+        "judge": {
+          "type": "object",
+          "properties": {
+            "model_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "min_confidence": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "model_id"
+          ]
+        },
+        "sample_policy": {
+          "type": "object",
+          "properties": {
+            "sales": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "seed": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "sales",
+            "seed"
+          ]
         }
       },
       "additionalProperties": false,
@@ -1762,6 +1862,20 @@
                     "applies_if": {
                       "enum": [
                         "high_risk"
+                      ]
+                    },
+                    "ask": {
+                      "type": "object",
+                      "properties": {
+                        "derivation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "\\S"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "derivation"
                       ]
                     }
                   },

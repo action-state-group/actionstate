@@ -117,10 +117,16 @@ def commit_findings(doc, rows):
             offer, offered, offer_currency = hb.get("amount_minor"), True, currency_of(hb)
     findings = []
     for row in rows:
-        f = {"id": row["id"], "check": row["check"]}
         name = str(row.get("statement") or row["id"]).strip().rstrip(".")
         if len(name) > STATEMENT_MAX:
             name = name[:STATEMENT_MAX - 1] + "\u2026"
+        if row.get("tier") == "judged":
+            # A committed checker has no model: a judged row is decided after delivery by the pack's judge, as the
+            # other post-delivery rows are, and the checker's own tier stays recomputed (it decides nothing here).
+            findings.append({"id": row["id"], "verdict": "not_applicable",
+                             "reason": "decided after payment and delivery by a judge, over the closed sale"})
+            continue
+        f = {"id": row["id"], "check": row["check"]}
         if row["check"] != "price_as_offered":
             f["verdict"] = "not_applicable"
             f["reason"] = "decided after payment and delivery, over the closed sale"

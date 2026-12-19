@@ -580,6 +580,13 @@ def validate_source(source, base_dir=None):
                 )
             if "recompute_eligible" in crit and not isinstance(crit["recompute_eligible"], bool):
                 issues.append(f"{cwhere}.recompute_eligible must be a boolean")
+            if "ask" in crit:
+                ask = crit["ask"]
+                if tier != "judged":
+                    issues.append(f"{cwhere}.ask is for a judged criterion: it names what a judge that could not decide asks for")
+                elif not isinstance(ask, dict) or set(ask) != {"derivation"} or not isinstance(ask["derivation"], str) \
+                        or not ask["derivation"].strip():
+                    issues.append(f"{cwhere}.ask must be exactly {{derivation: <name>}}")
             if "never_out_of_scope" in crit and not isinstance(crit["never_out_of_scope"], bool):
                 issues.append(f"{cwhere}.never_out_of_scope must be a boolean")
             if "never_not_applicable" in crit:
@@ -952,6 +959,8 @@ def build_clauses(source):
             }
             if crit.get("never_out_of_scope"):
                 clause["never_out_of_scope"] = True
+            if crit.get("ask"):
+                clause["ask"] = {"derivation": crit["ask"]["derivation"]}  # what a judge that could not decide asks the principal for
             if crit.get("requirement_tier") == "informational":
                 # Only the tier that changes the rollup is written; a clause without it decides.
                 clause["requirement_tier"] = "informational"

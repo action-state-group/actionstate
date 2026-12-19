@@ -23,6 +23,21 @@ Every command below is `terms <verb>`. It prints one JSON answer. Read it and te
 seller what it says in a sentence or two; do not paste it. Work in the seller's workspace
 (`~/studio`); the commands write only there (`lint`, `test` and `readiness` also refresh the table beside terms `init` wrote).
 
+## Judged terms: nothing goes to a model unless the seller says so
+
+A term the seller's own judgment decides is a judged row: `tier: judged`, no `check`, `proves` naming the sale
+fields the judge may read, optional `ask: {derivation: NAME}` (what to ask the other side for when the judge could
+not decide), and a `judge: {model_id: ...}` for the pack. Before the first import, when you are a hosted model, tell
+the seller that you read their sales to write the terms, and that no sale goes to the judge's model unless they say so. `terms run`
+sends none without `--judge live`; with it, it first says how many of the sales go (a sample, or `--all-sales`), how
+many paid model calls that is and about how long, and it records the model beside the run. `terms test --judge live`
+runs the four labelled sales. A sale the judge could not decide counts as could not decide, and the answer's `asks`
+lists what to ask the other side for. The judge reads only the fields `proves` names, so name the fields that
+carry the evidence (for a description: what was listed and what arrived, not the description alone); a row whose evidence it
+is never shown always comes back could not decide. The live judge needs the `jevals` package (`pip install jevals==0.1.4`,
+pinned in `scripts/skills-requirements.txt`); without it `--judge live` sends nothing and says so. `terms compare` says first when the judge changed between two runs. `terms publish`
+never ships `labels.json`.
+
 ## Starting from past sales, with no terms yet
 
 If the seller has sales but has not said what a good sale looks like, do not guess:
@@ -34,10 +49,10 @@ checked if it is published (`in_pack: true`). The others are ideas kept in `cand
 (`in_pack: false`): they are never checked, and the table says what each is waiting for.
 
 - **checkable now**: the sales carry what the term needs, and the answer says how many sales it can decide.
-- **needs examples**: the term takes the seller's judgment, which a deal terms pack cannot run yet, so it stays here even after four sales are labelled.
-  Tell the seller so. If they want to say how it should go anyway, record their answer for
-  each sale in `labels.json` beside the terms, as `{"matched_description": [{"deal_id": "...", "met": true}]}`
-  (four sales; the table counts them).
+- **needs examples**: the term takes the seller's judgment, so it needs four sales the seller has labelled before the pinned judge can be tried on it.
+  If they want to say how it should go, record each sale in `labels.json` beside the terms, as
+  `{"matched_description": [{"deal_id": "...", "met": true, "input": {"description": "..."}}]}` (four sales; the table counts
+  them, and `input` holds only the sale fields the judge may read). Once four are in and the term is a judged row of the pack (a `tier: judged` row whose `proves` names those input fields), the table says **checkable now**; a candidate waits until it is added to the pack.
 - **needs a field**: the answer names the field the sales lack, or that no sale carries
   it together with its partner. Ask whether they can add it to their sales records, or want to
   drop the term (delete the row from the pack, or the idea from `candidates.json`).
@@ -116,7 +131,7 @@ the file at `~/studio/packs/<pack_id>/pack-source.yaml`, and keep `evaluator: tr
 The commands below show the sticker-sale path; for other goods, give each `terms` command
 the path of the file you wrote.
 
-The three checks are all there is: `paid_before_delivered`, `delivered_within_days(N)` (a
+The three checks are all a recomputed row has: `paid_before_delivered`, `delivered_within_days(N)` (a
 whole number of days, written inside the row) and `price_as_offered`. When the seller
 changes the number, change it in both places: the `statement` and the `check`. Bump
 `pack_version` (0.1.2 to 0.1.3) whenever a row changes, so the two versions can be told apart.
@@ -124,9 +139,10 @@ changes the number, change it in both places: the `statement` and the `check`. B
 that in the `paid_before_delivered` and `delivered_within_days` statements ("by the delivery time the seller
 reports", "by the seller's own report").
 
-If the seller asks for a term none of the three can say (a rating, "the sticker looked
-like the photo", a refund window), say plainly that these terms cannot check that yet.
-Do not invent a row, a check or a field, and do not stretch one of the three to cover it.
+If the seller asks for a term none of the three can say (a rating, a refund window), say plainly
+that a recomputed row cannot check that. Do not invent a check or a field, and do not stretch one of
+the three to cover it. A term that takes the seller's judgment ("the sticker looked like the photo")
+is a judged row instead: see "Judged terms" above, which needs four labelled sales.
 
 ## Steps
 
@@ -134,8 +150,9 @@ Do not invent a row, a check or a field, and do not stretch one of the three to 
    `statement`.
 2. **`terms lint ~/studio/packs/sticker-sale/pack-source.yaml`**. If it says `valid: false`,
    fix what `issues` names and run it again.
-3. **`terms test ~/studio/packs/sticker-sale/pack-source.yaml`**. Each row is tried on one
-   sale it should accept and one it should refuse. If a row fails, fix it; never tell the
+3. **`terms test ~/studio/packs/sticker-sale/pack-source.yaml`**. Each recomputed row is tried on one
+   sale it should accept and one it should refuse; a judged row runs its four labelled sales, one
+   paid call each, and only with `--judge live`. If a row fails, fix it; never tell the
    seller their terms are ready while a row fails. The command exits 0 only when every
    case ran and passed; it exits 3 when none failed but some could not run (`passed` is
    `null`), and 1 when one failed. Treat 3 as "not tested", never as a pass.
