@@ -131,7 +131,7 @@ def test_a_witness_refusal_of_the_chain_answers_503_and_logs_the_witness_text(tm
 
     class Party:
         def tick(self, *a, **k):
-            return {"pending": [{"checkpoint": 7, "reason": "witness_error",
+            return {"pending": [{"checkpoint": 7, "reason": "witness_error", "http_status": 409, "permanent": False,
                                  "text": "not delivered: the witness refused it, as not continuing the checkpoint it last accepted (HTTP 409)"}]}
 
         def stamp(self, *a, **k):
@@ -165,7 +165,7 @@ def test_a_witness_refusal_while_the_agent_is_built_is_raised_before_anything_is
     import books as bk
     import flow
     import party as party_mod
-    refusal = {"pending": [{"checkpoint": 9, "reason": "witness_error", "text": "the witness refused it (HTTP 409)"}]}
+    refusal = {"pending": [{"checkpoint": 9, "reason": "witness_error", "http_status": 409, "text": "the witness refused it (HTTP 409)"}]}
     monkeypatch.setattr(party_mod.Party, "tick", lambda self: refusal)
     monkeypatch.setattr(party_mod.Party, "stamp", lambda self: {})
 
