@@ -145,7 +145,10 @@ def test_a_failed_order_check_does_not_claim_the_link_is_right(world, monkeypatc
             raise RuntimeError("down")
         monkeypatch.setattr(demo.shopper, "check_order", boom)
     got = d.buy(f, 1)
-    assert not got.order.ok and "does NOT match" in got.lines[1] and "demo sellers" in got.lines[1]
+    assert not got.order.ok and "demo sellers" in got.lines[1]
+    # a finding accuses the record; a check that could not be made (the seller did not answer) accuses no one
+    assert ("does NOT match" in got.lines[1]) == (how == "finding")
+    assert ("could not be checked (RuntimeError: down)" in got.lines[1]) == (how == "raises")
     assert "matches this purchase" not in " ".join(got.lines)
 
 

@@ -144,15 +144,18 @@ class Demo:
         try:
             check = shopper.check_order(call, ard_get, p, o, quantity, card, keys, agreement)
         except Exception as exc:  # noqa: BLE001 - the order exists; its check could not be made
-            check = shopper.OrderCheck(p.order_id, (f"the order could not be checked ({exc!r})",))
+            check = shopper.OrderCheck(p.order_id, (f"the order could not be checked ({exc!r})",), unchecked=f"{type(exc).__name__}: {exc}"[:200])
         head = (f"Ordered {quantity} x {o.title} from {found.label} for {usd(p.total_cents)} (order {p.order_id})." if agreement is None else
                 f"Ordered {quantity} x {o.title} from {found.label} at the price you agreed, {usd(p.total_cents)}"
                 + (f" (listed at {usd(listed)})" if p.total_cents != listed else "") + f". Order {p.order_id}.")
         if check.ok:
-            both = " and names the checkout mandate and the payment mandate you approved" if p.mandates else ""
+            both = " and names the checkout mandate and the payment mandate your agent signed after you approved" if p.mandates else ""
             lines = (head, f"The order carries our evidence link (deal {p.deal_id}), and the signed record it links matches this "
                            f"purchase{both}. The seller's endpoint keeps that record at /records/{p.deal_id}.json, readable only with "
                            f"your key; the seller's window tells its owner that the order was placed. {NOTE}")
+        elif check.unchecked:  # nothing was found wrong: the check could not be made, so the seller is not accused
+            lines = (head, f"The order was placed, but its linked record could not be checked ({check.unchecked}). Ask about the order "
+                           f"again in a moment. {NOTE}")
         else:
             lines = (head, "The order's linked record does NOT match this purchase: " + "; ".join(check.problems) + f". {NOTE}")
         self._bought[seller] = (p, o, quantity, card, keys, agreement, found.label)  # the order the person may ask about again
@@ -165,15 +168,23 @@ class Demo:
             raise Refused(f"No order was placed with {seller} in this run. {NOTE}")
         p, o, quantity, card, keys, agreement, label = self._bought[seller]
         if not self._reachable(seller):
-            raise Refused(f"{label}'s window is not running, so its order cannot be read now. Start it, then ask again. {NOTE}")
+            return (self._unchecked(label, p.order_id, "its window is not running"),)
         exchange.new_run("U5")
         call, ard_get = self._logged("U5", seller)
         try:
             check = shopper.check_order(call, ard_get, p, o, quantity, card, keys, agreement)
-        except Exception as exc:  # noqa: BLE001 - whatever the seller does is a finding about this order
-            check = shopper.OrderCheck(p.order_id, (f"the order could not be read ({exc!r})",))
+        except Exception as exc:  # noqa: BLE001 - whatever the seller does, the order could not be read
+            check = shopper.OrderCheck(p.order_id, (str(exc),), unchecked=f"{type(exc).__name__}: {exc}"[:200])
+        if check.unchecked:
+            return (self._unchecked(label, p.order_id, check.unchecked),)
         if not check.ok:
-            return (f"Order {p.order_id} from {label} does NOT match this purchase: " + "; ".join(check.problems) + f". {NOTE}",)
-        state = "has been delivered (the seller's simulated delivery)" if check.delivered else "has not been delivered yet"
-        return (f"Order {p.order_id} from {label} {state}. The order and the signed record it links still match this purchase "
-                f"(deal {p.deal_id}). {NOTE}",)
+            return (f"Order {p.order_id} from {label} does NOT match this purchase: " + "; ".join(check.problems)
+                    + f". Check with {label} before ordering again. {NOTE}",)
+        state = (f"{label} marked order {p.order_id} as delivered. The delivery is simulated: nothing was shipped." if check.delivered
+                 else f"{label} has not marked order {p.order_id} as delivered yet.")
+        return (f"{state} The order and the signed record it links still match this purchase (deal {p.deal_id}). {NOTE}",)
+
+    @staticmethod
+    def _unchecked(label: str, order_id: str, why: str) -> str:
+        return (f"Order {order_id} from {label} could not be checked just now ({why}), so I can't say whether it was delivered or still "
+                f"matches. Try again when {label}'s window is open. {NOTE}")

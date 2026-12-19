@@ -2301,7 +2301,7 @@ def _ucp_order_lines(agent) -> list[str]:
                 else "It carries no evidence link.")
         out.append(f"Order placed through your UCP catalog: {what}, {ucp_demo.usd(int(n.get('total', 0)))} in all, "
                    f"order {n['order_id']}. {link} The payment is simulated: no money moved. "
-                   "It is marked delivered (simulated: nothing is shipped), and the buyer's order check shows it. "
+                   "Your shop marked the order delivered; the delivery is simulated too, so nothing was shipped. "
                    "Your History card does not count UCP orders.")
     return out
 

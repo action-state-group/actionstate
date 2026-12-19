@@ -349,6 +349,8 @@ class OrderCheck:
     problems: tuple[str, ...]
     #: the order shows the seller's delivery event (simulated), and it is for the bought line and quantity
     delivered: bool = False
+    #: why the order could not be read or checked at all (the seller did not answer, or answered what is no order): nobody is accused
+    unchecked: str = ""
 
     @property
     def ok(self) -> bool:
@@ -462,4 +464,5 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
             found.append("the record is not signed by the seller's published key")
     except Exception as exc:  # noqa: BLE001 - whatever the seller's answer or page does, it is a finding about this order
         found.append(f"the seller's answer cannot be read as an order and record: {exc!r}")
+        return OrderCheck(purchase.order_id, tuple(found), unchecked=f"{type(exc).__name__}: {exc}"[:200])
     return OrderCheck(purchase.order_id, tuple(found), delivered and not found)

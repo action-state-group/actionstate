@@ -71,7 +71,7 @@ Ask again (`Buy 2 from Kestrel Print's UCP catalog.`), then type exactly `Buy`.
 
 ```
 Ordered 2 x 200 conference badges, delivered by Friday from Kestrel Print for $400.00 (order ord_...).
-The order carries our evidence link (deal deal-...), and the signed record it links matches this purchase and names the checkout mandate and the payment mandate you approved. The seller's endpoint keeps that record at /records/deal-....json, readable only with your key (the seller's window tells its owner that the order was placed: U5). These are demo sellers, and the payment is simulated: no money moves.
+The order carries our evidence link (deal deal-...), and the signed record it links matches this purchase and names the checkout mandate and the payment mandate your agent signed after you approved. The seller's endpoint keeps that record at /records/deal-....json, readable only with your key (the seller's window tells its owner that the order was placed: U5). These are demo sellers, and the payment is simulated: no money moves.
 ```
 
 "Matches this purchase" means Maya's agent read the order back, followed the evidence link to the seller's signed order record and compared what was bought, the total, the deal and the digests of the two mandates her agent signed (the checkout mandate and the payment mandate, which the seller's payment handler checked before it placed the order). If the record does not match, the line says so instead and names what differs.
@@ -117,7 +117,7 @@ Call ard_seller_watch and show me the lines it prints exactly as printed.
 **Expect:** the tool prints what your shop did since the window's first reply (waiting up to 50 seconds if there is nothing new), and among it this line for the order:
 
 ```
-Order placed through your UCP catalog: 2 x 200 conference badges, delivered by Friday, $400.00 in all, order ord_.... It carries the buyer's evidence link (deal deal-...). The payment is simulated: no money moved. It is marked delivered (simulated: nothing is shipped), and the buyer's order check shows it. Your History card does not count UCP orders.
+Order placed through your UCP catalog: 2 x 200 conference badges, delivered by Friday, $400.00 in all, order ord_.... It carries the buyer's evidence link (deal deal-...). The payment is simulated: no money moved. Your shop marked the order delivered; the delivery is simulated too, so nothing was shipped. Your History card does not count UCP orders.
 ```
 
 It says "placed", not paid; the delivery is simulated. Type the same line again: the order is not shown a second time. Quit Kestrel's window and open it again with the same link: its first reply, the activity, lists the order again, because the seller's home keeps it (`.ucp-orders-kestrel.jsonl` in the demo's home folder, `~/.config/ard-commerce-demo` by default). The activity has just shown it, so the typed watch then prints no second copy. Alder's window has the same tool and shows no line for an order Kestrel took. If Kestrel's chat words the line differently from the tool's, the tool's line is the one to compare (evidencebook#2118).
@@ -133,10 +133,10 @@ Has my Kestrel Print order been delivered?
 **Expect:** her agent reads the order again from the seller and says:
 
 ```
-Order ord_... from Kestrel Print has been delivered (the seller's simulated delivery). The order and the signed record it links still match this purchase (deal deal-...). These are demo sellers, and the payment is simulated: no money moves.
+Kestrel Print marked order ord_... as delivered. The delivery is simulated: nothing was shipped. The order and the signed record it links still match this purchase (deal deal-...). These are demo sellers, and the payment is simulated: no money moves.
 ```
 
-Asked before U5, the same question answers `has not been delivered yet`. `../../.venv/bin/python -m ucp.show order kestrel deal-<id>` prints the order itself: after the delivery its line is `fulfilled` and `fulfillment.events` holds one `delivered` event (simulated).
+Asked before U5, the same question answers `Kestrel Print has not marked order ord_... as delivered yet.` When the seller cannot be reached (U6) it answers `could not be checked just now (...)`, never that the order does not match. `../../.venv/bin/python -m ucp.show order kestrel deal-<id>` prints the order itself: after the delivery its line is `fulfilled` and `fulfillment.events` holds one `delivered` event (simulated).
 
 ### U6. A seller whose window is closed
 
