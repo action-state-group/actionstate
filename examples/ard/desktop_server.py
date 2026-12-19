@@ -2118,14 +2118,16 @@ def _count_order(s, deal_id: str, cents: int) -> None:
         print(f"Note: this order could not be counted against your 7-day limit ({exc}). Check your limit before ordering again.")
 
 
-def _open_deal(s, key: str, agreed: "buyer_b.Answer", cents: int) -> None:
+def _open_deal(s, deal: "buyer.Deal", key: str) -> None:
     """The placed order is the agreed deal's payment: this window holds the deal as paid, so the warranty claim and the return
-    (evidencebook#2142) find it as they do after ``_pay_b``. The claim and return rest on the agreement, not on a payer leg."""
-    deal = buyer_b.agreed_deal(key, s.keys[key], agreed, s.rail.SEALED, BUYER)
-    deal.price_msat = cents
+    (evidencebook#2142) find it as they do after ``_pay_b``. The claim and return rest on the agreement, not on a payer leg.
+    A failure to note it never hides the order's own outcome (as :func:`_count_order`): it is said beside it."""
     s.deals.append(deal)
-    s.maya.note(buyer.DEAL_OPENED, {"deal_id": deal.deal_id, "seller": deal.seller_key, "seller_name": key,
-                                    "price_msat": deal.price_msat, "offer": "", "rail": deal.rail, "me": BUYER})
+    try:
+        s.maya.note(buyer.DEAL_OPENED, {"deal_id": deal.deal_id, "seller": deal.seller_key, "seller_name": key,
+                                        "price_msat": deal.price_msat, "offer": "", "rail": deal.rail, "me": BUYER})
+    except Exception as exc:  # noqa: BLE001 - the order is placed whatever the book says
+        print(f"Note: this order could not be saved for a restart ({exc}). A warranty claim or return needs this window kept open.")
 
 
 def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer") -> None:
@@ -2135,6 +2137,7 @@ def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer") -> None:
         raise RuntimeError(f"{name} sent no code for the agreed price, so nothing was ordered. Ask {name} for its offer again.")
     if not _window_running({"id": key}, strict=True):
         raise Said(f"{name}'s window is not running, so nothing was ordered. Start it, then order. {ucp_demo.NOTE}")
+    deal = buyer_b.agreed_deal(key, s.keys[key], agreed, s.rail.SEALED, BUYER)  # read before the order: a failure here orders nothing
     with _ucp_lock:
         try:
             got = _ucp().buy_agreed(key, name, _b_product(key), agreed.terms["price_msat"], agreed.code, agreed.deal_id,
@@ -2144,7 +2147,8 @@ def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer") -> None:
                 _count_order(s, agreed.deal_id, agreed.terms["price_msat"])
             raise Said(str(exc)) from None
         _count_order(s, agreed.deal_id, got.purchase.total_cents)  # the 7-day limit counts this order (the claim and return follow)
-        _open_deal(s, key, agreed, got.purchase.total_cents)
+        deal.price_msat = got.purchase.total_cents  # cents on the dollar run
+        _open_deal(s, deal, key)
     print("\n".join(got.lines))
 
 

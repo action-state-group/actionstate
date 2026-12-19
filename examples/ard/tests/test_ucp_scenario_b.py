@@ -251,7 +251,7 @@ def test_an_order_that_may_exist_still_counts_against_the_7_day_limit(monkeypatc
     monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
     monkeypatch.setattr(ds.az, "note_paid", lambda p, deal_id, cents: noted.append((deal_id, cents)))
     with pytest.raises(ds.Said):
-        ds._pay_b_ucp(types.SimpleNamespace(maya="m", pay_lock=threading.Lock()), "sparrow", "Sparrow Refurb", agreed)
+        ds._pay_b_ucp(types.SimpleNamespace(maya="m", pay_lock=threading.Lock(), keys={"sparrow": "k"}, rail=types.SimpleNamespace(SEALED="simulated")), "sparrow", "Sparrow Refurb", agreed)
     assert noted == [(DEAL, 8000)]
 
 
@@ -288,7 +288,7 @@ def test_an_order_that_did_not_happen_opens_no_deal(monkeypatch):
     import types
     from ucp import demo as d
     import desktop_server as ds
-    s = types.SimpleNamespace(maya="m", pay_lock=threading.Lock(), deals=[])
+    s = types.SimpleNamespace(maya="m", pay_lock=threading.Lock(), deals=[], keys={"sparrow": "k"}, rail=types.SimpleNamespace(SEALED="simulated"))
     agreed = types.SimpleNamespace(code="AGREED-0", deal_id=DEAL, terms={"price_msat": 8000})
 
     def refused(*a):
@@ -299,3 +299,29 @@ def test_an_order_that_did_not_happen_opens_no_deal(monkeypatch):
     with pytest.raises(ds.Said):
         ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
     assert s.deals == []
+
+
+def test_a_failure_to_save_the_deal_does_not_hide_the_order_and_a_missing_key_orders_nothing(monkeypatch, capsys):
+    import threading
+    import types
+    import desktop_server as ds
+
+    def broken(kind, st):
+        raise OSError("disk full")
+    agreed = types.SimpleNamespace(code="AGREED-0", deal_id=DEAL, terms={"price_msat": 8000})
+    got = types.SimpleNamespace(lines=["ordered"], purchase=types.SimpleNamespace(total_cents=8000))
+    ordered = []
+    monkeypatch.setattr(ds, "_ucp", lambda: types.SimpleNamespace(buy_agreed=lambda *a: ordered.append(a) or got))
+    monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
+    monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
+    monkeypatch.setattr(ds.az, "note_paid", lambda *a: None)
+    s = types.SimpleNamespace(maya=types.SimpleNamespace(note=broken), pay_lock=threading.Lock(), keys={"sparrow": "k"},
+                              rail=types.SimpleNamespace(SEALED="simulated"), deals=[])
+    ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
+    out = capsys.readouterr().out
+    assert "ordered" in out and "could not be saved for a restart" in out and len(s.deals) == 1
+    s2 = types.SimpleNamespace(maya=None, pay_lock=threading.Lock(), keys={}, rail=s.rail, deals=[])
+    ordered.clear()
+    with pytest.raises(KeyError):
+        ds._pay_b_ucp(s2, "sparrow", "Sparrow Refurb", agreed)
+    assert ordered == [] and s2.deals == []
