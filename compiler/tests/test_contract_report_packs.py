@@ -31,10 +31,12 @@ from capsulectl_calls import EvidenceUnavailable  # noqa: E402
 # reuse of every record already judged. A move goes with a new pack version.
 DIGESTS = {
     "airline-support-outcomes": "a61a7f57a815136ca93f936c9e3cd53bf2bdc6402496e112d510220d9c187fc2",
+    "buzz-moderation-rules": "5b4863deec5ff7d12c37bb54a255cdd71791c44dbb245b30d68e29d6caf887eb",
     "everyday-rules": "23881c8cb0d930a27ebb83ab9a093be45e1e759372685f53cc6a87a9f165190b",
     "eu-ai-act-obligations": "22662f1585665bed3aea334c118ad186ebbc863522544de3f6cde87cfadd878a",
 }
-LAYOUTS = {"airline-support-outcomes": "lines", "everyday-rules": "lines", "eu-ai-act-obligations": "groups"}
+LAYOUTS = {"airline-support-outcomes": "lines", "buzz-moderation-rules": "lines", "everyday-rules": "lines",
+           "eu-ai-act-obligations": "groups"}
 
 # Section 3's keys that carry a pack's own words, and the module's layout.grouping.
 ID = r"[a-z0-9_]+"
@@ -62,7 +64,7 @@ def entries_of(name):
 class ShippedPacks(unittest.TestCase):
     def test_no_compiled_pack_writes_an_earlier_block(self):
         found = list(ROOT.glob("packs/*/compiled/presentation.json"))
-        self.assertEqual(len(found), 3)
+        self.assertEqual({path.parent.parent.name for path in found}, set(LAYOUTS))
         for path in found:
             with self.subTest(path.parent.parent.name):
                 presentation = json.loads(path.read_text())

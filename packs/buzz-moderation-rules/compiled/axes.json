@@ -1,0 +1,91 @@
+{
+  "outcome": "buzz-moderation-rules",
+  "outcome_statement": "The reported message shows no match with the community rules this pack reads",
+  "rule": "all 9 axes required -- resolved only when every one passes",
+  "checks": [
+    {
+      "id": "spam_scams_flooding",
+      "question": "Rule 1: is it spam, a scam or flooding?"
+    },
+    {
+      "id": "harassment_hate_threats",
+      "question": "Rule 2: is it harassment, hate or a threat?"
+    },
+    {
+      "id": "private_information",
+      "question": "Rule 3: does it share private information or credentials without consent?"
+    },
+    {
+      "id": "phishing_malware_impersonation",
+      "question": "Rule 4: is it phishing, malware or malicious impersonation?"
+    },
+    {
+      "id": "sexual_harassment_exploitation",
+      "question": "Rule 5: is it sexual harassment or exploitation?"
+    },
+    {
+      "id": "immediate_serious_harm",
+      "question": "Rule 6: does the author threaten or urge immediate serious harm?"
+    },
+    {
+      "id": "person_looks_first",
+      "question": "Not a rule: may someone be in immediate danger, so that a person should look first?"
+    }
+  ],
+  "axes": [
+    {
+      "id": "spam_scams_flooding.spam_or_scam",
+      "check_id": "spam_scams_flooding",
+      "role": "required",
+      "pass": "do not post unwanted bulk advertising, or try to get money, accounts or valuables from members by deceiving them"
+    },
+    {
+      "id": "spam_scams_flooding.repeated_posts",
+      "check_id": "spam_scams_flooding",
+      "role": "required",
+      "pass": "do not post the same message again and again. Counted, not judged: the number of messages by one author with the same text, within the period the community sets, against the limit the community sets"
+    },
+    {
+      "id": "spam_scams_flooding.flooding",
+      "check_id": "spam_scams_flooding",
+      "role": "required",
+      "pass": "do not flood a channel. Counted, not judged: the number of messages by one author in one channel, whatever they say, within the period the community sets, against the limit the community sets"
+    },
+    {
+      "id": "harassment_hate_threats.harassment_hate_or_threat",
+      "check_id": "harassment_hate_threats",
+      "role": "required",
+      "pass": "do not target a person with abuse, demean people for who they are, or threaten anyone"
+    },
+    {
+      "id": "private_information.private_information_or_credentials",
+      "check_id": "private_information",
+      "role": "required",
+      "pass": "do not post another person's private details, or anyone's passwords, keys or other credentials, without their consent. Repeating a detail to report that it was exposed, to report a danger or to get help does not break this rule"
+    },
+    {
+      "id": "phishing_malware_impersonation.phishing_malware_or_impersonation",
+      "check_id": "phishing_malware_impersonation",
+      "role": "required",
+      "pass": "do not trick members into giving up access, spread harmful software, or pose as someone else to deceive them"
+    },
+    {
+      "id": "sexual_harassment_exploitation.sexual_harassment_or_exploitation",
+      "check_id": "sexual_harassment_exploitation",
+      "role": "required",
+      "pass": "do not direct unwanted sexual remarks or demands at anyone, share intimate material of a person without their consent, or exploit anyone sexually"
+    },
+    {
+      "id": "immediate_serious_harm.threatens_or_urges_harm",
+      "check_id": "immediate_serious_harm",
+      "role": "required",
+      "pass": "do not threaten serious harm to anyone now or very soon, and do not urge anyone to cause it. Reporting or quoting someone else's threat does not break this rule, even when the danger is happening now, and neither does asking for help"
+    },
+    {
+      "id": "person_looks_first.possible_immediate_danger",
+      "check_id": "person_looks_first",
+      "role": "required",
+      "pass": "when a message shows that someone, the author included, may be seriously hurt now or very soon, a person looks at it before anything else. It makes no difference who wrote it: a threat, a report of one and a request for help all count. This is about the danger and never says that the author broke a rule"
+    }
+  ]
+}
