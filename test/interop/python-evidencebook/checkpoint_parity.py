@@ -71,26 +71,6 @@ GO_DEPARTS: list[tuple[str, str, str]] = [
 ]
 
 
-#: The cases where the reference (Go, and checkpointed-local-log's own Python reader) accepts an unprotected
-#: header that this package's reader, capsule-evidence-store's `read_checkpoint`, still refuses: a pinned gap
-#: in the other direction. The comparison fails the day the store reads them (remove the mark then), tracked in
-#: https://github.com/action-state-group/capsule-evidence/issues/1005 .
-PY_BEHIND: list[tuple[str, str]] = [
-    ("unprotected-crit", "the unprotected header is not signed, so a crit label in it is not read (-01 Witnessing; CLL #341)"),
-    ("unprotected-kid-again", "the unprotected header is not signed, so a repeated kid in it is not read (CLL #341)"),
-    ("unprotected-iv-text", "the unprotected header is not signed, so an iv of another type in it is not read (CLL #341)"),
-]
-
-
-def python_behind(name: str) -> str | None:
-    """The basis where Python's reader is behind the reference for this case."""
-    bare = name.split("-", 1)[1]
-    for case, basis in PY_BEHIND:
-        if case in (name, bare):
-            return basis
-    return None
-
-
 def departure(name: str) -> tuple[str, str] | None:
     """The spec's verdict and basis where Go departs from it, for this case."""
     bare = name.split("-", 1)[1]
@@ -358,12 +338,7 @@ def main() -> int:
             py, g = row["python"], go[row["name"]]
             py_v, go_v = ("accept" if v == "accept" else "refuse" for v in (py, g))
             departs = departure(row["name"])
-            behind = python_behind(row["name"])
-            if behind is not None:
-                ok = go_v == "accept" and py_v == "refuse" and not py.startswith("UNEXPECTED")
-                pinned += ok
-                mark = f"  [python-store behind, capsule-evidence#1005; {behind}]"
-            elif departs is None:
+            if departs is None:
                 ok, mark = py_v == go_v and not py.startswith("UNEXPECTED"), ""
             else:
                 spec = departs[0]
@@ -373,8 +348,8 @@ def main() -> int:
             wrong += not ok
             print(f"{'ok  ' if ok else 'FAIL'} {row['name']}: go={go_v} python={py_v}{mark}"
                   + ("" if ok else f"\n     go: {g}\n     py: {py}"))
-        print(f"\n{len(rows)} cases: {len(rows) - wrong} as required ({pinned} pinned gaps: Go departs from the spec, or the "
-              f"store's reader is behind), {wrong} not")
+        print(f"\n{len(rows)} cases: {len(rows) - wrong} as required ({pinned} where Go departs from the spec, "
+              f"pinned), {wrong} not")
         return 1 if wrong else 0
     raise SystemExit("usage: checkpoint_parity.py cases OUT | compare CASES GO_VERDICTS")
 
