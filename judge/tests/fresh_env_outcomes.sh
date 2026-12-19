@@ -97,7 +97,7 @@ printf 'work dir: %s\nclean HOME: %s\nstarted: %s\ncases: %s\n' "$work" "$HOME" 
 
 step "a venv with the scripts' requirements (jevals for jev_judge.py, pyyaml for pack_compile.py, rfc8785)"
 python3 -m venv "$work/venv" >/dev/null
-"$work/venv/bin/pip" install --quiet -r "$REPO/scripts/skills-requirements.txt"
+PIP_RETRY_PYTHON="$work/venv/bin/python" bash "$REPO/.github/scripts/pip-install-retry.sh" --quiet -r "$REPO/scripts/skills-requirements.txt"
 export PATH="$work/venv/bin:$PATH"
 python3 -c "import jevals; print('jevals', __import__('importlib.metadata', fromlist=['version']).version('jevals'))"
 cd "$REPO"

@@ -69,7 +69,7 @@ step "a book: keys, profile, store"
 
 # the reader needs rfc8785, the report pack_compile's pyyaml and the judge's jevals
 python3 -m venv "$work/venv" >/dev/null
-"$work/venv/bin/pip" install --quiet -r "$REPO/scripts/skills-requirements.txt"
+PIP_RETRY_PYTHON="$work/venv/bin/python" bash "$REPO/.github/scripts/pip-install-retry.sh" --quiet -r "$REPO/scripts/skills-requirements.txt"
 export PATH="$work/venv/bin:$PATH"
 
 # The cases are put one a day through last month, which has ended (wrapping at its end), one case book each (a test

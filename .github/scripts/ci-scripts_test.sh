@@ -759,6 +759,17 @@ wired "result checks out the scripts" result 'actions/checkout@'
 wired "result passes the needs by name" result 'NEEDS_JSON: \$\{\{ toJSON\(needs\) \}\}'
 wired "report-failure needs result" report-failure '^    needs: \[.*, result\]$'
 wired "report-failure skips a cancelled run" report-failure '^    if: failure\(\) && !cancelled\(\) && '
+# The fresh-env scripts, which skills.yml runs, build their own venv from the same requirements file: each installs it
+# through the helper with the venv's interpreter, never a bare venv pip.
+for fe in fresh_env fresh_env_report fresh_env_outcomes fresh_env_obligations; do
+  feq="$here/../../judge/tests/$fe.sh"
+  if grep -qxF 'PIP_RETRY_PYTHON="$work/venv/bin/python" bash "$REPO/.github/scripts/pip-install-retry.sh" --quiet -r "$REPO/scripts/skills-requirements.txt"' "$feq" &&
+    ! grep -qF 'bin/pip" install' "$feq"; then
+    printf 'ok   %s.sh: installs skills-requirements.txt through pip-install-retry.sh with its venv interpreter\n' "$fe"
+  else
+    printf 'FAIL %s.sh: its skills-requirements.txt install bypasses pip-install-retry.sh or the venv interpreter\n' "$fe"; fails=$((fails + 1))
+  fi
+done
 # The countersigner's capsule-anchor clone goes through the helper too, into its own venv.
 if grep -qF 'PIP_RETRY_PYTHON="$RUNNER_TEMP/countersigner/bin/python" bash .github/scripts/pip-install-retry.sh' "$file" &&
   ! grep -qF '"$RUNNER_TEMP/countersigner/bin/python" -m pip install' "$file"; then

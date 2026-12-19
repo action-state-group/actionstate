@@ -72,7 +72,7 @@ step "a book: keys, profile, store"
 
 # the reader needs rfc8785
 python3 -m venv "$work/venv" >/dev/null
-"$work/venv/bin/pip" install --quiet -r "$REPO/scripts/skills-requirements.txt"
+PIP_RETRY_PYTHON="$work/venv/bin/python" bash "$REPO/.github/scripts/pip-install-retry.sh" --quiet -r "$REPO/scripts/skills-requirements.txt"
 export PATH="$work/venv/bin:$PATH"
 
 step "import $CASES recorded tau2 airline runs, one case book each, then publish each conversation into its book"
