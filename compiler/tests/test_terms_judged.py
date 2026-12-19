@@ -69,6 +69,8 @@ class Workspace(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         os.environ.pop("CAPSULECTL_PLUGIN_ROOTS", None)
+        os.environ["TYPESAFE_API_KEY"] = "test-key"  # the judge is a recorder; the plan line only needs a key to be present
+        os.environ.pop("OPENROUTER_API_KEY", None)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.dir = pathlib.Path(self.tmp.name)
