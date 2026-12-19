@@ -238,7 +238,7 @@ Show me the case.
 - "deal <8 characters>, the battery warranty: disputed by Becket"
 - "Ruled without a person: Sparrow Refurb stated in its own signed record that the battery warranty was not met. Against Sparrow Refurb. It orders Sparrow Refurb to make a repair by <date and time 14 days on>. …"
 - Both sides answered with their own book.
-- "Sparrow Refurb's own signed delivery record: 1 used laptop, battery at 91%"
+- "Sparrow Refurb's own signed delivery record: 1 used laptop, battery at 91%" (`--rail fake` only: an order on `--rail ucp` creates no ARD delivery record, so this line is absent there)
 - "Sent to both parties; each enters it in its own records."
 
 **In Sparrow's window**, on its own, as it keeps watching: "the adjudicator's ruling on deal <8 characters> entered in your records", then "The adjudicator ruled against you: battery warranty not met. … It orders you to make a repair by <date and time>."

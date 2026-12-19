@@ -2122,12 +2122,13 @@ def _open_deal(s, deal: "buyer.Deal", key: str) -> None:
     """The placed order is the agreed deal's payment: this window holds the deal as paid, so the warranty claim and the return
     (evidencebook#2142) find it as they do after ``_pay_b``. The claim and return rest on the agreement, not on a payer leg.
     A failure to note it never hides the order's own outcome (as :func:`_count_order`): it is said beside it."""
-    s.deals.append(deal)
-    try:
+    try:  # the book first: a deal held only in memory would break the ruling's lookup of its seller (buyer.seller_of)
         s.maya.note(buyer.DEAL_OPENED, {"deal_id": deal.deal_id, "seller": deal.seller_key, "seller_name": key,
                                         "price_msat": deal.price_msat, "offer": "", "rail": deal.rail, "me": BUYER})
     except Exception as exc:  # noqa: BLE001 - the order is placed whatever the book says
-        print(f"Note: this order could not be saved for a restart ({exc}). A warranty claim or return needs this window kept open.")
+        print(f"Note: this order could not be saved ({exc}), so a warranty claim or return on it is not available. Contact the seller directly.")
+        return
+    s.deals.append(deal)
 
 
 def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer") -> None:

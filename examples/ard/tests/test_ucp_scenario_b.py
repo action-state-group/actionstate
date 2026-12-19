@@ -319,7 +319,7 @@ def test_a_failure_to_save_the_deal_does_not_hide_the_order_and_a_missing_key_or
                               rail=types.SimpleNamespace(SEALED="simulated"), deals=[])
     ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
     out = capsys.readouterr().out
-    assert "ordered" in out and "could not be saved for a restart" in out and len(s.deals) == 1
+    assert "ordered" in out and "could not be saved" in out and s.deals == []
     s2 = types.SimpleNamespace(maya=None, pay_lock=threading.Lock(), keys={}, rail=s.rail, deals=[])
     ordered.clear()
     with pytest.raises(KeyError):
