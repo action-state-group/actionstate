@@ -64,7 +64,7 @@ def test_taken(witness_on, monkeypatch):
 
 
 REFUSED_409 = {"checkpoint": 7, "delivered": [], "state": "ticked", "pending": [{"checkpoint": 7, "reason": "witness_error",
-    "text": "not delivered: the witness answered with an error (HTTP 409); this delivery is not retried."}]}
+    "http_status": 409, "permanent": True, "text": "not delivered: the witness answered with an error (HTTP 409); this delivery is not retried."}]}
 
 
 def test_classify():
@@ -74,7 +74,8 @@ def test_classify():
     assert "(HTTP 409)" in wc.classify(REFUSED_409).line
     # capsule-cli 052a8a6 sends a refused stamp once more a minute later; on the probe's new log a first 409 already
     # means the witness refuses stamps
-    first_409 = {"delivered": [], "pending": [{"checkpoint": 1, "reason": "witness_error", "text": "pending: the witness "
+    first_409 = {"delivered": [], "pending": [{"checkpoint": 1, "reason": "witness_error", "http_status": 409, "permanent": False,
+                 "text": "pending: the witness "
                  "refused it as not continuing the checkpoint it last accepted (HTTP 409); it is sent once more at a "
                  "later capsulectl run, a minute or more after the refusal."}]}
     assert wc.classify(first_409) == wc.classify(REFUSED_409)
@@ -87,7 +88,23 @@ def test_classify():
     # an earlier checkpoint taken and a later one failing is still a failure, and the line does not claim none was taken
     assert wc.classify({**no_status, "delivered": [2]}) == r
     assert wc.classify({"delivered": [], "pending": [{"reason": "not_attempted", "text": "pending: not sent yet"}]}) is None
-    assert wc.classify({"delivered": [], "pending": [{"reason": "refused", "text": "pending: ... (HTTP 403) ..."}]}) is None
+    assert wc.classify({"delivered": [], "pending": [{"reason": "refused", "http_status": 403, "text": "pending: ... (HTTP 403) ..."}]}) is None
+    # the row's fields decide, never its words (#1788): text that says "HTTP 409" or "not retried" with no fields is no refusal
+    words_only = {"delivered": [], "pending": [{"checkpoint": 1, "reason": "witness_error", "text": REFUSED_409["pending"][0]["text"]}]}
+    assert wc.classify(words_only) is None
+    # a permanent refusal that is not a 409 fails at once and names its status from the field
+    gone = {"delivered": [], "pending": [{"checkpoint": 1, "reason": "witness_error", "http_status": 422, "permanent": True, "text": "x"}]}
+    assert "(HTTP 422)" in wc.classify(gone).line
+
+
+def test_last_reason_names_the_status_from_the_rows_field_not_its_words():
+    """#1788: the plain line for a wait that ended without a stamp reads ``http_status``, never the row's text."""
+    five_oh_two = {"delivered": [], "pending": [{"reason": "witness_error", "http_status": 502, "text": "x"}]}
+    assert wc.last_reason(five_oh_two) == "Action State's witness answered a test stamp with an error (HTTP 502)."
+    words_only = {"delivered": [], "pending": [{"reason": "witness_error", "text": "answered (HTTP 502)"}]}
+    assert wc.last_reason(words_only) == "Action State's witness took no test stamp."
+    no_answer = {"delivered": [], "pending": [{"reason": "witness_error", "http_status": 0, "text": "x"}]}
+    assert wc.last_reason(no_answer) == "Action State's witness took no test stamp."
 
 
 def _plugin(tmp_path, body):
@@ -108,7 +125,7 @@ def test_a_version_that_cannot_be_read_leaves_the_line_without_it(tmp_path, monk
     monkeypatch.setattr(wc, "_VERSION_TIMEOUT_S", 0.5)  # only the hanging plugin waits
     assert wc._version(_plugin(tmp_path, body)) == ""
     assert wc._version(str(tmp_path / "absent")) == ""
-    line = wc.classify({"delivered": [], "pending": [{"http_status": 0, "reason": "witness_error",
+    line = wc.classify({"delivered": [], "pending": [{"http_status": 0, "permanent": True, "reason": "witness_error",
                                                        "text": "not delivered: the delivery failed; it is not retried."}]}, "").line
     assert line.endswith("would not be time-stamped.")
 
