@@ -31,9 +31,10 @@ mkdir -p "$base/slow"
 printf '#!/bin/sh\ntouch "$READY"\ni=0\nwhile [ ! -e "$READY.sent" ] && [ $i -lt 300 ]; do sleep 0.1; i=$((i + 1)); done\n[ -e "$READY.sent" ] || exit 1\nexec %s "$@"\n' "$(command -v rm)" >"$base/slow/rm"
 chmod +x "$base/slow/rm"
 
-# a tee that flushes late: the script must wait for it before it exits (#2148)
+# a tee that flushes late: it forwards its input, then at end of input waits a second and writes one more line to the log
+# (the last argument), so a log read before the script waits for it lacks that line (#2148)
 mkdir -p "$base/slowtee"
-printf '#!/bin/sh\nsleep 1\nexec %s "$@"\n' "$(command -v tee)" >"$base/slowtee/tee"
+printf '#!/bin/sh\nfor last; do :; done\n%s "$@"\nsleep 1\necho tee-done >>"$last"\n' "$(command -v tee)" >"$base/slowtee/tee"
 chmod +x "$base/slowtee/tee"
 
 # after a run, report what is left of its process group. macOS can answer the signal-0 probe of our own group with EPERM
@@ -159,8 +160,8 @@ for s in "${scripts[@]}"; do
   # the same check with a tee that flushes a second late, run the moment the script returns (#2148): the script waits for it
   mkdir -p "$base/$s-slowtee/tmp"
   (cd "$repo" && PATH="$base/slowtee:$PATH" TMPDIR="$base/$s-slowtee/tmp" GH_TOKEN=x env "${stop[@]}" bash "judge/tests/$s.sh" "$base/$s-slowtee/kept.log" >/dev/null 2>&1 </dev/null)
-  if [[ -s "$base/$s-slowtee/kept.log" && -z "$(ls -A "$base/$s-slowtee/tmp")" ]]; then ok "$s: the log is complete when the script returns, even with a late tee"
-  else fail "$s: with a late tee the log was empty or the folder left"; fi
+  if grep -qx tee-done "$base/$s-slowtee/kept.log" && [[ -z "$(ls -A "$base/$s-slowtee/tmp")" ]]; then ok "$s: the log is complete when the script returns, even with a late tee"
+  else fail "$s: with a late tee the log lacked the late tee's last line or the folder was left"; fi
 
   for sig in int term hup; do
     want=130
@@ -204,14 +205,16 @@ for s in "${scripts[@]}"; do
   harness "$base/$s.block" 0 1 2>"$base/h.err"; rc=$?
   if [[ $rc == 0 && "$(cat "$base/h.err")" == "KEEP_WORK=1: kept $base/h/work."* && $(ls -A "$base/h" | wc -l | tr -d ' ') == 1 ]]; then ok "$s: KEEP_WORK=1 keeps it"; chmod -R u+w "$base/h"; rm -rf "$base/h"/*; else fail "$s: KEEP_WORK=1 success path"; fi
   # a tee that never ends (#2148): the wait is bounded, says so on fd 3, and a would-be success becomes exit 1; other statuses are kept
-  tee_harness() { # EXITCODE
+  tee_harness() { # EXITCODE [VAR=VALUE...]
+    local code=$1
+    shift
     rm -f "$base/h.pid"
-    TMPDIR="$base/h" TEE_WAIT_TENTHS=2 bash -c 'set -euo pipefail
+    env TMPDIR="$base/h" TEE_WAIT_TENTHS=2 "$@" bash -c 'set -euo pipefail
       work=$(mktemp -d "$TMPDIR/work.XXXXXX")
       sleep 20 & tee_pid=$!
       echo "$tee_pid" >"$TMPDIR/../h.pid"
       . "$1"
-      exit "$2"' _ "$base/$s.block" "$1" 2>"$base/h.err"
+      exit "$2"' _ "$base/$s.block" "$code" 2>"$base/h.err"
     local r=$?
     kill "$(cat "$base/h.pid")" 2>/dev/null
     return $r
@@ -221,6 +224,13 @@ for s in "${scripts[@]}"; do
   else fail "$s: stuck tee, exit 0: rc $rc, err: $(cat "$base/h.err")"; fi
   tee_harness 42; rc=$?
   if [[ $rc == 42 && -z "$(ls -A "$base/h")" ]]; then ok "$s: a stuck tee keeps a nonzero status (42)"; else fail "$s: stuck tee, exit 42: rc $rc"; fi
+  tee_harness 42 TEE_WAIT_TENTHS=bad; rc=$?
+  if [[ $rc == 42 && -z "$(ls -A "$base/h")" ]]; then ok "$s: a bad TEE_WAIT_TENTHS does not abort the cleanup"; else fail "$s: bad TEE_WAIT_TENTHS: rc $rc, left: $(ls -A "$base/h")"; fi
+  mkdir -p "$base/nosleep"
+  printf '#!/bin/sh\nexit 1\n' >"$base/nosleep/sleep"
+  chmod +x "$base/nosleep/sleep"
+  tee_harness 42 PATH="$base/nosleep:$PATH"; rc=$?
+  if [[ $rc == 42 && -z "$(ls -A "$base/h")" ]]; then ok "$s: a failing sleep does not abort the cleanup"; else fail "$s: failing sleep: rc $rc, left: $(ls -A "$base/h")"; fi
 done
 
 same=1
