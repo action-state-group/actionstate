@@ -449,7 +449,7 @@ def test_a_set_up_mac_is_left_as_it_is(mac):
     assert run.returncode == 0, run.stdout + run.stderr
     assert [c for c in mac.calls() if CHANGES.match(c)] == []
     # evidencebook-skills follows main, so it is fetched to see where main is; the pinned ones are not even fetched
-    assert [c for c in mac.calls() if " fetch" in c] == [f"git -C {mac.demo}/evidencebook-skills fetch -q origin"]
+    assert [c for c in mac.calls() if " fetch" in c] == [f"git -C {mac.demo}/evidencebook-skills fetch -q --prune origin"]
     assert mac.goose_config.read_bytes() == before
     assert "Installing" not in run.stdout and "Building" not in run.stdout
     assert f"already installed ({CORE_V})" in run.stdout and "Goose extensions: already all off except the scheduler" in run.stdout
@@ -1536,6 +1536,29 @@ def test_a_branch_is_tried_by_its_name_alone_as_well(tmp_path, ref):
     done = subprocess.run(["bash", "-c", script, "bash", ref], env=env, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
     assert git(tmp_path / "examples" / "repo", "rev-parse", "HEAD") == tip
+
+
+@pytest.mark.parametrize("ref", ["claude/a-branch", "origin/claude/a-branch"])
+def test_a_branch_deleted_on_origin_is_not_built_from_its_old_tracking_ref(tmp_path, ref):
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+
+    def git(where, *args):
+        return subprocess.run(["git", "-C", str(where), *args], env=env, check=True, capture_output=True, text=True).stdout.strip()
+    origin = tmp_path / "origin"
+    origin.mkdir()
+    git(origin, "init", "-q", "-b", "main")
+    git(origin, "commit", "-q", "--allow-empty", "-m", "one")
+    git(origin, "branch", "claude/a-branch")
+    git(tmp_path, "clone", "-q", str(origin), str(tmp_path / "examples" / "repo"))  # holds origin/claude/a-branch
+    git(origin, "branch", "-q", "-D", "claude/a-branch")
+    text = (HERE / "setup.sh").read_text()
+    at_commit = text[text.index("at_commit() {"):]
+    at_commit = at_commit[:at_commit.index("\n}\n") + 3]
+    script = ('set -eu\nsay() { :; }\nalready() { :; }\nstop() { echo "$*" >&2; exit 1; }\nrun() { "$@"; }\n'
+              f'DEMO={tmp_path / "examples"}\n{at_commit}\nat_commit repo "$1"\n')
+    done = subprocess.run(["bash", "-c", script, "bash", ref], env=env, capture_output=True, text=True)
+    assert done.returncode != 0, done.stdout
 
 
 # evidencebook#1816: the rules-check launcher (capsulectl-actionstate) is installed beside the engine, checked against the
