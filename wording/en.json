@@ -1,0 +1,19 @@
+{
+ "wording_base_version": "evidencebook.wording-base/v0",
+ "locale": "en",
+ "words": {
+  "met": "met",
+  "missed": "missed",
+  "could_not_decide": "could not decide",
+  "not_this_packs_concern": "not this pack's concern"
+ },
+ "enums": {
+  "pass": "met",
+  "met": "met",
+  "fail": "missed",
+  "not_met": "missed",
+  "not_evaluable": "could_not_decide",
+  "not_read": "could_not_decide",
+  "not_applicable": "not_this_packs_concern"
+ }
+}

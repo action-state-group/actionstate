@@ -372,7 +372,7 @@ class ReportShWording(unittest.TestCase):
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="test-report-wording-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        for _d in ("compiler", "judge"):
+        for _d in ("compiler", "judge", "wording"):
             shutil.copytree(ROOT / _d, self.tmp / _d, ignore=shutil.ignore_patterns("tests", "__pycache__"))
         _exe(self.tmp / "compiler" / "evaluators" / "stub_eval.py", STUB_EVALUATOR)
         self.ctl = self.tmp / "capsulectl"
@@ -418,6 +418,18 @@ class ReportShWording(unittest.TestCase):
         self.assertEqual(argv[argv.index("--wording") + 1], str(PACK))
         self.assertEqual(argv[argv.index("--wording-digest") + 1], _sha(PACK))
         self.assertEqual(self.built_extensions(), {"contract-report/v1": {}})
+
+    def test_a_correctly_digested_pack_that_overrides_one_of_the_four_words_is_refused_before_any_build(self):
+        # The shared base layer owns the four words (evidencebook#1725); capsulectl accepts the bytes, report.sh still refuses.
+        pack = json.loads(PACK.read_text())
+        pack["entries"]["verdict.not_evaluable"] = "Couldn't tell"
+        bad = self.tmp / "override.json"
+        bad.write_text(json.dumps(pack))
+        proc = self.run_report("--wording", str(bad), "--wording-digest", _sha(bad))
+        self.assertEqual(proc.returncode, 2, proc.stderr + proc.stdout)
+        self.assertIn("verdict.not_evaluable", proc.stderr)
+        self.assertIn("nothing was written", proc.stderr)
+        self.only_wording_checks()
 
     def test_without_the_pack_the_evaluator_page_is_unchanged(self):
         proc = self.run_report()

@@ -16,7 +16,7 @@
   "row.record_keeping.no_late_or_refused_rows.detail": "No import pass the holder answered with listed a late row (one that arrived after a later row was already read) or a refused row (a re-read row whose content changed after it was first digested, or an id that appears twice in one pass with different contents).",
   "row.record_keeping.no_late_or_refused_rows.not_evaluable": "An import pass in the holder's answer does not carry its lists of late and refused rows, or the answer names a record it does not type, so this report can't say whether any row arrived late or was refused.",
   "verdict.met": "Met",
-  "verdict.not_met": "Not met",
-  "verdict.not_evaluable": "Couldn't tell"
+  "verdict.not_met": "Missed",
+  "verdict.not_evaluable": "Could not decide"
  }
 }

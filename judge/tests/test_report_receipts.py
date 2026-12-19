@@ -40,7 +40,7 @@ class ReportShReceipts(unittest.TestCase):
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="test-report-receipts-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        for _d in ("compiler", "judge"):
+        for _d in ("compiler", "judge", "wording"):
             shutil.copytree(ROOT / _d, self.tmp / _d, ignore=shutil.ignore_patterns("tests", "__pycache__"))
         tw._exe(self.tmp / "compiler" / "evaluators" / "stub_eval.py", tw.STUB_EVALUATOR)
         self.ctl = self.tmp / "capsulectl"

@@ -250,6 +250,9 @@ if [[ -n "$WORDING" ]]; then
     || { printf '%s\n' "$WORDING_CHECK" >&2; echo "report.sh: capsulectl ($CAPSULECTL) refused the wording pack; nothing was written" >&2; exit 2; }
   jq -e --arg d "$WORDING_DIGEST" '.wording_sha256 == $d' <<<"$WORDING_CHECK" >/dev/null 2>&1 \
     || { echo "report.sh: --wording needs a capsulectl that has 'book report check-wording' (this one, $CAPSULECTL, does not)" >&2; exit 2; }
+  # The four user words are the shared base layer's (wording/en.json): a pack's wording cannot override them (evidencebook#1725).
+  WORDING_BASE_CHECK=$(python3 "$(dirname "${BASH_SOURCE[0]}")/../compiler/wording_base.py" check "$WORDING" "$WORDING_DIGEST" 2>&1 </dev/null) \
+    || { printf '%s\n' "$WORDING_BASE_CHECK" >&2; echo "report.sh: the wording pack overrides the shared wording; nothing was written" >&2; exit 2; }
 fi
 # The wording pack a judged pack carries beside its compiled.json (wire_presentation.py check hands it to the page build later,
 # after the run directory exists): the same check, now, so an older capsulectl stops the run before it writes anything, the

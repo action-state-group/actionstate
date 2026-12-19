@@ -297,7 +297,7 @@ class GuideAndScript(unittest.TestCase):
         pack = pathlib.Path("packs") / "airline-support-outcomes"
         with tempfile.TemporaryDirectory() as t:
             tree = pathlib.Path(t)
-            for name in ("compiler", "judge", str(pack)):
+            for name in ("compiler", "judge", "wording", str(pack)):
                 shutil.copytree(ROOT / name, tree / name)
             for argv in (["init", "-q"], ["add", "."], ["commit", "-qm", "t"]):
                 git(*argv, cwd=tree)  # the helper that leaves the developer's git config (commit signing) out

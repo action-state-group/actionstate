@@ -12,7 +12,12 @@ A seller tells you what a sale should look like. You write it as rows in one sma
 try the rows over the sales already made, show what came through, and only when the seller
 says so, publish them. The seller talks in their own words. They never need to hear a
 file format, a tier, a kind, a verb, a book or a digest explained: say "your terms", "your
-past sales", "came through", "missed", "could not decide".
+past sales", "came through".
+<!-- wording:begin (generated from wording/en.json; compiler/tests/test_wording_base.py keeps it equal) -->
+The whole vocabulary for a verdict is: met, missed, could not decide, and "not this pack's concern"
+for a term another pack decides. Use no other word for a verdict, and never say a machine value such as
+`not_evaluable` or `not_met` to the seller.
+<!-- wording:end -->
 
 Every command below is `terms <verb>`. It prints one JSON answer. Read it and tell the
 seller what it says in a sentence or two; do not paste it. Work in the seller's workspace
