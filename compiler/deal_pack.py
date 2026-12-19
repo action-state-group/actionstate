@@ -11,10 +11,16 @@ demo, evidencebook-skills#117; first-demo scope section 3). The source:
     rows:
       - id            the row's name in reports
         statement     the term in the seller's words
-        tier          recomputed (the only tier this evaluator has)
-        check         a check of the evaluator, with its number inside the
-                      row where it takes one: delivered_within_days(2)
+        tier          recomputed (decided by `check`, no model) or judged (decided by the
+                      pack's pinned judge, which reads only the sale fields `proves` names)
+        check         a recomputed row's check of the evaluator, with its number inside the
+                      row where it takes one: delivered_within_days(2); a judged row has none
         proves        the sale fields the row reads
+        ask           a judged row only: {derivation: <name>}, the Evidence Request a sale the
+                      judge could not decide asks for (the counterparty answers it)
+
+    judge           {model_id, min_confidence?}: required when a row is judged, and only then
+    sample_policy   {sales, seed}: how many sales a rehearsal sends the judge (default: see terms.py)
 
 No other member is accepted, so there is no pack-level knob a number could hide
 in. Compiled, the pack is `compiled.json`; its `definition_digest` is the
@@ -42,8 +48,11 @@ import transaction  # noqa: E402
 
 SCOPE_KIND = "deal"
 EVALUATORS = {"transaction": transaction}
-TOP_KEYS = {"scope", "pack_id", "pack_version", "title", "statement", "evaluator", "rows"}
-ROW_KEYS = {"id", "statement", "tier", "check", "proves"}
+TOP_KEYS = {"scope", "pack_id", "pack_version", "title", "statement", "evaluator", "rows", "judge", "sample_policy"}
+ROW_KEYS = {"id", "statement", "tier", "check", "proves", "ask"}
+TIERS = ("recomputed", "judged")
+JUDGE_KEYS = {"model_id", "min_confidence"}
+SAMPLE_KEYS = {"sales", "seed"}
 FIELDS = ("offered_price", "accepted_price", "paid_at", "delivered_at")
 _ID = re.compile(r"\A[a-z][a-z0-9_]*\Z")
 _VERSION = re.compile(r"\A\d+\.\d+\.\d+\Z")
@@ -90,8 +99,14 @@ def validate_deal(source):
             seen.add(row["id"])
         if not _nonempty(row.get("statement")):
             issues.append(f"{where}.statement must be the term in words")
-        if row.get("tier") != "recomputed":
-            issues.append(f"{where}.tier must be recomputed")
+        tier = row.get("tier")
+        if tier not in TIERS:
+            issues.append(f"{where}.tier must be one of {list(TIERS)}")
+        if tier == "judged":
+            issues += _judged_row_issues(where, row)
+            continue
+        if row.get("ask") is not None:
+            issues.append(f"{where}.ask is for a judged row; a recomputed row is decided from the records")
         if not _nonempty(row.get("check")):
             issues.append(f"{where} has no check: every row needs one of {sorted(transaction.CHECKS)}")
         else:
@@ -109,15 +124,51 @@ def validate_deal(source):
                 issues.append(f"{where}.statement must say {parsed[1]}, the number in its check {row['check']!r}")
             if reads and sorted(proves) != sorted(reads):
                 issues.append(f"{where}.proves must be {list(reads)}, the fields {parsed[0]} reads")
+    issues += _judge_issues(source, any(isinstance(r, dict) and r.get("tier") == "judged" for r in rows))
+    return issues
+
+
+def _judged_row_issues(where, row):
+    """A judged row says what it needs and what to ask for, never how it is checked: the pinned judge reads
+    the sale fields `proves` names and nothing else."""
+    issues = []
+    if "check" in row:
+        issues.append(f"{where}.check is for a recomputed row; a judged row is decided by the pack's judge")
+    proves = row.get("proves")
+    if not isinstance(proves, list) or not proves or any(not isinstance(p, str) or not _ID.match(p) for p in proves):
+        issues.append(f"{where}.proves must list the sale fields the judge reads (lowercase letters, digits and _)")
+    ask = row.get("ask")
+    if ask is not None and (not isinstance(ask, dict) or set(ask) != {"derivation"} or not _nonempty(ask.get("derivation"))):
+        issues.append(f"{where}.ask must be exactly {{derivation: <name>}}")
+    return issues
+
+
+def _judge_issues(source, any_judged):
+    issues = []
+    judge, policy = source.get("judge"), source.get("sample_policy")
+    if not any_judged:
+        issues += [f"{k} is for a pack with a judged row" for k in ("judge", "sample_policy") if k in source]
+        return issues
+    if not isinstance(judge, dict) or not _nonempty(judge.get("model_id")) or set(judge) - JUDGE_KEYS:
+        issues.append(f"judge must be {{model_id, min_confidence?}} when a row is judged")
+    elif "min_confidence" in judge and not (isinstance(judge["min_confidence"], (int, float)) and not isinstance(judge["min_confidence"], bool)
+                                           and 0 < judge["min_confidence"] <= 1):
+        issues.append("judge.min_confidence must be a number above 0 and at most 1")
+    if policy is not None:
+        if not isinstance(policy, dict) or set(policy) != SAMPLE_KEYS or not _nonempty(policy.get("seed")) \
+                or not isinstance(policy.get("sales"), int) or isinstance(policy.get("sales"), bool) or policy["sales"] < 1:
+            issues.append("sample_policy must be {sales: a whole number of at least 1, seed: text}")
     return issues
 
 
 def row_digest(row):
-    return hashlib.sha256(rfc8785.dumps({k: row[k] for k in sorted(ROW_KEYS)})).hexdigest()
+    return hashlib.sha256(rfc8785.dumps({k: row[k] for k in sorted(ROW_KEYS) if k in row})).hexdigest()
 
 
 def definition_digest(source):
     body = {"pack_id": source["pack_id"], "pack_version": source["pack_version"], "rows": source["rows"]}
+    if source.get("judge"):
+        body["judge"] = source["judge"]  # the model that judges is part of what the pack says
     return hashlib.sha256(rfc8785.dumps(body)).hexdigest()
 
 
@@ -131,6 +182,7 @@ def compiled(source):
         "evaluator": source["evaluator"],
         "rows": [dict(row, row_digest=row_digest(row)) for row in source["rows"]],
         "definition_digest": definition_digest(source),
+        **{k: source[k] for k in ("judge", "sample_policy") if source.get(k)},
     }
 
 
@@ -139,6 +191,12 @@ def from_deal(source):
     row, its statement and how it is recomputed, in words."""
     requirements = []
     for r in source["rows"]:
+        if r["tier"] == "judged":
+            requirements.append({
+                "id": r["id"], "profile": "outcome", "statement": r["statement"], "tier": "must_have",
+                "evidence_rule": f"Judged by {source['judge']['model_id']} from the sale's own records ({', '.join(r['proves'])}).",
+                "forward_verdict": "UNAVAILABLE-MODEL-REQUIRED", "backward_verdict": "MODEL-ASSISTED"})
+            continue
         name, arg = transaction.parse_check(r["check"])
         reads = ", ".join(r["proves"])
         rule = f"Recomputed with no model from the sale's own records ({reads}) by {name}" + \
