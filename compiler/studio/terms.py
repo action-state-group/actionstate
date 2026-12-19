@@ -643,9 +643,12 @@ def judge_rows(args, source, deals):
     sales go to the model, how many calls, about how long. Without --judge live nothing is sent."""
     consent = args.judge == "live"
     plan = case_eval.judge_plan(source, deals, args.all_sales)
-    if plan["judged_rows"] and consent:
+    ready = bool(os.environ.get("TYPESAFE_API_KEY") or os.environ.get("OPENROUTER_API_KEY"))
+    if plan["judged_rows"] and consent and ready:
         print(f"terms: sending {plan['sales_sent']} of {plan['sales_total']} sales to the judge: "
               f"{plan['calls']} model calls, about {plan['about_seconds']} seconds", file=sys.stderr)
+    elif plan["judged_rows"] and consent:
+        print("terms: no sale is sent: the judge has no key (TYPESAFE_API_KEY, or OPENROUTER_API_KEY)", file=sys.stderr)
     return case_eval.judge_deal_rows(source, deals, os.environ, consent=consent, everything=args.all_sales)
 
 

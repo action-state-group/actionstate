@@ -137,8 +137,10 @@ class SampleFirstAndNoRawRows(Workspace):
 
     def test_an_unreachable_judge_sends_nothing_and_says_why(self):
         with unittest.mock.patch.dict("os.environ", {}, clear=True):
-            code, res, _ = self.run_terms("--judge", "live")
+            code, res, err = self.run_terms("--judge", "live")
         self.assertEqual(code, 0, res)
+        self.assertIn("no sale is sent: the judge has no key", err)
+        self.assertNotIn("sending", err)  # the plan line promises a send only when one can happen
         self.assertEqual((res["judge"]["calls_made"], res["judge"]["sales_sent"]), (0, 0))
         self.assertIn("TYPESAFE_API_KEY", res["judge"]["reason"])
         self.assertNotIn("asks", res)
