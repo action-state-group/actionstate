@@ -207,12 +207,13 @@ def test_a_partys_own_card_page_before_its_first_deal_is_an_empty_history(monkey
 
 @pytest.mark.parametrize("deals", [None, ABSENT], ids=["null", "absent"])
 def test_a_partys_own_card_that_lists_no_deals_has_no_page_the_viewer_would_refuse(monkeypatch, tmp_path, deals):
-    # #449: capsulectl writes `deals: null` in the own copy of a card that counts no deal. capsule-viewer 0.41.0 refuses an
-    # owner's card whose deals are not a list, and the digest binds the text, so the page says so in plain words instead.
+    # capsulectl writes `deals: []` for a card that counts no deal (evidencebook#1074), which draws. capsule-viewer 0.41.0 refuses
+    # an owner's card whose deals are null or missing, and the digest binds the text, so the page says so in plain words
+    # (Sherlock2's line, 12-19).
     monkeypatch.setattr(pages, "home", lambda: tmp_path)
     card = OwnCard(tmp_path, report("pass"), deals=deals)
     card.name = "maya"
-    with pytest.raises(pt.Refused, match="counts no deal yet"):
+    with pytest.raises(pt.Refused, match="has no list of deals"):
         pages.card_page(card, "Maya", rail="simulated", seller=False)
 
 

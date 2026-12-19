@@ -838,11 +838,11 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
     if out.get("verdict") != "VALID":
         raise pt.Refused(pt.not_verified("Your History card", out.get("verdict")))
     witnessed = {"by": pt.WITNESS_NAME, "at": ext["as_of"]["anchor_time"]} if stamp == "pass" else None
-    # capsulectl writes `deals: null` in the own copy of a card that counts no deal (#449). The viewer's owner page (0.41.0)
-    # refuses a card whose deals are not a list ("its deals are not a list"), and the card's text cannot be changed (the digest
-    # binds it), so no page is drawn for it; an empty list is a card with no deal and is drawn.
+    # capsulectl writes `deals: []` in the own copy of a card that counts no deal (evidencebook#1074), and the page draws it.
+    # The viewer's owner page (0.41.0) refuses a card whose deals are not a list ("its deals are not a list"), and the card's
+    # text cannot be changed (the digest binds it), so a card with a null or missing list gets no page.
     if not isinstance(ext.get("deals"), list):
-        raise pt.Refused("Your History card counts no deal yet, so there is no page to draw until your first deal.")
+        raise pt.Refused("Your History card can't be drawn: it has no list of deals.")
     entries = ext["deals"]
     before = _sample_boundary(p.name) if seller else None
     listing = p.deals()

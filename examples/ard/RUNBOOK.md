@@ -295,7 +295,7 @@ I received all 200.
 Show your History card, then your receipt.
 ```
 
-**Expect:** two pages open: your History card (2 deals: the Kestrel row reads "Ruled for you", and the Alder deal reads as going as agreed so far; the chat itself only says "Your History card page opened in the browser." and "Your receipt page opened in the browser."; the card page counts such a deal as one that "can still be disputed") and the receipt of your Alder deal, going as agreed so far, on a simulated rail with no real money. With a slow witness a deal not stamped yet is counted too, and its row does not read as witnessed.
+**Expect:** two pages open: your History card (2 deals: the Kestrel row reads "Ruled for you", and the Alder deal reads "Still open to dispute"; the chat itself only says "Your History card page opened in the browser." and "Your receipt page opened in the browser."; the card page counts such a deal as one that "can still be disputed") and the receipt of your Alder deal, going as agreed so far, on a simulated rail with no real money. With a slow witness a deal not stamped yet is counted too, and its row does not read as witnessed.
 
 ### Run 16. Maya's window: the countersign upgrade
 
