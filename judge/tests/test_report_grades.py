@@ -223,7 +223,7 @@ class SealedAndChecked(unittest.TestCase):
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="test-report-grades-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        for _d in ("compiler", "judge"):
+        for _d in ("compiler", "judge", "wording"):
             shutil.copytree(ROOT / _d, self.tmp / _d, ignore=shutil.ignore_patterns("tests", "__pycache__"))
         _exe(self.tmp / "judge" / "run_daily.py", STUB_RUN_DAILY)
         _exe(self.tmp / "judge" / "rollup_day.py", STUB_ROLLUP_DAY)

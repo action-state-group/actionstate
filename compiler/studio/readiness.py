@@ -35,10 +35,11 @@ sys.path.insert(0, str(_SCRIPTS))
 sys.path.insert(0, str(_SCRIPTS / "evaluators"))
 
 import transaction  # noqa: E402
+import wording_base  # noqa: E402
 
 LABELS_NEEDED = 4  # PRD v5 section 6: four labelled rows per judged term
-STATUSES = ("checkable now", "needs examples", "needs a field", "needs the other side",
-            "not this pack's concern")
+OUT_OF_PACK = wording_base.phrase("not_this_packs_concern")
+STATUSES = ("checkable now", "needs examples", "needs a field", "needs the other side", OUT_OF_PACK)
 
 # Proposed for every dataset: the deal evaluator's three checks (compiler/evaluators/transaction.py).
 PROPOSED_ROWS = (
@@ -124,7 +125,7 @@ def terms_of(source, candidates):
 def status_of(term, filled_fields, label_count, evaluable=None, records=0):
     """(status, detail, fields to add) of one term; `fields` is non-empty only for "needs a field"."""
     if term.get("scope") == "conduct":
-        return "not this pack's concern", "how your own agent behaves belongs in your private conduct pack, which is kept for you and is never meant for a buyer", []
+        return OUT_OF_PACK, "how your own agent behaves belongs in your private conduct pack, which is kept for you and is never meant for a buyer", []
     if term.get("side") == "other":
         return "needs the other side", "only the buyer's own signed record can decide it; a field in your sales records is your account of it, not theirs", []
     missing = [f for f in term["reads"] if f not in filled_fields]

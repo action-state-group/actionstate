@@ -22,6 +22,8 @@ import pathlib
 import subprocess
 import tempfile
 
+import wording_base
+
 VERSION = "aac.wording-pack/v0"
 VERB = ("book", "report", "check-wording")
 # The verb reads one small file and writes nothing; a minute is far beyond a healthy run.
@@ -83,9 +85,16 @@ def check_bytes(raw, digest, capsulectl=None, name="wording.json"):
                             "use capsulectl v0.1.15 or later, on PATH or through CAPSULECTL")
         _ACCEPTED.add(key)
     try:
-        return json.loads(raw)
+        pack = json.loads(raw)
     except ValueError as e:  # the verb accepted it, so this is not expected; never a traceback
         raise PackError(f"{name} is not JSON: {e}") from None
+    # The four words belong to the shared base layer (wording/en.json): a pack words its own rows, never them.
+    entries = pack.get("entries") if isinstance(pack, dict) else None
+    clash = wording_base.overrides(entries) if isinstance(entries, dict) else []
+    if clash:
+        raise PackError(f"{name}: {', '.join(clash)} would override the shared wording (wording/en.json); "
+                        "drop the entry or give it the shared word")
+    return pack
 
 
 def check(path, digest, capsulectl=None):

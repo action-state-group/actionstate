@@ -86,6 +86,7 @@ import pack_schema  # noqa: E402
 import readiness  # noqa: E402
 import result_v0  # noqa: E402
 import studio_view  # noqa: E402
+import wording_base  # noqa: E402
 import transaction  # noqa: E402
 import two_case  # noqa: E402
 import workspace as wsm  # noqa: E402
@@ -364,8 +365,8 @@ code{{overflow-wrap:anywhere}}</style></head><body>
 {banner}
 <h1>{esc(pack['pack_id'])} {esc(pack['pack_version'])}</h1>
 <p id="headline" data-came-through="{met}" data-total="{total}"><strong>{met} of {total}</strong> sales came through.</p>
-{imported}<table><tr><th>Term</th><th>Met</th><th>Missed</th><th>Could not decide</th></tr>{cells}</table>
-<h2>Missed</h2><ul>{missed}</ul>
+{imported}<table><tr><th>Term</th><th>{wording_base.title('met')}</th><th>{wording_base.title('not_met')}</th><th>{wording_base.title('not_evaluable')}</th></tr>{cells}</table>
+<h2>{wording_base.title('not_met')}</h2><ul>{missed}</ul>
 <p>Pack digest <code id="pack-digest">{pack['definition_digest']}</code><br>
 The record below is the same bytes as <code>result.json</code>; its SHA-256 is <code id="result-digest">{digest}</code>.</p>
 <script type="application/json" id="terms-result" data-sha256="{digest}" data-rehearsal="{str(rehearsal).lower()}" data-pack-digest="{pack['definition_digest']}">{raw.decode()}</script>

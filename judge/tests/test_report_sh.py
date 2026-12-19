@@ -198,7 +198,7 @@ class ReportShJudgedPath(unittest.TestCase):
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="test-report-sh-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        for _d in ("compiler", "judge"):
+        for _d in ("compiler", "judge", "wording"):
             shutil.copytree(ROOT / _d, self.tmp / _d, ignore=shutil.ignore_patterns("tests", "__pycache__"))
         _exe(self.tmp / "judge" / "run_daily.py", STUB_RUN_DAILY)
         _exe(self.tmp / "judge" / "rollup_day.py", STUB_ROLLUP_DAY)
@@ -981,7 +981,7 @@ class ReportShRealRollupOnAClauseWithoutCheckId(unittest.TestCase):
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="test-report-sh-airline-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        for _d in ("compiler", "judge"):
+        for _d in ("compiler", "judge", "wording"):
             shutil.copytree(ROOT / _d, self.tmp / _d, ignore=shutil.ignore_patterns("tests", "__pycache__"))
         # The pack at its own repo-relative path: the real rollup reads the judge prompt and axes from
         # the root its compiler/ and judge/ sit in.

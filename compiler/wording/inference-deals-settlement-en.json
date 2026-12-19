@@ -26,8 +26,8 @@
     "row.come_through.served_named_model.reason.capsule_signature_did_not_verify": "A record's signature did not verify (it was altered, or it is not what it claims), so this row can't be judged.",
     "row.come_through.served_named_model.reason.capsule_signer_not_trusted": "A record was signed by a key outside the keys this report trusts, so this row can't be judged. This alone is not a sign of tampering.",
     "verdict.met": "Met",
-    "verdict.not_met": "Not met",
-    "verdict.not_evaluable": "Couldn't tell",
+    "verdict.not_met": "Missed",
+    "verdict.not_evaluable": "Could not decide",
     "verdict.out_of_scope": "Did not apply to this deal",
     "tier.recomputed": "Recomputed from the sealed records"
   }
