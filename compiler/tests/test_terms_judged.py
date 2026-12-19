@@ -194,7 +194,31 @@ class SamplesAndAttribution(Workspace):
         # the same terms and model: more sales judged is not an improvement
         self.assertEqual((row["improved"], row["regressed"], row["tied"]), (0, 0, 5))
         self.assertEqual(row["judged_sales"], {"before": 5, "after": 10, "compared": 5})
-        self.assertIn("judged on 5 sales both runs sent (5 before, 10 after)", " ".join(res["summary"]))
+        self.assertIn("compared on 5 sales both runs decided (5 before, 10 after)", " ".join(res["summary"]))
+
+    def test_a_failed_judge_call_is_coverage_not_a_regression(self):
+        _, first, _ = self.run_terms("--judge", "live", "--all-sales", recorder=Recorder())
+        def breaks(request):
+            raise ValueError("backend down")
+        _, second, _ = self.run_terms("--judge", "live", "--all-sales", recorder=breaks)
+        self.assertIn("failures", second["judge"])
+        code, res, _ = call("compare", first["run"], second["run"], "--workspace", self.ws)
+        row = next(r for r in res["rows"] if r["row"] == "matched_description")
+        self.assertEqual((row["result"], row["regressed"], row["judged_sales"]["compared"]), ("Incomparable", 0, 0))
+
+    def test_a_row_that_changes_tier_is_compared_where_each_side_decided_it(self):
+        _, judged, _ = self.run_terms("--judge", "live", "--all-sales", recorder=Recorder(lambda r: "not_met"))
+        recomputed = judged_source()
+        recomputed["rows"] = [r for r in recomputed["rows"] if r["id"] != "matched_description"] + [
+            {"id": "matched_description", "statement": "The accepted price matched the price offered.", "tier": "recomputed",
+             "check": "price_as_offered", "proves": ["offered_price", "accepted_price"]}]
+        del recomputed["judge"]
+        self.write(recomputed)
+        _, after, _ = call("run", self.src, "--deals", self.deals, "--dry-run", "--workspace", self.ws, "--generated-at", GENERATED)
+        _, res, _ = call("compare", judged["run"], after["run"], "--workspace", self.ws)
+        row = next(r for r in res["rows"] if r["row"] == "matched_description")
+        self.assertEqual(row["judged_sales"], {"before": 10, "after": 10, "compared": 10})
+        self.assertEqual(row["improved"], 9)  # 9 of 10 sales met the recomputed row; the judge said not_met for all
 
     def test_the_sample_policy_is_part_of_the_packs_digest(self):
         a = judged_source(sample_policy={"sales": 2, "seed": "s"})
@@ -225,6 +249,9 @@ class ReadinessCountsOnlyRunnableLabels(unittest.TestCase):
         labels = {"matched_description": [{"deal_id": f"s{i}", "met": True, "input": {"description": "x"}} for i in range(4)]}
         status, _, _ = readiness.status_of(term, {"description"}, 4, None, 10, readiness.labelled(labels, "matched_description", ["description"]))
         self.assertEqual(status, "checkable now")
+        dup = {"matched_description": labels["matched_description"] + [dict(labels["matched_description"][0])]}
+        status, _, _ = readiness.status_of(term, {"description"}, 4, None, 10, readiness.labelled(dup, "matched_description", ["description"]))
+        self.assertEqual(status, "needs examples")  # four valid labels and a duplicate: terms test would refuse the set
         candidate = dict(term, **{"from": "candidate"})
         self.assertEqual(readiness.status_of(candidate, {"description"}, 4, None, 10, 4)[0], "needs examples")
 

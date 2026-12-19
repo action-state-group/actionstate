@@ -152,13 +152,16 @@ def status_of(term, filled_fields, label_count, evaluable=None, records=0, usabl
 
 def labelled(labels, term_id, reads=None):
     """How many distinct sales are labelled for a term: entries {"deal_id": ..., "met": true|false}. With `reads`,
-    only those whose `input` holds at least one of those sale fields (the entries `terms test` can run)."""
+    the number `terms test` can run: LABELS_NEEDED or more when the row's labels pass two_case.row_labels (the same
+    rule `terms test` applies), else 0."""
     entries = labels.get(term_id)
     if not isinstance(entries, list):
         return 0
+    if reads is not None:
+        cases, problems = two_case.row_labels(term_id, reads, entries)
+        return 0 if problems else len(cases)
     return len({e["deal_id"] for e in entries
-                if isinstance(e, dict) and isinstance(e.get("deal_id"), str) and isinstance(e.get("met"), bool)
-                and (reads is None or (isinstance(e.get("input"), dict) and set(e["input"]) & set(reads)))})
+                if isinstance(e, dict) and isinstance(e.get("deal_id"), str) and isinstance(e.get("met"), bool)})
 
 
 def readiness(source, census_doc, candidates, labels):

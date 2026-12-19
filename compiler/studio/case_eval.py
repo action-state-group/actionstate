@@ -412,7 +412,7 @@ def judge_deal_rows(source, deals, environ, consent=False, everything=False, jud
     # `planned` is what a run would send; `sales_sent` and `calls_made` are what this run did, so a run that
     # refused to send anything says zero.
     record = {"model_id": (source.get("judge") or {}).get("model_id"), "consent": bool(consent), "planned": plan,
-              "sales_sent": 0, "calls_made": 0, "sent": [], "undecided": []}
+              "sales_sent": 0, "calls_made": 0, "sent": [], "answered": [], "undecided": []}
     if not rows:
         return verdicts, None
     if not consent:
@@ -442,6 +442,7 @@ def judge_deal_rows(source, deals, environ, consent=False, everything=False, jud
                 record.setdefault("failures", []).append(f"{deal['deal_id']}::{row['id']}: {type(e).__name__}: {e}")
                 continue
             verdicts[deal["deal_id"]][row["id"]] = JUDGE_VERDICTS.get(answer.get("verdict"), "not_evaluable")
+            record["answered"].append([deal["deal_id"], row["id"]])  # a failed call is not an answer
             if answer.get("verdict") == "not_evaluable":
                 record["undecided"].append([deal["deal_id"], row["id"]])  # the judge itself found the facts insufficient
     record["sales_sent"] = len(record["sent"])

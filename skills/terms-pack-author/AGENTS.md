@@ -49,7 +49,7 @@ checked if it is published (`in_pack: true`). The others are ideas kept in `cand
 - **needs examples**: the term takes the seller's judgment, so it needs four sales the seller has labelled before the pinned judge can be tried on it.
   If they want to say how it should go, record each sale in `labels.json` beside the terms, as
   `{"matched_description": [{"deal_id": "...", "met": true, "input": {"description": "..."}}]}` (four sales; the table counts
-  them, and `input` holds only the sale fields the judge may read). Once four are in, the table says **checkable now**.
+  them, and `input` holds only the sale fields the judge may read). Once four are in and the term is a judged row of the pack (a `tier: judged` row whose `proves` names those input fields), the table says **checkable now**; a candidate waits until it is added to the pack.
 - **needs a field**: the answer names the field the sales lack, or that no sale carries
   it together with its partner. Ask whether they can add it to their sales records, or want to
   drop the term (delete the row from the pack, or the idea from `candidates.json`).

@@ -131,19 +131,28 @@ def read_labeled(src, source):
         if row not in judged:
             issues.append(f"{path}: {row!r} is not a judged row of this pack")
     for row in judged:
-        seen = set()
-        entries = doc.get(row)
-        for i, e in enumerate(entries if isinstance(entries, list) else []):
-            where = f"{path}: row {row!r}, label {i}"
-            if not isinstance(e, dict) or not isinstance(e.get("deal_id"), str) or not isinstance(e.get("met"), bool):
-                issues.append(f"{where} must be {{deal_id, met: true|false, input}}")
-            elif not isinstance(e.get("input"), dict) or not set(e["input"]) & set(proves[row]):
-                issues.append(f"{where} ({e['deal_id']!r}) has no input holding a field the row reads ({', '.join(proves[row])})")
-            elif e["deal_id"] in seen:
-                issues.append(f"{where} labels sale {e['deal_id']!r} twice")
-            else:
-                seen.add(e["deal_id"])
-                cases.append({"row": row, "id": e["deal_id"], "expect": "met" if e["met"] else "not_met", "input": e["input"]})
-        if len(seen) < LABELS_NEEDED:
-            issues.append(f"{path}: row {row!r} has {len(seen)} labelled sales, {LABELS_NEEDED} are needed")
+        got, problems = row_labels(row, proves[row], doc.get(row))
+        cases += got
+        issues += [f"{path}: {p}" for p in problems]
     return ([] if issues else cases), issues
+
+
+def row_labels(row, proves, entries):
+    """(cases, problems) of one judged row's labelled sales. The one rule `terms test` and the readiness table
+    share: a row is runnable only with no problem, that is LABELS_NEEDED distinct sales, each a
+    {deal_id, met, input} whose input holds a field the row reads."""
+    seen, cases, problems = set(), [], []
+    for i, e in enumerate(entries if isinstance(entries, list) else []):
+        where = f"row {row!r}, label {i}"
+        if not isinstance(e, dict) or not isinstance(e.get("deal_id"), str) or not isinstance(e.get("met"), bool):
+            problems.append(f"{where} must be {{deal_id, met: true|false, input}}")
+        elif not isinstance(e.get("input"), dict) or not set(e["input"]) & set(proves):
+            problems.append(f"{where} ({e['deal_id']!r}) has no input holding a field the row reads ({', '.join(proves)})")
+        elif e["deal_id"] in seen:
+            problems.append(f"{where} labels sale {e['deal_id']!r} twice")
+        else:
+            seen.add(e["deal_id"])
+            cases.append({"row": row, "id": e["deal_id"], "expect": "met" if e["met"] else "not_met", "input": e["input"]})
+    if len(seen) < LABELS_NEEDED:
+        problems.append(f"row {row!r} has {len(seen)} labelled sales, {LABELS_NEEDED} are needed")
+    return cases, problems
