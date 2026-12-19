@@ -759,6 +759,13 @@ wired "result checks out the scripts" result 'actions/checkout@'
 wired "result passes the needs by name" result 'NEEDS_JSON: \$\{\{ toJSON\(needs\) \}\}'
 wired "report-failure needs result" report-failure '^    needs: \[.*, result\]$'
 wired "report-failure skips a cancelled run" report-failure '^    if: failure\(\) && !cancelled\(\) && '
+# Every install of scripts/skills-requirements.txt, which holds a git requirement, goes through the retry helper (evidencebook#2141).
+if ! grep -qE 'pip install .*-r scripts/skills-requirements.txt' "$file" &&
+  (($(grep -cE 'pip-install-retry.sh -r scripts/skills-requirements.txt' "$file") == 6)); then
+  printf 'ok   skills.yml: every install of skills-requirements.txt goes through pip-install-retry.sh\n'
+else
+  printf 'FAIL skills.yml: an install of skills-requirements.txt bypasses pip-install-retry.sh\n'; fails=$((fails + 1))
+fi
 if grep -qF '".github/scripts/skills-result.sh"' "$file"; then printf 'ok   skills.yml: its push paths name skills-result.sh\n'; else
   printf 'FAIL skills.yml: its push paths do not name skills-result.sh\n'; fails=$((fails + 1))
 fi
@@ -1652,6 +1659,48 @@ else
   fails=$((fails + 1))
 fi
 rm -rf "$cl"
+
+# pip-install-retry.sh (evidencebook#2141): a stub interpreter stands in for python; its status list is
+# read one entry per attempt, and the argument list it was called with is recorded.
+pr=$(mktemp -d)
+cat > "$pr/stub" <<'STUB'
+#!/usr/bin/env bash
+n=$(($(cat "$PR_DIR/n" 2> /dev/null || echo 0) + 1))
+echo "$n" > "$PR_DIR/n"
+echo "$0 $*" >> "$PR_DIR/calls"
+read -r -a st <<<"$PR_STATUSES"
+exit "${st[n - 1]:-0}"
+STUB
+chmod +x "$pr/stub"
+pip_retry() { # statuses -> runs the helper with the stub; prints its exit status
+  rm -f "$pr/n" "$pr/calls"
+  PR_DIR=$pr PR_STATUSES=$1 PIP_RETRY_PYTHON=$pr/stub PIP_RETRY_SLEEPS="0 0" bash "$here/pip-install-retry.sh" -r a.txt pytest 2> "$pr/err" > /dev/null
+  echo $?
+}
+pr_n() { cat "$pr/n"; }
+got=$(pip_retry "1 0"); n=$(pr_n)
+if [[ "$got" == 0 && "$n" == 2 ]]; then printf 'ok   pip-install-retry: first attempt fails, second passes (exit 0, 2 attempts)\n'; else
+  printf 'FAIL pip-install-retry: fail-then-pass gave exit %s after %s attempts\n' "$got" "$n"
+  fails=$((fails + 1))
+fi
+got=$(pip_retry "0"); n=$(pr_n)
+if [[ "$got" == 0 && "$n" == 1 ]]; then printf 'ok   pip-install-retry: a first-time pass runs once\n'; else
+  printf 'FAIL pip-install-retry: first-time pass gave exit %s after %s attempts\n' "$got" "$n"
+  fails=$((fails + 1))
+fi
+got=$(pip_retry "1 2 3"); n=$(pr_n)
+if [[ "$got" == 3 && "$n" == 3 ]]; then printf 'ok   pip-install-retry: three failures stop after 3 attempts with the last status\n'; else
+  printf 'FAIL pip-install-retry: always-fail gave exit %s after %s attempts (want 3 after 3)\n' "$got" "$n"
+  fails=$((fails + 1))
+fi
+pip_retry "1 0" > /dev/null
+if grep -qxF "$pr/stub -m pip install -r a.txt pytest" "$pr/calls" && (($(sort -u "$pr/calls" | wc -l) == 1)); then
+  printf 'ok   pip-install-retry: the interpreter named by PIP_RETRY_PYTHON runs `-m pip install` with the arguments unchanged, every attempt\n'
+else
+  printf 'FAIL pip-install-retry: calls were:\n%s\n' "$(cat "$pr/calls")"
+  fails=$((fails + 1))
+fi
+rm -rf "$pr"
 
 if ((fails)); then
   printf '%d failed\n' "$fails"

@@ -15,7 +15,7 @@ name: skills
 on:
   push:
     branches: [main]
-    paths: [".github/workflows/skills.yml", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/paths-changed.sh", ".github/scripts/skills-result.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "vectors/skills/**", "docs/skills/**", "scripts/skills-check.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "python/countersign/**", "capsulectl/**", "README.md", "python/examples/goose/**", ".github/workflows/hosted-sellers-deploy.yml", ".github/workflows/hosted-skew.yml"]
+    paths: [".github/workflows/skills.yml", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/pip-install-retry.sh", ".github/scripts/paths-changed.sh", ".github/scripts/skills-result.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "vectors/skills/**", "docs/skills/**", "scripts/skills-check.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "python/countersign/**", "capsulectl/**", "README.md", "python/examples/goose/**", ".github/workflows/hosted-sellers-deploy.yml", ".github/workflows/hosted-skew.yml"]
   pull_request:
   schedule:
     - cron: "30 7 * * *"
@@ -132,7 +132,7 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-      - run: pip install -r scripts/skills-requirements.txt pytest pytest-xdist
+      - run: bash .github/scripts/pip-install-retry.sh -r scripts/skills-requirements.txt pytest pytest-xdist
       - name: install the pinned shellcheck
         run: bash .github/scripts/use-shellcheck.sh
       - name: the shellcheck the tests call
@@ -226,7 +226,7 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-      - run: pip install -r scripts/skills-requirements.txt
+      - run: bash .github/scripts/pip-install-retry.sh -r scripts/skills-requirements.txt
       - name: build capsule-engine
         run: |
           # the test checks that every decision names this commit
@@ -255,7 +255,7 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-      - run: pip install -r scripts/skills-requirements.txt
+      - run: bash .github/scripts/pip-install-retry.sh -r scripts/skills-requirements.txt
       - name: install the in-tree capsule-engine (engine/python)
         run: |
           python -m venv "$RUNNER_TEMP/engine"
@@ -323,7 +323,7 @@ jobs:
             bash judge/tests/fresh_env_deals.sh
       # Last, so the two scripts above keep proving a fresh environment with only pyyaml and rfc8785 installed here.
       - name: scripts/skills-requirements.txt for the sealed Result tests (jevals for the mock judge)
-        run: pip install -r scripts/skills-requirements.txt
+        run: bash .github/scripts/pip-install-retry.sh -r scripts/skills-requirements.txt
       - name: the sealed Result and contract-validate tests on this capsulectl, a skip failing the job (evidencebook-skills#851, #1032)
         run: |
           CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" CAPSULECTL_PLUGIN_ROOTS="$RUNNER_TEMP/plugins" \
@@ -505,7 +505,7 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-      - run: pip install -r scripts/skills-requirements.txt
+      - run: bash .github/scripts/pip-install-retry.sh -r scripts/skills-requirements.txt
       - name: build capsulectl and the capsulectl-deal plugin from main
         run: |
           for repo in capsule-cli; do
@@ -713,7 +713,7 @@ jobs:
         run: |
           [[ "$CAPSULE_ANCHOR_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::no capsule-anchor commit for this run (see the capsule-anchor job)"; exit 1; }
           python -m venv "$RUNNER_TEMP/countersigner"
-          "$RUNNER_TEMP/countersigner/bin/python" -m pip install --quiet --no-cache-dir --disable-pip-version-check \
+          PIP_RETRY_PYTHON="$RUNNER_TEMP/countersigner/bin/python" bash .github/scripts/pip-install-retry.sh --quiet --no-cache-dir --disable-pip-version-check \
             "capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@$CAPSULE_ANCHOR_SHA" \
             "$GITHUB_WORKSPACE/python/countersign"
           # The commit pip installed, from its own record of the install (PEP 610), is the one the run resolved.
@@ -908,7 +908,7 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-      - run: pip install -r scripts/skills-requirements.txt cryptography "mcp==2.3.0" "dns-aid==0.28.1" pytest pytest-xdist
+      - run: bash .github/scripts/pip-install-retry.sh -r scripts/skills-requirements.txt cryptography "mcp==2.3.0" "dns-aid==0.28.1" pytest pytest-xdist
       - name: the shellcheck the tests call
         run: bash .github/scripts/use-shellcheck.sh --check
       - name: the two Bash 3 classes, a skip failing the job
