@@ -7,6 +7,8 @@ Run scenario B on your own Mac in four Goose windows. Becket is the buyer. Tallb
 
 The story is set on a Tuesday. No money moves: this is the simulated rail. This guide is the older run in msat: type `--rail fake` in step 4 and step 5 as written (the main run, in dollars, is [RUNBOOK.md](RUNBOOK.md)).
 
+**Which rail each run needs.** Runs 1 to 6 and 8 to 11 (the offers, counters and agreements) read the same on `--rail fake` and on `--rail ucp`, except that the dollar run shows prices and limits in dollars (a price of $15.00, not 1,500 msat). Runs 7 and 12 (the payment) differ: on `--rail fake` the payment is the simulated invoice written here; on `--rail ucp` (the dollar run) the agreed price is ordered through the seller's UCP checkout, with its own approval question and result line, and the order is the paid deal. Runs 13 to 17 (the warranty claim, the owner's answer, the case, the return) work on the deal of either payment: on `--rail ucp` the claim and return rest on the agreement and the placed order (evidencebook#2142).
+
 You need what [RUNBOOK.md](RUNBOOK.md) needs: a Mac on Apple silicon, its password, and a model for the agents. Do the steps in order. If a screen differs from an Expect line, stop at that step and note which one.
 
 ## The steps
@@ -236,7 +238,7 @@ Show me the case.
 - "deal <8 characters>, the battery warranty: disputed by Becket"
 - "Ruled without a person: Sparrow Refurb stated in its own signed record that the battery warranty was not met. Against Sparrow Refurb. It orders Sparrow Refurb to make a repair by <date and time 14 days on>. …"
 - Both sides answered with their own book.
-- "Sparrow Refurb's own signed delivery record: 1 used laptop, battery at 91%"
+- "Sparrow Refurb's own signed delivery record: 1 used laptop, battery at 91%" (`--rail fake` only: an order on `--rail ucp` creates no ARD delivery record, so this line is absent there)
 - "Sent to both parties; each enters it in its own records."
 
 **In Sparrow's window**, on its own, as it keeps watching: "the adjudicator's ruling on deal <8 characters> entered in your records", then "The adjudicator ruled against you: battery warranty not met. … It orders you to make a repair by <date and time>."

@@ -381,7 +381,8 @@ def test_an_order_on_the_dollar_run_counts_against_the_7_day_limit(monkeypatch):
     monkeypatch.setattr(ds, "_ucp", lambda: stub)
     monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
     monkeypatch.setattr(ds, "_b_product", lambda key: "laptop-x1-used")
-    monkeypatch.setattr(ds.az, "note_paid", lambda p, deal_id, cents: noted.append((p, deal_id, cents)))
-    s = types.SimpleNamespace(maya="maya", pay_lock=threading.Lock())
+    s = types.SimpleNamespace(maya=types.SimpleNamespace(note=lambda *a: None), pay_lock=threading.Lock(), keys={"sparrow": "k"},
+                              rail=types.SimpleNamespace(SEALED="simulated"), deals=[])
+    monkeypatch.setattr(ds.az, "note_paid", lambda p, deal_id, cents: noted.append((deal_id, cents)))
     ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
-    assert noted == [("maya", "deal-0123456789abcdef", 8000)]
+    assert noted == [("deal-0123456789abcdef", 8000)]
