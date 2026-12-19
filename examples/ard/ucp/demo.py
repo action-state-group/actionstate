@@ -159,7 +159,7 @@ class Demo:
             lines = (head, f"The order was placed, but its linked record could not be checked ({check.unchecked}). Ask about the order "
                            f"again in a moment. {NOTE}")
         else:
-            lines = (head, "The order's linked record does NOT match this purchase: " + "; ".join(check.problems) + f". {NOTE}")
+            lines = (head, "The order or the record it links does NOT match this purchase: " + "; ".join(check.problems) + f". {NOTE}")
         self._bought[seller] = (p, o, quantity, card, keys, agreement, found.label)  # the order the person may ask about again
         return Bought(p, check, lines)
 

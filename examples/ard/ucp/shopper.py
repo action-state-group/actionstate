@@ -419,6 +419,8 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
             raise Unreadable(f"{type(exc).__name__}: {exc}"[:200]) from None
     try:
         order = reach(call, "get_order", {"meta": _meta(), "id": purchase.order_id})
+        if (order.get("ucp") or {}).get("status") not in ("success", "error"):
+            return OrderCheck(purchase.order_id, ("the seller's answer is neither a success nor an error",))
         if (order.get("ucp") or {}).get("status") != "success":
             codes = [m.get("code") for m in order.get("messages") or [] if isinstance(m, dict)]
             if codes == ["not_found"]:  # only the seller saying it has no such order is a finding; any other error is no answer
@@ -434,7 +436,10 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
             found.append("the order's currency or total differs from the purchase")
         if agreement is not None:
             cut = offer.amount_cents * quantity - purchase.total_cents
-            co = reach(call, "get_checkout", {"meta": _meta(), "id": purchase.checkout_id})
+            try:
+                co = reach(call, "get_checkout", {"meta": _meta(), "id": purchase.checkout_id})
+            except Unreadable as exc:  # no answer to this one: the other checks go on
+                unavailable, co = str(exc), None
             if isinstance(co, dict) and (co.get("ucp") or {}).get("status") == "error":  # no answer: the other checks go on
                 unavailable = f"the seller answered the checkout with an error ({[m.get('code') for m in co.get('messages') or [] if isinstance(m, dict)]})"
                 co = None
@@ -462,7 +467,7 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
         line_total = offer.amount_cents * quantity if agreement is not None else purchase.total_cents  # a line keeps its list price
         ful = order.get("fulfillment")
         events = ful.get("events") if isinstance(ful, dict) else None
-        delivered = events is not None  # not delivered yet: no fulfilled quantity, no event; delivered: both, and they agree
+        delivered = isinstance(ful, dict) and "events" in ful  # not delivered yet: no fulfilled quantity, no event; delivered: both, and they agree
         if isinstance(ful, dict) and (set(ful) - {"events"} or (delivered and not _delivery_event_ok(events, li, quantity))):
             found.append("the order's delivery is not one delivered event for the line and quantity bought")
             delivered = False

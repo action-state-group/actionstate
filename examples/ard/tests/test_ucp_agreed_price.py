@@ -395,3 +395,32 @@ def test_the_reread_checkout_must_keep_the_line_of_the_one_completed(line):
         return {**c, "line_items": [{**li, "id": line} if line else li]}
     got = shopper.check_order(_direct(st, _on("get_checkout", fix)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
     assert not got.ok and not got.unchecked and any("line is not the one" in x for x in got.problems)
+
+
+def test_a_checkout_that_times_out_skips_only_that_check_and_the_swapped_record_is_found():
+    st, ag, p, ard_get = _signed_world()
+    doc = json.loads(st._records[p.deal_id])
+    doc["record"]["total"] = 1
+    st._records[p.deal_id] = json.dumps(doc, sort_keys=True, indent=2)
+    direct = _direct(st)
+
+    def flaky(tool, args):
+        if tool == "get_checkout":
+            raise TimeoutError("timed out")
+        return direct(tool, args)
+    got = shopper.check_order(flaky, ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert not got.ok and not got.unchecked and any("record" in x for x in got.problems)
+
+
+def test_an_answer_with_no_status_and_an_events_member_that_is_null_are_findings():
+    st, ag, p, ard_get = _signed_world()
+    nostatus = shopper.check_order(lambda t, a: {"id": "x"}, ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert not nostatus.ok and not nostatus.unchecked
+    st.deliver(p.order_id)
+    direct = _direct(st)
+
+    def null_events(tool, args):
+        out = direct(tool, args)
+        return {**out, "fulfillment": {"events": None}} if tool == "get_order" else out
+    got = shopper.check_order(null_events, ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert not got.ok and any("delivery" in x for x in got.problems)
