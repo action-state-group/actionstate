@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import contextlib
 import copy
+import datetime
 import fcntl
 import hashlib
 import json
@@ -214,7 +215,8 @@ class Store:
 
     def __init__(self, catalog: cat.Catalog, terms: dict | Callable[[], dict | None] | None = None,
                  orders_url: str = "https://demo-seller.invalid/orders", signing: tuple | None = None,
-                 require_mandate: bool = False, on_order: Callable[[dict], None] | None = None, codes: CodeBook | None = None):
+                 require_mandate: bool = False, on_order: Callable[[dict], None] | None = None, codes: CodeBook | None = None,
+                 deliveries: Path | None = None):
         """``on_order(note)`` is called once for each order this store places (never for a refused, cancelled or repeated request),
         with ``order_id``, ``deal_id`` (None without an evidence link), ``lines`` (``[title, quantity]`` pairs) and ``total`` in
         cents; it must not raise: the order stands whatever the notice does. ``signing`` is the seller's AP2 key, ``(private key, kid)``: every answer then carries ``ap2.merchant_authorization``.
@@ -224,6 +226,8 @@ class Store:
         if require_mandate and signing is None:
             raise ValueError("a seller that requires a mandate needs its AP2 signing key")
         self.signing, self.require_mandate, self.on_order = signing, require_mandate, on_order
+        self._deliveries_path = deliveries
+        self._delivered: dict[str, str] = {}  # order id -> when, for a store with no deliveries file
         self._placed_with: dict[str, str] = {}
         self._records: dict[str, str] = {}  # deal id -> the order record as served (JSON text), see :meth:`_seal_record`
         self._record_digests: dict[str, str] = {}
@@ -458,12 +462,19 @@ class Store:
         if not (len(chosen) == 1 and chosen[0]["handler_id"] == HANDLER_ID and chosen[0]["type"] == "simulated"):
             return self._view(c, [{"type": "error", "code": "payment_required", "severity": "recoverable",
                                    "content": f"select one instrument of the {HANDLER_ID} handler (payment is simulated)"}])
+        token = (chosen[0].get("credential") or {}).get("token") if isinstance(chosen[0].get("credential"), dict) else None
+        if self.require_mandate:  # the simulated payment handler's own check: the second mandate, bound to the first
+            try:
+                ap2.verify_payment_mandate(token, self._platform.get(c["id"], []), self._view(c), mandate, chosen[0]["id"])
+            except ap2.Ap2Error as exc:
+                return _error(exc.code, f"this seller's payment handler moves money only on a payment mandate its platform signed: {exc}",
+                              "recoverable")
         oid = "ord_" + secrets.token_hex(6)
         order = {"id": oid, "checkout_id": c["id"], "permalink_url": f"{self.orders_url}/{oid}"}
         self._orders[oid] = {**order, "total": c["totals"][-1]["amount"], "currency": "USD"}
         c["status"], c["order"] = COMPLETED, order
         if CAP_EVIDENCE in c:
-            self._seal_record(c, order)
+            self._seal_record(c, order, (mandate, token) if mandate is not None and token is not None else None)
         if mandate is not None:
             self._placed_with[c["id"]] = mandate
         if self.on_order is not None:
@@ -474,7 +485,7 @@ class Store:
 
     # -- the order and its record (part 4) ---------------------------------------------------------------------------
 
-    def _seal_record(self, c: dict, order: dict) -> None:
+    def _seal_record(self, c: dict, order: dict, mandates: tuple[str, str] | None = None) -> None:
         """The seller's record of this order: what was bought, for how much, under which deal, terms and buyer card, signed with
         the seller's key when it has one (ES256 detached JWS over the JCS of the record). Demo form: an AAC capsule sealing it,
         which the deal flow makes, replaces this record when the stage wiring supplies it."""
@@ -484,6 +495,8 @@ class Store:
                   "line_items": [{"item": li["item"]["id"], "quantity": li["quantity"], "unit_price": li["item"]["price"]}
                                  for li in c["line_items"]],
                   "terms_digest": link["terms"]["digest"], "buyer_card_digest": link["buyer_card"]["digest"]}
+        if mandates is not None:  # the record points at the exact mandates the order was placed on (AP2 acceptance: group 3)
+            record["checkout_mandate_digest"], record["payment_mandate_digest"] = (ap2.digest(m) for m in mandates)
         doc = {"record": record}
         if self.signing:
             doc["signature"] = ap2.merchant_authorize(record, *self.signing)["ap2"]["merchant_authorization"]
@@ -516,6 +529,15 @@ class Store:
                                      "quantity": {"original": li["quantity"], "total": li["quantity"], "fulfilled": 0},
                                      "totals": copy.deepcopy(li["totals"]), "status": "processing"} for li in c["line_items"]],
                      "fulfillment": {}, "totals": copy.deepcopy(c["totals"])}
+            at = (read_deliveries(self._deliveries_path) if self._deliveries_path is not None else self._delivered).get(ident)
+            if at is not None:  # the seller delivered (simulated): every line fulfilled, one append-only delivered event
+                for line in order["line_items"]:
+                    line["quantity"]["fulfilled"], line["status"] = line["quantity"]["total"], "fulfilled"
+                order["fulfillment"] = {"events": [{"id": "evt_" + ident.removeprefix("ord_"), "occurred_at": at, "type": "delivered",
+                                                    "line_items": [{"id": line["id"], "quantity": line["quantity"]["total"]}
+                                                                   for line in order["line_items"]],
+                                                    "tracking_number": "DEMO-" + ident.removeprefix("ord_"), "carrier": "Demo Courier",
+                                                    "description": "Delivered (simulated: nothing was shipped)"}]}
             deal_id = self._orders_by_deal.get(ident)
             if deal_id is not None:
                 order["ucp"]["capabilities"][CAP_EVIDENCE] = [{"version": EVIDENCE_VERSION}]
@@ -523,6 +545,21 @@ class Store:
                 order[CAP_EVIDENCE] = {"deal_id": deal_id, "deal": {"type": "demo-order-record", "digest_alg": "SHA-256",
                                                                     "digest": digest, "uri": f"{RECORDS}/{deal_id}.json"}}
             return order
+
+    def deliver(self, order_id: str, at: str | None = None) -> bool:
+        """The seller delivers ``order_id`` (SIMULATED), once; False for an order this store did not place or one already delivered."""
+        with self._lock:
+            if order_id not in self._orders:
+                return False
+            if self._deliveries_path is not None:
+                if order_id in read_deliveries(self._deliveries_path):
+                    return False
+                note_delivery(self._deliveries_path, order_id, at)
+            elif order_id in self._delivered:
+                return False
+            else:
+                self._delivered[order_id] = at or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            return True
 
     def cancel_checkout(self, arguments, caller: str | None = None) -> dict:
         with self._lock:
@@ -596,6 +633,34 @@ def note_order(path: Path, note: dict) -> None:
         f.write(data)
         f.flush()
         os.fsync(f.fileno())
+
+
+def deliveries_path(home, seller: str) -> Path:
+    """Where the seller's window notes the orders it shipped, one JSON line each (the window and the endpoint are two processes)."""
+    return Path(home).expanduser() / f".ucp-deliveries-{seller}.jsonl"
+
+
+def note_delivery(path: Path, order_id: str, at: str | None = None) -> None:
+    """The seller delivered ``order_id`` (SIMULATED: nothing is shipped). Written whole, like an order notice; the first notice of an
+    order is the delivery, a later one changes nothing."""
+    note_order(path, {"order_id": order_id, "at": at or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
+
+
+def read_deliveries(path: Path) -> dict[str, str]:
+    """Order id to the time it was delivered, from the first notice of each; a line that is not a notice is skipped."""
+    try:
+        text = Path(path).read_text()
+    except FileNotFoundError:
+        return {}
+    out: dict[str, str] = {}
+    for line in text.splitlines():
+        try:
+            n = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(n, dict) and isinstance(n.get("order_id"), str) and isinstance(n.get("at"), str):
+            out.setdefault(n["order_id"], n["at"])
+    return out
 
 
 def read_orders(path: Path) -> list[dict]:

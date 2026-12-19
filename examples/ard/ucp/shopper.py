@@ -129,6 +129,8 @@ class Purchase:
     total_cents: int
     deal_id: str
     terms_digest: str
+    #: the digests of the checkout mandate and the payment mandate the order was placed on (None: placed without mandates)
+    mandates: tuple[str, str] | None = None
 
 
 def _total(c: dict, agreed_price: bool = False) -> int:
@@ -290,6 +292,7 @@ def buy(call: Call, offer: Offer, quantity: int, card: dict, agreed_total_cents:
             raise CheckoutRefused(f"{offer.seller} did not open a checkout ready to complete")
         total, link = _verify(c, offer, quantity, card, agreed_total_cents, terms_digest, agreement)
         pay = {"payment": {"instruments": [{"id": "instr_1", "handler_id": HANDLER_ID, "type": "simulated", "selected": True}]}}
+        mandates = None
         if platform is not None:
             try:
                 ap2.verify_merchant_authorization(c, merchant_keys)
@@ -297,7 +300,11 @@ def buy(call: Call, offer: Offer, quantity: int, card: dict, agreed_total_cents:
                 raise CheckoutRefused(f"the seller's authorisation of this checkout does not verify: {exc}") from None
             if approved is not True:  # a mandate is the person's approval in a signature: none is made without it
                 raise NotApproved("the purchase was not approved")
-            pay["ap2"] = {"checkout_mandate": ap2.sign_mandate(c, platform.key, platform.kid)}
+            checkout_mandate = ap2.sign_mandate(c, platform.key, platform.kid)
+            payment_mandate = ap2.sign_payment_mandate(c, checkout_mandate, "instr_1", platform.key, platform.kid)
+            pay["ap2"] = {"checkout_mandate": checkout_mandate}
+            pay["payment"]["instruments"][0]["credential"] = {"type": "token", "token": payment_mandate}
+            mandates = (ap2.digest(checkout_mandate), ap2.digest(payment_mandate))
         try:
             done = call("complete_checkout", {"meta": {**meta, "idempotency-key": str(uuid.uuid4())}, "id": cid, "checkout": pay})
         except Exception as exc:  # noqa: BLE001 - sent, no answer: the order may exist
@@ -319,7 +326,7 @@ def buy(call: Call, offer: Offer, quantity: int, card: dict, agreed_total_cents:
             raise
         except (CheckoutRefused, KeyError, TypeError, AttributeError, ValueError) as exc:
             raise OrderUnknown(f"the seller's answer to placing the order is not what was agreed ({exc})") from None
-        return Purchase(offer.seller, cid, order["id"], done_total, link["deal_id"], link["terms"]["digest"])
+        return Purchase(offer.seller, cid, order["id"], done_total, link["deal_id"], link["terms"]["digest"], mandates)
     except (CheckoutRefused, NotApproved, KeyError, TypeError, AttributeError, ValueError) as exc:
         if isinstance(cid, str):
             try:
@@ -340,10 +347,25 @@ class OrderCheck:
     the purchase, and the record it links is the one the seller signed for this deal, order, total, terms and card."""
     order_id: str
     problems: tuple[str, ...]
+    #: the order shows the seller's delivery event (simulated), and it is for the bought line and quantity
+    delivered: bool = False
 
     @property
     def ok(self) -> bool:
         return not self.problems
+
+
+_RFC3339 = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})")
+
+
+def _delivery_event_ok(events, line: dict, quantity: int) -> bool:
+    """One ``delivered`` fulfillment event (UCP's append-only log) that names the bought line and its whole quantity."""
+    if not (isinstance(events, list) and len(events) == 1 and isinstance(events[0], dict)):
+        return False
+    e = events[0]
+    return (set(e) == {"id", "occurred_at", "type", "line_items", "tracking_number", "carrier", "description"} and e["type"] == "delivered"
+            and isinstance(e["id"], str) and e["id"] and isinstance(e["occurred_at"], str) and bool(_RFC3339.fullmatch(e["occurred_at"]))
+            and e["line_items"] == [{"id": line.get("id"), "quantity": quantity}] and type(e["line_items"][0]["quantity"]) is int)
 
 
 def _strict_eq(a, b) -> bool:
@@ -360,6 +382,7 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
     what was bought. Findings are returned, never raised: a swapped or altered record, an answer that cannot be read, a page that
     cannot be fetched are all findings."""
     found: list[str] = []
+    delivered = False
     try:
         order = call("get_order", {"meta": _meta(), "id": purchase.order_id})
         if (order.get("ucp") or {}).get("status") != "success":
@@ -389,10 +412,17 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
         li = lines[0] if isinstance(lines, list) and len(lines) == 1 and isinstance(lines[0], dict) else {}
         q, item = li.get("quantity"), li.get("item")
         line_total = offer.amount_cents * quantity if agreement is not None else purchase.total_cents  # a line keeps its list price
+        ful = order.get("fulfillment")
+        events = ful.get("events") if isinstance(ful, dict) else None
+        delivered = events is not None  # not delivered yet: no fulfilled quantity, no event; delivered: both, and they agree
+        if isinstance(ful, dict) and (set(ful) - {"events"} or (delivered and not _delivery_event_ok(events, li, quantity))):
+            found.append("the order's delivery is not one delivered event for the line and quantity bought")
+            delivered = False
         if not (isinstance(q, dict) and isinstance(item, dict) and item.get("id") in (offer.product_id, offer.variant_id)
-                and isinstance(li.get("id"), str) and li["id"] and li.get("status") == "processing"
+                and isinstance(li.get("id"), str) and li["id"] and li.get("status") == ("fulfilled" if delivered else "processing")
                 and set(q) == {"original", "total", "fulfilled"} and _strict_eq(q["original"], quantity)
-                and _strict_eq(q["total"], quantity) and _strict_eq(q["fulfilled"], 0) and _strict_eq(item.get("price"), offer.amount_cents)
+                and _strict_eq(q["total"], quantity) and _strict_eq(q["fulfilled"], quantity if delivered else 0)
+                and _strict_eq(item.get("price"), offer.amount_cents)
                 and li.get("totals") == [{"type": "subtotal", "amount": line_total}, {"type": "total", "amount": line_total}]
                 and all(type(t.get("amount")) is int for t in li.get("totals", []))):
             found.append("the order's lines are not the item, quantity, unit price and total bought")
@@ -411,12 +441,14 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
         rec = doc.get("record") if isinstance(doc, dict) else None
         if not isinstance(rec, dict) or set(doc) - {"record", "signature"}:
             return OrderCheck(purchase.order_id, (*found, "the record is not an order record"))
-        if set(rec) != RECORD_KEYS:
+        if set(rec) != RECORD_KEYS | ({"checkout_mandate_digest", "payment_mandate_digest"} if purchase.mandates else set()):
             found.append("the record's members are not those of an order record (a reserved or extra member)")
         want = {"type": "demo-order-record", "deal_id": purchase.deal_id, "order_id": purchase.order_id,
                 "checkout_id": purchase.checkout_id, "total": purchase.total_cents, "currency": "USD",
                 "terms_digest": purchase.terms_digest, "buyer_card_digest": card["digest"],
                 "line_items": [{"item": offer.product_id, "quantity": quantity, "unit_price": offer.amount_cents}]}
+        if purchase.mandates:  # the record points at the exact mandates this purchase was placed on
+            want["checkout_mandate_digest"], want["payment_mandate_digest"] = purchase.mandates
         for k, v in want.items():
             got = rec.get(k)
             lines_ok = k == "line_items" and isinstance(got, list) and len(got) == 1 and isinstance(got[0], dict) \
@@ -430,4 +462,4 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
             found.append("the record is not signed by the seller's published key")
     except Exception as exc:  # noqa: BLE001 - whatever the seller's answer or page does, it is a finding about this order
         found.append(f"the seller's answer cannot be read as an order and record: {exc!r}")
-    return OrderCheck(purchase.order_id, tuple(found))
+    return OrderCheck(purchase.order_id, tuple(found), delivered and not found)

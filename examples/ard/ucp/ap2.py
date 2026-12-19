@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import base64
 import json
+import hashlib
 import re
 
 from cryptography.exceptions import InvalidSignature
@@ -23,6 +24,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature, encode_dss_signature
 
 MANDATE_TYP = "demo+checkout-mandate"
+PAYMENT_TYP = "demo+payment-mandate"
 
 
 class Ap2Error(ValueError):
@@ -198,3 +200,46 @@ def verify_mandate(mandate, platform_keys: list[dict], presented: dict, merchant
     verify_merchant_authorization(payload, merchant_keys)
     if jcs({k: v for k, v in payload.items() if k != "ap2"}) != jcs({k: v for k, v in presented.items() if k != "ap2"}):
         raise Ap2Error("the mandate does not cover this checkout as the seller presents it now", "mandate_scope_mismatch")
+
+
+# -- the buyer's payment mandate -----------------------------------------------------------------------------------------------
+
+
+def digest(token: str) -> str:
+    """The SHA-256 of a mandate exactly as it was signed and sent: what an order record points to."""
+    return hashlib.sha256(token.encode("ascii")).hexdigest()
+
+
+def sign_payment_mandate(presented: dict, checkout_mandate: str, instrument_id: str, key: ec.EllipticCurvePrivateKey, kid: str) -> str:
+    """The payment mandate (UCP's ``payment.instruments[*].credential.token``): the platform's signature over what the payment handler
+    is asked to move, bound to the checkout mandate it belongs to: the checkout, the total, the instrument, and the digest of
+    the checkout mandate (so a payment mandate cannot be carried to another checkout or another consent)."""
+    h = _header(kid=kid, typ=PAYMENT_TYP)
+    payload = b64u(jcs({"checkout_id": presented["id"], "currency": presented["currency"], "amount": presented["totals"][-1]["amount"],
+                        "instrument_id": instrument_id, "checkout_mandate_digest": digest(checkout_mandate)}))
+    return f"{h}.{payload}.{_sign(key, f'{h}.{payload}'.encode('ascii'))}"
+
+
+def verify_payment_mandate(token, platform_keys: list[dict], presented: dict, checkout_mandate: str, instrument_id: str) -> None:
+    """Raises :class:`Ap2Error` (code ``payment_mandate_required`` or ``payment_mandate_invalid``) unless ``token`` is a compact JWS that
+    a listed platform key signed over exactly this checkout, its total, this instrument and ``checkout_mandate``."""
+    if token is None:
+        raise Ap2Error("the payment instrument carries no payment mandate", "payment_mandate_required")
+    try:
+        parts = token.split(".") if isinstance(token, str) else []
+        if len(parts) != 3 or not all(parts) or not all(B64U.fullmatch(x) for x in parts):
+            raise Ap2Error("the payment mandate is not a compact JWS of base64url segments")
+        header = _read_header(parts[0])
+        if header.get("typ") != PAYMENT_TYP:
+            raise Ap2Error("the payment mandate is not a payment mandate")
+        _verify(_key_for(platform_keys, header["kid"]), f"{parts[0]}.{parts[1]}".encode("ascii"), parts[2])
+        try:
+            payload = json.loads(b64u_decode(parts[1]))
+        except (ValueError, UnicodeDecodeError):
+            raise Ap2Error("the payment mandate's payload is not JSON") from None
+        want = {"checkout_id": presented["id"], "currency": presented["currency"], "amount": presented["totals"][-1]["amount"],
+                "instrument_id": instrument_id, "checkout_mandate_digest": digest(checkout_mandate)}
+        if not isinstance(payload, dict) or jcs(payload) != jcs(want):
+            raise Ap2Error("the payment mandate does not cover this checkout, total, instrument and checkout mandate")
+    except Ap2Error as exc:
+        raise Ap2Error(str(exc), exc.code if exc.code == "payment_mandate_required" else "payment_mandate_invalid") from None

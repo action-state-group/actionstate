@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """evidencebook#2108: the seller's window tells its owner of each UCP order the seller's endpoint placed, once per order, in words
-that say "placed" (not paid or delivered), that the payment is simulated and that the History card does not count it."""
+that say "placed" (not paid), that the payment is simulated and that the History card does not count it; the window then marks the
+order delivered (simulated) once, and the buyer's order check shows it (evidencebook#2011 group 4)."""
 from __future__ import annotations
 
 import types
@@ -73,7 +74,7 @@ def test_the_line_says_placed_simulated_and_that_the_card_does_not_count_it(desk
     line, = desk._ucp_order_lines(types.SimpleNamespace(home=tmp_path, name="kestrel"))
     assert "Order placed" in line and "2 x conference badges" in line and "$400.00" in line and "ord_1" in line
     assert "deal-aabbccddeeff" in line and "evidence link" in line and "simulated" in line and "does not count UCP orders" in line
-    assert "paid" not in line.replace("The payment is simulated", "") and "delivered" not in line
+    assert "paid" not in line.replace("The payment is simulated", "") and "marked delivered (simulated: nothing is shipped)" in line
 
 
 def test_an_order_without_an_evidence_link_says_so(desk, tmp_path):
@@ -173,3 +174,21 @@ def test_kestrels_window_has_the_watch_tool_in_the_ucp_setup(monkeypatch):
         out = subprocess.run([sys.executable, "-c", probe], cwd=ard, env=env, capture_output=True, text=True, timeout=120)
         assert out.returncode == 0, out.stderr[-600:]
         assert "ard_seller_watch" in out.stdout.split() and "ard_seller_activity" in out.stdout.split()
+
+
+def test_the_window_ships_each_order_once_and_the_endpoint_then_shows_the_delivery(desk, monkeypatch, tmp_path):
+    monkeypatch.setenv("ARD_APPROVAL", "none")
+    desk.ard_ucp_find("badges")
+    assert "Ordered 2" in desk.ard_ucp_buy("kestrel", 2)
+    assert "has not been delivered yet" in desk.ard_ucp_order("kestrel")
+    agent = types.SimpleNamespace(home=tmp_path, name="kestrel")
+    desk._ucp_order_lines(agent)  # the seller's window tells its owner and ships
+    assert len(checkout.read_deliveries(checkout.deliveries_path(tmp_path, "kestrel"))) == 1
+    out = desk.ard_ucp_order("kestrel")
+    assert "has been delivered (the seller's simulated delivery)" in out and "still match this purchase" in out and "simulated" in out
+    desk._ucp_order_lines(agent)
+    assert len(checkout.read_deliveries(checkout.deliveries_path(tmp_path, "kestrel"))) == 1  # shipped once
+
+
+def test_an_order_not_placed_in_this_run_is_not_read(desk):
+    assert "No order was placed" in desk.ard_ucp_order("alder")

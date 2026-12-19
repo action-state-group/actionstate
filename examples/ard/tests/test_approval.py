@@ -321,7 +321,8 @@ TOOLS = {
              "ard_confirm_received": ["seller", "deal"], "ard_countersign": ["seller", "deal"],
              "ard_dispute": ["seller", "deal"], "ard_show_limit": [], "ard_open_card_page": ["seller"],
              "ard_open_receipt_page": ["deal", "seller", "earlier"], "ard_confirm": [],
-             "ard_ucp_find": ["query"], "ard_ucp_buy": ["product", "quantity", "seller"]},  # the buy's dialog is the window's form (ucp/demo.py)
+             "ard_ucp_find": ["query"], "ard_ucp_buy": ["product", "quantity", "seller"],
+             "ard_ucp_order": ["seller"]},  # the buy's dialog is the window's form (ucp/demo.py)
     "alder": {"ard_help": [], "ard_seller_activity": [], "ard_seller_watch": [], "ard_open_card_page": [],
               "ard_open_receipt_page": ["deal", "earlier"]},
     "adjudicator": {"ard_case": [], "ard_case_activity": [], "ard_ruling": []},  # it rules on its own: no tool records a ruling (#416)

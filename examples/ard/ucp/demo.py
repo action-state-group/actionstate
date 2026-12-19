@@ -57,6 +57,7 @@ class Demo:
         self._reachable = reachable  # asked again after the person approves: the seller may have closed while the dialog was open
         self._platform = shopper.Platform(ap2.new_key(), "buyer-platform")  # this window's platform key, never stored
         self._profiles: dict[str, dict] = {}
+        self._bought: dict[str, tuple] = {}  # seller -> the last order placed with it, to read again (order_status)
 
     # -- reading ------------------------------------------------------------------------------------------------------------
 
@@ -148,9 +149,31 @@ class Demo:
                 f"Ordered {quantity} x {o.title} from {found.label} at the price you agreed, {usd(p.total_cents)}"
                 + (f" (listed at {usd(listed)})" if p.total_cents != listed else "") + f". Order {p.order_id}.")
         if check.ok:
+            both = " and names the checkout mandate and the payment mandate you approved" if p.mandates else ""
             lines = (head, f"The order carries our evidence link (deal {p.deal_id}), and the signed record it links matches this "
-                           f"purchase. The seller's endpoint keeps that record at /records/{p.deal_id}.json, readable only with "
+                           f"purchase{both}. The seller's endpoint keeps that record at /records/{p.deal_id}.json, readable only with "
                            f"your key; the seller's window tells its owner that the order was placed. {NOTE}")
         else:
             lines = (head, "The order's linked record does NOT match this purchase: " + "; ".join(check.problems) + f". {NOTE}")
+        self._bought[seller] = (p, o, quantity, card, keys, agreement, found.label)  # the order the person may ask about again
         return Bought(p, check, lines)
+
+    def order_status(self, seller: str) -> tuple[str, ...]:
+        """The last order placed with ``seller`` read again through ``get_order`` and held to what was bought, said in plain words: not
+        delivered yet, or delivered by the seller (simulated), and whether the order and the record it links still match."""
+        if seller not in self._bought:
+            raise Refused(f"No order was placed with {seller} in this run. {NOTE}")
+        p, o, quantity, card, keys, agreement, label = self._bought[seller]
+        if not self._reachable(seller):
+            raise Refused(f"{label}'s window is not running, so its order cannot be read now. Start it, then ask again. {NOTE}")
+        exchange.new_run("U5")
+        call, ard_get = self._logged("U5", seller)
+        try:
+            check = shopper.check_order(call, ard_get, p, o, quantity, card, keys, agreement)
+        except Exception as exc:  # noqa: BLE001 - whatever the seller does is a finding about this order
+            check = shopper.OrderCheck(p.order_id, (f"the order could not be read ({exc!r})",))
+        if not check.ok:
+            return (f"Order {p.order_id} from {label} does NOT match this purchase: " + "; ".join(check.problems) + f". {NOTE}",)
+        state = "has been delivered (the seller's simulated delivery)" if check.delivered else "has not been delivered yet"
+        return (f"Order {p.order_id} from {label} {state}. The order and the signed record it links still match this purchase "
+                f"(deal {p.deal_id}). {NOTE}",)

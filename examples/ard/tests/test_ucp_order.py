@@ -236,3 +236,80 @@ def test_the_order_and_record_are_read_over_the_signed_endpoint_by_the_buyers_ke
         assert not shopper.check_order(o_call, o_ard, p, offer, 1, CARD, prof["keys"]).ok
     finally:
         e.close()
+
+
+# -- delivery: the seller delivers (simulated) and the order shows it ------------------------------------------------------------
+
+
+def test_before_the_seller_delivers_the_order_says_so_and_after_it_shows_one_delivered_event():
+    st, call, ard_get, offer, p, keys = _world()
+    before = shopper.check_order(call, ard_get, p, offer, 2, CARD, keys)
+    assert before.ok and not before.delivered
+    assert st.deliver(p.order_id) and not st.deliver(p.order_id)  # once
+    after = shopper.check_order(call, ard_get, p, offer, 2, CARD, keys)
+    assert after.ok and after.delivered, after.problems
+    order = call("get_order", {"meta": {"ucp-agent": {"profile": "https://x.example/p"}}, "id": p.order_id})
+    ev = order["fulfillment"]["events"][0]
+    assert ev["type"] == "delivered" and order["line_items"][0]["status"] == "fulfilled"
+    assert order["line_items"][0]["quantity"]["fulfilled"] == 2 and ev["line_items"] == [{"id": order["line_items"][0]["id"], "quantity": 2}]
+
+
+def test_an_unknown_order_is_not_delivered():
+    st, call, ard_get, offer, p, keys = _world()
+    assert st.deliver("ord_000000000000") is False
+
+
+@pytest.mark.parametrize("name,edit", [
+    ("another type", lambda e: {**e, "type": "shipped"}),
+    ("another quantity", lambda e: {**e, "line_items": [{**e["line_items"][0], "quantity": 1}]}),
+    ("another line", lambda e: {**e, "line_items": [{**e["line_items"][0], "id": "li_other"}]}),
+    ("a float quantity", lambda e: {**e, "line_items": [{**e["line_items"][0], "quantity": 2.0}]}),
+    ("a bad time", lambda e: {**e, "occurred_at": "yesterday"}),
+    ("an extra member", lambda e: {**e, "extra": 1}),
+])
+def test_a_delivery_that_is_not_the_purchases_is_reported(name, edit):
+    st, call, ard_get, offer, p, keys = _world()
+    st.deliver(p.order_id)
+
+    def edited(tool, args):
+        out = call(tool, args)
+        if tool == "get_order":
+            out = {**out, "fulfillment": {"events": [edit(out["fulfillment"]["events"][0])]}}
+        return out
+    got = shopper.check_order(edited, ard_get, p, offer, 2, CARD, keys)
+    assert not got.ok and not got.delivered and any("delivery" in x for x in got.problems), (name, got.problems)
+
+
+def test_a_delivered_line_with_no_event_or_an_event_on_an_undelivered_line_is_reported():
+    st, call, ard_get, offer, p, keys = _world()
+
+    def no_event(tool, args):
+        out = call(tool, args)
+        if tool == "get_order":
+            out = {**out, "line_items": [{**out["line_items"][0], "status": "fulfilled",
+                                          "quantity": {**out["line_items"][0]["quantity"], "fulfilled": 2}}]}
+        return out
+    assert not shopper.check_order(no_event, ard_get, p, offer, 2, CARD, keys).ok
+    st.deliver(p.order_id)
+
+    def undelivered_line(tool, args):
+        out = call(tool, args)
+        if tool == "get_order":
+            out = {**out, "line_items": [{**out["line_items"][0], "status": "processing",
+                                          "quantity": {**out["line_items"][0]["quantity"], "fulfilled": 0}}]}
+        return out
+    assert not shopper.check_order(undelivered_line, ard_get, p, offer, 2, CARD, keys).ok
+
+
+def test_a_delivery_noted_in_the_file_by_another_process_shows_on_the_order(tmp_path):
+    path = checkout.deliveries_path(tmp_path, "alder")
+    st = checkout.Store(catalog.catalogs()["alder"], TERMS, signing=(KEY, KID), require_mandate=True, deliveries=path)
+    call = lambda tool, args: getattr(st, tool)(args, ME)  # noqa: E731
+    v = st.catalog.variant("badges-200")
+    offer = shopper.Offer("alder", "badges-200", "badges-200-default", v["title"], v["price_cents"], "USD")
+    p = shopper.buy(call, offer, 1, CARD, 24000, TERMS["digest"], PLAT, [st.merchant_jwk], approved=True)
+    assert call("get_order", {"meta": META, "id": p.order_id})["fulfillment"] == {}
+    checkout.note_delivery(path, p.order_id, "2026-12-18T12:00:00Z")  # the seller's window, another process
+    checkout.note_delivery(path, p.order_id, "2027-01-01T00:00:00Z")  # a second notice changes nothing
+    ev = call("get_order", {"meta": META, "id": p.order_id})["fulfillment"]["events"][0]
+    assert ev["occurred_at"] == "2026-12-18T12:00:00Z" and st.deliver(p.order_id) is False
