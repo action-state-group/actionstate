@@ -93,6 +93,7 @@ def test_classify():
     # cannot be told from a 409 and fails at once, even beside a delivered checkpoint, whatever its text says
     old_binary = {"delivered": [4], "pending": [{"checkpoint": 1, "reason": "witness_error", "text": "x"}]}
     assert not wc.classify(old_binary).ok and "(HTTP" not in wc.classify(old_binary).line
+    assert "does not say what the witness answered" in wc.classify(old_binary).line and "refused" not in wc.classify(old_binary).line
     # a 5xx answer with the field is not a refusal that fails at once
     assert wc.classify({"delivered": [], "pending": [{"checkpoint": 1, "reason": "witness_error", "http_status": 502, "permanent": False, "text": "(HTTP 409)"}]}) is None
     # a permanent refusal that is not a 409 fails at once and names its status from the field

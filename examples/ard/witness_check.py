@@ -75,6 +75,9 @@ def classify(tick: dict, version: str = "") -> Result | None:
         # answer; evidencebook#1242, capsulectl-deal v0.1.15 on). A witness_error row with no `http_status` is from a
         # capsulectl-deal that predates the fields: it cannot be told from a 409, so it fails at once rather than pass
         if p.get("reason") == "witness_error" and (p.get("permanent") or p.get("http_status", 409) == 409):
+            if "http_status" not in p:  # a capsulectl-deal older than v0.1.15: it cannot say what the witness answered
+                return Result(False, f"{WITNESS_NAME} did not complete a test stamp, and this capsulectl-deal does not say "
+                              "what the witness answered (it predates v0.1.15)." + (f" ({version})" if version else ""))
             if p.get("http_status") == 0:
                 # Status 0 is no HTTP answer capsulectl could use: not reached, or a receipt that came back and failed
                 # its check (deal_cadence.go; evidencebook#2100: the public witness signs receipts under COSE alg -19,
