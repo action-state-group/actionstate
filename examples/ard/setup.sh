@@ -577,16 +577,20 @@ install_acp() {  # step 6: the demo's own Claude Code adapter, pinned, under ~/a
 }
 # install_words: the viewer's own `capsule-viewer-words` command (capsule-viewer#845), at the npm version of the set's
 # capsule-viewer release, under $DEMO/viewer-words (never npm install -g). The chat prints its lines instead of keeping a copy
-# of the wording (evidencebook#1780). A --main run has no npm release of its own, so it takes the version of the set this
-# repository pins (examples/release-set.pin).
+# of the wording (evidencebook#1780). A --main run resolves no release set, so it installs the newest published capsule-viewer.
 install_words() {
-  local ver="" pinned="$DEMO/dist/pinned-set.json" bin="$DEMO/viewer-words/node_modules/.bin/capsule-viewer-words"
+  local ver="" bin="$DEMO/viewer-words/node_modules/.bin/capsule-viewer-words"
   [ -n "$SET_FILE" ] && [ -f "$SET_FILE" ] && ver=$(rs_get "$SET_FILE" components.capsule-viewer-ts.npm.version 2>/dev/null)
   if [ -z "$ver" ]; then
-    mkdir -p "$DEMO/dist" && rs_pinned "$pinned" >/dev/null 2>&1 \
-      && ver=$(rs_get "$pinned" components.capsule-viewer-ts.npm.version 2>/dev/null)
+    # a --main run resolves no release set (it downloads no release): it takes the newest published capsule-viewer, which npm
+    # installs anew each run; a release run with a set that names no npm version stops
+    [ "$MAIN_MODE" = 1 ] || stop "the release set names no capsule-viewer npm version, so the viewer's words command cannot be installed."
+    if [ -x "$bin" ]; then already "the viewer's words command: already installed"; return 0; fi
+    say "  Installing the viewer's words command (the newest published capsule-viewer) into $DEMO/viewer-words ..."
+    DOING="installing capsule-viewer-words"
+    run npm install --prefix "$DEMO/viewer-words" "@action-state-group/capsule-viewer@latest"
+    return 0
   fi
-  [ -n "$ver" ] || stop "the capsule-viewer version of the release set could not be read, so the viewer's words command cannot be installed."
   if [ "$(jq -r .version "$DEMO/viewer-words/node_modules/@action-state-group/capsule-viewer/package.json" 2>/dev/null)" = "$ver" ] && [ -x "$bin" ]; then
     already "the viewer's words command: already installed ($ver)"
   else
