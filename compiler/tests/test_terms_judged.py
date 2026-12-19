@@ -145,6 +145,29 @@ class SampleFirstAndNoRawRows(Workspace):
         self.assertIn("TYPESAFE_API_KEY", res["judge"]["reason"])
         self.assertNotIn("asks", res)
 
+    def test_a_missing_jevals_package_says_how_to_install_it_not_a_traceback(self):
+        mods = {"jev_judge": None, "jevals": None}
+        with unittest.mock.patch.dict("os.environ", {"TYPESAFE_API_KEY": "k"}), \
+                unittest.mock.patch.dict("sys.modules", {k: v for k, v in mods.items()}):
+            sys.modules.pop("jev_judge", None)
+            judge, record, why = case_eval.pinned_judge(judged_source(), {"TYPESAFE_API_KEY": "k"})
+        self.assertIsNone(judge)
+        self.assertIn("pip install jevals==0.1.4", why)
+        self.assertNotIn("Traceback", why)
+
+    def test_a_labelled_case_reads_in_the_four_words(self):
+        answers = iter(["met", "not_evaluable", "not_met"])
+        report = case_eval.run_labeled(judged_source(), [
+            {"row": "matched_description", "id": "a", "expect": "met", "input": {"description": "x"}},
+            {"row": "matched_description", "id": "b", "expect": "met", "input": {"description": "x"}},
+            {"row": "matched_description", "id": "c", "expect": "not_met", "input": {"description": "x"}}],
+            {}, consent=True, judge=lambda r: {"verdict": next(answers)})[0]
+        self.assertEqual(report["summary"], ["a: you labelled it met; the judge said met",
+                                             "b: you labelled it met; the judge could not decide",
+                                             "c: you labelled it missed; the judge said missed"])
+        for line in report["summary"]:
+            self.assertNotIn("not_", line)
+
     def test_the_result_marks_a_judged_row_judged_and_the_others_recomputed(self):
         _, res, _ = self.run_terms("--judge", "live", recorder=Recorder())
         result = json.loads(pathlib.Path(res["result"]).read_text())

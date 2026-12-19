@@ -39,6 +39,7 @@ import tempfile
 
 import admission_pack
 import two_case
+import wording_base
 
 ROW_RESULTS = {"pass": "met", "fail": "not_met"}
 GENERATED_AT = "2026-01-01T00:00:00Z"  # a case's Result is read, never kept
@@ -458,6 +459,9 @@ def pinned_judge(source, environ):
     sys.path.insert(0, str(judges))
     try:
         import jev_judge
+    except ImportError as e:
+        return None, None, (f"the pinned judge needs the jevals package ({e.name or e}): "
+                            "pip install jevals==0.1.4 (scripts/skills-requirements.txt pins it)")
     finally:
         sys.path.remove(str(judges))
     model_id = (source.get("judge") or {}).get("model_id")
@@ -512,7 +516,11 @@ def run_labeled(source, cases, environ, consent=False, judge=None):
                 verdict = JUDGE_VERDICTS.get(judge(request).get("verdict"), "not_evaluable")
             except (ValueError, KeyError, TypeError, OSError) as e:
                 verdict = f"error: {type(e).__name__}: {e}"
-            got.append({"case": c["id"], "expect": c["expect"], "got": verdict, "ok": verdict == c["expect"]})
+            got.append({"case": c["id"], "expect": c["expect"], "got": verdict, "ok": verdict == c["expect"],
+                        "said": (f"{c['id']}: you labelled it {wording_base.word(c['expect'])}; the judge "
+                                 + ("could not decide" if verdict == "not_evaluable" else
+                                    f"said {wording_base.word(verdict)}" if verdict in ("met", "not_met") else "failed to answer"))})
         reports.append({"row": row["id"], "evaluated": True, "executed": len(got), "cases": got,
+                        "summary": [g["said"] for g in got],
                         "passed": all(g["ok"] for g in got), "decided_by": record})
     return reports

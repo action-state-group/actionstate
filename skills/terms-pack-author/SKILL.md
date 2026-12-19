@@ -32,7 +32,10 @@ the seller that you read their sales to write the terms, and that no sale goes t
 sends none without `--judge live`; with it, it first says how many of the sales go (a sample, or `--all-sales`), how
 many paid model calls that is and about how long, and it records the model beside the run. `terms test --judge live`
 runs the four labelled sales. A sale the judge could not decide counts as could not decide, and the answer's `asks`
-lists what to ask the other side for. `terms compare` says first when the judge changed between two runs. `terms publish`
+lists what to ask the other side for. The judge reads only the fields `proves` names, so name the fields that
+carry the evidence (for a description: what was listed and what arrived, not the description alone); a row whose evidence it
+is never shown always comes back could not decide. The live judge needs the `jevals` package (`pip install jevals==0.1.4`,
+pinned in `scripts/skills-requirements.txt`); without it `--judge live` sends nothing and says so. `terms compare` says first when the judge changed between two runs. `terms publish`
 never ships `labels.json`.
 
 ## Starting from past sales, with no terms yet
