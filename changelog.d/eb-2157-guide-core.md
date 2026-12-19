@@ -1,0 +1,1 @@
+- The terms-pack-report and tau2-live guides now download the capsulectl core from evidencebook's own `capsulectl/vX.Y.Z` release, reading the core's version from that release's `SHA256SUMS`, instead of from capsule-cli's release, which stops carrying the core (capsule-cli#885; evidencebook#2157).

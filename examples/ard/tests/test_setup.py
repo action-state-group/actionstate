@@ -197,6 +197,8 @@ def _release(stubs: Path, v: str = CORE_V, cli: str = PIN["CAPSULE_CLI_PIN"], eb
     files = {
         ("capsule-cli", v): {f"capsulectl-{v}-darwin-arm64": "#!/bin/bash\n" + _core(v, cli) + "\n"},
         ("evidencebook", f"capsulectl/{v}"): {
+            # the release carries the core too (capsule-cli's releases stop attaching it, capsule-cli#885); the READMEs take it from here
+            f"capsulectl-{v}-darwin-arm64": "#!/bin/bash\n" + _core(v, cli) + "\n",
             **{f"capsulectl-{n}-{v}-darwin-arm64": "#!/bin/bash\n" + _plugin(n, v, eb) + "\n"
                for n in ("book", "deal")},
             f"standard-history-{v}.tar.gz": _tgz("standard-history-module"),

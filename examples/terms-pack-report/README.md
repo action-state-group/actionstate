@@ -22,7 +22,7 @@ The rows here are a hand-written sample, not read from a Goose host: `fixtures/p
 
 You need `gh` (logged in to GitHub), `jq`, `git` and `python3`. `shasum` comes with macOS; on Linux use `sha256sum -c` where `shasum -a 256 -c` is shown. Work in a directory whose path has no spaces. `QS` names it for the rest of the page.
 
-Download capsulectl and its book plugin (platform `darwin-arm64`, `linux-amd64` or `linux-arm64`) and check each against its release's `SHA256SUMS`. Do this first, in your normal shell, because the next step moves `HOME` and `gh` would lose your login:
+Download capsulectl and its book plugin (platform `darwin-arm64`, `linux-amd64` or `linux-arm64`) from evidencebook's latest capsulectl release and check each against its `SHA256SUMS`. The core inside that release has its own version number, which the block reads from the `SHA256SUMS`. Do this first, in your normal shell, because the next step moves `HOME` and `gh` would lose your login:
 
 ```sh
 umask 022 && mkdir terms-pack-report-run && cd terms-pack-report-run && mkdir bin book-dl
@@ -34,23 +34,24 @@ V=$(
       || { echo "could not ask GitHub about evidencebook capsulectl/$t" >&2; exit 1; }
     [ "$a" = 404 ] && continue
     [ "$a" = 200 ] || { echo "GitHub answered $a about evidencebook capsulectl/$t" >&2; exit 1; }
-    b=$(curl -sSIL -o /dev/null -w '%{http_code}' "https://github.com/action-state-group/capsule-cli/releases/download/$t/SHA256SUMS") \
-      || { echo "could not ask GitHub about capsule-cli $t" >&2; exit 1; }
-    [ "$b" = 404 ] && continue
-    [ "$b" = 200 ] || { echo "GitHub answered $b about capsule-cli $t" >&2; exit 1; }
     echo "$t"; exit 0
   done
-  echo "no release that both capsule-cli and evidencebook have published was found" >&2
+  echo "no capsulectl release that evidencebook has published was found" >&2
 )
-[ -n "$V" ] || echo "Stop: could not find a capsulectl release that both capsule-cli and evidencebook have published (any line above says why)." >&2
-[ -n "$V" ] && P=darwin-arm64 && echo "capsulectl $V" \
-  && gh release download "$V" --repo action-state-group/capsule-cli -p "capsulectl-$V-$P" -p SHA256SUMS \
-  && grep "capsulectl-$V-$P" SHA256SUMS | shasum -a 256 -c \
-  && gh release download "capsulectl/$V" --repo action-state-group/evidencebook -p "capsulectl-book-$V-$P" -p SHA256SUMS -D book-dl \
-  && (cd book-dl && grep "capsulectl-book-$V-$P" SHA256SUMS | shasum -a 256 -c)
+[ -n "$V" ] || echo "Stop: could not find a capsulectl release that evidencebook has published (any line above says why)." >&2
+[ -n "$V" ] && P=darwin-arm64 \
+  && gh release download "capsulectl/$V" --repo action-state-group/evidencebook -p SHA256SUMS -D book-dl \
+  && CORE_V=$(awk -v suf="-$P" 'NF == 2 && substr($2, 1, 12) == "capsulectl-v" && substr($2, length($2) - length(suf) + 1) == suf {
+       v = substr($2, 12, length($2) - 11 - length(suf)); if (v ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/) print v }' book-dl/SHA256SUMS) \
+  && { [ -n "$CORE_V" ] && [ "$(printf '%s\n' "$CORE_V" | wc -l)" -eq 1 ] \
+       || { echo "Stop: capsulectl/$V lists no single capsulectl core for $P in its SHA256SUMS" >&2; false; }; } \
+  && echo "capsulectl $CORE_V (release $V)" \
+  && gh release download "capsulectl/$V" --repo action-state-group/evidencebook -p "capsulectl-$CORE_V-$P" -p "capsulectl-book-$V-$P" -D book-dl \
+  && (cd book-dl && grep " capsulectl-$CORE_V-$P\$" SHA256SUMS | shasum -a 256 -c) \
+  && (cd book-dl && grep " capsulectl-book-$V-$P\$" SHA256SUMS | shasum -a 256 -c)
 ```
 
-If GitHub cannot be asked, or has no release that both repositories published, the block says which and prints "Stop:" and downloads nothing; stop there instead of picking a version yourself. If any line after the version is printed shows `FAILED` or an error, stop there too and use nothing that was downloaded.
+If GitHub cannot be asked, or evidencebook has no published capsulectl release, the block says which and prints "Stop:" and downloads nothing; stop there instead of picking a version yourself. If any line after the version is printed shows `FAILED` or an error, stop there too and use nothing that was downloaded.
 
 capsulectl keeps its profiles under `$XDG_CONFIG_HOME/capsule` and its plugins under `$HOME/.local/lib/capsulectl`, and has no flag that moves either. `env.sh` points `HOME` and the XDG directories inside `QS`, so everything this page writes lands there. The exports hold only in this shell: stay in this terminal for the rest of the page. capsulectl refuses to install a plugin on a path another user could change, so make the directory somewhere only you can write to, such as your home directory.
 
@@ -62,13 +63,13 @@ export HOME=\$QS/home TMPDIR=\$QS/tmp XDG_CONFIG_HOME=\$QS/home/.config XDG_DATA
 export PATH=\$QS/bin:\$PATH
 ENV
 . ./env.sh && mkdir -p $TMPDIR $XDG_CONFIG_HOME $XDG_DATA_HOME $XDG_CACHE_HOME
-install -m 755 capsulectl-$V-$P bin/capsulectl
+install -m 755 book-dl/capsulectl-$CORE_V-$P bin/capsulectl
 install -m 755 book-dl/capsulectl-book-$V-$P bin/capsulectl-book
 capsulectl --version
 capsulectl plugin install bin/capsulectl-book | jq -r .version_check
 ```
 
-**Expect:** a `capsulectl <the version V printed>` line, then `matches capsulectl <the version V printed>`.
+**Expect:** a `capsulectl <the core version printed>` line, then `matches capsulectl <the core version printed>`.
 
 Get this repository, for the pack, the fixtures, the evaluator and the page wording:
 
