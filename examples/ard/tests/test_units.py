@@ -1811,3 +1811,11 @@ def test_the_words_command_is_looked_for_in_the_demo_folder_the_set_up_installs_
     monkeypatch.delenv("ARD_VIEWER_WORDS")
     monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "demo"))
     assert screens.viewer_words() == tmp_path / "demo" / "viewer-words" / "node_modules" / ".bin" / "capsule-viewer-words"
+
+
+def test_a_words_command_that_prints_bytes_that_are_not_utf8_still_shows_its_failure(monkeypatch, tmp_path):
+    bad = tmp_path / "words"
+    bad.write_text("#!/bin/sh\nprintf 'bad \\377 bytes' >&2\nexit 3\n")
+    bad.chmod(0o755)
+    monkeypatch.setenv("ARD_VIEWER_WORDS", str(bad))
+    assert "failed (bad" in screens.independence_line()

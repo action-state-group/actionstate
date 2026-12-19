@@ -66,7 +66,7 @@ def independence_line() -> str:
     """The adjudicator's conflict line, in the viewer's words (``capsule-viewer-words disclosure --key shared_operator``): the
     demo keeps no copy of it (evidencebook#1780). A command that fails shows its failure; the line is never left out."""
     try:
-        done = subprocess.run([str(viewer_words()), "disclosure", "--key", "shared_operator"], capture_output=True, text=True,
+        done = subprocess.run([str(viewer_words()), "disclosure", "--key", "shared_operator"], capture_output=True, text=True, errors="replace",
                               timeout=30, check=False)
     except (OSError, subprocess.SubprocessError) as exc:
         return f"The viewer's words command could not run ({exc}), so the adjudicator's independence line cannot be shown."
