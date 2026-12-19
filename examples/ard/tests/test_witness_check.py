@@ -89,9 +89,12 @@ def test_classify():
     assert wc.classify({**no_status, "delivered": [2]}) == r
     assert wc.classify({"delivered": [], "pending": [{"reason": "not_attempted", "text": "pending: not sent yet"}]}) is None
     assert wc.classify({"delivered": [], "pending": [{"reason": "refused", "http_status": 403, "text": "pending: ... (HTTP 403) ..."}]}) is None
-    # the row's fields decide, never its words (#1788): text that says "HTTP 409" or "not retried" with no fields is no refusal
-    words_only = {"delivered": [], "pending": [{"checkpoint": 1, "reason": "witness_error", "text": REFUSED_409["pending"][0]["text"]}]}
-    assert wc.classify(words_only) is None
+    # the row's fields decide, never its words (#1788): a row with no `http_status` (a capsulectl-deal older than v0.1.15)
+    # cannot be told from a 409 and fails at once, even beside a delivered checkpoint, whatever its text says
+    old_binary = {"delivered": [4], "pending": [{"checkpoint": 1, "reason": "witness_error", "text": "x"}]}
+    assert not wc.classify(old_binary).ok and "(HTTP" not in wc.classify(old_binary).line
+    # a 5xx answer with the field is not a refusal that fails at once
+    assert wc.classify({"delivered": [], "pending": [{"checkpoint": 1, "reason": "witness_error", "http_status": 502, "permanent": False, "text": "(HTTP 409)"}]}) is None
     # a permanent refusal that is not a 409 fails at once and names its status from the field
     gone = {"delivered": [], "pending": [{"checkpoint": 1, "reason": "witness_error", "http_status": 422, "permanent": True, "text": "x"}]}
     assert "(HTTP 422)" in wc.classify(gone).line

@@ -72,8 +72,9 @@ def classify(tick: dict, version: str = "") -> Result | None:
     # probe's log is new, so the witness has no earlier checkpoint of it that the stamp could fail to continue.
     for p in tick.get("pending") or []:
         # the row's own fields, not its text: `permanent` (capsulectl never sends it again) and `http_status` (0: no HTTP
-        # answer; evidencebook#1242, capsulectl-deal v0.1.15 on)
-        if p.get("reason") == "witness_error" and (p.get("permanent") or p.get("http_status") == 409):
+        # answer; evidencebook#1242, capsulectl-deal v0.1.15 on). A witness_error row with no `http_status` is from a
+        # capsulectl-deal that predates the fields: it cannot be told from a 409, so it fails at once rather than pass
+        if p.get("reason") == "witness_error" and (p.get("permanent") or p.get("http_status", 409) == 409):
             if p.get("http_status") == 0:
                 # Status 0 is no HTTP answer capsulectl could use: not reached, or a receipt that came back and failed
                 # its check (deal_cadence.go; evidencebook#2100: the public witness signs receipts under COSE alg -19,

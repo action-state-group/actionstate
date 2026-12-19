@@ -737,7 +737,11 @@ def test_a_409_in_the_pending_rows_status_field_marks_the_agent_refused_never_it
     watched()
     assert agent.refused is True
     agent.refused = False
-    for pending in ({**row, "http_status": 502, "text": "x"}, {**row, "text": "the witness answered (HTTP 409)"}):
+    for pending in ({**row, "http_status": 502, "text": "(HTTP 409)"}, {**row, "reason": "witness_timeout", "text": "x"}):
         agent._watched("tick", lambda p=pending, **kw: {"pending": [p]})()
-        assert agent.refused is False, pending  # another status, or only words: no refusal
+        assert agent.refused is False, pending  # another status (whatever the words), or another reason: no refusal
+    # a witness_error row with no status field is from a capsulectl-deal older than v0.1.15: taken for a 409, so the book
+    # is not committed
+    agent._watched("tick", lambda **kw: {"pending": [{**row, "text": "the witness answered (HTTP 502)"}]})()
+    assert agent.refused is True
     assert "witness pending: alder: tick: checkpoint 3: witness_error" in capsys.readouterr().out

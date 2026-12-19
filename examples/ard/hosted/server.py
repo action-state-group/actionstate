@@ -102,7 +102,7 @@ class HostedAgent:
             for p in (out.get("pending") or []) if isinstance(out, dict) else []:
                 text = " ".join(str(p.get("text") or "").split())[:300]  # the witness's own words (the HTTP status), no key or record
                 print(f"witness pending: {self.seller}: {name}: checkpoint {p.get('checkpoint')}: {p.get('reason')}: {text}", flush=True)
-                if p.get("http_status") == 409:  # the row's own status (evidencebook#1242), not its text
+                if p.get("reason") == "witness_error" and p.get("http_status", 409) == 409:  # the row's own status (evidencebook#1242), not its text; none (a capsulectl-deal older than v0.1.15) is taken for a 409: the book is not committed
                     self.refused = True
             return out
         return watched
