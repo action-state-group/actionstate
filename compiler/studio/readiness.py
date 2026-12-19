@@ -36,7 +36,9 @@ sys.path.insert(0, str(_SCRIPTS / "evaluators"))
 import transaction  # noqa: E402
 import wording_base  # noqa: E402
 
-LABELS_NEEDED = 4  # PRD v5 section 6: four labelled rows per judged term
+import two_case  # noqa: E402
+
+LABELS_NEEDED = two_case.LABELS_NEEDED  # PRD v5 section 6: four labelled rows per judged term; terms test reads the same four
 OUT_OF_PACK = wording_base.phrase("not_this_packs_concern")
 STATUSES = ("checkable now", "needs examples", "needs a field", "needs the other side", OUT_OF_PACK)
 
@@ -121,7 +123,7 @@ def terms_of(source, candidates):
     return rows + [dict(c, **{"from": "candidate"}) for c in candidates if c["id"] not in have]
 
 
-def status_of(term, filled_fields, label_count, evaluable=None, records=0):
+def status_of(term, filled_fields, label_count, evaluable=None, records=0, usable=None):
     """(status, detail, fields to add) of one term; `fields` is non-empty only for "needs a field"."""
     if term.get("scope") == "conduct":
         return OUT_OF_PACK, "how your own agent behaves belongs in your private conduct pack, which is kept for you and is never meant for a buyer", []
@@ -137,19 +139,26 @@ def status_of(term, filled_fields, label_count, evaluable=None, records=0):
     if term["tier"] == "judged":
         if label_count < LABELS_NEEDED:
             return "needs examples", f"{label_count} of {LABELS_NEEDED} sales labelled", []
-        return "checkable now", f"{label_count} labelled; the pinned judge decides it (terms run --judge live, a paid call per sale)", []
+        # A label is a fixture only with the sale fields the judge reads in its `input`, and only a row of the pack runs.
+        if term.get("from") == "pack" and (label_count if usable is None else usable) >= LABELS_NEEDED:
+            return "checkable now", f"{label_count} labelled; the pinned judge decides it (terms run --judge live, a paid call per sale)", []
+        if term.get("from") == "pack":
+            return "needs examples", f"{label_count} labelled, but fewer than {LABELS_NEEDED} carry an input with the fields the judge reads", []
+        return "needs examples", f"{label_count} labelled; add the term to your pack as a judged row to run it", []
     if evaluable is not None:
         return "checkable now", f"decides {evaluable} of {records} sales", []
     return "checkable now", "decided from the sale's own records", []
 
 
-def labelled(labels, term_id):
-    """How many distinct sales are labelled for a term: entries {"deal_id": ..., "met": true|false}."""
+def labelled(labels, term_id, reads=None):
+    """How many distinct sales are labelled for a term: entries {"deal_id": ..., "met": true|false}. With `reads`,
+    only those whose `input` holds at least one of those sale fields (the entries `terms test` can run)."""
     entries = labels.get(term_id)
     if not isinstance(entries, list):
         return 0
     return len({e["deal_id"] for e in entries
-                if isinstance(e, dict) and isinstance(e.get("deal_id"), str) and isinstance(e.get("met"), bool)})
+                if isinstance(e, dict) and isinstance(e.get("deal_id"), str) and isinstance(e.get("met"), bool)
+                and (reads is None or (isinstance(e.get("input"), dict) and set(e["input"]) & set(reads)))})
 
 
 def readiness(source, census_doc, candidates, labels):
@@ -160,7 +169,7 @@ def readiness(source, census_doc, candidates, labels):
     entries = []
     for t in terms_of(source, candidates):
         status, detail, fields = status_of(t, filled, labelled(labels, t["id"]), evaluable.get(t.get("check")),
-                                           census_doc["records"])
+                                           census_doc["records"], labelled(labels, t["id"], t["reads"]))
         entries.append({"term": t["id"], "statement": t["statement"], "in_pack": t["from"] == "pack",
                         "status": status, "detail": detail, "reads": t["reads"], "missing_fields": fields,
                         "filled_rate": {f: rate.get(f, 0.0) for f in t["reads"]}})

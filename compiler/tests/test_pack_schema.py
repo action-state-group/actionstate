@@ -129,7 +129,8 @@ class BreakingTheSchema(unittest.TestCase):
         return issues
 
     def test_deal(self):
-        self.refused("deal", lambda s: s["rows"][0].update(tier="judged"), "rows[0].tier")
+        self.refused("deal", lambda s: s["rows"][0].update(tier="judged"), "rows[0]")  # judged rows are valid, but not with a check
+        self.refused("deal", lambda s: s["rows"][0].update(tier="guessed"), "rows[0].tier")
         self.refused("deal", lambda s: s["rows"][0].update(colour="red"), "rows[0].colour")
         self.refused("deal", lambda s: s.pop("title"), "title is required")
         self.refused("deal", lambda s: s["rows"][0].update(proves=["nonsense"]), "rows[0].proves[0]")

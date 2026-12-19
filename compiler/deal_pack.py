@@ -167,8 +167,9 @@ def row_digest(row):
 
 def definition_digest(source):
     body = {"pack_id": source["pack_id"], "pack_version": source["pack_version"], "rows": source["rows"]}
-    if source.get("judge"):
-        body["judge"] = source["judge"]  # the model that judges is part of what the pack says
+    for key in ("judge", "sample_policy"):
+        if source.get(key):
+            body[key] = source[key]  # the model that judges and the sample it is shown are part of what the pack says
     return hashlib.sha256(rfc8785.dumps(body)).hexdigest()
 
 

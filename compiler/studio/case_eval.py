@@ -359,7 +359,7 @@ def run(kind, source, cases, engine=None, engine_commit=None, environ=None, live
 
 DEFAULT_SAMPLE_SALES = 5   # a rehearsal sends the judge this many sales unless the pack's sample_policy says another
 SECONDS_PER_CALL = 8       # a rough figure for the time said before a paid run, never a promise
-JUDGE_VERDICTS = {"pass": "met", "fail": "not_met"}  # anything else the judge says leaves the row undecided
+JUDGE_VERDICTS = {"met": "met", "not_met": "not_met"}  # jev_judge.VERDICTS; not_evaluable and out_of_scope leave the row undecided
 
 
 def sample_of(source, deals, everything=False):
@@ -409,8 +409,10 @@ def judge_deal_rows(source, deals, environ, consent=False, everything=False, jud
     rows = [r for r in source["rows"] if r["tier"] == "judged"]
     plan = judge_plan(source, deals, everything)
     verdicts = {d["deal_id"]: {r["id"]: "not_evaluable" for r in rows} for d in deals}
-    record = {"model_id": (source.get("judge") or {}).get("model_id"), "consent": bool(consent), **plan,
-              "calls_made": 0, "sent": []}
+    # `planned` is what a run would send; `sales_sent` and `calls_made` are what this run did, so a run that
+    # refused to send anything says zero.
+    record = {"model_id": (source.get("judge") or {}).get("model_id"), "consent": bool(consent), "planned": plan,
+              "sales_sent": 0, "calls_made": 0, "sent": [], "undecided": []}
     if not rows:
         return verdicts, None
     if not consent:
@@ -440,6 +442,9 @@ def judge_deal_rows(source, deals, environ, consent=False, everything=False, jud
                 record.setdefault("failures", []).append(f"{deal['deal_id']}::{row['id']}: {type(e).__name__}: {e}")
                 continue
             verdicts[deal["deal_id"]][row["id"]] = JUDGE_VERDICTS.get(answer.get("verdict"), "not_evaluable")
+            if answer.get("verdict") == "not_evaluable":
+                record["undecided"].append([deal["deal_id"], row["id"]])  # the judge itself found the facts insufficient
+    record["sales_sent"] = len(record["sent"])
     return verdicts, record
 
 
@@ -470,7 +475,12 @@ def pinned_judge(source, environ):
             return jev_judge.judge(request, backend)
         except jev_judge.JudgeError as e:
             raise ValueError(str(e))
-    return judge, {"route": route, "instruction_template_digest": jev_judge.instruction_template_digest("disclosed_facts")}, None
+    # OpenRouter serves a dated build of jev-1.13 and nothing maps it to the pinned patch version, so that route
+    # does not claim the pin (the same rule run_judged states).
+    model = (jev_judge.OPENROUTER_MODEL + " (patch build not pinned)"
+             if isinstance(backend, jev_judge.OpenRouterBackend) else jev_judge.PINNED_MODEL)
+    return judge, {"model": model, "route": route,
+                   "instruction_template_digest": jev_judge.instruction_template_digest("disclosed_facts")}, None
 
 
 def run_labeled(source, cases, environ, consent=False, judge=None):

@@ -46,7 +46,7 @@ def sales():
 
 class Recorder:
     """A judge stand-in that records every request it is sent and answers from `verdict`."""
-    def __init__(self, verdict=lambda request: "pass"):
+    def __init__(self, verdict=lambda request: "met"):
         self.requests, self.verdict = [], verdict
 
     def __call__(self, request):
@@ -91,8 +91,10 @@ class SampleFirstAndNoRawRows(Workspace):
                                   "--generated-at", GENERATED)
         self.assertEqual(code, 0, res)
         self.assertEqual((recorder.requests, pinned.call_count), ([], 0))
-        self.assertEqual(res["judge"]["calls_made"], 0)
+        self.assertEqual((res["judge"]["calls_made"], res["judge"]["sales_sent"], res["judge"]["sent"]), (0, 0, []))
+        self.assertEqual(res["judge"]["planned"]["sales_sent"], 5)  # what a run with consent would send, never what this one did
         self.assertFalse(res["judge"]["consent"])
+        self.assertNotIn("asks", res)  # nobody asked the judge, so nothing was found insufficient
         self.assertEqual(len(res["could_not_decide"]), 10)  # every sale's judged row
         self.assertEqual(err, "")
 
@@ -131,8 +133,9 @@ class SampleFirstAndNoRawRows(Workspace):
         with unittest.mock.patch.dict("os.environ", {}, clear=True):
             code, res, _ = self.run_terms("--judge", "live")
         self.assertEqual(code, 0, res)
-        self.assertEqual(res["judge"]["calls_made"], 0)
+        self.assertEqual((res["judge"]["calls_made"], res["judge"]["sales_sent"]), (0, 0))
         self.assertIn("TYPESAFE_API_KEY", res["judge"]["reason"])
+        self.assertNotIn("asks", res)
 
     def test_the_result_marks_a_judged_row_judged_and_the_others_recomputed(self):
         _, res, _ = self.run_terms("--judge", "live", recorder=Recorder())
@@ -143,13 +146,18 @@ class SampleFirstAndNoRawRows(Workspace):
 
 
 class AskAndCompare(Workspace):
-    def test_an_undecided_judged_row_asks_the_counterparty_and_a_decided_one_asks_nothing(self):
-        code, res, _ = self.run_terms("--judge", "live", recorder=Recorder())
-        asked = {a["deal"] for a in res["asks"]}
-        self.assertEqual(asked, {d["deal_id"] for d in sales()} - set(res["judge"]["sent"]))
+    def test_only_a_row_the_judge_itself_found_insufficient_asks_the_counterparty(self):
+        # the judge answers not_evaluable for the sales it is shown with an even description number, met for the rest
+        recorder = Recorder(lambda r: "not_evaluable" if int(r["disclosed_facts"]["description"][-2:]) % 2 == 0 else "met")
+        code, res, _ = self.run_terms("--judge", "live", recorder=recorder)
+        asked = sorted(a["deal"] for a in res["asks"])
+        self.assertEqual(asked, sorted(d for d in res["judge"]["sent"] if int(d[-2:]) % 2 == 0))
+        self.assertTrue(asked and len(asked) < len(res["judge"]["sent"]))
         self.assertEqual({a["ask"] for a in res["asks"]}, {"counterparty"})
         self.assertEqual({a["derivation"] for a in res["asks"]}, {"photos_of_goods"})
         self.assertTrue((pathlib.Path(res["run"]) / "asks.json").exists())
+        # the five sales never sent are undecided too, and none of them asks
+        self.assertEqual(len(res["could_not_decide"]), 10 - len([d for d in res["judge"]["sent"] if int(d[-2:]) % 2 == 1]))
         self.assertIsNone(case_eval.ask_for({"id": "r", "ask": {"derivation": "x"}}, "met", "d", "counterparty"))
         self.assertIsNone(case_eval.ask_for({"id": "r"}, "not_evaluable", "d", "counterparty"))
         self.assertEqual(case_eval.ask_for({"id": "r", "ask": {"derivation": "x"}}, "not_evaluable", "d", "principal")["ask"], "principal")
@@ -167,7 +175,7 @@ class AskAndCompare(Workspace):
         code, res, _ = call("compare", first["run"], second["run"], "--workspace", self.ws)
         self.assertEqual(code, 0, res)
         self.assertTrue(res["judge_changed"])
-        self.assertTrue(res["summary"][0].startswith("judge changed: jev-1.13.0 before, jev-1.13.1 after"), res["summary"])
+        self.assertTrue(res["summary"][0].startswith("judge changed: jev-1.13.0 via test before, jev-1.13.1 via test after"), res["summary"])
 
     def test_compare_of_two_runs_by_one_judge_says_nothing_of_it(self):
         _, a, _ = self.run_terms("--judge", "live", recorder=Recorder())
@@ -175,6 +183,50 @@ class AskAndCompare(Workspace):
         _, res, _ = call("compare", a["run"], b["run"], "--workspace", self.ws)
         self.assertFalse(res["judge_changed"])
         self.assertFalse(res["summary"][0].startswith("judge changed"))
+
+
+class SamplesAndAttribution(Workspace):
+    def test_a_compare_of_two_samples_counts_only_the_sales_both_sent_and_says_the_coverage(self):
+        _, small, _ = self.run_terms("--judge", "live", recorder=Recorder())
+        _, big, _ = self.run_terms("--judge", "live", "--all-sales", recorder=Recorder())
+        code, res, _ = call("compare", small["run"], big["run"], "--workspace", self.ws)
+        row = next(r for r in res["rows"] if r["row"] == "matched_description")
+        # the same terms and model: more sales judged is not an improvement
+        self.assertEqual((row["improved"], row["regressed"], row["tied"]), (0, 0, 5))
+        self.assertEqual(row["judged_sales"], {"before": 5, "after": 10, "compared": 5})
+        self.assertIn("judged on 5 sales both runs sent (5 before, 10 after)", " ".join(res["summary"]))
+
+    def test_the_sample_policy_is_part_of_the_packs_digest(self):
+        a = judged_source(sample_policy={"sales": 2, "seed": "s"})
+        b = judged_source(sample_policy={"sales": 2, "seed": "t"})
+        import deal_pack
+        self.assertNotEqual(deal_pack.definition_digest(a), deal_pack.definition_digest(b))
+        self.assertEqual(deal_pack.definition_digest(judged_source()), deal_pack.definition_digest(judged_source()))
+
+    def test_the_openrouter_route_does_not_claim_the_pinned_patch_version(self):
+        import jev_judge
+        for backend, pinned in ((object.__new__(jev_judge.OpenRouterBackend), False), (object(), True)):
+            with unittest.mock.patch.object(jev_judge, "resolve_backend", return_value=backend), \
+                    unittest.mock.patch.object(jev_judge, "backend_kind", return_value="jev"):
+                judge, record, why = case_eval.pinned_judge(judged_source(), {"TYPESAFE_API_KEY": "k"})
+            self.assertIsNone(why)
+            self.assertEqual(record["model"] == jev_judge.PINNED_MODEL, pinned, record)
+            self.assertEqual("patch build not pinned" in record["model"], not pinned)
+
+
+class ReadinessCountsOnlyRunnableLabels(unittest.TestCase):
+    def test_labels_without_the_fields_the_row_reads_do_not_make_a_term_checkable(self):
+        import readiness
+        term = {"id": "matched_description", "tier": "judged", "reads": ["description"], "from": "pack", "check": None}
+        labels = {"matched_description": [{"deal_id": f"s{i}", "met": True, "input": {"other": 1}} for i in range(4)]}
+        status, detail, _ = readiness.status_of(term, {"description"}, readiness.labelled(labels, "matched_description"), None, 10,
+                                                readiness.labelled(labels, "matched_description", ["description"]))
+        self.assertEqual(status, "needs examples")
+        labels = {"matched_description": [{"deal_id": f"s{i}", "met": True, "input": {"description": "x"}} for i in range(4)]}
+        status, _, _ = readiness.status_of(term, {"description"}, 4, None, 10, readiness.labelled(labels, "matched_description", ["description"]))
+        self.assertEqual(status, "checkable now")
+        candidate = dict(term, **{"from": "candidate"})
+        self.assertEqual(readiness.status_of(candidate, {"description"}, 4, None, 10, 4)[0], "needs examples")
 
 
 class LabelledFixtures(Workspace):
@@ -206,7 +258,7 @@ class LabelledFixtures(Workspace):
         dup[1]["id"] = dup[0]["id"]
         self.assertTrue(any("twice" in i for i in self.read(dup)[1]))
         bare = self.four()
-        bare[0]["input"] = {}
+        bare[0]["input"] = {"unrelated": 1}
         self.assertTrue(any("has no input" in i for i in self.read(bare)[1]))
         foreign = self.four() + [{"row": "price_as_offered", "id": "x", "expect": "met", "input": {"a": 1}}]
         self.assertTrue(any("price_as_offered" in i and "not a judged row" in i for i in self.read(foreign)[1]))
@@ -215,11 +267,11 @@ class LabelledFixtures(Workspace):
 
     def test_all_four_run_and_a_failing_fourth_fails_the_row(self):
         cases = self.read(self.four())[0]
-        said = {"d0": "pass", "d1": "pass", "d2": "fail", "d3": "fail"}
+        said = {"d0": "met", "d1": "met", "d2": "not_met", "d3": "not_met"}
         good = case_eval.run_labeled(judged_source(), cases, {}, consent=True,
                                      judge=Recorder(lambda r: said[r["disclosed_facts"]["description"]]))
         self.assertEqual((good[0]["executed"], good[0]["passed"]), (4, True))
-        said["d3"] = "pass"
+        said["d3"] = "met"
         bad = case_eval.run_labeled(judged_source(), cases, {}, consent=True,
                                     judge=Recorder(lambda r: said[r["disclosed_facts"]["description"]]))
         self.assertEqual((bad[0]["executed"], bad[0]["passed"]), (4, False))
@@ -229,7 +281,7 @@ class LabelledFixtures(Workspace):
         self.fixtures(self.four())
         code, res, _ = call("test", self.src)
         self.assertEqual((code, res["passed"]), (terms.UNRUN, None), res)
-        recorder = Recorder(lambda r: "pass" if r["disclosed_facts"]["description"] in ("d0", "d1") else "fail")
+        recorder = Recorder(lambda r: "met" if r["disclosed_facts"]["description"] in ("d0", "d1") else "not_met")
         with unittest.mock.patch.object(case_eval, "pinned_judge", return_value=(recorder, {}, None)):
             code, res, _ = call("test", self.src, "--judge", "live")
         self.assertEqual((code, res["passed"]), (0, True), res)

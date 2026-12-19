@@ -128,7 +128,7 @@ the file at `~/studio/packs/<pack_id>/pack-source.yaml`, and keep `evaluator: tr
 The commands below show the sticker-sale path; for other goods, give each `terms` command
 the path of the file you wrote.
 
-The three checks are all there is: `paid_before_delivered`, `delivered_within_days(N)` (a
+The three checks are all a recomputed row has: `paid_before_delivered`, `delivered_within_days(N)` (a
 whole number of days, written inside the row) and `price_as_offered`. When the seller
 changes the number, change it in both places: the `statement` and the `check`. Bump
 `pack_version` (0.1.2 to 0.1.3) whenever a row changes, so the two versions can be told apart.
@@ -136,9 +136,10 @@ changes the number, change it in both places: the `statement` and the `check`. B
 that in the `paid_before_delivered` and `delivered_within_days` statements ("by the delivery time the seller
 reports", "by the seller's own report").
 
-If the seller asks for a term none of the three can say (a rating, "the sticker looked
-like the photo", a refund window), say plainly that these terms cannot check that yet.
-Do not invent a row, a check or a field, and do not stretch one of the three to cover it.
+If the seller asks for a term none of the three can say (a rating, a refund window), say plainly
+that a recomputed row cannot check that. Do not invent a check or a field, and do not stretch one of
+the three to cover it. A term that takes the seller's judgment ("the sticker looked like the photo")
+is a judged row instead: see "Judged terms" above, which needs four labelled sales.
 
 ## Steps
 
@@ -146,8 +147,9 @@ Do not invent a row, a check or a field, and do not stretch one of the three to 
    `statement`.
 2. **`terms lint ~/studio/packs/sticker-sale/pack-source.yaml`**. If it says `valid: false`,
    fix what `issues` names and run it again.
-3. **`terms test ~/studio/packs/sticker-sale/pack-source.yaml`**. Each row is tried on one
-   sale it should accept and one it should refuse. If a row fails, fix it; never tell the
+3. **`terms test ~/studio/packs/sticker-sale/pack-source.yaml`**. Each recomputed row is tried on one
+   sale it should accept and one it should refuse; a judged row runs its four labelled sales, one
+   paid call each, and only with `--judge live`. If a row fails, fix it; never tell the
    seller their terms are ready while a row fails. The command exits 0 only when every
    case ran and passed; it exits 3 when none failed but some could not run (`passed` is
    `null`), and 1 when one failed. Treat 3 as "not tested", never as a pass.

@@ -263,7 +263,8 @@ def build_result(source, deals, generated_at, rehearsal, judged=None):
     merged["x-pack"] = {
         "pack_id": source["pack_id"], "pack_version": source["pack_version"],
         "definition_digest": compiled["definition_digest"],
-        "rows": [{"id": r["id"], "statement": r["statement"], "row_digest": r["row_digest"]} for r in rows],
+        "rows": [dict({"id": r["id"], "statement": r["statement"], "row_digest": r["row_digest"]},
+                      **({"tier": "judged"} if r["tier"] == "judged" else {})) for r in rows],
         "sales": dataset_plan.sale_digests(deals),
         "provenance_unknown": unknown,
     }
@@ -602,7 +603,7 @@ def cmd_run(args):
     raw = result_bytes(result)
     run = next_run_dir(ws, source["pack_id"])
     (run / "result.json").write_bytes(raw)
-    asks = evidence_requests(source, judged, result)
+    asks = evidence_requests(source, record)
     if record is not None:
         # Not sealed: which model judged this rehearsal is a local record beside the run, read by `compare`.
         (run / JUDGE_FILE).write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
@@ -648,17 +649,16 @@ def judge_rows(args, source, deals):
     return case_eval.judge_deal_rows(source, deals, os.environ, consent=consent, everything=args.all_sales)
 
 
-def evidence_requests(source, judged, result):
-    """The Evidence Requests a judged row asks for (`ask:`): one per sale the row could not decide, to the
-    counterparty. A row that decided, or names no ask, produces none."""
+def evidence_requests(source, record):
+    """The Evidence Requests a judged row asks for (`ask:`): one per sale whose row the judge itself answered
+    not_evaluable, to the counterparty. A sale never sent to the judge (no consent, not in the sample, no key, a
+    failed call), a row that decided and a row that names no ask produce none."""
+    rows = {r["id"]: r for r in source["rows"] if r["tier"] == "judged"}
     found = []
-    for row in source["rows"]:
-        if row["tier"] != "judged":
-            continue
-        for deal_id, rows in sorted(by_deal(result).items()):
-            ask = case_eval.ask_for(row, rows[row["id"]], deal_id, "counterparty")
-            if ask:
-                found.append(ask)
+    for deal_id, row_id in sorted((record or {}).get("undecided", [])):
+        ask = case_eval.ask_for(rows[row_id], "not_evaluable", deal_id, "counterparty")
+        if ask:
+            found.append(ask)
     return found
 
 
@@ -759,7 +759,15 @@ def judge_of(arg, ws=None):
         return None
     if not record.get("sent"):
         return None
-    return {k: record.get(k) for k in ("model_id", "route", "instruction_template_digest")}
+    return {k: record.get(k) for k in ("model_id", "model", "route", "instruction_template_digest")}
+
+
+def judged_sales(arg, ws=None):
+    """The sales a run actually sent to its judge (its judge.json), empty for a run with no record."""
+    try:
+        return set(json.loads((result_path(arg, ws).parent / JUDGE_FILE).read_text()).get("sent") or [])
+    except (OSError, ValueError):
+        return set()
 
 
 def read_result(arg, ws=None):
@@ -787,17 +795,26 @@ def cmd_compare(args):
     rows_b = {r["id"]: r for r in b["x-pack"]["rows"]}
     common = [r for r in rows_a if r in rows_b]
     rows, lines = [], []
+    sent_a, sent_b = judged_sales(args.a, ws), judged_sales(args.b, ws)
     for rid in common:
-        improved = sum(1 for d in ta if tb[d][rid] == "met" and ta[d][rid] != "met")
-        regressed = sum(1 for d in ta if ta[d][rid] == "met" and tb[d][rid] != "met")
-        ties = len(ta) - improved - regressed
+        judged = "judged" in (rows_a[rid].get("tier"), rows_b[rid].get("tier"))
+        # A judged row is compared only over the sales both runs sent to the judge: a bigger sample would otherwise
+        # show improvements that are only more sales judged. The coverage change is said beside it.
+        over = sorted(set(ta) & sent_a & sent_b) if judged else list(ta)
+        improved = sum(1 for d in over if tb[d][rid] == "met" and ta[d][rid] != "met")
+        regressed = sum(1 for d in over if ta[d][rid] == "met" and tb[d][rid] != "met")
+        ties = len(over) - improved - regressed
         kind = ("Tradeoff" if improved and regressed else "Improvement" if improved else
                 "Regression" if regressed else "Tie")
         changed = rows_a[rid]["row_digest"] != rows_b[rid]["row_digest"]
-        rows.append({"row": rid, "result": kind, "improved": improved, "regressed": regressed, "tied": ties,
-                     "row_changed": changed})
-        lines.append(f"{rid}: {kind} ({improved} improved, {regressed} regressed, {ties} ties)"
-                     + (", row reworded or changed" if changed else ""))
+        entry = {"row": rid, "result": kind, "improved": improved, "regressed": regressed, "tied": ties,
+                 "row_changed": changed}
+        line = f"{rid}: {kind} ({improved} improved, {regressed} regressed, {ties} ties)"
+        if judged:
+            entry["judged_sales"] = {"before": len(sent_a), "after": len(sent_b), "compared": len(over)}
+            line += f", judged on {len(over)} sales both runs sent ({len(sent_a)} before, {len(sent_b)} after)"
+        rows.append(entry)
+        lines.append(line + (", row reworded or changed" if changed else ""))
     added, removed = sorted(set(rows_b) - set(rows_a)), sorted(set(rows_a) - set(rows_b))
     same_rows = not added and not removed
     (ma, na), (mb, nb) = came_through(a), came_through(b)
@@ -805,7 +822,8 @@ def cmd_compare(args):
     judge_changed = ja != jb
     if judge_changed:
         # Said before any row difference: a judged row that moved may have moved because the model did, not the term.
-        lines.insert(0, f"judge changed: {ja and ja['model_id']} before, {jb and jb['model_id']} after; "
+        said = lambda j: j and f"{j.get('model') or j['model_id']} via {j.get('route') or 'unknown route'}"  # noqa: E731
+        lines.insert(0, f"judge changed: {said(ja)} before, {said(jb)} after; "
                         "a judged row that differs may differ because of the model, not the term")
     lines.append(f"sales that came through: {ma} of {na} before, {mb} of {nb} after")
     return out({
@@ -1000,8 +1018,8 @@ def main(argv):
         if name == "test":
             p.add_argument("--engine", help="a capsule-engine binary, to decide admission cases (default: $CAPSULE_ENGINE)")
             p.add_argument("--live-engine", help="the Python capsule-engine CLI, to decide live cases (default: $CAPSULE_LIVE_ENGINE)")
-            p.add_argument("--judge", choices=["live"], help="run a judged pack's cases through its pinned judge: one paid model call per case, "
-                           "two per row (default: not run)")
+            p.add_argument("--judge", choices=["live"], help="run a judged pack's cases through its pinned judge: one paid model call per case "
+                           "(a report or conduct row has two, a deal row one per labelled sale; default: not run)")
             p.add_argument("--engine-commit", help=f"refuse an engine not built from this commit (at least {MIN_COMMIT_PREFIX} characters of it)")
     p = sub.add_parser("run")
     p.add_argument("src")

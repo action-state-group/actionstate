@@ -113,7 +113,8 @@ def read_labeled(src, source):
     """(cases, issues): each judged row's labelled sales as cases {row, id, expect, input}, and what is wrong with
     them: fewer than LABELS_NEEDED distinct sales for a row, a label with no `input`, a row that is not a judged
     row of the pack. Repeated verdicts are fine: the cases are told apart by sale, not by verdict."""
-    judged = [r["id"] for r in source["rows"] if r["tier"] == "judged"]
+    proves = {r["id"]: r["proves"] for r in source["rows"] if r["tier"] == "judged"}
+    judged = list(proves)
     if not judged:
         return [], []
     path = pathlib.Path(src).parent / LABELS_FILE
@@ -136,8 +137,8 @@ def read_labeled(src, source):
             where = f"{path}: row {row!r}, label {i}"
             if not isinstance(e, dict) or not isinstance(e.get("deal_id"), str) or not isinstance(e.get("met"), bool):
                 issues.append(f"{where} must be {{deal_id, met: true|false, input}}")
-            elif not isinstance(e.get("input"), dict) or not e["input"]:
-                issues.append(f"{where} ({e['deal_id']!r}) has no input: the fields of the sale the judge may read")
+            elif not isinstance(e.get("input"), dict) or not set(e["input"]) & set(proves[row]):
+                issues.append(f"{where} ({e['deal_id']!r}) has no input holding a field the row reads ({', '.join(proves[row])})")
             elif e["deal_id"] in seen:
                 issues.append(f"{where} labels sale {e['deal_id']!r} twice")
             else:
