@@ -65,8 +65,9 @@ def test_setup_main_mode_is_the_internal_path_and_never_falls_back():
     """setup.sh --main resolves the three repositories at origin/main and records them; the default resolves the newest published release set."""
     assert re.search(r"--main\) MAIN_MODE=1", SETUP) and "ARD_SETUP_MAIN" in SETUP
     assert "if [ \"$MAIN_MODE\" = 1 ]; then capsulectl_main_step; else capsulectl_step; viewer_publish; fi" in SETUP
-    for repo in ("evidencebook", "capsule-cli", "capsule-engine", "capsule-viewer"):
+    for repo in ("capsule-cli", "capsule-engine", "capsule-viewer"):
         assert f"at_commit {repo} origin/main built" in SETUP
+    assert 'at_commit evidencebook "${eb_ref:-origin/main}" built' in SETUP  # main unless ARD_EVIDENCEBOOK_REF tries a ref (#2160)
     assert "--main" in RUNBOOK and "resolved.txt" in RUNBOOK and "never falls back" in RUNBOOK
     assert "--main" in (HERE / "testbed.sh").read_text()
     assert 'DEMO="${ARD_DEMO_DIR:-$HOME/ard-demo}"' in SETUP and "ARD_DEMO_DIR" in (HERE / "testbed.sh").read_text()  # one folder for set-up, reset and pages

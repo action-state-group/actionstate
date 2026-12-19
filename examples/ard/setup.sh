@@ -286,8 +286,8 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
     [ "${3:-}" != built ] || [ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ] \
       || stop "$dir has changes of its own, and the demo is built only from main, unchanged. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
     DOING="getting $name"
-    run git -C "$dir" fetch -q origin
-    target=$(git -C "$dir" rev-parse "$want")
+    run git -C "$dir" fetch -q --prune origin  # a branch deleted on origin must not be built from its old tracking ref
+    target=$(git -C "$dir" rev-parse "$want") || stop "origin has no ${want#origin/} branch for $name. Name a commit or a branch that is on origin."
     if [ "$head" = "$target" ]; then [ "$cloned" = 1 ] || already "$name: already at ${target:0:7}"; return 0; fi
   fi
   [ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ] \
@@ -411,7 +411,9 @@ capsulectl_main_step() {
   say "  Building capsulectl from capsule-cli ${CAPSULE_CLI_COMMIT:0:7} ..."
   DOING="building capsulectl from capsule-cli main (${CAPSULE_CLI_COMMIT:0:7})"; run build_capsulectl_main
   say "  Building the book and deal plugins from evidencebook ${EVIDENCEBOOK_COMMIT:0:7} against capsule-viewer ${VIEWER_COMMIT:0:7} ..."
-  DOING="building the book and deal plugins from evidencebook main (${EVIDENCEBOOK_COMMIT:0:7}) against capsule-viewer main (${VIEWER_COMMIT:0:7}); either main may be the one that does not build"
+  local eb_from=main
+  [ -z "${ARD_EVIDENCEBOOK_REF:-}" ] || eb_from="at the ref tried"
+  DOING="building the book and deal plugins from evidencebook $eb_from (${EVIDENCEBOOK_COMMIT:0:7}) against capsule-viewer main (${VIEWER_COMMIT:0:7}); either one may be the one that does not build"
   run build_plugins_main
   say "  Building the History page's script from capsule-viewer ${VIEWER_COMMIT:0:7} ..."
   DOING="building the History page's script from capsule-viewer main (${VIEWER_COMMIT:0:7})"; run viewer_history_bundle "$DEMO/capsule-viewer" "$VIEWER_MAIN"
@@ -769,14 +771,19 @@ main() {
   fi
   read_tool_pins
   if [ "$MAIN_MODE" = 1 ]; then
-    say "Resolving evidencebook, capsule-cli, capsule-engine and capsule-viewer at main ..."
     # the plugins are built from evidencebook at main; ARD_EVIDENCEBOOK_REF names another ref, only to try a branch before it
     # merges, with ARD_SKILLS_REF's rules: its commit is recorded (record_resolved) and --update keeps it (#2160)
     local eb_ref=${ARD_EVIDENCEBOOK_REF:-}
     if [ -z "$eb_ref" ] && [ "$UPDATE_ONLY" = 1 ] && [ -f "$DEMO/resolved.txt" ]; then
       eb_ref=$(awk -F': ' '$1 == "evidencebook-ref" {print $2}' "$DEMO/resolved.txt")
     fi
-    if [ -n "$eb_ref" ]; then export ARD_EVIDENCEBOOK_REF="$eb_ref"; else unset ARD_EVIDENCEBOOK_REF; fi
+    if [ -n "$eb_ref" ]; then
+      export ARD_EVIDENCEBOOK_REF="$eb_ref"
+      say "Resolving evidencebook at the ref tried, $eb_ref, and capsule-cli, capsule-engine and capsule-viewer at main ..."
+    else
+      unset ARD_EVIDENCEBOOK_REF
+      say "Resolving evidencebook, capsule-cli, capsule-engine and capsule-viewer at main ..."
+    fi
     at_commit evidencebook "${eb_ref:-origin/main}" built
     at_commit capsule-cli origin/main built
     at_commit capsule-engine origin/main built
