@@ -253,7 +253,7 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
   if [ ! -d "$dir/.git" ]; then
     cloned=1  # just downloaded: it is not "already" anywhere (#1898 F4)
     [ ! -e "$dir" ] || stop "$dir is there but is not a git checkout. Move it aside, then run this again."
-    if [ "$name" = evidencebook-skills ]; then say "  Downloading evidencebook-skills (the demo's own files: a checkout of evidencebook; the plugins are built from a second one, at the release set's commit, or at main with --main) ..."; else say "  Downloading $name ..."; fi
+    if [ "$name" = evidencebook-skills ]; then say "  Downloading evidencebook-skills (the demo's own files: a checkout of evidencebook; the plugins are built from a second one, at the release set's commit, or with --main at main or the ref ARD_EVIDENCEBOOK_REF names) ..."; else say "  Downloading $name ..."; fi
     DOING="downloading $name"
     # evidencebook-skills now lives in evidencebook (its examples/ folder); the checkout keeps its folder name
     run git clone -q "$ORG/$([ "$name" = evidencebook-skills ] && echo evidencebook || echo "$name")" "$dir"
@@ -270,8 +270,10 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
   fi
   head=$(git -C "$dir" rev-parse HEAD)
   # a branch named without origin/ (ARD_SKILLS_REF=my-branch) is that branch on origin, never a local one (#1194)
-  if ! [[ $want =~ ^[0-9a-f]{40}$ ]] && [ "$want" = "${want#origin/}" ] \
-    && git -C "$dir" ls-remote --exit-code origin "refs/heads/$want" >/dev/null 2>&1; then
+  # anything but a full commit must be a branch there: a tag or a leftover local ref of the same name is never built
+  if ! [[ $want =~ ^[0-9a-f]{40}$ ]] && [ "$want" = "${want#origin/}" ]; then
+    git -C "$dir" ls-remote --exit-code origin "refs/heads/$want" >/dev/null 2>&1 \
+      || stop "origin has no $want branch for $name (or could not be reached). Name a full commit or a branch that is on origin."
     want=origin/$want
   fi
   if [ "$want" = "${want#origin/}" ]; then  # a commit: no network when it is there already
@@ -284,10 +286,10 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
     run git -C "$dir" fetch -q origin "$target"
   else  # a branch: fetch it to see where it is now
     [ "${3:-}" != built ] || [ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ] \
-      || stop "$dir has changes of its own, and the demo is built only from main, unchanged. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
+      || stop "$dir has changes of its own, and the demo is built only from ${want#origin/}, unchanged. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
     DOING="getting $name"
     run git -C "$dir" fetch -q --prune origin  # a branch deleted on origin must not be built from its old tracking ref
-    target=$(git -C "$dir" rev-parse "$want") || stop "origin has no ${want#origin/} branch for $name. Name a commit or a branch that is on origin."
+    target=$(git -C "$dir" rev-parse "refs/remotes/$want") || stop "origin has no ${want#origin/} branch for $name. Name a commit or a branch that is on origin."
     if [ "$head" = "$target" ]; then [ "$cloned" = 1 ] || already "$name: already at ${target:0:7}"; return 0; fi
   fi
   [ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ] \
