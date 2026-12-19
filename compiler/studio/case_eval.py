@@ -459,9 +459,9 @@ def pinned_judge(source, environ):
     sys.path.insert(0, str(judges))
     try:
         import jev_judge
-    except ImportError as e:
-        return None, None, (f"the pinned judge needs the jevals package ({e.name or e}): "
-                            "pip install jevals==0.1.4 (scripts/skills-requirements.txt pins it)")
+    except ImportError:
+        return None, None, ("the pinned judge needs the jevals package: pip install jevals==0.1.4 "
+                            "(scripts/skills-requirements.txt pins it)")
     finally:
         sys.path.remove(str(judges))
     model_id = (source.get("judge") or {}).get("model_id")
