@@ -364,3 +364,22 @@ def test_a_return_names_the_deals_own_item_not_the_one_asked_about_since(monkeyp
     monkeypatch.setattr(ds.buyer_b, "return_item", lambda home, maya, d, item, cond, say: seen.append(item) or "r")
     ds.ard_return_item.__wrapped__("Sparrow", "used") if hasattr(ds.ard_return_item, "__wrapped__") else ds.ard_return_item("Sparrow", "used")
     assert seen == ["Used laptop"]
+
+
+def test_pay_b_reads_the_product_with_the_agreement_before_any_wait(monkeypatch):
+    import types
+    import desktop_server as ds
+    got = {}
+    agreed = types.SimpleNamespace(kind="agree", mine=True, deal_id=DEAL, terms={"price_msat": 8000}, code="C")
+    monkeypatch.setattr(ds, "_b_negotiation", lambda key: ("t", agreed))
+    monkeypatch.setattr(ds, "_b_products", {"sparrow": "laptop-x1-used"})
+    monkeypatch.setitem(ds.SELLERS, "sparrow", {"product": "dock-usb4", "label": "Sparrow Refurb"})
+
+    def wait(*a):
+        ds._b_products["sparrow"] = "dock-usb4"  # another ask lands while the payment waits for the seller to have the agreement
+        return False
+    monkeypatch.setattr(ds.link, "still_queued", wait)
+    monkeypatch.setenv("ARD_RAIL", "ucp")
+    monkeypatch.setattr(ds, "_pay_b_ucp", lambda s, key, name, agreed, product=None: got.setdefault("product", product))
+    ds._pay_b(types.SimpleNamespace(home="h"), "sparrow")
+    assert got["product"] == "laptop-x1-used"

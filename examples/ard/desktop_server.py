@@ -2133,14 +2133,14 @@ def _open_deal(s, deal: "buyer.Deal", key: str, product: str) -> None:
     s.deals.append(deal)
 
 
-def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer") -> None:
+def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer", product: str | None = None) -> None:
     """Scenario B's order on the dollar run (evidencebook#2030): the seller's single-use code carries the agreed price to its UCP
     checkout, and the order is placed only at exactly that total. The person's dialog is the approval, as ``ard_ucp_buy``'s."""
     if not agreed.code:
         raise RuntimeError(f"{name} sent no code for the agreed price, so nothing was ordered. Ask {name} for its offer again.")
     if not _window_running({"id": key}, strict=True):
         raise Said(f"{name}'s window is not running, so nothing was ordered. Start it, then order. {ucp_demo.NOTE}")
-    product = _b_product(key)  # fixed before the order: a later ask about another item must not change what this deal was for
+    product = product or _b_product(key)  # read with the agreement (_pay_b): a later ask about another item must not change this deal's
     deal = buyer_b.agreed_deal(key, s.keys[key], agreed, s.rail.SEALED, BUYER)  # read before the order: a failure here orders nothing
     deal.product = product
     with _ucp_lock:
@@ -2160,6 +2160,7 @@ def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer") -> None:
 def _pay_b(s, key: str) -> None:
     """Scenario B's payment: the agreed deal's, on its own item and price, on the person's yes."""
     thread, agreed = _b_negotiation(key)
+    product = _b_product(key)  # read with the agreement it belongs to, before any wait: a later ask about another item must not change it
     if agreed.kind != "agree" or key in _b_unconfirmed:
         raise RuntimeError(f"No deal with {SELLERS[key]['label']} is agreed yet. Nothing was paid.")
     # both sides hold the agreement before the payment (buy-with-evidence step 5a): Becket's own agreement to the
@@ -2169,8 +2170,7 @@ def _pay_b(s, key: str) -> None:
                            "Try the payment again in a moment.")
     name = SELLERS[key]["label"]
     if os.environ.get("ARD_RAIL") == "ucp":  # the dollar run: the agreed price is ordered through the seller's UCP checkout
-        return _pay_b_ucp(s, key, name, agreed)
-    product = _b_product(key)  # fixed before the payment: a later ask about another item must not change what this deal was for
+        return _pay_b_ucp(s, key, name, agreed, product)
     item = seller_b.catalog()[key][product]["title"]  # the agreed offer's item, by the product asked about
     words = _RAIL_WORDS[1] if not _real() else _RAIL_WORDS[0].format(shared=name)
     deal = buyer_b.agreed_deal(key, s.keys[key], agreed, s.rail.SEALED, BUYER)
