@@ -391,6 +391,14 @@ def _strict_eq(a, b) -> bool:
     return a == b and type(a) is type(b)
 
 
+class Unreadable(Exception):
+    """The seller could not be reached or answered with an error that says nothing about the order."""
+
+
+class _Skipped(Exception):
+    """A check that could not be made because the seller did not answer it: the other checks go on."""
+
+
 RECORD_KEYS = {"type", "deal_id", "order_id", "checkout_id", "currency", "total", "line_items", "terms_digest", "buyer_card_digest"}
 
 
@@ -400,14 +408,22 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
     what was bought. Findings are returned, never raised: a swapped or altered record, an answer that cannot be read, a page that
     cannot be fetched are all findings."""
     found: list[str] = []
-    delivered = False
+    delivered, unavailable = False, ""
+
+    def reach(fn, *args):
+        """A call to the seller: when it cannot be made or is answered with an error that is not the seller saying "not found", nothing
+        is known about the order (:class:`Unreadable`); what the seller answers is read afterwards, and a wrong answer is a finding."""
+        try:
+            return fn(*args)
+        except Exception as exc:  # noqa: BLE001 - the transport, the endpoint or the page failed: no answer
+            raise Unreadable(f"{type(exc).__name__}: {exc}"[:200]) from None
     try:
-        order = call("get_order", {"meta": _meta(), "id": purchase.order_id})
+        order = reach(call, "get_order", {"meta": _meta(), "id": purchase.order_id})
         if (order.get("ucp") or {}).get("status") != "success":
             codes = [m.get("code") for m in order.get("messages") or [] if isinstance(m, dict)]
             if codes == ["not_found"]:  # only the seller saying it has no such order is a finding; any other error is no answer
                 return OrderCheck(purchase.order_id, ("the seller has no such order",))
-            raise RuntimeError(f"the seller answered with an error ({codes or order.get('ucp')})")
+            raise Unreadable(f"the seller answered with an error ({codes or order.get('ucp')})")
         if not purchase.line_id or not any(isinstance(x, dict) and x.get("id") == purchase.line_id for x in order.get("line_items") or []):
             found.append("the order's line is not the one of the checkout that was completed")
         if order.get("id") != purchase.order_id or order.get("checkout_id") != purchase.checkout_id:
@@ -418,15 +434,22 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
             found.append("the order's currency or total differs from the purchase")
         if agreement is not None:
             cut = offer.amount_cents * quantity - purchase.total_cents
-            co = call("get_checkout", {"meta": _meta(), "id": purchase.checkout_id})
-            if isinstance(co, dict) and (co.get("ucp") or {}).get("status") == "error":
-                raise RuntimeError(f"the seller answered the checkout with an error ({[m.get('code') for m in co.get('messages') or [] if isinstance(m, dict)]})")
-            try:  # the checkout is held to what buy() held it to (item, quantity, totals, the code and its discount, the deal), completed
+            co = reach(call, "get_checkout", {"meta": _meta(), "id": purchase.checkout_id})
+            if isinstance(co, dict) and (co.get("ucp") or {}).get("status") == "error":  # no answer: the other checks go on
+                unavailable = f"the seller answered the checkout with an error ({[m.get('code') for m in co.get('messages') or [] if isinstance(m, dict)]})"
+                co = None
+            try:
+                if co is None:
+                    raise _Skipped()  # the checkout is held to what buy() held it to (item, quantity, totals, the code and its discount, the deal), completed
                 _verify(co, offer, quantity, card, purchase.total_cents, purchase.terms_digest, agreement)
                 done = co.get("order")
                 if co.get("id") != purchase.checkout_id or co.get("status") != "completed" or not isinstance(done, dict) \
                         or done.get("id") != purchase.order_id or done.get("checkout_id") != purchase.checkout_id:
                     raise CheckoutRefused("it is not the completed checkout of this order")
+                if purchase.line_id and [x.get("id") for x in co.get("line_items") or [] if isinstance(x, dict)] != [purchase.line_id]:
+                    raise CheckoutRefused("its line is not the one of the checkout that was completed")
+            except _Skipped:
+                pass
             except (CheckoutRefused, KeyError, TypeError, AttributeError, ValueError) as exc:
                 found.append(f"the checkout was not placed under the agreed price's code, for the agreed difference, under this deal: {exc}")
             shown = {t.get("type"): t.get("amount") for t in order.get("totals", []) if isinstance(t, dict)}
@@ -459,7 +482,7 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
                 or ref["digest_alg"] != "SHA-256" or not isinstance(ref["digest"], str) or not HEX64.fullmatch(ref["digest"])
                 or ref["uri"] != f"/records/{purchase.deal_id}.json"):
             return OrderCheck(purchase.order_id, (*found, "the order's record reference is not a SHA-256 reference to this deal's record"))
-        text = ard_get(ref["uri"])
+        text = reach(ard_get, ref["uri"])
         if hashlib.sha256(text.encode()).hexdigest() != ref["digest"]:
             found.append("the record served is not the one the order's digest names")
         doc = json.loads(text)
@@ -485,9 +508,13 @@ def check_order(call: Call, ard_get: Callable[[str], str], purchase: Purchase, o
             ap2.verify_merchant_authorization({**rec, "ap2": {"merchant_authorization": doc.get("signature")}}, merchant_keys)
         except ap2.Ap2Error:
             found.append("the record is not signed by the seller's published key")
-    except Exception as exc:  # noqa: BLE001 - whatever the seller's answer or page does, it is a finding about this order
-        found.append(f"the seller's answer cannot be read as an order and record: {exc!r}")
-        if len(found) > 1:  # something was already found wrong: a later failure to read does not take that finding back
+    except Unreadable as exc:  # no answer: nobody is accused, and what was already found wrong stands
+        if found:
             return OrderCheck(purchase.order_id, tuple(found))
-        return OrderCheck(purchase.order_id, tuple(found), unchecked=f"{type(exc).__name__}: {exc}"[:200])
+        return OrderCheck(purchase.order_id, (f"the seller's answer could not be read: {exc}",), unchecked=str(exc))
+    except Exception as exc:  # noqa: BLE001 - the seller answered something that is no order or record: that is a finding
+        found.append(f"the seller's answer cannot be read as an order and record: {exc!r}")
+        return OrderCheck(purchase.order_id, tuple(found))
+    if unavailable and not found:
+        return OrderCheck(purchase.order_id, (unavailable,), unchecked=unavailable)
     return OrderCheck(purchase.order_id, tuple(found), delivered and not found)

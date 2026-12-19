@@ -5,6 +5,7 @@ by the seller's code rules and again by the buyer's check of the seller's answer
 from __future__ import annotations
 
 import copy
+import json
 import uuid
 
 import pytest
@@ -362,3 +363,35 @@ def test_an_agreed_order_whose_checkout_the_seller_cannot_answer_is_no_answer_an
         return {"ucp": {"version": out["ucp"]["version"], "status": "error"}, "messages": [{"type": "error", "code": "unavailable"}]}
     got = shopper.check_order(_direct(st, _on("get_checkout", unavailable)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
     assert got.unchecked and "agreed price's code" not in " ".join(got.problems)
+
+
+def test_an_unavailable_checkout_does_not_stop_the_other_checks_and_a_swapped_record_is_still_found():
+    st, ag, p, ard_get = _signed_world()
+    doc = json.loads(st._records[p.deal_id])
+    doc["record"]["total"] = 1
+    st._records[p.deal_id] = json.dumps(doc, sort_keys=True, indent=2)
+
+    def unavailable(out):
+        return {"ucp": {"version": out["ucp"]["version"], "status": "error"}, "messages": [{"type": "error", "code": "unavailable"}]}
+    got = shopper.check_order(_direct(st, _on("get_checkout", unavailable)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert not got.ok and not got.unchecked and any("record" in x for x in got.problems)
+
+
+def test_contradictory_totals_are_a_finding_not_a_failure_to_read():
+    st, ag, p, ard_get = _signed_world()
+
+    def fix(o):
+        return {**o, "totals": [*o["totals"][:-1], {**o["totals"][-1], "amount": o["totals"][-1]["amount"] + 1}]}
+    got = shopper.check_order(_direct(st, _on("get_order", fix)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert not got.ok and not got.unchecked
+
+
+@pytest.mark.parametrize("line", ["li_other", None])
+def test_the_reread_checkout_must_keep_the_line_of_the_one_completed(line):
+    st, ag, p, ard_get = _signed_world()
+
+    def fix(c):
+        li = {k: v for k, v in c["line_items"][0].items() if k != "id"}
+        return {**c, "line_items": [{**li, "id": line} if line else li]}
+    got = shopper.check_order(_direct(st, _on("get_checkout", fix)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert not got.ok and not got.unchecked and any("line is not the one" in x for x in got.problems)
