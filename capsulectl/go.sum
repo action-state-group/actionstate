@@ -12,8 +12,8 @@ github.com/action-state-group/capsule-cli v0.1.19 h1:PRM90C/VifbpzTfZIcSk4A8aOi7
 github.com/action-state-group/capsule-cli v0.1.19/go.mod h1:2uVYPFYXDRUnu7twjuGIuzkzzluD5xr91b2MhOnOiQc=
 github.com/action-state-group/capsule-emit/go v0.7.1 h1:lZRjnDxeDkN0eYihjuuQx4sPT58OnW5hTGdpyNkkErk=
 github.com/action-state-group/capsule-emit/go v0.7.1/go.mod h1:qmKGLlM42v+XJKwr6V2os53KkF6Ohv+gMWcfySGDEn0=
-github.com/action-state-group/capsule-engine/go v0.9.1-0.20261213074512-0d2596332441 h1:T88mg8CCe5M1VLlminvKBTn1SU4EU7K+LWZ6a1rgqHw=
-github.com/action-state-group/capsule-engine/go v0.9.1-0.20261213074512-0d2596332441/go.mod h1:31hBPRuqgoXMFtNb76nEs7X4ZegyNCWnyZmldbUax/w=
+github.com/action-state-group/capsule-engine/go v0.10.0 h1:C5o+E2POta539jacbBKpnDFpStw3QtIEKoRb8tHSmsw=
+github.com/action-state-group/capsule-engine/go v0.10.0/go.mod h1:dZiVQCBc61q6PQzoPSLxsxcx1lquA1WLqSRWcMJRl18=
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.20 h1:xzuxqK4wisr+SQzbfoU9h9ev4Z8Rm9CUjeqveGiEvaY=
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.20/go.mod h1:FDYGSkoT4hSvcO03wkn6r75C5DEB0+GlE7yQXe4Zjg8=
 github.com/action-state-group/capsule-evidence/go v0.9.0 h1:ku8l9VylEB02cF7f3TlKjT11KXGv+/JqSMVz0excOO8=
