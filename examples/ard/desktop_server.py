@@ -615,6 +615,7 @@ class Session:
         #: the sellers picked under the last search, each with Maya's own words naming it ("" when the agent picked)
         self.picked: dict[str, str] = {}
         self.deals: list[buyer.Deal] = buyer.deals_from_notes(self.maya)  # a reopened window keeps its deals
+        _restore_b_products(self.maya, self.deals)  # and the product each scenario B deal was for (evidencebook#2146)
         self.pay_lock = threading.Lock()
         self.active = time.monotonic()  # the window's start; her book's last write is party.wrote_at (:meth:`tick`)
         self.ticked_at = float("-inf")  # when the loop last polled the cadence
@@ -2118,30 +2119,33 @@ def _count_order(s, deal_id: str, cents: int) -> None:
         print(f"Note: this order could not be counted against your 7-day limit ({exc}). Check your limit before ordering again.")
 
 
-def _open_deal(s, deal: "buyer.Deal", key: str) -> None:
+def _open_deal(s, deal: "buyer.Deal", key: str, product: str) -> None:
     """The placed order is the agreed deal's payment: this window holds the deal as paid, so the warranty claim and the return
     (evidencebook#2142) find it as they do after ``_pay_b``. The claim and return rest on the agreement, not on a payer leg.
     A failure to note it never hides the order's own outcome (as :func:`_count_order`): it is said beside it."""
     try:  # the book first: a deal held only in memory would break the ruling's lookup of its seller (buyer.seller_of)
         s.maya.note(buyer.DEAL_OPENED, {"deal_id": deal.deal_id, "seller": deal.seller_key, "seller_name": key,
-                                        "price_msat": deal.price_msat, "offer": "", "rail": deal.rail, "me": BUYER})
+                                        "price_msat": deal.price_msat, "offer": "", "rail": deal.rail, "me": BUYER,
+                                        "product": product})
     except Exception as exc:  # noqa: BLE001 - the order is placed whatever the book says
         print(f"Note: this order could not be saved ({exc}), so a warranty claim or return on it is not available. Contact the seller directly.")
         return
     s.deals.append(deal)
 
 
-def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer") -> None:
+def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer", product: str | None = None) -> None:
     """Scenario B's order on the dollar run (evidencebook#2030): the seller's single-use code carries the agreed price to its UCP
     checkout, and the order is placed only at exactly that total. The person's dialog is the approval, as ``ard_ucp_buy``'s."""
     if not agreed.code:
         raise RuntimeError(f"{name} sent no code for the agreed price, so nothing was ordered. Ask {name} for its offer again.")
     if not _window_running({"id": key}, strict=True):
         raise Said(f"{name}'s window is not running, so nothing was ordered. Start it, then order. {ucp_demo.NOTE}")
+    product = product or _b_product(key)  # read with the agreement (_pay_b): a later ask about another item must not change this deal's
     deal = buyer_b.agreed_deal(key, s.keys[key], agreed, s.rail.SEALED, BUYER)  # read before the order: a failure here orders nothing
+    deal.product = product
     with _ucp_lock:
         try:
-            got = _ucp().buy_agreed(key, name, _b_product(key), agreed.terms["price_msat"], agreed.code, agreed.deal_id,
+            got = _ucp().buy_agreed(key, name, product, agreed.terms["price_msat"], agreed.code, agreed.deal_id,
                                     seller_b.terms_words({k: v for k, v in agreed.terms.items() if k != "price_msat"}))
         except ucp_demo.Refused as exc:
             if exc.order_unknown:  # an order may exist: the limit counts the agreed amount, as it would for a placed order
@@ -2149,13 +2153,14 @@ def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer") -> None:
             raise Said(str(exc)) from None
         _count_order(s, agreed.deal_id, got.purchase.total_cents)  # the 7-day limit counts this order (the claim and return follow)
         deal.price_msat = got.purchase.total_cents  # cents on the dollar run
-        _open_deal(s, deal, key)
+        _open_deal(s, deal, key, product)
     print("\n".join(got.lines))
 
 
 def _pay_b(s, key: str) -> None:
     """Scenario B's payment: the agreed deal's, on its own item and price, on the person's yes."""
     thread, agreed = _b_negotiation(key)
+    product = _b_product(key)  # read with the agreement it belongs to, before any wait: a later ask about another item must not change it
     if agreed.kind != "agree" or key in _b_unconfirmed:
         raise RuntimeError(f"No deal with {SELLERS[key]['label']} is agreed yet. Nothing was paid.")
     # both sides hold the agreement before the payment (buy-with-evidence step 5a): Becket's own agreement to the
@@ -2165,10 +2170,11 @@ def _pay_b(s, key: str) -> None:
                            "Try the payment again in a moment.")
     name = SELLERS[key]["label"]
     if os.environ.get("ARD_RAIL") == "ucp":  # the dollar run: the agreed price is ordered through the seller's UCP checkout
-        return _pay_b_ucp(s, key, name, agreed)
-    item = seller_b.catalog()[key][_b_product(key)]["title"]  # the agreed offer's item, by the product asked about
+        return _pay_b_ucp(s, key, name, agreed, product)
+    item = seller_b.catalog()[key][product]["title"]  # the agreed offer's item, by the product asked about
     words = _RAIL_WORDS[1] if not _real() else _RAIL_WORDS[0].format(shared=name)
     deal = buyer_b.agreed_deal(key, s.keys[key], agreed, s.rail.SEALED, BUYER)
+    deal.product = product
     summary = f"Pay {name} {screens.msat(deal.price_msat)} {words}."
     with s.pay_lock:
         def ask(q: buyer.Question) -> str:
@@ -2181,7 +2187,8 @@ def _pay_b(s, key: str) -> None:
             raise Said(f"You did not approve the payment, so nothing was paid to {name}.")
         s.deals.append(deal)
         s.maya.note(buyer.DEAL_OPENED, {"deal_id": deal.deal_id, "seller": deal.seller_key, "seller_name": key,
-                                        "price_msat": deal.price_msat, "offer": "", "rail": deal.rail, "me": BUYER})
+                                        "price_msat": deal.price_msat, "offer": "", "rail": deal.rail, "me": BUYER,
+                                        "product": product})
         print(f"invoice {screens.msat(payment.invoice_msat)}: {payment.status}{screens.fee_note(payment.fee_msat, _real())}")
         print(f"waiting for {name}'s delivery")
         try:  # as scenario A's payment: the delivery is taken under the lock, and said in the cast's words
@@ -2400,7 +2407,7 @@ def ard_return_item(seller: str, condition: str) -> None:
     if deal is None:
         raise RuntimeError(f"No deal with {SELLERS[key]['label']} is paid in this window. Nothing was sent.")
     try:
-        buyer_b.return_item(s.home, s.maya, deal, seller_b.catalog()[key][_b_product(key)]["title"], condition, print)
+        buyer_b.return_item(s.home, s.maya, deal, seller_b.catalog()[key][getattr(deal, "product", None) or _b_product(key)]["title"], condition, print)
     except pt.Refused as exc:
         raise Said(f"{exc}.") from None
 
@@ -2411,6 +2418,18 @@ _b_products: dict[str, str] = {}
 
 def _b_product(key: str) -> str:
     return _b_products.get(key, SELLERS[key]["product"])
+
+
+def _restore_b_products(maya: pt.Party, deals: list) -> None:
+    """A reopened window takes each scenario B deal's product back from the note that opened it, newest last: the return and the
+    order name the item the deal was for, not the seller's default (evidencebook#2146). A note without one (older) changes nothing."""
+    for n in maya.notes(buyer.DEAL_OPENED):
+        st = n["statement"]
+        if st.get("product") and st.get("seller_name"):
+            _b_products[st["seller_name"]] = st["product"]
+            for d in deals:
+                if d.deal_id == st["deal_id"]:
+                    d.product = st["product"]  # the deal's own item: a later ask about another one never changes it
 
 
 # -- the sellers --------------------------------------------------------------------------------------
