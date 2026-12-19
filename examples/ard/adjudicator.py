@@ -37,9 +37,6 @@ import party as pt
 import wire
 from cast import ADJUDICATOR, SCENARIO
 
-#: The conflict determination the adjudicator's window shows with every case (ops u120: whether Action State is, or acts
-#: for, a party).
-CONFLICT = "the operator runs this adjudicator and every party here, so it is not independent of the parties"
 #: The challenge window: 7 days (Steven, ops u214, 2026-11-24: "was 30; agents act fast").
 CHALLENGE_DAYS = 7
 #: The remedy a ruling against the seller orders, by the row it rules not met, and the days it is due in from the ruling

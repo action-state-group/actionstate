@@ -575,6 +575,26 @@ install_acp() {  # step 6: the demo's own Claude Code adapter, pinned, under ~/a
     run npm install --prefix "$DEMO/acp" "@agentclientprotocol/claude-agent-acp@$ACP_VERSION"
   fi
 }
+# install_words: the viewer's own `capsule-viewer-words` command (capsule-viewer#845), at the npm version of the set's
+# capsule-viewer release, under $DEMO/viewer-words (never npm install -g). The chat prints its lines instead of keeping a copy
+# of the wording (evidencebook#1780). A --main run has no npm release of its own, so it takes the version of the set this
+# repository pins (examples/release-set.pin).
+install_words() {
+  local ver="" pinned="$DEMO/dist/pinned-set.json" bin="$DEMO/viewer-words/node_modules/.bin/capsule-viewer-words"
+  [ -n "$SET_FILE" ] && [ -f "$SET_FILE" ] && ver=$(rs_get "$SET_FILE" components.capsule-viewer-ts.npm.version 2>/dev/null)
+  if [ -z "$ver" ]; then
+    mkdir -p "$DEMO/dist" && rs_pinned "$pinned" >/dev/null 2>&1 \
+      && ver=$(rs_get "$pinned" components.capsule-viewer-ts.npm.version 2>/dev/null)
+  fi
+  [ -n "$ver" ] || stop "the capsule-viewer version of the release set could not be read, so the viewer's words command cannot be installed."
+  if [ "$(jq -r .version "$DEMO/viewer-words/node_modules/@action-state-group/capsule-viewer/package.json" 2>/dev/null)" = "$ver" ] && [ -x "$bin" ]; then
+    already "the viewer's words command: already installed ($ver)"
+  else
+    say "  Installing the viewer's words command $ver into $DEMO/viewer-words ..."
+    DOING="installing capsule-viewer-words $ver"
+    run npm install --prefix "$DEMO/viewer-words" "@action-state-group/capsule-viewer@$ver"
+  fi
+}
 claude_signed_in() { claude auth status 2>/dev/null | jq -e '.loggedIn == true' >/dev/null 2>&1; }
 need_login_keychain() {  # $1: what did not happen. A sign-in cannot be saved on a HOME with no login keychain (#1126)
   security login-keychain >/dev/null 2>&1 \
@@ -808,6 +828,7 @@ main() {
   export GOTOOLCHAIN=auto PATH="$LOCAL_BIN:$PATH"
   if [ "$MAIN_MODE" = 1 ]; then capsulectl_main_step; else capsulectl_step; viewer_publish; fi
   engine_and_venv_step
+  install_words
   record_resolved  # before Goose and the witness, which need a person: the commits are on record whatever stops later
   if [ "$UPDATE_ONLY" = 1 ]; then say "Main is followed: the demo is built from the commits above."; return 0; fi
   goose_step

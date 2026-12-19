@@ -255,8 +255,8 @@ def test_the_adjudicator_copies_the_independence_line_and_both_agents_say_shippe
     both agents retold "shipped" as "delivered"."""
     import screens
     adj = _recipe(ow.link("adjudicator", "fake"))["prompt"]
-    start = "The operator runs this adjudicator"
-    assert screens.ADJUDICATOR_INDEPENDENCE.startswith(start)  # the line the prompt names by its first words
+    start = "The adjudicator isn't independent"
+    assert screens.independence_line().startswith(start)  # the line the prompt names by its first words
     assert f'the line that begins "{start}", once' in adj
     for role in ("adjudicator", "alder", "kestrel"):
         assert wording.SAY_SHIPPED in _recipe(ow.link(role, "fake"))["prompt"], role

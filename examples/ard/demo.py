@@ -248,7 +248,7 @@ class Script:
         buyer.dispute(self.home, self.maya, deal, print)
         print(screens.DISPUTE_RAISED.format(seller=SELLERS[deal.seller]["label"]))
         rule("The adjudicator")
-        print(screens.ADJUDICATOR_INDEPENDENCE)
+        print(screens.independence_line())
         print("the adjudicator asks each side for its books; each side's agent answers on its own")
         # Each side answers once the witness takes its stamp, or after ANSWER_WAIT_S without one: wait past that.
         stop = time.time() + adj.ANSWER_WAIT_S + 30
