@@ -2119,14 +2119,14 @@ def _count_order(s, deal_id: str, cents: int) -> None:
         print(f"Note: this order could not be counted against your 7-day limit ({exc}). Check your limit before ordering again.")
 
 
-def _open_deal(s, deal: "buyer.Deal", key: str) -> None:
+def _open_deal(s, deal: "buyer.Deal", key: str, product: str) -> None:
     """The placed order is the agreed deal's payment: this window holds the deal as paid, so the warranty claim and the return
     (evidencebook#2142) find it as they do after ``_pay_b``. The claim and return rest on the agreement, not on a payer leg.
     A failure to note it never hides the order's own outcome (as :func:`_count_order`): it is said beside it."""
     try:  # the book first: a deal held only in memory would break the ruling's lookup of its seller (buyer.seller_of)
         s.maya.note(buyer.DEAL_OPENED, {"deal_id": deal.deal_id, "seller": deal.seller_key, "seller_name": key,
                                         "price_msat": deal.price_msat, "offer": "", "rail": deal.rail, "me": BUYER,
-                                        "product": _b_product(key)})
+                                        "product": product})
     except Exception as exc:  # noqa: BLE001 - the order is placed whatever the book says
         print(f"Note: this order could not be saved ({exc}), so a warranty claim or return on it is not available. Contact the seller directly.")
         return
@@ -2140,10 +2140,11 @@ def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer") -> None:
         raise RuntimeError(f"{name} sent no code for the agreed price, so nothing was ordered. Ask {name} for its offer again.")
     if not _window_running({"id": key}, strict=True):
         raise Said(f"{name}'s window is not running, so nothing was ordered. Start it, then order. {ucp_demo.NOTE}")
+    product = _b_product(key)  # fixed before the order: a later ask about another item must not change what this deal was for
     deal = buyer_b.agreed_deal(key, s.keys[key], agreed, s.rail.SEALED, BUYER)  # read before the order: a failure here orders nothing
     with _ucp_lock:
         try:
-            got = _ucp().buy_agreed(key, name, _b_product(key), agreed.terms["price_msat"], agreed.code, agreed.deal_id,
+            got = _ucp().buy_agreed(key, name, product, agreed.terms["price_msat"], agreed.code, agreed.deal_id,
                                     seller_b.terms_words({k: v for k, v in agreed.terms.items() if k != "price_msat"}))
         except ucp_demo.Refused as exc:
             if exc.order_unknown:  # an order may exist: the limit counts the agreed amount, as it would for a placed order
@@ -2151,7 +2152,7 @@ def _pay_b_ucp(s, key: str, name: str, agreed: "buyer_b.Answer") -> None:
             raise Said(str(exc)) from None
         _count_order(s, agreed.deal_id, got.purchase.total_cents)  # the 7-day limit counts this order (the claim and return follow)
         deal.price_msat = got.purchase.total_cents  # cents on the dollar run
-        _open_deal(s, deal, key)
+        _open_deal(s, deal, key, product)
     print("\n".join(got.lines))
 
 
@@ -2168,7 +2169,8 @@ def _pay_b(s, key: str) -> None:
     name = SELLERS[key]["label"]
     if os.environ.get("ARD_RAIL") == "ucp":  # the dollar run: the agreed price is ordered through the seller's UCP checkout
         return _pay_b_ucp(s, key, name, agreed)
-    item = seller_b.catalog()[key][_b_product(key)]["title"]  # the agreed offer's item, by the product asked about
+    product = _b_product(key)  # fixed before the payment: a later ask about another item must not change what this deal was for
+    item = seller_b.catalog()[key][product]["title"]  # the agreed offer's item, by the product asked about
     words = _RAIL_WORDS[1] if not _real() else _RAIL_WORDS[0].format(shared=name)
     deal = buyer_b.agreed_deal(key, s.keys[key], agreed, s.rail.SEALED, BUYER)
     summary = f"Pay {name} {screens.msat(deal.price_msat)} {words}."
@@ -2184,7 +2186,7 @@ def _pay_b(s, key: str) -> None:
         s.deals.append(deal)
         s.maya.note(buyer.DEAL_OPENED, {"deal_id": deal.deal_id, "seller": deal.seller_key, "seller_name": key,
                                         "price_msat": deal.price_msat, "offer": "", "rail": deal.rail, "me": BUYER,
-                                        "product": _b_product(key)})
+                                        "product": product})
         print(f"invoice {screens.msat(payment.invoice_msat)}: {payment.status}{screens.fee_note(payment.fee_msat, _real())}")
         print(f"waiting for {name}'s delivery")
         try:  # as scenario A's payment: the delivery is taken under the lock, and said in the cast's words

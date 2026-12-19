@@ -325,3 +325,26 @@ def test_a_failure_to_save_the_deal_does_not_hide_the_order_and_a_missing_key_or
     with pytest.raises(KeyError):
         ds._pay_b_ucp(s2, "sparrow", "Sparrow Refurb", agreed)
     assert ordered == [] and s2.deals == []
+
+
+def test_the_deal_notes_the_product_it_was_ordered_for_even_if_another_item_is_asked_about_meanwhile(monkeypatch):
+    import threading
+    import types
+    import desktop_server as ds
+    notes, asked = [], []
+    agreed = types.SimpleNamespace(code="AGREED-0", deal_id=DEAL, terms={"price_msat": 8000})
+    got = types.SimpleNamespace(lines=["ordered"], purchase=types.SimpleNamespace(total_cents=8000))
+    monkeypatch.setattr(ds, "_b_products", {"sparrow": "laptop-x1-used"})
+    monkeypatch.setitem(ds.SELLERS, "sparrow", {"product": "dock-usb4"})  # _b_product's default is read even when a choice exists
+
+    def buy(key, name, product, *a):
+        asked.append(product)
+        ds._b_products["sparrow"] = "dock-usb4"  # another ask rewrites the choice while the order is placed
+        return got
+    monkeypatch.setattr(ds, "_ucp", lambda: types.SimpleNamespace(buy_agreed=buy))
+    monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
+    monkeypatch.setattr(ds.az, "note_paid", lambda *a: None)
+    s = types.SimpleNamespace(maya=types.SimpleNamespace(note=lambda kind, st: notes.append(st)), pay_lock=threading.Lock(),
+                              keys={"sparrow": "k"}, rail=types.SimpleNamespace(SEALED="simulated"), deals=[])
+    ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
+    assert asked == ["laptop-x1-used"] and notes[0]["product"] == "laptop-x1-used"
