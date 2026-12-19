@@ -96,3 +96,53 @@ def read_cases(src, source):
             if (r, name) not in seen:
                 issues.append(f"{path}: row {r!r} has no {name} case")
     return ([] if issues else doc["cases"]), issues
+
+
+# --- labelled sales of a deal pack's judged rows (evidencebook#1724) --------------------------------------------
+# A judged row cannot build its own cases the way a recomputed check does, so its fixtures are the seller's
+# labelled sales (PRD section 6, "four labelled rows per judged term"), in the labels.json beside the pack that
+# readiness already counts: {row id: [{"deal_id": ..., "met": true|false, "input": {the sale fields}}]}. `input` is
+# what makes a label a fixture: the fields the judge may read. labels.json is a local workspace file that
+# `terms publish` never ships.
+
+LABELS_FILE = "labels.json"
+LABELS_NEEDED = 4
+
+
+def read_labeled(src, source):
+    """(cases, issues): each judged row's labelled sales as cases {row, id, expect, input}, and what is wrong with
+    them: fewer than LABELS_NEEDED distinct sales for a row, a label with no `input`, a row that is not a judged
+    row of the pack. Repeated verdicts are fine: the cases are told apart by sale, not by verdict."""
+    judged = [r["id"] for r in source["rows"] if r["tier"] == "judged"]
+    if not judged:
+        return [], []
+    path = pathlib.Path(src).parent / LABELS_FILE
+    try:
+        doc = json.loads(path.read_text())
+    except OSError:
+        return [], [f"{path} is missing: every judged row needs {LABELS_NEEDED} labelled sales"]
+    except ValueError as e:
+        return [], [f"{path} is not JSON: {e}"]
+    if not isinstance(doc, dict):
+        return [], [f"{path} is not a map of row id to labelled sales"]
+    issues, cases = [], []
+    for row in doc:
+        if row not in judged:
+            issues.append(f"{path}: {row!r} is not a judged row of this pack")
+    for row in judged:
+        seen = set()
+        entries = doc.get(row)
+        for i, e in enumerate(entries if isinstance(entries, list) else []):
+            where = f"{path}: row {row!r}, label {i}"
+            if not isinstance(e, dict) or not isinstance(e.get("deal_id"), str) or not isinstance(e.get("met"), bool):
+                issues.append(f"{where} must be {{deal_id, met: true|false, input}}")
+            elif not isinstance(e.get("input"), dict) or not e["input"]:
+                issues.append(f"{where} ({e['deal_id']!r}) has no input: the fields of the sale the judge may read")
+            elif e["deal_id"] in seen:
+                issues.append(f"{where} labels sale {e['deal_id']!r} twice")
+            else:
+                seen.add(e["deal_id"])
+                cases.append({"row": row, "id": e["deal_id"], "expect": "met" if e["met"] else "not_met", "input": e["input"]})
+        if len(seen) < LABELS_NEEDED:
+            issues.append(f"{path}: row {row!r} has {len(seen)} labelled sales, {LABELS_NEEDED} are needed")
+    return ([] if issues else cases), issues

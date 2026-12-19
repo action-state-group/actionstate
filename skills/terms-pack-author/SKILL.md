@@ -23,6 +23,18 @@ Every command below is `terms <verb>`. It prints one JSON answer. Read it and te
 seller what it says in a sentence or two; do not paste it. Work in the seller's workspace
 (`~/studio`); the commands write only there (`lint`, `test` and `readiness` also refresh the table beside terms `init` wrote).
 
+## Judged terms: nothing goes to a model unless the seller says so
+
+A term the seller's own judgment decides is a judged row: `tier: judged`, no `check`, `proves` naming the sale
+fields the judge may read, optional `ask: {derivation: NAME}` (what to ask the other side for when the judge could
+not decide), and a `judge: {model_id: ...}` for the pack. Before the first import, when you are a hosted model, tell
+the seller that you read their sales to write the terms, and that no sale goes to the judge's model unless they say so. `terms run`
+sends none without `--judge live`; with it, it first says how many of the sales go (a sample, or `--all-sales`), how
+many paid model calls that is and about how long, and it records the model beside the run. `terms test --judge live`
+runs the four labelled sales. A sale the judge could not decide counts as could not decide, and the answer's `asks`
+lists what to ask the other side for. `terms compare` says first when the judge changed between two runs. `terms publish`
+never ships `labels.json`.
+
 ## Starting from past sales, with no terms yet
 
 If the seller has sales but has not said what a good sale looks like, do not guess:
@@ -34,10 +46,10 @@ checked if it is published (`in_pack: true`). The others are ideas kept in `cand
 (`in_pack: false`): they are never checked, and the table says what each is waiting for.
 
 - **checkable now**: the sales carry what the term needs, and the answer says how many sales it can decide.
-- **needs examples**: the term takes the seller's judgment, which a deal terms pack cannot run yet, so it stays here even after four sales are labelled.
-  Tell the seller so. If they want to say how it should go anyway, record their answer for
-  each sale in `labels.json` beside the terms, as `{"matched_description": [{"deal_id": "...", "met": true}]}`
-  (four sales; the table counts them).
+- **needs examples**: the term takes the seller's judgment, so it needs four sales the seller has labelled before the pinned judge can be tried on it.
+  If they want to say how it should go, record each sale in `labels.json` beside the terms, as
+  `{"matched_description": [{"deal_id": "...", "met": true, "input": {"description": "..."}}]}` (four sales; the table counts
+  them, and `input` holds only the sale fields the judge may read). Once four are in, the table says **checkable now**.
 - **needs a field**: the answer names the field the sales lack, or that no sale carries
   it together with its partner. Ask whether they can add it to their sales records, or want to
   drop the term (delete the row from the pack, or the idea from `candidates.json`).

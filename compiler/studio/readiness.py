@@ -6,8 +6,7 @@ it. `readiness(...)` gives each term one of five statuses; the table is plain
 JSON, the one the chat and the Studio page both draw:
 
     checkable now         the pack can decide it from fields the dataset carries
-    needs examples        a judged term: LABELS_NEEDED labelled sales are asked for, and a deal pack
-                          has no judged tier to run them, so it stays here
+    needs examples        a judged term: LABELS_NEEDED labelled sales are asked for before it can run
     needs a field         the dataset lacks a field the term reads; the field is named
     needs the other side  decided from the counterparty's own record
     not this pack's concern  conduct or another pack's subject
@@ -138,7 +137,7 @@ def status_of(term, filled_fields, label_count, evaluable=None, records=0):
     if term["tier"] == "judged":
         if label_count < LABELS_NEEDED:
             return "needs examples", f"{label_count} of {LABELS_NEEDED} sales labelled", []
-        return "needs examples", f"{label_count} labelled; a deal pack has no judged tier to run them yet", []
+        return "checkable now", f"{label_count} labelled; the pinned judge decides it (terms run --judge live, a paid call per sale)", []
     if evaluable is not None:
         return "checkable now", f"decides {evaluable} of {records} sales", []
     return "checkable now", "decided from the sale's own records", []

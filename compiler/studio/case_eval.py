@@ -306,7 +306,7 @@ def run_judged(kind, source, cases, environ):
                   "instruction_template_digest": jev_judge.instruction_template_digest("transcript")}
     rows = []
     for row, pair in by_row(cases).items():
-        got, why, calls_before, said, asked = [], None, len(getattr(backend, "calls", [])), {}, 0
+        got, why, calls_before, said, asked, asked_for = [], None, len(getattr(backend, "calls", [])), {}, 0, None
         for name in two_case.CASES:
             clause = clauses.get(row)
             try:
@@ -320,6 +320,7 @@ def run_judged(kind, source, cases, environ):
                 answer = jev_judge.judge(request, backend)
                 said[name] = answer["verdict"]
                 if answer["verdict"] not in ROW_RESULTS.values():
+                    asked_for = ask_for(clause, answer["verdict"], row, "principal")
                     raise ValueError(f"the judge answered {answer['verdict']!r}: {answer.get('rationale', '')}")
             except (jev_judge.JudgeError, KeyError, TypeError, ValueError) as e:
                 why = f"the judge could not decide the {name} case: {type(e).__name__}: {e}"
@@ -331,7 +332,7 @@ def run_judged(kind, source, cases, environ):
             usage["judge_cost_usd"] = round(sum(spent), 6)
         if why:
             rows.append({"row": row, "met_case": "not_evaluated", "miss_case": "not_evaluated", "evaluated": False,
-                         "reason": why, "judge_said": said, **usage})
+                         "reason": why, "judge_said": said, **usage, **({"evidence_request": asked_for} if asked_for else {})})
         else:
             rows.append(row_report(row, tuple(got), {"decided_by": decided_by, **usage}))
     return rows
@@ -352,3 +353,155 @@ def run(kind, source, cases, engine=None, engine_commit=None, environ=None, live
         return run_judged(kind, source, cases, environ)
     return not_run(source, f"a {kind} pack's cases are judged by its pinned judge, one paid model call per case "
                            "(two per row); pass --judge live to spend it")
+
+
+# --- judged rows of a deal pack (evidencebook#1724) -------------------------------------------------------------
+
+DEFAULT_SAMPLE_SALES = 5   # a rehearsal sends the judge this many sales unless the pack's sample_policy says another
+SECONDS_PER_CALL = 8       # a rough figure for the time said before a paid run, never a promise
+JUDGE_VERDICTS = {"pass": "met", "fail": "not_met"}  # anything else the judge says leaves the row undecided
+
+
+def sample_of(source, deals, everything=False):
+    """The sales a rehearsal sends the judge: the first `sample_policy.sales` after a seeded shuffle of the
+    sale ids (so the same pack and sales always pick the same ones), or all of them with `everything`."""
+    ids = sorted(d["deal_id"] for d in deals)
+    policy = source.get("sample_policy") or {}
+    n = len(ids) if everything else min(len(ids), policy.get("sales", DEFAULT_SAMPLE_SALES))
+    seed = policy.get("seed", source["pack_id"])
+    ranked = sorted(ids, key=lambda i: hashlib.sha256(f"{seed}:{i}".encode()).hexdigest())
+    return set(ranked[:n])
+
+
+def judge_plan(source, deals, everything=False):
+    """What a judged run would spend, said before it spends it: how many sales go to the model, how many
+    calls, and about how long."""
+    rows = [r for r in source["rows"] if r["tier"] == "judged"]
+    sales = len(sample_of(source, deals, everything)) if rows else 0
+    calls = sales * len(rows)
+    return {"judged_rows": len(rows), "sales_sent": sales, "sales_total": len(deals), "calls": calls,
+            "about_seconds": calls * SECONDS_PER_CALL}
+
+
+def facts_of(row, deal):
+    """What the judge may read of a sale for one row: the fields the row's `proves` names, and nothing else."""
+    return {f: deal.get(f) for f in row["proves"]}
+
+
+def ask_for(row, verdict, deal_id, side):
+    """The Evidence Request a row names when it could not decide (`ask:` on a judged row, PRD section 12 item 2):
+    a deal row asks the counterparty, a report or conduct row asks the principal. None when the row decided or
+    names none."""
+    if verdict != "not_evaluable" or not (row.get("ask") or {}).get("derivation"):
+        return None
+    return {"row": row["id"], "deal": deal_id, "derivation": row["ask"]["derivation"], "ask": side}
+
+
+def judge_deal_rows(source, deals, environ, consent=False, everything=False, judge=None):
+    """({deal_id: {row_id: verdict}}, record) of a deal pack's judged rows.
+
+    No raw sale goes to a model unless the user said so (`consent`): without it every judged row of every sale
+    is not_evaluable and no call is made. With it, the sampled sales (sample_of) are judged, one call per sale and
+    row, each reading only the fields the row's `proves` names; the others stay not_evaluable. `judge(request)` is
+    the judging function (tests pass a stand-in; None is the pinned judge through jev_judge, which needs a key and
+    refuses a mock backend). The record names the model, the route, the sales sent and the calls made; it is
+    kept beside the run, never sealed."""
+    rows = [r for r in source["rows"] if r["tier"] == "judged"]
+    plan = judge_plan(source, deals, everything)
+    verdicts = {d["deal_id"]: {r["id"]: "not_evaluable" for r in rows} for d in deals}
+    record = {"model_id": (source.get("judge") or {}).get("model_id"), "consent": bool(consent), **plan,
+              "calls_made": 0, "sent": []}
+    if not rows:
+        return verdicts, None
+    if not consent:
+        record["reason"] = "no sale was sent to a model: say --judge live to send the sampled sales"
+        return verdicts, record
+    min_confidence = (source.get("judge") or {}).get("min_confidence")
+    if judge is None:
+        judge, decided_by, why = pinned_judge(source, environ)
+        if why:
+            record["reason"] = why
+            return verdicts, record
+        record.update(decided_by)
+    sampled = sample_of(source, deals, everything)
+    for deal in sorted(deals, key=lambda d: d["deal_id"]):
+        if deal["deal_id"] not in sampled:
+            continue
+        record["sent"].append(deal["deal_id"])
+        for row in rows:
+            request = {"clause": {"id": row["id"], "claim": row["statement"]},
+                       "judge_model_id": record["model_id"], "disclosed_facts": facts_of(row, deal)}
+            if min_confidence is not None:
+                request["min_confidence"] = min_confidence
+            record["calls_made"] += 1
+            try:
+                answer = judge(request)
+            except (ValueError, KeyError, TypeError, OSError) as e:
+                record.setdefault("failures", []).append(f"{deal['deal_id']}::{row['id']}: {type(e).__name__}: {e}")
+                continue
+            verdicts[deal["deal_id"]][row["id"]] = JUDGE_VERDICTS.get(answer.get("verdict"), "not_evaluable")
+    return verdicts, record
+
+
+def pinned_judge(source, environ):
+    """(judge function, what decided, None) for the pinned judge, or (None, None, why not)."""
+    if not (environ.get("TYPESAFE_API_KEY") or environ.get("OPENROUTER_API_KEY")):
+        return None, None, ("the pinned judge needs TYPESAFE_API_KEY, or OPENROUTER_API_KEY for TypeSafe's jev-1.13 via "
+                            "OpenRouter, and neither is set")
+    judges = pathlib.Path(__file__).resolve().parents[1] / "judges"
+    sys.path.insert(0, str(judges))
+    try:
+        import jev_judge
+    finally:
+        sys.path.remove(str(judges))
+    model_id = (source.get("judge") or {}).get("model_id")
+    if model_id != jev_judge.PINNED_MODEL:
+        return None, None, f"the pack's judge.model_id {model_id!r} is not the pinned {jev_judge.PINNED_MODEL}"
+    try:
+        backend = jev_judge.resolve_backend()
+    except jev_judge.JudgeError as e:
+        return None, None, f"the judge backend was refused: {e}"
+    if jev_judge.backend_kind(backend) != "jev":
+        return None, None, f"the judge backend is {jev_judge.backend_kind(backend)}, not the real pinned judge"
+    route = "openrouter:" + jev_judge.OPENROUTER_MODEL if isinstance(backend, jev_judge.OpenRouterBackend) else "typesafe"
+
+    def judge(request):
+        try:
+            return jev_judge.judge(request, backend)
+        except jev_judge.JudgeError as e:
+            raise ValueError(str(e))
+    return judge, {"route": route, "instruction_template_digest": jev_judge.instruction_template_digest("disclosed_facts")}, None
+
+
+def run_labeled(source, cases, environ, consent=False, judge=None):
+    """One report per judged row for its labeled fixtures: every case judged on the fields the row reads (one call
+    per case), passed only when the judge's verdict is the label on all of them. Without `consent` nothing is
+    sent and the row is not evaluated. `executed` counts the cases that really ran."""
+    rows = [r for r in source["rows"] if r["tier"] == "judged"]
+    reports = []
+    if not consent:
+        return [{"row": r["id"], "evaluated": False, "executed": 0,
+                 "reason": "labelled sales go to the pinned judge, one paid call each; pass --judge live to spend it"}
+                for r in rows]
+    record = {}
+    if judge is None:
+        judge, record, why = pinned_judge(source, environ)
+        if why:
+            return [{"row": r["id"], "evaluated": False, "executed": 0, "reason": why} for r in rows]
+    min_confidence = (source.get("judge") or {}).get("min_confidence")
+    for row in rows:
+        got = []
+        for c in [c for c in cases if c["row"] == row["id"]]:
+            request = {"clause": {"id": row["id"], "claim": row["statement"]},
+                       "judge_model_id": (source.get("judge") or {}).get("model_id"),
+                       "disclosed_facts": {f: c["input"].get(f) for f in row["proves"]}}
+            if min_confidence is not None:
+                request["min_confidence"] = min_confidence
+            try:
+                verdict = JUDGE_VERDICTS.get(judge(request).get("verdict"), "not_evaluable")
+            except (ValueError, KeyError, TypeError, OSError) as e:
+                verdict = f"error: {type(e).__name__}: {e}"
+            got.append({"case": c["id"], "expect": c["expect"], "got": verdict, "ok": verdict == c["expect"]})
+        reports.append({"row": row["id"], "evaluated": True, "executed": len(got), "cases": got,
+                        "passed": all(g["ok"] for g in got), "decided_by": record})
+    return reports

@@ -1863,6 +1863,20 @@
                       "enum": [
                         "high_risk"
                       ]
+                    },
+                    "ask": {
+                      "type": "object",
+                      "properties": {
+                        "derivation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "\\S"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "derivation"
+                      ]
                     }
                   },
                   "additionalProperties": false,

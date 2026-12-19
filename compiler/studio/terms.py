@@ -231,18 +231,25 @@ def coverage_report(contract_ref, rows, deals, evidence, claims):
                         "gaps_without_remedy": 0}}
 
 
-def build_result(source, deals, generated_at, rehearsal):
+def build_result(source, deals, generated_at, rehearsal, judged=None):
+    """`judged`: {deal_id: {row_id: verdict}} for the pack's judged rows (case_eval.judge_deal_rows). Rows the
+    deal evaluator decides are recomputed; a judged row of a sale nobody judged is not_evaluable."""
     compiled = deal_pack.compiled(source)
     rows = compiled["rows"]
     ids = tuple(r["id"] for r in rows)
-    verdicts = transaction.evaluate(source["rows"], deals)
+    tiers = {r["id"]: r["tier"] for r in rows}
+    verdicts = transaction.evaluate([r for r in source["rows"] if r["tier"] == "recomputed"], deals)
+    for deal in deals:
+        got = (judged or {}).get(deal["deal_id"], {})
+        verdicts[deal["deal_id"]] = {rid: (verdicts[deal["deal_id"]][rid] if tiers[rid] == "recomputed"
+                                           else got.get(rid, "not_evaluable")) for rid in ids}
     docs = []
     digests = {}
     for deal in deals:
         evidence = digests[deal["deal_id"]] = hashlib.sha256(rfc8785.dumps(deal)).hexdigest()
         doc, _ = result_v0.build_result_v0(
             deal["deal_id"], verdicts[deal["deal_id"]], {}, generated_at, ids, compiled["contract_ref"],
-            {rid: "recomputed" for rid in ids}, source_capsule_ids={rid: evidence for rid in ids},
+            tiers, source_capsule_ids={rid: evidence for rid in ids},
             case_scoped_ids=True,
             # Result v0 section 1 (Sherlock2, 2026-12-15): the sale is the record and it was found; a fact it does
             # not carry, or states twice, leaves the row undecided, never "no record"
@@ -415,7 +422,7 @@ def cmd_test(args):
     if issues:
         return out({"passed": False, "kind": kind, "issues": issues}, 1)
     if kind == "deal":
-        return test_deal(load_pack(args.src))
+        return test_deal(load_pack(args.src), path, args.judge)
     if kind == "disclosure":
         return out({"passed": False, "kind": kind,
                     "issues": ["a disclosure pack has no rows to run cases on; `terms lint` is its check"]}, 1)
@@ -438,18 +445,35 @@ def cmd_test(args):
                1 if failed else UNRUN if unrun else 0)
 
 
-def test_deal(source):
-    results, failed = [], False
+def test_deal(source, src=None, judge=None):
+    """Every recomputed row's two cases, and every judged row's labelled sales (run only with --judge live)."""
+    results, failed, unrun, executed = [], False, 0, 0
     for row in source["rows"]:
+        if row["tier"] == "judged":
+            continue
         name, arg = transaction.parse_check(row["check"])
         met_case, miss_case = transaction.CASES[name](arg)
         fold, _ = transaction.row_check(row)
         got = (fold(met_case, arg), fold(miss_case, arg))
         ok = got == ("met", "not_met")
         failed |= not ok
+        executed += 2
         results.append({"row": row["id"], "check": row["check"], "passed": ok,
                         "met_case": got[0], "miss_case": got[1], "evaluated": True})
-    return out({"passed": not failed, "kind": "deal", "rows": results}, 1 if failed else 0)
+    if any(r["tier"] == "judged" for r in source["rows"]):
+        cases, issues = two_case.read_labeled(src, source)
+        if issues:
+            return out({"passed": False, "kind": "deal", "issues": issues}, 1)
+        for report in case_eval.run_labeled(source, cases, os.environ, consent=judge == "live"):
+            results.append(report)
+            executed += report["executed"]
+            if report["evaluated"]:
+                failed |= not report["passed"]
+            else:
+                unrun += 1
+    passed = False if failed else (None if unrun else True)
+    return out({"passed": passed, "kind": "deal", "executed": executed, "rows": results},
+               1 if failed else UNRUN if unrun else 0)
 
 
 PACK_FILES = ("pack-source.yaml", "census.json", "candidates.json", "readiness.json", "workspace.json", "history.jsonl")
@@ -573,10 +597,17 @@ def cmd_run(args):
     stored_dataset(args, ws, source["pack_id"])
     deals = load_sales(args)
     generated_at = args.generated_at or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    result = build_result(source, deals, generated_at, args.dry_run)
+    judged, record = judge_rows(args, source, deals)
+    result = build_result(source, deals, generated_at, args.dry_run, judged)
     raw = result_bytes(result)
     run = next_run_dir(ws, source["pack_id"])
     (run / "result.json").write_bytes(raw)
+    asks = evidence_requests(source, judged, result)
+    if record is not None:
+        # Not sealed: which model judged this rehearsal is a local record beside the run, read by `compare`.
+        (run / JUDGE_FILE).write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    if asks:
+        (run / "asks.json").write_text(json.dumps(asks, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     (run / "report.html").write_text(page_html(result, raw), encoding="utf-8")
     plan, dataset = dataset_plan.build(result["x-pack"]["sales"])  # the documents plan_ref and dataset_ref name
     (run / "plan.json").write_bytes(dataset_plan.canonical_bytes(plan))
@@ -599,7 +630,36 @@ def cmd_run(args):
                 "missed": undecided_or_missed(result, "not_met"),
                 "could_not_decide": undecided_or_missed(result, "not_evaluable"),
                 "pack_digest": result["x-pack"]["definition_digest"],
-                "result_sha256": hashlib.sha256(raw).hexdigest()})
+                "result_sha256": hashlib.sha256(raw).hexdigest(),
+                **({"judge": record} if record is not None else {}), **({"asks": asks} if asks else {})})
+
+
+JUDGE_FILE = "judge.json"
+
+
+def judge_rows(args, source, deals):
+    """(verdicts, record) of the pack's judged rows. Before any call is made the plan is said on stderr: how many
+    sales go to the model, how many calls, about how long. Without --judge live nothing is sent."""
+    consent = args.judge == "live"
+    plan = case_eval.judge_plan(source, deals, args.all_sales)
+    if plan["judged_rows"] and consent:
+        print(f"terms: sending {plan['sales_sent']} of {plan['sales_total']} sales to the judge: "
+              f"{plan['calls']} model calls, about {plan['about_seconds']} seconds", file=sys.stderr)
+    return case_eval.judge_deal_rows(source, deals, os.environ, consent=consent, everything=args.all_sales)
+
+
+def evidence_requests(source, judged, result):
+    """The Evidence Requests a judged row asks for (`ask:`): one per sale the row could not decide, to the
+    counterparty. A row that decided, or names no ask, produces none."""
+    found = []
+    for row in source["rows"]:
+        if row["tier"] != "judged":
+            continue
+        for deal_id, rows in sorted(by_deal(result).items()):
+            ask = case_eval.ask_for(row, rows[row["id"]], deal_id, "counterparty")
+            if ask:
+                found.append(ask)
+    return found
 
 
 _SCRIPT = re.compile(r'<script type="application/json" id="terms-result" data-sha256="([0-9a-f]{64})" '
@@ -679,7 +739,7 @@ def verify_studio(text):
                 "active": (view or {}).get("active"), "snapshot_sha256": declared}, 1 if issues else 0)
 
 
-def read_result(arg, ws=None):
+def result_path(arg, ws=None):
     path = pathlib.Path(arg)
     if ws is not None and not path.is_absolute() and (ws / path).exists():
         path = ws / path  # a run as `history` prints it, relative to the workspace
@@ -687,6 +747,23 @@ def read_result(arg, ws=None):
         path = wsm.run_of_digest(ws, arg)
     if path.is_dir():
         path = path / "result.json"
+    return path
+
+
+def judge_of(arg, ws=None):
+    """What judged a run: the (model, route, instruction template) its judge.json beside the result names, or None
+    for a run with no judge record (a run with no judged row, or one that sent nothing to a model)."""
+    try:
+        record = json.loads((result_path(arg, ws).parent / JUDGE_FILE).read_text())
+    except (OSError, ValueError):
+        return None
+    if not record.get("sent"):
+        return None
+    return {k: record.get(k) for k in ("model_id", "route", "instruction_template_digest")}
+
+
+def read_result(arg, ws=None):
+    path = result_path(arg, ws)
     try:
         result = json.loads(path.read_text())
         result["x-pack"]["rows"]
@@ -724,8 +801,15 @@ def cmd_compare(args):
     added, removed = sorted(set(rows_b) - set(rows_a)), sorted(set(rows_a) - set(rows_b))
     same_rows = not added and not removed
     (ma, na), (mb, nb) = came_through(a), came_through(b)
+    ja, jb = judge_of(args.a, ws), judge_of(args.b, ws)
+    judge_changed = ja != jb
+    if judge_changed:
+        # Said before any row difference: a judged row that moved may have moved because the model did, not the term.
+        lines.insert(0, f"judge changed: {ja and ja['model_id']} before, {jb and jb['model_id']} after; "
+                        "a judged row that differs may differ because of the model, not the term")
     lines.append(f"sales that came through: {ma} of {na} before, {mb} of {nb} after")
     return out({
+        "judge_changed": judge_changed, "judge_before": ja, "judge_after": jb,
         "same_rows": same_rows, "rows_added": added, "rows_removed": removed, "rows": rows,
         "before": {"pack_digest": a["x-pack"]["definition_digest"], "came_through": ma, "sales": na,
                    "rehearsal": bool(a.get("x-rehearsal"))},
@@ -926,6 +1010,9 @@ def main(argv):
     g.add_argument("--exports", help="directory of `capsulectl deal export` files, one per deal, named <deal id>.json")
     g.add_argument("--store", help="a seller's store home (XDG_HOME): reads its closed x-deal-v0 and agreed x-deal-v1 deals through capsulectl")
     p.add_argument("--dry-run", action="store_true", help="rehearsal: stamp the page, switch nothing on")
+    p.add_argument("--judge", choices=["live"], help="send the sampled sales to the pack's pinned judge for its judged rows: "
+                   "one paid model call per sale and row. Without it no sale is sent to a model")
+    p.add_argument("--all-sales", action="store_true", help="with --judge live, send every sale, not the pack's sample")
     p.add_argument("--workspace")
     p.add_argument("--generated-at")
     p = sub.add_parser("init")
