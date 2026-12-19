@@ -7,6 +7,8 @@ Run scenario B on your own Mac in four Goose windows. Becket is the buyer. Tallb
 
 The story is set on a Tuesday. No money moves: this is the simulated rail. This guide is the older run in msat: type `--rail fake` in step 4 and step 5 as written (the main run, in dollars, is [RUNBOOK.md](RUNBOOK.md)).
 
+**Which rail each run needs.** Runs 1 to 6 and 8 to 11 (the offers, counters and agreements) read the same on `--rail fake` and on `--rail ucp`. Runs 7 and 12 (the payment) differ: on `--rail fake` the payment is the simulated invoice written here; on `--rail ucp` (the dollar run) the agreed price is ordered through the seller's UCP checkout, with its own approval question and result line, and the order is the paid deal. Runs 13 to 17 (the warranty claim, the owner's answer, the case, the return) work on the deal of either payment: on `--rail ucp` the claim and return rest on the agreement and the placed order (evidencebook#2142).
+
 You need what [RUNBOOK.md](RUNBOOK.md) needs: a Mac on Apple silicon, its password, and a model for the agents. Do the steps in order. If a screen differs from an Expect line, stop at that step and note which one.
 
 ## The steps
