@@ -102,7 +102,7 @@ printf 'work dir: %s\nclean HOME: %s\nstarted: %s\n' "$work" "$HOME" "$(date -u 
 
 step "a venv with the scripts' requirements (rfc8785 for JSON-DIGESTs)"
 python3 -m venv "$work/venv" >/dev/null
-"$work/venv/bin/pip" install --quiet -r "$REPO/scripts/skills-requirements.txt"
+PIP_RETRY_PYTHON="$work/venv/bin/python" bash "$REPO/.github/scripts/pip-install-retry.sh" --quiet -r "$REPO/scripts/skills-requirements.txt"
 export PATH="$work/venv/bin:$PATH"
 cd "$REPO"
 
