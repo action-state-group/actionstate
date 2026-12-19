@@ -580,10 +580,10 @@ install_acp() {  # step 6: the demo's own Claude Code adapter, pinned, under ~/a
 # of the wording (evidencebook#1780). A --main run resolves no release set, so it installs the newest published capsule-viewer.
 install_words() {
   local ver="" bin="$DEMO/viewer-words/node_modules/.bin/capsule-viewer-words"
-  [ -n "$SET_FILE" ] && [ -f "$SET_FILE" ] && ver=$(rs_get "$SET_FILE" components.capsule-viewer-ts.npm.version 2>/dev/null)
+  if [ -n "$SET_FILE" ] && [ -f "$SET_FILE" ]; then ver=$(rs_get "$SET_FILE" components.capsule-viewer-ts.npm.version 2>/dev/null) || ver=""; fi
   if [ -z "$ver" ]; then
     # a --main run resolves no release set (it downloads no release): it takes the newest published capsule-viewer, which npm
-    # installs anew each run; a release run with a set that names no npm version stops
+    # installs once and keeps; a release run with a set that names no npm version stops
     [ "$MAIN_MODE" = 1 ] || stop "the release set names no capsule-viewer npm version, so the viewer's words command cannot be installed."
     if [ -x "$bin" ]; then already "the viewer's words command: already installed"; return 0; fi
     say "  Installing the viewer's words command (the newest published capsule-viewer) into $DEMO/viewer-words ..."

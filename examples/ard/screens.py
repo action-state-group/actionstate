@@ -57,8 +57,9 @@ def sample_note(seller: str) -> str:
 WITNESS_LINE = f"time-stamped by {pt.WITNESS_NAME}."
 #: The viewer's own command for the words a host prints (capsule-viewer#845); setup.sh installs it under ~/ard-demo.
 def viewer_words() -> Path:
-    """Where that command is: ``ARD_VIEWER_WORDS``, else the folder setup.sh installs it into."""
-    return Path(os.environ.get("ARD_VIEWER_WORDS") or Path.home() / "ard-demo" / "viewer-words" / "node_modules" / ".bin" / "capsule-viewer-words")
+    """Where that command is: ``ARD_VIEWER_WORDS``, else the folder setup.sh installs it into (``ARD_DEMO_DIR``)."""
+    demo = Path(os.environ.get("ARD_DEMO_DIR", "~/ard-demo")).expanduser()  # the folder setup.sh installs into (reset.py, pages.py read it too)
+    return Path(os.environ.get("ARD_VIEWER_WORDS") or demo / "viewer-words" / "node_modules" / ".bin" / "capsule-viewer-words")
 
 
 def independence_line() -> str:

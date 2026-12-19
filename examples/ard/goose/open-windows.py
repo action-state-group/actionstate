@@ -106,7 +106,7 @@ PARTIES = {
                   "printed and no line of the case. For anything else copy these lines, for every case the tool shows, and no other "
                   "(this list says which lines, never their order): "
                   # printed once above the cases; unlisted, no reply ever carried it (the hand run of PR 1197)
-                  "the line that begins \"The adjudicator isn't independent\", once; "
+                  "the line that begins \"The adjudicator isn't independent\" (or, when the words command failed, the line that begins \"The viewer's words command\"), once; "
                   "the \"deal ...\" line that heads the case; the \"asked both sides\" line; the "
                   "line that begins \"Not ruled yet\", \"Ruled without a person\", \"ruling recorded\" or \"This case needs a "
                   "person\"; the \"ruling\" line that names its id; each line that says who answered when or that there is no "

@@ -1805,3 +1805,9 @@ def test_a_failing_words_command_shows_its_failure_and_the_line_is_never_left_ou
     assert "failed (no such key)" in line and "independence line cannot be shown" in line
     monkeypatch.setenv("ARD_VIEWER_WORDS", str(tmp_path / "missing"))
     assert "could not run" in screens.independence_line()
+
+
+def test_the_words_command_is_looked_for_in_the_demo_folder_the_set_up_installs_into(monkeypatch, tmp_path):
+    monkeypatch.delenv("ARD_VIEWER_WORDS")
+    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "demo"))
+    assert screens.viewer_words() == tmp_path / "demo" / "viewer-words" / "node_modules" / ".bin" / "capsule-viewer-words"
