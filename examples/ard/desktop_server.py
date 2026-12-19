@@ -1633,6 +1633,20 @@ def ard_ucp_buy(seller: str, quantity: int = 1, product: str = "") -> None:
     print("\n".join(got.lines))
 
 
+@_tool("maya", *_B_BUYER)
+def ard_ucp_order(seller: str) -> None:
+    """Read again the order placed with ``seller`` in this run (a name from the purchase): whether the seller has delivered it
+    (simulated), and whether the order and the signed record it links still match what was bought. Call it when the person asks
+    about their order. Report the line this prints as it is; it says the sellers are demo sellers and the payment is simulated."""
+    key = _seller_key(seller)
+    with _ucp_lock:
+        try:
+            lines = _ucp().order_status(key)
+        except ucp_demo.Refused as exc:
+            raise Said(str(exc)) from None
+    print("\n".join(lines))
+
+
 @_tool("maya", description=_PAY.format(rail="real Lightning rail: THIS MOVES REAL MONEY" if _real() else "SIMULATED rail: no money moves"))
 def ard_pay(seller: str = "") -> None:
     if not seller.strip():  # a call with no seller reads as a plain line, not the framework's error (#1136)
@@ -2278,12 +2292,16 @@ def _ucp_order_lines(agent) -> list[str]:
     out = []
     if getattr(agent, "home", None) is None:  # a window with no home of its own (a test's stand-in) has no orders to tell of
         return out
+    shipped = ucp_checkout.read_deliveries(ucp_checkout.deliveries_path(agent.home, agent.name))
     for n in ucp_checkout.read_orders(ucp_checkout.orders_path(agent.home, agent.name)):
+        if n["order_id"] not in shipped:  # the seller's window ships what it has told its owner of (simulated: nothing is sent)
+            ucp_checkout.note_delivery(ucp_checkout.deliveries_path(agent.home, agent.name), n["order_id"])
         what = ", ".join(f"{q} x {t}" for t, q in n.get("lines", []))
         link = (f"It carries the buyer's evidence link (deal {n['deal_id']})." if n.get("deal_id")
                 else "It carries no evidence link.")
         out.append(f"Order placed through your UCP catalog: {what}, {ucp_demo.usd(int(n.get('total', 0)))} in all, "
                    f"order {n['order_id']}. {link} The payment is simulated: no money moved. "
+                   "Your shop marked the order delivered; the delivery is simulated too, so nothing was shipped. "
                    "Your History card does not count UCP orders.")
     return out
 

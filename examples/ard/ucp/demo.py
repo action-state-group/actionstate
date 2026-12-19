@@ -57,6 +57,8 @@ class Demo:
         self._reachable = reachable  # asked again after the person approves: the seller may have closed while the dialog was open
         self._platform = shopper.Platform(ap2.new_key(), "buyer-platform")  # this window's platform key, never stored
         self._profiles: dict[str, dict] = {}
+        self._unknown: set[str] = set()  # sellers with whom an order may have been placed whose answer was lost
+        self._bought: dict[str, tuple] = {}  # seller -> the last order placed with it, to read again (order_status)
 
     # -- reading ------------------------------------------------------------------------------------------------------------
 
@@ -132,6 +134,7 @@ class Demo:
         try:
             p = shopper.buy(call, o, quantity, card, total, digest, self._platform, keys, approved=True, agreement=agreement)
         except shopper.OrderUnknown as exc:
+            self._unknown.add(seller)  # an order may exist with this seller: a later question is answered with that, not "none"
             raise Refused(f"An order with {found.label} may have been placed, and it cannot be taken back here: {exc}. Check with "
                           f"{found.label} before ordering again. {NOTE}", order_unknown=True) from None
         except shopper.CodeRefused as exc:
@@ -143,14 +146,51 @@ class Demo:
         try:
             check = shopper.check_order(call, ard_get, p, o, quantity, card, keys, agreement)
         except Exception as exc:  # noqa: BLE001 - the order exists; its check could not be made
-            check = shopper.OrderCheck(p.order_id, (f"the order could not be checked ({exc!r})",))
+            check = shopper.OrderCheck(p.order_id, (f"the order could not be checked ({exc!r})",), unchecked=f"{type(exc).__name__}: {exc}"[:200])
         head = (f"Ordered {quantity} x {o.title} from {found.label} for {usd(p.total_cents)} (order {p.order_id})." if agreement is None else
                 f"Ordered {quantity} x {o.title} from {found.label} at the price you agreed, {usd(p.total_cents)}"
                 + (f" (listed at {usd(listed)})" if p.total_cents != listed else "") + f". Order {p.order_id}.")
         if check.ok:
+            both = " and names the checkout mandate and the payment mandate your agent signed after you approved" if p.mandates else ""
             lines = (head, f"The order carries our evidence link (deal {p.deal_id}), and the signed record it links matches this "
-                           f"purchase. The seller's endpoint keeps that record at /records/{p.deal_id}.json, readable only with "
+                           f"purchase{both}. The seller's endpoint keeps that record at /records/{p.deal_id}.json, readable only with "
                            f"your key; the seller's window tells its owner that the order was placed. {NOTE}")
+        elif check.unchecked:  # nothing was found wrong: the check could not be made, so the seller is not accused
+            lines = (head, f"The order was placed, but its linked record could not be checked ({check.unchecked}). Ask about the order "
+                           f"again in a moment. {NOTE}")
         else:
-            lines = (head, "The order's linked record does NOT match this purchase: " + "; ".join(check.problems) + f". {NOTE}")
+            lines = (head, "The order or the record it links does NOT match this purchase: " + "; ".join(check.problems) + f". {NOTE}")
+        self._bought[seller] = (p, o, quantity, card, keys, agreement, found.label)  # the order the person may ask about again
         return Bought(p, check, lines)
+
+    def order_status(self, seller: str) -> tuple[str, ...]:
+        """The last order placed with ``seller`` read again through ``get_order`` and held to what was bought, said in plain words: not
+        delivered yet, or delivered by the seller (simulated), and whether the order and the record it links still match."""
+        lost = (f"An order with {seller} may have been placed: its answer was lost, so I cannot read it. Check with {seller} "
+                f"before ordering again. {NOTE}",) if seller in self._unknown else ()
+        if seller not in self._bought and lost:
+            raise Refused(lost[0])
+        if seller not in self._bought:
+            raise Refused(f"No order was placed with {seller} in this run. {NOTE}")
+        p, o, quantity, card, keys, agreement, label = self._bought[seller]
+        if not self._reachable(seller):
+            return (*lost, self._unchecked(label, p.order_id, "its window is not running"))
+        exchange.new_run("U5")
+        call, ard_get = self._logged("U5", seller)
+        try:
+            check = shopper.check_order(call, ard_get, p, o, quantity, card, keys, agreement)
+        except Exception as exc:  # noqa: BLE001 - whatever the seller does, the order could not be read
+            check = shopper.OrderCheck(p.order_id, (str(exc),), unchecked=f"{type(exc).__name__}: {exc}"[:200])
+        if check.unchecked:
+            return (*lost, self._unchecked(label, p.order_id, check.unchecked))
+        if not check.ok:
+            return (*lost, f"Order {p.order_id} from {label} does NOT match this purchase: " + "; ".join(check.problems)
+                    + f". Check with {label} before ordering again. {NOTE}")
+        state = (f"{label} marked order {p.order_id} as delivered. The delivery is simulated: nothing was shipped." if check.delivered
+                 else f"{label} has not marked order {p.order_id} as delivered yet.")
+        return (*lost, f"{state} The order and the signed record it links still match this purchase (deal {p.deal_id}). {NOTE}")
+
+    @staticmethod
+    def _unchecked(label: str, order_id: str, why: str) -> str:
+        return (f"Order {order_id} from {label} could not be checked just now ({why}), so I can't say whether it was delivered or still "
+                f"matches. Try again when {label}'s window is open. {NOTE}")

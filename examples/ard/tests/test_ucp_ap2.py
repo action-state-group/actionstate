@@ -5,6 +5,7 @@ the person's approval."""
 from __future__ import annotations
 
 import copy
+import dataclasses
 import json
 import uuid
 
@@ -41,6 +42,14 @@ def _pay(mandate=None):
     co = {"payment": {"instruments": [{"id": "i", "handler_id": checkout.HANDLER_ID, "type": "simulated", "selected": True}]}}
     if mandate is not None:
         co["ap2"] = {"checkout_mandate": mandate}
+    return co
+
+
+def _paid(c, mandate=None):
+    """The complete request of a platform that signs both mandates over ``c``: the checkout mandate, and the payment mandate bound to it."""
+    mandate = mandate or ap2.sign_mandate(c, PLAT, PKID)
+    co = _pay(mandate)
+    co["payment"]["instruments"][0]["credential"] = {"type": "token", "token": ap2.sign_payment_mandate(c, mandate, "i", PLAT, PKID)}
     return co
 
 
@@ -108,7 +117,7 @@ def test_without_a_mandate_no_order_is_placed():
 def test_with_a_mandate_over_the_presented_checkout_the_order_is_placed():
     st = _store()
     c = _create(st)
-    done = _complete(st, c, _pay(ap2.sign_mandate(c, PLAT, PKID)))
+    done = _complete(st, c, _paid(c))
     assert done["status"] == "completed" and len(st._orders) == 1
     ap2.verify_merchant_authorization(done, [st.merchant_jwk])
 
@@ -131,7 +140,7 @@ def test_a_mandate_that_does_not_verify_or_does_not_cover_this_checkout_is_refus
         got = _complete(st, c, _pay(m))
         assert got["messages"][0]["code"] == code, (m, got["messages"][0])
     assert not st._orders
-    assert _complete(st, c, _pay(good))["status"] == "completed"
+    assert _complete(st, c, _paid(c, good))["status"] == "completed"
 
 
 def test_a_mandate_goes_stale_when_the_checkout_changes():
@@ -161,8 +170,8 @@ def test_a_placed_order_is_answered_only_for_the_mandate_that_placed_it():
     st = _store()
     c = _create(st)
     m = ap2.sign_mandate(c, PLAT, PKID)
-    done = _complete(st, c, _pay(m))
-    assert _complete(st, c, _pay(m)) == done or _complete(st, c, _pay(m))["status"] == "completed"
+    done = _complete(st, c, _paid(c, m))
+    assert _complete(st, c, _paid(c, m)) == done or _complete(st, c, _paid(c, m))["status"] == "completed"
     assert _complete(st, c, _pay())["messages"][0]["code"] == "mandate_required"
     assert _complete(st, c, _pay(ap2.sign_mandate(c, PLAT, PKID)))["messages"][0]["code"] == "mandate_scope_mismatch"
     assert len(st._orders) == 1
@@ -271,5 +280,59 @@ def test_a_signed_checkout_answer_is_valid_under_the_release_schema():
     c = _create(st)
     ok, said = ucp_validate.validate_response(c)
     assert ok, said
-    ok, said = ucp_validate.validate_response(_complete(st, c, _pay(ap2.sign_mandate(c, PLAT, PKID))), op="complete")
+    ok, said = ucp_validate.validate_response(_complete(st, c, _paid(c)), op="complete")
     assert ok, said
+
+
+# -- the payment mandate (UCP: payment.instruments[*].credential.token) ------------------------------------------------------------
+
+
+def test_the_checkout_mandate_alone_places_no_order_the_payment_handler_wants_the_second_mandate():
+    st = _store()
+    c = _create(st)
+    got = _complete(st, c, _pay(ap2.sign_mandate(c, PLAT, PKID)))
+    assert got["messages"][0]["code"] == "payment_mandate_required" and not st._orders
+
+
+def test_a_payment_mandate_for_another_total_checkout_instrument_or_consent_is_refused():
+    st = _store()
+    c, d = _create(st), _create(st)
+    m = ap2.sign_mandate(c, PLAT, PKID)
+    other_m = ap2.sign_mandate(c, PLAT, PKID)  # a second consent: another signature, so another digest
+    cheaper = copy.deepcopy(c)
+    cheaper["totals"][-1]["amount"] = 1
+    tokens = {"another checkout": ap2.sign_payment_mandate(d, m, "i", PLAT, PKID),
+              "another total": ap2.sign_payment_mandate(cheaper, m, "i", PLAT, PKID),
+              "another instrument": ap2.sign_payment_mandate(c, m, "elsewhere", PLAT, PKID),
+              "another consent": ap2.sign_payment_mandate(c, other_m, "i", PLAT, PKID),
+              "another key": ap2.sign_payment_mandate(c, m, "i", ap2.new_key(), PKID),
+              "the checkout mandate as payment": m, "garbage": "a.b.c"}
+    for why, token in tokens.items():
+        co = _pay(m)
+        co["payment"]["instruments"][0]["credential"] = {"type": "token", "token": token}
+        got = _complete(st, c, co)
+        assert got["messages"][0]["code"] == "payment_mandate_invalid", why
+    assert not st._orders
+
+
+def test_the_record_points_at_the_exact_mandates_the_order_was_placed_on():
+    st = _store()
+    c = _create(st)
+    m = ap2.sign_mandate(c, PLAT, PKID)
+    co = _paid(c, m)
+    done = _complete(st, c, co)
+    assert done["status"] == "completed"
+    rec = json.loads(st.record_text(done[checkout.CAP_EVIDENCE]["deal_id"], ME))["record"]
+    assert rec["checkout_mandate_digest"] == ap2.digest(m)
+    assert rec["payment_mandate_digest"] == ap2.digest(co["payment"]["instruments"][0]["credential"]["token"])
+
+
+def test_a_buyer_that_signs_both_mandates_has_a_record_that_names_them_and_a_swapped_digest_is_reported():
+    st = _store()
+    p = shopper.buy(_direct(st), _offer(st), 1, CARD, 24000, TERMS["digest"], PLATFORM, [st.merchant_jwk], approved=True)
+    assert p.mandates is not None and len(p.mandates) == 2
+    ok = shopper.check_order(_direct(st), lambda path: st.record_text(p.deal_id, ME), p, _offer(st), 1, CARD, [st.merchant_jwk])
+    assert ok.ok, ok.problems
+    swapped = dataclasses.replace(p, mandates=("0" * 64, p.mandates[1]))
+    bad = shopper.check_order(_direct(st), lambda path: st.record_text(p.deal_id, ME), swapped, _offer(st), 1, CARD, [st.merchant_jwk])
+    assert not bad.ok and any("checkout_mandate_digest" in x for x in bad.problems)

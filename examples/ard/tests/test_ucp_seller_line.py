@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """evidencebook#2108: the seller's window tells its owner of each UCP order the seller's endpoint placed, once per order, in words
-that say "placed" (not paid or delivered), that the payment is simulated and that the History card does not count it."""
+that say "placed" (not paid), that the payment is simulated and that the History card does not count it; the window then marks the
+order delivered (simulated) once, and the buyer's order check then says the seller marked it (evidencebook#2011 group 4)."""
 from __future__ import annotations
 
 import types
@@ -73,7 +74,7 @@ def test_the_line_says_placed_simulated_and_that_the_card_does_not_count_it(desk
     line, = desk._ucp_order_lines(types.SimpleNamespace(home=tmp_path, name="kestrel"))
     assert "Order placed" in line and "2 x conference badges" in line and "$400.00" in line and "ord_1" in line
     assert "deal-aabbccddeeff" in line and "evidence link" in line and "simulated" in line and "does not count UCP orders" in line
-    assert "paid" not in line.replace("The payment is simulated", "") and "delivered" not in line
+    assert "paid" not in line.replace("The payment is simulated", "") and "Your shop marked the order delivered; the delivery is simulated too, so nothing was shipped." in line
 
 
 def test_an_order_without_an_evidence_link_says_so(desk, tmp_path):
@@ -173,3 +174,66 @@ def test_kestrels_window_has_the_watch_tool_in_the_ucp_setup(monkeypatch):
         out = subprocess.run([sys.executable, "-c", probe], cwd=ard, env=env, capture_output=True, text=True, timeout=120)
         assert out.returncode == 0, out.stderr[-600:]
         assert "ard_seller_watch" in out.stdout.split() and "ard_seller_activity" in out.stdout.split()
+
+
+def test_the_window_ships_each_order_once_and_the_endpoint_then_shows_the_delivery(desk, monkeypatch, tmp_path):
+    monkeypatch.setenv("ARD_APPROVAL", "none")
+    desk.ard_ucp_find("badges")
+    assert "Ordered 2" in desk.ard_ucp_buy("kestrel", 2)
+    assert "Kestrel Print has not marked order ord_" in desk.ard_ucp_order("kestrel")
+    agent = types.SimpleNamespace(home=tmp_path, name="kestrel")
+    desk._ucp_order_lines(agent)  # the seller's window tells its owner and ships
+    assert len(checkout.read_deliveries(checkout.deliveries_path(tmp_path, "kestrel"))) == 1
+    out = desk.ard_ucp_order("kestrel")
+    assert "Kestrel Print marked order ord_" in out and "as delivered. The delivery is simulated: nothing was shipped." in out
+    assert "still match this purchase" in out and "simulated" in out
+    desk._ucp_order_lines(agent)
+    assert len(checkout.read_deliveries(checkout.deliveries_path(tmp_path, "kestrel"))) == 1  # shipped once
+
+
+def test_an_order_not_placed_in_this_run_is_not_read(desk):
+    assert "No order was placed" in desk.ard_ucp_order("alder")
+
+
+def test_a_closed_window_is_not_a_mismatch_the_check_could_not_be_made(desk, monkeypatch):
+    monkeypatch.setenv("ARD_APPROVAL", "none")
+    desk.ard_ucp_find("badges")
+    assert "Ordered 2" in desk.ard_ucp_buy("kestrel", 2)
+    monkeypatch.setattr(desk, "_window_running", lambda entry, strict=False: False)
+    out = desk.ard_ucp_order("kestrel")
+    assert "could not be checked just now (its window is not running)" in out and "Try again when Kestrel Print's window is open" in out
+    assert "does NOT match" not in out
+
+
+def test_a_check_that_cannot_be_made_after_the_order_says_so_and_accuses_no_one(desk, monkeypatch):
+    from ucp import shopper as sh
+    monkeypatch.setenv("ARD_APPROVAL", "none")
+    monkeypatch.setattr(sh, "check_order", lambda *a, **k: (_ for _ in ()).throw(OSError("connection reset")))
+    desk.ard_ucp_find("badges")
+    out = desk.ard_ucp_buy("kestrel", 2)
+    assert "Ordered 2" in out and "its linked record could not be checked (OSError: connection reset). Ask about the order again" in out
+    assert "does NOT match" not in out
+
+
+def test_a_lost_order_answer_is_remembered_not_denied(desk, monkeypatch):
+    from ucp import shopper as sh
+    monkeypatch.setenv("ARD_APPROVAL", "none")
+    monkeypatch.setattr(sh, "buy", lambda *a, **k: (_ for _ in ()).throw(sh.OrderUnknown("no answer")))
+    desk.ard_ucp_find("badges")
+    assert "may have been placed" in desk.ard_ucp_buy("kestrel", 2)
+    out = desk.ard_ucp_order("kestrel")
+    assert "may have been placed: its answer was lost" in out and "No order was placed" not in out
+
+
+def test_a_first_order_that_stands_does_not_hide_a_second_whose_answer_was_lost(desk, monkeypatch):
+    from ucp import shopper as sh
+    monkeypatch.setenv("ARD_APPROVAL", "none")
+    desk.ard_ucp_find("badges")
+    assert "Ordered 2" in desk.ard_ucp_buy("kestrel", 2)
+    real = sh.buy
+    monkeypatch.setattr(sh, "buy", lambda *a, **k: (_ for _ in ()).throw(sh.OrderUnknown("no answer")))
+    desk.ard_ucp_find("badges")
+    assert "may have been placed" in desk.ard_ucp_buy("kestrel", 1)
+    monkeypatch.setattr(sh, "buy", real)
+    out = desk.ard_ucp_order("kestrel")
+    assert "may have been placed: its answer was lost" in out and "has not marked order ord_" in out

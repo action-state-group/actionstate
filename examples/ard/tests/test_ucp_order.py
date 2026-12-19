@@ -104,7 +104,7 @@ def test_an_order_that_differs_from_the_purchase_is_reported():
 
 def test_the_seller_not_having_the_order_is_reported():
     st, call, ard_get, offer, p, keys = _world()
-    got = shopper.check_order(lambda t, a: {"ucp": {"status": "error"}}, ard_get, p, offer, 2, CARD, keys)
+    got = shopper.check_order(lambda t, a: call(t, {**a, "id": "ord_none"}), ard_get, p, offer, 2, CARD, keys)
     assert not got.ok and got.problems == ("the seller has no such order",)
 
 
@@ -187,14 +187,15 @@ def test_a_record_the_seller_re_signed_with_other_content_is_reported(edit, word
     assert not got.ok and any(word in x for x in got.problems), got.problems
 
 
-def test_a_page_that_cannot_be_fetched_or_read_is_a_finding():
+def test_a_page_that_cannot_be_fetched_is_no_answer_and_one_that_is_no_record_is_a_finding():
     st, call, ard_get, offer, p, keys = _world()
 
     def down(path):
         raise RuntimeError("no such page")
-    assert not shopper.check_order(call, down, p, offer, 2, CARD, keys).ok
-    assert not shopper.check_order(call, lambda path: "not json", p, offer, 2, CARD, keys).ok
-    assert not shopper.check_order(lambda t, a: (_ for _ in ()).throw(ConnectionError("down")), ard_get, p, offer, 2, CARD, keys).ok
+    assert shopper.check_order(call, down, p, offer, 2, CARD, keys).unchecked  # no page: nothing is known about the record
+    bad = shopper.check_order(call, lambda path: "not json", p, offer, 2, CARD, keys)
+    assert not bad.ok and not bad.unchecked  # a page that is no record is the seller's wrong answer
+    assert shopper.check_order(lambda t, a: (_ for _ in ()).throw(ConnectionError("down")), ard_get, p, offer, 2, CARD, keys).unchecked
 
 
 def test_an_answer_does_not_share_the_stored_order():
@@ -236,3 +237,145 @@ def test_the_order_and_record_are_read_over_the_signed_endpoint_by_the_buyers_ke
         assert not shopper.check_order(o_call, o_ard, p, offer, 1, CARD, prof["keys"]).ok
     finally:
         e.close()
+
+
+# -- delivery: the seller delivers (simulated) and the order shows it ------------------------------------------------------------
+
+
+def test_before_the_seller_delivers_the_order_says_so_and_after_it_shows_one_delivered_event():
+    st, call, ard_get, offer, p, keys = _world()
+    before = shopper.check_order(call, ard_get, p, offer, 2, CARD, keys)
+    assert before.ok and not before.delivered
+    assert st.deliver(p.order_id) and not st.deliver(p.order_id)  # once
+    after = shopper.check_order(call, ard_get, p, offer, 2, CARD, keys)
+    assert after.ok and after.delivered, after.problems
+    order = call("get_order", {"meta": {"ucp-agent": {"profile": "https://x.example/p"}}, "id": p.order_id})
+    ev = order["fulfillment"]["events"][0]
+    assert ev["type"] == "delivered" and order["line_items"][0]["status"] == "fulfilled"
+    assert order["line_items"][0]["quantity"]["fulfilled"] == 2 and ev["line_items"] == [{"id": order["line_items"][0]["id"], "quantity": 2}]
+
+
+def test_an_unknown_order_is_not_delivered():
+    st, call, ard_get, offer, p, keys = _world()
+    assert st.deliver("ord_000000000000") is False
+
+
+@pytest.mark.parametrize("name,edit", [
+    ("another type", lambda e: {**e, "type": "shipped"}),
+    ("another quantity", lambda e: {**e, "line_items": [{**e["line_items"][0], "quantity": 1}]}),
+    ("another line", lambda e: {**e, "line_items": [{**e["line_items"][0], "id": "li_other"}]}),
+    ("a float quantity", lambda e: {**e, "line_items": [{**e["line_items"][0], "quantity": 2.0}]}),
+    ("a bad time", lambda e: {**e, "occurred_at": "yesterday"}),
+    ("an extra member", lambda e: {**e, "extra": 1}),
+])
+def test_a_delivery_that_is_not_the_purchases_is_reported(name, edit):
+    st, call, ard_get, offer, p, keys = _world()
+    st.deliver(p.order_id)
+
+    def edited(tool, args):
+        out = call(tool, args)
+        if tool == "get_order":
+            out = {**out, "fulfillment": {"events": [edit(out["fulfillment"]["events"][0])]}}
+        return out
+    got = shopper.check_order(edited, ard_get, p, offer, 2, CARD, keys)
+    assert not got.ok and not got.delivered and any("delivery" in x for x in got.problems), (name, got.problems)
+
+
+def test_a_delivered_line_with_no_event_or_an_event_on_an_undelivered_line_is_reported():
+    st, call, ard_get, offer, p, keys = _world()
+
+    def no_event(tool, args):
+        out = call(tool, args)
+        if tool == "get_order":
+            out = {**out, "line_items": [{**out["line_items"][0], "status": "fulfilled",
+                                          "quantity": {**out["line_items"][0]["quantity"], "fulfilled": 2}}]}
+        return out
+    assert not shopper.check_order(no_event, ard_get, p, offer, 2, CARD, keys).ok
+    st.deliver(p.order_id)
+
+    def undelivered_line(tool, args):
+        out = call(tool, args)
+        if tool == "get_order":
+            out = {**out, "line_items": [{**out["line_items"][0], "status": "processing",
+                                          "quantity": {**out["line_items"][0]["quantity"], "fulfilled": 0}}]}
+        return out
+    assert not shopper.check_order(undelivered_line, ard_get, p, offer, 2, CARD, keys).ok
+
+
+def test_a_delivery_noted_in_the_file_by_another_process_shows_on_the_order(tmp_path):
+    path = checkout.deliveries_path(tmp_path, "alder")
+    st = checkout.Store(catalog.catalogs()["alder"], TERMS, signing=(KEY, KID), require_mandate=True, deliveries=path)
+    call = lambda tool, args: getattr(st, tool)(args, ME)  # noqa: E731
+    v = st.catalog.variant("badges-200")
+    offer = shopper.Offer("alder", "badges-200", "badges-200-default", v["title"], v["price_cents"], "USD")
+    p = shopper.buy(call, offer, 1, CARD, 24000, TERMS["digest"], PLAT, [st.merchant_jwk], approved=True)
+    assert call("get_order", {"meta": META, "id": p.order_id})["fulfillment"] == {}
+    checkout.note_delivery(path, p.order_id, "2026-12-18T12:00:00Z")  # the seller's window, another process
+    checkout.note_delivery(path, p.order_id, "2027-01-01T00:00:00Z")  # a second notice changes nothing
+    ev = call("get_order", {"meta": META, "id": p.order_id})["fulfillment"]["events"][0]
+    assert ev["occurred_at"] == "2026-12-18T12:00:00Z" and st.deliver(p.order_id) is False
+
+
+def test_a_seller_error_that_is_not_not_found_is_no_answer_and_accuses_nobody():
+    st, call, ard_get, offer, p, keys = _world()
+
+    def down(tool, args):
+        out = call(tool, args)
+        return {"ucp": {"version": out["ucp"]["version"], "status": "error"}, "messages": [{"type": "error", "code": "unavailable"}]} \
+            if tool == "get_order" else out
+    got = shopper.check_order(down, ard_get, p, offer, 2, CARD, keys)
+    assert got.unchecked and not got.ok
+    gone = shopper.check_order(lambda t, a: call(t, {**a, "id": "ord_none"}), ard_get, p, offer, 2, CARD, keys)
+    assert not gone.unchecked and "no such order" in gone.problems[0]  # not_found is the seller's own word: a finding
+
+
+def test_a_mismatch_already_found_is_not_taken_back_by_a_later_failure_to_read():
+    st, call, ard_get, offer, p, keys = _world()
+
+    def altered(tool, args):
+        out = call(tool, args)
+        return {**out, "checkout_id": "chk_other"} if tool == "get_order" else out
+
+    def no_page(path):
+        raise RuntimeError("the page is down")
+    got = shopper.check_order(altered, no_page, p, offer, 2, CARD, keys)
+    assert not got.ok and not got.unchecked and any("not the one placed" in x for x in got.problems)
+
+
+def test_a_delivery_for_another_line_than_the_one_completed_is_reported_even_when_order_and_event_agree():
+    st, call, ard_get, offer, p, keys = _world()
+    st.deliver(p.order_id)
+
+    def relabelled(tool, args):
+        out = call(tool, args)
+        if tool == "get_order":
+            line = {**out["line_items"][0], "id": "li_other"}
+            ev = {**out["fulfillment"]["events"][0], "line_items": [{"id": "li_other", "quantity": 2}]}
+            out = {**out, "line_items": [line], "fulfillment": {"events": [ev]}}
+        return out
+    got = shopper.check_order(relabelled, ard_get, p, offer, 2, CARD, keys)
+    assert not got.ok and any("line is not the one" in x for x in got.problems)
+
+
+@pytest.mark.parametrize("edit", [lambda e: {**e, "occurred_at": "2026-02-30T10:00:00Z"}, lambda e: {**e, "tracking_number": 5},
+                                  lambda e: {**e, "carrier": ""}, lambda e: {**e, "description": None}])
+def test_a_malformed_delivery_event_is_reported(edit):
+    st, call, ard_get, offer, p, keys = _world()
+    st.deliver(p.order_id)
+
+    def edited(tool, args):
+        out = call(tool, args)
+        return {**out, "fulfillment": {"events": [edit(out["fulfillment"]["events"][0])]}} if tool == "get_order" else out
+    assert not shopper.check_order(edited, ard_get, p, offer, 2, CARD, keys).ok
+
+
+def test_a_completed_checkout_with_no_line_id_binds_nothing_and_is_reported():
+    import dataclasses
+    st, call, ard_get, offer, p, keys = _world()
+    got = shopper.check_order(call, ard_get, dataclasses.replace(p, line_id=""), offer, 2, CARD, keys)
+    assert not got.ok and any("line is not the one" in x for x in got.problems)
+
+
+def test_a_timezone_offset_that_is_not_a_real_one_is_not_a_delivery_time():
+    assert shopper._real_time("2026-12-18T10:00:00+05:30") and shopper._real_time("2026-12-18T10:00:00Z")
+    assert not shopper._real_time("2026-12-18T10:00:00+00:60") and not shopper._real_time("2026-12-18T10:00:00+24:00")

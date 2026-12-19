@@ -5,6 +5,7 @@ by the seller's code rules and again by the buyer's check of the seller's answer
 from __future__ import annotations
 
 import copy
+import json
 import uuid
 
 import pytest
@@ -353,3 +354,94 @@ def test_check_order_holds_the_returned_checkout_to_each_comparison_alone(name, 
     st, ag, p, ard_get = _signed_world()
     got = shopper.check_order(_direct(st, _on("get_checkout", fix)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
     assert any("agreed price's code" in x for x in got.problems), name
+
+
+def test_an_agreed_order_whose_checkout_the_seller_cannot_answer_is_no_answer_and_keeps_findings():
+    st, ag, p, ard_get = _signed_world()
+
+    def unavailable(out):
+        return {"ucp": {"version": out["ucp"]["version"], "status": "error"}, "messages": [{"type": "error", "code": "unavailable"}]}
+    got = shopper.check_order(_direct(st, _on("get_checkout", unavailable)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert got.unchecked and "agreed price's code" not in " ".join(got.problems)
+
+
+def test_an_unavailable_checkout_does_not_stop_the_other_checks_and_a_swapped_record_is_still_found():
+    st, ag, p, ard_get = _signed_world()
+    doc = json.loads(st._records[p.deal_id])
+    doc["record"]["total"] = 1
+    st._records[p.deal_id] = json.dumps(doc, sort_keys=True, indent=2)
+
+    def unavailable(out):
+        return {"ucp": {"version": out["ucp"]["version"], "status": "error"}, "messages": [{"type": "error", "code": "unavailable"}]}
+    got = shopper.check_order(_direct(st, _on("get_checkout", unavailable)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert not got.ok and not got.unchecked and any("record" in x for x in got.problems)
+
+
+def test_contradictory_totals_are_a_finding_not_a_failure_to_read():
+    st, ag, p, ard_get = _signed_world()
+
+    def fix(o):
+        return {**o, "totals": [*o["totals"][:-1], {**o["totals"][-1], "amount": o["totals"][-1]["amount"] + 1}]}
+    got = shopper.check_order(_direct(st, _on("get_order", fix)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert not got.ok and not got.unchecked
+
+
+@pytest.mark.parametrize("line", ["li_other", None])
+def test_the_reread_checkout_must_keep_the_line_of_the_one_completed(line):
+    st, ag, p, ard_get = _signed_world()
+
+    def fix(c):
+        li = {k: v for k, v in c["line_items"][0].items() if k != "id"}
+        return {**c, "line_items": [{**li, "id": line} if line else li]}
+    got = shopper.check_order(_direct(st, _on("get_checkout", fix)), ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert not got.ok and not got.unchecked and any("line is not the one" in x for x in got.problems)
+
+
+def test_a_checkout_that_times_out_skips_only_that_check_and_the_swapped_record_is_found():
+    st, ag, p, ard_get = _signed_world()
+    doc = json.loads(st._records[p.deal_id])
+    doc["record"]["total"] = 1
+    st._records[p.deal_id] = json.dumps(doc, sort_keys=True, indent=2)
+    direct = _direct(st)
+
+    def flaky(tool, args):
+        if tool == "get_checkout":
+            raise TimeoutError("timed out")
+        return direct(tool, args)
+    got = shopper.check_order(flaky, ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert not got.ok and not got.unchecked and any("record" in x for x in got.problems)
+
+
+def test_an_answer_with_no_status_and_an_events_member_that_is_null_are_findings():
+    st, ag, p, ard_get = _signed_world()
+    nostatus = shopper.check_order(lambda t, a: {"id": "x"}, ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert not nostatus.ok and not nostatus.unchecked
+    st.deliver(p.order_id)
+    direct = _direct(st)
+
+    def null_events(tool, args):
+        out = direct(tool, args)
+        return {**out, "fulfillment": {"events": None}} if tool == "get_order" else out
+    got = shopper.check_order(null_events, ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert not got.ok and any("delivery" in x for x in got.problems)
+
+
+@pytest.mark.parametrize("messages,finding", [([{"code": "not_found"}, {"code": "info"}], True), ([{"code": "not_found"}] * 2, True),
+                                              (1, False), ([{"code": "unavailable"}], False)])
+def test_only_a_not_found_among_the_error_messages_is_the_seller_saying_it_has_no_order(messages, finding):
+    st, ag, p, ard_get = _signed_world()
+    err = {"ucp": {"version": "2026-08-25", "status": "error"}, "messages": messages}
+    got = shopper.check_order(lambda t, a: err, ard_get, p, _offer(st), 1, CARD, [st.merchant_jwk], ag)
+    assert (not got.unchecked) == finding and not got.ok
+
+
+def test_a_checkout_error_with_malformed_messages_skips_only_its_check():
+    st, ag, p, ard_get = _signed_world()
+    direct = _direct(st)
+    doc = json.loads(st._records[p.deal_id])
+    doc["record"]["total"] = 1
+    st._records[p.deal_id] = json.dumps(doc, sort_keys=True, indent=2)
+    err = {"ucp": {"version": "2026-08-25", "status": "error"}, "messages": 1}
+    got = shopper.check_order(lambda t, a: err if t == "get_checkout" else direct(t, a), ard_get, p, _offer(st), 1, CARD,
+                              [st.merchant_jwk], ag)
+    assert not got.ok and not got.unchecked and any("record" in x for x in got.problems)
