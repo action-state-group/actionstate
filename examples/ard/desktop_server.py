@@ -615,6 +615,7 @@ class Session:
         #: the sellers picked under the last search, each with Maya's own words naming it ("" when the agent picked)
         self.picked: dict[str, str] = {}
         self.deals: list[buyer.Deal] = buyer.deals_from_notes(self.maya)  # a reopened window keeps its deals
+        _restore_b_products(self.maya)  # and the product each scenario B deal was for (evidencebook#2146)
         self.pay_lock = threading.Lock()
         self.active = time.monotonic()  # the window's start; her book's last write is party.wrote_at (:meth:`tick`)
         self.ticked_at = float("-inf")  # when the loop last polled the cadence
@@ -2124,7 +2125,8 @@ def _open_deal(s, deal: "buyer.Deal", key: str) -> None:
     A failure to note it never hides the order's own outcome (as :func:`_count_order`): it is said beside it."""
     try:  # the book first: a deal held only in memory would break the ruling's lookup of its seller (buyer.seller_of)
         s.maya.note(buyer.DEAL_OPENED, {"deal_id": deal.deal_id, "seller": deal.seller_key, "seller_name": key,
-                                        "price_msat": deal.price_msat, "offer": "", "rail": deal.rail, "me": BUYER})
+                                        "price_msat": deal.price_msat, "offer": "", "rail": deal.rail, "me": BUYER,
+                                        "product": _b_product(key)})
     except Exception as exc:  # noqa: BLE001 - the order is placed whatever the book says
         print(f"Note: this order could not be saved ({exc}), so a warranty claim or return on it is not available. Contact the seller directly.")
         return
@@ -2181,7 +2183,8 @@ def _pay_b(s, key: str) -> None:
             raise Said(f"You did not approve the payment, so nothing was paid to {name}.")
         s.deals.append(deal)
         s.maya.note(buyer.DEAL_OPENED, {"deal_id": deal.deal_id, "seller": deal.seller_key, "seller_name": key,
-                                        "price_msat": deal.price_msat, "offer": "", "rail": deal.rail, "me": BUYER})
+                                        "price_msat": deal.price_msat, "offer": "", "rail": deal.rail, "me": BUYER,
+                                        "product": _b_product(key)})
         print(f"invoice {screens.msat(payment.invoice_msat)}: {payment.status}{screens.fee_note(payment.fee_msat, _real())}")
         print(f"waiting for {name}'s delivery")
         try:  # as scenario A's payment: the delivery is taken under the lock, and said in the cast's words
@@ -2411,6 +2414,15 @@ _b_products: dict[str, str] = {}
 
 def _b_product(key: str) -> str:
     return _b_products.get(key, SELLERS[key]["product"])
+
+
+def _restore_b_products(maya: pt.Party) -> None:
+    """A reopened window takes each scenario B deal's product back from the note that opened it, newest last: the return and the
+    order name the item the deal was for, not the seller's default (evidencebook#2146). A note without one (older) changes nothing."""
+    for n in maya.notes(buyer.DEAL_OPENED):
+        st = n["statement"]
+        if st.get("product") and st.get("seller_name"):
+            _b_products[st["seller_name"]] = st["product"]
 
 
 # -- the sellers --------------------------------------------------------------------------------------

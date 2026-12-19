@@ -125,3 +125,16 @@ def test_a_book_with_the_older_notes_is_reopened_and_nothing_is_sent_again(tmp_p
     before = len(again.notes())
     assert flow.enter_rulings(tmp_path, again, "buyer", "kestrel", pytest.fail) == []
     assert len(again.notes()) == before
+
+
+def test_a_reopened_window_takes_each_scenario_b_deals_product_back_from_its_note(tmp_path, monkeypatch):
+    """evidencebook#2146: the product is noted with the deal, so a return after a restart names the deal's item."""
+    import desktop_server as ds
+    maya = new_maya(tmp_path)
+    monkeypatch.setattr(ds, "_b_products", {})
+    maya.note(buyer.DEAL_OPENED, {"deal_id": DEAL, "seller": "k-sparrow", "seller_name": "sparrow", "price_msat": 1000,
+                                  "offer": "", "rail": "simulated", "me": "maya", "product": "laptop-x1-used"})
+    maya.note(buyer.DEAL_OPENED, {"deal_id": "deal-" + "b" * 16, "seller": "k-alder", "seller_name": "alder", "price_msat": 1000,
+                                  "offer": "o", "rail": "simulated", "me": "maya"})  # an older note: no product
+    ds._restore_b_products(maya)
+    assert ds._b_products == {"sparrow": "laptop-x1-used"}  # the older note, with no product, restores nothing
