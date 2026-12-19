@@ -759,6 +759,13 @@ wired "result checks out the scripts" result 'actions/checkout@'
 wired "result passes the needs by name" result 'NEEDS_JSON: \$\{\{ toJSON\(needs\) \}\}'
 wired "report-failure needs result" report-failure '^    needs: \[.*, result\]$'
 wired "report-failure skips a cancelled run" report-failure '^    if: failure\(\) && !cancelled\(\) && '
+# The countersigner's capsule-anchor clone goes through the helper too, into its own venv.
+if grep -qF 'PIP_RETRY_PYTHON="$RUNNER_TEMP/countersigner/bin/python" bash .github/scripts/pip-install-retry.sh' "$file" &&
+  ! grep -qF '"$RUNNER_TEMP/countersigner/bin/python" -m pip install' "$file"; then
+  printf 'ok   skills.yml: the countersigner installs capsule-anchor through pip-install-retry.sh with its venv interpreter\n'
+else
+  printf 'FAIL skills.yml: the countersigner install bypasses pip-install-retry.sh or its venv interpreter\n'; fails=$((fails + 1))
+fi
 # Every install of scripts/skills-requirements.txt, which holds a git requirement, goes through the retry helper (evidencebook#2141).
 if ! grep -qE 'pip install .*-r scripts/skills-requirements.txt' "$file" &&
   (($(grep -cE 'pip-install-retry.sh -r scripts/skills-requirements.txt' "$file") == 6)); then
@@ -1667,14 +1674,17 @@ cat > "$pr/stub" <<'STUB'
 #!/usr/bin/env bash
 n=$(($(cat "$PR_DIR/n" 2> /dev/null || echo 0) + 1))
 echo "$n" > "$PR_DIR/n"
-echo "$0 $*" >> "$PR_DIR/calls"
+{ printf '%s' "$0"; printf ' [%s]' "$@"; echo " low=$GIT_HTTP_LOW_SPEED_LIMIT/$GIT_HTTP_LOW_SPEED_TIME"; } >> "$PR_DIR/calls"
 read -r -a st <<<"$PR_STATUSES"
 exit "${st[n - 1]:-0}"
 STUB
 chmod +x "$pr/stub"
+mkdir "$pr/bin"
+printf '#!/bin/sh\necho "$1" >> "$PR_DIR/sleeps"\n' > "$pr/bin/sleep"
+chmod +x "$pr/bin/sleep"
 pip_retry() { # statuses -> runs the helper with the stub; prints its exit status
-  rm -f "$pr/n" "$pr/calls"
-  PR_DIR=$pr PR_STATUSES=$1 PIP_RETRY_PYTHON=$pr/stub PIP_RETRY_SLEEPS="0 0" bash "$here/pip-install-retry.sh" -r a.txt pytest 2> "$pr/err" > /dev/null
+  rm -f "$pr/n" "$pr/calls" "$pr/sleeps"
+  PATH="$pr/bin:$PATH" PR_DIR=$pr PR_STATUSES=$1 PIP_RETRY_PYTHON=$pr/stub bash "$here/pip-install-retry.sh" -r a.txt "capsule-engine @ git+https://example.test/x.git@abc" 2> "$pr/err" > /dev/null
   echo $?
 }
 pr_n() { cat "$pr/n"; }
@@ -1694,10 +1704,16 @@ if [[ "$got" == 3 && "$n" == 3 ]]; then printf 'ok   pip-install-retry: three fa
   fails=$((fails + 1))
 fi
 pip_retry "1 0" > /dev/null
-if grep -qxF "$pr/stub -m pip install -r a.txt pytest" "$pr/calls" && (($(sort -u "$pr/calls" | wc -l) == 1)); then
-  printf 'ok   pip-install-retry: the interpreter named by PIP_RETRY_PYTHON runs `-m pip install` with the arguments unchanged, every attempt\n'
+want="$pr/stub [-m] [pip] [install] [-r] [a.txt] [capsule-engine @ git+https://example.test/x.git@abc] low=1000/60"
+if (($(grep -cxF "$want" "$pr/calls") == 2)) && (($(wc -l < "$pr/calls") == 2)); then
+  printf 'ok   pip-install-retry: PIP_RETRY_PYTHON runs -m pip install, each argument (one with spaces) stays whole, the low-speed cutoff is 1000 B/s for 60 s, every attempt\n'
 else
   printf 'FAIL pip-install-retry: calls were:\n%s\n' "$(cat "$pr/calls")"
+  fails=$((fails + 1))
+fi
+pip_retry "1 2 3" > /dev/null || true
+if [[ "$(paste -sd ' ' "$pr/sleeps")" == "15 45" ]]; then printf 'ok   pip-install-retry: the default waits between attempts are 15 s then 45 s\n'; else
+  printf 'FAIL pip-install-retry: waits were: %s\n' "$(paste -sd ' ' "$pr/sleeps")"
   fails=$((fails + 1))
 fi
 rm -rf "$pr"
