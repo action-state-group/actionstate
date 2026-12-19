@@ -129,6 +129,7 @@ def test_a_book_with_the_older_notes_is_reopened_and_nothing_is_sent_again(tmp_p
 
 def test_a_reopened_window_takes_each_scenario_b_deals_product_back_from_its_note(tmp_path, monkeypatch):
     """evidencebook#2146: the product is noted with the deal, so a return after a restart names the deal's item."""
+    import types
     import desktop_server as ds
     maya = new_maya(tmp_path)
     monkeypatch.setattr(ds, "_b_products", {})
@@ -136,5 +137,21 @@ def test_a_reopened_window_takes_each_scenario_b_deals_product_back_from_its_not
                                   "offer": "", "rail": "simulated", "me": "maya", "product": "laptop-x1-used"})
     maya.note(buyer.DEAL_OPENED, {"deal_id": "deal-" + "b" * 16, "seller": "k-alder", "seller_name": "alder", "price_msat": 1000,
                                   "offer": "o", "rail": "simulated", "me": "maya"})  # an older note: no product
-    ds._restore_b_products(maya)
+    deals = [types.SimpleNamespace(deal_id=DEAL), types.SimpleNamespace(deal_id="deal-" + "b" * 16)]
+    ds._restore_b_products(maya, deals)
+    assert deals[0].product == "laptop-x1-used" and not hasattr(deals[1], "product")
     assert ds._b_products == {"sparrow": "laptop-x1-used"}  # the older note, with no product, restores nothing
+
+
+def test_two_deals_with_one_seller_keep_their_own_items_after_a_restart(tmp_path, monkeypatch):
+    import types
+    import desktop_server as ds
+    maya = new_maya(tmp_path)
+    monkeypatch.setattr(ds, "_b_products", {})
+    other = "deal-" + "c" * 16
+    for deal_id, product in ((DEAL, "laptop-x1-used"), (other, "dock-usb4")):
+        maya.note(buyer.DEAL_OPENED, {"deal_id": deal_id, "seller": "k-sparrow", "seller_name": "sparrow", "price_msat": 1000,
+                                      "offer": "", "rail": "simulated", "me": "maya", "product": product})
+    deals = [types.SimpleNamespace(deal_id=DEAL), types.SimpleNamespace(deal_id=other)]
+    ds._restore_b_products(maya, deals)
+    assert [d.product for d in deals] == ["laptop-x1-used", "dock-usb4"] and ds._b_products == {"sparrow": "dock-usb4"}

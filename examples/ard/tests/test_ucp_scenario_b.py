@@ -348,3 +348,19 @@ def test_the_deal_notes_the_product_it_was_ordered_for_even_if_another_item_is_a
                               keys={"sparrow": "k"}, rail=types.SimpleNamespace(SEALED="simulated"), deals=[])
     ds._pay_b_ucp(s, "sparrow", "Sparrow Refurb", agreed)
     assert asked == ["laptop-x1-used"] and notes[0]["product"] == "laptop-x1-used"
+
+
+def test_a_return_names_the_deals_own_item_not_the_one_asked_about_since(monkeypatch):
+    import types
+    import desktop_server as ds
+    seen = []
+    deal = types.SimpleNamespace(deal_id=DEAL, product="laptop-x1-used")
+    s = types.SimpleNamespace(home="h", maya="m", latest=lambda key: deal)
+    monkeypatch.setattr(ds, "session", lambda: s)
+    monkeypatch.setattr(ds, "_seller_key", lambda name: "sparrow")
+    monkeypatch.setattr(ds, "_b_products", {"sparrow": "dock-usb4"})
+    monkeypatch.setitem(ds.SELLERS, "sparrow", {"product": "dock-usb4", "label": "Sparrow Refurb"})
+    monkeypatch.setattr(ds.seller_b, "catalog", lambda: {"sparrow": {"laptop-x1-used": {"title": "Used laptop"}, "dock-usb4": {"title": "Dock"}}})
+    monkeypatch.setattr(ds.buyer_b, "return_item", lambda home, maya, d, item, cond, say: seen.append(item) or "r")
+    ds.ard_return_item.__wrapped__("Sparrow", "used") if hasattr(ds.ard_return_item, "__wrapped__") else ds.ard_return_item("Sparrow", "used")
+    assert seen == ["Used laptop"]
