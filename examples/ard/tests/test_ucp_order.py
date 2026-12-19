@@ -187,14 +187,15 @@ def test_a_record_the_seller_re_signed_with_other_content_is_reported(edit, word
     assert not got.ok and any(word in x for x in got.problems), got.problems
 
 
-def test_a_page_that_cannot_be_fetched_or_read_is_a_finding():
+def test_a_page_that_cannot_be_fetched_is_no_answer_and_one_that_is_no_record_is_a_finding():
     st, call, ard_get, offer, p, keys = _world()
 
     def down(path):
         raise RuntimeError("no such page")
-    assert not shopper.check_order(call, down, p, offer, 2, CARD, keys).ok
-    assert not shopper.check_order(call, lambda path: "not json", p, offer, 2, CARD, keys).ok
-    assert not shopper.check_order(lambda t, a: (_ for _ in ()).throw(ConnectionError("down")), ard_get, p, offer, 2, CARD, keys).ok
+    assert shopper.check_order(call, down, p, offer, 2, CARD, keys).unchecked  # no page: nothing is known about the record
+    bad = shopper.check_order(call, lambda path: "not json", p, offer, 2, CARD, keys)
+    assert not bad.ok and not bad.unchecked  # a page that is no record is the seller's wrong answer
+    assert shopper.check_order(lambda t, a: (_ for _ in ()).throw(ConnectionError("down")), ard_get, p, offer, 2, CARD, keys).unchecked
 
 
 def test_an_answer_does_not_share_the_stored_order():

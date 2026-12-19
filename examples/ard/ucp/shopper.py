@@ -353,7 +353,7 @@ class OrderCheck:
     problems: tuple[str, ...]
     #: the order shows the seller's delivery event (simulated), and it is for the bought line and quantity
     delivered: bool = False
-    #: why the order could not be read or checked at all (the seller did not answer, or answered what is no order): nobody is accused
+    #: why the order could not be checked at all (a call to the seller failed or was answered with an error that says nothing about the order): nobody is accused
     unchecked: str = ""
 
     @property
