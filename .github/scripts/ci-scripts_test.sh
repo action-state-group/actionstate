@@ -1684,7 +1684,7 @@ printf '#!/bin/sh\necho "$1" >> "$PR_DIR/sleeps"\n' > "$pr/bin/sleep"
 chmod +x "$pr/bin/sleep"
 pip_retry() { # statuses -> runs the helper with the stub; prints its exit status
   rm -f "$pr/n" "$pr/calls" "$pr/sleeps"
-  PATH="$pr/bin:$PATH" PR_DIR=$pr PR_STATUSES=$1 PIP_RETRY_PYTHON=$pr/stub bash "$here/pip-install-retry.sh" -r a.txt "capsule-engine @ git+https://example.test/x.git@abc" 2> "$pr/err" > /dev/null
+  env -u GIT_HTTP_LOW_SPEED_LIMIT -u GIT_HTTP_LOW_SPEED_TIME -u PIP_RETRY_SLEEPS PATH="$pr/bin:$PATH" PR_DIR="$pr" PR_STATUSES="$1" PIP_RETRY_PYTHON="$pr/stub" bash "$here/pip-install-retry.sh" -r a.txt "capsule-engine @ git+https://example.test/x.git@abc" 2> "$pr/err" > /dev/null
   echo $?
 }
 pr_n() { cat "$pr/n"; }
