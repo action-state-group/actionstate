@@ -69,6 +69,11 @@ for a in "$@"; do
 done
 exit 0
 '''
+# shasum logs the line it is asked to check (the doc pipes it a SHA256SUMS line) and fails when $STUB/shasum-fail exists.
+SHASUM = r'''#!/bin/bash
+echo "shasum $* :: $(cat)" >>"$STUB/side-effects"
+[ ! -f "$STUB/shasum-fail" ]
+'''
 INSTALL = r'''#!/bin/bash
 src=${@: -2:1}
 [ -f "$src" ] || { echo "install: $src: No such file" >&2; exit 71; }
@@ -86,7 +91,7 @@ class Stub:
         (self.dir / "tags").mkdir()
         (self.dir / "bin").mkdir()
         (self.dir / "published").write_text("")
-        for name, body in (("git", GIT), ("curl", CURL), ("gh", GH), ("shasum", LOGGED), ("install", INSTALL),
+        for name, body in (("git", GIT), ("curl", CURL), ("gh", GH), ("shasum", SHASUM), ("install", INSTALL),
                            ("capsulectl", LOGGED)):
             f = self.dir / "bin" / name
             f.write_text(body)
@@ -155,6 +160,7 @@ def block_answer(stub, path, shell=BASH):
     in a scratch directory. Returns the run, the commands it went on to run and the release version it resolved (V for a
     block that leaves it in the shell; for one that resolves it in a subshell, the release its first download names)."""
     work = pathlib.Path(tempfile.mkdtemp(dir=stub.dir, prefix="work-"))  # a fresh folder per run: a doc's mkdir must not meet an earlier run's
+    (work / "examples" / "tau2-live").mkdir(parents=True)  # tau2-live's block starts with `cd examples/tau2-live`, from the repository root
     (stub.dir / "side-effects").write_text("")
     script = f'cd "{work}"\n{doc_script(path)}\necho "V=$V"\n'
     run = subprocess.run([shell, "-i"], input=script, env=stub.env(), capture_output=True, text=True, timeout=60)
@@ -271,6 +277,14 @@ class Resolution(unittest.TestCase):
             self.assertIn("capsulectl-v0.1.18-darwin-arm64", text, key)
             self.assertNotIn("capsule-cli", text, key)
             self.assertNotIn("capsulectl-v0.1.16-darwin-arm64", text, key)
+            # the core is fetched from evidencebook's release v0.1.16 under the core's own file name, and that file's line is checked
+            if key.startswith("terms-pack-report/"):
+                self.assertRegex(text, r"gh release download capsulectl/v0\.1\.16 --repo action-state-group/evidencebook "
+                                       r"-p capsulectl-v0\.1\.18-darwin-arm64 ", key)
+            else:
+                self.assertIn("curl-download https://github.com/action-state-group/evidencebook/releases/download/capsulectl/v0.1.16/"
+                              "capsulectl-v0.1.18-darwin-arm64", text, key)
+            self.assertRegex(text, r"shasum -a 256 -c.* :: .*capsulectl-v0\.1\.18-darwin-arm64", key)
             self.assertRegex(text, r"install -m 755 \S*capsulectl-v0\.1\.18-darwin-arm64 \S*bin/capsulectl\b", key)
 
     def test_tau2_live_records_the_core_version_not_the_release_version(self):
@@ -278,6 +292,21 @@ class Resolution(unittest.TestCase):
         checked in the text: it prints CORE_V (the core's own version), never V."""
         text = (ROOT / "examples" / "tau2-live" / "README.md").read_text()
         self.assertIn("""printf 'capsulectl %s\\ncapsule-engine %s\\n' "$CORE_V" "$E" | tee .tools/resolved.txt""", text)
+
+    def test_a_core_that_fails_its_checksum_is_not_installed(self):
+        s = self.stub
+        s.release("v0.1.16")
+        s.sums("v0.1.18", v="v0.1.16")
+        (s.dir / "shasum-fail").write_text("")
+        self.both()
+        for key, side in self.went_on.items():
+            checks = [line for line in side if line.startswith("shasum ")]
+            if key.startswith("tau2-live/"):  # one chain: nothing is installed after a failed check
+                self.assertFalse(any(line.startswith("install ") for line in side), (key, side))
+            # terms-pack-report's install is the next block, which the page's text tells a person not to run after a FAILED line;
+            # what the block itself guarantees is that its chain stops at the first failed check
+            self.assertEqual(len(checks), 1, (key, side))
+            self.assertIn("capsulectl-v0.1.18-darwin-arm64", checks[0], (key, side))
 
     def test_a_release_that_lists_no_single_core_installs_nothing(self):
         s = self.stub

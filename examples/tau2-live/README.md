@@ -56,8 +56,8 @@ both agents), and reported at two disclosure levels whose bundles both verify. T
   run with the `claude-acp` provider (`goose configure`). The `goose` command must be on
   `PATH`, or Goose Desktop must be installed at `/Applications/Goose.app`.
 - capsulectl, its deal and book plugins, and capsule-engine (the admission decision a deal
-  opens under). The commands below download the latest published capsulectl and both plugins from their releases,
-  check each against its release's SHA256SUMS, and only then install them in this directory's
+  opens under). The commands below download capsulectl and both plugins from evidencebook's latest capsulectl release,
+  check each against that release's `SHA256SUMS`, and only then install them in this directory's
   `.tools`, so nothing outside it changes; the `export` line is needed in every shell you run
   the demo from. Use `P=linux-amd64` or `P=linux-arm64` on Linux. The block finds evidencebook's newest capsulectl release (the core inside it has its own version, read from its
   `SHA256SUMS`) and installs capsule-engine at its newest `go/` tag (go checks the

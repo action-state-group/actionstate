@@ -51,7 +51,7 @@ V=$(
   && (cd book-dl && grep " capsulectl-book-$V-$P\$" SHA256SUMS | shasum -a 256 -c)
 ```
 
-If GitHub cannot be asked, or has no release evidencebook published, the block says which and prints "Stop:" and downloads nothing; stop there instead of picking a version yourself. If any line after the version is printed shows `FAILED` or an error, stop there too and use nothing that was downloaded.
+If GitHub cannot be asked, or evidencebook has no published capsulectl release, the block says which and prints "Stop:" and downloads nothing; stop there instead of picking a version yourself. If any line after the version is printed shows `FAILED` or an error, stop there too and use nothing that was downloaded.
 
 capsulectl keeps its profiles under `$XDG_CONFIG_HOME/capsule` and its plugins under `$HOME/.local/lib/capsulectl`, and has no flag that moves either. `env.sh` points `HOME` and the XDG directories inside `QS`, so everything this page writes lands there. The exports hold only in this shell: stay in this terminal for the rest of the page. capsulectl refuses to install a plugin on a path another user could change, so make the directory somewhere only you can write to, such as your home directory.
 
