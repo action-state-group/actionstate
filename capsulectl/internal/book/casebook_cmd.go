@@ -322,6 +322,13 @@ func caseBundleExtension(c *cobra.Command, use string) (bool, error) {
 			req.Suppress[name] = true
 		}
 		req.AttachOriginals, _ = c.Flags().GetBool("attach-input-originals")
+		// The core has checked the ids and that --payloads is selected.
+		if ids, _ := c.Flags().GetStringArray("withhold-payload"); len(ids) > 0 {
+			req.Withhold = make(map[string]bool, len(ids))
+			for _, id := range ids {
+				req.Withhold[id] = true
+			}
+		}
 	}
 	if value, _ := c.Flags().GetString("producer-key"); value != "" {
 		keys, err := cli.ParseKeys([]string{value})

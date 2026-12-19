@@ -43,7 +43,9 @@ func BookCommands() []*cobra.Command {
 		}
 		return nil
 	})
-	caseBundleOnce.Do(func() { cli.ExtendBundle(cli.BundleExtension{Flags: caseBundleFlags, Run: caseBundleExtension}) })
+	caseBundleOnce.Do(func() {
+		cli.ExtendBundle(cli.BundleExtension{Flags: caseBundleFlags, Run: caseBundleExtension, Withholds: true})
+	})
 	commands := []*cobra.Command{closeCommand(), acknowledgeCommand(), rebutCommand(), reconcileCommand(), request, respond, remote, resultCommands(), reportCommands(), holderPageCommand(), backfillCommands(), migrateCommand(), doctorCommand(), policyCommands(), bundleDiffCommand(), cardCommands(), windowCommands(), caseCommands(), recordCommands()}
 	addCaseFlags(commands)
 	// history-check reads a card from standard input and opens no book, so --case does not apply.

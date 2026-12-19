@@ -493,6 +493,7 @@ func TestAProfileWithAReanchorDueCannotJoinAHost(t *testing.T) {
 	refused := state
 	refused.Permanent = true
 	refused.LastError = "witness returned HTTP 400: checkpoint submission failed (the witness answered HTTP 403); response details suppressed"
+	refused.Marks = marksFromCause(refused.LastError)
 	require.NoError(t, target.Log.CommitWitness(t.Context(), state.Attempts, refused))
 	require.NoError(t, target.Close())
 	out, err = invoke(t, "", "--profile", "solo", "deal", "host", "join", "--host-dir", hostDir, "--accept-witness", hostTestWitness)

@@ -526,6 +526,7 @@ func TestDealPermanentDeliveryIsNotSaidToBeRetried(t *testing.T) {
 	// A 422, not a 409: a continuity 409 is sent once more (capsule-cli#648),
 	// so it is no longer an answer failed for good on its first refusal.
 	conflict.LastError = "witness returned HTTP 400: " + cli.WitnessFailureBody(422)
+	conflict.Marks = marksFromCause(conflict.LastError)
 	require.NoError(t, target.Log.CommitWitness(t.Context(), state.Attempts, conflict))
 	require.NoError(t, target.Close())
 
@@ -542,6 +543,7 @@ func TestDealPermanentDeliveryIsNotSaidToBeRetried(t *testing.T) {
 	refused := conflict
 	refused.Permanent = false
 	refused.LastError = "witness returned HTTP 503: " + cli.WitnessFailureBody(403)
+	refused.Marks = marksFromCause(refused.LastError)
 	require.NoError(t, target.Log.CommitWitness(t.Context(), conflict.Attempts, refused))
 	require.NoError(t, target.Close())
 	withBundle = dealRun(t, "report", "--deal", dealID, "--bundle", filepath.Join(t.TempDir(), "b.json"))
@@ -556,6 +558,7 @@ func TestDealPermanentDeliveryIsNotSaidToBeRetried(t *testing.T) {
 	require.NoError(t, err)
 	slow := refused
 	slow.LastError = "witness returned HTTP 503: " + cli.WitnessTimedOut
+	slow.Marks = marksFromCause(slow.LastError)
 	require.NoError(t, target.Log.CommitWitness(t.Context(), refused.Attempts, slow))
 	require.NoError(t, target.Close())
 	withBundle = dealRun(t, "report", "--deal", dealID, "--bundle", filepath.Join(t.TempDir(), "b.json"))
@@ -615,6 +618,7 @@ func TestTickRearmsARefusedDelivery(t *testing.T) {
 	refused := state
 	refused.Permanent = true
 	refused.LastError = "witness returned HTTP 400: checkpoint submission failed (the witness answered HTTP 403); response details suppressed"
+	refused.Marks = marksFromCause(refused.LastError)
 	require.NoError(t, target.Log.CommitWitness(t.Context(), state.Attempts, refused))
 	require.NoError(t, target.Close())
 
@@ -632,6 +636,7 @@ func TestTickRearmsARefusedDelivery(t *testing.T) {
 		next := state
 		next.Attempts++
 		next.LastError = ""
+		next.Marks = cll.WitnessMarks{}
 		next.Receipt = &cll.WitnessReceiptState{Bytes: mintReceipt(t, entry, witnessKey), EntryHash: hex.EncodeToString(entry), EntryHashScheme: witness.EntryHashSchemeCheckpointDigest, LeafIndex: ptr(int64(0)), TreeSize: ptr(int64(1))}
 		require.NoError(t, store.CommitWitness(t.Context(), state.Attempts, next))
 		sent = append(sent, size)
@@ -1103,6 +1108,7 @@ func TestAnAskedTickRetriesATimedOutDeliveryAtOnce(t *testing.T) {
 				next.Permanent = false
 				// The time mark is capsule-cli's stored form (witnessTimedOutAt, df23859d).
 				next.LastError = "witness returned HTTP 503: " + cli.WitnessTimedOut + "; timed out at " + triedAt.UTC().Format(time.RFC3339)
+				next.Marks = marksFromCause(next.LastError)
 				next.NextAttemptAt = backoff
 				require.NoError(t, target.Log.CommitWitness(t.Context(), state.Attempts, next))
 			}
@@ -1134,6 +1140,7 @@ func TestAnAskedTickRetriesATimedOutDeliveryAtOnce(t *testing.T) {
 				next := state
 				next.Attempts++
 				next.LastError = ""
+				next.Marks = cll.WitnessMarks{}
 				next.Receipt = &cll.WitnessReceiptState{Bytes: mintReceipt(t, entry, witnessKey), EntryHash: hex.EncodeToString(entry), EntryHashScheme: witness.EntryHashSchemeCheckpointDigest, LeafIndex: ptr(int64(0)), TreeSize: ptr(int64(1))}
 				require.NoError(t, store.CommitWitness(t.Context(), state.Attempts, next))
 				sent = append(sent, size)

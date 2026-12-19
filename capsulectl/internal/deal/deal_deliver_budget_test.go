@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -71,6 +73,7 @@ func (h *deliveryHook) timedOut(ctx context.Context, store cll.WitnessStateStore
 	next := state
 	next.Attempts++
 	next.LastError = "witness returned HTTP 503: " + cli.WitnessTimedOut
+	next.Marks = marksFromCause(next.LastError)
 	require.NoError(h.t, store.CommitWitness(ctx, state.Attempts, next))
 	return next
 }
@@ -86,6 +89,7 @@ func (h *deliveryHook) receipt(ctx context.Context, store cll.WitnessStateStore,
 	next := state
 	next.Attempts++
 	next.LastError = ""
+	next.Marks = cll.WitnessMarks{}
 	next.Permanent = false
 	next.Receipt = &cll.WitnessReceiptState{Bytes: mintReceipt(t, entry, key), EntryHash: hex.EncodeToString(entry), EntryHashScheme: witness.EntryHashSchemeCheckpointDigest, LeafIndex: ptr(int64(0)), TreeSize: ptr(int64(1))}
 	require.NoError(t, store.CommitWitness(ctx, state.Attempts, next))
@@ -502,6 +506,7 @@ func TestDealTickGoesPastACheckpointFailedForGood(t *testing.T) {
 		failed.Permanent = true
 		// A 422: a first continuity 409 is re-armed (capsule-cli#648), not failed for good.
 		failed.LastError = "witness returned HTTP 400: " + cli.WitnessFailureBody(422)
+		failed.Marks = marksFromCause(failed.LastError)
 		require.NoError(t, store.CommitWitness(ctx, state.Attempts, failed))
 		return failed, nil
 	}
@@ -574,6 +579,7 @@ func TestDealTickRetriesAReanchorDueCheckpoint(t *testing.T) {
 		next.Permanent = true
 		next.LastError = "witness returned HTTP 400: " + cli.WitnessFailureBody(409) +
 			"; re-armed once after a continuity refusal; the witness last accepted mmr_size 1 root " + strings.Repeat("ab", 32)
+		next.Marks = marksFromCause(next.LastError)
 		require.NoError(t, store.CommitWitness(ctx, state.Attempts, next))
 		return next, nil
 	}
@@ -605,6 +611,7 @@ func (h *deliveryHook) failing(lastError string, permanent bool) {
 		next := state
 		next.Attempts++
 		next.LastError = lastError
+		next.Marks = marksFromCause(next.LastError)
 		next.Permanent = permanent
 		require.NoError(h.t, store.CommitWitness(ctx, state.Attempts, next))
 		return next, nil
@@ -644,4 +651,60 @@ func TestDealPendingRowsCarryTheAnsweredStatusAndFinality(t *testing.T) {
 			assert.NotEmpty(t, rows[0]["text"])
 		})
 	}
+}
+
+// Cause texts capsule-cli's cli package stored in a witness row's LastError before the structured Marks field
+// (cli/checkpoint.go witnessRearmed, cli/witness_reanchor.go); marksFromCause reads them as cli.legacyMarks does.
+const (
+	causeRearmed       = "; re-armed once after a continuity refusal"
+	causeResent        = "; sent again once the witness took its predecessor"
+	causeReanchored    = "; re-anchored from the checkpoint the witness last accepted, receipt not kept"
+	causeNotReanchored = "; not re-anchored: "
+)
+
+var (
+	causeAnswered = regexp.MustCompile(`answered HTTP (\d{3})\b`)
+	causeTip      = regexp.MustCompile(`; the witness last accepted mmr_size (\d+) root ([0-9a-f]{64})`)
+	causeTimedOut = regexp.MustCompile(`; timed out at (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)`)
+)
+
+// marksFromCause is the Marks a row carries for the outcome its LastError text names. A store stamps
+// Marks.Version on every row it writes (checkpointed-local-log v0.10.0), after which cli.marksOf reads the row's
+// Marks and never its text, so a test that writes only LastError must write the marks beside it.
+func marksFromCause(text string) cll.WitnessMarks {
+	out := cll.WitnessMarks{}
+	if a := causeAnswered.FindStringSubmatch(text); a != nil {
+		n, _ := strconv.Atoi(a[1])
+		out.HTTPStatus = uint16(n)
+	}
+	for _, mark := range []struct {
+		set  bool
+		name string
+	}{
+		{strings.Contains(text, cli.WitnessNotReached), "not-reached"},
+		{strings.Contains(text, cli.WitnessTimedOut), "timed-out"},
+		{strings.Contains(text, causeRearmed), "rearmed"},
+		{strings.Contains(text, causeResent), "resent"},
+		{strings.Contains(text, causeReanchored), "reanchored"},
+		{strings.Contains(text, causeNotReanchored), "not-reanchored"},
+	} {
+		if mark.set {
+			out.Names = append(out.Names, mark.name)
+		}
+	}
+	if t := causeTip.FindAllStringSubmatch(text, -1); len(t) > 0 {
+		last := t[len(t)-1]
+		if size, err := strconv.ParseUint(last[1], 10, 64); err == nil {
+			out.Tip = &cll.WitnessTip{Size: size, Root: last[2]}
+		}
+	}
+	if t := causeTimedOut.FindStringSubmatch(text); t != nil {
+		if at, err := time.Parse(time.RFC3339, t[1]); err == nil {
+			out.TimedOutAt = &at
+		}
+	}
+	if i := strings.Index(text, causeNotReanchored); i >= 0 {
+		out.Reason = strings.TrimSuffix(text[i+len(causeNotReanchored):], ".")
+	}
+	return out
 }

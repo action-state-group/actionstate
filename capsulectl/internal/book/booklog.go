@@ -1133,8 +1133,11 @@ func witnessStoreOf(p cli.Profile, cp evidencebook.Checkpoint) (bookWitnessStore
 // a published capsule's id or a book record id. `bundle` discloses no
 // header and no payload; `disclose` and `permalink` disclose headers and the
 // payloads --payloads names. A book record has no agent_output member, so
-// suppressing it is refused rather than silently meaning nothing.
-func bookBundle(ctx context.Context, book *evidencebook.Book, artifacts cli.BundleArtifacts, root string, depth int, payloads string, suppress map[string]bool, disclose, attachOriginals bool, producerKey ed25519.PublicKey, conduct []string) (evidencebook.Bundle, error) {
+// suppressing it is refused rather than silently meaning nothing. withhold
+// names records of the closure (by record id) whose originals the bundle does
+// not carry, each listed as withheld so the bundle still verifies; it needs
+// --payloads selected, and an id outside the closure is refused.
+func bookBundle(ctx context.Context, book *evidencebook.Book, artifacts cli.BundleArtifacts, root string, depth int, payloads string, suppress, withhold map[string]bool, disclose, attachOriginals bool, producerKey ed25519.PublicKey, conduct []string) (evidencebook.Bundle, error) {
 	if depth < 1 {
 		// The book reads a zero depth as its default; it has no root-only
 		// closure, so a zero is refused rather than silently widened.
@@ -1181,6 +1184,32 @@ func bookBundle(ctx context.Context, book *evidencebook.Book, artifacts cli.Bund
 			return evidencebook.Bundle{}, cli.Hint(cli.ErrInput, "a record in the bundle commits an original that --suppress withholds, which needs --payloads selected")
 		}
 		request.Withhold = append(request.Withhold, withheld...)
+		if len(withhold) > 0 {
+			if attachOriginals {
+				// The extension carries each record's agent_input original beside the bundle, which would
+				// disclose what --withhold-payload leaves out.
+				return evidencebook.Bundle{}, cli.Hint(cli.ErrInput, "--attach-input-originals and --withhold-payload contradict each other; pass one")
+			}
+			if request.Payloads == evidencebook.PayloadsAll {
+				return evidencebook.Bundle{}, cli.Hint(cli.ErrInput, "--withhold-payload leaves records' originals out of the bundle, which needs --payloads selected")
+			}
+			// A published capsule is named by its capsule id, which is its
+			// wrapper record's subject; the closure holds the record.
+			byRecord := make(map[string]bool, len(withhold))
+			for id := range withhold {
+				if record, ok, err := publishedRecord(ctx, book, id); err != nil {
+					return evidencebook.Bundle{}, err
+				} else if ok {
+					id = record.RecordID
+				}
+				byRecord[id] = true
+			}
+			named, err := withheldRecordOriginals(closure, byRecord)
+			if err != nil {
+				return evidencebook.Bundle{}, err
+			}
+			request.Withhold = append(request.Withhold, named...)
+		}
 		if attachOriginals {
 			extension, err := inputOriginals(ctx, book, artifacts, closure)
 			if err != nil {
@@ -1277,6 +1306,33 @@ func suppressedOriginals(ctx context.Context, artifacts cli.BundleArtifacts, clo
 		return nil, cli.Hint(cli.ErrInput, "no record in this bundle commits an agent_output original, so there is none to suppress")
 	}
 	return withheld, nil
+}
+
+// withheldRecordOriginals is the payload commitments of the closure records
+// named in withhold (by record id). A name that is no record of the closure
+// is refused: leaving out nothing for it would let a typo disclose what the
+// caller asked to leave out.
+func withheldRecordOriginals(closure []evidencebook.Record, withhold map[string]bool) ([]string, error) {
+	var out []string
+	found := map[string]bool{}
+	for _, record := range closure {
+		if !withhold[record.RecordID] {
+			continue
+		}
+		found[record.RecordID] = true
+		out = append(out, record.Header.PayloadCommitments...)
+	}
+	var missing []string
+	for id := range withhold {
+		if !found[id] {
+			missing = append(missing, id)
+		}
+	}
+	if len(missing) > 0 {
+		slices.Sort(missing)
+		return nil, cli.Hint(cli.ErrInput, "--withhold-payload names no record of this bundle's closure: "+strings.Join(missing, ", "))
+	}
+	return out, nil
 }
 
 // bookClosure is the set of records a bundle on root carries disclosed: the

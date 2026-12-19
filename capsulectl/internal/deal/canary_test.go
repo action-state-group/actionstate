@@ -281,6 +281,7 @@ func canaryWitness(t *testing.T, take func(n int, size uint64) bool) (sent, take
 		next := state
 		next.Attempts++
 		next.LastError = ""
+		next.Marks = cll.WitnessMarks{}
 		next.Receipt = &cll.WitnessReceiptState{Bytes: mintReceipt(t, entry, witnessKey), EntryHash: hex.EncodeToString(entry), EntryHashScheme: witness.EntryHashSchemeCheckpointDigest, LeafIndex: ptr(int64(0)), TreeSize: ptr(int64(1))}
 		require.NoError(t, store.CommitWitness(t.Context(), state.Attempts, next))
 		*taken = append(*taken, size)
