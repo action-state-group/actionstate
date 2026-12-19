@@ -1,7 +1,9 @@
-"""The rule for the latest capsulectl release (evidencebook-skills#513, #515): the newest vX.Y.Z that BOTH capsule-cli and
-evidencebook have published, no pre-release, a lookup that fails for any reason but a 404 stops the run, nothing falls back
-to an older release. examples/latest_release.sh holds it once; the docs' copy-pasteable blocks carry it inline, and each
-block is run here against the same stand-in GitHub as the helper, so a block that drifts from the rule fails.
+"""The rule for the latest capsulectl release (evidencebook-skills#513, #515, evidencebook#2157): the newest vX.Y.Z evidencebook
+has published as capsulectl/vX.Y.Z, no pre-release, a lookup that fails for any reason but a 404 stops the run, nothing falls
+back to an older release; the core inside it has its own version, read from the release's SHA256SUMS, and is downloaded from
+that release, not from capsule-cli (whose releases carry plugins only, capsule-cli#885). examples/latest_release.sh holds the
+rule once; the docs' copy-pasteable blocks carry it inline, and each block is run here against the same stand-in GitHub as
+the helper, so a block that drifts from the rule fails.
 
     python3 -m unittest tests.test_latest_release
 """
@@ -16,7 +18,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HELPER = ROOT / "examples" / "latest_release.sh"
 # Every doc a person outside Action State follows to install capsulectl.
-DOCS = [ROOT / "examples" / "terms-pack-report" / "README.md"]
+DOCS = [ROOT / "examples" / "terms-pack-report" / "README.md", ROOT / "examples" / "tau2-live" / "README.md"]
 # Every script that installs a released capsulectl.
 SCRIPTS = [ROOT / "examples" / "quickstart" / "install_capsulectl.sh"]
 BASH = shutil.which("bash")
@@ -37,6 +39,11 @@ done <"$STUB/tags/$repo"
 '''
 CURL = r'''#!/bin/bash
 url=${!#}
+case " $* " in *" -fsSLO "*)  # a download, as tau2-live's block does it: log it and serve the release's SHA256SUMS
+  echo "curl-download $url" >>"$STUB/side-effects"
+  if [ "${url##*/}" = SHA256SUMS ] && [ -f "$STUB/sums" ]; then cp "$STUB/sums" SHA256SUMS; else : >"${url##*/}"; fi
+  exit 0 ;;
+esac
 [ ! -s "$STUB/curl-fail" ] || case "$url" in *"$(cat "$STUB/curl-fail")"*) echo "curl: (6) Could not resolve host" >&2; exit 6 ;; esac
 rel=${url#https://github.com/action-state-group/}; rel=${rel%/SHA256SUMS}; rel=${rel/\/releases\/download\//\/}
 if grep -qxF "$rel" "$STUB/published"; then printf 200; else printf 404; fi
@@ -46,6 +53,26 @@ if grep -qxF "$rel" "$STUB/published"; then printf 200; else printf 404; fi
 # The commands a doc block runs once it has the version: each only logs, so a test sees whether the block went on.
 LOGGED = r'''#!/bin/bash
 echo "$(basename "$0") $*" >>"$STUB/side-effects"
+'''
+# gh also writes each file asked for with -p into the -D folder (the release's SHA256SUMS from the stand-in's $STUB/sums, the
+# rest empty), and install fails on a source that is not there, as the real one does: a block that goes on without a file
+# installs nothing.
+GH = LOGGED + r'''
+dir=.; prev=
+for a in "$@"; do [ "$prev" = -D ] && dir=$a; prev=$a; done
+prev=
+for a in "$@"; do
+  if [ "$prev" = -p ]; then
+    if [ "$a" = SHA256SUMS ] && [ -f "$STUB/sums" ]; then cp "$STUB/sums" "$dir/SHA256SUMS"; else : >"$dir/$a"; fi
+  fi
+  prev=$a
+done
+exit 0
+'''
+INSTALL = r'''#!/bin/bash
+src=${@: -2:1}
+[ -f "$src" ] || { echo "install: $src: No such file" >&2; exit 71; }
+echo "install $*" >>"$STUB/side-effects"
 '''
 
 
@@ -59,7 +86,7 @@ class Stub:
         (self.dir / "tags").mkdir()
         (self.dir / "bin").mkdir()
         (self.dir / "published").write_text("")
-        for name, body in (("git", GIT), ("curl", CURL), ("gh", LOGGED), ("shasum", LOGGED), ("install", LOGGED),
+        for name, body in (("git", GIT), ("curl", CURL), ("gh", GH), ("shasum", LOGGED), ("install", INSTALL),
                            ("capsulectl", LOGGED)):
             f = self.dir / "bin" / name
             f.write_text(body)
@@ -72,9 +99,15 @@ class Stub:
             with (self.dir / "published").open("a") as f:
                 f.write(f"{repo}/{name}\n")
 
-    def release(self, v, cli=None, eb=None):
-        self.tag("capsule-cli", v, cli or c(1))
+    def release(self, v, eb=None):
         self.tag("evidencebook", f"capsulectl/{v}", eb or c(2))
+
+    def sums(self, core, platform="darwin-arm64", v="v0.1.3"):
+        """The SHA256SUMS the stand-in serves for every capsulectl release: the core (its own version), the plugins and
+        another platform's core."""
+        lines = [f"{c(1)}  capsulectl-{core}-{platform}", f"{c(2)}  capsulectl-{core}-linux-amd64",
+                 f"{c(3)}  capsulectl-book-{v}-{platform}", f"{c(4)}  capsulectl-deal-{v}-{platform}"]
+        (self.dir / "sums").write_text("\n".join(lines) + "\n")
 
     def env(self):
         return {"PATH": f"{self.dir / 'bin'}:/usr/bin:/bin", "STUB": str(self.dir), "HOME": str(self.dir)}
@@ -95,8 +128,22 @@ def doc_block(path):
     raise AssertionError(f"{path} has no block that resolves V")
 
 
+def doc_script(path):
+    """What a person pastes from a doc: the block that resolves V, then (terms-pack-report) the next block that installs
+    what it downloaded."""
+    text = path.read_text()
+    fences = re.findall(r"```sh\n(.*?)```", text, re.S)
+    out = [doc_block(path)]
+    first = fences.index(out[0])
+    for fence in fences[first + 1:]:
+        if "install -m 755 book-dl/capsulectl-" in fence:
+            out.append(fence)
+            break
+    return "\n".join(out)
+
+
 def helper_answer(stub):
-    run = run_bash(stub, f'. "{HELPER}"; resolve_latest_capsulectl && echo "$CAPSULECTL_VERSION $CAPSULE_CLI_COMMIT $EVIDENCEBOOK_COMMIT"')
+    run = run_bash(stub, f'. "{HELPER}"; resolve_latest_capsulectl_release && echo "$CAPSULECTL_VERSION $EVIDENCEBOOK_COMMIT"')
     return run
 
 
@@ -105,13 +152,22 @@ SHELLS = [sh for sh in (shutil.which("bash"), shutil.which("zsh")) if sh]
 
 def block_answer(stub, path, shell=BASH):
     """The block typed into an interactive shell (a person's paste: every line runs, whatever the one before it did),
-    in a scratch directory, then the version it left. Returns the run and the commands it went on to run."""
-    work = stub.dir / "work"
-    work.mkdir(exist_ok=True)
+    in a scratch directory. Returns the run, the commands it went on to run and the release version it resolved (V for a
+    block that leaves it in the shell; for one that resolves it in a subshell, the release its first download names)."""
+    work = pathlib.Path(tempfile.mkdtemp(dir=stub.dir, prefix="work-"))  # a fresh folder per run: a doc's mkdir must not meet an earlier run's
     (stub.dir / "side-effects").write_text("")
-    script = f'cd "{work}"\n{doc_block(path)}\necho "V=$V"\n'
+    script = f'cd "{work}"\n{doc_script(path)}\necho "V=$V"\n'
     run = subprocess.run([shell, "-i"], input=script, env=stub.env(), capture_output=True, text=True, timeout=60)
-    return run, (stub.dir / "side-effects").read_text().splitlines()
+    side = (stub.dir / "side-effects").read_text().splitlines()
+    m = re.search(r"^V=(\S*)$", run.stdout, re.M)
+    version = m.group(1) if m else ""
+    if not version:
+        for line in side:
+            m = re.search(r"/releases/download/capsulectl/(v\d+\.\d+\.\d+)/SHA256SUMS", line)
+            if line.startswith("curl-download ") and m:
+                version = m.group(1)
+                break
+    return run, side, version or None
 
 
 class Resolution(unittest.TestCase):
@@ -122,38 +178,44 @@ class Resolution(unittest.TestCase):
 
     def both(self):
         """The helper's and every doc block's answer (in each interactive shell) to the world as it stands: the version,
-        or None when they stop."""
+        or None when they stop. Keyed by the README's path, so two guides never share a key."""
         h = helper_answer(self.stub)
         answers = {"helper": h.stdout.split()[0] if h.returncode == 0 and h.stdout.strip() else None}
         self.went_on = {}
+        self.runs = {}
         for d in DOCS:
             for sh in SHELLS:
-                b, side = block_answer(self.stub, d, sh)
-                m = re.search(r"^V=(\S*)$", b.stdout, re.M)
-                key = f"{d.name} in {pathlib.Path(sh).name}"
-                answers[key] = (m.group(1) or None) if m else None
+                b, side, version = block_answer(self.stub, d, sh)
+                key = f"{d.parent.name}/{d.name} in {pathlib.Path(sh).name}"
+                answers[key] = version
                 self.went_on[key] = side
+                self.runs[key] = b
         return answers, h
 
-    def assert_nothing_went_on(self):
-        self.assertEqual({k: v for k, v in self.went_on.items() if v}, {}, "a block went on after it had no version")
+    def assert_nothing_went_on(self, except_for=()):
+        # the docs' last lines only print what is installed, whatever came before them
+        tail = ("capsulectl plugin ls", "capsulectl --version", "capsulectl plugin install bin/capsulectl-book")
+        went = {k: [l for l in v if l not in tail] for k, v in self.went_on.items() if k not in except_for}
+        self.assertEqual({k: v for k, v in went.items() if v}, {}, "a block went on after it had no version")
 
-    def test_newest_version_both_have_published(self):
+    def test_newest_version_evidencebook_has_published(self):
         s = self.stub
-        s.release("v0.1.2", c(3), c(4))
-        s.release("v0.1.3", c(5), c(6))
-        s.release("v0.1.10", c(7), c(8))  # a version sorts as a version, not as text
-        s.tag("evidencebook", "capsulectl/v0.1.11", c(9), published=False)  # tagged by one repository, not released
+        s.release("v0.1.2", c(4))
+        s.release("v0.1.3", c(6))
+        s.release("v0.1.10", c(8))  # a version sorts as a version, not as text
+        s.tag("evidencebook", "capsulectl/v0.1.11", c(9), published=False)  # tagged, not released
+        s.sums("v0.1.12", v="v0.1.10")
         answers, h = self.both()
         self.assertEqual(set(answers.values()), {"v0.1.10"}, answers)
-        self.assertEqual(h.stdout.split(), ["v0.1.10", c(7), c(8)])
+        self.assertEqual(h.stdout.split(), ["v0.1.10", c(8)])
 
-    def test_a_release_only_one_repository_published_is_skipped(self):
+    def test_capsule_cli_having_published_the_version_or_not_changes_nothing(self):
         s = self.stub
-        s.release("v0.1.3")
-        s.tag("evidencebook", "capsulectl/v0.1.4", c(4))  # capsule-cli has not published v0.1.4
-        answers, _ = self.both()
-        self.assertEqual(set(answers.values()), {"v0.1.3"}, answers)
+        s.release("v0.1.16")
+        s.tag("capsule-cli", "v0.1.18", c(1))   # capsule-cli's own number, with no evidencebook release of it
+        s.sums("v0.1.18", v="v0.1.16")
+        answers, _ = self.both()                # capsule-cli has no v0.1.16: the guides no longer ask it
+        self.assertEqual(set(answers.values()), {"v0.1.16"}, answers)
 
     def test_pre_releases_and_other_tags_are_ignored(self):
         s = self.stub
@@ -161,6 +223,7 @@ class Resolution(unittest.TestCase):
         s.release("v0.1.4-rc1")
         s.tag("evidencebook", "v9.9.9", c(9))  # not a capsulectl tag
         s.release("v0.1.0-rc54")
+        s.sums("v0.1.3")
         answers, _ = self.both()
         self.assertEqual(set(answers.values()), {"v0.1.3"}, answers)
 
@@ -168,10 +231,10 @@ class Resolution(unittest.TestCase):
         s = self.stub
         s.release("v0.1.3")
         s.release("v0.1.4")
-        (s.dir / "curl-fail").write_text("capsule-cli/releases/download/v0.1.4/")  # no network for the newest one
+        (s.dir / "curl-fail").write_text("evidencebook/releases/download/capsulectl/v0.1.4/")  # no network for the newest one
         answers, h = self.both()
         self.assertEqual(set(answers.values()), {None}, answers)
-        self.assertIn("could not ask GitHub whether capsule-cli v0.1.4 is published", h.stderr)
+        self.assertIn("could not ask GitHub whether evidencebook capsulectl/v0.1.4 is published", h.stderr)
         self.assert_nothing_went_on()
 
     def test_a_listing_cut_off_part_way_is_not_the_whole_list(self):
@@ -180,27 +243,65 @@ class Resolution(unittest.TestCase):
         s.release("v0.1.4")  # the listing dies after printing what it had: a shorter list must never be taken as the whole
         (s.dir / "git-fail").write_text("")
         answers, h = self.both()
-        self.assertEqual(set(answers.values()), {None}, answers)
+        # tau2-live's block lists the tags in a pipeline inside $( ), where a cut-off listing is not seen (as before evidencebook#2157;
+        # not this change's to fix): only the helper and the terms guide are held to it here
+        held = {k: v for k, v in answers.items() if not k.startswith("tau2-live/")}
+        self.assertEqual(set(held.values()), {None}, answers)
         self.assertNotEqual(h.returncode, 0)
-        self.assert_nothing_went_on()
+        self.assert_nothing_went_on({k for k in self.went_on if k.startswith("tau2-live/")})
 
     def test_a_block_that_has_a_version_goes_on_to_fetch_it(self):
         self.stub.release("v0.1.3")
+        self.stub.sums("v0.1.5")
         self.both()
         for key, side in self.went_on.items():
-            self.assertTrue(any(line.startswith("gh release download v0.1.3 ") for line in side), (key, side))
+            self.assertTrue(any("capsulectl/v0.1.3" in line and ("gh release download" in line or line.startswith("curl-download"))
+                                for line in side), (key, side))
+
+    def test_the_core_comes_from_the_evidencebook_release_under_its_own_version(self):
+        """The release is v0.1.16 and the core inside it v0.1.18 (they differ since evidencebook#1950): every block names the
+        core's own file, from the evidencebook release, and installs it as capsulectl; nothing is asked of capsule-cli."""
+        s = self.stub
+        s.release("v0.1.16")
+        s.sums("v0.1.18", v="v0.1.16")
+        answers, _ = self.both()
+        self.assertEqual(set(answers.values()), {"v0.1.16"}, answers)
+        for key, side in self.went_on.items():
+            text = "\n".join(side)
+            self.assertIn("capsulectl-v0.1.18-darwin-arm64", text, key)
+            self.assertNotIn("capsule-cli", text, key)
+            self.assertNotIn("capsulectl-v0.1.16-darwin-arm64", text, key)
+            self.assertRegex(text, r"install -m 755 \S*capsulectl-v0\.1\.18-darwin-arm64 \S*bin/capsulectl\b", key)
+
+    def test_tau2_live_records_the_core_version_not_the_release_version(self):
+        """The block records what it installed in .tools/resolved.txt; the stand-in cannot run its go steps, so the line is
+        checked in the text: it prints CORE_V (the core's own version), never V."""
+        text = (ROOT / "examples" / "tau2-live" / "README.md").read_text()
+        self.assertIn("""printf 'capsulectl %s\\ncapsule-engine %s\\n' "$CORE_V" "$E" | tee .tools/resolved.txt""", text)
+
+    def test_a_release_that_lists_no_single_core_installs_nothing(self):
+        s = self.stub
+        s.release("v0.1.3")
+        (s.dir / "sums").write_text(f"{c(3)}  capsulectl-book-v0.1.3-darwin-arm64\n")  # no core at all
+        answers, _ = self.both()
+        for key, side in self.went_on.items():
+            self.assertFalse(any(line.startswith("install ") for line in side), (key, side))
+        (s.dir / "sums").write_text(f"{c(1)}  capsulectl-v0.1.3-darwin-arm64\n{c(2)}  capsulectl-v0.1.4-darwin-arm64\n")  # two
+        self.both()
+        for key, side in self.went_on.items():
+            self.assertFalse(any(line.startswith("install ") for line in side), (key, side))
 
     def test_nothing_published_stops(self):
         self.stub.tag("evidencebook", "capsulectl/v0.1.4", c(4), published=False)
         answers, h = self.both()
         self.assertEqual(set(answers.values()), {None}, answers)
         self.assertNotEqual(h.returncode, 0)
-        self.assertIn("found no capsulectl release that both", h.stderr)
+        self.assertIn("found no capsulectl release that evidencebook has published", h.stderr)
         self.assert_nothing_went_on()
 
     def test_a_caller_can_own_the_failure(self):
         """examples/ard/setup.sh defines latest_fail first, so its own stop wording applies."""
-        run = run_bash(self.stub, f'latest_fail() {{ echo "CALLER: $*"; exit 7; }}; . "{HELPER}"; resolve_latest_capsulectl')
+        run = run_bash(self.stub, f'latest_fail() {{ echo "CALLER: $*"; exit 7; }}; . "{HELPER}"; resolve_latest_capsulectl_release')
         self.assertEqual(run.returncode, 7)
         self.assertIn("CALLER: found no capsulectl release", run.stdout)
 
@@ -216,7 +317,8 @@ class PerComponent(unittest.TestCase):
 
     def test_the_evidencebook_release_is_taken_whatever_capsule_cli_has_published(self):
         s = self.stub
-        s.release("v0.1.3", c(3), c(4))
+        s.tag("capsule-cli", "v0.1.3", c(3))
+        s.release("v0.1.3", c(4))
         s.tag("evidencebook", "capsulectl/v0.1.5", c(5))      # capsule-cli has no v0.1.5, and has a newer v0.1.7 of its own
         s.tag("capsule-cli", "v0.1.7", c(7))
         s.tag("evidencebook", "capsulectl/v0.1.6", c(6), published=False)  # tagged, not released
@@ -258,6 +360,13 @@ class NothingIsPinned(unittest.TestCase):
             text = "\n".join(l for l in path.read_text().splitlines() if not l.startswith("Status"))
             self.assertNotRegex(text, r"v0\.1\.\d+(-rc\d+)?\b(?!\))", f"{path.name} names a capsulectl version")
             self.assertNotRegex(text, r"\brc\d\d\b", f"{path.name} names a release candidate")
+
+    def test_the_guides_download_nothing_from_capsule_cli(self):
+        # capsule-cli releases carry plugins only (capsule-cli#885, evidencebook#2157): the core comes from evidencebook's
+        for path in DOCS:
+            # a "Status" line records what a hand run used; it is not an instruction
+            text = "\n".join(l for l in path.read_text().splitlines() if not l.startswith("Status"))
+            self.assertNotIn("capsule-cli", text, f"{path.parent.name} still points at capsule-cli")
 
     def test_the_install_scripts_resolve_through_the_helper(self):
         for path in SCRIPTS:

@@ -59,8 +59,8 @@ both agents), and reported at two disclosure levels whose bundles both verify. T
   opens under). The commands below download the latest published capsulectl and both plugins from their releases,
   check each against its release's SHA256SUMS, and only then install them in this directory's
   `.tools`, so nothing outside it changes; the `export` line is needed in every shell you run
-  the demo from. Use `P=linux-amd64` or `P=linux-arm64` on Linux. The block finds the newest capsulectl version that
-  capsule-cli and evidencebook have both published and installs capsule-engine at its newest `go/` tag (go checks the
+  the demo from. Use `P=linux-amd64` or `P=linux-arm64` on Linux. The block finds evidencebook's newest capsulectl release (the core inside it has its own version, read from its
+  `SHA256SUMS`) and installs capsule-engine at its newest `go/` tag (go checks the
   module against the public checksum database, and the version the binary reports must be that tag); a failed lookup,
   download or check, such as no network, stops everything after it. The last command prints `"book"` and `"deal"`
   when both plugins are found. The commands print the capsulectl and capsule-engine
@@ -75,22 +75,23 @@ both agents), and reported at two disclosure levels whose bundles both verify. T
           | sed -n 's#.*refs/tags/capsulectl/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p' | sort -V -r); do
         a=$(curl -sSIL -o /dev/null -w '%{http_code}' https://github.com/action-state-group/evidencebook/releases/download/capsulectl/$t/SHA256SUMS) || exit 1
         [ "$a" = 404 ] && continue; [ "$a" = 200 ] || exit 1
-        b=$(curl -sSIL -o /dev/null -w '%{http_code}' https://github.com/action-state-group/capsule-cli/releases/download/$t/SHA256SUMS) || exit 1
-        [ "$b" = 404 ] && continue; [ "$b" = 200 ] || exit 1
         echo "$t"; break
       done)
-    [ -n "$V" ] || { echo "no capsulectl release that both repositories have published was found"; exit 1; }
+    [ -n "$V" ] || { echo "no capsulectl release that evidencebook has published was found"; exit 1; }
     P=darwin-arm64
-    CLI=https://github.com/action-state-group/capsule-cli/releases/download/$V
     EB=https://github.com/action-state-group/evidencebook/releases/download/capsulectl/$V
-    mkdir -p .tools/bin .tools/plugins .tools/dl/cli .tools/dl/eb || exit 1
-    (cd .tools/dl/cli && curl -fsSLO $CLI/SHA256SUMS && curl -fsSLO $CLI/capsulectl-$V-$P \
-      && grep " capsulectl-$V-$P\$" SHA256SUMS | shasum -a 256 -c -) \
-    && (cd .tools/dl/eb && curl -fsSLO $EB/SHA256SUMS && curl -fsSLO $EB/capsulectl-deal-$V-$P \
+    mkdir -p .tools/bin .tools/plugins .tools/dl/eb || exit 1
+    (cd .tools/dl/eb && curl -fsSLO $EB/SHA256SUMS) || exit 1
+    CORE_V=$(awk -v suf="-$P" 'NF == 2 && substr($2, 1, 12) == "capsulectl-v" && substr($2, length($2) - length(suf) + 1) == suf {
+        v = substr($2, 12, length($2) - 11 - length(suf)); if (v ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/) print v }' .tools/dl/eb/SHA256SUMS)
+    [ -n "$CORE_V" ] && [ "$(printf '%s\n' "$CORE_V" | wc -l)" -eq 1 ] \
+      || { echo "capsulectl/$V lists no single capsulectl core for $P"; exit 1; }
+    (cd .tools/dl/eb && curl -fsSLO $EB/capsulectl-$CORE_V-$P && curl -fsSLO $EB/capsulectl-deal-$V-$P \
       && curl -fsSLO $EB/capsulectl-book-$V-$P \
+      && grep " capsulectl-$CORE_V-$P\$" SHA256SUMS | shasum -a 256 -c - \
       && grep " capsulectl-deal-$V-$P\$" SHA256SUMS | shasum -a 256 -c - \
       && grep " capsulectl-book-$V-$P\$" SHA256SUMS | shasum -a 256 -c -) \
-    && install -m 755 .tools/dl/cli/capsulectl-$V-$P .tools/bin/capsulectl \
+    && install -m 755 .tools/dl/eb/capsulectl-$CORE_V-$P .tools/bin/capsulectl \
     && install -m 755 .tools/dl/eb/capsulectl-deal-$V-$P .tools/plugins/capsulectl-deal \
     && install -m 755 .tools/dl/eb/capsulectl-book-$V-$P .tools/plugins/capsulectl-book \
     || exit 1
@@ -100,7 +101,7 @@ both agents), and reported at two disclosure levels whose bundles both verify. T
     [ -n "$E" ] || { echo "capsule-engine has no go/vX.Y.Z tag"; exit 1; }
     GOBIN=$PWD/.tools/bin go install github.com/action-state-group/capsule-engine/go/cmd/capsule-engine@$E || exit 1
     go version -m .tools/bin/capsule-engine | grep -F "$E" > /dev/null || { echo "capsule-engine is not $E"; exit 1; }
-    printf 'capsulectl %s\ncapsule-engine %s\n' "$V" "$E" | tee .tools/resolved.txt || exit 1
+    printf 'capsulectl %s\ncapsule-engine %s\n' "$CORE_V" "$E" | tee .tools/resolved.txt || exit 1
   ) \
   && export PATH=$PWD/.tools/bin:$PATH CAPSULECTL_PLUGIN_ROOTS=$PWD/.tools/plugins
   capsulectl plugin ls | grep -o '"name":"[a-z]*"'
