@@ -4078,6 +4078,7 @@
     this.carrier = drawCarrier;
     this.core = drawCore;
     this.utcTimes = false;
+    this.saysWho = false;
   }
   var P = Drawer.prototype;
 
@@ -4323,6 +4324,15 @@
   };
   // The holder's own copy drawn for the holder: neither a shared copy nor a
   // page or report shown to others. Its lines may say "your".
+  // The word a check's state is said by. A passed row on the holder's own page says who ran the check, never a bare "passed" (#1623,
+  // Sherlock): this page's own check, or only the holder's own verifier on their own book. Reported, not-checked and failed rows keep
+  // their words, and so does every copy made for someone else and the provider's page: saysWho is set only where the deal receipt draws the holder's own page.
+  P.stateKey = function (c, state) {
+    if (state !== "passed" || this.saysWho !== true) return "deal.trust.state." + state;
+    // Only the verifier ran it: a row the holder's own verifier passed on their own book (ownRan), or the witness stamp the holder's own capsulectl checked (#790 item 4).
+    var verifierOnly = c.ownRan === true || (c.key === "witnesses" && c.by === "capsulectl" && !c.pageRan && !c.ranPage);
+    return "deal.trust.state.passed." + (verifierOnly ? "verifier" : "page");
+  };
   P.ownPage = function (model) { return model.report.audience === "keep" && !sharedCarrier(this.carrier); };
   P.witness = function (model) {
     // capsulectl's report of the holder's own book (x-deal-v1 keep page,
@@ -6226,7 +6236,7 @@
     return l !== null && l !== undefined && (l.signature !== null || l.keys !== null || l.same !== null);
   };
   P.halfChecks = function (model) {
-    var d = this.d;
+    var d = this.d, self = this;
     var lines = model.counterparty_half_lines || {};
     var overall = this.halfState(model);
     return [["signature", "deal.drawer.half.signature"], ["keys", "deal.drawer.half.keys"], ["same", "deal.drawer.half.same"]].map(function (pair) {
@@ -6237,7 +6247,7 @@
       var found = lines[pair[0]];
       var state = found === "pass" ? "passed" : found === "fail" ? "failed" : model.counterparty_half_page === "fail" ? "failed" : overall === "not_checked" ? null : overall === "failed" ? "failed" : "reported";
       if (state === null) return null;
-      return d.el("li", { class: "cv-rcpt-halfcheck", "data-check-state": state, "data-half-check": pair[0] }, [d.el("span", { class: "cv-rcpt-mark cv-rcpt-mark--" + state, "aria-hidden": "true" }, [w("deal.mark." + state)]), srWord("deal.trust.state." + state), w(pair[1])]);
+      return d.el("li", { class: "cv-rcpt-halfcheck", "data-check-state": state, "data-half-check": pair[0] }, [d.el("span", { class: "cv-rcpt-mark cv-rcpt-mark--" + state, "aria-hidden": "true" }, [w("deal.mark." + state)]), srWord(self.stateKey({ by: "page" }, state)), w(pair[1])]);
     }).filter(function (x) { return x !== null; });
   };
   // The steps, in two parts of Technical details (#448): Content (every step but a payment) and Payment steps (the
@@ -6783,7 +6793,7 @@
           d.el("span", { class: "cv-rcpt-circle__label" }, [w("deal.badge." + c.badge)]),
         ]),
         // Under the label, where a check's circle says its state: the fact line's own words, read by a screen reader too.
-        isFact ? self.factWord(c, "cv-rcpt-sr") : srWord(c.checkedWithheld ? "deal.trust.state.witness_withheld" : "deal.trust.state." + state),
+        isFact ? self.factWord(c, "cv-rcpt-sr") : srWord(c.checkedWithheld ? "deal.trust.state.witness_withheld" : self.stateKey(c, state)),
         // The hint names what opening the button shows; a fact's does not call it a check (Sherlock2 on #1034, part 3).
         srWord(isFact ? "deal.badge.tip.fact" : "deal.badge.tip"),
       ]);
@@ -6805,7 +6815,7 @@
   // `passedLabel` names the passed fold's words, one form and the other ({n} passed), when they are not the deal's.
   // Only a verifier's (capsulectl's) reported answers fold: a ◐ the record's producer reported stays a row (#832).
   P.trustRows = function (shown, passedLabel) {
-    var d = this.d;
+    var d = this.d, self = this;
     // Failed first, then what was checked or reported, then what was not checked (v14 lists the rows that held first). Only this list
     // is ordered so: the three status circles keep their own order whatever their states.
     var rank = function (c) { return c.state === "failed" ? 0 : c.state === "not_checked" ? 2 : 1; };
@@ -6828,11 +6838,11 @@
         d.el("span", { class: "cv-rcpt-mark cv-rcpt-mark--" + c.state, "aria-hidden": "true" }, [w("deal.mark." + c.state)]),
         d.el("span", { class: "cv-rcpt-proof__text" }, [
           // A row that gives its reason says "not checked here" itself: the hidden state word would say it twice.
-          c.stated ? "" : srWord("deal.trust.state." + c.state),
+          c.stated ? "" : srWord(self.stateKey(c, c.state)),
           d.el("span", { class: "cv-rcpt-proof__label" + (c.stamp ? " cv-rcpt-stamp__text" : "") }, [c.title ? c.title : c.text]),
         ].concat(onFace ? inSummary : [])),
       ];
-      var more = (onFace ? [] : inSummary).concat(c.explain || [], c.command ? [d.el("pre", { class: "cv-rcpt-command" }, [d.el("code", { "data-command": "row" }, [w(c.command)])])] : [], [(!inSummary.length || c.line) && c.note ? d.el("span", { class: "cv-rcpt-proof__note" }, [c.note]) : d.el("span", { class: "cv-rcpt-proof__note" }, [w(c.checkedWithheld ? "deal.trust.state.witness_withheld" : "deal.trust.state." + c.state)])]);
+      var more = (onFace ? [] : inSummary).concat(c.explain || [], c.command ? [d.el("pre", { class: "cv-rcpt-command" }, [d.el("code", { "data-command": "row" }, [w(c.command)])])] : [], [(!inSummary.length || c.line) && c.note ? d.el("span", { class: "cv-rcpt-proof__note" }, [c.note]) : d.el("span", { class: "cv-rcpt-proof__note" }, [w(c.checkedWithheld ? "deal.trust.state.witness_withheld" : self.stateKey(c, c.state))])]);
       var parts = flat
         ? [d.el("div", { class: "cv-rcpt-proof__flat" }, [d.el("div", { class: "cv-rcpt-proof__head" }, head), d.el("div", { class: "cv-rcpt-proof__more" }, more)])]
         : [d.el("details", { class: "cv-rcpt-proof__details" }, [d.el("summary", { class: "cv-rcpt-proof__summary" }, head), d.el("div", { class: "cv-rcpt-proof__more" }, more)])];
@@ -7245,6 +7255,7 @@
     var d = dr.d;
     // D1 (ruled u660): only the holder's own private page says its times in the reader's zone; anything made to send is UTC.
     dr.utcTimes = drawShared || !dr.ownPage(model);
+    dr.saysWho = !dr.utcTimes;
     ownRows = dr.ownPage(model);
     dr.guestRun = drawGuestRun;
     var verdict = dealVerdict(model);

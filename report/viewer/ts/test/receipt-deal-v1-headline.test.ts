@@ -454,6 +454,51 @@ describe("the check list says who checked (Sherlock2, polish bar 3)", () => {
     expect(lede).not.toMatch(/^Yes\.|did not re-check/u);
   });
 
+  it("a ✓ says who ran the check, never just \"passed\" (#1623, Sherlock): this page's own, or the holder's own verifier on their own book; the badge and the row say the same", async () => {
+    const root = await drawPage(run("kestrel-ruled"), null);
+    const words = (key: string) => [
+      text(root.querySelector(`[data-badge="${key}"] .cv-rcpt-sr`)),
+      text(root.querySelector(`[data-trust-row="${key}"] .cv-rcpt-sr`)),
+    ];
+    expect(words("counterparty_half")).toEqual([
+      "✓ checked by this page",
+      "✓ checked by this page",
+    ]);
+    expect(words("witnesses")).toEqual([
+      "✓ checked by your verifier",
+      "✓ checked by your verifier",
+    ]);
+    // The marks stay ✓ and no passed row says the bare word any more.
+    for (const row of root.querySelectorAll(
+      '[data-trust-row][data-check-state="passed"] .cv-rcpt-sr',
+    ))
+      expect(text(row)).toMatch(/^✓ checked by (this page|your verifier)$/u);
+    // Nothing a reader sees on a passed row says the bare word either: not its hidden state word, not its drawer.
+    for (const row of root.querySelectorAll(
+      '[data-trust-row][data-check-state="passed"]',
+    ))
+      expect(text(row)).not.toMatch(/✓ passed/u);
+    // A row the verifier only reported keeps its words.
+    for (const row of root.querySelectorAll(
+      '[data-trust-row][data-check-state="reported"] .cv-rcpt-sr',
+    ))
+      expect(text(row)).toBe("◐ reported, not checked here");
+  });
+
+  it("a copy made to send keeps the passed words (#1623): only the holder's own page says who ran the check", async () => {
+    for (const carrier of ["report", "page"] as const) {
+      const root = await drawPage(run("kestrel-ruled"), carrier);
+      const rows = [
+        ...root.querySelectorAll(
+          '[data-trust-row][data-check-state="passed"] .cv-rcpt-sr',
+        ),
+      ];
+      for (const row of rows) expect(text(row)).toBe("✓ passed");
+      for (const word of root.querySelectorAll(".cv-rcpt-sr"))
+        expect(text(word)).not.toMatch(/^✓ checked by /u);
+    }
+  });
+
   it("the check list's titles are the mocks' plain words, and the witness row says who checked it and when", async () => {
     const root = await drawPage(run("kestrel-ruled"), null);
     const title = (key: string) =>

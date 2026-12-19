@@ -100,7 +100,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -131,7 +131,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by your verifier"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -213,7 +213,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by your verifier"
    },
    {
     "at": "data-cites-core=witness",
@@ -233,7 +233,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by your verifier"
    },
    {
     "at": "data-opens-rung=7",
@@ -252,7 +252,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -276,7 +276,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -295,7 +295,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -315,7 +315,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=1",
@@ -342,7 +342,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -366,7 +366,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=3",
@@ -385,7 +385,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -401,7 +401,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -420,7 +420,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -436,7 +436,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=4",
@@ -463,7 +463,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -487,7 +487,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -506,7 +506,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -649,7 +649,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -668,7 +668,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -687,7 +687,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -1451,7 +1451,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -1470,7 +1470,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -1489,7 +1489,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -2148,7 +2148,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -2245,7 +2245,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -2264,7 +2264,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -2283,7 +2283,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -4240,7 +4240,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -6336,7 +6336,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -6689,7 +6689,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -6713,7 +6713,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -6732,7 +6732,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -6752,7 +6752,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=1",
@@ -6779,7 +6779,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -6803,7 +6803,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=3",
@@ -6822,7 +6822,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -6838,7 +6838,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -6857,7 +6857,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -6873,7 +6873,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=4",
@@ -6900,7 +6900,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -6924,7 +6924,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -7714,7 +7714,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -8910,7 +8910,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -10114,7 +10114,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -11849,7 +11849,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -13588,7 +13588,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -15327,7 +15327,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -15490,7 +15490,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -15603,7 +15603,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -15627,7 +15627,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -15646,7 +15646,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -15666,7 +15666,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=1",
@@ -15693,7 +15693,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -15717,7 +15717,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=3",
@@ -15736,7 +15736,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -15752,7 +15752,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -15771,7 +15771,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -15787,7 +15787,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=4",
@@ -15814,7 +15814,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -15838,7 +15838,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -15857,7 +15857,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -15996,7 +15996,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -16015,7 +16015,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -16034,7 +16034,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -16414,7 +16414,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -16433,7 +16433,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -16452,7 +16452,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -16781,7 +16781,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -16874,7 +16874,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -16893,7 +16893,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -16912,7 +16912,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -18203,7 +18203,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -19629,7 +19629,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -19877,7 +19877,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -19990,7 +19990,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -20014,7 +20014,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -20033,7 +20033,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -20053,7 +20053,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=1",
@@ -20080,7 +20080,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -20104,7 +20104,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=3",
@@ -20123,7 +20123,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -20139,7 +20139,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -20158,7 +20158,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -20174,7 +20174,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=4",
@@ -20201,7 +20201,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -20225,7 +20225,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -20244,7 +20244,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -20383,7 +20383,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -20402,7 +20402,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -20421,7 +20421,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -20809,7 +20809,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -20828,7 +20828,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -20847,7 +20847,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -21176,7 +21176,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -21269,7 +21269,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -21288,7 +21288,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -21307,7 +21307,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -22598,7 +22598,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -24024,7 +24024,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -24260,7 +24260,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -24373,7 +24373,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -24397,7 +24397,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -24416,7 +24416,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -24436,7 +24436,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=1",
@@ -24463,7 +24463,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -24487,7 +24487,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=3",
@@ -24506,7 +24506,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -24522,7 +24522,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -24541,7 +24541,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -24557,7 +24557,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=4",
@@ -24584,7 +24584,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -24608,7 +24608,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -24627,7 +24627,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -24766,7 +24766,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -24785,7 +24785,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -24804,7 +24804,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -25184,7 +25184,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -25203,7 +25203,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -25222,7 +25222,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -25551,7 +25551,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -25644,7 +25644,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -25663,7 +25663,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -25682,7 +25682,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -26973,7 +26973,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -28399,7 +28399,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -28627,7 +28627,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -28740,7 +28740,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -28764,7 +28764,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -28783,7 +28783,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -28803,7 +28803,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=1",
@@ -28830,7 +28830,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -28854,7 +28854,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=3",
@@ -28873,7 +28873,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -28889,7 +28889,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -28908,7 +28908,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -28924,7 +28924,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=4",
@@ -28951,7 +28951,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -28975,7 +28975,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -28994,7 +28994,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -29133,7 +29133,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -29152,7 +29152,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -29171,7 +29171,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -29625,7 +29625,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -29644,7 +29644,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -29663,7 +29663,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -30043,7 +30043,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -30136,7 +30136,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -30155,7 +30155,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -30174,7 +30174,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -31582,7 +31582,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -33125,7 +33125,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -33385,7 +33385,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -33498,7 +33498,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -33522,7 +33522,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -33541,7 +33541,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -33561,7 +33561,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=1",
@@ -33588,7 +33588,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -33612,7 +33612,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=3",
@@ -33631,7 +33631,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -33647,7 +33647,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -33666,7 +33666,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -33682,7 +33682,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=4",
@@ -33709,7 +33709,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -33733,7 +33733,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -33752,7 +33752,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -33891,7 +33891,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -33910,7 +33910,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -33929,7 +33929,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -34469,7 +34469,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -34488,7 +34488,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -34507,7 +34507,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -35005,7 +35005,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -35098,7 +35098,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -35117,7 +35117,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -35136,7 +35136,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -36779,7 +36779,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -38557,7 +38557,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -39926,7 +39926,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -41222,7 +41222,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -42518,7 +42518,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -43908,7 +43908,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -45294,7 +45294,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -46680,7 +46680,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -46863,7 +46863,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -46976,7 +46976,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -47000,7 +47000,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -47019,7 +47019,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -47039,7 +47039,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=1",
@@ -47066,7 +47066,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -47090,7 +47090,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=3",
@@ -47109,7 +47109,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -47125,7 +47125,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -47144,7 +47144,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -47160,7 +47160,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=4",
@@ -47187,7 +47187,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -47211,7 +47211,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -47230,7 +47230,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -47369,7 +47369,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -47388,7 +47388,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -47407,7 +47407,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -47947,7 +47947,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -47966,7 +47966,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -47985,7 +47985,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -48475,7 +48475,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -48568,7 +48568,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -48587,7 +48587,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -48606,7 +48606,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -50241,7 +50241,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -52011,7 +52011,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -52271,7 +52271,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -52384,7 +52384,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -52408,7 +52408,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -52427,7 +52427,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -52447,7 +52447,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=1",
@@ -52474,7 +52474,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -52498,7 +52498,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=3",
@@ -52517,7 +52517,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -52533,7 +52533,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -52552,7 +52552,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -52568,7 +52568,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=4",
@@ -52595,7 +52595,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -52619,7 +52619,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -52638,7 +52638,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -52777,7 +52777,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -52796,7 +52796,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -52815,7 +52815,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -53355,7 +53355,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -53374,7 +53374,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -53393,7 +53393,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -53883,7 +53883,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -53976,7 +53976,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -53995,7 +53995,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -54014,7 +54014,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -55649,7 +55649,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -57419,7 +57419,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -57679,7 +57679,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -57792,7 +57792,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -57816,7 +57816,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -57835,7 +57835,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -57855,7 +57855,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=1",
@@ -57882,7 +57882,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -57906,7 +57906,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=3",
@@ -57925,7 +57925,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -57941,7 +57941,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -57960,7 +57960,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -57976,7 +57976,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=4",
@@ -58003,7 +58003,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -58027,7 +58027,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -58046,7 +58046,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -58185,7 +58185,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -58204,7 +58204,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -58223,7 +58223,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -58763,7 +58763,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -58782,7 +58782,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -58801,7 +58801,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -59291,7 +59291,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -59384,7 +59384,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -59403,7 +59403,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -59422,7 +59422,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -61057,7 +61057,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -62827,7 +62827,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -63059,7 +63059,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -63172,7 +63172,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -63196,7 +63196,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -63215,7 +63215,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -63235,7 +63235,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=1",
@@ -63262,7 +63262,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -63286,7 +63286,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=3",
@@ -63305,7 +63305,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -63321,7 +63321,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -63340,7 +63340,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -63356,7 +63356,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=4",
@@ -63383,7 +63383,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -63407,7 +63407,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -63426,7 +63426,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -63569,7 +63569,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -63588,7 +63588,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -63607,7 +63607,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -64212,7 +64212,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -64231,7 +64231,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -64250,7 +64250,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -64728,7 +64728,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -64821,7 +64821,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -64840,7 +64840,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -64859,7 +64859,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -66504,7 +66504,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -68284,7 +68284,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -68516,7 +68516,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -68629,7 +68629,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -68653,7 +68653,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -68672,7 +68672,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -68692,7 +68692,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=1",
@@ -68719,7 +68719,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -68743,7 +68743,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=3",
@@ -68762,7 +68762,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -68778,7 +68778,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -68797,7 +68797,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -68813,7 +68813,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=4",
@@ -68840,7 +68840,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -68864,7 +68864,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -68883,7 +68883,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -69026,7 +69026,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -69045,7 +69045,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -69064,7 +69064,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -69669,7 +69669,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -69688,7 +69688,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -69707,7 +69707,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -70185,7 +70185,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -70278,7 +70278,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -70297,7 +70297,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -70316,7 +70316,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -71961,7 +71961,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -73741,7 +73741,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -74005,7 +74005,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -74118,7 +74118,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -74142,7 +74142,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -74161,7 +74161,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -74181,7 +74181,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=1",
@@ -74208,7 +74208,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -74232,7 +74232,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=3",
@@ -74251,7 +74251,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -74267,7 +74267,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -74286,7 +74286,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -74302,7 +74302,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=4",
@@ -74329,7 +74329,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -74353,7 +74353,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -74372,7 +74372,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -74511,7 +74511,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -74530,7 +74530,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -74549,7 +74549,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -75093,7 +75093,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -75112,7 +75112,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -75131,7 +75131,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -75625,7 +75625,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -75718,7 +75718,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -75737,7 +75737,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -75756,7 +75756,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -77395,7 +77395,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -79169,7 +79169,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -80758,7 +80758,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -82286,7 +82286,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -83814,7 +83814,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -85326,7 +85326,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -86838,7 +86838,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -88350,7 +88350,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -90005,7 +90005,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -91664,7 +91664,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -93323,7 +93323,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -95442,7 +95442,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -97557,7 +97557,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -99672,7 +99672,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -99847,7 +99847,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -99909,7 +99909,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -99968,7 +99968,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -99988,7 +99988,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=11",
@@ -100007,7 +100007,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -100031,7 +100031,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -100050,7 +100050,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -100070,7 +100070,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=1",
@@ -100097,7 +100097,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -100121,7 +100121,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=3",
@@ -100140,7 +100140,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -100156,7 +100156,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -100175,7 +100175,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -100191,7 +100191,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=4",
@@ -100218,7 +100218,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label",
@@ -100242,7 +100242,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": "data-opens-rung=5",
@@ -100261,7 +100261,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
@@ -100400,7 +100400,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -100419,7 +100419,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -100438,7 +100438,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -100818,7 +100818,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -100837,7 +100837,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -100856,7 +100856,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -101193,7 +101193,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -101290,7 +101290,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=signature",
@@ -101309,7 +101309,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=keys",
@@ -101328,7 +101328,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "✓ checked by this page"
    },
    {
     "at": ".cv-rcpt-halfcheck data-check-state=passed data-half-check=same",
@@ -102666,7 +102666,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -104143,7 +104143,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f54ad3bd… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
