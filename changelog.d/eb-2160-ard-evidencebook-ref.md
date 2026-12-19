@@ -1,0 +1,1 @@
+- ARD set-up: `ARD_EVIDENCEBOOK_REF=<commit or branch>` with `--main` builds the book and deal plugins from an unmerged evidencebook ref (#2160).

@@ -712,6 +712,7 @@ record_resolved() {
     [ "$MAIN_MODE" = 1 ] || printf 'release-set: %s\ncapsulectl: %s\ncapsule-engine-asset: %s\ncapsule-engine-sha256: %s\ncapsulectl-actionstate-asset: %s\ncapsulectl-actionstate-sha256: %s\n' "$RELEASE_SET" "$PLUGIN_V" "$ENGINE_ASSET" "$ENGINE_DIGEST" "$LAUNCHER_ASSET" "$LAUNCHER_DIGEST"
     # the full commit of a tried evidencebook-skills ref (ARD_SKILLS_REF), so a later --update stays on it even if the branch moves
     [ "$MAIN_MODE" = 0 ] || [ -z "${ARD_SKILLS_REF:-}" ] || printf 'evidencebook-skills-ref: %s\n' "$(git -C "$SKILLS" rev-parse HEAD)"
+    [ "$MAIN_MODE" = 0 ] || [ -z "${ARD_EVIDENCEBOOK_REF:-}" ] || printf 'evidencebook-ref: %s\n' "$EVIDENCEBOOK_COMMIT"
     printf 'evidencebook: %s\n%s: %s\n' "$EVIDENCEBOOK_COMMIT" "${CORE_REPO:-capsule-cli}" "$CAPSULE_CLI_COMMIT"
     [ -z "$CORE_NOTE" ] || printf 'capsulectl-core: %s\n' "$CORE_V"
     [ "$MAIN_MODE" = 0 ] || printf 'capsule-engine: %s\n' "$CAPSULE_ENGINE_COMMIT"
@@ -742,6 +743,8 @@ main() {
     esac
   done
   [ "$UPDATE_ONLY" = 0 ] || [ "$MAIN_MODE" = 1 ] || stop "--update is for --main only: a release set-up has nothing to follow."
+  [ "$MAIN_MODE" = 1 ] || [ -z "${ARD_EVIDENCEBOOK_REF:-}" ] \
+    || stop "ARD_EVIDENCEBOOK_REF is for --main only: a release set-up builds nothing from it. Unset it, or add --main."
   # A set-up that fails or is stopped leaves no marker (see the end of this function); --update is the reset's own call.
   [ "$UPDATE_ONLY" = 1 ] || rm -f "$DEMO/.main-resolved"
   LOG=$(mktemp "${TMPDIR:-/tmp}/ard-setup.XXXXXX")
@@ -767,7 +770,14 @@ main() {
   read_tool_pins
   if [ "$MAIN_MODE" = 1 ]; then
     say "Resolving evidencebook, capsule-cli, capsule-engine and capsule-viewer at main ..."
-    at_commit evidencebook origin/main built
+    # the plugins are built from evidencebook at main; ARD_EVIDENCEBOOK_REF names another ref, only to try a branch before it
+    # merges, with ARD_SKILLS_REF's rules: its commit is recorded (record_resolved) and --update keeps it (#2160)
+    local eb_ref=${ARD_EVIDENCEBOOK_REF:-}
+    if [ -z "$eb_ref" ] && [ "$UPDATE_ONLY" = 1 ] && [ -f "$DEMO/resolved.txt" ]; then
+      eb_ref=$(awk -F': ' '$1 == "evidencebook-ref" {print $2}' "$DEMO/resolved.txt")
+    fi
+    if [ -n "$eb_ref" ]; then export ARD_EVIDENCEBOOK_REF="$eb_ref"; else unset ARD_EVIDENCEBOOK_REF; fi
+    at_commit evidencebook "${eb_ref:-origin/main}" built
     at_commit capsule-cli origin/main built
     at_commit capsule-engine origin/main built
     at_commit capsule-viewer origin/main built

@@ -1127,6 +1127,27 @@ def test_a_tried_skills_ref_is_recorded_and_kept_by_the_reset(mainmac):
     assert _skills_head(mac) == MAIN and "evidencebook-skills-ref" not in _resolved(mac)
 
 
+def test_a_tried_evidencebook_ref_builds_the_plugins_and_is_kept_by_the_reset(mainmac):
+    """evidencebook#2160: setup.sh --main with ARD_EVIDENCEBOOK_REF builds the plugins at that commit and records it;
+    --update with the variable unset keeps it; a plain --main set-up returns to main."""
+    mac = mainmac
+    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    run = mac.run(None, "--main", extra_env={"ARD_EVIDENCEBOOK_REF": TRIED})
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert _resolved(mac)["evidencebook"] == TRIED and _resolved(mac)["evidencebook-ref"] == TRIED
+    assert f"from evidencebook {TRIED[:7]}" in run.stdout
+    run = mac.run(None, "--main", "--update")
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert _resolved(mac)["evidencebook"] == TRIED and _resolved(mac)["evidencebook-ref"] == TRIED
+    assert mac.run(None, "--main").returncode == 0
+    assert _resolved(mac)["evidencebook"] != TRIED and "evidencebook-ref" not in _resolved(mac)
+
+
+def test_an_evidencebook_ref_without_main_stops_the_set_up(mainmac):
+    run = mainmac.run(None, extra_env={"ARD_EVIDENCEBOOK_REF": TRIED})
+    assert run.returncode != 0 and "ARD_EVIDENCEBOOK_REF is for --main only" in run.stdout + run.stderr
+
+
 @pytest.mark.parametrize("repo,named", [("capsule-cli", "capsulectl from capsule-cli main"),
                                         ("evidencebook", "the book and deal plugins from evidencebook main"),
                                         ("capsule-engine", "capsule-engine")])
