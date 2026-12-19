@@ -194,7 +194,7 @@ class SamplesAndAttribution(Workspace):
         # the same terms and model: more sales judged is not an improvement
         self.assertEqual((row["improved"], row["regressed"], row["tied"]), (0, 0, 5))
         self.assertEqual(row["judged_sales"], {"before": 5, "after": 10, "compared": 5})
-        self.assertIn("compared on 5 sales both runs decided (5 before, 10 after)", " ".join(res["summary"]))
+        self.assertIn("compared on 5 sales both runs covered (5 before, 10 after)", " ".join(res["summary"]))
 
     def test_a_failed_judge_call_is_coverage_not_a_regression(self):
         _, first, _ = self.run_terms("--judge", "live", "--all-sales", recorder=Recorder())
@@ -250,8 +250,11 @@ class ReadinessCountsOnlyRunnableLabels(unittest.TestCase):
         status, _, _ = readiness.status_of(term, {"description"}, 4, None, 10, readiness.labelled(labels, "matched_description", ["description"]))
         self.assertEqual(status, "checkable now")
         dup = {"matched_description": labels["matched_description"] + [dict(labels["matched_description"][0])]}
-        status, _, _ = readiness.status_of(term, {"description"}, 4, None, 10, readiness.labelled(dup, "matched_description", ["description"]))
+        problems = two_case.row_labels("matched_description", ["description"], dup["matched_description"])[1]
+        status, detail, _ = readiness.status_of(term, {"description"}, 4, None, 10,
+                                                readiness.labelled(dup, "matched_description", ["description"]), problems[0])
         self.assertEqual(status, "needs examples")  # four valid labels and a duplicate: terms test would refuse the set
+        self.assertIn("twice", detail)
         candidate = dict(term, **{"from": "candidate"})
         self.assertEqual(readiness.status_of(candidate, {"description"}, 4, None, 10, 4)[0], "needs examples")
 

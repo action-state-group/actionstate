@@ -123,7 +123,7 @@ def terms_of(source, candidates):
     return rows + [dict(c, **{"from": "candidate"}) for c in candidates if c["id"] not in have]
 
 
-def status_of(term, filled_fields, label_count, evaluable=None, records=0, usable=None):
+def status_of(term, filled_fields, label_count, evaluable=None, records=0, usable=None, why=None):
     """(status, detail, fields to add) of one term; `fields` is non-empty only for "needs a field"."""
     if term.get("scope") == "conduct":
         return OUT_OF_PACK, "how your own agent behaves belongs in your private conduct pack, which is kept for you and is never meant for a buyer", []
@@ -143,7 +143,7 @@ def status_of(term, filled_fields, label_count, evaluable=None, records=0, usabl
         if term.get("from") == "pack" and (label_count if usable is None else usable) >= LABELS_NEEDED:
             return "checkable now", f"{label_count} labelled; the pinned judge decides it (terms run --judge live, a paid call per sale)", []
         if term.get("from") == "pack":
-            return "needs examples", f"{label_count} labelled, but fewer than {LABELS_NEEDED} carry an input with the fields the judge reads", []
+            return "needs examples", f"{label_count} labelled, but {why or 'fewer than ' + str(LABELS_NEEDED) + ' carry an input with the fields the judge reads'}", []
         return "needs examples", f"{label_count} labelled; add the term to your pack as a judged row to run it", []
     if evaluable is not None:
         return "checkable now", f"decides {evaluable} of {records} sales", []
@@ -171,8 +171,11 @@ def readiness(source, census_doc, candidates, labels):
     evaluable = census_doc.get("evaluable") or {}
     entries = []
     for t in terms_of(source, candidates):
+        entries_of = labels.get(t["id"])
+        problems = two_case.row_labels(t["id"], t["reads"], entries_of)[1] if t.get("tier") == "judged" else []
         status, detail, fields = status_of(t, filled, labelled(labels, t["id"]), evaluable.get(t.get("check")),
-                                           census_doc["records"], labelled(labels, t["id"], t["reads"]))
+                                           census_doc["records"], labelled(labels, t["id"], t["reads"]),
+                                           problems[0] if problems else None)
         entries.append({"term": t["id"], "statement": t["statement"], "in_pack": t["from"] == "pack",
                         "status": status, "detail": detail, "reads": t["reads"], "missing_fields": fields,
                         "filled_rate": {f: rate.get(f, 0.0) for f in t["reads"]}})

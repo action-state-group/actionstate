@@ -820,7 +820,7 @@ def cmd_compare(args):
         line = f"{rid}: {kind} ({improved} improved, {regressed} regressed, {ties} ties)"
         if judged_a or judged_b:
             entry["judged_sales"] = {"before": len(cover_a), "after": len(cover_b), "compared": len(over)}
-            line += f", compared on {len(over)} sales both runs decided ({len(cover_a)} before, {len(cover_b)} after)"
+            line += f", compared on {len(over)} sales both runs covered ({len(cover_a)} before, {len(cover_b)} after)"
         rows.append(entry)
         lines.append(line + (", row reworded or changed" if changed else ""))
     added, removed = sorted(set(rows_b) - set(rows_a)), sorted(set(rows_a) - set(rows_b))
