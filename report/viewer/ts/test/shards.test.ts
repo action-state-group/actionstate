@@ -10,12 +10,12 @@ import lists from "./shards.json" with { type: "json" };
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const workflow = readFileSync(
-  new URL("../../.github/workflows/ci.yml", import.meta.url),
+  new URL("../../../../.github/workflows/viewer.yml", import.meta.url),
   "utf8",
 );
 
 describe("CI shards (test/shards.json)", () => {
-  it("has the shards ci.yml's ts job runs", () => {
+  it("has the shards viewer.yml's ts job runs", () => {
     const shards = Object.keys(lists);
     expect(workflow).toContain(`shard: [${shards.join(", ")}]`);
     expect(workflow).toContain(`}}/${shards.length}\n`);
