@@ -24,7 +24,13 @@ type BookBackend struct{}
 var _ cli.LogBackend = BookBackend{}
 
 // Init is `store init` on a book profile: the book's files, no signing.
-func (BookBackend) Init(ctx context.Context, p cli.Profile) error { return initBookFiles(ctx, p) }
+func (BookBackend) Init(ctx context.Context, p cli.Profile) error {
+	if err := initBookFiles(ctx, p); err != nil {
+		return err
+	}
+	announceStoreKey(p)
+	return nil
+}
 
 // InitWithRecordKey is `store init --record-key` on a book profile (the core's
 // cli.RecordKeyInitializer): it fixes the store's record key, then creates the
@@ -85,6 +91,10 @@ func applyRecordKey(p cli.Profile, key string) (created bool, err error) {
 	if err != nil {
 		return false, err
 	}
+	hasSeed, err := pathExists(filepath.Join(dir, recordkey.SeedFile))
+	if err != nil {
+		return false, err
+	}
 	switch key {
 	case recordkey.Algorithm:
 		if hasKey {
@@ -102,8 +112,13 @@ func applyRecordKey(p cli.Profile, key string) (created bool, err error) {
 		if _, err = recordkey.Create(dir); err != nil {
 			return false, err
 		}
-		return true, nil
+		// Only files this run made are its to remove: a seed an interrupted
+		// init left is the key's, and stays.
+		return !hasSeed, nil
 	case "ed25519":
+		if hasSeed && !hasKey {
+			return false, cli.Hint(cli.ErrInput, "this directory holds an ML-DSA-65 seed ("+filepath.Join(dir, recordkey.SeedFile)+") without "+recordkey.File+", left by an interrupted init: remove the seed, or ask for --record-key ml-dsa-65 to finish it")
+		}
 		if hasKey {
 			return false, cli.Hint(cli.ErrInput, "this profile's store signs its records with ML-DSA-65 ("+filepath.Join(dir, recordkey.File)+"); a store's record key is fixed when it is created: use a new profile directory for an Ed25519 store")
 		}

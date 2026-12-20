@@ -142,3 +142,36 @@ func TestAnInitWithoutTheFlagSaysWhichKeyAnExistingKeyFileMakesItUse(t *testing.
 	assert.Contains(t, notice.String(), "signed with ML-DSA-65")
 	assert.Contains(t, notice.String(), recordkey.File)
 }
+
+// An ML-DSA seed an interrupted init left is the key's: a failed init that
+// reuses it does not delete it, and an Ed25519 request refuses rather than
+// build a store whose key pair is incomplete.
+func TestAnInterruptedInitsSeedIsKeptAndNeverMadeAnEd25519Store(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	p, _ := bookProfile(t, "pq")
+	_, err := recordkey.Create(p.Connection.Database)
+	require.NoError(t, err)
+	require.NoError(t, os.Remove(filepath.Join(p.Connection.Database, recordkey.File)))
+
+	err = BookBackend{}.InitWithRecordKey(t.Context(), p, "ed25519")
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.FileExists(t, filepath.Join(p.Connection.Database, recordkey.SeedFile))
+
+	_, _, err = invokeSplit(t, "book", "window", "init", "--profile", p.Name, "--period", "day", "--grace", "2d", "--record-key", "ml-dsa-65")
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.FileExists(t, filepath.Join(p.Connection.Database, recordkey.SeedFile), "a seed this run did not make is not removed")
+}
+
+// store init without --record-key (the core's Init) also says which key an
+// existing key file gives the store.
+func TestStoreInitWithoutTheFlagSaysWhichKeyAnExistingKeyFileGives(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	p, _ := bookProfile(t, "pq")
+	_, err := recordkey.Create(p.Connection.Database)
+	require.NoError(t, err)
+	var notice strings.Builder
+	noticeOut = &notice
+	t.Cleanup(func() { noticeOut = os.Stderr })
+	require.NoError(t, BookBackend{}.Init(t.Context(), p))
+	assert.Contains(t, notice.String(), "signed with ML-DSA-65")
+}
