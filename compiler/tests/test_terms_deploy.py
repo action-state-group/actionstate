@@ -238,6 +238,7 @@ class DeployRecord(Deploy):
                 unittest.mock.patch.object(pathlib.Path, "unlink", side_effect=OSError("busy")):
             code, res = self.deploy("--yes")
         self.assertEqual(code, 1)
+        self.assertIn("could not be removed", res["error"])
         self.assertTrue(self.stub_calls()[-1].endswith("--rules-checker "))
 
     def test_an_existing_loose_log_and_folder_are_made_owner_only(self):

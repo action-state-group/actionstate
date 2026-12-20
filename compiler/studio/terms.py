@@ -1139,17 +1139,19 @@ def sealed_change(args, ws, prior, event, pack_id, digest, authorship, refs, mod
         append_log(ws, args.profile, {"event": event.replace("-", "_"), "pack_id": pack_id, "digest": digest, "at": at,
                                       "capsule_id": capsule_id, "record": record.name, "authorship": authorship, **after})
     except (TermsError, OSError) as e:
+        left = []
         for path in kept:  # a record of a change that did not happen is not left behind
             try:
                 path.unlink(missing_ok=True)
-            except OSError:
-                pass  # the pin is put back below regardless; the orphan is reported by its name in the error
+            except OSError as gone:
+                left.append(f"{path} ({gone})")  # the pin is put back below regardless
         try:
             put_back(prior, args.profile)
             said = "the earlier pin was put back" if prior else "the pin was cleared"
         except TermsError as again:
             said = f"the pin could not be put back ({again}); run `terms switch-off` or pin by hand"
-        raise TermsError(f"{e}; nothing is on the record, {said}")
+        raise TermsError(f"{e}; {said}; " + ("but these files could not be removed and are not on the record: " + ", ".join(left)
+                                             if left else "nothing is on the record"))
     return at, capsule_id, record, after
 
 
