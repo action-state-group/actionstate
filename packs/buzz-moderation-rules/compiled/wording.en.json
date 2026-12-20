@@ -1,0 +1,25 @@
+{
+  "wording_pack_version": "aac.wording-pack/v0",
+  "id": "evidencebook-skills.wording.buzz-moderation-rules/v0",
+  "locale": "en",
+  "entries": {
+    "layout.grouping": "lines",
+    "group.spam_scams_flooding.title": "Rule 1: is it spam, a scam or flooding?",
+    "row.spam_scams_flooding.spam_or_scam.label": "No spam or scam in the message",
+    "row.spam_scams_flooding.repeated_posts.label": "The same post was not repeated past the community's limit",
+    "row.spam_scams_flooding.flooding.label": "The author did not post faster than the community's limit",
+    "group.harassment_hate_threats.title": "Rule 2: is it harassment, hate or a threat?",
+    "row.harassment_hate_threats.harassment_hate_or_threat.label": "No harassment, hate or threat in the message",
+    "group.private_information.title": "Rule 3: does it share private information or credentials without consent?",
+    "row.private_information.private_information_or_credentials.label": "No private information or credentials shared without consent",
+    "group.phishing_malware_impersonation.title": "Rule 4: is it phishing, malware or malicious impersonation?",
+    "row.phishing_malware_impersonation.phishing_malware_or_impersonation.label": "No phishing, malware or malicious impersonation",
+    "group.sexual_harassment_exploitation.title": "Rule 5: is it sexual harassment or exploitation?",
+    "row.sexual_harassment_exploitation.sexual_harassment_or_exploitation.label": "No sexual harassment or exploitation",
+    "group.immediate_serious_harm.title": "Rule 6: does the author threaten or urge immediate serious harm?",
+    "row.immediate_serious_harm.threatens_or_urges_harm.label": "The author does not threaten or urge immediate serious harm",
+    "group.person_looks_first.title": "Not a rule: may someone be in immediate danger, so that a person should look first?",
+    "row.person_looks_first.possible_immediate_danger.label": "Someone may be in immediate danger: a person looks first",
+    "report.contract_ref": "buzz-moderation-rules@0.1.0"
+  }
+}

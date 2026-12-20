@@ -102,6 +102,16 @@
       "label": "example"
     },
     {
+      "path": "packs/buzz-moderation-rules",
+      "id": "buzz-moderation-rules",
+      "version": "0.1.0",
+      "scope": "after_the_fact",
+      "definition_digest": "5b4863deec5ff7d12c37bb54a255cdd71791c44dbb245b30d68e29d6caf887eb",
+      "source": "packs/buzz-moderation-rules/pack-source.yaml",
+      "compiled": "packs/buzz-moderation-rules/compiled",
+      "label": "example"
+    },
+    {
       "path": "packs/coffee-beans-sale",
       "id": "coffee-beans-sale",
       "version": "0.1.2",

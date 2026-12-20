@@ -66,6 +66,8 @@ the same way.
   writes a judge sidecar, `<result>.judge.json` (format `judge-sidecar/v1`,
   described in [`docs/skills/jev-judge.md`](jev-judge.md)), recording which rows
   the judge was sent.
+  `buzz-moderation-rules` is six community rules that give a human moderator advice on one
+  reported message; it blocks nothing, and no judge is chosen or has been run for it.
   `inference-deals` (a Mesh node's come-through terms, card `settlement`) is a
   deterministic pack: it names an `evaluator` instead of a judge, compiles to
   `compiled.json` alone under `packs/inference-deals/compiled/`, and
