@@ -262,7 +262,7 @@ func refuseSettlementInput(e *dealEvidence) error {
 func addSettlementNoteFlags(cmd *cobra.Command) {
 	f := cmd.Flags()
 	f.String("terms", "", "payment_received, delivered: the terms leg answered (the buyer's settlement terms leg, as a capsule file)")
-	f.StringArray("candidate-key-file", nil, "payment_received, delivered: a public COSE_Key file (CBOR) of the ML-DSA-65 or ML-DSA-87 signer of the --terms leg, so that leg can be verified (repeatable). An ML-DSA leg names its key only by thumbprint, so without this file it is refused as unresolved; an Ed25519 leg needs none")
+	f.StringArray("candidate-key-file", nil, "payment_received, delivered: a public COSE_Key file (CBOR) of the ML-DSA-65 or ML-DSA-87 signer of the --terms leg, so that leg can be verified (repeatable). An ML-DSA leg names its key only by thumbprint, so without this file it is refused as unresolved; an Ed25519 leg needs none. This sets no key policy: the file lets the leg be verified, it does not show the key is the buyer's")
 	f.String("settle-response", "", "payment_received: the x402 settlement response, the body exactly as the facilitator returned it")
 	f.String("requirements", "", "payment_received: your own x402 payment requirements for the request (the amount you were paid)")
 	f.String("receipt", "", "payment_received: the x402 signed receipt you issued, if any (wrapped by digest)")
