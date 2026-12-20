@@ -48,8 +48,8 @@ def test_ci_runs_main_of_the_four_dependencies():
     pin of those four, and no binary cache that a pin-shaped key could keep."""
     job = CI.split("  ard-demo:", 1)[1].split("\n  tau2-live:", 1)[0]
     resolve = CI.split("\n  capsule-anchor:\n", 1)[1].split("\n  ard-demo:", 1)[0]
-    assert "capsule-cli capsule-viewer" in resolve and "ls-remote" in resolve  # evidencebook and capsule-engine are this repository now
-    for repo in ("capsule-cli", "capsule-viewer"):
+    assert "capsule-cli" in resolve and "ls-remote" in resolve  # evidencebook, capsule-engine and capsule-viewer (report/viewer) are this repository now
+    for repo in ("capsule-cli",):
         ref = re.escape("${{ needs.capsule-anchor.outputs.%s || 'unresolved-by-the-run' }}" % repo)  # the commit the run resolved once (#1150)
         assert re.search(rf"repository: action-state-group/{repo}\n\s+ref: {ref}\n", job), f"ard-demo does not check out the run's {repo}"
     assert not re.search(r"(EVIDENCEBOOK_REF|CAPSULE_ENGINE_TAG|CAPSULECTL_VERSION):", job)
@@ -58,7 +58,7 @@ def test_ci_runs_main_of_the_four_dependencies():
     # the plugin is built against the capsule-viewer checkout and the History script comes from it, through setup.sh's own helper
     assert "examples/ard/main_viewer.sh" in job and "viewer_modfile" in job and "viewer_history_bundle" in job
     assert 'GOFLAGS="-modfile=$RUNNER_TEMP/modfile/go.mod"' in job and "ARD_VIEWER_MAIN=" in job and "GITHUB_ENV" in job
-    assert "go version -m" in job and "$GITHUB_WORKSPACE/.deps/capsule-viewer/go" in job, "the job must check the replacement took"
+    assert "go version -m" in job and "$GITHUB_WORKSPACE/report/viewer/go" in job, "the job must check the replacement took"
 
 
 def test_setup_main_mode_is_the_internal_path_and_never_falls_back():
