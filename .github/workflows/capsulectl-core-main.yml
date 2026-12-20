@@ -56,7 +56,9 @@ jobs:
         run: |
           python3 scripts/release_set_drift.py resolve --main release-set/release-set.json "$RUNNER_TEMP/resolved-set.json"
           jq -r '.resolved.commits | to_entries[] | "resolved \(.key) main at \(.value)"' "$RUNNER_TEMP/resolved-set.json" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "core=$(jq -er '.resolved.commits["capsule-evidence-capsulectl"]' "$RUNNER_TEMP/resolved-set.json")" >> "$GITHUB_OUTPUT"
+          core=$(jq -er '.components["capsule-evidence-capsulectl"].commit' "$RUNNER_TEMP/resolved-set.json")
+          [[ "$core" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::the resolved set names no commit for capsule-evidence-capsulectl ($core)"; exit 1; }
+          echo "core=$core" >> "$GITHUB_OUTPUT"
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:

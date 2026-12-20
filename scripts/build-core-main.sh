@@ -7,7 +7,8 @@
 set -euo pipefail
 (($# >= 1 && $# <= 2)) || { echo "usage: $0 OUT [COMMIT]" >&2; exit 2; }
 root=$(cd "$(dirname "$0")/.." && pwd)
-out=$1 want=${2:-main}
+out=$1 want=main
+(($# == 2)) && want=$2
 [[ "$want" == main || "$want" =~ ^[0-9a-f]{40}$ ]] || { echo "build-core-main: COMMIT is not a full commit ($want)" >&2; exit 2; }
 case "$out" in /*) ;; *) out=$PWD/$out ;; esac
 work=$(mktemp -d)

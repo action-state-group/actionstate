@@ -492,7 +492,7 @@ ctl_build() {
   local commit mod
   read -r commit mod < <(ce_main)
   # keyed by the module files too: the core's dependencies come from them, not only from the core's commit
-  GOFLAGS="${GOFLAGS:+$GOFLAGS }-modfile=$mod" gobuild "$root/capsulectl" capsulectl "$commit-$(cat "$root/capsulectl/go.mod" "$root/capsulectl/go.sum" | shasum -a 256 | cut -c1-12)" github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl
+  GOFLAGS="${GOFLAGS:+$GOFLAGS }-modfile=$mod" gobuild "$root/capsulectl" capsulectl "$commit-$(cat "${mod%.mod}.mod" "${mod%.mod}.sum" | shasum -a 256 | cut -c1-12)" github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl
 }
 
 # viewer_build REF: capsule-viewer's ts/ built at REF; prints its path. A copy of the checkout under src/, so that no
