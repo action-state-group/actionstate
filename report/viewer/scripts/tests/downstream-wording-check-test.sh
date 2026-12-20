@@ -171,6 +171,13 @@ sed -i.bak 's/A line nobody else uses/A different line/' "$repo/ts/src/words.ts"
 out="$(run)" || fail "an unused removed string failed: $out"
 case "$out" in *"A line nobody else uses"*"no downstream use"*) ;; *) fail "unused: $out" ;; esac
 
+# The viewer's own tree inside evidencebook (report/viewer/) is not a downstream copy of itself (evidencebook#1629).
+mkdir -p "$down/evidencebook/report/viewer/ts/src"
+echo 'export const OLD = "A line nobody else uses";' > "$down/evidencebook/report/viewer/ts/src/words.ts"
+out="$(run)" || fail "the viewer's own copy in evidencebook was reported as a downstream use: $out"
+case "$out" in *"evidencebook:report/viewer"*) fail "the viewer's own tree was searched: $out" ;; esac
+rm -rf "$down/evidencebook/report"
+
 # A string a duplicate of which went is not removed: the words are still said (capsule-viewer#830).
 git -C "$repo" checkout -q -- ts/src/words.ts
 sed -i.bak '/^export const D/d' "$repo/ts/src/words.ts" && rm "$repo/ts/src/words.ts.bak"

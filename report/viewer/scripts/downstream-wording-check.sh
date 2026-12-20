@@ -289,6 +289,10 @@ for spec in sys.argv[2:]:
             if not present:
                 continue
             rel = os.path.relpath(path, root)
+            # The viewer's own tree in evidencebook (report/viewer/) is the change being checked, not a downstream
+            # copy: the old strings stay there at main until this change lands.
+            if repo == "action-state-group/evidencebook" and rel.startswith("report/viewer/"):
+                continue
             for i, line in enumerate(text.split("\n"), 1):
                 for src, seg, rx in present:
                     if (rx.search(line) if rx else seg in line):
