@@ -25,7 +25,7 @@ from typing import Callable
 import adjudicator as adj
 import flow
 import party as pt
-from cast import (BACKFILL, BACKFILL_ITEM, BACKFILL_LABEL, BACKFILL_PRICE_MSAT, BUYER, HELD_FROM, SAMPLE_DEALS, SELLERS,
+from cast import (BACKFILL, BACKFILL_ITEM, BACKFILL_LABEL, BACKFILL_PRICE_MSAT, BUYER, HELD_FROM, SAMPLE_DEALS, SEED_RAIL, SELLERS,
                   sample_buyer, sample_seller)
 
 #: Every sample deal is due, and its contest window ends, this many seconds after the seed starts: room to make all of
@@ -215,6 +215,7 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
         raise SystemExit("seed stopped: " + "; ".join(errors) + "\nStart over with the RUNBOOK's step 3, then step 4:\n  "
                          + RESET_COMMAND + "\n  " + seed_command(os.environ.get("ARD_RAIL", "ucp")))
     (home / HELD_FROM).write_text(str(_floor_minute(window_end) + 60))
+    (home / SEED_RAIL).write_text(os.environ.get("ARD_RAIL", "ucp"))
     say(sample_made_line(time.monotonic() - started, _floor_minute(window_end) + 60))
     for p in ps.values():
         p.close()

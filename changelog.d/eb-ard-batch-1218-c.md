@@ -1,1 +1,2 @@
 - **examples/ard:** the adjudicator's window can open a disputed case as a page, `ard_open_case_page`: capsulectl's own deal page of the adjudicator's copy of the deal (the page a party's receipt uses), with the ruling where the deal's rows carry it (#1768).
+- **examples/ard:** `goose/open-windows.py` refuses to open windows on another rail than the one the sample history was seeded on (`demo.py seed` now records it in `sample-rail`), with one line naming both rails; before, a dollar seed and msat windows made every assessment read no history (#1768).
