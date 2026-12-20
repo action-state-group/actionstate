@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Tests scripts/remove-root-module.py and scripts/check-root-removal.sh on a fixture
+# repository: the check fails before, the moves and rewrites happen, the check passes
+# after, a second run changes nothing, and a re-introduced root import fails the check.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cd "$work"
+git init -q . && git config user.email t@example.invalid && git config user.name t
+org=github.com/action-state-group
+mkdir -p scripts standardhistory agentact rowstatus internal/detrand internal/shelfscript deal/go/dealprofile report/go testdata/shelf
+cp "$here/remove-root-module.py" "$here/check-root-removal.sh" scripts/
+cat > facade.go <<EOG
+package evidencebook
+
+import store "$org/capsule-evidence/go/store"
+
+type (
+	Book           = store.Book
+	MaterialRecord = store.MaterialRecord
+)
+
+func CheckHistoryCard2(artifact []byte, anchor string) error {
+	return store.CheckHistoryCard2(artifact, anchor)
+}
+EOG
+cat > standard_history_host.go <<EOG
+package evidencebook
+
+import (
+	"$org/evidencebook/standardhistory"
+)
+
+func CardChecker(token string) (standardhistory.Deal, error) {
+	var m MaterialRecord
+	_ = m
+	return standardhistory.Deal{}, nil
+}
+EOG
+printf 'package evidencebook\n' > standard_history_test.go
+cat > standardhistory/standardhistory.go <<'EOG'
+package standardhistory
+
+const Derivation = "standard_history/1"
+
+var Properties = []string{"a"}
+
+type Deal struct{ ID string }
+
+func Derive(d Deal) string { return d.ID }
+EOG
+printf 'package agentact\n\nconst X = 1\n' > agentact/agentact.go
+printf 'package rowstatus\n' > rowstatus/rowstatus.go
+printf 'package detrand\n\nfunc New(s string) int { return len(s) }\n' > internal/detrand/detrand.go
+cat > internal/shelfscript/receipt.go <<EOG
+package shelfscript
+
+import (
+	evidencebook "$org/evidencebook"
+)
+
+func MintReceipt() evidencebook.Book { return evidencebook.Book{} }
+EOG
+echo '{"file": "shelf.db", "keys": {}, "host_parameters": {}}' > testdata/shelf/script.json
+cat > deal/go/dealprofile/use.go <<EOG
+package dealprofile
+
+import (
+	"$org/evidencebook"
+	"$org/evidencebook/agentact"
+	"$org/evidencebook/internal/detrand"
+	"$org/evidencebook/standardhistory"
+)
+
+var _ = agentact.X
+var _ = detrand.New
+var _ standardhistory.Deal
+var _ evidencebook.Book
+var _, _ = evidencebook.CardChecker("t")
+EOG
+cat > report/go/use.go <<EOG
+package report
+
+import "$org/evidencebook"
+
+var _, _ = evidencebook.CardChecker("t")
+EOG
+printf 'module %s/evidencebook\n\ngo 1.27.0\n' "$org" > go.mod
+printf 'module %s/evidencebook/deal/go\n\ngo 1.27.0\n\nrequire %s/evidencebook v0.1.0\n' "$org" "$org" > deal/go/go.mod
+printf 'module %s/evidencebook/report/go\n\ngo 1.27.0\n\nrequire %s/evidencebook v0.1.0\n' "$org" "$org" > report/go/go.mod
+git add -- scripts facade.go standard_history_host.go standard_history_test.go standardhistory agentact rowstatus internal deal report testdata go.mod >/dev/null
+git commit -qm fixture
+
+fail() { echo "FAIL: $*" >&2; exit 1; }
+scripts/check-root-removal.sh >/dev/null 2>&1 && fail "check passed before the removal"
+python3 scripts/remove-root-module.py >/dev/null
+scripts/check-root-removal.sh || fail "check failed after the removal"
+[ -f deal/go/agentact/agentact.go ] && [ -f deal/go/rowstatus/rowstatus.go ] || fail "agentact/rowstatus not moved to deal/go"
+[ -f internal/plugin/standardhistory/standardhistory.go ] && [ -f internal/plugin/standardhistoryhost/host.go ] || fail "standardhistory and host not moved"
+grep -q '^package standardhistoryhost' internal/plugin/standardhistoryhost/host.go || fail "host package clause"
+grep -q 'type Deal = impl.Deal' deal/go/standardhistory/standardhistory.go || fail "facade type alias"
+grep -q 'const Derivation = impl.Derivation' deal/go/standardhistory/standardhistory.go || fail "facade const"
+grep -q 'var Properties = impl.Properties' deal/go/standardhistory/standardhistory.go || fail "facade var"
+grep -q 'var Derive = impl.Derive' deal/go/standardhistory/standardhistory.go || fail "facade func"
+grep -q 'type MaterialRecord = store.MaterialRecord' internal/plugin/standardhistoryhost/names_gen.go || fail "generated store alias"
+[ -f deal/go/internal/detrand/detrand.go ] && [ -f deal/go/internal/shelfscript/shelfscript.go ] && [ -f deal/go/internal/shelfscript/script_test.go ] || fail "deal/go helper not written"
+grep -q "evidencebook \"$org/capsule-evidence/go/store\"" deal/go/dealprofile/use.go || fail "root import not turned into the store"
+grep -q "$org/evidencebook/deal/go/agentact\"" deal/go/dealprofile/use.go || fail "agentact import not moved"
+grep -q "$org/evidencebook/deal/go/internal/detrand\"" deal/go/dealprofile/use.go || fail "detrand import not the helper"
+grep -q "$org/evidencebook/deal/go/standardhistory\"" deal/go/dealprofile/use.go || fail "public package not used by dealprofile"
+grep -q "standardhistoryhost.CardChecker" report/go/use.go || fail "host name not rewritten"
+grep -q "internal/plugin v0.0.0-00010101000000-000000000000" report/go/go.mod || fail "report/go does not require internal/plugin"
+if grep -q "evidencebook v0.1.0" deal/go/go.mod; then fail "deal/go still requires the root"; fi
+before=$(git status --short | md5sum)
+python3 scripts/remove-root-module.py | grep -q "moved 0; rewrote 0 Go files" || fail "a second run changed Go files"
+[ "$(git status --short | md5sum)" = "$before" ] || fail "a second run changed the tree"
+printf 'package report\n\nimport _ "%s/evidencebook"\n' "$org" > report/go/again.go
+git add -- report/go/again.go
+if scripts/check-root-removal.sh >/dev/null 2>&1; then fail "check passed with the root imported again"; fi
+echo "ok: remove-root-module"
