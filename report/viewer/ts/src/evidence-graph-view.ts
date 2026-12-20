@@ -2922,11 +2922,9 @@ async function renderVerificationPage(
       checkedAt === undefined
         ? REPORT_PAGE_WORDS.t("checked-by.no-time")
         : REPORT_PAGE_WORDS.t("checked-by.at", {
-            // A copy made to send says it in named UTC, like its other times (D1, #1630).
-            at:
-              shared || receipt?.shared === true || noScript
-                ? copyTime(checkedAt, "shared")
-                : checkedAt.toISOString().replace(/\.\d{3}Z$/u, "Z"),
+            // Named UTC on every packaging, like the page's other times
+            // (D1, #1640); the raw ISO text it replaces was UTC too.
+            at: copyTime(checkedAt, "shared"),
           }),
     );
     page.append(by);
