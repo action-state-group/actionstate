@@ -333,16 +333,12 @@ func readAnswer(full FullCopy, e evidencebook.BookEvidence, witnesses aacwitness
 			return answerRead{}, caseErr("the %s's fact %d's link value: %v", full.Role, i+1, err)
 		}
 		if r := link.LastReceived; r != nil {
-			held, ok := full.Received[r.RecordDigest]
-			if r.LogID == full.LogID && ok && held.Seq == r.Size {
-				named = append(named, r.RecordDigest)
-				continue
-			}
-			// A fact stamped while the holder read another agreement book
-			// names a record of it: carried in received_other, so it checks,
-			// and it names nothing in the book the case is gathered from.
-			if !full.heldElsewhere(r.LogID, r.RecordDigest, r.Size) {
+			counted, ok := full.holdsReceived(r)
+			if !ok {
 				return answerRead{}, caseErr("the %s's fact %d names %s at %d of %s as received, which its held copy does not carry there", full.Role, i+1, r.RecordDigest, r.Size, r.LogID)
+			}
+			if counted {
+				named = append(named, r.RecordDigest)
 			}
 		}
 	}
@@ -691,7 +687,7 @@ func TrimBookEvidence(e evidencebook.BookEvidence, f FullCopy) evidencebook.Book
 			break
 		}
 		if r := link.LastReceived; r != nil {
-			if b, ok := f.Received[r.RecordDigest]; !ok || b.Seq != r.Size || r.LogID != f.LogID {
+			if _, ok := f.holdsReceived(r); !ok {
 				break
 			}
 		}

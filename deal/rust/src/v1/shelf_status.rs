@@ -901,16 +901,6 @@ impl DealStatus {
                         fork_at: prefix.fork_at,
                         conflict: None,
                     });
-                } else if prefix.fork_at > 0 && !choice.others.is_empty() {
-                    // Nothing read of a forked book, with a second agreement:
-                    // the fork and the conflict are still shown, with nothing
-                    // counted. Without a second agreement this port keeps its
-                    // earlier report (the Go u217 branch read is not ported).
-                    counterpart_log = Some(ReportCounterpartLog {
-                        log_id: log.clone(),
-                        fork_at: prefix.fork_at,
-                        ..Default::default()
-                    });
                 }
                 if let Some(cp) = counterpart_log.as_mut() {
                     if !choice.others.is_empty() {

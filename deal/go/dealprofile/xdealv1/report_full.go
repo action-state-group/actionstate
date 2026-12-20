@@ -429,12 +429,18 @@ func verifyReceivedBook(rc *ReportReceived, dealID string, ag AgreeBody, holderK
 	return received, proofs, nil
 }
 
-// heldElsewhere is whether received_other carries record id at seq in log.
-func (f FullCopy) heldElsewhere(log, id string, seq uint64) bool {
+// holdsReceived is whether the copy carries the record a link value names as
+// last received, at that position of that log: in the counted book (counted),
+// or, for a fact stamped while the holder read another agreement book, in
+// received_other. Only a record of the counted book names a branch of it.
+func (f FullCopy) holdsReceived(r *evidencebook.ReceivedPosition) (counted, ok bool) {
+	if b, held := f.Received[r.RecordDigest]; held && r.LogID == f.LogID && b.Seq == r.Size {
+		return true, true
+	}
 	for _, o := range f.Others {
-		if b, ok := o.Received[id]; ok && o.LogID == log && b.Seq == seq {
-			return true
+		if b, held := o.Received[r.RecordDigest]; held && o.LogID == r.LogID && b.Seq == r.Size {
+			return false, true
 		}
 	}
-	return false
+	return false, false
 }

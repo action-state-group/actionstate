@@ -136,9 +136,6 @@ class StatusProvider:
         cp = None
         if theirs:
             cp = {"log_id": their_log, "counted": len(theirs), "last": theirs[-1].record_id, "fork_at": prefix.fork_at}
-        elif their_log and others and prefix.fork_at > 0:
-            # A forked first record with a second agreement: shown with nothing counted.
-            cp = {"log_id": their_log, "counted": 0, "last": "", "fork_at": prefix.fork_at}
         if cp is not None and others:
             conflict: dict = {"basis": basis, "others": [
                 {"log_id": lg, "record_id": agreement_record_id(held, key, lg)} for lg in others]}

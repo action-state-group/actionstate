@@ -905,3 +905,33 @@ func TestBranchNamedIgnoresRecordsOfAnotherBook(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, want, got)
 }
+
+// A fact whose link names a record of another agreement book is carried, so
+// the answer's facts are kept and read; one naming a record no book carries is
+// still refused.
+func TestHoldsReceivedReadsEveryCarriedBook(t *testing.T) {
+	book := func(seq uint64) BookRead { return BookRead{Seq: seq} }
+	f := FullCopy{
+		LogID:    "deal/a",
+		Received: map[string]BookRead{"r1": book(1)},
+		Others:   []FullOther{{LogID: "deal/b", Received: map[string]BookRead{"o1": book(1), "o2": book(2)}}},
+	}
+	pos := func(log, id string, size uint64) *evidencebook.ReceivedPosition {
+		return &evidencebook.ReceivedPosition{LogID: log, RecordDigest: id, Size: size}
+	}
+	for name, c := range map[string]struct {
+		r           *evidencebook.ReceivedPosition
+		counted, ok bool
+	}{
+		"counted book":        {pos("deal/a", "r1", 1), true, true},
+		"another book":        {pos("deal/b", "o2", 2), false, true},
+		"wrong size":          {pos("deal/b", "o2", 1), false, false},
+		"wrong log":           {pos("deal/a", "o1", 1), false, false},
+		"carried by no book":  {pos("deal/c", "x", 1), false, false},
+		"counted wrong place": {pos("deal/a", "r1", 2), false, false},
+	} {
+		counted, ok := f.holdsReceived(c.r)
+		assert.Equal(t, c.counted, counted, name)
+		assert.Equal(t, c.ok, ok, name)
+	}
+}
