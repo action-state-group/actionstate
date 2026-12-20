@@ -175,14 +175,13 @@ describe("the ARD run's ruled deal, the holder's keep copy on a page", () => {
       Array.from(
         root.querySelectorAll(`[data-step-record="${record}"] .cv-rcpt-field`),
       ).map((f) => f.textContent ?? "");
-    expect(fields(RULING)).toEqual(
-      expect.arrayContaining([
-        "TermDelivery",
-        "Rulednot met",
-        "Againstseller",
-        "Finalyes",
-      ]),
-    );
+    // The ruling, who it is against and whether it is final are the one line now (#1632), not rows.
+    expect(fields(RULING)).toEqual(expect.arrayContaining(["TermDelivery"]));
+    expect(fields(RULING).join("|")).not.toMatch(/Ruled|Against|Final/u);
+    expect(
+      root.querySelector(`[data-step-record="${RULING}"] [data-ruling-line]`)
+        ?.textContent,
+    ).toMatch(/^Adjudicated: not met, against the seller, final · Forum: /u);
     expect(fields(DISPUTE)).toEqual(expect.arrayContaining(["TermDelivery"]));
     // Where each record sits is the record line under the box (#691).
     const line = (record: string): string =>

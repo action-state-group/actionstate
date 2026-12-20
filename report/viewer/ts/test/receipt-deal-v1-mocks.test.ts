@@ -450,7 +450,12 @@ describe("the layout and the rows Sherlock2 named against v14 and v11 (#691)", (
 
   it("the opened steps say no raw token: no forum, no lowercase amount, each Due names its term", async () => {
     const root = await drawPage(run("kestrel-ruled"), null);
-    const boxes = text(root.querySelector(".cv-rcpt-steps"));
+    const steps = root
+      .querySelector(".cv-rcpt-steps")!
+      .cloneNode(true) as Element;
+    // The ruling's line says its forum in words with the code small beside them (#1632, Sherlock); nowhere else is the bare code.
+    steps.querySelectorAll("[data-ruling-line]").forEach((e) => e.remove());
+    const boxes = text(steps);
     expect(boxes).not.toContain("external:ard-demo");
     expect(boxes).not.toMatch(/\bamount\b/u);
     const dues = [...root.querySelectorAll("[data-sealed-words] dt")]
