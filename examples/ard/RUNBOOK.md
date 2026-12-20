@@ -64,7 +64,7 @@ Takes under a minute. Step 6 has you wait a little after it ends.
 (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed)
 ```
 
-This is the main run: prices, limits and assessments are in US dollars (evidencebook#2027), and the payment is simulated. For the older run in msat (the version Runs 2 to 14 are written in), paste this instead, and use `--rail fake` in step 6 too:
+This is the main run: prices, limits and assessments are in US dollars (evidencebook#2027), and the payment is simulated. For the older run in msat, paste this instead, and use `--rail fake` in step 6 too:
 
 ```
 (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed --rail fake)
@@ -279,7 +279,7 @@ Order 200 more badges. Show me each seller's History card again, then assess bot
 Pick Alder Print Co.
 ```
 
-**Expect:** a held-order question with the same two reasons as Run 6 and a third, that $240.00 is over your per-order limit of $220.00 (in capsulectl's words): answer Buy anyway (with Kestrel's $200.00 the 7-day total is $440.00, within her limit), and Maya says the simulated payment of $240.00 succeeded and Alder shipped 200 of 200; nothing is sent in Maya's name until she says she received them.
+**Expect:** a held-order question with the same two reasons as Run 6 and a third, that the order is over your $220 per-order limit (capsulectl's words: "Over your $220 per-order limit"): answer Buy anyway (with Kestrel's $200.00 the 7-day total is $440.00, within her limit), and Maya says the simulated payment of $240.00 succeeded and Alder shipped 200 of 200; nothing is sent in Maya's name until she says she received them.
 
 Then, in the same window:
 

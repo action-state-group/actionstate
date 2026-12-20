@@ -244,7 +244,8 @@ def test_runs_2_4_13_and_14_hold_alder_over_a_220_dollar_order_limit_in_the_code
     assert line and f'"{line}"' in _run(4), line
     assert '"Good to buy" for Kestrel at $200.00' in _run(4) and '"Good to buy" for both' not in _run(4)
     assert screens.OVER_LIMIT_PREFIX in _run(13) and "$220.00 limit for one order" in _run(13)
-    assert "over your per-order limit of $220.00" in _run(14)
+    assert "Over your $220 per-order limit" in _run(14) and "the 7-day total is $440.00" in _run(14)
+    assert "1,500 msat for any one order and 3,000 msat over 7 days" in _run(2)  # the older run's message stays beside it
     assert "read each dollar figure as its msat one: Kestrel Print 1,000 msat, Alder Print Co. 2,000 msat" in RUNBOOK
 
 
