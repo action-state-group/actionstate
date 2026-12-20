@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/capsule-viewer/go/emitter"
 	"github.com/action-state-group/evidencebook/report/go"
@@ -244,6 +245,28 @@ func reportCommands() *cobra.Command {
 			return cli.InputError("--bundle and --out are required")
 		}
 		view := report.View{Card: card, Draft: dryRun, Diagnostic: diagnostic, VerifierHint: reportVerifyCommand(out)}
+		// An ML-DSA record names its key only by thumbprint (AAC -07): the
+		// public COSE_Keys of --candidate-key-file, and the sealing profile's
+		// trusted_cose_keys, resolve it; without one the record is not checked.
+		keyFiles, _ := c.Flags().GetStringArray("candidate-key-file")
+		for _, path := range keyFiles {
+			octets, e := cli.ReadInput(path)
+			if e != nil {
+				return e
+			}
+			key, e := cosekey.Parse(octets)
+			if e != nil {
+				return cli.InputError("--candidate-key-file " + path + ": " + e.Error())
+			}
+			view.ProducerKeys = append(view.ProducerKeys, key)
+		}
+		if sealProfile != nil {
+			trusted, e := cli.ParseCOSEKeys(sealProfile.TrustedCOSEKeys)
+			if e != nil {
+				return e
+			}
+			view.ProducerKeys = append(view.ProducerKeys, trusted...)
+		}
 		wordingPath, _ := c.Flags().GetString("wording")
 		wordingDigest, _ := c.Flags().GetString("wording-digest")
 		if wordingPath != "" && permalink {
@@ -361,6 +384,7 @@ func reportCommands() *cobra.Command {
 	build.Flags().String("base-url", cli.DefaultBundleURL, "Bundle viewer base URL for --permalink")
 	build.Flags().Bool("dry-run", false, "Write the page marked draft in its report-card/v1 block and mint no permalink")
 	build.Flags().Bool("diagnostic", false, "For a bundle that fails verification or is incomplete, write a page marked as a diagnostic page (title, banner and the viewer's failed-bundle callout) instead of none; the command still fails with the bundle's own error. Refused for a bundle that verifies, and with --seal or --permalink")
+	build.Flags().StringArray("candidate-key-file", nil, "A public COSE_Key file (CBOR) of the ML-DSA key that signed a record of the bundle, so the record can be checked; repeatable. With --seal the profile's trusted_cose_keys are used as well. This sets no key policy: the file lets a record be verified, it does not show the key is the producer's")
 	build.Flags().Bool("seal", false, "Also seal the written page's SHA-256 in the book of --profile, with the bundle digest and the Result root, and checkpoint it; `report check` checks a page against it. A --dry-run page is never sealed")
 	group.AddCommand(build, reportCheckCommand(), reportFetchCommand(), reportCardsCommand(), reportCheckWordingCommand(), reportDeriveCommand(), reportCoverageCommand())
 	return group
