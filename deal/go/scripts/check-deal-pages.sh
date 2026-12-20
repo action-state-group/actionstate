@@ -22,10 +22,10 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # The x-deal-v0 profile's example materiality predicate: this module's own
 # dealprofile/x-deal-v0 (it was the root module's before evidencebook#1293).
 neutral="$root/dealprofile/x-deal-v0/materiality-predicate/neutral.json"
-# go mod download extracts the module when the cache is cold (go list -m
-# alone would print an empty directory).
-core="$(cd "$root" && go mod download -json github.com/action-state-group/capsule-cli | jq -er .Dir)"
-[[ -d "$core" ]] || { echo "the capsule-cli module this plugin builds against could not be found" >&2; exit 2; }
+# The page-check helpers are in the capsule-cli staging folder of this repository
+# (evidencebook#1917), two levels up from this module.
+core="$(cd "$root/../../capsule-cli" && pwd)"
+[[ -f "$core/scripts/lib/page-checks.sh" ]] || { echo "the page-check helpers were not found in $core" >&2; exit 2; }
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 export XDG_CONFIG_HOME="$work/config"
@@ -45,7 +45,7 @@ mkdir -p "$work/bin"
 if [[ -n "${CAPSULECTL:-}" ]]; then
   ln -s "$CAPSULECTL" "$work/bin/capsulectl"
 else
-  (cd "$root" && go build -o "$work/bin/capsulectl" github.com/action-state-group/capsule-cli/cmd/capsulectl)
+  (cd "$root" && go build -o "$work/bin/capsulectl" github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl)
 fi
 export PATH="$work/bin:$PATH"
 # This build opens no x-deal-v0 deal (evidencebook#1279): capsulectl-deal
@@ -59,7 +59,7 @@ if [[ -z "${CAPSULECTL_PLUGIN_ROOTS:-}" ]]; then
   mkdir -m 0700 "$work/plugins"
   (cd "$root" && go build -o "$work/plugins/capsulectl-deal" ./cmd/capsulectl-deal)
   # presentation build is a plugin since capsule-cli#719.
-  (cd "$root" && go build -o "$work/plugins/capsulectl-presentation" github.com/action-state-group/capsule-cli/cmd/capsulectl-presentation)
+  (cd "$root" && go build -o "$work/plugins/capsulectl-presentation" github.com/action-state-group/evidencebook/internal/plugin/cmd/capsulectl-presentation)
   export CAPSULECTL_PLUGIN_ROOTS="$work/plugins"
 fi
 cd "$work"

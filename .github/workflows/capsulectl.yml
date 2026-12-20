@@ -72,7 +72,7 @@ jobs:
         # credentials live in a host's environment, never in this repository.
         working-directory: ${{ github.workspace }}
         run: |
-          bad="$(git ls-files capsulectl deal report internal/plugin | grep -E '(^|/)\.env($|\.)' | grep -vE '\.example$' || true)"
+          bad="$(git ls-files capsulectl deal report internal/plugin judge/go | grep -E '(^|/)\.env($|\.)' | grep -vE '\.example$' || true)"
           if [ -n "$bad" ]; then
             printf '::error::env file(s) committed; remove them from the repository and rotate any secret they held:\n%s\n' "$bad"
             exit 1
