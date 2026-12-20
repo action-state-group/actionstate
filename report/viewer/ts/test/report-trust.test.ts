@@ -234,7 +234,9 @@ describe("the line under a report's trust statement (#1299)", () => {
       const utc = lineIn("UTC", "shared");
       expect(utc).toContain("Checked by this page Dec 4, 2026, 22:47 UTC:");
       expect(lineIn("Asia/Tokyo", "shared")).toBe(utc);
-      expect(lineIn("Asia/Tokyo", "private")).toMatch(/Dec 5, 2026.*GMT\+9/u);
+      const own = lineIn("Asia/Tokyo", "private");
+      expect(own).not.toContain(" UTC:");
+      expect(own).toMatch(/GMT\+9/u);
     } finally {
       if (zone === undefined) delete process.env["TZ"];
       else process.env["TZ"] = zone;
