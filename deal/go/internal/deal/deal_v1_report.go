@@ -237,6 +237,39 @@ func runV1Report(c *cobra.Command) (err error) {
 	// evidencebook#729), no v1 act carries one, so every act is one PROFILE
 	// §8 says must not be relied on: the report says so beside settled.
 	result := map[string]any{"deal_id": dealID, "report": snap.Report, "settled_note": personSignatureNote}
+	// The deal terms pack the signed offer names, read from the rows both
+	// sides signed and shown beside the report, never in the sealed payload
+	// (evidencebook#1727). A pack file you pass only checks it. An
+	// adjudicator's copy withholds the rows, so it shows none.
+	var termsPack *xdealv1.TermsPack
+	if share != dealprofile.AudienceAdjudicator {
+		offer, err := s.offerByDigest(ctx, d.OfferDigest)
+		if err != nil {
+			return err
+		}
+		if offer != nil {
+			if of, ok := proposeOf(offer.Record); ok {
+				if termsPack, err = xdealv1.TermsPackOf(of.TermsRows.Rows); err != nil {
+					return cli.InputError("the offer's rows name a terms pack the report cannot read: " + err.Error())
+				}
+			}
+		}
+	}
+	if termsPackFile, _ := c.Flags().GetString("terms-pack"); termsPackFile != "" {
+		if share == dealprofile.AudienceAdjudicator {
+			return cli.InputError("--terms-pack checks the pack the offer's rows name, and an adjudicator's copy withholds the rows")
+		}
+		raw, err := os.ReadFile(termsPackFile)
+		if err != nil {
+			return cli.InputError("--terms-pack: " + err.Error())
+		}
+		if err := termsPack.CheckCompiled(raw); err != nil {
+			return cli.InputError("--terms-pack " + termsPackFile + ": " + err.Error())
+		}
+	}
+	if termsPack != nil {
+		result["terms_pack"] = termsPack
+	}
 	// The countersign stamp from the stored countersignatures, beside the
 	// report and never in the sealed payload (evidencebook#865).
 	countersign, err := s.v1StoredCountersign(ctx, d)

@@ -1,0 +1,3 @@
+### Added: the terms pack the offer names, on `deal report`
+
+- Added (evidencebook#1727, part C): `deal report` on an x-deal-v1 deal shows `terms_pack` (id, version, `definition_digest`) when the signed offer's rows name a deal terms pack (the delivery row's `owed` members `terms_pack_id`, `terms_pack_version`, `terms_pack_digest`), beside the report and never in the sealed payload. A new `--terms-pack FILE` takes a deal pack's `compiled.json` only as a check and refuses a different id, version, scope or digest, or an offer that names no pack. An adjudicator's copy shows none, as it withholds the rows. The card is unchanged.

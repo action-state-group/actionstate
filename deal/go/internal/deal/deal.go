@@ -2844,6 +2844,9 @@ func dealReportCommand() *cobra.Command {
 		} else if v1 {
 			return runV1Report(c)
 		}
+		if c.Flags().Changed("terms-pack") {
+			return cli.InputError("--terms-pack checks the terms pack an x-deal-v1 deal's signed offer names; an x-deal-v0 deal has none")
+		}
 		for _, name := range []string{"ruling", "binding", "revocation"} {
 			if c.Flags().Changed(name) {
 				return cli.InputError("--" + name + " goes with an x-deal-v1 deal's report: it records whether a ruling's adjudicator shares an operator with a party")
@@ -3129,6 +3132,7 @@ func dealReportCommand() *cobra.Command {
 	cmd.Flags().Bool("read-only", false, "Read the deal as it stands and write nothing: no checkpoint cut, nothing sealed, no file (for a History built over many deals)")
 	cmd.Flags().String("witness-directory", "", "With --html on your own copy: a witness directory (witnesses.json) to check your own book's witness time against; the page says a witness time only when capsulectl verify reported it verified, and carries no witness evidence. On an x-deal-v1 deal, without it the page checks against the witness your profile pins (the checkpoint witness, and a joined host's); a profile with no pin draws no witness time. The check is offline: nothing is fetched from the witness. An x-deal-v0 page draws no witness time without it")
 	cmd.Flags().Bool("guest-run", false, "On an x-deal-v1 deal, with --html: the page is for a guest run, whose host takes no dispute, so it offers and announces none and says so. Use it only where the host refuses disputes: the records, and the dispute window they keep, are unchanged")
+	cmd.Flags().String("terms-pack", "", "On an x-deal-v1 deal: a deal pack's compiled.json, to check against the terms pack the signed offer names (its id, version and definition digest); a mismatch is refused. The report shows terms_pack only when the offer names one")
 	cmd.Flags().StringArray("ruling", nil, "On an x-deal-v1 deal: a ruling's file as you received it (the file `deal receive` took: the ruling record with its stamp proof and witness receipts), so the report can say whether its adjudicator shares an operator with a party. Needed for a binding to count: the binding is judged at the time a witness your agreement names stamped the ruling (repeatable)")
 	cmd.Flags().StringArray("binding", nil, "With --ruling: a controller-binding record to check the adjudicator's key against, such as one its operator publishes; the file's own bindings count too (repeatable)")
 	cmd.Flags().StringArray("revocation", nil, "With --ruling: a revocation of such a binding (repeatable)")
