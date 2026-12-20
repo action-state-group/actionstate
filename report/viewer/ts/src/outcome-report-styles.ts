@@ -290,7 +290,7 @@ ${S} .oi .sec.rp{padding: 0;}
 ${S} .oi table.rules tr.tier b{font-family: var(--rpt-font); font-size: var(--rpt-fs-md); font-weight: 700;}
 ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
 /* The outcome opens with its three conversation totals: the one line before the banner, its numbers large (inline only: the core frame allows nothing else there). */
-${S} .oi .ccounts{display: flex; flex-wrap: wrap; gap: 2px 14px; flex-basis: 100%; font-size: var(--rpt-fs-xs); color: var(--rpt-muted); margin: 2px 0 0;}
+${S} .oi .ccounts{display: flex; flex-wrap: wrap; gap: 2px 14px; grid-column: 1 / -1; order: 10; font-size: var(--rpt-fs-xs); color: var(--rpt-muted); margin: 2px 0 0;}
 ${S} .oi .ccounts b{font-variant-numeric: tabular-nums; font-size: var(--rpt-fs-sm);}
 ${S} .oi .cc-met b{color: var(--rpt-ok);}
 ${S} .oi .cc-missed b{color: var(--rpt-bad);}
