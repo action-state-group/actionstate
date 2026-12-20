@@ -705,10 +705,10 @@ main_sha() {
     # built and cached by HEAD, so changes of engine/ or capsulectl/ not yet committed would be neither built nor keyed;
     # capsule-viewer is this repository's report/viewer (evidencebook#1629)
     local dirty
-    dirty=$(git -C "$root" status --porcelain --untracked-files=all -- engine capsulectl deal/go report/go report/viewer internal/plugin) \
+    dirty=$(git -C "$root" status --porcelain --untracked-files=all -- engine capsulectl deal/go judge/go report/go report/viewer internal/plugin) \
       || { echo "check.sh: git status failed in $root" >&2; return 1; }
     if [[ -n "$dirty" ]]; then
-      echo "check.sh: engine/, capsulectl/, deal/go, report/go, report/viewer or internal/plugin has uncommitted changes; the check builds them from HEAD, so commit them first" >&2
+      echo "check.sh: engine/, capsulectl/, deal/go, judge/go, report/go, report/viewer or internal/plugin has uncommitted changes; the check builds them from HEAD, so commit them first" >&2
       return 1
     fi
     sha=$(git -C "$root" rev-parse HEAD)
