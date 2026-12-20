@@ -379,3 +379,17 @@ def test_a_completed_checkout_with_no_line_id_binds_nothing_and_is_reported():
 def test_a_timezone_offset_that_is_not_a_real_one_is_not_a_delivery_time():
     assert shopper._real_time("2026-12-18T10:00:00+05:30") and shopper._real_time("2026-12-18T10:00:00Z")
     assert not shopper._real_time("2026-12-18T10:00:00+00:60") and not shopper._real_time("2026-12-18T10:00:00+24:00")
+
+
+def test_what_the_demo_writes_for_a_purchase_names_no_commerce_protocol_in_a_record_type():
+    """#2011 (e), agent-action-capsule#1000: the demo's own records of a UCP purchase (the order record the seller seals and
+    the order's evidence link) carry no `ucp.*` record type: the record is a "demo-order-record" and the link's capability is
+    the neutral `org.agentactioncapsule.shopping.evidence_link`. The AAC capsules named `commerce.terms`, `commerce.deal`
+    and `commerce.order_entry` are written by the deal flow, not here (see Store._seal_record), and read by the pinned
+    capsule-evidence adapter (adapter/ucp's pin test)."""
+    st, call, ard_get, offer, p, keys = _world()
+    record = json.loads(st.record_text(p.deal_id, ME))["record"]
+    order = call("get_order", {"meta": META, "id": p.order_id})
+    assert record["type"] == "demo-order-record"
+    assert not re.search(r"\bucp\.(terms|deal|order_entry)\b", json.dumps([record, order]))
+    assert checkout.CAP_EVIDENCE == "org.agentactioncapsule.shopping.evidence_link"
