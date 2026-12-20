@@ -138,3 +138,70 @@ actionstate-deal` and `python -m build` on `deal/python`.
   (#1294 comment 2026-12-13).
 - Files: `eb-1917-capsule-cli-import`, `eb-2125-er-responder`, `eb-2154-capsulectl-release`
   and others hold `go.mod` files now; the coordinator gives step 2 its Files.
+
+## 6. Findings from the first run of the rename script
+
+Found by running `scripts/rename-module-paths.py` on a throwaway copy of main (1126b46a3):
+build and `go vet` pass in all six Go modules (root, `engine/go`, `internal/plugin`, `deal/go`,
+`report/go`, `plugin/go`) once 6.1 is handled, through a temporary `-modfile` per module that
+`replace`s the repository's own modules with local directories.
+
+### 6.1 Go's internal rule and `internal/detrand`, `internal/shelfscript`
+
+`deal/go` was `github.com/action-state-group/evidencebook/deal/go`, under the root module's
+path prefix, so its five importers of the root's `internal/detrand` and `internal/shelfscript`
+(`deal/go/deal_test.go`, `dealprofile/xdealv1/{case_gather,entry,receive}_test.go`,
+`test/interop/caller-sealed/main.go`) were allowed. Under `.../actionstate/deal/go` they are not.
+The other consumer is `test/interop/shelf/main.go` in the root module, so neither module can
+simply keep them internal.
+
+| Option | Cost | Verdict |
+|---|---|---|
+| Public packages `detrand/` and `shelfscript/` of the root module (the script's choice) | two directories move, one import rewrite; test support, 2190 lines | smallest; chosen |
+| Copy them into `deal/go/internal/` | a second copy of the shelf contract script, two sources of truth for the vectors both languages must match | rejected |
+| Move them into the `internal/plugin` module (importable by `actionstate/...` only) and move `test/interop/shelf` with them | the root module can no longer import them; the program reads `testdata/shelf` relative to the working directory, `shelfscript`'s `vectors_test.go` reads `../../testdata/shelf`, and 15 command lines in CLAUDE.md, ci.yml and docs change | larger; the fallback if Sherlock2 objects |
+
+Why the public option opens no released door: the root module gets its final deprecating tag from
+a commit before the rename (section 4), and the repository keeps no root module afterwards, so no
+tag carries these two packages as public API; they leave with the root package to capsule-evidence
+(#537). Sherlock2's door confirmation is asked in the Buzz thread of this note's pull request.
+
+### 6.2 Intra-repository pins cannot resolve before the repository is renamed
+
+`deal/go`, `report/go`, `plugin/go` and `internal/plugin` require each other, and the root, by
+pseudo-version through the proxy (no `go.work`; `release.yml` refuses `replace`). A pseudo-version of
+`.../actionstate/deal/go` names a commit that holds the new path, and the proxy cannot serve
+`github.com/action-state-group/actionstate/...` until the repository is renamed (read 2026-12-20:
+"not found"). The rename commit cannot pin its own new paths; the script writes the placeholder
+`v0.0.0-00010101000000-000000000000` for them.
+
+Sequence in which `main` builds at every tip it has:
+
+1. The repository rename (#1290 item 1) comes first. Before the module rename `main` still builds:
+   the old paths resolve through GitHub's redirect and each commit's `go.mod` still declares the old
+   path, which is what the redirect serves.
+2. One pull request merged by rebase, not squash, with two commits. Commit A is the script's output.
+   Commit B pins every intra-repository require to the pseudo-version of commit A and drops the
+   placeholders (`go get <path>@<A's sha>`, then `go mod tidy` in each module). Rebase merge keeps A
+   on `main`, so B's pins name an ancestor. `main`'s tip is B; A alone does not build and is never a tip.
+3. Open assumption, to rehearse before the window on the renamed repository: Go loads `deal/go@A`'s
+   `go.mod` (still holding placeholders) without fetching a placeholder version, because B's own pins
+   are higher. If not, the fallback is three commits: A, B pinning to A, C pinning to B.
+
+### 6.3 What the script does not do
+
+The proof found three things the script leaves to named owners:
+
+- Moving `capsulectl/` to `plugin/go` also changes CI plumbing that names the folder as a bare word
+  (`race-packages.sh` keys, `ci-scripts_test.sh`, `release.yml`, `skills-check.sh`: about 200
+  lines). The script rewrites path-shaped references; with the bare-word uses left, `ci-scripts_test.sh`
+  fails on the renamed tree (checked on the throwaway copy). The CI wiring needs its own pass or a
+  coordinator decision on who does it.
+- The release-set files and `scripts/release_set_drift.py` pin the old paths by `go_module`; the
+  drift check (`scripts/check-release-set.sh`) fails on the renamed tree ("a component's go.mod pin
+  names that entry's go_module"). They belong to the release lane (#1628); the script and the check
+  exclude `release-set/`.
+- The moves of `agentact`, `rowstatus` and `standardhistory` into `deal/go`, the removal of the root
+  module, and `adapter` and `cmd/evidencebook` to capsule-evidence wait on capsule-evidence#537: the
+  root package still holds deal code (`standard_history_host.go` imports `standardhistory`), so the
+  moves cannot run first.
