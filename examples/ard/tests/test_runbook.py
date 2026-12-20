@@ -229,19 +229,23 @@ def test_the_testbed_section_waits_for_the_printed_time_like_step_6():
     assert RUNBOOK.lower().count("wait until the time the sample history line printed") == 2
 
 
-def test_runs_2_4_13_and_14_hold_alder_over_a_1500_msat_order_limit_in_the_codes_words():
-    """#1844: Run 2's per-order limit sits between the two prices, so Run 4 shows the over-limit line for Alder in the
-    words screens.over_limit_line prints, Run 13 points back to it, and Run 14's held question gains that reason."""
+def test_runs_2_4_13_and_14_hold_alder_over_a_220_dollar_order_limit_in_the_codes_words(monkeypatch):
+    """#1844, #2037: Run 2's per-order limit sits between the two prices, so Run 4 shows the over-limit line for Alder in the
+    words screens.over_limit_line prints, Run 13 points back to it, and Run 14's held question gains that reason. The runs are
+    written in dollars (the main run); the msat figures of the older run are one stated sentence in "Before you type"."""
     import types
 
     import limits
-    assert "1,500 msat for any one order and 3,000 msat over 7 days" in _run(2)
-    alder = types.SimpleNamespace(verdict="GO", price_msat=2000)
-    line = screens.over_limit_line(alder, limits.Limits(per_order=1500, weekly=3000))
+    import party
+    monkeypatch.setattr(party, "CURRENCY", "USD")  # the dollar run's words, as the process prints them with ARD_RAIL=ucp
+    assert "$220 for any one order and $440 over 7 days" in _run(2)
+    alder = types.SimpleNamespace(verdict="GO", price_msat=24000)
+    line = screens.over_limit_line(alder, limits.Limits(per_order=22000, weekly=44000))
     assert line and f'"{line}"' in _run(4), line
-    assert '"Good to buy" for Kestrel at 1,000 msat' in _run(4) and '"Good to buy" for both' not in _run(4)
-    assert screens.OVER_LIMIT_PREFIX in _run(13) and "1,500 msat limit for one order" in _run(13)
-    assert "over your per-order limit of 1,500 msat" in _run(14)
+    assert '"Good to buy" for Kestrel at $200.00' in _run(4) and '"Good to buy" for both' not in _run(4)
+    assert screens.OVER_LIMIT_PREFIX in _run(13) and "$220.00 limit for one order" in _run(13)
+    assert "over your per-order limit of $220.00" in _run(14)
+    assert "read each dollar figure as its msat one: Kestrel Print 1,000 msat, Alder Print Co. 2,000 msat" in RUNBOOK
 
 
 def test_run_8_expects_the_sellers_short_reply_and_points_to_the_folded_tool_lines():
