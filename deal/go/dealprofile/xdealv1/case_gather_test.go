@@ -935,3 +935,27 @@ func TestHoldsReceivedReadsEveryCarriedBook(t *testing.T) {
 		assert.Equal(t, c.ok, ok, name)
 	}
 }
+
+// TrimBookEvidence keeps the facts whose link names a record the copy carries
+// in any book: the counted one, or one in received_other. The buyer's facts name
+// the seller's book; with that book moved to received_other, every fact is still
+// kept, and with no book carrying it the trim stops at the first such fact.
+func TestTrimBookEvidenceKeepsFactsNamingAnotherBook(t *testing.T) {
+	f := newFourBooks(t)
+	buyer := f.answer(t, f.h.buyer, "buyer", f.buyerLog)
+	_, full, err := VerifyFullCopy(buyer.Copy.Report, buyer.Copy.Extension)
+	require.NoError(t, err)
+	e, err := f.h.buyer.cadence.BookEvidence(context.Background(), full.Own[0].RecordID, 0)
+	require.NoError(t, err)
+	want := TrimBookEvidence(e, full)
+	require.Len(t, want.Facts, 3)
+
+	moved := full
+	moved.LogID, moved.Received = "deal/zzzz", map[string]BookRead{}
+	moved.Others = []FullOther{{LogID: full.LogID, Received: full.Received, Proofs: full.Proofs}}
+	assert.Equal(t, want, TrimBookEvidence(e, moved), "the facts naming the other book are kept")
+
+	none := full
+	none.Received = map[string]BookRead{}
+	assert.Less(t, len(TrimBookEvidence(e, none).Facts), len(want.Facts), "a book no one carries stops the trim")
+}
