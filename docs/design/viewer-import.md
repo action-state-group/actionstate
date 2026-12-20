@@ -137,7 +137,8 @@ check is required. The refresh itself is the watchdog's: `scripts/pageruntime-re
 runs from a person's login and opens the PR whose checks must pass. The list of scripts is not the method, since each review round found more of
 the same class: step 2 runs `git grep -nE '(^|[^/.a-z])(go|ts|ci|scripts|spec|schemas|vectors)/'` and `git rev-parse --show-toplevel` over `scripts/`, `ci/`,
 `.github/` and the tests that shell out, fixes every hit, and the proof is that
-every `viewer-*` job runs green from the import branch before the PR is opened.
+every `viewer-*` job runs green on the import PR's head (opened as a draft first,
+since the workflow triggers on `pull_request`; the merge waits for green).
 Known hits at `10e03803` so far: `scripts/pageruntime.sh`, `pageruntime-refresh.sh` (lines 179, 229, 270 read the root's `ts`), its test `pageruntime-refresh-test.sh` (lines 55, 210-212 hard-code the old paths), `ts-touched.sh` (lines 22, 35-40), `pageruntime-squash-test.sh` (lines 26-50), `scripts/tests/visual-run-memory-test.sh` (line 11), `ci-local.sh` and `go-release-check.sh`
 prefix-aware: they find `go/pageruntime`, `HEAD:ts` and the temporary worktree's
 `ts/` from the git root, which would read the wrong tree once the viewer is a
@@ -163,8 +164,10 @@ Other CI-side changes in step 2:
   workflow; a Go release at the new path also needs #1294's module path, since
   a module in `report/viewer/go` is tagged `report/viewer/go/v*`. Until both
   land, the viewer is built and tested from `report/viewer/` but still released
-  from capsule-viewer. #1629's last clause, "built, tested and released from
-  `report/`", closes with #1628, and the issue stays open until then; its remaining clauses (README pointer, issue transfer with the old-to-new list, the per-consumer builds) are step 2's and #1294's and #1628's, as listed here.
+  from capsule-viewer. The issue's Done when has a release-dependent clause (every consumer builds
+  against the new path or release), which waits for #1294 and #1628; the README
+  pointer and the issue transfer with the old-to-new list are step 2's. The issue
+  stays open until all of them hold.
 - The viewer's `AGENTS.md` and `.asg-local-check` stay under the prefix. The
   root `CLAUDE.md` layout table gets one row for `report/viewer/`, and a
   `changelog.d/` fragment is added at the root. The viewer's own `changelog.d`
