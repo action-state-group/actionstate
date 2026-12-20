@@ -5,10 +5,10 @@ Status: design note, step 1 of 2. Step 2 is the import PR. Nothing here changes 
 ## Ruling and scope
 
 Steven ruled that the viewer is company open source and lives in actionstate
-`report/` ([ruling](buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=0153a48d792a7c9595d6c0bdb037f6a782119dfb384d5222717a35de6942e49c)),
+`report/` ([ruling](https://github.com/action-state-group/evidencebook/issues/1629), which links the message),
 and that "Evidence Layer Library" stops being a named thing: its design content
 stays as the viewer's design reference and the file named for it is renamed in
-the move ([ruling](buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=7e93cc62145733e92b0111c4a97b91c3114eca933a6d669a2e9fc95065e77451)).
+the move ([ruling](https://github.com/action-state-group/evidencebook/issues/1629), which links the message).
 
 In scope: the pinned source, the path map, the history method, the CI plan, the
 issue and pull request transfer, and who owns what after the move. Out of scope:
@@ -52,7 +52,7 @@ path. After the filter, one ordinary commit updates the references to the old
 name: `docs/design/sources/README.md` and the comments in
 `js-tests/seal_shapes.test.js` and `js-tests/seal-design-markup.json`. The HTML itself
 contains the phrase once (`git cat-file -p` at `10e03803`, grep count 1); step 2
-looks at where. Sherlock confirmed the rename and unchanged bytes ([review](buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=ce5092adfc6dc0af28c7ba0c721adf5361b02cd47b0b98a264103b9b4fc1671e)) and asked for three follow-ups in step 2: in `docs/design/sources/README.md` add the exception to "Each file has the name it was sent under" and change line 20's "the library wins" to "the design reference wins"; leave the HTML's visible heading "Evidence layer library · draft 0.3" (line 389) and add a README line saying it is historical. The bytes stay as they are, and the check asserts the renamed file's blob id equals the source's.
+looks at where. Sherlock confirmed the rename and unchanged bytes ([review record](https://github.com/action-state-group/evidencebook/pull/2204#issuecomment-7882519660)) and asked for three follow-ups in step 2: in `docs/design/sources/README.md` add the exception to "Each file has the name it was sent under" and change line 20's "the library wins" to "the design reference wins"; leave the HTML's visible heading "Evidence layer library · draft 0.3" (line 389) and add a README line saying it is historical. The bytes stay as they are, and the check asserts the renamed file's blob id equals the source's.
 
 The import PR checks the map with a script, not a plain tree diff (the source
 tree has no prefix): it lists every source path with its file mode and blob id
