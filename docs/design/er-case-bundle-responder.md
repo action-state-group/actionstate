@@ -1,6 +1,6 @@
 # Fetching a case the sealed report page does not carry (evidencebook#2125)
 
-Status: Codex converged (21c47eda7). Sherlock confirmed the what, with the conditions written in below (recorded in https://github.com/action-state-group/evidencebook/pull/2126#issuecomment-7841662424). Public hosting of the demo endpoint waits on Steven's yes, which Sherlock asked in the same thread. `record_payload/1` waits on Steven's approval of its agent-action-capsule spec PR.
+Status: Codex converged (21c47eda7). Sherlock confirmed the what, with the conditions written in below (recorded in https://github.com/action-state-group/evidencebook/pull/2126#issuecomment-7841662424). Public hosting of the demo endpoint waits on Steven's yes, which Sherlock asked in the same thread. `record_payload/1` is registered in Evidence Request -05 (agent-action-capsule PR 1033) and implemented in capsule-evidence go/v0.10.0 (PR 1015); `book serve` and `book report fetch` are built in `report/go/internal/book` (evidencebook#2125).
 
 Read with [sealed-report-size.md](sealed-report-size.md) (#2102), whose layer two this
 note builds: "every case not on the page is fetched by Evidence Request", and whose
@@ -10,9 +10,9 @@ open item says no page may point to an endpoint no one owns.
 
 A sealed report page carries only the example cases. Every other case is listed by
 its `case_bundle` record id. A case bundle is the payload of that record in the
-holder's own book (`report/caseset.go:28-31`); the record's header commits the
+holder's own book (`report/go/caseset.go:28-31`); the record's header commits the
 payload by SHA-256 of the held bytes, which is a different digest from the bundle's
-own `bundle_digest` (`report/caseset.go:78-90`). An auditor who wants one of those
+own `bundle_digest` (`report/go/caseset.go:78-90`). An auditor who wants one of those
 cases has nothing to ask today: no responder returns a case bundle's bytes.
 
 Done when (#2125 and the lane brief): a named owner; a responder that serves a case
@@ -27,14 +27,14 @@ from a sealed EU day page.
 |---|---|---|
 | Request shape | Evidence Request -04 (agent-action-capsule `spec/draft-mih-agent-evidence-request-04.md`), "Subject": form `record` is "the single record identified by this digest"; "Coverage": `expected_pin` pins a separately obtained anchor; "Derivation": a registered token or the digest of a definition asks a different question over the same subject | no registered derivation returns a record's payload (the "Evidence Request Derivations" registry holds only `history_card/1` and `/2`) |
 | Caller invariance | -04 "Caller Invariance": the same subject under the same anchor "MUST yield a byte-identical evidence artifact" for every granted requester; requests that differ in `derivation` ask different questions | authorization may only allow or deny; it may not change what a `record` answer carries |
-| Book responder | capsule-evidence `go/store` `Respond`, reached by `capsulectl book respond` (`capsulectl/internal/book/book.go:1536`). `case_bundle` is servable (`interop_respond.go`, `neverServed` excludes only `evidence_request_answered`, disclosure and policy records) | a `record` answer carries the capsule preimage and its inclusion proof only (`go/store/interop_artifact.go:179-200`); registered derivations project header fields only (`interop_artifact.go:377-400`). No answer carries the payload |
+| Book responder | capsule-evidence `go/store` `Respond`, reached by `capsulectl book respond` (`report/go/internal/book/book.go:1536`). `case_bundle` is servable (`interop_respond.go`, `neverServed` excludes only `evidence_request_answered`, disclosure and policy records) | a `record` answer carries the capsule preimage and its inclusion proof only (`go/store/interop_artifact.go:179-200`); registered derivations project header fields only (`interop_artifact.go:377-400`). No answer carries the payload |
 | Reply verification | the requester's `record` check requires the subject digest to equal the artifact digest and proves that digest's inclusion (`go/store/request.go:571-602`); it runs inside `RecordResponse`, which needs a book holding the request and appends the reply (`request.go:246-287`) | a payload artifact has a different digest from its record, so it needs its own verification procedure; an auditor with no book has no entry point |
 | Authorization | the store's gate: a stranger is answered only what the stranger tier lists, by subject form (`interop_respond.go:493-537`) | listing `record` for strangers would open every servable record whose id a caller knows. `RespondOptions` has no per-record hook (`interop_respond.go:223-256`) |
-| Size | a case_bundle payload is at most `MaxReplyBytes` minus 128 KiB (`capsulectl/internal/book/caseset.go:46-52`); a reply is at most 8 MiB (`go/store/request_limits.go:30-34,83-84`); JSON carries bytes as base64url (-04 "Values") | a payload over about 5.9 MiB cannot fit an 8 MiB JSON reply. Measured cases are about 310 KB (sealed-report-size.md) |
+| Size | a case_bundle payload is at most `MaxReplyBytes` minus 128 KiB (`report/go/internal/book/caseset.go:46-52`); a reply is at most 8 MiB (`go/store/request_limits.go:30-34,83-84`); JSON carries bytes as base64url (-04 "Values") | a payload over about 5.9 MiB cannot fit an 8 MiB JSON reply. Measured cases are about 310 KB (sealed-report-size.md) |
 | HTTP carriage | client: `capsulectl http ask` (capsule-evidence `capsulectl/cli/httpask.go`, with its URL checks). Server: only `examples/ard/hosted/evidence_http.py`, which runs `deal respond` and answers `full_history` only | no book-profile server |
 | Deal nodes | Mesh-LLM/capsules-plugin `crates/evidence-plugin/src/evidence_answer.rs` answers Evidence Requests in-process for deal nodes | not a book holder |
-| The check | `report.CheckCaseBundle(st, payload, key)` (`report/caseset.go:509`) checks one bundle against its statement; `checkCaseBundleRecord` (`:485-500`) checks the set entry against the statement | `CheckCaseSet` (`:352`) records a finding for every listed case not carried (`:434`), so it cannot pass a page with omitted cases as it stands |
-| Page seal | `capsulectl book report build --seal` (`capsulectl/internal/book/report.go:364`) writes a page_seal record of `{page_digest, bundle_digest, result_root}` (`report/seal.go:30-34,87-107`) | a seal says the holder made the page, not that the holder published it |
+| The check | `report.CheckCaseBundle(st, payload, key)` (`report/go/caseset.go:509`) checks one bundle against its statement; `checkCaseBundleRecord` (`:485-500`) checks the set entry against the statement | `CheckCaseSet` (`:352`) records a finding for every listed case not carried (`:434`), so it cannot pass a page with omitted cases as it stands |
+| Page seal | `capsulectl book report build --seal` (`report/go/internal/book/report.go:364`) writes a page_seal record of `{page_digest, bundle_digest, result_root}` (`report/go/seal.go:30-34,87-107`) | a seal says the holder made the page, not that the holder published it |
 
 ## Delivering the bytes: a payload derivation over a `record` subject
 
@@ -51,7 +51,7 @@ book sends `policy_declined`, never `capacity_exceeded`, for its limits
 - **Verification material:** the record's capsule preimage, the anchor checkpoint and
   the inclusion proof of the record under it.
 - **The header comes from the page.** A record the book seals itself (`Append`, as
-  `capsulectl/internal/book/caseset.go:332` seals a case_bundle) commits its header as
+  `report/go/internal/book/caseset.go:332` seals a case_bundle) commits its header as
   the capsule's `agent_input_digest` and does not embed it. Only a capsule sealed by
   its caller carries `evidence_record_header` (capsule-evidence `go/store/book.go:380-386,425-432`).
   So the requester takes the record's header from the page it already verified.
@@ -70,7 +70,7 @@ book sends `policy_declined`, never `capacity_exceeded`, for its limits
 - **Payload gone:** a record whose payload the holder no longer holds is refused. A
   reply is never an artifact missing its bytes.
 
-This is a **spec gap**: -04 registers no derivation for a payload. -04 itself would
+This was a **spec gap**, now closed: -04 registered no derivation for a payload, and -05 registers `record_payload/1`. -04 itself would
 allow a definition-by-digest derivation that declares the evidence it reads
 ("Derivation", "Derivation-Scoped Disclosure"). The header-fields-only limit is the
 store's (`go/store/interop_derivation.go:127`, `interop_artifact.go:377-400`).
@@ -78,8 +78,11 @@ Registration is still the proposal, because an auditor's tool must know the
 verification procedure above, which a definition digest does not carry. The
 registration declares what it discloses, the payload bytes, and its verification
 material (-04 "Evidence Request Derivations"). It is an agent-action-capsule addition. The responder and a verifier with no
-book are capsule-evidence's. Both go to the coordinator; this lane does not build
-around them.
+book are capsule-evidence's (`RespondOptions.OpenPayloads`,
+`VerifyRecordPayloadReply`). Its profile is provisional: the store registers it
+under `evidence-interop/1`, which the store's manifest already lists, but the
+manifest does not list the derivation yet (capsule-evidence#1019), so `book serve`'s
+manifest names it.
 
 Options considered and rejected:
 
@@ -139,11 +142,11 @@ not pages a holder chose to publish.
 1. **Trust the page first.** The auditor names the page and the holder's two public
    keys, obtained independently of the page.
    - The book signs checkpoints and replies with separate keys
-     (`capsulectl/internal/book/book.go:177-200`; capsule-evidence `interop_respond.go:438,736`,
+     (`report/go/internal/book/book.go:177-200`; capsule-evidence `interop_respond.go:438,736`,
      `request.go:247-249,301-326`).
    - So the command takes both: `--checkpoint-key` and `--responder-key`.
    - The command verifies the page's embedded bundle in full and its single Result
-     root and citations, as `VerifyCaseSet` already does (`report/caseset.go:774-836`).
+     root and citations, as `VerifyCaseSet` already does (`report/go/caseset.go:774-836`).
    - It runs the set-level checks: sorting, uniqueness, citations, and the person
      selection (`:418-460`).
    - Only then does it read a case's id, its set entry and the holder's endpoint.
@@ -153,7 +156,7 @@ not pages a holder chose to publish.
    signed outer checkpoint, the anchor digest the store uses (`go/store/interop_cll.go:82-87`).
 3. **Check the reply** with the stateless verifier (capsule-evidence, above), against
    the request bytes sent, the key and the pin.
-4. **Check the case.** Reuse `checkCaseBundleRecord` (`report/caseset.go:485-500`):
+4. **Check the case.** Reuse `checkCaseBundleRecord` (`report/go/caseset.go:485-500`):
    - the set entry matches the case_bundle statement;
    - then `CheckCaseBundle`;
    - then the person rule of a by-person set (`:442-444`) and the period check (`:445-453`).
@@ -225,16 +228,17 @@ The reply limit applies to the encoded reply, so the check has to count encoded 
 | Part | Repository | Lane |
 |---|---|---|
 | `record_payload/1`: registration and the verification procedure | agent-action-capsule spec | spec gap, through the coordinator (AAC spec gate) |
-| the derivation's responder, the per-record open hook, the stateless reply verifier, the encoded-size refusal | capsule-evidence `go/store` | a separate brief from the coordinator; evidencebook moves its pin after it lands |
-| the allowed set from named pages, `book serve`, `book report fetch` | evidencebook `capsulectl/internal/book` | this lane, after the two rows above |
-| the per-case check entry point | evidencebook `report/` | this lane, after eb-1293 merges, agreed with it |
+| the derivation's responder, the per-record open hook, the stateless reply verifier, the encoded-size refusal | capsule-evidence `go/store` | landed in go/v0.10.0, which `report/go` pins |
+| the allowed set from named pages, `book serve`, `book report fetch` | evidencebook `report/go/internal/book` | this lane |
+| the per-case check entry point and the "not carried" rule | evidencebook `report/go/caseset.go` | eb-2102-report-size (evidencebook PR 2173); fetch calls it |
+| an exported `http ask` client, so fetch drops its copy of the URL rules | capsule-evidence `capsulectl/cli` | capsule-evidence#1021 |
 | the fetch line, `--fetch-endpoint`, the build's fetchability check | evidencebook page side | eb-2102-report-size, using what this lane ships |
 | the public deployment | the hosted deploy | needs Steven; outside #2125 |
 
 ## Failure modes and tests
 
-Go tests in `capsulectl/internal/book`, over a book that seals a case set and a page
-with at least two omitted cases.
+Go tests in `report/go/internal/book` (`serve_test.go`, `fetch_test.go`), over a book
+that seals a case set and a sealed page of it.
 
 **Fetching:**
 
@@ -297,5 +301,4 @@ case, from a fresh setup at the pinned version.
   demo report pages, conversation text included (synthetic tau2 data)? Sherlock
   recommends yes and asked it in the thread the review record links
   (https://github.com/action-state-group/evidencebook/pull/2126#issuecomment-7841662424).
-- Steven: approval of the `record_payload/1` spec PR (agent-action-capsule spec gate).
 - Coordinator: the agent-action-capsule and capsule-evidence work (What is built where).

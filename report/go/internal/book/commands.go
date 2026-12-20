@@ -25,7 +25,7 @@ func isBook(p cli.Profile) bool { return p.Type == "jsonl" && p.LogOwner() == Na
 const aliasRemovedIn = "v0.2.0"
 
 // BookMetadata is capsulectl-book's cli-plugin-metadata answer.
-var BookMetadata = cli.PluginMetadata{Name: Name, Vendor: Vendor, Subcommands: []string{"close", "acknowledge", "rebut", "reconcile", "request", "respond", "remote", "result", "report", "holder-page", "backfill", "migrate", "doctor", "policy", "bundle-diff", "card", "window", "case", "record", "history-check"}, Presentations: []cli.PluginPresentation{standardHistoryPresentation()}, HistoryCheckers: historyCheckerTokens()}
+var BookMetadata = cli.PluginMetadata{Name: Name, Vendor: Vendor, Subcommands: []string{"close", "acknowledge", "rebut", "reconcile", "request", "respond", "serve", "remote", "result", "report", "holder-page", "backfill", "migrate", "doctor", "policy", "bundle-diff", "card", "window", "case", "record", "history-check"}, Presentations: []cli.PluginPresentation{standardHistoryPresentation()}, HistoryCheckers: historyCheckerTokens()}
 
 // caseBundleOnce registers --case on the core's bundle verbs once per
 // process, however many trees it builds.
@@ -46,7 +46,7 @@ func BookCommands() []*cobra.Command {
 	caseBundleOnce.Do(func() {
 		cli.ExtendBundle(cli.BundleExtension{Flags: caseBundleFlags, Run: caseBundleExtension, Withholds: true})
 	})
-	commands := []*cobra.Command{closeCommand(), acknowledgeCommand(), rebutCommand(), reconcileCommand(), request, respond, remote, resultCommands(), reportCommands(), holderPageCommand(), backfillCommands(), migrateCommand(), doctorCommand(), policyCommands(), bundleDiffCommand(), cardCommands(), windowCommands(), caseCommands(), recordCommands()}
+	commands := []*cobra.Command{closeCommand(), acknowledgeCommand(), rebutCommand(), reconcileCommand(), request, respond, serveCommand(), remote, resultCommands(), reportCommands(), holderPageCommand(), backfillCommands(), migrateCommand(), doctorCommand(), policyCommands(), bundleDiffCommand(), cardCommands(), windowCommands(), caseCommands(), recordCommands()}
 	addCaseFlags(commands)
 	// history-check reads a card from standard input and opens no book, so --case does not apply.
 	return setHelpGroups(append(commands, historyCheckCommand()))

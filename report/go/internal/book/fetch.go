@@ -1,0 +1,460 @@
+package book
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/netip"
+	"net/url"
+	"slices"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	store "github.com/action-state-group/capsule-evidence/go/store"
+	"github.com/action-state-group/capsule-viewer/go/emitter"
+	"github.com/action-state-group/evidencebook"
+	"github.com/action-state-group/evidencebook/report/go"
+	"github.com/spf13/cobra"
+)
+
+// `book report fetch` is the auditor's side of a case fetch
+// (evidencebook#2125, docs/design/er-case-bundle-responder.md): it trusts a
+// sealed report page under the holder's keys, asks the holder for a case the
+// page lists by record_payload/1 over the Evidence Request -05 HTTP API, and
+// verifies the reply with store.VerifyRecordPayloadReply. It opens no book.
+
+// Lines of a fetch, one per case the page lists (the design note's table).
+// A case not fetched is never shown as passed.
+const (
+	fetchCarried    = "carried"
+	fetchChecked    = "fetched, checked"
+	fetchFailed     = "fetched, failed"
+	fetchUnverified = "reply failed verification"
+	fetchRefused    = "refused"
+	fetchNoAnswer   = "no answer"
+	fetchNotChecked = "not checked"
+)
+
+// fetchTimeout bounds one exchange with the holder.
+const fetchTimeout = 60 * time.Second
+
+// fetchCase is one case's line.
+type fetchCase struct {
+	Case   string `json:"case"`
+	Record string `json:"record"`
+	Line   string `json:"line"`
+	// Detail says why, for every line but checked and not checked.
+	Detail string `json:"detail,omitempty"`
+}
+
+type fetchResult struct {
+	Page       string      `json:"page"`
+	RequestURL string      `json:"request_url,omitempty"`
+	Cases      []fetchCase `json:"cases"`
+}
+
+// pageCase is a case a trusted page lists: its set entry, its case_bundle
+// header as the page carries it, and its payload when the page carries it.
+type pageCase struct {
+	entry   report.CaseSetEntry
+	header  []byte
+	payload []byte
+}
+
+// trustedPage is what fetch reads from a page after its evidence verified
+// under the holder's checkpoint key: the checkpoint to pin and its cases.
+type trustedPage struct {
+	pin   string
+	cases []pageCase
+}
+
+// trustPage verifies a page's embedded bundle in full and anchored under the
+// holder's checkpoint key, obtained independently of the page, before
+// anything is sent: a wrong key stops here.
+func trustPage(page []byte, checkpointKey string) (trustedPage, error) {
+	if _, err := report.InspectPage(page); err != nil {
+		return trustedPage{}, refused(err)
+	}
+	raw, err := emitter.ExtractBundle(page)
+	if err != nil {
+		return trustedPage{}, refused(err)
+	}
+	verified, err := evidencebook.VerifyBundle(raw)
+	if err != nil {
+		return trustedPage{}, refused(err)
+	}
+	if !verified.AnchorAuthenticated {
+		return trustedPage{}, cli.InputError("the page's checkpoint is not signed, so it is anchored under no key: nothing is fetched")
+	}
+	if err := verified.FullyVerified(); err != nil {
+		return trustedPage{}, refused(fmt.Errorf("the page's evidence does not verify in full: %w", err))
+	}
+	if verified.AnchorKeyID != strings.ToLower(checkpointKey) {
+		// The anchor key is never named: a caller could paste it back (#1263).
+		return trustedPage{}, cli.InputError("the page is not anchored under --checkpoint-key: obtain the holder's checkpoint key from the holder, never from the page; nothing is fetched")
+	}
+	sum := sha256.Sum256(verified.AnchorStatement)
+	trusted := trustedPage{pin: hex.EncodeToString(sum[:])}
+	headers := map[string][]byte{}
+	payloads := map[string][]byte{}
+	var sets []report.CaseSetStatement
+	for _, r := range verified.Records {
+		if r.Header == nil || !r.HeaderVerified {
+			continue
+		}
+		switch r.Header.RecordType {
+		case report.RecordTypeCaseSet:
+			var set report.CaseSetStatement
+			if err := json.Unmarshal(r.Header.Statement, &set); err != nil {
+				return trustedPage{}, refused(fmt.Errorf("case set %s: %w", r.RecordID, err))
+			}
+			sets = append(sets, set)
+		case report.RecordTypeCaseBundle:
+			header, err := json.Marshal(r.Header)
+			if err != nil {
+				return trustedPage{}, err
+			}
+			headers[r.RecordID] = header
+			if len(r.Header.PayloadCommitments) == 1 {
+				payloads[r.RecordID] = verified.Payloads[r.Header.PayloadCommitments[0]]
+			}
+		}
+	}
+	for _, set := range sets {
+		for _, entry := range set.Cases {
+			trusted.cases = append(trusted.cases, pageCase{entry: entry, header: headers[entry.Record], payload: payloads[entry.Record]})
+		}
+	}
+	if len(trusted.cases) == 0 {
+		return trustedPage{}, cli.InputError("the page lists no case set: fetch reads a case-set page")
+	}
+	return trusted, nil
+}
+
+// checkFetchedCase checks a fetched case bundle against its set entry and
+// the case_bundle statement the page carries, then CheckCaseBundle.
+func checkFetchedCase(c pageCase, payload []byte, checkpointKey string) []string {
+	var st report.CaseBundleStatement
+	if err := json.Unmarshal(headerStatement(c.header), &st); err != nil {
+		return []string{"the page's case_bundle statement does not read: " + err.Error()}
+	}
+	var findings []string
+	if st.Case != c.entry.Case || st.LogID != c.entry.LogID || st.Entries != c.entry.Entries || st.Root != c.entry.Root {
+		findings = append(findings, fmt.Sprintf("the case_bundle states %s at %d records, not the %s at %d the set lists", st.LogID, st.Entries, c.entry.LogID, c.entry.Entries))
+	}
+	_, more := report.CheckCaseBundle(st, payload, checkpointKey)
+	return append(findings, more...)
+}
+
+// headerStatement is a header's statement member.
+func headerStatement(header []byte) []byte {
+	var h struct {
+		Statement json.RawMessage `json:"statement"`
+	}
+	_ = json.Unmarshal(header, &h)
+	return h.Statement
+}
+
+// nonPublicPrefixes are the ranges the standard library's predicates miss,
+// as capsule-evidence's `http ask` guard lists them (capsulectl/cli
+// commitment_nostr.go at go/v0.10.0). This copy goes when that client is
+// exported (capsule-evidence#1021).
+var nonPublicPrefixes = func() []netip.Prefix {
+	var out []netip.Prefix
+	for _, p := range []string{"0.0.0.0/8", "100.64.0.0/10", "192.0.0.0/24", "198.18.0.0/15", "240.0.0.0/4", "fec0::/10", "64:ff9b::/96"} {
+		out = append(out, netip.MustParsePrefix(p))
+	}
+	return out
+}()
+
+// publicOnly refuses a connection to an address that is not public, after
+// the name was resolved, so a name that resolves to a private address is
+// refused too.
+func publicOnly(_, address string, _ syscall.RawConn) error {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		return err
+	}
+	ip := net.ParseIP(host)
+	if addr, ok := netip.AddrFromSlice(ip); ok {
+		addr = addr.Unmap()
+		for _, p := range nonPublicPrefixes {
+			if p.Contains(addr) {
+				return fmt.Errorf("%s is not a public address (--allow-private-network reaches private hosts)", host)
+			}
+		}
+	}
+	if ip == nil || ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() ||
+		ip.IsUnspecified() || ip.IsMulticast() || ip.IsInterfaceLocalMulticast() {
+		return fmt.Errorf("%s is not a public address (--allow-private-network reaches private hosts)", host)
+	}
+	return nil
+}
+
+// fetchClient is the client of a fetch: it never follows a redirect (a
+// redirect is not a reply, and would carry the request to an address the
+// auditor never named) and, unless allowPrivate, dials public addresses
+// only. It uses no proxy.
+func fetchClient(allowPrivate bool) *http.Client {
+	dialer := &net.Dialer{Timeout: 10 * time.Second}
+	if !allowPrivate {
+		dialer.Control = publicOnly
+	}
+	return &http.Client{
+		Timeout:       fetchTimeout,
+		Transport:     &http.Transport{DialContext: dialer.DialContext},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+}
+
+// fetchURL checks a URL fetch will contact: absolute, http(s), with no
+// credentials or fragment; plain http only with allowPrivate.
+func fetchURL(raw, what string, allowPrivate bool) (*url.URL, error) {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" || u.User != nil || u.Fragment != "" {
+		return nil, cli.InputError(what + " must be an absolute https URL with no credentials or fragment")
+	}
+	switch u.Scheme {
+	case "https":
+	case "http":
+		if !allowPrivate {
+			return nil, cli.InputError(what + " is plain http: the request would cross the network unprotected (--allow-private-network for a network of your own)")
+		}
+	default:
+		return nil, cli.InputError(what + " must be an https URL")
+	}
+	return u, nil
+}
+
+// errTooLarge: a body over the read limit.
+var errTooLarge = fmt.Errorf("the response is larger than %d bytes", store.MaxReplyBytes)
+
+// exchange is one HTTP response read to at most store.MaxReplyBytes.
+type exchange struct {
+	status      int
+	contentType string
+	body        []byte
+	err         error
+}
+
+func httpExchange(ctx context.Context, client *http.Client, method, target string, body []byte) exchange {
+	var reader io.Reader
+	if body != nil {
+		reader = bytes.NewReader(body)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, target, reader)
+	if err != nil {
+		return exchange{err: err}
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", evidencebook.MediaTypeJSON)
+	}
+	req.Header.Set("Accept", evidencebook.MediaTypeJSON)
+	resp, err := client.Do(req)
+	if err != nil {
+		return exchange{err: err}
+	}
+	defer func() { _ = resp.Body.Close() }()
+	ex := exchange{status: resp.StatusCode, contentType: resp.Header.Get("Content-Type")}
+	// One byte past the limit tells a body at the limit from one over it.
+	data, err := io.ReadAll(io.LimitReader(resp.Body, int64(store.MaxReplyBytes)+1))
+	switch {
+	case err != nil:
+		ex.err = err
+	case len(data) > store.MaxReplyBytes:
+		ex.err = errTooLarge
+	default:
+		ex.body = data
+	}
+	return ex
+}
+
+// discoverRequestURL reads the manifest at origin and returns its
+// request_url, resolved against origin and held to the same URL checks.
+func discoverRequestURL(ctx context.Context, client *http.Client, origin *url.URL, allowPrivate bool) (string, error) {
+	u := *origin
+	u.Path, u.RawQuery = serveManifestPath, ""
+	ex := httpExchange(ctx, client, http.MethodGet, u.String(), nil)
+	switch {
+	case ex.err != nil:
+		return "", cli.Hint(cli.ErrNoAnswer, "the holder's manifest could not be read: "+ex.err.Error())
+	case ex.status != http.StatusOK:
+		return "", cli.Hint(cli.ErrNoAnswer, fmt.Sprintf("the holder's manifest answered HTTP %d", ex.status))
+	case ex.contentType != evidencebook.MediaTypeJSON:
+		return "", cli.Hint(cli.ErrNoAnswer, fmt.Sprintf("the holder's manifest's Content-Type %q is not application/json", ex.contentType))
+	}
+	var manifest struct {
+		RequestURL string `json:"request_url"`
+		Bindings   any    `json:"bindings"`
+	}
+	if err := json.Unmarshal(ex.body, &manifest); err != nil {
+		return "", cli.Hint(cli.ErrNoAnswer, "the holder's manifest is not a JSON object")
+	}
+	if !manifestLists(manifest.Bindings, "http") || manifest.RequestURL == "" {
+		return "", cli.InputError("the holder's manifest names no http request URL")
+	}
+	resolved, err := origin.Parse(manifest.RequestURL)
+	if err != nil {
+		return "", cli.InputError("the holder's manifest's request_url is not a URL")
+	}
+	if _, err := fetchURL(resolved.String(), "the manifest's request_url", allowPrivate); err != nil {
+		return "", err
+	}
+	return resolved.String(), nil
+}
+
+// manifestLists reports whether a manifest member, a text string or an
+// array of them, lists token.
+func manifestLists(v any, token string) bool {
+	switch t := v.(type) {
+	case string:
+		return t == token
+	case []any:
+		return slices.Contains(t, any(token))
+	}
+	return false
+}
+
+// fetchOne asks for one case and returns its line.
+func fetchOne(ctx context.Context, client *http.Client, target string, c pageCase, page trustedPage, keys evidencebook.ResponderKeys) fetchCase {
+	line := fetchCase{Case: c.entry.Case, Record: c.entry.Record}
+	if len(c.header) == 0 {
+		line.Line, line.Detail = fetchNotChecked, "the page does not carry this case's case_bundle header, which the reply is checked against"
+		return line
+	}
+	request, err := evidencebook.EncodeRequest(evidencebook.EvidenceRequest{
+		Profile:    evidencebook.ProfileIDv1,
+		Subject:    evidencebook.Subject{Kind: evidencebook.SubjectRecord, Digest: c.entry.Record},
+		Derivation: store.DerivationRecordPayload,
+		Coverage:   evidencebook.Coverage{ExpectedPin: page.pin},
+	}, evidencebook.MediaTypeJSON)
+	if err != nil {
+		line.Line, line.Detail = fetchNotChecked, "the request could not be formed: "+err.Error()
+		return line
+	}
+	ex := httpExchange(ctx, client, http.MethodPost, target, request)
+	switch {
+	case ex.err != nil && errors.Is(ex.err, errTooLarge) && ex.status == http.StatusOK:
+		line.Line, line.Detail = fetchUnverified, ex.err.Error()
+		return line
+	case ex.err != nil:
+		line.Line, line.Detail = fetchNoAnswer, ex.err.Error()
+		return line
+	case ex.status != http.StatusOK:
+		line.Line, line.Detail = fetchNoAnswer, fmt.Sprintf("HTTP %d is not a reply", ex.status)
+		return line
+	case ex.contentType != evidencebook.MediaTypeJSON:
+		line.Line, line.Detail = fetchNoAnswer, fmt.Sprintf("the Content-Type %q is not the request's", ex.contentType)
+		return line
+	}
+	got, err := store.VerifyRecordPayloadReply(
+		evidencebook.Message{Octets: request, MediaType: evidencebook.MediaTypeJSON},
+		evidencebook.Message{Octets: ex.body, MediaType: evidencebook.MediaTypeJSON},
+		keys, page.pin, c.header)
+	switch {
+	case err != nil:
+		line.Line, line.Detail = fetchUnverified, cli.SafeError(err)
+	case got.Refusal != nil:
+		line.Line, line.Detail = fetchRefused, got.Refusal.Reason
+	default:
+		if findings := checkFetchedCase(c, got.Payload, keys.Checkpoint); len(findings) > 0 {
+			line.Line, line.Detail = fetchFailed, strings.Join(findings, "; ")
+		} else {
+			line.Line = fetchChecked
+		}
+	}
+	return line
+}
+
+// reportFetchCommand is `capsulectl book report fetch`.
+func reportFetchCommand() *cobra.Command {
+	cmd := &cobra.Command{Use: "fetch", Short: "Fetch a case a sealed report page lists but does not carry from its holder, and check it", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+		f := c.Flags()
+		path, _ := f.GetString("page")
+		checkpointKey, _ := f.GetString("checkpoint-key")
+		responderKey, _ := f.GetString("responder-key")
+		endpoint, _ := f.GetString("endpoint")
+		allowPrivate, _ := f.GetBool("allow-private-network")
+		wanted, _ := f.GetStringArray("case")
+		all, _ := f.GetBool("all")
+		if path == "" || checkpointKey == "" || responderKey == "" || endpoint == "" || (len(wanted) == 0) == !all {
+			return cli.InputError("--page, --checkpoint-key and --responder-key (the holder's keys, obtained from the holder, never from the page), --endpoint (the holder's origin) and one of --case or --all are required")
+		}
+		page, err := cli.ReadBundleInput(path)
+		if err != nil {
+			return err
+		}
+		trusted, err := trustPage(page, checkpointKey)
+		if err != nil {
+			return err
+		}
+		for _, id := range wanted {
+			if !slices.ContainsFunc(trusted.cases, func(pc pageCase) bool { return pc.entry.Case == id || pc.entry.Record == id }) {
+				return cli.InputError("--case " + id + " is not a case this page lists")
+			}
+		}
+		origin, err := fetchURL(endpoint, "--endpoint", allowPrivate)
+		if err != nil {
+			return err
+		}
+		ctx, cancel := context.WithTimeout(c.Context(), 2*fetchTimeout)
+		defer cancel()
+		client := fetchClient(allowPrivate)
+		result := fetchResult{Page: path}
+		keys := evidencebook.ResponderKeys{Signer: strings.ToLower(responderKey), Checkpoint: strings.ToLower(checkpointKey)}
+		failed, open := false, false
+		for _, pc := range trusted.cases {
+			asked := all && pc.payload == nil || slices.Contains(wanted, pc.entry.Case) || slices.Contains(wanted, pc.entry.Record)
+			if !asked {
+				line := fetchCase{Case: pc.entry.Case, Record: pc.entry.Record, Line: fetchNotChecked}
+				if pc.payload != nil {
+					line.Line = fetchCarried
+				}
+				result.Cases = append(result.Cases, line)
+				continue
+			}
+			if result.RequestURL == "" {
+				if result.RequestURL, err = discoverRequestURL(ctx, client, origin, allowPrivate); err != nil {
+					return err
+				}
+			}
+			line := fetchOne(ctx, client, result.RequestURL, pc, trusted, keys)
+			switch line.Line {
+			case fetchFailed, fetchUnverified:
+				failed = true
+			case fetchChecked:
+			default:
+				open = true
+			}
+			result.Cases = append(result.Cases, line)
+		}
+		if err := cli.Output(c, result); err != nil {
+			return err
+		}
+		switch {
+		case failed:
+			return errors.New("a fetched case failed its check or its reply failed verification")
+		case open:
+			return errors.Join(cli.ErrPartial, errors.New("a case asked for was refused, not answered or not checked"))
+		}
+		return nil
+	}}
+	f := cmd.Flags()
+	f.String("page", "", "The sealed report page whose cases to fetch")
+	f.String("checkpoint-key", "", "The holder's checkpoint key (64-hex), obtained from the holder: the page must be anchored under it")
+	f.String("responder-key", "", "The holder's responder key (64-hex), obtained from the holder: each reply must be signed under it")
+	f.String("endpoint", "", "The holder's origin (https://host): its /.well-known/evidence-manifest names the request URL")
+	f.StringArray("case", nil, "A case the page lists, by case id or record id (repeat for each)")
+	f.Bool("all", false, "Fetch every case the page lists but does not carry")
+	f.Bool("allow-private-network", false, "Reach loopback, private and link-local hosts and plain http, such as a `book serve` on this machine")
+	return cmd
+}

@@ -1,0 +1,291 @@
+package book
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"slices"
+	"sync"
+	"syscall"
+	"time"
+
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	store "github.com/action-state-group/capsule-evidence/go/store"
+	"github.com/action-state-group/capsule-viewer/go/emitter"
+	"github.com/action-state-group/evidencebook"
+	"github.com/action-state-group/evidencebook/report/go"
+	"github.com/spf13/cobra"
+)
+
+// `book serve` is the holder's side of a case fetch (evidencebook#2125,
+// docs/design/er-case-bundle-responder.md): a report page lists every case
+// of its set but may carry only some, and an auditor asks the holder for
+// another by record_payload/1 (Evidence Request -05, capsule-evidence
+// go/v0.10.0). serve answers the -05 HTTP API over the book's own Respond,
+// with the payloads of the cases the named pages list opened to anyone.
+
+const (
+	// serveManifestPath is the registered well-known URI of the manifest
+	// (-05, "Discovery: the Manifest").
+	serveManifestPath = "/.well-known/evidence-manifest"
+	// serveRequestPath is the one URL requests are POSTed to. The manifest
+	// names it relative to the origin it was read from.
+	serveRequestPath = "/evidence-request"
+	// serveDraft is the request map revision serve accepts.
+	serveDraft = "draft-mih-agent-evidence-request-05"
+)
+
+// serveWarning is what naming a page opens, said at start and in --page's
+// help (wording confirmed by the product owner, evidencebook#2126).
+func serveWarning(n int) string {
+	return fmt.Sprintf("Anyone who can reach this endpoint can fetch all %d cases this page lists, including the conversation text of cases sealed with it.", n)
+}
+
+// servedPage is a page serve was named, with the case_bundle records its
+// sets list.
+type servedPage struct {
+	path  string
+	cases []string
+}
+
+// pageCases reads the case_bundle record ids the case sets of a page's
+// embedded bundle list, after the book confirms it sealed this page: a page
+// the book did not seal opens nothing.
+func pageCases(ctx context.Context, opened openedBook, path string) (servedPage, error) {
+	page, err := cli.ReadBundleInput(path)
+	if err != nil {
+		return servedPage{}, err
+	}
+	if _, err = report.InspectPage(page); err != nil {
+		return servedPage{}, refused(fmt.Errorf("--page %s: %w", path, err))
+	}
+	check, err := report.CheckPage(ctx, opened.book, page)
+	if err != nil {
+		return servedPage{}, refused(err)
+	}
+	if opened.shelf != nil {
+		// A page sealed in an earlier window: its seal is in that window's
+		// book (evidencebook#689, #1269).
+		if check, err = checkPageInWindows(ctx, opened, page, check); err != nil {
+			return servedPage{}, refused(err)
+		}
+	}
+	if check.Refusal != nil || check.Outcome != report.PageMatch {
+		return servedPage{}, cli.InputError(fmt.Sprintf("--page %s is not a page this book sealed (%s): serve opens only the cases of pages the book sealed; check it with `capsulectl book report check`", path, check.Outcome))
+	}
+	raw, err := emitter.ExtractBundle(page)
+	if err != nil {
+		return servedPage{}, refused(err)
+	}
+	verified, err := evidencebook.VerifyBundle(raw)
+	if err != nil {
+		return servedPage{}, refused(err)
+	}
+	served := servedPage{path: path}
+	for _, r := range verified.Records {
+		if r.Header == nil || !r.HeaderVerified || r.Header.RecordType != report.RecordTypeCaseSet {
+			continue
+		}
+		var set report.CaseSetStatement
+		if err := json.Unmarshal(r.Header.Statement, &set); err != nil {
+			return servedPage{}, refused(fmt.Errorf("--page %s: case set %s: %w", path, r.RecordID, err))
+		}
+		for _, entry := range set.Cases {
+			if !slices.Contains(served.cases, entry.Record) {
+				served.cases = append(served.cases, entry.Record)
+			}
+		}
+	}
+	if len(served.cases) == 0 {
+		return servedPage{}, cli.InputError(fmt.Sprintf("--page %s lists no case set: serve opens the cases of a case-set page", path))
+	}
+	return served, nil
+}
+
+// caseServer answers the -05 HTTP API for one opened book. Answers are made
+// one at a time: the book stays open for the server's life, so its
+// unsigned-request limiter counts across requests, and one lock keeps every
+// answer and its record in order.
+type caseServer struct {
+	mu       sync.Mutex
+	respond  respondFunc
+	opts     evidencebook.RespondOptions
+	manifest []byte
+	maxBytes int
+}
+
+func newCaseServer(respond respondFunc, opts evidencebook.RespondOptions) (*caseServer, error) {
+	// Every value is a text string or a sorted array of them, so the
+	// encoding below is already the JCS form (-05: "two honest copies of one
+	// responder's manifest are byte-equal under JCS"); keys sort as
+	// encoding/json writes a map.
+	manifest, err := json.Marshal(map[string]any{
+		"request_url":   serveRequestPath,
+		"drafts":        []string{serveDraft},
+		"subject_forms": []string{"record"},
+		"bindings":      []string{"http"},
+		"profiles":      []string{evidencebook.ProfileIDv1},
+		"derivations":   []string{store.DerivationRecordPayload},
+	})
+	if err != nil {
+		return nil, err
+	}
+	// The transport's bound is the store's default request limit, which the
+	// book's own Respond holds requests to as well.
+	return &caseServer{respond: respond, opts: opts, manifest: manifest, maxBytes: store.DefaultMaxRequestBytes}, nil
+}
+
+// problem writes RFC 9457 problem details: a transport error, never a
+// refusal (a refusal is always a signed reply).
+func problem(w http.ResponseWriter, status int, detail string) {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(status)
+	body, _ := json.Marshal(map[string]any{"status": status, "title": http.StatusText(status), "detail": detail})
+	_, _ = w.Write(body)
+}
+
+func (s *caseServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	switch r.URL.Path {
+	case serveManifestPath:
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
+			problem(w, http.StatusMethodNotAllowed, "the manifest is read with GET")
+			return
+		}
+		w.Header().Set("Content-Type", evidencebook.MediaTypeJSON)
+		_, _ = w.Write(s.manifest)
+	case serveRequestPath:
+		s.answer(w, r)
+	default:
+		problem(w, http.StatusNotFound, "this responder serves "+serveManifestPath+" and "+serveRequestPath)
+	}
+}
+
+func (s *caseServer) answer(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", "POST")
+		problem(w, http.StatusMethodNotAllowed, "a request is sent with POST")
+		return
+	}
+	if media := r.Header.Get("Content-Type"); media != evidencebook.MediaTypeJSON {
+		problem(w, http.StatusUnsupportedMediaType, "requests are application/json")
+		return
+	}
+	// The body is read to one byte past the limit, so an oversized request
+	// is refused here without reading the rest.
+	body, err := io.ReadAll(io.LimitReader(r.Body, int64(s.maxBytes)+1))
+	if err != nil {
+		problem(w, http.StatusBadRequest, "the request could not be read")
+		return
+	}
+	if len(body) > s.maxBytes {
+		problem(w, http.StatusRequestEntityTooLarge, fmt.Sprintf("a request is at most %d bytes", s.maxBytes))
+		return
+	}
+	s.mu.Lock()
+	reply, _, err := s.respond(r.Context(), evidencebook.Message{Octets: body, MediaType: evidencebook.MediaTypeJSON}, s.opts)
+	s.mu.Unlock()
+	if err != nil {
+		// The book could not answer: a server fault, not a refusal.
+		problem(w, http.StatusInternalServerError, "the holder's book could not answer")
+		return
+	}
+	w.Header().Set("Content-Type", evidencebook.MediaTypeJSON)
+	_, _ = w.Write(reply.Octets)
+}
+
+// serveCommand is `capsulectl book serve`.
+func serveCommand() *cobra.Command {
+	cmd := &cobra.Command{Use: "serve", Short: "Answer auditors' fetches of the cases a sealed report page lists, over the Evidence Request HTTP API", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
+		p, e := selectedProfile(c)
+		if e != nil {
+			return e
+		}
+		if p.Type == "sqlite" {
+			return cli.InputError("this is a deal profile: serve answers from a book")
+		}
+		pages, _ := c.Flags().GetStringArray("page")
+		listen, _ := c.Flags().GetString("listen")
+		policyPath, _ := c.Flags().GetString("policy")
+		if len(pages) == 0 || listen == "" {
+			return cli.InputError("--page (a report page this book sealed; repeat for each) and --listen (host:port) are required")
+		}
+		setup, e := loadAnswerSetup(p, policyPath)
+		if e != nil {
+			return e
+		}
+		ctx, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		// The book is opened once and held until serve stops: its rate
+		// limiter lives on the open book, and reopening it per request would
+		// reset the count. The open book holds the profile's lock, so other
+		// book verbs on this profile wait until serve stops.
+		opened, e := openBook(ctx, p, false)
+		if e != nil {
+			return e
+		}
+		defer func() { err = errors.Join(err, opened.release()) }()
+		respond, opts, e := setup.answerer(opened, p, c.ErrOrStderr())
+		if e != nil {
+			return e
+		}
+		var served []servedPage
+		for _, path := range pages {
+			page, e := pageCases(ctx, opened, path)
+			if e != nil {
+				return e
+			}
+			served = append(served, page)
+			for _, id := range page.cases {
+				if !slices.Contains(opts.OpenPayloads, id) {
+					opts.OpenPayloads = append(opts.OpenPayloads, id)
+				}
+			}
+		}
+		server, e := newCaseServer(respond, opts)
+		if e != nil {
+			return e
+		}
+		ln, e := net.Listen("tcp", listen)
+		if e != nil {
+			return cli.InputError("--listen " + listen + ": " + e.Error())
+		}
+		out := c.ErrOrStderr()
+		for _, page := range served {
+			fmt.Fprintf(out, "%s: %s\n", page.path, serveWarning(len(page.cases)))
+		}
+		fmt.Fprintf(out, "serving http://%s%s (manifest %s); other book commands on profile %s wait until serve stops (Ctrl-C)\n", ln.Addr(), serveRequestPath, serveManifestPath, p.Name)
+		return runCaseServer(ctx, ln, server)
+	}}
+	f := cmd.Flags()
+	f.StringArray("page", nil, "A report page this book sealed: anyone who can reach this endpoint can fetch every case it lists, including the conversation text of cases sealed with it (repeat for each page)")
+	f.String("listen", "", "The address to listen on, host:port (127.0.0.1:8080 for this machine only)")
+	f.String("policy", "", "The share policy to answer under (JSON); the default policy otherwise")
+	return cmd
+}
+
+// runCaseServer serves on ln until ctx ends, then lets answers in flight
+// finish for a few seconds.
+func runCaseServer(ctx context.Context, ln net.Listener, h http.Handler) error {
+	srv := &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 60 * time.Second}
+	done := make(chan error, 1)
+	go func() { done <- srv.Serve(ln) }()
+	select {
+	case err := <-done:
+		return err
+	case <-ctx.Done():
+	}
+	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	err := srv.Shutdown(shutdown)
+	if served := <-done; !errors.Is(served, http.ErrServerClosed) {
+		err = errors.Join(err, served)
+	}
+	return err
+}
