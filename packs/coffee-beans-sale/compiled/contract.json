@@ -1,0 +1,33 @@
+{
+  "id": "coffee-beans-sale",
+  "version": "0.1.2",
+  "requirements": [
+    {
+      "id": "paid_before_delivered",
+      "profile": "outcome",
+      "statement": "The buyer paid no later than the delivery time the seller reports.",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the sale's own records (paid_at, delivered_at) by paid_before_delivered.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "delivered_within_days",
+      "profile": "outcome",
+      "statement": "By the seller's own report, the beans were delivered within 3 days of payment.",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the sale's own records (paid_at, delivered_at) by delivered_within_days with 3 day(s).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "price_as_offered",
+      "profile": "outcome",
+      "statement": "The accepted price matched the price offered.",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the sale's own records (offered_price, accepted_price) by price_as_offered.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    }
+  ]
+}

@@ -37,6 +37,7 @@ for _rel in _sibling_dirs:
         _sys.path.append(_p)
 
 import hashlib
+import json
 import pathlib
 import re
 import sys
@@ -125,7 +126,29 @@ def validate_deal(source):
             if reads and sorted(proves) != sorted(reads):
                 issues.append(f"{where}.proves must be {list(reads)}, the fields {parsed[0]} reads")
     issues += _judge_issues(source, any(isinstance(r, dict) and r.get("tier") == "judged" for r in rows))
+    if not issues:
+        issues += _frame_issues(source)
     return issues
+
+
+def _frame_issues(source):
+    """A row statement is a wording-pack string of the pack's history frame, and a pack string is never one the
+    counting table carries (HF 5.3): a statement equal to such a word (`met`, a row id, ...) is refused here, so
+    the compile target can always be built."""
+    table = _counting_table(source, "")
+    carried = {w for w in _strings({k: v for k, v in table.items() if k not in ("document", "frame", "instance")})}
+    return [f"rows[{i}].statement is {r['statement']!r}, a word the history frame's counting table carries; say it in other words"
+            for i, r in enumerate(source["rows"]) if r["statement"] in carried]
+
+
+def _strings(value):
+    if isinstance(value, str):
+        return {value}
+    if isinstance(value, dict):
+        return set(value) | {w for v in value.values() for w in _strings(v)}
+    if isinstance(value, list):
+        return {w for v in value for w in _strings(v)}
+    return set()
 
 
 def _judged_row_issues(where, row):
@@ -207,3 +230,65 @@ def from_deal(source):
             "evidence_rule": rule, "forward_verdict": "DETERMINISTIC", "backward_verdict": "DETERMINISTIC",
         })
     return {"id": source["pack_id"], "version": source["pack_version"], "requirements": requirements}
+
+
+RECEIPT_OBLIGATIONS = "receipt-obligations/v0"
+HISTORY_FRAME = "history-frame-instance/v0"
+# What a card cell counts a row as, in the words the wording layer maps (the three the page shows for a row).
+CELL_OUTCOMES = ("met", "missed", "could_not_decide")
+
+
+def receipt_obligations(source):
+    """What a receipt must show for this pack: the contract's own requirements (from_deal), one per row, no second
+    list, under the pack's definition digest. A receipt built from it cites that digest."""
+    contract = from_deal(source)
+    return {"kind": RECEIPT_OBLIGATIONS, "pack_id": source["pack_id"], "pack_version": source["pack_version"],
+            "definition_digest": definition_digest(source), "obligations": contract["requirements"]}
+
+
+def history_frame(source):
+    """The History frame documents of this pack (spec/history-frame-v0.md §5): a counting table with one cell per
+    row, each counting a sale as met, missed or could not decide, and the wording pack that words them, both with
+    §5.1's header and the digests §5.4 pins them by, under the pack's definition digest. `deal` stays the kind: the
+    frame is a compile target of it. The instance identifier is this pack's own (it is not one of the instances
+    §6.1 lists; listing it there is a revision of the spec, not done here)."""
+    digest = definition_digest(source)
+    instance = f"deal-terms/{source['pack_id']}@{digest[:12]}"
+    header = {"frame": "history-frame/0", "instance": instance}
+    table = _counting_table(source, instance)
+    # a pack string is never one the table carries (§5.3): the outcome labels differ from the table's values
+    pack = {"document": "wording_pack", **header, "language": "en",
+            "strings": {"outcome_met": "Came through", "outcome_missed": "Did not come through",
+                        "outcome_could_not_decide": "Could not decide",
+                        **{f"row_{r['id']}": r["statement"] for r in source["rows"]}}}
+    return {"kind": HISTORY_FRAME, "instance": instance, "pack_id": source["pack_id"],
+            "pack_version": source["pack_version"], "definition_digest": digest,
+            "counting_table": table, "wording_pack": pack,
+            "digests": {"counting_table": _jcs_digest(table), "wording_pack": _jcs_digest(pack)}}
+
+
+def _counting_table(source, instance):
+    return {"document": "counting_table", "frame": "history-frame/0", "instance": instance, "may_be_not_checked": [],
+            "cells": [{"row": r["id"], "counts": list(CELL_OUTCOMES)} for r in source["rows"]]}
+
+
+def _jcs_digest(doc):
+    return hashlib.sha256(rfc8785.dumps(doc)).hexdigest()
+
+
+def compile_targets(source):
+    """{file name: bytes} of every compile target of a deal pack, and the digests that bind them: compiled.json,
+    contract.json (the Evidence Contract, which allows no extra root member, so it is bound by its own
+    contract_digest recorded in the compile result next to definition_digest), receipt-obligations.json and
+    history-frame.json."""
+    import evidence_contract
+    contract = from_deal(source)
+    compiled_doc = compiled(source)
+    files = {
+        "compiled.json": (json.dumps(compiled_doc, indent=2) + "\n").encode(),
+        "contract.json": evidence_contract.to_bytes(contract),
+        "receipt-obligations.json": (json.dumps(receipt_obligations(source), indent=2) + "\n").encode(),
+        "history-frame.json": (json.dumps(history_frame(source), indent=2) + "\n").encode(),
+    }
+    return files, {"definition_digest": compiled_doc["definition_digest"],
+                   "contract_digest": evidence_contract.contract_digest(contract)}

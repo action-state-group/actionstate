@@ -1,0 +1,35 @@
+{
+  "kind": "receipt-obligations/v0",
+  "pack_id": "ard-demo-deal-terms",
+  "pack_version": "0.1.0",
+  "definition_digest": "739c17399c90d9a648c7cdb92b29ab651e3c4e2dd5b78cef9cec3c981313ae5a",
+  "obligations": [
+    {
+      "id": "paid_before_delivered",
+      "profile": "outcome",
+      "statement": "The buyer paid no later than the delivery time the seller reports.",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the sale's own records (paid_at, delivered_at) by paid_before_delivered.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "delivered_within_days",
+      "profile": "outcome",
+      "statement": "By the seller's own report, the order was delivered within 1 day of payment.",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the sale's own records (paid_at, delivered_at) by delivered_within_days with 1 day(s).",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    },
+    {
+      "id": "price_as_offered",
+      "profile": "outcome",
+      "statement": "The accepted price matched the price offered.",
+      "tier": "must_have",
+      "evidence_rule": "Recomputed with no model from the sale's own records (offered_price, accepted_price) by price_as_offered.",
+      "forward_verdict": "DETERMINISTIC",
+      "backward_verdict": "DETERMINISTIC"
+    }
+  ]
+}
