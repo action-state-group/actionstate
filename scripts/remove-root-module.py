@@ -83,7 +83,7 @@ HELPER_OLD = {ROOT + "/internal/detrand": ROOT + "/deal/go/internal/detrand",
               ROOT + "/internal/shelfscript": ROOT + "/deal/go/internal/shelfscript"}
 
 # Files that stay in the root module (see the module doc): never rewritten.
-ROOT_STAYS_DIRS = ("adapter/", "cmd/evidencebook/", "evidenceplan/", "inferencehistory/",
+ROOT_STAYS_DIRS = ("test/interop/personal-history/", "adapter/", "cmd/evidencebook/", "evidenceplan/", "inferencehistory/",
                    "personalhistorybasic/", "personalhistoryoutcome/", "witness/",
                    "internal/detrand/", "internal/shelfscript/")
 ROOT_STAYS_FILES = ("facade.go", "example_guide_test.go", "goose_reply_limit_test.go",
@@ -184,6 +184,9 @@ def fix_host_files():
             continue
         new = re.sub(r"^package \w+", "package standardhistoryhost", text, count=1, flags=re.M)
         new = new.replace('"' + SH_OLD + '"', '"' + SH_SHARED + '"')
+        # the root package's tests read testdata/ from their own directory
+        new = new.replace('"testdata/', '"../../../testdata/')
+        new = re.sub(r'(?<!"\.\.", )"testdata"', '"..", "..", "..", "testdata"', new)
         if new != text:
             write(p, new)
         texts[f] = new
@@ -323,16 +326,20 @@ func TestMatchesScript(t *testing.T) {
 		File string            `json:"file"`
 		Keys map[string]string `json:"keys"`
 		Host struct {
-			Operator   string `json:"operator"`
-			Namespace  string `json:"namespace"`
-			WitnessURL string `json:"witness_url"`
+			Operator  string `json:"operator"`
+			Originals struct {
+				Namespace string `json:"namespace"`
+			} `json:"originals"`
+			Cadence struct {
+				WitnessURL string `json:"witness_url"`
+			} `json:"cadence"`
 		} `json:"host_parameters"`
 	}
 	require.NoError(t, json.Unmarshal(raw, &script))
 	assert.Equal(t, script.File, FileName)
 	assert.Equal(t, script.Host.Operator, Operator)
-	assert.Equal(t, script.Host.Namespace, Namespace)
-	assert.Equal(t, script.Host.WitnessURL, WitnessURL)
+	assert.Equal(t, script.Host.Originals.Namespace, Namespace)
+	assert.Equal(t, script.Host.Cadence.WitnessURL, WitnessURL)
 	for name, key := range map[string]ed25519.PrivateKey{"signer": SignerKey, "checkpoint": CheckpointKey, "witness": WitnessKey} {
 		assert.Equal(t, script.Keys[name+"_seed"], hex.EncodeToString(key.Seed()), name)
 	}

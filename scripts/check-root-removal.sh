@@ -7,11 +7,11 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 root='github\.com/action-state-group/evidencebook'
 stays=(':!facade.go' ':!example_guide_test.go' ':!goose_reply_limit_test.go' ':!parity_test.go'
-  ':!port_parity_test.go' ':!store_fixtures_test.go' ':!adapter' ':!cmd/evidencebook' ':!evidenceplan'
+  ':!port_parity_test.go' ':!store_fixtures_test.go' ':!adapter' ':!test/interop/personal-history' ':!cmd/evidencebook' ':!evidenceplan'
   ':!inferencehistory' ':!personalhistorybasic' ':!personalhistoryoutcome' ':!witness'
   ':!internal/detrand' ':!internal/shelfscript' ':!docs/design/module-paths.md' ':!changelog.d')
 status=0
-if git grep -n -E "\"($root|$root/(agentact|rowstatus|standardhistory))\"" -- '*.go' "${stays[@]}"; then status=1; fi
+if git grep -n -E "^[[:space:]]*(import[[:space:]]+)?([A-Za-z_.]+[[:space:]]+)?\"($root|$root/(agentact|rowstatus|standardhistory))\"[[:space:]]*$" -- '*.go' "${stays[@]}"; then status=1; fi
 for p in standardhistory agentact rowstatus standard_history_host.go standard_history_test.go test/interop/row-status; do
   if [ -e "$p" ]; then echo "$p still exists: scripts/remove-root-module.py moves it"; status=1; fi
 done
