@@ -51,6 +51,10 @@ PKG_MOVES = [
     ("internal/shelfscript", "shelfscript"),
 ]
 
+# Relative paths inside the moved packages that climb to the repository root: the packages
+# now sit one directory higher.
+MOVED_PKG_FILES = ("detrand/", "shelfscript/")
+
 # Command lines that name a moved package by directory.
 TEXT_REPLACEMENTS = [
     ("go test -run TestShelfVectors ./internal/shelfscript",
@@ -60,7 +64,9 @@ TEXT_REPLACEMENTS = [
 # Folder references to the moved launcher module: a path that starts at a word boundary
 # (not after a letter, digit, dot, slash or hyphen) and names a child of capsulectl/.
 DIR_CHILD = r"(?:go\.mod|go\.sum|scripts|testdata|cmd|internal|docs|examples|RELEASING\.md|README\.md|SKILL\.md|BACKFILL\.md|AGENTS\.md|CHANGELOG-deal\.md)"
-DIR_REF = re.compile(r"(?<![A-Za-z0-9_./-])capsulectl/(" + DIR_CHILD + r")")
+# Preceded by a slash is fine (`../capsulectl/`, `${{ github.workspace }}/capsulectl/`);
+# capsule-evidence's own capsulectl/ folder is not ours.
+DIR_REF = re.compile(r"(?<!capsule-evidence/)(?<![A-Za-z0-9_-])capsulectl/(" + DIR_CHILD + r")")
 
 PLACEHOLDER = "v0.0.0-00010101000000-000000000000"
 
@@ -178,6 +184,8 @@ def main():
         for old, repl in MODULE_PATHS:
             new = new.replace(old, repl)
         new = DIR_REF.sub(r"plugin/go/\1", new)
+        if p.startswith(MOVED_PKG_FILES) and p.endswith(".go"):
+            new = new.replace('"..", "..", "testdata"', '"..", "testdata"').replace("../../testdata", "../testdata")
         for old_t, new_t in TEXT_REPLACEMENTS:
             new = new.replace(old_t, new_t)
         base = os.path.basename(p)
