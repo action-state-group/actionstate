@@ -295,6 +295,8 @@ ${S} .oi .ccounts b{font-variant-numeric: tabular-nums; font-size: var(--rpt-fs-
 ${S} .oi .cc-met b{color: var(--rpt-ok);}
 ${S} .oi .cc-missed b{color: var(--rpt-bad);}
 ${S} .oi .cc-undecided b{color: var(--rpt-open-num);}
+/* The three totals are the opening's headline; the tiles repeat them (#2416 C). */
+${S} .case-tiles[data-unit="conversations"]{display: none;}
 ${S} [data-opening] .headline{font-size: 22px; line-height: 1.25;}
 ${S} [data-opening] .headline data[data-derive^="convstatus"]{font-size: 56px; line-height: 1; letter-spacing: -0.02em; margin: 0 4px 0 0;}
 ${S} [data-opening] .headline data[data-derive="number"]{font-size: 30px;}

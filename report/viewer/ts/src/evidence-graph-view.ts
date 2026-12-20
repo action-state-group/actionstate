@@ -7903,7 +7903,11 @@ async function drawVerifiedContext(
               : said.state !== "failed" && said.verdict === "valid"
                 ? "passed"
                 : "unfinished",
-            { ...options.trust, copy: copyOf(options) },
+            {
+              ...options.trust,
+              copy: copyOf(options),
+              caseSet: readCaseDays(options.caseDays) !== undefined,
+            },
           ),
     );
     const L2 = region("L2");

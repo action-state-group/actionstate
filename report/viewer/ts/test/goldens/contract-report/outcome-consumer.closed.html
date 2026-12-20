@@ -630,6 +630,8 @@ body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .oi .ccounts b{fon
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .oi .cc-met b{color: var(--rpt-ok);}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .oi .cc-missed b{color: var(--rpt-bad);}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .oi .cc-undecided b{color: var(--rpt-open-num);}
+/* The three totals are the opening's headline; the tiles repeat them (#2416 C). */
+body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .case-tiles[data-unit="conversations"]{display: none;}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome [data-opening] .headline{font-size: 22px; line-height: 1.25;}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome [data-opening] .headline data[data-derive^="convstatus"]{font-size: 56px; line-height: 1; letter-spacing: -0.02em; margin: 0 4px 0 0;}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome [data-opening] .headline data[data-derive="number"]{font-size: 30px;}
