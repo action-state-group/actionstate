@@ -2313,7 +2313,8 @@ def _ucp_order_lines(agent) -> list[str]:
     """One line for each UCP order the seller's endpoint placed, oldest first. It says "placed", not paid or delivered. What it
     says of the History card rests on a fact the endpoint recorded when it placed the order, not on a count the card may not
     show yet (the buyer's signature may still be on its way): an order placed with a seller-issued agreed-price code is on a deal
-    the seller agreed, which the card counts once when both agreements are in and it is time-stamped (Sherlock's wording, #2011);
+    the seller agreed, which the card counts once when both agreements are in and its next checkpoint covers it, with or without the witness's
+    time (a /6 card counts a deal with no witness time and flags it; Sherlock's wording, #2011);
     an order with no code has no agreement signed by both sides, and the card does not count it. A notice noted before the
     endpoint recorded this (no ``agreed``) says nothing of the card."""
     out = []
@@ -2331,7 +2332,7 @@ def _ucp_order_lines(agent) -> list[str]:
         link = (f"It carries the buyer's evidence link (deal {n['deal_id']})." if n.get("deal_id")
                 else "It carries no evidence link.")
         card = {True: " This order is on a deal you agreed. Your History card counts that deal once, after your shop has both "
-                      "signatures and the deal is time-stamped.",
+                      "signatures and the card's next checkpoint covers it.",
                 False: " Your History card does not count this order: there is no agreement signed by both sides."
                 }.get(n.get("agreed"), "")
         out.append(f"Order placed through your UCP catalog: {what}, {ucp_demo.usd(int(n.get('total', 0)))} in all, "

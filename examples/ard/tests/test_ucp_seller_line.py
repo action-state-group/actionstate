@@ -17,7 +17,7 @@ from ucp import catalog, checkout, shopper
 
 CARD_SAYS_NONE = "does not count this order"
 CARD_SAYS_ONCE = ("This order is on a deal you agreed. Your History card counts that deal once, after your shop has both "
-                  "signatures and the deal is time-stamped.")
+                  "signatures and the card's next checkpoint covers it.")
 NO_AGREEMENT = "Your History card does not count this order: there is no agreement signed by both sides."
 
 
