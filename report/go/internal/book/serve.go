@@ -11,7 +11,6 @@ import (
 	"os"
 	"os/signal"
 	"slices"
-	"sync"
 	"syscall"
 	"time"
 
@@ -112,10 +111,13 @@ func pageCases(ctx context.Context, opened openedBook, path string) (servedPage,
 
 // caseServer answers the -05 HTTP API for one opened book. Answers are made
 // one at a time: the book stays open for the server's life, so its
-// unsigned-request limiter counts across requests, and one lock keeps every
+// unsigned-request limiter counts across requests, and one turn keeps every
 // answer and its record in order.
 type caseServer struct {
-	mu       sync.Mutex
+	// turn holds one token: the answer holding it is the one answering. A
+	// channel, unlike a mutex, lets a queued answer give up when its
+	// context ends.
+	turn     chan struct{}
 	respond  respondFunc
 	opts     evidencebook.RespondOptions
 	manifest []byte
@@ -140,7 +142,7 @@ func newCaseServer(respond respondFunc, opts evidencebook.RespondOptions) (*case
 	}
 	// The transport's bound is the store's default request limit, which the
 	// book's own Respond holds requests to as well.
-	return &caseServer{respond: respond, opts: opts, manifest: manifest, maxBytes: store.DefaultMaxRequestBytes}, nil
+	return &caseServer{turn: make(chan struct{}, 1), respond: respond, opts: opts, manifest: manifest, maxBytes: store.DefaultMaxRequestBytes}, nil
 }
 
 // problem writes RFC 9457 problem details: a transport error, never a
@@ -195,14 +197,14 @@ func (s *caseServer) answer(w http.ResponseWriter, r *http.Request) {
 	// stop drains in bounded time and only then releases the book.
 	ctx, cancel := context.WithTimeout(r.Context(), serveAnswerTimeout)
 	defer cancel()
-	s.mu.Lock()
-	if ctx.Err() != nil {
-		s.mu.Unlock()
+	select {
+	case s.turn <- struct{}{}:
+	case <-ctx.Done():
 		problem(w, http.StatusServiceUnavailable, "the holder is stopping or busy")
 		return
 	}
 	reply, _, err := s.respond(ctx, evidencebook.Message{Octets: body, MediaType: evidencebook.MediaTypeJSON}, s.opts)
-	s.mu.Unlock()
+	<-s.turn
 	if err != nil {
 		// The book could not answer: a server fault, not a refusal.
 		problem(w, http.StatusInternalServerError, "the holder's book could not answer")
@@ -292,14 +294,21 @@ func runCaseServer(ctx context.Context, ln net.Listener, h http.Handler) error {
 		ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 60 * time.Second}
 	done := make(chan error, 1)
 	go func() { done <- srv.Serve(ln) }()
+	// Either end, a stop or a listener that fails, cancels the answers and
+	// waits for every one: Shutdown waits for active handlers even after
+	// Serve has returned. A cancelled answer returns once the book's own
+	// calls see its context (waiting for the shelf lock does).
+	var served error
 	select {
-	case err := <-done:
-		return err
+	case served = <-done:
 	case <-ctx.Done():
 	}
 	cancelAnswers()
 	err := srv.Shutdown(context.Background())
-	if served := <-done; !errors.Is(served, http.ErrServerClosed) {
+	if served == nil {
+		served = <-done
+	}
+	if !errors.Is(served, http.ErrServerClosed) {
 		err = errors.Join(err, served)
 	}
 	return err

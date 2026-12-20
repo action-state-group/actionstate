@@ -377,3 +377,76 @@ func TestServeDrainsAnswersBeforeItStops(t *testing.T) {
 	}
 	<-answered
 }
+
+// TestServeQueuedAnswerGivesUpWhenStopped: an answer waiting for its turn
+// returns 503 once its context ends, instead of waiting for the answer
+// ahead of it.
+func TestServeQueuedAnswerGivesUpWhenStopped(t *testing.T) {
+	s, err := newCaseServer(func(context.Context, evidencebook.Message, evidencebook.RespondOptions) (evidencebook.Reply, evidencebook.Record, error) {
+		t.Fatal("a queued answer was answered")
+		return evidencebook.Reply{}, evidencebook.Record{}, nil
+	}, evidencebook.RespondOptions{})
+	require.NoError(t, err)
+	s.turn <- struct{}{} // another answer holds the turn
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	r := httptest.NewRequestWithContext(ctx, http.MethodPost, serveRequestPath, strings.NewReader("{}"))
+	r.Header.Set("Content-Type", evidencebook.MediaTypeJSON)
+	w := httptest.NewRecorder()
+	done := make(chan struct{})
+	go func() { s.ServeHTTP(w, r); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("a queued answer waited past its context")
+	}
+	assert.Equal(t, http.StatusServiceUnavailable, w.Code)
+}
+
+// failingListener accepts one connection, then fails once released.
+type failingListener struct {
+	net.Listener
+	accepted atomic.Int32
+	fail     chan struct{}
+}
+
+func (l *failingListener) Accept() (net.Conn, error) {
+	if l.accepted.Add(1) == 1 {
+		return l.Listener.Accept()
+	}
+	<-l.fail
+	return nil, io.ErrUnexpectedEOF
+}
+
+// TestServeDrainsWhenTheListenerFails: a listener that fails ends serve the
+// same way a stop does: answers are cancelled and waited for before serve
+// returns and the book is released.
+func TestServeDrainsWhenTheListenerFails(t *testing.T) {
+	inner, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	ln := &failingListener{Listener: inner, fail: make(chan struct{})}
+	started := make(chan struct{})
+	var finished atomic.Bool
+	h := http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		close(started)
+		<-r.Context().Done()
+		time.Sleep(100 * time.Millisecond)
+		finished.Store(true)
+	})
+	returned := make(chan error, 1)
+	go func() { returned <- runCaseServer(context.Background(), ln, h) }()
+	go func() {
+		if resp, err := http.Get("http://" + inner.Addr().String() + "/"); err == nil {
+			_ = resp.Body.Close()
+		}
+	}()
+	<-started
+	close(ln.fail)
+	select {
+	case err := <-returned:
+		require.ErrorIs(t, err, io.ErrUnexpectedEOF)
+		assert.True(t, finished.Load(), "serve returned before the answer in flight did")
+	case <-time.After(3 * time.Second):
+		t.Fatal("serve did not cancel the answer in flight")
+	}
+}
