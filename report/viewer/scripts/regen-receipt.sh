@@ -37,7 +37,8 @@
 # a second run changes nothing.
 set -euo pipefail
 
-root="$(git rev-parse --show-toplevel)"
+# The viewer directory: the repository root standalone, report/viewer/ in evidencebook.
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
 kinds=(unilateral seller bilateral deal provider)
@@ -65,7 +66,7 @@ esac
 fail() { echo "regen-receipt: $*" >&2; exit 1; }
 in_list() { local x=$1; shift; for y in "$@"; do [ "$x" = "$y" ] && return 0; done; return 1; }
 
-unmerged=$(git diff --name-only --diff-filter=U)
+unmerged=$(git diff --relative --name-only --diff-filter=U)
 
 # 1. Refuse before writing anything: an input, or a file that is not ours.
 for f in $unmerged; do
@@ -90,7 +91,7 @@ merged=()
 for m in "${manifests[@]}"; do
   in_list "$m" $unmerged || continue
   for stage in 1 2 3; do
-    git show ":$stage:$m" >"$tmp/s$stage" 2>/dev/null \
+    git show ":$stage:./$m" >"$tmp/s$stage" 2>/dev/null \
       || fail "$m has no stage $stage (added or deleted on one side): resolve it by hand, git add it, run again"
   done
   for stage in 1 2 3; do

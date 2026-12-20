@@ -109,9 +109,14 @@ if [ -n "${ASG_CHECK_BASE:-}" ]; then
 fi
 # What this change touches, uncommitted and new files included; read before the
 # runtime staging below rewrites go/pageruntime.
-{ git -c core.quotePath=false diff --name-only --no-renames "$base"
-  git -c core.quotePath=false ls-files --others --exclude-standard; } | sort -u > "$tmp/changed"
-touched() { $full || grep -qE "$1" "$tmp/changed"; }
+# $tmp/changed holds paths from the git root, as scripts/ts-touched.sh reads them
+# (the viewer is report/viewer/ in evidencebook, the repository root standalone);
+# $tmp/changed.rel the same under the viewer, which the patterns below match.
+prefix="$(git rev-parse --show-prefix)"
+{ git -c core.quotePath=false diff --name-only --no-renames "$base" -- .
+  git -c core.quotePath=false ls-files --others --exclude-standard | sed "s#^#$prefix#"; } | sort -u > "$tmp/changed"
+sed "s#^$prefix##" "$tmp/changed" > "$tmp/changed.rel"
+touched() { $full || grep -qE "$1" "$tmp/changed.rel"; }
 # What a suite runs (ALL, a list, or nothing), into $tmp/<suite>-tests.
 select_tests() {
   if $full; then echo ALL > "$tmp/$1-tests"

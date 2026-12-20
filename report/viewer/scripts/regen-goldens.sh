@@ -43,13 +43,13 @@ case "${1:-}" in
 esac
 
 # The install is checked first, so a missing one stops before any file is written.
-[ -d "$(git rev-parse --show-toplevel)/ts/node_modules" ] || { echo "regen-goldens: run 'npm ci' in ts/ first" >&2; exit 1; }
+[ -d "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/ts/node_modules" ] || { echo "regen-goldens: run 'npm ci' in ts/ first" >&2; exit 1; }
 
 # 0. The receipt's own generated files (go generate in go/receipt, capsule-viewer#1308):
 # the ts tests and goldens below read what it writes.
-"$(git rev-parse --show-toplevel)/scripts/regen-receipt.sh" --ignore-others
+"$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/regen-receipt.sh" --ignore-others
 
-cd "$(git rev-parse --show-toplevel)/ts"
+cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/ts"
 
 # Each stage reads what the one before it wrote, so the order is the point:
 # 1. digests of the wording packs (the report goldens quote them);

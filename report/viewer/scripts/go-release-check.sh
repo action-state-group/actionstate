@@ -22,12 +22,13 @@ if ! printf '%s\n' "$version" | grep -Eqx '(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|
   exit 2
 fi
 
-root="$(git rev-parse --show-toplevel)"
+# The viewer directory: the repository root standalone, report/viewer/ in evidencebook.
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 head="$(git rev-parse HEAD)"
 
 # The checks read the working tree, so it must be the commit being tagged.
-[ -z "$(git status --porcelain)" ] \
+[ -z "$(git status --porcelain -- .)" ] \
   || { echo "go-release-check: commit or discard every change first; the tag gets $head, not the working tree" >&2; exit 1; }
 
 git merge-base --is-ancestor "$head" origin/main \
@@ -45,7 +46,7 @@ scripts/runtime-states-version.sh "$version" go/pageruntime/evidence-graph.iife.
 # pageruntime.go's Commit and TsTree lines), so
 # nothing merged after the ts release ships under its version. --no-renames
 # lists a moved file under both paths.
-changed="$(git diff --no-renames --name-only "$ts_commit" "$head" -- go/)"
+changed="$(git diff --relative --no-renames --name-only "$ts_commit" "$head" -- go/)"
 other="$(printf '%s\n' "$changed" | { grep -Fvx \
   -e go/pageruntime/evidence-graph.iife.js \
   -e go/pageruntime/evidence-graph.iife.js.sha256 \
@@ -53,8 +54,8 @@ other="$(printf '%s\n' "$changed" | { grep -Fvx \
   -e go/emitter/runtime-style-hashes.txt \
   -e '' || [ $? = 1 ]; })"
 without_commit() { sed -e 's/^const Commit = "[0-9a-f]*"$/const Commit = ""/' -e 's/^const TsTree = "[0-9a-f]*"$/const TsTree = ""/'; }
-if [ "$(git show "$ts_commit:go/pageruntime/pageruntime.go" | without_commit)" \
-  != "$(git show "$head:go/pageruntime/pageruntime.go" | without_commit)" ]; then
+if [ "$(git show "$ts_commit:./go/pageruntime/pageruntime.go" | without_commit)" \
+  != "$(git show "$head:./go/pageruntime/pageruntime.go" | without_commit)" ]; then
   other="${other:+$other
 }go/pageruntime/pageruntime.go (beyond its Commit and TsTree lines)"
 fi

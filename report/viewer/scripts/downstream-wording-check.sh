@@ -59,7 +59,11 @@
 #
 # Exit: 0 clean, acknowledged or skipped; 1 an unacknowledged hit; 2 usage.
 set -euo pipefail
-cd "$(git rev-parse --show-toplevel)"
+# The viewer directory: the nearest one above the caller's holding ts/ and go/ (the
+# repository root standalone, report/viewer/ in evidencebook).
+root="$PWD"
+while ! { [ -d "$root/ts" ] && [ -d "$root/go" ]; } && [ "$root" != / ]; do root="$(dirname "$root")"; done
+cd "$root"
 
 # owner/name of each downstream repository, searched at its default branch.
 downstream=(
@@ -133,7 +137,7 @@ def counts(text):
 
 def show(rev, path):
     try:
-        return git("show", f"{rev}:{path}")
+        return git("show", f"{rev}:./{path}")
     except subprocess.CalledProcessError:
         return ""
 
@@ -149,7 +153,7 @@ def said(path, text):
 
 
 corpus_parts = []
-changed = [p for p in git("diff", "--name-only", "--no-renames", base, "--", *SPECS).splitlines() if p]
+changed = [p for p in git("diff", "--relative", "--name-only", "--no-renames", base, "--", *SPECS).splitlines() if p]
 before, after = collections.Counter(), collections.Counter()
 origin = {}
 for path in changed:

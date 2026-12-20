@@ -17,7 +17,14 @@ fail() { echo "regen-goldens-test: $*" >&2; exit 1; }
 generated=(ts/src ts/test/goldens go/emitter ts/test/testdata vectors)
 stage() { git add -u && git add -- "${generated[@]}"; }
 
-git clone -q --local "$root" "$tmp/r"
+# A standalone repository holding the viewer's committed tree as its root (the
+# viewer is report/viewer/ in evidencebook; the scripts under test run as in their
+# own clone). git archive reads the subtree from the git root.
+mkdir "$tmp/r"
+git -C "$tmp/r" init -q --initial-branch=main
+git -C "$(git -C "$root" rev-parse --show-toplevel)" archive --format=tar "HEAD:$(git -C "$root" rev-parse --show-prefix | sed 's#/$##')" | tar -x -C "$tmp/r"
+git -C "$tmp/r" add .
+git -C "$tmp/r" -c user.name=t -c user.email=t@example.com commit -q --no-gpg-sign -m "the viewer's committed tree"
 cd "$tmp/r"
 git config user.email t@example.com; git config user.name t
 # The files under test, as they are in the checkout (committed or not).
