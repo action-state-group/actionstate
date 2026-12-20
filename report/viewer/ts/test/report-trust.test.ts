@@ -209,19 +209,38 @@ describe("the line under a report's trust statement (#1299)", () => {
     expect(checkedLine("unfinished", { checkedAt: at })).toBeUndefined();
   });
 
-  it("a shared copy says once what it leaves out, after any line, and prints the reader's zone, named (#1568)", () => {
+  it("a shared copy says once what it leaves out, after any line, and prints named UTC (D1, #1170)", () => {
     const note = "This copy leaves out names, payees and contact.";
     for (const check of ["passed", "not-run", "unfinished"] as const) {
       const text = checkedLine(check, { checkedAt: at, copy: "shared" })!;
       expect(text.endsWith(note)).toBe(true);
       expect(text.split(note)).toHaveLength(2);
     }
-    // A report runs in the reader's browser: its time is theirs, never a fixed UTC.
+    // A report is made to send: its shared copy says named UTC in any browser zone.
     const said = checkedLine("passed", { checkedAt: at, copy: "shared" })!;
-    expect(said).toMatch(
-      /Checked by this page [A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d\d [AP]M [A-Z]{2,5}|GMT[+-]\d+/u,
-    );
-    expect(said).not.toContain("18:30 UTC");
+    expect(said).toContain("Checked by this page Nov 28, 2026, 18:30 UTC");
+  });
+
+  it("a shared report's checked line is the same text in a UTC and an Asia/Tokyo browser; a private one differs (D1, #1170)", () => {
+    // 22:47 UTC is already the next day in Tokyo, so a line that used the
+    // reader's zone cannot read the same in both.
+    const late = new Date("2026-12-04T22:47:00Z");
+    const zone = process.env["TZ"];
+    const lineIn = (tz: string, copy: "private" | "shared"): string => {
+      process.env["TZ"] = tz;
+      return checkedLine("passed", { checkedAt: late, copy })!;
+    };
+    try {
+      const utc = lineIn("UTC", "shared");
+      expect(utc).toContain("Checked by this page Dec 4, 2026, 22:47 UTC:");
+      expect(lineIn("Asia/Tokyo", "shared")).toBe(utc);
+      const own = lineIn("Asia/Tokyo", "private");
+      expect(own).not.toContain(" UTC:");
+      expect(own).toMatch(/GMT\+9/u);
+    } finally {
+      if (zone === undefined) delete process.env["TZ"];
+      else process.env["TZ"] = zone;
+    }
   });
 
   it("a private copy names the reader's zone", () => {
@@ -353,7 +372,7 @@ describe.each([
     const sharedKicker = (await page(file, { copy: "shared" })).querySelector(
       "[data-core-kicker]",
     )!.textContent!;
-    // A shared copy's "generated" stays UTC until Steven rules (Sherlock2 on #1572).
+    // A shared copy's time is named UTC (Steven D1, evidencebook#1170).
     expect(sharedKicker).toMatch(
       /generated [A-Z][a-z]{2} \d{1,2}, \d{4}, \d\d:\d\d UTC/u,
     );

@@ -3080,13 +3080,9 @@ async function renderVerificationPage(
   // A receipt page says its checks once, in the check lists below (#489).
   const pageChecks = withUnanchoredChecks(model.checks, verified);
   // Technical details says UTC on a copy made for others, and on a page that
-  // runs no script, which cannot know the reader's zone (R6). A contract report
-  // runs in the reader's browser, so its times are the reader's like the strip's
-  // and the checked line (#1568); only a receipt's shared copy says UTC.
-  const utc =
-    tail === "report"
-      ? noScript
-      : shared || receipt?.shared === true || noScript;
+  // runs no script, which cannot know the reader's zone (R6). A report is made
+  // to send, so its shared copy says named UTC too (Steven D1, evidencebook#1170).
+  const utc = shared || receipt?.shared === true || noScript;
   // Technical details says what an envelope and a capsule are once, above its
   // records; each record then shows only its own values (#1281).
   const sayAnatomyOnce =
