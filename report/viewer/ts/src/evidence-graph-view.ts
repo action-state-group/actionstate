@@ -5756,6 +5756,13 @@ export interface RenderEvidenceGraphOptions {
    */
   readonly youChose?: readonly string[];
   /**
+   * The deal terms pack the signed offer names, `{id, version, definition_digest}`, as evidencebook passes it through
+   * `boot` (capsule-viewer#1647, Sherlock2's ruling in evidencebook#1727): present only when the offer names a pack.
+   * An x-deal-v1 receipt says it on one line, on a shared copy too. Anything else (a missing or empty id or version, a
+   * digest that is not 64 lowercase hex) draws nothing.
+   */
+  readonly termsPack?: unknown;
+  /**
    * A countersigned copy of the holder's own deal book and the countersigner
    * rows to resolve its signer under (`{bundle, countersigners}`), for an
    * x-deal-v1 copy capsulectl passed (#456). The page checks it itself
@@ -6887,6 +6894,40 @@ export function drawYouChose(
     box.append(line);
   }
   headline.after(box);
+}
+
+/**
+ * The deal terms pack as one line on an x-deal-v1 receipt (#1647): "Terms pack: <id> <version>, digest <digest>". It
+ * rests on the signed offer's own words, which the page does not recheck, so a failed first screen (nothing there rests
+ * on a record that did not verify) draws none. It goes after the "you chose" lines when they are there, else under the
+ * headline; values are set as text.
+ */
+export function drawTermsPack(
+  root: HTMLElement,
+  receipt: ReceiptCore | undefined,
+  termsPack: unknown,
+): void {
+  if (receipt?.dealV1 !== true) return;
+  const pack = termsPack as Record<string, unknown> | null;
+  if (pack === null || typeof pack !== "object" || Array.isArray(pack)) return;
+  const { id, version, definition_digest: digest } = pack;
+  if (
+    typeof id !== "string" ||
+    id === "" ||
+    typeof version !== "string" ||
+    version === "" ||
+    typeof digest !== "string" ||
+    !/^[0-9a-f]{64}$/u.test(digest)
+  )
+    return;
+  const headline = root.querySelector<HTMLElement>("[data-headline]");
+  if (headline === null || headline.dataset["topLine"] === "failed") return;
+  const line = element(
+    "p",
+    receiptWord("receipt_page.terms_pack", { id, version, digest }),
+  );
+  line.dataset["termsPack"] = "";
+  (root.querySelector("[data-you-chose]") ?? headline).after(line);
 }
 
 /** A receipt pack line the core draws, its `{placeholders}` filled. */
@@ -8544,6 +8585,7 @@ async function drawVerifiedContext(
     receipt,
     copyOf(options) === "shared" ? undefined : options.youChose,
   );
+  drawTermsPack(root, receipt, options.termsPack);
   const coreSlot =
     receipt === undefined
       ? null

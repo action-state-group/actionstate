@@ -220,6 +220,7 @@
 /* The witness's name carries its domain: "(<domain>)" stays whole, sized to fit a 320 px window (#689). */
 [data-receipt-module] [data-witness-mention] { font-size: min(1em, 3.6vw); overflow-wrap: normal; word-break: normal; }
 /* An opened step (v14/v11): a plain line, the Sealed words box, then the record line (#691). */
+[data-receipt-module] [data-terms-pack] { margin: 0.25rem 0; font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); overflow-wrap: anywhere; }
 [data-receipt-module] .cv-rcpt-step__explain { margin: 0.25rem 0; font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); }
 [data-receipt-module] .cv-rcpt-step__ruling { margin: 0.25rem 0; }
 [data-receipt-module] .cv-rcpt-forum-code { display: inline-block; max-width: 100%; overflow-x: auto; white-space: nowrap; vertical-align: bottom; font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); }
