@@ -395,6 +395,10 @@ checkout() {
         # gives HEAD), so no build writes into the working tree
         mkdir -p "$dir"
         git -C "$root" archive "$2" report/viewer | tar -x -C "$dir" --strip-components=2
+        # the viewer's build reads `git rev-parse HEAD` (ts/scripts/built-commit.mjs): a one-commit repository of the copy
+        git init -q "$dir"
+        git -C "$dir" add -A
+        git -C "$dir" -c user.name=skills-check -c user.email=skills-check@example.invalid commit -q --no-gpg-sign -m "report/viewer at $2"
       else
         git init -q "$dir"
         git -C "$dir" fetch -q --depth 1 "https://github.com/action-state-group/$1.git" "$2"
