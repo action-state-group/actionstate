@@ -1559,7 +1559,7 @@ challenged ruling as final; the other side's own record of the dispute shows the
 wording pack `spec/history-frame/standard-history-7-pack.json`, with their digests, are `/6`'s
 with the dispute's `finality` added to `dispute_entry` and its value list `finality` to the inputs,
 `by_outcome`'s parts replaced by §16.2's, and in the pack the string `deals.disputes.provisional`
-added.
+added and the string `deals.condition_claims` reworded to count final losses.
 
 **Why a new token.** `/6` fixes its members and counting rules (§15), and HF §5.4 pins its
 documents' bytes. Splitting `by_outcome` and changing what `lost` counts cannot be made to `/6` in

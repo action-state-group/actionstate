@@ -665,6 +665,12 @@ def test_finality_refuses_a_time_that_is_not_one(final: bool) -> None:
     with pytest.raises(ValueError):
         sh.finality(final=final, challenge_by="2026-10-20T12:00:00Z", challenges=[{"at": "soon", "decided_at": None}],
                     at="2026-10-01T00:00:00Z")
+    for bad in ("tomorrow", ""):
+        with pytest.raises(ValueError):
+            sh.finality(final=final, challenge_by=bad, challenges=[], at="2026-10-01T00:00:00Z")
+        with pytest.raises(ValueError):
+            sh.finality(final=final, challenge_by="2026-10-20T12:00:00Z",
+                        challenges=[{"at": "2026-10-18T12:00:00Z", "decided_at": bad}], at="2026-10-01T00:00:00Z")
 
 
 def _v7(cid: str = "provisional-and-final") -> dict:
@@ -673,6 +679,8 @@ def _v7(cid: str = "provisional-and-final") -> dict:
 
 V7_ERRORS = {
     "finality missing": lambda d: _deal(d, "deal-302")["disputes"][0].pop("finality"),
+    "finality in another case": lambda d: _deal(d, "deal-302")["disputes"][0].update(
+        FINALITY=_deal(d, "deal-302")["disputes"][0].pop("finality")),
     "finality unknown": lambda d: _deal(d, "deal-302")["disputes"][0].update(finality="pending"),
     "finality not a string": lambda d: _deal(d, "deal-302")["disputes"][0].update(finality=[]),
     "final on an open one": lambda d: _deal(d, "deal-307")["disputes"][0].update(finality="final"),

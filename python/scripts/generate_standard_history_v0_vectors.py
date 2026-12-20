@@ -1372,6 +1372,8 @@ def finality_cases() -> list:
           z("20"), [ch("22")], z("25"), "final"),
         c("two-challenges-one-decided", "Two challenges made in time, the first decided and the second not: the "
           "ruling is provisional", True, z("20"), [ch("17", "22"), ch("19")], z("25"), "provisional"),
+        c("two-challenges-first-undecided", "Two challenges made in time, the first undecided and the second "
+          "decided: the ruling is provisional", True, z("20"), [ch("17"), ch("19", "23")], z("25"), "provisional"),
         c("two-challenges-both-decided", "Two challenges made in time, both decided before the card's time", True,
           z("20"), [ch("17", "22"), ch("19", "23")], z("25"), "final"),
         c("not-marked-final", "A ruling not marked final stays provisional past challenge_by", False, z("20"), [],

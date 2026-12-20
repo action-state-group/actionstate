@@ -23,8 +23,9 @@ import (
 // vectors.json holds the standard_history/1 cases, vectors-2.json the
 // standard_history/2 ones, vectors-3.json the standard_history/3 ones (SH §11)
 // vectors-4.json the standard_history/4 ones (SH §12), vectors-6.json the
-// standard_history/6 ones (SH §15) and vectors-5.json the
-// standard_history/5 ones (SH §14), each naming the token it is checked under.
+// standard_history/6 ones (SH §15), vectors-7.json the standard_history/7 ones
+// (SH §16) and vectors-5.json the standard_history/5 ones (SH §14), each naming
+// the token it is checked under.
 
 type vectorCase struct {
 	ID     string `json:"id"`
@@ -560,11 +561,18 @@ func TestFinality(t *testing.T) {
 		})
 	}
 	// A malformed time is an error whatever the ruling's mark.
+	str := func(s string) *string { return &s }
+	by := str("2026-10-20T12:00:00Z")
 	for _, final := range []bool{true, false} {
-		_, err = standardhistory.Finality(standardhistory.Ruling{Final: final, ChallengeBy: "tomorrow"}, time.Now())
-		require.Error(t, err)
+		for _, bad := range []string{"tomorrow", ""} {
+			_, err = standardhistory.Finality(standardhistory.Ruling{Final: final, ChallengeBy: str(bad)}, time.Now())
+			require.Error(t, err, bad)
+			_, err = standardhistory.Finality(standardhistory.Ruling{Final: final, ChallengeBy: by,
+				Challenges: []standardhistory.Challenge{{At: "2026-10-18T12:00:00Z", DecidedAt: str(bad)}}}, time.Now())
+			require.Error(t, err, bad)
+		}
 	}
-	_, err = standardhistory.Finality(standardhistory.Ruling{ChallengeBy: "2026-10-20T12:00:00Z",
+	_, err = standardhistory.Finality(standardhistory.Ruling{ChallengeBy: by,
 		Challenges: []standardhistory.Challenge{{At: "soon"}}}, time.Now())
 	require.Error(t, err)
 }
@@ -607,6 +615,16 @@ func TestV7EntryErrors(t *testing.T) {
 				*tc.Inputs.AsOf, *tc.Inputs.Policy, tc.Inputs.Deals)
 			require.Error(t, err)
 		})
+	}
+	// The member is named `finality` exactly: another case is a missing member.
+	{
+		tc := load7(t)
+		var deals []standardhistory.Deal
+		raw := strings.Replace(mustJSON(t, tc.Inputs.Deals), `"finality":"final"`, `"FINALITY":"final"`, 1)
+		require.NoError(t, json.Unmarshal([]byte(raw), &deals))
+		_, err := standardhistory.DeriveAs(standardhistory.Derivation7, "person", "person_declared",
+			*tc.Inputs.AsOf, *tc.Inputs.Policy, deals)
+		require.Error(t, err)
 	}
 	// finality that is not a string is refused too.
 	var deals []standardhistory.Deal

@@ -398,6 +398,15 @@ func (x *Dispute) UnmarshalJSON(data []byte) error {
 	if w.Finality != nil && json.Unmarshal(w.Finality, &p.Finality) != nil {
 		p.finalityBad = true
 	}
+	// encoding/json matches member names without regard to case; SH §16.2
+	// names the member `finality` exactly.
+	var names map[string]json.RawMessage
+	if err := json.Unmarshal(data, &names); err != nil {
+		return err
+	}
+	if _, ok := names["finality"]; !ok {
+		p.Finality, p.finalityBad = "", false
+	}
 	*x = Dispute(p)
 	return nil
 }
@@ -1072,19 +1081,19 @@ func counts(deals []Deal, w Window, anchor time.Time, derivation string) (map[st
 }
 
 // Challenge is a challenge made to a ruling (SH §16.1): its time and the time
-// of its decision ("" for none).
+// of its decision (nil for none; an empty text is not a time).
 type Challenge struct {
-	At        string `json:"at"`
-	DecidedAt string `json:"decided_at"`
+	At        string  `json:"at"`
+	DecidedAt *string `json:"decided_at"`
 }
 
 // Ruling is what SH §16.1 reads of a ruling to give its finality as of a card's
-// time: whether it is marked final, its challenge_by ("" for none) and the
+// time: whether it is marked final, its challenge_by (nil for none) and the
 // challenges made to it. A challenge or decision made after the card's time
 // does not yet exist.
 type Ruling struct {
 	Final       bool        `json:"final"`
-	ChallengeBy string      `json:"challenge_by"`
+	ChallengeBy *string     `json:"challenge_by"`
 	Challenges  []Challenge `json:"challenges"`
 }
 
@@ -1092,8 +1101,8 @@ type Ruling struct {
 // time is read, so a malformed one is an error whatever the ruling's mark.
 func Finality(r Ruling, t time.Time) (string, error) {
 	var by time.Time
-	if r.ChallengeBy != "" {
-		v, err := parseTime(r.ChallengeBy)
+	if r.ChallengeBy != nil {
+		v, err := parseTime(*r.ChallengeBy)
 		if err != nil {
 			return "", err
 		}
@@ -1106,22 +1115,22 @@ func Finality(r Ruling, t time.Time) (string, error) {
 			return "", err
 		}
 		decided := false
-		if c.DecidedAt != "" {
-			d, err := parseTime(c.DecidedAt)
+		if c.DecidedAt != nil {
+			d, err := parseTime(*c.DecidedAt)
 			if err != nil {
 				return "", err
 			}
 			decided = !d.After(t)
 		}
 		// A challenge made in time and not decided as of t keeps the ruling provisional.
-		if r.ChallengeBy != "" && !made.After(by) && !made.After(t) && !decided {
+		if r.ChallengeBy != nil && !made.After(by) && !made.After(t) && !decided {
 			open = true
 		}
 	}
 	switch {
 	case !r.Final:
 		return "provisional", nil
-	case r.ChallengeBy == "":
+	case r.ChallengeBy == nil:
 		return "final", nil
 	case !t.After(by), open:
 		return "provisional", nil
