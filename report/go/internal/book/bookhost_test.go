@@ -110,3 +110,18 @@ func TestAFailedWindowInitLeavesTheRecordKeyOpen(t *testing.T) {
 	_, _, err = invokeSplit(t, "book", "window", "init", "--profile", p.Name, "--period", "day", "--record-key", "ed25519")
 	require.NoError(t, err)
 }
+
+// A store with a pre-book cll.jsonl is refused (`book migrate` first); the
+// refused ML-DSA request leaves no key files, so the Ed25519 store is not
+// switched to a key it never had.
+func TestARefusedInitWithAnMLDSAKeyOnAnUnmigratedStoreLeavesNoKey(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	bookClock(t, day1)
+	p, _ := bookProfile(t, "a")
+	legacyLog(t, p, 1, 0, false)
+
+	err := BookBackend{}.InitWithRecordKey(t.Context(), p, "ml-dsa-65")
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.NoFileExists(t, filepath.Join(p.Connection.Database, recordkey.File))
+	assert.NoFileExists(t, filepath.Join(p.Connection.Database, recordkey.SeedFile))
+}

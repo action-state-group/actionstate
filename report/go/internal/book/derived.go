@@ -322,6 +322,16 @@ func deriveOverWindows(c *cobra.Command, chainPath string, responses []string, p
 	return cli.Output(c, printed)
 }
 
+// withCandidateKeyHint names --candidate-key-file after a refusal that an
+// ML-DSA record's key is unresolved: such a record names its key only by
+// thumbprint (AAC -07), and the findings after the first follow from it.
+func withCandidateKeyHint(text string) string {
+	if strings.Contains(text, "envelope_key_unresolved") {
+		return text + " (a record signed with ML-DSA needs --candidate-key-file, the public COSE_Key of the key that signed it)"
+	}
+	return text
+}
+
 func findingsText(findings []evidencebook.ChainFinding) string {
 	texts := make([]string, len(findings))
 	for i, f := range findings {
@@ -422,10 +432,8 @@ func reportCoverageCommand() *cobra.Command {
 			printed := coverageResult(coverage)
 			if !printed.Covered {
 				text := findingsText(coverage.Findings)
-				if len(keyFiles) == 0 && strings.Contains(text, "envelope_key_unresolved") {
-					// An ML-DSA record names its key only by thumbprint
-					// (AAC -07); the findings after the first follow from it.
-					text += " (a record signed with ML-DSA needs --candidate-key-file, the public COSE_Key of the key that signed it)"
+				if len(keyFiles) == 0 {
+					text = withCandidateKeyHint(text)
 				}
 				return errors.Join(cli.InputError("the report does not cover its range: "+text), cli.Output(c, printed))
 			}

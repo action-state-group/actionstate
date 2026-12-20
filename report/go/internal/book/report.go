@@ -327,6 +327,9 @@ func reportCommands() *cobra.Command {
 		// reported, and the refusal says why.
 		page, err := report.Build(raw, view)
 		if page == nil {
+			if hinted := withCandidateKeyHint(err.Error()); err != nil && len(view.ProducerKeys) == 0 && hinted != err.Error() {
+				err = fmt.Errorf("%w%s", err, strings.TrimPrefix(hinted, err.Error()))
+			}
 			return refused(err)
 		}
 		result := reportBuildResult{Root: page.Root, Form: page.Form, Member: page.Member, Card: card, Claims: page.Claims, UnsupportedClaims: page.UnsupportedClaims, ContractRefs: page.ContractRefs, Report: out, BundleDigest: page.BundleDigest, Verification: page.Verification, Draft: dryRun, ContractRef: page.ContractRef, ContractSHA256: page.ContractSHA256, Verdict: page.Verdict, UnmetClaims: page.UnmetClaims, Page: "written"}
