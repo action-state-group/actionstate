@@ -1317,6 +1317,18 @@
                   "$ref": "#/$defs/digest_ref"
                 }
               }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "dispute"
+              ],
+              "properties": {
+                "dispute": {
+                  "$ref": "#/$defs/digest_ref"
+                }
+              }
             }
           ]
         }
@@ -1334,7 +1346,26 @@
             }
           }
         }
-      ]
+      ],
+      "if": {
+        "required": [
+          "names"
+        ],
+        "properties": {
+          "names": {
+            "required": [
+              "dispute"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "statements": {
+            "minItems": 1
+          }
+        }
+      }
     },
     "body_dispute": {
       "oneOf": [

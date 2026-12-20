@@ -106,7 +106,7 @@ offer exists and whether the ask is of an admission. `xdealv1.CheckSealed` takes
 | `agree` | `kind` `agreement`; `decline`; `cancellation` | an agreement opens a deal book at `seq` 1; a decline or cancellation is in the journal and sent whole |
 | `perform` | a delivery or other act; a remedy that is not a payment | deal book |
 | `settle` | a payment leg: payment, payment received, refund or another remedy that is a payment | deal book |
-| `statement` | statements with no act; the record that names an arrived cancellation or ruling | deal book |
+| `statement` | statements with no act; the record that names an arrived cancellation, ruling or dispute | deal book |
 | `dispute` | `kind` `dispute`, `withdrawal` or `challenge` | deal book |
 | `ruling` | the adjudicator's ruling | the adjudicator's case book (no `seen`, no `agreement_ref`) |
 | `ask`, `answer` | an evidence request and its outcome, wrapping the library's documents | the journal, or the deal book when between the two parties (it then has a `seq`) |
@@ -260,8 +260,11 @@ the one record of the buyer's book that carries it, found by record digest: the 
 when the holder is the buyer, the counted prefix of the counterparty's when it is the seller. A
 record the seller signs is not read, so a seller reads the buyer's counted records only; none, or two or more records (by record digest), whatever classes they state, give `null`. `counterparty_kind` is the existing status and report member name; it carries the value of `counterparty_class`.
 
-**`statement`.** `statements` and `names`, which names one arrived record: a `cancellation` or a
-`ruling`, never both. A statement with empty `statements` and no `names` is invalid. An implementation that
+**`statement`.** `statements` and `names`, which names one arrived record: a `cancellation`, a
+`ruling` or a `dispute`, never more than one. A statement naming a dispute is the other side's answer to it
+(evidencebook#404): it carries at least one statement, each on the disputed row, and it is sent to the
+other side (the adjudicator reads it in the deal book when it gathers the case); `deal statement --answer` seals it, and `xdealv1.HeldDispute` finds the
+held dispute by the digest it names. No new record type: the answer is the existing statement. A statement with empty `statements` and no `names` is invalid. An implementation that
 receives a deal's records MUST seal a statement naming each counted ruling of one of the holder's
 deals from that deal's adjudicator, so the holder's own status reads it whether or not the ruling
 went its way (evidencebook#527). This library's `Shelf.Receive` does it before it returns:

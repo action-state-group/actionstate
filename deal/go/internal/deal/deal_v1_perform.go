@@ -424,7 +424,15 @@ none). The other side counts it with deal receive, and a row's status reads it.
 with :remedy for a remedy the row allows. A statement can be sent at any
 time: it does not wait for the other side's stamp proof, and it needs no
 check. Run again with the same flags, it rewrites the same file and seals nothing new. An --out file that already
-exists is refused for a new record.`
+exists is refused for a new record.
+
+--answer DISPUTE answers a dispute the other side sent: DISPUTE is the record
+digest deal receive printed as "dispute" when it took the other side's file.
+The statement names that dispute and states only the disputed row, your side's
+own words on it. Send the file to the other side; the adjudicator reads it in
+your deal book when it gathers the case. A dispute you do not hold, or one
+that does not check against the other side's agreement (another adjudicator
+or forum), is refused.`
 
 func dealStatementCommand() *cobra.Command {
 	cmd := &cobra.Command{
@@ -436,6 +444,10 @@ func dealStatementCommand() *cobra.Command {
 			dealID, _ := c.Flags().GetString("deal")
 			statements, _ := c.Flags().GetStringArray("statement")
 			out, _ := c.Flags().GetString("out")
+			answer, _ := c.Flags().GetString("answer")
+			if c.Flags().Changed("answer") && strings.TrimSpace(answer) == "" {
+				return cli.InputError("--answer needs the record digest of the dispute it answers")
+			}
 			if !dealIDPattern.MatchString(dealID) {
 				return cli.InputError("--deal must be a deal id as printed by `deal offer`: deal- followed by 16 hex characters")
 			}
@@ -451,17 +463,22 @@ func dealStatementCommand() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				res, err := st.Statement(ctx, dealID, dealapi.StatementIn{Statements: stmts,
+				res, err := st.Statement(ctx, dealID, dealapi.StatementIn{Statements: stmts, Dispute: strings.TrimSpace(answer),
 					Before: func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(out) }})
 				if err != nil {
 					return libErr(err)
 				}
-				return writePush(c, res.Pair, out, map[string]any{"deal_id": dealID, "record": xdealv1.TypeStatement, "digest": res.Digest, "seq": res.Seq})
+				result := map[string]any{"deal_id": dealID, "record": xdealv1.TypeStatement, "digest": res.Digest, "seq": res.Seq}
+				if a := strings.TrimSpace(answer); a != "" {
+					result["answers_dispute"] = a
+				}
+				return writePush(c, res.Pair, out, result)
 			})
 		},
 	}
 	cmd.Flags().String("deal", "", "The x-deal-v1 deal (required)")
 	cmd.Flags().StringArray("statement", nil, "row=value[:remedy], how a row went (repeatable, required)")
+	cmd.Flags().String("answer", "", "Answer the dispute with this record digest (as deal receive printed it): the statement names it and states the disputed row only")
 	cmd.Flags().String("out", "", "Where to write the file to send (default: standard output)")
 	return cmd
 }

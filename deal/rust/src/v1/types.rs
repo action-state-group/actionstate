@@ -351,7 +351,8 @@ pub struct SettleBody {
     pub rail: Option<String>,
 }
 
-/// The arrived record a statement names: a cancellation or a ruling.
+/// The arrived record a statement names: a cancellation, a ruling or a dispute
+/// (the other side's answer to it, evidencebook#404).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StatementNames {
@@ -359,6 +360,8 @@ pub struct StatementNames {
     pub cancellation: Option<Ref>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ruling: Option<Ref>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dispute: Option<Ref>,
 }
 
 /// A statement record's body (§3.3).

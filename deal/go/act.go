@@ -505,6 +505,11 @@ func (s *Store) Perform(ctx context.Context, dealID string, in PerformIn) (Acted
 // StatementIn is a statement record's input: how one or more rows went.
 type StatementIn struct {
 	Statements []xdealv1.StatementItem
+	// Dispute, when set, is the record digest of a dispute the other side
+	// sent and this holder received: the statement is the answer to it. It
+	// states the holder's own words on the disputed row and nothing else
+	// (evidencebook#404).
+	Dispute string
 	// Before is the caller's own check of the record (nil: none).
 	Before BeforeSeal
 }
@@ -527,6 +532,23 @@ func (s *Store) Statement(ctx context.Context, dealID string, in StatementIn) (A
 		return Acted{}, fieldError("statement", " is required at least once: a statement says how a row went")
 	}
 	body := xdealv1.StatementBody{Statements: stmts}
+	if in.Dispute != "" {
+		disp, found, err := xdealv1.HeldDispute(ctx, s.cfg.Shelf, dealID, in.Dispute)
+		if err != nil {
+			return Acted{}, err
+		}
+		if !found {
+			return Acted{}, inputError("dispute " + in.Dispute + " is unavailable: this profile holds no such dispute of deal " + dealID +
+				" from the other side; receive the other side's record (deal receive) first")
+		}
+		for _, it := range stmts {
+			if it.Row != disp.Row {
+				return Acted{}, fieldError("statement", " "+it.Row+": an answer to a dispute states only the disputed row "+disp.Row)
+			}
+		}
+		ref := xdealv1.RefTo(in.Dispute)
+		body.Names = &xdealv1.StatementNames{Dispute: &ref}
+	}
 	if seq, err := sealedLike(a.book, xdealv1.TypeStatement, body, nil, stmts); err != nil {
 		return Acted{}, err
 	} else if seq > 0 {

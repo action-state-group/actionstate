@@ -188,6 +188,16 @@ func (s *dealSession) receiveV1(ctx context.Context, c *cobra.Command, push v1Pu
 		out["record_type"], out["deal_id"] = info.kind, info.dealID
 		// A ruling's record digest is what a statement names it by and what
 		// deal dispute --challenge takes.
+		if info.book != nil && info.kind == xdealv1.TypeDispute {
+			// What deal statement --answer takes.
+			if d, err := xdealv1.Digest(info.book.Record); err == nil {
+				out["dispute"] = d
+			}
+		}
+		if st, ok := receivedStatement(info); ok && st.Names != nil && st.Names.Dispute != nil {
+			// The other side's answer to the dispute it names.
+			out["answers_dispute"] = st.Names.Dispute.Digest
+		}
 		if info.book != nil && info.kind == xdealv1.TypeRuling {
 			if d, err := xdealv1.Digest(info.book.Record); err == nil {
 				out["ruling"] = d
@@ -478,4 +488,19 @@ func (s *dealSession) noteReceived(ctx context.Context, info *receivedInfo) erro
 		return err
 	}
 	return libErr(st.NoteReceived(ctx, dealapi.Received{Sent: info.sent, Book: info.book, Pair: info.raw}))
+}
+
+// receivedStatement is the statement body of the record just received, when
+// it is one.
+func receivedStatement(info *receivedInfo) (xdealv1.StatementBody, bool) {
+	if info == nil || info.book == nil {
+		return xdealv1.StatementBody{}, false
+	}
+	switch b := info.book.Record.Body.(type) {
+	case *xdealv1.StatementBody:
+		return *b, true
+	case xdealv1.StatementBody:
+		return b, true
+	}
+	return xdealv1.StatementBody{}, false
 }

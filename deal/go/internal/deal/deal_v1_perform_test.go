@@ -218,6 +218,8 @@ func TestAStatementIsSealedAndNeverGated(t *testing.T) {
 	assert.Contains(t, v1Err(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=met", "--statement", "paid_as_agreed=not_met"), "twice")
 	assert.Contains(t, v1Err(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=met:refund"), "allows no remedy refund")
 	assert.Contains(t, v1Err(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed"), "write row=value")
+	assert.Contains(t, v1Err(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=met", "--answer", strings.Repeat("7", 64)),
+		"holds no such dispute", "an answer to a dispute this holder does not hold is refused")
 	newFile := filepath.Join(t.TempDir(), "taken.json")
 	require.NoError(t, os.WriteFile(newFile, []byte("x"), 0o600))
 	assert.Contains(t, v1Err(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=met", "--out", newFile), "exists")

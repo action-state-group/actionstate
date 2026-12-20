@@ -111,6 +111,7 @@ func validRecords(t *testing.T) map[string]Record {
 		"settle/payee":         record(inBook(TypeSettle, 2), &SettleBody{Leg: LegPayee, Statements: []StatementItem{}}),
 		"statement":            record(inBook(TypeStatement, 4), &StatementBody{Statements: []StatementItem{{Row: "delivered", Value: ValueNotMet}}}),
 		"statement/names":      record(inBook(TypeStatement, 4), &StatementBody{Statements: []StatementItem{}, Names: &StatementNames{Ruling: ref('3')}}),
+		"statement/dispute":    record(inBook(TypeStatement, 4), &StatementBody{Statements: []StatementItem{{Row: "delivered", Value: ValueMet}}, Names: &StatementNames{Dispute: ref('3')}}),
 		"dispute/dispute":      record(inBook(TypeDispute, 5), &DisputeBody{Kind: KindDispute, Row: "delivered", Statements: []Ref{*ref('4')}, Adjudicator: "adjudicator-key", Forum: ForumAutoRef}),
 		"dispute/withdrawal":   record(inBook(TypeDispute, 6), &DisputeBody{Kind: KindWithdrawal, Row: "delivered"}),
 		"dispute/challenge":    record(inBook(TypeDispute, 6), &DisputeBody{Kind: KindChallenge, Ruling: ref('3'), GroundsCommitment: hx('5')}),
@@ -160,6 +161,26 @@ func TestEveryValidRecordPassesAndRoundTrips(t *testing.T) {
 			assert.Equal(t, Profile, v)
 		})
 	}
+}
+
+// TestStatementNamingADisputeIsTheAnswer: a statement names one arrived record,
+// and one naming a dispute is the other side's answer, so it carries the
+// answer's statements (evidencebook#404).
+func TestStatementNamingADisputeIsTheAnswer(t *testing.T) {
+	check := func(body *StatementBody) error {
+		t.Helper()
+		raw, err := json.Marshal(record(inBook(TypeStatement, 4), body))
+		require.NoError(t, err)
+		return Check(raw)
+	}
+	item := []StatementItem{{Row: "delivered", Value: ValueNotMet}}
+	require.NoError(t, check(&StatementBody{Statements: item, Names: &StatementNames{Dispute: ref('3')}}))
+	require.Error(t, check(&StatementBody{Statements: []StatementItem{}, Names: &StatementNames{Dispute: ref('3')}}),
+		"an answer with no statement says nothing")
+	require.Error(t, check(&StatementBody{Statements: item, Names: &StatementNames{Dispute: ref('3'), Ruling: ref('4')}}),
+		"a statement names one record")
+	require.NoError(t, check(&StatementBody{Statements: []StatementItem{}, Names: &StatementNames{Ruling: ref('3')}}),
+		"naming a ruling still needs no statement")
 }
 
 // TestReturnAnswersAndRowKind: answers is allowed on a return or a receipt

@@ -62,3 +62,54 @@ func HeldRuling(ctx context.Context, shelf *evidencebook.Shelf, dealID, adjudica
 	}
 	return BookRead{}, false, nil
 }
+
+// HeldDispute is the dispute (kind dispute) of the deal dealID whose record
+// digest is digest, as the counterparty's deal book sent it and this holder
+// received it, read with CheckDispute against the agreement that book opens
+// with (the first record of the same sender and log). found false means it is
+// unavailable to this holder: never received, deleted under retention, its
+// book's first record not held or forked, or it fails CheckDispute. The
+// holder's own records are not held records, so it never finds its own
+// dispute here (evidencebook#404).
+func HeldDispute(ctx context.Context, shelf *evidencebook.Shelf, dealID, digest string) (body DisputeBody, found bool, err error) {
+	held, err := shelf.HeldByDeal(ctx, dealID)
+	if err != nil {
+		return DisputeBody{}, false, err
+	}
+	for _, h := range held {
+		b, err := VerifyBook(h.Record)
+		if err != nil || b.Record.Block.RecordType != TypeDispute || b.Record.Block.DealID != dealID {
+			continue
+		}
+		d, ok := bodyOf[DisputeBody](b.Record.Body)
+		if !ok || d.Kind != KindDispute {
+			continue
+		}
+		if got, err := Digest(b.Record); err != nil || got != digest {
+			continue
+		}
+		firsts, err := shelf.HeldFirst(ctx, h.LogID)
+		if err != nil {
+			return DisputeBody{}, false, err
+		}
+		var genesis *Record
+		for _, f := range firsts {
+			if f.SenderKey != h.SenderKey {
+				continue
+			}
+			if genesis != nil {
+				return DisputeBody{}, false, nil // a fork of the book's first record
+			}
+			g, err := VerifyBook(f.Record)
+			if err != nil {
+				return DisputeBody{}, false, nil
+			}
+			genesis = &g.Record
+		}
+		if genesis == nil || CheckDispute(b.Record, *genesis) != nil {
+			return DisputeBody{}, false, nil
+		}
+		return *d, true, nil
+	}
+	return DisputeBody{}, false, nil
+}

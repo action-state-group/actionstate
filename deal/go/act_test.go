@@ -740,3 +740,57 @@ func TestPerformAnswers(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, returnID, body.Answers)
 }
+
+// A dispute's answer is the existing statement naming it: it needs the
+// dispute held from the other side, states only the disputed row, and the
+// same answer again is returned (evidencebook#404).
+func TestStatementAnsweringADispute(t *testing.T) {
+	ctx := t.Context()
+	buyer, seller, dealID, ba := agreedFullHeld(t)
+	seller.receiveAgreement(ba)
+	_, err := buyer.store.Statement(ctx, dealID, StatementIn{Statements: []xdealv1.StatementItem{{Row: "delivered", Value: "not_met"}}})
+	require.NoError(t, err)
+	opened, err := buyer.store.Dispute(ctx, dealID, DisputeIn{Row: "delivered", Forum: "auto:ref"})
+	require.NoError(t, err)
+	answer := StatementIn{Statements: []xdealv1.StatementItem{{Row: "delivered", Value: "met"}}, Dispute: opened.Digest}
+
+	// Not held yet: refused, nothing sealed.
+	_, err = seller.store.Statement(ctx, dealID, answer)
+	assert.Contains(t, inputReason(t, err), "is unavailable: this profile holds no such dispute")
+
+	buyer.tick()
+	_, err = buyer.cadence.Stamp(ctx, buyer.now)
+	require.NoError(t, err)
+	buyerAgreement, err := xdealv1.VerifyBook(ba.Pair)
+	require.NoError(t, err)
+	proof, err := buyer.cadence.StampProof(ctx, buyerAgreement.RecordID, 0, evidencebook.AudienceCounterparty)
+	require.NoError(t, err)
+	_, err = seller.shelf.Receive(ctx, opened.Pair, &proof)
+	require.NoError(t, err)
+
+	// A statement on another row than the disputed one is refused.
+	_, err = seller.store.Statement(ctx, dealID, StatementIn{Dispute: opened.Digest,
+		Statements: []xdealv1.StatementItem{{Row: "paid_as_agreed", Value: "met"}}})
+	assert.Contains(t, inputReason(t, err), "states only the disputed row delivered")
+
+	got, err := seller.store.Statement(ctx, dealID, answer)
+	require.NoError(t, err)
+	var st xdealv1.StatementBody
+	switch b := got.Record.Body.(type) {
+	case *xdealv1.StatementBody:
+		st = *b
+	case xdealv1.StatementBody:
+		st = b
+	default:
+		t.Fatalf("not a statement: %T", b)
+	}
+	require.NotNil(t, st.Names)
+	require.NotNil(t, st.Names.Dispute)
+	assert.Equal(t, opened.Digest, st.Names.Dispute.Digest)
+	assert.Nil(t, st.Names.Ruling)
+
+	again, err := seller.store.Statement(ctx, dealID, answer)
+	require.NoError(t, err)
+	assert.True(t, again.Again)
+	assert.Equal(t, got.Digest, again.Digest)
+}
