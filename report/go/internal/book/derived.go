@@ -385,6 +385,9 @@ func reportCoverageCommand() *cobra.Command {
 			if set, e := caseSetView(raw, holderKey, directory, false, false); e != nil {
 				return e
 			} else if set != nil {
+				if keyFiles, _ := c.Flags().GetStringArray("candidate-key-file"); len(keyFiles) > 0 {
+					return cli.InputError("--candidate-key-file applies to a report over a holder's windows, not over case books")
+				}
 				return caseSetCoverageOutput(c, raw, holderKey)
 			}
 			opts := evidencebook.CoverageOptions{CheckpointKey: holderKey}
