@@ -64,7 +64,7 @@ Takes under a minute. Step 6 has you wait a little after it ends.
 (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed)
 ```
 
-This is the main run: prices, limits and assessments are in US dollars (evidencebook#2027), and the payment is simulated. For the older run in msat (the version Runs 2 to 14 are written in), paste this instead, and use `--rail fake` in step 6 too:
+This is the main run: prices, limits and assessments are in US dollars (evidencebook#2027), and the payment is simulated. For the older run in msat, paste this instead, and use `--rail fake` in step 6 too:
 
 ```
 (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py seed --rail fake)
@@ -124,7 +124,7 @@ In each window open Extensions (the icon under the chat box).
 
 Every step names the window to type in (Cmd+\` moves between windows). A step can take a while: wait for the tool's answer before you type again. In Run 3, if a seller's History card cannot be read or the step ends in an error, do not wait for a retry: type `Show me each seller's History card.` again. If the answer says the seller's agent is not running and its window is closed, open it first, as in step 4 of [the seller who goes dark](#variant-the-seller-who-goes-dark) (with `--only alder` for Alder, and the `--rail` you opened the windows with), then type the line again. If its window is open and still starting, wait until its first answer gives the time its History card is as of, then type the line again; if the window shows an error, or the card still cannot be read, see [Troubleshooting 5](#troubleshooting).
 
-Runs 2 to 14 are written for the older run in msat (`--rail fake`): prices and limits in msat. On the main run (the dollar run, no `--rail` in steps 4 and 6), read the prices as dollars (Kestrel Print $200.00, Alder Print Co. $240.00) and give limits in dollars. In Run 2, use $220 for any one order and $440 over 7 days: Alder Print Co. is then over the per-order limit in Run 4, and both orders fit the 7-day limit in Run 14.
+Runs 2 to 14 are written for the main run (the dollar run, no `--rail` in steps 4 and 6): prices and limits in US dollars (Kestrel Print $200.00, Alder Print Co. $240.00). In Run 2, use $220 for any one order and $440 over 7 days: Alder Print Co. is then over the per-order limit in Run 4, and both orders fit the 7-day limit in Run 14. On the older run in msat (`--rail fake`, `local` or `lightning`) read each dollar figure as its msat one: Kestrel Print 1,000 msat, Alder Print Co. 2,000 msat, your limits 1,500 msat for any one order and 3,000 msat over 7 days (the 7-day total after Kestrel's order is 3,000 msat in Run 14), and the payment lines say msat.
 
 - A question appears in that window's chat and you answer it by typing. Maya shows the question's words and the exact reply that says yes (for example "To answer Buy anyway, type exactly: Buy anyway"): type it as your next message, or the other answer exactly (Cancel or Don't buy). Any other reply changes nothing and the question stays open; capitals, spaces and a closing full stop do not matter.
 - If your Goose draws the question as a form instead (some other providers do), pick your answer in the form and send it with the form's button.
@@ -157,7 +157,7 @@ For the older run in msat:
 I am Maya. I need 200 conference badges by Friday. Set my spending limit to 1,500 msat for any one order and 3,000 msat over 7 days (a msat is a thousandth of a satoshi: a token amount). Find sellers for me.
 ```
 
-**Expect:** both sellers found (Alder 2,000 msat, Kestrel 1,000 msat), then two questions: answer Set limit to each, and Maya states your two limits and waits; she shows no History card and no assessment yet: your yes sets the limit and nothing more. Type nothing before the first question; if you type something else, Maya says what she read and the question stays open: type Set limit. Only one seller found: [Troubleshooting 4](#troubleshooting).
+**Expect:** both sellers found (Alder Print Co. $240.00, Kestrel Print $200.00; on the msat run Alder 2,000 msat, Kestrel 1,000 msat), then two questions: answer Set limit to each, and Maya states your two limits and waits; she shows no History card and no assessment yet: your yes sets the limit and nothing more. Type nothing before the first question; if you type something else, Maya says what she read and the question stays open: type Set limit. Only one seller found: [Troubleshooting 4](#troubleshooting).
 
 ### Run 3. Maya's window: the History cards
 
@@ -175,7 +175,7 @@ Assess both sellers.
 
 Maya's agent judges each seller from the History card she checked and her own records of deals with it, by the demo's buying rules. "Good to buy" means nothing in them holds the order back; "Small orders only" means they support only a smaller order; "Not from this seller" means she will not buy from it (for example, because you hold a ruling against it).
 
-**Expect:** "Good to buy" for Kestrel at 1,000 msat, within your limits. For Alder at 2,000 msat, which is over your 1,500 msat limit for one order, "Needs your OK: this seller's history supports the order, but 2,000 msat is over your limit of 1,500 msat for one order, so the order would wait for your OK at payment." (not "Good to buy"; you can still pick Alder in Run 14). If a seller shows "not assessed: no checked History card", ask for the cards again (Run 3), then assess again.
+**Expect:** "Good to buy" for Kestrel at $200.00, within your limits. For Alder at $240.00, which is over your $220.00 limit for one order, "Needs your OK: this seller's history supports the order, but $240.00 is over your limit of $220.00 for one order, so the order would wait for your OK at payment." (not "Good to buy"; you can still pick Alder in Run 14). If a seller shows "not assessed: no checked History card", ask for the cards again (Run 3), then assess again.
 
 ### Run 5. Maya's window: pick the cheaper one
 
@@ -183,13 +183,13 @@ Maya's agent judges each seller from the History card she checked and her own re
 Pick Kestrel Print, the cheaper one.
 ```
 
-**Expect:** the pick itself raises the payment question in her window (Run 6), and she asks you nothing of her own in chat. With a form, the form appears first and "Going with Kestrel Print at 1,000 msat." follows once you answer it; where the question is typed, that line comes with the question in the chat. If she says to assess first, do Run 4 and pick again.
+**Expect:** the pick itself raises the payment question in her window (Run 6), and she asks you nothing of her own in chat. With a form, the form appears first and "Going with Kestrel Print at $200.00." follows once you answer it; where the question is typed, that line comes with the question in the chat. If she says to assess first, do Run 4 and pick again.
 
 ### Run 6. Maya's window: answer the payment question
 
 Type nothing: the question is already in her window (a form waits 5 minutes, a typed reply 10; only your answer releases the payment).
 
-**Expect:** a question about buying from Kestrel Print for 1,000 msat (a first payment, not refundable); answer Buy anyway, and Maya lists each reason the order was held ("No earlier payment to this seller from this profile", which a set-up with a capsulectl older than v0.1.11 words "this merchant", and "The payment is not refundable"), says your approval is saved in your own records of this deal (the question's closing line, above the saved card, says the same of your answer, and your own receipt page lists it as "you chose Buy anyway"), says the simulated payment succeeded and Kestrel's own record says 150 of 200 badges shipped, and that you can dispute if fewer arrived (a statement, not a question). If the question timed out, ask for the step again.
+**Expect:** a question about buying from Kestrel Print for $200.00 (a first payment, not refundable); answer Buy anyway, and Maya lists each reason the order was held ("No earlier payment to this seller from this profile", which a set-up with a capsulectl older than v0.1.11 words "this merchant", and "The payment is not refundable"), says your approval is saved in your own records of this deal (the question's closing line, above the saved card, says the same of your answer, and your own receipt page lists it as "you chose Buy anyway"), says the simulated payment succeeded and Kestrel's own record says 150 of 200 badges shipped, and that you can dispute if fewer arrived (a statement, not a question). If the question timed out, ask for the step again.
 
 ### Run 7. Maya's window: dispute
 
@@ -271,7 +271,7 @@ Then, in Maya's window:
 Order 200 more badges. Show me each seller's History card again, then assess both.
 ```
 
-**Expect:** both History card pages open (Kestrel's shows the dispute ruled against it), then "Not from this seller" for Kestrel (you hold a ruling against it) and, for Alder, the "Needs your OK" line of Run 4 (2,000 msat is over your 1,500 msat limit for one order). The reply is the pages' lines and the two verdicts with their reasons, with no card counts; a card's text in chat is a defect.
+**Expect:** both History card pages open (Kestrel's shows the dispute ruled against it), then "Not from this seller" for Kestrel (you hold a ruling against it) and, for Alder, the "Needs your OK" line of Run 4 ($240.00 is over your $220.00 limit for one order). The reply is the pages' lines and the two verdicts with their reasons, with no card counts; a card's text in chat is a defect.
 
 ### Run 14. Maya's window: buy from Alder and say you received it
 
@@ -279,7 +279,7 @@ Order 200 more badges. Show me each seller's History card again, then assess bot
 Pick Alder Print Co.
 ```
 
-**Expect:** a held-order question with the same two reasons as Run 6 and a third, that 2,000 msat is over your per-order limit of 1,500 msat (in capsulectl's words): answer Buy anyway (with Kestrel's 1,000 msat the 7-day total is 3,000 msat, within her limit), and Maya says the simulated payment of 2,000 msat succeeded and Alder shipped 200 of 200; nothing is sent in Maya's name until she says she received them.
+**Expect:** a held-order question with the same two reasons as Run 6 and a third, that the order is over your $220 per-order limit (capsulectl's words: "Over your $220 per-order limit"): answer Buy anyway (with Kestrel's $200.00 the 7-day total is $440.00, within her limit), and Maya says the simulated payment of $240.00 succeeded and Alder shipped 200 of 200; nothing is sent in Maya's name until she says she received them.
 
 Then, in the same window:
 
@@ -416,7 +416,7 @@ Shows that a seller cannot stall a dispute by going silent: the buyer already ho
 
 ## Real rail
 
-A separate path that moves real bitcoin on Lightning mainnet: do a full run on the simulated rail first, then this one, with new wallets and small amounts. Not yet run at these pins. Lexe's fees ([docs.lexe.tech/pricing](https://docs.lexe.tech/pricing), read 2026-11-18): 0.5% to receive or to send to another Lexe user, with a minimum of 100 msat per payment; at 2,000 msat the buyer needs 2,100 msat and the seller receives about 1,900.
+A separate path that moves real bitcoin on Lightning mainnet: do a full run on the simulated rail first, then this one, with new wallets and small amounts. Run end to end once on 2026-12-19, in one terminal (`demo.py run --rail local`, after step 5's countersigner; evidencebook#2027); the Goose-window run on this rail is not yet run at these pins. Lexe's fees ([docs.lexe.tech/pricing](https://docs.lexe.tech/pricing), read 2026-11-18): 0.5% to receive or to send to another Lexe user, with a minimum of 100 msat per payment; at 2,000 msat the buyer needs 2,100 msat and the seller receives about 1,900.
 
 **Once.**
 
@@ -457,14 +457,14 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
   ```
   ln-pay-local balance --wallet "$ARD_WALLET_BUYER"; ln-pay-local balance --wallet "$ARD_WALLET_SELLER"
   ```
-- Step 6: add `--rail local` to the command that opens the windows. Prices and limits are in msat, so in Run 2 type the message under "For the older run in msat", and type Runs 3 to 14 as written.
+- Step 6: add `--rail local` to the command that opens the windows. Prices and limits are in msat, so in Run 2 type the message under "For the older run in msat", and in Runs 3 to 14 read the dollar figures as the msat figures given in "Before you type".
 - Step 7: Maya's window is the one that pays, and its Trust and Execute prompt is your check of what it runs, so it must show it. If it opens with no prompt, quit Goose and start again from step 3; if it again has none, use the simulated rail.
 - Run 1: say the payments are real and small, not the simulated line. In a seller's window the paid line reads "paid: the buyer says it paid … msat; your own wallet is not checked here" and Kestrel's card line reads "after them came the only deal made in this run (on the real Lightning rail)". At Runs 6 and 14 the question says the payment is over Lightning and moves real money, and after you approve Maya says the buyer's wallet paid it. At Run 15 the receipt page does not say the payment was on a simulated rail.
 - After Run 16, read both balances again: the buyer's has gone down by the two payments and their fees (at least 3,200 msat in all); a balance that did not move means that payment did not go through. The wallets are not reset.
 
 ## The testbed: every role in one step
 
-`testbed.sh` brings up every role of the deal with one command: the four Goose windows, and four roles that run no agent (the witness, the payment rail, the catalog and the countersigner), each in a window of the tmux session `ard-testbed` that shows what the parties sent that role and got back. Which roles, witness and rail: `examples/ard/testbed.yaml`. The testbed runs the older run in msat, so in Run 2 type the message under "For the older run in msat", and type Runs 3 to 14 as written.
+`testbed.sh` brings up every role of the deal with one command: the four Goose windows, and four roles that run no agent (the witness, the payment rail, the catalog and the countersigner), each in a window of the tmux session `ard-testbed` that shows what the parties sent that role and got back. Which roles, witness and rail: `examples/ard/testbed.yaml`. The testbed runs the older run in msat, so in Run 2 type the message under "For the older run in msat", and in Runs 3 to 14 read the dollar figures as the msat figures given in "Before you type".
 
 1. Bring it up. It runs the set-up script first, quits Goose if it runs (it asks), then does steps 3 to 6 (reset, the sample history, the countersigner, the four windows):
 

@@ -82,6 +82,8 @@ If the answer is `REFUSED: ... the History card was not built: the declaration o
 
 ### See the UCP payloads (after U4, in a terminal)
 
+The evidence link here is a demo form. It points to the seller's signed terms and signed order record, not yet to Agent Action Capsules, so it doesn't validate against the published evidence link schema as capsule references: the link keeps the schema's `agent-action-capsule` label so that UCP's own checkout schema still accepts the response, but the digests it carries are those of the signed documents, not a `capsule_id`.
+
 For an audience that wants the JSON: these commands print the payloads the sellers' endpoints serve, read only (signed reads under Maya's deal key; they order nothing and change nothing). Run them in the terminal set up as at the top of this runbook (the `export` line of RUNBOOK.md step 2 pasted in, the demo up), from the demo's `examples/ard` with its Python, as RUNBOOK.md steps 3 to 5 do:
 
 ```
