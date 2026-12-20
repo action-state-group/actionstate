@@ -122,7 +122,7 @@ func TestBookHelpGroups(t *testing.T) {
 	checkOwnCommandsOnly(t, bin, "book")
 	checkHelp(t, bin, nil, []helpSection{
 		{"Record", []string{"acknowledge", "close", "rebut", "record"}},
-		{"Ask", []string{"request", "respond"}},
+		{"Ask", []string{"request", "respond", "serve"}},
 		{"Verify", []string{"reconcile"}},
 		{"Show", []string{"holder-page"}},
 		// book's deprecated aliases `get`, `head` and `list` are Expert.
@@ -135,7 +135,7 @@ func TestBookHelpGroups(t *testing.T) {
 	})
 	checkHelp(t, bin, []string{"report"}, []helpSection{
 		{"Record", []string{"derive"}},
-		{"Verify", []string{"check", "check-wording", "coverage"}},
+		{"Verify", []string{"check", "check-wording", "coverage", "fetch"}},
 		{"Show", []string{"build"}},
 		{"Expert", []string{"cards"}},
 	})

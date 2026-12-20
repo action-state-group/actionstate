@@ -449,7 +449,7 @@ func TestCaseFlagOnEveryOneBookVerb(t *testing.T) {
 		walk(c, c.Name())
 	}
 	assert.ElementsMatch(t, []string{
-		"close", "acknowledge", "rebut", "reconcile", "request", "respond",
+		"close", "acknowledge", "rebut", "reconcile", "request", "respond", "serve",
 		"result build", "result derived-inputs", "report build", "report check", "report derive", "holder-page",
 		"backfill status", "policy adopt", "policy change", "policy show", "card register",
 		"case checkpoint", "case publish",
