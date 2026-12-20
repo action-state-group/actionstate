@@ -130,11 +130,8 @@ func (p *StatusProvider) statusBooks(ctx context.Context, in evidencebook.Status
 	var theirLog string
 	var prefix evidencebook.CountedPrefix
 	if ag.CounterpartyKey.V != nil {
-		if logs := logsOf(held, *ag.CounterpartyKey.V, func(r Record) bool {
-			a, ok := asAgree(r.Body)
-			return ok && a.Kind == KindAgreement
-		}); len(logs) > 0 {
-			theirLog = logs[0]
+		if lg, _ := counterpartyAgreementLog(held, *ag.CounterpartyKey.V, seenOfRecords(b.Own)); lg != "" {
+			theirLog = lg
 			if theirs, prefix, err = countedWith(ctx, p.Shelf, held, *ag.CounterpartyKey.V, theirLog); err != nil {
 				return fail(err)
 			}
@@ -331,6 +328,80 @@ func logsOf(held []evidencebook.HeldRecord, sender string, first func(Record) bo
 		}
 	}
 	slices.Sort(out)
+	return out
+}
+
+// AgreementLogs are the logs of sender's records held for a deal that open
+// with an agreement, in log id order: one for a book, more when the sender
+// signed a second agreement for the deal.
+func AgreementLogs(held []evidencebook.HeldRecord, sender string) []string {
+	return logsOf(held, sender, func(r Record) bool {
+		a, ok := asAgree(r.Body)
+		return ok && a.Kind == KindAgreement
+	})
+}
+
+// counterpartyAgreementLog is the log of sender's book the holder reads as
+// the other side's, among the logs of sender's records held for the deal that
+// open with an agreement, and the other such logs (a second agreement on the
+// deal). An author picks its own log id, so log id order never decides: the
+// log holding a record the holder's own records name in seen is read (seen is
+// signed history, and the holder derives it from the log it first received);
+// else the log whose held records were received earliest, as the first record
+// received fixes the holder's counterparty log. Two stamps equal to the
+// nanosecond, which one receive cannot give another, fall to the lower log id.
+func counterpartyAgreementLog(held []evidencebook.HeldRecord, sender string, ownSeen []string) (string, []string) {
+	logs := AgreementLogs(held, sender)
+	if len(logs) < 2 {
+		if len(logs) == 1 {
+			return logs[0], nil
+		}
+		return "", nil
+	}
+	first := map[string]time.Time{}
+	named := map[string]bool{}
+	for _, h := range held {
+		if h.SenderKey != sender || !slices.Contains(logs, h.LogID) {
+			continue
+		}
+		if t, ok := first[h.LogID]; !ok || h.ReceivedAt.Before(t) {
+			first[h.LogID] = h.ReceivedAt
+		}
+		if slices.Contains(ownSeen, h.Digest) {
+			named[h.LogID] = true
+		}
+	}
+	pick := ""
+	for _, only := range []bool{true, false} {
+		for _, l := range logs { // log id order: the first of equal stamps wins
+			if only && !named[l] {
+				continue
+			}
+			if pick == "" || first[l].Before(first[pick]) {
+				pick = l
+			}
+		}
+		if pick != "" {
+			break
+		}
+	}
+	var others []string
+	for _, l := range logs {
+		if l != pick {
+			others = append(others, l)
+		}
+	}
+	return pick, others
+}
+
+// seenOfRecords are the record ids the records name in seen.
+func seenOfRecords(recs []StatusRecord) []string {
+	var out []string
+	for _, r := range recs {
+		if s := r.Record.Block.Seen; s.V != nil {
+			out = append(out, *s.V)
+		}
+	}
 	return out
 }
 

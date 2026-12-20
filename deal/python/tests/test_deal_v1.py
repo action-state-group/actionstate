@@ -459,3 +459,35 @@ def test_challenge_by_in_the_frozen_port(case):
         assert exc.value.stage == "schema"
     else:
         check(raw)
+
+
+def _held(log_id, digest, at, position=1, sender="s"):
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+
+    return SimpleNamespace(
+        received=SimpleNamespace(sender_key=sender, log_id=log_id, position=position, digest=digest),
+        record=b"", received_at=datetime(2026, 12, 20, 9, 0, at, tzinfo=timezone.utc))
+
+
+@pytest.mark.parametrize("first,second", [("deal/ff", "deal/00"), ("deal/00", "deal/ff")])
+def test_the_counterparty_log_is_the_first_received_not_the_lowest_id(monkeypatch, first, second):
+    from evidencebook_deal.v1 import naming
+
+    monkeypatch.setattr(naming, "agreement_logs", lambda held, sender: sorted({h.received.log_id for h in held}))
+    held = [_held(first, "d1", 1), _held(second, "d2", 2)]
+    assert naming.counterparty_agreement_log(held, "s", []) == (first, [second])
+    # a record the holder's own records name in seen settles it, whatever the order
+    assert naming.counterparty_agreement_log(held, "s", ["d2"]) == (second, [first])
+    assert naming.counterparty_agreement_log(held, "s", ["not held"]) == (first, [second])
+    # stamps equal to the nanosecond fall to the lower log id
+    tied = [_held(first, "d1", 1), _held(second, "d2", 1)]
+    assert naming.counterparty_agreement_log(tied, "s", [])[0] == min(first, second)
+
+
+def test_the_counterparty_log_of_one_agreement_has_no_others(monkeypatch):
+    from evidencebook_deal.v1 import naming
+
+    monkeypatch.setattr(naming, "agreement_logs", lambda held, sender: sorted({h.received.log_id for h in held}))
+    assert naming.counterparty_agreement_log([], "s", []) == ("", [])
+    assert naming.counterparty_agreement_log([_held("deal/aa", "d", 1)], "s", []) == ("deal/aa", [])

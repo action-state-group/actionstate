@@ -321,6 +321,14 @@ func rootPair(bundle []byte, vb evidencebook.VerifiedBundle, counterpartyKey str
 // the copy then carries no half, which reads absent. A half it builds that
 // does not verify is an error, never carried.
 func HeldCounterpartyHalf(ctx context.Context, shelf *evidencebook.Shelf, holderAgreement []byte) ([]byte, error) {
+	return HeldCounterpartyHalfSeen(ctx, shelf, holderAgreement, nil)
+}
+
+// HeldCounterpartyHalfSeen is HeldCounterpartyHalf for a holder that has more
+// than one agreement of the other side's held: ownSeen are the record ids the
+// holder's own records name in seen, which pick the book the holder's report
+// reads (counterpartyAgreementLog), so the copy's half and the report agree.
+func HeldCounterpartyHalfSeen(ctx context.Context, shelf *evidencebook.Shelf, holderAgreement []byte, ownSeen []string) ([]byte, error) {
 	holder, err := VerifyBook(holderAgreement)
 	if err != nil {
 		return nil, err
@@ -334,14 +342,11 @@ func HeldCounterpartyHalf(ctx context.Context, shelf *evidencebook.Shelf, holder
 	if err != nil {
 		return nil, err
 	}
-	logs := logsOf(held, key, func(r Record) bool {
-		a, ok := asAgree(r.Body)
-		return ok && a.Kind == KindAgreement
-	})
-	if len(logs) == 0 {
+	logID, _ := counterpartyAgreementLog(held, key, ownSeen)
+	if logID == "" {
 		return nil, nil
 	}
-	theirs, _, err := countedWith(ctx, shelf, held, key, logs[0])
+	theirs, _, err := countedWith(ctx, shelf, held, key, logID)
 	if err != nil || len(theirs) == 0 {
 		return nil, err
 	}
@@ -352,7 +357,7 @@ func HeldCounterpartyHalf(ctx context.Context, shelf *evidencebook.Shelf, holder
 	if tAg.Offer.Digest != hAg.Offer.Digest || tAg.Role == hAg.Role {
 		return nil, nil
 	}
-	proofs, err := shelf.HeldProofs(ctx, key, logs[0])
+	proofs, err := shelf.HeldProofs(ctx, key, logID)
 	if err != nil {
 		return nil, err
 	}

@@ -21,7 +21,7 @@ from evidencebook.errors import BusyError, CorruptError
 from ..names import AUDIENCE_ADJUDICATOR
 from .check import Record, StageError, digest, encode
 from .names import KIND_AGREEMENT, PROFILE, TYPE_AGREE, TYPE_PROPOSE, TYPE_RULING, TYPE_STATEMENT
-from .naming import counted, counted_with, logs_of, name_all_rulings
+from .naming import counted, counted_with, counterparty_agreement_log, logs_of, name_all_rulings
 from .payment import PaymentInput, payment_check
 from .report import build_report_rows
 from .report_bundle import ReportBook
@@ -99,9 +99,10 @@ class StatusProvider:
         proof_held = False
         key = ag["counterparty_key"]
         if isinstance(key, str):
-            logs = logs_of(held, key, lambda r: r.record_type == TYPE_AGREE and r.body["kind"] == KIND_AGREEMENT)
-            if logs:
-                their_log = logs[0]
+            own_seen = [o.rec["record"].block["seen"] for o in own if o.rec["record"].block.get("seen")]
+            log, _ = counterparty_agreement_log(held, key, own_seen)
+            if log:
+                their_log = log
                 theirs, prefix = counted_with(self.shelf, held, key, their_log)
             for i, t in enumerate(theirs):
                 counterpart.append({"record": t.record, "record_id": t.record_id,

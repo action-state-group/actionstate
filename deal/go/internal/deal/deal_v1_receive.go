@@ -214,6 +214,11 @@ func (s *dealSession) receiveV1(ctx context.Context, c *cobra.Command, push v1Pu
 				return errors.Join(rerr, err)
 			}
 		}
+		if w, err := s.conflictWords(ctx, info, res.Record); err != nil {
+			return errors.Join(rerr, err)
+		} else if w != "" {
+			out["record"] = w
+		}
 	}
 	if res.Proof != nil {
 		out["stamp_proof"] = proofWords(res.Proof)
@@ -370,6 +375,56 @@ func recordWords(o *evidencebook.RecordOutcome) string {
 	return storeFault
 }
 
+// conflictWords says what recordWords cannot: that a record of the other side
+// arrived for a book or a place the holder already has another record for.
+// The store reports any record past the counted prefix as one that waits for
+// an earlier record, which tells the holder to ask for a resend; here it is
+// told that the other side signed two different things. The deal's counted
+// book is the one the holder first received (Store.NoteReceived), so a
+// second agreement for the offer never replaces it. "" leaves recordWords'
+// words.
+func (s *dealSession) conflictWords(ctx context.Context, info *receivedInfo, o *evidencebook.RecordOutcome) (string, error) {
+	if info == nil || info.book == nil || o == nil || !(o.Stored || o.Duplicate) {
+		return "", nil
+	}
+	d, err := s.v1DealOf(ctx, info.dealID)
+	if err != nil || d == nil || d.CounterpartyLogID == "" || d.CounterpartyKey != info.book.KeyID {
+		return "", err
+	}
+	held, err := s.shelf.HeldByDeal(ctx, info.dealID)
+	if err != nil {
+		return "", err
+	}
+	logs := xdealv1.AgreementLogs(held, info.book.KeyID)
+	switch {
+	case info.book.LogID != d.CounterpartyLogID:
+		if !slices.Contains(logs, info.book.LogID) {
+			return "", nil
+		}
+		return secondAgreementKept, nil
+	case o.AskForBook:
+		prefix, err := s.shelf.CountedPrefix(ctx, info.book.KeyID, info.book.LogID)
+		if err != nil {
+			return "", err
+		}
+		if prefix.ForkAt > 0 && uint64(prefix.ForkAt) == info.book.Seq {
+			return conflictingRecordKept, nil
+		}
+		if prefix.ForkAt > 0 && uint64(prefix.ForkAt) < info.book.Seq {
+			return fmt.Sprintf(afterConflictKept, prefix.ForkAt), nil
+		}
+	case info.book.Seq == 1 && len(logs) > 1:
+		return "kept, and counted; the other side has also signed a second agreement for this offer, which is kept and not counted; keep both files, and if there is a dispute, show both to the referee", nil
+	}
+	return "", nil
+}
+
+const (
+	secondAgreementKept   = "kept, but not counted: the other side has signed a second agreement for this offer, and your report keeps reading the agreement it already counts; do not ask them for a resend; keep both files, and if there is a dispute, show both to the referee"
+	afterConflictKept     = "kept, but not counted: the other side signed two different records for place %d in their book, and nothing after it is counted; do not ask them for a resend; keep both files, and if there is a dispute, show both to the referee"
+	conflictingRecordKept = "kept, but not counted: the other side has signed two different records for this place in their book; do not ask them for a resend; keep both files, and if there is a dispute, show both to the referee"
+)
+
 func proofWords(o *evidencebook.ProofOutcome) string {
 	switch {
 	case o.Refused != nil:
@@ -443,6 +498,11 @@ func (s *dealSession) receiveCopy(ctx context.Context, c *cobra.Command, raw []b
 				if err := s.noteReceived(ctx, info); err != nil {
 					return err
 				}
+			}
+			if w, err := s.conflictWords(ctx, &receivedInfo{kind: h.read.Record.Block.RecordType, dealID: h.read.Record.Block.DealID, book: &h.read}, res.Record); err != nil {
+				return err
+			} else if w != "" {
+				row["record"] = w
 			}
 		}
 		if isRuling {
