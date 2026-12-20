@@ -36,6 +36,20 @@ echo "$@" >> "$STUB_LOG"
 if [ "$1" = deal ] && [ "$2" = pin ]; then
   if [ "$3" = "--help" ]; then echo "--rules-checker"; exit 0; fi
   [ -n "$STUB_PIN_FAIL" ] && { echo "pin refused" >&2; exit 1; }
+  python3 - "$6" "$STUB_DOCTOR" <<'PY'
+import hashlib, json, os, sys
+pin, doctor = sys.argv[1], sys.argv[2]
+if not pin:
+    os.path.exists(doctor) and os.remove(doctor)
+else:
+    spec = json.load(open(pin))
+    sha = hashlib.sha256(open(spec["command"][0], "rb").read()).hexdigest()
+    json.dump({"profile": {"rules_checker": {"sha256": sha, "definition_digests": [spec["definition_digest"]]}}}, open(doctor, "w"))
+PY
+  exit 0
+fi
+if [ "$1" = doctor ]; then
+  if [ -f "$STUB_DOCTOR" ]; then cat "$STUB_DOCTOR"; else echo '{"profile":{}}'; fi
   exit 0
 fi
 if [ "$1" = seal ]; then
@@ -76,7 +90,7 @@ class Deploy(unittest.TestCase):
         (bindir / "capsulectl").chmod(0o755)
         self.stub_log = base / "stub.log"
         os.environ.update(PATH=f"{bindir}:{os.environ['PATH']}", HOME=str(base / "home"), STUB_LOG=str(self.stub_log),
-                          STUB_COUNT=str(base / "count"), TYPESAFE_API_KEY="test-key")
+                          STUB_COUNT=str(base / "count"), STUB_DOCTOR=str(base / "doctor.json"), TYPESAFE_API_KEY="test-key")
         for name in ("CAPSULECTL_PLUGIN_ROOTS", "STUB_PIN_FAIL", "STUB_SEAL_FAIL", "OPENROUTER_API_KEY"):
             os.environ.pop(name, None)
         self.ws = base / "ws"
@@ -358,6 +372,18 @@ class RollbackAndSwitchOff(Deploy):
         (self.ws / first["published"] / "pack-source.yaml").write_text("")
         code, res = call("rollback", self.src, "--yes", "--workspace", self.ws)
         self.assertEqual((code, "no longer match" in res["error"]), (1, True))
+
+    def test_a_pin_changed_outside_terms_is_never_rolled_back_or_switched_off(self):
+        self.two_deploys()
+        pathlib.Path(os.environ["STUB_DOCTOR"]).write_text(json.dumps(
+            {"profile": {"rules_checker": {"sha256": "f" * 64, "definition_digests": ["e" * 64]}}}))  # a plain install of another checker
+        for verb in ("rollback", "switch-off"):
+            code, res = call(verb, self.src, "--yes", "--workspace", self.ws)
+            self.assertEqual(code, 1)
+            self.assertIn("changed outside `terms`", res["error"])
+        self.assertEqual(len(self.log()), 2)
+        pathlib.Path(os.environ["STUB_DOCTOR"]).unlink()  # nothing pinned at all
+        self.assertEqual(call("switch-off", self.src, "--yes", "--workspace", self.ws)[0], 1)
 
     def test_a_single_deploy_has_nothing_to_roll_back_to(self):
         self.assertEqual(self.deploy("--yes")[0], 0)

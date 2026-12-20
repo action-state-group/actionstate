@@ -1186,6 +1186,18 @@ def deploy(args, ws, source, compiled, dest, steps, where):
                 "authorship": authorship, "model_capture": capture, "erc8004": ERC8004_OFFER})
 
 
+def live_pin(profile):
+    """(checker sha256, definition digests) the profile pins now, read from `capsulectl doctor`, or None when it
+    pins no rules checker or the answer cannot be read."""
+    try:
+        done = subprocess.run(["capsulectl", "doctor", "--profile", profile], capture_output=True, text=True, timeout=60,
+                              stdin=subprocess.DEVNULL, check=False)
+        checker = json.loads(done.stdout)["profile"]["rules_checker"]
+        return checker["sha256"], list(checker.get("definition_digests") or [])
+    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
+        return None
+
+
 def log_state(args):
     """(workspace, pack_id, the profile's log, what is in force on it); the pack must be the one in force."""
     ws = workspace_of(args, create=False)
@@ -1196,6 +1208,11 @@ def log_state(args):
         raise TermsError(f"nothing is in force on profile {args.profile}")
     if now["pack_id"] != source["pack_id"]:
         raise TermsError(f"profile {args.profile} has {now['pack_id']} in force, not {source['pack_id']}")
+    # the log says what a deploy put there; the profile says what is pinned now (a plain install can have replaced it)
+    pinned = live_pin(args.profile)
+    if pinned is None or pinned[0] != now["checker_sha256"] or now["digest"] not in pinned[1]:
+        raise TermsError(f"profile {args.profile} no longer pins the checker deployed as {now['digest'][:12]}: "
+                         "it was changed outside `terms`, so nothing is rolled back or switched off")
     return ws, source["pack_id"], log, now
 
 
