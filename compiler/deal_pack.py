@@ -126,7 +126,29 @@ def validate_deal(source):
             if reads and sorted(proves) != sorted(reads):
                 issues.append(f"{where}.proves must be {list(reads)}, the fields {parsed[0]} reads")
     issues += _judge_issues(source, any(isinstance(r, dict) and r.get("tier") == "judged" for r in rows))
+    if not issues:
+        issues += _frame_issues(source)
     return issues
+
+
+def _frame_issues(source):
+    """A row statement is a wording-pack string of the pack's history frame, and a pack string is never one the
+    counting table carries (HF 5.3): a statement equal to such a word (`met`, a row id, ...) is refused here, so
+    the compile target can always be built."""
+    table = _counting_table(source, "")
+    carried = {w for w in _strings({k: v for k, v in table.items() if k not in ("document", "frame", "instance")})}
+    return [f"rows[{i}].statement is {r['statement']!r}, a word the history frame's counting table carries; say it in other words"
+            for i, r in enumerate(source["rows"]) if r["statement"] in carried]
+
+
+def _strings(value):
+    if isinstance(value, str):
+        return {value}
+    if isinstance(value, dict):
+        return set(value) | {w for v in value.values() for w in _strings(v)}
+    if isinstance(value, list):
+        return {w for v in value for w in _strings(v)}
+    return set()
 
 
 def _judged_row_issues(where, row):
@@ -233,8 +255,7 @@ def history_frame(source):
     digest = definition_digest(source)
     instance = f"deal-terms/{source['pack_id']}@{digest[:12]}"
     header = {"frame": "history-frame/0", "instance": instance}
-    table = {"document": "counting_table", **header, "may_be_not_checked": [],
-             "cells": [{"row": r["id"], "counts": list(CELL_OUTCOMES)} for r in source["rows"]]}
+    table = _counting_table(source, instance)
     # a pack string is never one the table carries (§5.3): the outcome labels differ from the table's values
     pack = {"document": "wording_pack", **header, "language": "en",
             "strings": {"outcome_met": "Came through", "outcome_missed": "Did not come through",
@@ -244,6 +265,11 @@ def history_frame(source):
             "pack_version": source["pack_version"], "definition_digest": digest,
             "counting_table": table, "wording_pack": pack,
             "digests": {"counting_table": _jcs_digest(table), "wording_pack": _jcs_digest(pack)}}
+
+
+def _counting_table(source, instance):
+    return {"document": "counting_table", "frame": "history-frame/0", "instance": instance, "may_be_not_checked": [],
+            "cells": [{"row": r["id"], "counts": list(CELL_OUTCOMES)} for r in source["rows"]]}
 
 
 def _jcs_digest(doc):

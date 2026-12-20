@@ -96,6 +96,22 @@ class CompileTargets(unittest.TestCase):
         self.assertNotEqual(digests["contract_digest"], self.digests["contract_digest"])
         self.assertEqual(json.loads(files["receipt-obligations.json"])["definition_digest"], digests["definition_digest"])
 
+    def test_a_statement_the_counting_table_carries_is_refused_by_lint(self):
+        for word in ("met", "cells", "price_as_offered"):
+            other = copy.deepcopy(self.src)
+            other["rows"][0]["statement"] = other["rows"][0]["id"] if word == "price_as_offered" else word
+            issues = deal_pack.validate_deal(other)
+            self.assertTrue(any("counting table carries" in i for i in issues), (word, issues))
+        self.assertEqual(deal_pack.validate_deal(self.src), [])
+
+    def test_validation_does_not_compute_digests(self):
+        other = copy.deepcopy(self.src)
+        other["rows"].append({"id": "matched_description", "statement": "The goods were as described.", "tier": "judged",
+                              "proves": ["description"], "ask": {"derivation": "photos_of_goods"}})
+        other["judge"] = {"model_id": "jev-1.13.0"}
+        other["sample_policy"] = {"sales": 9007199254740992, "seed": "s"}  # a number JCS refuses
+        self.assertEqual(deal_pack.validate_deal(other), [])
+
     def test_the_compile_command_writes_the_files_and_names_both_digests(self):
         with tempfile.TemporaryDirectory(dir=ROOT / "examples") as tmp:
             out = pathlib.Path(tmp) / "out"
