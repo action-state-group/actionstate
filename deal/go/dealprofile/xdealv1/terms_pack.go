@@ -96,3 +96,17 @@ func (t *TermsPack) CheckCompiled(compiled []byte) error {
 	}
 	return nil
 }
+
+// TermsPackForReport is TermsPackOf for a report that must always be written:
+// the offer is signed, so a holder cannot correct a pack name it cannot read,
+// and the other side could cause that on purpose. An unreadable naming (a
+// malformed id, or two rows naming different packs) gives no pack and a note
+// saying so; the report omits terms_pack and says the note. A pack file passed
+// with --terms-pack is checked against TermsPackOf, which still refuses.
+func TermsPackForReport(rows []Row) (pack *TermsPack, unreadable string) {
+	pack, err := TermsPackOf(rows)
+	if err != nil {
+		return nil, "the offer's pack name cannot be read: " + strings.TrimPrefix(err.Error(), "xdealv1: ")
+	}
+	return pack, ""
+}
