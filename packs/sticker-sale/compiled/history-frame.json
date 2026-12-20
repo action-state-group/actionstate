@@ -1,0 +1,36 @@
+{
+  "kind": "history-frame-instance/v0",
+  "instance": "deal-terms/sticker-sale@655d47a5f3bf",
+  "pack_id": "sticker-sale",
+  "pack_version": "0.1.2",
+  "definition_digest": "655d47a5f3bfbc243a11ae4b02e4d1ba0f9cedcb43a148dd34193ed1981732e5",
+  "counting_table": [
+    {
+      "row": "paid_before_delivered",
+      "statement": "The buyer paid no later than the delivery time the seller reports.",
+      "counts": [
+        "met",
+        "missed",
+        "could_not_decide"
+      ]
+    },
+    {
+      "row": "delivered_within_days",
+      "statement": "By the seller's own report, the sticker was delivered within 1 day of payment.",
+      "counts": [
+        "met",
+        "missed",
+        "could_not_decide"
+      ]
+    },
+    {
+      "row": "price_as_offered",
+      "statement": "The accepted price matched the price offered.",
+      "counts": [
+        "met",
+        "missed",
+        "could_not_decide"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "kind": "history-frame-instance/v0",
+  "instance": "deal-terms/coffee-beans-sale@f38358ac22a3",
+  "pack_id": "coffee-beans-sale",
+  "pack_version": "0.1.2",
+  "definition_digest": "f38358ac22a3bd7ea860c04ba4bfa2f336b1fa1d1f3644c6cf3f90e8dd812e3f",
+  "counting_table": [
+    {
+      "row": "paid_before_delivered",
+      "statement": "The buyer paid no later than the delivery time the seller reports.",
+      "counts": [
+        "met",
+        "missed",
+        "could_not_decide"
+      ]
+    },
+    {
+      "row": "delivered_within_days",
+      "statement": "By the seller's own report, the beans were delivered within 3 days of payment.",
+      "counts": [
+        "met",
+        "missed",
+        "could_not_decide"
+      ]
+    },
+    {
+      "row": "price_as_offered",
+      "statement": "The accepted price matched the price offered.",
+      "counts": [
+        "met",
+        "missed",
+        "could_not_decide"
+      ]
+    }
+  ]
+}

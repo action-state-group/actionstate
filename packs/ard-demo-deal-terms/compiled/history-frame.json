@@ -1,0 +1,36 @@
+{
+  "kind": "history-frame-instance/v0",
+  "instance": "deal-terms/ard-demo-deal-terms@739c17399c90",
+  "pack_id": "ard-demo-deal-terms",
+  "pack_version": "0.1.0",
+  "definition_digest": "739c17399c90d9a648c7cdb92b29ab651e3c4e2dd5b78cef9cec3c981313ae5a",
+  "counting_table": [
+    {
+      "row": "paid_before_delivered",
+      "statement": "The buyer paid no later than the delivery time the seller reports.",
+      "counts": [
+        "met",
+        "missed",
+        "could_not_decide"
+      ]
+    },
+    {
+      "row": "delivered_within_days",
+      "statement": "By the seller's own report, the order was delivered within 1 day of payment.",
+      "counts": [
+        "met",
+        "missed",
+        "could_not_decide"
+      ]
+    },
+    {
+      "row": "price_as_offered",
+      "statement": "The accepted price matched the price offered.",
+      "counts": [
+        "met",
+        "missed",
+        "could_not_decide"
+      ]
+    }
+  ]
+}
