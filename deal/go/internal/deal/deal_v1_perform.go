@@ -468,7 +468,11 @@ func dealStatementCommand() *cobra.Command {
 				if err != nil {
 					return libErr(err)
 				}
-				return writePush(c, res.Pair, out, map[string]any{"deal_id": dealID, "record": xdealv1.TypeStatement, "digest": res.Digest, "seq": res.Seq})
+				result := map[string]any{"deal_id": dealID, "record": xdealv1.TypeStatement, "digest": res.Digest, "seq": res.Seq}
+				if a := strings.TrimSpace(answer); a != "" {
+					result["answers_dispute"] = a
+				}
+				return writePush(c, res.Pair, out, result)
 			})
 		},
 	}

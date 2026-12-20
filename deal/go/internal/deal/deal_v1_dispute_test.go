@@ -79,6 +79,7 @@ func TestADisputeIsSealedAndTheOtherSideCountsIt(t *testing.T) {
 	answerFile := filepath.Join(t.TempDir(), "answer.json")
 	ans := dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=met", "--answer", got["dispute"].(string), "--out", answerFile)
 	assert.Equal(t, xdealv1.TypeStatement, ans["record"])
+	assert.Equal(t, got["dispute"], ans["answers_dispute"], "the output says which dispute it answers")
 	answer, err := xdealv1.VerifyBook(readPush(t, answerFile).Record)
 	require.NoError(t, err)
 	st, ok := answer.Record.Body.(*xdealv1.StatementBody)
@@ -89,7 +90,9 @@ func TestADisputeIsSealedAndTheOtherSideCountsIt(t *testing.T) {
 
 	// The buyer takes the answer in; an empty --answer is refused, not dropped.
 	h.buyer.act(t)
-	assert.Equal(t, "kept, and counted", dealRun(t, "receive", answerFile)["record"])
+	taken := dealRun(t, "receive", answerFile)
+	assert.Equal(t, "kept, and counted", taken["record"])
+	assert.Equal(t, out["dispute"], taken["answers_dispute"], "receive says which dispute the statement answers")
 	assert.Contains(t, v1Err(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=met", "--answer", " "), "--answer needs the record digest")
 }
 
