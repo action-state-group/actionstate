@@ -25,6 +25,7 @@ Both state viewer 0.43.0: `ts/v0.43.0`, then `go/v0.43.0` on the commit that shi
 - #1631 fix(report): a shared report says its times in named UTC again (#1630)
 - #1638 build(pageruntime): refresh the shipped runtime at fa1ba448
 - #1641 fix(report): a shared copy says the time of its checks in named UTC (#1640)
+- #1633 feat(receipt): a ruling's one line: forum, record digest and recourse agreed (#1632)
 
 ## ts 0.42.0 and go 0.42.0 (2026-12-18)
 
