@@ -152,8 +152,9 @@ when it is not: `deal standard-history card` first refuses with "no holder kind 
 declared", and `deal standard-history declare --holder-kind person` (or `node`) fixes
 that. The declaration counts as a change after the last checkpoint, so the card is
 not built until the next checkpoint can be cut; the refusal prints that time, which
-on a new store can be minutes away. Run `deal tick` then, and ask for the card again.
-The card page is `capsulectl presentation build --bundle card.json`.
+on a new store can be minutes away. Run `deal tick` then, and ask for the card again:
+`capsulectl deal standard-history card --out card.json`. The card page is
+`capsulectl presentation build --bundle card.json --out card.html`.
 
 ## Conduct packs
 
