@@ -1,7 +1,6 @@
 package xdealv1
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"regexp"
@@ -82,12 +81,9 @@ func (t *TermsPack) CheckCompiled(compiled []byte) error {
 		Scope            string `json:"scope"`
 		DefinitionDigest string `json:"definition_digest"`
 	}
-	dec := json.NewDecoder(bytes.NewReader(compiled))
-	if err := dec.Decode(&c); err != nil {
+	// Unmarshal reads the whole file: a value, then nothing else.
+	if err := json.Unmarshal(compiled, &c); err != nil {
 		return fmt.Errorf("the terms pack file is not compiled.json: %v", err)
-	}
-	if dec.More() {
-		return fmt.Errorf("the terms pack file is not compiled.json: it holds more than one JSON value")
 	}
 	id, version, _ := strings.Cut(c.ContractRef, "@")
 	switch {

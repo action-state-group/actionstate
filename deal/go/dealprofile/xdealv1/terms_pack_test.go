@@ -57,7 +57,9 @@ func TestTermsPackCheckCompiled(t *testing.T) {
 		"id":       {tp, file("x@1.0.0", "deal", tpDigest), "not the ard-demo@1.0.0"},
 		"scope":    {tp, file("ard-demo@1.0.0", "admission", tpDigest), "not a deal pack"},
 		"not json": {tp, []byte("nope"), "not compiled.json"},
-		"trailing": {tp, append(file("ard-demo@1.0.0", "deal", tpDigest), []byte(` {"x":1}`)...), "more than one JSON value"},
+		"trailing": {tp, append(file("ard-demo@1.0.0", "deal", tpDigest), []byte(` {"x":1}`)...), "not compiled.json"},
+		"stray ]":  {tp, append(file("ard-demo@1.0.0", "deal", tpDigest), ']'), "not compiled.json"},
+		"stray }":  {tp, append(file("ard-demo@1.0.0", "deal", tpDigest), '}'), "not compiled.json"},
 		"no pack":  {nil, file("ard-demo@1.0.0", "deal", tpDigest), "names no deal terms pack"},
 	} {
 		if err := c.tp.CheckCompiled(c.file); err == nil || !strings.Contains(err.Error(), c.want) {
