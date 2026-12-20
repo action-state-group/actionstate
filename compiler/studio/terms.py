@@ -349,7 +349,11 @@ IMPORTED = ("Imported: the records behind this result were all backfilled after 
             "Other records may exist that this result does not cover.")
 
 
-def page_html(result, raw):
+# The sentence pages carried before it took the viewer's qualification: `terms verify` still accepts such a page.
+IMPORTED_BEFORE = "Imported: the records behind this result were all backfilled after the fact; none was recorded at the time."
+
+
+def page_html(result, raw, imported_text=IMPORTED):
     pack = result["x-pack"]
     met, total = came_through(result)
     table = by_deal(result)
@@ -367,7 +371,7 @@ def page_html(result, raw):
     banner = ('<p id="stamp" class="stamp">REHEARSAL: nothing was switched on; these terms were tried over past sales.</p>'
               if rehearsal else "")
     digest = hashlib.sha256(raw).hexdigest()
-    imported = f'<p id="imported" class="stamp">{IMPORTED}</p>\n' if backfill_only(result) else ""
+    imported = f'<p id="imported" class="stamp">{imported_text}</p>\n' if backfill_only(result) else ""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(result['view']['title'])}</title>
@@ -740,7 +744,7 @@ def cmd_verify(args):
     except (ValueError, KeyError, TypeError, AttributeError, result_v0.RollupError) as e:
         return out({"verified": False, "issues": issues + [f"the embedded record is not a Result: {e}"]}, 1)
     try:
-        edited = not issues and page_html(result, raw) != text
+        edited = not issues and text not in (page_html(result, raw), page_html(result, raw, IMPORTED_BEFORE))
     except (KeyError, TypeError, AttributeError):
         return out({"verified": False, "issues": issues + ["the embedded record is not a terms Result"]}, 1)
     if edited:
