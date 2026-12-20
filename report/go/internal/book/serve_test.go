@@ -363,6 +363,9 @@ func TestServeAnswersAPageSealedBeforeTheWindowRolled(t *testing.T) {
 // does not wait for the log's lock but stops with an error, and serve's
 // start line says so; on a windowed store they wait (TestServeHoldsTheBook).
 func TestServeSaysWhatItsHoldDoes(t *testing.T) {
+	// The profile goes in this test's own config: the runner sets
+	// XDG_CONFIG_HOME, which a private HOME does not override (#2228).
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	p, _ := storedJSONLProfile(t, "onebook")
 	opened, err := openBook(context.Background(), p, false)
 	require.NoError(t, err)
