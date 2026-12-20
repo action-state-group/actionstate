@@ -944,3 +944,45 @@ func TestACaseBundleNotCarriedNeedsTheCommitmentAndNoPayload(t *testing.T) {
 	record.Payload = []byte("x")
 	assert.False(t, CaseBundleNotCarried(record), "a carried payload is checked, never read as withheld")
 }
+
+func TestNotCarriedCasesDoNotHideTheCarriedOnes(t *testing.T) {
+	all := CaseSetSelection{Kind: CaseSetSelectionAll}
+	verify := func(t *testing.T, f *caseFixture, s sealed, backfillOnly bool, gone ...string) CaseSetCoverage {
+		t.Helper()
+		bundle := f.resultBundleWithholding(caseResult(t, s.set, s.citedAll(), backfillOnly), s.links(), gone...)
+		got, err := VerifyCaseSet(bundle, CaseSetOptions{CheckpointKey: holderKeyID()})
+		require.NoError(t, err)
+		return got
+	}
+	t.Run("a carried case that is not backfill still contradicts a backfill-only Result", func(t *testing.T) {
+		f := newCaseFixture(t)
+		specs := []caseSpec{threeCases[0], {id: "urn:tau2:airline:m:task-9:trial-0", capsules: []emit.ProvenanceModeValue{emit.ProvenanceModeContemporaneous}}}
+		s := f.sealSet(specs, CasePayloadsSelected, all, nil, nil)
+		got := verify(t, f, s, true, s.bundles[specs[0].id])
+		assert.Equal(t, 1, got.NotCarried)
+		assert.Contains(t, joinAll(got.Findings), "reads backfill-only, but a case of the set holds no record marked as imported")
+	})
+	t.Run("a person set may hold a not-carried case", func(t *testing.T) {
+		f := newCaseFixture(t)
+		s := f.sealSet(threeCases[:2], CasePayloadsSelected, CaseSetSelection{Kind: CaseSetSelectionPerson}, map[string]string{PersonField: "user-7"}, nil)
+		got := verify(t, f, s, true, s.bundles[threeCases[0].id])
+		assert.Empty(t, got.Findings)
+		assert.Equal(t, 1, got.NotCarried)
+	})
+	t.Run("a not-carried case still states a readable payloads mode", func(t *testing.T) {
+		f := newCaseFixture(t)
+		s := f.sealSet(threeCases[:1], CasePayloadsSelected, all, nil, func(st *CaseBundleStatement, _ *[]byte) { st.Payloads = "bogus" })
+		got := verify(t, f, s, true, s.bundles[threeCases[0].id])
+		assert.Contains(t, joinAll(got.Findings), `its case_bundle states payloads "bogus"`)
+	})
+	t.Run("a set with no carried case reads as backfill-only to no one", func(t *testing.T) {
+		f := newCaseFixture(t)
+		s := f.sealSet(threeCases[:2], CasePayloadsSelected, all, nil, nil)
+		got := verify(t, f, s, true, s.citedAll()...)
+		assert.Empty(t, got.Findings)
+		assert.Equal(t, 2, got.NotCarried)
+		assert.False(t, got.BackfillOnly)
+		assert.False(t, got.SourceBackfillOnly)
+		assert.True(t, got.TextWithheld)
+	})
+}
