@@ -7979,7 +7979,7 @@ async function drawVerifiedContext(
               copy: copyOf(options),
               // Only the Outcomes report says what its copy carries; other case-set pages keep the old line.
               caseSet:
-                plan?.drawn?.frame.id === "outcomes" &&
+                plan?.drawn?.frame.statesCopyCarried === true &&
                 readCaseDays(options.caseDays) !== undefined,
               carried: carriedText(strip.result),
             },
