@@ -71,7 +71,9 @@ func TestReportBuildReadsABundle(t *testing.T) {
 	// over MaxInput, evidencebook#1224).
 	// --receipts is a list of whole receipt bundles, so a settlement's
 	// receipts may together pass MaxInput though each is a bundle (#764).
-	assert.Equal(t, map[string]int{"reportCommands": 1, "reportCheckCommand": 1, "bundleDiffCommand": 2, "readReceipts": 1, "reportCoverageCommand": 1}, calls)
+	// serve's pageCases and report fetch read a sealed page, which embeds
+	// a case set's bundle (#2125).
+	assert.Equal(t, map[string]int{"reportCommands": 1, "reportCheckCommand": 1, "bundleDiffCommand": 2, "readReceipts": 1, "reportCoverageCommand": 1, "pageCases": 1, "reportFetchCommand": 1}, calls)
 }
 
 func runReportBuild(t *testing.T, bundlePath string, extra ...string) (reportBuildResult, string, error) {

@@ -42,6 +42,9 @@ func (d Decision) Block() canon.Value {
 				canon.M("below_floor", canon.Int(nc.BelowFloor)), canon.M("complementary", canon.Int(nc.Complementary)),
 				canon.M("not_listed", canon.Int(nc.NotListed)))))
 		}
+		if d.Composed != nil {
+			ms = append(ms, canon.M("pack", canon.Str(d.Composed.RowPacks[i])))
+		}
 		rows[i] = canon.Obj(ms...)
 	}
 	asks := make([]canon.Value, len(d.Asks))
@@ -49,17 +52,26 @@ func (d Decision) Block() canon.Value {
 		asks[i] = canon.Obj(canon.M("row", canon.Str(a.Row)), canon.M("derivation", canon.Str(a.Derivation)),
 			canon.M("deadline_s", canon.Int(a.DeadlineS)))
 	}
-	policy := canon.Obj(
-		canon.M("kind", canon.Str("policy")),
-		canon.M("policy", canon.Str(d.Pack.ID)),
-		canon.M("digest", canon.Obj(canon.M("alg", canon.Str("SHA-256")), canon.M("digest", canon.Str(d.Pack.Digest)))),
-	)
+	policyOf := func(p PackRef) canon.Value {
+		return canon.Obj(
+			canon.M("kind", canon.Str("policy")),
+			canon.M("policy", canon.Str(p.ID)),
+			canon.M("digest", canon.Obj(canon.M("alg", canon.Str("SHA-256")), canon.M("digest", canon.Str(p.Digest)))),
+		)
+	}
+	reads := []canon.Value{policyOf(d.Pack)}
+	if d.Composed != nil {
+		reads = reads[:0]
+		for _, p := range d.Composed.Packs {
+			reads = append(reads, policyOf(p))
+		}
+	}
 	ms := []canon.Member{
 		canon.M("verdict", canon.Str(d.Verdict)),
 		canon.M("source", canon.Str(d.Source)),
 		canon.M("tier", tier),
 		canon.M("band", band),
-		canon.M("reads", canon.Arr([]canon.Value{policy})),
+		canon.M("reads", canon.Arr(reads)),
 		canon.M("rows", canon.Arr(rows)),
 		canon.M("asks", canon.Arr(asks)),
 	}
@@ -68,6 +80,12 @@ func (d Decision) Block() canon.Value {
 	if d.Coverage != nil {
 		ms = append(ms, canon.M("coverage", canon.Obj(canon.M("kind", canon.Str(d.Coverage.Kind)),
 			canon.M("population", canon.Str(d.Coverage.Population)))))
+	}
+	// A composed decision names the pair and the pack its tier belongs to;
+	// a one-pack decision keeps its bytes.
+	if c := d.Composed; c != nil {
+		ms = append(ms, canon.M("composed_pack_digest", canon.Obj(canon.M("alg", canon.Str("SHA-256")), canon.M("digest", canon.Str(c.Digest)))),
+			canon.M("tier_pack", canon.Str(c.TierPack)))
 	}
 	return canon.Obj(ms...)
 }

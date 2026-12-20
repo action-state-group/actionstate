@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -1538,19 +1539,7 @@ func respondCommand() *cobra.Command {
 		if p, err = caseView(c, p); err != nil {
 			return err
 		}
-		policy := evidencebook.DefaultSharePolicy()
-		if in.PolicyPath != "" {
-			raw, e := cli.ReadInput(in.PolicyPath)
-			if e != nil {
-				return e
-			}
-			if e = cli.DecodeJSONAs("--policy "+in.PolicyPath, raw, &policy); e != nil {
-				return e
-			}
-		}
-		// A record that cites a private conduct pack is never served: the
-		// peer gets the refusal an unknown id gets (evidencebook#418).
-		conduct, e := conductPacks(p)
+		setup, e := loadAnswerSetup(p, in.PolicyPath)
 		if e != nil {
 			return e
 		}
@@ -1559,34 +1548,16 @@ func respondCommand() *cobra.Command {
 			return e
 		}
 		defer func() { err = errors.Join(err, opened.release()) }()
-		// The Terms Packs the holder opted in to serving by digest
-		// (book/derivations/*.json). A file that does not read stops every
-		// answer: a pack the holder meant to serve is never silently unserved.
-		if _, e = registerDerivations(opened, p); e != nil {
+		respond, opts, e := setup.answerer(opened, p, c.ErrOrStderr())
+		if e != nil {
 			return e
 		}
 		// The operator running respond is the transport: --requester is the
 		// identity they authenticated the request's sender as, and the only
 		// input to the book's relationship gate. Empty, only public
 		// subjects are answered.
-		respond := opened.book.Respond
-		if opened.shelf != nil {
-			// A windowed store answers from the window the request pins and
-			// records the answer in the current one (evidencebook#689 §4).
-			respond = opened.shelf.Respond
-		}
-		// The uniform refusal policy sends policy_declined in place of a
-		// reason that would disclose what the policy protects. The operator
-		// running respond is the holder's own, so they see the reason the gate
-		// decided on, on stderr only: it is never in the reply, the record or
-		// this command's result (evidencebook#580).
-		onRefusal := func(digest, decided, sent string) {
-			if decided != sent {
-				fmt.Fprintf(c.ErrOrStderr(), "local diagnostic, not sent or recorded: request %s was refused %s; the gate decided %s\n", digest, sent, decided)
-			}
-		}
-		reply, record, e := respond(c.Context(), evidencebook.Message{Octets: in.Request, MediaType: evidencebook.MediaTypeJSON},
-			evidencebook.RespondOptions{AuthenticatedRequester: in.Requester, Policy: policy, ConductPacks: conduct, OnRefusal: onRefusal})
+		opts.AuthenticatedRequester = in.Requester
+		reply, record, e := respond(c.Context(), evidencebook.Message{Octets: in.Request, MediaType: evidencebook.MediaTypeJSON}, opts)
 		if e != nil {
 			return bookError(e)
 		}
@@ -1619,6 +1590,76 @@ func respondCommand() *cobra.Command {
 	cmd.Long += "\n\nA request the gate refuses for a reason the uniform refusal policy folds into policy_declined is sent policy_declined; stderr then carries one local diagnostic line with the reason the gate decided on, which is never sent, recorded or printed in the result."
 	cmd.Long += "\n\nA Terms Pack named by the digest of its definition is answered only when it is listed in the profile's book/derivations/*.json (see `capsulectl book doctor`). One file that cannot be read stops every answer, public questions included, and the message names the file."
 	return cmd
+}
+
+// answerSetup is what a book answers requests under, read before the book is
+// opened: the share policy (DefaultSharePolicy, or --policy) and the
+// holder's conduct packs. `book respond` and `book serve` both answer
+// through it, so the two never disagree on what a requester is told.
+type answerSetup struct {
+	policy  evidencebook.SharePolicy
+	conduct []string
+}
+
+// respondFunc is Book.Respond, or Shelf.Respond for a windowed store.
+type respondFunc func(context.Context, evidencebook.Message, evidencebook.RespondOptions) (evidencebook.Reply, evidencebook.Record, error)
+
+// loadAnswerSetup reads the share policy at policyPath (the default policy
+// when empty) and the profile's conduct packs.
+func loadAnswerSetup(p cli.Profile, policyPath string) (answerSetup, error) {
+	setup := answerSetup{policy: evidencebook.DefaultSharePolicy()}
+	if policyPath != "" {
+		raw, err := cli.ReadInput(policyPath)
+		if err != nil {
+			return answerSetup{}, err
+		}
+		if err = cli.DecodeJSONAs("--policy "+policyPath, raw, &setup.policy); err != nil {
+			return answerSetup{}, err
+		}
+	}
+	// A policy the store would refuse to answer under is refused here,
+	// before a server starts and fails every request.
+	if err := setup.policy.Validate(); err != nil {
+		return answerSetup{}, cli.InputError("--policy " + policyPath + ": " + err.Error())
+	}
+	// A record that cites a private conduct pack is never served: the
+	// peer gets the refusal an unknown id gets (evidencebook#418).
+	conduct, err := conductPacks(p)
+	if err != nil {
+		return answerSetup{}, err
+	}
+	setup.conduct = conduct
+	return setup, nil
+}
+
+// answerer is how the opened book answers: the respond call and the options
+// every answer shares (the policy, the conduct packs and the local refusal
+// diagnostic, written to diag). The caller adds the requester and any opened
+// payloads.
+func (s answerSetup) answerer(opened openedBook, p cli.Profile, diag io.Writer) (respondFunc, evidencebook.RespondOptions, error) {
+	// The Terms Packs the holder opted in to serving by digest
+	// (book/derivations/*.json). A file that does not read stops every
+	// answer: a pack the holder meant to serve is never silently unserved.
+	if _, err := registerDerivations(opened, p); err != nil {
+		return nil, evidencebook.RespondOptions{}, err
+	}
+	respond := respondFunc(opened.book.Respond)
+	if opened.shelf != nil {
+		// A windowed store answers from the window the request pins and
+		// records the answer in the current one (evidencebook#689 §4).
+		respond = opened.shelf.Respond
+	}
+	// The uniform refusal policy sends policy_declined in place of a
+	// reason that would disclose what the policy protects. The operator
+	// is the holder's own, so they see the reason the gate decided on, on
+	// diag only: it is never in the reply, the record or a command's
+	// result (evidencebook#580).
+	onRefusal := func(digest, decided, sent string) {
+		if decided != sent {
+			fmt.Fprintf(diag, "local diagnostic, not sent or recorded: request %s was refused %s; the gate decided %s\n", digest, sent, decided)
+		}
+	}
+	return respond, evidencebook.RespondOptions{Policy: s.policy, ConductPacks: s.conduct, OnRefusal: onRefusal}, nil
 }
 
 // bookRequestInput is the request map of draft-mih-agent-evidence-request-00

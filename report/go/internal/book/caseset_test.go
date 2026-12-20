@@ -536,8 +536,10 @@ func TestReportCoveragePrintsTheSetsPeriod(t *testing.T) {
 	assert.JSONEq(t, `"all"`, string(fields["selection"]))
 	assert.JSONEq(t, `{"from":"2026-09-26","to":"2026-09-27"}`, string(fields["period"]))
 
-	// A check that finds a defect prints the period as well: once retention
-	// withholds case A's bundle, a new copy does not carry it.
+	// Once retention withholds case A's bundle, a new copy carries only its
+	// payload commitment: the set still covers (the commitment binds the
+	// case), the check counts the case as not carried and its line says the
+	// book is not in this copy (evidencebook#2102).
 	withBook(t, p, func(book *evidencebook.Book) {
 		_, err := book.SetRetention(t.Context(), sealed.Cases[0].Record, evidencebook.Withheld, "test")
 		require.NoError(t, err)
@@ -546,11 +548,14 @@ func TestReportCoveragePrintsTheSetsPeriod(t *testing.T) {
 	out, err = invoke(t, "", "disclose", "--profile", p.Name, "--root", built.RecordID, "--payloads", "selected", "--out", withheldPath)
 	require.NoError(t, err, out)
 	out, err = invoke(t, "", "report", "coverage", "--bundle", withheldPath, "--holder-checkpoint-key", holderKey)
-	require.ErrorContains(t, err, "does not cover its case set")
+	require.NoError(t, err, out)
 	fields = nil
 	require.NoError(t, json.Unmarshal([]byte(out), &fields), out)
-	assert.JSONEq(t, `false`, string(fields["covered"]))
-	assert.Contains(t, string(fields["findings"]), "case "+caseA+"'s bundle is not carried")
+	assert.JSONEq(t, `true`, string(fields["covered"]))
+	assert.JSONEq(t, `1`, string(fields["not_carried"]))
+	assert.Contains(t, string(fields["limits"]), "is not carried in this copy")
+	assert.Contains(t, string(fields["cases"]), "its book is not in this copy")
+	assert.Equal(t, 1, strings.Count(string(fields["cases"]), "not in this copy"))
 	assert.JSONEq(t, `{"from":"2026-09-26","to":"2026-09-27"}`, string(fields["period"]))
 }
 

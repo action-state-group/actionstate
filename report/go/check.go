@@ -48,7 +48,7 @@ func caseSetNotice(c CaseSetCoverage) *emitter.CaseSetNotice {
 		out.PeriodFrom, out.PeriodTo = c.Period.From, c.Period.To
 	}
 	for _, line := range c.Cases {
-		out.Cases = append(out.Cases, emitter.CaseSetNoticeCase{Line: line.Line, TextWithheld: line.Payloads != CasePayloadsSelected})
+		out.Cases = append(out.Cases, emitter.CaseSetNoticeCase{Line: line.Line, TextWithheld: line.NotCarried || line.Payloads != CasePayloadsSelected})
 	}
 	return out
 }

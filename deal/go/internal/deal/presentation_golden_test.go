@@ -339,8 +339,11 @@ var checkedNow = regexp.MustCompile(`(Checked by this page )[A-Z][a-z]{2} \d+, \
 
 // ranAt is the time a report page says its checks ran ("The checks ran on
 // 2026-12-02T19:40:06Z.", capsule-viewer#770, 68438cd8, in v0.30.0): the clock
-// of the page's own run, so the goldens compare it as a placeholder too.
-var ranAt = regexp.MustCompile(`(The checks ran on )\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z`)
+// of the page's own run, so the goldens compare it as a placeholder too. Since
+// viewer 0.43.0 the line says named UTC ("The checks ran on Dec 20, 2026, 06:27
+// UTC.", evidencebook#2200); both forms match, so the pin bump needs no
+// change here.
+var ranAt = regexp.MustCompile(`(The checks ran on )(?:\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z|[A-Z][a-z]{2} \d+, \d{4}, \d{2}:\d{2} UTC)`)
 
 func assertSameWords(t *testing.T, want, got []string) {
 	t.Helper()
@@ -385,4 +388,18 @@ func TestTheGoldensIgnoreTheDayAPageIsOpened(t *testing.T) {
 	assertSameWords(t, a, b)
 	assertSameWords(t, []string{"x Checked by this page Nov 29, 2026, 1:09 PM UTC: y"}, []string{"x Checked by this page Dec 1, 2026, 11:42 AM UTC: y"})
 	assertSameWords(t, []string{"x Checked by this page Nov 29, 2026, 14:43 UTC: y"}, []string{"x Checked by this page Dec 1, 2026, 00:27 UTC: y"})
+}
+
+// TestRanAtAcceptsBothTimeForms: viewer 0.42.x prints the checks' time as raw
+// ISO, 0.43.0 as named UTC (evidencebook#2200); the goldens must treat both as
+// the same placeholder, and must not swallow other text.
+func TestRanAtAcceptsBothTimeForms(t *testing.T) {
+	for in, want := range map[string]string{
+		"The checks ran on 2026-12-16T01:24:14Z.":    "The checks ran on [now].",
+		"The checks ran on Dec 20, 2026, 06:27 UTC.": "The checks ran on [now].",
+		"The checks ran on Dec 7, 2026, 06:27 UTC.":  "The checks ran on [now].",
+		"The checks ran on yesterday.":               "The checks ran on yesterday.",
+	} {
+		assert.Equal(t, want, ranAt.ReplaceAllString(in, "${1}[now]"), in)
+	}
 }

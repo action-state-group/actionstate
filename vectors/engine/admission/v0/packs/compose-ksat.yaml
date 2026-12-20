@@ -1,0 +1,27 @@
+# A pack that names its band ksat, a sat being 1/1000 of it, composed with
+# compose-base.yaml (evidencebook#1727 part B): their tier ceilings compare
+# only in the deal's own currency. Every number is a placeholder.
+pack_id: asg/compose_ksat_test/0.1.0
+pack_version: 0.1.0
+scope:
+  kind: admission
+source: capsule-engine#265 conformance vectors
+outcomes: ["GO", "LIMIT", "NO"]
+missing: LIMIT
+accept:
+  sat: {band: ksat, scale: -3}
+tiers:
+  - id: T0
+    max_decade: {ksat: 0}
+  - id: T1
+    max_decade: {ksat: 3}
+budget:
+  max_asks: 0
+  deadline_s: 3600
+rows:
+  - id: card-verified
+    statement: The counterparty's history card verifies under the key it presents.
+    source: card
+    check: card.verified
+    from: T1
+    on_fail: LIMIT

@@ -706,8 +706,12 @@ type caseSetCoverageResult struct {
 	Cases        []string           `json:"cases"`
 	BackfillOnly bool               `json:"backfill_only"`
 	TextWithheld bool               `json:"text_withheld"`
-	Findings     []string           `json:"findings"`
-	Limits       []string           `json:"limits,omitempty"`
+	// NotCarried is how many of Cases the holder left out by commitment
+	// (their books are fetched by Evidence Request); covered does not mean
+	// those books were read.
+	NotCarried int      `json:"not_carried"`
+	Findings   []string `json:"findings"`
+	Limits     []string `json:"limits,omitempty"`
 }
 
 func caseSetCoverageOutput(c *cobra.Command, bundle []byte, holderKey string) error {
@@ -715,7 +719,7 @@ func caseSetCoverageOutput(c *cobra.Command, bundle []byte, holderKey string) er
 	if err != nil {
 		return cli.Hint(cli.ErrInput, "the report over case books cannot be checked: "+err.Error())
 	}
-	printed := caseSetCoverageResult{Covered: len(coverage.Findings) == 0, Selection: coverage.Selection, Period: coverage.Period, Cases: []string{}, BackfillOnly: coverage.BackfillOnly, TextWithheld: coverage.TextWithheld, Findings: coverage.Findings}
+	printed := caseSetCoverageResult{Covered: len(coverage.Findings) == 0, Selection: coverage.Selection, Period: coverage.Period, Cases: []string{}, BackfillOnly: coverage.BackfillOnly, TextWithheld: coverage.TextWithheld, NotCarried: coverage.NotCarried, Findings: coverage.Findings}
 	for _, line := range coverage.Cases {
 		printed.Cases = append(printed.Cases, line.Line)
 	}
@@ -723,6 +727,9 @@ func caseSetCoverageOutput(c *cobra.Command, bundle []byte, holderKey string) er
 		return errors.Join(cli.InputError("the report does not cover its case set: "+strings.Join(coverage.Findings, "; ")), cli.Output(c, printed))
 	}
 	printed.Limits = []string{coverage.Limit}
+	if extra := coverage.NotCarriedLimit(); extra != "" {
+		printed.Limits = append(printed.Limits, extra)
+	}
 	return cli.Output(c, printed)
 }
 
