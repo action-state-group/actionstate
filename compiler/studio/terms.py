@@ -350,6 +350,8 @@ IMPORTED = ("Imported: the records behind this result were all backfilled after 
 
 
 # The sentence pages carried before it took the viewer's qualification: `terms verify` still accepts such a page.
+# So `terms verify` does not protect this sentence: deleting the qualification from a new page still verifies, because the embedded
+# Result is unchanged and earlier pages must keep verifying. Do not rely on `verify` to keep the qualification on a page.
 IMPORTED_BEFORE = "Imported: the records behind this result were all backfilled after the fact; none was recorded at the time."
 
 
