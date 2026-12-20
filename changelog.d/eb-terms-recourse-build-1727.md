@@ -1,0 +1,3 @@
+### Added: a deal pack compiles to its contract, receipt obligations and history frame
+
+- `pack_compile.py compile` on a `scope.kind: deal` pack now also writes `contract.json` (the Evidence Contract), `receipt-obligations.json` (the contract's own requirements, one per row, under the pack's `definition_digest`) and `history-frame.json` (a History frame instance with one counting cell per row, under the same digest), beside `compiled.json`. `deal` stays the kind; there is no `receipt` or `history` kind. The compile result names `contract_digest` next to `definition_digest`, because the contract schema allows no extra member to carry the pack digest. Evidencebook#1727, part A; composing two packs is not in this change.

@@ -37,6 +37,7 @@ for _rel in _sibling_dirs:
         _sys.path.append(_p)
 
 import hashlib
+import json
 import pathlib
 import re
 import sys
@@ -207,3 +208,46 @@ def from_deal(source):
             "evidence_rule": rule, "forward_verdict": "DETERMINISTIC", "backward_verdict": "DETERMINISTIC",
         })
     return {"id": source["pack_id"], "version": source["pack_version"], "requirements": requirements}
+
+
+RECEIPT_OBLIGATIONS = "receipt-obligations/v0"
+HISTORY_FRAME = "history-frame-instance/v0"
+# What a card cell counts a row as, in the words the wording layer maps (the three the page shows for a row).
+CELL_OUTCOMES = ("met", "missed", "could_not_decide")
+
+
+def receipt_obligations(source):
+    """What a receipt must show for this pack: the contract's own requirements (from_deal), one per row, no second
+    list, under the pack's definition digest. A receipt built from it cites that digest."""
+    contract = from_deal(source)
+    return {"kind": RECEIPT_OBLIGATIONS, "pack_id": source["pack_id"], "pack_version": source["pack_version"],
+            "definition_digest": definition_digest(source), "obligations": contract["requirements"]}
+
+
+def history_frame(source):
+    """The History frame instance of this pack (spec/history-frame-v0.md): its instance identifier and a counting
+    table with one cell per row, each counting a sale as met, missed or could not decide, under the pack's
+    definition digest. It names no new kind: `deal` stays the kind, the frame is a compile target of it."""
+    digest = definition_digest(source)
+    return {"kind": HISTORY_FRAME, "instance": f"deal-terms/{source['pack_id']}@{digest[:12]}",
+            "pack_id": source["pack_id"], "pack_version": source["pack_version"], "definition_digest": digest,
+            "counting_table": [{"row": r["id"], "statement": r["statement"], "counts": list(CELL_OUTCOMES)}
+                               for r in source["rows"]]}
+
+
+def compile_targets(source):
+    """{file name: bytes} of every compile target of a deal pack, and the digests that bind them: compiled.json,
+    contract.json (the Evidence Contract, which allows no extra root member, so it is bound by its own
+    contract_digest recorded in the compile result next to definition_digest), receipt-obligations.json and
+    history-frame.json."""
+    import evidence_contract
+    contract = from_deal(source)
+    compiled_doc = compiled(source)
+    files = {
+        "compiled.json": (json.dumps(compiled_doc, indent=2) + "\n").encode(),
+        "contract.json": evidence_contract.to_bytes(contract),
+        "receipt-obligations.json": (json.dumps(receipt_obligations(source), indent=2) + "\n").encode(),
+        "history-frame.json": (json.dumps(history_frame(source), indent=2) + "\n").encode(),
+    }
+    return files, {"definition_digest": compiled_doc["definition_digest"],
+                   "contract_digest": evidence_contract.contract_digest(contract)}
