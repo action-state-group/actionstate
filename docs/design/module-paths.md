@@ -148,6 +148,10 @@ renames and checks the six modules of the table that carry code (root, `engine/g
 is a test module the same script renames. Builds and `go vet` pass in the six through a temporary
 `-modfile` per module that `replace`s the repository's own modules with local directories.
 
+The proof above ran on script commit 84f280ff3, which moved `detrand/` and `shelfscript/` to public root
+packages (build and vet passed in all six modules). Commit 882c180c7 drops that move (6.1) and needs the
+helper to build `deal/go`; it is re-proved on the renamed tree after root removal.
+
 ### 6.1 Go's internal rule and `internal/detrand`, `internal/shelfscript`
 
 `deal/go` was `github.com/action-state-group/evidencebook/deal/go`, under the root module's path
@@ -162,16 +166,22 @@ Chosen (Sherlock2's smaller option, no door): `deal/go` gets its own small test 
 helper checks that its keys and constants equal `testdata/shelf/script.json`. Making the two packages
 public instead only postpones the break: capsule-evidence has them private too
 (`go/store/internal/detrand`, `shelfscript`), so `deal/go` could not import them there either without a
-public door in a tagged release. The script no longer moves them; the helper is written in the PR that
-renames `deal/go`.
+public door in a tagged release. The script no longer moves them. The helper is written in the root-removal step (6.2 step 1), since
+removing the root takes the internals away from `deal/go`; its vector test locates `script.json` in the
+store module the vectors move with (`go list -m`), not in a copy.
 
 ### 6.2 Order of the work
 
 The epic (#1290) renames the repository only after the root package has left, so the redirect does not
 send store users to `actionstate`. The order therefore is:
 
-1. **Root removal.** Move `agentact`, `rowstatus` and `standardhistory` into `deal/go`, move
-   `deal/go`, `report/go` and the plugin modules onto the capsule-evidence store (their imports of
+1. **Root removal**, in staged pull requests that each pin merged commits: first `deal/go` takes
+   `agentact`, `rowstatus`, `standardhistory` (with `standard_history_host.go`, whose
+   `DeriveStandardHistory` and `StandardHistoryCardTokens` are company-owned and so go to `deal/go`, not to
+   the neutral store) and the test helper of 6.1; then `report/go` and the plugin modules pin that merged
+   `deal/go` commit (`report/go`'s tests import `agentact` and `standardhistory`); the launcher boundary
+   test `report/go/cmd/launcher_boundary_test.go` and the new `report/go` to `deal/go` import are settled
+   in that PR's How ack. Move `deal/go`, `report/go` and the plugin modules onto the capsule-evidence store (their imports of
    `github.com/action-state-group/evidencebook` become imports of the store module), and remove the root
    module (capsule-evidence#537; `adapter` and `cmd/evidencebook` go to capsule-evidence). The path list
    is `eb-1294-root-removal-paths.txt`: 56 root files and 237 importing files. No module path changes
