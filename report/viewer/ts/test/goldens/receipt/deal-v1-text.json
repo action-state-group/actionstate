@@ -985,6 +985,29 @@
     "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
+    "at": ".cv-rcpt-step__ruling data-ruling-line=",
+    "text": "Adjudicated: not met, against the seller, final · Forum: an adjudicator the deal names  · Ruling digest:  · Recourse agreed: an adjudicator the deal names "
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "external:ard-demo"
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=3f9b6caca78d77a57fda57a059f63c875b0aa78c12a6f71a072f5fc25f6579bf",
+    "text": "",
+    "attrs": {
+     "title": "3f9b6caca78d77a57fda57a059f63c875b0aa78c12a6f71a072f5fc25f6579bf"
+    }
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=3f9b6caca78d77a57fda57a059f63c875b0aa78c12a6f71a072f5fc25f6579bf",
+    "text": "3f9b6cac…79bf"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "external:ard-demo"
+   },
+   {
     "at": ".cv-rcpt-sealed__label",
     "text": "Sealed words"
    },
@@ -1002,22 +1025,6 @@
    {
     "at": ".cv-receipt-word data-row-id=delivered",
     "text": "Delivery"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Rulednot met"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Against"
-   },
-   {
-    "at": ".cv-receipt-word data-side=seller",
-    "text": "seller"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Finalyes"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -2148,7 +2155,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -3183,6 +3190,29 @@
     "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
+    "at": ".cv-rcpt-step__ruling data-ruling-line=",
+    "text": "Adjudicated: not met, against the seller, final · Forum: an adjudicator the deal names  · Ruling digest:  · Recourse agreed: an adjudicator the deal names "
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "external:ard-demo"
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=3f9b6caca78d77a57fda57a059f63c875b0aa78c12a6f71a072f5fc25f6579bf",
+    "text": "",
+    "attrs": {
+     "title": "3f9b6caca78d77a57fda57a059f63c875b0aa78c12a6f71a072f5fc25f6579bf"
+    }
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=3f9b6caca78d77a57fda57a059f63c875b0aa78c12a6f71a072f5fc25f6579bf",
+    "text": "3f9b6cac…79bf"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "external:ard-demo"
+   },
+   {
     "at": ".cv-rcpt-sealed__label",
     "text": "Sealed words"
    },
@@ -3200,22 +3230,6 @@
    {
     "at": ".cv-receipt-word data-row-id=delivered",
     "text": "Delivery"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Rulednot met"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Against"
-   },
-   {
-    "at": ".cv-receipt-word data-side=seller",
-    "text": "seller"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Finalyes"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -4240,7 +4254,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -5279,6 +5293,29 @@
     "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
+    "at": ".cv-rcpt-step__ruling data-ruling-line=",
+    "text": "Adjudicated: not met, against the seller, final · Forum: an adjudicator the deal names  · Ruling digest:  · Recourse agreed: an adjudicator the deal names "
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "external:ard-demo"
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=3f9b6caca78d77a57fda57a059f63c875b0aa78c12a6f71a072f5fc25f6579bf",
+    "text": "",
+    "attrs": {
+     "title": "3f9b6caca78d77a57fda57a059f63c875b0aa78c12a6f71a072f5fc25f6579bf"
+    }
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=3f9b6caca78d77a57fda57a059f63c875b0aa78c12a6f71a072f5fc25f6579bf",
+    "text": "3f9b6cac…79bf"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "external:ard-demo"
+   },
+   {
     "at": ".cv-rcpt-sealed__label",
     "text": "Sealed words"
    },
@@ -5296,22 +5333,6 @@
    {
     "at": ".cv-receipt-word data-row-id=delivered",
     "text": "Delivery"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Rulednot met"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Against"
-   },
-   {
-    "at": ".cv-receipt-word data-side=seller",
-    "text": "seller"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Finalyes"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -6336,7 +6357,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -7714,7 +7735,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -8910,7 +8931,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -10114,7 +10135,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -11849,7 +11870,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -13588,7 +13609,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -15327,7 +15348,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -16781,7 +16802,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -18203,7 +18224,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -19629,7 +19650,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -21176,7 +21197,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -22598,7 +22619,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -24024,7 +24045,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -25551,7 +25572,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -26973,7 +26994,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -28399,7 +28420,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -30043,7 +30064,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -31582,7 +31603,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -33125,7 +33146,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -35005,7 +35026,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -36779,7 +36800,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -38557,7 +38578,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -39926,7 +39947,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -41222,7 +41243,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -42518,7 +42539,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -43908,7 +43929,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -45294,7 +45315,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -46680,7 +46701,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -48475,7 +48496,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -50241,7 +50262,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -52011,7 +52032,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -53883,7 +53904,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -55649,7 +55670,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -57419,7 +57440,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -59291,7 +59312,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -61057,7 +61078,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -62827,7 +62848,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -63754,6 +63775,29 @@
     "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
+    "at": ".cv-rcpt-step__ruling data-ruling-line=",
+    "text": "Adjudicated: not met, against the seller, final · Forum: comparing both sides' records  · Ruling digest:  · Recourse agreed: comparing both sides' records "
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "auto:twin"
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=5025804e8ee47cd6413046ad484be5c36628a5005f069256c819d7806e1be0d2",
+    "text": "",
+    "attrs": {
+     "title": "5025804e8ee47cd6413046ad484be5c36628a5005f069256c819d7806e1be0d2"
+    }
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=5025804e8ee47cd6413046ad484be5c36628a5005f069256c819d7806e1be0d2",
+    "text": "5025804e…e0d2"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "auto:twin"
+   },
+   {
     "at": ".cv-rcpt-sealed__label",
     "text": "Sealed words"
    },
@@ -63771,22 +63815,6 @@
    {
     "at": ".cv-receipt-word data-row-id=paid_as_agreed",
     "text": "Payment as agreed"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Rulednot met"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Against"
-   },
-   {
-    "at": ".cv-receipt-word data-side=seller",
-    "text": "seller"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Finalyes"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -64728,7 +64756,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -65612,6 +65640,29 @@
     "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
+    "at": ".cv-rcpt-step__ruling data-ruling-line=",
+    "text": "Adjudicated: not met, against the seller, final · Forum: comparing both sides' records  · Ruling digest:  · Recourse agreed: comparing both sides' records "
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "auto:twin"
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=5025804e8ee47cd6413046ad484be5c36628a5005f069256c819d7806e1be0d2",
+    "text": "",
+    "attrs": {
+     "title": "5025804e8ee47cd6413046ad484be5c36628a5005f069256c819d7806e1be0d2"
+    }
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=5025804e8ee47cd6413046ad484be5c36628a5005f069256c819d7806e1be0d2",
+    "text": "5025804e…e0d2"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "auto:twin"
+   },
+   {
     "at": ".cv-rcpt-sealed__label",
     "text": "Sealed words"
    },
@@ -65629,22 +65680,6 @@
    {
     "at": ".cv-receipt-word data-row-id=paid_as_agreed",
     "text": "Payment as agreed"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Rulednot met"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Against"
-   },
-   {
-    "at": ".cv-receipt-word data-side=seller",
-    "text": "seller"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Finalyes"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -66504,7 +66539,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -67392,6 +67427,29 @@
     "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
+    "at": ".cv-rcpt-step__ruling data-ruling-line=",
+    "text": "Adjudicated: not met, against the seller, final · Forum: comparing both sides' records  · Ruling digest:  · Recourse agreed: comparing both sides' records "
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "auto:twin"
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=5025804e8ee47cd6413046ad484be5c36628a5005f069256c819d7806e1be0d2",
+    "text": "",
+    "attrs": {
+     "title": "5025804e8ee47cd6413046ad484be5c36628a5005f069256c819d7806e1be0d2"
+    }
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=5025804e8ee47cd6413046ad484be5c36628a5005f069256c819d7806e1be0d2",
+    "text": "5025804e…e0d2"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "auto:twin"
+   },
+   {
     "at": ".cv-rcpt-sealed__label",
     "text": "Sealed words"
    },
@@ -67409,22 +67467,6 @@
    {
     "at": ".cv-receipt-word data-row-id=paid_as_agreed",
     "text": "Payment as agreed"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Rulednot met"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Against"
-   },
-   {
-    "at": ".cv-receipt-word data-side=seller",
-    "text": "seller"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Finalyes"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -68284,7 +68326,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -69211,6 +69253,29 @@
     "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
+    "at": ".cv-rcpt-step__ruling data-ruling-line=",
+    "text": "Adjudicated: not met, against the buyer, final · Forum: comparing both sides' records  · Ruling digest:  · Recourse agreed: comparing both sides' records "
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "auto:twin"
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=3761508d4e765210daf5c4461153246c56f1acc4635849de90d46865c59b6aef",
+    "text": "",
+    "attrs": {
+     "title": "3761508d4e765210daf5c4461153246c56f1acc4635849de90d46865c59b6aef"
+    }
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=3761508d4e765210daf5c4461153246c56f1acc4635849de90d46865c59b6aef",
+    "text": "3761508d…6aef"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "auto:twin"
+   },
+   {
     "at": ".cv-rcpt-sealed__label",
     "text": "Sealed words"
    },
@@ -69228,22 +69293,6 @@
    {
     "at": ".cv-receipt-word data-row-id=paid_as_agreed",
     "text": "Payment as agreed"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Rulednot met"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Against"
-   },
-   {
-    "at": ".cv-receipt-word data-side=buyer",
-    "text": "buyer"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Finalyes"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -70185,7 +70234,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -71069,6 +71118,29 @@
     "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
+    "at": ".cv-rcpt-step__ruling data-ruling-line=",
+    "text": "Adjudicated: not met, against the buyer, final · Forum: comparing both sides' records  · Ruling digest:  · Recourse agreed: comparing both sides' records "
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "auto:twin"
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=3761508d4e765210daf5c4461153246c56f1acc4635849de90d46865c59b6aef",
+    "text": "",
+    "attrs": {
+     "title": "3761508d4e765210daf5c4461153246c56f1acc4635849de90d46865c59b6aef"
+    }
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=3761508d4e765210daf5c4461153246c56f1acc4635849de90d46865c59b6aef",
+    "text": "3761508d…6aef"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "auto:twin"
+   },
+   {
     "at": ".cv-rcpt-sealed__label",
     "text": "Sealed words"
    },
@@ -71086,22 +71158,6 @@
    {
     "at": ".cv-receipt-word data-row-id=paid_as_agreed",
     "text": "Payment as agreed"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Rulednot met"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Against"
-   },
-   {
-    "at": ".cv-receipt-word data-side=buyer",
-    "text": "buyer"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Finalyes"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -71961,7 +72017,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -72849,6 +72905,29 @@
     "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
+    "at": ".cv-rcpt-step__ruling data-ruling-line=",
+    "text": "Adjudicated: not met, against the buyer, final · Forum: comparing both sides' records  · Ruling digest:  · Recourse agreed: comparing both sides' records "
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "auto:twin"
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=3761508d4e765210daf5c4461153246c56f1acc4635849de90d46865c59b6aef",
+    "text": "",
+    "attrs": {
+     "title": "3761508d4e765210daf5c4461153246c56f1acc4635849de90d46865c59b6aef"
+    }
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=3761508d4e765210daf5c4461153246c56f1acc4635849de90d46865c59b6aef",
+    "text": "3761508d…6aef"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "auto:twin"
+   },
+   {
     "at": ".cv-rcpt-sealed__label",
     "text": "Sealed words"
    },
@@ -72866,22 +72945,6 @@
    {
     "at": ".cv-receipt-word data-row-id=paid_as_agreed",
     "text": "Payment as agreed"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Rulednot met"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Against"
-   },
-   {
-    "at": ".cv-receipt-word data-side=buyer",
-    "text": "buyer"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Finalyes"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -73741,7 +73804,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -75625,7 +75688,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -77395,7 +77458,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -79169,7 +79232,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -80758,7 +80821,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -82286,7 +82349,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -83814,7 +83877,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -85326,7 +85389,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -86838,7 +86901,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -88350,7 +88413,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -89201,6 +89264,29 @@
     "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
+    "at": ".cv-rcpt-step__ruling data-ruling-line=",
+    "text": "Adjudicated: not met, against the seller, final · Forum: comparing both sides' records  · Ruling digest:  · Recourse agreed: comparing both sides' records "
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "auto:twin"
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=40244c3a2f2efa39c448a22c053ca65d7ad11b11ecec8dc3646cba48d3d453a7",
+    "text": "",
+    "attrs": {
+     "title": "40244c3a2f2efa39c448a22c053ca65d7ad11b11ecec8dc3646cba48d3d453a7"
+    }
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=40244c3a2f2efa39c448a22c053ca65d7ad11b11ecec8dc3646cba48d3d453a7",
+    "text": "40244c3a…53a7"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "auto:twin"
+   },
+   {
     "at": ".cv-rcpt-sealed__label",
     "text": "Sealed words"
    },
@@ -89218,22 +89304,6 @@
    {
     "at": ".cv-receipt-word data-row-id=paid_as_agreed",
     "text": "Payment as agreed"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Rulednot met"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Against"
-   },
-   {
-    "at": ".cv-receipt-word data-side=seller",
-    "text": "seller"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Finalyes"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -90005,7 +90075,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -90860,6 +90930,29 @@
     "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
+    "at": ".cv-rcpt-step__ruling data-ruling-line=",
+    "text": "Adjudicated: not met, against the seller, final · Forum: comparing both sides' records  · Ruling digest:  · Recourse agreed: comparing both sides' records "
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "auto:twin"
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=40244c3a2f2efa39c448a22c053ca65d7ad11b11ecec8dc3646cba48d3d453a7",
+    "text": "",
+    "attrs": {
+     "title": "40244c3a2f2efa39c448a22c053ca65d7ad11b11ecec8dc3646cba48d3d453a7"
+    }
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=40244c3a2f2efa39c448a22c053ca65d7ad11b11ecec8dc3646cba48d3d453a7",
+    "text": "40244c3a…53a7"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "auto:twin"
+   },
+   {
     "at": ".cv-rcpt-sealed__label",
     "text": "Sealed words"
    },
@@ -90877,22 +90970,6 @@
    {
     "at": ".cv-receipt-word data-row-id=paid_as_agreed",
     "text": "Payment as agreed"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Rulednot met"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Against"
-   },
-   {
-    "at": ".cv-receipt-word data-side=seller",
-    "text": "seller"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Finalyes"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -91664,7 +91741,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -92519,6 +92596,29 @@
     "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
+    "at": ".cv-rcpt-step__ruling data-ruling-line=",
+    "text": "Adjudicated: not met, against the seller, final · Forum: comparing both sides' records  · Ruling digest:  · Recourse agreed: comparing both sides' records "
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "auto:twin"
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=40244c3a2f2efa39c448a22c053ca65d7ad11b11ecec8dc3646cba48d3d453a7",
+    "text": "",
+    "attrs": {
+     "title": "40244c3a2f2efa39c448a22c053ca65d7ad11b11ecec8dc3646cba48d3d453a7"
+    }
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=40244c3a2f2efa39c448a22c053ca65d7ad11b11ecec8dc3646cba48d3d453a7",
+    "text": "40244c3a…53a7"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "auto:twin"
+   },
+   {
     "at": ".cv-rcpt-sealed__label",
     "text": "Sealed words"
    },
@@ -92536,22 +92636,6 @@
    {
     "at": ".cv-receipt-word data-row-id=paid_as_agreed",
     "text": "Payment as agreed"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Rulednot met"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Against"
-   },
-   {
-    "at": ".cv-receipt-word data-side=seller",
-    "text": "seller"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Finalyes"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -93323,7 +93407,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -94418,6 +94502,29 @@
     "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
+    "at": ".cv-rcpt-step__ruling data-ruling-line=",
+    "text": "Adjudicated: not met, against the seller, final · Forum: an adjudicator the deal names  · Ruling digest:  · Recourse agreed: an adjudicator the deal names "
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "external:ard-demo"
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=2086567b88d8da6b2339b35fbac228647838f3dbb58c5459612e7c1c82e57941",
+    "text": "",
+    "attrs": {
+     "title": "2086567b88d8da6b2339b35fbac228647838f3dbb58c5459612e7c1c82e57941"
+    }
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=2086567b88d8da6b2339b35fbac228647838f3dbb58c5459612e7c1c82e57941",
+    "text": "2086567b…7941"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "external:ard-demo"
+   },
+   {
     "at": ".cv-rcpt-sealed__label",
     "text": "Sealed words"
    },
@@ -94435,22 +94542,6 @@
    {
     "at": ".cv-receipt-word data-row-id=delivered",
     "text": "Delivery"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Rulednot met"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Against"
-   },
-   {
-    "at": ".cv-receipt-word data-side=seller",
-    "text": "seller"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Finalyes"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -95442,7 +95533,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -96533,6 +96624,29 @@
     "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
+    "at": ".cv-rcpt-step__ruling data-ruling-line=",
+    "text": "Adjudicated: not met, against the seller, final · Forum: an adjudicator the deal names  · Ruling digest:  · Recourse agreed: an adjudicator the deal names "
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "external:ard-demo"
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=2086567b88d8da6b2339b35fbac228647838f3dbb58c5459612e7c1c82e57941",
+    "text": "",
+    "attrs": {
+     "title": "2086567b88d8da6b2339b35fbac228647838f3dbb58c5459612e7c1c82e57941"
+    }
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=2086567b88d8da6b2339b35fbac228647838f3dbb58c5459612e7c1c82e57941",
+    "text": "2086567b…7941"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "external:ard-demo"
+   },
+   {
     "at": ".cv-rcpt-sealed__label",
     "text": "Sealed words"
    },
@@ -96550,22 +96664,6 @@
    {
     "at": ".cv-receipt-word data-row-id=delivered",
     "text": "Delivery"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Rulednot met"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Against"
-   },
-   {
-    "at": ".cv-receipt-word data-side=seller",
-    "text": "seller"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Finalyes"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -97557,7 +97655,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -98648,6 +98746,29 @@
     "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
+    "at": ".cv-rcpt-step__ruling data-ruling-line=",
+    "text": "Adjudicated: not met, against the seller, final · Forum: an adjudicator the deal names  · Ruling digest:  · Recourse agreed: an adjudicator the deal names "
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "external:ard-demo"
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=2086567b88d8da6b2339b35fbac228647838f3dbb58c5459612e7c1c82e57941",
+    "text": "",
+    "attrs": {
+     "title": "2086567b88d8da6b2339b35fbac228647838f3dbb58c5459612e7c1c82e57941"
+    }
+   },
+   {
+    "at": ".cv-mono data-ruling-digest=2086567b88d8da6b2339b35fbac228647838f3dbb58c5459612e7c1c82e57941",
+    "text": "2086567b…7941"
+   },
+   {
+    "at": ".cv-mono cv-rcpt-forum-code",
+    "text": "external:ard-demo"
+   },
+   {
     "at": ".cv-rcpt-sealed__label",
     "text": "Sealed words"
    },
@@ -98665,22 +98786,6 @@
    {
     "at": ".cv-receipt-word data-row-id=delivered",
     "text": "Delivery"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Rulednot met"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Against"
-   },
-   {
-    "at": ".cv-receipt-word data-side=seller",
-    "text": "seller"
-   },
-   {
-    "at": ".cv-rcpt-field",
-    "text": "Finalyes"
    },
    {
     "at": ".cv-rcpt-record__label",
@@ -99672,7 +99777,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -101193,7 +101298,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -102666,7 +102771,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -104143,7 +104248,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 38d8c212… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f02cda55… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",

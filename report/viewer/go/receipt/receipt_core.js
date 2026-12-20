@@ -2758,6 +2758,9 @@
           final: get(body, "final") === true,
           forum: str(get(body, "forum")),
         }, inRecord(id, "/payload/body")) : null,
+        // The recourse clause the agreement names (evidencebook#461): the forums both sides accept. null when this copy does not carry
+        // the agreement (a ruling line says so, #1632); an empty list is an agreement with no adjudicator.
+        recourse: kind === "ruling" && agreement && agreement.payload !== null ? sourced(seq(get(agreementBody, "forums")).map(function (f, i) { return { code: f, i: i }; }).filter(function (f) { return typeof f.code === "string"; }), inRecord(agreementId, "/payload/body/forums")) : null,
         act: shown ? sourced(str(get(body, "act")), inRecord(id, "/payload/body/act")) : null,
         // What the record observed, as its own field says it ("partial:badges_150_of_200"): read only to say "150 of 200" (#682).
         observed: shown ? sourced(str(get(body, "observed")), inRecord(id, "/payload/body/observed")) : null,
@@ -6155,9 +6158,6 @@
     if (ruling !== null) {
       var rs = step.ruling.src;
       if (ruling.row !== null) rows.push([w("deal.drawer.term"), this.termName(ruling.row, at(rs, "/row"))]);
-      rows.push([w("deal.drawer.ruling"), ruling.value !== null ? this.token("deal.value", ruling.value, at(rs, "/value")) : this.dash()]);
-      rows.push([w("deal.drawer.against"), ruling.against !== null ? this.sideWord(ruling.against, at(rs, "/against")) : w("deal.drawer.against.none")]);
-      rows.push([w("deal.drawer.final"), w(ruling.final ? "deal.drawer.final.yes" : "deal.drawer.final.no")]);
       // The remedy's kind in words where the pack has them, else as recorded, in mono.
       if (ruling.remedy !== null && ruling.remedy.kind !== null) {
         var kindSrc = at(rs, "/remedy/kind");
@@ -6179,6 +6179,7 @@
       : ruling !== null ? "deal.drawer.explain.ruling" : names !== null ? "deal.drawer.explain.names"
       : (vof(step.statements) || []).length ? (book === "holder" ? (this.ownPage(model) ? "deal.drawer.explain.statement.holder" : "deal.drawer.explain.statement.holder.shared") : "deal.drawer.explain.statement.other") : null;
     if (explain !== null && step.shown) out.push(d.el("p", { class: "cv-rcpt-step__explain", "data-step-explain": "" }, [w(explain)]));
+    if (ruling !== null) out.push(this.rulingLine(step, ruling));
     // The agreement: both halves, and the checks of one against the other as the verifier reported them.
     if (kind === "agree") out = out.concat(this.halves(model));
     if (kind === "agree") rows = this.agreementTerms(model).concat(rows);
@@ -6188,6 +6189,41 @@
   };
   // The record line of an opened step: its fingerprint, its book and its place in that book (v14/v11: "Record 1a26f81d…5a44 ·
   // your book, entry 1"), and whether its full words are in this copy.
+  // A forum code in words, the code small beside it (#1632, Sherlock; #699 took the bare code out of this drawer on purpose). The
+  // words are the pack's: one per kind of forum, and for an unknown code only the code.
+  P.forumWords = function (code, src) {
+    var kind = code.split(":")[0];
+    var key = "deal.forum." + (kind === "auto" ? code.replace(":", "_") : kind);
+    var raw = this.val(code, src, "text", { class: "cv-mono cv-rcpt-forum-code" });
+    if (word(key) === null) return raw;
+    // The words are the pack's, said for the code beside them (a kind of forum, not a one-to-one token), so the code carries the source.
+    return w(key, { code: raw });
+  };
+  // The ruling's one line in its step's drawer (#1632, evidencebook#404): adjudicated, the outcome, the forum, the ruling record's
+  // digest (the same on both parties' receipts: it is the record's own) and the recourse the agreement names. Said where the
+  // copy carries the ruling; a copy without the agreement says so instead of leaving it out.
+  P.rulingLine = function (step, ruling) {
+    var d = this.d, rs = step.ruling.src;
+    var value = ruling.value !== null ? this.token("deal.value", ruling.value, at(rs, "/value")) : this.dash();
+    var final = w(ruling.final ? "deal.drawer.adjudicated.final" : "deal.drawer.adjudicated.not_final");
+    var parts = [ruling.against !== null
+      ? w("deal.drawer.adjudicated.against", { value: value, side: this.token("deal.side", ruling.against, at(rs, "/against")), final: final })
+      : w("deal.drawer.adjudicated", { value: value, final: final })];
+    if (ruling.forum !== null) parts.push(w("deal.drawer.adjudicated.forum", { forum: this.forumWords(ruling.forum, at(rs, "/forum")) }));
+    if (step.payload_digest !== null) {
+      // The digest the record's header commits its payload to: read from there where the header is shown, so the mark resolves.
+      parts.push(w("deal.drawer.adjudicated.digest", { digest: this.val(step.payload_digest, inRecord(step.record, "/header/payload_commitments/0"), "short", { class: "cv-mono", title: step.payload_digest, "data-ruling-digest": step.payload_digest }) }));
+    }
+    var recourse = vof(step.recourse);
+    if (recourse === null) parts.push(w("deal.drawer.adjudicated.recourse.unread"));
+    else if (recourse.length) {
+      var self = this;
+      parts.push(w("deal.drawer.adjudicated.recourse", { forums: this.joined(recourse.map(function (f) { return self.forumWords(f.code, at(step.recourse.src, "/" + f.i)); }), "comma") }));
+    }
+    var out = [];
+    parts.forEach(function (p, i) { if (i) out.push(w("deal.sep.dot")); out.push(p); });
+    return d.el("p", { class: "cv-rcpt-step__ruling", "data-ruling-line": "" }, out);
+  };
   P.recordLine = function (model, step) {
     var d = this.d;
     var parts = [d.el("span", { class: "cv-rcpt-record__label" }, [w("deal.drawer.record.line"), " "]), d.el("span", { class: "cv-mono", "data-step-digest": step.record }, [this.val(step.record, idSrc(step.record), "short")])];
