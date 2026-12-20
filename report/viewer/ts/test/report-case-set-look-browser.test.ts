@@ -820,7 +820,7 @@ describe.skipIf(executablePath === undefined)(
         const ids = await page.evaluate(() =>
           ["all"].map((view) => {
             const card = document.querySelector<HTMLDetailsElement>(
-              `[data-view-panel="${view}"] [data-view-conversations] > details[data-case-card]`,
+              `[data-view-panel="${view}"] [data-view-conversations] > details[data-case-card], [data-view-panel="${view}"] [data-view-conversations] > .cv-convs-fold > details[data-case-card]`,
             )!;
             card.open = true;
             card.dispatchEvent(new Event("toggle"));
@@ -846,7 +846,10 @@ describe.skipIf(executablePath === undefined)(
           }),
         );
         expect(heights[0]!.open).toBe(false);
-        expect(heights[0]!.height).toBeGreaterThan(0);
+        // The Outcomes report prints its outcome, exceptions and evidence on two
+        // pages, not every conversation card (#2416 H, accepted by the PM): the
+        // closed card's body is not printed.
+        expect(heights[0]!.height).toBe(0);
       } finally {
         await close();
       }
@@ -879,7 +882,7 @@ describe.skipIf(executablePath === undefined)(
               // (capsule-viewer#801); the row lists compact rows.
               const cards = [
                 ...document.querySelectorAll<HTMLDetailsElement>(
-                  "[data-view-panel]:not([hidden]) [data-view-conversations] > details[data-case-card]",
+                  "[data-view-panel]:not([hidden]) [data-view-conversations] > details[data-case-card], [data-view-panel]:not([hidden]) [data-view-conversations] > .cv-convs-fold > details[data-case-card]",
                 ),
               ];
               const wanted = new Set(

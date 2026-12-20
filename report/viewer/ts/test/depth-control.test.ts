@@ -124,7 +124,7 @@ describe.each(FIXTURES)("depth control on %s", (fixture) => {
     const root = await page(fixture);
     button(root, "Summary").click();
     const link = root.querySelector<HTMLAnchorElement>(
-      "[data-core-counts] a[href^='#']",
+      "[data-core-counts] .counts-failed a[href^='#']",
     );
     if (link === null) return; // a fixture with no not-met check has none
     const id = decodeURIComponent(link.getAttribute("href")!.slice(1));

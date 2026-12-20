@@ -298,10 +298,14 @@ ${S} .oi .cc-undecided b{color: var(--rpt-open-num);}
 ${S} tr.rule td:first-child{min-width: 11em;}
 /* A phone's first screens stay short (#2416 H): the rule rows read two counts a line, a conversation row is its name, its why on one line and its four counts. */
 @media (max-width: 640px){
-  ${S} tr.rule{display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px;}
+  /* Each cell names itself (its data-head), so the header row, six columns wide, is dropped: it was the part that ran past the viewport. */
+  ${S} table.rules.pft > thead{display: none;}
+  ${S} tr.rule{display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; max-width: 100%;}
   ${S} tr.rule td.desc{grid-column: 1 / -1;}
   ${S} tr.rule td.desc small{display: none;}
-  ${S} tr.rule td[data-column]{padding: 4px 0;}
+  ${S} tr.rule td[data-column]{padding: 4px 0; min-width: 0;}
+  ${S} tr.rule td[data-column] :is(.convs, .conv-row, details, .cv-ev-body, .cv-ev-body > *){min-width: 0; max-width: 100%; box-sizing: border-box;}
+  ${S} tr.rule td[data-column] .conv-row{flex-wrap: wrap; overflow-wrap: anywhere;}
   ${S} tr.rule td.desc .pill, ${S} tr.rule td.desc .tier{display: none;}
   ${S} [data-section="lines"]{display: none;}
   ${S} .conv-h .cwhy{display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;}
