@@ -219,6 +219,9 @@ export function renderPageNotices(n: PageNotices | undefined): {
     const notCarried = s.cases.filter((c) => c.notCarried === true).length;
     const withheld = s.cases.filter((c) => c.textWithheld === true).length;
     const carried = s.cases.length - notCarried;
+    const carriedWithheld = s.cases.filter(
+      (c) => c.notCarried !== true && c.textWithheld === true,
+    ).length;
     const total = count(s.cases.length);
     // With no case left out of the copy the sentences are the ones every
     // earlier page carried, word for word.
@@ -237,11 +240,11 @@ export function renderPageNotices(n: PageNotices | undefined): {
           ? plural("notice.case-set.each-case.carried", carried, { total }) +
             plural("notice.case-set.each-case.not-carried", notCarried)
           : plural("notice.case-set.each-case.none", s.cases.length);
-      // With none carried the sentence above already says only the payload
-      // commitments are here.
-      if (carried > 0 && withheld === s.cases.length)
+      // With no carried case's text withheld, the sentence above already says
+      // only the payload commitments of the others are here.
+      if (carriedWithheld > 0 && withheld === s.cases.length)
         text = word("notice.case-set.text.carried.all");
-      else if (carried > 0 && withheld > 0)
+      else if (carriedWithheld > 0)
         text = word("notice.case-set.text.carried.some", {
           withheld: count(withheld),
           n: total,

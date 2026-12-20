@@ -252,13 +252,16 @@ func renderNotices(n *Notices) (before, after string) {
 					"when", noticeWord(period, "from", from, "to", to))
 			}
 		}
-		notCarried, withheld := 0, 0
+		notCarried, withheld, carriedWithheld := 0, 0, 0
 		for _, line := range c.Cases {
 			if line.NotCarried {
 				notCarried++
 			}
 			if line.TextWithheld {
 				withheld++
+				if !line.NotCarried {
+					carriedWithheld++
+				}
 			}
 		}
 		carried := len(c.Cases) - notCarried
@@ -285,9 +288,10 @@ func renderNotices(n *Notices) (before, after string) {
 				eachCase = noticePlural("notice.case-set.each-case.none", len(c.Cases))
 			}
 			switch {
-			case carried == 0:
-				// The none-carried sentence already says only the payload
-				// commitments are here.
+			case carriedWithheld == 0:
+				// No carried case has withheld text; the not-carried sentence
+				// already says only the payload commitments of the others are
+				// here.
 			case withheld == len(c.Cases):
 				text = noticeWord("notice.case-set.text.carried.all")
 			case withheld > 0:

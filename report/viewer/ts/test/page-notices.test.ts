@@ -247,6 +247,19 @@ const cases: { name: string; notices: PageNotices }[] = [
     },
   },
   {
+    name: "case set, only the uncarried case has withheld text",
+    notices: {
+      caseSet: {
+        cases: [
+          { line: "a" },
+          { line: "b", notCarried: true, textWithheld: true },
+        ],
+        notCarried: 1,
+        limit: "L.",
+      },
+    },
+  },
+  {
     name: "case set, none carried",
     notices: {
       caseSet: {

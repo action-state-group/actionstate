@@ -310,6 +310,9 @@ func TestRenderNoticesCaseSetNotCarried(t *testing.T) {
 	allText := render(CaseSetNoticeCase{Line: "a", TextWithheld: true}, CaseSetNoticeCase{Line: "b", NotCarried: true, TextWithheld: true})
 	require.Contains(t, allText, "The conversation text the cases were judged on is not in this copy: the carried cases carry")
 
+	onlyUncarried := render(CaseSetNoticeCase{Line: "a"}, CaseSetNoticeCase{Line: "b", NotCarried: true, TextWithheld: true})
+	require.NotContains(t, onlyUncarried, "conversation text")
+
 	none := render(CaseSetNoticeCase{Line: "a", NotCarried: true, TextWithheld: true}, CaseSetNoticeCase{Line: "b", NotCarried: true, TextWithheld: true})
 	require.Contains(t, none, " None of the 2 cases is in this copy: only the payload commitment of each is here, so fetch them by Evidence Request.")
 	require.NotContains(t, none, "The other")
