@@ -626,6 +626,16 @@ func TestV7EntryErrors(t *testing.T) {
 			*tc.Inputs.AsOf, *tc.Inputs.Policy, deals)
 		require.Error(t, err)
 	}
+	// Another case beside the exact member does not override it.
+	{
+		tc := load7(t)
+		var deals []standardhistory.Deal
+		raw := strings.Replace(mustJSON(t, tc.Inputs.Deals), `"finality":"provisional"`,
+			`"finality":"provisional","FINALITY":"final"`, 1)
+		require.NoError(t, json.Unmarshal([]byte(raw), &deals))
+		i := slices.IndexFunc(deals, func(d standardhistory.Deal) bool { return d.Deal == "deal-308" })
+		require.Equal(t, "provisional", deals[i].Disputes[0].Finality)
+	}
 	// finality that is not a string is refused too.
 	var deals []standardhistory.Deal
 	tc := load7(t)

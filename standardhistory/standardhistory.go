@@ -386,7 +386,9 @@ func (x *Dispute) UnmarshalJSON(data []byte) error {
 	var p plain
 	w := struct {
 		*plain
-		RowKind  json.RawMessage `json:"row_kind"`
+		RowKind json.RawMessage `json:"row_kind"`
+		// Finality shadows plain's, so that a value that is not a string does
+		// not fail the decode; it is read below from the exact key.
 		Finality json.RawMessage `json:"finality"`
 	}{plain: &p}
 	if err := json.Unmarshal(data, &w); err != nil {
@@ -395,17 +397,16 @@ func (x *Dispute) UnmarshalJSON(data []byte) error {
 	if w.RowKind != nil && json.Unmarshal(w.RowKind, &p.RowKind) != nil {
 		p.rowKindBad = true
 	}
-	if w.Finality != nil && json.Unmarshal(w.Finality, &p.Finality) != nil {
-		p.finalityBad = true
-	}
 	// encoding/json matches member names without regard to case; SH §16.2
-	// names the member `finality` exactly.
+	// names the member `finality` exactly, so it is read from the exact key
+	// alone and another case is a missing member.
 	var names map[string]json.RawMessage
 	if err := json.Unmarshal(data, &names); err != nil {
 		return err
 	}
-	if _, ok := names["finality"]; !ok {
-		p.Finality, p.finalityBad = "", false
+	p.Finality, p.finalityBad = "", false
+	if raw, ok := names["finality"]; ok && json.Unmarshal(raw, &p.Finality) != nil {
+		p.finalityBad = true
 	}
 	*x = Dispute(p)
 	return nil
