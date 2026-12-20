@@ -134,6 +134,7 @@ class DeployRecord(Deploy):
         statement = json.loads(pathlib.Path(res["statement"]).read_text())
         self.assertEqual(record["capsule"]["Disposition"], {"Decision": "accept", "Approver": "human",
                                                            "HumanDisposed": True, "VerdictClass": "executed"})
+        self.assertEqual(record["capsule"]["Developer"], "human")
         cited = {r["CitationPurpose"]: r["Digest"] for r in record["capsule"]["References"]}
         self.assertEqual(cited["pack_digest"], res["definition_digest"])
         self.assertEqual(cited["method_freeze"], terms.digest_of(statement))
@@ -189,6 +190,36 @@ class DeployRecord(Deploy):
             self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o600, path)
         self.assertEqual(stat.S_IMODE(os.stat(self.ws / "deploy").st_mode), 0o700)
 
+    def test_a_model_author_does_not_change_who_approved(self):
+        code, res = call("publish", self.src, "--deploy", "--authorship", "model", "--model", "claude-test-1", "--yes",
+                         "--workspace", self.ws)
+        self.assertEqual(code, 0, res)
+        capsule = json.loads(pathlib.Path(res["record"]).read_text())["capsule"]
+        self.assertEqual((capsule["Developer"], capsule["Disposition"]["Approver"], capsule["Disposition"]["HumanDisposed"]),
+                         ("model", "human", True))
+
+    def test_a_statement_that_cannot_be_kept_fails_the_deploy_and_puts_the_pin_back(self):
+        real = terms.keep_private
+
+        def refuse_statement(ws, pack_id, name, raw):
+            if "statement" in name:
+                raise OSError("disk full")
+            return real(ws, pack_id, name, raw)
+        with unittest.mock.patch.object(terms, "keep_private", refuse_statement):
+            code, res = self.deploy("--yes")
+        self.assertEqual(code, 1)
+        self.assertIn("disk full", res["error"])
+        self.assertEqual(self.log(), [])
+        self.assertTrue(self.stub_calls()[-1].endswith("--rules-checker "))
+
+    def test_an_existing_loose_log_and_folder_are_made_owner_only(self):
+        (self.ws / "deploy").mkdir(mode=0o755)
+        (self.ws / "deploy" / "deal.jsonl").write_text("")
+        os.chmod(self.ws / "deploy" / "deal.jsonl", 0o644)
+        self.assertEqual(self.deploy("--yes")[0], 0)
+        self.assertEqual(stat.S_IMODE(os.stat(self.ws / "deploy" / "deal.jsonl").st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(os.stat(self.ws / "deploy").st_mode), 0o700)
+
     def test_a_refused_pin_seals_nothing(self):
         os.environ["STUB_PIN_FAIL"] = "1"
         code, res = self.deploy("--yes")
@@ -240,6 +271,15 @@ class JudgedCapture(Deploy):
         self.assertEqual(statement["judge_pin"], {"model_id": "jev-1.13.0"})
         self.assertEqual(statement["instruments"]["capture"]["instruction_template_digest"], "t" * 64)
 
+    def test_a_workspace_from_before_real_runs_keeps_its_capture_through_a_rehearsal(self):
+        self.assertEqual(self.run_judged()[0], 0)
+        folder = self.ws / "packs" / "stickers"
+        state = json.loads((folder / "workspace.json").read_text())
+        state.pop("real_runs")
+        (folder / "workspace.json").write_text(json.dumps(state))
+        self.assertEqual(self.run_judged("--dry-run")[0], 0)
+        self.assertEqual(call("lint", self.src, "--deploy", "--workspace", self.ws)[0], 0)
+
     def test_editing_the_pack_after_the_run_needs_a_new_capture(self):
         self.assertEqual(self.run_judged()[0], 0)
         self.edit_version("0.2.0")
@@ -278,6 +318,17 @@ class RollbackAndSwitchOff(Deploy):
         self.assertEqual(code, 1)
         self.assertIn("no longer match", res["error"])
         self.assertEqual(len(self.log()), 2)
+
+    def test_rollback_refuses_a_changed_installed_checker_or_pin_file(self):
+        first, _ = self.two_deploys()
+        installed = pathlib.Path(first["installed"])
+        original = installed.read_bytes()
+        installed.write_text("#!/bin/sh\nexit 0\n")
+        self.assertEqual(call("rollback", self.src, "--yes", "--workspace", self.ws)[0], 1)
+        installed.write_bytes(original)
+        pathlib.Path(first["pin"]).write_text("{}")
+        code, res = call("rollback", self.src, "--yes", "--workspace", self.ws)
+        self.assertEqual((code, "no longer match" in res["error"]), (1, True))
 
     def test_the_pin_is_the_profiles_so_another_pack_cannot_be_rolled_back_or_switched_off_here(self):
         self.assertEqual(self.deploy("--yes")[0], 0)
@@ -331,7 +382,7 @@ class RealSeal(unittest.TestCase):
                                  "--signing-key-file", seed, "--operator", "terms").returncode, 0)
             self.assertEqual(run("profile", "update", "--profile", "t", "--trusted-key", public).returncode, 0)
             digest = "0" * 63 + "1"
-            capsule_id, raw = terms.seal("t", terms.decision("deploy", "p", digest, True, [("pack_digest", digest)],
+            capsule_id, raw = terms.seal("t", terms.decision("deploy", "p", digest, "human", [("pack_digest", digest)],
                                                              "2026-12-20T00:00:00Z"), {"Provider": "x", "ModelID": "m"})
             path = pathlib.Path(tmp, "record.json")
             path.write_bytes(raw)
