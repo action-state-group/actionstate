@@ -136,46 +136,76 @@ const (
 	leakName  = "Jane Doe"
 )
 
+// leakNameOf and leakEmailOf are one case's own fixtures.
+func leakNameOf(caseID string) string { return "Jane Doe of " + caseID }
+func leakEmailOf(caseID string) string {
+	return "jane.doe." + strings.ToLower(strings.NewReplacer(":", "-", "/", "-").Replace(caseID)) + "@example.com"
+}
+
 // payloadBlobs returns raw and every blob reachable from it by decoding to a
 // fixed point: a JSON string that parses as JSON, a string that is base64 of
 // something, at any nesting level, as an embedded bundle carries its payloads.
 func payloadBlobs(raw []byte) [][]byte {
 	seen := map[string]bool{}
 	var out [][]byte
-	var visit func(b []byte, depth int)
-	var walk func(v any, depth int)
-	visit = func(b []byte, depth int) {
-		if depth > 12 || seen[string(b)] {
+	// No depth limit: every blob is visited once, and each decoding step
+	// yields a strictly smaller blob, so the walk ends.
+	var visit func(b []byte)
+	var walk func(v any)
+	visit = func(b []byte) {
+		if seen[string(b)] {
 			return
 		}
 		seen[string(b)] = true
 		out = append(out, b)
 		var v any
 		if json.Unmarshal(b, &v) == nil {
-			walk(v, depth+1)
+			walk(v)
 		}
 	}
-	walk = func(v any, depth int) {
+	walk = func(v any) {
 		switch x := v.(type) {
 		case map[string]any:
-			for _, e := range x {
-				walk(e, depth)
+			for k, e := range x {
+				walk(k) // a key can carry an encoded value too
+				walk(e)
 			}
 		case []any:
 			for _, e := range x {
-				walk(e, depth)
+				walk(e)
 			}
 		case string:
-			visit([]byte(x), depth)
+			visit([]byte(x))
 			for _, enc := range []*base64.Encoding{base64.StdEncoding, base64.RawStdEncoding, base64.URLEncoding, base64.RawURLEncoding} {
 				if d, err := enc.DecodeString(x); err == nil && len(d) > 0 {
-					visit(d, depth)
+					visit(d)
 				}
 			}
 		}
 	}
-	visit(raw, 0)
+	visit(raw)
 	return out
+}
+
+// TestCopyHoldsFindsAFixtureAtAnyDepth: the decoder behind the disclosure
+// test finds a fixture buried 40 levels deep in alternating base64 and JSON
+// strings, and in a key, and does not find one that is absent.
+func TestCopyHoldsFindsAFixtureAtAnyDepth(t *testing.T) {
+	blob := []byte(leakEmail)
+	for i := 0; i < 40; i++ {
+		if i%2 == 0 {
+			blob = []byte(base64.StdEncoding.EncodeToString(blob))
+		} else {
+			wrapped, err := json.Marshal(map[string]any{"payload": string(blob)})
+			require.NoError(t, err)
+			blob = wrapped
+		}
+	}
+	assert.True(t, copyHolds(blob, leakEmail))
+	keyed, err := json.Marshal(map[string]any{base64.StdEncoding.EncodeToString([]byte(leakName)): 1})
+	require.NoError(t, err)
+	assert.True(t, copyHolds(keyed, leakName))
+	assert.False(t, copyHolds(blob, "nobody@example.org"))
 }
 
 func copyHolds(raw []byte, needle string) bool {
@@ -203,11 +233,12 @@ func TestAFinalCopyHonoursItsPayloadsMode(t *testing.T) {
 			require.NoError(t, err)
 			for _, caseID := range []string{caseA, caseB} {
 				c := caseOf(t, pass, caseID)
+				name, email := leakNameOf(caseID), leakEmailOf(caseID)
 				request := writeTestJSON(t, "conversation.json", map[string]any{
 					"spec_version": "capsule-seal-request/v1",
 					"capsule":      map[string]any{"ActionID": caseID, "ActionType": "fyi", "Operator": "effects-operator", "Developer": "tau2-reader", "Timestamp": c.ImportedAt},
 					"payload": map[string]any{"case": "task-1", "agent_interaction": map[string]any{
-						"messages": []any{map[string]any{"role": "user", "content": "I am " + leakName + ", write to " + leakEmail}},
+						"messages": []any{map[string]any{"role": "user", "content": "I am " + name + ", write to " + email}},
 					}},
 					"provenance_mode": map[string]any{
 						"mode":               "backfilled",
@@ -228,9 +259,13 @@ func TestAFinalCopyHonoursItsPayloadsMode(t *testing.T) {
 			require.NoError(t, err, out)
 			raw, err := os.ReadFile(bundlePath)
 			require.NoError(t, err)
-			for _, fixture := range []string{leakEmail, leakName} {
-				assert.Equal(t, mode == report.CasePayloadsSelected, copyHolds(raw, fixture),
-					"payloads %s: the copy holding %q must be %v", mode, fixture, mode == report.CasePayloadsSelected)
+			// Each case has its own fixtures, so every case's text is checked,
+			// not one case's standing in for the rest.
+			for _, caseID := range []string{caseA, caseB} {
+				for _, fixture := range []string{leakNameOf(caseID), leakEmailOf(caseID)} {
+					assert.Equal(t, mode == report.CasePayloadsSelected, copyHolds(raw, fixture),
+						"payloads %s: the copy holding %q must be %v", mode, fixture, mode == report.CasePayloadsSelected)
+				}
 			}
 		})
 	}
