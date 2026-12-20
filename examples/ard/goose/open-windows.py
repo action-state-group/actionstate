@@ -82,8 +82,8 @@ PARTIES = {
     },
     "adjudicator": {
         "title": "The adjudicator (run by the operator)", "skill": "adjudicate-deal",
-        "facts": "You are the adjudicator's assistant. The operator runs this adjudicator and every party here, so it "
-                 "is not independent of them. The adjudicator rules without a person when the side it would rule "
+        "facts": "You are the adjudicator's assistant. The adjudicator isn't independent: the operator "
+                 "that runs it also runs a side of this deal. The adjudicator rules without a person when the side it would rule "
                  "against has stated, in a record it signed, that the row was not met; you show the case and what it "
                  "ruled, and you decide nothing.",
         # the facts a person needs are the tool's own lines: an agent's retelling dropped the two-minute rule, who answered
@@ -106,7 +106,7 @@ PARTIES = {
                   "printed and no line of the case. For anything else copy these lines, for every case the tool shows, and no other "
                   "(this list says which lines, never their order): "
                   # printed once above the cases; unlisted, no reply ever carried it (the hand run of PR 1197)
-                  "the line that begins \"The operator runs this adjudicator\", once; "
+                  "the line that begins \"The adjudicator isn't independent\" (or, when the words command failed, the line that begins \"The viewer's words command\"), once; "
                   "the \"deal ...\" line that heads the case; the \"asked both sides\" line; the "
                   "line that begins \"Not ruled yet\", \"Ruled without a person\", \"ruling recorded\" or \"This case needs a "
                   "person\"; the \"ruling\" line that names its id; each line that says who answered when or that there is no "

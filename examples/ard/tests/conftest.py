@@ -21,6 +21,15 @@ _paths.setup()
 # taken from its variable when that is set (scripts/skills-check.sh gives every job fresh, empty ones) and is otherwise a fresh,
 # empty one of this test process's own, so a laptop and CI test the same thing. The real folders are those of the user
 # this process runs as, from the password database: a test that changes $HOME (test_reset.py's ``mac``) never moves them.
+# The viewer's words command (capsule-viewer#845) is a node program setup.sh installs; the tests use a stand-in that says what
+# `capsule-viewer-words disclosure --key shared_operator` says at the pinned viewer (evidencebook#1780).
+_WORDS = Path(tempfile.mkdtemp(prefix="ard-words-")) / "capsule-viewer-words"
+_WORDS.write_text("#!/bin/sh\n[ \"$1 $2 $3\" = \"disclosure --key shared_operator\" ] || exit 2\n"
+                  "echo \"The adjudicator isn't independent: the operator that runs it also runs a side of this deal.\"\n")
+_WORDS.chmod(0o755)
+os.environ["ARD_VIEWER_WORDS"] = str(_WORDS)
+atexit.register(shutil.rmtree, _WORDS.parent, True)
+
 DEMO_HOMES = ("ARD_HOME", "ARD_GOOSE_ROOT", "ARD_TESTBED", "ARD_ACP_PREFIX", "ARD_CAPSULE_ANCHOR", "ARD_DEMO_DIR",
               "ARD_GOOSE_USERDATA")
 _USER = Path(pwd.getpwuid(os.getuid()).pw_dir)

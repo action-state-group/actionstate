@@ -8,6 +8,9 @@ by Action State, which runs every party here, so it is not independent of them; 
 (Steven's u120: as witness we attest existence and time, not the merits)."""
 from __future__ import annotations
 
+import os
+import subprocess
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import party as pt
@@ -52,9 +55,25 @@ def sample_note(seller: str) -> str:
     """Said wherever a seller's card is shown: how many of its deals are the sample history ``demo.py seed`` made."""
     return f"Its first {SAMPLE_DEALS[seller]} deals are sample history the operator made before this run."
 WITNESS_LINE = f"time-stamped by {pt.WITNESS_NAME}."
-#: The adjudicator's conflict determination, as the ruling records it and the dialog shows it.
-ADJUDICATOR_INDEPENDENCE = ("The operator runs this adjudicator and every party here, so it is not independent of "
-                            "them. Its rulings show what the records say, not that anyone independent agreed.")
+#: The viewer's own command for the words a host prints (capsule-viewer#845); setup.sh installs it under ~/ard-demo.
+def viewer_words() -> Path:
+    """Where that command is: ``ARD_VIEWER_WORDS``, else the folder setup.sh installs it into (``ARD_DEMO_DIR``)."""
+    demo = Path(os.environ.get("ARD_DEMO_DIR", "~/ard-demo")).expanduser()  # the folder setup.sh installs into (reset.py, pages.py read it too)
+    return Path(os.environ.get("ARD_VIEWER_WORDS") or demo / "viewer-words" / "node_modules" / ".bin" / "capsule-viewer-words")
+
+
+def independence_line() -> str:
+    """The adjudicator's conflict line, in the viewer's words (``capsule-viewer-words disclosure --key shared_operator``): the
+    demo keeps no copy of it (evidencebook#1780). A command that fails shows its failure; the line is never left out."""
+    try:
+        done = subprocess.run([str(viewer_words()), "disclosure", "--key", "shared_operator"], capture_output=True, text=True, errors="replace",
+                              timeout=30, check=False)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return f"The viewer's words command could not run ({exc}), so the adjudicator's independence line cannot be shown."
+    if done.returncode != 0 or not done.stdout.strip():
+        why = (done.stderr or done.stdout).strip().splitlines()[:1] or [f"exit {done.returncode}"]
+        return f"The viewer's words command failed ({why[0]}), so the adjudicator's independence line cannot be shown."
+    return done.stdout.strip()
 
 
 def own_sample_note(seller: str, made: int, real: bool, counted: bool = False) -> str:

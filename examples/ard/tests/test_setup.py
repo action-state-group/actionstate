@@ -71,6 +71,11 @@ echo "curl: (6) Could not resolve host" >&2; exit 6''',
     # commit the checkout is at; $STUB_DIR/fail-npm makes the build fail
     "npm": r'''echo "npm $*" >>"$STUB_LOG"
 [ ! -f "$STUB_DIR/fail-npm" ] || { echo "npm: build failed" >&2; exit 1; }
+case "$1 $2 $4" in "install --prefix @action-state-group/capsule-viewer@"*)  # the viewer's words command, installed under the prefix
+  mkdir -p "$3/node_modules/.bin" "$3/node_modules/@action-state-group/capsule-viewer"
+  printf '{"version": "%s"}' "${4##*@}" >"$3/node_modules/@action-state-group/capsule-viewer/package.json"
+  printf '#!/bin/sh\necho words\n' >"$3/node_modules/.bin/capsule-viewer-words"; chmod +x "$3/node_modules/.bin/capsule-viewer-words" ;;
+esac
 if [ "$1 $2" = "run build" ] && [ -d ../.git ]; then mkdir -p dist
   printf 'script-%s' "$(cat ../.git/HEAD-stub)" >dist/history-view.iife.js
   (cd dist && shasum -a 256 history-view.iife.js >history-view.iife.js.sha256); fi''',
@@ -317,6 +322,12 @@ exec {sys.executable} "$@"''')
     (demo / "viewer-set" / "history-view.iife.js.sha256").write_text(
         f"{hashlib.sha256(_viewer_body(CORE_V)).hexdigest()}  history-view.iife.js\n")
     (demo / "viewer-set" / "set").write_text("2\n")
+    words = demo / "viewer-words" / "node_modules"  # the viewer's words command a release set-up installed (evidencebook#1780)
+    (words / ".bin").mkdir(parents=True)
+    (words / "@action-state-group" / "capsule-viewer").mkdir(parents=True)
+    (words / "@action-state-group" / "capsule-viewer" / "package.json").write_text(f'{{"version": "{VIEWER_VERSION}"}}')
+    (words / ".bin" / "capsule-viewer-words").write_text("#!/bin/sh\necho words\n")
+    (words / ".bin" / "capsule-viewer-words").chmod(0o755)
     acp = demo / "acp" / "node_modules"
     (acp / "@agentclientprotocol" / "claude-agent-acp").mkdir(parents=True)
     (acp / "@agentclientprotocol" / "claude-agent-acp" / "package.json").write_text(
@@ -1633,3 +1644,15 @@ def test_a_checkout_just_downloaded_is_not_said_to_be_already_at_its_commit(tmp_
     assert "Downloading origin" in first.stdout and "already at" not in first.stdout, first.stdout
     again = subprocess.run(["bash", "-c", script, "bash", tip], env=env, capture_output=True, text=True)
     assert again.returncode == 0 and f"origin: already at {tip[:7]}" in again.stdout, again.stdout + again.stderr
+
+
+def test_the_viewers_words_command_is_installed_at_the_sets_npm_version_and_only_once(mac):
+    shutil.rmtree(mac.demo / "viewer-words")
+    run = mac.run()
+    assert run.returncode == 0, run.stdout + run.stderr
+    installs = lambda: [c for c in mac.calls() if c.startswith("npm install") and c.endswith(f"/viewer-words @action-state-group/capsule-viewer@{VIEWER_VERSION}")]
+    assert len(installs()) == 1 and "Installing the viewer's words command" in run.stdout
+    assert not [c for c in mac.calls() if c.startswith("npm") and " -g" in c]
+    again = mac.run()
+    assert again.returncode == 0 and "the viewer's words command: already installed" in again.stdout
+    assert not installs()  # the second run's calls: nothing is installed again

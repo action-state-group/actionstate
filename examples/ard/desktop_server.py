@@ -2596,7 +2596,7 @@ def ard_case() -> None:
     if not cases:
         print(NO_CASE_LINE)
         return
-    print(screens.ADJUDICATOR_INDEPENDENCE)
+    print(screens.independence_line())
     for raw in cases:
         print()
         print("\n".join(flow.case_lines(flow.case_view(raw, flow.case_names(raw)), flow.case_names(raw))))
@@ -2614,7 +2614,7 @@ def ard_ruling() -> None:
     if not cases:
         print(NO_CASE_LINE)
         return
-    print(screens.ADJUDICATOR_INDEPENDENCE)
+    print(screens.independence_line())
     for raw in cases:
         names = flow.case_names(raw)
         c = flow.case_view(raw, names)
