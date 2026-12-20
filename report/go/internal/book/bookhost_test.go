@@ -156,6 +156,8 @@ func TestAnInterruptedInitsSeedIsKeptAndNeverMadeAnEd25519Store(t *testing.T) {
 	err = BookBackend{}.InitWithRecordKey(t.Context(), p, "ed25519")
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.FileExists(t, filepath.Join(p.Connection.Database, recordkey.SeedFile))
+	assert.Contains(t, err.Error(), "keep it", "the refusal never tells the holder to delete a private key")
+	assert.NotContains(t, err.Error(), "remove the seed")
 
 	_, _, err = invokeSplit(t, "book", "window", "init", "--profile", p.Name, "--period", "day", "--grace", "2d", "--record-key", "ml-dsa-65")
 	require.ErrorIs(t, err, cli.ErrInput)

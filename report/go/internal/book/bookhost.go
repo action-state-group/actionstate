@@ -117,7 +117,7 @@ func applyRecordKey(p cli.Profile, key string) (created bool, err error) {
 		return !hasSeed, nil
 	case "ed25519":
 		if hasSeed && !hasKey {
-			return false, cli.Hint(cli.ErrInput, "this directory holds an ML-DSA-65 seed ("+filepath.Join(dir, recordkey.SeedFile)+") without "+recordkey.File+", left by an interrupted init: remove the seed, or ask for --record-key ml-dsa-65 to finish it")
+			return false, cli.Hint(cli.ErrInput, "this directory holds an ML-DSA-65 seed ("+filepath.Join(dir, recordkey.SeedFile)+") without "+recordkey.File+": the seed is a private key, keep it; restore "+recordkey.File+" from a backup, or use a new profile directory for an Ed25519 store")
 		}
 		if hasKey {
 			return false, cli.Hint(cli.ErrInput, "this profile's store signs its records with ML-DSA-65 ("+filepath.Join(dir, recordkey.File)+"); a store's record key is fixed when it is created: use a new profile directory for an Ed25519 store")
