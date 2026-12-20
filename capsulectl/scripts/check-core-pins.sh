@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# check-core-pins.sh -- capsulectl, deal/go, report/go and internal/plugin must resolve one
+# check-core-pins.sh -- capsulectl, deal/go, report/go, internal/plugin and judge/go must resolve one
 # version of capsule-evidence/capsulectl (the core every launcher embeds:
-# release-build.sh reads it once) and one of capsule-cli (evidencebook#1293).
+# release-build.sh reads it once; evidencebook#1293).
 # Three modules build the three launchers of one release, so a pin that moves in
 # one module alone would ship a launcher built against another core than the
 # release names. Exit 1 names each module and what it resolves.
@@ -14,11 +14,12 @@ set -euo pipefail
 
 ROOT=${1:-$(cd "$(dirname "$0")/../.." && pwd)}
 MODULES=(capsulectl:capsulectl deal/go:deal-go report/go:report-go)
-PINNED=(github.com/action-state-group/capsule-evidence/capsulectl github.com/action-state-group/capsule-cli)
-# internal/plugin holds the result and presentation plugins (evidencebook#1917) the launchers import, so it
-# resolves the same core; it has no capsule-cli requirement. Its manifest is not among RELEASE_BUILD_MODFILES'
-# replacements, so that mode checks the three launcher modules only.
-CORE_ONLY=(internal/plugin:internal-plugin)
+PINNED=(github.com/action-state-group/capsule-evidence/capsulectl)
+# internal/plugin holds the plugins the launchers import and judge/go the judge and calibration launchers
+# (evidencebook#1917), so both resolve the same core. Their manifests are not among RELEASE_BUILD_MODFILES'
+# replacements, so that mode checks the three launcher modules only. capsulectl alone still requires
+# capsule-cli (until its pin is removed with the release), so there is nothing for it to agree with.
+CORE_ONLY=(internal/plugin:internal-plugin judge/go:judge-go)
 
 status=0
 for pkg in "${PINNED[@]}"; do
@@ -43,8 +44,8 @@ for pkg in "${PINNED[@]}"; do
   done
 done
 [ "$status" -ne 0 ] || if [ -n "${RELEASE_BUILD_MODFILES:-}" ]; then
-  echo "check-core-pins.sh: capsulectl, deal/go and report/go resolve one capsule-evidence/capsulectl and one capsule-cli"
+  echo "check-core-pins.sh: capsulectl, deal/go and report/go resolve one capsule-evidence/capsulectl"
 else
-  echo "check-core-pins.sh: capsulectl, deal/go, report/go and internal/plugin resolve one capsule-evidence/capsulectl; the first three one capsule-cli"
+  echo "check-core-pins.sh: capsulectl, deal/go, report/go, internal/plugin and judge/go resolve one capsule-evidence/capsulectl"
 fi
 exit "$status"

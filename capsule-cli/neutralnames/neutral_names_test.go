@@ -132,7 +132,7 @@ func TestCoreNamesNoCompanyPlugin(t *testing.T) {
 // Only comment text is read: a string or an identifier is not a citation.
 func TestCodeCommentsCitePrivateConversationsNowhere(t *testing.T) {
 	checked := 0
-	for _, dir := range []string{"../settlement", "../dealcheck", "../judge", "../contractplugin", "../settlementplugin", "../resultplugin", "../presentationplugin"} {
+	for _, dir := range []string{"../../deal/go/settlement", "../../deal/go/dealcheck", "../../judge/go", "../../internal/plugin/contractplugin", "../../deal/go/settlementplugin", "../../internal/plugin/resultplugin", "../../internal/plugin/presentationplugin"} {
 		files, err := filepath.Glob(filepath.Join(dir, "*.go"))
 		require.NoError(t, err)
 		for _, file := range files {

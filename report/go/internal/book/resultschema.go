@@ -4,8 +4,8 @@ import (
 	"fmt"
 
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
-	"github.com/action-state-group/capsule-cli/resultplugin"
 	"github.com/action-state-group/evidencebook"
+	"github.com/action-state-group/evidencebook/internal/plugin/resultplugin"
 )
 
 // The Evidence Result v0 document gate -- the schema, the cross-checks of

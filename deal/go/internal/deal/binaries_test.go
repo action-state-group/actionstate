@@ -3,9 +3,8 @@ package deal
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strings"
+	"runtime"
 	"sync"
 	"testing"
 
@@ -14,15 +13,15 @@ import (
 	"github.com/action-state-group/evidencebook/internal/plugin/testtmp"
 )
 
-// coreDir is the capsule-cli module this plugin builds against, as go
-// resolves it: its files are read, never written.
+// coreDir is the capsule-cli staging folder of this repository (its schemas
+// and vectors are read, never written), found from this file's own path: the
+// folder holds what has not moved yet (evidencebook#1917).
 var coreDir = sync.OnceValue(func() string {
-	out, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/action-state-group/capsule-cli").Output()
-	dir := strings.TrimSpace(string(out))
-	if err != nil || dir == "" {
-		panic(fmt.Sprintf("go list -m github.com/action-state-group/capsule-cli: %q, %v", dir, err))
+	_, file, _, ok := runtime.Caller(0)
+	if !ok {
+		panic("runtime.Caller: no file for coreDir")
 	}
-	return dir
+	return filepath.Join(filepath.Dir(file), "..", "..", "..", "..", "capsule-cli")
 })
 
 // installed is capsulectl with the deal plugin installed, as an operator has
@@ -58,10 +57,10 @@ func buildInstalled() (string, error) {
 			return
 		}
 		for path, pkg := range map[string]string{
-			filepath.Join(installed.dir, "capsulectl"): "github.com/action-state-group/capsule-cli/cmd/capsulectl",
+			filepath.Join(installed.dir, "capsulectl"): "github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl",
 			filepath.Join(plugins, "capsulectl-deal"):  "github.com/action-state-group/evidencebook/deal/go/cmd/capsulectl-deal",
 			// presentation build is a plugin since capsule-cli#719.
-			filepath.Join(plugins, "capsulectl-presentation"): "github.com/action-state-group/capsule-cli/cmd/capsulectl-presentation",
+			filepath.Join(plugins, "capsulectl-presentation"): "github.com/action-state-group/evidencebook/internal/plugin/cmd/capsulectl-presentation",
 		} {
 			out, err := testtmp.Exec("go", "build", "-o", path, pkg)
 			if err != nil {

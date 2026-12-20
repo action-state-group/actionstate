@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/action-state-group/capsule-cli/dealcheck"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/action-state-group/evidencebook/deal/go/dealcheck"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 )

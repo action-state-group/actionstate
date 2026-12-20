@@ -1,5 +1,5 @@
-// Command capsulectl-discover is the `discover` plugin: install it beside capsulectl
-// (capsulectl plugin install ./capsulectl-discover).
+// Command capsulectl-settlement is the `settlement` plugin: install it beside capsulectl
+// (capsulectl plugin install ./capsulectl-settlement).
 package main
 
 import (
@@ -8,14 +8,14 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/action-state-group/capsule-cli/contractplugin"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/action-state-group/evidencebook/deal/go/settlementplugin"
 )
 
 func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	code := cli.Run(ctx, contractplugin.DiscoverRoot(), "capsulectl")
+	code := cli.Run(ctx, settlementplugin.Root(), "capsulectl")
 	cancel()
 	os.Exit(code)
 }

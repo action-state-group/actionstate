@@ -34,7 +34,7 @@ func bins(t *testing.T) string {
 	plugins := filepath.Join(dir, "plugins")
 	require.NoError(t, os.Mkdir(plugins, 0o700))
 	for path, pkg := range map[string]string{
-		filepath.Join(dir, "capsulectl.real"):     "github.com/action-state-group/capsule-cli/cmd/capsulectl",
+		filepath.Join(dir, "capsulectl.real"):     "github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl",
 		filepath.Join(plugins, "capsulectl-deal"): "github.com/action-state-group/evidencebook/deal/go/cmd/capsulectl-deal",
 	} {
 		out, err := testtmp.Exec("go", "build", "-o", path, pkg)

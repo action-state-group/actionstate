@@ -75,10 +75,10 @@ func TestWriteWindowStoreFixture(t *testing.T) {
 	profile = bytes.ReplaceAll(profile, []byte(neutralMateriality), []byte("@STORE@/materiality.json"))
 	require.NoError(t, os.WriteFile(filepath.Join(windowStoreFixture, "deal.yaml"), []byte(strings.ReplaceAll(string(profile), storeDir, "@STORE@")), 0o644))
 
-	version, err := exec.Command("go", "list", "-m", "-f", "{{.Version}}", "github.com/action-state-group/capsule-cli").Output()
+	version, err := exec.Command("go", "list", "-m", "-f", "{{.Version}}", "github.com/action-state-group/capsule-evidence/capsulectl").Output()
 	require.NoError(t, err)
 	provenance := []byte(strings.NewReplacer(
-		"@CAPSULE_CLI@", strings.TrimSpace(string(version)),
+		"@CAPSULECTL@", strings.TrimSpace(string(version)),
 	).Replace(windowStoreProvenance))
 	require.NoError(t, os.WriteFile(filepath.Join(windowStoreFixture, "PROVENANCE.md"), provenance, 0o644))
 }
@@ -121,7 +121,7 @@ const windowStoreProvenance = "" +
 	"- Generator: `TestWriteWindowStoreFixture` in `deal/go/internal/deal/deal_window_store_gen_test.go`,\n" +
 	"  which sets `cli.Clock` and runs the commands in process.\n" +
 	"- Command, from `deal/go/`: `EB_WRITE_WINDOW_STORE=1 go test -run TestWriteWindowStoreFixture ./internal/deal`\n" +
-	"- capsulectl: this module (`deal/go/go.mod`) at the commit that last changed this directory (`git log -1 -- <this directory>`), against capsule-cli `@CAPSULE_CLI@`.\n" +
+	"- capsulectl: this module (`deal/go/go.mod`) at the commit that last changed this directory (`git log -1 -- <this directory>`), against the core capsulectl `@CAPSULECTL@`.\n" +
 	"- Files: `deal.yaml` is the deal profile with the store directory written as `@STORE@`;\n" +
 	"  `store/` holds the SQLite store and its seeds. The seeds are made for this fixture and protect\n" +
 	"  nothing.\n" +

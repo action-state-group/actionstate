@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/action-state-group/capsule-cli/dealcheck"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/action-state-group/evidencebook/deal/go/dealcheck"
 	"github.com/spf13/cobra"
 )
 

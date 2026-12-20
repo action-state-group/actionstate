@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-cli/dealcheck"
+	"github.com/action-state-group/evidencebook/deal/go/dealcheck"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

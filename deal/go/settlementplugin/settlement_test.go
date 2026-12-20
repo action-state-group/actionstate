@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/capsule-cli/settlement"
 	"github.com/action-state-group/capsule-evidence/go/artifact"
+	"github.com/action-state-group/evidencebook/deal/go/settlement"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
