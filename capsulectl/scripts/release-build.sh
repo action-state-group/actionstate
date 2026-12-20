@@ -47,6 +47,15 @@ set -euo pipefail
 VERSION="${1:?version, e.g. v0.1.0}"
 COMMIT="${2:?full commit sha}"
 OUT="${3:?output directory}"
+# VERSION is the tag without its capsulectl/ prefix. The tag form would build every
+# launcher and then fail at the first archive name ("standard-history-capsulectl/v1.2.3.tar.gz").
+case "$VERSION" in
+  v[0-9]*.[0-9]*.[0-9]*) ;;
+  *) echo "release-build.sh: VERSION is the module version, e.g. v0.1.0, not '$VERSION'; for a tag capsulectl/vX.Y.Z pass vX.Y.Z (here: ${VERSION#capsulectl/})." >&2; exit 2 ;;
+esac
+case "$VERSION" in
+  */* | *[!0-9A-Za-z.-]*) echo "release-build.sh: VERSION '$VERSION' may hold only letters, digits, '.' and '-' (it names the assets); for a tag capsulectl/vX.Y.Z pass vX.Y.Z." >&2; exit 2 ;;
+esac
 CORE=github.com/action-state-group/capsule-evidence/capsulectl
 PKG=$CORE/cli
 TARGETS=(linux/amd64 linux/arm64 darwin/arm64)

@@ -117,7 +117,13 @@ capsulectl plugin install "./capsulectl-actionstate-$V-$P"   # optional; skip it
 # beside the launchers (standard-history-module/ and capsulectl-deal.d/):
 tar -xzf "standard-history-$V.tar.gz" -C ~/.local/lib/capsulectl/plugins
 tar -xzf "deal-view-$V.tar.gz" -C ~/.local/lib/capsulectl/plugins
+# Only if you installed capsulectl-actionstate: no archive carries its page module's
+# folder (capsulectl-actionstate.d/), so this command writes it beside the launcher:
+capsulectl actionstate presentation install
 ```
+
+Without that last command `capsulectl plugin ls` lists the actionstate launcher's
+page module under `refused` ("missing_file capsulectl-actionstate.d/rules-wording.json").
 
 `gh attestation` needs gh 2.49 or later (Ubuntu 24.04's packaged gh, 2.45,
 has no `attestation` command). Without it, `SHA256SUMS` is the only check
@@ -138,8 +144,16 @@ in its handshake. The release's `standard-history-VERSION.tar.gz` holds the
 module's files; unpack it beside the launcher, and a standard_history/1, /3, /4
 or /5 bundle resolves to the module (`deal standard-history card` builds a `/5`
 card by default). Where the files came from is in
-`internal/book/assets/standard-history/SOURCE.txt`; a release of capsule-viewer
+`report/go/internal/book/assets/standard-history/SOURCE.txt`; a release of capsule-viewer
 is re-vendored by copying its `standard-history-module` bundle there.
+
+The first card of a store takes two steps and a wait, so a first run looks stuck
+when it is not: `deal standard-history card` first refuses with "no holder kind is
+declared", and `deal standard-history declare --holder-kind person` (or `node`) fixes
+that. The declaration counts as a change after the last checkpoint, so the card is
+not built until the next checkpoint can be cut; the refusal prints that time, which
+on a new store can be minutes away. Run `deal tick` then, and ask for the card again.
+The card page is `capsulectl presentation build --bundle card.json`.
 
 ## Conduct packs
 
