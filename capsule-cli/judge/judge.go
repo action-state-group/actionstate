@@ -200,7 +200,7 @@ func judgeDriftPinCommand() *cobra.Command {
 // evaluationReportRecord is the minimal evaluation-report/v1 shape `judge
 // drift reports` and `calibration summarize` read: case identity, the pin
 // that produced it, and its verdict. The full record schema is
-// [spec-judge-record-family-v1], which has not landed as of this writing --
+// spec-judge-record-family-v1, which has not landed as of this writing --
 // these three fields are exactly what the deterministic comparisons below
 // need and nothing this verb invents ahead of that schema.
 type evaluationReportRecord struct {

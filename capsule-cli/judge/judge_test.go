@@ -51,7 +51,7 @@ func asObjectList(t *testing.T, v any) []any {
 //	  print(judge_pin_digest(model_id=..., model_version=..., \
 //	  sampling_params=..., prompt_digest=...))"
 //
-// This is the parity test [capsulectl-book-verbs-v0] requires before the
+// This is the parity test capsulectl-book-verbs-v0 requires before the
 // Python original may be considered retired: it proves the Go
 // canonicalization (map key ordering, None -> null, missing
 // sampling_params -> {}) reproduces judge_pin_digest's OWN output byte for

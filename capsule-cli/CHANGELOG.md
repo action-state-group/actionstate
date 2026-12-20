@@ -113,7 +113,7 @@ The plugin host emits the optional `cli-plugin/v1` handshake member `ledger_offl
 
 - **Fixed:** building two command trees at once (`NewCommandWith`) no longer races on the
   registered grafts, which failed a plugin's `go test -race` since v0.1.12. A graft's build callback
-  must be safe to call at once. A plugin's `--help` lists the same added commands as before. (#829)
+  must be safe to call at once. A plugin's `--help` lists the same added commands as before. (action-state-group/capsule-cli#829)
 
 ## v0.1.12
 
@@ -166,7 +166,7 @@ The plugin host emits the optional `cli-plugin/v1` handshake member `ledger_offl
 - **Changed:** requires capsule-emit `go` at `401871d56b4e` (was `go/v0.7.0`), for the
   disclosure pack `commitment publish` now signs. Built with release set 3 (`release-set.pin`).
 
-Pull requests: #812, #817, #819, #820, #823.
+Pull requests: action-state-group/capsule-cli#812, action-state-group/capsule-cli#817, action-state-group/capsule-cli#819, action-state-group/capsule-cli#820, action-state-group/capsule-cli#823.
 
 ### Known issue
 

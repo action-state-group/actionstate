@@ -221,7 +221,7 @@ home:
 
 | Format | Core code | Spec home |
 |---|---|---|
-| `x-deal-v0` bundle extension: deal steps, the sealed report pointer | `deal_profile.go` (constants), `deal_sealed_report.go` | Agent Deal Records spec, ops u451 `[agent-deal-records-spec]`, registering `x-deal/v0` (SEAMS 3) |
+| `x-deal-v0` bundle extension: deal steps, the sealed report pointer | `deal_profile.go` (constants), `deal_sealed_report.go` | Agent Deal Records spec, ops u451 `agent-deal-records-spec`, registering `x-deal/v0` (SEAMS 3) |
 | `x-cadence-witness/v0` chain | `deal_cadence_verify.go` | Agent Deal Records spec (u451) |
 | a sale's threads (`sale_threads` in `x-deal-v0`, the transport extension) | `deal_sale_bundle.go` | Agent Deal Records spec (u451) |
 | a History (`x-history-selection/v0`) | `deal_history.go` | `personal_history_basic/1` in AAC (SEAMS 6, #264); `x-history-selection/v0` retires one release after |
