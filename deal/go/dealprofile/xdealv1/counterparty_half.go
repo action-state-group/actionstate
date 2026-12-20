@@ -329,6 +329,23 @@ func HeldCounterpartyHalf(ctx context.Context, shelf *evidencebook.Shelf, holder
 // holder's own records name in seen, which pick the book the holder's report
 // reads (counterpartyAgreementLog), so the copy's half and the report agree.
 func HeldCounterpartyHalfSeen(ctx context.Context, shelf *evidencebook.Shelf, holderAgreement []byte, ownSeen []string) ([]byte, error) {
+	return heldCounterpartyHalf(ctx, shelf, holderAgreement, func(held []evidencebook.HeldRecord, key string) string {
+		return ChooseCounterpartyLog(held, key, ownSeen).Log
+	})
+}
+
+// HeldCounterpartyHalfLog is HeldCounterpartyHalf for the book of the log the
+// holder's report reads (its rests_on.counterparty.log_id): the half never
+// selects again from a partial view of the holder's own records, so it cannot
+// differ from the report (evidencebook#2240).
+func HeldCounterpartyHalfLog(ctx context.Context, shelf *evidencebook.Shelf, holderAgreement []byte, logID string) ([]byte, error) {
+	if logID == "" {
+		return nil, nil
+	}
+	return heldCounterpartyHalf(ctx, shelf, holderAgreement, func([]evidencebook.HeldRecord, string) string { return logID })
+}
+
+func heldCounterpartyHalf(ctx context.Context, shelf *evidencebook.Shelf, holderAgreement []byte, choose func(held []evidencebook.HeldRecord, key string) string) ([]byte, error) {
 	holder, err := VerifyBook(holderAgreement)
 	if err != nil {
 		return nil, err
@@ -342,7 +359,7 @@ func HeldCounterpartyHalfSeen(ctx context.Context, shelf *evidencebook.Shelf, ho
 	if err != nil {
 		return nil, err
 	}
-	logID, _ := counterpartyAgreementLog(held, key, ownSeen)
+	logID := choose(held, key)
 	if logID == "" {
 		return nil, nil
 	}

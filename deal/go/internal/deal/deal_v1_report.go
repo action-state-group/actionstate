@@ -332,8 +332,10 @@ func runV1Report(c *cobra.Command) (err error) {
 			// reads for "stamped by both", checked from the copy alone.
 			var half []byte
 			if share == dealprofile.AudienceKeep {
-				if half, err = xdealv1.HeldCounterpartyHalfSeen(ctx, s.shelf, snap.Book.Agreement, ownSeenOf(snap.Book)); err != nil {
-					return err
+				if cp := snap.Report.RestsOn.Counterparty; cp != nil {
+					if half, err = xdealv1.HeldCounterpartyHalfLog(ctx, s.shelf, snap.Book.Agreement, cp.LogID); err != nil {
+						return err
+					}
 				}
 			}
 			bundle, err := s.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, half)
@@ -900,17 +902,4 @@ func jsonTermsItem(v any) bool {
 		}
 	}
 	return false
-}
-
-// ownSeenOf are the record ids the holder's own book names in seen: what the
-// report read the other side's book by (xdealv1.counterpartyAgreementLog), so
-// the copy's counterparty half is of the same book.
-func ownSeenOf(b xdealv1.ReportBook) []string {
-	var out []string
-	for _, raw := range append([]json.RawMessage{b.Agreement}, mapValues(b.Records)...) {
-		if read, err := xdealv1.VerifyBook(raw); err == nil && read.Record.Block.Seen.V != nil {
-			out = append(out, *read.Record.Block.Seen.V)
-		}
-	}
-	return out
 }

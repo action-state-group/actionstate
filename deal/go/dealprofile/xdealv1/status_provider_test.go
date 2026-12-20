@@ -126,3 +126,44 @@ func TestCounterpartyLogChoiceOfferer(t *testing.T) {
 	assert.Equal(t, highLog, got)
 	assert.Equal(t, []string{lowLog}, others)
 }
+
+// The choice says why the log is read: the first received, or (only when it is
+// not the first received) the one the holder's own records name.
+func TestCounterpartyChoiceBasis(t *testing.T) {
+	h, firstID, secondID := twoAgreements(t, highLog, lowLog, false)
+	held, err := h.buyer.shelf.HeldByDeal(context.Background(), fxDealID)
+	require.NoError(t, err)
+	key := h.seller.key()
+
+	c := ChooseCounterpartyLog(held, key, nil)
+	assert.Equal(t, CounterpartyChoice{Log: highLog, Others: []string{lowLog}, Basis: ConflictFirstReceived}, c)
+	c = ChooseCounterpartyLog(held, key, []string{firstID})
+	assert.Equal(t, ConflictFirstReceived, c.Basis, "the named log is also the first received")
+	c = ChooseCounterpartyLog(held, key, []string{secondID})
+	assert.Equal(t, CounterpartyChoice{Log: lowLog, Others: []string{highLog}, Basis: ConflictNamed}, c)
+	c = ChooseCounterpartyLog(held, key, []string{firstID, secondID})
+	assert.Equal(t, highLog, c.Log, "both named: the first received")
+	assert.Equal(t, ConflictFirstReceived, c.Basis, "and it is the first received")
+	assert.Equal(t, CounterpartyChoice{}, ChooseCounterpartyLog(nil, key, nil))
+}
+
+// The half of the log the report reads is the half of that book, and no log
+// gives none.
+func TestHeldCounterpartyHalfOfTheReportsLog(t *testing.T) {
+	ctx := context.Background()
+	h := newHandshake(t, nil)
+	h.buyer.receive(h.agreementPair, &h.proof)
+	_, _, holder := gateBook(t, h, true)
+	want, err := HeldCounterpartyHalf(ctx, h.buyer.shelf, holder)
+	require.NoError(t, err)
+	require.NotNil(t, want)
+	got, err := HeldCounterpartyHalfLog(ctx, h.buyer.shelf, holder, h.sellerLog)
+	require.NoError(t, err)
+	assert.Equal(t, want, got)
+	got, err = HeldCounterpartyHalfLog(ctx, h.buyer.shelf, holder, "")
+	require.NoError(t, err)
+	assert.Nil(t, got)
+	got, err = HeldCounterpartyHalfLog(ctx, h.buyer.shelf, holder, lowLog)
+	require.NoError(t, err)
+	assert.Nil(t, got, "a log holding nothing of the deal gives no half")
+}

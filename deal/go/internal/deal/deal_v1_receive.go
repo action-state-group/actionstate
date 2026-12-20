@@ -395,10 +395,25 @@ func (s *dealSession) conflictWords(ctx context.Context, info *receivedInfo, o *
 	if err != nil {
 		return "", err
 	}
-	logs := xdealv1.AgreementLogs(held, info.book.KeyID)
+	// The log the holder's report reads: the same selection the report makes,
+	// from the holder's whole book, so a message never says counted what the
+	// report does not count (evidencebook#2240).
+	own, err := s.ownBookV1(ctx, d)
+	if err != nil {
+		return "", err
+	}
+	var seen []string
+	for _, r := range own {
+		if r.Block.Seen.V != nil {
+			seen = append(seen, *r.Block.Seen.V)
+		}
+	}
+	choice := xdealv1.ChooseCounterpartyLog(held, info.book.KeyID, seen)
 	switch {
-	case info.book.LogID != d.CounterpartyLogID:
-		if !slices.Contains(logs, info.book.LogID) {
+	case choice.Log == "":
+		return "", nil
+	case info.book.LogID != choice.Log:
+		if info.book.LogID != d.CounterpartyLogID && !slices.Contains(choice.Others, info.book.LogID) {
 			return "", nil
 		}
 		return secondAgreementKept, nil
@@ -413,7 +428,7 @@ func (s *dealSession) conflictWords(ctx context.Context, info *receivedInfo, o *
 		if prefix.ForkAt > 0 && uint64(prefix.ForkAt) < info.book.Seq {
 			return fmt.Sprintf(afterConflictKept, prefix.ForkAt), nil
 		}
-	case info.book.Seq == 1 && len(logs) > 1:
+	case info.book.Seq == 1 && len(choice.Others) > 0:
 		return "kept, and counted; the other side has also signed a second agreement for this offer, which is kept and not counted; keep both files, and if there is a dispute, show both to the referee", nil
 	}
 	return "", nil
