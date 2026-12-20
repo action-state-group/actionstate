@@ -1192,7 +1192,7 @@ it("#756: the page says who checked and when, and each identifier what it identi
     `verifier @action-state-group/agent-action-capsule ${VIEWER_BUILD.verifierVersion}`,
   );
   expect(by.textContent).toMatch(
-    /The checks ran on \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\.$/u,
+    /The checks ran on [A-Z][a-z]{2} \d{1,2}, \d{4}, \d\d:\d\d UTC\.$/u,
   );
   // Beside each record's anatomy, where v15 does not explain them (#693).
   for (const d of root.querySelectorAll<HTMLDetailsElement>(
@@ -1238,8 +1238,33 @@ it("#756: a page drawn from a supplied verified context with no time omits the t
     { trust: { checkedAt: at } },
   );
   expect(timed.querySelector("[data-checked-by]")!.textContent).toContain(
-    "The checks ran on 2026-11-30T08:00:00Z.",
+    "The checks ran on Nov 30, 2026, 08:00 UTC.",
   );
+  // A shared copy says it in named UTC, the same text in every zone (D1, #1630).
+  const zone = process.env["TZ"];
+  try {
+    // A page that runs no script cannot know the reader's zone either.
+    for (const [tz, options] of [
+      ["UTC", { trust: { checkedAt: at, copy: "shared" as const } }],
+      ["Asia/Tokyo", { trust: { checkedAt: at, copy: "shared" as const } }],
+      ["Asia/Tokyo", { noScript: true, trust: { checkedAt: at } }],
+    ] as const) {
+      process.env["TZ"] = tz;
+      const shared = document.createElement("main");
+      await renderEvidenceGraph(
+        await buildVerifiedBundleContext(bundle),
+        shared,
+        undefined,
+        options,
+      );
+      expect(shared.querySelector("[data-checked-by]")!.textContent).toContain(
+        "The checks ran on Nov 30, 2026, 08:00 UTC.",
+      );
+    }
+  } finally {
+    if (zone === undefined) delete process.env["TZ"];
+    else process.env["TZ"] = zone;
+  }
 });
 
 it("#757: by the headline, the checks' scope, what passed means, and what the file does not carry", async () => {
