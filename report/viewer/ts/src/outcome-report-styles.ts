@@ -296,6 +296,18 @@ ${S} .oi .cc-met b{color: var(--rpt-ok);}
 ${S} .oi .cc-missed b{color: var(--rpt-bad);}
 ${S} .oi .cc-undecided b{color: var(--rpt-open-num);}
 ${S} tr.rule td:first-child{min-width: 11em;}
+/* A phone's first screens stay short (#2416 H): the rule rows read two counts a line, a conversation row is its name, its why on one line and its four counts. */
+@media (max-width: 640px){
+  ${S} tr.rule{display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px;}
+  ${S} tr.rule td.desc{grid-column: 1 / -1;}
+  ${S} tr.rule td.desc small{display: none;}
+  ${S} tr.rule td[data-column]{padding: 4px 0;}
+  ${S} tr.rule td.desc .pill, ${S} tr.rule td.desc .tier{display: none;}
+  ${S} [data-section="lines"]{display: none;}
+  ${S} .conv-h .cwhy{display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;}
+  ${S} .oi .ccounts{gap: 0 8px; font-size: 11px;}
+  ${S} details.lv2.conv > summary.conv-h{padding: 6px 10px; gap: 4px 8px;}
+}
 ${S} tr.rule td.n .cv-ev summary, ${S} tr.rule details.line > summary{font-size: var(--rpt-fs-xs);}
 /* The three totals are the opening's headline; the tiles repeat them (#2416 C). */
 ${S} .case-tiles[data-unit="conversations"]{display: none;}

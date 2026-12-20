@@ -342,6 +342,18 @@ it("a case-set page draws one navigation of four parts, and a page that is not a
     "Evidence",
   ]);
   expect(await navOf(CASES[0]!)).toEqual([]);
+  // The conversation list sits behind its own heading on a case-set page (#2416 H), open where there is no phone media query.
+  const folded = await drawn(caseSet);
+  const fold = folded.root.querySelector<HTMLDetailsElement>(
+    "details.cv-convs-fold",
+  );
+  expect(fold?.querySelector("summary")?.textContent).toContain("conversation");
+  expect(fold?.querySelectorAll("[data-conversation]").length).toBeGreaterThan(
+    0,
+  );
+  expect(
+    (await drawn(CASES[0]!)).root.querySelector("details.cv-convs-fold"),
+  ).toBeNull();
 }, 120_000);
 
 const cases = [...CASES, ...CASE_SET_CASES, EU_WEEK, EU_MIXED_JUDGES].filter(

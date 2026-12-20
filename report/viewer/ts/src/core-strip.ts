@@ -1067,6 +1067,7 @@ ${S} .evidence-status li b{display:inline-block;min-width:8.5em;}
 ${S} :is(.cv-shell-bar, .cv-banner-detail)::before{content: none !important; display: none !important;}
 @media print{body:has(.cv-counts[data-exceptions]){zoom: 0.8;}${S}:has(.cv-counts[data-exceptions]) :is(.cv-nav, details.conv, [data-section="rules"], [data-section="lines"], [data-core-strip], .cv-charts, details[data-drill], [data-region="L2"], [data-region="L2-core"], .vs-pick, .vs-convs, .tier-note, .sc-gaps, .aac-banner[data-case-set]){display: none !important;}${S}:has(.cv-counts[data-exceptions]) .evidence-status > ul{display: block !important;}}
 [data-one-day] .vs-pick label:has(input[value="day"]){display: none;}
+${S} .cv-convs-fold > summary{cursor:pointer;font-weight:700;font-size:1.1em;margin:0 0 8px;}
 ${S} .cv-nav{display:flex;gap:4px 16px;flex-wrap:wrap;margin:0 0 8px;font-size:var(--rpt-fs-sm);}
 ${S} .cv-nav a{font-weight:600;text-decoration:none;}
 ${S} .cv-labels{display:flex;flex-wrap:wrap;gap:4px 8px;margin:0 0 8px;}

@@ -8838,6 +8838,23 @@ async function drawVerifiedContext(
       const note = root.querySelector("[data-footnote=records]");
       const trust = root.querySelector("section.trust");
       if (note !== null && trust !== null) trust.append(note);
+      // On a phone the conversation list folds behind its own heading, so the
+      // collapsed page stays short; elsewhere it is open (#2416 H).
+      const list = root.querySelector<HTMLElement>(".vs-convs");
+      const head = list?.querySelector(":scope > h3");
+      if (list !== null && head !== null && head !== undefined) {
+        const fold = document.createElement("details");
+        fold.className = "cv-convs-fold";
+        fold.open = !(
+          typeof matchMedia === "function" &&
+          matchMedia("(max-width: 640px)").matches
+        );
+        const summary = document.createElement("summary");
+        summary.append(...head.childNodes);
+        head.remove();
+        fold.append(summary, ...list.childNodes);
+        list.append(fold);
+      }
     }
   }
   // The receipt's links to the core's check list (#489) open it, as the
