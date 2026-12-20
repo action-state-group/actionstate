@@ -40,7 +40,9 @@ const testdata = (name: string): Obj =>
     readFileSync(resolve(process.cwd(), "test", "testdata", name), "utf8"),
   ) as Obj;
 
-const FIXTURES = ["airline-case-set-week", "eu-case-set-week"] as const;
+// The airline week is the Outcomes report: its one navigation replaced the depth
+// control (#2416 F), so only the EU AI Act week still carries it.
+const FIXTURES = ["eu-case-set-week"] as const;
 // One screen at 1180 px: the 900 px height the repository's other browser tests use for these pages.
 const VIEWPORT = { width: 1180, height: 900 };
 
