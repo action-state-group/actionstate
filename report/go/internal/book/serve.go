@@ -203,6 +203,13 @@ func (s *caseServer) answer(w http.ResponseWriter, r *http.Request) {
 		problem(w, http.StatusServiceUnavailable, "the holder is stopping or busy")
 		return
 	}
+	// select picks at random when the turn and the end are both ready: an
+	// answer whose context has already ended does not answer.
+	if ctx.Err() != nil {
+		<-s.turn
+		problem(w, http.StatusServiceUnavailable, "the holder is stopping or busy")
+		return
+	}
 	reply, _, err := s.respond(ctx, evidencebook.Message{Octets: body, MediaType: evidencebook.MediaTypeJSON}, s.opts)
 	<-s.turn
 	if err != nil {

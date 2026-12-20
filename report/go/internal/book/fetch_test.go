@@ -401,6 +401,19 @@ func TestServeQueuedAnswerGivesUpWhenStopped(t *testing.T) {
 		t.Fatal("a queued answer waited past its context")
 	}
 	assert.Equal(t, http.StatusServiceUnavailable, w.Code)
+
+	// With the turn free, an answer whose context has already ended still
+	// does not answer, whichever ready case select picks; and it returns
+	// the turn.
+	<-s.turn
+	for range 50 {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequestWithContext(ctx, http.MethodPost, serveRequestPath, strings.NewReader("{}"))
+		r.Header.Set("Content-Type", evidencebook.MediaTypeJSON)
+		s.ServeHTTP(w, r)
+		require.Equal(t, http.StatusServiceUnavailable, w.Code)
+	}
+	assert.Empty(t, s.turn, "the turn is returned")
 }
 
 // failingListener accepts one connection, then fails once released.
