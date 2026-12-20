@@ -1,0 +1,1 @@
+The capsule-viewer now lives in `report/viewer/`, imported from `action-state-group/capsule-viewer` at 2a8c4153 with its history (evidencebook#1629). Its checks run as `viewer result`; its releases still come from capsule-viewer until the unified release (evidencebook#1628).
