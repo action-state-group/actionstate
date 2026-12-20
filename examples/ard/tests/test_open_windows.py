@@ -477,3 +477,10 @@ def test_an_unreadable_rail_file_is_refused_in_one_line(calls, capsys, tmp_path)
     assert ow.main(["--rail", "fake"]) == 2
     assert calls == [] and "cannot be read" in capsys.readouterr().err
 
+
+
+def test_the_default_rail_is_refused_for_a_history_seeded_on_a_msat_rail(calls, capsys, tmp_path):
+    (tmp_path / "home").mkdir()
+    (tmp_path / "home" / ow.cast.SEED_RAIL).write_text("fake")
+    assert ow.main([]) == 2
+    assert calls == [] and "made on the fake rail" in capsys.readouterr().err
