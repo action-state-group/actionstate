@@ -153,13 +153,16 @@ main_step() {
     || stop "capsulectl was not built from main (the lines above say why). No release or older main was installed instead. Fix that, then run this again."
 }
 record_resolved() {
-  local name built record tmp=""
+  local name built record core tmp=""
   built="evidencebook-skills $(git -C "$SKILLS" rev-parse HEAD)"
   record="evidencebook-skills: $(git -C "$SKILLS" rev-parse HEAD)"
   for name in "${MAIN_REPOS[@]}"; do
     built="$built, $name $(git -C "$DIR/$name" rev-parse HEAD)"
     record="$record"$'\n'"$name: $(git -C "$DIR/$name" rev-parse HEAD)"
   done
+  # the core is capsule-evidence's main, built by install_capsulectl.sh; its commit is what the installed capsulectl reports
+  core=$("$HOME/.local/bin/capsulectl" --version 2>/dev/null | sed -n 's/.*(commit \([0-9a-f]\{40\}\)).*/\1/p' | head -1)
+  if [ -n "$core" ]; then built="$built, capsule-evidence $core"; record="$record"$'\n'"capsule-evidence: $core"; fi
   { tmp=$(mktemp "$DIR/resolved.XXXXXX") && printf 'mode: main\n%s\n' "$record" >"$tmp" && mv -f "$tmp" "$DIR/resolved.txt"; } \
     || { rm -f "${tmp:-}"; stop "$DIR/resolved.txt could not be written."; }
   say "Built from (main, recorded in $DIR/resolved.txt): $built."

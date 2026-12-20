@@ -75,7 +75,7 @@ This is the intended pattern for reasoning-heavy skills: hand-authored `SKILL.md
 
 ## Running the two cron skills
 
-Both run with `capsulectl` built from `capsule-cli` main and its `capsulectl-book` plugin, over a
+Both run with `capsulectl` built from `capsule-evidence` main and its `capsulectl-book` plugin, over a
 book profile whose case shelf holds one case book per support ticket (`book backfill run
 --case-books`, then `book case publish --case` for each conversation). The daily skill seals its
 clause reports and Closes in the case books; the weekly skill's manifest, ratings, summaries and

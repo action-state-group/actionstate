@@ -856,7 +856,9 @@ resolved=$(awk '
   /bash scripts\/build-core-main\.sh "\$RUNNER_TEMP\/bin\/capsulectl"/ { ok++ }
   /\.\/cmd\/capsulectl\)/ { print "a capsulectl build of the capsule-cli cmd at line " NR; bad++ }
   END { printf "%d/%d\n", ok, ok - bad }' "$here/../workflows/skills.yml")
-if ! grep -q 'go get -modfile="\$work/ctl.mod" "\$ce@main"' "$here/../../scripts/build-core-main.sh" \
+# every `| tee` of a core build has pipefail on, or a failed resolve would only show later (the default run shell is bash -e)
+if [[ $(grep -c 'set -o pipefail' "$here/../workflows/skills.yml") -lt 6 ]]; then resolved="a core build step lacks set -o pipefail"; fi
+if ! grep -q 'go get -modfile="\$work/ctl.mod" "\$ce@\$want"' "$here/../../scripts/build-core-main.sh" \
   || ! grep -q 'Origin.Hash' "$here/../../scripts/build-core-main.sh"; then resolved="build-core-main.sh does not resolve main"; fi
 # The step's lines all sit inside its run block: a line at the wrong indent breaks the whole workflow file.
 if command -v ruby >/dev/null 2>&1; then

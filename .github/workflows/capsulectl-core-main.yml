@@ -22,6 +22,9 @@ on:
       - .github/workflows/capsulectl-core-main.yml
       - deal/go/scripts/check-deal-pages.sh
       - deal/go/scripts/check-portability.sh
+      - capsulectl/go.mod
+      - capsulectl/go.sum
+      - internal/plugin/**
       - scripts/build-core-main.sh
       - scripts/release_set_drift.py
       - release-set/**
@@ -53,13 +56,17 @@ jobs:
         run: |
           python3 scripts/release_set_drift.py resolve --main release-set/release-set.json "$RUNNER_TEMP/resolved-set.json"
           jq -r '.resolved.commits | to_entries[] | "resolved \(.key) main at \(.value)"' "$RUNNER_TEMP/resolved-set.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "core=$(jq -er '.resolved.commits["capsule-evidence-capsulectl"]' "$RUNNER_TEMP/resolved-set.json")" >> "$GITHUB_OUTPUT"
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: deal/go/go.mod
           cache-dependency-path: deal/go/go.sum
       - name: Build capsulectl from capsule-evidence main
-        run: bash scripts/build-core-main.sh "$RUNNER_TEMP/core/capsulectl" | tee -a "$GITHUB_STEP_SUMMARY"
+        # the commit the resolve step recorded, so the summary names what is tested
+        run: |
+          set -o pipefail
+          bash scripts/build-core-main.sh "$RUNNER_TEMP/core/capsulectl" "${{ steps.resolve.outputs.core }}" | tee -a "$GITHUB_STEP_SUMMARY"
       # The host finds capsulectl-presentation only in a trusted plugin root: stage it and the
       # deal plugin, both built from this checkout, in one private root for the page step (the
       # deal-receipt-rebuilt check runs `presentation build`). check-portability.sh gets none of

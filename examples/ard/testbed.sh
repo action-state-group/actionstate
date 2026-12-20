@@ -5,7 +5,7 @@
 #
 #   ~/ard-demo/evidencebook-skills/examples/ard/testbed.sh [--main] [--witness public|local|off]
 #
-# --main, first, is setup.sh's: our own runs build evidencebook, capsule-cli, capsule-engine and capsule-viewer from their
+# --main, first, is setup.sh's: our own runs build evidencebook, capsule-engine and capsule-viewer (and capsulectl from capsule-evidence) from their
 # main (evidencebook-skills#513, #525), resolved again on every run; ARD_SETUP_MAIN=1 does the same. Without it the set-up
 # installs the newest published release set.
 #

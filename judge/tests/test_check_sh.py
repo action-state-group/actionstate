@@ -743,7 +743,7 @@ esac
         self.assertEqual(len(re.findall(r"(?m)^get -modfile=.* github.com/action-state-group/capsule-evidence/capsulectl@main$",
                                         (self.dir / "go.log").read_text())), 1)
         for line in self.builds():
-            self.assertRegex(line, rf"^gobuild capsulectl {self.HASH} GOFLAGS=(.* )?-modfile=\S+/ce-main/cli\.mod$")
+            self.assertRegex(line, rf"^gobuild capsulectl {self.HASH}-[0-9a-f]{{12}} GOFLAGS=(.* )?-modfile=\S+/ce-main/cli\.mod$")
         # the copy is what go edits: the checkout's go.mod is never named
         self.assertNotIn(str(self.dir / "root" / "capsulectl" / "go.mod"), (self.dir / "go.log").read_text())
 
@@ -760,7 +760,7 @@ esac
     def test_a_newer_capsule_evidence_main_is_another_cache_entry(self):
         self.run_check()
         self.run_check(CE_HASH="f" * 40)
-        keys = {line.split()[2] for line in self.builds()}
+        keys = {line.split()[2].split("-")[0] for line in self.builds()}
         self.assertEqual(keys, {self.HASH, "f" * 40})
 
     def test_a_main_that_does_not_resolve_builds_nothing(self):

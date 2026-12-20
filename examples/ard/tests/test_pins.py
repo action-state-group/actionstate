@@ -48,7 +48,8 @@ def test_ci_runs_main_of_the_four_dependencies():
     pin of those four, and no binary cache that a pin-shaped key could keep."""
     job = CI.split("  ard-demo:", 1)[1].split("\n  tau2-live:", 1)[0]
     resolve = CI.split("\n  capsule-anchor:\n", 1)[1].split("\n  ard-demo:", 1)[0]
-    assert "repo in capsule-viewer;" in resolve and "ls-remote" in resolve  # evidencebook, capsule-engine and capsulectl's source are this repository or built from the module now
+    assert "repo in capsule-viewer capsule-evidence;" in resolve and "ls-remote" in resolve  # evidencebook, capsule-engine and capsulectl's source are this repository or built from the module now
+    assert "needs.capsule-anchor.outputs.capsule-evidence" in job, "the core is the commit the run resolved once"
     for repo in ("capsule-viewer",):
         ref = re.escape("${{ needs.capsule-anchor.outputs.%s || 'unresolved-by-the-run' }}" % repo)  # the commit the run resolved once (#1150)
         assert re.search(rf"repository: action-state-group/{repo}\n\s+ref: {ref}\n", job), f"ard-demo does not check out the run's {repo}"

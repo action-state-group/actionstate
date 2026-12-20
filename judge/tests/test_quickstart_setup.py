@@ -64,7 +64,7 @@ class SetUp(unittest.TestCase):
         write_exe(src / "examples" / "quickstart" / "install_capsulectl.sh", f'''\
             echo "install_capsulectl $(git -C "$(dirname "$0")" rev-parse --short=7 HEAD)${{*:+ $*}}" >>"{self.log}"
             [ ! -f "{self.t}/build-fails" ] || {{ echo "capsulectl main did not build" >&2; exit 1; }}
-            mkdir -p ~/.local/bin && printf '#!/bin/bash\\necho "capsulectl v0.0.1 (commit c0ffee)"\\n' >~/.local/bin/capsulectl
+            mkdir -p ~/.local/bin && printf '#!/bin/bash\\necho "capsulectl v0.0.1 (commit cccccccccccccccccccccccccccccccccccccccc)"\\n' >~/.local/bin/capsulectl
             chmod +x ~/.local/bin/capsulectl
             ''')
         git("init", "-q", "-b", "main", cwd=src)
@@ -415,7 +415,7 @@ class SetUp(unittest.TestCase):
                 self.assertEqual(self.installs(), [f"install_capsulectl {self.second[:7]} --main {folder}"])
                 self.assertEqual(self.resolved.read_text(),
                                  f"mode: main\nevidencebook-skills: {self.second}\nevidencebook: {self.second}\n"
-                                 f"capsule-viewer: {self.second}\n")
+                                 f"capsule-viewer: {self.second}\ncapsule-evidence: cccccccccccccccccccccccccccccccccccccccc\n")
                 self.assertIn(f"Built from (main, recorded in {self.resolved})", run.stdout)
                 self.assertTrue((self.checkout / ".venv").is_dir())
 

@@ -109,6 +109,7 @@ jobs:
           chmod 755 "$RUNNER_TEMP/plugins"
           # CI follows capsule-evidence's main (asg-rules standing rule 3, evidencebook#2002) and records the full commit it got;
           # any failure here fails the step.
+          set -o pipefail
           bash scripts/build-core-main.sh "$RUNNER_TEMP/bin/capsulectl" | tee -a "$GITHUB_STEP_SUMMARY"
           (cd report/go && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
           # the plugins that were capsule-cli's too (contract, judge, result), from this checkout: with CAPSULECTL set the tests that need them run
@@ -279,6 +280,7 @@ jobs:
           chmod 755 "$RUNNER_TEMP/plugins"
           # CI follows capsule-evidence's main (asg-rules standing rule 3, evidencebook#2002) and records the full commit it got;
           # any failure here fails the step.
+          set -o pipefail
           bash scripts/build-core-main.sh "$RUNNER_TEMP/bin/capsulectl" | tee -a "$GITHUB_STEP_SUMMARY"
           (cd report/go && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
           # judge, contract, result and the rest were capsule-cli's plugins (capsule-cli#839, evidencebook-skills#1218); they are built from this checkout
@@ -365,6 +367,7 @@ jobs:
           chmod 755 "$RUNNER_TEMP/plugins"
           # CI follows capsule-evidence's main (asg-rules standing rule 3, evidencebook#2002) and records the full commit it got;
           # any failure here fails the step.
+          set -o pipefail
           bash scripts/build-core-main.sh "$RUNNER_TEMP/bin/capsulectl" | tee -a "$GITHUB_STEP_SUMMARY"
           (cd report/go && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
           # judge, contract, result and the rest were capsule-cli's plugins (capsule-cli#839, evidencebook-skills#1218); they are built from this checkout
@@ -454,6 +457,7 @@ jobs:
           chmod 755 "$RUNNER_TEMP/plugins"
           # CI follows capsule-evidence's main (asg-rules standing rule 3, evidencebook#2002) and records the full commit it got;
           # any failure here fails the step.
+          set -o pipefail
           bash scripts/build-core-main.sh "$RUNNER_TEMP/bin/capsulectl" | tee -a "$GITHUB_STEP_SUMMARY"
           bash judge/install-capsulectl-plugins.sh build . "$RUNNER_TEMP/plugins"  # the plugins that were capsule-cli's (capsule-cli#837), from this checkout
           (cd deal/go && go build -o "$RUNNER_TEMP/plugins/capsulectl-deal" ./cmd/capsulectl-deal)
@@ -510,6 +514,7 @@ jobs:
     outputs:
       sha: ${{ steps.resolve.outputs.sha }}
       capsule-viewer: ${{ steps.siblings.outputs.capsule-viewer }}
+      capsule-evidence: ${{ steps.siblings.outputs.capsule-evidence }}
     steps:
       - name: capsule-anchor main, resolved once for the run
         id: resolve
@@ -525,7 +530,7 @@ jobs:
         # which no repository has, so a failed resolve never builds whatever main is by then.
         if: ${{ !cancelled() }}
         run: |
-          for repo in capsule-viewer; do
+          for repo in capsule-viewer capsule-evidence; do
             sha=$(git ls-remote "https://github.com/action-state-group/$repo.git" refs/heads/main | cut -f1) || sha=
             [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::git ls-remote gave no commit for action-state-group/$repo main"; exit 1; }
             echo "$repo=$sha" >> "$GITHUB_OUTPUT"
@@ -606,7 +611,8 @@ jobs:
           . examples/ard/main_viewer.sh
           # CI follows capsule-evidence's main (asg-rules standing rule 3, evidencebook#2002) and records the full commit it got;
           # any failure here fails the step.
-          bash scripts/build-core-main.sh "$RUNNER_TEMP/bin/capsulectl" | tee -a "$GITHUB_STEP_SUMMARY"
+          set -o pipefail
+          bash scripts/build-core-main.sh "$RUNNER_TEMP/bin/capsulectl" "${{ needs.capsule-anchor.outputs.capsule-evidence }}" | tee -a "$GITHUB_STEP_SUMMARY"
           viewer_modfile "$GITHUB_WORKSPACE/deal/go" "$GITHUB_WORKSPACE/.deps/capsule-viewer" "$RUNNER_TEMP/modfile"
           (cd deal/go && GOFLAGS="-modfile=$RUNNER_TEMP/modfile/go.mod" go build -o "$RUNNER_TEMP/bin/capsulectl-deal" ./cmd/capsulectl-deal)
           # the plugin really carries capsule-viewer main (go lists the replacement's folder), not evidencebook's pin of it, and evidencebook's own go.mod is unchanged
@@ -765,7 +771,8 @@ jobs:
           chmod 755 "$RUNNER_TEMP/plugins"
           # CI follows capsule-evidence's main (asg-rules standing rule 3, evidencebook#2002) and records the full commit it got;
           # any failure here fails the step.
-          bash scripts/build-core-main.sh "$RUNNER_TEMP/bin/capsulectl" | tee -a "$GITHUB_STEP_SUMMARY"
+          set -o pipefail
+          bash scripts/build-core-main.sh "$RUNNER_TEMP/bin/capsulectl" "${{ needs.capsule-anchor.outputs.capsule-evidence }}" | tee -a "$GITHUB_STEP_SUMMARY"
           bash judge/install-capsulectl-plugins.sh build . "$RUNNER_TEMP/plugins"  # the plugins that were capsule-cli's (capsule-cli#837), from this checkout
           (cd deal/go && go build -o "$RUNNER_TEMP/plugins/capsulectl-deal" ./cmd/capsulectl-deal \
             && cd ../../report/go && go build -o "$RUNNER_TEMP/plugins/capsulectl-book" ./cmd/capsulectl-book)
