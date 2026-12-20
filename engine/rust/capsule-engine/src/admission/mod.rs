@@ -39,6 +39,7 @@
 //! ```
 
 mod band;
+mod compose;
 mod decision;
 mod evaluate;
 mod inference_service_history;
@@ -48,8 +49,9 @@ mod standard_history;
 use std::collections::BTreeMap;
 
 pub use band::{Band, Unit};
+pub use compose::{composable, compose, ComposeError};
 pub use decision::{
-    AdmitError, AdmitRefs, AskOut, Coverage, Decision, Effect, NotCounted, PackRef, RowResult, RowStatus,
+    AdmitError, AdmitRefs, AskOut, Composition, Coverage, Decision, Effect, NotCounted, PackRef, RowResult, RowStatus,
 };
 pub use evaluate::evaluate;
 pub use inference_service_history::{

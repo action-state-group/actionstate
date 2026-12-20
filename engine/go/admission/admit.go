@@ -29,6 +29,11 @@ type AdmitRefs struct {
 // admission_decision block still records it.
 var ErrNoTier = errors.New("admission: a decision without a tier is not sealed as an x-deal-v1 admit")
 
+// ErrComposed is Admit's answer for a decision of two composed packs: an
+// admit cites one pack's digest, and the tier of a composed decision may
+// belong to the other.
+var ErrComposed = errors.New("admission: a decision of two composed packs is not sealed as an x-deal-v1 admit")
+
 // Admit is the decision as the body of an x-deal-v1 admit record, for the
 // caller to seal in its own journal: outcome is the verdict, tier the tier
 // admitted at, rows the ids of every row that applied to the deal's tier,
@@ -51,6 +56,9 @@ func (d Decision) Admit(refs AdmitRefs) (canon.Value, error) {
 	}
 	if !digestPattern.MatchString(refs.Nonce) {
 		return canon.Value{}, errors.New("admission: admit nonce is not 64 lowercase hex")
+	}
+	if d.Composed != nil {
+		return canon.Value{}, ErrComposed
 	}
 	if d.Tier == "" {
 		return canon.Value{}, ErrNoTier

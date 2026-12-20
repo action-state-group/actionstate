@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use capsule_engine::admission::{
-    evaluate, inference_service_history_counts_for, standard_history_3_counts, standard_history_5_counts,
+    compose, evaluate, inference_service_history_counts_for, standard_history_3_counts, standard_history_5_counts,
     standard_history_counts, AdjudicationVerdict, AdmitError, AdmitRefs, BandCount, Card, CardCheckpoint,
     CardCheckpoints, Checkpoint, Claims, ContradictedPeriod, CoverageAsk, Decided, Decision, Disputes, Inputs,
     Judgement, Operator, OwnHistory, Pack, PackRef, Pin, Platform, RailPin, Receipts, Selection, Served, ServedPeriod,
@@ -383,6 +383,75 @@ fn admission_conformance_vectors() {
         }
     }
     assert!(failures.is_empty(), "{} of {} cases differ:\n{}", failures.len(), cases.len(), failures.join("\n"));
+}
+
+/// The shared composition vectors (compose.json, evidencebook#1727 part B),
+/// decided as go/admission/compose_test.go decides them: the decision, the
+/// pack its tier belongs to, the asks and the block's SHA-256; and the pairs
+/// the vectors refuse.
+#[test]
+fn compose_vectors() {
+    let raw = std::fs::read(vector_dir().join("compose.json")).unwrap();
+    let set: Value = serde_json::from_slice(&raw).unwrap();
+    let load = |paths: &Value| -> Vec<Pack> {
+        paths
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| {
+                let src = std::fs::read(vector_dir().join(p.as_str().unwrap())).unwrap();
+                Pack::load(&src).unwrap_or_else(|e| panic!("{p}: {e}"))
+            })
+            .collect()
+    };
+    let mut failures = Vec::new();
+    for c in set["cases"].as_array().unwrap() {
+        let name = c["case"].as_str().unwrap();
+        let packs = load(&c["packs"]);
+        let refs: Vec<&Pack> = packs.iter().collect();
+        let d = compose(&refs, &decode_input(&c["input"])).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let jcs = canon::jcs(&d.block()).unwrap();
+        let got = canon::sha256_hex(jcs.as_bytes());
+        let e = &c["expected"];
+        let comp = d.composed.as_ref().expect("composed");
+        let ok = d.verdict.as_str() == e["verdict"]
+            && d.source == e["source"].as_str().unwrap()
+            && d.tier.as_deref() == e["tier"].as_str()
+            && comp.tier_pack == e["tier_pack"].as_str().unwrap()
+            && d.asks.len() as u64 == e["asks"].as_u64().unwrap()
+            && comp.row_packs.len() == d.rows.len()
+            && got == e["block_sha256"].as_str().unwrap();
+        if !ok {
+            failures.push(format!(
+                "{name}: got {} from {} at {:?} ({}); block {got}\n{jcs}",
+                d.verdict.as_str(),
+                d.source,
+                d.tier,
+                comp.tier_pack
+            ));
+        }
+    }
+    for r in set["refusals"].as_array().unwrap() {
+        let packs = load(&r["packs"]);
+        let refs: Vec<&Pack> = packs.iter().collect();
+        match compose(&refs, &Inputs::at(Timestamp::go_zero())) {
+            Err(e) if e.to_string().contains(r["error"].as_str().unwrap()) => {}
+            other => failures.push(format!("{}: {other:?}", r["case"])),
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// One pack composes to evaluate's decision, byte for byte; no pack is
+/// refused.
+#[test]
+fn compose_one_pack_is_evaluate() {
+    let p = Pack::load(&ladder_source()).unwrap();
+    let inputs = Inputs::at(Timestamp::parse_rfc3339("2026-10-30T12:00:00Z").unwrap());
+    let d = compose(&[&p], &inputs).unwrap();
+    assert!(d.composed.is_none());
+    assert_eq!(d, evaluate(&p, &inputs));
+    assert!(compose(&[], &inputs).is_err());
 }
 
 fn ladder_source() -> Vec<u8> {
@@ -771,6 +840,7 @@ fn admit_refuses_a_member_that_is_not_hex() {
         asks: Vec::new(),
         pack: PackRef { id: "asg/x/1.0.0".into(), digest: "a".repeat(64) },
         coverage: None,
+        composed: None,
     };
     let ok = AdmitRefs { card_digest: "c".repeat(64), nonce: "e".repeat(64), ..Default::default() };
     // No refs are written as empty arrays, as the profile requires.
@@ -790,4 +860,22 @@ fn admit_refuses_a_member_that_is_not_hex() {
     assert_eq!(d.admit(&ok), Err(AdmitError::NoTier));
     // Malformed refs are refused whatever the verdict, a NO included.
     assert_eq!(d.admit(&AdmitRefs::default()), Err(AdmitError::NotHex("card_digest".into())));
+}
+
+/// A composed decision is not sealed as an admit, and `composable` refuses a
+/// pair, a third pack and no pack from the packs alone.
+#[test]
+fn composed_decision_is_not_an_admit_and_composable_refuses_from_the_packs() {
+    let load = |p: &str| Pack::load(&std::fs::read(vector_dir().join(p)).unwrap()).unwrap();
+    let (ladder, node, bad) =
+        (load("packs/ladder.json"), load("packs/compose-node.json"), load("packs/compose-node-bad.json"));
+    let inputs = Inputs::at(Timestamp::parse_rfc3339("2026-10-30T12:00:00Z").unwrap());
+    let d = compose(&[&ladder, &node], &inputs).unwrap();
+    let h = "a".repeat(64);
+    let refs = AdmitRefs { card_digest: h.clone(), nonce: h, ..Default::default() };
+    assert_eq!(d.admit(&refs), Err(AdmitError::Composed));
+    assert!(capsule_engine::admission::composable(&[]).is_err());
+    assert!(capsule_engine::admission::composable(&[&ladder, &ladder, &ladder]).is_err());
+    assert!(capsule_engine::admission::composable(&[&ladder, &bad]).is_err());
+    assert!(capsule_engine::admission::composable(&[&ladder, &ladder]).is_ok());
 }

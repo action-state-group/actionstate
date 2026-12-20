@@ -137,6 +137,21 @@ pub struct Decision {
     /// node's stream up to the anchor, and were never checked against
     /// records, so completeness is not established (ISH §4.2).
     pub coverage: Option<Coverage>,
+    /// Set on a decision of two composed packs ([`super::compose`]); `pack`
+    /// then names the first (baseline) pack only and this names both.
+    pub composed: Option<Composition>,
+}
+
+/// What a decision of two composed packs adds to the block (decision.go
+/// Composition): the packs, baseline first, the digest that names the
+/// pair, the pack each row result came from (parallel to `rows`) and the
+/// pack the tier belongs to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Composition {
+    pub packs: Vec<PackRef>,
+    pub digest: String,
+    pub row_packs: Vec<String>,
+    pub tier_pack: String,
 }
 
 impl Decision {
@@ -153,7 +168,8 @@ impl Decision {
         let rows = self
             .rows
             .iter()
-            .map(|r| {
+            .enumerate()
+            .map(|(i, r)| {
                 let mut ms = vec![
                     ("row".to_string(), canon::s(&r.row)),
                     ("result".to_string(), canon::s(r.result.as_str())),
@@ -182,6 +198,9 @@ impl Decision {
                         ]),
                     ));
                 }
+                if let Some(c) = &self.composed {
+                    ms.push(("pack".to_string(), canon::s(&c.row_packs[i])));
+                }
                 Value::Obj(ms)
             })
             .collect();
@@ -196,11 +215,17 @@ impl Decision {
                 ])
             })
             .collect();
-        let policy = canon::obj([
-            ("kind", canon::s("policy")),
-            ("policy", canon::s(&self.pack.id)),
-            ("digest", canon::obj([("alg", canon::s("SHA-256")), ("digest", canon::s(&self.pack.digest))])),
-        ]);
+        let policy_of = |p: &PackRef| {
+            canon::obj([
+                ("kind", canon::s("policy")),
+                ("policy", canon::s(&p.id)),
+                ("digest", canon::obj([("alg", canon::s("SHA-256")), ("digest", canon::s(&p.digest))])),
+            ])
+        };
+        let reads = match &self.composed {
+            Some(c) => c.packs.iter().map(policy_of).collect(),
+            None => vec![policy_of(&self.pack)],
+        };
         let mut block = vec![
             ("verdict", canon::s(self.verdict.as_str())),
             ("source", canon::s(&self.source)),
@@ -211,7 +236,7 @@ impl Decision {
                     canon::obj([("currency", canon::s(&b.currency)), ("decade", Value::Int(b.decade))])
                 }),
             ),
-            ("reads", Value::Arr(vec![policy])),
+            ("reads", Value::Arr(reads)),
             ("rows", Value::Arr(rows)),
             ("asks", Value::Arr(asks)),
         ];
@@ -220,6 +245,15 @@ impl Decision {
         if let Some(c) = &self.coverage {
             block
                 .push(("coverage", canon::obj([("kind", canon::s(&c.kind)), ("population", canon::s(&c.population))])));
+        }
+        // A composed decision names the pair and the pack its tier belongs
+        // to; a one-pack decision keeps its bytes.
+        if let Some(c) = &self.composed {
+            block.push((
+                "composed_pack_digest",
+                canon::obj([("alg", canon::s("SHA-256")), ("digest", canon::s(&c.digest))]),
+            ));
+            block.push(("tier_pack", canon::s(&c.tier_pack)));
         }
         Value::Obj(block.into_iter().map(|(k, v)| (k.to_string(), v)).collect())
     }
@@ -250,6 +284,10 @@ pub enum AdmitError {
     NoTier,
     /// A caller-held member is not 64 lowercase hex.
     NotHex(String),
+    /// A decision of two composed packs: an admit cites one pack's digest,
+    /// and the tier of a composed decision may belong to the other
+    /// (admit.go ErrComposed).
+    Composed,
 }
 
 impl std::fmt::Display for AdmitError {
@@ -257,6 +295,9 @@ impl std::fmt::Display for AdmitError {
         match self {
             AdmitError::NoTier => {
                 f.write_str("admission: a decision without a tier is not sealed as an x-deal-v1 admit")
+            }
+            AdmitError::Composed => {
+                f.write_str("admission: a decision of two composed packs is not sealed as an x-deal-v1 admit")
             }
             AdmitError::NotHex(what) => write!(f, "admission: admit {what} is not 64 lowercase hex"),
         }
@@ -305,6 +346,9 @@ impl Decision {
         }
         if !is_hex64(&refs.nonce) {
             return Err(AdmitError::NotHex("nonce".into()));
+        }
+        if self.composed.is_some() {
+            return Err(AdmitError::Composed);
         }
         let tier = self.tier.as_deref().ok_or(AdmitError::NoTier)?;
         let rows: Vec<&str> = self.rows.iter().map(|r| r.row.as_str()).collect();
