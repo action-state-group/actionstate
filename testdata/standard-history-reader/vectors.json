@@ -10,7 +10,7 @@
     "as_of",
     "counts_recompute"
   ],
-  "count": 28,
+  "count": 29,
   "cases": [
     {
       "id": "token-not-known-standard_history-0",
@@ -282,8 +282,8 @@
       }
     },
     {
-      "id": "token-not-known-standard_history-7",
-      "description": "The request names 'standard_history/7', which is not a standard_history token",
+      "id": "token-not-known-standard_history-8",
+      "description": "The request names 'standard_history/8', which is not a standard_history token",
       "inputs": {
         "card": {
           "derivation": "standard_history/1",
@@ -544,7 +544,7 @@
             "counterparty_class": "business_agent"
           }
         ],
-        "derivation": "standard_history/7"
+        "derivation": "standard_history/8"
       },
       "expected": {
         "error": true
@@ -1359,10 +1359,10 @@
     },
     {
       "id": "card-derivation-unknown-under-1",
-      "description": "A standard_history/1 card whose own derivation says standard_history/7, checked under standard_history/1",
+      "description": "A standard_history/1 card whose own derivation says standard_history/8, checked under standard_history/1",
       "inputs": {
         "card": {
-          "derivation": "standard_history/7",
+          "derivation": "standard_history/8",
           "holder_kind": "person",
           "controller_class": "person_declared",
           "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
@@ -1491,10 +1491,10 @@
     },
     {
       "id": "card-derivation-unknown-under-2",
-      "description": "A standard_history/2 card whose own derivation says standard_history/7, checked under standard_history/2",
+      "description": "A standard_history/2 card whose own derivation says standard_history/8, checked under standard_history/2",
       "inputs": {
         "card": {
-          "derivation": "standard_history/7",
+          "derivation": "standard_history/8",
           "holder_kind": "person",
           "controller_class": "person_declared",
           "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
@@ -1629,10 +1629,10 @@
     },
     {
       "id": "card-derivation-unknown-under-3",
-      "description": "A standard_history/3 card whose own derivation says standard_history/7, checked under standard_history/3",
+      "description": "A standard_history/3 card whose own derivation says standard_history/8, checked under standard_history/3",
       "inputs": {
         "card": {
-          "derivation": "standard_history/7",
+          "derivation": "standard_history/8",
           "holder_kind": "person",
           "controller_class": "person_declared",
           "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
@@ -1801,10 +1801,10 @@
     },
     {
       "id": "card-derivation-unknown-under-4",
-      "description": "A standard_history/4 card whose own derivation says standard_history/7, checked under standard_history/4",
+      "description": "A standard_history/4 card whose own derivation says standard_history/8, checked under standard_history/4",
       "inputs": {
         "card": {
-          "derivation": "standard_history/7",
+          "derivation": "standard_history/8",
           "holder_kind": "person",
           "controller_class": "person_declared",
           "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
@@ -1984,10 +1984,10 @@
     },
     {
       "id": "card-derivation-unknown-under-5",
-      "description": "A standard_history/5 card whose own derivation says standard_history/7, checked under standard_history/5",
+      "description": "A standard_history/5 card whose own derivation says standard_history/8, checked under standard_history/5",
       "inputs": {
         "card": {
-          "derivation": "standard_history/7",
+          "derivation": "standard_history/8",
           "holder_kind": "person",
           "controller_class": "person_declared",
           "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
@@ -2171,10 +2171,10 @@
     },
     {
       "id": "card-derivation-unknown-under-6",
-      "description": "A standard_history/6 card whose own derivation says standard_history/7, checked under standard_history/6",
+      "description": "A standard_history/6 card whose own derivation says standard_history/8, checked under standard_history/6",
       "inputs": {
         "card": {
-          "derivation": "standard_history/7",
+          "derivation": "standard_history/8",
           "holder_kind": "person",
           "controller_class": "person_declared",
           "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
@@ -2362,6 +2362,223 @@
           }
         },
         "derivation": "standard_history/6"
+      },
+      "expected": {
+        "properties": {
+          "card_form": "FAIL",
+          "counts_integral": "PASS",
+          "denominator": "NOT_CHECKED",
+          "window_from_policy": "NOT_CHECKED",
+          "as_of": "NOT_CHECKED",
+          "counts_recompute": "NOT_CHECKED"
+        },
+        "standard": false,
+        "fails": [
+          "card_form"
+        ]
+      }
+    },
+    {
+      "id": "card-derivation-unknown-under-7",
+      "description": "A standard_history/7 card whose own derivation says standard_history/8, checked under standard_history/7",
+      "inputs": {
+        "card": {
+          "derivation": "standard_history/8",
+          "holder_kind": "person",
+          "controller_class": "person_declared",
+          "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+          "since": "2026-03",
+          "coverage_start": "2026-04",
+          "window": {
+            "months": 3
+          },
+          "policy": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+          "in_window": {
+            "of": 22,
+            "counted": 22,
+            "not_counted": 0
+          },
+          "class_missing": {
+            "of": 22,
+            "count": 1
+          },
+          "outcomes": {
+            "of": 22,
+            "held": 9,
+            "did_not_hold": 5,
+            "undecided": 8
+          },
+          "remedied": {
+            "of": 5,
+            "count": 1
+          },
+          "not_honoured": {
+            "of": 5,
+            "count": 1
+          },
+          "local_times": {
+            "of": 22,
+            "count": 5
+          },
+          "shop_preauth": {
+            "of": 22,
+            "count": 2
+          },
+          "returns": {
+            "of": 12,
+            "both": 7,
+            "buyer_only": 3,
+            "seller_only": 2,
+            "used_both": 4,
+            "condition_differs": 1
+          },
+          "condition_claims": {
+            "of": 2,
+            "lost": 0
+          },
+          "deliveries": {
+            "of": 12,
+            "confirmed_by_buyer": 4,
+            "seller_only": 1,
+            "other": 7
+          },
+          "kind_not_stated": {
+            "of": 47,
+            "count": 1
+          },
+          "bands": [
+            {
+              "currency": "BTC",
+              "decade": -7,
+              "of": 1,
+              "held": 0,
+              "did_not_hold": 1,
+              "undecided": 0
+            },
+            {
+              "currency": "EUR",
+              "decade": 0,
+              "of": 1,
+              "held": 0,
+              "did_not_hold": 1,
+              "undecided": 0
+            },
+            {
+              "currency": "EUR",
+              "decade": 1,
+              "of": 2,
+              "held": 1,
+              "did_not_hold": 1,
+              "undecided": 0
+            },
+            {
+              "currency": "USD",
+              "decade": null,
+              "of": 1,
+              "held": 0,
+              "did_not_hold": 0,
+              "undecided": 1
+            },
+            {
+              "currency": "USD",
+              "decade": 0,
+              "of": 1,
+              "held": 1,
+              "did_not_hold": 0,
+              "undecided": 0
+            },
+            {
+              "currency": "USD",
+              "decade": 1,
+              "of": 10,
+              "held": 5,
+              "did_not_hold": 1,
+              "undecided": 4
+            },
+            {
+              "currency": "USD",
+              "decade": 2,
+              "of": 3,
+              "held": 1,
+              "did_not_hold": 1,
+              "undecided": 1
+            },
+            {
+              "currency": "USD",
+              "decade": 3,
+              "of": 1,
+              "held": 0,
+              "did_not_hold": 0,
+              "undecided": 1
+            }
+          ],
+          "unpriced": {
+            "of": 2,
+            "held": 1,
+            "did_not_hold": 0,
+            "undecided": 1
+          },
+          "roles": {
+            "of": 22,
+            "provided": 10,
+            "bought": 12
+          },
+          "happened": {
+            "of": 22,
+            "stamped_by_both": 7,
+            "receipt_only": 10,
+            "no_record": 5
+          },
+          "disputes": {
+            "raised": {
+              "of": 4,
+              "by_outcome": {
+                "of": 4,
+                "open": 2,
+                "withdrawn": 0,
+                "for_provisional": 0,
+                "for_final": 1,
+                "against_provisional": 1,
+                "against_final": 0,
+                "split_provisional": 0,
+                "split_final": 0,
+                "no_finding_provisional": 0,
+                "no_finding_final": 0
+              },
+              "by_forum": {
+                "of": 4,
+                "auto": 0,
+                "network": 1,
+                "rail": 3,
+                "external": 0
+              }
+            },
+            "received": {
+              "of": 4,
+              "by_outcome": {
+                "of": 4,
+                "open": 2,
+                "withdrawn": 0,
+                "for_provisional": 0,
+                "for_final": 1,
+                "against_provisional": 1,
+                "against_final": 0,
+                "split_provisional": 0,
+                "split_final": 0,
+                "no_finding_provisional": 0,
+                "no_finding_final": 0
+              },
+              "by_forum": {
+                "of": 4,
+                "auto": 0,
+                "network": 2,
+                "rail": 1,
+                "external": 1
+              }
+            }
+          }
+        },
+        "derivation": "standard_history/7"
       },
       "expected": {
         "properties": {

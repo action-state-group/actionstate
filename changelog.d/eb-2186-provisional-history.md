@@ -1,0 +1,6 @@
+### Added: `standard_history/7`, rulings counted as provisional or final
+
+- `standardhistory` and the Python `evidencebook.standard_history` derive and check `standard_history/7` (spec/standard-history-v0.md §16, #2186). It is `/6` with each ruled dispute counted once as provisional or final, as of the card's time: a ruling at or before its `challenge_by`, challenged in time and not yet decided, or not marked final is provisional. `disputes.<side>.by_outcome` has `<outcome>_provisional` and `<outcome>_final` for `for`, `against`, `split` and `no_finding`, and `open` and `withdrawn` stay unsplit. `condition_claims.lost` counts only final losses. A `/7` dispute entry carries `finality`.
+- `standardhistory.Finality` and `evidencebook.standard_history.finality` give a ruling's finality from its mark, `challenge_by`, challenge and decision.
+- The vectors are `testdata/standard-history-v0/vectors-7.json` and `finality-7.json`; the counting table and wording pack are `spec/history-frame/standard-history-7-*.json`, pinned in HF §6. The reader corpus covers `/7`, and its unknown-token cases now name `standard_history/8`.
+- `/1` to `/6` are unchanged. The Rust derivation and the deal request path that fills `finality` from x-deal-v1 records are follow-ups (#2188, #2189).

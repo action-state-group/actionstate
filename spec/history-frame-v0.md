@@ -13,7 +13,7 @@ pins one table and one pack. Thirteen instances exist, defined by four documents
 
 | Tag | Document | Instance identifier |
 |---|---|---|
-| SH | `spec/standard-history-v0.md` | `standard_history/1` to `standard_history/6` |
+| SH | `spec/standard-history-v0.md` | `standard_history/1` to `standard_history/7` |
 | PH | `spec/personal-agent-history-profile-v0.md`, Basic level | `personal_history_basic/1` |
 | PO | `spec/personal-agent-history-outcome-v0.md`, Outcome level | `personal_history_outcome/1` |
 | ISH | `spec/inference-service-history-profile-v0.md`, Standard and Detailed levels | `inference-service-history/0` to `inference-service-history/4` |
@@ -314,7 +314,7 @@ already signs (the token, the definition's `name`, or the definition's `profile`
 
 | Parameter | SH | PH | PO | ISH Standard | ISH Detailed |
 |---|---|---|---|---|---|
-| `identification` | `token` (`standard_history/1`, `standard_history/2`, `standard_history/3`, `standard_history/4`, `standard_history/5`, `standard_history/6`) | `definition_digest` | `definition_digest` | `definition_digest` | `definition_digest` |
+| `identification` | `token` (`standard_history/1`, `standard_history/2`, `standard_history/3`, `standard_history/4`, `standard_history/5`, `standard_history/6`, `standard_history/7`) | `definition_digest` | `definition_digest` | `definition_digest` | `definition_digest` |
 | `level` | `recipient_free` | `recipient_specific` | `recipient_specific` | `recipient_free` | `recipient_specific` |
 | `subject_form` | `full_history` | `correlation` | `correlation` | `full_history` | `full_history` |
 | `coverage_kind` | `policy_window` | `holder_selected` | any IP §6.7.1 kind; `stream_interval` only with rule `all_records` | `stream_interval`, rule `all_records` | `holder_selected` |
@@ -335,7 +335,7 @@ revisions, `inference-service-history/0` to `/4`. The documents of `/0`, `/1` an
 their `instance` and fixed `profile`; `/3`'s are `/2`'s with `witness_named` added to the counting
 table's `artifact_members` and the string `card.witness_pending` added to the wording pack (ISH §5.2,
 §8.2); `/4`'s are `/3`'s with the unit `receipt_audits` added to the counting table's `units` and its list
-`receipt_audit_counts` (`passed`, `failed`), the wording pack unchanged (ISH §5.4). SH's six tokens
+`receipt_audit_counts` (`passed`, `failed`), the wording pack unchanged (ISH §5.4). SH's seven tokens
 share the SH column, and each pins its own counting table and wording pack. Each instance's
 documents and digests:
 
@@ -347,6 +347,7 @@ documents and digests:
 | `standard_history/4` | `spec/history-frame/standard-history-4-table.json`: `38406ce224eaff3088759f07c0ec06fe63577bad742a60fdc86f6b5b7dec6bea` | `spec/history-frame/standard-history-4-pack.json`: `b3c8273673decfaeb38945f5c90a3b99b0ac633a0a291c3acd2cc4e6703bc930` |
 | `standard_history/5` | `spec/history-frame/standard-history-5-table.json`: `caa99362eedaf6b326540074aef49f5fb5b1772bc57f6293cdd4d08e9695f767` | `spec/history-frame/standard-history-5-pack.json`: `012162aa88de462f70e2448c6f058c34e2f0b4fd960fc70d4f28a73b4798ff1a` |
 | `standard_history/6` | `spec/history-frame/standard-history-6-table.json`: `13937c77ac451d25f4d9cc88384fd1e0383c1ae46c462e52b5e36d47a5586f4c` | `spec/history-frame/standard-history-6-pack.json`: `b3825664b77f10f48095059cf182947b9bb75fa71776f20a73e8ce8e884fd183` |
+| `standard_history/7` | `spec/history-frame/standard-history-7-table.json`: `7aa964a3329dd48e49d0f03d20cd9050fb7a44945f0003333d2bb051596dcc8e` | `spec/history-frame/standard-history-7-pack.json`: `b4afe37f05f0ec574cf6a567de7c90c64b9a568ba63ba47b66bb762a6353cc95` |
 | `personal_history_basic/1` | `spec/history-frame/personal-history-basic-1-table.json`: `d7f17129d98f5b849c59fb4d906bc3e9c57ce13fe08d00433fbe09161125ebb1` | `spec/history-frame/personal-history-basic-1-pack.json`: `b3e4868affdaeede5eeadb0d909d4e4f665260d6a68a3c10896ab9a0abf6be60` |
 | `personal_history_outcome/1` | `spec/history-frame/personal-history-outcome-1-table.json`: `a332d408c5ea2566b8f650769f92044c1b075c028cfcd64b112b626fc7b7e97c` | `spec/history-frame/personal-history-outcome-1-pack.json`: `00dce14b0bfdda0187b274727dd34d7b6a8bd5d5bf3884b934f6840604fc6d47` |
 | `inference-service-history/0` | `spec/history-frame/inference-service-history-0-table.json`: `3307e6f1e58759aea656b3e84afa8e21b00a14a260e5cc11513c379eb92c7057` | `spec/history-frame/inference-service-history-0-pack.json`: `693ae7f8f259ec37bf9b177f6373c295d6a851abf359859e8e5a3e627d08ed82` |

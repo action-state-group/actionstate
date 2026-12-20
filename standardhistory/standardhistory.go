@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package standardhistory implements the standard_history/1 to
-// standard_history/6 derivations (the company copy of standard-history-v0.md, cited as SH;
-// /3 is SH §11, /4 is SH §12, /5 is SH §14 and /6 is SH §15): DeriveAs builds a
+// standard_history/7 derivations (the company copy of standard-history-v0.md, cited as SH;
+// /3 is SH §11, /4 is SH §12, /5 is SH §14, /6 is SH §15 and /7 is SH §16): DeriveAs builds a
 // card of any of them from the deal entries (SH §5.2, §11.2), the policy's
 // window and digest (SH §5.1) and the anchor; CheckAs reports the six
 // card properties of SH §6 for a card, under the token the request named,
@@ -62,10 +62,19 @@ const Derivation5 = "standard_history/5"
 // lost, deliveries by who confirmed them, and rows whose kind is not stated.
 const Derivation6 = "standard_history/6"
 
+// Derivation7 is the derivation token standard_history/7 (SH §16): /6 with each
+// dispute's outcome counted as provisional or final.
+const Derivation7 = "standard_history/7"
+
+// kinded reports whether the token has the counts by kind of /6 (SH §15, §16).
+func kinded(derivation string) bool {
+	return derivation == Derivation6 || derivation == Derivation7
+}
+
 // countsAll reports whether the token counts every deal in the window, shop
 // purchases paid up front included (SH §14, §15).
 func countsAll(derivation string) bool {
-	return derivation == Derivation5 || derivation == Derivation6
+	return derivation == Derivation5 || kinded(derivation)
 }
 
 // shelf reports whether the token counts a shelf log's deals from their term
@@ -99,7 +108,12 @@ var (
 	happened        = []string{"stamped_by_both", "receipt_only", "no_record"}
 	sides           = []string{"raised", "received"}
 	disputeOutcomes = []string{"open", "for", "against", "split", "no_finding", "withdrawn"}
-	forums          = []string{"auto", "network", "rail", "external"}
+	// disputeOutcomes7 are a /7 card's by_outcome parts (SH §16.2): open and
+	// withdrawn are not split; each other outcome is provisional or final.
+	disputeOutcomes7 = []string{"open", "withdrawn", "for_provisional", "for_final", "against_provisional",
+		"against_final", "split_provisional", "split_final", "no_finding_provisional", "no_finding_final"}
+	finalities = []string{"provisional", "final", "none"}
+	forums     = []string{"auto", "network", "rail", "external"}
 	// notCounted3 are the parts of not_counted (SH §11.6).
 	notCounted3 = []string{"shop_preauth", "no_witness_time"}
 	rowStatuses = []string{"not_reached", "not_due", "no_statement", "waiting", "uncontested", "agreed_so_far",
@@ -148,7 +162,7 @@ func talliesOf(derivation string) []tallySpec {
 	if countsAll(derivation) {
 		out = append(out, tallySpec{"shop_preauth", []string{"count"}})
 	}
-	if derivation == Derivation6 {
+	if kinded(derivation) {
 		out = append(out, tallySpec{"returns", returnParts},
 			tallySpec{"condition_claims", []string{"lost"}},
 			tallySpec{"deliveries", deliveryParts},
@@ -190,6 +204,8 @@ var members = map[string][]string{
 	Derivation5: append(slices.Clone(cardMembers), "unpriced", "coverage_start", "remedied", "not_honoured",
 		"local_times", "shop_preauth"),
 	Derivation6: append(slices.Clone(cardMembers), "unpriced", "coverage_start", "remedied", "not_honoured",
+		"local_times", "shop_preauth", "returns", "condition_claims", "deliveries", "kind_not_stated"),
+	Derivation7: append(slices.Clone(cardMembers), "unpriced", "coverage_start", "remedied", "not_honoured",
 		"local_times", "shop_preauth", "returns", "condition_claims", "deliveries", "kind_not_stated"),
 }
 
@@ -354,6 +370,10 @@ type Dispute struct {
 	Outcome string `json:"outcome"`
 	Forum   string `json:"forum"`
 	RowKind string `json:"row_kind,omitempty"`
+	// Finality is a /7 dispute's finality as of the card's time (SH §16.1).
+	Finality string `json:"finality,omitempty"`
+	// finalityBad records a finality member that is not a string.
+	finalityBad bool
 	// rowKindBad records a row_kind member that is not a string, which only
 	// /6 reads, so that a /1 to /5 entry reads as it always has.
 	rowKindBad bool
@@ -367,12 +387,26 @@ func (x *Dispute) UnmarshalJSON(data []byte) error {
 	w := struct {
 		*plain
 		RowKind json.RawMessage `json:"row_kind"`
+		// Finality shadows plain's, so that a value that is not a string does
+		// not fail the decode; it is read below from the exact key.
+		Finality json.RawMessage `json:"finality"`
 	}{plain: &p}
 	if err := json.Unmarshal(data, &w); err != nil {
 		return err
 	}
 	if w.RowKind != nil && json.Unmarshal(w.RowKind, &p.RowKind) != nil {
 		p.rowKindBad = true
+	}
+	// encoding/json matches member names without regard to case; SH §16.2
+	// names the member `finality` exactly, so it is read from the exact key
+	// alone and another case is a missing member.
+	var names map[string]json.RawMessage
+	if err := json.Unmarshal(data, &names); err != nil {
+		return err
+	}
+	p.Finality, p.finalityBad = "", false
+	if raw, ok := names["finality"]; ok && json.Unmarshal(raw, &p.Finality) != nil {
+		p.finalityBad = true
 	}
 	*x = Dispute(p)
 	return nil
@@ -586,10 +620,10 @@ func checkRow(ref string, r Row, derivation string) error {
 	if !slices.Contains(owedBy, r.OwedBy) || !slices.Contains(rowStatuses, r.Status) {
 		return fmt.Errorf("deal %s: malformed row result %+v", ref, r)
 	}
-	if r.unknownMember || (r.has6 && derivation != Derivation6) {
+	if r.unknownMember || (r.has6 && !kinded(derivation)) {
 		return fmt.Errorf("deal %s: malformed row result %+v: a member a %s row result does not have", ref, r, derivation)
 	}
-	if derivation == Derivation6 {
+	if kinded(derivation) {
 		if err := checkRow6(ref, r); err != nil {
 			return err
 		}
@@ -685,11 +719,18 @@ func checkEntry(d Deal, derivation string) error {
 			!slices.Contains(forums, x.Forum) {
 			return fmt.Errorf("deal %s: malformed dispute %+v", d.Deal, x)
 		}
-		if derivation == Derivation6 && (x.rowKindBad || !slices.Contains(rowKinds, x.RowKind)) {
+		if kinded(derivation) && (x.rowKindBad || !slices.Contains(rowKinds, x.RowKind)) {
 			return fmt.Errorf("deal %s: dispute row_kind %q", d.Deal, x.RowKind)
 		}
+		if derivation == Derivation7 {
+			// SH §16.1: a ruling's finality, none for an open or withdrawn dispute.
+			if x.finalityBad || !slices.Contains(finalities, x.Finality) ||
+				(x.Finality == "none") != (x.Outcome == "open" || x.Outcome == "withdrawn") {
+				return fmt.Errorf("deal %s: dispute finality %q for outcome %q", d.Deal, x.Finality, x.Outcome)
+			}
+		}
 	}
-	if derivation == Derivation6 {
+	if kinded(derivation) {
 		if d.returnsErr != nil {
 			return d.returnsErr
 		}
@@ -725,6 +766,7 @@ var entryMembers = func() map[string][]string {
 		Derivation4: append(slices.Clone(base), "no_witness_time"),
 		Derivation5: append(slices.Clone(base), "no_witness_time"),
 		Derivation6: append(slices.Clone(base), "no_witness_time", "returns"),
+		Derivation7: append(slices.Clone(base), "no_witness_time", "returns"),
 	}
 }()
 
@@ -906,13 +948,13 @@ func counts(deals []Deal, w Window, anchor time.Time, derivation string) (map[st
 	bands := map[key]map[string]any{}
 	disputes := map[string]*disputeTally{}
 	for _, s := range sides {
-		disputes[s] = &disputeTally{ByOutcome: zero(disputeOutcomes), ByForum: zero(forums)}
+		disputes[s] = &disputeTally{ByOutcome: zero(disputeOutcomesOf(derivation)), ByForum: zero(forums)}
 	}
 	for _, d := range deals {
 		if err := checkEntry(d, derivation); err != nil {
 			return nil, err
 		}
-		if derivation == Derivation6 && d.Role == "bought" {
+		if kinded(derivation) && d.Role == "bought" {
 			// SH §15.3: a return counts by its own time, so a deal agreed
 			// before the window is read for its returns too.
 			countReturns(t["returns"], *d.Returns, w, anchor)
@@ -947,7 +989,7 @@ func counts(deals []Deal, w Window, anchor time.Time, derivation string) (map[st
 			t["shop_preauth"]["of"]++
 			t["shop_preauth"]["count"] += btoi(shop)
 		}
-		if derivation == Derivation6 {
+		if kinded(derivation) {
 			for _, r := range d.Rows {
 				t["kind_not_stated"]["of"]++
 				t["kind_not_stated"]["count"] += btoi(r.Kind == "not_stated")
@@ -959,7 +1001,8 @@ func counts(deals []Deal, w Window, anchor time.Time, derivation string) (map[st
 			for _, x := range d.Disputes {
 				if x.Side == "raised" && x.RowKind == "condition" {
 					t["condition_claims"]["of"]++
-					t["condition_claims"]["lost"] += btoi(x.Outcome == "against")
+					// SH §16.3: a loss still provisional is not yet a loss.
+					t["condition_claims"]["lost"] += btoi(x.Outcome == "against" && (derivation != Derivation7 || x.Finality == "final"))
 				}
 			}
 		}
@@ -988,7 +1031,7 @@ func counts(deals []Deal, w Window, anchor time.Time, derivation string) (map[st
 			t[x.name]["of"]++
 			t[x.name][x.value]++
 		}
-		countDisputes(disputes, d.Disputes)
+		countDisputes(disputes, d.Disputes, derivation)
 		if d.Unpriced {
 			// SH §5.3: an unpriced deal (/2 only) is in `unpriced` and in no band.
 			t["unpriced"]["of"]++
@@ -1038,12 +1081,82 @@ func counts(deals []Deal, w Window, anchor time.Time, derivation string) (map[st
 	return out, nil
 }
 
-func countDisputes(tallies map[string]*disputeTally, disputes []Dispute) {
+// Challenge is a challenge made to a ruling (SH §16.1): its time and the time
+// of its decision (nil for none; an empty text is not a time).
+type Challenge struct {
+	At        string  `json:"at"`
+	DecidedAt *string `json:"decided_at"`
+}
+
+// Ruling is what SH §16.1 reads of a ruling to give its finality as of a card's
+// time: whether it is marked final, its challenge_by (nil for none) and the
+// challenges made to it. A challenge or decision made after the card's time
+// does not yet exist.
+type Ruling struct {
+	Final       bool        `json:"final"`
+	ChallengeBy *string     `json:"challenge_by"`
+	Challenges  []Challenge `json:"challenges"`
+}
+
+// Finality is SH §16.1: "provisional" or "final" for a ruling as of t. Every
+// time is read, so a malformed one is an error whatever the ruling's mark.
+func Finality(r Ruling, t time.Time) (string, error) {
+	var by time.Time
+	if r.ChallengeBy != nil {
+		v, err := parseTime(*r.ChallengeBy)
+		if err != nil {
+			return "", err
+		}
+		by = v
+	}
+	open := false
+	for _, c := range r.Challenges {
+		made, err := parseTime(c.At)
+		if err != nil {
+			return "", err
+		}
+		decided := false
+		if c.DecidedAt != nil {
+			d, err := parseTime(*c.DecidedAt)
+			if err != nil {
+				return "", err
+			}
+			decided = !d.After(t)
+		}
+		// A challenge made in time and not decided as of t keeps the ruling provisional.
+		if r.ChallengeBy != nil && !made.After(by) && !made.After(t) && !decided {
+			open = true
+		}
+	}
+	switch {
+	case !r.Final:
+		return "provisional", nil
+	case r.ChallengeBy == nil:
+		return "final", nil
+	case !t.After(by), open:
+		return "provisional", nil
+	}
+	return "final", nil
+}
+
+// disputeOutcomesOf are the parts of by_outcome the token's card has.
+func disputeOutcomesOf(derivation string) []string {
+	if derivation == Derivation7 {
+		return disputeOutcomes7
+	}
+	return disputeOutcomes
+}
+
+func countDisputes(tallies map[string]*disputeTally, disputes []Dispute, derivation string) {
 	for _, x := range disputes {
 		dt := tallies[x.Side]
 		dt.Of++
 		dt.ByOutcome["of"]++
-		dt.ByOutcome[x.Outcome]++
+		if derivation == Derivation7 && x.Finality != "none" {
+			dt.ByOutcome[x.Outcome+"_"+x.Finality]++
+		} else {
+			dt.ByOutcome[x.Outcome]++
+		}
 		dt.ByForum["of"]++
 		dt.ByForum[x.Forum]++
 	}
@@ -1285,7 +1398,7 @@ func cardForm(v any, derivation string) bool {
 		if hasOf && !isNumber(of) {
 			return false
 		}
-		if !tallyForm(d["by_outcome"], disputeOutcomes) || !tallyForm(d["by_forum"], forums) {
+		if !tallyForm(d["by_outcome"], disputeOutcomesOf(derivation)) || !tallyForm(d["by_forum"], forums) {
 			return false
 		}
 	}
@@ -1435,9 +1548,14 @@ func denominator(v any, derivation string) bool {
 	// SH §15.3: a condition claim the holder raised is one of its raised
 	// disputes.
 	// A raised tally with no "of" fails here rather than in num(nil).
-	if derivation == Derivation6 {
+	if kinded(derivation) {
 		raised := card["disputes"].(map[string]any)["raised"]
 		if !has(raised, "of") || field(card["condition_claims"], "of") > field(raised, "of") {
+			return false
+		}
+		// SH §16.3: a loss counted is a final one the raised disputes hold.
+		if derivation == Derivation7 && field(card["condition_claims"], "lost") >
+			field(raised.(map[string]any)["by_outcome"], "against_final") {
 			return false
 		}
 	}
@@ -1478,7 +1596,7 @@ func denominator(v any, derivation string) bool {
 			return false
 		}
 		d := x.(map[string]any)
-		if !partitions(d["by_outcome"], disputeOutcomes) || !partitions(d["by_forum"], forums) {
+		if !partitions(d["by_outcome"], disputeOutcomesOf(derivation)) || !partitions(d["by_forum"], forums) {
 			return false
 		}
 		if field(d["by_outcome"], "of") != field(d, "of") || field(d["by_forum"], "of") != field(d, "of") {

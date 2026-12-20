@@ -23,7 +23,8 @@ This document defines three things:
   them it counted; `/1` to `/4` are unchanged by it. Its revision `standard_history/6` (§15) is
   `/5` with the counts by kind added: returns and who recorded them, condition claims lost, and
   deliveries confirmed by the buyer or stated by the seller alone; `/1` to `/5` are unchanged by
-  it;
+  it. Its revision `standard_history/7` (§16) is `/6` with each ruled dispute counted as
+  provisional or final, as of the card's time; `/1` to `/6` are unchanged by it;
 - the deal member `counterparty_class` (§7), which under `/1` to `/4` decides whether a deal is
   counted, and under `/5` is disclosed in a count of its own;
 - the record kind `receipt_document` (§8): a document the holder holds, sealed by its digest;
@@ -36,10 +37,10 @@ month (§4).
 
 ## Dependency boundary
 
-**Owns:** the derivation tokens `standard_history/1` to `standard_history/6` and their registry
+**Owns:** the derivation tokens `standard_history/1` to `standard_history/7` and their registry
 rows (`spec/REGISTRY.md` §16),
-the deal entry and the counting rules (§5, §11, §12, §14, §15), the card and its members (§4, §11.6,
-§12, §14, §15), the card properties (§6, §11.7, §12, §14, §15), the member `counterparty_class` and its three values (§7), the record
+the deal entry and the counting rules (§5, §11, §12, §14, §15, §16), the card and its members (§4, §11.6,
+§12, §14, §15, §16), the card properties (§6, §11.7, §12, §14, §15, §16), the member `counterparty_class` and its three values (§7), the record
 kind `receipt_document` (§8), and the card statement and the check `card_registered` (§13).
 
 **Uses unchanged:**
@@ -177,17 +178,17 @@ a warning: the holder signed the counts, and recomputing them needs the whole st
 ## 3. The derivation
 
 `standard_history/1`, `standard_history/2`, `standard_history/3`, `standard_history/4`,
-`standard_history/5` and `standard_history/6` are registered derivation tokens [ER "Derivation"; `spec/REGISTRY.md` §16]. A request for any of them is the IP request
+`standard_history/5`, `standard_history/6` and `standard_history/7` are registered derivation tokens [ER "Derivation"; `spec/REGISTRY.md` §16]. A request for any of them is the IP request
 [IP §6.1] with:
 
 - `subject` `{"full_history": null}` [ER §3.1]: the holder's stream;
 - `coverage` `{"expected_pin": <the anchor>}`;
 - `derivation` `"standard_history/1"`, `"standard_history/2"`, `"standard_history/3"`,
-  `"standard_history/4"`, `"standard_history/5"` or `"standard_history/6"`;
+  `"standard_history/4"`, `"standard_history/5"`, `"standard_history/6"` or `"standard_history/7"`;
 - `profile` `"evidence-interop/0"`.
 
 Everything §1 to §9 say of a card holds under `/1` and `/2` unless it names one, under `/3`
-as §11 says, under `/4` as §12 says, under `/5` as §14 says, and under `/6` as §15 says. A responder answers a request with a card of the token the request names, never of
+as §11 says, under `/4` as §12 says, under `/5` as §14 says, under `/6` as §15 says, and under `/7` as §16 says. A responder answers a request with a card of the token the request names, never of
 another one. A
 responder whose records do not give a deal's agreed amount cannot fill that deal's `/1` entry
 (§5.2), so it cannot answer `/1`: it refuses the request with reason `no_such_subject` [IP §6.3,
@@ -1455,3 +1456,128 @@ return and receipt that name neither counted as one pair, a seller-only used
 return counted in `used_both`, a kind-less delivery row counted in `deliveries`, and a seller-only
 delivery counted as confirmed (each `counts_recompute`); `returns` parts that do not partition its
 `of`, and `used_both` with `condition_differs` above `returns.both` (each `denominator`); a `/5` card answering a `/6` request and the reverse (`card_form`).
+
+## 16. `standard_history/7`
+
+`standard_history/7` is `/6` with one counting rule changed: each dispute that has a ruling is
+counted as **provisional** or **final**, as of the card's time `T`, and the card counts the two
+apart. A ruling that is not yet final is a ruling a challenge can still change; counting it beside
+final rulings would let a reader take it as decided. The split is a tally beside the total it is
+part of (§2): each dispute is counted once, and the parts still add up to the dispute tally's `of`.
+Everything §15 says of `/6` holds of `/7`, `/6`'s rules wherever they name a token, except where
+this section says otherwise. `/1` to `/6` are unchanged by it, in every member, value, rule,
+document and vector.
+
+Where it applies, `/7` takes the place of `/6` as the commerce card: a holder that serves it
+answers a `/6` request with a `/6` card as before, and a requester that wants rulings counted as
+provisional or final names `/7`.
+
+### 16.1 What the records give
+
+`/7` reads one thing from a dispute's records that `/1` to `/6` do not: its **finality** as of
+`T` (§11.1 "One card, one time"). A host profile states where each part comes from (SH-2); this
+section states what the card means by it. A dispute whose `outcome` (§5.4) is `for`, `against`,
+`split` or `no_finding` is resolved by a ruling, and the ruling is:
+
+- **provisional** when, as of `T`, any of these holds: `T` is at or before the ruling's
+  `challenge_by`; a challenge to the ruling was made at or before its `challenge_by` and no
+  decision on that challenge is held as of `T`, even if `T` is after `challenge_by` (with several
+  challenges made in time, one undecided challenge is enough); or the ruling
+  is not marked final. A ruling marked final but still inside `challenge_by` is therefore
+  provisional: the mark alone is not enough.
+- **final** otherwise: the ruling is marked final, and either it has no `challenge_by`, or `T` is
+  after its `challenge_by` and every challenge made in time, if any, has been decided as of `T`. A ruling marked final with no `challenge_by` has no derived challenge
+  window and is final.
+
+A challenge made after `challenge_by` does not make a ruling provisional. A challenge decision
+whose record has a time after `T` does not yet exist (§11.1), so a ruling challenged in time and
+decided only after `T` is provisional as of `T`. The ruling is the one the host's mapping chooses
+for the dispute as of `T`, and a dispute with `outcome` `open` or `withdrawn` has no ruling.
+
+### 16.2 The dispute and the card
+
+A `/7` dispute (§5.4, §15.2) has one more member, REQUIRED: `finality`, one of `provisional`,
+`final` or `none`. It is `none` exactly when the dispute's `outcome` is `open` or `withdrawn`, and
+`provisional` or `final` exactly when the outcome is `for`, `against`, `split` or `no_finding`,
+read by §16.1. A `/7` entry whose dispute has no `finality`, an unknown one, or one that does not
+fit its `outcome`, is the caller's error and no count is derived from it.
+
+A `/7` card is `/6`'s, with `disputes.raised.by_outcome` and `disputes.received.by_outcome`
+changed. Each has the members `of`, `open`, `withdrawn` and, for each of `for`, `against`,
+`split` and `no_finding`, a `<outcome>_provisional` and a `<outcome>_final`: ten parts and `of`.
+`open` and `withdrawn` are not split. A dispute is counted once in `by_outcome`: under `open` or
+`withdrawn` by its outcome, and otherwise under `<outcome>_<finality>`. The ten parts add up to
+`of`, and `of` is the side's dispute count (§5.4), as before. `by_forum` is as in `/6`. There is
+no other new card member, and no separate count of provisional rulings: a count apart from
+`by_outcome` would let a reader take the provisional rulings it leaves in `by_outcome` as decided.
+
+### 16.3 Counts that read a ruling
+
+- **`condition_claims.lost`** (§15.3) counts the disputes of counted deals with `side` `raised`,
+  `row_kind` `condition` and `outcome` `against` whose `finality` is `final`. A claim the holder
+  raised and lost provisionally is in `condition_claims.of` and in
+  `disputes.raised.by_outcome.against_provisional`, and not in `lost`: a loss a challenge can still
+  change is not yet a loss. `condition_claims.of` is `/6`'s.
+- **Disputes lost.** §15.3's "disputes lost" (`/5`'s `disputes.<side>.by_outcome.against`) is read
+  under `/7` as `against_final`, and what is not yet lost as `against_provisional`: a verifier
+  shows the two apart, never their sum as a loss.
+- **A deal's own result** (`outcomes`, §11.3) is unchanged: whether a provisional ruling holds
+  back a deal's `held` or `did_not_hold` is not decided here, and is a change to a counting rule,
+  so a new token (§15).
+
+Its `derivation` is `"standard_history/7"`. No other member is allowed in a `/7` card, at any
+level. Any change to a member, a value list or a counting rule of `/7` is a new token, and `/7`
+stays as it is.
+
+**Denominators** (§15, as it holds them), and also: each side's `by_outcome` parts partition its
+`of`, and `by_outcome.of` and `by_forum.of` equal the side's `of`; and `condition_claims.lost` is at
+most `disputes.raised.by_outcome.against_final`.
+
+**Card properties** (§11.7, as §15 holds them): `card_form` checks this section's members and
+value lists, with `by_outcome` as §16.2 gives it. A `/7` card answering a `/1` to `/6` request, or
+a `/1` to `/6` card answering a `/7` request, fails `card_form`. `counts_recompute` derives the
+counts by this section's rule from the deal entries, whose disputes carry `finality`. A verifier
+that does not implement `/7`, given a `/7` card, reports its `derivation` as unknown, checks no
+property of it and shows none of its counts: never `PASS`.
+
+**What a verifier shows** (§11.8, as §15 holds it), and also: each dispute count by outcome beside
+its total, split into those whose ruling is final and those whose ruling is not yet final, never
+a provisional ruling as decided; and the condition claims it lost as the final losses only. A
+ruling's finality is as of the card's time, and a verifier says so.
+
+**The holder's levers** (§9, §11.9): a ruling's finality is read as of `T` from the records, so a
+holder cannot make a ruling final by serving the card sooner or later than the records allow: a
+card of an earlier `T` shows the ruling as provisional, and one of a later `T` shows it final once
+`challenge_by` has passed unchallenged. A holder that does not keep the challenge record shows a
+challenged ruling as final; the other side's own record of the dispute shows the challenge.
+
+**Differencing** (§11.9): a holder key that serves Standard Histories under
+`inference-service-history/0`, `/1` or `/2` MUST NOT serve a `standard_history/7` card either.
+
+**Documents.** The counting table `spec/history-frame/standard-history-7-table.json` and the
+wording pack `spec/history-frame/standard-history-7-pack.json`, with their digests, are `/6`'s
+with the dispute's `finality` added to `dispute_entry` and its value list `finality` to the inputs,
+`by_outcome`'s parts replaced by §16.2's, and in the pack the string `deals.disputes.provisional`
+added and the string `deals.condition_claims` reworded to count final losses.
+
+**Why a new token.** `/6` fixes its members and counting rules (§15), and HF §5.4 pins its
+documents' bytes. Splitting `by_outcome` and changing what `lost` counts cannot be made to `/6` in
+place.
+
+### 16.4 Vectors
+
+`testdata/standard-history-v0/vectors-7.json` holds the `/7` cases, each naming its token in
+`inputs.derivation`: `/6`'s shelf with each dispute's `finality`, a ruling still provisional and
+one final, a holder's lost condition claim still provisional (not in `lost`), the same loss final
+(in `lost`), a split ruling final, a no-finding ruling provisional and a withdrawn dispute (not
+split), and the card checked without the deal entries and with nothing beside it.
+`testdata/standard-history-v0/finality-7.json` holds the cases of §16.1: a ruling's mark, its
+`challenge_by`, a challenge and its decision, and the card's time, giving `provisional` or `final`
+(the card's time before, at and after `challenge_by`; a challenge made in time and undecided, and
+then decided; several challenges, one of them undecided; a decision after the card's time; a challenge after `challenge_by`; a ruling not
+marked final; a ruling with no `challenge_by`). A card checks only the `finality` an entry states,
+so these cases test the rule a host's mapping applies, as the reference function `Finality` (Go)
+and `finality` (Python). Negatives, each failing the property named: a provisional ruling counted as
+final and a final loss left out of `lost` (each `counts_recompute`); `by_outcome` parts that
+do not add up to `of`, and `lost` above `against_final` (each `denominator`); a `/6` `by_outcome` in a `/7` card, and a `/6` card
+answering a `/7` request and the reverse (`card_form`).

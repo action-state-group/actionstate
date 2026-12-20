@@ -31,6 +31,7 @@ FILES = {
     "standard_history/4": ("standard-history-4-table.json", "standard-history-4-pack.json"),
     "standard_history/5": ("standard-history-5-table.json", "standard-history-5-pack.json"),
     "standard_history/6": ("standard-history-6-table.json", "standard-history-6-pack.json"),
+    "standard_history/7": ("standard-history-7-table.json", "standard-history-7-pack.json"),
     "personal_history_basic/1": ("personal-history-basic-1-table.json", "personal-history-basic-1-pack.json"),
     "personal_history_outcome/1": ("personal-history-outcome-1-table.json", "personal-history-outcome-1-pack.json"),
     "inference-service-history/0": ("inference-service-history-0-table.json", "inference-service-history-0-pack.json"),
@@ -63,6 +64,10 @@ DIGESTS = {
     "standard_history/6": {
         "table": "13937c77ac451d25f4d9cc88384fd1e0383c1ae46c462e52b5e36d47a5586f4c",
         "pack": "b3825664b77f10f48095059cf182947b9bb75fa71776f20a73e8ce8e884fd183",
+    },
+    "standard_history/7": {
+        "table": "7aa964a3329dd48e49d0f03d20cd9050fb7a44945f0003333d2bb051596dcc8e",
+        "pack": "b4afe37f05f0ec574cf6a567de7c90c64b9a568ba63ba47b66bb762a6353cc95",
     },
     "personal_history_basic/1": {
         "table": "d7f17129d98f5b849c59fb4d906bc3e9c57ce13fe08d00433fbe09161125ebb1",
