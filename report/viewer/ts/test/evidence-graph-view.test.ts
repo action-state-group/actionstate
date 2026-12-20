@@ -1243,14 +1243,19 @@ it("#756: a page drawn from a supplied verified context with no time omits the t
   // A shared copy says it in named UTC, the same text in every zone (D1, #1630).
   const zone = process.env["TZ"];
   try {
-    for (const tz of ["UTC", "Asia/Tokyo"]) {
+    // A page that runs no script cannot know the reader's zone either.
+    for (const [tz, options] of [
+      ["UTC", { trust: { checkedAt: at, copy: "shared" as const } }],
+      ["Asia/Tokyo", { trust: { checkedAt: at, copy: "shared" as const } }],
+      ["Asia/Tokyo", { noScript: true, trust: { checkedAt: at } }],
+    ] as const) {
       process.env["TZ"] = tz;
       const shared = document.createElement("main");
       await renderEvidenceGraph(
         await buildVerifiedBundleContext(bundle),
         shared,
         undefined,
-        { trust: { checkedAt: at, copy: "shared" } },
+        options,
       );
       expect(shared.querySelector("[data-checked-by]")!.textContent).toContain(
         "The checks ran on Nov 30, 2026, 08:00 UTC.",
