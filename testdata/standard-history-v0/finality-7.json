@@ -2,7 +2,7 @@
   "set": "aac-standard-history-v0",
   "status": "Conformance vectors for the informational Standard History Derivation v0 (spec/standard-history-v0.md section 16.1): a ruling's finality as of the card's time, from its mark, its challenge_by and a challenge. Every time is a UTC time to the second.",
   "spec": "spec/standard-history-v0.md",
-  "count": 14,
+  "count": 15,
   "cases": [
     {
       "id": "before-challenge-by",
@@ -78,6 +78,24 @@
         "at": "2026-10-25T12:00:00Z"
       },
       "expected": "final"
+    },
+    {
+      "id": "decided-inside-window",
+      "description": "Challenged and decided while the window is still open: another challenge can still come in, so the ruling is provisional",
+      "inputs": {
+        "ruling": {
+          "final": true,
+          "challenge_by": "2026-10-20T12:00:00Z",
+          "challenges": [
+            {
+              "at": "2026-10-15T12:00:00Z",
+              "decided_at": "2026-10-17T12:00:00Z"
+            }
+          ]
+        },
+        "at": "2026-10-18T12:00:00Z"
+      },
+      "expected": "provisional"
     },
     {
       "id": "challenged-at-challenge-by",

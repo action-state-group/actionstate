@@ -1486,8 +1486,7 @@ section states what the card means by it. A dispute whose `outcome` (§5.4) is `
   is not marked final. A ruling marked final but still inside `challenge_by` is therefore
   provisional: the mark alone is not enough.
 - **final** otherwise: the ruling is marked final, and either it has no `challenge_by`, or `T` is
-  after its `challenge_by` and no challenge was made in time, or every challenge made in time has
-  been decided as of `T`. A ruling marked final with no `challenge_by` has no derived challenge
+  after its `challenge_by` and every challenge made in time, if any, has been decided as of `T`. A ruling marked final with no `challenge_by` has no derived challenge
   window and is final.
 
 A challenge made after `challenge_by` does not make a ruling provisional. A challenge decision

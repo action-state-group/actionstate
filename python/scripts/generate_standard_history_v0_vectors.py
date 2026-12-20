@@ -1364,6 +1364,8 @@ def finality_cases() -> list:
           "challenge_by", True, z("20"), [ch("18")], z("25"), "provisional"),
         c("challenged-in-time-then-decided", "Challenged before challenge_by and decided before the card's time",
           True, z("20"), [ch("18", "23")], z("25"), "final"),
+        c("decided-inside-window", "Challenged and decided while the window is still open: another challenge can "
+          "still come in, so the ruling is provisional", True, z("20"), [ch("15", "17")], z("18"), "provisional"),
         c("challenged-at-challenge-by", "Challenged at challenge_by itself, in time, and undecided", True, z("20"),
           [ch("20")], z("25"), "provisional"),
         c("decision-after-card-time", "Challenged in time; the decision is after the card's time, so it does not "
