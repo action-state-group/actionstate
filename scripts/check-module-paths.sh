@@ -10,7 +10,7 @@ cd "$(git rev-parse --show-toplevel)"
 org='github\.com/action-state-group/'
 old="${org}(evidencebook/(capsulectl|deal/go|report/go|internal/plugin|internal/detrand|internal/shelfscript)|capsule-engine/go|evidencebook-skills/tests/aacverify)"
 dir='(^|[^A-Za-z0-9_./-])capsulectl/(go\.mod|go\.sum|scripts|testdata|cmd|internal|docs|examples|RELEASING\.md|README\.md|SKILL\.md|BACKFILL\.md|AGENTS\.md|CHANGELOG-deal\.md)'
-excl=(':!changelog.d' ':!CHANGELOG*.md' ':!**/CHANGELOG*.md' ':!docs/design/module-paths.md'
+excl=(':!changelog.d' ':!release-set' ':!CHANGELOG*.md' ':!**/CHANGELOG*.md' ':!docs/design/module-paths.md'
   ':!scripts/rename-module-paths.py' ':!scripts/check-module-paths.sh' ':!scripts/test-rename-module-paths.sh')
 status=0
 if git grep -n -E "$old" -- . "${excl[@]}"; then status=1; fi

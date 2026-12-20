@@ -12,7 +12,7 @@ cd "$tmp"
 git init -q .
 git config user.email t@example.invalid
 git config user.name t
-mkdir -p scripts capsulectl/cmd deal/go engine/go detrand_src internal/detrand internal/shelfscript
+mkdir -p docs/design release-set scripts capsulectl/cmd deal/go engine/go detrand_src internal/detrand internal/shelfscript
 cp "$here/rename-module-paths.py" "$here/check-module-paths.sh" scripts/
 org=github.com/action-state-group
 printf 'module %s/evidencebook/capsulectl\n\ngo 1.27.0\n\nrequire (\n\t%s/evidencebook/deal/go v0.0.0-20261201000000-aaaaaaaaaaaa\n\t%s/capsule-engine/go v0.9.1-0.20261201000000-bbbbbbbbbbbb\n)\n' "$org" "$org" "$org" > capsulectl/go.mod
@@ -24,6 +24,8 @@ printf 'package shelfscript\n' > internal/shelfscript/s.go
 printf 'package detrand\n' > internal/detrand/d.go
 printf 'Run `capsulectl/scripts/test.sh` and keep tag capsulectl/v0.1.16 as is.\n' > README.md
 printf 'The old module %s/capsule-engine/go is history here.\n' "$org" > CHANGELOG.md
+printf 'old %s/capsule-engine/go stays in the note\n' "$org" > docs/design/module-paths.md
+printf '{"go_module": "%s/capsule-engine/go"}\n' "$org" > release-set/release-set.json
 git add . >/dev/null
 git commit -qm fixture
 
@@ -47,6 +49,8 @@ grep -q "$org/evidencebook/shelfscript" plugin/go/cmd/main.go || fail "internal 
 grep -q 'plugin/go/scripts/test.sh' README.md || fail "folder reference not rewritten"
 grep -q 'tag capsulectl/v0.1.16' README.md || fail "a tag prefix was rewritten"
 grep -q "$org/capsule-engine/go" CHANGELOG.md || fail "a changelog was rewritten"
+grep -q "$org/capsule-engine/go" docs/design/module-paths.md || fail "the design note was rewritten"
+grep -q "$org/capsule-engine/go" release-set/release-set.json || fail "a release-set file was rewritten"
 
 scripts/check-module-paths.sh >/dev/null 2>&1 || fail "the check failed after the rename"
 

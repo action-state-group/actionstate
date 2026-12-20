@@ -65,7 +65,7 @@ DIR_REF = re.compile(r"(?<![A-Za-z0-9_./-])capsulectl/(" + DIR_CHILD + r")")
 PLACEHOLDER = "v0.0.0-00010101000000-000000000000"
 
 # Files whose text is history or this tool itself.
-EXCLUDE_PREFIXES = ("changelog.d/", "docs/design/module-paths.md")
+EXCLUDE_PREFIXES = ("changelog.d/", "docs/design/module-paths.md", "release-set/")
 EXCLUDE_NAMES = ("CHANGELOG.md", "CHANGELOG-deal.md")
 EXCLUDE_FILES = (
     "scripts/rename-module-paths.py",
