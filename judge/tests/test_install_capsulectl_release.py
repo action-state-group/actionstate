@@ -12,6 +12,7 @@ answer cli-plugin-metadata, and a capsulectl that refuses a plugin built for ano
 """
 import pathlib
 import platform
+import shlex
 import shutil
 import stat
 import subprocess
@@ -153,7 +154,7 @@ class ReleasePathPlugins(unittest.TestCase):
         # the core asset the stand-in gh serves is the capsulectl stub, so the script installs the stub as the real one
         write_exe(self.stub / "core-body", STUB_CAPSULECTL)
         (self.stub / "tampered-body").write_text("tampered\n")
-        write_exe(self.stub / "bin" / "shasum", STUB_SHASUM.replace("@SHASUM@", SHASUM))
+        write_exe(self.stub / "bin" / "shasum", STUB_SHASUM.replace("@SHASUM@", shlex.quote(SHASUM)))
         (self.stub / "tags-evidencebook").write_text(f"{EB_SHA} refs/tags/capsulectl/{EB}\n")
         self.cli_releases(OLD_CLI, CLI)
         self.serve()
@@ -175,6 +176,8 @@ class ReleasePathPlugins(unittest.TestCase):
         (self.stub / "log").write_text("")
 
     def run_install(self):
+        for f in self.stub.glob("snap-*"):   # the snapshots of an earlier run are not this run's evidence
+            f.unlink()
         env = {"PATH": f"{self.stub / 'bin'}:/usr/bin:/bin:{pathlib.Path(JQ).parent}:{pathlib.Path(SHASUM).parent}",
                "STUB": str(self.stub), "HOME": str(self.home)}
         return subprocess.run([BASH, str(INSTALL)], env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL,
@@ -319,8 +322,13 @@ class ReleasePathPlugins(unittest.TestCase):
         self.assertIn("stub gh: shasum failed for ", run.stderr, self.detail(run))
         self.assertNotIn("lists no capsulectl-", run.stderr, self.detail(run))
         self.assertEqual(self.plugin_names(), [])
-        # nothing served carries a line whose digest is missing
-        for f in self.stub.glob("snap-*.sums"):
+        # the stand-in stopped before serving any list, and the working shasum serves only well-formed lines
+        self.assertEqual(list(self.stub.glob("snap-*.sums")), [])
+        (self.stub / "shasum-fail").unlink()
+        self.assertEqual(self.run_install().returncode, 0)
+        sums = list(self.stub.glob("snap-*.sums"))
+        self.assertTrue(sums)
+        for f in sums:
             for line in f.read_text().splitlines():
                 self.assertRegex(line, r"^[0-9a-f]{64}  \S+$", f.name)
 
