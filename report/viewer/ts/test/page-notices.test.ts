@@ -196,6 +196,93 @@ const cases: { name: string; notices: PageNotices }[] = [
     },
   },
   {
+    name: "case set, some cases not carried, one withheld",
+    notices: {
+      caseSet: {
+        cases: [
+          { line: "a", textWithheld: true },
+          { line: "b <x>", notCarried: true, textWithheld: true },
+          { line: "c", notCarried: true },
+        ],
+        notCarried: 2,
+        limit: "L.",
+      },
+    },
+  },
+  {
+    name: "case set, one of three not carried, mixed text",
+    notices: {
+      caseSet: {
+        cases: [
+          { line: "a", textWithheld: true },
+          { line: "b" },
+          { line: "c", notCarried: true },
+        ],
+        notCarried: 1,
+        limit: "L.",
+      },
+    },
+  },
+  {
+    name: "case set, one of three not carried, text carried",
+    notices: {
+      caseSet: {
+        cases: [{ line: "a" }, { line: "b" }, { line: "c", notCarried: true }],
+        notCarried: 1,
+        limit: "L.",
+      },
+    },
+  },
+  {
+    name: "case set, one carried, all text withheld",
+    notices: {
+      caseSet: {
+        cases: [
+          { line: "a", textWithheld: true },
+          { line: "b", notCarried: true, textWithheld: true },
+        ],
+        notCarried: 1,
+        limit: "L.",
+      },
+    },
+  },
+  {
+    name: "case set, only the uncarried case has withheld text",
+    notices: {
+      caseSet: {
+        cases: [
+          { line: "a" },
+          { line: "b", notCarried: true, textWithheld: true },
+        ],
+        notCarried: 1,
+        limit: "L.",
+      },
+    },
+  },
+  {
+    name: "case set, none carried",
+    notices: {
+      caseSet: {
+        cases: [
+          { line: "a", notCarried: true, textWithheld: true },
+          { line: "b", notCarried: true, textWithheld: true },
+        ],
+        notCarried: 2,
+        limit: "L.",
+      },
+    },
+  },
+  {
+    name: "case set, the only case not carried",
+    notices: {
+      caseSet: {
+        cases: [{ line: "a", notCarried: true }],
+        notCarried: 1,
+        limit: "L.",
+      },
+    },
+  },
+  {
     name: "all three",
     notices: {
       diagnostic: true,
@@ -354,6 +441,14 @@ describe("the html page's notices", () => {
       ],
       ["no limit", { coverage: { from: "a", to: "b", windows: 1, limit: "" } }],
       ["no cases", { caseSet: { cases: [], limit: "L." } }],
+      [
+        "not-carried count above the marked cases",
+        { caseSet: { ...caseSet, notCarried: 1 } },
+      ],
+      [
+        "marked case with a zero count",
+        { caseSet: { ...caseSet, cases: [{ line: "c", notCarried: true }] } },
+      ],
       ["one period end", { caseSet: { ...caseSet, periodFrom: "2026-01-01" } }],
       [
         "not a day",

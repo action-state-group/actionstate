@@ -82,6 +82,10 @@ type CaseSetNotice struct {
 	// Own is then the number of published records no case marks as imported.
 	BackfillOnly, SourceBackfillOnly bool
 	Own                              int
+	// NotCarried is the number of cases whose book is not in this copy (only
+	// the payload commitment of each is); it must equal the number of cases
+	// with NotCarried set, which checkNotices enforces.
+	NotCarried int
 	// Limit is the report's limit, one sentence.
 	Limit string
 }
@@ -92,6 +96,10 @@ type CaseSetNoticeCase struct {
 	Line string
 	// TextWithheld is true when the case's payloads are withheld by digest.
 	TextWithheld bool
+	// NotCarried is true when the case's book is not in this copy: only the
+	// signed payload commitment is carried, the rest is fetched by Evidence
+	// Request.
+	NotCarried bool
 }
 
 // noticeWord returns a pack sentence with its {name} slots filled.
@@ -167,6 +175,15 @@ func checkNotices(n *Notices) error {
 		if len(c.Cases) < 1 || c.Limit == "" || c.Own < 0 {
 			return fmt.Errorf("case set notice needs at least one case, a limit and a count of 0 or more; no page is written")
 		}
+		flagged := 0
+		for _, line := range c.Cases {
+			if line.NotCarried {
+				flagged++
+			}
+		}
+		if c.NotCarried != flagged {
+			return fmt.Errorf("case set notice counts %d cases not carried but marks %d; no page is written", c.NotCarried, flagged)
+		}
 	}
 	return nil
 }
@@ -235,18 +252,51 @@ func renderNotices(n *Notices) (before, after string) {
 					"when", noticeWord(period, "from", from, "to", to))
 			}
 		}
-		withheld := 0
+		notCarried, withheld, carriedWithheld := 0, 0, 0
 		for _, line := range c.Cases {
+			if line.NotCarried {
+				notCarried++
+			}
 			if line.TextWithheld {
 				withheld++
+				if !line.NotCarried {
+					carriedWithheld++
+				}
 			}
 		}
+		carried := len(c.Cases) - notCarried
+		total := formatCount(len(c.Cases))
+		// With no case left out of the copy the sentences are the ones every
+		// earlier page carried, word for word.
+		eachCase := noticeWord("notice.case-set.each-case")
 		text := ""
-		switch {
-		case withheld == len(c.Cases):
-			text = noticeWord("notice.case-set.text.all")
-		case withheld > 0:
-			text = noticeWord("notice.case-set.text.some", "withheld", formatCount(withheld), "n", formatCount(len(c.Cases)))
+		if notCarried == 0 {
+			switch {
+			case withheld == len(c.Cases):
+				text = noticeWord("notice.case-set.text.all")
+			case withheld > 0:
+				text = noticeWord("notice.case-set.text.some", "withheld", formatCount(withheld), "n", total)
+			}
+		} else {
+			// Only the carried cases have records to speak of; the not-carried
+			// sentence says what the others hold.
+			eachCase = ""
+			if carried > 0 {
+				eachCase = noticePlural("notice.case-set.each-case.carried", carried, "total", total) +
+					noticePlural("notice.case-set.each-case.not-carried", notCarried)
+			} else {
+				eachCase = noticePlural("notice.case-set.each-case.none", len(c.Cases))
+			}
+			switch {
+			case carriedWithheld == 0:
+				// No carried case has withheld text; the not-carried sentence
+				// already says only the payload commitments of the others are
+				// here.
+			case withheld == len(c.Cases):
+				text = noticeWord("notice.case-set.text.carried.all")
+			case withheld > 0:
+				text = noticeWord("notice.case-set.text.carried.some", "withheld", formatCount(withheld), "n", total)
+			}
 		}
 		imported := ""
 		switch {
@@ -262,7 +312,7 @@ func renderNotices(n *Notices) (before, after string) {
 		list := `<details><summary>` + noticePlural("notice.case-set.list", len(c.Cases)) +
 			`</summary><ul>` + items.String() + `</ul></details>`
 		after += `<div class="aac-banner" data-state="verified" data-case-set="` + strconv.Itoa(len(c.Cases)) + `" role="status"><strong>` +
-			lead + `</strong>` + tail + noticeWord("notice.case-set.each-case") + text + imported +
+			lead + `</strong>` + tail + eachCase + text + imported +
 			noticeWord("notice.checked-by-builder") + " " + esc(c.Limit) + " " + list + `</div>`
 	}
 	return before, after

@@ -277,6 +277,162 @@
    "after": "<div class=\"aac-banner\" data-state=\"verified\" data-case-set=\"2\" role=\"status\"><strong>Covers the 2 case books the holder's shelf held when the set was sealed.</strong> Each case carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it. Every case holds records the holder marks as added later from older logs, not recorded as they happened. The 1,800 other published Capsules are not marked that way; this page does not check what they are. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. L. <details><summary>The 2 cases and what each carries</summary><ul><li>c1</li><li>c2</li></ul></details></div>"
   },
   {
+   "name": "case set, some cases not carried, one withheld",
+   "notices": {
+    "caseSet": {
+     "cases": [
+      {
+       "line": "a",
+       "textWithheld": true
+      },
+      {
+       "line": "b <x>",
+       "notCarried": true,
+       "textWithheld": true
+      },
+      {
+       "line": "c",
+       "notCarried": true
+      }
+     ],
+     "notCarried": 2,
+     "limit": "L."
+    }
+   },
+   "before": "",
+   "after": "<div class=\"aac-banner\" data-state=\"verified\" data-case-set=\"3\" role=\"status\"><strong>Covers the 3 case books the holder's shelf held when the set was sealed.</strong> 1 of the 3 cases carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it. The other 2 are not in this copy, so this page does not check their records: only the payload commitment of each is here. Ask the holder for them with an Evidence Request, and check each against its commitment. The conversation text 2 of the 3 cases were judged on is not in this copy: each carried case among them has its records' Capsules and headers, with their payloads withheld by digest; their lines below say so. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. L. <details><summary>The 3 cases and what each carries</summary><ul><li>a</li><li>b &lt;x&gt;</li><li>c</li></ul></details></div>"
+  },
+  {
+   "name": "case set, one of three not carried, mixed text",
+   "notices": {
+    "caseSet": {
+     "cases": [
+      {
+       "line": "a",
+       "textWithheld": true
+      },
+      {
+       "line": "b"
+      },
+      {
+       "line": "c",
+       "notCarried": true
+      }
+     ],
+     "notCarried": 1,
+     "limit": "L."
+    }
+   },
+   "before": "",
+   "after": "<div class=\"aac-banner\" data-state=\"verified\" data-case-set=\"3\" role=\"status\"><strong>Covers the 3 case books the holder's shelf held when the set was sealed.</strong> 2 of the 3 cases carry every record of their own book, from record 1 to the count their line gives, at a tree the holder signed, and the Result cites them. The other case is not in this copy, so this page does not check its records: only its payload commitment is here. Ask the holder for it with an Evidence Request, and check it against that commitment. The conversation text 1 of the 3 cases were judged on is not in this copy: each carried case among them has its records' Capsules and headers, with their payloads withheld by digest; their lines below say so. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. L. <details><summary>The 3 cases and what each carries</summary><ul><li>a</li><li>b</li><li>c</li></ul></details></div>"
+  },
+  {
+   "name": "case set, one of three not carried, text carried",
+   "notices": {
+    "caseSet": {
+     "cases": [
+      {
+       "line": "a"
+      },
+      {
+       "line": "b"
+      },
+      {
+       "line": "c",
+       "notCarried": true
+      }
+     ],
+     "notCarried": 1,
+     "limit": "L."
+    }
+   },
+   "before": "",
+   "after": "<div class=\"aac-banner\" data-state=\"verified\" data-case-set=\"3\" role=\"status\"><strong>Covers the 3 case books the holder's shelf held when the set was sealed.</strong> 2 of the 3 cases carry every record of their own book, from record 1 to the count their line gives, at a tree the holder signed, and the Result cites them. The other case is not in this copy, so this page does not check its records: only its payload commitment is here. Ask the holder for it with an Evidence Request, and check it against that commitment. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. L. <details><summary>The 3 cases and what each carries</summary><ul><li>a</li><li>b</li><li>c</li></ul></details></div>"
+  },
+  {
+   "name": "case set, one carried, all text withheld",
+   "notices": {
+    "caseSet": {
+     "cases": [
+      {
+       "line": "a",
+       "textWithheld": true
+      },
+      {
+       "line": "b",
+       "notCarried": true,
+       "textWithheld": true
+      }
+     ],
+     "notCarried": 1,
+     "limit": "L."
+    }
+   },
+   "before": "",
+   "after": "<div class=\"aac-banner\" data-state=\"verified\" data-case-set=\"2\" role=\"status\"><strong>Covers the 2 case books the holder's shelf held when the set was sealed.</strong> 1 of the 2 cases carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it. The other case is not in this copy, so this page does not check its records: only its payload commitment is here. Ask the holder for it with an Evidence Request, and check it against that commitment. The conversation text the cases were judged on is not in this copy: each carried case has its records' Capsules and headers, with their payloads withheld by digest. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. L. <details><summary>The 2 cases and what each carries</summary><ul><li>a</li><li>b</li></ul></details></div>"
+  },
+  {
+   "name": "case set, only the uncarried case has withheld text",
+   "notices": {
+    "caseSet": {
+     "cases": [
+      {
+       "line": "a"
+      },
+      {
+       "line": "b",
+       "notCarried": true,
+       "textWithheld": true
+      }
+     ],
+     "notCarried": 1,
+     "limit": "L."
+    }
+   },
+   "before": "",
+   "after": "<div class=\"aac-banner\" data-state=\"verified\" data-case-set=\"2\" role=\"status\"><strong>Covers the 2 case books the holder's shelf held when the set was sealed.</strong> 1 of the 2 cases carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it. The other case is not in this copy, so this page does not check its records: only its payload commitment is here. Ask the holder for it with an Evidence Request, and check it against that commitment. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. L. <details><summary>The 2 cases and what each carries</summary><ul><li>a</li><li>b</li></ul></details></div>"
+  },
+  {
+   "name": "case set, none carried",
+   "notices": {
+    "caseSet": {
+     "cases": [
+      {
+       "line": "a",
+       "notCarried": true,
+       "textWithheld": true
+      },
+      {
+       "line": "b",
+       "notCarried": true,
+       "textWithheld": true
+      }
+     ],
+     "notCarried": 2,
+     "limit": "L."
+    }
+   },
+   "before": "",
+   "after": "<div class=\"aac-banner\" data-state=\"verified\" data-case-set=\"2\" role=\"status\"><strong>Covers the 2 case books the holder's shelf held when the set was sealed.</strong> None of the 2 cases is in this copy, so this page does not check their records: only the payload commitment of each is here. Ask the holder for them with an Evidence Request, and check each against its commitment. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. L. <details><summary>The 2 cases and what each carries</summary><ul><li>a</li><li>b</li></ul></details></div>"
+  },
+  {
+   "name": "case set, the only case not carried",
+   "notices": {
+    "caseSet": {
+     "cases": [
+      {
+       "line": "a",
+       "notCarried": true
+      }
+     ],
+     "notCarried": 1,
+     "limit": "L."
+    }
+   },
+   "before": "",
+   "after": "<div class=\"aac-banner\" data-state=\"verified\" data-case-set=\"1\" role=\"status\"><strong>Covers the 1 case book the holder's shelf held when the set was sealed.</strong> The case is not in this copy, so this page does not check its records: only its payload commitment is here. Ask the holder for it with an Evidence Request, and check it against that commitment. The page's builder checked this from this page's bundle, under the holder checkpoint key the builder obtained, when the page was built; the page does not check it again when opened. L. <details><summary>The case and what it carries</summary><ul><li>a</li></ul></details></div>"
+  },
+  {
    "name": "all three",
    "notices": {
     "diagnostic": true,

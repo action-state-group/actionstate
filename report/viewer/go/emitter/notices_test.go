@@ -103,12 +103,14 @@ func TestBuildOfflineHTMLPlacesNoticesAroundTheMountPoint(t *testing.T) {
 func TestNoticesAreRefusedWhenTheyCannotBeDrawn(t *testing.T) {
 	bundle := chartBundle(t)
 	for name, n := range map[string]*Notices{
-		"no windows":        {Coverage: &CoverageNotice{From: "a", To: "b", Limit: "L."}},
-		"no limit":          {Coverage: &CoverageNotice{From: "a", To: "b", Windows: 1}},
-		"no cases":          {CaseSet: &CaseSetNotice{Limit: "L."}},
-		"one period end":    {CaseSet: &CaseSetNotice{Cases: []CaseSetNoticeCase{{Line: "c"}}, Limit: "L.", PeriodFrom: "2026-01-01"}},
-		"not a day":         {CaseSet: &CaseSetNotice{Cases: []CaseSetNoticeCase{{Line: "c"}}, Limit: "L.", PeriodFrom: "2026-02-30", PeriodTo: "2026-03-01"}},
-		"unknown selection": {CaseSet: &CaseSetNotice{Cases: []CaseSetNoticeCase{{Line: "c"}}, Limit: "L.", Selection: "all"}},
+		"no windows":     {Coverage: &CoverageNotice{From: "a", To: "b", Limit: "L."}},
+		"no limit":       {Coverage: &CoverageNotice{From: "a", To: "b", Windows: 1}},
+		"no cases":       {CaseSet: &CaseSetNotice{Limit: "L."}},
+		"one period end": {CaseSet: &CaseSetNotice{Cases: []CaseSetNoticeCase{{Line: "c"}}, Limit: "L.", PeriodFrom: "2026-01-01"}},
+		"not a day":      {CaseSet: &CaseSetNotice{Cases: []CaseSetNoticeCase{{Line: "c"}}, Limit: "L.", PeriodFrom: "2026-02-30", PeriodTo: "2026-03-01"}},
+		"not-carried count above the marked cases": {CaseSet: &CaseSetNotice{Cases: []CaseSetNoticeCase{{Line: "c"}}, Limit: "L.", NotCarried: 1}},
+		"marked case with a zero count":            {CaseSet: &CaseSetNotice{Cases: []CaseSetNoticeCase{{Line: "c", NotCarried: true}}, Limit: "L."}},
+		"unknown selection":                        {CaseSet: &CaseSetNotice{Cases: []CaseSetNoticeCase{{Line: "c"}}, Limit: "L.", Selection: "all"}},
 	} {
 		_, err := BuildOfflineHTML(bundle, []byte(marker), OfflineOptions{Audience: "*", Notices: n})
 		require.Error(t, err, name)
@@ -144,10 +146,12 @@ func TestNoticesMatchTheSharedVectors(t *testing.T) {
 					Cases      []struct {
 						Line         string `json:"line"`
 						TextWithheld bool   `json:"textWithheld"`
+						NotCarried   bool   `json:"notCarried"`
 					} `json:"cases"`
 					BackfillOnly       bool   `json:"backfillOnly"`
 					SourceBackfillOnly bool   `json:"sourceBackfillOnly"`
 					Own                int    `json:"own"`
+					NotCarried         int    `json:"notCarried"`
 					Limit              string `json:"limit"`
 				} `json:"caseSet"`
 			} `json:"notices"`
@@ -165,9 +169,9 @@ func TestNoticesMatchTheSharedVectors(t *testing.T) {
 		}
 		if v := c.Notices.CaseSet; v != nil {
 			s := &CaseSetNotice{Selection: v.Selection, PeriodFrom: v.PeriodFrom, PeriodTo: v.PeriodTo,
-				BackfillOnly: v.BackfillOnly, SourceBackfillOnly: v.SourceBackfillOnly, Own: v.Own, Limit: v.Limit}
+				BackfillOnly: v.BackfillOnly, SourceBackfillOnly: v.SourceBackfillOnly, Own: v.Own, NotCarried: v.NotCarried, Limit: v.Limit}
 			for _, line := range v.Cases {
-				s.Cases = append(s.Cases, CaseSetNoticeCase{Line: line.Line, TextWithheld: line.TextWithheld})
+				s.Cases = append(s.Cases, CaseSetNoticeCase{Line: line.Line, TextWithheld: line.TextWithheld, NotCarried: line.NotCarried})
 			}
 			n.CaseSet = s
 		}
@@ -268,4 +272,53 @@ func TestRenderNoticesCountsOfAThousandOrMoreHaveSeparators(t *testing.T) {
 	require.Contains(t, after, "1,800")
 	require.Contains(t, after, "1,200")
 	require.Contains(t, after, `data-case-set="1800"`)
+}
+
+// A page over a set with cases whose book is not in the copy says so
+// (capsule-viewer#1627); a set with none keeps the sentence it always had.
+func TestRenderNoticesCaseSetNotCarried(t *testing.T) {
+	render := func(cases ...CaseSetNoticeCase) string {
+		k := 0
+		for _, c := range cases {
+			if c.NotCarried {
+				k++
+			}
+		}
+		n := &Notices{CaseSet: &CaseSetNotice{Cases: cases, Limit: "L.", NotCarried: k}}
+		require.NoError(t, checkNotices(n))
+		_, after := renderNotices(n)
+		return after
+	}
+	all := render(CaseSetNoticeCase{Line: "a"}, CaseSetNoticeCase{Line: "b"})
+	require.Contains(t, all, "Each case carries every record of its own book")
+	require.NotContains(t, all, "not in this copy")
+
+	some := render(CaseSetNoticeCase{Line: "a", TextWithheld: true}, CaseSetNoticeCase{Line: "b", NotCarried: true, TextWithheld: true}, CaseSetNoticeCase{Line: "c", NotCarried: true})
+	require.Contains(t, some, " 1 of the 3 cases carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it. The other 2 are not in this copy, so this page does not check their records: only the payload commitment of each is here. Ask the holder for them with an Evidence Request, and check each against its commitment.")
+	require.Contains(t, some, "The conversation text 2 of the 3 cases were judged on is not in this copy: each carried case among them has")
+	require.NotContains(t, some, "Each case carries")
+	require.Contains(t, some, "<li>b</li>")
+
+	one := render(CaseSetNoticeCase{Line: "a"}, CaseSetNoticeCase{Line: "b"}, CaseSetNoticeCase{Line: "c", NotCarried: true})
+	require.Contains(t, one, " 2 of the 3 cases carry every record of their own book")
+	require.Contains(t, one, " The other case is not in this copy, so this page does not check its records: only its payload commitment is here. Ask the holder for it with an Evidence Request, and check it against that commitment.")
+	require.NotContains(t, one, "conversation text")
+
+	mixed := render(CaseSetNoticeCase{Line: "a", TextWithheld: true}, CaseSetNoticeCase{Line: "b"}, CaseSetNoticeCase{Line: "c", NotCarried: true})
+	require.Contains(t, mixed, "The conversation text 1 of the 3 cases were judged on is not in this copy")
+
+	allText := render(CaseSetNoticeCase{Line: "a", TextWithheld: true}, CaseSetNoticeCase{Line: "b", NotCarried: true, TextWithheld: true})
+	require.Contains(t, allText, "The conversation text the cases were judged on is not in this copy: each carried case has")
+
+	onlyUncarried := render(CaseSetNoticeCase{Line: "a"}, CaseSetNoticeCase{Line: "b", NotCarried: true, TextWithheld: true})
+	require.NotContains(t, onlyUncarried, "conversation text")
+
+	none := render(CaseSetNoticeCase{Line: "a", NotCarried: true, TextWithheld: true}, CaseSetNoticeCase{Line: "b", NotCarried: true, TextWithheld: true})
+	require.Contains(t, none, " None of the 2 cases is in this copy, so this page does not check their records: only the payload commitment of each is here. Ask the holder for them with an Evidence Request, and check each against its commitment.")
+	require.NotContains(t, none, "The other")
+	require.NotContains(t, none, "conversation text")
+
+	single := render(CaseSetNoticeCase{Line: "a", NotCarried: true})
+	require.Contains(t, single, " The case is not in this copy, so this page does not check its records: only its payload commitment is here. Ask the holder for it with an Evidence Request, and check it against that commitment.")
+	require.NotContains(t, single, "The other")
 }
