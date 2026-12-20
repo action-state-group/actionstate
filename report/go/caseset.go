@@ -196,6 +196,10 @@ type CaseLine struct {
 	// Record is the id of the case_bundle record the set lists for the case,
 	// which the Result's claims cite.
 	Record string `json:"record,omitempty"`
+	// NotCarried is true when the case's bundle is left out of this copy and
+	// only its payload commitment is carried: the case's statement and its place in the set are checked,
+	// its book is not in this copy, and it is fetched by Evidence Request.
+	NotCarried bool `json:"not_carried,omitempty"`
 	// Person says the case's root commits the person it is about.
 	Person bool `json:"person"`
 	// FirstSource is the time of the case's first source row, read from the
@@ -241,9 +245,13 @@ type CaseSetCoverage struct {
 	// Result may read backfill-only (coverage_report) only when it holds.
 	SourceBackfillOnly bool `json:"source_backfill_only"`
 	// Own is the number of published records no case marks as imported.
-	Own      int      `json:"own"`
-	Findings []string `json:"findings"`
-	Limit    string   `json:"limit"`
+	Own int `json:"own"`
+	// NotCarried is how many of the set's cases the holder withheld by
+	// commitment (see CaseLine.NotCarried); the rest, len(Cases)-NotCarried,
+	// are checked in full.
+	NotCarried int      `json:"not_carried"`
+	Findings   []string `json:"findings"`
+	Limit      string   `json:"limit"`
 }
 
 // CaseSetOptions is what a verifier of a case set brings: the holder's
@@ -259,6 +267,9 @@ type CaseBundleRecord struct {
 	RecordID  string
 	Statement []byte
 	Payload   []byte
+	// Commitment is the payload commitment the record's verified header
+	// states, empty when it states none or several.
+	Commitment string
 }
 
 // CaseSetRecord is a case_set record as a checker reads it: its statement
@@ -463,15 +474,25 @@ func CheckCaseSet(in CaseSetInput, key string) (CaseSetCoverage, error) {
 	out.BackfillOnly = len(out.Cases) > 0
 	out.SourceBackfillOnly = len(out.Cases) > 0
 	for _, line := range out.Cases {
+		if line.NotCarried {
+			out.NotCarried++
+			continue
+		}
 		out.BackfillOnly = out.BackfillOnly && line.BackfillOnly
 		out.SourceBackfillOnly = out.SourceBackfillOnly && line.Imported > 0
 		out.Own += line.Own
+	}
+	if out.NotCarried > 0 {
+		out.Limit += fmt.Sprintf(" %d of the %d cases are not carried in this copy: only the payload commitment of each is here, so its book is not checked on this page; fetch it by Evidence Request.", out.NotCarried, len(out.Cases))
 	}
 	// The holder's other published records (judgments, say) may
 	// sit beside the imported ones: a Result reads backfill-only for the
 	// conversations the cases hold, so only a case with no imported record
 	// contradicts it (evidencebook#1227).
 	switch stated := presentation.BackfillOnly(in.Result); {
+	case out.NotCarried > 0:
+		// A case whose book is not in this copy cannot confirm or refute the
+		// Result's backfill-only reading; it stays the holder's word for them.
 	case stated && !out.SourceBackfillOnly:
 		finding("the Result's coverage_report reads backfill-only, but a case of the set holds no record marked as imported")
 	case !stated && out.BackfillOnly:
@@ -492,12 +513,28 @@ func checkCaseBundleRecord(entry CaseSetEntry, record CaseBundleRecord, key stri
 	if st.Case != entry.Case || st.LogID != entry.LogID || st.Entries != entry.Entries || st.Root != entry.Root {
 		findings = append(findings, fmt.Sprintf("case %s's case_bundle states %s at %d records, not the %s at %d the set lists", entry.Case, st.LogID, st.Entries, entry.LogID, entry.Entries))
 	}
+	if CaseBundleNotCarried(record) {
+		line.NotCarried, line.Record = true, entry.Record
+		line.Line = fmt.Sprintf("case %s: %d records at its signed checkpoint, its book is not in this copy (withheld by its commitment; fetch it by Evidence Request)", entry.Case, entry.Entries)
+		return line, findings
+	}
 	if record.Payload == nil {
 		return line, append(findings, fmt.Sprintf("case %s's bundle is not carried", entry.Case))
 	}
 	checked, more := CheckCaseBundle(st, record.Payload, key)
 	checked.Case, checked.LogID, checked.Entries, checked.Record = entry.Case, entry.LogID, entry.Entries, entry.Record
 	return checked, append(findings, more...)
+}
+
+// CaseBundleNotCarried reports whether a case_bundle record's bundle is left
+// out by its commitment: the record's header is verified and states the one
+// payload commitment, and the payload itself is absent. The commitment is
+// signed in the header, so a fetched bundle is checked against it; the
+// statement and the set entry are checked as for a carried case. It is the one
+// place a caller (the case set check, an Evidence Request fetch) reads the
+// rule. A record the bundle does not carry at all is a gap, a finding.
+func CaseBundleNotCarried(record CaseBundleRecord) bool {
+	return record.Payload == nil && record.Commitment != ""
 }
 
 // CheckCaseBundle checks a case bundle (the payload of a case_bundle record)
@@ -824,6 +861,7 @@ func VerifyCaseSet(bundle []byte, opts CaseSetOptions) (CaseSetCoverage, error) 
 			record := CaseBundleRecord{RecordID: r.RecordID, Statement: r.Header.Statement}
 			if len(r.Header.PayloadCommitments) == 1 {
 				record.Payload = verified.Payloads[r.Header.PayloadCommitments[0]]
+				record.Commitment = r.Header.PayloadCommitments[0]
 			}
 			in.Bundles[r.RecordID] = record
 		}
