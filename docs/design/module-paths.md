@@ -179,7 +179,9 @@ send store users to `actionstate`. The order therefore is:
    takes `standardhistory` with `standard_history_host.go` (`DeriveStandardHistory`,
    `StandardHistoryCardTokens`): the book launcher's `history_check.go` and the deal launcher both call
    it, and `report/go/cmd/launcher_boundary_test.go:34` forbids the book launcher from linking the deal
-   module, so the shared helpers module is its only legal home. Then `deal/go` takes `agentact`,
+   module, so the shared helpers module is its only legal home. `deal/go/standardhistory` stays the public path section 1 promises, as a facade
+   of type aliases and function wrappers over the shared implementation, so `dealprofile`'s public
+   `standardhistory.Deal` keeps resolving. Then `deal/go` takes `agentact`,
    `rowstatus` and the test helper of 6.1; then `report/go` and the plugin modules pin those merged
    commits (`report/go`'s tests, not its launcher, import `agentact`, so the boundary test still holds).
    Finally the three move onto the capsule-evidence store (their imports of
