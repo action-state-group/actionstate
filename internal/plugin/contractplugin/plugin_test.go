@@ -16,7 +16,7 @@ func TestMapPluginRefusesAMissingArgumentByItsUsage(t *testing.T) {
 	var out bytes.Buffer
 	root.SetOut(&out)
 	root.SetErr(&out)
-	root.SetArgs(nil)
+	root.SetArgs([]string{}) // empty, not nil: nil makes cobra read os.Args, which a queued test binary fills with test flags
 	err := root.ExecuteContext(t.Context())
 	require.Error(t, err)
 	assert.Equal(t, "map takes exactly one positional argument (got 0): map CONTRACT", err.Error())
