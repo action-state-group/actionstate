@@ -421,7 +421,13 @@ func reportCoverageCommand() *cobra.Command {
 			}
 			printed := coverageResult(coverage)
 			if !printed.Covered {
-				return errors.Join(cli.InputError("the report does not cover its range: "+findingsText(coverage.Findings)), cli.Output(c, printed))
+				text := findingsText(coverage.Findings)
+				if len(keyFiles) == 0 && strings.Contains(text, "envelope_key_unresolved") {
+					// An ML-DSA record names its key only by thumbprint
+					// (AAC -07); the findings after the first follow from it.
+					text += " (a record signed with ML-DSA needs --candidate-key-file, the public COSE_Key of the key that signed it)"
+				}
+				return errors.Join(cli.InputError("the report does not cover its range: "+text), cli.Output(c, printed))
 			}
 			if directory == "" {
 				printed.Limits = append(printed.Limits, "Without --witness-directory, the windows' continuity is as the holder signed it.")

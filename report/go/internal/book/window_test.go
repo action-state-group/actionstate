@@ -176,6 +176,7 @@ func TestAReportOverWindowsAnMLDSAKeySigned(t *testing.T) {
 	bundle := filepath.Join(x.dir, "bundle.json")
 	out, err = invoke(t, "", "report", "coverage", "--bundle", bundle, "--holder-checkpoint-key", holderKey)
 	require.Error(t, err, out)
+	assert.Contains(t, err.Error(), "--candidate-key-file", "the refusal names the flag that resolves the key")
 	keyFile := filepath.Join(x.dir, "holder-record-key.cbor")
 	encoded, err := hex.DecodeString(listed[0])
 	require.NoError(t, err)

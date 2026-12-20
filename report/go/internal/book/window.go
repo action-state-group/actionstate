@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
@@ -397,6 +398,12 @@ func windowCoverage(bundle []byte, holderKey, witnessDirectory string, diagnosti
 // the newest window that holds a seal for the bundle (a mismatch), or the
 // newest window's own check when none does.
 func checkPageInWindows(ctx context.Context, opened openedBook, page []byte, newest report.Check) (report.Check, error) {
+	return checkPageInWindowsWithKeys(ctx, opened, page, newest, nil)
+}
+
+// checkPageInWindowsWithKeys is checkPageInWindows judging the page's
+// evidence under the caller's ML-DSA producer keys (evidencebook#1355).
+func checkPageInWindowsWithKeys(ctx context.Context, opened openedBook, page []byte, newest report.Check, keys []cosekey.Key) (report.Check, error) {
 	if newest.Outcome == report.PageMatch {
 		return newest, nil
 	}
@@ -419,7 +426,7 @@ func checkPageInWindows(ctx context.Context, opened openedBook, page []byte, new
 		if err != nil {
 			return report.Check{}, err
 		}
-		check, err := report.CheckPage(ctx, book, page)
+		check, err := report.CheckPageWithKeys(ctx, book, page, keys)
 		if err != nil {
 			return report.Check{}, err
 		}

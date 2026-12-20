@@ -38,9 +38,15 @@ func reportCheckCommand() *cobra.Command {
 		if e != nil {
 			return e
 		}
+		// The page's ML-DSA records are read under the profile's trusted
+		// COSE keys (AAC -07: a bundle carries none).
+		keys, e := cli.ParseCOSEKeys(p.TrustedCOSEKeys)
+		if e != nil {
+			return e
+		}
 		// A file that is not a report page is refused before the book is
 		// opened.
-		if _, e = report.InspectPage(page); e != nil {
+		if _, e = report.InspectPageWithKeys(page, keys); e != nil {
 			return refused(e)
 		}
 		opened, e := openBookForReading(c.Context(), p)
@@ -48,7 +54,7 @@ func reportCheckCommand() *cobra.Command {
 			return e
 		}
 		defer func() { err = errors.Join(err, opened.release()) }()
-		check, e := report.CheckPage(c.Context(), opened.book, page)
+		check, e := report.CheckPageWithKeys(c.Context(), opened.book, page, keys)
 		if e != nil {
 			return refused(e)
 		}
@@ -56,7 +62,7 @@ func reportCheckCommand() *cobra.Command {
 			// A page sealed in an earlier window: its seal is in that
 			// window's book (evidencebook#689), even when a later window
 			// sealed another page of the same bundle (evidencebook#1269).
-			if check, e = checkPageInWindows(c.Context(), opened, page, check); e != nil {
+			if check, e = checkPageInWindowsWithKeys(c.Context(), opened, page, check, keys); e != nil {
 				return refused(e)
 			}
 		}
@@ -93,7 +99,11 @@ func sealReport(ctx context.Context, p cli.Profile, page []byte) (sealed report.
 		return report.Seal{}, err
 	}
 	defer func() { err = errors.Join(err, opened.release()) }()
-	sealed, err = report.SealPage(ctx, opened.book, page)
+	keys, err := cli.ParseCOSEKeys(p.TrustedCOSEKeys)
+	if err != nil {
+		return report.Seal{}, err
+	}
+	sealed, err = report.SealPageWithKeys(ctx, opened.book, page, keys)
 	if err != nil && sealed.RecordID == "" {
 		err = bookError(err)
 	}
