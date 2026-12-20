@@ -5,6 +5,8 @@
  * Sherlock's): adjudicated, the outcome, the forum in words with its code beside it, the ruling record's digest and the
  * recourse clause the agreement names. The Kestrel deal's ruling is final, against the seller, forum external:ard-demo.
  */
+import { readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { RECEIPT_CORE } from "../src/receipt-core.generated.js";
 import { ARD_RUN, drawPage } from "./helpers/receipt-deal-v1-pages.js";
@@ -198,5 +200,58 @@ describe("the ruling line (#1632)", () => {
       /^Adjudicated: -, against the seller, final · Ruling digest:/u,
     );
     expect(text(lines(root)[0]!)).not.toMatch(/Forum:/u);
+  });
+
+  it("keeps the line, with its full digest, pinned in a committed golden: the holder's page, a report, a copy made to send, a seller-role drawing, and a copy that withholds the agreement", async () => {
+    const GOLDEN = resolve(
+      process.cwd(),
+      "test",
+      "goldens",
+      "receipt",
+      "ruling-line.json",
+    );
+    const read = (root: ParentNode) => {
+      const el = lines(root)[0]!;
+      return {
+        line: text(el),
+        digest: el
+          .querySelector("[data-ruling-digest]")!
+          .getAttribute("data-ruling-digest"),
+      };
+    };
+    const got: Record<string, unknown> = {};
+    for (const carrier of [null, "report", "page"] as const)
+      got[`kestrel-ruled / ${carrier ?? "own"}`] = read(
+        await drawPage(run("kestrel-ruled"), carrier),
+      );
+    got["kestrel-ruled / seller role"] = read(
+      await edited((m) => {
+        m["role"] = "seller";
+      }),
+    );
+    got["kestrel-ruled / agreement withheld"] = read(
+      await edited(
+        () => {},
+        (b) => {
+          // The copy holds neither the agreement's words nor the offer they cite.
+          const book = b["extensions"]["x-deal-v1"]["book"];
+          const [commitment] =
+            book["agreement"]["header"]["payload_commitments"];
+          delete book["agreement"]["payload"];
+          delete b["extensions"]["evidencebook/payloads"][commitment];
+          delete book["offer"];
+        },
+      ),
+    );
+    if (process.env["UPDATE_GOLDENS"] === "1")
+      writeFileSync(GOLDEN, JSON.stringify(got, null, 1) + "\n");
+    expect(got).toEqual(JSON.parse(readFileSync(GOLDEN, "utf8")));
+    const digests = new Set(
+      Object.values(got).map((v) => (v as { digest: string }).digest),
+    );
+    expect([...digests]).toHaveLength(1);
+    expect(
+      (got["kestrel-ruled / agreement withheld"] as { line: string }).line,
+    ).toMatch(/ · Recourse agreed: not in this copy$/u);
   });
 });

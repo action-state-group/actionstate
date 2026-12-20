@@ -2260,6 +2260,36 @@ const GOLDEN_PAGES = [
       ),
     assurance: {},
   },
+  // The ruled Kestrel page as a copy that does not carry the agreement's words (capsule-viewer#1632): its ruling line says "Recourse
+  // agreed: not in this copy" instead of leaving the recourse out. The agreement's payload is dropped from the book and from the
+  // payloads the extension carries, so only its commitment is left, and so is the offer it cites (the copy then holds neither).
+  {
+    name: "ard-ruled-agreement-withheld",
+    bundle: () =>
+      bundleOf(
+        JSON.parse(
+          readFileSync(
+            join(
+              ROOT,
+              "tests",
+              "testdata",
+              "ard-run",
+              "kestrel-ruled.bundle.json",
+            ),
+            "utf8",
+          ),
+        ),
+        (c) => c,
+        (b) => {
+          const pair = b.extensions["x-deal-v1"].book.agreement;
+          const [commitment] = pair.header.payload_commitments;
+          delete pair.payload;
+          delete b.extensions["evidencebook/payloads"][commitment];
+          delete b.extensions["x-deal-v1"].book.offer;
+        },
+      ),
+    assurance: {},
+  },
   {
     name: "ard-clean",
     bundle: () =>
