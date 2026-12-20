@@ -67,6 +67,7 @@ class FakeRemote(rsd.Remote):
         self.catalog = catalog_bytes(d)
         self.go_mod = cli_go_mod(d)
         self.ctl_go_mod = ctl_go_mod(d)
+        self.launcher_go_mod = {"deal/go/go.mod": ctl_go_mod(d), "report/go/go.mod": ctl_go_mod(d)}
         for c in list(d["components"].values()) + [d["packs"]]:
             if "tag" in c:
                 self.tags[(c["repo"], c["tag"])] = c["commit"]
@@ -94,7 +95,9 @@ class FakeRemote(rsd.Remote):
         return self.rels.get((repo, tag))
 
     def file(self, repo, commit, path):
-        return {"go.mod": self.go_mod, "capsulectl/go.mod": self.ctl_go_mod}.get(path, self.catalog)
+        if path in self.launcher_go_mod and self.launcher_go_mod[path] is None:
+            raise rsd.Cannot(f"https://raw.githubusercontent.com/{repo}/{commit}/{path}: HTTP 404")
+        return {"go.mod": self.go_mod, "capsulectl/go.mod": self.ctl_go_mod, **self.launcher_go_mod}.get(path, self.catalog)
 
     def npm(self, package, version, paths):
         return self.npms[(package, version)]
@@ -1516,3 +1519,40 @@ def test_a_set_that_carries_the_core_no_longer_requires_the_builders_to_link_cap
     old_remote = FakeRemote(old)
     old_remote.go_mod = cli_go_mod(old, capsule_emit_go=None)
     assert any("capsule-emit-go: " in e and "not at all" in e for e in rsd.verify_online(old, old_remote))
+
+
+def test_capsulectl_go_mod_need_not_name_the_viewer_since_the_launchers_moved_out():
+    """The deal and report launchers moved to deal/go and report/go (evidencebook#1293); only they link the viewer."""
+    d = doc()
+    remote = FakeRemote(d)
+    remote.ctl_go_mod = ctl_go_mod(d, capsule_viewer_go=None)
+    assert rsd.verify_online(d, remote) == []
+    remote.ctl_go_mod = ctl_go_mod(d, capsule_viewer_go="v0.0.1")
+    assert any("capsule-viewer-go: capsulectl" in e for e in rsd.verify_online(d, remote)), "a go.mod that still names it must match the set"
+
+
+@pytest.mark.parametrize("path", rsd.LAUNCHER_MODS)
+def test_a_launcher_module_must_require_the_sets_viewer(path):
+    d = doc()
+    remote = FakeRemote(d)
+    remote.launcher_go_mod[path] = ctl_go_mod(d, capsule_viewer_go="v0.0.1")
+    assert any("capsule-viewer-go: capsulectl (" + path in e for e in rsd.verify_online(d, remote))
+    remote.launcher_go_mod[path] = ctl_go_mod(d, capsule_viewer_go=None)
+    assert any("capsule-viewer-go: capsulectl (" + path in e and "not at all" in e for e in rsd.verify_online(d, remote))
+
+
+def test_a_commit_from_before_the_move_has_no_launcher_modules():
+    d = doc()
+    remote = FakeRemote(d)
+    remote.launcher_go_mod = {p: None for p in rsd.LAUNCHER_MODS}
+    assert rsd.verify_online(d, remote) == []
+
+
+def test_one_launcher_module_without_the_other_is_refused_and_a_pre_move_commit_keeps_the_viewer_in_capsulectls_go_mod():
+    d = doc()
+    remote = FakeRemote(d)
+    remote.launcher_go_mod["deal/go/go.mod"] = None
+    assert any("has report/go/go.mod but not deal/go/go.mod" in e for e in rsd.verify_online(d, remote))
+    remote.launcher_go_mod = {p: None for p in rsd.LAUNCHER_MODS}
+    remote.ctl_go_mod = ctl_go_mod(d, capsule_viewer_go=None)
+    assert any("capsule-viewer-go: capsulectl" in e and "not at all" in e for e in rsd.verify_online(d, remote))

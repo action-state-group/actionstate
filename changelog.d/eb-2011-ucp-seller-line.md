@@ -1,1 +1,0 @@
-The demo seller's window now says when its UCP catalog placed an order: one line each, with what was bought, the total, the order id, the buyer's evidence link and that the payment is simulated. The order notice is a file in the seller's home, so the line is still there after the window reopens (evidencebook#2108).

@@ -69,14 +69,14 @@ jobs:
           root=false
           # Nothing reads the design notes (docs/design*.md), so they alone reach no
           # root job (evidencebook#1431).
-          if matched -vE '^(capsulectl/|report/|engine/|vectors/engine/|changelog\.d/|docs/design\.md$|docs/design/.*\.md$|\.github/workflows/(capsulectl|capsulectl-core-main|rust|report|engine|leak-lint|changelog-fragments|publish-rust|release|prepare-release|tag-release)\.yml$)'; then
+          if matched -vE '^(capsulectl/|report/|deal/go/internal/|internal/plugin/|engine/|vectors/engine/|changelog\.d/|docs/design\.md$|docs/design/.*\.md$|\.github/workflows/(capsulectl|capsulectl-core-main|rust|report|engine|leak-lint|changelog-fragments|publish-rust|release|prepare-release|tag-release)\.yml$)'; then
             root=true
           fi
           # `aac`: the root jobs' paths, and the folders whose Result producers the aac-vectors job
           # checks against AAC's head (report/, engine/, the judge's vectors and the deal package;
           # evidencebook#1295), which `root` leaves out because they have their own workflows.
           aac=$root
-          if matched -E '^(report/|engine/|vectors/|judge/|scripts/check_aac_result_vectors\.py$|capsulectl/internal/(book|deal)/|capsulectl/go\.(mod|sum)$)'; then
+          if matched -E '^(report/|engine/|vectors/|judge/|scripts/check_aac_result_vectors\.py$|report/go/internal/book/|deal/go/internal/deal/|capsulectl/go\.(mod|sum)$)'; then
             aac=true
           fi
           goose=false
@@ -148,7 +148,7 @@ jobs:
       - name: The root package imports no capsule-engine or deal package
         run: |
           deps=$(go list -deps .)
-          if printf '%s\n' "$deps" | grep -E '^github.com/action-state-group/(capsule-engine/|evidencebook/(deal|dealprofile)(/|$))'; then
+          if printf '%s\n' "$deps" | grep -E '^github.com/action-state-group/(capsule-engine/|evidencebook/(deal|dealprofile|report)(/|$))'; then
             echo "::error::the root package imports a capsule-engine or deal package"; exit 1
           fi
 
@@ -202,7 +202,7 @@ jobs:
           cache: true
       - name: Race test
         # From a queue, one process per CPU (GOMAXPROCS when a local gate sets
-        # it): the root package's and dealprofile/xdealv1's tests run one at a
+        # it): the root package's tests run one at a
         # time in a process, so one `go test -race` process each took most of
         # its 10-minute timeout under load (evidencebook#1079).
         env:
@@ -276,25 +276,25 @@ jobs:
       - name: Install jsonschema
         run: python -m pip install "jsonschema==4.23.0"
       - name: Run check_profile.py (without jsonschema it skips the schema-stage negatives, so anything but ALL OK fails)
-        working-directory: dealprofile/x-deal-v0
+        working-directory: deal/go/dealprofile/x-deal-v0
         run: |
           python check_profile.py | tee "$RUNNER_TEMP/check_profile.out"
           tail -n 1 "$RUNNER_TEMP/check_profile.out" | grep -qx "ALL OK"
       - name: Run x-deal-v1's check_profile.py over its fixtures (anything but ALL OK fails)
-        working-directory: dealprofile/x-deal-v1
+        working-directory: deal/go/dealprofile/x-deal-v1
         run: |
           python check_profile.py | tee "$RUNNER_TEMP/check_profile_v1.out"
           tail -n 1 "$RUNNER_TEMP/check_profile_v1.out" | grep -qx "ALL OK"
       - name: Check testdata/chain-vectors.json is the reference checker's chain-stage verdict (Go's and Rust's chain stages are tested against it)
         run: |
-          (cd dealprofile/x-deal-v0 && python check_profile.py --chain-vectors) > "$RUNNER_TEMP/chain-vectors.json"
-          diff dealprofile/testdata/chain-vectors.json "$RUNNER_TEMP/chain-vectors.json"
+          (cd deal/go/dealprofile/x-deal-v0 && python check_profile.py --chain-vectors) > "$RUNNER_TEMP/chain-vectors.json"
+          diff deal/go/dealprofile/testdata/chain-vectors.json "$RUNNER_TEMP/chain-vectors.json"
       - name: Run check_profile.py over every chain package dealprofile builds (the reference checker's chain stage; Go and Rust run theirs over the same chains in their own tests)
         run: |
           mkdir -p "$RUNNER_TEMP/built-chains"
-          DEALPROFILE_BUILT_CHAINS="$RUNNER_TEMP/built-chains" go test ./dealprofile -run TestBaselineSteps -count=1
+          DEALPROFILE_BUILT_CHAINS="$RUNNER_TEMP/built-chains" go -C deal/go test ./dealprofile -run TestBaselineSteps -count=1
           test "$(ls "$RUNNER_TEMP/built-chains" | wc -l)" -ge 10
-          (cd dealprofile/x-deal-v0 && python check_profile.py "$RUNNER_TEMP"/built-chains/*.json) | tee "$RUNNER_TEMP/built.out"
+          (cd deal/go/dealprofile/x-deal-v0 && python check_profile.py "$RUNNER_TEMP"/built-chains/*.json) | tee "$RUNNER_TEMP/built.out"
           tail -n 1 "$RUNNER_TEMP/built.out" | grep -qx "ALL OK"
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de # master
@@ -305,7 +305,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/built-chains-rust"
           (cd rust && EVIDENCEBOOK_DEAL_BUILT_CHAINS="$RUNNER_TEMP/built-chains-rust" cargo test --locked -p evidencebook-deal --test deal baseline_steps)
           test "$(ls "$RUNNER_TEMP/built-chains-rust" | wc -l)" -ge 10
-          (cd dealprofile/x-deal-v0 && python check_profile.py "$RUNNER_TEMP"/built-chains-rust/*.json) | tee "$RUNNER_TEMP/built-rust.out"
+          (cd deal/go/dealprofile/x-deal-v0 && python check_profile.py "$RUNNER_TEMP"/built-chains-rust/*.json) | tee "$RUNNER_TEMP/built-rust.out"
           tail -n 1 "$RUNNER_TEMP/built-rust.out" | grep -qx "ALL OK"
           # The same chains, record for record: the same file names, and
           # each record the same JCS bytes (numbers kept as written).
@@ -428,8 +428,8 @@ jobs:
     # builds; the runner prints PASS, FAIL or SKIP per set and exits nonzero on any FAIL. The same checkout then
     # runs AAC's Result vectors against the company's Result producers (evidencebook#1295): the engine's and the
     # judge's Result validators and committed Results (scripts/check_aac_result_vectors.py), and report/'s pinned
-    # evidenceresult over every positive and negative (report/aac_result_vectors_test.go), and the same over
-    # capsulectl's pin (capsulectl/internal/book/aac_result_vectors_test.go), whose gate the book and the deal share.
+    # evidenceresult over every positive and negative (report/go/aac_result_vectors_test.go), and the same over
+    # capsulectl's pin (report/go/internal/book/aac_result_vectors_test.go), whose gate the book and the deal share.
     name: AAC vectors (agent-action-capsule's runner, and the company's Result producers)
     needs: [changes]
     if: needs.changes.outputs.aac == 'true'
@@ -488,10 +488,10 @@ jobs:
       - name: Set up Go for report/
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: evidencebook/report/go.mod
-          cache-dependency-path: evidencebook/report/go.sum
+          go-version-file: evidencebook/report/go/go.mod
+          cache-dependency-path: evidencebook/report/go/go.sum
       - name: report/'s pinned evidenceresult over AAC's Result vectors
-        working-directory: evidencebook/report
+        working-directory: evidencebook/report/go
         env:
           AAC_DIR: ${{ github.workspace }}/agent-action-capsule
         run: |
@@ -499,19 +499,14 @@ jobs:
           go test -count=1 -run TestAACHeadResultVectors -v . | tee "$RUNNER_TEMP/aac-report.txt"
           # A skipped test is not a pass: AAC_DIR is set, so it must have run.
           grep -q -- '--- PASS: TestAACHeadResultVectors' "$RUNNER_TEMP/aac-report.txt"
-      - name: Set up Go for capsulectl/
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version-file: evidencebook/capsulectl/go.mod
-          cache-dependency-path: evidencebook/capsulectl/go.sum
-      - name: capsulectl's pinned evidenceresult (the book's and the deal's Result gate) over AAC's Result vectors
-        working-directory: evidencebook/capsulectl
+      - name: report/go's book gate (internal/book) over AAC's Result vectors
+        working-directory: evidencebook/report/go
         env:
           AAC_DIR: ${{ github.workspace }}/agent-action-capsule
         run: |
           set -o pipefail
-          go test -count=1 -run TestAACHeadResultVectors -v ./internal/book | tee "$RUNNER_TEMP/aac-capsulectl.txt"
-          grep -q -- '--- PASS: TestAACHeadResultVectors' "$RUNNER_TEMP/aac-capsulectl.txt"
+          go test -count=1 -run TestAACHeadResultVectors -v ./internal/book | tee "$RUNNER_TEMP/aac-book.txt"
+          grep -q -- '--- PASS: TestAACHeadResultVectors' "$RUNNER_TEMP/aac-book.txt"
 
   personal-history:
     name: Personal-agent History vectors (reproduce the responder run, then the corpus test)
@@ -666,7 +661,7 @@ jobs:
       - name: Build the Go side and install the Python side
         run: |
           go build -o "$RUNNER_TEMP/shelf-go" ./test/interop/shelf
-          python -m pip install ./python ./python/deal "agent-action-capsule==0.25.0" "checkpointed-local-log==0.18.0" "capsule-evidence==0.25.0" "capsule-evidence-store==0.0.7" "cbor2==6.1.5"
+          python -m pip install ./python ./deal/python "agent-action-capsule==0.25.0" "checkpointed-local-log==0.18.0" "capsule-evidence==0.25.0" "capsule-evidence-store==0.0.7" "cbor2==6.1.5"
           printf '#!/bin/sh\nexec python "%s/test/interop/python-evidencebook/shelf.py" "$@"\n' "$PWD" > "$RUNNER_TEMP/shelf-py"
           chmod +x "$RUNNER_TEMP/shelf-py"
       - name: Write, continue and compare, in every pair of languages
@@ -871,7 +866,7 @@ jobs:
           done
       - name: Caller-sealed records (a deal book's steps), written and continued in every pair of Go and Python
         run: |
-          go build -o "$RUNNER_TEMP/sealed-go" ./test/interop/caller-sealed
+          go -C deal/go build -o "$RUNNER_TEMP/sealed-go" ./test/interop/caller-sealed
           printf '#!/bin/sh\nexec python "%s/test/interop/python-evidencebook/caller_sealed.py" "$@"\n' "$PWD" > "$RUNNER_TEMP/sealed-py"
           chmod +x "$RUNNER_TEMP/sealed-py"
           langs="go py"
@@ -1014,15 +1009,15 @@ jobs:
           key: ${{ steps.rust-cache.outputs.cache-primary-key }}
       - name: Build the Go and Rust sides
         run: |
-          go build -o "$RUNNER_TEMP/deal-v1-go" ./test/interop/deal-v1
+          go -C deal/go build -o "$RUNNER_TEMP/deal-v1-go" ./test/interop/deal-v1
       - name: Install the Python side
-        run: python -m pip install ./python ./python/deal "agent-action-capsule==0.25.0" "checkpointed-local-log==0.18.0" "capsule-evidence==0.25.0" "capsule-evidence-store==0.0.7" "cbor2==6.1.5"
+        run: python -m pip install ./python ./deal/python "agent-action-capsule==0.25.0" "checkpointed-local-log==0.18.0" "capsule-evidence==0.25.0" "capsule-evidence-store==0.0.7" "cbor2==6.1.5"
       - name: Compare on random inputs
         # Python is compared with Go on every kind it answers
         # (python_side.py).
         run: |
           for seed in 1 2 3 4 5; do
-            python test/interop/deal-v1/diff.py "$RUNNER_TEMP/deal-v1-go" "$RUNNER_TEMP/deal-v1-rs" --python python --n 4000 --seed "$seed" --jobs 4
+            python deal/go/test/interop/deal-v1/diff.py "$RUNNER_TEMP/deal-v1-go" "$RUNNER_TEMP/deal-v1-rs" --python python --n 4000 --seed "$seed" --jobs 4
           done
 
   subject-diff:
@@ -1120,7 +1115,7 @@ jobs:
       - name: Build the capsulectl-deal plugin from this checkout
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
-          go -C capsulectl build -o "$RUNNER_TEMP/bin/capsulectl-deal" ./cmd/capsulectl-deal
+          go -C deal/go build -o "$RUNNER_TEMP/bin/capsulectl-deal" ./cmd/capsulectl-deal
       - name: Check out capsule-engine (the admission command a deal's agreement cites)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1300,9 +1295,9 @@ jobs:
       # jsonschema 4.23.0 is the reference checker's, whose wording the
       # profile's negative fixtures quote (the deal-profile job pins it too).
       - name: Install the deal profiles' distribution (capsule-evidencebook-deal)
-        run: python -m pip install "./evidencebook/python/deal[test]" "jsonschema==4.23.0"
+        run: python -m pip install "./evidencebook/deal/python[test]" "jsonschema==4.23.0"
       - name: The deal profiles' tests
-        run: python -m pytest -q evidencebook/python/deal/tests
+        run: python -m pytest -q evidencebook/deal/python/tests
       - name: Build the baseline deal chains in Python, check them with the reference checker, and match Go's byte for byte
         shell: bash
         run: |
@@ -1310,10 +1305,10 @@ jobs:
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
           mkdir "$work/go" "$work/py"
-          DEALPROFILE_BUILT_CHAINS="$work/go" go -C evidencebook test ./dealprofile -run TestBaselineSteps -count=1
-          EVIDENCEBOOK_DEAL_BUILT_CHAINS="$work/py" python -m pytest -q evidencebook/python/deal/tests/test_deal.py -k baseline_steps
+          DEALPROFILE_BUILT_CHAINS="$work/go" go -C evidencebook/deal/go test ./dealprofile -run TestBaselineSteps -count=1
+          EVIDENCEBOOK_DEAL_BUILT_CHAINS="$work/py" python -m pytest -q evidencebook/deal/python/tests/test_deal.py -k baseline_steps
           test "$(ls "$work/py" | wc -l)" -ge 10
-          (cd evidencebook/dealprofile/x-deal-v0 && python check_profile.py "$work"/py/*.json) | tee "$work/py.out"
+          (cd evidencebook/deal/go/dealprofile/x-deal-v0 && python check_profile.py "$work"/py/*.json) | tee "$work/py.out"
           tail -n 1 "$work/py.out" | grep -qx "ALL OK"
           diff <(ls "$work/go") <(ls "$work/py")
           for f in "$work"/go/*.json; do cmp "$f" "$work/py/$(basename "$f")"; done

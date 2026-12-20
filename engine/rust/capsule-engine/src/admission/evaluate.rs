@@ -42,6 +42,13 @@ const SOURCE_ROWS: &str = "rows";
 /// An outcome the pack does not yield is never produced: where only the
 /// evaluator could produce one, the pack's missing default decides.
 pub fn evaluate(p: &Pack, input: &Inputs) -> Decision {
+    evaluate_forced(p, input, &BTreeSet::new())
+}
+
+/// evaluate.go evaluate: [`evaluate`] with the rows in `failed` read as
+/// failed whatever they read; composing two packs counts a row that fails
+/// in either copy as failed in both (compose.rs).
+pub(super) fn evaluate_forced(p: &Pack, input: &Inputs, failed: &BTreeSet<String>) -> Decision {
     let mut d = Decision {
         verdict: Verdict::No,
         source: String::new(),
@@ -56,6 +63,7 @@ pub fn evaluate(p: &Pack, input: &Inputs) -> Decision {
             .served
             .as_ref()
             .map(|_| Coverage { kind: "stream_interval".into(), population: "NOT_CHECKED".into() }),
+        composed: None,
     };
     // The loader refuses a pack with no tier.
     let mut top = p.tiers.len() as i64 - 1;
@@ -90,8 +98,20 @@ pub fn evaluate(p: &Pack, input: &Inputs) -> Decision {
     let mut ask_rows: Vec<(usize, &Row)> = Vec::new();
     // Each applicable row is read once, so the own-settled lift (profile
     // section 4.1) can look across rows before any LIMIT row lowers the tier.
-    let read: BTreeMap<&str, RowResult> =
-        p.rows.iter().filter(|r| r.from as i64 <= deal_tier).map(|r| (r.id.as_str(), read_row(r, input, p))).collect();
+    let read: BTreeMap<&str, RowResult> = p
+        .rows
+        .iter()
+        .filter(|r| r.from as i64 <= deal_tier)
+        .map(|r| {
+            let mut res = read_row(r, input, p);
+            if failed.contains(&r.id) && res.result != RowStatus::Fail {
+                // A failure forced from the other pack's copy has no earned
+                // history to hold the deal up.
+                (res.result, res.earned) = (RowStatus::Fail, None);
+            }
+            (r.id.as_str(), res)
+        })
+        .collect();
     let (lifted, lift_rows) = lifted_rows(p, &read, deal_tier, above_tier);
     for r in &p.rows {
         if r.from as i64 > deal_tier {

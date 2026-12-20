@@ -1,7 +1,0 @@
-capsule-viewer, History card module capsuleviewer.standard-history/v0.
-Files from standard-history-module-v0.40.0.tar.gz of capsule-viewer's release go/v0.40.0
-(https://github.com/action-state-group/capsule-viewer/releases/tag/go%2Fv0.40.0, commit facc836faeeaab52f2cad301852c6e26a7d03162),
-bundle sha256 9df5267df2585f4e9114e305f62a7cf2f3d9522b3edef0d20eee0ba0dc59cd12.
-presentation.json is that bundle's own handshake entry, copied unchanged; manifest.json is its manifest.
-Checked against go/v0.41.0 (2026-12-17): its standard-history-module-v0.41.0.tar.gz has the same sha256, so the module carries
-capsule-viewer#1452's checker (viewer PR 1476, merged 2026-12-14) and needs no refresh (evidencebook#1623 part 3).

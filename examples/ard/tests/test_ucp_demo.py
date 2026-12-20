@@ -196,3 +196,38 @@ def test_a_seller_closed_while_the_dialog_was_open_is_not_ordered_from(world):
     with pytest.raises(demo.Refused, match="window is not running"):
         d.buy(d.find("badges")[0], 1)
     assert asked and not eps["kestrel"].checkout._orders
+
+
+def test_the_approval_names_the_item_and_the_amount_that_are_then_ordered(world):
+    """evidencebook#2011 group 2: the checkout total, the signed commitment the order links and Maya's approval show the same item and amount."""
+    eps, asked = world
+    d = _demo(eps, asked)
+    f = d.find("badges")[0]
+    got = d.buy(f, 2)
+    done = next(c for c in eps["kestrel"].checkout._checkouts.values() if c["status"] == "completed")
+    total = next(t["amount"] for t in done["totals"] if t["type"] == "total")
+    assert f.offer.title in asked[0] and demo.usd(total) in asked[0] and total == got.purchase.total_cents == 40000
+    assert done["line_items"][0]["item"]["title"] == f.offer.title
+
+
+def test_a_change_to_the_amount_the_commitment_or_the_approval_stops_the_payment(world):
+    eps, asked = world
+    # the seller's price moved after the person was shown the listing: the checkout total is not the approved amount
+    d = _demo(eps, asked)
+    f = d.find("badges")[0]
+    product = next(p for p in eps["kestrel"].checkout.catalog._products if p["id"] == f.offer.product_id)
+    product["price_cents"] += 100
+    with pytest.raises(demo.Refused):
+        d.buy(f, 2)
+    assert not eps["kestrel"].checkout._orders
+    product["price_cents"] -= 100
+    # the signed commitment the buyer read is not the one the seller's checkout links
+    d2 = demo.Demo({n: e.url for n, e in eps.items()}, BUYER, lambda: dict(CARD), lambda t: True, lambda s: "0" * 64)
+    with pytest.raises(demo.Refused):
+        d2.buy(f, 2)
+    assert not eps["kestrel"].checkout._orders
+    # no yes, no payment
+    d3 = _demo(eps, asked, yes=False)
+    with pytest.raises(demo.Refused):
+        d3.buy(f, 2)
+    assert not eps["kestrel"].checkout._orders

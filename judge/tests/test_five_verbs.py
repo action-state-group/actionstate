@@ -51,10 +51,14 @@ def verb_table_rows(text):
     return [row.split("|")[1].strip().removesuffix(" (answer)") for row in rows[2:]]
 
 
+# The deal skill is released with capsulectl (skills/deal, evidencebook#1293); its own tests live with its launcher.
+RELEASED_SKILLS = ("deal",)
+
+
 class FiveVerbs(unittest.TestCase):
     def test_the_lists_cover_every_skill(self):
         self.assertEqual(sorted(p.name for p in SKILLS.iterdir() if (p / "SKILL.md").is_file()),
-                         sorted(AGENT_SKILLS + PACK_AUTHOR_SKILLS))
+                         sorted(AGENT_SKILLS + PACK_AUTHOR_SKILLS + RELEASED_SKILLS))
 
     def test_each_agent_skill_maps_only_the_five_verbs(self):
         for name in AGENT_SKILLS:

@@ -1,1 +1,0 @@
-The ARD demo's dollar run (`--rail ucp`) now holds an agreed-price scenario B order as the paid deal, so the warranty claim and the return work after it as they do on the simulated rail (evidencebook#2142). RUNBOOK-B.md says which rail each run needs.

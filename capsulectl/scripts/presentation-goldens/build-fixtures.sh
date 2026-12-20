@@ -20,10 +20,12 @@ set -euo pipefail
 umask go-w
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-# The x-deal-v0 profile's example materiality predicate, as EvidenceBook
-# ships it (dealprofile/x-deal-v0) at the version this module requires;
-# go mod download extracts the module when the cache is cold.
-neutral="$(cd "$root" && go mod download -json github.com/action-state-group/evidencebook | jq -er .Dir)/dealprofile/x-deal-v0/materiality-predicate/neutral.json"
+# The repository root: the deal launcher (deal/go), the deal skill (skills/deal)
+# and the report launcher (report/go) sit beside capsulectl/ (evidencebook#1293).
+repo="$(cd "$root/.." && pwd)"
+# The x-deal-v0 profile's example materiality predicate, from this checkout's
+# deal/go/dealprofile.
+neutral="$repo/deal/go/dealprofile/x-deal-v0/materiality-predicate/neutral.json"
 here="$root/scripts/presentation-goldens"
 out="${PRESENTATION_OUT:-$root/testdata/presentation}"
 # fixture() clears a fixture's directory before writing it, so the committed
@@ -47,13 +49,13 @@ trap 'rm -rf "$work"' EXIT
 (cd "$root" && go build -o "$work/capsulectl" github.com/action-state-group/capsule-cli/cmd/capsulectl)
 # The deal and book commands are the capsulectl-deal and capsulectl-book
 # plugins', found on a plugin root of this run's own. capsulectl-book is
-# evidencebook's (its capsulectl/ module), at BOOK_REF (default: main).
+# evidencebook's (its report/go module), at BOOK_REF (default: main).
 # `disclose --html` and `presentation build` are the capsulectl-presentation
 # plugin's (capsule-cli#719), built at the core's version.
 mkdir -p "$work/plugins"
 (cd "$root" && go build -o "$work/plugins/capsulectl-presentation" github.com/action-state-group/capsule-cli/cmd/capsulectl-presentation)
-(cd "$root" && go build -o "$work/plugins/capsulectl-deal" ./cmd/capsulectl-deal)
-GOBIN="$work/plugins" GOFLAGS= go install "github.com/action-state-group/evidencebook/capsulectl/cmd/capsulectl-book@${BOOK_REF:-main}"
+(cd "$repo/deal/go" && go build -o "$work/plugins/capsulectl-deal" ./cmd/capsulectl-deal)
+GOBIN="$work/plugins" GOFLAGS= go install "github.com/action-state-group/evidencebook/report/go/cmd/capsulectl-book@${BOOK_REF:-main}"
 export CAPSULECTL_PLUGIN_ROOTS="$work/plugins"
 capsulectl() { "$work/capsulectl" "$@"; }
 # This build opens no x-deal-v0 deal (evidencebook#1279): capsulectl-deal
@@ -143,7 +145,7 @@ meta 1-rules-comparison "$(jq -n --arg v "$(verdict bundle.json)" '{kind: "rules
 
 # --- 2. unilateral consumer receipt: x-deal-v0, audience keep -------------
 fixture 2-unilateral-receipt
-demo="$root/skills/deal/demo/retail-checkout"
+demo="$repo/skills/deal/demo/retail-checkout"
 export CAPSULE_DEAL_CHECK_URL=
 v014 deal init --profile deal --dir ./deal --no-witness --materiality "$neutral" >/dev/null
 # x-deal-v1 is the default; this script walks an x-deal-v0 deal (evidencebook#626, #656).
@@ -161,7 +163,7 @@ meta 2-unilateral-receipt "$(jq -n --arg v "$(verdict bundle.json)" '{kind: "uni
 # does not measure (reason "declared, not measured"): the receipt says them
 # quietly beside the passing check, never as a warning. Synthetic ids only.
 fixture 7-receipt-declared-rules
-demo="$root/skills/deal/demo/retail-checkout"
+demo="$repo/skills/deal/demo/retail-checkout"
 export CAPSULE_DEAL_CHECK_URL=
 plugins="$work/7-receipt-declared-rules/plugins"
 mkdir -p "$plugins"
@@ -233,7 +235,7 @@ meta 8-seller-buyer-copy "$(jq -n --arg v "$(verdict bundle.json)" '{kind: "sell
 
 # --- 9. a seller's Receipt with later evidence under the close -------------
 # Seller PRD §5.4 and exit criterion 9, from the deal plugin's fixture
-# (internal/deal/testdata/deal/seller-later-evidence). The user
+# (deal/go/internal/deal/testdata/deal/seller-later-evidence). The user
 # sells the example bicycle; the agent states its condition (ordered) and its
 # refund terms (approved in the user's words), offers, the buyer accepts, the
 # agent commits, and the delivery is due. The sale closes with that due date
@@ -242,7 +244,7 @@ meta 8-seller-buyer-copy "$(jq -n --arg v "$(verdict bundle.json)" '{kind: "sell
 # unverified) is about the refund terms; both chain `confirms` to the close.
 fixture 9-seller-later-evidence
 export CAPSULE_DEAL_CHECK_URL=
-src="$root/internal/deal/testdata/deal/seller-later-evidence"
+src="$repo/deal/go/internal/deal/testdata/deal/seller-later-evidence"
 v014 deal init --profile deal --dir ./deal --no-witness --materiality "$neutral" >/dev/null
 # x-deal-v1 is the default; this script walks an x-deal-v0 deal (evidencebook#626, #656).
 v014 --profile deal deal set-version x-deal-v0 >/dev/null

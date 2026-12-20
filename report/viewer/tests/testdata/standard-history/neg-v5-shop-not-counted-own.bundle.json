@@ -1,0 +1,3142 @@
+{
+  "bundle_kind": "evidence-bundle/v2",
+  "bundle_version": "2",
+  "checkpoint": {
+    "cose": "0oRYZKQBJwN4H2FwcGxpY2F0aW9uL2NsbC1jaGVja3BvaW50K2Nib3IEWCCJpVxBILrWEn-YtqC9nErVrsJj4SbIwh16gRjqq8Ll5g-iAWtob2xkZXItYm9vawJraG9sZGVyLWJvb2ugWJCmZGtpbmRuY2xsLWNoZWNrcG9pbnRobG9nX3NpemUYH2lpc3N1ZWRfYXR4GDIwMjYtMTItMDZUMTg6NTM6MjkuMDgxWmlwcmV2X3NpemUAamNvbW1pdG1lbnRYI4FYIBXf0cMXmOWHxTcjGOM4UG8HWUHCM3v37fh2h4BewgRxb3ByZXZfY29tbWl0bWVudEBYQK3i5spd8NLiiB6YGNM3Mg2SGimo1I99rRuYdyNoC3Cbv7nlHXYBhmzUk_X314L7QD8IL7EtmQ-usxhOdgu4UAQ",
+    "key_id": "89a55c4120bad6127f98b6a0bd9c4ad5aec263e126c8c21d7a8118eaabc2e5e6",
+    "log_id": "holder-book",
+    "mmr_size": 31,
+    "prev_root": "",
+    "prev_size": 0,
+    "root": "15dfd1c31798e587c5372318e338506f075941c2337bf7edf87687805ec20471",
+    "timestamp": "2026-12-06T18:53:29.081Z"
+  },
+  "completeness": {
+    "closure_depth": 2,
+    "missing": [],
+    "payloads_mode": "all",
+    "records_mode": "complete",
+    "suppressed_fields": []
+  },
+  "completeness_certificate": {
+    "body_digests": [
+      "c821dc465c8ef83331074fbce70af5b9decd864d845a9ff99a12d1593d0fd059",
+      "b01a65d09b6605040e8936559f1bfb751e15073f9908dad6fff6a12ce68dd25c",
+      "bad8723154091b6491826b7755c837469bb76d1772211e38d2b13864de444db0",
+      "ed6687915ace56c047432c8bccbb396945e7d798b7784fc753c1f6a7a46d2dd3",
+      "72a768c08e7cfb7a532bd768ae22ac78e08e4587062060f91fb9bbc56eb00ac7",
+      "c6717a166b7fdd09b44872983b8e1339691e4aebded330a7c112221b7d71e4d2",
+      "113ed7be810557474876b424f18b85c77602d41c6027e0c0bfe287df37e4d5da",
+      "522bc369fd44cda239a3ba61b72d48b25c39da03690616b05c13ef0409e05030",
+      "ae50cb87e4201efefdebcdeaa291754724441fd82262b0088812142b0abc6440",
+      "b34168010e8ff2b1261d674a58f68fafe5775b3725858c13a124a158fbb37b0a",
+      "e157699858ee3440b94d39fc9ab9fd446c525a3082e0f9fa9149e439ec36298e",
+      "21b15d8fb728de1ea4c5192d2b792614b955e8b523001b283f378446399a2d0c",
+      "697419d20f6aa52b3ceff54feb919708ae0e7e944f8c3c34903044e6537c2cac",
+      "8b130e0f5a8bbc4d52061f763dbdd299fa11d1971045c3e0d90e25c31af79572",
+      "a3f6a45d4e8ddd05cda8de9214bb4ea3191b2cfc96ebfccabd2c8fa643851e2d",
+      "e5ae45167e5b504796efbee883cb867279786bcb24264ae8b42f84a0914d0cfb"
+    ],
+    "first_seq": 1,
+    "last_seq": 16,
+    "log_id": "holder-book",
+    "memberships": {
+      "113ed7be810557474876b424f18b85c77602d41c6027e0c0bfe287df37e4d5da": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 6,
+          "peaks_left": [],
+          "peaks_right": [],
+          "size": 31,
+          "v": 1,
+          "witness": [
+            "3df7d9d6d6b81c79377c6527c95aca7e1a1873ee77d8e96811c5bb5466cf723e",
+            "c4a9790e470c852dbeee94dc7236b88c3ae7b2ec4b56ce5a7c7f0335ffc590d7",
+            "85b6add28128bf75f8ca6359aa1b9dc07df29e6c096e4d34a6b7a7c1f8d68241",
+            "29a32b9c616649ca1324c3d9650b21935815bab1f31f1c248a83b134d935cba6"
+          ]
+        },
+        "log_coordinates": {
+          "leaf_index": 6,
+          "log_id": "holder-book",
+          "seq": 7
+        }
+      },
+      "21b15d8fb728de1ea4c5192d2b792614b955e8b523001b283f378446399a2d0c": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 11,
+          "peaks_left": [],
+          "peaks_right": [],
+          "size": 31,
+          "v": 1,
+          "witness": [
+            "f85d60b27f8fae2d3062c5da6ce6540c0820666336e80c072917560f91590d17",
+            "a8d20f435be476312f3e9b406a227bb76fdc4190b74733ca905d5a35f5b7a7a6",
+            "e1951309feda4f8e72f58808e381fd58f02d1b1f357c993668ab5fe316dc31bb",
+            "ef2ffe57dcc3b15bd22829434dc0e592e43e9d0a6eac584207f8882a2c7ba3a5"
+          ]
+        },
+        "log_coordinates": {
+          "leaf_index": 11,
+          "log_id": "holder-book",
+          "seq": 12
+        }
+      },
+      "522bc369fd44cda239a3ba61b72d48b25c39da03690616b05c13ef0409e05030": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 7,
+          "peaks_left": [],
+          "peaks_right": [],
+          "size": 31,
+          "v": 1,
+          "witness": [
+            "b87a43aa6f596ae13194d871b2562a418db159ada68ff9777fbefe9cfea16cf2",
+            "c4a9790e470c852dbeee94dc7236b88c3ae7b2ec4b56ce5a7c7f0335ffc590d7",
+            "85b6add28128bf75f8ca6359aa1b9dc07df29e6c096e4d34a6b7a7c1f8d68241",
+            "29a32b9c616649ca1324c3d9650b21935815bab1f31f1c248a83b134d935cba6"
+          ]
+        },
+        "log_coordinates": {
+          "leaf_index": 7,
+          "log_id": "holder-book",
+          "seq": 8
+        }
+      },
+      "697419d20f6aa52b3ceff54feb919708ae0e7e944f8c3c34903044e6537c2cac": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 12,
+          "peaks_left": [],
+          "peaks_right": [],
+          "size": 31,
+          "v": 1,
+          "witness": [
+            "3d590eb71c5ac1841d9a05b6c430ecad871936c7368e523ba0688b56a1836743",
+            "fa6e13836b0c43ecabeff1483387f62298d527f5ef95d369593f16b3eb058a92",
+            "979fdf2095a5c3ce3646875f42b7a7c8b9ad507ce6f0bf8a34c3d19c7bfe28e1",
+            "ef2ffe57dcc3b15bd22829434dc0e592e43e9d0a6eac584207f8882a2c7ba3a5"
+          ]
+        },
+        "log_coordinates": {
+          "leaf_index": 12,
+          "log_id": "holder-book",
+          "seq": 13
+        }
+      },
+      "72a768c08e7cfb7a532bd768ae22ac78e08e4587062060f91fb9bbc56eb00ac7": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 4,
+          "peaks_left": [],
+          "peaks_right": [],
+          "size": 31,
+          "v": 1,
+          "witness": [
+            "2d45476fd4dce02a88a7d2489955164419bb2ad6d740346dd613de02131a151d",
+            "6c75f50d6ffb83f0e46512e441031b88f0739bd1390e0095cf5ca18b36656cc1",
+            "85b6add28128bf75f8ca6359aa1b9dc07df29e6c096e4d34a6b7a7c1f8d68241",
+            "29a32b9c616649ca1324c3d9650b21935815bab1f31f1c248a83b134d935cba6"
+          ]
+        },
+        "log_coordinates": {
+          "leaf_index": 4,
+          "log_id": "holder-book",
+          "seq": 5
+        }
+      },
+      "8b130e0f5a8bbc4d52061f763dbdd299fa11d1971045c3e0d90e25c31af79572": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 13,
+          "peaks_left": [],
+          "peaks_right": [],
+          "size": 31,
+          "v": 1,
+          "witness": [
+            "77933592ce615f4f5bcec8b69d3a9f0535fe53bad0da503f79849dcde730ce2b",
+            "fa6e13836b0c43ecabeff1483387f62298d527f5ef95d369593f16b3eb058a92",
+            "979fdf2095a5c3ce3646875f42b7a7c8b9ad507ce6f0bf8a34c3d19c7bfe28e1",
+            "ef2ffe57dcc3b15bd22829434dc0e592e43e9d0a6eac584207f8882a2c7ba3a5"
+          ]
+        },
+        "log_coordinates": {
+          "leaf_index": 13,
+          "log_id": "holder-book",
+          "seq": 14
+        }
+      },
+      "a3f6a45d4e8ddd05cda8de9214bb4ea3191b2cfc96ebfccabd2c8fa643851e2d": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 14,
+          "peaks_left": [],
+          "peaks_right": [],
+          "size": 31,
+          "v": 1,
+          "witness": [
+            "c4932da7bfded032af105af54d2884097f322005d1a813944d96badf9d065766",
+            "562f459d9e7c4fb4a42c1703646cc301d79693b37c84b91995c281c3951271f5",
+            "979fdf2095a5c3ce3646875f42b7a7c8b9ad507ce6f0bf8a34c3d19c7bfe28e1",
+            "ef2ffe57dcc3b15bd22829434dc0e592e43e9d0a6eac584207f8882a2c7ba3a5"
+          ]
+        },
+        "log_coordinates": {
+          "leaf_index": 14,
+          "log_id": "holder-book",
+          "seq": 15
+        }
+      },
+      "ae50cb87e4201efefdebcdeaa291754724441fd82262b0088812142b0abc6440": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 8,
+          "peaks_left": [],
+          "peaks_right": [],
+          "size": 31,
+          "v": 1,
+          "witness": [
+            "65d20926fe317a3b62c7ee0a307da1dffe72d3afb2d9509416c7c5053f4adcce",
+            "d97d1aebb1832d40b978321887b7d7388f37fe1e16e83eccab4ec0b18581ea4a",
+            "e1951309feda4f8e72f58808e381fd58f02d1b1f357c993668ab5fe316dc31bb",
+            "ef2ffe57dcc3b15bd22829434dc0e592e43e9d0a6eac584207f8882a2c7ba3a5"
+          ]
+        },
+        "log_coordinates": {
+          "leaf_index": 8,
+          "log_id": "holder-book",
+          "seq": 9
+        }
+      },
+      "b01a65d09b6605040e8936559f1bfb751e15073f9908dad6fff6a12ce68dd25c": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 1,
+          "peaks_left": [],
+          "peaks_right": [],
+          "size": 31,
+          "v": 1,
+          "witness": [
+            "1fce68ff305db3389ae9915e6db057a177750892cf440ef0bf2faa0de7953363",
+            "f32271963291dd660416ba647c960bc7ba8a0c18aff57a5e122d2df8459da143",
+            "ca539c1dcb3759f39809c290f67250f7711adc4cb479890a9ea339f7202a223e",
+            "29a32b9c616649ca1324c3d9650b21935815bab1f31f1c248a83b134d935cba6"
+          ]
+        },
+        "log_coordinates": {
+          "leaf_index": 1,
+          "log_id": "holder-book",
+          "seq": 2
+        }
+      },
+      "b34168010e8ff2b1261d674a58f68fafe5775b3725858c13a124a158fbb37b0a": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 9,
+          "peaks_left": [],
+          "peaks_right": [],
+          "size": 31,
+          "v": 1,
+          "witness": [
+            "0c537bfe411cdc43125046f72799e868352e763ff7b914e74a0c83727e39fef5",
+            "d97d1aebb1832d40b978321887b7d7388f37fe1e16e83eccab4ec0b18581ea4a",
+            "e1951309feda4f8e72f58808e381fd58f02d1b1f357c993668ab5fe316dc31bb",
+            "ef2ffe57dcc3b15bd22829434dc0e592e43e9d0a6eac584207f8882a2c7ba3a5"
+          ]
+        },
+        "log_coordinates": {
+          "leaf_index": 9,
+          "log_id": "holder-book",
+          "seq": 10
+        }
+      },
+      "bad8723154091b6491826b7755c837469bb76d1772211e38d2b13864de444db0": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 2,
+          "peaks_left": [],
+          "peaks_right": [],
+          "size": 31,
+          "v": 1,
+          "witness": [
+            "6fcae303471cdc9602f5042dc85cc14da36c45fdda409c5eb0d014de5476a3b1",
+            "ac917aea8089c34269e8d9676051b9c8bc8db16416d16d180fc67e77e2740c94",
+            "ca539c1dcb3759f39809c290f67250f7711adc4cb479890a9ea339f7202a223e",
+            "29a32b9c616649ca1324c3d9650b21935815bab1f31f1c248a83b134d935cba6"
+          ]
+        },
+        "log_coordinates": {
+          "leaf_index": 2,
+          "log_id": "holder-book",
+          "seq": 3
+        }
+      },
+      "c6717a166b7fdd09b44872983b8e1339691e4aebded330a7c112221b7d71e4d2": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 5,
+          "peaks_left": [],
+          "peaks_right": [],
+          "size": 31,
+          "v": 1,
+          "witness": [
+            "9db1b466bf91c5881cba46b489d2e929037f23e02de93e0d06799f02c91f8f2d",
+            "6c75f50d6ffb83f0e46512e441031b88f0739bd1390e0095cf5ca18b36656cc1",
+            "85b6add28128bf75f8ca6359aa1b9dc07df29e6c096e4d34a6b7a7c1f8d68241",
+            "29a32b9c616649ca1324c3d9650b21935815bab1f31f1c248a83b134d935cba6"
+          ]
+        },
+        "log_coordinates": {
+          "leaf_index": 5,
+          "log_id": "holder-book",
+          "seq": 6
+        }
+      },
+      "c821dc465c8ef83331074fbce70af5b9decd864d845a9ff99a12d1593d0fd059": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 0,
+          "peaks_left": [],
+          "peaks_right": [],
+          "size": 31,
+          "v": 1,
+          "witness": [
+            "ff711eae0d383a09266624246af9490727ae8e2f55ea621fa625148573ddceaf",
+            "f32271963291dd660416ba647c960bc7ba8a0c18aff57a5e122d2df8459da143",
+            "ca539c1dcb3759f39809c290f67250f7711adc4cb479890a9ea339f7202a223e",
+            "29a32b9c616649ca1324c3d9650b21935815bab1f31f1c248a83b134d935cba6"
+          ]
+        },
+        "log_coordinates": {
+          "leaf_index": 0,
+          "log_id": "holder-book",
+          "seq": 1
+        }
+      },
+      "e157699858ee3440b94d39fc9ab9fd446c525a3082e0f9fa9149e439ec36298e": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 10,
+          "peaks_left": [],
+          "peaks_right": [],
+          "size": 31,
+          "v": 1,
+          "witness": [
+            "938f4c7cf2c8200df47e303358527ed4a6769bed0560140f9d19ff6ef357b4fa",
+            "a8d20f435be476312f3e9b406a227bb76fdc4190b74733ca905d5a35f5b7a7a6",
+            "e1951309feda4f8e72f58808e381fd58f02d1b1f357c993668ab5fe316dc31bb",
+            "ef2ffe57dcc3b15bd22829434dc0e592e43e9d0a6eac584207f8882a2c7ba3a5"
+          ]
+        },
+        "log_coordinates": {
+          "leaf_index": 10,
+          "log_id": "holder-book",
+          "seq": 11
+        }
+      },
+      "e5ae45167e5b504796efbee883cb867279786bcb24264ae8b42f84a0914d0cfb": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 15,
+          "peaks_left": [],
+          "peaks_right": [],
+          "size": 31,
+          "v": 1,
+          "witness": [
+            "27cd374cd1e6e6205d5b2604f9e14784ccf8dd9b23f701d7d2408748da5ef4b7",
+            "562f459d9e7c4fb4a42c1703646cc301d79693b37c84b91995c281c3951271f5",
+            "979fdf2095a5c3ce3646875f42b7a7c8b9ad507ce6f0bf8a34c3d19c7bfe28e1",
+            "ef2ffe57dcc3b15bd22829434dc0e592e43e9d0a6eac584207f8882a2c7ba3a5"
+          ]
+        },
+        "log_coordinates": {
+          "leaf_index": 15,
+          "log_id": "holder-book",
+          "seq": 16
+        }
+      },
+      "ed6687915ace56c047432c8bccbb396945e7d798b7784fc753c1f6a7a46d2dd3": {
+        "inclusion_proof": {
+          "kind": "inclusion",
+          "leaf_index": 3,
+          "peaks_left": [],
+          "peaks_right": [],
+          "size": 31,
+          "v": 1,
+          "witness": [
+            "4447d459e8dbeffdcafe35c02232565638c2538b28893479d6e053c54bad5412",
+            "ac917aea8089c34269e8d9676051b9c8bc8db16416d16d180fc67e77e2740c94",
+            "ca539c1dcb3759f39809c290f67250f7711adc4cb479890a9ea339f7202a223e",
+            "29a32b9c616649ca1324c3d9650b21935815bab1f31f1c248a83b134d935cba6"
+          ]
+        },
+        "log_coordinates": {
+          "leaf_index": 3,
+          "log_id": "holder-book",
+          "seq": 4
+        }
+      }
+    },
+    "range_proof": {
+      "from_index": 0,
+      "from_seq": 1,
+      "size": 31,
+      "to_index": 15,
+      "to_seq": 16,
+      "witness": []
+    },
+    "range_root": "15dfd1c31798e587c5372318e338506f075941c2337bf7edf87687805ec20471"
+  },
+  "disclosures": {
+    "113ed7be810557474876b424f18b85c77602d41c6027e0c0bfe287df37e4d5da": {
+      "agent_input": {
+        "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+        "bands": [],
+        "class_missing": {
+          "count": 0,
+          "of": 0
+        },
+        "controller_class": "person_declared",
+        "derivation": "standard_history/1",
+        "disputes": {
+          "raised": {
+            "by_forum": {
+              "auto": 0,
+              "external": 0,
+              "network": 0,
+              "of": 0,
+              "rail": 0
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 0,
+              "no_finding": 0,
+              "of": 0,
+              "open": 0,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 0
+          },
+          "received": {
+            "by_forum": {
+              "auto": 0,
+              "external": 0,
+              "network": 0,
+              "of": 0,
+              "rail": 0
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 0,
+              "no_finding": 0,
+              "of": 0,
+              "open": 0,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 0
+          }
+        },
+        "happened": {
+          "no_record": 0,
+          "of": 0,
+          "receipt_only": 0,
+          "stamped_by_both": 0
+        },
+        "holder_kind": "person",
+        "in_window": {
+          "counted": 0,
+          "not_counted": 0,
+          "of": 0
+        },
+        "outcomes": {
+          "did_not_hold": 0,
+          "held": 0,
+          "of": 0,
+          "undecided": 0
+        },
+        "policy": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+        "roles": {
+          "bought": 0,
+          "of": 0,
+          "provided": 0
+        },
+        "since": "2026-03",
+        "window": {
+          "months": 3
+        }
+      }
+    },
+    "21b15d8fb728de1ea4c5192d2b792614b955e8b523001b283f378446399a2d0c": {
+      "agent_input": {
+        "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+        "bands": [
+          {
+            "currency": "BTC",
+            "decade": -7,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "EUR",
+            "decade": 0,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "USD",
+            "decade": 1,
+            "did_not_hold": 0,
+            "held": 2,
+            "of": 3,
+            "undecided": 1
+          },
+          {
+            "currency": "USD",
+            "decade": 2,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          }
+        ],
+        "class_missing": {
+          "count": 1,
+          "of": 6
+        },
+        "controller_class": "person_declared",
+        "derivation": "standard_history/1",
+        "disputes": {
+          "raised": {
+            "by_forum": {
+              "auto": 1,
+              "external": 0,
+              "network": 0,
+              "of": 2,
+              "rail": 1
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 1,
+              "no_finding": 0,
+              "of": 2,
+              "open": 0,
+              "split": 1,
+              "withdrawn": 0
+            },
+            "of": 2
+          },
+          "received": {
+            "by_forum": {
+              "auto": 0,
+              "external": 0,
+              "network": 1,
+              "of": 2,
+              "rail": 1
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 0,
+              "no_finding": 0,
+              "of": 2,
+              "open": 2,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 2
+          }
+        },
+        "happened": {
+          "no_record": 1,
+          "of": 6,
+          "receipt_only": 3,
+          "stamped_by_both": 2
+        },
+        "holder_kind": "person",
+        "in_window": {
+          "counted": 6,
+          "not_counted": 1,
+          "of": 7
+        },
+        "outcomes": {
+          "did_not_hold": 1,
+          "held": 4,
+          "of": 6,
+          "undecided": 1
+        },
+        "policy": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+        "roles": {
+          "bought": 3,
+          "of": 6,
+          "provided": 3
+        },
+        "since": "2026-03",
+        "window": {
+          "months": 3
+        }
+      }
+    },
+    "522bc369fd44cda239a3ba61b72d48b25c39da03690616b05c13ef0409e05030": {
+      "agent_input": {
+        "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+        "bands": [
+          {
+            "currency": "EUR",
+            "decade": 1,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 2,
+            "undecided": 1
+          },
+          {
+            "currency": "USD",
+            "decade": 0,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "USD",
+            "decade": 1,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          }
+        ],
+        "class_missing": {
+          "count": 1,
+          "of": 4
+        },
+        "controller_class": "person_declared",
+        "derivation": "standard_history/1",
+        "disputes": {
+          "raised": {
+            "by_forum": {
+              "auto": 0,
+              "external": 0,
+              "network": 0,
+              "of": 1,
+              "rail": 1
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 1,
+              "no_finding": 0,
+              "of": 1,
+              "open": 0,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 1
+          },
+          "received": {
+            "by_forum": {
+              "auto": 0,
+              "external": 0,
+              "network": 0,
+              "of": 0,
+              "rail": 0
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 0,
+              "no_finding": 0,
+              "of": 0,
+              "open": 0,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 0
+          }
+        },
+        "happened": {
+          "no_record": 1,
+          "of": 4,
+          "receipt_only": 1,
+          "stamped_by_both": 2
+        },
+        "holder_kind": "person",
+        "in_window": {
+          "counted": 4,
+          "not_counted": 0,
+          "of": 4
+        },
+        "outcomes": {
+          "did_not_hold": 1,
+          "held": 2,
+          "of": 4,
+          "undecided": 1
+        },
+        "policy": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+        "roles": {
+          "bought": 2,
+          "of": 4,
+          "provided": 2
+        },
+        "since": "2026-03",
+        "window": {
+          "months": 3
+        }
+      }
+    },
+    "697419d20f6aa52b3ceff54feb919708ae0e7e944f8c3c34903044e6537c2cac": {
+      "agent_input": {
+        "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+        "bands": [
+          {
+            "currency": "BTC",
+            "decade": -7,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "EUR",
+            "decade": 0,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "USD",
+            "decade": 1,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 2,
+            "undecided": 1
+          },
+          {
+            "currency": "USD",
+            "decade": 2,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          }
+        ],
+        "class_missing": {
+          "count": 1,
+          "of": 5
+        },
+        "controller_class": "person_declared",
+        "derivation": "standard_history/1",
+        "disputes": {
+          "raised": {
+            "by_forum": {
+              "auto": 1,
+              "external": 0,
+              "network": 0,
+              "of": 2,
+              "rail": 1
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 1,
+              "no_finding": 0,
+              "of": 2,
+              "open": 0,
+              "split": 1,
+              "withdrawn": 0
+            },
+            "of": 2
+          },
+          "received": {
+            "by_forum": {
+              "auto": 0,
+              "external": 0,
+              "network": 1,
+              "of": 1,
+              "rail": 0
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 0,
+              "no_finding": 0,
+              "of": 1,
+              "open": 1,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 1
+          }
+        },
+        "happened": {
+          "no_record": 1,
+          "of": 5,
+          "receipt_only": 2,
+          "stamped_by_both": 2
+        },
+        "holder_kind": "person",
+        "in_window": {
+          "counted": 5,
+          "not_counted": 2,
+          "of": 7
+        },
+        "outcomes": {
+          "did_not_hold": 1,
+          "held": 3,
+          "of": 5,
+          "undecided": 1
+        },
+        "policy": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+        "roles": {
+          "bought": 2,
+          "of": 5,
+          "provided": 3
+        },
+        "since": "2026-03",
+        "window": {
+          "months": 12
+        }
+      }
+    },
+    "72a768c08e7cfb7a532bd768ae22ac78e08e4587062060f91fb9bbc56eb00ac7": {
+      "agent_input": {
+        "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+        "bands": [
+          {
+            "currency": "BTC",
+            "decade": -7,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "EUR",
+            "decade": 0,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "USD",
+            "decade": 1,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 2,
+            "undecided": 1
+          },
+          {
+            "currency": "USD",
+            "decade": 2,
+            "did_not_hold": 0,
+            "held": 2,
+            "of": 2,
+            "undecided": 0
+          }
+        ],
+        "class_missing": {
+          "count": 1,
+          "of": 6
+        },
+        "controller_class": "node_declared",
+        "derivation": "standard_history/1",
+        "disputes": {
+          "raised": {
+            "by_forum": {
+              "auto": 1,
+              "external": 0,
+              "network": 0,
+              "of": 2,
+              "rail": 1
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 1,
+              "no_finding": 0,
+              "of": 2,
+              "open": 0,
+              "split": 1,
+              "withdrawn": 0
+            },
+            "of": 2
+          },
+          "received": {
+            "by_forum": {
+              "auto": 0,
+              "external": 0,
+              "network": 1,
+              "of": 1,
+              "rail": 0
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 0,
+              "no_finding": 0,
+              "of": 1,
+              "open": 1,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 1
+          }
+        },
+        "happened": {
+          "no_record": 1,
+          "of": 6,
+          "receipt_only": 2,
+          "stamped_by_both": 3
+        },
+        "holder_kind": "node",
+        "in_window": {
+          "counted": 6,
+          "not_counted": 2,
+          "of": 8
+        },
+        "outcomes": {
+          "did_not_hold": 1,
+          "held": 4,
+          "of": 6,
+          "undecided": 1
+        },
+        "policy": "23af49cf396d86427e65a0a32e82c27c46ac42d42ae2d54f80986258f7afd542",
+        "roles": {
+          "bought": 2,
+          "of": 6,
+          "provided": 4
+        },
+        "since": "2026-03",
+        "window": {
+          "all": true
+        }
+      }
+    },
+    "8b130e0f5a8bbc4d52061f763dbdd299fa11d1971045c3e0d90e25c31af79572": {
+      "agent_input": {
+        "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+        "bands": [
+          {
+            "currency": "BTC",
+            "decade": -7,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "EUR",
+            "decade": 0,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "EUR",
+            "decade": 1,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "USD",
+            "decade": null,
+            "did_not_hold": 0,
+            "held": 0,
+            "of": 1,
+            "undecided": 1
+          },
+          {
+            "currency": "USD",
+            "decade": 0,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "USD",
+            "decade": 1,
+            "did_not_hold": 1,
+            "held": 2,
+            "of": 6,
+            "undecided": 3
+          },
+          {
+            "currency": "USD",
+            "decade": 2,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 2,
+            "undecided": 1
+          },
+          {
+            "currency": "USD",
+            "decade": 3,
+            "did_not_hold": 0,
+            "held": 0,
+            "of": 1,
+            "undecided": 1
+          }
+        ],
+        "class_missing": {
+          "count": 1,
+          "of": 16
+        },
+        "controller_class": "person_declared",
+        "coverage_start": "2026-04",
+        "derivation": "standard_history/5",
+        "disputes": {
+          "raised": {
+            "by_forum": {
+              "auto": 0,
+              "external": 0,
+              "network": 0,
+              "of": 2,
+              "rail": 2
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 1,
+              "no_finding": 0,
+              "of": 2,
+              "open": 1,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 2
+          },
+          "received": {
+            "by_forum": {
+              "auto": 0,
+              "external": 1,
+              "network": 1,
+              "of": 3,
+              "rail": 1
+            },
+            "by_outcome": {
+              "against": 1,
+              "for": 0,
+              "no_finding": 0,
+              "of": 3,
+              "open": 2,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 3
+          }
+        },
+        "happened": {
+          "no_record": 4,
+          "of": 16,
+          "receipt_only": 7,
+          "stamped_by_both": 5
+        },
+        "holder_kind": "person",
+        "in_window": {
+          "counted": 16,
+          "not_counted": 0,
+          "of": 16
+        },
+        "local_times": {
+          "count": 5,
+          "of": 16
+        },
+        "not_honoured": {
+          "count": 1,
+          "of": 5
+        },
+        "outcomes": {
+          "did_not_hold": 5,
+          "held": 4,
+          "of": 16,
+          "undecided": 7
+        },
+        "policy": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+        "remedied": {
+          "count": 1,
+          "of": 5
+        },
+        "roles": {
+          "bought": 7,
+          "of": 16,
+          "provided": 9
+        },
+        "shop_preauth": {
+          "count": 2,
+          "of": 16
+        },
+        "since": "2026-03",
+        "unpriced": {
+          "did_not_hold": 0,
+          "held": 1,
+          "of": 2,
+          "undecided": 1
+        },
+        "window": {
+          "months": 3
+        }
+      }
+    },
+    "a3f6a45d4e8ddd05cda8de9214bb4ea3191b2cfc96ebfccabd2c8fa643851e2d": {
+      "agent_input": {
+        "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+        "bands": [
+          {
+            "currency": "BTC",
+            "decade": -7,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "EUR",
+            "decade": 0,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "EUR",
+            "decade": 1,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "USD",
+            "decade": null,
+            "did_not_hold": 0,
+            "held": 0,
+            "of": 1,
+            "undecided": 1
+          },
+          {
+            "currency": "USD",
+            "decade": 0,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "USD",
+            "decade": 1,
+            "did_not_hold": 1,
+            "held": 2,
+            "of": 6,
+            "undecided": 3
+          },
+          {
+            "currency": "USD",
+            "decade": 2,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 2,
+            "undecided": 1
+          },
+          {
+            "currency": "USD",
+            "decade": 3,
+            "did_not_hold": 0,
+            "held": 0,
+            "of": 1,
+            "undecided": 1
+          }
+        ],
+        "class_missing": {
+          "count": 1,
+          "of": 16
+        },
+        "controller_class": "person_declared",
+        "coverage_start": "2026-04",
+        "derivation": "standard_history/5",
+        "disputes": {
+          "raised": {
+            "by_forum": {
+              "auto": 0,
+              "external": 0,
+              "network": 0,
+              "of": 2,
+              "rail": 2
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 1,
+              "no_finding": 0,
+              "of": 2,
+              "open": 1,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 2
+          },
+          "received": {
+            "by_forum": {
+              "auto": 0,
+              "external": 1,
+              "network": 1,
+              "of": 3,
+              "rail": 1
+            },
+            "by_outcome": {
+              "against": 1,
+              "for": 0,
+              "no_finding": 0,
+              "of": 3,
+              "open": 2,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 3
+          }
+        },
+        "happened": {
+          "no_record": 4,
+          "of": 16,
+          "receipt_only": 7,
+          "stamped_by_both": 5
+        },
+        "holder_kind": "person",
+        "in_window": {
+          "counted": 16,
+          "not_counted": 0,
+          "of": 16
+        },
+        "local_times": {
+          "count": 5,
+          "of": 16
+        },
+        "not_honoured": {
+          "count": 1,
+          "of": 5
+        },
+        "outcomes": {
+          "did_not_hold": 5,
+          "held": 4,
+          "of": 16,
+          "undecided": 7
+        },
+        "policy": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+        "remedied": {
+          "count": 1,
+          "of": 5
+        },
+        "roles": {
+          "bought": 7,
+          "of": 16,
+          "provided": 9
+        },
+        "shop_preauth": {
+          "count": 2,
+          "of": 16
+        },
+        "since": "2026-03",
+        "unpriced": {
+          "did_not_hold": 0,
+          "held": 1,
+          "of": 2,
+          "undecided": 1
+        },
+        "window": {
+          "months": 3
+        }
+      }
+    },
+    "ae50cb87e4201efefdebcdeaa291754724441fd82262b0088812142b0abc6440": {
+      "agent_input": {
+        "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+        "bands": [
+          {
+            "currency": "USD",
+            "decade": 1,
+            "did_not_hold": 0,
+            "held": 0,
+            "of": 2,
+            "undecided": 2
+          }
+        ],
+        "class_missing": {
+          "count": 0,
+          "of": 2
+        },
+        "controller_class": "person_declared",
+        "derivation": "standard_history/1",
+        "disputes": {
+          "raised": {
+            "by_forum": {
+              "auto": 0,
+              "external": 0,
+              "network": 0,
+              "of": 0,
+              "rail": 0
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 0,
+              "no_finding": 0,
+              "of": 0,
+              "open": 0,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 0
+          },
+          "received": {
+            "by_forum": {
+              "auto": 0,
+              "external": 0,
+              "network": 0,
+              "of": 0,
+              "rail": 0
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 0,
+              "no_finding": 0,
+              "of": 0,
+              "open": 0,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 0
+          }
+        },
+        "happened": {
+          "no_record": 1,
+          "of": 2,
+          "receipt_only": 1,
+          "stamped_by_both": 0
+        },
+        "holder_kind": "person",
+        "in_window": {
+          "counted": 2,
+          "not_counted": 1,
+          "of": 3
+        },
+        "outcomes": {
+          "did_not_hold": 0,
+          "held": 0,
+          "of": 2,
+          "undecided": 2
+        },
+        "policy": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+        "roles": {
+          "bought": 1,
+          "of": 2,
+          "provided": 1
+        },
+        "since": "2026-03",
+        "window": {
+          "months": 3
+        }
+      }
+    },
+    "b01a65d09b6605040e8936559f1bfb751e15073f9908dad6fff6a12ce68dd25c": {
+      "agent_input": {
+        "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+        "bands": [
+          {
+            "currency": "BTC",
+            "decade": -7,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "EUR",
+            "decade": 0,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "USD",
+            "decade": 1,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 2,
+            "undecided": 1
+          },
+          {
+            "currency": "USD",
+            "decade": 2,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          }
+        ],
+        "class_missing": {
+          "count": 1,
+          "of": 5
+        },
+        "controller_class": "person_declared",
+        "derivation": "standard_history/1",
+        "disputes": {
+          "raised": {
+            "by_forum": {
+              "auto": 1,
+              "external": 0,
+              "network": 0,
+              "of": 2,
+              "rail": 1
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 1,
+              "no_finding": 0,
+              "of": 2,
+              "open": 0,
+              "split": 1,
+              "withdrawn": 0
+            },
+            "of": 2
+          },
+          "received": {
+            "by_forum": {
+              "auto": 0,
+              "external": 0,
+              "network": 1,
+              "of": 1,
+              "rail": 0
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 0,
+              "no_finding": 0,
+              "of": 1,
+              "open": 1,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 1
+          }
+        },
+        "happened": {
+          "no_record": 1,
+          "of": 5,
+          "receipt_only": 2,
+          "stamped_by_both": 2
+        },
+        "holder_kind": "person",
+        "in_window": {
+          "counted": 5,
+          "not_counted": 2,
+          "of": 7
+        },
+        "outcomes": {
+          "did_not_hold": 1,
+          "held": 3,
+          "of": 5,
+          "undecided": 1
+        },
+        "policy": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+        "roles": {
+          "bought": 2,
+          "of": 5,
+          "provided": 3
+        },
+        "since": "2026-03",
+        "window": {
+          "months": 3
+        }
+      }
+    },
+    "b34168010e8ff2b1261d674a58f68fafe5775b3725858c13a124a158fbb37b0a": {
+      "agent_input": {
+        "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+        "bands": [
+          {
+            "currency": "BTC",
+            "decade": -7,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "EUR",
+            "decade": 0,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "USD",
+            "decade": 1,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 2,
+            "undecided": 1
+          },
+          {
+            "currency": "USD",
+            "decade": 2,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          }
+        ],
+        "class_missing": {
+          "count": 1,
+          "of": 5
+        },
+        "controller_class": "person_declared",
+        "derivation": "standard_history/1",
+        "disputes": {
+          "raised": {
+            "by_forum": {
+              "auto": 1,
+              "external": 0,
+              "network": 0,
+              "of": 2,
+              "rail": 1
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 1,
+              "no_finding": 0,
+              "of": 2,
+              "open": 0,
+              "split": 1,
+              "withdrawn": 0
+            },
+            "of": 2
+          },
+          "received": {
+            "by_forum": {
+              "auto": 0,
+              "external": 0,
+              "network": 1,
+              "of": 1,
+              "rail": 0
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 0,
+              "no_finding": 0,
+              "of": 1,
+              "open": 1,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 1
+          }
+        },
+        "happened": {
+          "no_record": 1,
+          "of": 5,
+          "receipt_only": 2,
+          "stamped_by_both": 2
+        },
+        "holder_kind": "person",
+        "in_window": {
+          "counted": 5,
+          "not_counted": 2,
+          "of": 7
+        },
+        "outcomes": {
+          "did_not_hold": 1,
+          "held": 3,
+          "held_percent": 60,
+          "of": 5,
+          "undecided": 1
+        },
+        "policy": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+        "roles": {
+          "bought": 2,
+          "of": 5,
+          "provided": 3
+        },
+        "since": "2026-03",
+        "window": {
+          "months": 3
+        }
+      }
+    },
+    "bad8723154091b6491826b7755c837469bb76d1772211e38d2b13864de444db0": {
+      "agent_input": {
+        "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+        "bands": [
+          {
+            "currency": "BTC",
+            "decade": -7,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "EUR",
+            "decade": 0,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "USD",
+            "decade": 1,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 2,
+            "undecided": 1
+          },
+          {
+            "currency": "USD",
+            "decade": 2,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          }
+        ],
+        "class_missing": {
+          "count": 1,
+          "of": 5
+        },
+        "controller_class": "person_declared",
+        "derivation": "standard_history/1",
+        "disputes": {
+          "raised": {
+            "by_forum": {
+              "auto": 1,
+              "external": 0,
+              "network": 0,
+              "of": 2,
+              "rail": 1
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 1,
+              "no_finding": 0,
+              "of": 2,
+              "open": 0,
+              "split": 1,
+              "withdrawn": 0
+            },
+            "of": 2
+          },
+          "received": {
+            "by_forum": {
+              "auto": 0,
+              "external": 0,
+              "network": 1,
+              "of": 1,
+              "rail": 0
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 0,
+              "no_finding": 0,
+              "of": 1,
+              "open": 1,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 1
+          }
+        },
+        "happened": {
+          "no_record": 1,
+          "of": 5,
+          "receipt_only": 2,
+          "stamped_by_both": 2
+        },
+        "holder_kind": "person",
+        "in_window": {
+          "counted": 5,
+          "not_counted": 2,
+          "of": 7
+        },
+        "outcomes": {
+          "did_not_hold": 1,
+          "held": 3,
+          "of": 5,
+          "undecided": 1
+        },
+        "policy": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+        "roles": {
+          "bought": 2,
+          "of": 5,
+          "provided": 3
+        },
+        "since": "2026-03",
+        "window": {
+          "months": 3
+        }
+      }
+    },
+    "c6717a166b7fdd09b44872983b8e1339691e4aebded330a7c112221b7d71e4d2": {
+      "agent_input": {
+        "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+        "bands": [
+          {
+            "currency": "BTC",
+            "decade": -6,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "USD",
+            "decade": null,
+            "did_not_hold": 0,
+            "held": 0,
+            "of": 1,
+            "undecided": 1
+          },
+          {
+            "currency": "USD",
+            "decade": 1,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          }
+        ],
+        "class_missing": {
+          "count": 1,
+          "of": 3
+        },
+        "controller_class": "person_declared",
+        "derivation": "standard_history/1",
+        "disputes": {
+          "raised": {
+            "by_forum": {
+              "auto": 0,
+              "external": 0,
+              "network": 0,
+              "of": 0,
+              "rail": 0
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 0,
+              "no_finding": 0,
+              "of": 0,
+              "open": 0,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 0
+          },
+          "received": {
+            "by_forum": {
+              "auto": 0,
+              "external": 0,
+              "network": 0,
+              "of": 0,
+              "rail": 0
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 0,
+              "no_finding": 0,
+              "of": 0,
+              "open": 0,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 0
+          }
+        },
+        "happened": {
+          "no_record": 1,
+          "of": 3,
+          "receipt_only": 1,
+          "stamped_by_both": 1
+        },
+        "holder_kind": "person",
+        "in_window": {
+          "counted": 3,
+          "not_counted": 0,
+          "of": 3
+        },
+        "outcomes": {
+          "did_not_hold": 0,
+          "held": 2,
+          "of": 3,
+          "undecided": 1
+        },
+        "policy": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+        "roles": {
+          "bought": 2,
+          "of": 3,
+          "provided": 1
+        },
+        "since": "2026-03",
+        "window": {
+          "months": 3
+        }
+      }
+    },
+    "c821dc465c8ef83331074fbce70af5b9decd864d845a9ff99a12d1593d0fd059": {
+      "agent_input": {
+        "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+        "bands": [
+          {
+            "currency": "BTC",
+            "decade": -7,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "EUR",
+            "decade": 0,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "USD",
+            "decade": 1,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 2,
+            "undecided": 1
+          },
+          {
+            "currency": "USD",
+            "decade": 2,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          }
+        ],
+        "class_missing": {
+          "count": 1,
+          "of": 5
+        },
+        "controller_class": "person_declared",
+        "derivation": "standard_history/1",
+        "disputes": {
+          "raised": {
+            "by_forum": {
+              "auto": 1,
+              "external": 0,
+              "network": 0,
+              "of": 2,
+              "rail": 1
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 1,
+              "no_finding": 0,
+              "of": 2,
+              "open": 0,
+              "split": 1,
+              "withdrawn": 0
+            },
+            "of": 2
+          },
+          "received": {
+            "by_forum": {
+              "auto": 0,
+              "external": 0,
+              "network": 1,
+              "of": 1,
+              "rail": 0
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 0,
+              "no_finding": 0,
+              "of": 1,
+              "open": 1,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 1
+          }
+        },
+        "happened": {
+          "no_record": 1,
+          "of": 5,
+          "receipt_only": 2,
+          "stamped_by_both": 2
+        },
+        "holder_kind": "person",
+        "in_window": {
+          "counted": 5,
+          "not_counted": 2,
+          "of": 7
+        },
+        "outcomes": {
+          "did_not_hold": 1,
+          "held": 3,
+          "of": 5,
+          "undecided": 1
+        },
+        "policy": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+        "roles": {
+          "bought": 2,
+          "of": 5,
+          "provided": 3
+        },
+        "since": "2026-03",
+        "window": {
+          "months": 3
+        }
+      }
+    },
+    "e157699858ee3440b94d39fc9ab9fd446c525a3082e0f9fa9149e439ec36298e": {
+      "agent_input": {
+        "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+        "bands": [
+          {
+            "currency": "Example Bakery",
+            "decade": -7,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "EUR",
+            "decade": 0,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "USD",
+            "decade": 1,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 2,
+            "undecided": 1
+          },
+          {
+            "currency": "USD",
+            "decade": 2,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          }
+        ],
+        "class_missing": {
+          "count": 1,
+          "of": 5
+        },
+        "controller_class": "person_declared",
+        "derivation": "standard_history/1",
+        "disputes": {
+          "raised": {
+            "by_forum": {
+              "auto": 1,
+              "external": 0,
+              "network": 0,
+              "of": 2,
+              "rail": 1
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 1,
+              "no_finding": 0,
+              "of": 2,
+              "open": 0,
+              "split": 1,
+              "withdrawn": 0
+            },
+            "of": 2
+          },
+          "received": {
+            "by_forum": {
+              "auto": 0,
+              "external": 0,
+              "network": 1,
+              "of": 1,
+              "rail": 0
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 0,
+              "no_finding": 0,
+              "of": 1,
+              "open": 1,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 1
+          }
+        },
+        "happened": {
+          "no_record": 1,
+          "of": 5,
+          "receipt_only": 2,
+          "stamped_by_both": 2
+        },
+        "holder_kind": "person",
+        "in_window": {
+          "counted": 5,
+          "not_counted": 2,
+          "of": 7
+        },
+        "outcomes": {
+          "did_not_hold": 1,
+          "held": 3,
+          "of": 5,
+          "undecided": 1
+        },
+        "policy": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+        "roles": {
+          "bought": 2,
+          "of": 5,
+          "provided": 3
+        },
+        "since": "2026-03",
+        "window": {
+          "months": 3
+        }
+      }
+    },
+    "e5ae45167e5b504796efbee883cb867279786bcb24264ae8b42f84a0914d0cfb": {
+      "agent_input": {
+        "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+        "bands": [
+          {
+            "currency": "BTC",
+            "decade": -7,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "EUR",
+            "decade": 0,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "EUR",
+            "decade": 1,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "USD",
+            "decade": null,
+            "did_not_hold": 0,
+            "held": 0,
+            "of": 1,
+            "undecided": 1
+          },
+          {
+            "currency": "USD",
+            "decade": 0,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "USD",
+            "decade": 1,
+            "did_not_hold": 1,
+            "held": 1,
+            "of": 4,
+            "undecided": 2
+          },
+          {
+            "currency": "USD",
+            "decade": 2,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 2,
+            "undecided": 1
+          },
+          {
+            "currency": "USD",
+            "decade": 3,
+            "did_not_hold": 0,
+            "held": 0,
+            "of": 1,
+            "undecided": 1
+          }
+        ],
+        "class_missing": {
+          "count": 1,
+          "of": 14
+        },
+        "controller_class": "person_declared",
+        "coverage_start": "2026-04",
+        "derivation": "standard_history/5",
+        "disputes": {
+          "raised": {
+            "by_forum": {
+              "auto": 0,
+              "external": 0,
+              "network": 0,
+              "of": 1,
+              "rail": 1
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 1,
+              "no_finding": 0,
+              "of": 1,
+              "open": 0,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 1
+          },
+          "received": {
+            "by_forum": {
+              "auto": 0,
+              "external": 1,
+              "network": 1,
+              "of": 2,
+              "rail": 0
+            },
+            "by_outcome": {
+              "against": 1,
+              "for": 0,
+              "no_finding": 0,
+              "of": 2,
+              "open": 1,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 2
+          }
+        },
+        "happened": {
+          "no_record": 4,
+          "of": 14,
+          "receipt_only": 5,
+          "stamped_by_both": 5
+        },
+        "holder_kind": "person",
+        "in_window": {
+          "counted": 14,
+          "not_counted": 2,
+          "of": 16
+        },
+        "local_times": {
+          "count": 5,
+          "of": 14
+        },
+        "not_honoured": {
+          "count": 1,
+          "of": 5
+        },
+        "outcomes": {
+          "did_not_hold": 5,
+          "held": 3,
+          "of": 14,
+          "undecided": 6
+        },
+        "policy": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+        "remedied": {
+          "count": 1,
+          "of": 5
+        },
+        "roles": {
+          "bought": 5,
+          "of": 14,
+          "provided": 9
+        },
+        "shop_preauth": {
+          "count": 0,
+          "of": 14
+        },
+        "since": "2026-03",
+        "unpriced": {
+          "did_not_hold": 0,
+          "held": 1,
+          "of": 2,
+          "undecided": 1
+        },
+        "window": {
+          "months": 3
+        }
+      }
+    },
+    "ed6687915ace56c047432c8bccbb396945e7d798b7784fc753c1f6a7a46d2dd3": {
+      "agent_input": {
+        "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+        "bands": [
+          {
+            "currency": "BTC",
+            "decade": -7,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "EUR",
+            "decade": 0,
+            "did_not_hold": 1,
+            "held": 0,
+            "of": 1,
+            "undecided": 0
+          },
+          {
+            "currency": "USD",
+            "decade": 1,
+            "did_not_hold": 0,
+            "held": 1,
+            "of": 2,
+            "undecided": 1
+          },
+          {
+            "currency": "USD",
+            "decade": 2,
+            "did_not_hold": 0,
+            "held": 2,
+            "of": 2,
+            "undecided": 0
+          }
+        ],
+        "class_missing": {
+          "count": 1,
+          "of": 6
+        },
+        "controller_class": "node_declared",
+        "derivation": "standard_history/1",
+        "disputes": {
+          "raised": {
+            "by_forum": {
+              "auto": 1,
+              "external": 0,
+              "network": 0,
+              "of": 2,
+              "rail": 1
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 1,
+              "no_finding": 0,
+              "of": 2,
+              "open": 0,
+              "split": 1,
+              "withdrawn": 0
+            },
+            "of": 2
+          },
+          "received": {
+            "by_forum": {
+              "auto": 0,
+              "external": 0,
+              "network": 1,
+              "of": 1,
+              "rail": 0
+            },
+            "by_outcome": {
+              "against": 0,
+              "for": 0,
+              "no_finding": 0,
+              "of": 1,
+              "open": 1,
+              "split": 0,
+              "withdrawn": 0
+            },
+            "of": 1
+          }
+        },
+        "happened": {
+          "no_record": 1,
+          "of": 6,
+          "receipt_only": 2,
+          "stamped_by_both": 3
+        },
+        "holder_kind": "node",
+        "in_window": {
+          "counted": 6,
+          "not_counted": 2,
+          "of": 8
+        },
+        "outcomes": {
+          "did_not_hold": 1,
+          "held": 4,
+          "of": 6,
+          "undecided": 1
+        },
+        "policy": "23af49cf396d86427e65a0a32e82c27c46ac42d42ae2d54f80986258f7afd542",
+        "roles": {
+          "bought": 2,
+          "of": 6,
+          "provided": 4
+        },
+        "since": "2026-03",
+        "window": {
+          "all": true
+        }
+      }
+    }
+  },
+  "extensions": {
+    "producer-key/v1": {
+      "public_key": "cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b5"
+    },
+    "x-standard-history/v0": {
+      "as_of": {
+        "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+        "anchor_time": "2026-10-28T12:00:00Z",
+        "coverage_start_time": "2026-04-10T08:00:00Z",
+        "first_checkpoint_time": "2026-03-04T09:00:00Z"
+      },
+      "deals": [
+        {
+          "agreed_at": "2026-09-02T10:00:00Z",
+          "amount": {
+            "assetCode": "USD",
+            "assetScale": 2,
+            "value": "4500"
+          },
+          "counterparty_class": "person_agent",
+          "deal": "deal-301",
+          "disputes": [],
+          "happened": "stamped_by_both",
+          "role": "provided",
+          "rows": [
+            {
+              "owed_by": "holder",
+              "status": "agreed",
+              "value": "met"
+            },
+            {
+              "local": true,
+              "owed_by": "counterparty",
+              "status": "agreed",
+              "value": "met"
+            },
+            {
+              "owed_by": "counterparty",
+              "status": "not_reached"
+            }
+          ]
+        },
+        {
+          "agreed_at": "2026-09-05T10:00:00Z",
+          "amount": {
+            "assetCode": "USD",
+            "assetScale": 2,
+            "value": "12000"
+          },
+          "counterparty_class": "business_agent",
+          "deal": "deal-302",
+          "disputes": [
+            {
+              "forum": "rail",
+              "outcome": "for",
+              "side": "raised"
+            }
+          ],
+          "happened": "receipt_only",
+          "role": "bought",
+          "rows": [
+            {
+              "owed_by": "holder",
+              "status": "agreed",
+              "value": "met"
+            },
+            {
+              "owed_by": "counterparty",
+              "status": "not_due"
+            }
+          ]
+        },
+        {
+          "agreed_at": "2026-09-10T10:00:00Z",
+          "amount": {
+            "assetCode": "EUR",
+            "assetScale": 2,
+            "value": "999"
+          },
+          "counterparty_class": "person_agent",
+          "deal": "deal-303",
+          "disputes": [],
+          "happened": "stamped_by_both",
+          "role": "bought",
+          "rows": [
+            {
+              "owed_by": "holder",
+              "remedy": "none",
+              "status": "agreed",
+              "value": "not_met"
+            },
+            {
+              "owed_by": "counterparty",
+              "status": "agreed",
+              "value": "met"
+            },
+            {
+              "owed_by": "counterparty",
+              "status": "not_reached"
+            }
+          ]
+        },
+        {
+          "agreed_at": "2026-09-12T10:00:00Z",
+          "amount": {
+            "assetCode": "USD",
+            "assetScale": 2,
+            "value": "1850"
+          },
+          "deal": "deal-304",
+          "disputes": [],
+          "happened": "receipt_only",
+          "role": "provided",
+          "rows": [
+            {
+              "owed_by": "holder",
+              "remedy": "due",
+              "status": "ruled",
+              "value": "not_met"
+            }
+          ]
+        },
+        {
+          "agreed_at": "2026-09-15T10:00:00Z",
+          "amount": {
+            "assetCode": "BTC",
+            "assetScale": 11,
+            "value": "21000"
+          },
+          "counterparty_class": "person_agent",
+          "deal": "deal-305",
+          "disputes": [],
+          "happened": "stamped_by_both",
+          "role": "provided",
+          "rows": [
+            {
+              "owed_by": "holder",
+              "remedy": "made",
+              "status": "ruled",
+              "value": "not_met"
+            },
+            {
+              "owed_by": "holder",
+              "remedy": "made",
+              "status": "agreed",
+              "value": "not_met"
+            },
+            {
+              "owed_by": "counterparty",
+              "status": "uncontested",
+              "value": "met"
+            }
+          ]
+        },
+        {
+          "agreed_at": "2026-09-20T10:00:00Z",
+          "counterparty_class": "person_agent",
+          "deal": "deal-306",
+          "disputes": [],
+          "happened": "receipt_only",
+          "role": "provided",
+          "rows": [
+            {
+              "owed_by": "holder",
+              "status": "agreed",
+              "value": "met"
+            },
+            {
+              "owed_by": "counterparty",
+              "remedy": "none",
+              "status": "uncontested",
+              "value": "not_met"
+            },
+            {
+              "owed_by": "counterparty",
+              "remedy": "not_honoured",
+              "status": "ruled",
+              "value": "not_met"
+            }
+          ]
+        },
+        {
+          "agreed_at": "2026-09-25T10:00:00Z",
+          "amount": {
+            "assetCode": "USD",
+            "assetScale": 0,
+            "value": "300"
+          },
+          "counterparty_class": "business_agent",
+          "deal": "deal-307",
+          "disputes": [
+            {
+              "forum": "network",
+              "outcome": "open",
+              "side": "received"
+            }
+          ],
+          "happened": "no_record",
+          "role": "bought",
+          "rows": [
+            {
+              "owed_by": "holder",
+              "remedy": "none",
+              "status": "agreed",
+              "value": "not_met"
+            },
+            {
+              "owed_by": "counterparty",
+              "status": "in_dispute"
+            }
+          ]
+        },
+        {
+          "agreed_at": "2026-10-01T10:00:00Z",
+          "amount": {
+            "assetCode": "EUR",
+            "assetScale": 2,
+            "value": "5000"
+          },
+          "counterparty_class": "person_agent",
+          "deal": "deal-308",
+          "disputes": [
+            {
+              "forum": "external",
+              "outcome": "against",
+              "side": "received"
+            }
+          ],
+          "happened": "stamped_by_both",
+          "role": "provided",
+          "rows": [
+            {
+              "owed_by": "holder",
+              "remedy": "not_honoured",
+              "status": "ruled",
+              "value": "not_met"
+            },
+            {
+              "owed_by": "counterparty",
+              "status": "no_statement"
+            }
+          ]
+        },
+        {
+          "agreed_at": "2026-10-05T10:00:00Z",
+          "amount": {
+            "assetCode": "USD",
+            "assetScale": 2,
+            "value": "0"
+          },
+          "counterparty_class": "business_agent",
+          "deal": "deal-309",
+          "disputes": [],
+          "happened": "no_record",
+          "role": "bought",
+          "rows": [
+            {
+              "local": true,
+              "owed_by": "counterparty",
+              "status": "waiting",
+              "value": "not_met"
+            },
+            {
+              "owed_by": "holder",
+              "remedy": "none",
+              "status": "agreed_so_far",
+              "value": "not_met"
+            }
+          ]
+        },
+        {
+          "agreed_at": "2026-10-10T10:00:00Z",
+          "counterparty_class": "person_agent",
+          "deal": "deal-310",
+          "disputes": [],
+          "happened": "no_record",
+          "role": "provided",
+          "rows": [
+            {
+              "owed_by": "holder",
+              "status": "not_reached"
+            }
+          ]
+        },
+        {
+          "agreed_at": "2026-10-12T10:00:00Z",
+          "amount": {
+            "assetCode": "USD",
+            "assetScale": 2,
+            "value": "1000"
+          },
+          "counterparty_class": "person_agent",
+          "deal": "deal-311",
+          "disputes": [],
+          "happened": "stamped_by_both",
+          "no_witness_time": true,
+          "role": "provided",
+          "rows": [
+            {
+              "local": true,
+              "owed_by": "holder",
+              "status": "agreed",
+              "value": "met"
+            }
+          ]
+        },
+        {
+          "agreed_at": "2026-10-15T10:00:00Z",
+          "amount": {
+            "assetCode": "USD",
+            "assetScale": 2,
+            "value": "6000"
+          },
+          "counterparty_class": "shop_preauth",
+          "deal": "deal-312",
+          "disputes": [
+            {
+              "forum": "rail",
+              "outcome": "open",
+              "side": "received"
+            }
+          ],
+          "happened": "receipt_only",
+          "role": "bought",
+          "rows": [
+            {
+              "owed_by": "counterparty",
+              "status": "agreed",
+              "value": "met"
+            }
+          ]
+        },
+        {
+          "agreed_at": "2026-06-01T10:00:00Z",
+          "amount": {
+            "assetCode": "USD",
+            "assetScale": 2,
+            "value": "4500"
+          },
+          "counterparty_class": "person_agent",
+          "deal": "deal-313",
+          "disputes": [],
+          "happened": "stamped_by_both",
+          "role": "provided",
+          "rows": [
+            {
+              "owed_by": "holder",
+              "remedy": "none",
+              "status": "agreed",
+              "value": "not_met"
+            }
+          ]
+        },
+        {
+          "agreed_at": "2026-10-20T10:00:00Z",
+          "amount": {
+            "assetCode": "USD",
+            "assetScale": 2,
+            "value": "2500"
+          },
+          "counterparty_class": "person_agent",
+          "deal": "deal-314",
+          "disputes": [],
+          "happened": "receipt_only",
+          "role": "provided",
+          "rows": [
+            {
+              "owed_by": "holder",
+              "status": "agreed_so_far",
+              "value": "met"
+            },
+            {
+              "owed_by": "counterparty",
+              "status": "uncontested",
+              "value": "met"
+            }
+          ]
+        },
+        {
+          "agreed_at": "2026-10-25T10:00:00Z",
+          "amount": {
+            "assetCode": "USD",
+            "assetScale": 2,
+            "value": "800"
+          },
+          "counterparty_class": "person_agent",
+          "deal": "deal-315",
+          "disputes": [],
+          "happened": "receipt_only",
+          "no_witness_time": true,
+          "role": "provided",
+          "rows": [
+            {
+              "local": true,
+              "owed_by": "holder",
+              "status": "agreed",
+              "value": "met"
+            },
+            {
+              "local": true,
+              "owed_by": "counterparty",
+              "status": "agreed",
+              "value": "met"
+            }
+          ]
+        },
+        {
+          "agreed_at": "2026-10-26T10:00:00Z",
+          "amount": {
+            "assetCode": "USD",
+            "assetScale": 2,
+            "value": "300000"
+          },
+          "counterparty_class": "person_agent",
+          "deal": "deal-316",
+          "disputes": [],
+          "happened": "no_record",
+          "no_witness_time": true,
+          "role": "bought",
+          "rows": [
+            {
+              "owed_by": "holder",
+              "status": "no_statement"
+            },
+            {
+              "owed_by": "counterparty",
+              "status": "no_statement"
+            }
+          ]
+        },
+        {
+          "agreed_at": "2026-10-27T10:00:00Z",
+          "amount": {
+            "assetCode": "USD",
+            "assetScale": 2,
+            "value": "4999"
+          },
+          "counterparty_class": "shop_preauth",
+          "deal": "deal-317",
+          "disputes": [
+            {
+              "forum": "rail",
+              "outcome": "open",
+              "side": "raised"
+            }
+          ],
+          "happened": "receipt_only",
+          "role": "bought",
+          "rows": [
+            {
+              "owed_by": "holder",
+              "status": "agreed",
+              "value": "met"
+            },
+            {
+              "owed_by": "counterparty",
+              "status": "in_dispute"
+            }
+          ]
+        }
+      ],
+      "policy": {
+        "digest": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+        "window": {
+          "months": 3
+        }
+      }
+    }
+  },
+  "records": [
+    {
+      "action_id": "standard-history-person-shared",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "c821dc465c8ef83331074fbce70af5b9decd864d845a9ff99a12d1593d0fd059",
+      "developer": "example-holder",
+      "format_version": "4",
+      "key_id": "cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b5",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "64a309ac36862f845a90c611c424babbd7d94797b3faad9e64bced1606a79d6d"
+        }
+      },
+      "operator": "example-holder",
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b50127a05820c821dc465c8ef83331074fbce70af5b9decd864d845a9ff99a12d1593d0fd0595840ff166980b56fbaf6c9b6f0d9920fdea3a691005b65b3df0cdb53e7df28f1f61c9b491cba5d7685937035f7b219706507ae862d6b7104a5822d34c8b0e52be206",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-10-28T12:00:00Z"
+    },
+    {
+      "action_id": "standard-history-person-own",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "b01a65d09b6605040e8936559f1bfb751e15073f9908dad6fff6a12ce68dd25c",
+      "developer": "example-holder",
+      "format_version": "4",
+      "key_id": "cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b5",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "64a309ac36862f845a90c611c424babbd7d94797b3faad9e64bced1606a79d6d"
+        }
+      },
+      "operator": "example-holder",
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b50127a05820b01a65d09b6605040e8936559f1bfb751e15073f9908dad6fff6a12ce68dd25c58408c563886ff5ce956e49be795ca6bdbb8bb3afbc87eff24d793db11c204d81cd0a8276948dfd8c94416d6f4e57cb29f31c64b15467a35c20bef6a90cf7f649d01",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-10-28T12:00:00Z"
+    },
+    {
+      "action_id": "standard-history-person-card-only",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "bad8723154091b6491826b7755c837469bb76d1772211e38d2b13864de444db0",
+      "developer": "example-holder",
+      "format_version": "4",
+      "key_id": "cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b5",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "64a309ac36862f845a90c611c424babbd7d94797b3faad9e64bced1606a79d6d"
+        }
+      },
+      "operator": "example-holder",
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b50127a05820bad8723154091b6491826b7755c837469bb76d1772211e38d2b13864de444db0584069d9b2fb68fb8571a43cea5ad846b9bcd8f90331b7b9c4e59577475066fdce0f3d47394252b198de233345aa54c63cacf6fa79b4922882640dded4712404b80f",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-10-28T12:00:00Z"
+    },
+    {
+      "action_id": "standard-history-node-shared",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "ed6687915ace56c047432c8bccbb396945e7d798b7784fc753c1f6a7a46d2dd3",
+      "developer": "example-holder",
+      "format_version": "4",
+      "key_id": "cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b5",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "37eff05be3a3ead78051e0eb0bb7959e84900080febc57c80029ee7e998ec3f0"
+        }
+      },
+      "operator": "example-holder",
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b50127a05820ed6687915ace56c047432c8bccbb396945e7d798b7784fc753c1f6a7a46d2dd3584096d6f810d59c9d8c35a3665748f76a075e22f6e93d6f4282cbf521f5f82e297aaf00a04e1cb11a01ceb806fe321090e35da36c7beb18f867600c2455597b860e",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-10-28T12:00:00Z"
+    },
+    {
+      "action_id": "standard-history-node-own",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "72a768c08e7cfb7a532bd768ae22ac78e08e4587062060f91fb9bbc56eb00ac7",
+      "developer": "example-holder",
+      "format_version": "4",
+      "key_id": "cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b5",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "37eff05be3a3ead78051e0eb0bb7959e84900080febc57c80029ee7e998ec3f0"
+        }
+      },
+      "operator": "example-holder",
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b50127a0582072a768c08e7cfb7a532bd768ae22ac78e08e4587062060f91fb9bbc56eb00ac7584031a49146ba47f78abfa1150562cb6d4c0befd1381cfe1dc609e94739c44dfd29f990026e8c1068acff5d06babff3d02ebc60c204b6387e8b47396d4f32cfc804",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-10-28T12:00:00Z"
+    },
+    {
+      "action_id": "standard-history-small-and-zero-shared",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "c6717a166b7fdd09b44872983b8e1339691e4aebded330a7c112221b7d71e4d2",
+      "developer": "example-holder",
+      "format_version": "4",
+      "key_id": "cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b5",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "a8103cfedcdd26a661e4f36bc7ebddf06b218fabc4db87132aed0e478d5a8462"
+        }
+      },
+      "operator": "example-holder",
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b50127a05820c6717a166b7fdd09b44872983b8e1339691e4aebded330a7c112221b7d71e4d25840147f317c3420293be8fd71c06a852fc103c95009f1e1817c993a93c899ce39d2e0b540746f0e0280b3856e35f451fd46b4f12d5af89bfde632f48c69c6a96004",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-10-28T12:00:00Z"
+    },
+    {
+      "action_id": "standard-history-empty-window-shared",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "113ed7be810557474876b424f18b85c77602d41c6027e0c0bfe287df37e4d5da",
+      "developer": "example-holder",
+      "format_version": "4",
+      "key_id": "cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b5",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "b9d74c8c1e83afd49ff6fdaf76473fe45f982ba212ed5260be16cb1a9a010422"
+        }
+      },
+      "operator": "example-holder",
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b50127a05820113ed7be810557474876b424f18b85c77602d41c6027e0c0bfe287df37e4d5da5840adca10899ec160c4edb2f6cd488d23fe37254335a39fbc8b644ed5e042d81e7ddccf56eaf94926dd6f80863b33ba6fa00a5327f03366bdc7a532b5a1f63c6d09",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-10-28T12:00:00Z"
+    },
+    {
+      "action_id": "standard-history-two-currencies-own",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "522bc369fd44cda239a3ba61b72d48b25c39da03690616b05c13ef0409e05030",
+      "developer": "example-holder",
+      "format_version": "4",
+      "key_id": "cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b5",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "4e079e30f6790397d28a446221ec5932584278cada298f54d1b231ae038c8f2e"
+        }
+      },
+      "operator": "example-holder",
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b50127a05820522bc369fd44cda239a3ba61b72d48b25c39da03690616b05c13ef0409e05030584079be7326a9960398e886c5d9770691de61934d70405e1083dccbb8249d110888c163132aec5d251e88cd0bbac69de6c8819a63fc11794c9f3b8befaac0f1530f",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-10-28T12:00:00Z"
+    },
+    {
+      "action_id": "standard-history-all-undecided-own",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "ae50cb87e4201efefdebcdeaa291754724441fd82262b0088812142b0abc6440",
+      "developer": "example-holder",
+      "format_version": "4",
+      "key_id": "cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b5",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "a3e47f8a99256ac70e2d7ce359bb34f139632c917ba2354b5c1f8c0aa792cdea"
+        }
+      },
+      "operator": "example-holder",
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b50127a05820ae50cb87e4201efefdebcdeaa291754724441fd82262b0088812142b0abc644058402f913b8693a45a1b8beb22ef0203ef860f1b3ae1220438da79d128789e1bb1c7c9e8ceb19450ff5265777246803a09118be23d64e2673333b8466b4bb571110e",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-10-28T12:00:00Z"
+    },
+    {
+      "action_id": "standard-history-neg-percentage-member",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "b34168010e8ff2b1261d674a58f68fafe5775b3725858c13a124a158fbb37b0a",
+      "developer": "example-holder",
+      "format_version": "4",
+      "key_id": "cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b5",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "5de955e1266ab1039d1c02f6003813d3d2e184f5c64e2eeeb5d8b0d266c657d8"
+        }
+      },
+      "operator": "example-holder",
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b50127a05820b34168010e8ff2b1261d674a58f68fafe5775b3725858c13a124a158fbb37b0a5840c93f67c951bf93155eab3d955baad23df8533d0914c65b119d341cdc172620fc3b8c5607e4299d5afb77b610db24ea77290f762c73fa6b46906d8fccf641e70d",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-10-28T12:00:00Z"
+    },
+    {
+      "action_id": "standard-history-neg-currency-free-text",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "e157699858ee3440b94d39fc9ab9fd446c525a3082e0f9fa9149e439ec36298e",
+      "developer": "example-holder",
+      "format_version": "4",
+      "key_id": "cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b5",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "c27011ff7b9cf1b8703b561e7d2206199c956dedff781025d3302cf991044836"
+        }
+      },
+      "operator": "example-holder",
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b50127a05820e157699858ee3440b94d39fc9ab9fd446c525a3082e0f9fa9149e439ec36298e5840b36cef9224e59af74ee5d22c3721fbf59afb4276ac6c548a5e72b6c20c917578be318159d2280dc6b132f0b167b330592f765ae3f093aee0754f2c5eaf1c7e02",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-10-28T12:00:00Z"
+    },
+    {
+      "action_id": "standard-history-neg-counted-shop-purchase-own",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "21b15d8fb728de1ea4c5192d2b792614b955e8b523001b283f378446399a2d0c",
+      "developer": "example-holder",
+      "format_version": "4",
+      "key_id": "cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b5",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "15cfc3e977a1b07cebb61a029b4443db8af396fcde1f4802dc4f8bfb6209f7ac"
+        }
+      },
+      "operator": "example-holder",
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b50127a0582021b15d8fb728de1ea4c5192d2b792614b955e8b523001b283f378446399a2d0c5840336c7bcb7a51249947f36309d051ef9fc9284a9ea3c10a3050a9164eae3aa59189e1a29896b02a42e797800b283112c2aece6bcd8c85c2d15d3f270e30548506",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-10-28T12:00:00Z"
+    },
+    {
+      "action_id": "standard-history-neg-window-not-in-policy",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "697419d20f6aa52b3ceff54feb919708ae0e7e944f8c3c34903044e6537c2cac",
+      "developer": "example-holder",
+      "format_version": "4",
+      "key_id": "cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b5",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "2c5572342131b6fa3be44af8e7bb420202acb45e29c185e829a357dc0b025ce3"
+        }
+      },
+      "operator": "example-holder",
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b50127a05820697419d20f6aa52b3ceff54feb919708ae0e7e944f8c3c34903044e6537c2cac5840c2ab271cfd6b1f5d28476af9a100b75d06f43b038a1e7ca3a1142b9115b8dbdf35fbe2ee56f68dd55cfba5a975c052e54fe6dd2f202539a07eee0701a610f602",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-10-28T12:00:00Z"
+    },
+    {
+      "action_id": "standard-history-v5-shop-counted-shared",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "8b130e0f5a8bbc4d52061f763dbdd299fa11d1971045c3e0d90e25c31af79572",
+      "developer": "example-holder",
+      "format_version": "4",
+      "key_id": "cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b5",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "b73c6e2218d0e8c374c5556109935511bf38e2820db26d89c8c42474249df0cd"
+        }
+      },
+      "operator": "example-holder",
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b50127a058208b130e0f5a8bbc4d52061f763dbdd299fa11d1971045c3e0d90e25c31af7957258405e78b4c11b54eed50bb5381b9908581580eb2ac768ebd8bdbb4a82dcf30f8264d9f1f1aaea7be05707321c6ff1957e3ed2225e68e2451cf068cd7528c3cd4a06",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-10-28T12:00:00Z"
+    },
+    {
+      "action_id": "standard-history-v5-shop-counted-own",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "a3f6a45d4e8ddd05cda8de9214bb4ea3191b2cfc96ebfccabd2c8fa643851e2d",
+      "developer": "example-holder",
+      "format_version": "4",
+      "key_id": "cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b5",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "b73c6e2218d0e8c374c5556109935511bf38e2820db26d89c8c42474249df0cd"
+        }
+      },
+      "operator": "example-holder",
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b50127a05820a3f6a45d4e8ddd05cda8de9214bb4ea3191b2cfc96ebfccabd2c8fa643851e2d58400c2e67fa8842b224e224fb338982e48b60a7ca77a977a81347f8b5a3b8275c71cea38c0d82cf0187a707d6f8ddcaf4b946daea5d42f45f051f618e65c2d7f704",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-10-28T12:00:00Z"
+    },
+    {
+      "action_id": "standard-history-neg-v5-shop-not-counted-own",
+      "action_type": "fyi",
+      "assurance": {
+        "attestation_mode": "self_attested",
+        "effect_mode": "not_applicable",
+        "ledger_mode": "standalone"
+      },
+      "canonicalization_id": "jcs",
+      "capsule_id": "e5ae45167e5b504796efbee883cb867279786bcb24264ae8b42f84a0914d0cfb",
+      "developer": "example-holder",
+      "format_version": "4",
+      "key_id": "cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b5",
+      "model_attestation": {
+        "compute_attestation": {
+          "agent_input_digest": "853feb7c606312e5c72891ea1caa14fdc07762737f59c532217b28d4021918e9"
+        }
+      },
+      "operator": "example-holder",
+      "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d6964045820cca047ec37c154a3f961d3f8e7f9b565507bafbc9fe64adccee8af9ba816b2b50127a05820e5ae45167e5b504796efbee883cb867279786bcb24264ae8b42f84a0914d0cfb58409efa0e89c40ec4f7a0416766b368b366de1816543d225ac0cc61ddd068dac7250ed67d76d9a55574e4c0db25bdb75e92946a18ef498ae41f10a25dbff989c20b",
+      "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+      "timestamp": "2026-10-28T12:00:00Z"
+    }
+  ],
+  "root": "e5ae45167e5b504796efbee883cb867279786bcb24264ae8b42f84a0914d0cfb",
+  "verification": {
+    "checks": [
+      "graph_closure",
+      "interval_coverage",
+      "per_record_membership"
+    ],
+    "producer": "capsulectl"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "kind": "history-frame-instance/v0",
+  "instance": "deal-terms/sticker-sale@655d47a5f3bf",
+  "pack_id": "sticker-sale",
+  "pack_version": "0.1.2",
+  "definition_digest": "655d47a5f3bfbc243a11ae4b02e4d1ba0f9cedcb43a148dd34193ed1981732e5",
+  "counting_table": {
+    "document": "counting_table",
+    "frame": "history-frame/0",
+    "instance": "deal-terms/sticker-sale@655d47a5f3bf",
+    "may_be_not_checked": [],
+    "cells": [
+      {
+        "row": "paid_before_delivered",
+        "counts": [
+          "met",
+          "missed",
+          "could_not_decide"
+        ]
+      },
+      {
+        "row": "delivered_within_days",
+        "counts": [
+          "met",
+          "missed",
+          "could_not_decide"
+        ]
+      },
+      {
+        "row": "price_as_offered",
+        "counts": [
+          "met",
+          "missed",
+          "could_not_decide"
+        ]
+      }
+    ]
+  },
+  "wording_pack": {
+    "document": "wording_pack",
+    "frame": "history-frame/0",
+    "instance": "deal-terms/sticker-sale@655d47a5f3bf",
+    "language": "en",
+    "strings": {
+      "outcome_met": "Came through",
+      "outcome_missed": "Did not come through",
+      "outcome_could_not_decide": "Could not decide",
+      "row_paid_before_delivered": "The buyer paid no later than the delivery time the seller reports.",
+      "row_delivered_within_days": "By the seller's own report, the sticker was delivered within 1 day of payment.",
+      "row_price_as_offered": "The accepted price matched the price offered."
+    }
+  },
+  "digests": {
+    "counting_table": "f0f68fd576fa433ed48695509fb2a716a2c6e69afc2f544d0154fd3137c0d0d4",
+    "wording_pack": "15caa1d94cd70450481c82b63ae27f179ad9a4ac6439f3b3284a86e572cf5ff3"
+  }
+}

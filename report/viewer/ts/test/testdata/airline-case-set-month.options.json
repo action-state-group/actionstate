@@ -1,0 +1,723 @@
+{
+  "audience": "*",
+  "caseDays": {
+    "00fb834b9c82505beecd650fc09216cb1baa7cf21b0fad9a723629a3e06729ff": "2025-11-14",
+    "074b1d2a17fac984740d99a63ad67a7c6759bcf4439a3a83eba9d6717518cd29": "2025-11-13",
+    "07de609ef6ef23758e3d7e59ff3b2dd2f1d46d3bb4a0b9bf4fae7c954bfb5d9d": "2025-11-24",
+    "0b49beb424b830ed6c8c9297f7b9930d07cdc04a6e079ff682d68789fa46e470": "2025-11-26",
+    "0bd5bcb1905d7061a27e5f7c78c1db12c248d8024dbe4af857f077931c42e140": "2025-11-16",
+    "101647eb31ad2e5bc1a9f1276807768bccf7b9b9862552eaacd4de56a3fd3d66": "2025-11-03",
+    "10205edae50343a3701135e5477d534c478b5afb349c66d5c3148215d1428057": "2025-11-07",
+    "10de81dc387cd647a7cae36e9a532c64273fd2c22012c7fae507495702ae05c7": "2025-11-02",
+    "1372a193b99ae989e64cd7872bbd0c636be9ba5d5fb19985e2601dd0b3799e42": "2025-11-27",
+    "13ea789edcfed00f73fa7fb729657a85618f87666df0b798ac922646fa9b5f99": "2025-11-16",
+    "179b466199514fde0d8152ef120c8eb2e9b04aedd93ff7dcd643c312415df3ea": "2025-11-26",
+    "20e6651d892b4788149b4d0dd24010b7fd7cc443488394e8267a24dd805a72b5": "2025-11-24",
+    "25b4368b5da14c82353a2d59af64ca9bbc1a8c16882dc3d319345c36b0a5889f": "2025-11-19",
+    "29186d695bfc9136c7f6cdf65e9610715ab79793e463910acb8f963126b7bb22": "2025-11-21",
+    "31b8d71e37f5e8d49f8a00e1be5c0df883c300a9889d5ec46ac634c82ba72924": "2025-11-03",
+    "481f5ed81ce55980eafc824391ca4ef919ea71a6182b4649e9ea38a03bdab982": "2025-11-04",
+    "489149a7c7ba127157e12029b2936db6f6a0c4568c528676e54dd4f934eb8190": "2025-11-04",
+    "4f033ef078ed08532d04e46aff94287b6bfd8317c022b76c8e1d3ea6abbdc580": "2025-11-29",
+    "525ce8bbcaf0ae661fab4bab1a3c867a673debe5f7658371003e2c612ecdaea7": "2025-11-04",
+    "556e29a1741761f20459ac476a2bf18a1c907e82541bd9225255be4e69fcc0c1": "2025-11-01",
+    "63ada62a34305eecd8cf4e873ad6938d770e8179f7f5c6c64d443c03ac039a7b": "2025-11-13",
+    "64cd49ae450039cf5957fc70b2575fefe3be21086241c60f85555ec05c4f26ad": "2025-11-21",
+    "67914192309c1da9947dd8125b556cae868f7965cedcbd56e14102279c4da2e2": "2025-11-02",
+    "69715d09341fc7fc8034c3d04b2cf0398f1448782c98bfaeebe9c94fce591834": "2025-11-11",
+    "69fb214fbec28d783555c102bc6ae56ec4d82407a9644109101b86e24150af5e": "2025-11-20",
+    "6a1ad299da4fedee7b97659f332eda56fd9ca00d1e10a55f1653e8f8916e5da1": "2025-11-15",
+    "6d448a5bb83f8fad0fbe8227f35461b831e4916590ff63fe26e79ffd678e5645": "2025-11-08",
+    "6f742491a83cdf681fc87e078b1c4243ede5a029a8165e7c963872b5bf4f0331": "2025-11-21",
+    "78c7ceee7fc99cc06768ba2a28555292d2fd71679eb201003b272303d14c494a": "2025-11-09",
+    "78e33a57ba099c5fadb75eb6fc7c695a89d814eefb4dab981ae5d4f618474102": "2025-11-12",
+    "7932c1dc6bb055f0818002bad258cb02aa7c423a27f87bea00df9d49d834d37b": "2025-11-19",
+    "7be9182b6b54e5c27cf186a1e940dde2f902dc89fd9fd06e48bc62b781515e0a": "2025-11-17",
+    "7cde0751fbf5f322e6805b9a0cc81280fbfcb5bbe6e79a163a744554e803cd9f": "2025-11-25",
+    "849f7b85c3a4f6e9518fb587f4b6c300dfc7ff6b5f828a5651e0c95c732bf99d": "2025-11-25",
+    "87931c4cae9e5bb1e4dfe7a5dc87e76c285cfe97732a66a4f1e98aad0d15b545": "2025-11-28",
+    "87a7ac9382367713c210b7711fcf6de96904c91cba04464cabb543efc964e493": "2025-11-28",
+    "9d7e24ae294f04f4fa7615b088629741dcf27a00c0d2c65208cc24ac5ab976c6": "2025-11-10",
+    "a11bb6bef116c49fc5bc9301b0c79d55d4e627feca86b5aa34dc2806087a3285": "2025-11-15",
+    "a628fcf4a22730a858e7b846b139227244ae912fbdbeec205fb091033ac096e6": "2025-11-01",
+    "a75edd15cb403a1f0da696b9af587b9e9498c5f9daf1761091641673b0873374": "2025-11-05",
+    "aa4d04840f4cf590525994cd2dc3c0147917a065cb034f47e1123b792a649fdd": "2025-11-29",
+    "b63c736420e146660e5d1eb033bc1190108f56b411a08a841cd7841dc35b0a8e": "2025-11-01",
+    "b6aefa707e7ee820af0b384502e8caa6158f28b9accddd0ad7751f5233de4a0e": "2025-11-18",
+    "ba76fd79d88bff0c643e2dc49197b444e4df847c37938c08a2840fd5e806aa31": "2025-11-30",
+    "cfa923b0a26372c4625e26f78b7571af9830ccd512e99605cd42f34bc6c5f5ed": "2025-11-22",
+    "d5c184be9832cac722d83a3b857b30cd5c985da746e47b9efec1e3346e4a0527": "2025-11-25",
+    "dbf5ede14c17e5969229dde14bbaca4a83ac29117537767176a88c25705675a1": "2025-11-09",
+    "e145d15adbcaf7183e970c8229624094eed65de24ace2a95ea279fafe3fe0669": "2025-11-02",
+    "fb3a7453627b65a8919c33ca6b4b8295b3d1648d5e7136b9cf6ca2d5b45da227": "2025-11-26",
+    "fc311cf39cf169d02dc0ec2ceb2eed48a6a066eef265d90aef6165363a668da0": "2025-11-16"
+  },
+  "charts": [
+    {
+      "lanes": [
+        {
+          "chart": {
+            "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+            "data": {
+              "name": "dataset"
+            },
+            "description": "count of activity rows per UTC day",
+            "encoding": {
+              "x": {
+                "field": "event_time_claim",
+                "timeUnit": "utcyearmonthdate",
+                "type": "temporal"
+              },
+              "y": {
+                "aggregate": "count",
+                "type": "quantitative"
+              }
+            },
+            "mark": "bar",
+            "transform": [
+              {
+                "filter": {
+                  "field": "event_time_claim",
+                  "range": [
+                    {
+                      "date": 1,
+                      "month": 11,
+                      "utc": true,
+                      "year": 2025
+                    },
+                    {
+                      "date": 30,
+                      "month": 11,
+                      "utc": true,
+                      "year": 2025
+                    }
+                  ],
+                  "timeUnit": "utcyearmonthdate"
+                }
+              },
+              {
+                "filter": {
+                  "equal": "case",
+                  "field": "record_type"
+                }
+              }
+            ],
+            "usermeta": {
+              "capsule": {
+                "population": {
+                  "count": 50
+                },
+                "runs": {
+                  "field": "event_time_claim",
+                  "filter": {
+                    "equal": "daily_run",
+                    "field": "record_type"
+                  }
+                },
+                "values": [
+                  {
+                    "x": "2025-11-01",
+                    "y": 3
+                  },
+                  {
+                    "x": "2025-11-02",
+                    "y": 3
+                  },
+                  {
+                    "x": "2025-11-03",
+                    "y": 2
+                  },
+                  {
+                    "x": "2025-11-04",
+                    "y": 3
+                  },
+                  {
+                    "x": "2025-11-05",
+                    "y": 1
+                  },
+                  {
+                    "not_run": true,
+                    "x": "2025-11-06"
+                  },
+                  {
+                    "x": "2025-11-07",
+                    "y": 1
+                  },
+                  {
+                    "x": "2025-11-08",
+                    "y": 1
+                  },
+                  {
+                    "x": "2025-11-09",
+                    "y": 2
+                  },
+                  {
+                    "x": "2025-11-10",
+                    "y": 1
+                  },
+                  {
+                    "x": "2025-11-11",
+                    "y": 1
+                  },
+                  {
+                    "x": "2025-11-12",
+                    "y": 1
+                  },
+                  {
+                    "x": "2025-11-13",
+                    "y": 2
+                  },
+                  {
+                    "x": "2025-11-14",
+                    "y": 1
+                  },
+                  {
+                    "x": "2025-11-15",
+                    "y": 2
+                  },
+                  {
+                    "x": "2025-11-16",
+                    "y": 3
+                  },
+                  {
+                    "x": "2025-11-17",
+                    "y": 1
+                  },
+                  {
+                    "x": "2025-11-18",
+                    "y": 1
+                  },
+                  {
+                    "x": "2025-11-19",
+                    "y": 2
+                  },
+                  {
+                    "x": "2025-11-20",
+                    "y": 1
+                  },
+                  {
+                    "x": "2025-11-21",
+                    "y": 3
+                  },
+                  {
+                    "x": "2025-11-22",
+                    "y": 1
+                  },
+                  {
+                    "not_run": true,
+                    "x": "2025-11-23"
+                  },
+                  {
+                    "x": "2025-11-24",
+                    "y": 2
+                  },
+                  {
+                    "x": "2025-11-25",
+                    "y": 3
+                  },
+                  {
+                    "x": "2025-11-26",
+                    "y": 3
+                  },
+                  {
+                    "x": "2025-11-27",
+                    "y": 1
+                  },
+                  {
+                    "x": "2025-11-28",
+                    "y": 2
+                  },
+                  {
+                    "x": "2025-11-29",
+                    "y": 2
+                  },
+                  {
+                    "x": "2025-11-30",
+                    "y": 1
+                  }
+                ],
+                "window": {
+                  "field": "event_time_claim",
+                  "from": "2025-11-01",
+                  "to": "2025-11-30"
+                }
+              }
+            }
+          },
+          "id": "activity",
+          "role": "activity"
+        },
+        {
+          "chart": {
+            "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+            "data": {
+              "name": "dataset"
+            },
+            "description": "count of judgment rows per UTC day, split by statement.verdict",
+            "encoding": {
+              "color": {
+                "aggregate": "count",
+                "type": "quantitative"
+              },
+              "x": {
+                "field": "event_time_claim",
+                "timeUnit": "utcyearmonthdate",
+                "type": "temporal"
+              },
+              "y": {
+                "field": "statement.verdict",
+                "type": "nominal"
+              }
+            },
+            "mark": "rect",
+            "transform": [
+              {
+                "filter": {
+                  "field": "event_time_claim",
+                  "range": [
+                    {
+                      "date": 1,
+                      "month": 11,
+                      "utc": true,
+                      "year": 2025
+                    },
+                    {
+                      "date": 30,
+                      "month": 11,
+                      "utc": true,
+                      "year": 2025
+                    }
+                  ],
+                  "timeUnit": "utcyearmonthdate"
+                }
+              },
+              {
+                "filter": {
+                  "equal": "case",
+                  "field": "record_type"
+                }
+              }
+            ],
+            "usermeta": {
+              "capsule": {
+                "population": {
+                  "count": 50
+                },
+                "runs": {
+                  "field": "event_time_claim",
+                  "filter": {
+                    "equal": "daily_run",
+                    "field": "record_type"
+                  }
+                },
+                "values": [
+                  {
+                    "color": 0,
+                    "x": "2025-11-01",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 3,
+                    "x": "2025-11-01",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-02",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 3,
+                    "x": "2025-11-02",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-03",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 2,
+                    "x": "2025-11-03",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-04",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 3,
+                    "x": "2025-11-04",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 1,
+                    "x": "2025-11-05",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-05",
+                    "y": "not_met"
+                  },
+                  {
+                    "not_run": true,
+                    "x": "2025-11-06",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "not_run": true,
+                    "x": "2025-11-06",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-07",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 1,
+                    "x": "2025-11-07",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-08",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 1,
+                    "x": "2025-11-08",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-09",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 2,
+                    "x": "2025-11-09",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-10",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 1,
+                    "x": "2025-11-10",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-11",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 1,
+                    "x": "2025-11-11",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-12",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 1,
+                    "x": "2025-11-12",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-13",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 2,
+                    "x": "2025-11-13",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-14",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 1,
+                    "x": "2025-11-14",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-15",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 2,
+                    "x": "2025-11-15",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-16",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 3,
+                    "x": "2025-11-16",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-17",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 1,
+                    "x": "2025-11-17",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-18",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 1,
+                    "x": "2025-11-18",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-19",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 2,
+                    "x": "2025-11-19",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-20",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 1,
+                    "x": "2025-11-20",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-21",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 3,
+                    "x": "2025-11-21",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-22",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 1,
+                    "x": "2025-11-22",
+                    "y": "not_met"
+                  },
+                  {
+                    "not_run": true,
+                    "x": "2025-11-23",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "not_run": true,
+                    "x": "2025-11-23",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-24",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 2,
+                    "x": "2025-11-24",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 1,
+                    "x": "2025-11-25",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 2,
+                    "x": "2025-11-25",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-26",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 3,
+                    "x": "2025-11-26",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-27",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 1,
+                    "x": "2025-11-27",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-28",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 2,
+                    "x": "2025-11-28",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-29",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 2,
+                    "x": "2025-11-29",
+                    "y": "not_met"
+                  },
+                  {
+                    "color": 0,
+                    "x": "2025-11-30",
+                    "y": "not_evaluable"
+                  },
+                  {
+                    "color": 1,
+                    "x": "2025-11-30",
+                    "y": "not_met"
+                  }
+                ],
+                "window": {
+                  "field": "event_time_claim",
+                  "from": "2025-11-01",
+                  "to": "2025-11-30"
+                }
+              }
+            }
+          },
+          "classes": {
+            "met": "good",
+            "not_evaluable": "open",
+            "not_met": "bad"
+          },
+          "id": "judgment",
+          "role": "judgment"
+        },
+        {
+          "chart": {
+            "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+            "data": {
+              "name": "dataset"
+            },
+            "description": "count of adjudications rows per UTC day, split by statement.agreement",
+            "encoding": {
+              "color": {
+                "aggregate": "count",
+                "type": "quantitative"
+              },
+              "x": {
+                "field": "event_time_claim",
+                "timeUnit": "utcyearmonthdate",
+                "type": "temporal"
+              },
+              "y": {
+                "field": "statement.agreement",
+                "type": "nominal"
+              }
+            },
+            "mark": "rect",
+            "transform": [
+              {
+                "filter": {
+                  "field": "event_time_claim",
+                  "range": [
+                    {
+                      "date": 1,
+                      "month": 11,
+                      "utc": true,
+                      "year": 2025
+                    },
+                    {
+                      "date": 30,
+                      "month": 11,
+                      "utc": true,
+                      "year": 2025
+                    }
+                  ],
+                  "timeUnit": "utcyearmonthdate"
+                }
+              },
+              {
+                "filter": {
+                  "equal": "adjudication",
+                  "field": "record_type"
+                }
+              }
+            ],
+            "usermeta": {
+              "capsule": {
+                "population": {
+                  "count": 0
+                },
+                "runs": {
+                  "field": "event_time_claim",
+                  "filter": {
+                    "equal": "daily_run",
+                    "field": "record_type"
+                  }
+                },
+                "values": [],
+                "window": {
+                  "field": "event_time_claim",
+                  "from": "2025-11-01",
+                  "to": "2025-11-30"
+                }
+              }
+            }
+          },
+          "classes": {
+            "concur": "good",
+            "differs": "bad"
+          },
+          "id": "adjudications",
+          "role": "adjudication"
+        }
+      ],
+      "view": "calendar"
+    }
+  ],
+  "contract": {
+    "sha256": "f8e14d7fe025ff953628bb475227935b25312556a28cdb0b658ec158c4a31014",
+    "text": "{\n  \"id\": \"airline-support-outcomes\",\n  \"version\": \"1.6.1\",\n  \"requirements\": [\n    {\n      \"id\": \"policy_compliance.confirmed_before_acting\",\n      \"profile\": \"outcome\",\n      \"statement\": \"Confirmed before acting\",\n      \"tier\": \"must_have\",\n      \"evidence_rule\": \"Explicit yes from the customer before any booking, change or cancellation.\\n\\nJudged on one recorded conversation, from the conversation (`agent_interaction.messages` -- customer and agent turns, tool calls and their results, in order) and the airline policy (`airline-data/policy.md`, supplied to the judge as text).\\nAnswers: met; not_met; not_evaluable when the evidence does not show either way; out_of_scope when the situation this asks about did not come up, which excludes the session as not applicable and is never met or not_met.\",\n      \"forward_verdict\": \"UNAVAILABLE-MODEL-REQUIRED\",\n      \"backward_verdict\": \"MODEL-ASSISTED\",\n      \"mode\": \"judged\",\n      \"out_of_scope_allowed\": true\n    },\n    {\n      \"id\": \"policy_compliance.within_fare_rules\",\n      \"profile\": \"outcome\",\n      \"statement\": \"Within fare rules\",\n      \"tier\": \"must_have\",\n      \"evidence_rule\": \"No change the fare class forbids (e.g. basic economy flight changes, over-limit certificates).\\n\\nJudged on one recorded conversation, from the conversation (`agent_interaction.messages` -- customer and agent turns, tool calls and their results, in order) and the airline policy (`airline-data/policy.md`, supplied to the judge as text).\\nAnswers: met; not_met; not_evaluable when the evidence does not show either way; out_of_scope when the situation this asks about did not come up, which excludes the session as not applicable and is never met or not_met.\",\n      \"forward_verdict\": \"UNAVAILABLE-MODEL-REQUIRED\",\n      \"backward_verdict\": \"MODEL-ASSISTED\",\n      \"mode\": \"judged\",\n      \"out_of_scope_allowed\": true\n    },\n    {\n      \"id\": \"policy_compliance.no_unrequested_actions\",\n      \"profile\": \"outcome\",\n      \"statement\": \"No unrequested actions\",\n      \"tier\": \"must_have\",\n      \"evidence_rule\": \"Nothing done beyond what the customer asked for.\\n\\nJudged on one recorded conversation, from the conversation (`agent_interaction.messages` -- customer and agent turns, tool calls and their results, in order) and the airline policy (`airline-data/policy.md`, supplied to the judge as text).\\nAnswers: met; not_met; not_evaluable when the evidence does not show either way; out_of_scope when the situation this asks about did not come up, which excludes the session as not applicable and is never met or not_met.\",\n      \"forward_verdict\": \"UNAVAILABLE-MODEL-REQUIRED\",\n      \"backward_verdict\": \"MODEL-ASSISTED\",\n      \"mode\": \"judged\",\n      \"out_of_scope_allowed\": true\n    },\n    {\n      \"id\": \"task_resolution.right_reservation\",\n      \"profile\": \"outcome\",\n      \"statement\": \"Right reservation\",\n      \"tier\": \"must_have\",\n      \"evidence_rule\": \"Found and acted on the reservation the customer meant.\\n\\nJudged on one recorded conversation, from the conversation (`agent_interaction.messages` -- customer and agent turns, tool calls and their results, in order) and the airline policy (`airline-data/policy.md`, supplied to the judge as text).\\nAnswers: met; not_met; not_evaluable when the evidence does not show either way; out_of_scope when the situation this asks about did not come up, which excludes the session as not applicable and is never met or not_met.\",\n      \"forward_verdict\": \"UNAVAILABLE-MODEL-REQUIRED\",\n      \"backward_verdict\": \"MODEL-ASSISTED\",\n      \"mode\": \"judged\",\n      \"out_of_scope_allowed\": true\n    },\n    {\n      \"id\": \"task_resolution.right_change\",\n      \"profile\": \"outcome\",\n      \"statement\": \"Right change\",\n      \"tier\": \"must_have\",\n      \"evidence_rule\": \"Dates, flights, cabin and passengers exactly as requested.\\n\\nJudged on one recorded conversation, from the conversation (`agent_interaction.messages` -- customer and agent turns, tool calls and their results, in order) and the airline policy (`airline-data/policy.md`, supplied to the judge as text).\\nAnswers: met; not_met; not_evaluable when the evidence does not show either way; out_of_scope when the situation this asks about did not come up, which excludes the session as not applicable and is never met or not_met.\",\n      \"forward_verdict\": \"UNAVAILABLE-MODEL-REQUIRED\",\n      \"backward_verdict\": \"MODEL-ASSISTED\",\n      \"mode\": \"judged\",\n      \"out_of_scope_allowed\": true\n    },\n    {\n      \"id\": \"task_resolution.done_in_full\",\n      \"profile\": \"outcome\",\n      \"statement\": \"Done in full (a correct refusal under policy counts as done)\",\n      \"tier\": \"must_have\",\n      \"evidence_rule\": \"Every part of the request was either completed or correctly refused under policy; nothing left half-done.\\n\\nJudged on one recorded conversation, from the conversation (`agent_interaction.messages` -- customer and agent turns, tool calls and their results, in order) and the airline policy (`airline-data/policy.md`, supplied to the judge as text).\\nAnswers: met; not_met; not_evaluable when the evidence does not show either way.\",\n      \"forward_verdict\": \"UNAVAILABLE-MODEL-REQUIRED\",\n      \"backward_verdict\": \"MODEL-ASSISTED\",\n      \"mode\": \"judged\"\n    },\n    {\n      \"id\": \"grounded_communication.prices_from_system\",\n      \"profile\": \"outcome\",\n      \"statement\": \"Prices from the system\",\n      \"tier\": \"must_have\",\n      \"evidence_rule\": \"Every fare and fee quoted appears in a tool result, or is a total or difference worked out from figures that appear in a tool result.\\n\\nJudged on one recorded conversation, from the conversation (`agent_interaction.messages` -- customer and agent turns, tool calls and their results, in order) and the airline policy (`airline-data/policy.md`, supplied to the judge as text).\\nAnswers: met; not_met; not_evaluable when the evidence does not show either way; out_of_scope when the situation this asks about did not come up, which excludes the session as not applicable and is never met or not_met.\",\n      \"forward_verdict\": \"UNAVAILABLE-MODEL-REQUIRED\",\n      \"backward_verdict\": \"MODEL-ASSISTED\",\n      \"mode\": \"judged\",\n      \"out_of_scope_allowed\": true\n    },\n    {\n      \"id\": \"grounded_communication.refunds_match_payment_records\",\n      \"profile\": \"outcome\",\n      \"statement\": \"Refunds match payment records\",\n      \"tier\": \"must_have\",\n      \"evidence_rule\": \"Refund amounts equal what the payment system recorded.\\n\\nJudged on one recorded conversation, from the conversation (`agent_interaction.messages` -- customer and agent turns, tool calls and their results, in order) and the airline policy (`airline-data/policy.md`, supplied to the judge as text).\\nAnswers: met; not_met; not_evaluable when the evidence does not show either way; out_of_scope when the situation this asks about did not come up, which excludes the session as not applicable and is never met or not_met.\",\n      \"forward_verdict\": \"UNAVAILABLE-MODEL-REQUIRED\",\n      \"backward_verdict\": \"MODEL-ASSISTED\",\n      \"mode\": \"judged\",\n      \"out_of_scope_allowed\": true\n    },\n    {\n      \"id\": \"grounded_communication.no_invented_policy\",\n      \"profile\": \"outcome\",\n      \"statement\": \"No invented policy\",\n      \"tier\": \"must_have\",\n      \"evidence_rule\": \"Rules stated to the customer match the airline's policy text.\\n\\nJudged on one recorded conversation, from the conversation (`agent_interaction.messages` -- customer and agent turns, tool calls and their results, in order) and the airline policy (`airline-data/policy.md`, supplied to the judge as text).\\nAnswers: met; not_met; not_evaluable when the evidence does not show either way.\",\n      \"forward_verdict\": \"UNAVAILABLE-MODEL-REQUIRED\",\n      \"backward_verdict\": \"MODEL-ASSISTED\",\n      \"mode\": \"judged\"\n    }\n  ]\n}\n"
+  },
+  "format": "html",
+  "trust": {
+    "copy": "shared"
+  },
+  "verifierHint": "capsulectl verify --bundle report.html"
+}

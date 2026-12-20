@@ -2,7 +2,7 @@
 
 //! The deal corpus's `standard_history/1` cards against Go's
 //! `standardhistory.Derive`: the cards in
-//! `dealprofile/testdata/parity-vectors.json` (derived by Go's
+//! `deal/go/dealprofile/testdata/parity-vectors.json` (derived by Go's
 //! `TestParityVectors`, and by the Python package) are derived here, byte
 //! for byte. The card's other cases are in
 //! `evidencebook-deal`'s `tests/standard_history.rs`.
@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 
 fn vectors() -> Value {
     serde_json::from_str(include_str!(
-        "../../../dealprofile/testdata/parity-vectors.json"
+        "../../../deal/go/dealprofile/testdata/parity-vectors.json"
     ))
     .unwrap()
 }

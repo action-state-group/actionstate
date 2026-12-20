@@ -288,3 +288,13 @@ def test_a_checkout_or_order_of_another_deal_behind_a_matching_record_is_not_sho
     with pytest.raises(SystemExit, match="not showing it"):
         show.show(what, "kestrel", deal)
     assert rec["record"]["deal_id"] == deal
+
+
+def test_the_ucp_runbook_says_the_evidence_link_is_a_demo_form_that_names_no_capsule():
+    """Sherlock's ruling (evidencebook#2011 thread, 2026-12-20): the seller's evidence link carries the signed terms' and order
+    record's digests, not `capsule_id`s, so the walkthrough says so beside the commands that print it."""
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[1] / "RUNBOOK-UCP.md").read_text()
+    part = text[text.index("### See the UCP payloads"):]
+    assert "The evidence link here is a demo form." in part
+    assert "not yet to Agent Action Capsules" in part and "not a `capsule_id`" in part

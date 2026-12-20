@@ -1,0 +1,785 @@
+{
+  "blocks_api": "aac.contract-report-blocks/internal-1",
+  "frames": [
+    "outcomes",
+    "eu-ai-act",
+    "generic"
+  ],
+  "when": [
+    "case_set",
+    "not_case_set"
+  ],
+  "obligations": [
+    "provenance",
+    "judge.named",
+    "judge.placeholder",
+    "checks.human",
+    "readiness",
+    "run.what-ran"
+  ],
+  "always": [
+    "provenance"
+  ],
+  "frame_satisfies": [
+    "judge.placeholder"
+  ],
+  "blocks": [
+    {
+      "name": "outcomes.headline.counts",
+      "levels": [
+        "L0open"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "tiles.cases",
+      "levels": [
+        "L0"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "outcomes.title",
+      "levels": [
+        "L0"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "meta.pack",
+      "levels": [
+        "L0"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "lines.report",
+      "levels": [
+        "L0"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "canvas-notes",
+      "levels": [
+        "L0"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "rules",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "outcomes.not-yet-in-force",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "readiness"
+      ]
+    },
+    {
+      "name": "outcomes.human-checks",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "checks.human"
+      ]
+    },
+    {
+      "name": "outcomes.trust",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "provenance",
+        "judge.named"
+      ]
+    },
+    {
+      "name": "outcomes.conversation-list",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": true,
+      "parameters": {},
+      "requires": [
+        "rules"
+      ],
+      "satisfies": []
+    },
+    {
+      "name": "proofs.cases",
+      "levels": [
+        "L2"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "proofs.terms",
+      "levels": [
+        "L2"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "outcomes.proofs.what-ran",
+      "levels": [
+        "L2"
+      ],
+      "views": [],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "run.what-ran"
+      ]
+    },
+    {
+      "name": "outcomes.obligation.rows",
+      "levels": [],
+      "views": [
+        "obligation"
+      ],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "contact.history",
+      "levels": [],
+      "views": [
+        "contact"
+      ],
+      "frames": [
+        "outcomes"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [
+        "outcomes.obligation.rows"
+      ],
+      "satisfies": []
+    },
+    {
+      "name": "eu.headline.counts",
+      "levels": [
+        "L0open"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "eu.title",
+      "levels": [
+        "L0"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "eu.meta.pack",
+      "levels": [
+        "L0"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "pins",
+      "levels": [
+        "L0"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "reports-compared",
+      "levels": [
+        "L0"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "eu.tiles",
+      "levels": [
+        "L0"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "summary.tiers",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "eu.not-yet-in-force",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "readiness"
+      ]
+    },
+    {
+      "name": "findings",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "eu.canvas-notes",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "judge-checked",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "checks.human"
+      ]
+    },
+    {
+      "name": "eu.human-checks",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "checks.human"
+      ]
+    },
+    {
+      "name": "eu.trust",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "provenance",
+        "judge.named"
+      ]
+    },
+    {
+      "name": "eu.conversation-list",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": true,
+      "parameters": {},
+      "requires": [
+        "summary.tiers"
+      ],
+      "satisfies": []
+    },
+    {
+      "name": "legend",
+      "levels": [
+        "L2"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "eu.proofs.cases",
+      "levels": [
+        "L2"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "proofs.obligations",
+      "levels": [
+        "L2"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "proofs.quality",
+      "levels": [
+        "L2"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "eu.proofs.what-ran",
+      "levels": [
+        "L2"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "run.what-ran"
+      ]
+    },
+    {
+      "name": "obligation.cards",
+      "levels": [],
+      "views": [
+        "obligation"
+      ],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "day.calendar-decorated",
+      "levels": [],
+      "views": [
+        "day"
+      ],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "headline.counts",
+      "levels": [
+        "L0open"
+      ],
+      "views": [],
+      "frames": [
+        "generic"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "title",
+      "levels": [
+        "L0"
+      ],
+      "views": [],
+      "frames": [
+        "generic"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "rows",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "generic"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "not-yet-in-force",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "generic"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "readiness"
+      ]
+    },
+    {
+      "name": "notes.producer",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "generic"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "human-checks",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "generic"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "checks.human"
+      ]
+    },
+    {
+      "name": "trust",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "generic"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "provenance",
+        "judge.named"
+      ]
+    },
+    {
+      "name": "conversation-list",
+      "levels": [
+        "L1"
+      ],
+      "views": [],
+      "frames": [
+        "generic"
+      ],
+      "single": true,
+      "homes": true,
+      "parameters": {},
+      "requires": [
+        "rows"
+      ],
+      "satisfies": []
+    },
+    {
+      "name": "proofs.what-ran",
+      "levels": [
+        "L2"
+      ],
+      "views": [],
+      "frames": [
+        "generic"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": [
+        "run.what-ran"
+      ]
+    },
+    {
+      "name": "obligation.rows",
+      "levels": [],
+      "views": [
+        "obligation"
+      ],
+      "frames": [
+        "generic"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    },
+    {
+      "name": "totals.caveats",
+      "levels": [
+        "L0"
+      ],
+      "views": [],
+      "frames": [
+        "eu-ai-act"
+      ],
+      "single": true,
+      "homes": false,
+      "parameters": {},
+      "requires": [],
+      "satisfies": []
+    }
+  ]
+}

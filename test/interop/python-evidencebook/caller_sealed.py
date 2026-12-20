@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Python's side of the caller-sealed record interlock, as
-test/interop/caller-sealed (Go) runs it: a deal book whose records are
+deal/go/test/interop/caller-sealed (Go) runs it: a deal book whose records are
 Capsules their producer seals itself (``Book.append_capsule``), each
 carrying its header in ``evidence_record_header`` and committing three
 fields, as a deal step does (x-deal-v0 §1).
@@ -77,7 +77,7 @@ def step(path: str) -> None:
         seq = book.size() + 1
         if seq > len(FIXTURES):
             raise SystemExit("the book already holds every fixture's step")
-        fixture = ROOT / "dealprofile" / "x-deal-v0" / "fixtures" / "positive" / FIXTURES[seq - 1]
+        fixture = ROOT / "deal" / "go" / "dealprofile" / "x-deal-v0" / "fixtures" / "positive" / FIXTURES[seq - 1]
         record = json.loads(fixture.read_text())["record"]
         block = record["x-deal-v0"]
         payload, _ = deal.encode(record)

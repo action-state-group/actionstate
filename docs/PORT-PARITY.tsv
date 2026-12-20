@@ -538,6 +538,7 @@ dealprofile	type	VerdictBodyUnverifiedClaimsItem	x-deal-v0	ported	not needed
 dealprofile	var	ErrNotNormalizable	x-deal-v0	not needed	not needed
 dealprofile	var	ErrUnknownVersion	x-deal-v0	not needed	not needed
 dealprofile	var	ErrUnpriced	x-deal-v0	not needed	not needed
+dealprofile/xdealv1	func	AgreementLogs	x-deal-v1	frozen #882	ported
 dealprofile/xdealv1	func	BookEntry	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	BookPair	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	BuildReport	x-deal-v1	ported	ported
@@ -568,6 +569,8 @@ dealprofile/xdealv1	func	Encode	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	EntryOf	x-deal-v1	frozen #774	frozen #858
 dealprofile/xdealv1	func	GatherCase	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	func	HeldCounterpartyHalf	x-deal-v1	frozen #882	frozen #883
+dealprofile/xdealv1	func	HeldCounterpartyHalfSeen	x-deal-v1	frozen #882	frozen #883
+dealprofile/xdealv1	func	HeldDispute	x-deal-v1	frozen #2190	frozen #2191
 dealprofile/xdealv1	func	HeldRuling	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	KnownTime	x-deal-v1	ported	frozen #653
 dealprofile/xdealv1	func	MakeCounterpartyHalf	x-deal-v1	frozen #882	frozen #883
@@ -601,6 +604,7 @@ dealprofile/xdealv1	func	StampTime	x-deal-v1	ported	frozen #653
 dealprofile/xdealv1	func	Start	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	StartFromBooks	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	TermsLeg	x-deal-v1	ported	ported
+dealprofile/xdealv1	func	TermsPackOf	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	func	TrimBookEvidence	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	func	UnverifiedPick	x-deal-v1	frozen #1582	frozen #1582
 dealprofile/xdealv1	func	ValidCounterpartyClass	x-deal-v1	not needed	not needed
@@ -728,6 +732,7 @@ dealprofile/xdealv1	type	StatusTime	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	StatusTimeOnly	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	StatusValue	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Terms	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	TermsPack	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	type	TermsRows	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	TimedRecord	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	ValueBand	x-deal-v1	ported	ported

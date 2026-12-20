@@ -1,0 +1,29 @@
+# Composed with history-or-stake.yaml (evidencebook#1727 part B): it shares
+# the row id ladder, as a card.fresh row that fails on a day-old card, so the
+# baseline's ladder row, which the card's history satisfies, counts as failed
+# too. Every number is a placeholder.
+pack_id: asg/compose_node_ladder_test/0.1.0
+pack_version: 0.1.0
+scope:
+  kind: admission
+source: capsule-engine#265 conformance vectors
+outcomes: ["GO", "LIMIT", "NO"]
+missing: LIMIT
+accept:
+  USD: {band: USD, scale: 0}
+tiers:
+  - id: T0
+    max_decade: {USD: 0}
+  - id: T1
+    max_decade: {USD: 4}
+budget:
+  max_asks: 0
+  deadline_s: 3600
+rows:
+  - id: ladder
+    statement: The card's latest checkpoint is at most one hour old.
+    source: card
+    check: card.fresh
+    params: {max_age_s: 3600}
+    from: T1
+    on_fail: LIMIT

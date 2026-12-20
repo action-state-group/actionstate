@@ -1,0 +1,427 @@
+package deal
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/action-state-group/evidencebook"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
+	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/evidencebook/standardhistory"
+	"github.com/spf13/cobra"
+)
+
+// respondStandardHistory answers a standard_history/1 request (SH §3) over
+// x-deal-v0 deals, or a standard_history/5 one (SH §14) over x-deal-v1 deals,
+// over the full_history subject. The answer is evidence-interop's own signed
+// Envelope, the one `capsulectl book respond` writes (IP §6.2), whose artifact
+// is the card's JCS octets, or its signed Refusal: not the deal-local envelope
+// a deal copy travels in (Sherlock2 confirmed the choice on
+// evidencebook-deal#85). The steps follow the request draft's order
+// (evidencerequest.Decide): the deadline, derivation support, who is
+// answered, the subject, then coverage.
+//
+// The holder's declaration decides the first two. An undeclared holder does
+// not serve the derivation (derivation_unsupported). One that does not
+// answer (a person by default, or a node that opted out) declines
+// (policy_declined): SH §3 makes who is answered the holder's policy, so
+// that token reads as a choice. A deal with no amount is a gap in the data,
+// not a choice, so the card that cannot be built at the anchor is
+// coverage_unsatisfiable. The coverage is a cadence anchor: a tick's
+// checkpoint. None is issued here, since `deal tick` cuts them.
+func (s *dealSession) respondStandardHistory(c *cobra.Command, check evidencerequest.RequestCheck, raw []byte, requester, path string, signer evidencebook.Signer) error {
+	octets, answered, err := s.answerStandardHistory(c.Context(), check, raw, requester, signer)
+	if err != nil {
+		return err
+	}
+	return s.writeAnswerBytes(c, "", answered, octets, path)
+}
+
+// answerStandardHistory is the reply's octets and the holder's answered
+// record, not yet sealed or written: `respond` writes both.
+func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencerequest.RequestCheck, raw []byte, requester string, signer evidencebook.Signer) ([]byte, map[string]interface{}, error) {
+	req := check.Request
+	digest := evidencerequest.Digest(raw)
+	now := cli.Clock().UTC()
+	answered := map[string]interface{}{"request_digest": digest, "requester": requester, "subject_kind": string(req.Subject.Kind)}
+	refuse := func(reason string) ([]byte, map[string]interface{}, error) {
+		refusal := evidencebook.Refusal{RequestDigest: digest, Reason: reason, IssuedAt: evidencerequest.ProfileTime(now), KeyID: evidencebook.KeyID(signer)}
+		refusal, err := refusal.Sign(ctx, signer)
+		if err != nil {
+			return nil, nil, err
+		}
+		reply, err := evidencerequest.EncodeReply(evidencerequest.MediaTypeJSON, nil, &refusal)
+		if err != nil {
+			return nil, nil, err
+		}
+		answered["outcome"], answered["reason"] = evidencebook.OutcomeRefusal, reason
+		return reply.Octets, answered, nil
+	}
+	if check.Reason != "" {
+		// The request reader's own refusal (profile §6.1), in the interop
+		// reply every other answer here is.
+		return refuse(check.Reason)
+	}
+	if req.Deadline != "" {
+		deadline, ok := evidencerequest.ParseRequestTime(req.Deadline)
+		if !ok {
+			return refuse(evidencebook.ReasonRequestMalformed)
+		}
+		if !now.Before(deadline) {
+			return refuse(evidencebook.ReasonDeadlineUnmet)
+		}
+	}
+	settings, declared, err := readSHSettings(s.p)
+	if err != nil {
+		return nil, nil, err
+	}
+	if !declared {
+		return refuse(evidencebook.ReasonDerivationUnsupported)
+	}
+	if !settings.answers() {
+		return refuse(evidencebook.ReasonPolicyDeclined)
+	}
+	if req.Subject.Kind != evidencerequest.SubjectFullHistory {
+		// Another subject form is no form this derivation is registered for
+		// (ER §3.3). It is said after who is answered, so a holder that
+		// declines does not say which forms it serves.
+		return refuse(evidencebook.ReasonNoSuchSubject)
+	}
+	cadence, _, err := s.cadenceOf(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	last, ok, err := cadence.Last(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	if !ok {
+		return refuse(evidencebook.ReasonCoverageUnsatisfiable)
+	}
+	// The anchors are the finished ticks' cadence checkpoints, oldest first.
+	var floorTime time.Time
+	if f := req.Coverage.MinFreshness; f != nil && f.Size == nil {
+		var ok bool
+		if floorTime, ok = evidencerequest.ParseRequestTime(f.Time); !ok {
+			return refuse(evidencebook.ReasonRequestMalformed)
+		}
+	}
+	var tick evidencebook.CadenceTick
+	found := false
+	// A /5 or /6 card is as of the newest finished checkpoint only, so no
+	// older one is read once that one is.
+	newestOnly := keptCard(req.Derivation)
+	for n, done := last.N, false; n >= 1 && !found && !done; n-- {
+		t, err := cadence.Get(ctx, n)
+		if err != nil {
+			if errors.Is(err, evidencebook.ErrNotFound) {
+				continue
+			}
+			return nil, nil, err
+		}
+		if t.CheckpointSize == 0 {
+			continue
+		}
+		done = newestOnly
+		view := evidencerequest.AnchorView{Digest: evidencerequest.Digest(t.Checkpoint), Entries: mmrLeafCount(t.CheckpointSize), IssuedAt: t.At}
+		switch {
+		case req.Coverage.ExpectedPin != "":
+			if found = view.Digest == req.Coverage.ExpectedPin; found {
+				tick = t
+			}
+		case req.Coverage.MinFreshness != nil:
+			if found = evidencerequest.AnchorMeets(view, req.Coverage.MinFreshness, floorTime); found {
+				tick = t
+			}
+		}
+	}
+	if !found {
+		return refuse(evidencebook.ReasonCoverageUnsatisfiable)
+	}
+	var h standardHistoryCard
+	if keptCard(req.Derivation) {
+		// SH §14 or §15 over x-deal-v1 deals. The card is as of the newest
+		// checkpoint only (standardHistoryV1 says so): a pin on an older one,
+		// a tick that supersedes the anchor while the card is built, a store
+		// in the older layout and a stale declaration are each a coverage the
+		// holder cannot satisfy, not a fault.
+		// A store in the older layout has no card to wait for, and no
+		// handover to read: it is a coverage the holder cannot satisfy.
+		if _, err = s.requireMigrated(ctx); errors.Is(err, errNotMigratedSentinel) {
+			return refuse(evidencebook.ReasonCoverageUnsatisfiable)
+		} else if err != nil {
+			return nil, nil, err
+		}
+		// A declaration changed after the anchor is no card to serve for it.
+		if settings.changedAfter(cutOf(s.p, tick.N, tick.At)) {
+			return refuse(evidencebook.ReasonCoverageUnsatisfiable)
+		}
+		// Two signed replies to one pin carry one card (SH §3,
+		// evidencebook#1594): the first reply's card and the handover it was
+		// counted from are kept, and every later reply to that anchor is made
+		// from them, so a receipt that lands in between, a same-witness time
+		// that changes or a host joined later cannot change what an answered
+		// pin carries.
+		var stored bool
+		if h, stored, err = s.storedV1Card(ctx, tick, req.Derivation); errors.Is(err, errStaleAnchor) {
+			return refuse(evidencebook.ReasonCoverageUnsatisfiable)
+		} else if err != nil {
+			return nil, nil, err
+		}
+		if !stored {
+			// The first reply waits until the receipts the card reads are
+			// held, so the card kept is the whole one.
+			var settled bool
+			if settled, err = s.receiptsSettled(ctx, cadence, tick.N); err != nil {
+				return nil, nil, err
+			}
+			if !settled {
+				answered["note"] = "a witness receipt is still to come for this checkpoint or an earlier one: ask again after the next `deal tick`"
+				return refuse(evidencebook.ReasonCoverageUnsatisfiable)
+			}
+			h, err = s.standardHistoryV1(ctx, tick.N, req.Derivation)
+			if reason, ok := v1CardRefusal(err); ok {
+				return refuse(reason)
+			}
+			if err == nil {
+				h, err = s.keepV1Card(ctx, tick, h)
+			}
+		}
+	} else {
+		h, err = s.standardHistory(ctx, tick.N)
+	}
+	if errors.Is(err, dealprofile.ErrUnpriced) || errors.Is(err, errNoTick) || errors.Is(err, errStaleAnchor) || errors.Is(err, errLegacyDeal) {
+		return refuse(evidencebook.ReasonCoverageUnsatisfiable)
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	envelope := evidencebook.Envelope{
+		Profile: req.Profile, RequestDigest: digest, Subject: req.Subject, Derivation: req.Derivation,
+		Anchor: evidencebook.Anchor{Digest: h.AsOf.Anchor}, ArtifactDigest: evidencerequest.Digest(h.Card),
+		Responder: evidencebook.KeyID(signer), IssuedAt: evidencerequest.ProfileTime(now), Artifact: h.Card,
+	}
+	if f := req.Coverage.MinFreshness; f != nil {
+		if f.Size != nil {
+			size := tick.CheckpointSize
+			envelope.Anchor.FreshnessSize = &size
+		} else {
+			envelope.Anchor.FreshnessTime = h.AsOf.AnchorTime
+		}
+	}
+	if envelope, err = envelope.Sign(ctx, signer); err != nil {
+		return nil, nil, err
+	}
+	reply, err := evidencerequest.EncodeReply(evidencerequest.MediaTypeJSON, &envelope, nil)
+	if err != nil {
+		return nil, nil, err
+	}
+	answered["outcome"], answered["anchor"], answered["artifact_digest"] = evidencebook.OutcomeArtifact, envelope.Anchor.Digest, envelope.ArtifactDigest
+	return reply.Octets, answered, nil
+}
+
+// v1CardRefusal is the signed refusal a /5 card that cannot be built is
+// answered with, when the holder's data is the reason and not a fault. A
+// deal whose agreed_at is later than its first witnessed time cannot fill its
+// entry (SH §11.2), so the holder cannot answer: no_such_subject, never a
+// deal left out. An anchor that is not the newest, or a store in the older
+// layout, is a coverage the holder cannot satisfy.
+func v1CardRefusal(err error) (string, bool) {
+	switch {
+	case errors.Is(err, xdealv1.ErrAgreedAfterWitnessed):
+		return evidencebook.ReasonNoSuchSubject, true
+	case errors.Is(err, errAnchorNotNewest), errors.Is(err, errNotMigratedForCard):
+		return evidencebook.ReasonCoverageUnsatisfiable, true
+	}
+	return "", false
+}
+
+// receiptsSettled is whether no witness receipt can still arrive for anything
+// a /5 card as of tick n reads: the anchor and every earlier checkpoint the
+// handover carries each have a receipt from every witness of one acceptable
+// set (configuredWitnessSets: the profile's own witness, or a joined host's). The card resolves times from these
+// receipts when it is built (invariant C, capsule-emit
+// store/shelf_handover.go), so one that lands after an answer would change the
+// card for the same anchor and the signed replies would differ. With no
+// witness configured none can arrive. A witness takes checkpoints oldest
+// first, so once it has registered the anchor it has registered every
+// checkpoint sent to it before.
+func (s *dealSession) receiptsSettled(ctx context.Context, c *evidencebook.Cadence, n uint64) (bool, error) {
+	sets, err := configuredWitnessSets(s.p)
+	if err != nil || len(sets) == 0 {
+		return true, err
+	}
+	h, err := c.Handover(ctx, n)
+	if err != nil {
+		return false, err
+	}
+	return handoverReceiptsHeld(h, sets), nil
+}
+
+// handoverReceiptsHeld is whether the handover's anchor and each earlier
+// checkpoint it carries have a receipt from every witness of one of the sets
+// (a checkpoint registered before the profile joined a host holds its own
+// witness's receipt, which a host never adds).
+func handoverReceiptsHeld(h evidencebook.Handover, sets [][]string) bool {
+	held := func(receipts []evidencebook.WitnessReceipt) bool {
+		have := map[string]bool{}
+		for _, r := range receipts {
+			have[r.TSURL] = true
+		}
+		for _, set := range sets {
+			all := true
+			for _, u := range set {
+				all = all && have[u]
+			}
+			if all {
+				return true
+			}
+		}
+		return false
+	}
+	if !held(h.Receipts) {
+		return false
+	}
+	for _, w := range h.Witnessed {
+		if !held(w.Receipts) {
+			return false
+		}
+	}
+	return true
+}
+
+// configuredWitnessSets are the witness sets whose receipts settle a
+// checkpoint, as the receipts name them (trimEndpoint). A member's checkpoints
+// are stamped through its host alone (deal_shelf.go, evidencebook#1085), so a
+// joined profile's current set is the host's endpoint, and its own endpoint's
+// set stays acceptable for checkpoints registered before it joined; any other
+// profile's set is its own endpoint. No set means no witness is configured.
+func configuredWitnessSets(p cli.Profile) ([][]string, error) {
+	var own []string
+	if p.Checkpoint.Endpoint != "" {
+		own = []string{trimEndpoint(p.Checkpoint.Endpoint)}
+	}
+	dir, err := joinedHost(p)
+	if err != nil {
+		return nil, err
+	}
+	if dir == "" {
+		if own == nil {
+			return nil, nil
+		}
+		return [][]string{own}, nil
+	}
+	hs, _, err := readHost(dir)
+	if err != nil {
+		return nil, err
+	}
+	var sets [][]string
+	if hs.Endpoint != "" {
+		sets = append(sets, []string{trimEndpoint(hs.Endpoint)})
+	}
+	if own != nil {
+		sets = append(sets, own)
+	}
+	return sets, nil
+}
+
+// dealV1CardsSchema keeps, for the newest anchor a /5 or /6 request was
+// answered at, the card's octets and the handover it was counted from. One
+// row per anchor and token; a newer anchor's first answer replaces the older
+// rows of its token, since a /5 or /6 card is as of the newest checkpoint
+// only.
+const dealV1CardsSchema = `CREATE TABLE IF NOT EXISTS deal_v1_cards (
+	anchor TEXT NOT NULL,
+	derivation TEXT NOT NULL,
+	as_of TEXT NOT NULL,
+	deals TEXT NOT NULL,
+	policy TEXT NOT NULL,
+	card BLOB NOT NULL,
+	handover BLOB NOT NULL,
+	PRIMARY KEY (anchor, derivation)
+)`
+
+// keptCard says whether a derivation's card is kept at its anchor once a
+// request is answered with it (deal_v1_cards): /5 and /6, the tokens a
+// request may name over x-deal-v1 deals.
+func keptCard(derivation string) bool {
+	return derivation == standardhistory.Derivation5 || derivation == standardhistory.Derivation6
+}
+
+// storedV1Card is the derivation's card kept for the tick's anchor, if the
+// holder has answered at it before.
+func (s *dealSession) storedV1Card(ctx context.Context, tick evidencebook.CadenceTick, derivation string) (standardHistoryCard, bool, error) {
+	if _, err := s.db.ExecContext(ctx, dealV1CardsSchema); err != nil {
+		return standardHistoryCard{}, false, err
+	}
+	anchor := evidencerequest.Digest(tick.Checkpoint)
+	var card, handover []byte
+	var asOfJSON, dealsJSON, policyDigest string
+	err := s.db.QueryRowContext(ctx, `SELECT as_of, deals, policy, card, handover FROM deal_v1_cards WHERE anchor = ? AND derivation = ?`, anchor, derivation).Scan(&asOfJSON, &dealsJSON, &policyDigest, &card, &handover)
+	if errors.Is(err, sql.ErrNoRows) {
+		return standardHistoryCard{}, false, nil
+	}
+	if err != nil {
+		return standardHistoryCard{}, false, err
+	}
+	// A card kept under another window than the holder's policy now names is
+	// no card to serve: the policy was written after it was kept.
+	policy, err := readSHPolicy(s.p)
+	if err != nil {
+		return standardHistoryCard{}, false, err
+	}
+	if policy.Digest != policyDigest {
+		return standardHistoryCard{}, false, fmt.Errorf("%w: the History policy changed after this card was kept", errStaleAnchor)
+	}
+	var asOf standardhistory.AsOf
+	if err := json.Unmarshal([]byte(asOfJSON), &asOf); err != nil {
+		return standardHistoryCard{}, false, fmt.Errorf("%w: the kept card's anchor: %v", evidencebook.ErrCorrupt, err)
+	}
+	var h evidencebook.Handover
+	if err := json.Unmarshal(handover, &h); err != nil {
+		return standardHistoryCard{}, false, fmt.Errorf("%w: the kept handover: %v", evidencebook.ErrCorrupt, err)
+	}
+	// The holder's own copy of the card carries the deal entries it was
+	// counted from, as they were derived at the first reply.
+	var deals []standardhistory.Deal
+	if err := json.Unmarshal([]byte(dealsJSON), &deals); err != nil {
+		return standardHistoryCard{}, false, fmt.Errorf("%w: the kept card's deal entries: %v", evidencebook.ErrCorrupt, err)
+	}
+	return standardHistoryCard{Card: card, Policy: policy, AsOf: asOf, Deals: deals, Tick: tick, Derivation: derivation, Handover: h}, true, nil
+}
+
+// keepV1Card keeps a freshly built card for its anchor and returns the card
+// held there: an answer another process kept first wins, so every reply to
+// one pin is made from one card.
+func (s *dealSession) keepV1Card(ctx context.Context, tick evidencebook.CadenceTick, h standardHistoryCard) (standardHistoryCard, error) {
+	handover, err := json.Marshal(h.Handover)
+	if err != nil {
+		return standardHistoryCard{}, err
+	}
+	asOf, err := json.Marshal(h.AsOf)
+	if err != nil {
+		return standardHistoryCard{}, err
+	}
+	deals, err := json.Marshal(h.Deals)
+	if err != nil {
+		return standardHistoryCard{}, err
+	}
+	anchor := evidencerequest.Digest(tick.Checkpoint)
+	if _, err := s.db.ExecContext(ctx, dealV1CardsSchema); err != nil {
+		return standardHistoryCard{}, err
+	}
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM deal_v1_cards WHERE anchor <> ? AND derivation = ?`, anchor, h.Derivation); err != nil {
+		return standardHistoryCard{}, err
+	}
+	if _, err := s.db.ExecContext(ctx, `INSERT OR IGNORE INTO deal_v1_cards (anchor, derivation, as_of, deals, policy, card, handover) VALUES (?, ?, ?, ?, ?, ?, ?)`, anchor, h.Derivation, string(asOf), string(deals), h.Policy.Digest, h.Card, handover); err != nil {
+		return standardHistoryCard{}, err
+	}
+	kept, _, err := s.storedV1Card(ctx, tick, h.Derivation)
+	return kept, err
+}

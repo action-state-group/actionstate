@@ -253,7 +253,7 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
   if [ ! -d "$dir/.git" ]; then
     cloned=1  # just downloaded: it is not "already" anywhere (#1898 F4)
     [ ! -e "$dir" ] || stop "$dir is there but is not a git checkout. Move it aside, then run this again."
-    if [ "$name" = evidencebook-skills ]; then say "  Downloading evidencebook-skills (the demo's own files: a checkout of evidencebook; the plugins are built from a second one, at the release set's commit, or at main with --main) ..."; else say "  Downloading $name ..."; fi
+    if [ "$name" = evidencebook-skills ]; then say "  Downloading evidencebook-skills (the demo's own files: a checkout of evidencebook; the plugins are built from a second one, at the release set's commit, or with --main at main or the ref ARD_EVIDENCEBOOK_REF names) ..."; else say "  Downloading $name ..."; fi
     DOING="downloading $name"
     # evidencebook-skills now lives in evidencebook (its examples/ folder); the checkout keeps its folder name
     run git clone -q "$ORG/$([ "$name" = evidencebook-skills ] && echo evidencebook || echo "$name")" "$dir"
@@ -270,8 +270,10 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
   fi
   head=$(git -C "$dir" rev-parse HEAD)
   # a branch named without origin/ (ARD_SKILLS_REF=my-branch) is that branch on origin, never a local one (#1194)
-  if ! [[ $want =~ ^[0-9a-f]{40}$ ]] && [ "$want" = "${want#origin/}" ] \
-    && git -C "$dir" ls-remote --exit-code origin "refs/heads/$want" >/dev/null 2>&1; then
+  # anything but a full commit must be a branch there: a tag or a leftover local ref of the same name is never built
+  if ! [[ $want =~ ^[0-9a-f]{40}$ ]] && [ "$want" = "${want#origin/}" ]; then
+    git -C "$dir" ls-remote --exit-code origin "refs/heads/$want" >/dev/null 2>&1 \
+      || stop "origin has no $want branch for $name (or could not be reached). Name a full commit or a branch that is on origin."
     want=origin/$want
   fi
   if [ "$want" = "${want#origin/}" ]; then  # a commit: no network when it is there already
@@ -284,10 +286,13 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
     run git -C "$dir" fetch -q origin "$target"
   else  # a branch: fetch it to see where it is now
     [ "${3:-}" != built ] || [ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ] \
-      || stop "$dir has changes of its own, and the demo is built only from main, unchanged. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
+      || stop "$dir has changes of its own, and the demo is built only from ${want#origin/}, unchanged. Keep them elsewhere (git -C \"$dir\" stash), then run this again."
     DOING="getting $name"
-    run git -C "$dir" fetch -q origin
-    target=$(git -C "$dir" rev-parse "$want")
+    run git -C "$dir" fetch -q --prune origin  # a branch deleted on origin must not be built from its old tracking ref
+    # an exact ref name: origin/main~1 and the like are not a branch
+    git -C "$dir" show-ref --verify -q "refs/remotes/$want" \
+      || stop "origin has no ${want#origin/} branch for $name. Name a full commit or a branch that is on origin."
+    target=$(git -C "$dir" rev-parse "refs/remotes/$want")
     if [ "$head" = "$target" ]; then [ "$cloned" = 1 ] || already "$name: already at ${target:0:7}"; return 0; fi
   fi
   [ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ] \
@@ -382,8 +387,8 @@ build_capsulectl_main() {
 build_plugins_main() {  # evidencebook's own release build, so the views come from the same commit as the launchers, with
   # capsule-viewer/go replaced by the capsule-viewer checkout (main_viewer.sh): the receipt page is that commit's
   local d="$DEMO/dist/$PLUGIN_V" mods="$DEMO/dist/modfile"
-  rm -rf "$DEMO"/dist/main-* "$mods" && viewer_modfile "$DEMO/evidencebook/capsulectl" "$DEMO/capsule-viewer" "$mods" \
-    && (cd "$DEMO/evidencebook/capsulectl" && GOFLAGS="-modfile=$mods/go.mod" scripts/release-build.sh "$PLUGIN_V" "$EVIDENCEBOOK_COMMIT" "$d") \
+  rm -rf "$DEMO"/dist/main-* "$mods" && viewer_modfiles "$DEMO/evidencebook" "$DEMO/capsule-viewer" "$mods" \
+    && (cd "$DEMO/evidencebook/capsulectl" && RELEASE_BUILD_MODFILES="$mods" scripts/release-build.sh "$PLUGIN_V" "$EVIDENCEBOOK_COMMIT" "$d") \
     && tar -xzf "$d/standard-history-$PLUGIN_V.tar.gz" -C "$PLUGINS" \
     && tar -xzf "$d/deal-view-$PLUGIN_V.tar.gz" -C "$PLUGINS" \
     && cp "$d/capsulectl-book-$PLUGIN_V-$PLATFORM" "$d/capsulectl-book" \
@@ -411,7 +416,9 @@ capsulectl_main_step() {
   say "  Building capsulectl from capsule-cli ${CAPSULE_CLI_COMMIT:0:7} ..."
   DOING="building capsulectl from capsule-cli main (${CAPSULE_CLI_COMMIT:0:7})"; run build_capsulectl_main
   say "  Building the book and deal plugins from evidencebook ${EVIDENCEBOOK_COMMIT:0:7} against capsule-viewer ${VIEWER_COMMIT:0:7} ..."
-  DOING="building the book and deal plugins from evidencebook main (${EVIDENCEBOOK_COMMIT:0:7}) against capsule-viewer main (${VIEWER_COMMIT:0:7}); either main may be the one that does not build"
+  local eb_from=main
+  [ -z "${ARD_EVIDENCEBOOK_REF:-}" ] || eb_from="at the ref tried"
+  DOING="building the book and deal plugins from evidencebook $eb_from (${EVIDENCEBOOK_COMMIT:0:7}) against capsule-viewer main (${VIEWER_COMMIT:0:7}); either one may be the one that does not build"
   run build_plugins_main
   say "  Building the History page's script from capsule-viewer ${VIEWER_COMMIT:0:7} ..."
   DOING="building the History page's script from capsule-viewer main (${VIEWER_COMMIT:0:7})"; run viewer_history_bundle "$DEMO/capsule-viewer" "$VIEWER_MAIN"
@@ -568,6 +575,30 @@ install_acp() {  # step 6: the demo's own Claude Code adapter, pinned, under ~/a
     run npm install --prefix "$DEMO/acp" "@agentclientprotocol/claude-agent-acp@$ACP_VERSION"
   fi
 }
+# install_words: the viewer's own `capsule-viewer-words` command (capsule-viewer#845), at the npm version of the set's
+# capsule-viewer release, under $DEMO/viewer-words (never npm install -g). The chat prints its lines instead of keeping a copy
+# of the wording (evidencebook#1780). A --main run resolves no release set, so it installs the newest published capsule-viewer.
+install_words() {
+  local ver="" bin="$DEMO/viewer-words/node_modules/.bin/capsule-viewer-words"
+  if [ -n "$SET_FILE" ] && [ -f "$SET_FILE" ]; then ver=$(rs_get "$SET_FILE" components.capsule-viewer-ts.npm.version 2>/dev/null) || ver=""; fi
+  if [ -z "$ver" ]; then
+    # a --main run resolves no release set (it downloads no release): it takes the newest published capsule-viewer, which npm
+    # installs once and keeps; a release run with a set that names no npm version stops
+    [ "$MAIN_MODE" = 1 ] || stop "the release set names no capsule-viewer npm version, so the viewer's words command cannot be installed."
+    if [ -x "$bin" ]; then already "the viewer's words command: already installed"; return 0; fi
+    say "  Installing the viewer's words command (the newest published capsule-viewer) into $DEMO/viewer-words ..."
+    DOING="installing capsule-viewer-words"
+    run npm install --prefix "$DEMO/viewer-words" "@action-state-group/capsule-viewer@latest"
+    return 0
+  fi
+  if [ "$(jq -r .version "$DEMO/viewer-words/node_modules/@action-state-group/capsule-viewer/package.json" 2>/dev/null)" = "$ver" ] && [ -x "$bin" ]; then
+    already "the viewer's words command: already installed ($ver)"
+  else
+    say "  Installing the viewer's words command $ver into $DEMO/viewer-words ..."
+    DOING="installing capsule-viewer-words $ver"
+    run npm install --prefix "$DEMO/viewer-words" "@action-state-group/capsule-viewer@$ver"
+  fi
+}
 claude_signed_in() { claude auth status 2>/dev/null | jq -e '.loggedIn == true' >/dev/null 2>&1; }
 need_login_keychain() {  # $1: what did not happen. A sign-in cannot be saved on a HOME with no login keychain (#1126)
   security login-keychain >/dev/null 2>&1 \
@@ -712,6 +743,7 @@ record_resolved() {
     [ "$MAIN_MODE" = 1 ] || printf 'release-set: %s\ncapsulectl: %s\ncapsule-engine-asset: %s\ncapsule-engine-sha256: %s\ncapsulectl-actionstate-asset: %s\ncapsulectl-actionstate-sha256: %s\n' "$RELEASE_SET" "$PLUGIN_V" "$ENGINE_ASSET" "$ENGINE_DIGEST" "$LAUNCHER_ASSET" "$LAUNCHER_DIGEST"
     # the full commit of a tried evidencebook-skills ref (ARD_SKILLS_REF), so a later --update stays on it even if the branch moves
     [ "$MAIN_MODE" = 0 ] || [ -z "${ARD_SKILLS_REF:-}" ] || printf 'evidencebook-skills-ref: %s\n' "$(git -C "$SKILLS" rev-parse HEAD)"
+    [ "$MAIN_MODE" = 0 ] || [ -z "${ARD_EVIDENCEBOOK_REF:-}" ] || printf 'evidencebook-ref: %s\n' "$EVIDENCEBOOK_COMMIT"
     printf 'evidencebook: %s\n%s: %s\n' "$EVIDENCEBOOK_COMMIT" "${CORE_REPO:-capsule-cli}" "$CAPSULE_CLI_COMMIT"
     [ -z "$CORE_NOTE" ] || printf 'capsulectl-core: %s\n' "$CORE_V"
     [ "$MAIN_MODE" = 0 ] || printf 'capsule-engine: %s\n' "$CAPSULE_ENGINE_COMMIT"
@@ -742,6 +774,8 @@ main() {
     esac
   done
   [ "$UPDATE_ONLY" = 0 ] || [ "$MAIN_MODE" = 1 ] || stop "--update is for --main only: a release set-up has nothing to follow."
+  [ "$MAIN_MODE" = 1 ] || [ -z "${ARD_EVIDENCEBOOK_REF:-}" ] \
+    || stop "ARD_EVIDENCEBOOK_REF is for --main only: a release set-up builds nothing from it. Unset it, or add --main."
   # A set-up that fails or is stopped leaves no marker (see the end of this function); --update is the reset's own call.
   [ "$UPDATE_ONLY" = 1 ] || rm -f "$DEMO/.main-resolved"
   LOG=$(mktemp "${TMPDIR:-/tmp}/ard-setup.XXXXXX")
@@ -766,8 +800,20 @@ main() {
   fi
   read_tool_pins
   if [ "$MAIN_MODE" = 1 ]; then
-    say "Resolving evidencebook, capsule-cli, capsule-engine and capsule-viewer at main ..."
-    at_commit evidencebook origin/main built
+    # the plugins are built from evidencebook at main; ARD_EVIDENCEBOOK_REF names another ref, only to try a branch before it
+    # merges, with ARD_SKILLS_REF's rules: its commit is recorded (record_resolved) and --update keeps it (#2160)
+    local eb_ref=${ARD_EVIDENCEBOOK_REF:-}
+    if [ -z "$eb_ref" ] && [ "$UPDATE_ONLY" = 1 ] && [ -f "$DEMO/resolved.txt" ]; then
+      eb_ref=$(awk -F': ' '$1 == "evidencebook-ref" {print $2}' "$DEMO/resolved.txt")
+    fi
+    if [ -n "$eb_ref" ]; then
+      export ARD_EVIDENCEBOOK_REF="$eb_ref"
+      say "Resolving evidencebook at the ref tried, $eb_ref, and capsule-cli, capsule-engine and capsule-viewer at main ..."
+    else
+      unset ARD_EVIDENCEBOOK_REF
+      say "Resolving evidencebook, capsule-cli, capsule-engine and capsule-viewer at main ..."
+    fi
+    at_commit evidencebook "${eb_ref:-origin/main}" built
     at_commit capsule-cli origin/main built
     at_commit capsule-engine origin/main built
     at_commit capsule-viewer origin/main built
@@ -786,6 +832,7 @@ main() {
   export GOTOOLCHAIN=auto PATH="$LOCAL_BIN:$PATH"
   if [ "$MAIN_MODE" = 1 ]; then capsulectl_main_step; else capsulectl_step; viewer_publish; fi
   engine_and_venv_step
+  install_words
   record_resolved  # before Goose and the witness, which need a person: the commits are on record whatever stops later
   if [ "$UPDATE_ONLY" = 1 ]; then say "Main is followed: the demo is built from the commits above."; return 0; fi
   goose_step

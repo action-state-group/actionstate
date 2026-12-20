@@ -1,0 +1,58 @@
+{
+  "bundle_digest": "4b54e3f1a76dd78794812f71ef612a4bd3912d4580523806950f4f5eeed8937b",
+  "checked_against": {
+    "bundle_draft": "draft-mih-zhang-agent-disclosure-bundle-01",
+    "checks": "aac-strict"
+  },
+  "checkpoint": {
+    "findings": [],
+    "status": "pass"
+  },
+  "countersignatures": [],
+  "disclosures": [
+    {
+      "capsule_id": "7f03fd33cb51f4f492ee1a8b657d1398a3432f46080e24993c79f739da78bbda",
+      "member": "agent_input",
+      "status": "disclosure_match"
+    }
+  ],
+  "extensions": [
+    {
+      "kind": "x-standard-history/v0",
+      "status": "uninterpreted"
+    }
+  ],
+  "graph_closure": {
+    "findings": [],
+    "status": "pass"
+  },
+  "interval_coverage": {
+    "findings": [],
+    "status": "pass"
+  },
+  "per_record_membership": {
+    "findings": [],
+    "status": "pass"
+  },
+  "producer_signatures": {
+    "findings": [],
+    "status": "pass"
+  },
+  "record_identity": {
+    "7f03fd33cb51f4f492ee1a8b657d1398a3432f46080e24993c79f739da78bbda": "passed"
+  },
+  "record_signatures": {
+    "7f03fd33cb51f4f492ee1a8b657d1398a3432f46080e24993c79f739da78bbda": "authored"
+  },
+  "say": "Checked: unchanged since it was locked. Not checked here: x-standard-history/v0, which this tool does not interpret; check these with the tool that defines them.",
+  "spec_version": "capsule-cli-result/v1",
+  "verdict": "VALID",
+  "voice": "report",
+  "witnesses": {
+    "findings": [
+      "witness_receipt_absent"
+    ],
+    "receipts": [],
+    "status": "withheld"
+  }
+}

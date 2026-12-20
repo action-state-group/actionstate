@@ -1,0 +1,111 @@
+{
+  "bundle_digest": "4a0246af7f5136d9dd4f00e4b8a861beedf9c53b21dea2d322c8cfe633b6e7af",
+  "checkpoint": {
+    "findings": [],
+    "status": "pass"
+  },
+  "countersignatures": [],
+  "disclosures": [
+    {
+      "capsule_id": "01a3aefb3b52845bcbd656d6174f367c9730e8147c39deab0a9877cab66f0761",
+      "member": "agent_input",
+      "status": "disclosure_match"
+    },
+    {
+      "capsule_id": "09d2ebbd2fdc1e54b658769dc1ea7bb7f36b9c37577bcea247f82186a3aaaa63",
+      "member": "agent_input",
+      "status": "disclosure_match"
+    },
+    {
+      "capsule_id": "314143d7fe03bccc3b0150f8a39cb1822db6c4ec1d3ab22e192903ed00330a65",
+      "member": "agent_input",
+      "status": "disclosure_match"
+    },
+    {
+      "capsule_id": "7a165df4abaa4b45d0fa4e4da706031fb2420712029aa265ce4ba91d9aae6355",
+      "member": "agent_input",
+      "status": "disclosure_match"
+    },
+    {
+      "capsule_id": "8b3ae44f305f6bcd6d584dd49c05ee7a434b8af27fa67ed2b00aa9bd57d3f1f9",
+      "member": "agent_input",
+      "status": "disclosure_match"
+    },
+    {
+      "capsule_id": "decbc5428fad3e76281cd2b425c2e5bd4b5128d47097dbf13384d5437d9a099a",
+      "member": "agent_input",
+      "status": "disclosure_match"
+    },
+    {
+      "capsule_id": "f45917b5b402126e38f92d32431dc76fbb35bfd91e59bbc009e8a028a2ca3cf7",
+      "member": "agent_input",
+      "status": "disclosure_match"
+    }
+  ],
+  "extensions": [
+    {
+      "kind": "x-cadence-witness/v0",
+      "status": "uninterpreted"
+    },
+    {
+      "kind": "x-deal-report/v0",
+      "status": "uninterpreted"
+    },
+    {
+      "kind": "x-deal-seller/v0",
+      "status": "uninterpreted"
+    },
+    {
+      "as_of": "as of the deal's last step at 2026-12-17T19:34:57Z (the producer's time); not witnessed",
+      "kind": "x-deal-v0",
+      "report": "standalone",
+      "sealed_report": "01e56e318b88a8bac8c7ad3a7d3c7c2d2a6308937ecad45fe49436b447d06366",
+      "status": "pass"
+    }
+  ],
+  "graph_closure": {
+    "findings": [],
+    "status": "pass"
+  },
+  "interval_coverage": {
+    "findings": [],
+    "status": "pass"
+  },
+  "per_record_membership": {
+    "findings": [],
+    "status": "pass"
+  },
+  "producer_signatures": {
+    "findings": [],
+    "status": "pass"
+  },
+  "record_identity": {
+    "01a3aefb3b52845bcbd656d6174f367c9730e8147c39deab0a9877cab66f0761": "passed",
+    "09d2ebbd2fdc1e54b658769dc1ea7bb7f36b9c37577bcea247f82186a3aaaa63": "passed",
+    "314143d7fe03bccc3b0150f8a39cb1822db6c4ec1d3ab22e192903ed00330a65": "passed",
+    "7a165df4abaa4b45d0fa4e4da706031fb2420712029aa265ce4ba91d9aae6355": "passed",
+    "8b3ae44f305f6bcd6d584dd49c05ee7a434b8af27fa67ed2b00aa9bd57d3f1f9": "passed",
+    "decbc5428fad3e76281cd2b425c2e5bd4b5128d47097dbf13384d5437d9a099a": "passed",
+    "f45917b5b402126e38f92d32431dc76fbb35bfd91e59bbc009e8a028a2ca3cf7": "passed"
+  },
+  "record_signatures": {
+    "01a3aefb3b52845bcbd656d6174f367c9730e8147c39deab0a9877cab66f0761": "authored",
+    "09d2ebbd2fdc1e54b658769dc1ea7bb7f36b9c37577bcea247f82186a3aaaa63": "authored",
+    "314143d7fe03bccc3b0150f8a39cb1822db6c4ec1d3ab22e192903ed00330a65": "authored",
+    "7a165df4abaa4b45d0fa4e4da706031fb2420712029aa265ce4ba91d9aae6355": "authored",
+    "8b3ae44f305f6bcd6d584dd49c05ee7a434b8af27fa67ed2b00aa9bd57d3f1f9": "authored",
+    "decbc5428fad3e76281cd2b425c2e5bd4b5128d47097dbf13384d5437d9a099a": "authored",
+    "f45917b5b402126e38f92d32431dc76fbb35bfd91e59bbc009e8a028a2ca3cf7": "authored"
+  },
+  "say": "Checked: unchanged since it was locked.",
+  "spec_version": "capsule-cli-result/v1",
+  "verdict": "VALID",
+  "voice": "report",
+  "witnesses": {
+    "findings": [
+      "witness_receipt_absent"
+    ],
+    "receipts": [],
+    "status": "withheld"
+  }
+}

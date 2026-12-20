@@ -85,6 +85,10 @@ func TestUnusable(t *testing.T) {
 		"stray argument": {[]string{"admission", "evaluate", "--pack", pack, "stray"}, `{}`},
 		"unknown flag":   {[]string{"admission", "evaluate", "--bogus"}, `{}`},
 		"not json":       {[]string{"admission", "evaluate", "--pack", pack}, `nope`},
+		"third pack":     {[]string{"admission", "evaluate", "--pack", pack, "--pack", pack, "--pack", pack}, `{}`},
+		"pin two packs":  {[]string{"admission", "evaluate", "--pack", pack, "--pack", pack, "--pack-id", "x", "--digest", "y"}, `{}`},
+		"admit two":      {[]string{"admission", "evaluate", "--pack", pack, "--pack", pack, "--admit", "a.json"}, `{}`},
+		"validate two":   {[]string{"admission", "validate", "--pack", pack, "--pack", pack}, ``},
 	} {
 		var out, errb bytes.Buffer
 		if code := run(tc.args, strings.NewReader(tc.stdin), &out, &errb); code != exitUnusable {
@@ -244,5 +248,79 @@ func TestAdmit(t *testing.T) {
 	var out2, errb2 bytes.Buffer
 	if code := run([]string{"admission", "evaluate", "--pack", pack, "--admit", filepath.Join(dir, "absent.json")}, strings.NewReader(`{}`), &out2, &errb2); code != exitUnusable {
 		t.Errorf("a refs file that does not exist: exit %d", code)
+	}
+}
+
+// TestComposed runs two --pack files over the shared composition vectors:
+// the decision and the block digest are the vector's, and the output names
+// both packs, the composed digest and the pack of the tier and of each row;
+// a pair the vectors refuse is refused with one line on stderr before the
+// deal is read (the deal here is not JSON).
+func TestComposed(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join(vectorDir, "compose.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var set struct {
+		Cases []struct {
+			Case     string
+			Packs    []string
+			Input    json.RawMessage
+			Expected struct {
+				Verdict     string  `json:"verdict"`
+				Source      string  `json:"source"`
+				Tier        *string `json:"tier"`
+				TierPack    string  `json:"tier_pack"`
+				BlockSHA256 string  `json:"block_sha256"`
+			}
+		}
+		Refusals []struct {
+			Case  string
+			Packs []string
+			Error string
+		}
+	}
+	if err := json.Unmarshal(raw, &set); err != nil {
+		t.Fatal(err)
+	}
+	args := func(packs []string) []string {
+		a := []string{"admission", "evaluate"}
+		for _, p := range packs {
+			a = append(a, "--pack", filepath.Join(vectorDir, p))
+		}
+		return a
+	}
+	for _, c := range set.Cases {
+		var out, errb bytes.Buffer
+		if code := run(args(c.Packs), bytes.NewReader(c.Input), &out, &errb); code != 0 {
+			t.Errorf("%s: exit %d: %s", c.Case, code, errb.String())
+			continue
+		}
+		var got struct {
+			Verdict, Source    string
+			Tier               *string
+			BlockSHA256        string `json:"block_sha256"`
+			Packs              []struct{ ID, Digest string }
+			ComposedPackDigest string `json:"composed_pack_digest"`
+			TierPack           string `json:"tier_pack"`
+			Rows               []struct{ Pack string }
+		}
+		if err := json.Unmarshal(out.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		if got.Verdict != c.Expected.Verdict || got.Source != c.Expected.Source || got.TierPack != c.Expected.TierPack ||
+			(got.Tier == nil) != (c.Expected.Tier == nil) || got.BlockSHA256 != c.Expected.BlockSHA256 {
+			t.Errorf("%s: got %+v, want %+v", c.Case, got, c.Expected)
+		}
+		if len(got.Packs) != 2 || got.ComposedPackDigest == "" || len(got.Rows) == 0 || got.Rows[0].Pack != got.Packs[0].ID {
+			t.Errorf("%s: composition not named: %+v", c.Case, got)
+		}
+	}
+	for _, r := range set.Refusals {
+		var out, errb bytes.Buffer
+		if code := run(args(r.Packs), strings.NewReader("nope"), &out, &errb); code != exitUnusable ||
+			out.Len() != 0 || !strings.Contains(errb.String(), r.Error) || strings.Count(strings.TrimSpace(errb.String()), "\n") != 0 {
+			t.Errorf("%s: exit %d, stdout %q, stderr %q", r.Case, code, out.String(), errb.String())
+		}
 	}
 }

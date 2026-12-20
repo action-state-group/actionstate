@@ -1,0 +1,15 @@
+{
+  "contract": "spec/verification-display-v0.md (sections 6.1, 6.2, 8)",
+  "provenance": "reference-derived",
+  "generator": "ts/test/helpers/viewer-core-text-vectors.ts",
+  "normative_for": [
+    "ts/src/verification-page.ts"
+  ],
+  "files": [
+    {
+      "path": "core-text.json",
+      "sha256": "e7d32969c853e30e421df2d7a5c313d33ee2e9386b1b411f3691f9e2d3a2d0ee",
+      "count": 24
+    }
+  ]
+}

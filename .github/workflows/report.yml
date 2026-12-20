@@ -1,19 +1,22 @@
 name: report
 
-# The nested module report/ (github.com/action-state-group/evidencebook/report):
+# The nested module report/go (github.com/action-state-group/evidencebook/report/go):
 # the report builder, which renders a verified Result-rooted Evidence Bundle
-# into an offline page and seals the page's digest (evidencebook#132). It is
-# its own module so the root module's graph does not gain capsule-cli and the
-# viewer; it requires this repository's library at a version, never the
-# working tree, so it runs on its own.
+# into an offline page and seals the page's digest (evidencebook#132), and the
+# capsulectl-book launcher over it (evidencebook#1293). It is its own module so
+# the root module's graph does not gain capsule-cli and the viewer; it requires
+# this repository's library at a version, never the working tree, so it runs on
+# its own. This workflow tests the report package; the launcher's packages
+# (internal/book, cmd, scripts) run in capsulectl.yml's queue with the other
+# two launcher modules.
 
 on:
   push:
     branches: [main]
-    # report/ reads packs/*/compiled in this tree (report_test.go), and it renders what the engine
+    # report/go reads packs/*/compiled in this tree (report_test.go), and it renders what the engine
     # and the vector sets produce, so a change to engine/, vectors/ or packs/ runs these jobs too
     # (evidencebook#1295; the module itself still requires the engine at a version).
-    paths: ["report/**", "engine/**", "vectors/**", "packs/**", ".github/workflows/report.yml"]
+    paths: ["report/go/**", "internal/plugin/**", "capsulectl/testdata/presentation/**", "engine/**", "vectors/**", "packs/**", ".github/workflows/report.yml"]
   # Every pull request, so `report result` can be a required check; the changes job
   # skips the rest when the pull request touches none of the push paths.
   pull_request:
@@ -29,7 +32,7 @@ concurrency:
 
 defaults:
   run:
-    working-directory: report
+    working-directory: report/go
 
 jobs:
   changes:
@@ -76,8 +79,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: report/go.mod
-          cache-dependency-path: report/go.sum
+          go-version-file: report/go/go.mod
+          cache-dependency-path: report/go/go.sum
       - name: Formatting and module files
         run: |
           test -z "$(gofmt -l .)"
@@ -86,7 +89,7 @@ jobs:
       - name: Its modules are required at versions, never replaced
         run: |
           if grep -n '^replace\|=> ' go.mod; then
-            echo "::error::report/go.mod replaces a module; require it at a version instead"
+            echo "::error::report/go/go.mod replaces a module; require it at a version instead"
             exit 1
           fi
       - name: Vet
@@ -102,18 +105,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: report/go.mod
-          cache-dependency-path: report/go.sum
+          go-version-file: report/go/go.mod
+          cache-dependency-path: report/go/go.sum
       # The informational-row test reads the page's derived lines in the
       # runner's Chrome (contract_informational_test.go).
       - name: Tests and examples
         env:
           EVIDENCEBOOK_CHROME: google-chrome
-        run: go test -count=1 ./...
+        run: go test -count=1 .
       - name: Tests under the race detector
         env:
           EVIDENCEBOOK_CHROME: google-chrome
-        run: go test -race -count=1 ./...
+        run: go test -race -count=1 .
 
   result:
     # One result to require in branch protection: the changes job succeeded and

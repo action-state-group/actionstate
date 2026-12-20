@@ -1,0 +1,179 @@
+package book
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/action-state-group/evidencebook/internal/plugin/recordkey"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// `book window init --record-key ml-dsa-65` gives the new store its key
+// files and prints its notice on stderr, never in the command's result on
+// stdout; the same call on a store that already exists refuses first.
+func TestWindowInitWithAnMLDSARecordKeyNoticesOnStderrAndRefusesAnExistingStore(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	p, _ := bookProfile(t, "pq")
+	var notice strings.Builder
+	noticeOut = &notice
+	t.Cleanup(func() { noticeOut = os.Stderr })
+
+	stdout, _, err := invokeSplit(t, "book", "window", "init", "--profile", p.Name, "--period", "day", "--record-key", "ml-dsa-65")
+	require.NoError(t, err)
+	assert.FileExists(t, filepath.Join(p.Connection.Database, recordkey.File))
+	assert.FileExists(t, filepath.Join(p.Connection.Database, recordkey.SeedFile))
+	assert.Contains(t, notice.String(), "signed with ML-DSA-65")
+	assert.Contains(t, notice.String(), recordkey.SeedFile)
+	assert.NotContains(t, stdout, "ML-DSA", "the notice is the plugin's stderr, not the command's result")
+	assert.NotContains(t, stdout, recordkey.SeedFile)
+
+	// A store that exists keeps its key: asking again, or for Ed25519, is
+	// refused and changes nothing.
+	before, err := os.ReadFile(filepath.Join(p.Connection.Database, recordkey.File))
+	require.NoError(t, err)
+	_, _, err = invokeSplit(t, "book", "window", "init", "--profile", p.Name, "--period", "day", "--record-key", "ml-dsa-65")
+	require.ErrorIs(t, err, cli.ErrInput)
+	_, _, err = invokeSplit(t, "book", "window", "init", "--profile", p.Name, "--period", "day", "--record-key", "ed25519")
+	require.ErrorIs(t, err, cli.ErrInput)
+	after, err := os.ReadFile(filepath.Join(p.Connection.Database, recordkey.File))
+	require.NoError(t, err)
+	assert.Equal(t, before, after)
+}
+
+// An Ed25519 store is unchanged by a request for an ML-DSA key, and the
+// refusal says the key is fixed when the store is created; an unknown
+// algorithm creates nothing.
+func TestAnExistingEd25519StoreRefusesAnMLDSARecordKey(t *testing.T) {
+	p := windowInitOnly(t, "day")
+	err := BookBackend{}.InitWithRecordKey(t.Context(), p, "ml-dsa-65")
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.Contains(t, err.Error(), "fixed when it is created")
+	assert.NoFileExists(t, filepath.Join(p.Connection.Database, recordkey.File))
+	assert.NoFileExists(t, filepath.Join(p.Connection.Database, recordkey.SeedFile))
+
+	require.NoError(t, BookBackend{}.InitWithRecordKey(t.Context(), p, "ed25519"), "Ed25519 on an Ed25519 store is the store as it is")
+
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	fresh, _ := bookProfile(t, "fresh")
+	err = BookBackend{}.InitWithRecordKey(t.Context(), fresh, "rsa")
+	require.ErrorIs(t, err, cli.ErrInput)
+	_, _, err = invokeSplit(t, "book", "window", "init", "--profile", fresh.Name, "--record-key", "rsa")
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.NoFileExists(t, filepath.Join(fresh.Connection.Database, recordkey.File))
+}
+
+// store init --record-key ml-dsa-65 reaches the book through
+// InitWithRecordKey: the key is created before the book's files, an ML-DSA
+// store refuses a request for Ed25519, and the same key asked again is kept.
+func TestInitWithRecordKeyCreatesAnMLDSAStoreAndKeepsItsKey(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	p, _ := bookProfile(t, "pq")
+	var notice strings.Builder
+	noticeOut = &notice
+	t.Cleanup(func() { noticeOut = os.Stderr })
+
+	require.NoError(t, BookBackend{}.InitWithRecordKey(t.Context(), p, "ml-dsa-65"))
+	assert.FileExists(t, filepath.Join(p.Connection.Database, recordkey.File))
+	assert.Contains(t, notice.String(), "signed with ML-DSA-65")
+	first, err := os.ReadFile(filepath.Join(p.Connection.Database, recordkey.File))
+	require.NoError(t, err)
+
+	require.NoError(t, BookBackend{}.InitWithRecordKey(t.Context(), p, "ml-dsa-65"))
+	again, err := os.ReadFile(filepath.Join(p.Connection.Database, recordkey.File))
+	require.NoError(t, err)
+	assert.Equal(t, first, again)
+
+	err = BookBackend{}.InitWithRecordKey(t.Context(), p, "ed25519")
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.Contains(t, err.Error(), "signs its records with ML-DSA-65")
+}
+
+// A store that fails to be created leaves its record key open: a bad --grace
+// leaves no key files and no notice, and the next init may still choose.
+func TestAFailedWindowInitLeavesTheRecordKeyOpen(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	p, _ := bookProfile(t, "pq")
+	var notice strings.Builder
+	noticeOut = &notice
+	t.Cleanup(func() { noticeOut = os.Stderr })
+
+	_, _, err := invokeSplit(t, "book", "window", "init", "--profile", p.Name, "--period", "day", "--grace", "2d", "--record-key", "ml-dsa-65")
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.NoFileExists(t, filepath.Join(p.Connection.Database, recordkey.File))
+	assert.NoFileExists(t, filepath.Join(p.Connection.Database, recordkey.SeedFile))
+	assert.Empty(t, notice.String(), "no notice for a store that was not created")
+
+	_, _, err = invokeSplit(t, "book", "window", "init", "--profile", p.Name, "--period", "day", "--record-key", "ed25519")
+	require.NoError(t, err)
+}
+
+// A store with a pre-book cll.jsonl is refused (`book migrate` first); the
+// refused ML-DSA request leaves no key files, so the Ed25519 store is not
+// switched to a key it never had.
+func TestARefusedInitWithAnMLDSAKeyOnAnUnmigratedStoreLeavesNoKey(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	bookClock(t, day1)
+	p, _ := bookProfile(t, "a")
+	legacyLog(t, p, 1, 0, false)
+
+	err := BookBackend{}.InitWithRecordKey(t.Context(), p, "ml-dsa-65")
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.NoFileExists(t, filepath.Join(p.Connection.Database, recordkey.File))
+	assert.NoFileExists(t, filepath.Join(p.Connection.Database, recordkey.SeedFile))
+}
+
+// An init that names no key, in a directory a crashed ML-DSA init left its key
+// in, says which key the store uses instead of making an ML-DSA store silently.
+func TestAnInitWithoutTheFlagSaysWhichKeyAnExistingKeyFileMakesItUse(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	p, _ := bookProfile(t, "pq")
+	_, err := recordkey.Create(p.Connection.Database)
+	require.NoError(t, err)
+	var notice strings.Builder
+	noticeOut = &notice
+	t.Cleanup(func() { noticeOut = os.Stderr })
+
+	_, _, err = invokeSplit(t, "book", "window", "init", "--profile", p.Name, "--period", "day")
+	require.NoError(t, err)
+	assert.Contains(t, notice.String(), "signed with ML-DSA-65")
+	assert.Contains(t, notice.String(), recordkey.File)
+}
+
+// An ML-DSA seed an interrupted init left is the key's: a failed init that
+// reuses it does not delete it, and an Ed25519 request refuses rather than
+// build a store whose key pair is incomplete.
+func TestAnInterruptedInitsSeedIsKeptAndNeverMadeAnEd25519Store(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	p, _ := bookProfile(t, "pq")
+	_, err := recordkey.Create(p.Connection.Database)
+	require.NoError(t, err)
+	require.NoError(t, os.Remove(filepath.Join(p.Connection.Database, recordkey.File)))
+
+	err = BookBackend{}.InitWithRecordKey(t.Context(), p, "ed25519")
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.FileExists(t, filepath.Join(p.Connection.Database, recordkey.SeedFile))
+	assert.Contains(t, err.Error(), "keep it", "the refusal never tells the holder to delete a private key")
+	assert.NotContains(t, err.Error(), "remove the seed")
+
+	_, _, err = invokeSplit(t, "book", "window", "init", "--profile", p.Name, "--period", "day", "--grace", "2d", "--record-key", "ml-dsa-65")
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.FileExists(t, filepath.Join(p.Connection.Database, recordkey.SeedFile), "a seed this run did not make is not removed")
+}
+
+// store init without --record-key (the core's Init) also says which key an
+// existing key file gives the store.
+func TestStoreInitWithoutTheFlagSaysWhichKeyAnExistingKeyFileGives(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	p, _ := bookProfile(t, "pq")
+	_, err := recordkey.Create(p.Connection.Database)
+	require.NoError(t, err)
+	var notice strings.Builder
+	noticeOut = &notice
+	t.Cleanup(func() { noticeOut = os.Stderr })
+	require.NoError(t, BookBackend{}.Init(t.Context(), p))
+	assert.Contains(t, notice.String(), "signed with ML-DSA-65")
+}

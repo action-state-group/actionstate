@@ -1,0 +1,73 @@
+[package]
+name = "evidencebook-deal"
+# The workspace is rust/ (evidencebook#1293 moved this crate out of it).
+workspace = "../../rust"
+version = "0.0.1"
+edition = "2021"
+rust-version = "1.88"
+license = "Apache-2.0"
+description = "The x-deal-v0 and x-deal-v1 deal record profiles over the evidencebook crate, byte for byte with the Go packages dealprofile and dealprofile/xdealv1."
+repository = "https://github.com/action-state-group/evidencebook"
+keywords = ["evidence", "deal", "profile"]
+categories = ["cryptography"]
+readme = "README.md"
+documentation = "https://docs.rs/evidencebook-deal"
+# Not published: publishing is a release decision (evidencebook#2061 moved row_status here).
+publish = false
+# The library and the vendored schemas and tables it embeds; the tests, their
+# vectors and the fixtures stay in the repository.
+include = ["src/**/*.rs", "schemas/vendor/x-deal-v0/**/*.json", "schemas/vendor/x-deal-v1/*.json", "vendor/x-net-publicsuffix/*", "Cargo.toml", "README.md", "LICENSE-APACHE"]
+
+[lib]
+name = "evidencebook_deal"
+path = "src/lib.rs"
+
+[dependencies]
+# The core crate (its feature `shelf` through this crate's own, below).
+evidencebook = { path = "../../rust/evidencebook", version = "=0.0.27" }
+# Settlement checks for x-deal-v1 payments, and the envelope and Capsule
+# verifiers; ahead of the core crate's own AAC line, which waits on
+# capsule-evidence-artifact and -store.
+agent-action-capsule = { version = "0.20.0", default-features = false, features = ["strict", "settlement"] }
+# The profile's record checks read numbers as written, as Go's json.Number
+# does (agent-action-capsule 0.15.0 already enables `arbitrary_precision` on
+# its own serde_json dependency; this names it so it holds without that).
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
+sha2 = "0.10"
+hex = "0.4"
+thiserror = "1"
+rand_core = { version = "0.6", features = ["getrandom"] }
+# The schemas' validator, the normalization of counterparty identifiers
+# (Unicode normalization, case mapping, general categories, IDNA, the scans'
+# patterns) and the fingerprints' HMAC.
+boon = "0.6.1"
+hmac = "0.12"
+icu_casemap = "2"
+icu_normalizer = "2"
+icu_properties = "2"
+idna = "1.1"
+regex = "1"
+
+[features]
+default = []
+# The x-deal-v1 holder's receive profile, status provider and case book, which
+# are the shelf's (the core crate's feature `shelf`).
+shelf = ["evidencebook/shelf"]
+
+[dev-dependencies]
+# The deal tests read each fixture's record as written.
+serde_json = { version = "1", features = ["preserve_order", "raw_value", "arbitrary_precision"] }
+ed25519-dalek = "2"
+tempfile = "3"
+# The moved vector tests (agent-action-capsule#853) run the History library that stays in agent-action-capsule.
+base64 = "0.22"
+agent-action-capsule = { version = "0.20.0", default-features = false, features = ["strict", "settlement", "inference-history"] }
+evidence-request = { version = "0.8.0", default-features = false, features = ["cll"] }
+# The holder tests' shelves (feature `shelf`): the artifact store and the
+# SQLite file they open directly.
+capsule-evidence-artifact = { version = "0.0.6", features = ["sqlite"] }
+rusqlite = { version = "0.40", features = ["bundled"] }
+
+[package.metadata.docs.rs]
+all-features = true

@@ -1299,16 +1299,17 @@ def write_compiled(source, source_dir, out_abs, out_rel):
 
     if deal_pack.is_deal(source):
         out_abs.mkdir(parents=True, exist_ok=True)
-        compiled = deal_pack.compiled(source)
-        (out_abs / "compiled.json").write_text(json.dumps(compiled, indent=2) + "\n")
+        files, digests = deal_pack.compile_targets(source)
+        for name, data in files.items():
+            (out_abs / name).write_bytes(data)
         return {
             "valid": True,
             "pack_id": source["pack_id"],
             "pack_version": source["pack_version"],
             "scope": "deal",
             "out": out_rel,
-            "files": [f"{out_rel}/compiled.json"],
-            "definition_digest": compiled["definition_digest"],
+            "files": [f"{out_rel}/{name}" for name in files],
+            **digests,
         }
 
     if disclosure_pack.is_disclosure(source):

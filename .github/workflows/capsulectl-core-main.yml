@@ -20,8 +20,8 @@ on:
   pull_request:
     paths:
       - .github/workflows/capsulectl-core-main.yml
-      - capsulectl/scripts/check-deal-pages.sh
-      - capsulectl/scripts/check-portability.sh
+      - deal/go/scripts/check-deal-pages.sh
+      - deal/go/scripts/check-portability.sh
       - scripts/release_set_drift.py
       - release-set/**
 
@@ -63,8 +63,8 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: capsulectl/go.mod
-          cache-dependency-path: capsulectl/go.sum
+          go-version-file: deal/go/go.mod
+          cache-dependency-path: deal/go/go.sum
       - name: Build capsulectl from capsule-cli main
         run: |
           commit=$(git -C .core/capsule-cli rev-parse HEAD)
@@ -90,7 +90,7 @@ jobs:
           mkdir -p "$build"
           mkdir -m 0700 "$roots"
           (cd .core/capsule-cli && go build -o "$build/presentation" ./cmd/capsulectl-presentation)
-          (cd capsulectl && go build -o "$build/deal" ./cmd/capsulectl-deal)
+          (cd deal/go && go build -o "$build/deal" ./cmd/capsulectl-deal)
           install -m 0755 "$build/presentation" "$roots/capsulectl-presentation"
           install -m 0755 "$build/deal" "$roots/capsulectl-deal"
           echo "roots=$roots" >> "$GITHUB_OUTPUT"
@@ -100,13 +100,13 @@ jobs:
           CAPSULECTL: ${{ runner.temp }}/core/capsulectl
           CAPSULECTL_PLUGIN_ROOTS: ${{ steps.plugins.outputs.roots }}
           CHROME: google-chrome
-        working-directory: capsulectl
+        working-directory: deal/go
         run: bash scripts/check-deal-pages.sh
       - name: Deal, share, export, delete the session, verify offline
         env:
           CAPSULECTL: ${{ runner.temp }}/core/capsulectl
           CHROME: google-chrome
-        working-directory: capsulectl
+        working-directory: deal/go
         run: bash scripts/check-portability.sh
       - name: Report a failed nightly on its issue
         if: failure() && github.event_name == 'schedule'

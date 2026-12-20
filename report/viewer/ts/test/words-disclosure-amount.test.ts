@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: Apache-2.0
+// capsule-viewer-words disclosure and amount (capsule-viewer#1540, #1541): the commands print the page's own words.
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { run } from "../src/words-cli.js";
+
+const wording = JSON.parse(
+  readFileSync(
+    new URL("../../go/receipt/wording-en.json", import.meta.url),
+    "utf8",
+  ),
+) as { entries?: Record<string, string> } & Record<string, unknown>;
+const entries = (wording.entries ?? wording) as Record<string, string>;
+const vectors = JSON.parse(
+  readFileSync(
+    new URL("../../go/receipt/amount-format-vectors.json", import.meta.url),
+    "utf8",
+  ),
+) as { amount: [string, string, number, string][] };
+
+const SENTENCE =
+  "The adjudicator isn't independent: the operator that runs it also runs a side of this deal.";
+
+describe("disclosure", () => {
+  it("prints the viewer's sentence for shared_operator, the one wording-en.json holds", async () => {
+    expect(entries["deal.disclosure.adjudicator"]).toBe(SENTENCE);
+    expect(await run(["disclosure", "--key", "shared_operator"])).toBe(
+      SENTENCE,
+    );
+  });
+  it("is an error with no token or an empty one, never silence (Sherlock2, evidence-network u394)", async () => {
+    await expect(run(["disclosure"])).rejects.toThrow(/--key is required/);
+    await expect(run(["disclosure", "--key", ""])).rejects.toThrow(
+      /not a known token/,
+    );
+  });
+  it("refuses a repeated flag, never letting a later value hide an earlier invalid one", async () => {
+    await expect(
+      run(["disclosure", "--key", "unknown", "--key", "shared_operator"]),
+    ).rejects.toThrow(/twice/);
+    await expect(run(["disclosure", "--key", "constructor"])).rejects.toThrow(
+      /not a known token/,
+    );
+  });
+  it("refuses an unknown token, a bare --key, a misspelled flag and an argument", async () => {
+    await expect(run(["disclosure", "--key", "other"])).rejects.toThrow(
+      /not a known token/,
+    );
+    await expect(run(["disclosure", "--key"])).rejects.toThrow(/needs a value/);
+    await expect(
+      run(["disclosure", "--kee", "shared_operator"]),
+    ).rejects.toThrow(/unknown/);
+    await expect(run(["disclosure", "shared_operator"])).rejects.toThrow();
+  });
+});
+
+describe("amount", () => {
+  const bitcoin = vectors.amount.filter(
+    ([, code, scale]) => code === "BTC" && scale === 11,
+  );
+  it.each(bitcoin)("%s msat is %s", async (value, _code, _scale, want) => {
+    expect(await run(["amount", "--msat", value])).toBe(want);
+  });
+  it("words a whole sat in sat and anything else in msat, never both", async () => {
+    expect(await run(["amount", "--msat", "1500000"])).toBe("1,500 sat");
+    expect(await run(["amount", "--msat", "1500"])).toBe("1,500 msat");
+    expect(await run(["amount", "--msat", "0"])).toBe("0 sat");
+    expect(await run(["amount", "--msat", "1000"])).toBe("1 sat");
+  });
+  it("keeps every digit past 2^53", async () => {
+    expect(await run(["amount", "--msat", "9007199254740992"])).toBe(
+      "9,007,199,254,740,992 msat",
+    );
+  });
+  it("refuses anything but whole digits", async () => {
+    for (const bad of ["", "-1", "1.5", "0001", "1e3", " 1", "abc"])
+      await expect(run(["amount", "--msat", bad]), bad).rejects.toThrow(
+        /whole number/,
+      );
+    await expect(
+      run(["amount", "--msat", "01", "--msat", "1000"]),
+    ).rejects.toThrow(/twice/);
+    await expect(run(["amount"])).rejects.toThrow(/--msat is required/);
+    await expect(run(["amount", "--sat", "1"])).rejects.toThrow(/unknown/);
+    await expect(run(["amount", "1"])).rejects.toThrow();
+  });
+});
+
+describe("the command line", () => {
+  // The real command: the bundle of src/words-cli.ts run by node, as a Python or Go host runs the bin.
+  const dir = mkdtempSync(join(tmpdir(), "words-cli-"));
+  const file = join(dir, "words-cli.mjs");
+  beforeAll(async () => {
+    await build({
+      entryPoints: [
+        fileURLToPath(new URL("../src/words-cli.ts", import.meta.url)),
+      ],
+      outfile: file,
+      bundle: true,
+      platform: "node",
+      format: "esm",
+      logLevel: "silent",
+    });
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  const bin = (args: string[]) =>
+    spawnSync(process.execPath, [file, ...args], { encoding: "buffer" });
+  it("exits 2 with a message and no output for disclosure with no token", () => {
+    const r = bin(["disclosure"]);
+    expect(r.status).toBe(2);
+    expect(r.stdout.length).toBe(0);
+    expect(r.stderr.toString()).toMatch(
+      /capsule-viewer-words: --key is required/,
+    );
+  });
+  it("prints the sentence and one newline", () => {
+    const r = bin(["disclosure", "--key", "shared_operator"]);
+    expect(r.status).toBe(0);
+    expect(r.stdout.toString()).toBe(`${SENTENCE}\n`);
+  });
+  it("prints an amount, and exits 2 with a message on bad input", () => {
+    expect(bin(["amount", "--msat", "1500"]).stdout.toString()).toBe(
+      "1,500 msat\n",
+    );
+    const r = bin(["amount", "--msat", "1.5"]);
+    expect(r.status).toBe(2);
+    expect(r.stdout.length).toBe(0);
+    expect(r.stderr.toString()).toMatch(/capsule-viewer-words: .*whole number/);
+  });
+});

@@ -1,1 +1,0 @@
-- `examples/ard/RUNBOOK-UCP.md`: how a person runs the UCP purchase on the ARD demo, step by step (evidencebook#2011).

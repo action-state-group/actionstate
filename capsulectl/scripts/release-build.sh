@@ -16,6 +16,15 @@
 # second as version. The launchers carry the same version: one tag, one
 # release (evidencebook#610).
 #
+# The launchers are built in their own modules: capsulectl-book in report/go,
+# capsulectl-deal in deal/go and capsulectl-actionstate in capsulectl (evidencebook#1293),
+# each with `go -C`. The three must resolve one capsulectl core and one capsule-cli,
+# since every launcher carries the core version read here: check-core-pins.sh holds
+# it, and this script runs it before building. RELEASE_BUILD_MODFILES, when set to a
+# folder, names a replacement go.mod per module (capsulectl/go.mod, deal-go/go.mod,
+# report-go/go.mod, what examples/ard/main_viewer.sh's viewer_modfiles writes), so
+# a build against capsule-viewer's main leaves every manifest in the repository alone.
+#
 # Assets:
 #   capsulectl-book-VERSION-OS-ARCH, capsulectl-deal-VERSION-OS-ARCH,
 #     capsulectl-actionstate-VERSION-OS-ARCH, one per target;
@@ -69,16 +78,38 @@ if [ -n "${RELEASE_BUILD_TAR_ONLY:-}" ]; then
 fi
 
 cd "$(dirname "$0")/.."
-core_version=$(go list -m -f '{{.Version}}' "$CORE")
-core_commit=$(go mod download -json "$CORE@$core_version" | jq -er '.Origin.Hash')
+CAPSULECTL=$PWD
+ROOT=$(cd .. && pwd)
+# module_dir and module_modfile: where a launcher's module is and, under RELEASE_BUILD_MODFILES, its go.mod.
+module_dir() {
+  case "$1" in
+    capsulectl-book) echo "$ROOT/report/go" ;;
+    capsulectl-deal) echo "$ROOT/deal/go" ;;
+    *) echo "$CAPSULECTL" ;;
+  esac
+}
+module_modfile() {  # a -modfile flag for the module in $1, or nothing
+  [ -n "${RELEASE_BUILD_MODFILES:-}" ] || return 0
+  case "$1" in
+    "$ROOT/report/go") echo "-modfile=$RELEASE_BUILD_MODFILES/report-go/go.mod" ;;
+    "$ROOT/deal/go") echo "-modfile=$RELEASE_BUILD_MODFILES/deal-go/go.mod" ;;
+    *) echo "-modfile=$RELEASE_BUILD_MODFILES/capsulectl/go.mod" ;;
+  esac
+}
+"$CAPSULECTL/scripts/check-core-pins.sh"
+core_flag=$(module_modfile "$CAPSULECTL")
+core_version=$(go list ${core_flag:+"$core_flag"} -m -f '{{.Version}}' "$CORE")
+core_commit=$(go mod download ${core_flag:+"$core_flag"} -json "$CORE@$core_version" | jq -er '.Origin.Hash')
 
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 ldflags="-s -w -buildid= -X $PKG.CLIVersion=$core_version -X $PKG.CLICommit=$core_commit -X $PKG.PluginVersion=$VERSION -X $PKG.PluginCommit=$COMMIT"
 for launcher in "${LAUNCHERS[@]}"; do
+  dir=$(module_dir "$launcher")
+  flag=$(module_modfile "$dir")
   for target in "${TARGETS[@]}"; do
     os=${target%/*} arch=${target#*/}
-    GOOS=$os GOARCH=$arch CGO_ENABLED=0 go build -trimpath -buildvcs=false \
+    GOOS=$os GOARCH=$arch CGO_ENABLED=0 go -C "$dir" build ${flag:+"$flag"} -trimpath -buildvcs=false \
       -ldflags "$ldflags" -o "$OUT/$launcher-$VERSION-$os-$arch" "./cmd/$launcher"
   done
 done
@@ -86,7 +117,7 @@ engines=()
 for target in "${TARGETS[@]}"; do
   os=${target%/*} arch=${target#*/}
   engines+=("capsule-engine-$VERSION-$os-$arch")
-  GOOS=$os GOARCH=$arch CGO_ENABLED=0 go build -trimpath -buildvcs=false \
+  GOOS=$os GOARCH=$arch CGO_ENABLED=0 go build ${core_flag:+"$core_flag"} -trimpath -buildvcs=false \
     -ldflags "-s -w -buildid=" -o "$OUT/capsule-engine-$VERSION-$os-$arch" "$ENGINE"
 done
 
@@ -96,28 +127,31 @@ trap 'rm -rf "$tmp"' EXIT
 # The History card module (capsuleviewer.standard-history/v0), unpacked into the
 # plugin root beside capsulectl-book: standard-history-module/ holds the four
 # files the handshake names, the bytes capsule-viewer's release bundle carries
-# (internal/book/assets/standard-history, which SOURCE.txt names).
+# (report/go/internal/book/assets/standard-history, which SOURCE.txt names).
 mkdir "$tmp/standard-history-module"
 # The files are the ones the module's own handshake entry names.
 files=()
-while IFS= read -r f; do files+=("$f"); done < <(jq -r '.files[].path | sub("^standard-history-module/"; "")' internal/book/assets/standard-history/presentation.json)
-for f in "${files[@]}"; do cp "internal/book/assets/standard-history/$f" "$tmp/standard-history-module/"; done
+history_assets=$ROOT/report/go/internal/book/assets/standard-history
+while IFS= read -r f; do files+=("$f"); done < <(jq -r '.files[].path | sub("^standard-history-module/"; "")' "$history_assets/presentation.json")
+for f in "${files[@]}"; do cp "$history_assets/$f" "$tmp/standard-history-module/"; done
 (cd "$tmp" && { printf '%s\0' standard-history-module; for f in $(printf '%s\n' "${files[@]}" | LC_ALL=C sort); do printf '%s\0' "standard-history-module/$f"; done; } |
   "$TAR" --null --no-recursion -T - --format=gnu --owner=0 --group=0 --numeric-owner \
     --mode='u+rw,go=rX' --mtime='1970-01-01 00:00:00Z' -cf -) |
   gzip -n -9 >"$OUT/standard-history-$VERSION.tar.gz"
 
 # The deal skill: the tree as committed, in a fixed order with fixed metadata.
-git ls-files -z skills/deal | LC_ALL=C sort -z |
-  "$TAR" --null -T - --format=gnu --owner=0 --group=0 --numeric-owner \
+(cd "$ROOT" && git ls-files -z skills/deal) | LC_ALL=C sort -z |
+  "$TAR" -C "$ROOT" --null -T - --format=gnu --owner=0 --group=0 --numeric-owner \
     --mode='u+rw,go=rX' --mtime='1970-01-01 00:00:00Z' -cf - |
   gzip -n -9 >"$OUT/deal-skill-$VERSION.tar.gz"
 
 # The presentation modules, unpacked into the plugin root beside
 # capsulectl-deal: the files its handshake states, written from the bytes the
-# binary embeds (scripts/dealviewfiles).
+# binary embeds (deal/go/scripts/dealviewfiles).
 mkdir "$tmp/capsulectl-deal.d"
-go run ./scripts/dealviewfiles "$tmp/capsulectl-deal.d"
+deal_dir=$(module_dir capsulectl-deal)
+deal_flag=$(module_modfile "$deal_dir")
+go -C "$deal_dir" run ${deal_flag:+"$deal_flag"} ./scripts/dealviewfiles "$tmp/capsulectl-deal.d"
 (cd "$tmp" && { printf '%s\0' capsulectl-deal.d; for f in $(cd capsulectl-deal.d && ls | LC_ALL=C sort); do printf '%s\0' "capsulectl-deal.d/$f"; done; } |
   "$TAR" --null --no-recursion -T - --format=gnu --owner=0 --group=0 --numeric-owner \
     --mode='u+rw,go=rX' --mtime='1970-01-01 00:00:00Z' -cf -) |

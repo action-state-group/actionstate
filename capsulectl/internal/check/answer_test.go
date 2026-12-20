@@ -321,9 +321,15 @@ func TestRunCrashesOnWhatIsNotTheContract(t *testing.T) {
 
 // The contract's own vectors, from the capsule-cli release this module requires.
 func TestContractInputVectors(t *testing.T) {
+	// capsule-cli is only a tool dependency of this module, so nothing here imports it and a clean module cache does not hold
+	// it: download it first (a no-op when it is cached, or when a workspace or replace points at a local copy), then ask go
+	// list for the directory, which resolves a local copy as well.
+	require.NoError(t, exec.Command("go", "mod", "download", "github.com/action-state-group/capsule-cli").Run())
 	out, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/action-state-group/capsule-cli").Output()
 	require.NoError(t, err)
-	dir := filepath.Join(strings.TrimSpace(string(out)), "schemas", "check-plugin-vectors")
+	capsuleCLI := strings.TrimSpace(string(out))
+	require.NotEmpty(t, capsuleCLI, "go list named no directory for capsule-cli")
+	dir := filepath.Join(capsuleCLI, "schemas", "check-plugin-vectors")
 	for _, name := range []string{"input-minimal.json", "input-with-payload-and-context.json"} {
 		raw, err := os.ReadFile(filepath.Join(dir, name))
 		require.NoError(t, err, name)

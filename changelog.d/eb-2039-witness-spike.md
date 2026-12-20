@@ -1,1 +1,0 @@
-- Added `docs/spikes/2039-witness/`: the W1 witness spike for the ARD demo, an RFC 9162 receipt verifier with controls against AAC's stamp vectors, and the recorded receipts of ts.isoluce.net compared with AAC's stamp rule (evidencebook#2039).

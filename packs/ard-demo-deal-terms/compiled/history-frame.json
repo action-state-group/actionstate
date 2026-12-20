@@ -1,0 +1,57 @@
+{
+  "kind": "history-frame-instance/v0",
+  "instance": "deal-terms/ard-demo-deal-terms@739c17399c90",
+  "pack_id": "ard-demo-deal-terms",
+  "pack_version": "0.1.0",
+  "definition_digest": "739c17399c90d9a648c7cdb92b29ab651e3c4e2dd5b78cef9cec3c981313ae5a",
+  "counting_table": {
+    "document": "counting_table",
+    "frame": "history-frame/0",
+    "instance": "deal-terms/ard-demo-deal-terms@739c17399c90",
+    "may_be_not_checked": [],
+    "cells": [
+      {
+        "row": "paid_before_delivered",
+        "counts": [
+          "met",
+          "missed",
+          "could_not_decide"
+        ]
+      },
+      {
+        "row": "delivered_within_days",
+        "counts": [
+          "met",
+          "missed",
+          "could_not_decide"
+        ]
+      },
+      {
+        "row": "price_as_offered",
+        "counts": [
+          "met",
+          "missed",
+          "could_not_decide"
+        ]
+      }
+    ]
+  },
+  "wording_pack": {
+    "document": "wording_pack",
+    "frame": "history-frame/0",
+    "instance": "deal-terms/ard-demo-deal-terms@739c17399c90",
+    "language": "en",
+    "strings": {
+      "outcome_met": "Came through",
+      "outcome_missed": "Did not come through",
+      "outcome_could_not_decide": "Could not decide",
+      "row_paid_before_delivered": "The buyer paid no later than the delivery time the seller reports.",
+      "row_delivered_within_days": "By the seller's own report, the order was delivered within 1 day of payment.",
+      "row_price_as_offered": "The accepted price matched the price offered."
+    }
+  },
+  "digests": {
+    "counting_table": "b094592b40c8abd96ced87fe207d895b89ed0ff6bafe4999c1fba8d93bbc89f4",
+    "wording_pack": "9e20fc7dbe7864258d3f8e08732beab8e031d77b6696de882351846f1a471b10"
+  }
+}

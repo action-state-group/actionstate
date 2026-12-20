@@ -4,7 +4,7 @@
 # read on stdin (repository-root relative, as `git diff --no-renames
 # --name-only` prints them). Empty output means no race job (evidencebook#925).
 #
-#   race-packages.sh root|capsulectl < changed-paths
+#   race-packages.sh root|capsulectl|deal-go|report-go < changed-paths
 #
 # A changed path inside the module belongs to the deepest package directory
 # holding it, its testdata and embedded files included; at the root module, any
@@ -35,19 +35,38 @@ case "${1:-}" in
   root)
     module_dir=.
     full_globs=(go.mod go.sum .github/scripts/race-packages.sh .github/scripts/go-test-queue.sh .github/workflows/ci.yml 'testdata/*')
-    ignore_globs=('capsulectl/*' 'report/*' 'engine/*' 'vectors/engine/*' '.github/*' 'changelog.d/*' '*.md' LICENSE)
+    ignore_globs=('capsulectl/*' 'report/*' 'deal/*' 'internal/plugin/*' 'engine/*' 'vectors/engine/*' '.github/*' 'changelog.d/*' '*.md' LICENSE)
     ;;
   capsulectl)
+    # What is left of capsulectl/: the actionstate launcher, internal/check and
+    # the release scripts. cmd's tests build both plugins from their modules
+    # (go -C), so a change to either module reaches them.
     module_dir=capsulectl
     full_globs=(capsulectl/go.mod capsulectl/go.sum capsulectl/scripts/test.sh .github/scripts/race-packages.sh .github/scripts/go-test-queue.sh
-      .github/workflows/capsulectl.yml 'capsulectl/testdata/*' 'capsulectl/third_party/*' 'report/testdata/*'
+      .github/workflows/capsulectl.yml 'capsulectl/testdata/*' 'deal/go/testdata/*' 'deal/go/dealprofile/*' 'report/go/testdata/*'
       'testdata/card-registration-v0/*' 'testdata/live16-ask/*')
-    # cmd's tests build the launchers and read internal/deal/testdata.
-    also=('capsulectl/internal/*=./cmd')
+    also=('deal/go/internal/*=./cmd' 'deal/go/cmd/*=./cmd' 'report/go/internal/*=./cmd' 'report/go/cmd/*=./cmd' 'internal/plugin/*=./cmd')
+    ;;
+  deal-go)
+    module_dir=deal/go
+    full_globs=(deal/go/go.mod deal/go/go.sum capsulectl/scripts/test.sh .github/scripts/race-packages.sh .github/scripts/go-test-queue.sh
+      .github/workflows/capsulectl.yml 'deal/go/testdata/*' 'deal/go/third_party/*' 'capsulectl/testdata/*' 'skills/deal/*'
+      'testdata/*')
+    # cmd's tests build the launcher and read internal/deal/testdata.
+    also=('deal/go/internal/*=./cmd' 'internal/plugin/*=./internal/deal')
+    ignore_globs=('deal/python/*' 'deal/rust/*')
     exclude=(./internal/deal)
     ;;
+  report-go)
+    module_dir=report/go
+    full_globs=(report/go/go.mod report/go/go.sum capsulectl/scripts/test.sh .github/scripts/race-packages.sh .github/scripts/go-test-queue.sh
+      .github/workflows/report.yml 'capsulectl/testdata/presentation/*' 'testdata/card-registration-v0/*' 'testdata/live16-ask/*')
+    also=('report/go/internal/*=./cmd' 'internal/plugin/*=./internal/book')
+    # The report package itself is report.yml's.
+    exclude=(.)
+    ;;
   *)
-    echo 'usage: race-packages.sh root|capsulectl < changed-paths' >&2
+    echo 'usage: race-packages.sh root|capsulectl|deal-go|report-go < changed-paths' >&2
     exit 2
     ;;
 esac

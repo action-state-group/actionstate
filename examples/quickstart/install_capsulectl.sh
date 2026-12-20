@@ -8,8 +8,8 @@
 #   bash examples/quickstart/install_capsulectl.sh && export PATH=~/.local/bin:$PATH
 #
 # --main DIR (setup.sh --main, our own runs; evidencebook-skills#1007): no release. Builds capsulectl from DIR/capsule-cli
-# and capsulectl-book from DIR/evidencebook, with every module those checkouts and DIR/capsule-viewer supply replaced by
-# the checkout, so the page is drawn by capsule-viewer's main. Needs Go, Node, npm and jq. A build that fails names the
+# and capsulectl-book from DIR/evidencebook/report/go (its own module since evidencebook#1293), with every module those
+# checkouts and DIR/capsule-viewer supply replaced by the checkout, so the page is drawn by capsule-viewer's main. Needs Go, Node, npm and jq. A build that fails names the
 # repository and installs nothing; the set it built is load-checked in a scratch HOME before it replaces the installed one.
 set -euo pipefail
 EC=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
@@ -51,6 +51,11 @@ refused_note() {
 # ---- --main --------------------------------------------------------------------------------------------------------
 die() { echo "install_capsulectl.sh: $*" >&2; exit 1; }
 # linked <go version -m output> <module> <folder>: the binary was built with that module replaced by that folder
+# main_module <go version -m output> <module>: the binary's main module is that module (report/go is the book plugin's own, not a
+# replaced dependency: a build from another module would carry the launcher's name and not its code)
+main_module() {  # the fields are tab-separated, as in linked
+  printf '%s\n' "$1" | awk -F'\t' -v m="$2" '$2 == "mod" && $3 == m { found = 1 } END { exit !found }'
+}
 linked() {  # the fields are tab-separated, and a folder's name may hold spaces
   printf '%s\n' "$1" | awk -F'\t' -v m="$2" -v p="$3" '
     $2 == "dep" { dep = $3; next }
@@ -90,7 +95,7 @@ install_set() {
     && book_ok
 }
 install_main() {
-  local dir=$1 eb viewer ctl assets f files info pkg=github.com/action-state-group/capsule-evidence/capsulectl/cli org=github.com/action-state-group
+  local dir=$1 eb viewer ctl main_mod shared_mod shared_dir assets f files info pkg=github.com/action-state-group/capsule-evidence/capsulectl/cli org=github.com/action-state-group
   # the builds need no GitHub sign-in, and the viewer's npm scripts must not see one
   unset GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN
   export GOTOOLCHAIN=auto
@@ -99,7 +104,14 @@ install_main() {
   CAPSULE_CLI_COMMIT=$(git -C "$dir/capsule-cli" rev-parse HEAD)
   EVIDENCEBOOK_COMMIT=$(git -C "$dir/evidencebook" rev-parse HEAD)
   viewer=$(git -C "$dir/capsule-viewer" rev-parse HEAD)
-  eb=$EVIDENCEBOOK_COMMIT ctl="$dir/evidencebook/capsulectl"
+  eb=$EVIDENCEBOOK_COMMIT
+  # evidencebook#1293 moved the book plugin into its own module, report/go; a main from before the move has it in capsulectl/
+  # (transitional: drop the else once no main without report/go is built)
+  if [ -f "$dir/evidencebook/report/go/go.mod" ]; then
+    ctl="$dir/evidencebook/report/go" main_mod="$org/evidencebook/report/go" shared_mod="$org/evidencebook/internal/plugin" shared_dir="$dir/evidencebook/internal/plugin"
+  else
+    ctl="$dir/evidencebook/capsulectl" main_mod="$org/evidencebook/capsulectl" shared_mod="$org/evidencebook/report" shared_dir="$dir/evidencebook/report"
+  fi
   CORE_V="main-${CAPSULE_CLI_COMMIT:0:7}" V="main-${eb:0:7}"
   # this run's own log, in a folder of its own in the temp folder (a per-user 0700 folder on macOS; /tmp is sticky, so no one
   # else can rename or replace our 0700 entry): mktemp -d makes a new folder or fails, so nothing shared is opened by name
@@ -142,15 +154,16 @@ install_main() {
   # shellcheck disable=SC1091  # the helper is checked on its own (examples/ard/tests/test_setup.py)
   . "$EC/examples/ard/main_viewer.sh"
   logged viewer_modfile "$ctl" "$VIEWER_BUILD" "$D/mods" "$org/evidencebook=$dir/evidencebook" \
-      "$org/evidencebook/report=$dir/evidencebook/report" "$org/capsule-cli=$dir/capsule-cli" \
+      "$shared_mod=$shared_dir" "$org/capsule-cli=$dir/capsule-cli" \
     && (cd "$ctl" && logged go build -modfile="$D/mods/go.mod" -mod=mod -trimpath -buildvcs=false \
       -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT -X $pkg.PluginVersion=$V -X $pkg.PluginCommit=$eb" \
       -o "$D/bin/capsulectl-book" ./cmd/capsulectl-book) \
     || die "capsulectl-book did not build from evidencebook main ($eb) with capsule-viewer main ($viewer) and capsule-cli main ($CAPSULE_CLI_COMMIT); the lines above say which"
   info=$(go version -m "$D/bin/capsulectl-book")
-  linked "$info" "$VIEWER_GO_MODULE" "$VIEWER_BUILD/go" && linked "$info" "$org/evidencebook" "$dir/evidencebook" \
-    && linked "$info" "$org/evidencebook/report" "$dir/evidencebook/report" && linked "$info" "$org/capsule-cli" "$dir/capsule-cli" \
-    || die "capsulectl-book was not built from the checkouts (go version -m does not show the four replaces)"
+  main_module "$info" "$main_mod" \
+    && linked "$info" "$VIEWER_GO_MODULE" "$VIEWER_BUILD/go" && linked "$info" "$org/evidencebook" "$dir/evidencebook" \
+    && linked "$info" "$shared_mod" "$shared_dir" && linked "$info" "$org/capsule-cli" "$dir/capsule-cli" \
+    || die "capsulectl-book was not built from the checkouts (go version -m does not show report/go as its main module and the four replaces)"
   # the History view's module, the files the plugin's handshake names, as evidencebook's release build packs them
   assets="$ctl/internal/book/assets/standard-history"
   files=$(jq -er '.files[].path | sub("^standard-history-module/"; "")' "$assets/presentation.json") \

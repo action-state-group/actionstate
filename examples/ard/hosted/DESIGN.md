@@ -230,7 +230,7 @@ non-root, and two guests at once each completed a full deal against it over sign
 capsule-engine needs Go 1.27 (the Dockerfile had 1.24). Not built or run: the `linux/amd64` image Cloud Run runs.
 Not measured: the same with the hosted witness (each stamp adds its network time), Alder's 15 deals, and a card that counts the
 guest's own deal: by the card code a /3 card counts a deal once the witness has timed any of its records
-(`capsulectl/internal/deal/deal_standard_history3.go:276-289`, else it is left out as `no_witness_time`), and counts it as
+(`deal/go/internal/deal/deal_standard_history3.go:276-289`, else it is left out as `no_witness_time`), and counts it as
 undecided, "not final yet", while its rows are `agreed_so_far` inside the contest window (`rowstatus/rowstatus.go:24`,
 `go/standardhistory/standardhistory.go:603-610` in agent-action-capsule); `held` moves only after the window (7 days from
 `party.offer`'s `window_s`, `examples/ard/party.py:340-346`). Sherlock2's ruling: the guest's deal is counted at once with the card's
@@ -337,7 +337,7 @@ base: the same seller key and the same checkpoint chain. The hosted witness acce
 accepted for that chain, so the first fork to stamp advanced the chain and every other fork's checkpoints came back refused. Evidence: `Party.tick()` on
 the second book returned `pending: [{reason: "witness_error", text: "not delivered: the witness refused it again after a retry, as not continuing
 the checkpoint it last accepted (HTTP 409) ..."}]`. A /3 card leaves a deal out when the witness has timed none of its records
-(`capsulectl/internal/deal/deal_standard_history3.go:276-289`), so guest B's deal was never counted (`in_window` of 11, counted 10) while guest A's
+(`deal/go/internal/deal/deal_standard_history3.go:276-289`), so guest B's deal was never counted (`in_window` of 11, counted 10) while guest A's
 was (11 counted, 1 undecided). The same showed on the live Alder and Kestrel. No step raised: the refusal is inside the tick result, which is why
 the service log was silent; the service now logs each `pending` entry (its checkpoint and reason) to stdout.
 

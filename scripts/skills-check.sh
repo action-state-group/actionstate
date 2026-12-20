@@ -36,8 +36,9 @@
 # $tmp/tmp and each job under $tmp/jobtmp/JOB, all removed when the run ends. A job that leaves anything in its own
 # TMPDIR, other than what tools keep there by design (leaks below), fails, naming what it left.
 #
-# evidencebook, capsule-cli, capsule-engine, capsule-viewer, agent-action-capsule and capsule-anchor are taken at their current
-# main, resolved by each job when it starts (main_sha, which prints each commit) and cached by that commit (evidencebook-skills#513,
+# evidencebook (with capsule-engine and capsule-viewer, its engine/ and report/viewer: this checkout's HEAD), capsule-cli,
+# agent-action-capsule and capsule-anchor are taken at their current main, resolved by each job when it starts (main_sha,
+# which prints each commit) and cached by that commit (evidencebook-skills#513,
 # #892); the judge pin in scripts/skills-requirements.txt stays. ard-demo's end-to-end test stamps on a witness started on
 # this machine, as CI's local leg does (local_witness below, evidencebook-skills#371,
 # #378); CI's hosted leg, nightly only, is not run here. Pinned checkouts,
@@ -389,9 +390,20 @@ checkout() {
     deps_lock
     if [[ "$(cat "$dir/.pinned" 2>/dev/null)" != "$2" ]]; then
       rm -rf "$dir"
-      git init -q "$dir"
-      git -C "$dir" fetch -q --depth 1 "https://github.com/action-state-group/$1.git" "$2"
-      git -C "$dir" checkout -q --detach FETCH_HEAD
+      if [[ $1 == capsule-viewer ]]; then
+        # the viewer is this repository's report/viewer since evidencebook#1629: a copy of it at the commit (main_sha
+        # gives HEAD), so no build writes into the working tree
+        mkdir -p "$dir"
+        git -C "$root" archive "$2" report/viewer | tar -x -C "$dir" --strip-components=2
+        # the viewer's build reads `git rev-parse HEAD` (ts/scripts/built-commit.mjs): a one-commit repository of the copy
+        git init -q "$dir"
+        git -C "$dir" add -A
+        git -C "$dir" -c user.name=skills-check -c user.email=skills-check@example.invalid commit -q --no-gpg-sign -m "report/viewer at $2"
+      else
+        git init -q "$dir"
+        git -C "$dir" fetch -q --depth 1 "https://github.com/action-state-group/$1.git" "$2"
+        git -C "$dir" checkout -q --detach FETCH_HEAD
+      fi
       printf '%s\n' "$2" >"$dir/.pinned"
     fi
     deps_unlock
@@ -695,16 +707,19 @@ local_witness() {
 # caches below, keyed by this commit, never serve an older main), printed to stderr as well.
 main_sha() {
   local sha
-  case "$1" in evidencebook | capsule-engine)
-    # built and cached by HEAD, so changes of engine/ or capsulectl/ not yet committed would be neither built nor keyed
+  case "$1" in evidencebook | capsule-engine | capsule-viewer)
+    # built and cached by HEAD, so changes of engine/ or capsulectl/ not yet committed would be neither built nor keyed;
+    # capsule-viewer is this repository's report/viewer (evidencebook#1629)
     local dirty
-    dirty=$(git -C "$root" status --porcelain --untracked-files=all -- engine capsulectl) \
+    dirty=$(git -C "$root" status --porcelain --untracked-files=all -- engine capsulectl deal/go report/go report/viewer internal/plugin) \
       || { echo "check.sh: git status failed in $root" >&2; return 1; }
     if [[ -n "$dirty" ]]; then
-      echo "check.sh: engine/ or capsulectl/ has uncommitted changes; the check builds them from HEAD, so commit them first" >&2
+      echo "check.sh: engine/, capsulectl/, deal/go, report/go, report/viewer or internal/plugin has uncommitted changes; the check builds them from HEAD, so commit them first" >&2
       return 1
     fi
-    git -C "$root" rev-parse HEAD; return 0 ;;
+    sha=$(git -C "$root" rev-parse HEAD)
+    [[ $1 != capsule-viewer ]] || echo "check.sh: capsule-viewer is action-state-group/evidencebook report/viewer at $sha" >&2
+    printf '%s\n' "$sha"; return 0 ;;
   esac
   # One run resolves each main once (evidencebook-skills#1150): the first job to ask keeps its answer ($tmp/main-sha)
   # while every other job asking for it waits on the folder lock, then reads it.
@@ -750,8 +765,8 @@ ard_setup() {
   helper=$(shasum -a 256 examples/ard/main_viewer.sh | cut -c1-12)
   mods="$deps/modfile/${eb_sha:0:12}-${viewer_sha:0:12}-$helper"
   deal=$(. examples/ard/main_viewer.sh
-    if [[ ! -f "$mods/go.mod" ]]; then deps_lock; [[ -f "$mods/go.mod" ]] || viewer_modfile "$eb/capsulectl" "$vw" "$mods" >&2; deps_unlock; fi
-    GOFLAGS="-modfile=$mods/go.mod" gobuild "$eb/capsulectl" capsulectl-deal "$eb_sha-$viewer_sha-$helper" ./cmd/capsulectl-deal)
+    if [[ ! -f "$mods/go.mod" ]]; then deps_lock; [[ -f "$mods/go.mod" ]] || viewer_modfile "$eb/deal/go" "$vw" "$mods" >&2; deps_unlock; fi
+    GOFLAGS="-modfile=$mods/go.mod" gobuild "$eb/deal/go" capsulectl-deal "$eb_sha-$viewer_sha-$helper" ./cmd/capsulectl-deal)
   vm="$deps/viewer-main/$viewer_sha"
   if [[ ! -f "$vm/history-view.iife.js.sha256" ]]; then
     deps_lock
@@ -774,7 +789,7 @@ ard_setup() {
   mkdir -p "$home/.local/lib/capsulectl/plugins"
   # the trust walk refuses a group- or other-writable directory (skills.yml's ard-demo job does the same, evidencebook#2094)
   chmod 755 "$home/.local" "$home/.local/lib" "$home/.local/lib/capsulectl" "$home/.local/lib/capsulectl/plugins"
-  install -m 755 "$(gobuild "$eb/capsulectl" capsulectl-book "$eb_sha" ./cmd/capsulectl-book)" "$home/.local/lib/capsulectl/plugins/capsulectl-book"
+  install -m 755 "$(gobuild "$eb/report/go" capsulectl-book "$eb_sha" ./cmd/capsulectl-book)" "$home/.local/lib/capsulectl/plugins/capsulectl-book"
   py=$(venv ard cryptography pyyaml rfc8785 "mcp==2.3.0" "dns-aid==0.28.1" pytest pytest-xdist)
 }
 
@@ -904,7 +919,7 @@ build_capsulectl() {
   eb=$(checkout evidencebook "$eb_ref")
   cli=$(checkout capsule-cli "$cli_ref")
   ctl=$(ctl_build "$cli_ref")
-  book=$(gobuild "$eb/capsulectl" capsulectl-book "$eb_ref" ./cmd/capsulectl-book)
+  book=$(gobuild "$eb/report/go" capsulectl-book "$eb_ref" ./cmd/capsulectl-book)
   roots=$(plugin_root "capsulectl-book=$book")
   printf '%s %s %s\n' "$ctl" "$roots" "$cli"
 }
@@ -938,7 +953,7 @@ book_tools() {
   eb_ref=$(main_sha evidencebook)
   cli_ref=$(main_sha capsule-cli)
   ctl=$(ctl_build "$cli_ref")
-  book=$(gobuild "$(checkout evidencebook "$eb_ref")/capsulectl" capsulectl-book "$eb_ref" ./cmd/capsulectl-book)
+  book=$(gobuild "$(checkout evidencebook "$eb_ref")/report/go" capsulectl-book "$eb_ref" ./cmd/capsulectl-book)
   roots=$(plugin_root "capsulectl-book=$book")
   bash judge/install-capsulectl-plugins.sh root "$(checkout capsule-cli "$cli_ref")" "$ctl" "$roots" >&2  # capsule-cli's own plugins (#1218)
   py=$(venv bare)
@@ -972,7 +987,7 @@ job_terms_studio_v1() {
   cli_ref=$(main_sha capsule-cli)
   eb=$(checkout evidencebook "$eb_ref")
   ctl=$(ctl_build "$cli_ref")
-  deal=$(gobuild "$eb/capsulectl" capsulectl-deal "$eb_ref" ./cmd/capsulectl-deal)
+  deal=$(gobuild "$eb/deal/go" capsulectl-deal "$eb_ref" ./cmd/capsulectl-deal)
   roots=$(plugins "capsulectl-deal=$deal")
   py=$(venv "$(req_venv)" -r scripts/skills-requirements.txt)
   # the Studio on a real x-deal-v1 replay store (#958); a skip fails the job
@@ -995,8 +1010,8 @@ tau2_setup() {
   eb_sha=$(main_sha evidencebook)
   ce=$(engine "$(main_sha capsule-engine)")
   ctl=$(ctl_build "$cli_sha")
-  deal=$(gobuild "$(checkout evidencebook "$eb_sha")/capsulectl" capsulectl-deal "$eb_sha" ./cmd/capsulectl-deal)
-  book=$(gobuild "$(checkout evidencebook "$eb_sha")/capsulectl" capsulectl-book "$eb_sha" ./cmd/capsulectl-book)
+  deal=$(gobuild "$(checkout evidencebook "$eb_sha")/deal/go" capsulectl-deal "$eb_sha" ./cmd/capsulectl-deal)
+  book=$(gobuild "$(checkout evidencebook "$eb_sha")/report/go" capsulectl-book "$eb_sha" ./cmd/capsulectl-book)
   roots=$(plugins "capsulectl-deal=$deal" "capsulectl-book=$book")
   bin=$(mktemp -d "$tmp/tau2-bin.XXXX")
   ln -sf "$ctl" "$bin/capsulectl"

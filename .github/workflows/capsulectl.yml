@@ -1,28 +1,33 @@
 name: capsulectl
 
-# The nested module capsulectl/ (github.com/action-state-group/evidencebook/capsulectl):
-# the capsulectl plugins over evidence books and deals, one module and one
-# release (capsulectl/v*), three launchers. capsulectl-book moved here from
+# The capsulectl plugins over evidence books and deals: three launchers, one
+# release (capsulectl/v*), in three nested modules (evidencebook#1293):
+# capsulectl/ (capsulectl-actionstate and internal/check), deal/go
+# (capsulectl-deal, the deal packages and dealprofile) and report/go
+# (capsulectl-book and the report package; report.yml tests it, and the
+# browser steps below run its book tests too). capsulectl-book came here from
 # capsule-cli (capsule-cli#326); capsulectl-deal, with its history, from
-# evidencebook-deal (evidencebook#610). It requires this repository's library
-# at a version, never the working tree, so it runs on its own. Its tests do
-# read fixtures from the working tree outside capsulectl/ (report/testdata and
-# testdata/card-registration-v0, testdata/live16-ask), which is why those paths
-# are in the filters.
+# evidencebook-deal (evidencebook#610). Each requires this repository's library
+# at a version, never the working tree, so each runs on its own, and
+# capsulectl/scripts/check-core-pins.sh holds that the three resolve one
+# capsule-evidence core and one capsule-cli. Their tests read fixtures from the
+# working tree outside their modules (capsulectl/testdata/presentation,
+# testdata/card-registration-v0, testdata/live16-ask, skills/deal), which is
+# why those paths are in the filters.
 #
 # A pull request runs the race detector only over the packages it changes
-# (.github/scripts/race-packages.sh) and the plain tests over the rest. internal/deal's race
-# pass runs in eight jobs of its own, only when the pull request touches that
-# package, what shards it, or the module's go.mod or go.sum (a pin bump changes
-# what it builds against, evidencebook#1614); scripts/pre-push.sh runs its plain pass alone
-# (evidencebook#1404). Push to main and the nightly run the full race suite
+# (.github/scripts/race-packages.sh) and the plain tests over the rest. deal/go's
+# internal/deal race pass runs in eight jobs of its own, only when the pull request
+# touches that package, what shards it, or the module's go.mod or go.sum (a pin bump
+# changes what it builds against, evidencebook#1614); scripts/pre-push.sh runs its
+# plain pass alone (evidencebook#1404). Push to main and the nightly run the full race suite
 # (push ten jobs at a time, the nightly four, so pull requests keep runners),
 # and a red run there opens or comments on a ci-red issue (evidencebook#925).
 
 on:
   push:
     branches: [main]
-    paths: ["capsulectl/**", "report/testdata/**", "testdata/card-registration-v0/**", "testdata/live16-ask/**", ".github/workflows/capsulectl.yml", ".github/workflows/release.yml", "release-set.pin", "release-set-pins.json", "release-set/schema.json", "scripts/release_set_drift.py", "scripts/check-release-set.sh", ".github/scripts/race-packages.sh", ".github/scripts/go-test-queue.sh", ".github/scripts/paths-changed.sh"]
+    paths: ["capsulectl/**", "deal/go/**", "report/go/**", "internal/plugin/**", "skills/deal/**", "testdata/card-registration-v0/**", "testdata/live16-ask/**", "testdata/deal-v1/**", "testdata/x-deal-v1-mldsa/**", "testdata/admission-node-baseline/**", "testdata/evidence-request/**", "testdata/mesh-history/**", "testdata/history-card-2/**", "testdata/card-registration/**", "testdata/standard-history-v0/**", "testdata/staple/**", "testdata/time-marker/**", ".github/workflows/capsulectl.yml", ".github/workflows/release.yml", "release-set.pin", "release-set-pins.json", "release-set/schema.json", "scripts/release_set_drift.py", "scripts/check-release-set.sh", ".github/scripts/race-packages.sh", ".github/scripts/go-test-queue.sh", ".github/scripts/paths-changed.sh"]
   # Every pull request, so `capsulectl result` can be a required check; the plan
   # job skips the rest when the pull request touches none of the push paths.
   pull_request:
@@ -56,33 +61,53 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: capsulectl/go.mod
-          cache-dependency-path: capsulectl/go.sum
+          cache-dependency-path: |
+            capsulectl/go.sum
+            deal/go/go.sum
+            report/go/go.sum
+            internal/plugin/go.sum
       - name: Refuse committed env files
         # evidencebook-deal's quality job refused them; the deal's settings and
         # credentials live in a host's environment, never in this repository.
         working-directory: ${{ github.workspace }}
         run: |
-          bad="$(git ls-files capsulectl | grep -E '(^|/)\.env($|\.)' | grep -vE '\.example$' || true)"
+          bad="$(git ls-files capsulectl deal report internal/plugin | grep -E '(^|/)\.env($|\.)' | grep -vE '\.example$' || true)"
           if [ -n "$bad" ]; then
             printf '::error::env file(s) committed; remove them from the repository and rotate any secret they held:\n%s\n' "$bad"
             exit 1
           fi
       - name: Formatting and module files
+        # report/go is also checked by report.yml; its book plugin is built here.
+        working-directory: ${{ github.workspace }}
         run: |
-          test -z "$(gofmt -l .)"
-          go mod tidy
-          git diff --exit-code -- go.mod go.sum
+          for m in capsulectl deal/go report/go internal/plugin; do
+            (cd "$m" && test -z "$(gofmt -l .)" && go mod tidy && git diff --exit-code -- go.mod go.sum) || { echo "::error::$m: gofmt or go mod tidy changes something"; exit 1; }
+          done
       - name: Its modules are required at versions, never replaced
         # The plugin embeds the capsulectl core it is built with
         # (capsule-cli#326, design note section 4.2).
+        working-directory: ${{ github.workspace }}
         run: |
-          if grep -n '^replace\|=> ' go.mod; then
-            echo "::error::capsulectl/go.mod replaces a module; require it at a version instead"
-            exit 1
-          fi
+          for m in capsulectl deal/go report/go internal/plugin; do
+            if grep -n '^replace\|=> ' "$m/go.mod"; then
+              echo "::error::$m/go.mod replaces a module; require it at a version instead"
+              exit 1
+            fi
+          done
+      - name: The three launcher modules resolve one core and one capsule-cli
+        # Every launcher embeds the core version release-build.sh reads once
+        # (evidencebook#1293); a pin that moved in one module alone fails here.
+        run: |
+          scripts/test-check-core-pins.sh
+          scripts/check-core-pins.sh
       - name: Vet
-        run: go vet ./...
+        working-directory: ${{ github.workspace }}
+        run: |
+          for m in capsulectl deal/go report/go internal/plugin; do
+            (cd "$m" && go vet ./...) || exit 1
+          done
       - name: The confusables table matches its generator
+        working-directory: deal/go
         run: |
           go generate ./internal/deal
           git diff --exit-code -- internal/deal/confusables_table.go
@@ -133,12 +158,14 @@ jobs:
           ../scripts/check-release-set.sh --artifacts "${files[@]}"
 
   plan:
-    # Whether this run concerns capsulectl, and which test jobs run: on a pull
-    # request one race job over race-packages.sh's packages (none when it lists
-    # none), eight race shards of internal/deal when it, what shards it or the module's
-    # go.mod or go.sum changes, and three
-    # plain shards over the other packages and internal/deal; otherwise ten race
-    # shards and three plain shards over every package.
+    # Whether this run concerns the three launcher modules, and which test jobs
+    # run. On a pull request: per module one race job over race-packages.sh's
+    # packages (none when it lists none); for deal/go eight race shards of
+    # internal/deal when it, what shards it or the module's go.mod or go.sum
+    # changes, and three plain shards over its other packages and internal/deal;
+    # one plain job per other module over what is left. Otherwise ten race shards
+    # and three plain shards over every package of deal/go, and one job of both
+    # passes for each other module. report/go is tested by report.yml.
     name: capsulectl plan
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -153,14 +180,20 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: capsulectl/go.mod
-          cache-dependency-path: capsulectl/go.sum
+          cache-dependency-path: |
+            capsulectl/go.sum
+            deal/go/go.sum
+            internal/plugin/go.sum
       - name: Plan
         id: plan
         working-directory: ${{ github.workspace }}
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          plain=$(jq -cn '[range(1;4) | {pass:"plain",shard:"\(.)/3",pkgs:"./..."}]')
+          # A part: {module, pass, shard, pkgs}. module is the folder the tests run in.
+          # report/go's root package is report.yml's; its launcher packages are here.
+          rest='./internal/... ./cmd/... ./scripts/...'
+          others=$(jq -cn --arg r "$rest" '[{module:"capsulectl",pass:"all",shard:"1/1",pkgs:"./..."},{module:"internal/plugin",pass:"all",shard:"1/1",pkgs:"./..."},{module:"report/go",pass:"all",shard:"1/1",pkgs:$r}]')
           if [[ "$EVENT" == pull_request ]]; then
             # -z: git would otherwise quote a non-ASCII path, and no pattern would
             # match it. The matchers read one path per line.
@@ -174,11 +207,11 @@ jobs:
             if [[ "$run" == false ]]; then
               echo "run=false" >> "$GITHUB_OUTPUT"
               # The tests job is skipped; its matrix still has to parse.
-              echo 'matrix=[{"pass":"plain","shard":"1/1","pkgs":"./..."}]' >> "$GITHUB_OUTPUT"
+              echo 'matrix=[{"module":"capsulectl","pass":"plain","shard":"1/1","pkgs":"./..."}]' >> "$GITHUB_OUTPUT"
               echo "No capsulectl input changed." >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
-            pkgs=$(bash .github/scripts/race-packages.sh capsulectl < "$RUNNER_TEMP/changed.txt")
+            pkgs=$(bash .github/scripts/race-packages.sh deal-go < "$RUNNER_TEMP/changed.txt")
             pkgs=${pkgs//$'\n'/ }
             # internal/deal is raced when the change touches it, by the same
             # selection scripts/pre-push.sh makes (which therefore no longer
@@ -186,25 +219,36 @@ jobs:
             # (evidencebook#1404), or when the module's go.mod or go.sum changes:
             # a pin bump alone changes what internal/deal builds against, and
             # a bump merged unraced turned main red (evidencebook#1614).
-            touched=$(RACE_PACKAGES_TOUCHED=1 bash .github/scripts/race-packages.sh capsulectl < "$RUNNER_TEMP/changed.txt")
-            machinery='^(\.github/workflows/capsulectl\.yml|\.github/scripts/(go-test-queue|race-packages|paths-changed)\.sh|capsulectl/scripts/test\.sh|capsulectl/go\.(mod|sum))$'
+            touched=$(RACE_PACKAGES_TOUCHED=1 bash .github/scripts/race-packages.sh deal-go < "$RUNNER_TEMP/changed.txt")
+            machinery='^(\.github/workflows/capsulectl\.yml|\.github/scripts/(go-test-queue|race-packages|paths-changed)\.sh|capsulectl/scripts/test\.sh|deal/go/go\.(mod|sum))$'
             deal='[]'
             if grep -qx ./internal/deal <<<"$touched" || grep -qE "$machinery" "$RUNNER_TEMP/changed.txt"; then
-              deal=$(jq -cn '[range(1;9) | {pass:"race",shard:"\(.)/8",pkgs:"./internal/deal"}]')
+              deal=$(jq -cn '[range(1;9) | {module:"deal/go",pass:"race",shard:"\(.)/8",pkgs:"./internal/deal"}]')
             fi
-            echo "Race over: ${pkgs:-nothing}; internal/deal race shards: $(jq length <<<"$deal")" >> "$GITHUB_STEP_SUMMARY"
+            echo "deal/go race over: ${pkgs:-nothing}; internal/deal race shards: $(jq length <<<"$deal")" >> "$GITHUB_STEP_SUMMARY"
             # The plain shards leave the race job's packages to it: it runs the
             # same tests with the race detector. internal/deal, which changes
             # under it, stays in the plain shards (evidencebook#1038;
             # .github/scripts/ci-scripts_test.sh checks both).
-            module=$(cd capsulectl && go list -m)
-            all=$(cd capsulectl && go list ./... | sed "s#^$module\$#.#; s#^$module/#./#" | sort)
+            module=$(cd deal/go && go list -m)
+            all=$(cd deal/go && go list ./... | sed "s#^$module\$#.#; s#^$module/#./#" | sort)
             rest=$(comm -23 <(printf '%s\n' "$all") <(printf '%s\n' $pkgs | sort) | paste -sd ' ' -)
-            plain=$(jq -cn --arg p "$rest" '[range(1;4) | {pass:"plain",shard:"\(.)/3",pkgs:$p}]')
-            matrix=$(jq -cn --arg p "$pkgs" --argjson deal "$deal" --argjson plain "$plain" \
-              '(if $p == "" then [] else [{pass:"race",shard:"1/1",pkgs:$p}] end) + $deal + $plain')
+            plain=$(jq -cn --arg p "$rest" '[range(1;4) | {module:"deal/go",pass:"plain",shard:"\(.)/3",pkgs:$p}]')
+            # report/go the same way: its race job over what changed, the plain job over the rest.
+            rpkgs=$(bash .github/scripts/race-packages.sh report-go < "$RUNNER_TEMP/changed.txt")
+            rpkgs=${rpkgs//$'\n'/ }
+            rmodule=$(cd report/go && go list -m)
+            rall=$(cd report/go && go list ./internal/... ./cmd/... ./scripts/... | sed "s#^$rmodule/#./#" | sort)
+            rrest=$(comm -23 <(printf '%s\n' "$rall") <(printf '%s\n' $rpkgs | sort) | paste -sd ' ' -)
+            capsulectl_only=$(jq -cn '[{module:"capsulectl",pass:"all",shard:"1/1",pkgs:"./..."},{module:"internal/plugin",pass:"all",shard:"1/1",pkgs:"./..."}]')
+            matrix=$(jq -cn --arg p "$pkgs" --arg rp "$rpkgs" --arg rr "$rrest" --argjson deal "$deal" --argjson plain "$plain" --argjson others "$capsulectl_only" \
+              '(if $p == "" then [] else [{module:"deal/go",pass:"race",shard:"1/1",pkgs:$p}] end)
+               + (if $rp == "" then [] else [{module:"report/go",pass:"race",shard:"1/1",pkgs:$rp}] end)
+               + (if $rr == "" then [] else [{module:"report/go",pass:"plain",shard:"1/1",pkgs:$rr}] end)
+               + $deal + $plain + $others')
           else
-            matrix=$(jq -cn --argjson plain "$plain" '[range(1;11) | {pass:"race",shard:"\(.)/10",pkgs:"./..."}] + $plain')
+            matrix=$(jq -cn --argjson others "$others" \
+              '[range(1;11) | {module:"deal/go",pass:"race",shard:"\(.)/10",pkgs:"./..."}] + [range(1;4) | {module:"deal/go",pass:"plain",shard:"\(.)/3",pkgs:"./..."}] + $others')
           fi
           echo "run=true" >> "$GITHUB_OUTPUT"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
@@ -230,7 +274,7 @@ jobs:
       max-parallel: ${{ github.event_name == 'pull_request' && 16 || github.event_name == 'push' && 10 || 4 }}
       matrix:
         part: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    name: capsulectl test (${{ matrix.part.pass }} ${{ matrix.part.shard }})
+    name: capsulectl test (${{ matrix.part.module }} ${{ matrix.part.pass }} ${{ matrix.part.shard }})
     runs-on: ubuntu-latest
     # The nightly runs every case under the race detector; two cases alone take
     # about ten minutes there, and its shard jobs ran 7-17 minutes, up to the push
@@ -239,6 +283,7 @@ jobs:
     env:
       CAPSULE_TEST_RACE_TIMEOUT: ${{ github.event_name == 'schedule' && '35m' || '15m' }}
       CAPSULE_TEST_RACE_FULL: ${{ github.event_name == 'schedule' && '1' || '' }}
+      CAPSULE_TEST_MODULE: ${{ matrix.part.module }}
       CAPSULE_TEST_PASS: ${{ matrix.part.pass }}
       CAPSULE_TEST_SHARD: ${{ matrix.part.shard }}
       CAPSULE_TEST_PKGS: ${{ matrix.part.pkgs }}
@@ -247,8 +292,11 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: capsulectl/go.mod
-          cache-dependency-path: capsulectl/go.sum
-      - name: Tests (${{ matrix.part.pass }}, shard ${{ matrix.part.shard }})
+          cache-dependency-path: |
+            capsulectl/go.sum
+            deal/go/go.sum
+            internal/plugin/go.sum
+      - name: Tests (${{ matrix.part.module }} ${{ matrix.part.pass }}, shard ${{ matrix.part.shard }})
         # From the queue, one process per CPU (GOMAXPROCS when a local gate
         # sets it): internal/deal's tests run one at a time in a process, so a
         # shard run as one go test process used one CPU and took 590-638 s of
@@ -276,7 +324,7 @@ jobs:
           for r in $RESULTS; do [[ "$r" == success || "$r" == skipped ]]; done
 
   skill:
-    # The deal skill's book commands (capsulectl/skills/deal): the book
+    # The deal skill's book commands (skills/deal): the book
     # commands its tables name are the plugin's verbs, and its book demo runs
     # them against capsulectl (at the version go.mod pins) plus capsulectl-book
     # built from this checkout.
@@ -292,8 +340,10 @@ jobs:
           go-version-file: capsulectl/go.mod
           cache-dependency-path: capsulectl/go.sum
       - name: The skill text matches the plugin
+        working-directory: ${{ github.workspace }}
         run: skills/deal/scripts/check-book-verbs.sh
       - name: The skill's book demo
+        working-directory: ${{ github.workspace }}
         run: skills/deal/scripts/run-book-demo.sh
 
   interop-at-resolved-versions:
@@ -345,10 +395,10 @@ jobs:
         run: REFUSAL_PYTHON="$RUNNER_TEMP/aac-00/bin/python" bash scripts/interop-resolved.sh ../.interop/evidencebook
 
   deal-pages:
-    # A deal receipt's page in headless Chrome (scripts/check-deal-pages.sh),
+    # A deal receipt's page in headless Chrome (deal/go/scripts/check-deal-pages.sh),
     # then the presentation goldens re-emitted and measured at 390px, 1280px
-    # and in print in the pinned Chrome and fonts (internal/deal/
-    # presentation_golden_test.go, testdata/presentation/known-overflow.json).
+    # and in print in the pinned Chrome and fonts (deal/go/internal/deal/
+    # presentation_golden_test.go, capsulectl/testdata/presentation/known-overflow.json).
     name: deal pages render and check themselves
     needs: [plan]
     if: needs.plan.outputs.run == 'true'
@@ -361,6 +411,7 @@ jobs:
           go-version-file: capsulectl/go.mod
           cache-dependency-path: capsulectl/go.sum
       - name: A deal receipt's page
+        working-directory: deal/go
         env:
           CHROME: google-chrome
         run: bash scripts/check-deal-pages.sh
@@ -374,12 +425,13 @@ jobs:
       # re-checks a built page and a case-set or case book Result's Imported
       # stamp, and the deal view opens a carried receipt on a settlement
       # report, which only a browser shows
-      # (internal/book/report_reason_test.go, caseset_test.go,
+      # (report/go/internal/book/report_reason_test.go, caseset_test.go,
       # casebook_test.go, report_receipts_test.go). Without
       # EVIDENCEBOOK_CHROME these tests skip their browser assertions, so
       # each test that reaches reasonPageText or reads that variable is
       # named here (evidencebook#1262).
       - name: A claim's reason and a deal's receipt on the report page
+        working-directory: report/go
         env:
           EVIDENCEBOOK_CHROME: ${{ steps.chrome.outputs.chrome-path }}
         run: go test -count=1 -v -run '^(TestContractReportDrawsAClaimReason|TestTheBrowserOpensACarriedReceiptAndReadsAHeldOne|TestACaseSetResultReadsBackfillOnlyBesideTheHoldersOwnJudgment|TestCaseBookResultReadsBackfillOnly|TestACaseSetResultIsOneBundleAndOnePage|TestReportBuildPagesNameTheReCheckCommand)$' ./internal/book
@@ -390,6 +442,7 @@ jobs:
       # Every test of internal/deal that reads CAPSULECTL_CHROME and is not a
       # TestPresentation* one is named here (evidencebook#1431).
       - name: The deal pages' drawn text, which only a browser shows
+        working-directory: deal/go
         env:
           CAPSULECTL_CHROME: ${{ steps.chrome.outputs.chrome-path }}
         run: |
@@ -405,6 +458,7 @@ jobs:
       - name: Presentation goldens
         # Pixel-exact in the pinned Linux fonts; scripts/ci-local.sh (act on a Mac) skips it.
         if: env.ACT != 'true'
+        working-directory: deal/go
         env:
           CAPSULECTL_CHROME: ${{ steps.chrome.outputs.chrome-path }}
           CAPSULECTL_PRESENTATION_PINNED: "1"
@@ -434,13 +488,14 @@ jobs:
           go-version-file: capsulectl/go.mod
           cache-dependency-path: capsulectl/go.sum
       - name: Deal, share, export, delete the session, verify offline
+        working-directory: deal/go
         env:
           CHROME: google-chrome
         run: bash scripts/check-portability.sh
 
   presentation-pass:
     # The presentation goldens' bundles through `presentation list` and
-    # `presentation build` (internal/deal/presentation_pass_test.go), each
+    # `presentation build` (deal/go/internal/deal/presentation_pass_test.go), each
     # page opened at 390px, 1280px and in print in the pinned Chrome and
     # fonts, compared semantically.
     name: presentation pass (390px, 1280px, print)
@@ -469,6 +524,7 @@ jobs:
       - name: Presentation pass
         # Pixel-exact in the pinned Linux fonts; scripts/ci-local.sh (act on a Mac) skips it.
         if: env.ACT != 'true'
+        working-directory: deal/go
         env:
           CAPSULECTL_CHROME: ${{ steps.chrome.outputs.chrome-path }}
           CAPSULECTL_PRESENTATION_PINNED: "1"

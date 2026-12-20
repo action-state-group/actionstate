@@ -571,7 +571,7 @@ def suite_statement(conversations, cited_cases):
 
 def list_records(ctl, profile):
     """(log id, every record of the profile's current window in log order, with its record_type): `cll list
-    --all`. A windowed store lists its newest window only (evidencebook capsulectl/internal/book/window.go)."""
+    --all`. A windowed store lists its newest window only (evidencebook report/go/internal/book/window.go)."""
     entries, after, log_id = [], 0, None
     while True:
         page = run(ctl, "cll", "list", "--profile", profile, "--all", "--after", str(after), "--limit", "1000")
@@ -835,7 +835,7 @@ def wire(args, spec_path, document, work):
 
 
 # capsulectl's refusals of a Result that cites, or a calendar plan that reads, what the book `book result build`
-# writes into does not hold: evidencebook capsulectl/internal/book/resultbuild.go (resolveResultCitations),
+# writes into does not hold: evidencebook report/go/internal/book/resultbuild.go (resolveResultCitations),
 # resultplan.go (the plan's book; it names the book written into), and the calibration gate the build runs
 # (agent-action-capsule go/evidenceresult/rules.go).
 _OTHER_BOOK_REFUSALS = (
@@ -897,7 +897,7 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
     except EvidenceUnavailable as e:
         # The build writes into the current window and resolves the Result's citations and its plan there only.
         # When the window rolled since the seal, by any write or by the build's own first write (a writing open
-        # opens the current window, evidencebook capsulectl/internal/book/window.go), what the run sealed and read
+        # opens the current window, evidencebook report/go/internal/book/window.go), what the run sealed and read
         # is in an earlier window's book: name that, so the operator reruns (#864). The window read before the
         # seal is the earliest the set can be in (windows only move forward). Any other failure is raised as it was.
         refused, built_in = other_book_refusal(str(e))

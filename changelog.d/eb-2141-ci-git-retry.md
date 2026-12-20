@@ -1,1 +1,0 @@
-- CI: the skills workflow installs its git-pinned Python dependencies (capsule-engine and capsule-anchor) through `.github/scripts/pip-install-retry.sh`, three attempts with backoff and a 60 s stalled-clone cutoff, so one transient github.com clone timeout no longer fails the job (evidencebook#2141). The pinned commits are unchanged.

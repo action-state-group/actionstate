@@ -398,6 +398,11 @@ AHEAD_COMPONENTS = {"capsule-cli": ("go.mod", CLI_REQUIRES),
                     "capsulectl": ("capsulectl/go.mod", tuple(n for n in GO_MODULES if n not in OPTIONAL_MODULES))}
 
 
+# The launcher modules capsulectl's release builds beside capsulectl/ (evidencebook#1293): they, not capsulectl/go.mod, link the viewer.
+# A commit from before the move has neither file.
+LAUNCHER_MODS = ("deal/go/go.mod", "report/go/go.mod")
+
+
 def _component_modules_online(components: dict, remote: Remote) -> list[str]:
     """So a set is held to this when it is cut: the go.mod at the commit it names for each such component requires every
     set module it builds with at the set's version."""
@@ -408,15 +413,35 @@ def _component_modules_online(components: dict, remote: Remote) -> list[str]:
             # The set that carries the core holds capsulectl's go.mod to it, and the builders no longer link capsule-emit/go
             # (they moved to capsule-evidence/go), so that module is compared only where a go.mod still names it.
             required = tuple(n for n in required if n != "capsule-emit-go") + ((CORE,) if builder == "capsulectl" else ())
-        text = remote.file(b["repo"], b["commit"], path).decode("utf-8", "replace")
-        for name, c in components.items():
-            if name == builder or "go_module" not in c:
-                continue
-            got = gomod_version(text, c["go_module"])
-            if got is None and name not in required:
-                continue
-            if got != c.get("go_version"):
-                errs.append(f"{name}: {builder} {b['commit'][:12]} requires {c['go_module']} {got or 'not at all'}, the set says {c.get('go_version')}")
+        manifests = [(path, required)]
+        if builder == "capsulectl":
+            # The viewer is linked by the deal and report launchers, not by capsulectl's own module, once both exist (evidencebook#1293):
+            # then a capsulectl go.mod that still names it must match the set but is not required to, and the launcher modules are
+            # required to. A commit from before the move has neither launcher module and keeps the viewer in capsulectl's; one with
+            # only one of them is not a layout this check knows.
+            found = []
+            for extra in LAUNCHER_MODS:
+                try:
+                    remote.file(b["repo"], b["commit"], extra)
+                    found.append(extra)
+                except Cannot as exc:
+                    if "HTTP 404" not in str(exc):
+                        raise
+            if found and len(found) != len(LAUNCHER_MODS):
+                errs.append(f"{builder} {b['commit'][:12]} has {', '.join(found)} but not {', '.join(m for m in LAUNCHER_MODS if m not in found)}")
+            elif found:
+                manifests = [(path, tuple(n for n in required if n != "capsule-viewer-go"))] + [(m, ("capsule-viewer-go",)) for m in found]
+        for mpath, mreq in manifests:
+            text = remote.file(b["repo"], b["commit"], mpath).decode("utf-8", "replace")
+            for name, c in components.items():
+                if name == builder or "go_module" not in c:
+                    continue
+                got = gomod_version(text, c["go_module"])
+                if got is None and name not in mreq:
+                    continue
+                if got != c.get("go_version"):
+                    where = builder if mpath == path else f"{builder} ({mpath})"
+                    errs.append(f"{name}: {where} {b['commit'][:12]} requires {c['go_module']} {got or 'not at all'}, the set says {c.get('go_version')}")
     return errs
 
 

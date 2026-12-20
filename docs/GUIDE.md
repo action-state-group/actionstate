@@ -6,7 +6,7 @@ Each path names the functions it uses and the runnable Go `Example` that shows
 it. The API reference is the package documentation on pkg.go.dev:
 
 - [`github.com/action-state-group/evidencebook`](https://pkg.go.dev/github.com/action-state-group/evidencebook)
-- [`github.com/action-state-group/evidencebook/report`](https://pkg.go.dev/github.com/action-state-group/evidencebook/report)
+- [`github.com/action-state-group/evidencebook/report/go`](https://pkg.go.dev/github.com/action-state-group/evidencebook/report/go)
 - [`github.com/action-state-group/evidencebook/agentact`](https://pkg.go.dev/github.com/action-state-group/evidencebook/agentact), the root module's package that records your agent's acts and evaluates a capsule-engine rules pack over them; the examples that run capsule-engine live there, so the root package imports no engine
 
 Every Example below renders there with its output, from v0.9.0 for the root
@@ -43,7 +43,7 @@ The report builder is its own module, so the root module does not depend on
 capsule-cli or the viewer. Add it only for path 2:
 
 ```bash
-go get github.com/action-state-group/evidencebook/report@latest
+go get github.com/action-state-group/evidencebook/report/go@latest
 ```
 
 ## Start here: three calls
@@ -180,14 +180,14 @@ gets no permalink.
 
 Examples, in package `report` (`report/example_test.go`):
 
-- [`Build`](https://pkg.go.dev/github.com/action-state-group/evidencebook/report#example-Build)
+- [`Build`](https://pkg.go.dev/github.com/action-state-group/evidencebook/report/go#example-Build)
   renders the monthly-outcome presentation fixture and writes exactly the
   committed page.
-- [`Build (Wording)`](https://pkg.go.dev/github.com/action-state-group/evidencebook/report#example-Build-Wording)
+- [`Build (Wording)`](https://pkg.go.dev/github.com/action-state-group/evidencebook/report/go#example-Build-Wording)
   renders the same fixture as the contract report, worded by a layer.
-- [`Build (Incomplete)`](https://pkg.go.dev/github.com/action-state-group/evidencebook/report#example-Build-Incomplete)
+- [`Build (Incomplete)`](https://pkg.go.dev/github.com/action-state-group/evidencebook/report/go#example-Build-Incomplete)
   gets no page for an `INCOMPLETE` bundle, and reports what is unmet.
-- [`SealPage`](https://pkg.go.dev/github.com/action-state-group/evidencebook/report#example-SealPage)
+- [`SealPage`](https://pkg.go.dev/github.com/action-state-group/evidencebook/report/go#example-SealPage)
   seals a page and checks it, untouched and changed.
 
 On the command line these are `capsulectl book report build --seal` and
@@ -433,7 +433,7 @@ read them reports `anchor_inclusion` NOT_CHECKED.
 Tests: `TestTermsPackReportEndToEnd` (root package) answers, records, reports and
 verifies a five-row pack; the report module's
 `TestDerivedReportBundleRendersAsTheReportPage` renders the same bundle, which the root test holds to what the producer builds,
-(`report/testdata/derived-report/bundle.json`) with no unsupported claim.
+(`report/go/testdata/derived-report/bundle.json`) with no unsupported claim.
 
 ## Other languages
 

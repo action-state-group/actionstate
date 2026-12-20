@@ -1,0 +1,93 @@
+{
+  "bundle_digest": "601be59e1b7ecb9bb12876cfc1ba6e8e924961c683fc2c9edb48eea840993c79",
+  "checked_against": {
+    "bundle_draft": "draft-mih-zhang-agent-disclosure-bundle-01",
+    "checks": "aac-strict"
+  },
+  "checkpoint": {
+    "findings": [],
+    "status": "pass"
+  },
+  "countersignatures": [],
+  "disclosures": [
+    {
+      "capsule_id": "cfaf3985ae6d3904956bab2460948bd94a66f7e7718674a11b1f8ad70caa70fb",
+      "member": "agent_input",
+      "status": "disclosure_match"
+    },
+    {
+      "capsule_id": "ddea5ed647e6ec2762db94eea002e191445fb07bcd5f24454da80788acc6a5b2",
+      "member": "agent_input",
+      "status": "disclosure_match"
+    }
+  ],
+  "extensions": [
+    {
+      "kind": "evidencebook/payloads",
+      "status": "uninterpreted"
+    },
+    {
+      "kind": "x-deal-report/v0",
+      "status": "uninterpreted"
+    },
+    {
+      "as_of": "as of 2026-11-30T02:37:09Z (the holder's time, when it computed the report; no witness attests it)",
+      "claims": [],
+      "counterparty_half": {
+        "key": "973cee6f777d3386",
+        "record": "0398ff0c6c30371d45c426094d9bce298ed303fddc136872e4004348e8bf73c3",
+        "size": 1,
+        "status": "verified"
+      },
+      "kind": "x-deal-v1",
+      "read_by": "capsulectl-deal",
+      "report": "standalone",
+      "sealed_report": "fc84ced361ec5357cddd0910f4ffa00f4510fd492389d145d36c698adea771bd",
+      "status": "pass",
+      "witnessed": {
+        "at": "2026-11-30T02:37:09Z",
+        "independent_of": [],
+        "own_witness": true,
+        "status": "verified",
+        "witness": "Action State's witness"
+      }
+    },
+    {
+      "kind": "x-deal-v1-counterparty-half",
+      "status": "uninterpreted"
+    }
+  ],
+  "graph_closure": {
+    "findings": [],
+    "status": "pass"
+  },
+  "interval_coverage": {
+    "findings": [],
+    "status": "pass"
+  },
+  "per_record_membership": {
+    "findings": [],
+    "status": "pass"
+  },
+  "producer_signatures": {
+    "findings": [],
+    "status": "pass"
+  },
+  "record_identity": {
+    "cfaf3985ae6d3904956bab2460948bd94a66f7e7718674a11b1f8ad70caa70fb": "passed",
+    "ddea5ed647e6ec2762db94eea002e191445fb07bcd5f24454da80788acc6a5b2": "passed"
+  },
+  "record_signatures": {
+    "cfaf3985ae6d3904956bab2460948bd94a66f7e7718674a11b1f8ad70caa70fb": "authored",
+    "ddea5ed647e6ec2762db94eea002e191445fb07bcd5f24454da80788acc6a5b2": "authored"
+  },
+  "spec_version": "capsule-cli-result/v1",
+  "verdict": "VALID",
+  "witnesses": {
+    "findings": [
+      "witness_receipt_absent"
+    ],
+    "receipts": [],
+    "status": "withheld"
+  }
+}

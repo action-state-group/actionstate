@@ -1,0 +1,655 @@
+{
+ "source": "evidencebook#1727 part B: two packs composed on one node (Sherlock, 2026-12-20)",
+ "cases": [
+  {
+   "case": "both-admit-go",
+   "packs": [
+    "packs/ladder.json",
+    "packs/compose-node.json"
+   ],
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "50000",
+    "currency": "sat",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-09-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-10-30T06:00:00Z",
+     "witness": "witness-b"
+    },
+    "own": {
+     "exchanges": 3,
+     "settled": 2,
+     "held_halves": 1,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0
+   },
+   "expected": {
+    "verdict": "GO",
+    "source": "rows",
+    "tier": "T1",
+    "tier_pack": "asg/admission_test/0.1.0",
+    "asks": 0,
+    "block_sha256": "a15da7dfaca82516108d512ad9a310387c04d47e9fe178d0e4935aed26082ba7"
+   }
+  },
+  {
+   "case": "a-shared-row-failing-in-one-copy-fails-in-both-answered",
+   "packs": [
+    "packs/ladder.json",
+    "packs/compose-node.json"
+   ],
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "50000",
+    "currency": "sat",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-09-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-10-29T00:00:00Z",
+     "witness": "witness-b"
+    },
+    "own": {
+     "exchanges": 3,
+     "settled": 2,
+     "held_halves": 1,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {
+     "history_card/1": "answered"
+    },
+    "asks_made": 0
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "tier_pack": "asg/admission_test/0.1.0",
+    "asks": 0,
+    "block_sha256": "1853dcb60d610a906fa523874b698c10d2c5a8081a323c767d4f958d35a131dd"
+   }
+  },
+  {
+   "case": "a-shared-row-failing-in-one-copy-asks-once",
+   "packs": [
+    "packs/ladder.json",
+    "packs/compose-node.json"
+   ],
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "50000",
+    "currency": "sat",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-09-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-10-29T00:00:00Z",
+     "witness": "witness-b"
+    },
+    "own": {
+     "exchanges": 3,
+     "settled": 2,
+     "held_halves": 1,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0
+   },
+   "expected": {
+    "verdict": "ASK",
+    "source": "rows",
+    "tier": "T0",
+    "tier_pack": "asg/admission_test/0.1.0",
+    "asks": 1,
+    "block_sha256": "c5162e81bb35dd928110748bad587fb09c481b7a2c4bdddc184545b580a631cc"
+   }
+  },
+  {
+   "case": "a-limit-that-does-not-admit-sends-no-ask",
+   "packs": [
+    "packs/compose-base.json",
+    "packs/compose-node.json"
+   ],
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "50000",
+    "currency": "sat",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "tier_pack": "asg/compose_base_test/0.1.0",
+    "asks": 0,
+    "block_sha256": "fe13f8fd39fb8c0ef10ff47082b2be2125d6cb27aad85108a006e272fd460a34"
+   }
+  },
+  {
+   "case": "an-admitting-limit-beside-an-ask-is-an-ask",
+   "packs": [
+    "packs/compose-wide.json",
+    "packs/compose-node.json"
+   ],
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "50000",
+    "currency": "sat",
+    "platform": {},
+    "card": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0
+   },
+   "expected": {
+    "verdict": "ASK",
+    "source": "rows",
+    "tier": "T0",
+    "tier_pack": "asg/compose_node_test/0.1.0",
+    "asks": 1,
+    "block_sha256": "4d64e1fa541f0274edde3556d1f3fe1ff6c4d32960fe998d401d4ebd6ca67857"
+   }
+  },
+  {
+   "case": "both-limit-the-lower-ceiling-applies",
+   "packs": [
+    "packs/ladder.json",
+    "packs/compose-base.json"
+   ],
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "50000",
+    "currency": "sat",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {
+     "state": "refused"
+    },
+    "own": {
+     "exchanges": 3,
+     "settled": 2,
+     "held_halves": 1,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {
+     "history_card/1": "refused"
+    },
+    "asks_made": 0
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "tier_pack": "asg/compose_base_test/0.1.0",
+    "asks": 0,
+    "block_sha256": "d8ecd2fc11ffdcab42a61fc41a441028a9b031cbf00506db40437bef7616314c"
+   }
+  },
+  {
+   "case": "both-limit-the-lower-ceiling-applies-reversed",
+   "packs": [
+    "packs/compose-base.json",
+    "packs/ladder.json"
+   ],
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "50000",
+    "currency": "sat",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {
+     "state": "refused"
+    },
+    "own": {
+     "exchanges": 3,
+     "settled": 2,
+     "held_halves": 1,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {
+     "history_card/1": "refused"
+    },
+    "asks_made": 0
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "tier_pack": "asg/compose_base_test/0.1.0",
+    "asks": 0,
+    "block_sha256": "8cca211eb907c65ad6a35b4a8d741f33417d4cfb8b7103d37477c2e4ee8d19fb"
+   }
+  },
+  {
+   "case": "a-witness-the-node-trusts-does-not-satisfy-the-baseline",
+   "packs": [
+    "packs/compose-base.json",
+    "packs/compose-node.json"
+   ],
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "50000",
+    "currency": "sat",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-09-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-10-30T06:00:00Z",
+     "witness": "witness-b"
+    },
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "tier_pack": "asg/compose_base_test/0.1.0",
+    "asks": 0,
+    "block_sha256": "a64bd014b22997cc96806451b536f5b699b22d29cce3541ba12174dc8670359f"
+   }
+  },
+  {
+   "case": "a-witness-the-baseline-trusts-does-not-satisfy-the-node",
+   "packs": [
+    "packs/compose-base.json",
+    "packs/compose-node.json"
+   ],
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "50000",
+    "currency": "sat",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-09-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-10-30T06:00:00Z",
+     "witness": "witness-a"
+    },
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "tier_pack": "asg/compose_node_test/0.1.0",
+    "asks": 0,
+    "block_sha256": "27fe85924ea72bd79b6757d5a5af9ebea1ba561d0c156308fe38488d64212c42"
+   }
+  },
+  {
+   "case": "the-nodes-lift-leaves-the-baselines-card-rows-alone",
+   "packs": [
+    "packs/ladder.json",
+    "packs/compose-node.json"
+   ],
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "50000",
+    "currency": "sat",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {},
+    "own": {
+     "exchanges": 3,
+     "settled": 2,
+     "held_halves": 1,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0
+   },
+   "expected": {
+    "verdict": "ASK",
+    "source": "rows",
+    "tier": "T0",
+    "tier_pack": "asg/admission_test/0.1.0",
+    "asks": 1,
+    "block_sha256": "96cb6ed4a7d1cba4a71cb26789dec106033b24e40515aaccbc92df1d305b1c7c"
+   }
+  },
+  {
+   "case": "a-no-from-either-pack-is-a-no",
+   "packs": [
+    "packs/ladder.json",
+    "packs/compose-node.json"
+   ],
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "50000",
+    "currency": "sat",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-09-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-10-30T06:00:00Z",
+     "witness": "witness-b"
+    },
+    "own": {
+     "exchanges": 3,
+     "settled": 2,
+     "held_halves": 1,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": true
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0
+   },
+   "expected": {
+    "verdict": "NO",
+    "source": "deny-list",
+    "tier": null,
+    "tier_pack": "asg/admission_test/0.1.0",
+    "asks": 0,
+    "block_sha256": "8fe51df0c299a93d1971aa9690bcc8b01fe6922352e56ff70b35a22ea3be6311"
+   }
+  },
+  {
+   "case": "a-no-from-the-second-pack-is-a-no",
+   "packs": [
+    "packs/compose-wide.json",
+    "packs/compose-node.json"
+   ],
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "50000",
+    "currency": "sat",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-09-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-10-30T06:00:00Z",
+     "witness": "witness-b"
+    },
+    "own": {
+     "exchanges": 3,
+     "settled": 2,
+     "held_halves": 1,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": true
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0
+   },
+   "expected": {
+    "verdict": "NO",
+    "source": "deny-list",
+    "tier": null,
+    "tier_pack": "asg/compose_node_test/0.1.0",
+    "asks": 0,
+    "block_sha256": "236879d8867754d6f208f14c158a0307e2a2e67af7cb4df98254e179dcf678e5"
+   }
+  },
+  {
+   "case": "a-shared-ladder-row-failing-in-the-other-copy-is-not-held-up-by-earned-history",
+   "packs": [
+    "packs/history-or-stake.json",
+    "packs/compose-node-ladder.json"
+   ],
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "500",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-10-29T00:00:00Z",
+     "bands": [
+      {
+       "currency": "USD",
+       "decade": 1,
+       "subjects": 3,
+       "adverse": 0
+      }
+     ]
+    },
+    "asks": {
+     "standard_history/3": "answered"
+    }
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "tier_pack": "asg/admission_ladder_test/0.1.0",
+    "asks": 0,
+    "block_sha256": "d20755e2b3c1a16ca09fa693ae7d6da8370ff35ce608f68fe344f5db07edd1d1"
+   }
+  },
+  {
+   "case": "ceilings-compare-in-the-deals-currency-not-in-each-packs-band",
+   "packs": [
+    "packs/compose-base.json",
+    "packs/compose-ksat.json"
+   ],
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "50000",
+    "currency": "sat",
+    "platform": {
+     "release_attestation": "valid"
+    },
+    "card": {},
+    "own": {
+     "exchanges": 0,
+     "settled": 0,
+     "held_halves": 0,
+     "conflicting": 0,
+     "verdicts": []
+    },
+    "operator": {
+     "deny_listed": false
+    },
+    "vouches": [],
+    "subject": "",
+    "judged": {},
+    "asks": {},
+    "asks_made": 0
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T0",
+    "tier_pack": "asg/compose_base_test/0.1.0",
+    "asks": 0,
+    "block_sha256": "4f1e62746fe3413f430dd142939e81b6eab7d3fabc0074be0f05bd95b5f8fc34"
+   }
+  },
+  {
+   "case": "a-copy-failing-on-its-own-keeps-its-earned-tier-when-the-other-copy-passes",
+   "packs": [
+    "packs/history-or-stake.json",
+    "packs/compose-node-ladder-pass.json"
+   ],
+   "input": {
+    "now": "2026-10-30T12:00:00Z",
+    "amount": "5000",
+    "currency": "USD",
+    "card": {
+     "state": "verified",
+     "first_checkpoint_at": "2026-01-01T00:00:00Z",
+     "latest_checkpoint_at": "2026-10-29T00:00:00Z",
+     "bands": [
+      {
+       "currency": "USD",
+       "decade": 1,
+       "subjects": 3,
+       "adverse": 0
+      }
+     ]
+    },
+    "asks": {
+     "standard_history/3": "answered"
+    },
+    "asks_made": 1
+   },
+   "expected": {
+    "verdict": "LIMIT",
+    "source": "rows",
+    "tier": "T2",
+    "tier_pack": "asg/admission_ladder_test/0.1.0",
+    "asks": 0,
+    "block_sha256": "7fc551a0829dafdfaacb93475ae9c5be609fa17bac993c1955effa89988e01e7"
+   }
+  }
+ ],
+ "refusals": [
+  {
+   "case": "a-shared-row-no-in-one-pack-and-a-card-row-in-the-other-is-refused",
+   "packs": [
+    "packs/ladder.json",
+    "packs/compose-node-bad.json"
+   ],
+   "error": "attestation"
+  },
+  {
+   "case": "the-same-pair-reversed-is-refused",
+   "packs": [
+    "packs/compose-node-bad.json",
+    "packs/ladder.json"
+   ],
+   "error": "attestation"
+  },
+  {
+   "case": "a-third-pack-is-refused",
+   "packs": [
+    "packs/ladder.json",
+    "packs/compose-node.json",
+    "packs/compose-base.json"
+   ],
+   "error": "at most two"
+  }
+ ]
+}

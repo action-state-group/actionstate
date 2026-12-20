@@ -150,7 +150,7 @@ def test_a_second_buyer_sees_limit_from_the_card_alone():
 
 
 def test_no_line_a_person_reads_names_the_demo():
-    lines = [screens.ADJUDICATOR_INDEPENDENCE, screens.WITNESS_LINE,
+    lines = [screens.independence_line(), screens.WITNESS_LINE,
              screens.DISPUTE_RAISED, screens.signed_line("Kestrel Print", "kestrel"),
              screens.signed_line("Kestrel Print", "kestrel", True), screens.sample_note("kestrel"),
              adj.RULES_TEXT]
@@ -161,10 +161,7 @@ def test_our_own_witness_is_never_said_not_independent():
     """Steven's u120 and u655: the witness attests existence and time, not the merits; only the adjudicator (and the
     countersigner) say they are not independent of the parties."""
     assert screens.WITNESS_LINE == f"time-stamped by {screens.pt.WITNESS_NAME}."
-    assert "not independent" in screens.ADJUDICATOR_INDEPENDENCE
-    # Sherlock2's line (#567, PR 570; said once since #1141): the output says why it matters, so an agent has nothing
-    # to add about it
-    assert screens.ADJUDICATOR_INDEPENDENCE.endswith("Its rulings show what the records say, not that anyone independent agreed.")
+    assert "isn't independent" in screens.independence_line()  # the viewer's words (evidencebook#1780), not a copy kept here
     for line in (screens.WITNESS_LINE,):
         assert "independent" not in line and "operator" not in line
     assert "independent" not in screens.signed_line("Kestrel Print", "kestrel", True)
@@ -1797,3 +1794,28 @@ def test_a_seed_that_stopped_says_the_witness_in_one_line_and_gives_the_runbooks
     assert len(seed._why({"error": "y" * 900})) == 160
     runbook = (__import__("pathlib").Path(__file__).resolve().parents[1] / "RUNBOOK.md").read_text()
     assert seed.RESET_COMMAND in runbook and seed.SEED_COMMAND in runbook
+
+
+def test_a_failing_words_command_shows_its_failure_and_the_line_is_never_left_out(monkeypatch, tmp_path):
+    bad = tmp_path / "words"
+    bad.write_text("#!/bin/sh\necho 'no such key' >&2\nexit 3\n")
+    bad.chmod(0o755)
+    monkeypatch.setenv("ARD_VIEWER_WORDS", str(bad))
+    line = screens.independence_line()
+    assert "failed (no such key)" in line and "independence line cannot be shown" in line
+    monkeypatch.setenv("ARD_VIEWER_WORDS", str(tmp_path / "missing"))
+    assert "could not run" in screens.independence_line()
+
+
+def test_the_words_command_is_looked_for_in_the_demo_folder_the_set_up_installs_into(monkeypatch, tmp_path):
+    monkeypatch.delenv("ARD_VIEWER_WORDS")
+    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "demo"))
+    assert screens.viewer_words() == tmp_path / "demo" / "viewer-words" / "node_modules" / ".bin" / "capsule-viewer-words"
+
+
+def test_a_words_command_that_prints_bytes_that_are_not_utf8_still_shows_its_failure(monkeypatch, tmp_path):
+    bad = tmp_path / "words"
+    bad.write_text("#!/bin/sh\nprintf 'bad \\377 bytes' >&2\nexit 3\n")
+    bad.chmod(0o755)
+    monkeypatch.setenv("ARD_VIEWER_WORDS", str(bad))
+    assert "failed (bad" in screens.independence_line()

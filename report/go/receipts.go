@@ -1,0 +1,506 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package report
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"io"
+	"slices"
+	"sort"
+	"strings"
+
+	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
+	"github.com/action-state-group/agent-action-capsule/go/envelope"
+	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/action-state-group/capsule-viewer/go/emitter"
+	"github.com/action-state-group/capsule-viewer/go/presentation"
+	"github.com/action-state-group/evidencebook"
+)
+
+// ReceiptModuleIDs returns the modules a page opens a plain deal receipt with:
+// capsule-viewer's receipt modules for an x-deal-v0 copy, the owner's or a
+// seller's (capsule-viewer go/receipt, the one receipt renderer,
+// capsule-viewer#383), which the page runtime's RECEIPT_MODULE_IDS lists from
+// capsule-viewer v0.26.0. A page carrying receipts with any other module
+// would answer every "Open receipt" with "no module". A composed receipt is
+// rooted at the composer's composition record, which names no exchange
+// capsule, so there is nothing yet to bind it to its deal by: it is refused
+// here until that binding exists (agent-action-capsule#674,
+// capsule-viewer#353).
+func ReceiptModuleIDs() []string {
+	return append([]string(nil), receiptModuleIDs...)
+}
+
+var receiptModuleIDs = []string{
+	"capsuleviewer.receipt.unilateral/v0",
+	"capsuleviewer.receipt.seller/v0",
+}
+
+// Receipts are the deal receipts a contract report page carries
+// (capsule-viewer#228, #351): the receipt modules the page opens them with and
+// the receipts the holder hands over, each carried, held by the holder's
+// share policy, or not closed. The report never decides what the policy allows: the caller
+// states it per receipt. Nil carries nothing, and the page is then the page
+// built without the field. A deal of the Result no receipt names says
+// "Receipt not carried with this page", which is true of it: nothing was
+// handed over.
+//
+// A claim's deal is its subject (subject convention v0, evidencebook#116
+// design note section 4). When a record the claim cites is a member of a
+// subject_root, the deal is that root's subject_id, read from the headers
+// the bundle's verifier checked (evidencebook.SubjectsOfRecord). Otherwise
+// it is the part of the claim id before "::". Receipts are refused on a
+// Result none of whose claims has a deal, and on one whose claim cites
+// members of two subjects. The page files each receipt line under the deal
+// this package decides (capsule-viewer's receiptDeals), so this package owns
+// the rule.
+type Receipts struct {
+	// Modules are the receipt modules the page carries, each a script and
+	// its pins (capsule-viewer go/receipt's Module). Each manifest names one
+	// of ReceiptModuleIDs(), at most once, and the emitter checks that it pins
+	// the script and stylesheets. A carried bundle must satisfy one module's
+	// requires.bundle_kind, requires.extensions.required, forbids.extensions
+	// and forbids.profiles, as the page's module resolution reads them, or the
+	// page could not open it.
+	Modules []emitter.Module
+	// Deals are the receipts handed over, at most one per deal.
+	Deals []Receipt
+	// Gate, when set, is the caller's own check of each carried receipt
+	// bundle, run after the page gate: a non-nil error refuses the receipt.
+	// The page gate is capsule-cli's core, which reads no deal section
+	// (capsule-cli#609), so the caller that defines the receipts' format
+	// (capsulectl-book, through the deal plugin's verify) checks it here; this
+	// package stays generic and links no format's code (evidencebook#735).
+	// Its error is shown through cli.SafeError: return a cli.InputError for
+	// its text to reach the refusal.
+	Gate func(bundle []byte) error
+}
+
+// Receipt is one deal's receipt, carried, held by policy or not closed, named by the
+// exchange capsule it was fetched by.
+type Receipt struct {
+	// Exchange is the id of an exchange capsule of the deal: the capsule a
+	// node serves a deal's receipt by. The deal is the one whose claims cite
+	// it as evidence. A receipt whose capsule no deal of the report cites is
+	// ignored (a node hands over every exchange it holds, and the report's
+	// window decides which became deals), and one the claims of two deals cite
+	// is refused. That the bundle is the receipt of this capsule's deal
+	// is the caller's word: nothing in a plain receipt names the exchange
+	// capsule a Result cites (capsule-viewer#353 and agent-action-capsule#674
+	// are to give the Result a digest to check it against).
+	Exchange string
+	// Bundle is the receipt bundle as the node served it (JSON text, kept
+	// exactly as given). It must pass the verdict of the page that opens it
+	// (receiptPageGate), with every record signed by its producer, and be one
+	// that one of the page's receipt modules takes.
+	Bundle string
+	// Held says the holder's disclosure policy keeps this deal's receipt off
+	// the page; the page says so on its claims. Exactly one of Bundle, Held
+	// and NotClosed is set.
+	Held bool
+	// NotClosed says the deal had not closed when the page was built, so it
+	// has no receipt yet (an invoiced exchange with no settlement or delivery
+	// recorded). The page says so apart from a held receipt and from one not
+	// carried (capsule-viewer#358). Only the holder knows this: the Result
+	// cannot tell a deal that never closes from one still in progress.
+	NotClosed bool
+}
+
+// checkedReceipts are Receipts that passed checkReceipts, in the emitter's
+// terms.
+type checkedReceipts struct {
+	texts map[string]string
+	// deals are each claim's deal by claim id, for every claim that has one:
+	// the page files a claim's receipt line by it (capsule-viewer's
+	// receiptDeals), so the page keeps no copy of dealOf's rule.
+	deals    map[string]string
+	withheld []string
+	// notClosed are the deal ids that had not closed, sorted.
+	notClosed []string
+	// ignored are the exchange capsule ids of receipts no deal's claims cite,
+	// in the order given.
+	ignored []string
+}
+
+// dealOf is a claim's deal, as Receipts describes it: the one subject the
+// records it cites are members of, by the bundle's verified records, else
+// its id's part before "::". A claim citing members of two subjects is
+// refused, and so is a deal the page could not look up ("__proto__").
+func dealOf(claim evidenceresult.Claim, records []evidencebook.PeerRecord) (string, bool, error) {
+	var subjects []string
+	for _, id := range claim.Evidence {
+		for _, subject := range evidencebook.SubjectsOfRecord(records, id) {
+			if !slices.Contains(subjects, subject) {
+				subjects = append(subjects, subject)
+			}
+		}
+	}
+	deal := ""
+	switch len(subjects) {
+	case 0:
+		at := strings.Index(claim.ID, "::")
+		if at <= 0 {
+			return "", false, nil
+		}
+		deal = claim.ID[:at]
+	case 1:
+		deal = subjects[0]
+	default:
+		sort.Strings(subjects)
+		return "", false, refusef("receipts: claim %q cites members of more than one subject (%s), so its deal is ambiguous", claim.ID, strings.Join(subjects, ", "))
+	}
+	if deal == "__proto__" {
+		return "", false, refusef("receipts: claim %q belongs to the deal %q, which a page cannot carry a receipt for", claim.ID, deal)
+	}
+	return deal, true, nil
+}
+
+// checkReceipts judges receipts against the Result's claims before anything
+// is rendered: each module is a receipt module, a receipt's exchange capsule is
+// cited by the claims of at most one deal (one no deal cites is ignored), a
+// deal has at most one receipt, and each carried bundle of a deal on the page
+// passes the page gate and is one that one of the page's receipt modules takes.
+// records are the bundle's records as evidencebook.VerifyBundle read them.
+func checkReceipts(receipts *Receipts, claims []evidenceresult.Claim, records []evidencebook.PeerRecord) (checkedReceipts, error) {
+	return checkReceiptsWithKeys(receipts, claims, records, nil)
+}
+
+// checkReceiptsWithKeys is checkReceipts with the caller's ML-DSA keys (View.ProducerKeys).
+func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, records []evidencebook.PeerRecord, keys []cosekey.Key) (checkedReceipts, error) {
+	var manifests []presentation.Manifest
+	for _, module := range receipts.Modules {
+		manifest, err := presentation.ParseManifest(module.Manifest)
+		if err != nil || !isReceiptModule(manifest.ID) {
+			return checkedReceipts{}, refusef("receipts: each module must carry the manifest of one of %s, the modules a page opens a plain deal receipt with", strings.Join(receiptModuleIDs, ", "))
+		}
+		for _, prior := range manifests {
+			if prior.ID == manifest.ID {
+				return checkedReceipts{}, refusef("receipts: the module %s is given twice", manifest.ID)
+			}
+		}
+		manifests = append(manifests, manifest)
+	}
+	if len(manifests) == 0 {
+		return checkedReceipts{}, refusef("receipts: no receipt module is given, so no receipt could open")
+	}
+	// The deals that cite each capsule.
+	citedBy := make(map[string]map[string]bool)
+	deals := make(map[string]string)
+	for _, claim := range claims {
+		deal, ok, err := dealOf(claim, records)
+		if err != nil {
+			return checkedReceipts{}, err
+		}
+		if !ok {
+			continue
+		}
+		deals[claim.ID] = deal
+		for _, id := range claim.Evidence {
+			if citedBy[id] == nil {
+				citedBy[id] = make(map[string]bool)
+			}
+			citedBy[id][deal] = true
+		}
+	}
+	if len(deals) == 0 {
+		return checkedReceipts{}, refusef("receipts: no claim of the Result has a deal (cites a member of a subject, or has an id of the form <deal>::<requirement>), so there is nothing to carry")
+	}
+	out := checkedReceipts{texts: make(map[string]string), deals: deals}
+	seen := make(map[string]string)
+	for _, r := range receipts.Deals {
+		dealsOf := citedBy[r.Exchange]
+		switch len(dealsOf) {
+		case 0:
+			// A node hands over a receipt for every exchange it holds, before
+			// the report decides which became deals of its window: one no deal
+			// cites is not on this page, carried, held or not closed. The caller is told
+			// which (Page.IgnoredReceipts), so a mis-keyed id is not silent.
+			out.ignored = append(out.ignored, r.Exchange)
+			continue
+		case 1:
+		default:
+			return checkedReceipts{}, refusef("receipts: the claims of more than one deal cite %q, so its deal is ambiguous", r.Exchange)
+		}
+		var deal string
+		for d := range dealsOf {
+			deal = d
+		}
+		if prior, dup := seen[deal]; dup {
+			return checkedReceipts{}, refusef("receipts: deal %q has more than one receipt (%q and %q)", deal, prior, r.Exchange)
+		}
+		seen[deal] = r.Exchange
+		states := 0
+		for _, set := range []bool{r.Bundle != "", r.Held, r.NotClosed} {
+			if set {
+				states++
+			}
+		}
+		if states != 1 {
+			return checkedReceipts{}, refusef("receipts: the receipt of %q (deal %q) must either carry its bundle, be held by the share policy, or be not closed, and exactly one of them", r.Exchange, deal)
+		}
+		if r.NotClosed {
+			out.notClosed = append(out.notClosed, deal)
+			continue
+		}
+		if r.Held {
+			out.withheld = append(out.withheld, deal)
+			continue
+		}
+		if err := checkReceiptBundleWithKeys(deal, r, manifests, keys); err != nil {
+			return checkedReceipts{}, err
+		}
+		if receipts.Gate != nil {
+			if err := receipts.Gate([]byte(r.Bundle)); err != nil {
+				return checkedReceipts{}, refusef("receipts: the receipt bundle of deal %q does not pass the caller's check, so it is not carried: %s", deal, cli.SafeError(err))
+			}
+		}
+		out.texts[deal] = r.Bundle
+	}
+	sort.Strings(out.withheld)
+	sort.Strings(out.notClosed)
+	return out, nil
+}
+
+// isReceiptModule says whether id is one of ReceiptModuleIDs().
+func isReceiptModule(id string) bool {
+	for _, known := range receiptModuleIDs {
+		if id == known {
+			return true
+		}
+	}
+	return false
+}
+
+// checkReceiptBundle holds one carried receipt to what the page then shows:
+// it passes the page gate (the verdict a deal page is written under) and a
+// module the page carries takes it.
+func checkReceiptBundle(deal string, r Receipt, modules []presentation.Manifest) error {
+	return checkReceiptBundleWithKeys(deal, r, modules, nil)
+}
+
+// checkReceiptBundleWithKeys is checkReceiptBundle with the caller's ML-DSA keys.
+func checkReceiptBundleWithKeys(deal string, r Receipt, modules []presentation.Manifest, keys []cosekey.Key) error {
+	value, err := cli.DecodeBundleJSON([]byte(r.Bundle))
+	if err != nil {
+		return refusef("receipts: the receipt bundle of deal %q does not decode: %s", deal, cli.SafeError(err))
+	}
+	scan, err := scanReceipt([]byte(r.Bundle))
+	if err != nil || scan.HasRepeat {
+		// The decoded value keeps the last of two members of one name, and the
+		// page carries the text as written: a check on the value alone could
+		// not see the first (evidencebook#1174).
+		return refusef("receipts: the receipt bundle of deal %q repeats a member (%q) or is not one JSON value, so what the page carries could differ from what was checked", deal, scan.Repeated)
+	}
+	if scan.Opening {
+		return refusef("receipts: the receipt bundle of deal %q carries the buyer's opening (the seller's name and the buyer's own limits), which only the holder's own keep copy may carry, so it is not carried in a settlement report", deal)
+	}
+	verified, err := receiptPageVerdict(value, keys)
+	var unsigned unsignedRecordError
+	if errors.As(err, &unsigned) {
+		return refusef("receipts: the receipt bundle of deal %q is not carried: %s", deal, unsigned)
+	}
+	if err != nil {
+		return refusef("receipts: the receipt bundle of deal %q does not pass the page gate, so it is not carried: %s", deal, cli.SafeError(err))
+	}
+	// The page resolves a module exactly this way (capsule-viewer's spec
+	// section 4.3 over the carried manifests, for every audience and the
+	// html format, with the reference runtime refusing a manifest it cannot
+	// run), so a bundle that resolves here opens on the page.
+	refuse := func(m presentation.Manifest) (presentation.Refusal, bool) {
+		return presentation.RefusalOf(m, presentation.ReferenceRuntime())
+	}
+	resolved, rerr := presentation.ResolveManifests(modules, presentation.Describe(value, verified), "*", presentation.FormatHTML, nil, refuse)
+	if rerr == nil && resolved.Kind == presentation.ResolutionModule {
+		return nil
+	}
+	ids := make([]string, 0, len(modules))
+	for _, module := range modules {
+		ids = append(ids, module.ID)
+	}
+	// Say which of the viewer's reasons applies: two modules drawing it, a
+	// module the runtime refused, or none matching.
+	why := "its kind, extensions or root profile do not meet their requires and forbids, or no module is for every audience in html"
+	var ambiguous *presentation.AmbiguityError
+	switch {
+	case errors.As(rerr, &ambiguous):
+		why = "two of them draw it (" + ambiguous.Error() + ")"
+	case len(resolved.Refused) > 0:
+		reasons := make([]string, 0, len(resolved.Refused))
+		for _, refusal := range resolved.Refused {
+			reasons = append(reasons, refusal.ID+": "+string(refusal.Reason))
+		}
+		why = "the page's runtime refuses a module that would draw it (" + strings.Join(reasons, ", ") + ")"
+	}
+	return refusef("receipts: the receipt bundle of deal %q is not one the page's receipt modules (%s) draw: %s", deal, strings.Join(ids, ", "), why)
+}
+
+// receiptScan is what scanReceipt finds in a receipt's text.
+type receiptScan struct {
+	// Repeated is the name of the first member given twice in one object
+	// (Go's decoder keeps the last, so a check of the decoded value does not
+	// see the first), and HasRepeat says there was one (the name may be "").
+	Repeated  string
+	HasRepeat bool
+	// Opening says a member named opening, in any case and however its
+	// characters are escaped, sits anywhere under a member named x-deal-v1.
+	Opening bool
+}
+
+// scanReceipt reads a receipt's JSON text as the page carries it, token by
+// token, for what a check of the decoded value could miss (evidencebook#1174;
+// Steven's u561 item 3, ops u565 and u553): a repeated member, and the
+// opening of a keep copy, which holds the buyer's own limits in the clear and
+// is the holder's stand-alone copy's alone, so a settlement report, a page
+// for another reader, never carries it. Names are compared as decoded
+// (escapes folded) and without case, as Go's decoder would read them.
+func scanReceipt(raw []byte) (receiptScan, error) {
+	var out receiptScan
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	type frame struct {
+		object bool
+		keys   map[string]bool
+		expect bool   // an object frame: the next token is a member name
+		name   string // an object frame: the member whose value is being read
+		v1     bool   // under a member named x-deal-v1, at any depth
+	}
+	var stack []*frame
+	for {
+		tok, err := dec.Token()
+		if err == io.EOF {
+			return out, nil
+		}
+		if err != nil {
+			return out, err
+		}
+		var top *frame
+		if len(stack) > 0 {
+			top = stack[len(stack)-1]
+		}
+		if d, ok := tok.(json.Delim); ok {
+			if d == '}' || d == ']' {
+				stack = stack[:len(stack)-1]
+				continue
+			}
+			v1 := false
+			if top != nil {
+				v1 = top.v1 || top.object && strings.EqualFold(top.name, "x-deal-v1")
+				if top.object {
+					top.expect = true
+				}
+			}
+			stack = append(stack, &frame{object: d == '{', keys: map[string]bool{}, expect: d == '{', v1: v1})
+			continue
+		}
+		if top == nil || !top.object {
+			continue
+		}
+		if !top.expect {
+			top.expect = true // a scalar value is read
+			continue
+		}
+		name, _ := tok.(string)
+		if top.keys[name] && !out.HasRepeat {
+			out.Repeated, out.HasRepeat = name, true
+		}
+		top.keys[name], top.expect, top.name = true, false, name
+		if top.v1 && strings.EqualFold(name, "opening") {
+			out.Opening = true
+		}
+	}
+}
+
+// receiptPageGate is the verdict of the page that opens a carried receipt:
+// capsule-cli's page gate, or, for a producer-selected bundle only (a Mesh
+// node's receipt: its interval coverage is withheld as
+// selection_not_checkable, by design), agent-action-capsule's page verdict,
+// which the page runtime and the receipt modules apply
+// (bundle.VerifyBundleForPage and bundle.Verified; capsule-viewer#386), when
+// every record's producer signature also verifies (evidencebook#1543). Any
+// other bundle the page gate refuses stays refused, with its reason.
+func receiptPageGate(value map[string]interface{}) error {
+	_, err := receiptPageVerdict(value, nil)
+	return err
+}
+
+// receiptPageVerdict is receiptPageGate that also returns a verification of
+// value for the receipt's root profile to be read under: VerifyBundle when
+// the page gate passes, and the page verdict's (VerifyBundleForPage) when it
+// is needed to admit a selection. The profile reads only the per-record
+// results and disclosure statuses, which the two give alike.
+func receiptPageVerdict(value map[string]interface{}, keys []cosekey.Key) (aacbundle.VerificationResult, error) {
+	gate := cli.PageGateWithKeys(value, keys, nil)
+	opts := aacbundle.Options{CandidateKeys: keys}
+	if gate == nil {
+		return aacbundle.VerifyBundleWithOptions(value, opts), nil
+	}
+	verified := aacbundle.VerifyBundleForPageWithOptions(value, opts)
+	if !admittedSelection(verified) {
+		return verified, gate
+	}
+	if shown, total, ok := cli.ReportRowsShown(value); ok && (total == 0 || shown < total) {
+		return verified, gate
+	}
+	if err := producerSignedWithKeys(value, gate, keys); err != nil {
+		return verified, err
+	}
+	return verified, nil
+}
+
+// unsignedRecordError names a record of a receipt whose producer signature is
+// missing or could not be checked, and says which.
+type unsignedRecordError struct{ record, why string }
+
+func (e unsignedRecordError) Error() string { return "record " + e.record + " " + e.why }
+
+// producerSigned requires every record of value to carry a producer signature
+// that verifies: the page verdict rejects an invalid one but admits a record
+// with none, or one whose key is not available (evidencebook#1543). Such a
+// record is named; anything else is gate, the page gate's own refusal.
+func producerSigned(value map[string]interface{}, gate error) error {
+	return producerSignedWithKeys(value, gate, nil)
+}
+
+// producerSignedWithKeys is producerSigned with the caller's ML-DSA keys.
+func producerSignedWithKeys(value map[string]interface{}, gate error, keys []cosekey.Key) error {
+	records, _ := value["records"].([]interface{})
+	if len(records) == 0 {
+		return gate
+	}
+	for _, raw := range records {
+		record, _ := raw.(map[string]interface{})
+		id, _ := record["capsule_id"].(string)
+		switch grade, _ := envelope.VerifyRecordSignatureWithKeys(raw, keys); grade {
+		case envelope.Authored:
+		case envelope.Unclaimed:
+			return unsignedRecordError{id, "is not signed by its producer"}
+		case envelope.Unchecked:
+			return unsignedRecordError{id, "has a signature that cannot be checked here, because the key it names is not available"}
+		default:
+			return gate
+		}
+	}
+	return nil
+}
+
+// admittedSelection says whether a page verdict admits a bundle the page
+// gate refused: only a producer selection (interval coverage withheld as
+// selection_not_checkable, as agent-action-capsule's producerSelection reads
+// it) that the page verdict calls verified. A bundle that is not a selection
+// is never admitted here, whatever else the page verdict tolerates.
+func admittedSelection(result aacbundle.VerificationResult) bool {
+	coverage := result.IntervalCoverage
+	if coverage.Status != "withheld" {
+		return false
+	}
+	selection := false
+	for _, finding := range coverage.Findings {
+		if finding == "selection_not_checkable" {
+			selection = true
+		}
+	}
+	return selection && aacbundle.Verified(result)
+}

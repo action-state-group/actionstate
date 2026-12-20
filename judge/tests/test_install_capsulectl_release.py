@@ -12,6 +12,7 @@ answer cli-plugin-metadata, and a capsulectl that refuses a plugin built for ano
 """
 import pathlib
 import platform
+import shlex
 import shutil
 import stat
 import subprocess
@@ -55,6 +56,11 @@ url=${!#}
 rel=${url#https://github.com/action-state-group/}; rel=${rel%/SHA256SUMS}; rel=${rel/\/releases\/download\//\/}
 if grep -qxF "$rel" "$STUB/unpublished" 2>/dev/null; then printf 404; else printf 200; fi
 '''
+# shasum: the real one, except that `shasum-fail` in $STUB makes a digest computation (not a -c check) fail
+STUB_SHASUM = r'''
+if [ -f "$STUB/shasum-fail" ]; then case " $* " in *" -c "*) ;; *) exit 1 ;; esac; fi
+exec @SHASUM@ "$@"
+'''
 # gh writes the requested assets of the release (gh release download TAG -R org/repo -D dir -p pattern...): a file per name listed
 # in $STUB/assets-<repo>, in which @T@ is the release tag. SHA256SUMS lists them all (so it can name assets that were not asked
 # for), with the digest of the file served, or of "tampered" for $STUB/tamper. A capsule-cli plugin is a launcher that answers
@@ -90,9 +96,18 @@ for f in "${want[@]}"; do
   if [ "$f" = SHA256SUMS ]; then
     : >"$dir/SHA256SUMS"
     for a in "${names[@]}"; do
-      if [ "$a" = "$(cat "$STUB/tamper" 2>/dev/null)" ]; then d=$(printf 'tampered\n' | shasum -a 256 | cut -d' ' -f1); else d=$(shasum -a 256 <"$served/$a" | cut -d' ' -f1); fi
+      # a failing shasum must stop the stand-in, never write a line with an empty digest (evidencebook#2230: the installer's awk
+      # then reads no name from that line and reports the plugin as missing)
+      if [ "$a" = "$(cat "$STUB/tamper" 2>/dev/null)" ]; then src=$STUB/tampered-body; else src=$served/$a; fi
+      d=$(shasum -a 256 <"$src") || { echo "stub gh: shasum failed for $a" >&2; exit 1; }
+      d=${d%% *}
+      [ "${#d}" -eq 64 ] || { echo "stub gh: no digest for $a" >&2; exit 1; }
       echo "$d  $a" >>"$dir/SHA256SUMS"
     done
+    # what this call served, kept per call for the failure message (the same release is downloaded more than once)
+    n=$(wc -l <"$STUB/log" | tr -d ' ')
+    cp "$dir/SHA256SUMS" "$STUB/snap-$n-$repo-$vtag.sums"
+    printf '%s\n' "${names[@]}" >"$STUB/snap-$n-$repo-$vtag.assets"
   else
     for g in "$served"/$f; do cp "$g" "$dir/${g##*/}"; done  # $f may be a glob, as gh's -p takes
   fi
@@ -138,6 +153,8 @@ class ReleasePathPlugins(unittest.TestCase):
             write_exe(self.stub / "bin" / name, body)
         # the core asset the stand-in gh serves is the capsulectl stub, so the script installs the stub as the real one
         write_exe(self.stub / "core-body", STUB_CAPSULECTL)
+        (self.stub / "tampered-body").write_text("tampered\n")
+        write_exe(self.stub / "bin" / "shasum", STUB_SHASUM.replace("@SHASUM@", shlex.quote(SHASUM)))
         (self.stub / "tags-evidencebook").write_text(f"{EB_SHA} refs/tags/capsulectl/{EB}\n")
         self.cli_releases(OLD_CLI, CLI)
         self.serve()
@@ -159,10 +176,19 @@ class ReleasePathPlugins(unittest.TestCase):
         (self.stub / "log").write_text("")
 
     def run_install(self):
+        for f in self.stub.glob("snap-*"):   # the snapshots of an earlier run are not this run's evidence
+            f.unlink()
         env = {"PATH": f"{self.stub / 'bin'}:/usr/bin:/bin:{pathlib.Path(JQ).parent}:{pathlib.Path(SHASUM).parent}",
                "STUB": str(self.stub), "HOME": str(self.home)}
         return subprocess.run([BASH, str(INSTALL)], env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL,
                               timeout=60)
+
+    def detail(self, run):
+        """The run's output and both sides of the plugin check: every SHA256SUMS and asset listing the stand-in gh served."""
+        out = [run.stdout, run.stderr, "assets-capsule-cli: " + (self.stub / "assets-capsule-cli").read_text()]
+        for f in sorted(self.stub.glob("snap-*")):
+            out.append(f"{f.name}:\n{f.read_text()}")
+        return "\n".join(out)
 
     def plugin_names(self):
         d = self.home / ".local/lib/capsulectl/plugins"
@@ -173,7 +199,7 @@ class ReleasePathPlugins(unittest.TestCase):
 
     def test_core_release_and_plugin_release_have_three_different_numbers_and_install_together(self):
         run = self.run_install()
-        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(run.returncode, 0, self.detail(run))
         self.assertNotIn("allow-version-mismatch", (self.stub / "log").read_text())
         self.assertEqual(self.plugin_names(),
                          ["capsulectl-book", "capsulectl-calibration", "capsulectl-contract", "capsulectl-judge", "capsulectl-my-plugin",
@@ -195,7 +221,7 @@ class ReleasePathPlugins(unittest.TestCase):
         self.cli_releases(OLD_CLI, CLI, NEXT_CLI)
         (self.stub / f"core-{NEXT_CLI}").write_text("v0.1.19")
         run = self.run_install()
-        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(run.returncode, 0, self.detail(run))
         cli = [d for d in self.downloads() if "-R action-state-group/capsule-cli" in d and "-p capsulectl-*-" in d]
         self.assertEqual(len(cli), 1, cli)
         self.assertIn(f" {CLI} ", cli[0])
@@ -204,7 +230,7 @@ class ReleasePathPlugins(unittest.TestCase):
         # the report of evidencebook#2048: capsule-cli's latest plugins were built for core v0.1.17, evidencebook's core is v0.1.18
         self.cli_releases(OLD_CLI)
         run = self.run_install()
-        self.assertNotEqual(run.returncode, 0, run.stdout)
+        self.assertNotEqual(run.returncode, 0, self.detail(run))
         self.assertIn(f"capsulectl {CORE}", run.stderr)
         self.assertIn(f"{OLD_CLI} built for {OLD_CORE}", run.stderr)
         self.assertEqual(self.plugin_names(), [])
@@ -214,7 +240,7 @@ class ReleasePathPlugins(unittest.TestCase):
     def test_a_plugin_built_for_another_core_in_the_chosen_release_stops_and_installs_nothing(self):
         (self.stub / "plugin-core-my-plugin").write_text(OLD_CORE)
         run = self.run_install()
-        self.assertNotEqual(run.returncode, 0, run.stdout)
+        self.assertNotEqual(run.returncode, 0, self.detail(run))
         self.assertIn(f"capsulectl-my-plugin was built for capsulectl {OLD_CORE}, not {CORE}", run.stderr)
         self.assertEqual(self.plugin_names(), [])
 
@@ -222,7 +248,7 @@ class ReleasePathPlugins(unittest.TestCase):
         self.assertEqual(self.run_install().returncode, 0)
         (self.stub / "log").write_text("")
         run = self.run_install()
-        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(run.returncode, 0, self.detail(run))
         # only evidencebook's SHA256SUMS, which names the core the machine is compared with
         downloads = self.downloads()
         self.assertEqual(len(downloads), 1, downloads)
@@ -240,7 +266,7 @@ class ReleasePathPlugins(unittest.TestCase):
                   f"""[ "$1" != cli-plugin-metadata ] || echo '{{"name":"judge","version":"{OLD_CLI}","core_version":"{OLD_CORE}"}}'\n""")
         (self.stub / "log").write_text("")
         run = self.run_install()
-        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(run.returncode, 0, self.detail(run))
         self.assertTrue(len(self.downloads()) > 1, self.downloads())
         got = subprocess.run([str(self.home / ".local/lib/capsulectl/plugins/capsulectl-judge"), "cli-plugin-metadata"],
                              capture_output=True, text=True).stdout
@@ -249,14 +275,17 @@ class ReleasePathPlugins(unittest.TestCase):
     def test_a_plugin_listed_at_another_version_stops_the_install_with_the_plugin_load_diagnostic(self):
         (self.stub / "plugin-version-judge").write_text("v0.1.1")
         run = self.run_install()
-        self.assertNotEqual(run.returncode, 0, run.stdout)
+        self.assertNotEqual(run.returncode, 0, self.detail(run))
         self.assertIn("does not load capsule-cli", run.stderr)
 
     def test_a_release_missing_any_plugin_the_quickstart_needs_stops_and_installs_nothing(self):
         for missing in ("judge", "calibration", "contract", "result", "presentation"):
             self.serve(plugins=tuple(n for n in self.PLUGINS if n != missing))
             run = self.run_install()
-            self.assertNotEqual(run.returncode, 0, run.stdout)
+            self.assertNotEqual(run.returncode, 0, self.detail(run))
+            # a release without a judge is no candidate at all; any other missing plugin is named
+            want = "lists no judge" if missing == "judge" else f"lists no capsulectl-{missing} plugin"
+            self.assertIn(want, run.stderr, self.detail(run))
             self.assertEqual(self.plugin_names(), [], missing)
 
     def test_a_matching_release_is_found_however_many_newer_ones_were_built_for_another_core(self):
@@ -265,7 +294,7 @@ class ReleasePathPlugins(unittest.TestCase):
         for t in newer:
             (self.stub / f"core-{t}").write_text("v0.2.0")
         run = self.run_install()
-        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(run.returncode, 0, self.detail(run))
         cli = [d for d in self.downloads() if "-R action-state-group/capsule-cli" in d and "-p capsulectl-*-" in d]
         self.assertIn(f" {CLI} ", cli[0])
 
@@ -273,7 +302,7 @@ class ReleasePathPlugins(unittest.TestCase):
         self.cli_releases("v0.1.5", OLD_CLI)
         (self.stub / "no-judge-v0.1.5").write_text("")
         run = self.run_install()
-        self.assertNotEqual(run.returncode, 0, run.stdout)
+        self.assertNotEqual(run.returncode, 0, self.detail(run))
         self.assertIn("v0.1.5 lists no judge", run.stderr)
         self.assertIn(f"{OLD_CLI} built for {OLD_CORE}", run.stderr)
         self.assertEqual(self.plugin_names(), [])
@@ -281,13 +310,32 @@ class ReleasePathPlugins(unittest.TestCase):
     def test_a_plugin_whose_checksum_fails_installs_nothing(self):
         (self.stub / "tamper").write_text(f"capsulectl-judge-{CLI}-{P}")
         run = self.run_install()
-        self.assertNotEqual(run.returncode, 0, run.stdout)
+        self.assertNotEqual(run.returncode, 0, self.detail(run))
+        self.assertIn("FAILED", run.stdout + run.stderr, self.detail(run))
+        self.assertNotIn("stub gh", run.stderr, self.detail(run))
         self.assertEqual(self.plugin_names(), [])
+
+    def test_a_shasum_that_fails_stops_the_stand_in_instead_of_serving_a_line_without_a_digest(self):
+        (self.stub / "shasum-fail").write_text("")
+        run = self.run_install()
+        self.assertNotEqual(run.returncode, 0, self.detail(run))
+        self.assertIn("stub gh: shasum failed for ", run.stderr, self.detail(run))
+        self.assertNotIn("lists no capsulectl-", run.stderr, self.detail(run))
+        self.assertEqual(self.plugin_names(), [])
+        # the stand-in stopped before serving any list, and the working shasum serves only well-formed lines
+        self.assertEqual(list(self.stub.glob("snap-*.sums")), [])
+        (self.stub / "shasum-fail").unlink()
+        self.assertEqual(self.run_install().returncode, 0)
+        sums = list(self.stub.glob("snap-*.sums"))
+        self.assertTrue(sums)
+        for f in sums:
+            for line in f.read_text().splitlines():
+                self.assertRegex(line, r"^[0-9a-f]{64}  \S+$", f.name)
 
     def test_the_book_plugin_installed_is_evidencebooks_not_a_capsule_cli_asset_of_the_same_name(self):
         self.serve(plugins=("judge", "calibration", "contract", "result", "presentation", "book"))
         run = self.run_install()
-        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(run.returncode, 0, self.detail(run))
         launcher = (self.home / ".local/lib/capsulectl/plugins/capsulectl-book").read_text()
         self.assertIn("from evidencebook", launcher)
 

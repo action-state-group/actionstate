@@ -384,7 +384,7 @@ class PublishAndChecker(Workspace):
         self.assertEqual(findings["matched_description"]["verdict"], "not_applicable")
         self.assertNotIn("tier", findings["matched_description"])
         self.assertEqual((result["verdict"], result["tier"]), ("allow", "recomputed"))
-        schema = json.loads((ROOT / "capsulectl" / "internal" / "deal" / "assets" / "external-check-result-v0.schema.json").read_text())
+        schema = json.loads((ROOT / "deal" / "go" / "internal" / "deal" / "assets" / "external-check-result-v0.schema.json").read_text())
         self.assertEqual([e.message for e in jsonschema.Draft202012Validator(schema).iter_errors(result)], [])
 
 

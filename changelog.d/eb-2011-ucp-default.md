@@ -1,1 +1,0 @@
-`demo.py` and `goose/open-windows.py` now run the dollar run by default (`--rail ucp`); `--rail fake`, `lightning` and `local` are the older msat runs, and `--hosted` with no rail named stays `fake` (the hosted sellers take msat only). The runbooks call the dollar run the main run and RUNBOOK-B.md the older run (evidencebook#2027).

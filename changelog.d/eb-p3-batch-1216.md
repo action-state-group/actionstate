@@ -1,2 +1,0 @@
-- `capsulectl-book report check-wording`, and `report build --wording`, no longer double a word in the refusal of a wording pack with keys the report pages do not read (`--wording: the pack carries keys ...`); `check-wording` now also speaks that refusal, naming the cause and the sorted bad keys instead of the generic "Something in the request was not right." (evidencebook#1926).
-- The quickstart RUNBOOK says the release set-up installs capsule-cli's own plugins too, not only the book plugin (evidencebook#1942).

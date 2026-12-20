@@ -1,0 +1,327 @@
+name: viewer
+
+# The capsule-viewer, imported with its history into report/viewer/ (evidencebook#1629,
+# docs/design/viewer-import.md): the Python package and its tests, the JavaScript
+# tests, the npm package in ts/, the pixel goldens, the Go module in go/ and the
+# page runtime it ships. Each job runs in report/viewer. The jobs run on every
+# push to main and on a pull request that touches the viewer's paths, and
+# `viewer result` is the one check to require. Its release workflows
+# (report/viewer/.github/workflows/) are not active here; the unified release
+# is evidencebook#1628.
+
+on:
+  push:
+    branches: [main]
+    paths: ["report/viewer/**", ".github/workflows/viewer.yml", ".github/scripts/paths-changed.sh"]
+  # Every pull request, so `viewer result` can be a required check; the changes job
+  # skips the rest when the pull request touches none of the push paths.
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push cancels a pull request's older run; a run on main is never
+# cancelled or replaced, so each one finishes and reports.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    # Whether a pull request touches this workflow's push paths
+    # (.github/scripts/paths-changed.sh); every other event runs everything.
+    name: viewer changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.changes.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request's merge commit and its first parent, the base.
+          fetch-depth: 2
+      - name: Changes
+        id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [[ "$EVENT" != pull_request ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # -z: git would otherwise quote a non-ASCII path, and no pattern would
+          # match it. The matchers read one path per line.
+          git diff --no-renames --name-only -z HEAD^1 HEAD > "$RUNNER_TEMP/changed.z"
+          newlines=$(set -o pipefail; LC_ALL=C tr -cd '\n' < "$RUNNER_TEMP/changed.z" | wc -c)
+          if ((newlines != 0)); then echo "a changed path holds a newline; rename it" >&2; exit 1; fi
+          LC_ALL=C tr '\0' '\n' < "$RUNNER_TEMP/changed.z" > "$RUNNER_TEMP/changed.txt"
+          run=$(bash .github/scripts/paths-changed.sh .github/workflows/viewer.yml < "$RUNNER_TEMP/changed.txt")
+          [[ "$run" == true || "$run" == false ]]
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo ".github/workflows/viewer.yml push paths changed: $run" >> "$GITHUB_STEP_SUMMARY"
+
+
+  viewer-python:
+    name: viewer python
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    defaults:
+      run:
+        working-directory: report/viewer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[dev]"
+      - run: ruff check src tests
+      - run: pytest -q
+      # The tests of two scripts scripts/ci-local.sh runs before a push.
+      - name: Local check script tests
+        run: |
+          scripts/tests/downstream-wording-check-test.sh
+          scripts/tests/ts-touched-test.sh
+          scripts/tests/runtime-states-version-test.sh
+      # The presentation contract's schema, examples and checkers, moved from
+      # agent-action-capsule (AAC#379), and the moved spec text compared with
+      # AAC at the revision the script pins.
+      - name: Presentation manifest fixtures (schema, negatives, mutants, resolution)
+        run: python schemas/check_presentation_manifest_examples.py
+      - name: Contract-report wording pack and vendored AAC files
+        run: python schemas/check_contract_report_examples.py
+      # The moved spec text is compared with the AAC revision it moved from;
+      # the vendored copies with the revision they were last taken at, which
+      # moves with each AAC pin bump.
+      - name: Moved spec text and vendored AAC files, against their pinned AAC revisions
+        run: |
+          rev="$(python scripts/check-moved-spec.py --rev)"
+          vendored="$(python scripts/check-vendored-aac.py --print-rev)"
+          git init -q "$RUNNER_TEMP/aac"
+          git -C "$RUNNER_TEMP/aac" fetch -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git "$rev" "$vendored"
+          python scripts/check-moved-spec.py --aac "$RUNNER_TEMP/aac"
+          cases="$(python scripts/check-vendored-aac.py --print-evidencebook-rev)"
+          git init -q "$RUNNER_TEMP/evidencebook"
+          git -C "$RUNNER_TEMP/evidencebook" fetch -q --depth 1 https://github.com/action-state-group/evidencebook.git "$cases"
+          python scripts/check-vendored-aac.py --aac "$RUNNER_TEMP/aac" --rev "$vendored" --evidencebook "$RUNNER_TEMP/evidencebook"
+      # The chart golden's bundle is sealed here by the test sealer; its Result
+      # and dataset are held to AAC's own checkers too (capsule-viewer#82).
+      - name: Chart golden's Result and dataset, against AAC's checkers
+        run: |
+          rev="$(python scripts/check-chart-golden.py --rev)"
+          git init -q "$RUNNER_TEMP/aac-charts"
+          git -C "$RUNNER_TEMP/aac-charts" fetch -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git "$rev"
+          python scripts/check-chart-golden.py --aac "$RUNNER_TEMP/aac-charts"
+      # Warns, never fails: a vendored agent-action-capsule file that AAC's
+      # main has since changed is due to be re-vendored, with the AAC release
+      # capsule-viewer pins.
+      - name: Vendored agent-action-capsule files against its main (warning)
+        continue-on-error: true
+        run: |
+          git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git "$RUNNER_TEMP/aac-main"
+          python scripts/check-vendored-aac.py --aac "$RUNNER_TEMP/aac-main" || echo "::warning::vendored agent-action-capsule files differ from its main; re-vendor them with the next AAC pin bump"
+      - name: Release helper
+        run: pytest -q .github/test_release.py
+      # The leak lint's own tests; the lint itself runs in leak-lint.yml, where the
+      # secret term list is available. pytest's testpaths do not collect .github/.
+      - name: Leak lint tests
+        run: pytest -q .github/test_leak_lint.py
+
+  viewer-js:
+    name: viewer js
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    defaults:
+      run:
+        working-directory: report/viewer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        with:
+          node-version: "22"
+      - run: npm install --no-audit --no-fund
+      # The vendored AAC shapes (tests/testdata/aac-context) are compared with
+      # AAC's TypeScript source at the tag of the version ts/package.json
+      # depends on, so the pin moves with that dependency.
+      - name: AAC source at the ts/ dependency's tag
+        run: |
+          version="$(node -p 'require("./ts/package.json").dependencies["@action-state-group/agent-action-capsule"]')"
+          git init -q "$RUNNER_TEMP/aac-ts"
+          git -C "$RUNNER_TEMP/aac-ts" fetch -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git "refs/tags/ts/v$version"
+          git -C "$RUNNER_TEMP/aac-ts" checkout -q FETCH_HEAD
+          echo "AAC_TS_SRC=$RUNNER_TEMP/aac-ts/ts/src" >> "$GITHUB_ENV"
+      - run: npm test
+
+  viewer-ts:
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    # A stalled run fails here, not at the runner's 360-minute default. Green
+    # shards on main took at most 19.4 minutes after #971/#973 (#1069).
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22", "24"]
+        shard: [1, 2, 3, 4, 5]
+    name: viewer ts (${{ matrix.node }}, shard ${{ matrix.shard }}/5)
+    defaults:
+      run:
+        working-directory: report/viewer/ts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: report/viewer/ts/package-lock.json
+      - run: npm ci
+      # Page-code pull requests do not commit go/pageruntime's runtime
+      # (#623); the tests that read it get one built from this checkout, unless
+      # the committed one is already fresh for ts/.
+      - run: ../scripts/pageruntime.sh --stage
+      # The CSP, offline-page and receipt page-check (layout at 393 and 1440
+      # px, #546) browser tests skip without a Chrome; the
+      # hosted runner ships one, so its absence is a failure here.
+      - run: test -x /usr/bin/google-chrome
+      - if: matrix.shard == 1
+        run: npm run format:check && npm run typecheck
+      - run: npx vitest run --shard=${{ matrix.shard }}/5
+      - if: matrix.shard == 2
+        run: npm run build && npm run check:package
+      # scripts/regen-goldens.sh clears a rebase conflict in the generated
+      # goldens with no hand edit (#1294); the test runs it on a clone.
+      - if: matrix.shard == 3 && matrix.node == '24'
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: report/viewer/go/go.mod
+          cache-dependency-path: report/viewer/go/go.mod
+      - if: matrix.shard == 3 && matrix.node == '24'
+        run: ../scripts/tests/regen-goldens-test.sh
+
+  viewer-visual:
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    defaults:
+      run:
+        working-directory: report/viewer
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        # The image's Node; one shard. Named so the artifact stays distinct if
+        # the matrix grows.
+        node: ["24"]
+        shard: [1]
+    name: viewer visual (${{ matrix.node }}, shard ${{ matrix.shard }}/1)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # run.sh's Docker memory floor (#951), on a fake docker.
+      - run: scripts/tests/visual-run-memory-test.sh
+      - run: ci/visual/run.sh
+      - if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: viewer-visual-goldens-node${{ matrix.node }}-shard${{ matrix.shard }}
+          path: report/viewer/ts/test/visual/out/
+          if-no-files-found: ignore
+
+  viewer-go:
+    name: viewer go
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: report/viewer/go
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: report/viewer/go/go.mod
+          cache-dependency-path: report/viewer/go/go.mod
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        with:
+          node-version: "22"
+      - name: Check formatting and module files
+        run: |
+          test -z "$(gofmt -l .)"
+          go mod tidy
+          git -C .. status --porcelain -- go
+          test -z "$(git -C .. status --porcelain -- go)"
+      # scripts/regen-receipt.sh clears a rebase conflict in the receipt's
+      # generated files with no hand edit (#1308); the test runs it on a clone.
+      - run: ../scripts/tests/regen-receipt-test.sh
+      # After the clean-tree check above: a page-code pull request's tests
+      # read a runtime built from this checkout (#623), not a committed one.
+      - run: ../scripts/pageruntime.sh --stage
+      - run: go vet ./...
+      - run: go test -race ./...
+
+  viewer-pageruntime:
+    name: viewer pageruntime
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    defaults:
+      run:
+        working-directory: report/viewer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'push' && 'main' || '' }}
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        with:
+          node-version: "22"
+      # A pull request is checked against its own record only when it changes
+      # the runtime (--pr); main is checked in full.
+      - if: github.event_name == 'pull_request'
+        env:
+          PAGERUNTIME_BASE: origin/${{ github.base_ref }}
+        run: scripts/pageruntime.sh --pr
+      - if: github.event_name != 'pull_request'
+        run: scripts/pageruntime.sh
+      - run: scripts/pageruntime-squash-test.sh
+      - run: scripts/pageruntime-refresh-test.sh
+
+  result:
+    # One result to require in branch protection: the changes job succeeded and
+    # no job failed or was cancelled (a job it skipped counts as passed).
+    name: viewer result
+    if: always()
+    needs: [changes, viewer-python, viewer-js, viewer-ts, viewer-visual, viewer-go, viewer-pageruntime]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "changes: $CHANGES; jobs: $RESULTS"
+          test "$CHANGES" = success
+          for r in $RESULTS; do [[ "$r" == success || "$r" == skipped ]]; done
+
+  report-failure:
+    # A red run on main reaches a person the same day: it opens or comments on
+    # one issue. A cancelled run is not reported.
+    name: viewer red main run
+    if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [changes, viewer-python, viewer-js, viewer-ts, viewer-visual, viewer-go, viewer-pageruntime]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Report on the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: viewer CI failed on main
+          ASSIGNEE: ${{ vars.CI_FAILURE_ASSIGNEE }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash .github/scripts/report-failure.sh

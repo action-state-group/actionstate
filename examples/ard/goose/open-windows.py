@@ -33,6 +33,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SERVER = HERE.parent / "desktop_server.py"
 sys.path.insert(0, str(HERE.parent))
+import cast  # noqa: E402
 import dnsaid  # noqa: E402
 import envhelp  # noqa: E402
 import reset  # noqa: E402
@@ -82,8 +83,8 @@ PARTIES = {
     },
     "adjudicator": {
         "title": "The adjudicator (run by the operator)", "skill": "adjudicate-deal",
-        "facts": "You are the adjudicator's assistant. The operator runs this adjudicator and every party here, so it "
-                 "is not independent of them. The adjudicator rules without a person when the side it would rule "
+        "facts": "You are the adjudicator's assistant. The adjudicator isn't independent: the operator "
+                 "that runs it also runs a side of this deal. The adjudicator rules without a person when the side it would rule "
                  "against has stated, in a record it signed, that the row was not met; you show the case and what it "
                  "ruled, and you decide nothing.",
         # the facts a person needs are the tool's own lines: an agent's retelling dropped the two-minute rule, who answered
@@ -106,7 +107,7 @@ PARTIES = {
                   "printed and no line of the case. For anything else copy these lines, for every case the tool shows, and no other "
                   "(this list says which lines, never their order): "
                   # printed once above the cases; unlisted, no reply ever carried it (the hand run of PR 1197)
-                  "the line that begins \"The operator runs this adjudicator\", once; "
+                  "the line that begins \"The adjudicator isn't independent\" (or, when the words command failed, the line that begins \"The viewer's words command\"), once; "
                   "the \"deal ...\" line that heads the case; the \"asked both sides\" line; the "
                   "line that begins \"Not ruled yet\", \"Ruled without a person\", \"ruling recorded\" or \"This case needs a "
                   "person\"; the \"ruling\" line that names its id; each line that says who answered when or that there is no "
@@ -857,6 +858,23 @@ def hosted_problem(home: Path) -> str | None:
     return finder.hosted_build_problem()
 
 
+def rail_problem(home: Path, rail: str) -> str:
+    """The refusal line when the sample history was made in another currency than the windows would run in (its bands carry its
+    currency, so every assessment would read it as no history): the ``ucp`` rail is dollars, every other rail is msat
+    (party.CURRENCY). Empty when they agree or nothing is seeded yet."""
+    try:
+        seeded = (home / cast.SEED_RAIL).read_text(encoding="utf-8").strip()
+    except FileNotFoundError:
+        return ""
+    except (OSError, ValueError) as err:
+        return f"The sample history's rail file {home / cast.SEED_RAIL} cannot be read ({err}); reset and seed again (RUNBOOK steps 3 and 4)."
+    if not seeded or (seeded == "ucp") == (rail == "ucp"):
+        return ""
+    return (f"The sample history was made on the {seeded} rail and these windows would run on the {rail} rail, so Maya would find "
+            f"no history in it. Open the windows with --rail {seeded}, or reset and seed again with the same rail as the windows "
+            "(RUNBOOK steps 3, 4 and 6).")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="open-windows.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                  epilog=envhelp.help_text({"windows": "open-windows.py"}))
@@ -901,6 +919,9 @@ def main(argv: list[str] | None = None) -> int:
     # --print opens nothing and pays nothing, so it needs no wallet: it checks the rest and writes placeholders.
     if gap := envhelp.message("open-windows.py", "fake" if args.show else args.rail, as_command="windows"):
         print(gap + "\n(open-windows.py --help lists every variable.)", file=sys.stderr)
+        return 2
+    if not args.hosted and not args.show and (problem := rail_problem(home, args.rail)):  # before Goose starts: nothing is opened
+        print(problem, file=sys.stderr)
         return 2
     if args.hosted and not args.show and (problem := hosted_problem(home)):  # before Goose starts: nothing is opened (#566)
         print(problem, file=sys.stderr)

@@ -328,7 +328,7 @@ def test_the_adjudicator_window_has_no_ruling_tool_and_its_case_tool_seals_nothi
     monkeypatch.setattr(adj.Adjudicator, "gather", lambda self, seconds=30: self.cases())
     monkeypatch.setattr(flow, "case_view", lambda raw, names: flow.Case(DEAL, "delivered", decision=raw["decision"]))
     out = ds.ard_case()
-    assert "REFUSED" not in out and "not independent of them" in out and "Not ruled yet" in out, out
+    assert "REFUSED" not in out and "The adjudicator isn't independent" in out and "Not ruled yet" in out, out
     assert not p.calls  # it neither checked nor sealed anything
 
 
@@ -364,7 +364,7 @@ def test_the_ruling_tool_prints_the_two_lines_as_the_adjudicator_wrote_them_and_
     ds, p, asked = view(home, monkeypatch, DECISIVE)
     calls = len(p.calls)
     lines = ds.ard_ruling().splitlines()
-    assert lines[0] == screens.ADJUDICATOR_INDEPENDENCE and lines[1] == ""
+    assert lines[0] == screens.independence_line() and lines[1] == ""
     assert lines[2] == "deal 01234567, the delivery: disputed by Maya"
     assert lines[3] == f"  {RULED}" and lines[4].startswith("  ruling ")
     assert lines[5] == "Sent to both parties; each enters it in its own records." and len(lines) == 6
@@ -379,7 +379,7 @@ def test_the_ruling_tool_prints_the_two_lines_as_the_adjudicator_wrote_them_and_
 def test_the_ruling_tool_says_why_a_case_is_not_ruled(home, monkeypatch, check, rule, answers, line):
     ds, p, _ = view(home, monkeypatch, check, rule=rule, answers=answers)
     lines = ds.ard_ruling().splitlines()
-    assert lines[0] == screens.ADJUDICATOR_INDEPENDENCE and lines[3].startswith(line), lines
+    assert lines[0] == screens.independence_line() and lines[3].startswith(line), lines
     assert not p.rulings()
 
 
@@ -402,5 +402,5 @@ def test_the_case_tool_puts_the_ruling_where_goose_shows_it(home, monkeypatch):
     output.rs, print_tool_output): the not-independent line and the ruling line come before the books (#446)."""
     ds, _, _ = view(home, monkeypatch, DECISIVE)
     lines = ds.ard_case().splitlines()
-    assert lines[0] == screens.ADJUDICATOR_INDEPENDENCE and f"  {RULED}" in lines[:10], lines
+    assert lines[0] == screens.independence_line() and f"  {RULED}" in lines[:10], lines
     assert lines.index(f"  {RULED}") < min(lines.index(f"  {b}") for b in BOOKS)

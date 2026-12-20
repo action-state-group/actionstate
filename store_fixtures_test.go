@@ -22,7 +22,7 @@ func TestStoreFixturesAreThePinnedModules(t *testing.T) {
 	require.NoError(t, err)
 	for _, set := range []string{"derived-report", "settlement-receipts"} {
 		theirs := filepath.Join(strings.TrimSpace(string(dir)), "store", "testdata", set)
-		assert.Equal(t, files(t, theirs), files(t, filepath.Join("report", "testdata", set)), "report/testdata/%s", set)
+		assert.Equal(t, files(t, theirs), files(t, filepath.Join("report", "go", "testdata", set)), "report/go/testdata/%s", set)
 	}
 }
 

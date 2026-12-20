@@ -1440,7 +1440,7 @@ V1_BUILD = os.environ.get("STUDIO_V1_EVIDENCEBOOK")
                      "needs STUDIO_V1_EVIDENCEBOOK (the evidencebook checkout the deal plugin is built from), CAPSULECTL and "
                      "CAPSULECTL_PLUGIN_ROOTS (fast.yml's terms-studio-v1 job, scripts/skills-check.sh)")
 class V1ReplayStore(unittest.TestCase):
-    """The real x-deal-v1 Studio replay (evidencebook capsulectl/scripts/studio-replay-v1.sh seed) through the Studio
+    """The real x-deal-v1 Studio replay (evidencebook deal/go/scripts/studio-replay-v1.sh seed) through the Studio
     (evidencebook-skills#958): three separate facts, each from its own source."""
 
     @classmethod
@@ -1453,7 +1453,7 @@ class V1ReplayStore(unittest.TestCase):
         (root / "bin" / "capsulectl").symlink_to(pathlib.Path(os.environ["CAPSULECTL"]).resolve())
         cls.env = dict(os.environ, PATH=f"{root / 'bin'}{os.pathsep}{os.environ['PATH']}")
         cls.seller = root / "seller"
-        replay = pathlib.Path(V1_BUILD) / "capsulectl"
+        replay = pathlib.Path(V1_BUILD) / "deal" / "go"
         seed = subprocess.run([str(replay / "scripts" / "studio-replay-v1.sh"), "seed", str(replay / "testdata" / "studio" / "sticker-trades.json"),
                                str(cls.seller), str(root / "buyer"), str(root / "referee")],
                               env=cls.env, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=600)

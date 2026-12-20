@@ -1,0 +1,6 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+# Saved mesh Evidence page: real node replies (capsule-viewer#556)
+
+`service_history_reply.json` and `history_card_reply.json` are the bytes a Mesh node served for its History, copied from Mesh-LLM/capsules-plugin at `3480a36` (`crates/evidence-plugin/tests/fixtures/service_history_reply.json`, and the `history_card` member of `evidence_answers_5d2d102.json`, written as the node writes a reply: one JSON line). This repo does not verify them: the plugin's saved History page does, in the page, with its own verifier (`web-ui/src/features/capsules/lib/history-verify.ts`).
+
+The cases `mesh-saved-evidence-card` and `mesh-saved-evidence-service-history` in `vectors/history-view/cases.json` are what that page hands this repo's History view for each reply: `historyViewInput(await verifyHistoryReply(reply), context)`, run in a clone of the plugin at `3480a36` (`pnpm install --frozen-lockfile`, then a throwaway vitest that wrote the two inputs), with context `nodeKeyId` 64 × `a`, `savedAt` 2026-10-29T18:00:00Z, sharing as the plugin's own saved-pages test states it (`exchange_corroboration: false`) and `builtBy` "capsules-plugin web-ui". The verifier is the owner's; to refresh the cases, redo that run against a newer plugin.

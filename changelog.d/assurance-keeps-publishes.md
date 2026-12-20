@@ -1,1 +1,0 @@
-- The witness and countersign table in `capsulectl/skills/deal/ASSURANCE.md` now says what each keeps and publishes (evidencebook#862, acceptance 3).

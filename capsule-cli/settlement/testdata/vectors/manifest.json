@@ -1,0 +1,17 @@
+{
+  "draft": "draft-mih-agent-settlement-records-00",
+  "provenance": "spec-derived",
+  "generator": "python/scripts/generate_settlement_vectors.py",
+  "files": [
+    {
+      "path": "cases.json",
+      "sha256": "75d2fad247f6498db54edf935a3145c7f025e385a3f42bb48a1dc2415ee09cd9",
+      "count": 24
+    },
+    {
+      "path": "registry.json",
+      "sha256": "8b27ca5b67dcff565c9058b8d35415046165e8a4b2e4e33e3ed83103b5a3dab7",
+      "count": null
+    }
+  ]
+}

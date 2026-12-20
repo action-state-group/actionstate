@@ -1,0 +1,89 @@
+{
+  "root": "root",
+  "records": [
+    {
+      "capsule_id": "root",
+      "references": [
+        {
+          "type": "agent-action-capsule",
+          "citation_purpose": "acted_on",
+          "digest": "report"
+        }
+      ]
+    },
+    {
+      "capsule_id": "report",
+      "references": [
+        {
+          "type": "agent-action-capsule",
+          "citation_purpose": "acted_on",
+          "digest": "act"
+        }
+      ]
+    },
+    {
+      "capsule_id": "act"
+    },
+    {
+      "capsule_id": "calibration"
+    }
+  ],
+  "disclosures": {
+    "root": {
+      "agent_input": {
+        "spec_version": "evaluation-summary/v1"
+      }
+    },
+    "report": {
+      "agent_input": {
+        "spec_version": "evaluation-report/v1",
+        "date": "2026-09-14",
+        "day": 1,
+        "cases": [
+          {
+            "task_id": "task",
+            "trial": 0
+          }
+        ],
+        "outcomes": []
+      }
+    },
+    "act": {
+      "agent_input": {
+        "case": {
+          "conversation_id": "case",
+          "turn_idx": 0,
+          "task_id": "task",
+          "trial": 0
+        }
+      }
+    },
+    "calibration": {
+      "agent_input": {
+        "record_version": "calibration-summary/v1",
+        "record_id": "cal-summary-1",
+        "epistemic_type": "derived_metric",
+        "computed_at": "2026-09-21T00:00:00Z",
+        "judge_pin": {
+          "type": "judge-pin",
+          "digest_alg": "SHA-256",
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "citation_purpose": "calibrates"
+        },
+        "clauses": [
+          {
+            "clause_ref": "policy_compliance.refund",
+            "agreement": {
+              "k": 3,
+              "n": 4
+            },
+            "drift": {
+              "k": 1,
+              "n": 4
+            }
+          }
+        ]
+      }
+    }
+  }
+}

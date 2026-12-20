@@ -307,6 +307,7 @@ class WorkflowShape(unittest.TestCase):
 
     def test_the_decision_reads_the_event_it_claims_to(self):
         self.assertEqual(_steps()[0]["env"], {
+            "GH_TOKEN": "${{ github.token }}",
             "EVENT": "${{ github.event_name }}",
             "HEAD_REPO": "${{ github.event.pull_request.head.repo.full_name }}",
             "PR_AUTHOR": "${{ github.event.pull_request.user.login }}",
@@ -326,7 +327,8 @@ class WorkflowShape(unittest.TestCase):
         # The one reference in the whole file is the scan step's.
         text = WORKFLOW.read_text(encoding="utf-8")
         self.assertEqual(re.findall(r"secrets\.\w+", text), ["secrets.NEUTRALITY_TERMS"])
-        self.assertNotIn("if", _step(SCAN))
+        # The scan is skipped only by the decision's own skip output (evidencebook#2220), never by anything else.
+        self.assertEqual(_step(SCAN)["if"], "steps.decide.outputs.skip != 'true'")
         for job, body in _workflow()["jobs"].items():
             if job != "neutrality":
                 self.assertNotIn("secrets.", json.dumps(body), job)
@@ -341,6 +343,14 @@ class WorkflowShape(unittest.TestCase):
             cond = s.get("if", "")
             for word in ("always()", "failure()", "cancelled()"):
                 self.assertNotIn(word, cond, s.get("name"))
+
+    def test_every_step_after_the_decision_honors_its_skip_output(self):
+        # evidencebook#2220: a skipped Dependabot run must not reach a step that needs the term list.
+        steps = _steps()
+        self.assertEqual(steps[0]["id"], "decide")
+        for s in steps[1:]:
+            self.assertIn("steps.decide.outputs.skip != 'true'", s.get("if", ""), s.get("name", s.get("uses")))
+        self.assertNotIn("secrets.", json.dumps(steps[0]))
 
     def test_scan_reads_the_head_tree_with_the_base_scanner(self):
         head = [s for s in _steps() if s.get("name", "").startswith("Checkout pull request head")][0]
@@ -414,6 +424,7 @@ class DecisionStep(unittest.TestCase):
         self.assert_fails_closed(self.decide(HEAD_REPO=""), "fork")
 
     def test_pull_request_authored_by_dependabot_fails_closed(self):
+        # No stubbed file list here: the compare call fails (no gh, or no network).
         self.assert_fails_closed(self.decide(PR_AUTHOR="dependabot[bot]"), "Dependabot")
 
     def test_run_started_by_dependabot_fails_closed(self):
@@ -427,6 +438,76 @@ class DecisionStep(unittest.TestCase):
     def test_missing_sha_fails_closed(self):
         self.assert_fails_closed(self.decide(BASE_SHA=""), "SHA")
         self.assert_fails_closed(self.decide(HEAD_SHA=""), "SHA")
+
+
+    # evidencebook#2220: a Dependabot run passes only for modified go.mod, go.sum or Cargo.lock.
+    def dependabot(self, files: object, gh_ok: bool = True, **kw: str) -> tuple[subprocess.CompletedProcess, str, str]:
+        """Run the decision step as Dependabot with a stubbed `gh api` compare answer.
+
+        Returns the result, the text written to GITHUB_OUTPUT and the compare URL asked for."""
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d)
+            (tmp / "answer.json").write_text(json.dumps({"files": files}), encoding="utf-8")
+            gh = tmp / "gh"
+            gh.write_text('#!/bin/sh\nprintf "%s" "$2" > "$STUB_DIR/asked"\n'
+                          + ('cat "$STUB_DIR/answer.json"\n' if gh_ok else "exit 1\n"), encoding="utf-8")
+            gh.chmod(0o755)
+            out = tmp / "output"
+            out.write_text("", encoding="utf-8")
+            env = {"GITHUB_REPOSITORY": REPO, "EVENT": "pull_request", "HEAD_REPO": REPO,
+                   "PR_AUTHOR": "dependabot[bot]", "ACTOR": "dependabot[bot]",
+                   "BASE_SHA": "b" * 40, "HEAD_SHA": "h" * 40, "GITHUB_OUTPUT": str(out),
+                   "STUB_DIR": str(tmp), "PATH": f"{tmp}:{os.environ['PATH']}"}
+            env.update(kw)
+            r = _bash(self.script, env)
+            asked = (tmp / "asked").read_text(encoding="utf-8") if (tmp / "asked").exists() else ""
+            return r, out.read_text(encoding="utf-8"), asked
+
+    def test_dependabot_manifest_only_change_skips_the_scan(self):
+        files = [{"filename": "capsulectl/go.mod", "status": "modified"},
+                 {"filename": "deal/go/go.sum", "status": "modified"},
+                 {"filename": "rust/Cargo.lock", "status": "modified"}]
+        r, out, asked = self.dependabot(files)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(out.strip(), "skip=true")
+        # The list comes from the event's pinned commits, never from the pull request number.
+        self.assertEqual(asked, f"repos/{REPO}/compare/{'b' * 40}...{'h' * 40}")
+
+    def test_dependabot_change_to_anything_else_fails_closed(self):
+        bad = {
+            "toml": [{"filename": "rust/Cargo.toml", "status": "modified"}],
+            "pyproject": [{"filename": "python/pyproject.toml", "status": "modified"}],
+            "mixed": [{"filename": "go.mod", "status": "modified"}, {"filename": "README.md", "status": "modified"}],
+            "added": [{"filename": "go.sum", "status": "added"}],
+            "renamed": [{"filename": "go.sum", "status": "renamed", "previous_filename": "x.md"}],
+            "removed": [{"filename": "go.sum", "status": "removed"}],
+            "lookalike": [{"filename": "docs/go.mod.md", "status": "modified"}],
+            "empty": [],
+            "truncated": [{"filename": "go.sum", "status": "modified"}] * 300,
+        }
+        for name, files in bad.items():
+            r, out, _ = self.dependabot(files)
+            self.assertEqual(out, "", name)
+            self.assert_fails_closed(r, "Dependabot")
+
+    def test_dependabot_with_a_failed_compare_call_fails_closed(self):
+        r, out, _ = self.dependabot([{"filename": "go.mod", "status": "modified"}], gh_ok=False)
+        self.assertEqual(out, "")
+        self.assert_fails_closed(r, "Dependabot")
+
+    def test_dependabot_run_without_pinned_shas_or_on_push_fails_closed(self):
+        files = [{"filename": "go.mod", "status": "modified"}]
+        for kw in ({"BASE_SHA": ""}, {"HEAD_SHA": ""}, {"EVENT": "push", "BASE_SHA": "", "HEAD_SHA": ""}):
+            r, out, _ = self.dependabot(files, **kw)
+            self.assertEqual(out, "", kw)
+            self.assert_fails_closed(r, "Dependabot")
+
+    def test_dependabot_pull_request_from_a_fork_is_never_skipped(self):
+        files = [{"filename": "go.mod", "status": "modified"}]
+        for head in ("someone/fork", ""):
+            r, out, _ = self.dependabot(files, HEAD_REPO=head)
+            self.assertEqual(out, "", head)
+            self.assert_fails_closed(r, "Dependabot")
 
 
 #: The capture tests' own made-up term. It must not occur in the scanner source,

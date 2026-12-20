@@ -1,0 +1,14 @@
+{
+  "contract-report-consumer.en.json": {
+    "id": "capsule-viewer/contract-report/consumer/en@1",
+    "sha256": "d6d571d83f4861467cf1298ff7909876136b3f82eac78f948da39844b826e776"
+  },
+  "contract-report-operator.en.json": {
+    "id": "capsule-viewer/contract-report/operator/en@1",
+    "sha256": "5063e9b1e3228cc1fb9cb98b144dbd714ea805ca82619d010a0b479a6a811a47"
+  },
+  "contract-report-eu-deployer.en.json": {
+    "id": "capsule-viewer/contract-report/eu-deployer/en@1",
+    "sha256": "08627ad2083430c973b99f2ba2d12a9bda9a3d1f87ed190bdc024b52fce4cf20"
+  }
+}

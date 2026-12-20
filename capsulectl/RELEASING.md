@@ -97,12 +97,26 @@ the release and in CI's dry run, and it is verified like a launcher: its
 
 ## The cut
 
-1. Merge a pull request that sets `capsulectl/go.mod`'s requirements of
-   capsule-evidence/capsulectl and capsule-cli to their published releases
-   (`$CORE`, `$CLI`).
+1. Merge a pull request that sets the requirements of capsule-evidence/capsulectl
+   and capsule-cli to their published releases (`$CORE`, `$CLI`) in
+   `capsulectl/go.mod`, `deal/go/go.mod` and `report/go/go.mod` (the launcher
+   modules of `capsulectl-deal` and `capsulectl-book`; since evidencebook#2131 they
+   no longer live under `capsulectl/`), and `$CORE` alone in `internal/plugin/go.mod`.
+   [`scripts/check-core-pins.sh`](scripts/check-core-pins.sh) checks that the four
+   modules agree. It does not check capsule-viewer, whose pin (the pages) is in
+   `deal/go/go.mod` and `report/go/go.mod` only. The History card module is not
+   that pin: it is the vendored copy in
+   `report/go/internal/book/assets/standard-history`, which
+   [`scripts/release-build.sh`](scripts/release-build.sh) copies as it is, so when
+   capsule-viewer is bumped, compare its `standard-history-module-vX.Y.Z.tar.gz`
+   sha256 with `SOURCE.txt` there and refresh the files if it differs.
 2. Tag that merge commit with the release's own version. At that commit,
    `go -C capsulectl list -m -f '{{.Version}}' github.com/action-state-group/capsule-evidence/capsulectl github.com/action-state-group/capsule-cli`
-   prints two release tags and never a pseudo-version:
+   prints two release tags and never a pseudo-version, and
+   `go -C deal/go list -m -f '{{.Version}}' github.com/action-state-group/capsule-viewer/go`
+   and the same in `report/go` print the capsule-viewer release the notes name, and
+   `report/go/internal/book/assets/standard-history/SOURCE.txt` names that release's
+   module bundle:
    `git tag -a capsulectl/vX.Y.Z <commit> -m "capsulectl vX.Y.Z" &&
    git push origin capsulectl/vX.Y.Z`. The version is the next one after the
    repository's last `capsulectl/v*` release; it is not the core's.
@@ -113,7 +127,7 @@ the release and in CI's dry run, and it is verified like a launcher: its
    before anything is built).
    The release also carries `standard-history-vX.Y.Z.tar.gz`, the History card
    module's files (capsule-viewer's release bundle, vendored in
-   `internal/book/assets/standard-history`), unpacked beside the launcher so the
+   `report/go/internal/book/assets/standard-history`), unpacked beside the launcher so the
    core can read the files the handshake names. The workflow checks the archive
    against the handshake before it publishes. It also carries
    `deal-view-vX.Y.Z.tar.gz`, the files of the presentation modules

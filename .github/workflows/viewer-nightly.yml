@@ -1,0 +1,98 @@
+# The whole `npm run check` of the npm package @action-state-group/capsule-viewer
+# (report/viewer/ts) on Node 22 and 24, nightly. Every pull request that touches the
+# viewer and push to main runs the same check in viewer.yml's ts job; this catches what changes without a commit,
+# such as the hosted runner's Chrome.
+name: viewer nightly
+
+on:
+  schedule:
+    - cron: "15 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A nightly run is never cancelled or replaced.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  viewer-ts:
+    name: viewer ts nightly (${{ matrix.node }})
+    runs-on: ubuntu-latest
+    # A stalled run fails here, not at the runner's 360-minute default. Green
+    # runs took at most 29 minutes (#1069).
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        node: ["22", "24"]
+    defaults:
+      run:
+        working-directory: report/viewer/ts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: report/viewer/ts/package-lock.json
+      - run: npm ci
+      # main's committed go/pageruntime runtime lags ts/ until its refresh
+      # merges (#623), so the tests that read it get one built from this
+      # checkout, as in ci.yml (#1056).
+      - run: ../scripts/pageruntime.sh --stage
+      # The CSP and offline-page browser tests skip without a Chrome; the
+      # hosted runner ships one, so its absence is a failure here.
+      - run: test -x /usr/bin/google-chrome
+      - run: npm run check
+
+  # The pixel goldens of the nine page kinds (capsule-viewer#879,
+  # docs/visual-goldens.md): ci/visual/run.sh draws them in the pinned
+  # Playwright image (ci/visual/env) on an arm64 runner, the architecture the
+  # goldens are drawn on, and compares them with ts/test/goldens/visual/. It
+  # fails, never skips, without its environment. On a failure the fresh image
+  # and the diff of each page that differs are uploaded.
+  viewer-visual:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        # The image's Node; one shard. Named so the artifact stays distinct if
+        # the matrix grows.
+        node: ["24"]
+        shard: [1]
+    name: viewer visual (${{ matrix.node }}, shard ${{ matrix.shard }}/1)
+    defaults:
+      run:
+        working-directory: report/viewer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: ci/visual/run.sh
+      - if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: viewer-visual-goldens-nightly-node${{ matrix.node }}-shard${{ matrix.shard }}
+          path: report/viewer/ts/test/visual/out/
+          if-no-files-found: ignore
+
+  # A red nightly run opens or comments on one ci-red issue.
+  report-failure:
+    needs: [viewer-ts, viewer-visual]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Report the red run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "viewer nightly failed"
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ASSIGNEE: ${{ vars.CI_FAILURE_ASSIGNEE }}
+        run: bash .github/scripts/report-failure.sh
