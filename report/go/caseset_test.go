@@ -881,3 +881,124 @@ func TestAPageOverACaseSetCarriesEachCasesFirstSourceDay(t *testing.T) {
 	assert.Equal(t, map[string]string{s.bundles["urn:t:a"]: "2026-11-23"}, page.CaseDays, "a case with no timed source row has no day")
 	assert.NotContains(t, string(page.HTML), s.bundles["urn:t:u"]+`":"`)
 }
+
+// resultBundleWithholding is resultBundle with payloads selected and the
+// named case_bundle records' payloads withheld by commitment, as `disclose
+// --payloads selected --withhold-payload` builds it.
+func (f *caseFixture) resultBundleWithholding(doc []byte, links []string, withhold ...string) []byte {
+	t := f.t
+	var cites []evidencebook.Link
+	for _, id := range links {
+		cites = append(cites, evidencebook.Link{Type: evidencebook.Cites, Target: id})
+	}
+	sealedResult, _, _, err := f.profile.SealResult(f.ctx, doc, caseContract, cites, func() (evidencebook.Record, bool, error) { return evidencebook.Record{}, false, nil },
+		func(e evidencebook.Entry) (evidencebook.Record, error) { return f.profile.Append(f.ctx, e) })
+	require.NoError(t, err)
+	build := func(w []string) []byte {
+		built, err := f.profile.Bundle(f.ctx, evidencebook.BundleRequest{Root: sealedResult.RecordID, Payloads: evidencebook.PayloadsSelected, Withhold: w,
+			Extensions: map[string]json.RawMessage{"contract-report/v1": json.RawMessage(`{}`)}})
+		require.NoError(t, err)
+		return built.JSON
+	}
+	probe, err := evidencebook.VerifyBundle(build(nil))
+	require.NoError(t, err)
+	var digests []string
+	for _, r := range probe.Records {
+		for _, id := range withhold {
+			if r.RecordID == id && r.Header != nil {
+				digests = append(digests, r.Header.PayloadCommitments...)
+			}
+		}
+	}
+	require.Len(t, digests, len(withhold))
+	return build(digests)
+}
+
+func TestACaseWithheldByCommitmentIsNotCarriedNotAFinding(t *testing.T) {
+	f := newCaseFixture(t)
+	s := f.sealSet(threeCases, CasePayloadsSelected, CaseSetSelection{Kind: CaseSetSelectionAll}, nil, nil)
+	gone := s.bundles[threeCases[2].id]
+	bundle := f.resultBundleWithholding(caseResult(t, s.set, s.citedAll(), true), s.links(), gone)
+	got, err := VerifyCaseSet(bundle, CaseSetOptions{CheckpointKey: holderKeyID()})
+	require.NoError(t, err)
+	assert.Empty(t, got.Findings)
+	require.Len(t, got.Cases, 3)
+	assert.Equal(t, 1, got.NotCarried)
+	assert.False(t, got.Cases[0].NotCarried)
+	assert.True(t, got.Cases[2].NotCarried)
+	assert.Equal(t, gone, got.Cases[2].Record)
+	assert.Contains(t, got.Cases[2].Line, "not in this copy")
+	assert.Contains(t, got.Cases[2].Line, "Evidence Request")
+	assert.Equal(t, CaseSetLimit, got.Limit, "the page's limit is unchanged: the viewer's banner states not-carried cases")
+	assert.Contains(t, got.NotCarriedLimit(), "1 of the 3 cases is not carried in this copy")
+	assert.Contains(t, CaseSetCoverage{NotCarried: 2, Cases: make([]CaseLine, 3)}.NotCarriedLimit(), "2 of the 3 cases are not carried")
+	assert.Empty(t, CaseSetCoverage{Cases: make([]CaseLine, 3)}.NotCarriedLimit())
+	assert.True(t, got.TextWithheld)
+}
+
+func TestACaseBundleNotCarriedNeedsTheCommitmentAndNoPayload(t *testing.T) {
+	f := newCaseFixture(t)
+	s := f.sealSet(threeCases, CasePayloadsSelected, CaseSetSelection{Kind: CaseSetSelectionAll}, nil, nil)
+	record := CaseBundleRecord{RecordID: s.bundles[threeCases[2].id], Statement: nil, Payload: nil}
+	assert.False(t, CaseBundleNotCarried(record), "an absent payload with no commitment in a verified header is a gap")
+	record.Commitment = "sha256:00"
+	assert.True(t, CaseBundleNotCarried(record))
+	record.Payload = []byte("x")
+	assert.False(t, CaseBundleNotCarried(record), "a carried payload is checked, never read as withheld")
+}
+
+func TestNotCarriedCasesDoNotHideTheCarriedOnes(t *testing.T) {
+	all := CaseSetSelection{Kind: CaseSetSelectionAll}
+	verify := func(t *testing.T, f *caseFixture, s sealed, backfillOnly bool, gone ...string) CaseSetCoverage {
+		t.Helper()
+		bundle := f.resultBundleWithholding(caseResult(t, s.set, s.citedAll(), backfillOnly), s.links(), gone...)
+		got, err := VerifyCaseSet(bundle, CaseSetOptions{CheckpointKey: holderKeyID()})
+		require.NoError(t, err)
+		return got
+	}
+	t.Run("a carried case that is not backfill still contradicts a backfill-only Result", func(t *testing.T) {
+		f := newCaseFixture(t)
+		specs := []caseSpec{threeCases[0], {id: "urn:tau2:airline:m:task-9:trial-0", capsules: []emit.ProvenanceModeValue{emit.ProvenanceModeContemporaneous}}}
+		s := f.sealSet(specs, CasePayloadsSelected, all, nil, nil)
+		got := verify(t, f, s, true, s.bundles[specs[0].id])
+		assert.Equal(t, 1, got.NotCarried)
+		assert.Contains(t, joinAll(got.Findings), "reads backfill-only, but a case of the set holds no record marked as imported")
+	})
+	t.Run("a person set may hold a not-carried case", func(t *testing.T) {
+		f := newCaseFixture(t)
+		s := f.sealSet(threeCases[:2], CasePayloadsSelected, CaseSetSelection{Kind: CaseSetSelectionPerson}, map[string]string{PersonField: "user-7"}, nil)
+		got := verify(t, f, s, true, s.bundles[threeCases[0].id])
+		assert.Empty(t, got.Findings)
+		assert.Equal(t, 1, got.NotCarried)
+		assert.False(t, got.BackfillOnly, "a set with a case not read is not claimed backfill-only")
+		assert.False(t, got.SourceBackfillOnly)
+		notice := caseSetNotice(got)
+		require.Len(t, notice.Cases, 2)
+		assert.True(t, notice.Cases[0].TextWithheld, "a not-carried case's text is not in the copy, whatever mode it states")
+		assert.False(t, notice.BackfillOnly)
+	})
+	t.Run("a page is not built over a case whose book is not in the copy", func(t *testing.T) {
+		f := newCaseFixture(t)
+		s := f.sealSet(threeCases[:2], CasePayloadsSelected, all, nil, nil)
+		bundle := f.resultBundleWithholding(caseResult(t, s.set, s.citedAll(), true), s.links(), s.bundles[threeCases[0].id])
+		_, err := Build(bundle, View{Card: "outcome", ContractReport: true, CaseSet: &CaseSet{HolderCheckpointKey: holderKeyID()}})
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "1 of the case set's cases are not carried in this bundle")
+	})
+	t.Run("a not-carried case still states a readable payloads mode", func(t *testing.T) {
+		f := newCaseFixture(t)
+		s := f.sealSet(threeCases[:1], CasePayloadsSelected, all, nil, func(st *CaseBundleStatement, _ *[]byte) { st.Payloads = "bogus" })
+		got := verify(t, f, s, true, s.bundles[threeCases[0].id])
+		assert.Contains(t, joinAll(got.Findings), `its case_bundle states payloads "bogus"`)
+	})
+	t.Run("a set with no carried case reads as backfill-only to no one", func(t *testing.T) {
+		f := newCaseFixture(t)
+		s := f.sealSet(threeCases[:2], CasePayloadsSelected, all, nil, nil)
+		got := verify(t, f, s, true, s.citedAll()...)
+		assert.Empty(t, got.Findings)
+		assert.Equal(t, 2, got.NotCarried)
+		assert.False(t, got.BackfillOnly)
+		assert.False(t, got.SourceBackfillOnly)
+		assert.True(t, got.TextWithheld)
+	})
+}
