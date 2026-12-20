@@ -552,3 +552,30 @@ func TestAFetchChecksTheSetBeforeAsking(t *testing.T) {
 	assert.Contains(t, err.Error(), "nothing is fetched")
 	assert.Zero(t, hits.Load(), "nothing is sent")
 }
+
+// TestAFetchStoppedByTheSetKeepsWhatItChecked: a set check before asking that
+// finds something no line shows stops the fetch, keeps the carried cases'
+// lines, a carried failure included, and every finding, each once per case
+// that states it.
+func TestAFetchStoppedByTheSetKeepsWhatItChecked(t *testing.T) {
+	trusted := trustedPage{cases: []pageCase{
+		{entry: report.CaseSetEntry{Case: caseA, Record: "ra"}, payload: []byte("{}")},
+		{entry: report.CaseSetEntry{Case: caseA, Record: "rb"}},
+		{entry: report.CaseSetEntry{Case: caseB, Record: "rc"}, payload: []byte("{}")},
+	}}
+	lines := []fetchCase{{Case: caseA, Record: "ra"}, {Case: caseA, Record: "rb"}, {Case: caseB, Record: "rc"}}
+	same := "case a is not cited by any claim"
+	coverage := report.CaseSetCoverage{
+		Cases: []report.CaseLine{
+			{Case: caseA, Record: "ra", Findings: []string{same}},
+			{Case: caseA, Record: "rb", NotCarried: true, Findings: []string{same}},
+			{Case: caseB, Record: "rc"},
+		},
+		Findings: []string{same, same, "the Result reads backfill-only"},
+	}
+	got, rest := preflightLines(trusted, lines, coverage)
+	assert.Equal(t, fetchCarriedBad, got[0].Line, "a carried failure is kept")
+	assert.Equal(t, fetchNotChecked, got[1].Line)
+	assert.Equal(t, fetchCarried, got[2].Line)
+	assert.Equal(t, []string{same, "the Result reads backfill-only"}, rest, "the not-carried case's own copy of the finding is kept")
+}

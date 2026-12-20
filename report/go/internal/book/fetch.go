@@ -404,11 +404,8 @@ func fetchCases(ctx context.Context, trusted trustedPage, sel fetchSelection, or
 	if err != nil {
 		return fetchResult{}, false, false, refused(fmt.Errorf("the page's case set does not check, so nothing is fetched: %w", err))
 	}
-	if _, rest := caseLines(trusted, slices.Clone(lines), nil, before); len(rest) > 0 {
-		for i := range lines {
-			lines[i].Line = fetchNotChecked
-		}
-		result.Cases, result.Findings = lines, rest
+	if stopped, rest := preflightLines(trusted, slices.Clone(lines), before); len(rest) > 0 {
+		result.Cases, result.Findings = stopped, rest
 		return result, true, true, nil
 	}
 	client := fetchClient(allowPrivate)
@@ -446,6 +443,19 @@ func fetchCases(ctx context.Context, trusted trustedPage, sel fetchSelection, or
 	return result, failed, open, nil
 }
 
+// preflightLines is the set check before anything is sent: the carried
+// cases' lines and every finding no line shows. When there is such a
+// finding the fetch stops there, and each case not carried is not checked.
+func preflightLines(trusted trustedPage, lines []fetchCase, coverage report.CaseSetCoverage) ([]fetchCase, []string) {
+	lines, rest := caseLines(trusted, lines, nil, coverage)
+	for i := range lines {
+		if lines[i].Line == "" {
+			lines[i].Line = fetchNotChecked
+		}
+	}
+	return lines, rest
+}
+
 // fetchOutcome is whether a fetch failed (any finding of the set check, or
 // a line that failed) and whether it left a case asked for open.
 func fetchOutcome(result fetchResult, coverage report.CaseSetCoverage, trusted trustedPage, sel fetchSelection) (failed, open bool) {
@@ -472,7 +482,9 @@ func caseLines(trusted trustedPage, lines []fetchCase, fetched map[string][]byte
 	for _, cl := range coverage.Cases {
 		byRecord[cl.Record] = append(byRecord[cl.Record], cl)
 	}
-	shown := map[string]bool{}
+	// Findings are counted, not just matched: two cases may state the same
+	// finding, and each line shows only its own.
+	shown := map[string]int{}
 	for i, pc := range trusted.cases {
 		var cl report.CaseLine
 		queue, listed := byRecord[pc.entry.Record]
@@ -490,7 +502,7 @@ func caseLines(trusted trustedPage, lines []fetchCase, fetched map[string][]byte
 			lines[i].Detail = strings.Join(cl.Findings, "; ")
 		}
 		for _, f := range cl.Findings {
-			shown[f] = true
+			shown[f]++
 		}
 		ok := listed && len(cl.Findings) == 0
 		switch {
@@ -506,9 +518,11 @@ func caseLines(trusted trustedPage, lines []fetchCase, fetched map[string][]byte
 	}
 	var rest []string
 	for _, f := range coverage.Findings {
-		if !shown[f] {
-			rest = append(rest, f)
+		if shown[f] > 0 {
+			shown[f]--
+			continue
 		}
+		rest = append(rest, f)
 	}
 	return lines, rest
 }
