@@ -901,9 +901,11 @@ impl DealStatus {
                         fork_at: prefix.fork_at,
                         conflict: None,
                     });
-                } else if prefix.fork_at > 0 {
-                    // Nothing read of a forked book: the fork is still shown,
-                    // with nothing counted (Go u217).
+                } else if prefix.fork_at > 0 && !choice.others.is_empty() {
+                    // Nothing read of a forked book, with a second agreement:
+                    // the fork and the conflict are still shown, with nothing
+                    // counted. Without a second agreement this port keeps its
+                    // earlier report (the Go u217 branch read is not ported).
                     counterpart_log = Some(ReportCounterpartLog {
                         log_id: log.clone(),
                         fork_at: prefix.fork_at,

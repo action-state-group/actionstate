@@ -428,3 +428,13 @@ func verifyReceivedBook(rc *ReportReceived, dealID string, ag AgreeBody, holderK
 	}
 	return received, proofs, nil
 }
+
+// heldElsewhere is whether received_other carries record id at seq in log.
+func (f FullCopy) heldElsewhere(log, id string, seq uint64) bool {
+	for _, o := range f.Others {
+		if b, ok := o.Received[id]; ok && o.LogID == log && b.Seq == seq {
+			return true
+		}
+	}
+	return false
+}

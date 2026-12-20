@@ -174,6 +174,11 @@ def build_report_rows(books: dict, copy: dict) -> tuple[dict, list[dict]]:
             cp = dict(rbooks["Counterpart"])
             if cp.get("conflict") is None:  # written only when there is a second agreement
                 cp.pop("conflict", None)
+            else:
+                cf = dict(cp["conflict"])
+                if not cf.get("agreement"):  # left out while nothing of the book counts
+                    cf.pop("agreement", None)
+                cp["conflict"] = cf
             r["rests_on"]["counterparty"] = cp
         ws = [{"key_id": w["key_id"], **({"url": w["url"]} if w["url"] else {})} for w in own["witnesses"] or ()]
         if ws:

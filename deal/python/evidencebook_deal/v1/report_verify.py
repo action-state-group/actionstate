@@ -126,7 +126,7 @@ def _check_conflict(doc: dict) -> None:
     agreement = c.get("agreement", "")
     if (cp["counted"] > 0) != (agreement != ""):
         bad("conflict.agreement is named exactly when the counterparty book counts a record")
-    if agreement and not _RECORD_ID.match(agreement):
+    if agreement and not _RECORD_ID.fullmatch(agreement):
         bad(f"conflict.agreement {agreement!r} is not a record id")
     others = c["others"] or []
     if not others:
@@ -137,7 +137,7 @@ def _check_conflict(doc: dict) -> None:
             bad(f"conflict.others[{i}].log_id {o['log_id']!r} is empty or the counted log")
         if i > 0 and o["log_id"] <= others[i - 1]["log_id"]:
             bad("conflict.others is not in rising log id order")
-        if not _RECORD_ID.match(o["record_id"]):
+        if not _RECORD_ID.fullmatch(o["record_id"]):
             bad(f"conflict.others[{i}].record_id {o['record_id']!r} is not a record id")
         if o["record_id"] in seen:
             bad(f"conflict.others[{i}].record_id repeats another agreement")

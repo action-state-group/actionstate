@@ -316,116 +316,21 @@ def counterparty_agreement_log(held: list, sender: str, own_seen: list[str]) -> 
     return pick, others
 
 
-def _naming_statement(shelf: Any, held: list, ag: dict, deal: str, own: list[_Own], ruling: str,
-                      at: datetime) -> tuple[Record, str]:
-    """The statement naming ``ruling`` as the book's next record, and the
-    record id it cites (Go ``namingStatement``): seen is the last record of
-    the counterparty's counted prefix held now (PROFILE §6)."""
-    seen = None
-    key = ag["counterparty_key"]
-    if isinstance(key, str):
-        log, _ = counterparty_agreement_log(held, key, [o.record.block["seen"] for o in own if o.record.block.get("seen")])
-        if log:
-            theirs = counted(shelf, held, key, log)
-            if theirs:
-                seen = theirs[-1].record_id
-    last = own[-1]
-    block = {"profile": PROFILE, "canonicalization": CANONICALIZATION, "record_type": TYPE_STATEMENT,
-             "deal_id": deal, "at": at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "seq": len(own) + 1,
-             "prev": ref_to(digest(last.record)), "agreement_ref": ref_to(digest(own[0].record)), "seen": seen}
-    r = decode(jcs({PROFILE: block, "body": {"statements": [], "names": {"ruling": ref_to(ruling)}}}))
-    check(r)
-    return r, last.record_id
-
-
-@dataclass(frozen=True)
-class HeldBookRecord:
-    """A counted book record held from a sender (Go ``heldBookRecord``):
-    the record, its record id and its book pair."""
-
-    record: Record
-    record_id: str
-    pair: bytes
-
-
-def logs_of(held: list, sender: str, first: Callable[[Record], bool]) -> list[str]:
-    """The logs of ``sender``'s records held for the deal whose held first
-    record passes ``first``, sorted (Go ``logsOf``)."""
-    out: list[str] = []
+def agreement_record_id(held: list, sender: str, log_id: str) -> str:
+    """The record id of the agreement that opens ``sender``'s log ``log_id`` as
+    held for the deal: the lowest when a fork holds two at position 1 (Go
+    ``agreementRecordID``)."""
+    best = ""
     for h in held:
         rr = h.received
-        if rr.sender_key != sender or rr.position != 1 or rr.log_id.startswith(SENT_LOG_PREFIX) or rr.log_id in out:
+        if rr.sender_key != sender or rr.log_id != log_id or rr.position != 1:
             continue
         try:
             b = verify_book(h.record)
-        except ValueError:
+        except Exception:  # noqa: BLE001 - an unreadable record is no agreement
             continue
-        if first(b.record):
-            out.append(rr.log_id)
-    return sorted(out)
-
-
-def counted(shelf: Any, held: list, sender: str, log_id: str) -> list[HeldBookRecord]:
-    """``sender``'s counted prefix of ``log_id`` as far as the deal's held
-    records reach it (Go ``counted``): from position 1, each the one held
-    record that follows the last, up to the prefix's size and before any
-    fork. It stops, never fails, at a counted record not held for the
-    deal."""
-    return counted_with(shelf, held, sender, log_id)[0]
-
-
-def counted_with(shelf: Any, held: list, sender: str, log_id: str) -> tuple[list[HeldBookRecord], Any]:
-    """:func:`counted` and the counted prefix it walked (Go ``countedWith``)."""
-    prefix = shelf.counted_prefix(sender, log_id)
-    limit = prefix.size
-    if prefix.fork_at > 0 and prefix.fork_at - 1 < limit:
-        limit = prefix.fork_at - 1
-    following: dict[str, list] = {}
-    for h in held:
-        if h.received.sender_key == sender and h.received.log_id == log_id:
-            following.setdefault(h.received.prev, []).append(h)
-    out: list[HeldBookRecord] = []
-    prev = ""
-    for pos in range(1, limit + 1):
-        cands = following.get(prev, [])
-        if len(cands) != 1 or cands[0].received.position != pos:
-            break
-        h = cands[0]
-        try:
-            b = verify_book(h.record)
-        except ValueError:
-            break
-        out.append(HeldBookRecord(b.record, h.received.digest, h.record))
-        prev = h.received.digest
-    return out, prefix
-
-
-def agreement_logs(held: list, sender: str) -> list[str]:
-    """The logs of ``sender``'s records held for the deal that open with an
-    agreement, sorted (Go ``AgreementLogs``)."""
-    return logs_of(held, sender, lambda r: r.record_type == TYPE_AGREE and r.body["kind"] == KIND_AGREEMENT)
-
-
-def counterparty_agreement_log(held: list, sender: str, own_seen: list[str]) -> tuple[str, list[str]]:
-    """The log of ``sender``'s book the holder reads as the other side's, and
-    the other such logs (Go ``counterpartyAgreementLog``). A book's author
-    picks its own log id, so log id order never decides: the log holding a
-    record the holder's own records name in seen is read, else the log whose
-    held records were received earliest (the first record received fixes the
-    holder's counterparty log); two equal stamps fall to the lower log id."""
-    logs = agreement_logs(held, sender)
-    if len(logs) < 2:
-        return (logs[0] if logs else ""), []
-    first: dict[str, datetime] = {}
-    named: set[str] = set()
-    for h in held:
-        rr = h.received
-        if rr.sender_key != sender or rr.log_id not in logs:
+        if b.record_id != rr.digest or b.record.record_type != TYPE_AGREE or b.record.body["kind"] != KIND_AGREEMENT:
             continue
-        if rr.log_id not in first or h.received_at < first[rr.log_id]:
-            first[rr.log_id] = h.received_at
-        if rr.digest in own_seen:
-            named.add(rr.log_id)
-    pool = [lg for lg in logs if lg in named] or logs
-    pick = min(pool, key=lambda lg: (first[lg], lg))
-    return pick, [lg for lg in logs if lg != pick]
+        if not best or rr.digest < best:
+            best = rr.digest
+    return best

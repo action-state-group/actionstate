@@ -99,7 +99,8 @@ pub use sent::{
 };
 #[cfg(feature = "shelf")]
 pub use shelf_status::{
-    book_entry, name_all_rulings, name_rulings, DealStatus, NamingError, OfferPair,
+    book_entry, choose_counterparty_log, name_all_rulings, name_rulings, CounterpartyChoice,
+    DealStatus, NamingError, OfferPair,
 };
 pub use start::{
     start, start_from_books, BookRecord, FirstAct, StartBooks, StartInput, StartResult,

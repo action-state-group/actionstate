@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -881,4 +882,26 @@ func TestGatherCaseCapsTheReadAtAShownFork(t *testing.T) {
 	require.Len(t, g.Seller.Book, 1, "the seller's book is read only up to the fork")
 	assert.Equal(t, g.Seller.Book[0].Read.RecordID, *g.Read.Seller.V)
 	assert.ElementsMatch(t, []string{f.s2, otherID}, recordIDs(g.Seller.Forked))
+}
+
+// A seen naming a record of another agreement book (carried in received_other)
+// is not on the counted book's branch: the branch is read from what the
+// counted book holds, and a seen naming only other books reads none.
+func TestBranchNamedIgnoresRecordsOfAnotherBook(t *testing.T) {
+	f := newFourBooks(t)
+	buyer := f.answer(t, f.h.buyer, "buyer", f.buyerLog)
+	_, full, err := VerifyFullCopy(buyer.Copy.Report, buyer.Copy.Extension)
+	require.NoError(t, err)
+	elsewhere := strings.Repeat("e", 64)
+	branch, forked, forkAt, err := branchNamed(full.Received, []string{elsewhere}, "buyer")
+	require.NoError(t, err)
+	assert.Len(t, branch, 2)
+	assert.Empty(t, forked)
+	assert.Zero(t, forkAt)
+	// Beside a named record of this book, the other book's record changes nothing.
+	want, _, _, err := branchNamed(full.Received, []string{f.s2}, "buyer")
+	require.NoError(t, err)
+	got, _, _, err := branchNamed(full.Received, []string{elsewhere, f.s2}, "buyer")
+	require.NoError(t, err)
+	assert.Equal(t, want, got)
 }

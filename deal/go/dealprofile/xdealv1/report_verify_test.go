@@ -238,6 +238,9 @@ func verifyCases(t *testing.T) []verifyCase {
 		add("conflict-record-id-repeated", withConflict(func(_, cf map[string]any) {
 			cf["others"].([]any)[0].(map[string]any)["record_id"] = cf["agreement"]
 		}), h.agreementPair, StageReport, "repeats another agreement")
+		add("conflict-record-id-trailing-newline", withConflict(func(_, cf map[string]any) {
+			cf["others"].([]any)[0].(map[string]any)["record_id"] = rid("b") + "\n"
+		}), h.agreementPair, StageReport, "not a record id")
 		add("conflict-unknown-member", withConflict(func(_, cf map[string]any) { cf["extra"] = true }), h.agreementPair, StageReport, "does not read as a report")
 	}
 	add("signed-by-the-counterparty", sealReport(t, "buyer", withRuling(RoleSeller), ""), h.agreementPair, StageReport,
