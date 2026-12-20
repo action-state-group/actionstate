@@ -15,7 +15,8 @@ set -euo pipefail
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
 
-root="$(git rev-parse --show-toplevel)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+prefix="$(git -C "$root" rev-parse --show-prefix)"
 work="$(mktemp -d)"
 cleanup() {
   git -C "$root" worktree remove --force "$work/tree" >/dev/null 2>&1 || true
@@ -35,8 +36,8 @@ fi
 
 git -C "$root" worktree add --detach --quiet "$work/tree" "$squash"
 tree="$(sed -n 's/^const TsTree = "\([0-9a-f]\{40\}\)"$/\1/p' "$root/go/pageruntime/pageruntime.go")"
-if [ "$(git -C "$root" rev-parse HEAD:ts)" = "$tree" ]; then
-  if ! (cd "$work/tree" && scripts/pageruntime.sh); then
+if [ "$(git -C "$root" rev-parse HEAD:./ts)" = "$tree" ]; then
+  if ! (cd "$work/tree/$prefix" && scripts/pageruntime.sh); then
     echo "pageruntime-squash-test: the check failed on a squash of a good tree" >&2
     exit 1
   fi
@@ -45,9 +46,9 @@ else
 fi
 
 # A ts/ change that main made meanwhile must fail closed.
-echo "// changed" >> "$work/tree/ts/src/browser.ts"
+echo "// changed" >> "$work/tree/${prefix}ts/src/browser.ts"
 git -C "$work/tree" commit -q --no-gpg-sign -am "change ts"
-if (cd "$work/tree" && scripts/pageruntime.sh) 2>"$work/err"; then
+if (cd "$work/tree/$prefix" && scripts/pageruntime.sh) 2>"$work/err"; then
   echo "pageruntime-squash-test: the check passed with ts/ changed after the record" >&2
   exit 1
 fi

@@ -49,7 +49,9 @@
 # request number and --match-head-commit.
 set -euo pipefail
 
-root="$(git rev-parse --show-toplevel)"
+# The viewer directory: the repository root standalone, report/viewer/ in evidencebook.
+# Tree ids are read as HEAD:./ts so they hold in both.
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 : "${GITHUB_REPOSITORY:=$(git remote get-url origin | sed -E 's#^.*github.com[:/]##; s#\.git$##')}"
 attempts="${PAGERUNTIME_REFRESH_ATTEMPTS:-3}"
@@ -176,7 +178,7 @@ for attempt in $(seq 1 "$attempts"); do
   git fetch --quiet --tags origin main
   git checkout --quiet --detach origin/main
   base="$(git rev-parse HEAD)"
-  base_ts="$(git rev-parse HEAD:ts)"
+  base_ts="$(git rev-parse HEAD:./ts)"
   if [ "$(recorded_tree)" = "$base_ts" ]; then
     echo "pageruntime-refresh: ts/ is unchanged since the recorded runtime at $base; nothing to do"
     exit 0
@@ -226,7 +228,7 @@ for attempt in $(seq 1 "$attempts"); do
     [ "$state" = ok ] || break
     git fetch --quiet origin main
     require_open "$pr"
-    if [ "$(git rev-parse origin/main:ts)" != "$base_ts" ]; then
+    if [ "$(git rev-parse origin/main:./ts)" != "$base_ts" ]; then
       moved=yes
       break
     fi
@@ -267,7 +269,7 @@ for attempt in $(seq 1 "$attempts"); do
   fi
   echo "pageruntime-refresh: pull request #$pr merged"
   git fetch --quiet origin main
-  if [ "$(git rev-parse origin/main:ts)" != "$base_ts" ]; then
+  if [ "$(git rev-parse origin/main:./ts)" != "$base_ts" ]; then
     echo "pageruntime-refresh: ts/ moved on main as the refresh merged; rebuilding on the new main" >&2
     continue
   fi

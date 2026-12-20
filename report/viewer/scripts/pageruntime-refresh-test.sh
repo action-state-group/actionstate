@@ -29,12 +29,23 @@ export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
 unset CAPSULE_VIEWER_PIN_COMMIT
 
-root="$(git rev-parse --show-toplevel)"
+viewer="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 fail() { echo "pageruntime-refresh-test: $*" >&2; exit 1; }
 command -v jq >/dev/null || fail "needs jq (the stub gh answers through it)"
 
+# The fixture is a standalone repository holding the viewer's committed tree as
+# its root (the viewer is report/viewer/ in evidencebook, and every path below
+# is relative to the viewer), so the scripts run as they do in their own clone.
+# A subtree keeps its tree ids, which the runtime record's TsTree names.
+prefix="$(git -C "$viewer" rev-parse --show-prefix)"
+root="$work/standalone"
+mkdir "$root"
+git -C "$(git -C "$viewer" rev-parse --show-toplevel)" archive --format=tar "HEAD:${prefix%/}" | tar -x -C "$root"
+git -C "$root" init --quiet --initial-branch=main
+git -C "$root" add .
+git -C "$root" -c user.name=t -c user.email=t@example.invalid commit --quiet --no-gpg-sign -m "the viewer's committed tree"
 head="$(git -C "$root" rev-parse HEAD)"
 head0="$head"
 # --no-local: a local clone copies the source's object directory, multi-pack-index
