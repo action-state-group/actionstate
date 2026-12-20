@@ -50,6 +50,23 @@ DIR_CHILD = r"(?:go\.mod|go\.sum|scripts|testdata|cmd|internal|docs|examples|REL
 # capsule-evidence's own capsulectl/ folder is not ours.
 DIR_REF = re.compile(r"(?<!capsule-evidence/)(?<![A-Za-z0-9_-])capsulectl/(" + DIR_CHILD + r")")
 
+# A path built from elements (`filepath.Join("..", "..", "capsulectl", "scripts")`) names the
+# folder as its own element.
+JOIN_REF = re.compile(r'(\"\.\.\",\s*)\"capsulectl\"')
+
+# Tests whose vocabulary scan reads the module path of an import line as a product name.
+FILE_REPLACEMENTS = {
+    "deal/go/codes_test.go": [
+        ('if strings.HasPrefix(strings.TrimSpace(line), "//") {',
+         'if strings.HasPrefix(strings.TrimSpace(line), "//") || strings.Contains(line, "github.com/action-state-group/") {'),
+    ],
+}
+
+# The launcher module now sits one directory deeper, so a relative path that climbs out of
+# it needs one more `../`.
+UP_QUOTED = re.compile(r'"((?:\.\./)+)')
+UP_JOIN = re.compile(r'"\.\.",(?:\s*"\.\.",)*')
+
 PLACEHOLDER = "v0.0.0-00010101000000-000000000000"
 
 # Files whose text is history or this tool itself.
@@ -83,6 +100,18 @@ def read(p):
             return f.read()
     except (UnicodeDecodeError, OSError):
         return None
+
+
+def deepen(path, text):
+    """Add one `../` to the relative climbs of a moved Go file that leave plugin/go."""
+    depth = path.count("/") - 2  # directories below plugin/go
+    def quoted(m):
+        n = m.group(1).count("../")
+        return '"' + ("../" * (n + 1) if n > depth else m.group(1))
+    def joined(m):
+        n = m.group(0).count('"..",')
+        return m.group(0) + ' ".."' + "," if n > depth else m.group(0)
+    return UP_JOIN.sub(joined, UP_QUOTED.sub(quoted, text))
 
 
 def move_launcher():
@@ -159,6 +188,11 @@ def main():
         for old, repl in MODULE_PATHS:
             new = new.replace(old, repl)
         new = DIR_REF.sub(r"plugin/go/\1", new)
+        new = JOIN_REF.sub(r'\1"plugin", "go"', new)
+        for old_t, new_t in FILE_REPLACEMENTS.get(p, []):
+            new = new.replace(old_t, new_t)
+        if moved and p.startswith("plugin/go/") and p.endswith(".go"):
+            new = deepen(p, new)
         for old_t, new_t in TEXT_REPLACEMENTS:
             new = new.replace(old_t, new_t)
         base = os.path.basename(p)

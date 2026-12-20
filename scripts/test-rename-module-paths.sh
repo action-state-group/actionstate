@@ -19,7 +19,9 @@ printf 'module %s/evidencebook/capsulectl\n\ngo 1.27.0\n\nrequire (\n\t%s/eviden
 printf '%s/evidencebook/deal/go v0.0.0-20261201000000-aaaaaaaaaaaa h1:x=\n%s/capsule-engine/go v0.9.1-0.20261201000000-bbbbbbbbbbbb h1:y=\n%s/keep/me v1.0.0 h1:z=\n' "$org" "$org" "$org" > capsulectl/go.sum
 printf 'module %s/evidencebook/deal/go\n\ngo 1.27.0\n' "$org" > deal/go/go.mod
 printf 'module %s/capsule-engine/go\n\ngo 1.27.0\n' "$org" > engine/go/go.mod
-printf 'package main\n\nimport _ "%s/evidencebook/deal/go"\n' "$org" > capsulectl/cmd/main.go
+printf 'package main\n\nimport _ "%s/evidencebook/deal/go"\n\nvar up = "../../deal/go"\nvar inside = "../testdata"\n' "$org" > capsulectl/cmd/main.go
+mkdir -p deal/go/internal/deal
+printf 'package deal\n\nvar p = filepath.Join("..", "..", "..", "..", "capsulectl", "scripts")\n' > deal/go/internal/deal/p.go
 printf 'package shelfscript\n' > internal/shelfscript/s.go
 printf 'package detrand\n' > internal/detrand/d.go
 printf 'Run `capsulectl/scripts/test.sh` and keep tag capsulectl/v0.1.16 as is.\n' > README.md
@@ -46,6 +48,9 @@ grep -q "actionstate/engine/go v0.0.0-00010101000000-000000000000" plugin/go/go.
 grep -q "keep/me" plugin/go/go.sum || fail "go.sum lost an unrelated line"
 if grep -q "actionstate/deal/go\|actionstate/engine/go" plugin/go/go.sum; then fail "go.sum kept an own-module line"; fi
 grep -q "$org/actionstate/deal/go\"" plugin/go/cmd/main.go || fail "import path not rewritten"
+grep -q '"../../../deal/go"' plugin/go/cmd/main.go || fail "a climb out of the moved module is not deepened"
+grep -q '"../testdata"' plugin/go/cmd/main.go || fail "a climb inside the moved module was changed"
+grep -q '"plugin", "go", "scripts"' deal/go/internal/deal/p.go || fail "a joined capsulectl element is not rewritten"
 grep -q 'plugin/go/scripts/test.sh' README.md || fail "folder reference not rewritten"
 grep -q 'tag capsulectl/v0.1.16' README.md || fail "a tag prefix was rewritten"
 grep -q "$org/capsule-engine/go" CHANGELOG.md || fail "a changelog was rewritten"
