@@ -654,6 +654,20 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
     holds only one (the fork then shows only in a later record's `prev`). When it holds two, it reads
     nothing: the deal reads awaiting before agree_by and not started after, for an offerer too, and
     the fork is shown with `counted` 0.
+  - `rests_on.counterparty.conflict` is present only when the other side signed a second agreement
+    for the same offer (evidencebook#2240), and states a fact, not a charge (a restored store can
+    cause it): `{basis, agreement, others}`. `basis` is `first_received` (the report counts the
+    agreement the holder received first) or `named` (the holder's own records name the counted
+    agreement and it is not the first received); `agreement` is the counted agreement's record id,
+    left out when nothing of the selected book counts (a fork at its first record, `counted` 0);
+    `others` lists each other agreement by `log_id` and `record_id`, in log id order, the lowest
+    record id when a fork holds two at the first position. It is separate from `fork_at` (two
+    versions of one book; this is a second book), and start, rows, counts and the payment check do
+    not change. A verifier decodes the report strictly, so one older than this member refuses a
+    report that carries it; a report without a second agreement is unchanged. A page says: "The
+    other side signed a second agreement for this offer. This report counts the first." (`first_received`),
+    "... This report counts the one your own records name." (`named`), and, with nothing counted,
+    "The other side signed more than one agreement for this offer. This report counts none of them."
   - `rests_on.counterparty_proof` reads the counterparty's layer and the held proof together:
     `held`; `not_yet`, a layered counterparty whose proof has not arrived; or `no_layer`, a
     counterparty that sends no stamp proof, which a page words as
@@ -818,6 +832,13 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   seq 1 (both branches of a fork it holds), and the stamp proofs it holds from the other side for
   that log that those records recompute. A party that holds none of the other side's book sends
   `{"log_id": "", "records": {}, "proofs": []}`, so "not held" stays apart from "not shown".
+  When the other side signed a second agreement for the offer and the party holds that book too,
+  the `book` also carries `received_other`, a list of `{"log_id", "records", "proofs"}` of the same
+  form, one per other agreement book, in rising log id order (evidencebook#2240): `received` stays
+  the book the party counts, and a case is never gathered from `received_other`; it lets the
+  referee read both books whichever one the party's own records name in `seen`. A `seen` may name a
+  record of either; every other check above holds for each book. The member is absent without a
+  second agreement, and a verifier older than it refuses an answer that carries it.
   Beside the bundle it sends its deal book's facts, each with its stamp proof, link opening and
   the witness receipts held for that proof's shelf checkpoint (`evidencebook.BookEvidence`), and
   no status opening. The private floor and the agent claims are journal records, so a full deal
