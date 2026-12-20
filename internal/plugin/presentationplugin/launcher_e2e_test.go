@@ -53,7 +53,7 @@ func builtBinaries(t *testing.T) (core, plugin string) {
 			return
 		}
 		for _, b := range []struct{ out, pkg string }{
-			{"core", "../cmd/capsulectl"},
+			{"core", "github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl"},
 			{"plugin", "../cmd/capsulectl-presentation"},
 		} {
 			cmd := exec.Command("go", "build", "-o", filepath.Join(builtDir, b.out), b.pkg)

@@ -67,12 +67,14 @@ updates:
       - dependency-name: "capsule-*"
       - dependency-name: "checkpointed-local-log"
   - package-ecosystem: "gomod"
-    # The three launcher modules, one pull request per group across them: a release
-    # embeds one core version, so their pins move together (capsulectl/scripts/check-core-pins.sh).
+    # The three launcher modules and the plugin module they share, one pull request per group
+    # across them: a release embeds one core version, so their pins move together
+    # (capsulectl/scripts/check-core-pins.sh).
     directories:
       - "/capsulectl"
       - "/deal/go"
       - "/report/go"
+      - "/internal/plugin"
     schedule:
       interval: "daily"
     commit-message:
