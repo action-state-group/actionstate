@@ -1240,6 +1240,26 @@ it("#756: a page drawn from a supplied verified context with no time omits the t
   expect(timed.querySelector("[data-checked-by]")!.textContent).toContain(
     "The checks ran on 2026-11-30T08:00:00Z.",
   );
+  // A shared copy says it in named UTC, the same text in every zone (D1, #1630).
+  const zone = process.env["TZ"];
+  try {
+    for (const tz of ["UTC", "Asia/Tokyo"]) {
+      process.env["TZ"] = tz;
+      const shared = document.createElement("main");
+      await renderEvidenceGraph(
+        await buildVerifiedBundleContext(bundle),
+        shared,
+        undefined,
+        { trust: { checkedAt: at, copy: "shared" } },
+      );
+      expect(shared.querySelector("[data-checked-by]")!.textContent).toContain(
+        "The checks ran on Nov 30, 2026, 08:00 UTC.",
+      );
+    }
+  } finally {
+    if (zone === undefined) delete process.env["TZ"];
+    else process.env["TZ"] = zone;
+  }
 });
 
 it("#757: by the headline, the checks' scope, what passed means, and what the file does not carry", async () => {
