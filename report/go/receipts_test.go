@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/capsule-viewer/go/emitter"
@@ -533,4 +534,67 @@ func TestAReceiptOnlyAModuleTheRuntimeRefusesDrawsIsRefused(t *testing.T) {
 	err := checkReceiptBundle("d1", r, []presentation.Manifest{future})
 	require.ErrorIs(t, err, ErrRefused)
 	assert.Contains(t, err.Error(), "the page's runtime refuses a module that would draw it (m: ")
+}
+
+// A receipt whose record an ML-DSA key signed is carried when the caller
+// supplies that key (AAC -07: the bundle carries none), and refused as one that
+// cannot be checked when it does not, or a key that is not the signer's
+// (evidencebook#1355).
+func TestAReceiptRecordSignedWithMLDSAIsCarriedUnderTheCallersKey(t *testing.T) {
+	module, err := receipt.Module(receipt.Unilateral)
+	require.NoError(t, err)
+	var signer cosekey.Key
+	value := mutated(t, meshPayer, func(b map[string]interface{}) {
+		signer = mldsaSign(t, b["records"].([]interface{})[2].(map[string]interface{}))
+	})
+	id := value["records"].([]interface{})[2].(map[string]interface{})["capsule_id"].(string)
+	text, err := json.Marshal(value)
+	require.NoError(t, err)
+
+	other := signer
+	other.Pub = append([]byte(nil), signer.Pub...)
+	other.Pub[0] ^= 0xff
+
+	for name, keys := range map[string][]cosekey.Key{"the signer's key": {signer}, "no key": nil, "another key": {other}} {
+		t.Run(name, func(t *testing.T) {
+			view := settlementView(t, Receipt{Exchange: exchange(t), Bundle: string(text)})
+			view.Receipts.Modules = []emitter.Module{module}
+			view.Keys = keys
+			page, err := Build(mustRead(t, settlementBundle), view)
+			if name == "the signer's key" {
+				require.NoError(t, err)
+				assert.Empty(t, page.IgnoredReceipts)
+				return
+			}
+			require.ErrorIs(t, err, ErrRefused)
+			assert.EqualError(t, err, `receipts: the receipt bundle of deal "d1" is not carried: record `+id+` has a signature that cannot be checked here, because the key it names is not available`)
+			assert.Nil(t, page)
+		})
+	}
+}
+
+// The report's own bundle is judged under View.Keys too: a record an ML-DSA
+// key signed is checked with that key, and without it the page is refused
+// as unverified rather than drawn as verified (evidencebook#1355).
+func TestAReportOverMLDSARecordsBuildsOnlyUnderTheCallersKey(t *testing.T) {
+	var signer cosekey.Key
+	var value map[string]interface{}
+	require.NoError(t, json.Unmarshal(mustRead(t, settlementBundle), &value))
+	for _, r := range value["records"].([]interface{}) {
+		signer = mldsaSign(t, r.(map[string]interface{}))
+	}
+	raw, err := json.Marshal(value)
+	require.NoError(t, err)
+
+	view := settlementView(t)
+	view.Receipts = nil
+	_, err = Build(raw, view)
+	require.Error(t, err, "no key: the signatures are not checked, so no page")
+	assert.ErrorContains(t, err, "INCOMPLETE")
+	assert.ErrorContains(t, err, "producer_signatures withheld")
+
+	view.Keys = []cosekey.Key{signer}
+	page, err := Build(raw, view)
+	require.NoError(t, err)
+	assert.Equal(t, "VALID", page.Verdict)
 }

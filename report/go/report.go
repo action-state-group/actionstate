@@ -32,6 +32,7 @@ import (
 	"strings"
 
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/agent-action-capsule/go/disclosure"
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-cli/resultplugin"
@@ -140,6 +141,13 @@ func (p Presentation) block() map[string]interface{} {
 // page is the contract report. A draft page is marked so in its
 // report-card/v1 block, gets no permalink and is never sealed.
 type View struct {
+	// Keys are the public COSE_Keys the caller accepts for ML-DSA producer
+	// signatures (AAC -07: an ML-DSA envelope names its key by thumbprint, and
+	// a bundle carries no key). A record an ML-DSA key signed verifies only
+	// under one of them; without a matching key its signature is not checked
+	// and the page says so, never that it verified. Ed25519 records need none.
+	// It also decides the carried receipts' records (Receipts).
+	Keys         []cosekey.Key
 	Card         string
 	Presentation *Presentation
 	Draft        bool
@@ -433,7 +441,7 @@ func Build(bundle []byte, view View) (*Page, error) {
 	var failure error
 	// The root gate reads this verification too: only the per-record results
 	// and disclosure statuses, which VerifyBundleForPage leaves unchanged.
-	verified := aacbundle.VerifyBundle(value)
+	verified := aacbundle.VerifyBundleWithOptions(value, aacbundle.Options{CandidateKeys: view.Keys})
 	verification, err := acceptHeldVerification(verified)
 	if err != nil {
 		if !view.Diagnostic {
@@ -462,7 +470,7 @@ func Build(bundle []byte, view View) (*Page, error) {
 		if err != nil {
 			return nil, refusal("receipts: the bundle's records do not verify as an evidence bundle, so the subjects its claims cite cannot be read, and no receipt is filed by a claim id's prefix instead: " + err.Error())
 		}
-		if receipts, err = checkReceipts(view.Receipts, checked.Claims, book.Records); err != nil {
+		if receipts, err = checkReceiptsWithKeys(view.Receipts, checked.Claims, book.Records, view.Keys); err != nil {
 			return nil, err
 		}
 	}
@@ -499,7 +507,7 @@ func Build(bundle []byte, view View) (*Page, error) {
 	// A diagnostic page is for a bundle `verify --bundle` does not call VALID.
 	diagnostic := false
 	if view.Diagnostic {
-		if diagnostic = len(reasons) > 0 || cli.PageGate(value) != nil; !diagnostic {
+		if diagnostic = len(reasons) > 0 || cli.PageGateWithKeys(value, view.Keys, nil) != nil; !diagnostic {
 			return nil, refusal("diagnostic: this bundle verifies, so it gets a report page and no diagnostic one; build it without the diagnostic option")
 		}
 	}
@@ -585,7 +593,7 @@ func Build(bundle []byte, view View) (*Page, error) {
 	// The bundle is judged as `verify --bundle` reads it from a file.
 	if reread, err := json.Marshal(value); err == nil {
 		if judged, err := cli.DecodeBundleJSON(reread); err == nil {
-			verdict, claims := cli.BundleVerdict(judged, nil)
+			verdict, _, claims, _ := cli.AssessBundleWithKeys(judged, nil, view.Keys, nil)
 			page.Verdict = verdict
 			page.Records, page.RecordsVerified = countRecords(judged, claims)
 			// cli.UnmetClaims falls back to a failure message when no claim
@@ -598,7 +606,7 @@ func Build(bundle []byte, view View) (*Page, error) {
 	// A page is written only when it can stand behind what it shows: the
 	// bundle must be VALID by `verify --bundle`'s own verdict, which also
 	// checks every record's signature and the checkpoint's.
-	if err := cli.PageGate(value); err != nil {
+	if err := cli.PageGateWithKeys(value, view.Keys, nil); err != nil {
 		if !diagnostic {
 			return page, err
 		}

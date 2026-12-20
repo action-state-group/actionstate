@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/agent-action-capsule/go/envelope"
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -165,6 +166,11 @@ func dealOf(claim evidenceresult.Claim, records []evidencebook.PeerRecord) (stri
 // passes the page gate and is one that one of the page's receipt modules takes.
 // records are the bundle's records as evidencebook.VerifyBundle read them.
 func checkReceipts(receipts *Receipts, claims []evidenceresult.Claim, records []evidencebook.PeerRecord) (checkedReceipts, error) {
+	return checkReceiptsWithKeys(receipts, claims, records, nil)
+}
+
+// checkReceiptsWithKeys is checkReceipts with the caller's ML-DSA keys (View.Keys).
+func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, records []evidencebook.PeerRecord, keys []cosekey.Key) (checkedReceipts, error) {
 	var manifests []presentation.Manifest
 	for _, module := range receipts.Modules {
 		manifest, err := presentation.ParseManifest(module.Manifest)
@@ -244,7 +250,7 @@ func checkReceipts(receipts *Receipts, claims []evidenceresult.Claim, records []
 			out.withheld = append(out.withheld, deal)
 			continue
 		}
-		if err := checkReceiptBundle(deal, r, manifests); err != nil {
+		if err := checkReceiptBundleWithKeys(deal, r, manifests, keys); err != nil {
 			return checkedReceipts{}, err
 		}
 		if receipts.Gate != nil {
@@ -273,6 +279,11 @@ func isReceiptModule(id string) bool {
 // it passes the page gate (the verdict a deal page is written under) and a
 // module the page carries takes it.
 func checkReceiptBundle(deal string, r Receipt, modules []presentation.Manifest) error {
+	return checkReceiptBundleWithKeys(deal, r, modules, nil)
+}
+
+// checkReceiptBundleWithKeys is checkReceiptBundle with the caller's ML-DSA keys.
+func checkReceiptBundleWithKeys(deal string, r Receipt, modules []presentation.Manifest, keys []cosekey.Key) error {
 	value, err := cli.DecodeBundleJSON([]byte(r.Bundle))
 	if err != nil {
 		return refusef("receipts: the receipt bundle of deal %q does not decode: %s", deal, cli.SafeError(err))
@@ -287,7 +298,7 @@ func checkReceiptBundle(deal string, r Receipt, modules []presentation.Manifest)
 	if scan.Opening {
 		return refusef("receipts: the receipt bundle of deal %q carries the buyer's opening (the seller's name and the buyer's own limits), which only the holder's own keep copy may carry, so it is not carried in a settlement report", deal)
 	}
-	verified, err := receiptPageVerdict(value)
+	verified, err := receiptPageVerdict(value, keys)
 	var unsigned unsignedRecordError
 	if errors.As(err, &unsigned) {
 		return refusef("receipts: the receipt bundle of deal %q is not carried: %s", deal, unsigned)
@@ -411,7 +422,7 @@ func scanReceipt(raw []byte) (receiptScan, error) {
 // every record's producer signature also verifies (evidencebook#1543). Any
 // other bundle the page gate refuses stays refused, with its reason.
 func receiptPageGate(value map[string]interface{}) error {
-	_, err := receiptPageVerdict(value)
+	_, err := receiptPageVerdict(value, nil)
 	return err
 }
 
@@ -420,19 +431,20 @@ func receiptPageGate(value map[string]interface{}) error {
 // the page gate passes, and the page verdict's (VerifyBundleForPage) when it
 // is needed to admit a selection. The profile reads only the per-record
 // results and disclosure statuses, which the two give alike.
-func receiptPageVerdict(value map[string]interface{}) (aacbundle.VerificationResult, error) {
-	gate := cli.PageGate(value)
+func receiptPageVerdict(value map[string]interface{}, keys []cosekey.Key) (aacbundle.VerificationResult, error) {
+	gate := cli.PageGateWithKeys(value, keys, nil)
+	opts := aacbundle.Options{CandidateKeys: keys}
 	if gate == nil {
-		return aacbundle.VerifyBundle(value), nil
+		return aacbundle.VerifyBundleWithOptions(value, opts), nil
 	}
-	verified := aacbundle.VerifyBundleForPage(value)
+	verified := aacbundle.VerifyBundleForPageWithOptions(value, opts)
 	if !admittedSelection(verified) {
 		return verified, gate
 	}
 	if shown, total, ok := cli.ReportRowsShown(value); ok && (total == 0 || shown < total) {
 		return verified, gate
 	}
-	if err := producerSigned(value, gate); err != nil {
+	if err := producerSignedWithKeys(value, gate, keys); err != nil {
 		return verified, err
 	}
 	return verified, nil
@@ -449,6 +461,11 @@ func (e unsignedRecordError) Error() string { return "record " + e.record + " " 
 // with none, or one whose key is not available (evidencebook#1543). Such a
 // record is named; anything else is gate, the page gate's own refusal.
 func producerSigned(value map[string]interface{}, gate error) error {
+	return producerSignedWithKeys(value, gate, nil)
+}
+
+// producerSignedWithKeys is producerSigned with the caller's ML-DSA keys.
+func producerSignedWithKeys(value map[string]interface{}, gate error, keys []cosekey.Key) error {
 	records, _ := value["records"].([]interface{})
 	if len(records) == 0 {
 		return gate
@@ -456,7 +473,7 @@ func producerSigned(value map[string]interface{}, gate error) error {
 	for _, raw := range records {
 		record, _ := raw.(map[string]interface{})
 		id, _ := record["capsule_id"].(string)
-		switch grade, _ := envelope.VerifyRecordSignature(raw); grade {
+		switch grade, _ := envelope.VerifyRecordSignatureWithKeys(raw, keys); grade {
 		case envelope.Authored:
 		case envelope.Unclaimed:
 			return unsignedRecordError{id, "is not signed by its producer"}
