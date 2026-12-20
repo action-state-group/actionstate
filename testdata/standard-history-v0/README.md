@@ -1,7 +1,7 @@
 # Standard History Derivation v0: conformance vectors
 
 These vectors exercise `spec/standard-history-v0.md` (`standard_history/1`,
-`standard_history/2`, `standard_history/3`, `standard_history/4`, `standard_history/5` and `standard_history/6`, cited as SH): the card (SH §4), the counting rules (SH §5) and the six card
+`standard_history/2`, `standard_history/3`, `standard_history/4`, `standard_history/5`, `standard_history/6` and `standard_history/7`, cited as SH): the card (SH §4), the counting rules (SH §5) and the six card
 properties (SH §6), including `counterparty_class` (SH §7) as the input that decides whether a
 deal is counted under `/1` to `/4`. `vectors.json` holds the `/1` cases. `vectors-2.json` holds the `/2` cases: a
 deal whose agreed amount the records do not give, counted in every total and in no band.
@@ -12,6 +12,8 @@ for want of a witness time. `vectors-5.json` holds the `/5` cases (SH §14): `/4
 deal in the window, shop purchases paid up front included, in a `shop_preauth` tally.
 `vectors-6.json` holds the `/6` cases (SH §15): `/5` with the counts by kind, from each row's
 `kind` and `stated_by`, each dispute's `row_kind` and each deal's `returns`.
+`vectors-7.json` holds the `/7` cases (SH §16): `/6` with each dispute's `finality`, and each ruled
+outcome counted as provisional or final.
 
 ## Derivation
 
@@ -23,9 +25,9 @@ a verifier may hold beside it:
 |---|---|---|
 | `card` | the card, as a JSON value | every property |
 | `policy` | the policy's two members (SH §5.1): `digest` and `window` | `window_from_policy` |
-| `as_of` | the anchor's digest and time, and the stream's first checkpoint time; in `vectors-3.json` to `vectors-6.json` also `coverage_start_time`, the time of the shelf log's coverage start (SH §11.5) | `as_of`, `counts_recompute` |
+| `as_of` | the anchor's digest and time, and the stream's first checkpoint time; in `vectors-3.json` to `vectors-7.json` also `coverage_start_time`, the time of the shelf log's coverage start (SH §11.5) | `as_of`, `counts_recompute` |
 | `deals` | every deal entry (SH §5.2; under `/3` to `/5`, §11.2, with each row's result and its `disputes` as of the anchor's time, SH §11.1) the stream holds at the anchor, given only when coverage is shown and no payload member the mapping reads is withheld (SH §6 "Handing the material"; a vector cannot carry the proof, so `deals` stands for a complete handover) | `counts_recompute` |
-| `derivation` | in `vectors-2.json` to `vectors-6.json` only: the token the request named, which the card is checked under (SH §6) | every property |
+| `derivation` | in `vectors-2.json` to `vectors-7.json` only: the token the request named, which the card is checked under (SH §6) | every property |
 
 `counts_recompute` recomputes over the card's own `window`, so it needs the anchor and the deal entries but not the policy. A case without an input expects `NOT_CHECKED` for each property that needs it. `expected` gives
 all six properties, whether the card is a standard card (SH §6), and the properties that `FAIL`.
@@ -110,6 +112,21 @@ order) `seller-card-return-order` (a pair, the seller's lone receipt, then the b
 `kindless-delivery-counted` and `seller-only-confirmed` (`counts_recompute`);
 `returns-not-partitioned`, `used-and-differs-above-both` and `raised-disputes-without-of` (the raised disputes' `of` left out; `denominator`);
 `v5-card-for-v6-request` and `v6-card-for-v5-request` (`card_form`).
+
+In `vectors-7.json`, positive: `provisional-and-final` (`/6`'s shelf with each dispute's `finality`: a
+ruling past its challenge window unchallenged is final, one still inside `challenge_by` or challenged
+and undecided is provisional, open ones are not split; the holder's one lost condition claim is still
+provisional, so `condition_claims.lost` is 0), the same card without the deal entries
+(`provisional-and-final-without-shelf`) and with nothing beside it (`provisional-and-final-card-only`),
+`loss-final` (the loss is final: `against_final` and `lost` 1) and `split-no-finding-withdrawn`.
+Negative: `provisional-counted-final` and `provisional-loss-counted-lost` (`counts_recompute`);
+`by-outcome-not-partitioned` (`denominator`); `by-outcome-with-v6-parts`, `v6-card-for-v7-request`
+and `v7-card-for-v6-request` (`card_form`). A `finality` that is missing, unknown or at odds with
+the outcome is the caller's error, not a vector: the Go and Python tests refuse it.
+
+`finality-7.json` holds the cases of SH §16.1 (a ruling's mark, `challenge_by`, a challenge and its
+decision, and the card's time, giving `provisional` or `final`), which the Go function `Finality`
+and the Python function `finality` run.
 
 ## Gates
 

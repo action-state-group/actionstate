@@ -1,0 +1,162 @@
+{
+  "set": "aac-standard-history-v0",
+  "status": "Conformance vectors for the informational Standard History Derivation v0 (spec/standard-history-v0.md section 16.1): a ruling's finality as of the card's time, from its mark, its challenge_by and a challenge. Every time is a UTC time to the second.",
+  "spec": "spec/standard-history-v0.md",
+  "count": 11,
+  "cases": [
+    {
+      "id": "before-challenge-by",
+      "description": "A ruling marked final, the card's time before challenge_by",
+      "inputs": {
+        "ruling": {
+          "final": true,
+          "challenge_by": "2026-10-20T12:00:00Z",
+          "challenge_at": null,
+          "decided_at": null
+        },
+        "at": "2026-10-10T12:00:00Z"
+      },
+      "expected": "provisional"
+    },
+    {
+      "id": "at-challenge-by",
+      "description": "The card's time is challenge_by itself: still inside it",
+      "inputs": {
+        "ruling": {
+          "final": true,
+          "challenge_by": "2026-10-20T12:00:00Z",
+          "challenge_at": null,
+          "decided_at": null
+        },
+        "at": "2026-10-20T12:00:00Z"
+      },
+      "expected": "provisional"
+    },
+    {
+      "id": "after-challenge-by-unchallenged",
+      "description": "The card's time is after challenge_by and no challenge was made",
+      "inputs": {
+        "ruling": {
+          "final": true,
+          "challenge_by": "2026-10-20T12:00:00Z",
+          "challenge_at": null,
+          "decided_at": null
+        },
+        "at": "2026-10-21T12:00:00Z"
+      },
+      "expected": "final"
+    },
+    {
+      "id": "challenged-in-time-undecided",
+      "description": "Challenged before challenge_by, no decision, the card's time after challenge_by",
+      "inputs": {
+        "ruling": {
+          "final": true,
+          "challenge_by": "2026-10-20T12:00:00Z",
+          "challenge_at": "2026-10-18T12:00:00Z",
+          "decided_at": null
+        },
+        "at": "2026-10-25T12:00:00Z"
+      },
+      "expected": "provisional"
+    },
+    {
+      "id": "challenged-in-time-then-decided",
+      "description": "Challenged before challenge_by and decided before the card's time",
+      "inputs": {
+        "ruling": {
+          "final": true,
+          "challenge_by": "2026-10-20T12:00:00Z",
+          "challenge_at": "2026-10-18T12:00:00Z",
+          "decided_at": "2026-10-23T12:00:00Z"
+        },
+        "at": "2026-10-25T12:00:00Z"
+      },
+      "expected": "final"
+    },
+    {
+      "id": "challenged-at-challenge-by",
+      "description": "Challenged at challenge_by itself, in time, and undecided",
+      "inputs": {
+        "ruling": {
+          "final": true,
+          "challenge_by": "2026-10-20T12:00:00Z",
+          "challenge_at": "2026-10-20T12:00:00Z",
+          "decided_at": null
+        },
+        "at": "2026-10-25T12:00:00Z"
+      },
+      "expected": "provisional"
+    },
+    {
+      "id": "decision-after-card-time",
+      "description": "Challenged in time; the decision is after the card's time, so it does not yet exist",
+      "inputs": {
+        "ruling": {
+          "final": true,
+          "challenge_by": "2026-10-20T12:00:00Z",
+          "challenge_at": "2026-10-18T12:00:00Z",
+          "decided_at": "2026-10-27T12:00:00Z"
+        },
+        "at": "2026-10-25T12:00:00Z"
+      },
+      "expected": "provisional"
+    },
+    {
+      "id": "late-challenge",
+      "description": "A challenge made after challenge_by does not make the ruling provisional",
+      "inputs": {
+        "ruling": {
+          "final": true,
+          "challenge_by": "2026-10-20T12:00:00Z",
+          "challenge_at": "2026-10-22T12:00:00Z",
+          "decided_at": null
+        },
+        "at": "2026-10-25T12:00:00Z"
+      },
+      "expected": "final"
+    },
+    {
+      "id": "not-marked-final",
+      "description": "A ruling not marked final stays provisional past challenge_by",
+      "inputs": {
+        "ruling": {
+          "final": false,
+          "challenge_by": "2026-10-20T12:00:00Z",
+          "challenge_at": null,
+          "decided_at": null
+        },
+        "at": "2026-10-25T12:00:00Z"
+      },
+      "expected": "provisional"
+    },
+    {
+      "id": "final-without-challenge-by",
+      "description": "A ruling marked final with no challenge_by has no derived window and is final",
+      "inputs": {
+        "ruling": {
+          "final": true,
+          "challenge_by": null,
+          "challenge_at": null,
+          "decided_at": null
+        },
+        "at": "2026-10-10T12:00:00Z"
+      },
+      "expected": "final"
+    },
+    {
+      "id": "not-final-without-challenge-by",
+      "description": "A ruling not marked final and with no challenge_by is provisional",
+      "inputs": {
+        "ruling": {
+          "final": false,
+          "challenge_by": null,
+          "challenge_at": null,
+          "decided_at": null
+        },
+        "at": "2026-10-10T12:00:00Z"
+      },
+      "expected": "provisional"
+    }
+  ]
+}

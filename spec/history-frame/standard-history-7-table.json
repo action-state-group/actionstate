@@ -1,0 +1,261 @@
+{
+  "document": "counting_table",
+  "frame": "history-frame/0",
+  "instance": "standard_history/7",
+  "inputs": {
+    "deal_entry": [
+      "deal",
+      "agreed_at",
+      "counterparty_class",
+      "no_witness_time",
+      "role",
+      "amount",
+      "rows",
+      "happened",
+      "disputes",
+      "returns"
+    ],
+    "row_result": [
+      "owed_by",
+      "status",
+      "value",
+      "remedy",
+      "local",
+      "kind",
+      "stated_by"
+    ],
+    "row_status": [
+      "not_reached",
+      "not_due",
+      "no_statement",
+      "waiting",
+      "uncontested",
+      "agreed_so_far",
+      "agreed",
+      "in_disagreement",
+      "in_dispute",
+      "ruled"
+    ],
+    "row_value": [
+      "met",
+      "not_met"
+    ],
+    "remedy": [
+      "none",
+      "due",
+      "made",
+      "not_honoured"
+    ],
+    "unruled_remedy": [
+      "none",
+      "made"
+    ],
+    "owed_by": [
+      "holder",
+      "counterparty"
+    ],
+    "row_kind": [
+      "delivery",
+      "condition",
+      "warranty",
+      "payment",
+      "other",
+      "not_stated"
+    ],
+    "stated_by": [
+      "none",
+      "holder",
+      "counterparty",
+      "both"
+    ],
+    "finality": [
+      "provisional",
+      "final",
+      "none"
+    ],
+    "dispute_entry": [
+      "side",
+      "outcome",
+      "forum",
+      "row_kind",
+      "finality"
+    ],
+    "return_result": [
+      "at",
+      "recorded_by",
+      "condition"
+    ],
+    "return_recorded_by": [
+      "both",
+      "buyer",
+      "seller"
+    ],
+    "return_condition": [
+      "used",
+      "unused",
+      "differs"
+    ],
+    "counterparty_class": [
+      "person_agent",
+      "business_agent",
+      "shop_preauth"
+    ],
+    "record_kinds": [
+      "receipt_document"
+    ]
+  },
+  "card_members": [
+    "derivation",
+    "holder_kind",
+    "controller_class",
+    "anchor",
+    "since",
+    "coverage_start",
+    "window",
+    "policy",
+    "in_window",
+    "class_missing",
+    "outcomes",
+    "remedied",
+    "not_honoured",
+    "local_times",
+    "shop_preauth",
+    "returns",
+    "condition_claims",
+    "deliveries",
+    "kind_not_stated",
+    "bands",
+    "unpriced",
+    "roles",
+    "happened",
+    "disputes"
+  ],
+  "tallies": {
+    "in_window": [
+      "of",
+      "counted",
+      "not_counted"
+    ],
+    "class_missing": [
+      "of",
+      "count"
+    ],
+    "outcomes": [
+      "of",
+      "held",
+      "did_not_hold",
+      "undecided"
+    ],
+    "remedied": [
+      "of",
+      "count"
+    ],
+    "not_honoured": [
+      "of",
+      "count"
+    ],
+    "local_times": [
+      "of",
+      "count"
+    ],
+    "shop_preauth": [
+      "of",
+      "count"
+    ],
+    "returns": [
+      "of",
+      "both",
+      "buyer_only",
+      "seller_only",
+      "used_both",
+      "condition_differs"
+    ],
+    "condition_claims": [
+      "of",
+      "lost"
+    ],
+    "deliveries": [
+      "of",
+      "confirmed_by_buyer",
+      "seller_only",
+      "other"
+    ],
+    "kind_not_stated": [
+      "of",
+      "count"
+    ],
+    "band": [
+      "currency",
+      "decade",
+      "of",
+      "held",
+      "did_not_hold",
+      "undecided"
+    ],
+    "unpriced": [
+      "of",
+      "held",
+      "did_not_hold",
+      "undecided"
+    ],
+    "roles": [
+      "of",
+      "provided",
+      "bought"
+    ],
+    "happened": [
+      "of",
+      "stamped_by_both",
+      "receipt_only",
+      "no_record"
+    ],
+    "disputes": [
+      "raised",
+      "received"
+    ],
+    "dispute": [
+      "of",
+      "by_outcome",
+      "by_forum"
+    ],
+    "by_outcome": [
+      "of",
+      "open",
+      "withdrawn",
+      "for_provisional",
+      "for_final",
+      "against_provisional",
+      "against_final",
+      "split_provisional",
+      "split_final",
+      "no_finding_provisional",
+      "no_finding_final"
+    ],
+    "by_forum": [
+      "of",
+      "auto",
+      "network",
+      "rail",
+      "external"
+    ]
+  },
+  "units": [
+    "deals",
+    "disputes",
+    "returns",
+    "rows"
+  ],
+  "properties": [
+    "card_form",
+    "counts_integral",
+    "denominator",
+    "window_from_policy",
+    "as_of",
+    "counts_recompute"
+  ],
+  "may_be_not_checked": [
+    "window_from_policy",
+    "as_of",
+    "counts_recompute"
+  ]
+}

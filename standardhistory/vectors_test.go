@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/action-state-group/evidencebook/standardhistory"
 	"github.com/stretchr/testify/assert"
@@ -74,7 +75,7 @@ func loadFile(t *testing.T, name string) corpus {
 
 func TestCorpusHeader(t *testing.T) {
 	for _, c := range []corpus{load(t), loadFile(t, "vectors-2.json"), loadFile(t, "vectors-3.json"),
-		loadFile(t, "vectors-4.json"), loadFile(t, "vectors-5.json"), loadFile(t, "vectors-6.json")} {
+		loadFile(t, "vectors-4.json"), loadFile(t, "vectors-5.json"), loadFile(t, "vectors-6.json"), loadFile(t, "vectors-7.json")} {
 		assert.Equal(t, "spec/standard-history-v0.md", c.Spec)
 		assert.Equal(t, standardhistory.Properties, c.Properties)
 	}
@@ -83,6 +84,7 @@ func TestCorpusHeader(t *testing.T) {
 	assert.Equal(t, standardhistory.Derivation4, loadFile(t, "vectors-4.json").Derivation)
 	assert.Equal(t, standardhistory.Derivation5, loadFile(t, "vectors-5.json").Derivation)
 	assert.Equal(t, standardhistory.Derivation6, loadFile(t, "vectors-6.json").Derivation)
+	assert.Equal(t, standardhistory.Derivation7, loadFile(t, "vectors-7.json").Derivation)
 }
 
 func TestVectors(t *testing.T) {
@@ -91,6 +93,7 @@ func TestVectors(t *testing.T) {
 	all = append(all, loadFile(t, "vectors-4.json").Cases...)
 	all = append(all, loadFile(t, "vectors-5.json").Cases...)
 	all = append(all, loadFile(t, "vectors-6.json").Cases...)
+	all = append(all, loadFile(t, "vectors-7.json").Cases...)
 	for _, tc := range all {
 		t.Run(tc.ID, func(t *testing.T) {
 			got, err := standardhistory.CheckAs(tc.derivation(), tc.Inputs.Card, tc.Inputs.Policy, tc.Inputs.AsOf,
@@ -255,9 +258,9 @@ func TestUnpricedDealDecoding(t *testing.T) {
 }
 
 func TestUnknownTokenIsAnError(t *testing.T) {
-	_, err := standardhistory.CheckAs("standard_history/7", baseCase(t).Inputs.Card, nil, nil, nil)
+	_, err := standardhistory.CheckAs("standard_history/8", baseCase(t).Inputs.Card, nil, nil, nil)
 	require.Error(t, err)
-	_, err = standardhistory.DeriveAs("standard_history/7", "person", "person_declared", standardhistory.AsOf{},
+	_, err = standardhistory.DeriveAs("standard_history/8", "person", "person_declared", standardhistory.AsOf{},
 		standardhistory.Policy{}, nil)
 	require.Error(t, err)
 }
@@ -526,6 +529,86 @@ func TestV5CountsShopPurchases(t *testing.T) {
 	deals[0].LeftOut = &reason
 	_, err := standardhistory.CheckAs(standardhistory.Derivation5, tc.Inputs.Card, tc.Inputs.Policy, tc.Inputs.AsOf,
 		deals)
+	require.Error(t, err)
+}
+
+// TestFinality runs finality-7.json: SH §16.1's finality of a ruling as of the
+// card's time.
+func TestFinality(t *testing.T) {
+	var corpus struct {
+		Cases []struct {
+			ID     string `json:"id"`
+			Inputs struct {
+				Ruling standardhistory.Ruling `json:"ruling"`
+				At     string                 `json:"at"`
+			} `json:"inputs"`
+			Expected string `json:"expected"`
+		} `json:"cases"`
+		Count int `json:"count"`
+	}
+	data, err := os.ReadFile(filepath.Join("..", "testdata", "standard-history-v0", "finality-7.json"))
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(data, &corpus))
+	require.Len(t, corpus.Cases, corpus.Count)
+	for _, tc := range corpus.Cases {
+		t.Run(tc.ID, func(t *testing.T) {
+			at, err := time.Parse(time.RFC3339, tc.Inputs.At)
+			require.NoError(t, err)
+			got, err := standardhistory.Finality(tc.Inputs.Ruling, at)
+			require.NoError(t, err)
+			assert.Equal(t, tc.Expected, got)
+		})
+	}
+	_, err = standardhistory.Finality(standardhistory.Ruling{Final: true, ChallengeBy: "tomorrow"}, time.Now())
+	require.Error(t, err)
+}
+
+// TestV7EntryErrors: a /7 dispute whose finality is missing, unknown, not a
+// string or at odds with its outcome is the caller's error, never a count
+// (SH §16.1); /6 reads no finality.
+func TestV7EntryErrors(t *testing.T) {
+	load7 := func(t *testing.T) vectorCase {
+		for _, c := range loadFile(t, "vectors-7.json").Cases {
+			if c.ID == "provisional-and-final" {
+				return c
+			}
+		}
+		t.Fatal("no case")
+		return vectorCase{}
+	}
+	at := func(d []standardhistory.Deal, ref string) *standardhistory.Dispute {
+		i := slices.IndexFunc(d, func(x standardhistory.Deal) bool { return x.Deal == ref })
+		require.GreaterOrEqual(t, i, 0)
+		return &d[i].Disputes[0]
+	}
+	for name, mutate := range map[string]func([]standardhistory.Deal){
+		"finality missing":     func(d []standardhistory.Deal) { at(d, "deal-302").Finality = "" },
+		"finality unknown":     func(d []standardhistory.Deal) { at(d, "deal-302").Finality = "pending" },
+		"final on an open one": func(d []standardhistory.Deal) { at(d, "deal-307").Finality = "final" },
+		"none on a ruled one":  func(d []standardhistory.Deal) { at(d, "deal-302").Finality = "none" },
+		"provisional on withdrawn": func(d []standardhistory.Deal) {
+			x := at(d, "deal-307")
+			x.Outcome, x.Finality = "withdrawn", "provisional"
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			tc := load7(t)
+			mutate(tc.Inputs.Deals)
+			_, err := standardhistory.CheckAs(standardhistory.Derivation7, tc.Inputs.Card, tc.Inputs.Policy,
+				tc.Inputs.AsOf, tc.Inputs.Deals)
+			require.Error(t, err)
+			_, err = standardhistory.DeriveAs(standardhistory.Derivation7, "person", "person_declared",
+				*tc.Inputs.AsOf, *tc.Inputs.Policy, tc.Inputs.Deals)
+			require.Error(t, err)
+		})
+	}
+	// finality that is not a string is refused too.
+	var deals []standardhistory.Deal
+	tc := load7(t)
+	raw := strings.Replace(mustJSON(t, tc.Inputs.Deals), `"finality":"final"`, `"finality":7`, 1)
+	require.NoError(t, json.Unmarshal([]byte(raw), &deals))
+	_, err := standardhistory.DeriveAs(standardhistory.Derivation7, "person", "person_declared",
+		*tc.Inputs.AsOf, *tc.Inputs.Policy, deals)
 	require.Error(t, err)
 }
 

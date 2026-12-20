@@ -7,7 +7,8 @@ Each case is one card with what a verifier may hold beside it: the policy's wind
 negatives. ``vectors.json`` holds the ``standard_history/1`` cases; ``vectors-2.json`` holds the
 ``standard_history/2`` cases, ``vectors-3.json`` the ``standard_history/3`` ones (SH §11),
 ``vectors-4.json`` the ``standard_history/4`` ones (SH §12), ``vectors-5.json`` the
-``standard_history/5`` ones (SH §14) and ``vectors-6.json`` the ``standard_history/6`` ones (SH §15), each naming the token it is checked under in
+``standard_history/5`` ones (SH §14), ``vectors-6.json`` the ``standard_history/6`` ones (SH §15) and
+``vectors-7.json`` the ``standard_history/7`` ones (SH §16), each naming the token it is checked under in
 ``inputs.derivation``.
 
 Every card and every expected property is stated here by hand from SH §4 to §6. The script
@@ -54,9 +55,16 @@ STATUS_6 = ("Conformance vectors for the informational Standard History Derivati
             "(spec/standard-history-v0.md), standard_history/6: /5 with the counts by kind: returns by who "
             "recorded them, condition claims, deliveries by who confirmed them, and rows whose kind is not "
             "stated. Every digest is a label digest for these vectors only.")
+STATUS_7 = ("Conformance vectors for the informational Standard History Derivation v0 "
+            "(spec/standard-history-v0.md), standard_history/7: /6 with each dispute's outcome counted as "
+            "provisional or final. Every digest is a label digest for these vectors only.")
+STATUS_F = ("Conformance vectors for the informational Standard History Derivation v0 "
+            "(spec/standard-history-v0.md section 16.1): a ruling's finality as of the card's time, from its "
+            "mark, its challenge_by and a challenge. Every time is a UTC time to the second.")
 SH1, SH2, SH3, SH4 = "standard_history/1", "standard_history/2", "standard_history/3", "standard_history/4"
 SH5 = "standard_history/5"
 SH6 = "standard_history/6"
+SH7 = "standard_history/7"
 PROPERTIES = ("card_form", "counts_integral", "denominator", "window_from_policy", "as_of",
               "counts_recompute")
 
@@ -1229,6 +1237,144 @@ def cases_6() -> list:
     ]
 
 
+# standard_history/7 (SH §16): /6 with each dispute's `finality` as of the card's time, and by_outcome split.
+# DEALS_6's disputes with their finality: deal-302's `for` (final: the challenge window passed unchallenged),
+# deal-601's `for` (final), deal-308's `against` the holder (provisional: a ruling marked final, still inside its
+# challenge_by) and deal-602's raised `against` (provisional: challenged in time, undecided at the anchor); the open
+# disputes' finality is none.
+FINALITY_7 = {("deal-302", 0): "final", ("deal-601", 0): "final", ("deal-308", 0): "provisional",
+              ("deal-602", 0): "provisional"}
+
+
+def deals7(finality: dict | None = None, outcome: dict | None = None) -> list:
+    """DEALS_6 as /7 entries: each dispute gains `finality` (none unless FINALITY_7, or ``finality``, says
+    otherwise), with ``outcome`` replacing a dispute's outcome where given."""
+    fin = {**FINALITY_7, **(finality or {})}
+    out = copy.deepcopy(DEALS_6)
+    for d in out:
+        for i, x in enumerate(d["disputes"]):
+            if outcome and (d["deal"], i) in outcome:
+                x["outcome"] = outcome[(d["deal"], i)]
+            x["finality"] = fin.get((d["deal"], i), "none")
+            assert (x["finality"] == "none") == (x["outcome"] in ("open", "withdrawn")), (d["deal"], x)
+    return out
+
+
+DEALS_7 = deals7()
+
+
+def card7(base: dict, raised: dict, received: dict, lost: int) -> dict:
+    """A /7 card: ``base``, a /6 card, under SH7, with each side's by_outcome replaced and the condition
+    claims lost as given (SH §16.3), in the counting table's member order."""
+    c = copy.deepcopy(base)
+    c["derivation"] = SH7
+    for side, parts in (("raised", raised), ("received", received)):
+        c["disputes"][side]["by_outcome"] = {"of": c["disputes"][side]["of"], **{k: parts.get(k, 0) for k in OUTCOMES_7}}
+    c["condition_claims"] = {"of": c["condition_claims"]["of"], "lost": lost}
+    return c
+
+
+OUTCOMES_7 = ["open", "withdrawn", "for_provisional", "for_final", "against_provisional", "against_final",
+              "split_provisional", "split_final", "no_finding_provisional", "no_finding_final"]
+
+# SH §16 by hand over DEALS_7: PERSON_3M_6's disputes as /6 counts them, each as `finality` says. Raised: deal-302's
+# `for` is final, deal-602's `against` the holder is provisional, and two are open. Received: deal-308's `against` is
+# provisional, deal-601's `for` is final, and two are open. The holder's one lost condition claim (deal-602's) is
+# still provisional, so none is lost yet.
+PERSON_3M_7 = card7(PERSON_3M_6, {"open": 2, "for_final": 1, "against_provisional": 1},
+                    {"open": 2, "against_provisional": 1, "for_final": 1}, lost=0)
+FULL_7 = {"policy": POLICY_3M, "as_of": AS_OF_3, "deals": DEALS_7, "derivation": SH7}
+
+
+def cases_7() -> list:
+    final_loss = deals7({("deal-602", 0): "final"})
+    split_deals = deals7(
+        {("deal-302", 0): "final", ("deal-601", 0): "provisional", ("deal-307", 0): "none"},
+        {("deal-302", 0): "split", ("deal-601", 0): "no_finding", ("deal-307", 0): "withdrawn"})
+    return [
+        case("provisional-and-final", "PERSON_3M_6's disputes, each counted once as provisional or final: a "
+             "ruling still inside its challenge window or challenged and undecided is provisional, one past it "
+             "unchallenged is final, open ones are not split; the holder's one condition claim lost is still "
+             "provisional, so it is not yet lost", ["§16.1", "§16.2", "§16.3"], PERSON_3M_7, props(), **FULL_7),
+        case("provisional-and-final-without-shelf", "The same card, checked without the deal entries: the counts "
+             "are the holder's statement", ["§16"], PERSON_3M_7, props(counts_recompute=NC),
+             policy=POLICY_3M, as_of=AS_OF_3, derivation=SH7),
+        case("provisional-and-final-card-only", "The same card, checked with nothing beside it", ["§16"],
+             PERSON_3M_7, props(window_from_policy=NC, as_of=NC, counts_recompute=NC), derivation=SH7),
+        case("loss-final", "deal-602's lost condition claim is final, as of the card's time: it is in "
+             "against_final and in condition_claims.lost", ["§16.2", "§16.3"],
+             card7(PERSON_3M_6, {"open": 2, "for_final": 1, "against_final": 1},
+                   {"open": 2, "against_provisional": 1, "for_final": 1}, lost=1),
+             props(), **{**FULL_7, "deals": final_loss}),
+        case("split-no-finding-withdrawn", "A split ruling that is final, a no-finding ruling still provisional, "
+             "and a received dispute withdrawn (not split)", ["§16.2"],
+             card7(PERSON_3M_6, {"open": 2, "split_final": 1, "against_provisional": 1},
+                   {"open": 1, "withdrawn": 1, "against_provisional": 1, "no_finding_provisional": 1}, lost=0),
+             props(), **{**FULL_7, "deals": split_deals}),
+        # Negative: counts that agree with each other but not with the entries.
+        case("provisional-counted-final", "deal-308's ruling, still provisional, counted as final",
+             ["§16.1", "§16.2"],
+             card7(PERSON_3M_6, {"open": 2, "for_final": 1, "against_provisional": 1},
+                   {"open": 2, "against_final": 1, "for_final": 1}, lost=0),
+             props(counts_recompute="FAIL"), **FULL_7),
+        case("provisional-loss-counted-lost", "deal-602's condition claim, lost but still provisional, counted in "
+             "condition_claims.lost", ["§16.3"],
+             card7(PERSON_3M_6, {"open": 2, "for_final": 1, "against_provisional": 1},
+                   {"open": 2, "against_provisional": 1, "for_final": 1}, lost=1),
+             props(counts_recompute="FAIL"), **FULL_7),
+        # Negative: counts that do not agree with each other.
+        case("by-outcome-not-partitioned", "The raised by_outcome's parts do not add up to its of",
+             ["§16.2"], mutate(PERSON_3M_7, lambda c: c["disputes"]["raised"]["by_outcome"].update(for_final=2)),
+             props(denominator="FAIL", counts_recompute=NC), **FULL_7),
+        case("by-outcome-with-v6-parts", "A /7 card whose by_outcome has /6's parts, not split by finality",
+             ["§16.2"],
+             mutate(PERSON_3M_7, lambda c: c["disputes"]["raised"].update(by_outcome={
+                 "of": 4, "open": 2, "for": 1, "against": 1, "split": 0, "no_finding": 0, "withdrawn": 0})),
+             props(card_form="FAIL", denominator=NC, counts_recompute=NC), **FULL_7),
+        case("v6-card-for-v7-request", "A /6 card answering a /7 request", ["§16.3"], PERSON_3M_6,
+             props(card_form="FAIL", denominator=NC, counts_recompute=NC), **FULL_7),
+        case("v7-card-for-v6-request", "A /7 card answering a /6 request", ["§16.3"], PERSON_3M_7,
+             props(card_form="FAIL", denominator=NC, counts_recompute=NC), **FULL_6),
+    ]
+
+
+def finality_cases() -> list:
+    """SH §16.1: a ruling's finality as of the card's time, from its mark, its challenge_by and a challenge."""
+    def z(day: str) -> str:
+        return f"2026-10-{day}T12:00:00Z"
+
+    def c(cid: str, description: str, final: bool, by: str | None, made: str | None, decided: str | None,
+          at: str, expected: str) -> dict:
+        return {"id": cid, "description": description,
+                "inputs": {"ruling": {"final": final, "challenge_by": by, "challenge_at": made,
+                                      "decided_at": decided}, "at": at},
+                "expected": expected}
+    return [
+        c("before-challenge-by", "A ruling marked final, the card's time before challenge_by", True, z("20"), None,
+          None, z("10"), "provisional"),
+        c("at-challenge-by", "The card's time is challenge_by itself: still inside it", True, z("20"), None, None,
+          z("20"), "provisional"),
+        c("after-challenge-by-unchallenged", "The card's time is after challenge_by and no challenge was made", True,
+          z("20"), None, None, z("21"), "final"),
+        c("challenged-in-time-undecided", "Challenged before challenge_by, no decision, the card's time after "
+          "challenge_by", True, z("20"), z("18"), None, z("25"), "provisional"),
+        c("challenged-in-time-then-decided", "Challenged before challenge_by and decided before the card's time",
+          True, z("20"), z("18"), z("23"), z("25"), "final"),
+        c("challenged-at-challenge-by", "Challenged at challenge_by itself, in time, and undecided", True, z("20"),
+          z("20"), None, z("25"), "provisional"),
+        c("decision-after-card-time", "Challenged in time; the decision is after the card's time, so it does not "
+          "yet exist", True, z("20"), z("18"), z("27"), z("25"), "provisional"),
+        c("late-challenge", "A challenge made after challenge_by does not make the ruling provisional", True,
+          z("20"), z("22"), None, z("25"), "final"),
+        c("not-marked-final", "A ruling not marked final stays provisional past challenge_by", False, z("20"), None,
+          None, z("25"), "provisional"),
+        c("final-without-challenge-by", "A ruling marked final with no challenge_by has no derived window and is "
+          "final", True, None, None, None, z("10"), "final"),
+        c("not-final-without-challenge-by", "A ruling not marked final and with no challenge_by is provisional",
+          False, None, None, None, z("10"), "provisional"),
+    ]
+
+
 def _dump(value: Any) -> bytes:
     return (json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
@@ -1282,6 +1428,10 @@ PACK_STRINGS_6 = {**PACK_STRINGS_5,  # §15.3 "What a verifier shows"
                   "deals.condition_claims": "condition claims the holder raised, and how many it lost",
                   "deals.deliveries": "of the holder's deliveries as a seller: confirmed by the buyer, stated only by the seller, or neither",
                   "deals.kind_not_stated": "rows of the counted deals that state no kind"}
+PACK_STRINGS_7 = {**PACK_STRINGS_6,  # §16.3 "What a verifier shows"
+                  "deals.disputes.provisional": "disputes with a ruling not yet final: still inside its challenge window, "
+                                                "challenged and not yet decided, or not marked final"}
+FINALITIES = ["provisional", "final", "none"]  # §16.1
 ROW_KINDS = ["delivery", "condition", "warranty", "payment", "other", "not_stated"]  # §15.1
 STATED_BY = ["none", "holder", "counterparty", "both"]  # §15.2
 RETURN_RESULT = ["at", "recorded_by", "condition"]  # §15.2
@@ -1291,7 +1441,7 @@ def check_frame(all_cases: list, instance: str = SH1) -> None:
     """HF §6.3: the instance's counting table and wording pack (``spec/history-frame/``) equal, member
     for member, what this generator's constants and cases give, and every case's ``standard`` is
     HF §4.5's acceptance rule under the table's ``may_be_not_checked``."""
-    if instance in (SH3, SH4, SH5, SH6):
+    if instance in (SH3, SH4, SH5, SH6, SH7):
         check_frame_3(all_cases, instance)
         return
     table, pack = history_frame.load(instance)
@@ -1335,18 +1485,19 @@ def check_frame(all_cases: list, instance: str = SH1) -> None:
 def check_frame_3(all_cases: list, instance: str = SH3) -> None:
     """HF §6.3 for /3 (SH §11), /4 (SH §12), /5 (SH §14) and /6 (SH §15): its counting table and
     wording pack restate the section and this generator's cases."""
-    v6 = instance == SH6
+    v7 = instance == SH7
+    v6 = instance == SH6 or v7
     v5 = instance == SH5 or v6
     v4 = instance == SH4 or v5
     table, pack = history_frame.load(instance)
-    model = PERSON_3M_6 if v6 else PERSON_3M_5 if v5 else PERSON_3M_4 if v4 else PERSON_3M_3
+    model = PERSON_3M_7 if v7 else PERSON_3M_6 if v6 else PERSON_3M_5 if v5 else PERSON_3M_4 if v4 else PERSON_3M_3
     raised = model["disputes"]["raised"]
     # Only the cases checked under this token: a card answering another token's request may carry
     # that token's deals.
     every_deal = [d for c in all_cases if c["inputs"]["derivation"] == instance for d in c["inputs"].get("deals", [])]
     deal_entry = DEAL_ENTRY_4 + ["returns"] if v6 else DEAL_ENTRY_4 if v4 else DEAL_ENTRY_3
     row_result = ROW_RESULT + ["kind", "stated_by"] if v6 else ROW_RESULT
-    dispute_entry = ["side", "outcome", "forum"] + (["row_kind"] if v6 else [])
+    dispute_entry = ["side", "outcome", "forum"] + (["row_kind"] if v6 else []) + (["finality"] if v7 else [])
     assert all(set(d) <= set(deal_entry) for d in every_deal), "deal entry"
     every_row = [r for d in every_deal for r in d["rows"]]
     assert all(set(r) <= set(row_result) for r in every_row), "row result"
@@ -1373,6 +1524,7 @@ def check_frame_3(all_cases: list, instance: str = SH3) -> None:
                    "unruled_remedy": ["none", "made"],
                    "owed_by": ["holder", "counterparty"],
                    **({"row_kind": ROW_KINDS, "stated_by": STATED_BY} if v6 else {}),
+                   **({"finality": FINALITIES} if v7 else {}),
                    "dispute_entry": dispute_entry,
                    **({"return_result": RETURN_RESULT, "return_recorded_by": ["both", "buyer", "seller"],
                        "return_condition": ["used", "unused", "differs"]} if v6 else {}),
@@ -1398,7 +1550,7 @@ def check_frame_3(all_cases: list, instance: str = SH3) -> None:
     }
     assert table == expected_table, "counting table differs from this generator"
     assert pack == {**history_frame.header("wording_pack", instance), "language": "en",
-                    "strings": PACK_STRINGS_6 if v6 else PACK_STRINGS_5 if v5 else PACK_STRINGS_4 if v4
+                    "strings": PACK_STRINGS_7 if v7 else PACK_STRINGS_6 if v6 else PACK_STRINGS_5 if v5 else PACK_STRINGS_4 if v4
                     else PACK_STRINGS_3}, \
         "wording pack differs from this generator"
     for c in all_cases:
@@ -1408,8 +1560,8 @@ def check_frame_3(all_cases: list, instance: str = SH3) -> None:
 
 def build() -> dict:
     all_cases, all_cases_2, all_cases_3, all_cases_4 = cases(), cases_2(), cases_3(), cases_4()
-    all_cases_5, all_cases_6 = cases_5(), cases_6()
-    ids = [c["id"] for c in all_cases + all_cases_2 + all_cases_3 + all_cases_4 + all_cases_5 + all_cases_6]
+    all_cases_5, all_cases_6, all_cases_7 = cases_5(), cases_6(), cases_7()
+    ids = [c["id"] for c in all_cases + all_cases_2 + all_cases_3 + all_cases_4 + all_cases_5 + all_cases_6 + all_cases_7]
     assert len(ids) == len(set(ids)), "duplicate case id"
     check_frame(all_cases)
     check_frame([c for c in all_cases_2 if c["inputs"]["derivation"] == SH2], SH2)
@@ -1417,6 +1569,7 @@ def build() -> dict:
     check_frame([c for c in all_cases_4 if c["inputs"]["derivation"] == SH4], SH4)
     check_frame([c for c in all_cases_5 if c["inputs"]["derivation"] == SH5], SH5)
     check_frame([c for c in all_cases_6 if c["inputs"]["derivation"] == SH6], SH6)
+    check_frame([c for c in all_cases_7 if c["inputs"]["derivation"] == SH7], SH7)
     corpus = {"set": SET, "status": STATUS, "spec": SPEC, "properties": list(PROPERTIES),
               "count": len(all_cases), "cases": all_cases}
     corpus_2 = {"set": SET, "status": STATUS_2, "spec": SPEC, "derivation": SH2, "properties": list(PROPERTIES),
@@ -1429,8 +1582,13 @@ def build() -> dict:
                 "count": len(all_cases_5), "cases": all_cases_5}
     corpus_6 = {"set": SET, "status": STATUS_6, "spec": SPEC, "derivation": SH6, "properties": list(PROPERTIES),
                 "count": len(all_cases_6), "cases": all_cases_6}
+    corpus_7 = {"set": SET, "status": STATUS_7, "spec": SPEC, "derivation": SH7, "properties": list(PROPERTIES),
+                "count": len(all_cases_7), "cases": all_cases_7}
+    cases_f = finality_cases()
+    corpus_f = {"set": SET, "status": STATUS_F, "spec": SPEC, "count": len(cases_f), "cases": cases_f}
     files = {"vectors.json": _dump(corpus), "vectors-2.json": _dump(corpus_2), "vectors-3.json": _dump(corpus_3),
-             "vectors-4.json": _dump(corpus_4), "vectors-5.json": _dump(corpus_5), "vectors-6.json": _dump(corpus_6)}
+             "vectors-4.json": _dump(corpus_4), "vectors-5.json": _dump(corpus_5), "vectors-6.json": _dump(corpus_6),
+             "vectors-7.json": _dump(corpus_7), "finality-7.json": _dump(corpus_f)}
     files["manifest.json"] = _dump({
         "set": SET, "status": STATUS, "spec": SPEC, "generator": GENERATOR,
         "files": [{"path": name, "sha256": hashlib.sha256(data).hexdigest(), "count": json.loads(data).get("count")}

@@ -47,6 +47,13 @@
       "pack_digest": "b3825664b77f10f48095059cf182947b9bb75fa71776f20a73e8ce8e884fd183"
     },
     {
+      "instance": "standard_history/7",
+      "table": "spec/history-frame/standard-history-7-table.json",
+      "pack": "spec/history-frame/standard-history-7-pack.json",
+      "table_digest": "7aa964a3329dd48e49d0f03d20cd9050fb7a44945f0003333d2bb051596dcc8e",
+      "pack_digest": "451bac066bb7113e5a3a918958ef0837802d00011e8545b18602ce1cf7fc4963"
+    },
+    {
       "instance": "personal_history_basic/1",
       "table": "spec/history-frame/personal-history-basic-1-table.json",
       "pack": "spec/history-frame/personal-history-basic-1-pack.json",
@@ -101,7 +108,7 @@
     "pack_binding",
     "pack_form"
   ],
-  "count": 18,
+  "count": 19,
   "cases": [
     {
       "id": "standard-history-as-pinned",
@@ -1438,6 +1445,320 @@
             "deals.condition_claims": "condition claims the holder raised, and how many it lost",
             "deals.deliveries": "of the holder's deliveries as a seller: confirmed by the buyer, stated only by the seller, or neither",
             "deals.kind_not_stated": "rows of the counted deals that state no kind"
+          }
+        }
+      },
+      "expected": {
+        "properties": {
+          "table_binding": "PASS",
+          "pack_binding": "PASS",
+          "pack_form": "PASS"
+        },
+        "accepted": true,
+        "fails": []
+      }
+    },
+    {
+      "id": "standard-history-7-as-pinned",
+      "description": "The counting table and wording pack of standard_history/7, as spec/history-frame/ holds them",
+      "sections": [
+        "§5",
+        "§6"
+      ],
+      "inputs": {
+        "instance": "standard_history/7",
+        "listed": {
+          "table": "7aa964a3329dd48e49d0f03d20cd9050fb7a44945f0003333d2bb051596dcc8e",
+          "pack": "451bac066bb7113e5a3a918958ef0837802d00011e8545b18602ce1cf7fc4963"
+        },
+        "table": {
+          "document": "counting_table",
+          "frame": "history-frame/0",
+          "instance": "standard_history/7",
+          "inputs": {
+            "deal_entry": [
+              "deal",
+              "agreed_at",
+              "counterparty_class",
+              "no_witness_time",
+              "role",
+              "amount",
+              "rows",
+              "happened",
+              "disputes",
+              "returns"
+            ],
+            "row_result": [
+              "owed_by",
+              "status",
+              "value",
+              "remedy",
+              "local",
+              "kind",
+              "stated_by"
+            ],
+            "row_status": [
+              "not_reached",
+              "not_due",
+              "no_statement",
+              "waiting",
+              "uncontested",
+              "agreed_so_far",
+              "agreed",
+              "in_disagreement",
+              "in_dispute",
+              "ruled"
+            ],
+            "row_value": [
+              "met",
+              "not_met"
+            ],
+            "remedy": [
+              "none",
+              "due",
+              "made",
+              "not_honoured"
+            ],
+            "unruled_remedy": [
+              "none",
+              "made"
+            ],
+            "owed_by": [
+              "holder",
+              "counterparty"
+            ],
+            "row_kind": [
+              "delivery",
+              "condition",
+              "warranty",
+              "payment",
+              "other",
+              "not_stated"
+            ],
+            "stated_by": [
+              "none",
+              "holder",
+              "counterparty",
+              "both"
+            ],
+            "finality": [
+              "provisional",
+              "final",
+              "none"
+            ],
+            "dispute_entry": [
+              "side",
+              "outcome",
+              "forum",
+              "row_kind",
+              "finality"
+            ],
+            "return_result": [
+              "at",
+              "recorded_by",
+              "condition"
+            ],
+            "return_recorded_by": [
+              "both",
+              "buyer",
+              "seller"
+            ],
+            "return_condition": [
+              "used",
+              "unused",
+              "differs"
+            ],
+            "counterparty_class": [
+              "person_agent",
+              "business_agent",
+              "shop_preauth"
+            ],
+            "record_kinds": [
+              "receipt_document"
+            ]
+          },
+          "card_members": [
+            "derivation",
+            "holder_kind",
+            "controller_class",
+            "anchor",
+            "since",
+            "coverage_start",
+            "window",
+            "policy",
+            "in_window",
+            "class_missing",
+            "outcomes",
+            "remedied",
+            "not_honoured",
+            "local_times",
+            "shop_preauth",
+            "returns",
+            "condition_claims",
+            "deliveries",
+            "kind_not_stated",
+            "bands",
+            "unpriced",
+            "roles",
+            "happened",
+            "disputes"
+          ],
+          "tallies": {
+            "in_window": [
+              "of",
+              "counted",
+              "not_counted"
+            ],
+            "class_missing": [
+              "of",
+              "count"
+            ],
+            "outcomes": [
+              "of",
+              "held",
+              "did_not_hold",
+              "undecided"
+            ],
+            "remedied": [
+              "of",
+              "count"
+            ],
+            "not_honoured": [
+              "of",
+              "count"
+            ],
+            "local_times": [
+              "of",
+              "count"
+            ],
+            "shop_preauth": [
+              "of",
+              "count"
+            ],
+            "returns": [
+              "of",
+              "both",
+              "buyer_only",
+              "seller_only",
+              "used_both",
+              "condition_differs"
+            ],
+            "condition_claims": [
+              "of",
+              "lost"
+            ],
+            "deliveries": [
+              "of",
+              "confirmed_by_buyer",
+              "seller_only",
+              "other"
+            ],
+            "kind_not_stated": [
+              "of",
+              "count"
+            ],
+            "band": [
+              "currency",
+              "decade",
+              "of",
+              "held",
+              "did_not_hold",
+              "undecided"
+            ],
+            "unpriced": [
+              "of",
+              "held",
+              "did_not_hold",
+              "undecided"
+            ],
+            "roles": [
+              "of",
+              "provided",
+              "bought"
+            ],
+            "happened": [
+              "of",
+              "stamped_by_both",
+              "receipt_only",
+              "no_record"
+            ],
+            "disputes": [
+              "raised",
+              "received"
+            ],
+            "dispute": [
+              "of",
+              "by_outcome",
+              "by_forum"
+            ],
+            "by_outcome": [
+              "of",
+              "open",
+              "withdrawn",
+              "for_provisional",
+              "for_final",
+              "against_provisional",
+              "against_final",
+              "split_provisional",
+              "split_final",
+              "no_finding_provisional",
+              "no_finding_final"
+            ],
+            "by_forum": [
+              "of",
+              "auto",
+              "network",
+              "rail",
+              "external"
+            ]
+          },
+          "units": [
+            "deals",
+            "disputes",
+            "returns",
+            "rows"
+          ],
+          "properties": [
+            "card_form",
+            "counts_integral",
+            "denominator",
+            "window_from_policy",
+            "as_of",
+            "counts_recompute"
+          ],
+          "may_be_not_checked": [
+            "window_from_policy",
+            "as_of",
+            "counts_recompute"
+          ]
+        },
+        "pack": {
+          "document": "wording_pack",
+          "frame": "history-frame/0",
+          "instance": "standard_history/7",
+          "language": "en",
+          "strings": {
+            "count.of": "{count} of {of}",
+            "counts.cover": "the counts cover every deal in the stated window",
+            "counts.not_recomputed": "the holder's statement under the holder key, not recomputed",
+            "deals.undecided": "counted deals not decided: a row not yet final, not reached, in disagreement or dispute, or without the statement it needed",
+            "deals.unpriced": "counted deals without a recorded amount, in no value band",
+            "deals.local_times": "counted deals with a row that rests on a record no witness timed, or with no witnessed time at all",
+            "deals.remedied": "of the deals that did not hold, those whose unmet rows the holder remedied",
+            "deals.not_honoured": "of the deals that did not hold, those where the holder did not honour a ruling",
+            "coverage.start": "complete from {coverage_start}; before it, the deals the holder carried into its shelf log",
+            "level.recomputed": "recounted from the holder's whole shelf",
+            "level.form_only": "checked for its form only",
+            "anchor.unwitnessed": "unwitnessed: no witness receipt for this snapshot",
+            "anchor.witnessed_only": "the witness timed this snapshot, not the records the counts rest on",
+            "deals.shop_preauth": "counted deals that were shop purchases paid up front",
+            "deals.returns": "returns in the window, by who recorded them: both sides, only the buyer or only the seller",
+            "deals.returns.used_both": "returns both sides recorded as used",
+            "deals.returns.condition_differs": "returns the two sides recorded in different conditions",
+            "deals.condition_claims": "condition claims the holder raised, and how many it lost",
+            "deals.deliveries": "of the holder's deliveries as a seller: confirmed by the buyer, stated only by the seller, or neither",
+            "deals.kind_not_stated": "rows of the counted deals that state no kind",
+            "deals.disputes.provisional": "disputes with a ruling not yet final: still inside its challenge window, challenged and not yet decided, or not marked final"
           }
         }
       },

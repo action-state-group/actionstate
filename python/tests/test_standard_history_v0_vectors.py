@@ -10,7 +10,7 @@ Every case runs from its inputs alone through ``evidencebook.standard_history``:
 
 ``vectors.json`` holds the ``standard_history/1`` cases, ``vectors-2.json`` the
 ``standard_history/2`` ones, ``vectors-3.json`` the ``standard_history/3`` ones (SH §11),
-``vectors-4.json`` the ``standard_history/4`` ones (SH §12), ``vectors-6.json`` the ``standard_history/7`` ones (SH §15) and ``vectors-5.json`` the
+``vectors-4.json`` the ``standard_history/4`` ones (SH §12), ``vectors-6.json`` the ``standard_history/6`` ones (SH §15), ``vectors-7.json`` the ``standard_history/7`` ones (SH §16) and ``vectors-5.json`` the
 ``standard_history/5`` ones (SH §14); a case's ``inputs.derivation`` names the token it is checked under,
 ``/1`` when absent.
 
@@ -43,13 +43,15 @@ DATA_3 = json.loads((VECTORS / "vectors-3.json").read_text(encoding="utf-8"))
 DATA_4 = json.loads((VECTORS / "vectors-4.json").read_text(encoding="utf-8"))
 DATA_5 = json.loads((VECTORS / "vectors-5.json").read_text(encoding="utf-8"))
 DATA_6 = json.loads((VECTORS / "vectors-6.json").read_text(encoding="utf-8"))
+DATA_7 = json.loads((VECTORS / "vectors-7.json").read_text(encoding="utf-8"))
+CASES_7 = DATA_7["cases"]
 CASES = DATA["cases"]
 CASES_2 = DATA_2["cases"]
 CASES_3 = DATA_3["cases"]
 CASES_4 = DATA_4["cases"]
 CASES_5 = DATA_5["cases"]
 CASES_6 = DATA_6["cases"]
-ALL_CASES = CASES + CASES_2 + CASES_3 + CASES_4 + CASES_5 + CASES_6
+ALL_CASES = CASES + CASES_2 + CASES_3 + CASES_4 + CASES_5 + CASES_6 + CASES_7
 
 
 def _check(c: dict) -> dict:
@@ -72,7 +74,7 @@ def _derive(c: dict) -> dict:
 
 
 def test_corpus_header() -> None:
-    for data in (DATA, DATA_2, DATA_3, DATA_4, DATA_5, DATA_6):
+    for data in (DATA, DATA_2, DATA_3, DATA_4, DATA_5, DATA_6, DATA_7):
         assert data["spec"] == "spec/standard-history-v0.md"
         assert tuple(data["properties"]) == sh.PROPERTIES
         assert data["count"] == len(data["cases"])
@@ -81,6 +83,7 @@ def test_corpus_header() -> None:
     assert DATA_4["derivation"] == sh.DERIVATION_4
     assert DATA_5["derivation"] == sh.DERIVATION_5
     assert DATA_6["derivation"] == sh.DERIVATION_6
+    assert DATA_7["derivation"] == sh.DERIVATION_7
     assert all(c["inputs"]["derivation"] in sh.DERIVATIONS for c in CASES_2 + CASES_3 + CASES_4 + CASES_5)
     assert not any("derivation" in c["inputs"] for c in CASES)
     spec = (ROOT / DATA["spec"]).read_text(encoding="utf-8")
@@ -349,7 +352,7 @@ def test_v2_amount_present_must_be_an_amount(amount) -> None:
 
 def test_unknown_token_raises() -> None:
     with pytest.raises(ValueError):
-        sh.check_card(CASES[0]["inputs"]["card"], derivation="standard_history/7")
+        sh.check_card(CASES[0]["inputs"]["card"], derivation="standard_history/8")
 
 
 def test_counts_integral_reads_the_value() -> None:
@@ -637,6 +640,48 @@ def test_v6_entry_errors(name: str) -> None:
     """SH §15.2: a /6 entry whose row, dispute or return result is malformed is the caller's error."""
     c = _v6()
     V6_ERRORS[name](c["inputs"]["deals"])
+    with pytest.raises(ValueError):
+        _check(c)
+    with pytest.raises(ValueError):
+        _derive(c)
+
+
+FINALITY = json.loads((VECTORS / "finality-7.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("c", FINALITY["cases"], ids=[c["id"] for c in FINALITY["cases"]])
+def test_finality_vectors(c: dict) -> None:
+    """SH §16.1: a ruling's finality as of the card's time."""
+    r = c["inputs"]["ruling"]
+    assert sh.finality(final=r["final"], challenge_by=r["challenge_by"], challenge_at=r["challenge_at"],
+                       decided_at=r["decided_at"], at=c["inputs"]["at"]) == c["expected"]
+
+
+def test_finality_refuses_a_time_that_is_not_one() -> None:
+    with pytest.raises(ValueError):
+        sh.finality(final=True, challenge_by="tomorrow", challenge_at=None, decided_at=None, at="2026-10-01T00:00:00Z")
+
+
+def _v7(cid: str = "provisional-and-final") -> dict:
+    return copy.deepcopy(next(c for c in CASES_7 if c["id"] == cid))
+
+
+V7_ERRORS = {
+    "finality missing": lambda d: _deal(d, "deal-302")["disputes"][0].pop("finality"),
+    "finality unknown": lambda d: _deal(d, "deal-302")["disputes"][0].update(finality="pending"),
+    "finality not a string": lambda d: _deal(d, "deal-302")["disputes"][0].update(finality=[]),
+    "final on an open one": lambda d: _deal(d, "deal-307")["disputes"][0].update(finality="final"),
+    "none on a ruled one": lambda d: _deal(d, "deal-302")["disputes"][0].update(finality="none"),
+    "provisional on withdrawn": lambda d: _deal(d, "deal-307")["disputes"][0].update(
+        outcome="withdrawn", finality="provisional"),
+}
+
+
+@pytest.mark.parametrize("name", sorted(V7_ERRORS))
+def test_v7_entry_errors(name: str) -> None:
+    """SH §16.1: a /7 dispute whose finality is missing, unknown or at odds with its outcome is the caller's error."""
+    c = _v7()
+    V7_ERRORS[name](c["inputs"]["deals"])
     with pytest.raises(ValueError):
         _check(c)
     with pytest.raises(ValueError):

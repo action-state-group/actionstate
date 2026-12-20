@@ -5,6 +5,11 @@
   "generator": "python/scripts/generate_standard_history_v0_vectors.py",
   "files": [
     {
+      "path": "finality-7.json",
+      "sha256": "987affd87834472fa5a20e089d51b1b7b71fcabb85e7196fae423595cb77795e",
+      "count": 11
+    },
+    {
       "path": "vectors-2.json",
       "sha256": "781b1bb6abce25f8b0e7d4b2a427834b0e6bef9625ac7007e3c018f31c32eb49",
       "count": 12
@@ -28,6 +33,11 @@
       "path": "vectors-6.json",
       "sha256": "d7b92f13a60853f1dcd3b6cf3b3e8ebbe686c00fbf1023b0ac6a6a4e6831143d",
       "count": 18
+    },
+    {
+      "path": "vectors-7.json",
+      "sha256": "e802f5f57e97657b8fe468658d9243e5c6be05a88619d12eee10cbaae2898550",
+      "count": 11
     },
     {
       "path": "vectors.json",
