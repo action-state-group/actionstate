@@ -4,10 +4,13 @@ package report
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -200,6 +203,12 @@ type CaseLine struct {
 	// only its payload commitment is carried: the case's statement and its place in the set are checked,
 	// its book is not in this copy, and it is fetched by Evidence Request.
 	NotCarried bool `json:"not_carried,omitempty"`
+	// Fetched is true when the case's bundle is not in this copy but was
+	// fetched by Evidence Request (CaseSetOptions.Fetched) and checked here
+	// exactly as a carried one.
+	Fetched bool `json:"fetched,omitempty"`
+	// Findings are this case's own findings, also in the set's Findings.
+	Findings []string `json:"findings,omitempty"`
 	// Person says the case's root commits the person it is about.
 	Person bool `json:"person"`
 	// FirstSource is the time of the case's first source row, read from the
@@ -259,6 +268,11 @@ type CaseSetCoverage struct {
 // it would let whoever built it stand in for the holder).
 type CaseSetOptions struct {
 	CheckpointKey string
+	// Fetched holds case bundles the bundle leaves out (CaseBundleNotCarried)
+	// and the verifier fetched by Evidence Request, by case_bundle record id.
+	// Each must be the payload its record's signed commitment names; it is
+	// then checked exactly as a carried case (evidencebook#2125).
+	Fetched map[string][]byte
 }
 
 // CaseBundleRecord is a case_bundle record as a checker reads it: its id,
@@ -270,6 +284,9 @@ type CaseBundleRecord struct {
 	// Commitment is the payload commitment the record's verified header
 	// states, empty when it states none or several.
 	Commitment string
+	// fetched says Payload was fetched, not carried; fetchMismatch that a
+	// fetched payload is not the one Commitment names.
+	fetched, fetchMismatch bool
 }
 
 // CaseSetRecord is a case_set record as a checker reads it: its statement
@@ -427,6 +444,7 @@ func CheckCaseSet(in CaseSetInput, key string) (CaseSetCoverage, error) {
 	seenCase := make(map[string]bool, len(set.Cases))
 	seenLog := make(map[string]bool, len(set.Cases))
 	for i, entry := range set.Cases {
+		caseStart := len(out.Findings)
 		if i > 0 && set.Cases[i-1].LogID >= entry.LogID {
 			finding("case set is not sorted by log id with each once: %s follows %s", entry.LogID, set.Cases[i-1].LogID)
 		}
@@ -464,6 +482,9 @@ func CheckCaseSet(in CaseSetInput, key string) (CaseSetCoverage, error) {
 			}
 		}
 		out.TextWithheld = out.TextWithheld || line.Payloads != CasePayloadsSelected || line.NotCarried
+		if len(out.Findings) > caseStart {
+			line.Findings = append([]string(nil), out.Findings[caseStart:]...)
+		}
 		out.Cases = append(out.Cases, line)
 	}
 	for _, id := range citedBundles {
@@ -510,7 +531,7 @@ func CheckCaseSet(in CaseSetInput, key string) (CaseSetCoverage, error) {
 // checkCaseBundleRecord checks one case_bundle record against its set
 // entry, then its bundle.
 func checkCaseBundleRecord(entry CaseSetEntry, record CaseBundleRecord, key string) (CaseLine, []string) {
-	line := CaseLine{Case: entry.Case, LogID: entry.LogID, Entries: entry.Entries}
+	line := CaseLine{Case: entry.Case, LogID: entry.LogID, Entries: entry.Entries, Record: entry.Record}
 	var st CaseBundleStatement
 	if err := decodeStrictJSON(record.Statement, &st); err != nil || st.RecordVersion != CaseBundleVersion {
 		return line, []string{fmt.Sprintf("case %s's record %s does not carry a %s statement", entry.Case, record.RecordID, CaseBundleVersion)}
@@ -518,6 +539,10 @@ func checkCaseBundleRecord(entry CaseSetEntry, record CaseBundleRecord, key stri
 	var findings []string
 	if st.Case != entry.Case || st.LogID != entry.LogID || st.Entries != entry.Entries || st.Root != entry.Root {
 		findings = append(findings, fmt.Sprintf("case %s's case_bundle states %s at %d records, not the %s at %d the set lists", entry.Case, st.LogID, st.Entries, entry.LogID, entry.Entries))
+	}
+	if record.fetchMismatch {
+		line.NotCarried, line.Record, line.Payloads = true, entry.Record, st.Payloads
+		return line, append(findings, fmt.Sprintf("case %s: the fetched bundle is not the one its case_bundle's payload commitment names", entry.Case))
 	}
 	if CaseBundleNotCarried(record) {
 		if st.Payloads != CasePayloadsNone && st.Payloads != CasePayloadsSelected {
@@ -532,6 +557,7 @@ func checkCaseBundleRecord(entry CaseSetEntry, record CaseBundleRecord, key stri
 	}
 	checked, more := CheckCaseBundle(st, record.Payload, key)
 	checked.Case, checked.LogID, checked.Entries, checked.Record = entry.Case, entry.LogID, entry.Entries, entry.Record
+	checked.Fetched = record.fetched
 	return checked, append(findings, more...)
 }
 
@@ -885,6 +911,15 @@ func VerifyCaseSet(bundle []byte, opts CaseSetOptions) (CaseSetCoverage, error) 
 				record.Payload = verified.Payloads[r.Header.PayloadCommitments[0]]
 				record.Commitment = r.Header.PayloadCommitments[0]
 			}
+			if fetched, ok := opts.Fetched[r.RecordID]; ok && CaseBundleNotCarried(record) {
+				// The commitment is signed in the record's header, so a
+				// fetched bundle is the holder's only when it matches.
+				if sum := sha256.Sum256(fetched); hex.EncodeToString(sum[:]) == record.Commitment {
+					record.Payload, record.fetched = fetched, true
+				} else {
+					record.fetchMismatch = true
+				}
+			}
 			in.Bundles[r.RecordID] = record
 		}
 	}
@@ -916,7 +951,23 @@ func VerifyCaseSet(bundle []byte, opts CaseSetOptions) (CaseSetCoverage, error) 
 	if !CitesCaseRecords(in.Result, types) {
 		return CaseSetCoverage{}, errors.New("the Result cites no case set or case bundle: it is not a report over case books")
 	}
-	return CheckCaseSet(in, opts.CheckpointKey)
+	for id := range opts.Fetched {
+		if record, ok := in.Bundles[id]; !ok || !(record.fetched || record.fetchMismatch) {
+			return CaseSetCoverage{}, fmt.Errorf("a fetched bundle is given for %s, which is not a case_bundle this bundle leaves out", id)
+		}
+	}
+	coverage, err := CheckCaseSet(in, opts.CheckpointKey)
+	if err != nil {
+		return coverage, err
+	}
+	// A fetched bundle is checked only as a case of the set: one for a record
+	// the set does not list would be read by nothing.
+	for id := range opts.Fetched {
+		if !slices.ContainsFunc(coverage.Cases, func(l CaseLine) bool { return l.Record == id }) {
+			return CaseSetCoverage{}, fmt.Errorf("a fetched bundle is given for %s, which the case set does not list", id)
+		}
+	}
+	return coverage, nil
 }
 
 // citesCaseRecordsInBundle reports whether the bundle's Result cites a

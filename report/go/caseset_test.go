@@ -1002,3 +1002,124 @@ func TestNotCarriedCasesDoNotHideTheCarriedOnes(t *testing.T) {
 		assert.True(t, got.TextWithheld)
 	})
 }
+
+// payloadIn is the payload a bundle carries for record id.
+func payloadIn(t *testing.T, bundle []byte, id string) []byte {
+	t.Helper()
+	verified, err := evidencebook.VerifyBundle(bundle)
+	require.NoError(t, err)
+	for _, r := range verified.Records {
+		if r.RecordID == id && r.Header != nil && len(r.Header.PayloadCommitments) == 1 {
+			payload := verified.Payloads[r.Header.PayloadCommitments[0]]
+			require.NotNil(t, payload)
+			return payload
+		}
+	}
+	t.Fatalf("the bundle carries no payload for %s", id)
+	return nil
+}
+
+// fetchedCase seals specs, builds the Result bundle twice (carrying every
+// case, and leaving out the bundles of the cases named by gone), and returns
+// both with the set.
+func fetchedCase(t *testing.T, specs []caseSpec, selection CaseSetSelection, edit func(*CaseBundleStatement, *[]byte), gone ...int) (full, partial []byte, s sealed) {
+	t.Helper()
+	f := newCaseFixture(t)
+	s = f.sealSet(specs, CasePayloadsSelected, selection, nil, edit)
+	var ids []string
+	for _, i := range gone {
+		ids = append(ids, s.bundles[specs[i].id])
+	}
+	doc := caseResult(t, s.set, s.citedAll(), true)
+	full = f.resultBundleWithholding(doc, s.links())
+	partial = f.resultBundleWithholding(doc, s.links(), ids...)
+	return full, partial, s
+}
+
+func TestAFetchedCaseIsCheckedAsACarriedOne(t *testing.T) {
+	full, partial, s := fetchedCase(t, threeCases, CaseSetSelection{Kind: CaseSetSelectionAll}, nil, 2)
+	gone := s.bundles[threeCases[2].id]
+	want, err := VerifyCaseSet(full, CaseSetOptions{CheckpointKey: holderKeyID()})
+	require.NoError(t, err)
+	got, err := VerifyCaseSet(partial, CaseSetOptions{CheckpointKey: holderKeyID(), Fetched: map[string][]byte{gone: payloadIn(t, full, gone)}})
+	require.NoError(t, err)
+	assert.Empty(t, got.Findings)
+	assert.Zero(t, got.NotCarried)
+	require.Len(t, got.Cases, 3)
+	assert.True(t, got.Cases[2].Fetched)
+	assert.False(t, got.Cases[0].Fetched)
+	assert.Equal(t, want.BackfillOnly, got.BackfillOnly, "with the case fetched, the set reads as the full copy does")
+	assert.Equal(t, want.SourceBackfillOnly, got.SourceBackfillOnly)
+	got.Cases[2].Fetched = false
+	assert.Equal(t, want.Cases, got.Cases)
+}
+
+func TestAFetchedBundleMustBeTheCommittedOne(t *testing.T) {
+	full, partial, s := fetchedCase(t, threeCases, CaseSetSelection{Kind: CaseSetSelectionAll}, nil, 2)
+	gone, other := s.bundles[threeCases[2].id], s.bundles[threeCases[0].id]
+	got, err := VerifyCaseSet(partial, CaseSetOptions{CheckpointKey: holderKeyID(), Fetched: map[string][]byte{gone: payloadIn(t, full, other)}})
+	require.NoError(t, err)
+	require.Len(t, got.Findings, 1)
+	assert.Contains(t, got.Findings[0], "the fetched bundle is not the one its case_bundle's payload commitment names")
+	assert.Equal(t, got.Findings, got.Cases[2].Findings, "the finding is the case's own")
+	assert.Empty(t, got.Cases[0].Findings)
+	assert.False(t, got.Cases[2].Fetched)
+	assert.Equal(t, 1, got.NotCarried, "a bundle that is not the committed one leaves the case not carried")
+}
+
+func TestAFetchedCaseFailsWhatACarriedOneFails(t *testing.T) {
+	t.Run("a statement whose root is not the bundle's", func(t *testing.T) {
+		full, partial, s := fetchedCase(t, threeCases[:2], CaseSetSelection{Kind: CaseSetSelectionAll},
+			func(st *CaseBundleStatement, _ *[]byte) { st.Root = strings.Repeat("0", len(st.Root)) }, 1)
+		gone := s.bundles[threeCases[1].id]
+		got, err := VerifyCaseSet(partial, CaseSetOptions{CheckpointKey: holderKeyID(), Fetched: map[string][]byte{gone: payloadIn(t, full, gone)}})
+		require.NoError(t, err)
+		var line CaseLine
+		for _, l := range got.Cases {
+			if l.Record == gone {
+				line = l
+			}
+		}
+		require.NotEmpty(t, line.Findings, "a fetched case is checked against its statement")
+		assert.Contains(t, joinAll(got.Findings), "case "+threeCases[1].id)
+	})
+	t.Run("a case outside the set's period", func(t *testing.T) {
+		specs := []caseSpec{periodCases[0], periodCases[2]}
+		full, partial, s := fetchedCase(t, specs, CaseSetSelection{Kind: CaseSetSelectionAll, Period: week}, nil, 1)
+		gone := s.bundles[specs[1].id]
+		withheld, err := VerifyCaseSet(partial, CaseSetOptions{CheckpointKey: holderKeyID()})
+		require.NoError(t, err)
+		assert.Empty(t, withheld.Findings, "not carried, the case's period is not checked")
+		got, err := VerifyCaseSet(partial, CaseSetOptions{CheckpointKey: holderKeyID(), Fetched: map[string][]byte{gone: payloadIn(t, full, gone)}})
+		require.NoError(t, err)
+		require.Len(t, got.Findings, 1)
+		assert.Contains(t, got.Findings[0], "outside the set's period")
+	})
+}
+
+func TestAFetchedBundleIsOnlyForACaseLeftOut(t *testing.T) {
+	full, partial, s := fetchedCase(t, threeCases, CaseSetSelection{Kind: CaseSetSelectionAll}, nil, 2)
+	carried := s.bundles[threeCases[0].id]
+	_, err := VerifyCaseSet(partial, CaseSetOptions{CheckpointKey: holderKeyID(), Fetched: map[string][]byte{carried: payloadIn(t, full, carried)}})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "not a case_bundle this bundle leaves out")
+	_, err = VerifyCaseSet(partial, CaseSetOptions{CheckpointKey: holderKeyID(), Fetched: map[string][]byte{"no-such-record": []byte("{}")}})
+	require.Error(t, err)
+}
+
+func TestAFetchedBundleIsOnlyForACaseTheSetLists(t *testing.T) {
+	f := newCaseFixture(t)
+	all := CaseSetSelection{Kind: CaseSetSelectionAll}
+	s := f.sealSet(threeCases[:2], CasePayloadsSelected, all, nil, nil)
+	// Another set's case bundle, cited by the Result and left out by its
+	// commitment, but not listed by the set the Result reads.
+	other := f.sealSet(threeCases[2:], CasePayloadsSelected, all, nil, nil)
+	stray := other.bundles[threeCases[2].id]
+	doc := caseResult(t, s.set, append(s.citedAll(), stray), true)
+	links := append(s.links(), stray)
+	full := f.resultBundleWithholding(doc, links)
+	partial := f.resultBundleWithholding(doc, links, stray)
+	_, err := VerifyCaseSet(partial, CaseSetOptions{CheckpointKey: holderKeyID(), Fetched: map[string][]byte{stray: payloadIn(t, full, stray)}})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "which the case set does not list")
+}

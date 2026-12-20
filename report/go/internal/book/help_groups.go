@@ -25,6 +25,7 @@ var bookHelpGroup = map[string]string{
 	"record":      "record", // record append adjudication, case, daily-run
 	"request":     "ask",
 	"respond":     "ask",
+	"serve":       "ask",
 	"reconcile":   "verify",
 	"holder-page": "show",
 
@@ -52,6 +53,7 @@ var bookHelpGroup = map[string]string{
 	"report":               "expert",
 	"report derive":        "record",
 	"report check":         "verify",
+	"report fetch":         "verify",
 	"report check-wording": "verify",
 	"report coverage":      "verify",
 	"report build":         "show",
