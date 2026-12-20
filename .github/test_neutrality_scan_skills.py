@@ -502,10 +502,12 @@ class DecisionStep(unittest.TestCase):
             self.assertEqual(out, "", kw)
             self.assert_fails_closed(r, "Dependabot")
 
-    def test_dependabot_fork_is_not_skipped_by_this_path(self):
-        # The skip is judged by the same step that rejects forks; Dependabot never opens a fork run,
-        # but a person's fork pull request keeps failing closed.
-        self.assert_fails_closed(self.decide(HEAD_REPO="someone/fork"), "fork")
+    def test_dependabot_pull_request_from_a_fork_is_never_skipped(self):
+        files = [{"filename": "go.mod", "status": "modified"}]
+        for head in ("someone/fork", ""):
+            r, out, _ = self.dependabot(files, HEAD_REPO=head)
+            self.assertEqual(out, "", head)
+            self.assert_fails_closed(r, "Dependabot")
 
 
 #: The capture tests' own made-up term. It must not occur in the scanner source,

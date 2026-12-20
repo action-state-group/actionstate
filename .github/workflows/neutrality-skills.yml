@@ -130,7 +130,7 @@ jobs:
             # Dependabot runs get no Actions secrets, so the scan can be skipped only for a
             # pull request that modifies files the scanner never reads, judged on the
             # event's pinned SHAs (never the pull request number, which a push can move).
-            if [ "$EVENT" = "pull_request" ] && [ -n "$BASE_SHA" ] && [ -n "$HEAD_SHA" ] \
+            if [ "$EVENT" = "pull_request" ] && [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ] && [ -n "$BASE_SHA" ] && [ -n "$HEAD_SHA" ] \
               && files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...$HEAD_SHA" 2>/dev/null) \
               && [ "$(printf '%s' "$files" | jq -r '
                 (.files // []) as $f | ($f | length) as $n
