@@ -18,8 +18,11 @@ const testdata = (name: string): Obj =>
     readFileSync(resolve(process.cwd(), "test", "testdata", name), "utf8"),
   ) as Obj;
 
-async function draw(tamper: boolean): Promise<HTMLElement> {
-  const name = "airline-case-set-week";
+async function draw(
+  tamper: boolean,
+  name = "airline-case-set-week",
+  extra: Obj = {},
+): Promise<HTMLElement> {
   const bundle = testdata(`${name}.bundle.json`);
   if (tamper) {
     const checkpoint = bundle.checkpoint as Obj;
@@ -28,12 +31,10 @@ async function draw(tamper: boolean): Promise<HTMLElement> {
   }
   document.body.replaceChildren();
   const main = document.body.appendChild(document.createElement("main"));
-  await renderEvidenceGraph(
-    bundle,
-    main,
-    undefined,
-    testdata(`${name}.options.json`),
-  );
+  await renderEvidenceGraph(bundle, main, undefined, {
+    ...testdata(`${name}.options.json`),
+    ...extra,
+  });
   return main;
 }
 
@@ -55,4 +56,16 @@ it("a failing check reads failed in the banner and the verification section, and
   expect(page.querySelector(".cv-counts")).toBeNull();
   expect(page.textContent).toContain("did not verify");
   expect(page.textContent).not.toMatch(/\d+ passed/u);
+});
+
+it("the Outcomes report says its time is this copy's own; the EU case-set page keeps the old line (#2416 I)", async () => {
+  const trust = { checkedAt: new Date("2026-11-28T18:30:00Z") };
+  const outcome = await draw(false, "airline-case-set-week", { trust });
+  expect(outcome.querySelector("[data-banner-checked]")!.textContent).toMatch(
+    /^This copy was checked by this page /u,
+  );
+  const eu = await draw(false, "eu-case-set-week", { trust });
+  expect(eu.querySelector("[data-banner-checked]")!.textContent).toMatch(
+    /^Checked by this page /u,
+  );
 });
