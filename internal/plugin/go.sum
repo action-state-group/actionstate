@@ -12,6 +12,8 @@ github.com/action-state-group/capsule-evidence/capsulectl v0.1.18 h1:UVqs/vePOaf
 github.com/action-state-group/capsule-evidence/capsulectl v0.1.18/go.mod h1:QPIbCY4MJfXPse4ePDFtUPZYyjtI6FbTJbSQlYLBoZg=
 github.com/action-state-group/capsule-evidence/go v0.8.1 h1:oCFv3gU3b7XaAxFALxYO+1T9Zcz8r0a05VyRqYcpdcg=
 github.com/action-state-group/capsule-evidence/go v0.8.1/go.mod h1:nMjSu+IP7SQFIM14gVJ2GamoRA2msus0Su9Ic2RU4AI=
+github.com/action-state-group/capsule-viewer/go v0.41.0 h1:YwwuByBh+TdxbHKxEY+WoBb2akowu4Jd8DgbwLsdwas=
+github.com/action-state-group/capsule-viewer/go v0.41.0/go.mod h1:NxYN9vUL7GhYM0JgebeECbT2d0gufjzvKMRkEswIyTw=
 github.com/action-state-group/checkpointed-local-log/go v0.9.0 h1:ufkzhDN2d+NlAJ60GgMekp1cSXcrar3Gw208Pw1LfWo=
 github.com/action-state-group/checkpointed-local-log/go v0.9.0/go.mod h1:EyxKl2HTyBBFyXiwypVlgbeAZXJlyvTXxmSQbmqtbZk=
 github.com/action-state-group/evidencebook v0.27.1-0.20261217103410-42574d067c9d h1:NSDz4lfPZqF0foXgBR+P1vsOoBHig4SjniUX4hGgrJ0=
