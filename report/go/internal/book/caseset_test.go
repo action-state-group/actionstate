@@ -1,6 +1,8 @@
 package book
 
 import (
+	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -125,6 +127,148 @@ func TestACaseSetResultIsOneBundleAndOnePage(t *testing.T) {
 	assert.Contains(t, string(html), `<div id="app"></div><div class="aac-banner" data-state="verified" data-case-set=`, "the notice follows #app")
 	text := reasonPageText(t, html)
 	assert.Contains(t, text, "Imported: the records behind this result were all backfilled", "the page draws the Imported stamp")
+}
+
+// A conversation's text is the payload of its Capsule; these are the fixtures
+// the disclosure test looks for in the final copy.
+const (
+	leakEmail = "jane.doe@example.com"
+	leakName  = "Jane Doe"
+)
+
+// leakNameOf and leakEmailOf are one case's own fixtures.
+func leakNameOf(caseID string) string { return "Jane Doe of " + caseID }
+func leakEmailOf(caseID string) string {
+	return "jane.doe." + strings.ToLower(strings.NewReplacer(":", "-", "/", "-").Replace(caseID)) + "@example.com"
+}
+
+// payloadBlobs returns raw and every blob reachable from it by decoding to a
+// fixed point: a JSON string that parses as JSON, a string that is base64 of
+// something, at any nesting level, as an embedded bundle carries its payloads.
+func payloadBlobs(raw []byte) [][]byte {
+	seen := map[string]bool{}
+	var out [][]byte
+	// No depth limit: every blob is visited once, and each decoding step
+	// yields a strictly smaller blob, so the walk ends.
+	var visit func(b []byte)
+	var walk func(v any)
+	visit = func(b []byte) {
+		if seen[string(b)] {
+			return
+		}
+		seen[string(b)] = true
+		out = append(out, b)
+		var v any
+		if json.Unmarshal(b, &v) == nil {
+			walk(v)
+		}
+	}
+	walk = func(v any) {
+		switch x := v.(type) {
+		case map[string]any:
+			for k, e := range x {
+				walk(k) // a key can carry an encoded value too
+				walk(e)
+			}
+		case []any:
+			for _, e := range x {
+				walk(e)
+			}
+		case string:
+			visit([]byte(x))
+			for _, enc := range []*base64.Encoding{base64.StdEncoding, base64.RawStdEncoding, base64.URLEncoding, base64.RawURLEncoding} {
+				if d, err := enc.DecodeString(x); err == nil && len(d) > 0 {
+					visit(d)
+				}
+			}
+		}
+	}
+	visit(raw)
+	return out
+}
+
+// TestCopyHoldsFindsAFixtureAtAnyDepth: the decoder behind the disclosure
+// test finds a fixture buried 40 levels deep in alternating base64 and JSON
+// strings, and in a key, and does not find one that is absent.
+func TestCopyHoldsFindsAFixtureAtAnyDepth(t *testing.T) {
+	blob := []byte(leakEmail)
+	for i := 0; i < 40; i++ {
+		if i%2 == 0 {
+			blob = []byte(base64.StdEncoding.EncodeToString(blob))
+		} else {
+			wrapped, err := json.Marshal(map[string]any{"payload": string(blob)})
+			require.NoError(t, err)
+			blob = wrapped
+		}
+	}
+	assert.True(t, copyHolds(blob, leakEmail))
+	keyed, err := json.Marshal(map[string]any{base64.StdEncoding.EncodeToString([]byte(leakName)): 1})
+	require.NoError(t, err)
+	assert.True(t, copyHolds(keyed, leakName))
+	assert.False(t, copyHolds(blob, "nobody@example.org"))
+}
+
+func copyHolds(raw []byte, needle string) bool {
+	for _, b := range payloadBlobs(raw) {
+		if bytes.Contains(b, []byte(needle)) {
+			return true
+		}
+	}
+	return false
+}
+
+// TestAFinalCopyHonoursItsPayloadsMode: the copy a case set builds (seal,
+// Result, `disclose --payloads all --closure-depth 2`, which is what
+// judge/run_case_set.py exports) holds no email address or name of a
+// conversation under --payloads none, at any nesting level, and holds the
+// conversation text under selected, so a copy that says it leaves a thing
+// out does (evidencebook#2416 section A). The selected half keeps the
+// search from passing on an empty copy.
+func TestAFinalCopyHonoursItsPayloadsMode(t *testing.T) {
+	for _, mode := range []string{report.CasePayloadsNone, report.CasePayloadsSelected} {
+		t.Run(mode, func(t *testing.T) {
+			p := backfillProfile(t)
+			backfillPinClock(t, "2026-09-27T19:05:00Z")
+			pass, err := runCaseBackfillCmd(t, p, twoTickets(t))
+			require.NoError(t, err)
+			for _, caseID := range []string{caseA, caseB} {
+				c := caseOf(t, pass, caseID)
+				name, email := leakNameOf(caseID), leakEmailOf(caseID)
+				request := writeTestJSON(t, "conversation.json", map[string]any{
+					"spec_version": "capsule-seal-request/v1",
+					"capsule":      map[string]any{"ActionID": caseID, "ActionType": "fyi", "Operator": "effects-operator", "Developer": "tau2-reader", "Timestamp": c.ImportedAt},
+					"payload": map[string]any{"case": "task-1", "agent_interaction": map[string]any{
+						"messages": []any{map[string]any{"role": "user", "content": "I am " + name + ", write to " + email}},
+					}},
+					"provenance_mode": map[string]any{
+						"mode":               "backfilled",
+						"source_ref":         map[string]any{"type": "tau2-simulation", "digest_alg": "SHA-256", "digest": rawDigest("sim-1")},
+						"source_asserted_at": "2026-09-27T17:00:00Z", "import_batch": c.ImportBatch, "imported_at": c.ImportedAt, "time_rung": "self_attested",
+					},
+				})
+				out, err := invoke(t, "", "case", "publish", "--profile", p.Name, "--case", caseID, "--request", request)
+				require.NoError(t, err, out)
+			}
+			sealed, err := sealSet(t, p, "--payloads", mode)
+			require.NoError(t, err)
+			require.Equal(t, mode, sealed.Payloads)
+			built, _, err := runResultBuild(t, p, caseSetResult(t, sealed, sealed.Cases, false))
+			require.NoError(t, err)
+			bundlePath := filepath.Join(t.TempDir(), "bundle.json")
+			out, err := invoke(t, "", "disclose", "--profile", p.Name, "--root", built.RecordID, "--payloads", "all", "--closure-depth", "2", "--out", bundlePath)
+			require.NoError(t, err, out)
+			raw, err := os.ReadFile(bundlePath)
+			require.NoError(t, err)
+			// Each case has its own fixtures, so every case's text is checked,
+			// not one case's standing in for the rest.
+			for _, caseID := range []string{caseA, caseB} {
+				for _, fixture := range []string{leakNameOf(caseID), leakEmailOf(caseID)} {
+					assert.Equal(t, mode == report.CasePayloadsSelected, copyHolds(raw, fixture),
+						"payloads %s: the copy holding %q must be %v", mode, fixture, mode == report.CasePayloadsSelected)
+				}
+			}
+		})
+	}
 }
 
 // TestASealedCaseSetPageIsNamedByItsTitle: `report build --seal` names a
