@@ -337,9 +337,11 @@ answer with `book request --response`, then:
 
 ```sh
 capsulectl book report derive --profile NAME --chain chain.json --response R1 --response R2 ... --pack DIGEST --result RESULT.json --out bundle.json
-capsulectl book report coverage --bundle bundle.json --holder-checkpoint-key HEX
-capsulectl book report build --bundle bundle.json --card CARD --holder-checkpoint-key HEX --out report.html
+capsulectl book report coverage --bundle bundle.json --holder-checkpoint-key HEX [--candidate-key-file holder-record-key.cbor]
+capsulectl book report build --bundle bundle.json --card CARD --holder-checkpoint-key HEX --out report.html [--candidate-key-file holder-record-key.cbor]
 ```
+
+A store whose records are signed with ML-DSA (`--record-key ml-dsa-65`) names its key only by thumbprint, so `coverage` takes the public COSE_Key file of that key with `--candidate-key-file`; without it those records are not checked and the range is not called covered.
 
 Every gap is named (`window 2026-03 has no answer`, `chain breaks at 2026-04`),
 and no bundle or page is written over one. On a deal store's report

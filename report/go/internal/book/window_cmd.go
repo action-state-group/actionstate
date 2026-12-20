@@ -14,6 +14,7 @@ import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
 	"github.com/action-state-group/evidencebook"
+	"github.com/action-state-group/evidencebook/internal/plugin/recordkey"
 	"github.com/spf13/cobra"
 )
 
@@ -84,6 +85,10 @@ func windowCommands() *cobra.Command {
 		if err := refuseRetiredLog(p); err != nil {
 			return err
 		}
+		recordKey, _ := c.Flags().GetString("record-key")
+		if recordKey != "" && recordKey != recordkey.Algorithm && recordKey != "ed25519" {
+			return cli.InputError("--record-key must be ml-dsa-65 or ed25519")
+		}
 		// A conversion interrupted before its store was made leaves its
 		// temporary files; with no store and no book they are litter.
 		for _, suffix := range []string{"", "-wal", "-shm", ".lock"} {
@@ -96,19 +101,37 @@ func windowCommands() *cobra.Command {
 				return cli.Hint(cli.ErrInput, "this profile already has a book store ("+existing+"); a store's window is fixed when it is created")
 			}
 		}
+		created := false
+		if recordKey != "" {
+			var err error
+			if created, err = applyRecordKey(p, recordKey); err != nil {
+				return err
+			}
+		}
+		// A store that is not created leaves its record key open: the key
+		// files this run made go with it.
+		fail := func(err error) error { return errors.Join(err, undoRecordKey(p, created)) }
 		if raw == "none" {
 			// One JSONL book for the whole history, as store init made
 			// before new stores were windowed.
 			if err := initJSONLBook(c.Context(), p); err != nil {
-				return err
+				return fail(err)
+			}
+			announceRecordKey(p, created)
+			if recordKey == "" {
+				announceStoreKey(p)
 			}
 			return cli.Output(c, windowInitResult{Profile: p.Name, Period: "none", Notice: "no window: one book for this store's whole history, fixed for this store"})
 		}
 		if err := initWindowedStore(c.Context(), p, period, grace); err != nil {
 			if graceRaw != "" && errors.Is(err, evidencebook.ErrInvalid) {
-				return cli.InputError("--grace " + graceRaw + ": a " + string(period) + " window's grace is shorter than the period")
+				err = cli.InputError("--grace " + graceRaw + ": a " + string(period) + " window's grace is shorter than the period")
 			}
-			return err
+			return fail(err)
+		}
+		announceRecordKey(p, created)
+		if recordKey == "" {
+			announceStoreKey(p)
 		}
 		policy, err := evidencebook.ReadShelfWindow(c.Context(), shelfFile(p))
 		if err != nil {
@@ -117,6 +140,7 @@ func windowCommands() *cobra.Command {
 		return cli.Output(c, windowInitResult{Profile: p.Name, Period: period, Since: policy.Since.Format(time.RFC3339), Grace: graceText(policy.Grace), Notice: windowNotice(period, policy.Grace)})
 	}}
 	initCmd.Flags().String("period", string(defaultWindow), "day, week (ISO, from Monday), month, quarter or year, in UTC; or none for one book over the store's whole history")
+	initCmd.Flags().String("record-key", "", "The algorithm that signs this store's records, fixed for good: ml-dsa-65 (the private key is kept in the store's directory) or ed25519 (the profile's key). Without it a new store signs with Ed25519")
 	initCmd.Flags().String("grace", "", "How long after a window ends it still takes a Close over a period inside it, then closes: whole days (7d) or a duration such as 36h (no fraction of a second), shorter than the period; default 7d for month, quarter and year, 1d for week, none for day")
 
 	list := &cobra.Command{Use: "list", Short: "List the store's windows, oldest first: when each closes, which are in their grace, and each closed window's final tree (reads only)", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {

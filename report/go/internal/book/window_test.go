@@ -176,6 +176,7 @@ func TestAReportOverWindowsAnMLDSAKeySigned(t *testing.T) {
 	bundle := filepath.Join(x.dir, "bundle.json")
 	out, err = invoke(t, "", "report", "coverage", "--bundle", bundle, "--holder-checkpoint-key", holderKey)
 	require.Error(t, err, out)
+	assert.Contains(t, err.Error(), "--candidate-key-file", "the refusal names the flag that resolves the key")
 	keyFile := filepath.Join(x.dir, "holder-record-key.cbor")
 	encoded, err := hex.DecodeString(listed[0])
 	require.NoError(t, err)
@@ -189,6 +190,19 @@ func TestAReportOverWindowsAnMLDSAKeySigned(t *testing.T) {
 	require.NoError(t, os.WriteFile(wrongFile, wrong, 0o600))
 	out, err = invoke(t, "", "report", "coverage", "--bundle", bundle, "--holder-checkpoint-key", holderKey, "--candidate-key-file", wrongFile)
 	require.Error(t, err, out)
+
+	// A page over these windows builds only under the signer's key, and the
+	// refusal names the flag.
+	page := filepath.Join(x.dir, "mldsa-report.html")
+	out, err = invoke(t, "", "report", "build", "--bundle", bundle, "--card", "outcome", "--out", page, "--holder-checkpoint-key", holderKey)
+	require.Error(t, err, out)
+	assert.Contains(t, err.Error(), "--candidate-key-file")
+	assert.NoFileExists(t, page)
+	out, err = invoke(t, "", "report", "build", "--bundle", bundle, "--card", "outcome", "--out", page, "--holder-checkpoint-key", holderKey, "--candidate-key-file", wrongFile)
+	require.Error(t, err, out)
+	out, err = invoke(t, "", "report", "build", "--bundle", bundle, "--card", "outcome", "--out", page, "--holder-checkpoint-key", holderKey, "--candidate-key-file", keyFile)
+	require.NoError(t, err, out)
+	assert.FileExists(t, page)
 }
 
 func TestAReportOverMonthWindowsThroughTheCommands(t *testing.T) {
