@@ -258,7 +258,14 @@ export function renderPageNotices(n: PageNotices | undefined): {
         own: count(s.own ?? 0),
       });
     const list = `<details><summary>${plural("notice.case-set.list", s.cases.length)}</summary><ul>${s.cases.map((c) => `<li>${esc(c.line)}</li>`).join("")}</ul></details>`;
-    after += `<div class="aac-banner" data-state="verified" data-case-set="${s.cases.length}" role="status"><strong>${lead}</strong>${tail}${eachCase}${text}${imported}${word("notice.checked-by-builder")} ${esc(s.limit)} ${list}</div>`;
+    // The one source of the Origin label: the same fields the sentence above is written from (#2416 B).
+    const importedMark =
+      s.backfillOnly === true
+        ? ' data-imported="all"'
+        : s.sourceBackfillOnly === true
+          ? ' data-imported="source"'
+          : "";
+    after += `<div class="aac-banner" data-state="verified" data-case-set="${s.cases.length}"${importedMark} role="status"><strong>${lead}</strong>${tail}${eachCase}${text}${imported}${word("notice.checked-by-builder")} ${esc(s.limit)} ${list}</div>`;
   }
   return { before, after };
 }

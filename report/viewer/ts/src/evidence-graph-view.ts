@@ -1215,10 +1215,9 @@ function openWithAncestors(target: Element | null): void {
  * was, else some (#2416 A). Never from the pack.
  */
 function carriedText(result: ResultRoot): "none" | "some" | "all" | undefined {
-  const withheld = result.claims.filter((c) => caseTextWithheld(c)).length;
-  // "All" is said only of claims whose case record is disclosed and not
-  // sealed without payloads; a claim the page cannot see a case for says nothing.
-  const seen = result.claims.filter((c) =>
+  // Each statement needs a case record the page can see: a claim with none
+  // says nothing, so unknown coverage makes no statement at all.
+  const isCase = (c: ResultClaim): boolean =>
     c.evidence.some((ref) => {
       const record = result.records.get(ref.digest);
       return (
@@ -1226,11 +1225,16 @@ function carriedText(result: ResultRoot): "none" | "some" | "all" | undefined {
         (record.agentInput.payload as { record_type?: unknown } | null)
           ?.record_type === "case_bundle"
       );
-    }),
+    });
+  const total = result.claims.length;
+  const withheld = result.claims.filter((c) => caseTextWithheld(c)).length;
+  const carried = result.claims.filter(
+    (c) => !caseTextWithheld(c) && isCase(c),
   ).length;
-  if (withheld === result.claims.length && withheld > 0) return "none";
-  if (withheld > 0) return "some";
-  return seen === result.claims.length && seen > 0 ? "all" : undefined;
+  if (total === 0) return undefined;
+  if (withheld === total) return "none";
+  if (carried === total) return "all";
+  return withheld > 0 && carried > 0 ? "some" : undefined;
 }
 
 /**
@@ -7973,7 +7977,10 @@ async function drawVerifiedContext(
             {
               ...options.trust,
               copy: copyOf(options),
-              caseSet: readCaseDays(options.caseDays) !== undefined,
+              // Only the Outcomes report says what its copy carries; other case-set pages keep the old line.
+              caseSet:
+                root.querySelector('[data-page="outcome-report"]') !== null &&
+                readCaseDays(options.caseDays) !== undefined,
               carried: carriedText(strip.result),
             },
           ),
@@ -8826,6 +8833,8 @@ async function drawVerifiedContext(
   if (countsNode !== undefined) {
     const outcomePage =
       root.querySelector('[data-page="outcome-report"]') !== null;
+    const notice =
+      root.ownerDocument.querySelector<HTMLElement>(CASE_SET_NOTICE);
     const totals = withTrustRows(root, checked.counts, checked.listed);
     fillCoreCounts(
       countsNode,
@@ -8834,19 +8843,27 @@ async function drawVerifiedContext(
       // The Outcomes report's exceptions read against its conversations
       // (#2416 D): the case records its claims cite, not the days the builder
       // keyed. Other case-set pages (the EU report) keep their own layout.
-      outcomePage ? caseCount(strip!.result) : undefined,
+      outcomePage &&
+        isCaseSetWith(strip!.result, readCaseDays(options.caseDays))
+        ? caseCount(strip!.result)
+        : undefined,
       {
-        witness:
-          root.querySelector(".cv-witness-notice")?.textContent ?? undefined,
-        imported: strip!.imported,
-        importedSome: strip!.importedSome,
+        witnessNotProvided: root.querySelector(".cv-witness-notice") !== null,
+        // The Origin label reads the case-set notice's own fields, so the
+        // label and the notice's sentence cannot disagree (#2416 B).
+        imported: notice?.dataset.imported === "all",
+        importedSome: notice?.dataset.imported === "source",
         sample: options.demo === true,
         judge: strip!.judge,
       },
     );
     annotateTrustRows(root, totals, strip!.words);
     const days = readCaseDays(options.caseDays);
-    if (outcomePage && caseCount(strip!.result) > 0) {
+    if (
+      outcomePage &&
+      isCaseSetWith(strip!.result, readCaseDays(options.caseDays)) &&
+      caseCount(strip!.result) > 0
+    ) {
       countsNode.prepend(caseSetNav(root));
       // One day's cases need no by-day view (#2416 F).
       if (new Set(days?.values() ?? []).size <= 1) root.dataset.oneDay = "";
@@ -8918,7 +8935,14 @@ async function drawVerifiedContext(
     options.noScript !== true &&
     // A receipt with nothing at level 1 draws Summary and Review alike, so it
     // gets no control (capsule-viewer#1346).
-    !(receipt !== undefined && regions.L1.textContent?.trim() === "")
+    !(receipt !== undefined && regions.L1.textContent?.trim() === "") &&
+    // The Outcomes report's one navigation replaces the Summary / Review /
+    // Audit toggle; its levels stay open (#2416 F).
+    !(
+      strip !== undefined &&
+      root.querySelector('[data-page="outcome-report"]') !== null &&
+      isCaseSetWith(strip.result, readCaseDays(options.caseDays))
+    )
   ) {
     const view = root.ownerDocument.defaultView;
     const owns =

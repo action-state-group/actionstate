@@ -873,37 +873,11 @@ export function backfillOnly(document: unknown): boolean {
   return records > 0;
 }
 
-/**
- * Whether some, but not all, of the Result's source records were added later
- * from older logs: any source states `backfilled_count` above 0 while the
- * Result is not backfill-only (#2416 B). The holder's own count, never a guess.
- */
-export function backfillSome(document: unknown): boolean {
-  const isObj = (v: unknown): v is Record<string, unknown> =>
-    typeof v === "object" && v !== null && !Array.isArray(v);
-  if (!isObj(document) || !isObj(document["coverage_report"])) return false;
-  const requirements = document["coverage_report"]["requirements"];
-  if (!Array.isArray(requirements) || backfillOnly(document)) return false;
-  return requirements.some(
-    (requirement) =>
-      isObj(requirement) &&
-      Array.isArray(requirement["sources"]) &&
-      requirement["sources"].some(
-        (source) =>
-          isObj(source) &&
-          typeof source["backfilled_count"] === "number" &&
-          source["backfilled_count"] > 0,
-      ),
-  );
-}
-
 /** What the strip draws from, read once before the page is written. */
 export interface CoreStripModel {
   readonly result: ResultRoot;
   /** Whether the Result rests on backfill alone (`backfillOnly`). */
   readonly imported: boolean;
-  /** Whether some of the Result's records were added later (`backfillSome`). */
-  readonly importedSome: boolean;
   readonly words: Words;
   /** The placeholder judge every counted judged verdict is from, which each tile names; undefined where some or none are. */
   readonly judge: Awaited<ReturnType<typeof headlinePlaceholder>>;
@@ -941,7 +915,6 @@ export async function coreStripModel(
   return {
     result,
     imported: backfillOnly(document),
-    importedSome: backfillSome(document),
     words,
     judge: await headlinePlaceholder(result),
     notice: await placeholderNotice(result, tally),
@@ -1112,7 +1085,8 @@ ${S} .cv-strip .agg-bucket > :not(b):not(.agg-cap){grid-column: 1 / -1; contain:
  */
 /** What the page itself states about its evidence, for the status and labels (#2416 B, C). */
 export interface StatusFacts {
-  witness?: string | undefined;
+  /** The page drew its no-witness notice (`.cv-witness-notice`): the row says so in one word, never the notice's prose again. */
+  witnessNotProvided?: boolean | undefined;
   imported?: boolean | undefined;
   importedSome?: boolean | undefined;
   /** The page builder's own statement that the data is a sample (`RenderEvidenceGraphOptions.demo`). */
@@ -1126,7 +1100,7 @@ const EVIDENCE_STATUS_WORDS = Object.freeze({
   integrity: "Record integrity",
   witness: "Outside witness",
   evaluation: "Evaluation",
-  noWitness: "None has vouched for this log",
+  notProvided: "Not provided",
   evaluationLabel: "Evaluation",
   originLabel: "Origin",
   imported: "Imported records (holder's mark)",
@@ -1145,7 +1119,6 @@ function drawEvidenceStatus(
   status: StatusFacts,
 ): void {
   const W = EVIDENCE_STATUS_WORDS;
-  const witness = status.witness;
   // The judge the page names, never a guess: a placeholder only where the
   // Result's own pins say every counted verdict is one (`headlinePlaceholder`).
   const mockWord = node.dataset.mockWord ?? "";
@@ -1163,7 +1136,7 @@ function drawEvidenceStatus(
       W.integrity,
       `${fmt(counts.passed)} passed · ${fmt(counts.failed)} failed · ${fmt(counts.notChecked)} not checked here`,
     ],
-    [W.witness, witness ?? W.noWitness],
+    [W.witness, status.witnessNotProvided === true ? W.notProvided : ""],
     [W.evaluation, judged],
   ];
   const details = document.createElement("details");

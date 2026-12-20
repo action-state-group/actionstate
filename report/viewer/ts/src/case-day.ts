@@ -136,7 +136,8 @@ export function casePeriodOf(
 /**
  * How many conversations a case-set page is over: the distinct disclosed
  * `case_bundle` records its claims cite, whether or not the builder keyed a
- * day to each. Zero when the Result is not a case set.
+ * day to each. The caller says whether the page is a case set
+ * (`isCaseSetWith`, which has this render's days).
  */
 export function caseCount(result: ResultRoot): number {
   const seen = new Set<string>();
@@ -149,7 +150,7 @@ export function caseCount(result: ResultRoot): number {
       )
         seen.add(ref.digest);
     }
-  return isCaseSet(result) ? seen.size : 0;
+  return seen.size;
 }
 
 /**

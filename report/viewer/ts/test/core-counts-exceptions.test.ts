@@ -7,11 +7,7 @@
 // total, or a pack without the head words, keeps the plain links.
 
 import { describe, expect, it } from "vitest";
-import {
-  backfillSome,
-  fillCoreCounts,
-  renderCoreCounts,
-} from "../src/core-strip.js";
+import { fillCoreCounts, renderCoreCounts } from "../src/core-strip.js";
 import type { FailedRowLink } from "../src/core-strip.js";
 import type { Words } from "../src/contract-report-wording.js";
 
@@ -113,7 +109,7 @@ describe("the exceptions table", () => {
       [...node.querySelectorAll(".evidence-status li b")].map(
         (b) => b.textContent,
       ),
-    ).toEqual(["Record integrity", "Outside witness"]);
+    ).toEqual(["Record integrity"]);
     expect(node.querySelector(".cv-label")).toBeNull();
     const both = renderCoreCounts(words(PACK));
     document.body.replaceChildren(both);
@@ -158,7 +154,7 @@ describe("the exceptions table", () => {
     );
     expect(
       [...status.querySelectorAll("li b")].map((b) => b.textContent),
-    ).toEqual(["Record integrity", "Outside witness", "Evaluation"]);
+    ).toEqual(["Record integrity", "Evaluation"]);
     expect(status.textContent).toContain(
       "10 passed · 0 failed · 2 not checked here",
     );
@@ -174,11 +170,15 @@ describe("the exceptions table", () => {
     const node = renderCoreCounts(words(PACK));
     document.body.replaceChildren(node);
     fillCoreCounts(node, { passed: 1, failed: 0, notChecked: 0 }, [], 50, {
-      witness: "No outside witness has vouched for this log",
+      witnessNotProvided: true,
       imported: true,
     });
+    // One word, never the statement's own prose again.
     expect(node.querySelector(".evidence-status")!.textContent).toContain(
-      "No outside witness has vouched for this log",
+      "Outside witness Not provided",
+    );
+    expect(node.querySelector(".evidence-status")!.textContent).not.toContain(
+      "vouched",
     );
     // The origin label comes from the holder's backfill mark; with no
     // judged rows there is no evaluation label.
@@ -236,34 +236,5 @@ describe("the exceptions table", () => {
       "Origin Imported records (holder's mark)",
     ]);
     expect(labels({})).toEqual([]);
-  });
-});
-
-describe("backfillSome", () => {
-  const doc = (sources: unknown[]) => ({
-    coverage_report: { requirements: [{ sources }] },
-  });
-  it("is true for a mix of live and later-added records, false for all-live, all-added or no report", () => {
-    const mixed = {
-      record_count: 4,
-      contemporaneous_count: 3,
-      backfilled_count: 1,
-    };
-    const live = {
-      record_count: 4,
-      contemporaneous_count: 4,
-      backfilled_count: 0,
-    };
-    const added = {
-      record_count: 4,
-      contemporaneous_count: 0,
-      backfilled_count: 4,
-    };
-    expect(backfillSome(doc([mixed]))).toBe(true);
-    expect(backfillSome(doc([live, mixed]))).toBe(true);
-    expect(backfillSome(doc([live]))).toBe(false);
-    expect(backfillSome(doc([added]))).toBe(false);
-    expect(backfillSome({})).toBe(false);
-    expect(backfillSome(null)).toBe(false);
   });
 });

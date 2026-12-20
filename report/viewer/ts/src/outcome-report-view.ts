@@ -1719,10 +1719,22 @@ function conversationsDrill(
   runInfo: OutcomeReportRunInfo,
   key: string,
   w: Words,
+  records?: HTMLElement,
 ): HTMLDetailsElement {
   const details = drill(
     label,
-    () => renderConversationList(conversations, model, runInfo, key, w),
+    () => {
+      const list = renderConversationList(
+        conversations,
+        model,
+        runInfo,
+        key,
+        w,
+      );
+      // The supporting records sit inside the conversation view (#2416 E).
+      if (records !== undefined) list.append(records);
+      return list;
+    },
     key,
   );
   listsCases(
@@ -2875,29 +2887,6 @@ function renderRules(
               ` ${w.t("lines.rules.of", { total: modelText(w, model, "totalCount", fmtCount(model.totalCount), "number") })}`,
             ),
           );
-          // A case-set page counts in its own unit: the action opens the
-          // conversations behind the number, not the records they cite (#2416 E).
-          if (caseSet) {
-            if (counted.length > 0)
-              cell.append(
-                conversationsDrill(
-                  w.p("lines.drill.show", counted.length, {
-                    n: modelDerived(
-                      w,
-                      `rulecount:${column}:${ref}`,
-                      [[model.conversations]],
-                      fmtCount(counted.length),
-                    ),
-                  }),
-                  counted,
-                  model,
-                  runInfo,
-                  `rule:${ref}:${column}`,
-                  w,
-                ),
-              );
-            return cell;
-          }
           const action = evidenceAction(
             `rule:${ref}:${column}`,
             `${label.label} · ${columnWord[column]}: ${fmtCount(counted.length)}`,
@@ -2922,6 +2911,30 @@ function renderRules(
                 n,
               ),
           );
+          // A case-set page counts in its own unit: the action opens the
+          // conversations behind the number, and the records they cite are listed inside (#2416 E).
+          if (caseSet) {
+            if (counted.length > 0)
+              cell.append(
+                conversationsDrill(
+                  w.p("lines.drill.show", counted.length, {
+                    n: modelDerived(
+                      w,
+                      `rulecount:${column}:${ref}`,
+                      [[model.conversations]],
+                      fmtCount(counted.length),
+                    ),
+                  }),
+                  counted,
+                  model,
+                  runInfo,
+                  `rule:${ref}:${column}`,
+                  w,
+                  action,
+                ),
+              );
+            return cell;
+          }
           if (action !== undefined) cell.append(action);
           return cell;
         };
