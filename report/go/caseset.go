@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -530,7 +531,7 @@ func CheckCaseSet(in CaseSetInput, key string) (CaseSetCoverage, error) {
 // checkCaseBundleRecord checks one case_bundle record against its set
 // entry, then its bundle.
 func checkCaseBundleRecord(entry CaseSetEntry, record CaseBundleRecord, key string) (CaseLine, []string) {
-	line := CaseLine{Case: entry.Case, LogID: entry.LogID, Entries: entry.Entries}
+	line := CaseLine{Case: entry.Case, LogID: entry.LogID, Entries: entry.Entries, Record: entry.Record}
 	var st CaseBundleStatement
 	if err := decodeStrictJSON(record.Statement, &st); err != nil || st.RecordVersion != CaseBundleVersion {
 		return line, []string{fmt.Sprintf("case %s's record %s does not carry a %s statement", entry.Case, record.RecordID, CaseBundleVersion)}
@@ -955,7 +956,18 @@ func VerifyCaseSet(bundle []byte, opts CaseSetOptions) (CaseSetCoverage, error) 
 			return CaseSetCoverage{}, fmt.Errorf("a fetched bundle is given for %s, which is not a case_bundle this bundle leaves out", id)
 		}
 	}
-	return CheckCaseSet(in, opts.CheckpointKey)
+	coverage, err := CheckCaseSet(in, opts.CheckpointKey)
+	if err != nil {
+		return coverage, err
+	}
+	// A fetched bundle is checked only as a case of the set: one for a record
+	// the set does not list would be read by nothing.
+	for id := range opts.Fetched {
+		if !slices.ContainsFunc(coverage.Cases, func(l CaseLine) bool { return l.Record == id }) {
+			return CaseSetCoverage{}, fmt.Errorf("a fetched bundle is given for %s, which the case set does not list", id)
+		}
+	}
+	return coverage, nil
 }
 
 // citesCaseRecordsInBundle reports whether the bundle's Result cites a

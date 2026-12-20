@@ -1106,3 +1106,20 @@ func TestAFetchedBundleIsOnlyForACaseLeftOut(t *testing.T) {
 	_, err = VerifyCaseSet(partial, CaseSetOptions{CheckpointKey: holderKeyID(), Fetched: map[string][]byte{"no-such-record": []byte("{}")}})
 	require.Error(t, err)
 }
+
+func TestAFetchedBundleIsOnlyForACaseTheSetLists(t *testing.T) {
+	f := newCaseFixture(t)
+	all := CaseSetSelection{Kind: CaseSetSelectionAll}
+	s := f.sealSet(threeCases[:2], CasePayloadsSelected, all, nil, nil)
+	// Another set's case bundle, cited by the Result and left out by its
+	// commitment, but not listed by the set the Result reads.
+	other := f.sealSet(threeCases[2:], CasePayloadsSelected, all, nil, nil)
+	stray := other.bundles[threeCases[2].id]
+	doc := caseResult(t, s.set, append(s.citedAll(), stray), true)
+	links := append(s.links(), stray)
+	full := f.resultBundleWithholding(doc, links)
+	partial := f.resultBundleWithholding(doc, links, stray)
+	_, err := VerifyCaseSet(partial, CaseSetOptions{CheckpointKey: holderKeyID(), Fetched: map[string][]byte{stray: payloadIn(t, full, stray)}})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "which the case set does not list")
+}

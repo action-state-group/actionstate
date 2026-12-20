@@ -221,6 +221,17 @@ func (s *caseServer) answer(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(reply.Octets)
 }
 
+// serveHoldNotice says what serve's hold on the book does to other book
+// commands on the profile: on a windowed store they wait for the shelf's
+// lock; on a one-book store the log's lock is taken without waiting, so they
+// stop with an error.
+func serveHoldNotice(profile string, windowed bool) string {
+	if windowed {
+		return fmt.Sprintf("other book commands on profile %s wait until serve stops", profile)
+	}
+	return fmt.Sprintf("other book commands that open profile %s's book stop with an error until serve stops", profile)
+}
+
 // serveCommand is `capsulectl book serve`.
 func serveCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "serve", Short: "Answer auditors' fetches of the cases a sealed report page lists, over the Evidence Request HTTP API", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
@@ -246,7 +257,9 @@ func serveCommand() *cobra.Command {
 		// The book is opened once and held until serve stops: its rate
 		// limiter lives on the open book, and reopening it per request would
 		// reset the count. The open book holds the profile's lock, so other
-		// book verbs on this profile wait until serve stops.
+		// book verbs on this profile wait until serve stops on a windowed
+		// store; on a one-book store the log's lock is not waited for, so
+		// they stop with an error instead.
 		opened, e := openBook(ctx, p, false)
 		if e != nil {
 			return e
@@ -281,7 +294,7 @@ func serveCommand() *cobra.Command {
 		for _, page := range served {
 			fmt.Fprintf(out, "%s: %s\n", page.path, serveWarning(len(page.cases)))
 		}
-		fmt.Fprintf(out, "serving http://%s%s (manifest %s); other book commands on profile %s wait until serve stops (Ctrl-C)\n", ln.Addr(), serveRequestPath, serveManifestPath, p.Name)
+		fmt.Fprintf(out, "serving http://%s%s (manifest %s) until Ctrl-C; %s\n", ln.Addr(), serveRequestPath, serveManifestPath, serveHoldNotice(p.Name, opened.shelf != nil))
 		return runCaseServer(ctx, ln, server)
 	}}
 	f := cmd.Flags()

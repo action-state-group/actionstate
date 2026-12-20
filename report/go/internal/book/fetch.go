@@ -386,25 +386,40 @@ func (s fetchSelection) asks(c pageCase) bool {
 	return s.all || slices.Contains(s.cases, c.entry.Case) || slices.Contains(s.cases, c.entry.Record)
 }
 
-// fetchCases makes one line per case of a trusted page. A case the page
-// leaves out and the auditor asked for is fetched from origin; then the case
-// set is checked with every fetched bundle (report.VerifyCaseSet with
-// CaseSetOptions.Fetched), so a fetched case is checked exactly as a carried
-// one. A case neither carried nor fetched is not checked. failed is set when
-// a case or the set failed its check or a reply failed verification, open
-// when a case asked for was refused, not answered or not checked.
+// fetchCases makes one line per case of a trusted page. The case set is
+// checked first, before anything is sent: a set with a finding of no one
+// case is not fetched from. Then each case the page leaves out and the
+// auditor asked for is fetched from origin, and the set is checked again with
+// every fetched bundle (report.VerifyCaseSet with CaseSetOptions.Fetched), so
+// a fetched case is checked exactly as a carried one. A case neither carried
+// nor fetched is not checked. failed is set when the set check found
+// anything or a reply failed verification, open when a case asked for was
+// refused, not answered or not checked.
 func fetchCases(ctx context.Context, trusted trustedPage, sel fetchSelection, origin *url.URL, allowPrivate bool, keys evidencebook.ResponderKeys) (result fetchResult, failed, open bool, err error) {
+	lines := make([]fetchCase, len(trusted.cases))
+	for i, pc := range trusted.cases {
+		lines[i] = fetchCase{Case: pc.entry.Case, Record: pc.entry.Record}
+	}
+	before, err := report.VerifyCaseSet(trusted.bundle, report.CaseSetOptions{CheckpointKey: keys.Checkpoint})
+	if err != nil {
+		return fetchResult{}, false, false, refused(fmt.Errorf("the page's case set does not check, so nothing is fetched: %w", err))
+	}
+	if _, rest := caseLines(trusted, slices.Clone(lines), nil, before); len(rest) > 0 {
+		for i := range lines {
+			lines[i].Line = fetchNotChecked
+		}
+		result.Cases, result.Findings = lines, rest
+		return result, true, true, nil
+	}
 	client := fetchClient(allowPrivate)
 	var discovery error
 	fetched := map[string][]byte{}
-	lines := make([]fetchCase, len(trusted.cases))
 	for i, pc := range trusted.cases {
-		line := fetchCase{Case: pc.entry.Case, Record: pc.entry.Record}
 		switch {
 		case pc.payload != nil:
 			// Carried: its line comes from the set check below.
 		case !sel.asks(pc):
-			line.Line = fetchNotChecked
+			lines[i].Line = fetchNotChecked
 		default:
 			if result.RequestURL == "" && discovery == nil {
 				result.RequestURL, discovery = discoverRequestURL(ctx, client, origin, allowPrivate)
@@ -413,22 +428,28 @@ func fetchCases(ctx context.Context, trusted trustedPage, sel fetchSelection, or
 				}
 			}
 			if discovery != nil {
-				line.Line, line.Detail = fetchNoAnswer, cli.SafeError(discovery)
+				lines[i].Line, lines[i].Detail = fetchNoAnswer, cli.SafeError(discovery)
 			} else {
 				var payload []byte
-				if line, payload = fetchOne(ctx, client, result.RequestURL, pc, trusted, keys); payload != nil {
+				if lines[i], payload = fetchOne(ctx, client, result.RequestURL, pc, trusted, keys); payload != nil {
 					fetched[pc.entry.Record] = payload
 				}
 			}
 		}
-		lines[i] = line
 	}
 	coverage, err := report.VerifyCaseSet(trusted.bundle, report.CaseSetOptions{CheckpointKey: keys.Checkpoint, Fetched: fetched})
 	if err != nil {
 		return fetchResult{}, false, false, refused(fmt.Errorf("the page's case set does not check: %w", err))
 	}
 	result.Cases, result.Findings = caseLines(trusted, lines, fetched, coverage)
-	failed = len(result.Findings) > 0
+	failed, open = fetchOutcome(result, coverage, trusted, sel)
+	return result, failed, open, nil
+}
+
+// fetchOutcome is whether a fetch failed (any finding of the set check, or
+// a line that failed) and whether it left a case asked for open.
+func fetchOutcome(result fetchResult, coverage report.CaseSetCoverage, trusted trustedPage, sel fetchSelection) (failed, open bool) {
+	failed = len(coverage.Findings) > 0
 	for i, line := range result.Cases {
 		switch line.Line {
 		case fetchFailed, fetchUnverified, fetchCarriedBad:
@@ -439,30 +460,37 @@ func fetchCases(ctx context.Context, trusted trustedPage, sel fetchSelection, or
 			open = open || sel.asks(trusted.cases[i])
 		}
 	}
-	return result, failed, open, nil
+	return failed, open
 }
 
 // caseLines completes the lines of the carried and fetched cases from the
-// set check, and returns the set's findings that belong to no one case.
+// set check, matching each to its check line by record id in the set's
+// order (a set may list one record twice, which is itself a finding), and
+// returns every finding no completed line shows, so none is lost.
 func caseLines(trusted trustedPage, lines []fetchCase, fetched map[string][]byte, coverage report.CaseSetCoverage) ([]fetchCase, []string) {
-	byCase := make(map[string]report.CaseLine, len(coverage.Cases))
-	ofCases := map[string]bool{}
+	byRecord := map[string][]report.CaseLine{}
 	for _, cl := range coverage.Cases {
-		byCase[cl.Case] = cl
-		for _, f := range cl.Findings {
-			ofCases[f] = true
-		}
+		byRecord[cl.Record] = append(byRecord[cl.Record], cl)
 	}
+	shown := map[string]bool{}
 	for i, pc := range trusted.cases {
-		cl, listed := byCase[pc.entry.Case]
+		var cl report.CaseLine
+		queue, listed := byRecord[pc.entry.Record]
+		if listed = listed && len(queue) > 0; listed {
+			cl, byRecord[pc.entry.Record] = queue[0], queue[1:]
+		}
 		_, wasFetched := fetched[pc.entry.Record]
-		switch {
-		case pc.payload == nil && !wasFetched:
+		if pc.payload == nil && !wasFetched {
 			continue
+		}
+		switch {
 		case !listed:
 			lines[i].Detail = "the case set check names no line for this case"
 		case len(cl.Findings) > 0:
 			lines[i].Detail = strings.Join(cl.Findings, "; ")
+		}
+		for _, f := range cl.Findings {
+			shown[f] = true
 		}
 		ok := listed && len(cl.Findings) == 0
 		switch {
@@ -478,7 +506,7 @@ func caseLines(trusted trustedPage, lines []fetchCase, fetched map[string][]byte
 	}
 	var rest []string
 	for _, f := range coverage.Findings {
-		if !ofCases[f] {
+		if !shown[f] {
 			rest = append(rest, f)
 		}
 	}

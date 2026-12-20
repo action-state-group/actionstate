@@ -164,7 +164,9 @@ not pages a holder chose to publish.
    - then it is checked exactly as a carried case: the set entry matches the case_bundle
      statement, `CheckCaseBundle`, the person rule of a by-person set and the period check.
    Each case's line carries its own findings (`CaseLine.Findings`), so a fetch reports
-   them per case; a finding of no one case fails the fetch on its own. The logic stays in
+   them per case; a finding no line shows fails the fetch on its own. The set is checked
+   once before anything is sent (step 1), and a set with a finding of no one case is
+   not fetched from. The logic stays in
    one place, the set check every page already runs.
 5. **Report one line per case,** keeping -04's outcomes apart:
 

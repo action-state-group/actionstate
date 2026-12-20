@@ -186,34 +186,76 @@ func TestAFetchedReplyThatFailsIsNeverARefusal(t *testing.T) {
 
 // TestAFetchedCaseThatFailsItsCheck: a fetched case whose set check finds
 // something is "fetched, failed" with the finding, a carried one "carried,
-// failed", and a finding of no one case fails the fetch on its own.
+// failed"; a finding no printed line shows (of the set, or of a case neither
+// carried nor fetched) is kept and fails the fetch on its own.
 func TestAFetchedCaseThatFailsItsCheck(t *testing.T) {
 	trusted := trustedPage{cases: []pageCase{
 		{entry: report.CaseSetEntry{Case: caseA, Record: "ra"}},
 		{entry: report.CaseSetEntry{Case: caseB, Record: "rb"}, payload: []byte("{}")},
 		{entry: report.CaseSetEntry{Case: "c", Record: "rc"}},
+		{entry: report.CaseSetEntry{Case: "d", Record: "rd"}},
 	}}
-	lines := []fetchCase{{Case: caseA, Record: "ra"}, {Case: caseB, Record: "rb"}, {Case: "c", Record: "rc"}}
+	fresh := func() []fetchCase {
+		return []fetchCase{{Case: caseA, Record: "ra"}, {Case: caseB, Record: "rb"}, {Case: "c", Record: "rc"}, {Case: "d", Record: "rd", Line: fetchNotChecked}}
+	}
 	coverage := report.CaseSetCoverage{
 		Cases: []report.CaseLine{
-			{Case: caseA, Fetched: true, Findings: []string{"case a: outside the period"}},
-			{Case: caseB, Findings: []string{"case b: root"}},
-			{Case: "c", Fetched: true},
+			{Case: caseA, Record: "ra", Fetched: true, Findings: []string{"case a: outside the period"}},
+			{Case: caseB, Record: "rb", Findings: []string{"case b: root"}},
+			{Case: "c", Record: "rc", Fetched: true},
+			{Case: "d", Record: "rd", NotCarried: true, Findings: []string{"case d is not cited by any claim"}},
 		},
-		Findings: []string{"case a: outside the period", "case b: root", "the Result reads backfill-only"},
+		Findings: []string{"case a: outside the period", "case b: root", "case d is not cited by any claim", "the Result reads backfill-only"},
 	}
-	got, rest := caseLines(trusted, lines, map[string][]byte{"ra": {}, "rc": {}}, coverage)
+	got, rest := caseLines(trusted, fresh(), map[string][]byte{"ra": {}, "rc": {}}, coverage)
 	assert.Equal(t, fetchFailed, got[0].Line)
 	assert.Equal(t, "case a: outside the period", got[0].Detail)
 	assert.Equal(t, fetchCarriedBad, got[1].Line)
 	assert.Equal(t, fetchChecked, got[2].Line)
-	assert.Equal(t, []string{"the Result reads backfill-only"}, rest)
+	assert.Equal(t, fetchNotChecked, got[3].Line)
+	assert.Equal(t, []string{"case d is not cited by any claim", "the Result reads backfill-only"}, rest, "no finding is lost")
+
+	// A finding of no printed line alone fails the fetch.
+	clean := report.CaseSetCoverage{Cases: coverage.Cases[2:3], Findings: []string{"the Result reads backfill-only"}}
+	failed, _ := fetchOutcome(fetchResult{Cases: []fetchCase{{Line: fetchChecked}}}, clean, trustedPage{cases: trusted.cases[2:3]}, fetchSelection{all: true})
+	assert.True(t, failed)
 
 	// A fetched bundle the set check does not mark fetched (not the one the
 	// commitment names) is never "checked".
 	coverage.Cases[2].Fetched = false
-	got, _ = caseLines(trusted, lines, map[string][]byte{"rc": {}}, coverage)
+	got, _ = caseLines(trusted, fresh(), map[string][]byte{"rc": {}}, coverage)
 	assert.Equal(t, fetchFailed, got[2].Line)
+}
+
+// TestAFetchMatchesASetListingOneRecordTwice: each occurrence gets its own
+// line from the check, in the set's order, not the last one's.
+func TestAFetchMatchesASetListingOneRecordTwice(t *testing.T) {
+	trusted := trustedPage{cases: []pageCase{
+		{entry: report.CaseSetEntry{Case: caseA, Record: "r"}, payload: []byte("{}")},
+		{entry: report.CaseSetEntry{Case: caseA, Record: "r"}, payload: []byte("{}")},
+	}}
+	coverage := report.CaseSetCoverage{
+		Cases:    []report.CaseLine{{Case: caseA, Record: "r"}, {Case: caseA, Record: "r", Findings: []string{"case a is listed twice"}}},
+		Findings: []string{"case a is listed twice"},
+	}
+	got, rest := caseLines(trusted, make([]fetchCase, 2), nil, coverage)
+	assert.Equal(t, fetchCarried, got[0].Line)
+	assert.Equal(t, fetchCarriedBad, got[1].Line)
+	assert.Empty(t, rest)
+}
+
+// TestAFetchOfAllChecksEveryCase: --all fetches the case the bundle leaves
+// out and checks the carried one from the page.
+func TestAFetchOfAllChecksEveryCase(t *testing.T) {
+	cp := sealedCasePage(t)
+	srv := serveCases(t, cp.p, cp.page)
+	got, failed, open, err := fetchOmittedWith(t, cp, srv.URL, fetchSelection{all: true}, true, cp.responderKey)
+	require.NoError(t, err)
+	assert.False(t, failed)
+	assert.False(t, open)
+	assert.Equal(t, fetchChecked, lineOf(t, got, caseA).Line, lineOf(t, got, caseA).Detail)
+	assert.Equal(t, fetchCarried, lineOf(t, got, caseB).Line)
+	assert.Empty(t, got.Findings)
 }
 
 // TestAFetchShowsASignedRefusal: once the stranger budget is spent, the
@@ -483,4 +525,30 @@ func TestServeDrainsWhenTheListenerFails(t *testing.T) {
 	case <-time.After(3 * time.Second):
 		t.Fatal("serve did not cancel the answer in flight")
 	}
+}
+
+// TestAFetchChecksTheSetBeforeAsking: a bundle whose case set does not
+// check is refused before anything is sent.
+func TestAFetchChecksTheSetBeforeAsking(t *testing.T) {
+	cp := sealedCasePage(t)
+	trusted, err := trustBundle(cp.partial, cp.checkpointKey)
+	require.NoError(t, err)
+	var carried []byte
+	for _, pc := range trusted.cases {
+		if pc.payload != nil {
+			carried = pc.payload
+		}
+	}
+	require.NotNil(t, carried)
+	trusted.bundle = carried // a case's own bundle: verified, but not a Result over a case set
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { hits.Add(1) }))
+	t.Cleanup(srv.Close)
+	origin, err := url.Parse(srv.URL)
+	require.NoError(t, err)
+	_, _, _, err = fetchCases(context.Background(), trusted, fetchSelection{all: true}, origin, true,
+		evidencebook.ResponderKeys{Signer: cp.responderKey, Checkpoint: cp.checkpointKey})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "nothing is fetched")
+	assert.Zero(t, hits.Load(), "nothing is sent")
 }

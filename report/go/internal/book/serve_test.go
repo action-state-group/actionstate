@@ -358,3 +358,30 @@ func TestServeAnswersAPageSealedBeforeTheWindowRolled(t *testing.T) {
 	require.Nil(t, got.Refusal)
 	assert.NotEmpty(t, got.Payload)
 }
+
+// TestServeSaysWhatItsHoldDoes: on a one-book store another command's open
+// does not wait for the log's lock but stops with an error, and serve's
+// start line says so; on a windowed store they wait (TestServeHoldsTheBook).
+func TestServeSaysWhatItsHoldDoes(t *testing.T) {
+	p, _ := storedJSONLProfile(t, "onebook")
+	opened, err := openBook(context.Background(), p, false)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = opened.release() })
+	assert.Nil(t, opened.shelf, "a one-book store")
+	done := make(chan error, 1)
+	go func() {
+		other, err := openBook(context.Background(), p, false)
+		if err == nil {
+			_ = other.release()
+		}
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		require.Error(t, err, "a second open of a one-book store fails while serve holds it")
+	case <-time.After(5 * time.Second):
+		t.Fatal("a second open of a one-book store waited")
+	}
+	assert.Contains(t, serveHoldNotice("onebook", false), "stop with an error until serve stops")
+	assert.Contains(t, serveHoldNotice("weekly", true), "wait until serve stops")
+}
