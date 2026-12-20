@@ -43,11 +43,27 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/fresh-env.XXXXXX")
 # This run's own folder, the default log inside it included, is removed on every exit path (success, failure, INT, TERM, HUP).
 # Signal the process group, as Ctrl-C does: bash runs a trap only when its current foreground command ends, so a signal to the shell alone waits for it.
 # KEEP_WORK=1 keeps it and prints its path; pass LOG_FILE to keep the log without the folder.
+# Before it removes the folder it closes stdout and stderr and waits (at most TEE_WAIT_TENTHS tenths of a second, default 100) for the tee
+# that holds the log, so a caller reading the log after the script returns sees all of it (#2148); a tee still running then is reported and a
+# would-be success becomes exit 1.
 exec 3>&2
 cleanup_work() { # [STATUS], default the status the shell is exiting with
   local rc=${1:-$?}
   trap '' INT TERM HUP # ignored, not reset: a signal landing now must not kill the cleanup (#1022)
   trap - EXIT
+  if [[ -n "${tee_pid:-}" ]]; then
+    exec >&- 2>&- # tee sees end of input; this function's own messages go to fd 3
+    local waited=0 limit=${TEE_WAIT_TENTHS:-100}
+    if [[ $limit =~ ^[0-9]+$ ]]; then limit=$((10#$limit)); else limit=100; fi # a bad value must not abort the cleanup under set -e; 08 is decimal
+    while kill -0 "$tee_pid" 2>/dev/null && ((waited < limit)); do
+      sleep 0.1 || break # a failing sleep must not abort the cleanup either: the timeout check below still runs
+      waited=$((waited + 1))
+    done
+    if kill -0 "$tee_pid" 2>/dev/null; then
+      printf 'cleanup: the log is incomplete, tee still running\n' >&3 || true
+      ((rc != 0)) || rc=1
+    fi
+  fi
   if [[ "${KEEP_WORK:-}" == 1 ]]; then
     printf 'KEEP_WORK=1: kept %s\n' "$work" >&3 || true
   else
@@ -64,6 +80,7 @@ trap 'cleanup_work 129' HUP
 log=${1:-$work/fresh-env.log}
 # tee ignores INT and TERM so a signal to the process group does not close the pipe before the cleanup trap has run (a write to it would be SIGPIPE)
 exec > >(trap "" INT TERM HUP; exec tee "$log") 2>&1
+tee_pid=$!
 start=$(date +%s)
 step() { printf '\n== %s ==\n(%s s into the run)\n' "$*" "$SECONDS"; }
 fail() { printf 'FRESH-ENV: FAIL -- %s\n' "$*"; exit 1; }
