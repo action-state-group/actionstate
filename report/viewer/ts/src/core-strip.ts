@@ -1071,7 +1071,7 @@ ${S} .cv-convs-fold > summary{cursor:pointer;font-weight:700;font-size:1.1em;mar
 ${S} .cv-nav{display:flex;gap:4px 16px;flex-wrap:wrap;margin:0 0 8px;font-size:var(--rpt-fs-sm);}
 ${S} .cv-nav a{font-weight:600;text-decoration:none;}
 ${S} .cv-labels{display:flex;flex-wrap:wrap;gap:4px 8px;margin:0 0 8px;}
-${S} .cv-label{border:1px solid var(--rpt-line,#d9d4c7);border-radius:999px;padding:2px 10px;font-size:var(--rpt-fs-xs);}
+${S} .cv-label{border:1px solid var(--rpt-line);border-radius:999px;padding:2px 10px;font-size:var(--rpt-fs-xs);}
 ${S} .cv-label small{margin-right:4px;color:var(--rpt-muted);text-transform:uppercase;letter-spacing:.04em;font-size:10.5px;}
 ${S}:has(.evidence-status) .cv-shell-bar{padding:6px 12px;gap:2px 10px;font-size:14px;line-height:1.3;}
 ${S}:has(.evidence-status) .cv-shell-bar :is(img,svg){max-height:22px;width:auto;}

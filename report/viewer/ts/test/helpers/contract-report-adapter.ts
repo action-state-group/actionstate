@@ -817,9 +817,12 @@ export function deriveReport(
     }
     case "casecards":
       return String(
-        [...(el?.closest("[data-view-conversations]")?.children ?? [])].filter(
-          (c) => c.tagName !== "H3",
-        ).length,
+        // A case-set page folds the list behind its own heading (#2416 H): the cards are the fold's children, its summary the heading.
+        [...(el?.closest("[data-view-conversations]")?.children ?? [])]
+          .flatMap((c) =>
+            c.classList.contains("cv-convs-fold") ? [...c.children] : [c],
+          )
+          .filter((c) => c.tagName !== "H3" && c.tagName !== "SUMMARY").length,
       );
     case "len":
       return Array.isArray(v) ? v.length.toLocaleString() : null;

@@ -8840,7 +8840,9 @@ async function drawVerifiedContext(
       if (note !== null && trust !== null) trust.append(note);
       // On a phone the conversation list folds behind its own heading, so the
       // collapsed page stays short; elsewhere it is open (#2416 H).
-      const list = root.querySelector<HTMLElement>(".vs-convs");
+      const list = root.querySelector<HTMLElement>(
+        "[data-page=outcome-report] .vs-convs",
+      );
       const head = list?.querySelector(":scope > h3");
       if (list !== null && head !== null && head !== undefined) {
         const fold = document.createElement("details");

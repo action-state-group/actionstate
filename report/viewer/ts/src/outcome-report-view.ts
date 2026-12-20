@@ -2877,7 +2877,12 @@ function renderRules(
               cell.append(
                 conversationsDrill(
                   w.p("lines.drill.show", counted.length, {
-                    n: fmtCount(counted.length),
+                    n: modelDerived(
+                      w,
+                      `rulecount:${column}:${ref}`,
+                      [[model.conversations]],
+                      fmtCount(counted.length),
+                    ),
                   }),
                   counted,
                   model,

@@ -120,7 +120,7 @@ const CASE_SET_KNOWN = [
 const CASE_SET_KNOWN_COUNTS: Readonly<Record<string, readonly number[]>> = {
   // 50, one per conversation: each card is drawn once on the page
   // (capsule-viewer#801), where the drawers and days drew copies (336).
-  "outcome-case-set-none": [50, 2, 27],
+  "outcome-case-set-none": [50, 2, 0],
   "eu-case-set-none": [2, 0, 8],
 };
 
