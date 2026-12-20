@@ -225,14 +225,29 @@ def receipt_obligations(source):
 
 
 def history_frame(source):
-    """The History frame instance of this pack (spec/history-frame-v0.md): its instance identifier and a counting
-    table with one cell per row, each counting a sale as met, missed or could not decide, under the pack's
-    definition digest. It names no new kind: `deal` stays the kind, the frame is a compile target of it."""
+    """The History frame documents of this pack (spec/history-frame-v0.md §5): a counting table with one cell per
+    row, each counting a sale as met, missed or could not decide, and the wording pack that words them, both with
+    §5.1's header and the digests §5.4 pins them by, under the pack's definition digest. `deal` stays the kind: the
+    frame is a compile target of it. The instance identifier is this pack's own (it is not one of the instances
+    §6.1 lists; listing it there is a revision of the spec, not done here)."""
     digest = definition_digest(source)
-    return {"kind": HISTORY_FRAME, "instance": f"deal-terms/{source['pack_id']}@{digest[:12]}",
-            "pack_id": source["pack_id"], "pack_version": source["pack_version"], "definition_digest": digest,
-            "counting_table": [{"row": r["id"], "statement": r["statement"], "counts": list(CELL_OUTCOMES)}
-                               for r in source["rows"]]}
+    instance = f"deal-terms/{source['pack_id']}@{digest[:12]}"
+    header = {"frame": "history-frame/0", "instance": instance}
+    table = {"document": "counting_table", **header, "may_be_not_checked": [],
+             "cells": [{"row": r["id"], "counts": list(CELL_OUTCOMES)} for r in source["rows"]]}
+    # a pack string is never one the table carries (§5.3): the outcome labels differ from the table's values
+    pack = {"document": "wording_pack", **header, "language": "en",
+            "strings": {"outcome_met": "Came through", "outcome_missed": "Did not come through",
+                        "outcome_could_not_decide": "Could not decide",
+                        **{f"row_{r['id']}": r["statement"] for r in source["rows"]}}}
+    return {"kind": HISTORY_FRAME, "instance": instance, "pack_id": source["pack_id"],
+            "pack_version": source["pack_version"], "definition_digest": digest,
+            "counting_table": table, "wording_pack": pack,
+            "digests": {"counting_table": _jcs_digest(table), "wording_pack": _jcs_digest(pack)}}
+
+
+def _jcs_digest(doc):
+    return hashlib.sha256(rfc8785.dumps(doc)).hexdigest()
 
 
 def compile_targets(source):

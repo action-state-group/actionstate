@@ -4,33 +4,54 @@
   "pack_id": "coffee-beans-sale",
   "pack_version": "0.1.2",
   "definition_digest": "f38358ac22a3bd7ea860c04ba4bfa2f336b1fa1d1f3644c6cf3f90e8dd812e3f",
-  "counting_table": [
-    {
-      "row": "paid_before_delivered",
-      "statement": "The buyer paid no later than the delivery time the seller reports.",
-      "counts": [
-        "met",
-        "missed",
-        "could_not_decide"
-      ]
-    },
-    {
-      "row": "delivered_within_days",
-      "statement": "By the seller's own report, the beans were delivered within 3 days of payment.",
-      "counts": [
-        "met",
-        "missed",
-        "could_not_decide"
-      ]
-    },
-    {
-      "row": "price_as_offered",
-      "statement": "The accepted price matched the price offered.",
-      "counts": [
-        "met",
-        "missed",
-        "could_not_decide"
-      ]
+  "counting_table": {
+    "document": "counting_table",
+    "frame": "history-frame/0",
+    "instance": "deal-terms/coffee-beans-sale@f38358ac22a3",
+    "may_be_not_checked": [],
+    "cells": [
+      {
+        "row": "paid_before_delivered",
+        "counts": [
+          "met",
+          "missed",
+          "could_not_decide"
+        ]
+      },
+      {
+        "row": "delivered_within_days",
+        "counts": [
+          "met",
+          "missed",
+          "could_not_decide"
+        ]
+      },
+      {
+        "row": "price_as_offered",
+        "counts": [
+          "met",
+          "missed",
+          "could_not_decide"
+        ]
+      }
+    ]
+  },
+  "wording_pack": {
+    "document": "wording_pack",
+    "frame": "history-frame/0",
+    "instance": "deal-terms/coffee-beans-sale@f38358ac22a3",
+    "language": "en",
+    "strings": {
+      "outcome_met": "Came through",
+      "outcome_missed": "Did not come through",
+      "outcome_could_not_decide": "Could not decide",
+      "row_paid_before_delivered": "The buyer paid no later than the delivery time the seller reports.",
+      "row_delivered_within_days": "By the seller's own report, the beans were delivered within 3 days of payment.",
+      "row_price_as_offered": "The accepted price matched the price offered."
     }
-  ]
+  },
+  "digests": {
+    "counting_table": "2233c4f370edf754a540061e7dcaf53af5ad7c48aa724e9a23c67c657e831130",
+    "wording_pack": "50102f9379510e3feaa8d2e873366c419a4f7e30414567e2757aebe23a189df4"
+  }
 }

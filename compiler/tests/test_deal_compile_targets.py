@@ -18,9 +18,11 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 for sub in ("compiler", "compiler/evaluators"):
     sys.path.insert(0, str(ROOT / sub))
+sys.path.insert(0, str(ROOT / "python" / "scripts"))
 
 import deal_pack  # noqa: E402
 import evidence_contract  # noqa: E402
+import history_frame  # noqa: E402
 import pack_compile  # noqa: E402
 
 SOURCE = ROOT / "packs" / "sticker-sale" / "pack-source.yaml"
@@ -56,10 +58,21 @@ class CompileTargets(unittest.TestCase):
 
     def test_the_frame_has_one_cell_per_row_and_cites_the_digest(self):
         frame = self.load("history-frame.json")
-        self.assertEqual([c["row"] for c in frame["counting_table"]], [r["id"] for r in self.src["rows"]])
-        self.assertTrue(all(c["counts"] == ["met", "missed", "could_not_decide"] for c in frame["counting_table"]))
+        cells = frame["counting_table"]["cells"]
+        self.assertEqual([c["row"] for c in cells], [r["id"] for r in self.src["rows"]])
+        self.assertTrue(all(c["counts"] == ["met", "missed", "could_not_decide"] for c in cells))
         self.assertEqual(frame["definition_digest"], self.digests["definition_digest"])
         self.assertIn(self.digests["definition_digest"][:12], frame["instance"])
+
+    def test_the_frame_documents_satisfy_the_specs_own_checks_and_their_digests_are_pinned(self):
+        frame = self.load("history-frame.json")
+        table, pack, instance = frame["counting_table"], frame["wording_pack"], frame["instance"]
+        self.assertTrue(history_frame.header_ok(table, "counting_table", instance))
+        self.assertTrue(history_frame.pack_form(table, pack, instance))  # HF 5.3, the checker the pinned packs use
+        self.assertEqual(frame["digests"], {"counting_table": history_frame.json_digest(table),
+                                            "wording_pack": history_frame.json_digest(pack)})
+        self.assertIn("may_be_not_checked", table)
+        self.assertTrue(set(pack["strings"]).issuperset(f"row_{r['id']}" for r in self.src["rows"]))
 
     def test_all_outputs_share_one_pack_digest(self):
         self.assertEqual(self.load("compiled.json")["definition_digest"], self.digests["definition_digest"])
