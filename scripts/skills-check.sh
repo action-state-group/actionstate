@@ -36,8 +36,9 @@
 # $tmp/tmp and each job under $tmp/jobtmp/JOB, all removed when the run ends. A job that leaves anything in its own
 # TMPDIR, other than what tools keep there by design (leaks below), fails, naming what it left.
 #
-# evidencebook, capsule-cli, capsule-engine, capsule-viewer, agent-action-capsule and capsule-anchor are taken at their current
-# main, resolved by each job when it starts (main_sha, which prints each commit) and cached by that commit (evidencebook-skills#513,
+# evidencebook (with capsule-engine and capsule-viewer, its engine/ and report/viewer: this checkout's HEAD), capsule-cli,
+# agent-action-capsule and capsule-anchor are taken at their current main, resolved by each job when it starts (main_sha,
+# which prints each commit) and cached by that commit (evidencebook-skills#513,
 # #892); the judge pin in scripts/skills-requirements.txt stays. ard-demo's end-to-end test stamps on a witness started on
 # this machine, as CI's local leg does (local_witness below, evidencebook-skills#371,
 # #378); CI's hosted leg, nightly only, is not run here. Pinned checkouts,
@@ -389,9 +390,20 @@ checkout() {
     deps_lock
     if [[ "$(cat "$dir/.pinned" 2>/dev/null)" != "$2" ]]; then
       rm -rf "$dir"
-      git init -q "$dir"
-      git -C "$dir" fetch -q --depth 1 "https://github.com/action-state-group/$1.git" "$2"
-      git -C "$dir" checkout -q --detach FETCH_HEAD
+      if [[ $1 == capsule-viewer ]]; then
+        # the viewer is this repository's report/viewer since evidencebook#1629: a copy of it at the commit (main_sha
+        # gives HEAD), so no build writes into the working tree
+        mkdir -p "$dir"
+        git -C "$root" archive "$2" report/viewer | tar -x -C "$dir" --strip-components=2
+        # the viewer's build reads `git rev-parse HEAD` (ts/scripts/built-commit.mjs): a one-commit repository of the copy
+        git init -q "$dir"
+        git -C "$dir" add -A
+        git -C "$dir" -c user.name=skills-check -c user.email=skills-check@example.invalid commit -q --no-gpg-sign -m "report/viewer at $2"
+      else
+        git init -q "$dir"
+        git -C "$dir" fetch -q --depth 1 "https://github.com/action-state-group/$1.git" "$2"
+        git -C "$dir" checkout -q --detach FETCH_HEAD
+      fi
       printf '%s\n' "$2" >"$dir/.pinned"
     fi
     deps_unlock
@@ -695,16 +707,19 @@ local_witness() {
 # caches below, keyed by this commit, never serve an older main), printed to stderr as well.
 main_sha() {
   local sha
-  case "$1" in evidencebook | capsule-engine)
-    # built and cached by HEAD, so changes of engine/ or capsulectl/ not yet committed would be neither built nor keyed
+  case "$1" in evidencebook | capsule-engine | capsule-viewer)
+    # built and cached by HEAD, so changes of engine/ or capsulectl/ not yet committed would be neither built nor keyed;
+    # capsule-viewer is this repository's report/viewer (evidencebook#1629)
     local dirty
-    dirty=$(git -C "$root" status --porcelain --untracked-files=all -- engine capsulectl deal/go report/go internal/plugin) \
+    dirty=$(git -C "$root" status --porcelain --untracked-files=all -- engine capsulectl deal/go report/go report/viewer internal/plugin) \
       || { echo "check.sh: git status failed in $root" >&2; return 1; }
     if [[ -n "$dirty" ]]; then
-      echo "check.sh: engine/, capsulectl/, deal/go, report/go or internal/plugin has uncommitted changes; the check builds them from HEAD, so commit them first" >&2
+      echo "check.sh: engine/, capsulectl/, deal/go, report/go, report/viewer or internal/plugin has uncommitted changes; the check builds them from HEAD, so commit them first" >&2
       return 1
     fi
-    git -C "$root" rev-parse HEAD; return 0 ;;
+    sha=$(git -C "$root" rev-parse HEAD)
+    [[ $1 != capsule-viewer ]] || echo "check.sh: capsule-viewer is action-state-group/evidencebook report/viewer at $sha" >&2
+    printf '%s\n' "$sha"; return 0 ;;
   esac
   # One run resolves each main once (evidencebook-skills#1150): the first job to ask keeps its answer ($tmp/main-sha)
   # while every other job asking for it waits on the folder lock, then reads it.

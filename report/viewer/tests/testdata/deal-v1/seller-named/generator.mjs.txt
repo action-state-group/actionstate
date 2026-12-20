@@ -1,0 +1,43 @@
+// Throwaway generator for tests/testdata/deal-v1/seller-named/ (capsule-viewer#461). Kept as text, not run by any
+// test. Copy it to gen.mjs at the repository root (its import is relative to the file), run it there, delete the copy:
+//   cp tests/testdata/deal-v1/seller-named/generator.mjs.txt gen.mjs && node gen.mjs; rm gen.mjs
+// It builds, from ../offer/keep-copy.bundle.json, the buyer's keep copy of evidencebook's keep-copy-opening shape
+// (evidencebook#1174, #1176): the agreement is re-sealed to cite an opening intent whose seller block holds
+// SHA-256-over-JCS commitments to the name and the domain, and book.opening carries that intent and the two
+// openings {nonce, text}. The commitments and digests come from the receipt module's own recordDigest.
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { loadScript, ROOT } from "./js-tests/receiptScripts.js";
+
+const DATA = join(ROOT, "tests", "testdata", "deal-v1");
+const KEEP = JSON.parse(readFileSync(join(DATA, "offer", "keep-copy.bundle.json"), "utf8"));
+const lib = loadScript("deal");
+const digest = lib.api.recordDigest;
+
+function build(name, domain, nonceName, nonceDomain) {
+  const commit = (nonce, text) => digest({ nonce, text });
+  const b = structuredClone(KEEP);
+  const book = b.extensions["x-deal-v1"].book;
+  const pair = book.agreement;
+  const seller = {
+    key: pair.payload.body.counterparty_key,
+    name_commitment: commit(nonceName, name),
+    domain_commitment: commit(nonceDomain, domain),
+  };
+  const intent = {
+    "x-deal-v1": { profile: "x-deal-v1", canonicalization: "jcs", record_type: "intent", at: "2026-11-01T09:00:00Z" },
+    body: { verbatim_commitment: "5".repeat(64), party_role: "buyer", max_total_minor: 6000, allowed: ["pay"], seller },
+  };
+  pair.payload.body.intent = { digest: digest(intent), digest_alg: "SHA-256", type: "deal-record" };
+  pair.header.payload_commitments = [digest(pair.payload)];
+  const record = b.records.find((r) => r.capsule_id === pair.record.capsule_id);
+  record.model_attestation.compute_attestation.agent_input_digest = digest(pair.header);
+  pair.record = record;
+  book.opening = { intent, seller: { name: { nonce: nonceName, text: name }, domain: { nonce: nonceDomain, text: domain } } };
+  return b;
+}
+
+const out = (file, b) => writeFileSync(join(DATA, "seller-named", file), JSON.stringify(b) + "\n");
+out("keep-copy.bundle.json", build("Alder Goods", "alder.example", "1".repeat(64), "2".repeat(64)));
+// The longest line the page is held to: a 56-character name and a 52-character domain.
+out("keep-copy-long.bundle.json", build("Alder Goods Cooperative Marketplace and Distribution Ltd", "shop.alder-goods-cooperative-marketplace.example.com", "3".repeat(64), "4".repeat(64)));

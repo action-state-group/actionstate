@@ -1,0 +1,94 @@
+{
+ "kind_ok": true,
+ "bundle_digest": "8ae322d869f151d645d580c1d604c2aac67916d9495166a26e1ac150d5202455",
+ "root": "9472859e04afe0a108d095861177a98099d9d93b708c17620033aa8be223e6b7",
+ "checks": [
+  {
+   "name": "records",
+   "status": "fail",
+   "findings": [
+    "record_identity_invalid:e1e29c003431b0b1fe475ad4208b7cc8f2af08c5b331450bb789d0db23362050"
+   ]
+  },
+  {
+   "name": "signatures",
+   "status": "fail",
+   "findings": [
+    "producer_signature_invalid:e1e29c003431b0b1fe475ad4208b7cc8f2af08c5b331450bb789d0db23362050"
+   ]
+  },
+  {
+   "name": "graph_closure",
+   "status": "fail",
+   "findings": [
+    "record_identity_invalid:e1e29c003431b0b1fe475ad4208b7cc8f2af08c5b331450bb789d0db23362050"
+   ]
+  },
+  {
+   "name": "checkpoint",
+   "status": "withheld",
+   "findings": [
+    "checkpoint_signature_absent"
+   ]
+  },
+  {
+   "name": "interval_coverage",
+   "status": "withheld",
+   "findings": [
+    "completeness_evidence_absent",
+    "checkpoint_unverified"
+   ]
+  },
+  {
+   "name": "per_record_membership",
+   "status": "withheld",
+   "findings": [
+    "completeness_evidence_absent",
+    "checkpoint_unverified"
+   ]
+  }
+ ],
+ "records": [
+  {
+   "capsule_id": "5d4e959e5abe5b1b0e6b9f5b8ab06fc38276a3432b48379c558ab8de32a16a3b",
+   "identity_ok": true,
+   "signature": "authored",
+   "key_id": "c16ee24e3d692d6f2acdc48a336463f9d130ba3d8e1ab160e2e74146962b03a5",
+   "seq": null,
+   "messages": []
+  },
+  {
+   "capsule_id": "e1e29c003431b0b1fe475ad4208b7cc8f2af08c5b331450bb789d0db23362050",
+   "identity_ok": false,
+   "signature": "invalid",
+   "key_id": "c16ee24e3d692d6f2acdc48a336463f9d130ba3d8e1ab160e2e74146962b03a5",
+   "seq": null,
+   "messages": [
+    "capsule_id=e1e29c003431b0b1fe475ad4208b7cc8f2af08c5b331450bb789d0db23362050: self-attested Ed25519 signature does not verify against key_id -- content, signature, or key_id was tampered or forged"
+   ]
+  },
+  {
+   "capsule_id": "9472859e04afe0a108d095861177a98099d9d93b708c17620033aa8be223e6b7",
+   "identity_ok": true,
+   "signature": "authored",
+   "key_id": "c16ee24e3d692d6f2acdc48a336463f9d130ba3d8e1ab160e2e74146962b03a5",
+   "seq": null,
+   "messages": []
+  }
+ ],
+ "checkpoint": {},
+ "checkpoint_authenticated": false,
+ "signer_matches_checkpoint": null,
+ "missing": [],
+ "closure_depth": 2,
+ "countersignatures": 0,
+ "extensions": [],
+ "witness": {
+  "name": "witnesses",
+  "status": "withheld",
+  "findings": [
+   "witness_receipt_absent"
+  ]
+ },
+ "witness_receipts": []
+}

@@ -1,0 +1,9 @@
+# The one render environment of the pixel goldens (capsule-viewer#879,
+# docs/visual-goldens.md): Playwright 1.64.0's Ubuntu 24.04 image, the
+# linux/arm64 manifest of mcr.microsoft.com/playwright:v1.64.0-noble, pinned
+# by digest. It holds Node 24.21.0, the Chromium build playwright-core 1.64.0
+# pins (/ms-playwright/chromium-1248) and the fonts fonts.conf names. Local
+# runs (Apple-silicon Macs) and CI (ubuntu-24.04-arm) both run it natively on
+# arm64; a run on another architecture is refused.
+VISUAL_IMAGE=mcr.microsoft.com/playwright@sha256:4109b399f6d3de22a133ab935df0d7614ed0de9195d529f0ebc6255655cdb495
+VISUAL_ARCH=arm64

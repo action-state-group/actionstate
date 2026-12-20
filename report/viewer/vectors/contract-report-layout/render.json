@@ -1,0 +1,183 @@
+[
+  {
+    "name": "render-always",
+    "note": "only provenance is triggered",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "context": {
+      "case_set": false
+    },
+    "expect": {
+      "valid": true,
+      "active": [
+        "/levels/L1/0",
+        "/levels/L1/1",
+        "/views/day",
+        "/views/contact"
+      ]
+    }
+  },
+  {
+    "name": "render-judged-without-checks",
+    "note": "a Result with judged claims: no block shows the human checks",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "context": {
+      "case_set": false
+    },
+    "triggered": [
+      "provenance",
+      "judge.named",
+      "checks.human"
+    ],
+    "expect": {
+      "code": "layout-missing-disclosure",
+      "pointer": "/levels",
+      "obligation": "checks.human"
+    }
+  },
+  {
+    "name": "render-judged-with-checks",
+    "note": "the same Result, the document places human-checks",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"proofs.what-ran\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "context": {
+      "case_set": false
+    },
+    "triggered": [
+      "provenance",
+      "judge.named",
+      "checks.human"
+    ],
+    "expect": {
+      "valid": true,
+      "active": [
+        "/levels/L1/0",
+        "/levels/L1/1",
+        "/levels/L1/2",
+        "/levels/L2/0",
+        "/views/day",
+        "/views/contact"
+      ]
+    }
+  },
+  {
+    "name": "render-run-records-without-what-ran",
+    "note": "a Result carrying run records: no block says what ran",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "context": {
+      "case_set": false
+    },
+    "triggered": [
+      "provenance",
+      "run.what-ran"
+    ],
+    "expect": {
+      "code": "layout-missing-disclosure",
+      "pointer": "/levels",
+      "obligation": "run.what-ran"
+    }
+  },
+  {
+    "name": "render-run-records",
+    "note": "a Result carrying run records, with proofs.what-ran placed",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"proofs.what-ran\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "context": {
+      "case_set": false
+    },
+    "triggered": [
+      "provenance",
+      "run.what-ran"
+    ],
+    "expect": {
+      "valid": true,
+      "active": [
+        "/levels/L1/0",
+        "/levels/L1/1",
+        "/levels/L1/2",
+        "/levels/L2/0",
+        "/views/day",
+        "/views/contact"
+      ]
+    }
+  },
+  {
+    "name": "render-placeholder-by-frame",
+    "note": "judge.placeholder is the frame's, so no document can miss it",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "context": {
+      "case_set": false
+    },
+    "triggered": [
+      "provenance",
+      "judge.placeholder"
+    ],
+    "expect": {
+      "valid": true,
+      "active": [
+        "/levels/L1/0",
+        "/levels/L1/1",
+        "/views/day",
+        "/views/contact"
+      ]
+    }
+  },
+  {
+    "name": "render-readiness-missing",
+    "note": "a claim not yet in force: no block places the readiness section",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      },\n      {\n        \"block\": \"human-checks\"\n      }\n    ],\n    \"L2\": [\n      {\n        \"block\": \"proofs.what-ran\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "context": {
+      "case_set": true
+    },
+    "triggered": [
+      "provenance",
+      "readiness"
+    ],
+    "expect": {
+      "code": "layout-missing-disclosure",
+      "pointer": "/levels",
+      "obligation": "readiness"
+    }
+  },
+  {
+    "name": "render-when-case-set",
+    "note": "a block that draws on a case-set page",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ],\n    \"L0\": [\n      {\n        \"block\": \"legend\",\n        \"when\": \"case_set\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "context": {
+      "case_set": true
+    },
+    "expect": {
+      "valid": true,
+      "active": [
+        "/levels/L0/0",
+        "/levels/L1/0",
+        "/levels/L1/1",
+        "/views/day",
+        "/views/contact"
+      ]
+    }
+  },
+  {
+    "name": "render-when-not-case-set",
+    "note": "the same document on an ordinary page",
+    "catalog": "test",
+    "document": "{\n  \"layout_version\": \"contract-report-layout/v1\",\n  \"id\": \"org.example.audit-report/v1\",\n  \"blocks_api\": \"test.blocks/v1\",\n  \"frame\": \"generic\",\n  \"levels\": {\n    \"L1\": [\n      {\n        \"block\": \"rows\"\n      },\n      {\n        \"block\": \"trust\"\n      }\n    ],\n    \"L0\": [\n      {\n        \"block\": \"legend\",\n        \"when\": \"case_set\"\n      }\n    ]\n  },\n  \"views\": {\n    \"day\": {\n      \"block\": \"day.calendar\"\n    },\n    \"contact\": {\n      \"block\": \"contact.counterparty\"\n    }\n  }\n}\n",
+    "context": {
+      "case_set": false
+    },
+    "expect": {
+      "valid": true,
+      "active": [
+        "/levels/L1/0",
+        "/levels/L1/1",
+        "/views/day",
+        "/views/contact"
+      ]
+    }
+  }
+]

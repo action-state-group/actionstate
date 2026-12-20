@@ -1,0 +1,12 @@
+/*
+ * Variant "moved": B-lite, the proposal (Ethan chose it on 2026-12-04), for the asg-tester's P1 1
+ * (capsule-viewer#963 comment 7405881234). Added on top of report-redesign.css. Only evidencebook's case-set
+ * notice moves, from the top of the page to after the report; everything the presentation contract and the frame
+ * guard place stays where it is (header, the core's opening, the seal bar and witness notice, the identity line,
+ * then the report). CSS order draws it here; step 2 moves the element in evidencebook's markCaseSet.
+ */
+html body:has(> .aac-banner[data-case-set]) { display: flex; flex-direction: column; }
+html body:has(> .aac-banner[data-case-set]) > .rpt-mockup-label { order: 0; }
+html body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome { order: 1; width: 100%; }
+html body:has(> .aac-banner[data-case-set]) > .aac-banner[data-case-set] { order: 2; margin-top: 0; margin-bottom: 32px; }
+html body:has(> .aac-banner[data-case-set]) > script, html body:has(> .aac-banner[data-case-set]) > noscript { order: 3; }

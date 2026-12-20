@@ -66,6 +66,46 @@ updates:
       - dependency-name: "evidencebook*"
       - dependency-name: "capsule-*"
       - dependency-name: "checkpointed-local-log"
+  # The viewer in report/viewer (evidencebook#1629): its Go module, Python package and npm package, in the same group.
+  - package-ecosystem: "gomod"
+    directory: "/report/viewer/go"
+    multi-ecosystem-group: "asg-libraries"
+    patterns:
+      - "github.com/action-state-group/*"
+    cooldown:
+      exclude:
+        - "github.com/action-state-group/*"
+    allow:
+      - dependency-name: "github.com/action-state-group/*"
+  - package-ecosystem: "pip"
+    directory: "/report/viewer"
+    multi-ecosystem-group: "asg-libraries"
+    patterns:
+      - "agent-action-capsule*"
+      - "evidencebook*"
+      - "capsule-*"
+      - "checkpointed-local-log"
+    cooldown:
+      exclude:
+        - "agent-action-capsule*"
+        - "evidencebook*"
+        - "capsule-*"
+        - "checkpointed-local-log"
+    allow:
+      - dependency-name: "agent-action-capsule*"
+      - dependency-name: "evidencebook*"
+      - dependency-name: "capsule-*"
+      - dependency-name: "checkpointed-local-log"
+  - package-ecosystem: "npm"
+    directory: "/report/viewer/ts"
+    multi-ecosystem-group: "asg-libraries"
+    patterns:
+      - "@action-state-group/*"
+    cooldown:
+      exclude:
+        - "@action-state-group/*"
+    allow:
+      - dependency-name: "@action-state-group/*"
   - package-ecosystem: "gomod"
     # The three launcher modules and the plugin module they share, one pull request per group
     # across them: a release embeds one core version, so their pins move together

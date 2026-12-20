@@ -1,0 +1,538 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>receipt</title><style>
+      /*
+       * Base shell stylesheet. It owns the page frame only: theme tokens,
+       * typography baseline, page width, overflow containment, focus and
+       * motion defaults, native details/summary disclosure, the
+       * verification-banner area and print defaults. Every rule sits inside
+       * :where() so it has zero specificity and any presentation module's
+       * own stylesheet wins. No report layout lives here.
+       */
+      :root {
+        --aac-bg: #ffffff;
+        --aac-fg: #1f2733;
+        --aac-muted: #6b7482;
+        --aac-line: #e3ded3;
+        --aac-accent: #232f42;
+        --aac-focus: #2b5a85;
+        --aac-ok: #2e7d5b;
+        --aac-ok-bg: #e3f1ea;
+        --aac-bad: #b5462f;
+        --aac-bad-bg: #f8e6e1;
+        --aac-warn: #8a6a2f;
+        --aac-warn-bg: #fbefd9;
+        --aac-font: system-ui, sans-serif;
+        --aac-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        --aac-line-height: 1.5;
+        --aac-page-width: 60rem;
+        --aac-gutter: 1rem;
+        --aac-page-pad-block: 1.5rem 2.5rem;
+        --aac-radius: 10px;
+        /* A report page: the grey of its inner panels (the legend, a
+           row's detail); its one column and side gutter, as the design
+           target draws them (docs/design-targets/outcomes-report-sample.html
+           .wrap: the width holds both gutters); and the inner padding of
+           every box in it (capsule-viewer#942). */
+        --aac-page-bg: #eef0f3;
+        --aac-report-width: 1080px;
+        --aac-report-gutter: 28px;
+        --aac-report-box: 18px;
+      }
+      /* The colour tokens follow the colour scheme the host page declares
+         (color-scheme), as a receipt's kit-dark tokens do: a host that
+         declares "light dark" gets the dark values in dark mode, as one set,
+         so no text turns light on a page that stays white. A page that
+         declares no scheme, and a browser without light-dark(), keeps the
+         light values above, and a host theme that sets a token still wins
+         (capsule-viewer#899). */
+      @supports (color: light-dark(#000, #fff)) {
+        :root {
+          --aac-bg: light-dark(#ffffff, #121212);
+          --aac-fg: light-dark(#1f2733, #eef1f3);
+          --aac-muted: light-dark(#6b7482, #c2cad1);
+          --aac-line: light-dark(#e3ded3, #3d4954);
+          --aac-accent: light-dark(#232f42, #dee3e7);
+          --aac-focus: light-dark(#2b5a85, #a9c4d8);
+          --aac-ok: light-dark(#2e7d5b, #7fd8a2);
+          --aac-ok-bg: light-dark(#e3f1ea, #243b2d);
+          --aac-bad: light-dark(#b5462f, #ff9a92);
+          --aac-bad-bg: light-dark(#f8e6e1, #46271f);
+          --aac-warn: light-dark(#8a6a2f, #e8a33d);
+          --aac-warn-bg: light-dark(#fbefd9, #3a3122);
+          --aac-page-bg: light-dark(#eef0f3, #121212);
+        }
+      }
+      /* BEGIN GENERATED DARK PAIRS (tokens/tokens.json: palette-dark, report-dark, literal) -- do not edit by hand */
+      @supports (color: light-dark(#000, #fff)) {
+        :root {
+          --aac-pal-navy: light-dark(#232f42, #dee3e7);
+          --aac-pal-band: light-dark(#232f42, #232f42);
+          --aac-pal-gold: light-dark(#e8a33d, #e8a33d);
+          --aac-pal-gold-l: light-dark(#fbefd9, #3a3122);
+          --aac-pal-cream: light-dark(#f6f2ea, #20272e);
+          --aac-pal-line: light-dark(#e3ded3, #3d4954);
+          --aac-pal-slate: light-dark(#6b7482, #c2cad1);
+          --aac-pal-ink: light-dark(#1f2733, #eef1f3);
+          --aac-pal-ok: light-dark(#2e7d5b, #7fd8a2);
+          --aac-pal-ok-l: light-dark(#e3f1ea, #243b2d);
+          --aac-pal-bad: light-dark(#b5462f, #ff9a92);
+          --aac-pal-bad-l: light-dark(#f8e6e1, #46271f);
+          --aac-pal-person: light-dark(#5b4ba0, #c9b8ee);
+          --aac-pal-person-l: light-dark(#ece8f7, #332a47);
+          --aac-rpt-page: light-dark(#ffffff, #121212);
+          --aac-rpt-cream: light-dark(#f6f2ea, #20272e);
+          --aac-rpt-surface: light-dark(#ffffff, #1a2026);
+          --aac-rpt-sunken: light-dark(#f8f7f4, #20272e);
+          --aac-rpt-line: light-dark(#e3ded3, #3d4954);
+          --aac-rpt-line-strong: light-dark(#cfcac0, #4f5b66);
+          --aac-rpt-ink: light-dark(#1f2733, #eef1f3);
+          --aac-rpt-ink-2: light-dark(#3f4856, #d5dbe0);
+          --aac-rpt-muted: light-dark(#5f6877, #c2cad1);
+          --aac-rpt-brand: light-dark(#232f42, #dee3e7);
+          --aac-rpt-accent-bg: light-dark(#fdf4e3, #3a3122);
+          --aac-rpt-accent-ink: light-dark(#855408, #e8a33d);
+          --aac-rpt-accent-line: light-dark(#f0d7a8, #5a4a2a);
+          --aac-rpt-note-bg: light-dark(#fffaf0, #2f2a1e);
+          --aac-rpt-note-line: light-dark(#f0dcb4, #54472a);
+          --aac-rpt-link: light-dark(#24548a, #a9c4d8);
+          --aac-rpt-link-line: light-dark(
+            rgba(36, 84, 138, 0.35),
+            rgba(169, 196, 216, 0.35)
+          );
+          --aac-rpt-ok: light-dark(#2a7453, #7fd8a2);
+          --aac-rpt-ok-bg: light-dark(#e8f3ed, #243b2d);
+          --aac-rpt-ok-line: light-dark(#cfe5d8, #35523f);
+          --aac-rpt-bad: light-dark(#b0412b, #ff9a92);
+          --aac-rpt-bad-bg: light-dark(#fbece8, #46271f);
+          --aac-rpt-bad-ink: light-dark(#8f3422, #ffb4ac);
+          --aac-rpt-bad-line: light-dark(#f1d3cb, #6a3a30);
+          --aac-rpt-bad-edge: light-dark(#f0d2ca, #6a3a30);
+          --aac-rpt-open: light-dark(#6b5a2e, #e0c97a);
+          --aac-rpt-open-bg: light-dark(#f6f1e4, #2f2c20);
+          --aac-rpt-open-line: light-dark(#ece1c4, #4f4830);
+          --aac-rpt-open-edge: light-dark(#9aa1ab, #7a838e);
+          --aac-rpt-open-num: light-dark(#565e6a, #b4bcc6);
+          --aac-rpt-rater: light-dark(#5b4ba0, #c9b8ee);
+          --aac-rpt-rater-bg: light-dark(#efecf8, #332a47);
+          --aac-rpt-rater-line: light-dark(#ddd6f0, #4a3f66);
+          --aac-rpt-recomputed: light-dark(#2b5a85, #a9c4d8);
+          --aac-rpt-recomputed-bg: light-dark(#e8eff6, #1f2f3d);
+          --aac-rpt-recomputed-line: light-dark(#d3e0ec, #34495c);
+          --aac-rpt-core: light-dark(#1f5c99, #8db9e6);
+          --aac-rpt-tint: light-dark(
+            rgba(31, 39, 51, 0.06),
+            rgba(255, 255, 255, 0.06)
+          );
+          --aac-rpt-lift: light-dark(rgba(31, 39, 51, 0.1), rgba(0, 0, 0, 0.4));
+          --aac-rpt-ring: light-dark(
+            rgba(35, 47, 66, 0.1),
+            rgba(255, 255, 255, 0.12)
+          );
+          --aac-rpt-band: #232f42;
+          --aac-lit-surface: light-dark(#ffffff, #1a2026);
+          --aac-lit-paper: light-dark(#faf8f4, #20272e);
+          --aac-lit-sunken: light-dark(#eef0f3, #2c353e);
+          --aac-lit-blue-l: light-dark(#e6eef6, #1f2f3d);
+          --aac-lit-amber-l: light-dark(#fbefd9, #3a3122);
+          --aac-lit-rose-l: light-dark(#fdf8f6, #3a2420);
+          --aac-lit-warm-l: light-dark(#f2eee8, #2a2f36);
+          --aac-lit-note-l: light-dark(#fffbf2, #2f2a1e);
+          --aac-lit-violet-l: light-dark(#ece6f8, #332a47);
+          --aac-lit-green-l: light-dark(#e1f0e6, #243b2d);
+          --aac-lit-mute: light-dark(#8a93a6, #a0a9b8);
+          --aac-lit-blue: light-dark(#2b5a85, #a9c4d8);
+          --aac-lit-core: light-dark(#1f5c99, #8db9e6);
+          --aac-lit-warn: light-dark(#8a6a2f, #e8a33d);
+          --aac-lit-amber-ink: light-dark(#8a5a0b, #e8a33d);
+          --aac-lit-bad-ink: light-dark(#a32020, #ff9a92);
+          --aac-lit-olive: light-dark(#6b5a1b, #e0c97a);
+          --aac-lit-ok-ink: light-dark(#1b6b3a, #7fd8a2);
+          --aac-lit-violet: light-dark(#5b3fa0, #c9b8ee);
+          --aac-lit-brown: light-dark(#4a4339, #d6cfc2);
+          --aac-lit-slate-2: light-dark(#5f6672, #c2cad1);
+          --aac-lit-slate: light-dark(#6b7482, #c2cad1);
+          --aac-lit-dash: light-dark(#bfc4cc, #4a5560);
+          --aac-lit-amber-line: light-dark(#f0d7a8, #5a4a2a);
+          --aac-lit-warm-line: light-dark(#e3dccf, #3d4954);
+          --aac-lit-warm-line-2: light-dark(#d9d2c6, #47525d);
+          --aac-lit-cool-line: light-dark(#d9dde3, #3d4954);
+          --aac-lit-line-d0d5dd: light-dark(#d0d5dd, #3d4954);
+          --aac-lit-navy-1f3a5f: light-dark(#1f3a5f, #dee3e7);
+          --aac-lit-amber-ink-8a5a12: light-dark(#8a5a12, #e8a33d);
+          --aac-lit-amber-ink-8a5a00: light-dark(#8a5a00, #e8a33d);
+          --aac-lit-mute-8a93a0: light-dark(#8a93a0, #a0a9b8);
+          --aac-lit-bad-b3261e: light-dark(#b3261e, #ff9a92);
+          --aac-lit-ink-1b2430: light-dark(#1b2430, #eef1f3);
+          --aac-lit-amber-ink-9a5311: light-dark(#9a5311, #e8a33d);
+          --aac-lit-blue-l-e4eef9: light-dark(#e4eef9, #1f2f3d);
+          --aac-lit-ok-ink-1e6b3a: light-dark(#1e6b3a, #7fd8a2);
+          --aac-lit-amber-l-fbefd2: light-dark(#fbefd2, #3a3122);
+          --aac-lit-sunken-edeff2: light-dark(#edeff2, #2c353e);
+          --aac-lit-axis: light-dark(#e3ded3, #c2cad1);
+          --aac-lit-notrun: light-dark(#f6f2ea, #6b7680);
+        }
+      }
+      /* END GENERATED DARK PAIRS */
+      /* A report page (the page the runtime gives the report chrome, a
+         #app.cv-shell-chrome) follows the reader's colour scheme on screen:
+         the reader's dark setting turns it dark, as the History pages and a
+         receipt under a host that declares one do (capsule-viewer#1275,
+         #878). :where() keeps it at no specificity, so a scheme the host
+         declares wins; it is not put on #app, whose body would stay light.
+         A receipt and the other pages declare none and stay as they were. The
+         report/v1 rules page and the evaluation summary have no chrome class;
+         their report styles element marks them. */
+      @media screen {
+        :where(
+          html:has(
+            > body > #app.cv-shell-chrome,
+            > body > #app > style[data-report-page-css]
+          )
+        ) {
+          color-scheme: light dark;
+        }
+      }
+      :where(html) {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+      :where(body) {
+        margin: 0;
+        font-family: var(--aac-font);
+        line-height: var(--aac-line-height);
+        color: var(--aac-fg);
+        background: var(--aac-bg);
+        overflow-wrap: break-word;
+      }
+      :where(#app) {
+        box-sizing: border-box;
+        max-width: var(--aac-page-width);
+        margin-inline: auto;
+        padding-inline: var(--aac-gutter);
+        padding-block: var(--aac-page-pad-block);
+      }
+      /* A module with its own frame (the outcome and compliance cards) keeps
+         it; a module's own .cv-page drops its width and padding here, so no
+         page is padded twice (capsule-viewer#60). These two rules use #app
+         so they win over a module's own stylesheet; a theme overrides them
+         with an #app selector of its own. */
+      /* A report page is one column (capsule-viewer#942, the design
+         target's .wrap): every block, the core's and the module's, starts
+         at its left edge and ends at its right one, boxed or not, at every
+         width. The page is white like the target; boxes keep their own
+         colours. */
+      #app.cv-shell-chrome {
+        box-sizing: border-box;
+        max-width: var(--aac-report-width);
+        margin-inline: auto;
+        padding: 0 var(--aac-report-gutter);
+      }
+      :where(body:has(> #app.cv-shell-chrome)) {
+        background: var(--aac-bg);
+      }
+      #app .cv-page {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+      }
+      :where(.cv-shell-bar) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.5rem;
+        margin: 0 0 0.75rem;
+      }
+      :where(.cv-pill) {
+        display: inline-block;
+        padding: 0.0625rem 0.625rem;
+        border: 1px solid currentColor;
+        /* A whole pill on one line; a sentence that wraps keeps square-ish corners, not an oval. */
+        border-radius: 0.875rem;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        line-height: 1.6;
+      }
+      :where(.cv-pill[data-verify="verified"]) {
+        color: var(--aac-ok);
+        background: var(--aac-ok-bg);
+      }
+      :where(.cv-pill[data-verify="failed"]) {
+        color: var(--aac-bad);
+        background: var(--aac-bad-bg);
+      }
+      :where(.cv-pill[data-verify="incomplete"]) {
+        color: var(--aac-warn);
+        background: var(--aac-warn-bg);
+      }
+      :where(.cv-pill[data-verify="checking"]) {
+        color: var(--aac-muted);
+      }
+      /* On a phone the bar reads from the left, like the text under it. */
+      @media (max-width: 520px) {
+        :where(.cv-shell-bar) {
+          justify-content: flex-start;
+        }
+      }
+      /* The details line under the bar: the findings behind an incomplete
+         or failed verdict, in the core's words. */
+      :where(.cv-banner-detail) {
+        margin: 0 0 0.75rem;
+        font-size: 0.8125rem;
+        color: var(--aac-muted);
+      }
+      /* The witness notice: a bundle that checks only against its holder's
+         own signatures, in the warning colour. */
+      :where(.cv-witness-notice) {
+        color: var(--aac-warn);
+      }
+      :where(.cv-shell-note) {
+        font-size: 0.8125rem;
+        color: var(--aac-muted);
+      }
+      :where(.cv-shell-detail, .cv-shell-link) {
+        font-size: 0.8125rem;
+        color: var(--aac-muted);
+      }
+      :where(.cv-shell-detail:empty) {
+        display: none;
+      }
+      /* A report's frame: the bar becomes one full-width callout at the
+         top of the page, the verdict first, then the counts and the link.
+         It is green for a verified bundle; a report also renders when no
+         check failed but some were not run, or when a check failed and the
+         records are still shown, and the bar then takes that state's
+         colours (below). */
+      #app.cv-shell-chrome :where(.cv-shell-bar) {
+        box-sizing: border-box;
+        margin: 1rem 0 0;
+        /* The 6px left border is part of the box's inner padding: the text
+           starts where every box's content starts. */
+        padding: 0.75rem calc(var(--aac-report-box) - 1px) 0.75rem
+          calc(var(--aac-report-box) - 5px);
+        justify-content: flex-start;
+        gap: 0.375rem 0.75rem;
+        border: 1px solid var(--aac-ok);
+        border-left-width: 6px;
+        border-radius: 10px;
+        background: var(--aac-ok-bg);
+      }
+      #app.cv-shell-chrome :where(.cv-shell-bar.cv-incomplete) {
+        border-color: var(--aac-warn);
+        background: var(--aac-warn-bg);
+      }
+      #app.cv-shell-chrome :where(.cv-shell-bar.cv-failed) {
+        border-color: var(--aac-bad);
+        background: var(--aac-bad-bg);
+      }
+      #app.cv-shell-chrome :where(.cv-banner-detail) {
+        box-sizing: border-box;
+        margin: 0.375rem 0 0;
+        padding: 0;
+      }
+      #app.cv-shell-chrome :where(.cv-pill) {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font-size: 1rem;
+        font-weight: 700;
+      }
+      #app.cv-shell-chrome :where(.cv-shell-detail) {
+        font-size: 0.875rem;
+        color: inherit;
+      }
+      #app.cv-shell-chrome :where(.cv-shell-link) {
+        margin-left: auto;
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+      /* A bundle with a failed check: on every page the core draws the
+         bar as a red callout, the verdict first, then the check section's
+         counts and the link to it. It does not wait for a report's frame:
+         no report renders on a bundle the page refuses. */
+      :where(.cv-shell-bar.cv-failed) {
+        box-sizing: border-box;
+        padding: 0.75rem 1rem;
+        justify-content: flex-start;
+        gap: 0.375rem 0.75rem;
+        border: 1px solid var(--aac-bad);
+        border-left-width: 6px;
+        border-radius: 10px;
+        background: var(--aac-bad-bg);
+      }
+      :where(.cv-shell-bar.cv-failed .cv-pill) {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font-size: 1rem;
+        font-weight: 700;
+      }
+      :where(.cv-shell-bar.cv-failed .cv-shell-detail) {
+        font-size: 0.875rem;
+        color: var(--aac-fg);
+      }
+      :where(.cv-shell-bar.cv-failed .cv-shell-link) {
+        margin-left: auto;
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+      :where(details.cv-checked) {
+        margin: 2rem 0 0;
+        padding: 0.75rem 0 0;
+        border-top: 1px solid var(--aac-line);
+      }
+      /* In a report's frame the check section is a card like the
+         report's own, folded to its one line until opened. */
+      #app.cv-shell-chrome :where(details.cv-checked) {
+        box-sizing: border-box;
+        margin: 0 0 16px;
+        padding: 18px var(--aac-report-box);
+        border: 1px solid var(--aac-line);
+        border-radius: 14px;
+        background: var(--aac-bg);
+      }
+      :where(details.cv-checked > summary) {
+        font-size: 0.875rem;
+        color: var(--aac-muted);
+      }
+      :where(img, svg, video, canvas) {
+        max-width: 100%;
+        height: auto;
+      }
+      :where(pre) {
+        overflow-x: auto;
+      }
+      :where(code, kbd, samp, pre) {
+        font-family: var(--aac-mono);
+      }
+      :where(summary) {
+        cursor: pointer;
+      }
+      :where(:focus-visible) {
+        outline: 2px solid var(--aac-focus);
+        outline-offset: 2px;
+      }
+      :where(.aac-banner) {
+        display: block;
+        margin: 0 0 1rem;
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--aac-line);
+        border-radius: var(--aac-radius);
+      }
+      :where(.aac-banner[data-state="verified"]) {
+        color: var(--aac-ok);
+        background: var(--aac-ok-bg);
+      }
+      :where(.aac-banner[data-state="failed"]) {
+        color: var(--aac-bad);
+        background: var(--aac-bad-bg);
+      }
+      :where(.aac-banner[data-state="partial"]) {
+        color: var(--aac-warn);
+        background: var(--aac-warn-bg);
+      }
+      @media (max-width: 760px) {
+        :where(table) {
+          display: block;
+          max-width: 100%;
+          overflow-x: auto;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :where(*, *::before, *::after) {
+          animation-duration: 0.01ms !important;
+          /* 0s, not 0.01ms: with 0.01ms the root's chrome class
+             started a transition on the body's background, and a
+             computed style read returned its start value until the
+             next frame, which the banner frame check reads
+             (capsule-viewer#894). */
+          transition-duration: 0s !important;
+          scroll-behavior: auto !important;
+        }
+      }
+      @media print {
+        /* Paper is light: every light-dark() colour (the shell's tokens, a
+           receipt's, a record page's) resolves light in print, whatever
+           scheme the host declares. html:root:root outranks a host theme's own
+           :root and body, which come after this sheet. */
+        html:root:root,
+        html:root:root body,
+        html:root:root #app {
+          color-scheme: light;
+        }
+        :where(body) {
+          color: #000;
+          background: #fff;
+        }
+        :where(#app) {
+          max-width: none;
+          padding: 0;
+        }
+        :where(summary, h1, h2, h3, h4) {
+          break-after: avoid;
+        }
+        :where(tr, img, svg, figure) {
+          break-inside: avoid;
+        }
+      }
+    </style></head><body><div id="app" data-trust-state="conflicting"><section data-deal-failure=""><h2 data-deal-failure-headline="">This record can't be trusted</h2><p data-deal-failure-cause="">A step was changed after it was sealed.</p><p data-deal-failure-next="">Ask for the file again and open it here.</p></section><div class="cv-shell-bar cv-failed"><svg viewBox="0 0 120 120" width="36" height="36" aria-hidden="true" focusable="false" class="cv-trust-seal" data-seal="not_as_agreed" data-trust-seal="conflicting"><ellipse cx="60" cy="113" rx="40" ry="4.5" fill="#20272E" opacity="0.07"></ellipse><path d="M22 106 C18 70 34 44 60 42 C86 44 102 70 98 106 Z" fill="#6E7A87"></path><ellipse cx="60" cy="88" rx="24" ry="19" fill="#DEE3E7"></ellipse><circle cx="60" cy="40" r="26" fill="#93A0AB"></circle><path d="M45 31 L54 34 M75 31 L66 34" stroke="#20272E" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="50" cy="39" r="3.6" fill="#20272E"></circle><circle cx="70" cy="39" r="3.6" fill="#20272E"></circle><circle cx="51.2" cy="37.8" r="1.2" fill="#fff"></circle><circle cx="71.2" cy="37.8" r="1.2" fill="#fff"></circle><ellipse cx="60" cy="48" rx="9" ry="6" fill="#DEE3E7"></ellipse><ellipse cx="60" cy="45.5" rx="3.2" ry="2.2" fill="#20272E"></ellipse><path d="M56.5 53 Q60 50.5 63.5 53" stroke="#20272E" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path><path d="M76 76 Q92 70 95 82 Q88 86 79 82 Z" fill="#5A6873"></path><circle cx="96" cy="78" r="13.5" fill="#B23B26" stroke="#20272E" stroke-width="2.5"></circle><path d="M96 71 L96 79" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="96" cy="84.5" r="1.7" fill="#fff"></circle></svg> <svg viewBox="0 0 100 100" width="22" height="22" aria-hidden="true" focusable="false" class="cv-trust-glyph" data-trust-glyph="conflicting"><path d="M50 8 A42 42 0 0 0 50 92 Z" fill="#6fd3b8" stroke="#2b3a3f" stroke-width="4"></path><ellipse cx="31" cy="29" rx="8.4" ry="4.6" fill="#fff" opacity=".7" transform="rotate(-35 31 29)"></ellipse><path d="M22 52 L32 62 L46 41" fill="none" stroke="#2b3a3f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path><path d="M50 8 A42 42 0 0 1 50 92 Z" fill="#22867a" stroke="#2b3a3f" stroke-width="4" transform="translate(12.6 -10.9) rotate(16 50 50)"></path><path d="M62.6 41.6 L76.9 58.4 M76.9 41.6 L62.6 58.4" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" transform="translate(12.6 -10.9) rotate(16 50 50)"></path></svg> <span class="cv-trust-word" data-trust-word="conflicting">Conflicting</span> <span class="cv-pill" data-verify="failed" data-verdict="invalid" data-checkpoint="verified" data-uncheckpointed="0">✗ This bundle did not verify: do not rely on it</span> <span class="cv-shell-detail" data-verify-summary="">3 of 10 checks failed · 2 checks on this page failed · 3 top-level records</span> <a class="cv-shell-link" href="#cv-checked">How this page was checked</a></div><p class="cv-banner-detail" data-banner-detail="">What failed: each record's identity (record_identity_invalid); 1 of 3 records' producer signatures do not verify (producer_signature_invalid); the graph closure (record_identity_invalid, citation_dangling); per-record membership (membership_record_unknown, membership_record_missing); the disclosed values (disclosure_mismatch).</p><p data-refusal="unverified-bundle">This bundle did not verify. Its records, rows and payloads are not shown; the verification page below lists which checks failed.</p><div data-region="L2"><div data-region="L2-core"><details class="cv-checked" id="cv-checked" data-checked="" open=""><summary><strong>How this page was checked</strong> · 3 of 10 checks failed · 2 checks on this page failed · 3 top-level records</summary><section data-page="verification"><h2>Verification</h2><dl><dt>bundle digest</dt><dd>"368387c851d21a9707174b570baf5c30e5e6e3c0a16421487815fa565f25976d"</dd><dt>checkpoint root</dt><dd>"2e192aafa910f6f8b85ffad9d2e408930e659cea21a28fbddee8e21debe35ff6"</dd><dt>checkpoint size</dt><dd>4</dd></dl><h4>Receipts</h4><p>no receipts disclosed</p><p data-witness="self">self-witnessed: no transparency-service receipt</p><style>
+/* A chat's colours: in a host that declares a dark scheme (color-scheme: light dark) they take the kit-dark values, as the record's page around it does (capsule-viewer#899); a page that declares none, and a browser without light-dark(), keep the light ones. */
+.cv-content{--cvc-line:#E3DED3;--cvc-sunken:#FAF8F4;--cvc-surface:#fff;--cvc-user:#ECE8F7;--cvc-call:#FBEFD9}
+@supports (color: light-dark(#000, #fff)){.cv-content{--cvc-line:light-dark(#E3DED3,#3d4954);--cvc-sunken:light-dark(#FAF8F4,#2c353e);--cvc-surface:light-dark(#fff,#20272e);--cvc-user:light-dark(#ECE8F7,#332a47);--cvc-call:light-dark(#FBEFD9,#3a3122)}}
+.cv-content pre{margin:4px 0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,monospace;font-size:12px;max-height:420px;overflow:auto}
+/* A disclosed member's key, under its "Disclosed body" heading (#1156). */
+.cv-member-key{display:block;text-transform:none;letter-spacing:normal;font-family:ui-monospace,Menlo,monospace}
+/* A phone, and macOS at any width, hides the scrollbar, so the JSON block shades its bottom edge while there is more below: the shade stays put, and a cover in the block's colour scrolls with the text and hides it at the end, or when nothing overflows; paper cannot scroll, so print has none (#1156, #1215). */
+@media screen{.cv-content[data-content-module="as-recorded"]>pre{--cvc-more-bg:var(--cvc-sunken);background-color:var(--cvc-more-bg);background-image:linear-gradient(var(--cvc-more-bg),var(--cvc-more-bg)),linear-gradient(transparent,rgba(0,0,0,.28));background-repeat:no-repeat;background-position:0 100%;background-size:100% 18px;background-attachment:local,scroll}}
+.cv-content .chat .chat-k{font-size:12.5px;margin:4px 0 6px}
+.cv-content .chat ol.turns{list-style:none;margin:0;padding:10px;display:grid;gap:6px;max-height:620px;overflow:auto;border:1px solid var(--cvc-line);border-radius:10px;background:var(--cvc-sunken)}
+.cv-content .chat li.turn{border-radius:10px;padding:6px 10px;max-width:86%;background:var(--cvc-surface);border:1px solid var(--cvc-line);font-size:13.5px}
+.cv-content .chat li.turn.user{justify-self:end;background:var(--cvc-user);border-color:transparent}
+.cv-content .chat li.turn.assistant{justify-self:start}
+.cv-content .chat li.turn.tool,.cv-content .chat li.turn.system{justify-self:center;max-width:96%;border-style:dashed}
+.cv-content .chat li.turn .who{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+.cv-content .chat li.turn .say{white-space:pre-wrap;word-break:break-word}
+.cv-content .chat li.turn pre.say{margin:0;font-size:11.5px;max-height:180px}
+.cv-content .chat .call{margin-top:4px;font-size:12.5px;background:var(--cvc-call);border-radius:6px;padding:3px 8px;word-break:break-word}
+</style><style>
+/* One column that never grows past its container: an implicit auto column took the widest unbreakable content, and a record's page scrolled sideways at 393px (capsule-viewer#897). */
+.cv-l3{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:8px 0}
+/* The page's colours. In a host that declares a dark scheme (color-scheme: light dark) they take the kit-dark values, as a receipt does (#391); a page that declares none, and a browser without light-dark(), keep the light ones (capsule-viewer#899). */
+.cv-l3{--l3-surface:#fff;--l3-line:#E3DED3;--l3-info-bg:#E4ECF7;--l3-info-line:#B9CBE4;--l3-sunken:#F4F1EA;--l3-caution-bg:#FBEFD9;--l3-caution-line:#E9CE9B;--l3-caution:#7A4A00;--l3-muted:#5B5547;--l3-ok-bg:#E8F1EA;--l3-ok:#1F5F34;--l3-bad-bg:#F8E3E0;--l3-bad:#9A1F12;--l3-neutral-bg:#ECE9E1;--l3-rule:#1F2A44}
+@supports (color: light-dark(#000, #fff)){.cv-l3{--l3-surface:light-dark(#fff,#20272e);--l3-line:light-dark(#E3DED3,#3d4954);--l3-info-bg:light-dark(#E4ECF7,#2c353e);--l3-info-line:light-dark(#B9CBE4,#3d4954);--l3-sunken:light-dark(#F4F1EA,#2c353e);--l3-caution-bg:light-dark(#FBEFD9,#3a3122);--l3-caution-line:light-dark(#E9CE9B,#8a5e12);--l3-caution:light-dark(#7A4A00,#e8a33d);--l3-muted:light-dark(#5B5547,#c2cad1);--l3-ok-bg:light-dark(#E8F1EA,#243b2d);--l3-ok:light-dark(#1F5F34,#7fd8a2);--l3-bad-bg:light-dark(#F8E3E0,#46271f);--l3-bad:light-dark(#9A1F12,#ff9a92);--l3-neutral-bg:light-dark(#ECE9E1,#2c353e);--l3-rule:light-dark(#1F2A44,#dee3e7)}}
+.cv-l3 .l3-banner{margin:0;padding:10px 14px;border-radius:8px;background:var(--l3-info-bg);border:1px solid var(--l3-info-line);font-size:13.5px}
+.cv-l3 .l3-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:12px}
+.cv-l3 .l3-card{border:1px solid var(--l3-line);border-radius:10px;padding:12px 14px;background:var(--l3-surface);min-width:0}
+.cv-l3 .l3-k{margin:0 0 8px;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase}
+.cv-l3 .l3-title{margin:0 0 8px;font-size:20px}
+.cv-l3 .l3-box{border:1px solid var(--l3-line);border-radius:8px;padding:8px 10px;margin:0 0 8px;font-size:13px}
+.cv-l3 .l3-prot{background:var(--l3-info-bg);border-color:var(--l3-info-line)}
+.cv-l3 .l3-unprot{background:var(--l3-sunken);border-style:dashed}
+.cv-l3 .l3-payload{background:var(--l3-caution-bg);border-color:var(--l3-caution-line)}
+.cv-l3 .l3-h{margin:0 0 4px}
+.cv-l3 .l3-kv{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;margin:0;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.cv-l3 .l3-kv dd,.cv-l3 .l3-fields dd{margin:0;overflow-wrap:anywhere}
+.cv-l3 .l3-fields{display:grid;grid-template-columns:minmax(7rem,max-content) 1fr;gap:4px 12px;margin:0;font-size:12.5px}
+.cv-l3 .l3-fields dt{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--l3-muted)}
+.cv-l3 .l3-chip{display:inline-block;padding:0 6px;border-radius:5px;font-size:10.5px;background:var(--l3-ok-bg);color:var(--l3-ok)}
+.cv-l3 .l3-grey,.cv-l3 .l3-tag-digest-only,.cv-l3 .l3-tag-commitment{background:var(--l3-caution-bg);color:var(--l3-caution)}
+.cv-l3 .l3-note{margin:6px 0 0;font-size:12px;color:var(--l3-muted)}
+.cv-l3 .l3-table{width:100%;border-collapse:collapse;font-size:13px}
+.cv-l3 .l3-table th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;padding:6px;border-bottom:2px solid var(--l3-rule)}
+.cv-l3 .l3-table td{vertical-align:top;padding:8px 6px;border-bottom:1px solid var(--l3-line)}
+.cv-l3 .l3-n{font-family:Georgia,serif;font-size:18px;white-space:nowrap;width:2.5em}
+.cv-l3 .l3-table th:first-child{white-space:nowrap}
+.cv-l3 .l3-proof{width:12.5rem}
+.cv-l3 .l3-proof b,.cv-l3 .l3-proof .l3-sub{overflow-wrap:break-word;word-break:normal}
+.cv-l3 .l3-sub{font-size:12px;color:var(--l3-muted);overflow-wrap:anywhere}
+.cv-l3 .l3-cmd{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:normal;overflow-wrap:break-word}
+.cv-l3 .l3-status{display:inline-block;padding:0 6px;border-radius:5px;font-size:11px;font-family:ui-monospace,Menlo,monospace;background:var(--l3-neutral-bg)}
+.cv-l3 .l3-s-PASS{background:var(--l3-ok-bg);color:var(--l3-ok)}
+.cv-l3 .l3-s-FAIL{background:var(--l3-bad-bg);color:var(--l3-bad)}
+.cv-l3 .l3-foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:16px;font-size:12.5px}
+.cv-l3 .l3-foot p{margin:0}
+@media (max-width:40rem){.cv-l3 .l3-table,.cv-l3 .l3-table tbody,.cv-l3 .l3-table tr,.cv-l3 .l3-table td{display:block}.cv-l3 .l3-table thead{display:none}.cv-l3 .l3-table tr{border-bottom:1px solid var(--l3-line);padding:6px 0}.cv-l3 .l3-table td{border:0;padding:3px 6px}.cv-l3 .l3-n,.cv-l3 .l3-proof{width:auto}.cv-l3 .l3-fields{grid-template-columns:minmax(0,1fr)}.cv-l3 .l3-fields dt{overflow-wrap:anywhere}}
+/* A receipt page's checked section, as a card (capsule-viewer#489). */
+details.cv-checked--card{border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:10px;padding:12px 16px;margin:16px 0}
+details.cv-checked--card>summary{cursor:pointer}
+details.cv-checked--card[open]>summary{margin-bottom:8px}
+</style><h4>Checkpoint coverage</h4><p data-coverage="not-established" data-claim="not_established">coverage not established: membership_record_unknown, membership_record_missing</p><ul data-records="coverage-summary"><li data-coverage-status="membership_invalid" data-count="1">1 record membership invalid</li><li data-coverage-status="unverified" data-count="2">2 records membership unverified</li></ul><section data-records="coverage-detail"><h5>Records in this bundle: 3 records, by capsule id</h5><p data-records="not-shown">Record content is not shown: this bundle did not verify.</p><ul data-records="coverage"><li data-capsule-id="4dd18dd87e255868135f10fd70b0172d918133f0aa674fa16dfb6ac51d605350">4dd18dd87e255868135f10fd70b0172d918133f0aa674fa16dfb6ac51d605350 · fyi · <span><span data-record-status="unverified" class="seal-unverified">membership unverified</span></span></li><li data-capsule-id="2fe18b0e61c1041c8fb279f0c31d4e564013475597f797df69673babc03d9777">2fe18b0e61c1041c8fb279f0c31d4e564013475597f797df69673babc03d9777 · fyi · <span><span data-record-status="membership_invalid" class="seal-membership_invalid">membership invalid</span></span></li><li data-capsule-id="f74f9bbae84a7851fd9c05ddc0a8a78d45b64a626cb72fdd1896bb5666a8e10d">f74f9bbae84a7851fd9c05ddc0a8a78d45b64a626cb72fdd1896bb5666a8e10d · fyi · <span><span data-record-status="unverified" class="seal-unverified">membership unverified</span></span></li></ul></section><h4>Countersignatures</h4><ul><li data-stamp-kind="hollow"><span>Countersigned: none</span></li></ul><h4>Completeness statement</h4><dl><dt>closure depth</dt><dd>2</dd><dt>records mode</dt><dd>"complete"</dd><dt>payloads mode</dt><dd>"all"</dd><dt>suppressed fields</dt><dd>[]</dd></dl><h4>The ten checks</h4><ol><li data-check-status="pass"><strong>Required fields</strong><span>: passed with no errors found</span></li><li data-check-status="fail"><strong>Capsule ID matches contents</strong><span>: failed at least one check</span></li><li data-check-status="pass"><strong>Effect consistency</strong><span>: passed with no errors found</span></li><li data-check-status="pass"><strong>Verdict conflict</strong><span>: passed with no errors found</span></li><li data-check-status="pass"><strong>Chain parent</strong><span>: passed with no errors found</span></li><li data-check-status="pass"><strong>Assurance claims</strong><span>: passed with no errors found</span></li><li data-check-status="pass"><strong>Bundle digest</strong><span>: passed with no errors found</span></li><li data-check-status="fail"><strong>Graph closure</strong><span>: failed at least one check</span></li><li data-check-status="pass"><strong>Interval coverage</strong><span>: passed with no errors found</span></li><li data-check-status="fail"><strong>Per-record membership</strong><span>: failed at least one check</span></li></ol><h4>Extensions</h4><table data-extensions=""><thead><tr><th>extension</th><th>integrity</th><th>semantics</th></tr></thead><tbody><tr data-extension-id="evidencebook/payloads" data-integrity="covered" data-semantics="uninterpreted"><td>evidencebook/payloads</td><td>covered</td><td>Covered by the file's fingerprint; not interpreted by this page's checks</td></tr><tr data-extension-id="x-deal-report/v0" data-integrity="covered" data-semantics="uninterpreted"><td>x-deal-report/v0</td><td>covered</td><td>Covered by the file's fingerprint; not interpreted by this page's checks</td></tr><tr data-extension-id="x-deal-v1" data-integrity="covered" data-semantics="uninterpreted"><td>x-deal-v1</td><td>covered</td><td>Covered by the file's fingerprint; not interpreted by this page's checks</td></tr><tr data-extension-id="x-deal-v1-counterparty-half" data-integrity="covered" data-semantics="uninterpreted"><td>x-deal-v1-counterparty-half</td><td>covered</td><td>Covered by the file's fingerprint; not interpreted by this page's checks</td></tr></tbody></table><h4>Checked on this page</h4><ul data-checks="page"><li data-check="record-rules">Each record's required fields, effects, verdict, chain parent and assurance claims.</li><li data-check="range">That no record is missing from the stretch of the log this file covers.</li><li data-check="checkpoint-signature">The signature on the log's checkpoint, and the fields it signs.</li></ul><h4>Failed on this page</h4><ul data-checks="failed"><li data-check="record-digests">Each record's contents against the capsule ID it was sealed with.</li><li data-check="closure">That every record the root cites, to the stated depth, is in this file or listed as missing.</li><li data-check="membership">That each record bound to a log position sits at that position.</li><li data-check="disclosures">Each disclosed value against the digest its record committed to.</li><li data-check="producer-signatures">The producer signature on every record.</li></ul><p data-checks="scope">None of these checks says who produced the records, or that this file is the most recent copy.</p><p class="cv-muted">Verify independently at verify.agentactioncapsule.org or with a full verifier</p></section></details></div><div data-region="L2-module"></div></div></div></body></html>

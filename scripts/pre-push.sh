@@ -282,6 +282,11 @@ fi
 if touches '^(compiler|judge|packs|skills|examples|vectors/skills|docs/skills)/|^scripts/skills-'; then
   step "skills check" "CHECK_BASE=${base:-origin/main} bash scripts/skills-check.sh --light"
 fi
+# The viewer (report/viewer, evidencebook#1629): its own light check, which reads the changed paths itself against the same base
+# (ASG_CHECK_BASE, as asg-local-check sets it; none means the merge base with origin/main).
+if touches '^report/viewer/'; then
+  step "viewer check" "ASG_CHECK_BASE=\"${base:-}\" bash report/viewer/scripts/ci-local.sh"
+fi
 if touches '^\.github/(neutrality_scan_skills|test_neutrality_scan_skills)\.py$'; then
   step "skills neutrality scanner tests" "python3 .github/neutrality_scan_skills.py --self-test && uv run -q --with pyyaml python .github/test_neutrality_scan_skills.py"
 fi

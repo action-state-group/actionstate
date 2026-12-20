@@ -15,7 +15,7 @@ name: skills
 on:
   push:
     branches: [main]
-    paths: [".github/workflows/skills.yml", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/pip-install-retry.sh", ".github/scripts/paths-changed.sh", ".github/scripts/skills-result.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "vectors/skills/**", "docs/skills/**", "scripts/skills-check.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "python/countersign/**", "capsulectl/**", "deal/go/**", "report/go/**", "internal/plugin/**", "skills/deal/**", "README.md", "python/examples/goose/**", ".github/workflows/hosted-sellers-deploy.yml", ".github/workflows/hosted-skew.yml"]
+    paths: ["report/viewer/**", ".github/workflows/skills.yml", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/pip-install-retry.sh", ".github/scripts/paths-changed.sh", ".github/scripts/skills-result.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "vectors/skills/**", "docs/skills/**", "scripts/skills-check.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "python/countersign/**", "capsulectl/**", "deal/go/**", "report/go/**", "internal/plugin/**", "skills/deal/**", "README.md", "python/examples/goose/**", ".github/workflows/hosted-sellers-deploy.yml", ".github/workflows/hosted-skew.yml"]
   pull_request:
   schedule:
     - cron: "30 7 * * *"
@@ -472,7 +472,7 @@ jobs:
     # runs (compiler/tests/test_terms_studio.py V1ReplayStore). capsulectl is built from capsule-cli's and capsulectl-deal from
     # evidencebook's current main (evidencebook-skills#513); the script and its fixtures come from that same evidencebook
     # checkout, and the commits are printed. The Studio page tests (compiler/tests/test_terms_studio_page.py Page, #1038) draw the
-    # page with capsule-viewer's current main, built here.
+    # page with the viewer at the commit under test (report/viewer, evidencebook#1629), built here.
     needs: [changes]
     if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
@@ -486,12 +486,6 @@ jobs:
           repository: action-state-group/capsule-cli
           ref: main
           path: .deps/capsule-cli
-          persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: action-state-group/capsule-viewer
-          ref: main
-          path: .deps/capsule-viewer
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
         with:
@@ -529,16 +523,16 @@ jobs:
         run: |
           STUDIO_V1_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
             CAPSULECTL_PLUGIN_ROOTS="$RUNNER_TEMP/plugins" python judge/tests/run_no_skip.py test_terms_studio.V1ReplayStore
-      - name: the backfill-only vectors copy equals capsule-viewer main's, a skip failing the job (evidencebook-skills#1235)
+      - name: the backfill-only vectors copy equals the viewer's (report/viewer), a skip failing the job (evidencebook-skills#1235)
         run: |
-          BACKFILL_VECTORS_VIEWER_ROOT="$GITHUB_WORKSPACE/.deps/capsule-viewer" \
+          BACKFILL_VECTORS_VIEWER_ROOT="$GITHUB_WORKSPACE/report/viewer" \
             python judge/tests/run_no_skip.py test_terms_studio.BackfillOnlyVectors.test_the_copy_is_the_owners_current_file
-      - name: build capsule-viewer from main
+      - name: build the viewer (report/viewer) at the commit under test
         run: |
-          sha=$(git -C .deps/capsule-viewer rev-parse HEAD)
+          sha=$(git rev-parse HEAD)
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
-          echo "capsule-viewer main at $sha" | tee -a "$GITHUB_STEP_SUMMARY"
-          cd .deps/capsule-viewer/ts
+          echo "the viewer: $GITHUB_REPOSITORY report/viewer at $sha" | tee -a "$GITHUB_STEP_SUMMARY"
+          cd report/viewer/ts
           npm ci --no-audit --no-fund  # its prepare script runs the build
           test -f dist/index.js
           # the build used the headers in the Node install: a fresh runner has no node-gyp cache unless it downloaded headers
@@ -547,7 +541,7 @@ jobs:
             exit 1
           fi
       - name: the Studio page drawn by that build, a skip failing the job
-        run: CAPSULE_VIEWER="$GITHUB_WORKSPACE/.deps/capsule-viewer/ts" python judge/tests/run_no_skip.py test_terms_studio_page.Page
+        run: CAPSULE_VIEWER="$GITHUB_WORKSPACE/report/viewer/ts" python judge/tests/run_no_skip.py test_terms_studio_page.Page
 
   release-set:
     # This repository against the release set it pins (evidencebook-skills#1150; evidencebook's docs/RELEASE-SET.md):

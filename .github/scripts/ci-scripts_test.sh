@@ -268,6 +268,8 @@ prepush_plan "pre-push: the referee's judge Results run the engine check and the
   "engine check|AAC Result vectors" vectors/engine/referee/v0/judge-results.json
 prepush_plan "pre-push: an engine Result fixture runs the Result producer check and the engine check" \
   "engine check|AAC Result vectors" engine/python/tests/fixtures/evidence-result/coverage-report-result.json
+prepush_plan "pre-push: a viewer change alone runs the viewer's own light check (evidencebook#1629)" \
+  "viewer check" report/viewer/ts/src/browser.ts
 prepush_plan "pre-push: a testdata change runs the AAC vectors" \
   "root gofmt|root go mod tidy|root go vet|root go test|root go test -race|AAC vectors|vector index" testdata/subject/x.json
 prepush_plan "pre-push: engine vectors alone run the engine check and not the AAC vectors" \

@@ -1,0 +1,86 @@
+{
+ "kind_ok": true,
+ "bundle_digest": "6a9e12769fbb146a233704e169126330f6536d8a3cbef93d8f9da264e6b3263b",
+ "root": "6e750bb0406b98b92d26a6cf6727a612eab4e57e873a0550113078430499ebbe",
+ "checks": [
+  {
+   "name": "records",
+   "status": "pass",
+   "findings": []
+  },
+  {
+   "name": "signatures",
+   "status": "pass",
+   "findings": []
+  },
+  {
+   "name": "graph_closure",
+   "status": "pass",
+   "findings": []
+  },
+  {
+   "name": "checkpoint",
+   "status": "withheld",
+   "findings": [
+    "checkpoint_signature_absent"
+   ]
+  },
+  {
+   "name": "interval_coverage",
+   "status": "withheld",
+   "findings": [
+    "completeness_evidence_absent",
+    "checkpoint_unverified"
+   ]
+  },
+  {
+   "name": "per_record_membership",
+   "status": "withheld",
+   "findings": [
+    "completeness_evidence_absent",
+    "checkpoint_unverified"
+   ]
+  }
+ ],
+ "records": [
+  {
+   "capsule_id": "1453294ecdca86aedf65ffb14da8e4dc68c2508bb0759a447d5c50a5c2f78abb",
+   "identity_ok": true,
+   "signature": "authored",
+   "key_id": "32a8877d7493c244267f840aecc8d1c0e819b4df9cc5de52535daa8938ab6f57",
+   "seq": null,
+   "messages": []
+  },
+  {
+   "capsule_id": "3e9f022506d560cba97ca4b762c5b6825ab302198c16637db7b28712a93970d2",
+   "identity_ok": true,
+   "signature": "authored",
+   "key_id": "32a8877d7493c244267f840aecc8d1c0e819b4df9cc5de52535daa8938ab6f57",
+   "seq": null,
+   "messages": []
+  },
+  {
+   "capsule_id": "6e750bb0406b98b92d26a6cf6727a612eab4e57e873a0550113078430499ebbe",
+   "identity_ok": true,
+   "signature": "authored",
+   "key_id": "32a8877d7493c244267f840aecc8d1c0e819b4df9cc5de52535daa8938ab6f57",
+   "seq": null,
+   "messages": []
+  }
+ ],
+ "checkpoint": {},
+ "checkpoint_authenticated": false,
+ "signer_matches_checkpoint": null,
+ "missing": [],
+ "closure_depth": 2,
+ "countersignatures": 0,
+ "extensions": [],
+ "witness": {
+  "name": "witnesses",
+  "status": "withheld",
+  "findings": [
+   "witness_receipt_absent"
+  ]
+ },
+ "witness_receipts": []
+}

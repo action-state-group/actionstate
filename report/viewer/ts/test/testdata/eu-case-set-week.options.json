@@ -1,0 +1,752 @@
+{
+ "charts": [
+  {
+   "lanes": [
+    {
+     "chart": {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "data": {
+       "name": "dataset"
+      },
+      "description": "count of activity rows per UTC day",
+      "encoding": {
+       "x": {
+        "field": "event_time_claim",
+        "timeUnit": "utcyearmonthdate",
+        "type": "temporal"
+       },
+       "y": {
+        "aggregate": "count",
+        "type": "quantitative"
+       }
+      },
+      "mark": "bar",
+      "transform": [
+       {
+        "filter": {
+         "field": "event_time_claim",
+         "range": [
+          {
+           "date": 3,
+           "month": 11,
+           "utc": true,
+           "year": 2025
+          },
+          {
+           "date": 9,
+           "month": 11,
+           "utc": true,
+           "year": 2025
+          }
+         ],
+         "timeUnit": "utcyearmonthdate"
+        }
+       },
+       {
+        "filter": {
+         "equal": "case",
+         "field": "record_type"
+        }
+       }
+      ],
+      "usermeta": {
+       "capsule": {
+        "population": {
+         "count": 10
+        },
+        "runs": {
+         "field": "event_time_claim",
+         "filter": {
+          "equal": "daily_run",
+          "field": "record_type"
+         }
+        },
+        "values": [
+         {
+          "x": "2025-11-03",
+          "y": 2
+         },
+         {
+          "x": "2025-11-04",
+          "y": 3
+         },
+         {
+          "x": "2025-11-05",
+          "y": 1
+         },
+         {
+          "not_run": true,
+          "x": "2025-11-06"
+         },
+         {
+          "x": "2025-11-07",
+          "y": 1
+         },
+         {
+          "x": "2025-11-08",
+          "y": 1
+         },
+         {
+          "x": "2025-11-09",
+          "y": 2
+         }
+        ],
+        "window": {
+         "field": "event_time_claim",
+         "from": "2025-11-03",
+         "to": "2025-11-09"
+        }
+       }
+      }
+     },
+     "id": "activity",
+     "role": "activity"
+    },
+    {
+     "chart": {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "data": {
+       "name": "dataset"
+      },
+      "description": "count of judgment rows per UTC day, split by statement.verdict",
+      "encoding": {
+       "color": {
+        "aggregate": "count",
+        "type": "quantitative"
+       },
+       "x": {
+        "field": "event_time_claim",
+        "timeUnit": "utcyearmonthdate",
+        "type": "temporal"
+       },
+       "y": {
+        "field": "statement.verdict",
+        "type": "nominal"
+       }
+      },
+      "mark": "rect",
+      "transform": [
+       {
+        "filter": {
+         "field": "event_time_claim",
+         "range": [
+          {
+           "date": 3,
+           "month": 11,
+           "utc": true,
+           "year": 2025
+          },
+          {
+           "date": 9,
+           "month": 11,
+           "utc": true,
+           "year": 2025
+          }
+         ],
+         "timeUnit": "utcyearmonthdate"
+        }
+       },
+       {
+        "filter": {
+         "equal": "case",
+         "field": "record_type"
+        }
+       }
+      ],
+      "usermeta": {
+       "capsule": {
+        "population": {
+         "count": 10
+        },
+        "runs": {
+         "field": "event_time_claim",
+         "filter": {
+          "equal": "daily_run",
+          "field": "record_type"
+         }
+        },
+        "values": [
+         {
+          "color": 0,
+          "x": "2025-11-03",
+          "y": "not_evaluable"
+         },
+         {
+          "color": 2,
+          "x": "2025-11-03",
+          "y": "not_met"
+         },
+         {
+          "color": 0,
+          "x": "2025-11-04",
+          "y": "not_evaluable"
+         },
+         {
+          "color": 3,
+          "x": "2025-11-04",
+          "y": "not_met"
+         },
+         {
+          "color": 0,
+          "x": "2025-11-05",
+          "y": "not_evaluable"
+         },
+         {
+          "color": 1,
+          "x": "2025-11-05",
+          "y": "not_met"
+         },
+         {
+          "not_run": true,
+          "x": "2025-11-06",
+          "y": "not_evaluable"
+         },
+         {
+          "not_run": true,
+          "x": "2025-11-06",
+          "y": "not_met"
+         },
+         {
+          "color": 1,
+          "x": "2025-11-07",
+          "y": "not_evaluable"
+         },
+         {
+          "color": 0,
+          "x": "2025-11-07",
+          "y": "not_met"
+         },
+         {
+          "color": 0,
+          "x": "2025-11-08",
+          "y": "not_evaluable"
+         },
+         {
+          "color": 1,
+          "x": "2025-11-08",
+          "y": "not_met"
+         },
+         {
+          "color": 0,
+          "x": "2025-11-09",
+          "y": "not_evaluable"
+         },
+         {
+          "color": 2,
+          "x": "2025-11-09",
+          "y": "not_met"
+         }
+        ],
+        "window": {
+         "field": "event_time_claim",
+         "from": "2025-11-03",
+         "to": "2025-11-09"
+        }
+       }
+      }
+     },
+     "classes": {
+      "met_all": "good",
+      "not_evaluable": "open",
+      "not_met": "bad"
+     },
+     "id": "judgment",
+     "role": "judgment"
+    },
+    {
+     "chart": {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "data": {
+       "name": "dataset"
+      },
+      "description": "count of adjudications rows per UTC day, split by statement.agreement",
+      "encoding": {
+       "color": {
+        "aggregate": "count",
+        "type": "quantitative"
+       },
+       "x": {
+        "field": "event_time_claim",
+        "timeUnit": "utcyearmonthdate",
+        "type": "temporal"
+       },
+       "y": {
+        "field": "statement.agreement",
+        "type": "nominal"
+       }
+      },
+      "mark": "rect",
+      "transform": [
+       {
+        "filter": {
+         "field": "event_time_claim",
+         "range": [
+          {
+           "date": 3,
+           "month": 11,
+           "utc": true,
+           "year": 2025
+          },
+          {
+           "date": 9,
+           "month": 11,
+           "utc": true,
+           "year": 2025
+          }
+         ],
+         "timeUnit": "utcyearmonthdate"
+        }
+       },
+       {
+        "filter": {
+         "equal": "adjudication",
+         "field": "record_type"
+        }
+       }
+      ],
+      "usermeta": {
+       "capsule": {
+        "population": {
+         "count": 0
+        },
+        "runs": {
+         "field": "event_time_claim",
+         "filter": {
+          "equal": "daily_run",
+          "field": "record_type"
+         }
+        },
+        "values": [],
+        "window": {
+         "field": "event_time_claim",
+         "from": "2025-11-03",
+         "to": "2025-11-09"
+        }
+       }
+      }
+     },
+     "classes": {
+      "concur": "good",
+      "differs": "bad"
+     },
+     "id": "adjudications",
+     "role": "adjudication"
+    }
+   ],
+   "view": "calendar"
+  },
+  {
+   "lanes": [
+    {
+     "chart": {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "data": {
+       "name": "dataset"
+      },
+      "description": "count of routed rows per UTC day",
+      "encoding": {
+       "x": {
+        "field": "event_time_claim",
+        "timeUnit": "utcyearmonthdate",
+        "type": "temporal"
+       },
+       "y": {
+        "aggregate": "count",
+        "type": "quantitative"
+       }
+      },
+      "mark": "bar",
+      "transform": [
+       {
+        "filter": {
+         "field": "event_time_claim",
+         "range": [
+          {
+           "date": 3,
+           "month": 11,
+           "utc": true,
+           "year": 2025
+          },
+          {
+           "date": 9,
+           "month": 11,
+           "utc": true,
+           "year": 2025
+          }
+         ],
+         "timeUnit": "utcyearmonthdate"
+        }
+       },
+       {
+        "filter": {
+         "equal": "hitl_dispatched",
+         "field": "verdict_class"
+        }
+       }
+      ],
+      "usermeta": {
+       "capsule": {
+        "population": {
+         "count": 0
+        },
+        "runs": {
+         "field": "event_time_claim",
+         "filter": {
+          "equal": "daily_run",
+          "field": "record_type"
+         }
+        },
+        "values": [
+         {
+          "x": "2025-11-03",
+          "y": 0
+         },
+         {
+          "x": "2025-11-04",
+          "y": 0
+         },
+         {
+          "x": "2025-11-05",
+          "y": 0
+         },
+         {
+          "not_run": true,
+          "x": "2025-11-06"
+         },
+         {
+          "x": "2025-11-07",
+          "y": 0
+         },
+         {
+          "x": "2025-11-08",
+          "y": 0
+         },
+         {
+          "x": "2025-11-09",
+          "y": 0
+         }
+        ],
+        "window": {
+         "field": "event_time_claim",
+         "from": "2025-11-03",
+         "to": "2025-11-09"
+        }
+       }
+      }
+     },
+     "id": "routed",
+     "mark": "tick"
+    },
+    {
+     "chart": {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "data": {
+       "name": "dataset"
+      },
+      "description": "count of effects_unconfirmed rows per UTC day",
+      "encoding": {
+       "x": {
+        "field": "event_time_claim",
+        "timeUnit": "utcyearmonthdate",
+        "type": "temporal"
+       },
+       "y": {
+        "aggregate": "count",
+        "type": "quantitative"
+       }
+      },
+      "mark": "bar",
+      "transform": [
+       {
+        "filter": {
+         "field": "event_time_claim",
+         "range": [
+          {
+           "date": 3,
+           "month": 11,
+           "utc": true,
+           "year": 2025
+          },
+          {
+           "date": 9,
+           "month": 11,
+           "utc": true,
+           "year": 2025
+          }
+         ],
+         "timeUnit": "utcyearmonthdate"
+        }
+       },
+       {
+        "filter": {
+         "equal": "effects_not_confirmed",
+         "field": "verdict_class"
+        }
+       }
+      ],
+      "usermeta": {
+       "capsule": {
+        "population": {
+         "count": 0
+        },
+        "runs": {
+         "field": "event_time_claim",
+         "filter": {
+          "equal": "daily_run",
+          "field": "record_type"
+         }
+        },
+        "values": [
+         {
+          "x": "2025-11-03",
+          "y": 0
+         },
+         {
+          "x": "2025-11-04",
+          "y": 0
+         },
+         {
+          "x": "2025-11-05",
+          "y": 0
+         },
+         {
+          "not_run": true,
+          "x": "2025-11-06"
+         },
+         {
+          "x": "2025-11-07",
+          "y": 0
+         },
+         {
+          "x": "2025-11-08",
+          "y": 0
+         },
+         {
+          "x": "2025-11-09",
+          "y": 0
+         }
+        ],
+        "window": {
+         "field": "event_time_claim",
+         "from": "2025-11-03",
+         "to": "2025-11-09"
+        }
+       }
+      }
+     },
+     "id": "effects_unconfirmed",
+     "mark": "tick"
+    },
+    {
+     "chart": {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "data": {
+       "name": "dataset"
+      },
+      "description": "count of incident_flags rows per UTC day",
+      "encoding": {
+       "x": {
+        "field": "event_time_claim",
+        "timeUnit": "utcyearmonthdate",
+        "type": "temporal"
+       },
+       "y": {
+        "aggregate": "count",
+        "type": "quantitative"
+       }
+      },
+      "mark": "bar",
+      "transform": [
+       {
+        "filter": {
+         "field": "event_time_claim",
+         "range": [
+          {
+           "date": 3,
+           "month": 11,
+           "utc": true,
+           "year": 2025
+          },
+          {
+           "date": 9,
+           "month": 11,
+           "utc": true,
+           "year": 2025
+          }
+         ],
+         "timeUnit": "utcyearmonthdate"
+        }
+       },
+       {
+        "filter": {
+         "equal": "incident_flag",
+         "field": "verdict_class"
+        }
+       }
+      ],
+      "usermeta": {
+       "capsule": {
+        "population": {
+         "count": 0
+        },
+        "runs": {
+         "field": "event_time_claim",
+         "filter": {
+          "equal": "daily_run",
+          "field": "record_type"
+         }
+        },
+        "values": [
+         {
+          "x": "2025-11-03",
+          "y": 0
+         },
+         {
+          "x": "2025-11-04",
+          "y": 0
+         },
+         {
+          "x": "2025-11-05",
+          "y": 0
+         },
+         {
+          "not_run": true,
+          "x": "2025-11-06"
+         },
+         {
+          "x": "2025-11-07",
+          "y": 0
+         },
+         {
+          "x": "2025-11-08",
+          "y": 0
+         },
+         {
+          "x": "2025-11-09",
+          "y": 0
+         }
+        ],
+        "window": {
+         "field": "event_time_claim",
+         "from": "2025-11-03",
+         "to": "2025-11-09"
+        }
+       }
+      }
+     },
+     "id": "incident_flags",
+     "mark": "diamond"
+    },
+    {
+     "chart": {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "data": {
+       "name": "dataset"
+      },
+      "description": "count of adjudications_close rows per UTC day",
+      "encoding": {
+       "x": {
+        "field": "event_time_claim",
+        "timeUnit": "utcyearmonthdate",
+        "type": "temporal"
+       },
+       "y": {
+        "aggregate": "count",
+        "type": "quantitative"
+       }
+      },
+      "mark": "bar",
+      "transform": [
+       {
+        "filter": {
+         "field": "event_time_claim",
+         "range": [
+          {
+           "date": 3,
+           "month": 11,
+           "utc": true,
+           "year": 2025
+          },
+          {
+           "date": 9,
+           "month": 11,
+           "utc": true,
+           "year": 2025
+          }
+         ],
+         "timeUnit": "utcyearmonthdate"
+        }
+       },
+       {
+        "filter": {
+         "and": [
+          {
+           "equal": "adjudication",
+           "field": "record_type"
+          },
+          {
+           "equal": "close",
+           "field": "statement.phase"
+          }
+         ]
+        }
+       }
+      ],
+      "usermeta": {
+       "capsule": {
+        "population": {
+         "count": 0
+        },
+        "runs": {
+         "field": "event_time_claim",
+         "filter": {
+          "equal": "daily_run",
+          "field": "record_type"
+         }
+        },
+        "values": [
+         {
+          "x": "2025-11-03",
+          "y": 0
+         },
+         {
+          "x": "2025-11-04",
+          "y": 0
+         },
+         {
+          "x": "2025-11-05",
+          "y": 0
+         },
+         {
+          "not_run": true,
+          "x": "2025-11-06"
+         },
+         {
+          "x": "2025-11-07",
+          "y": 0
+         },
+         {
+          "x": "2025-11-08",
+          "y": 0
+         },
+         {
+          "x": "2025-11-09",
+          "y": 0
+         }
+        ],
+        "window": {
+         "field": "event_time_claim",
+         "from": "2025-11-03",
+         "to": "2025-11-09"
+        }
+       }
+      }
+     },
+     "id": "adjudications_close",
+     "mark": "diamond"
+    }
+   ],
+   "view": "timeline"
+  }
+ ]
+}
