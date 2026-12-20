@@ -1,0 +1,1 @@
+`terms run`'s report page: the Imported line now carries the viewer's qualification ("Other records may exist that this result does not cover."), and tests pin it to the viewer's wording, the per-term counts to the Result's claims, and the absence of any `bundle_digest` for an unsealed Result (evidencebook#2301, evidencebook#1784).

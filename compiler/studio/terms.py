@@ -343,10 +343,19 @@ def backfill_only(result):
     return records > 0
 
 
-IMPORTED = "Imported: the records behind this result were all backfilled after the fact; none was recorded at the time."
+# The viewer's own sentence, `front.agg.imported` (report/viewer/ts/src/wording/contract-report-generic.en.json), qualification included;
+# BackfillOnlyVectors.test_imported_banner_is_the_viewers_sentence keeps the two equal.
+IMPORTED = ("Imported: the records behind this result were all backfilled after the fact; none was recorded at the time. "
+            "Other records may exist that this result does not cover.")
 
 
-def page_html(result, raw):
+# The sentence pages carried before it took the viewer's qualification: `terms verify` still accepts such a page.
+# So `terms verify` does not protect this sentence: deleting the qualification from a new page still verifies, because the embedded
+# Result is unchanged and earlier pages must keep verifying. Do not rely on `verify` to keep the qualification on a page.
+IMPORTED_BEFORE = "Imported: the records behind this result were all backfilled after the fact; none was recorded at the time."
+
+
+def page_html(result, raw, imported_text=IMPORTED):
     pack = result["x-pack"]
     met, total = came_through(result)
     table = by_deal(result)
@@ -364,7 +373,7 @@ def page_html(result, raw):
     banner = ('<p id="stamp" class="stamp">REHEARSAL: nothing was switched on; these terms were tried over past sales.</p>'
               if rehearsal else "")
     digest = hashlib.sha256(raw).hexdigest()
-    imported = f'<p id="imported" class="stamp">{IMPORTED}</p>\n' if backfill_only(result) else ""
+    imported = f'<p id="imported" class="stamp">{imported_text}</p>\n' if backfill_only(result) else ""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(result['view']['title'])}</title>
@@ -737,7 +746,7 @@ def cmd_verify(args):
     except (ValueError, KeyError, TypeError, AttributeError, result_v0.RollupError) as e:
         return out({"verified": False, "issues": issues + [f"the embedded record is not a Result: {e}"]}, 1)
     try:
-        edited = not issues and page_html(result, raw) != text
+        edited = not issues and text not in (page_html(result, raw), page_html(result, raw, IMPORTED_BEFORE))
     except (KeyError, TypeError, AttributeError):
         return out({"verified": False, "issues": issues + ["the embedded record is not a terms Result"]}, 1)
     if edited:

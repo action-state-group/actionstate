@@ -1274,6 +1274,19 @@ class CoverageReport(unittest.TestCase):
         self.assertEqual(code, 0, res)
         self.assertEqual(call("verify", res["page"])[0], 0)
 
+    def test_a_page_made_before_the_qualification_still_verifies_and_an_edit_does_not(self):
+        deals = self.t / "sales.json"
+        deals.write_text(json.dumps({"trades": self.sales(["backfilled"] * 3)}))
+        code, res = call("run", SOURCE, "--deals", deals, "--workspace", self.t / "ws", "--generated-at", GENERATED)
+        self.assertEqual(code, 0, res)
+        page = pathlib.Path(res["page"])
+        text = page.read_text()
+        self.assertIn(terms.IMPORTED, text)
+        page.write_text(text.replace(terms.IMPORTED, terms.IMPORTED_BEFORE))  # a page the earlier release wrote
+        self.assertEqual(call("verify", page)[0], 0)
+        page.write_text(text.replace(terms.IMPORTED, terms.IMPORTED_BEFORE + " Edited."))
+        self.assertEqual(call("verify", page)[0], 1)
+
 
 def v1_bundle(offer=150, received="175", scale=2, status="settled", legs=1, delivers=1, code="USD", extra=(), offer_code="USD", act="deliver"):
     """The members of a `deal report --bundle` an x-deal-v1 sale is read from (evidence-bundle/v2), as capsulectl
@@ -1540,6 +1553,26 @@ class BackfillOnlyVectors(unittest.TestCase):
         self.assertEqual(len(cases), 31)
         for case in cases:
             self.assertIs(terms.backfill_only(case["result"]), case["imported"], case["name"])
+
+    def test_imported_banner_is_the_viewers_sentence(self):
+        words = json.loads((ROOT / "report" / "viewer" / "ts" / "src" / "wording" / "contract-report-generic.en.json").read_text())
+        self.assertEqual(terms.IMPORTED, words["entries"]["front.agg.imported"])
+
+    def test_the_term_table_counts_the_claims_the_viewer_counts(self):
+        # the viewer counts claim evaluations by verdict; the page's per-term cells must sum to the same
+        import re
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        code, res = call("run", SOURCE, "--deals", TRADES, "--dry-run", "--workspace", pathlib.Path(tmp.name) / "ws",
+                         "--generated-at", GENERATED)
+        self.assertEqual(code, 0, res)
+        result = json.loads(pathlib.Path(res["result"]).read_bytes())
+        page = pathlib.Path(res["page"]).read_text()
+        rows = re.findall(r"<tr><td>[^<]*</td><td>(\d+)</td><td>(\d+)</td><td>(\d+)</td></tr>", page)
+        sums = [sum(int(r[i]) for r in rows) for i in range(3)]
+        claims = [c["verdict"] for c in result["claims"]]
+        self.assertEqual(sums, [claims.count("met"), claims.count("not_met"), claims.count("not_evaluable")])
+        self.assertNotIn("bundle_digest", page)
 
     def test_a_bool_in_any_count_is_not_a_count(self):
         def one(live, back, total):
