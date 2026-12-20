@@ -379,7 +379,13 @@ def test_a_deal_whose_report_cannot_be_read_stays_none_and_is_logged(maya_page):
     assert any("deal-0000000000000002" in line and "countersign" in line for line in p.logged)
 
 
-def test_a_page_for_the_released_viewer_is_sent_the_same_members_as_main(maya_page):
+def test_a_page_for_the_released_viewer_is_sent_the_same_members_as_main(maya_page, monkeypatch):
+    # the two pages are built a moment apart: one clock, so a second boundary between them is not a difference (#2207)
+    class Frozen(pages.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return pages.datetime(2026, 12, 20, 7, 23, 9, tzinfo=tz)
+    monkeypatch.setattr(pages, "datetime", Frozen)
     # #1793: a release set-up (the default for people outside Action State) draws the disputes, other side and checks too
     stamps = {"deal-0000000000000001": STAMP, "deal-0000000000000002": STAMP}
     _, released = maya_page(stamps)
