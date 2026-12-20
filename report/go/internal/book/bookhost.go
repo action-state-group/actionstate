@@ -49,6 +49,16 @@ func announceRecordKey(p cli.Profile, created bool) {
 	}
 }
 
+// announceStoreKey says, on stderr, which record key a new store uses when
+// the run named none: the key files a crashed earlier init left in the
+// directory make it an ML-DSA store, and a run without the flag must not do
+// that silently.
+func announceStoreKey(p cli.Profile) {
+	if has, err := pathExists(filepath.Join(p.Connection.Database, recordkey.File)); err == nil && has {
+		fmt.Fprintf(noticeOut, "capsulectl: this store's records are signed with ML-DSA-65: %s in %s holds its key (a store's record key is fixed when it is created)\n", recordkey.File, p.Connection.Database)
+	}
+}
+
 // undoRecordKey removes the key files applyRecordKey created when the store
 // was not: a failed creation leaves the choice of key open, not fixed.
 func undoRecordKey(p cli.Profile, created bool) error {

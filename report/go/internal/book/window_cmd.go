@@ -118,6 +118,9 @@ func windowCommands() *cobra.Command {
 				return fail(err)
 			}
 			announceRecordKey(p, created)
+			if recordKey == "" {
+				announceStoreKey(p)
+			}
 			return cli.Output(c, windowInitResult{Profile: p.Name, Period: "none", Notice: "no window: one book for this store's whole history, fixed for this store"})
 		}
 		if err := initWindowedStore(c.Context(), p, period, grace); err != nil {
@@ -127,6 +130,9 @@ func windowCommands() *cobra.Command {
 			return fail(err)
 		}
 		announceRecordKey(p, created)
+		if recordKey == "" {
+			announceStoreKey(p)
+		}
 		policy, err := evidencebook.ReadShelfWindow(c.Context(), shelfFile(p))
 		if err != nil {
 			return err

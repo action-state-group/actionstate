@@ -125,3 +125,20 @@ func TestARefusedInitWithAnMLDSAKeyOnAnUnmigratedStoreLeavesNoKey(t *testing.T) 
 	assert.NoFileExists(t, filepath.Join(p.Connection.Database, recordkey.File))
 	assert.NoFileExists(t, filepath.Join(p.Connection.Database, recordkey.SeedFile))
 }
+
+// An init that names no key, in a directory a crashed ML-DSA init left its key
+// in, says which key the store uses instead of making an ML-DSA store silently.
+func TestAnInitWithoutTheFlagSaysWhichKeyAnExistingKeyFileMakesItUse(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	p, _ := bookProfile(t, "pq")
+	_, err := recordkey.Create(p.Connection.Database)
+	require.NoError(t, err)
+	var notice strings.Builder
+	noticeOut = &notice
+	t.Cleanup(func() { noticeOut = os.Stderr })
+
+	_, _, err = invokeSplit(t, "book", "window", "init", "--profile", p.Name, "--period", "day")
+	require.NoError(t, err)
+	assert.Contains(t, notice.String(), "signed with ML-DSA-65")
+	assert.Contains(t, notice.String(), recordkey.File)
+}
