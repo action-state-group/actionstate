@@ -175,23 +175,24 @@ store module the vectors move with (`go list -m`), not in a copy.
 The epic (#1290) renames the repository only after the root package has left, so the redirect does not
 send store users to `actionstate`. The order therefore is:
 
-1. **Root removal**, in staged pull requests that each pin merged commits: first `deal/go` takes
-   `agentact`, `rowstatus`, `standardhistory` (with `standard_history_host.go`, whose
-   `DeriveStandardHistory` and `StandardHistoryCardTokens` are company-owned and so go to `deal/go`, not to
-   the neutral store) and the test helper of 6.1; then `report/go` and the plugin modules pin that merged
-   `deal/go` commit (`report/go`'s tests import `agentact` and `standardhistory`); the launcher boundary
-   test `report/go/cmd/launcher_boundary_test.go` and the new `report/go` to `deal/go` import are settled
-   in that PR's How ack. Move `deal/go`, `report/go` and the plugin modules onto the capsule-evidence store (their imports of
-   `github.com/action-state-group/evidencebook` become imports of the store module), and remove the root
-   module (capsule-evidence#537; `adapter` and `cmd/evidencebook` go to capsule-evidence). The path list
-   is `eb-1294-root-removal-paths.txt`: 56 root files and 237 importing files. No module path changes
-   in this step, so `main` builds as it does today.
+1. **Root removal**, in staged pull requests that each pin merged commits. First `internal/plugin`
+   takes `standardhistory` with `standard_history_host.go` (`DeriveStandardHistory`,
+   `StandardHistoryCardTokens`): the book launcher's `history_check.go` and the deal launcher both call
+   it, and `report/go/cmd/launcher_boundary_test.go:34` forbids the book launcher from linking the deal
+   module, so the shared helpers module is its only legal home. Then `deal/go` takes `agentact`,
+   `rowstatus` and the test helper of 6.1; then `report/go` and the plugin modules pin those merged
+   commits (`report/go`'s tests, not its launcher, import `agentact`, so the boundary test still holds).
+   Finally the three move onto the capsule-evidence store (their imports of
+   `github.com/action-state-group/evidencebook` become imports of the store module) and the root module is
+   removed (capsule-evidence#537; `adapter` and `cmd/evidencebook` go to capsule-evidence). The path list
+   is `eb-1294-root-removal-paths.txt`: 56 root files and 237 importing files. No module path changes in
+   this step, so `main` builds as it does today.
 2. **Repository rename** (#1290 item 1).
 3. **Module renames in staged pull requests, each pinning merged commits** (the repository merges by
    squash or rebase and deletes the branch, so a commit pinned from inside its own pull request would be
    unreachable): `engine/go` alone (E); `internal/plugin`, pinned to the store module (P); then
-   `deal/go`, `report/go` and `plugin/go` with the folder move, the `deal/go` test helper (6.1) and the
-   CI wiring (6.3), pinned to E and P. With the root gone nothing requires it, so there is no root
+   `deal/go` alone (merged commit D, pinned to E and P); then `report/go` and `plugin/go` with the folder
+   move and the CI wiring (6.3), pinned to E, P and D. With the root gone nothing requires it, so there is no root
    revision to stage, and the script's placeholder pins appear only in the throwaway proof.
 4. **Releases and deprecations** follow (section 4), and no new `deal/go`, `report/go` or `plugin/go`
    tag is cut before step 1 is done: otherwise the first release depends on the old root and its import
