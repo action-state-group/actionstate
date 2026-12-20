@@ -8757,6 +8757,8 @@ async function drawVerifiedContext(
       countsNode,
       totals,
       await notMetRowLinks(root, CHECKED_SECTION_ID, strip!.result),
+      // A case-set page's exceptions read against its conversations (#2416 D).
+      readCaseDays(options.caseDays)?.size,
     );
     annotateTrustRows(root, totals, strip!.words);
   }

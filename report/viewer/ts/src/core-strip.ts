@@ -73,6 +73,12 @@ export const CORE_STRIP_CSS =
 .cv-counts .counts-failed{margin:0;padding:0 0 0 20px;font-size:13.5px}
 .cv-counts .counts-failed:empty{padding:0}
 .cv-counts .counts-failed li{margin:0 0 4px;overflow-wrap:anywhere}
+.cv-counts[data-exceptions] .counts-failed{list-style:none;padding:0}
+.cv-counts[data-exceptions] .counts-failed li{display:grid;grid-template-columns:minmax(0,1fr) 4.5em 8em;gap:0 10px;overflow-wrap:normal;padding:6px 0;border-bottom:1px solid #E3E5EA;align-items:baseline}
+.cv-counts[data-exceptions] .counts-failed li.ex-head{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid currentColor}
+.cv-counts[data-exceptions] .ex-n,.cv-counts[data-exceptions] .ex-share{text-align:right;font-variant-numeric:tabular-nums}
+.cv-counts[data-exceptions] li.ex-head span:not(:first-child){text-align:right;line-height:1.2}
+.cv-counts[data-exceptions] .ex-n small{display:block;font-size:11px;color:var(--slate)}
 @media (max-width:640px){.cv-strip .agg-buckets{grid-template-columns:minmax(0,1fr)}.cv-strip .agg-bucket{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.cv-strip .agg-bucket b{font-size:22px;min-width:2.5rem}.cv-strip .agg-cap{flex:1 1 0;min-width:0}@supports (grid-template-columns:subgrid){.cv-strip .agg-buckets{grid-template-columns:max-content minmax(0,1fr)}.cv-strip .agg-bucket{display:grid;grid-column:1 / -1;grid-template-columns:subgrid;align-items:center}.cv-strip .agg-bucket b{min-width:0}.cv-strip .agg-bucket>:not(b):not(.agg-cap){grid-column:1 / -1;contain:inline-size}}.cv-strip .agg-buckets:has([data-bucket=not_checked]){gap:6px}.cv-strip .agg-buckets:has([data-bucket=not_checked]) .agg-bucket{padding-block:6px}}
 @media print{.cv-strip,.cv-counts,.cv-core-id{break-inside:avoid}}
 header[data-presentation="header"] .cv-band-label{display:none}
@@ -100,6 +106,15 @@ export function renderCoreCounts(words: Words): HTMLElement {
   // The strip's own caption for the Not met bucket, which the links go to.
   node.dataset.notMetWord = words.t("front.agg.bucket.not_met");
   // A mock or stand-in judge's verdicts say so in each link's count (evidencebook-skills#965).
+  // The exceptions table's column heads (#2416 D), read from the pack's own
+  // words; a pack without them draws the plain links.
+  try {
+    node.dataset.ruleWord = words.t("lines.col.rule");
+    node.dataset.missedWord = words.t("lines.line.missed");
+    node.dataset.shareWord = words.t("lines.tile.of.other", { n: "{n}" });
+  } catch {
+    /* a pack that does not carry them */
+  }
   node.dataset.mockWord = words.t("front.chip.mock");
   node.dataset.standinWord = words.t("front.chip.standin");
   node.dataset.mockPart = words.t("front.chip.mock.part", { n: "{n}" });
@@ -197,6 +212,8 @@ export function fillCoreCounts(
     readonly notChecked: number;
   },
   failedRows: readonly FailedRowLink[],
+  /** A case-set page's conversation total: the Not met links then read as an exceptions table (#2416 D). */
+  conversations?: number,
 ): void {
   node.dataset.passed = String(counts.passed);
   node.dataset.failed = String(counts.failed);
@@ -213,6 +230,10 @@ export function fillCoreCounts(
     return;
   }
   label.textContent = node.dataset.notMetWord ?? "";
+  if (conversations !== undefined && conversations > 0) {
+    fillExceptions(node, label, list, failedRows, conversations);
+    return;
+  }
   failedRows.forEach((row, at) => {
     const item =
       at === 0 ? list.firstElementChild! : document.createElement("li");
@@ -224,6 +245,71 @@ export function fillCoreCounts(
     link.setAttribute("href", `#${row.id}`);
     link.addEventListener("click", row.open);
     if (at > 0) list.append(item);
+  });
+}
+
+/**
+ * The Not met links as an exceptions table: rule, missed, share of the
+ * conversations, most missed first (#2416 D). The list, its items and links
+ * stay (a link still opens its row); each item adds the two figures, and a
+ * header item names the columns. A count a placeholder judge made says so in
+ * its own cell. Words come from the pack's own keys; a pack without them
+ * keeps the plain links.
+ */
+function fillExceptions(
+  node: HTMLElement,
+  label: HTMLElement,
+  list: HTMLElement,
+  failedRows: readonly FailedRowLink[],
+  conversations: number,
+): void {
+  let heads: [string, string, string];
+  try {
+    heads = [
+      node.dataset.ruleWord!,
+      node.dataset.missedWord!,
+      node.dataset.shareWord!.replace("{n}", fmt(conversations)),
+    ];
+  } catch {
+    heads = ["", "", ""];
+  }
+  if (heads.some((h) => h === undefined || h === "")) {
+    failedRows.forEach((row, at) => {
+      const item =
+        at === 0 ? list.firstElementChild! : document.createElement("li");
+      const link =
+        at === 0 ? item.querySelector("a")! : item.appendChild(el("a", ""));
+      link.textContent = notMetText(node, row);
+      link.setAttribute("href", `#${row.id}`);
+      link.addEventListener("click", row.open);
+      if (at > 0) list.append(item);
+    });
+    return;
+  }
+  node.dataset.exceptions = "";
+  label.remove();
+  const sorted = [...failedRows].sort((a, b) => b.count - a.count);
+  const head = document.createElement("li");
+  head.className = "ex-head";
+  for (const h of heads) head.append(el("span", "", h));
+  list.firstElementChild!.replaceWith(head);
+  sorted.forEach((row) => {
+    const item = document.createElement("li");
+    const link = item.appendChild(el("a", ""));
+    link.textContent = row.text;
+    link.setAttribute("href", `#${row.id}`);
+    link.addEventListener("click", row.open);
+    const judge =
+      row.mock === row.count
+        ? (node.dataset.mockWord ?? "")
+        : row.standIn === row.count
+          ? (node.dataset.standinWord ?? "")
+          : "";
+    const n = el("span", "ex-n", fmt(row.count));
+    if (judge !== "") n.append(el("small", "", judge));
+    const share = Math.min(100, Math.round((row.count / conversations) * 100));
+    item.append(n, el("span", "ex-share", `${share}%`));
+    list.append(item);
   });
 }
 
@@ -917,6 +1003,12 @@ ${S} .cv-counts p{margin: 0 0 var(--rpt-gap-sm);}
 ${S} .cv-counts .counts-notmet{margin: 0 0 var(--rpt-gap-sm); font-size: var(--rpt-fs-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rpt-bad);}
 ${S} .cv-counts .counts-failed{display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none;}
 ${S} .cv-counts .counts-failed li{margin: 0;}
+${S} .cv-counts[data-exceptions] .counts-failed{display: block;}
+${S} .cv-counts[data-exceptions] .counts-failed li{border-bottom: 1px solid var(--rpt-line);}
+${S} .cv-counts[data-exceptions] .counts-failed li.ex-head{font-size: var(--rpt-fs-2xs); font-weight: 700; color: var(--rpt-muted); border-bottom: 2px solid var(--rpt-brand);}
+${S} .cv-counts[data-exceptions] .counts-failed li:not(.ex-head) a{display: block; padding: 0; border: 0; border-radius: 0; background: none; color: var(--rpt-ink); font-size: var(--rpt-fs-sm); font-weight: 600; text-decoration: none;}
+${S} .cv-counts[data-exceptions] .counts-failed li:not(.ex-head) a:hover{text-decoration: underline;}
+${S} .cv-counts[data-exceptions] .ex-n{font-weight: 700; color: var(--rpt-bad);}
 ${S} .cv-counts .counts-failed a{display: inline-block; padding: 4px 12px; border: 1px solid var(--rpt-bad-line); border-radius: var(--rpt-radius-chip); background: var(--rpt-bad-bg); color: var(--rpt-bad-ink); font-size: var(--rpt-fs-xs); font-weight: 600; text-decoration: none;}
 ${S} .cv-counts .counts-failed a:hover{border-color: var(--rpt-bad);}
 ${S} .cv-trust-glyph,${S} .cv-trust-seal{flex:none;vertical-align:middle}
