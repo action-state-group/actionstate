@@ -2668,6 +2668,7 @@ function renderRules(
   runInfo: OutcomeReportRunInfo,
   result: ResultRoot,
   w: Words,
+  caseSet: boolean,
 ): void {
   const tierOf = model.singleTier ? undefined : model.gating?.tierOf;
   const section = el("section", "sec");
@@ -2869,6 +2870,24 @@ function renderRules(
               ` ${w.t("lines.rules.of", { total: modelText(w, model, "totalCount", fmtCount(model.totalCount), "number") })}`,
             ),
           );
+          // A case-set page counts in its own unit: the action opens the
+          // conversations behind the number, not the records they cite (#2416 E).
+          if (caseSet) {
+            if (counted.length > 0)
+              cell.append(
+                conversationsDrill(
+                  w.p("lines.drill.show", counted.length, {
+                    n: fmtCount(counted.length),
+                  }),
+                  counted,
+                  model,
+                  runInfo,
+                  `rule:${ref}:${column}`,
+                  w,
+                ),
+              );
+            return cell;
+          }
           const action = evidenceAction(
             `rule:${ref}:${column}`,
             `${label.label} · ${columnWord[column]}: ${fmtCount(counted.length)}`,
@@ -3783,7 +3802,7 @@ const LINES_DRAW: Readonly<Record<string, (d: LinesDraw) => void>> = {
     renderCanvasNotes(d.notes, d.model, d.bundle, d.w);
   },
   rules: (d) => {
-    renderRules(d.views.L1, d.model, d.runInfo, d.result, d.w);
+    renderRules(d.views.L1, d.model, d.runInfo, d.result, d.w, d.caseSet);
   },
   "outcomes.not-yet-in-force": (d) => {
     renderNotYetInForce(d.views.L1, d.model, d.w);

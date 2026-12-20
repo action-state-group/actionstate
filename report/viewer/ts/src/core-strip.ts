@@ -216,7 +216,7 @@ export function fillCoreCounts(
   /** A case-set page's conversation total: the Not met links then read as an exceptions table (#2416 D). */
   conversations?: number,
   /** What the page itself states about its evidence, said in the evidence status and the labels (#2416 B, C). */
-  status: { witness?: string | undefined; imported?: boolean | undefined } = {},
+  status: StatusFacts = {},
 ): void {
   node.dataset.passed = String(counts.passed);
   node.dataset.failed = String(counts.failed);
@@ -870,11 +870,37 @@ export function backfillOnly(document: unknown): boolean {
   return records > 0;
 }
 
+/**
+ * Whether some, but not all, of the Result's source records were added later
+ * from older logs: any source states `backfilled_count` above 0 while the
+ * Result is not backfill-only (#2416 B). The holder's own count, never a guess.
+ */
+export function backfillSome(document: unknown): boolean {
+  const isObj = (v: unknown): v is Record<string, unknown> =>
+    typeof v === "object" && v !== null && !Array.isArray(v);
+  if (!isObj(document) || !isObj(document["coverage_report"])) return false;
+  const requirements = document["coverage_report"]["requirements"];
+  if (!Array.isArray(requirements) || backfillOnly(document)) return false;
+  return requirements.some(
+    (requirement) =>
+      isObj(requirement) &&
+      Array.isArray(requirement["sources"]) &&
+      requirement["sources"].some(
+        (source) =>
+          isObj(source) &&
+          typeof source["backfilled_count"] === "number" &&
+          source["backfilled_count"] > 0,
+      ),
+  );
+}
+
 /** What the strip draws from, read once before the page is written. */
 export interface CoreStripModel {
   readonly result: ResultRoot;
   /** Whether the Result rests on backfill alone (`backfillOnly`). */
   readonly imported: boolean;
+  /** Whether some of the Result's records were added later (`backfillSome`). */
+  readonly importedSome: boolean;
   readonly words: Words;
   /** The placeholder judge every counted judged verdict is from, which each tile names; undefined where some or none are. */
   readonly judge: Awaited<ReturnType<typeof headlinePlaceholder>>;
@@ -912,6 +938,7 @@ export async function coreStripModel(
   return {
     result,
     imported: backfillOnly(document),
+    importedSome: backfillSome(document),
     words,
     judge: await headlinePlaceholder(result),
     notice: await placeholderNotice(result, tally),
@@ -1077,6 +1104,15 @@ ${S} .cv-strip .agg-bucket > :not(b):not(.agg-cap){grid-column: 1 / -1; contain:
  * outcome stays first. Core-held words, like the checked line: no pack or host
  * can change what this says about the page's own evidence.
  */
+/** What the page itself states about its evidence, for the status and labels (#2416 B, C). */
+export interface StatusFacts {
+  witness?: string | undefined;
+  imported?: boolean | undefined;
+  importedSome?: boolean | undefined;
+  /** The page builder's own statement that the data is a sample (`RenderEvidenceGraphOptions.demo`). */
+  sample?: boolean | undefined;
+}
+
 const EVIDENCE_STATUS_WORDS = Object.freeze({
   title: "Evidence status",
   integrity: "Record integrity",
@@ -1086,6 +1122,9 @@ const EVIDENCE_STATUS_WORDS = Object.freeze({
   evaluationLabel: "Evaluation",
   originLabel: "Origin",
   imported: "Imported records (holder's mark)",
+  importedSome: "Includes imported records (holder's mark)",
+  dataLabel: "Data",
+  sample: "Sample data (marked by the publisher)",
 });
 
 function drawEvidenceStatus(
@@ -1095,7 +1134,7 @@ function drawEvidenceStatus(
     readonly failed: number;
     readonly notChecked: number;
   },
-  status: { witness?: string | undefined; imported?: boolean | undefined },
+  status: StatusFacts,
   failedRows: readonly FailedRowLink[],
 ): void {
   const W = EVIDENCE_STATUS_WORDS;
@@ -1139,8 +1178,16 @@ function drawEvidenceStatus(
       ? (node.dataset.standinWord ?? "")
       : "";
   const chips: [string, string][] = [
+    [W.dataLabel, status.sample === true ? W.sample : ""],
     [W.evaluationLabel, judged],
-    [W.originLabel, status.imported === true ? W.imported : ""],
+    [
+      W.originLabel,
+      status.imported === true
+        ? W.imported
+        : status.importedSome === true
+          ? W.importedSome
+          : "",
+    ],
   ];
   for (const [name, said] of chips) {
     if (said === "") continue;

@@ -5844,6 +5844,13 @@ export interface RenderEvidenceGraphOptions {
    */
   readonly caseDays?: Readonly<Record<string, string>>;
   /**
+   * The page builder's statement that this page's data is a sample (#2416 B),
+   * the one flag the history pages read as `input.holder.demo`, as a page
+   * option for a case-set page: the page draws "Sample data (marked by the
+   * publisher)" and never infers it from anything sealed.
+   */
+  readonly demo?: boolean;
+  /**
    * Whose copy the record pages (level 3) are written for: `own` is the
    * holder's own preview, in the second person; `shared` (the default) is a
    * copy that was shared, in the third person.
@@ -8798,6 +8805,8 @@ async function drawVerifiedContext(
         witness:
           root.querySelector(".cv-witness-notice")?.textContent ?? undefined,
         imported: strip!.imported,
+        importedSome: strip!.importedSome,
+        sample: options.demo === true,
       },
     );
     annotateTrustRows(root, totals, strip!.words);
