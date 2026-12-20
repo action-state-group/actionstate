@@ -541,6 +541,14 @@ func (s *Store) Statement(ctx context.Context, dealID string, in StatementIn) (A
 			return Acted{}, inputError("dispute " + in.Dispute + " is unavailable: this profile holds no such dispute of deal " + dealID +
 				" from the other side; receive the other side's record (deal receive) first")
 		}
+		// The dispute goes to the adjudicator and in a forum this holder's own
+		// agreement names (the two sides accepted the same offer), as
+		// CheckDispute reads it for its sender's book.
+		own, ok := agreeOf(a.book[0])
+		if !ok || own.Kind != xdealv1.KindAgreement || own.Adjudicator.V == nil || disp.Adjudicator != own.Adjudicator.V.KeyID ||
+			!slices.Contains(own.Forums, disp.Forum) {
+			return Acted{}, inputError("dispute " + in.Dispute + " is not one your agreement allows: it must go to your agreement's adjudicator, in one of its forums")
+		}
 		for _, it := range stmts {
 			if it.Row != disp.Row {
 				return Acted{}, fieldError("statement", " "+it.Row+": an answer to a dispute states only the disputed row "+disp.Row)

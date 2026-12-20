@@ -73,6 +73,24 @@ func TestADisputeIsSealedAndTheOtherSideCountsIt(t *testing.T) {
 	got := dealRun(t, "receive", file)
 	assert.Equal(t, "kept, and counted", got["record"], "%v", got)
 	assert.Equal(t, "already kept", dealRun(t, "receive", file)["record"])
+	assert.Equal(t, out["dispute"], got["dispute"], "receive prints the digest an answer names")
+
+	// The seller answers it with the existing statement, naming the dispute.
+	answerFile := filepath.Join(t.TempDir(), "answer.json")
+	ans := dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=met", "--answer", got["dispute"].(string), "--out", answerFile)
+	assert.Equal(t, xdealv1.TypeStatement, ans["record"])
+	answer, err := xdealv1.VerifyBook(readPush(t, answerFile).Record)
+	require.NoError(t, err)
+	st, ok := answer.Record.Body.(*xdealv1.StatementBody)
+	require.True(t, ok)
+	require.NotNil(t, st.Names)
+	require.NotNil(t, st.Names.Dispute)
+	assert.Equal(t, out["dispute"], st.Names.Dispute.Digest)
+
+	// The buyer takes the answer in; an empty --answer is refused, not dropped.
+	h.buyer.act(t)
+	assert.Equal(t, "kept, and counted", dealRun(t, "receive", answerFile)["record"])
+	assert.Contains(t, v1Err(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=met", "--answer", " "), "--answer needs the record digest")
 }
 
 func recDigest(t *testing.T, r xdealv1.Record) string {

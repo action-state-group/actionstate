@@ -188,6 +188,12 @@ func (s *dealSession) receiveV1(ctx context.Context, c *cobra.Command, push v1Pu
 		out["record_type"], out["deal_id"] = info.kind, info.dealID
 		// A ruling's record digest is what a statement names it by and what
 		// deal dispute --challenge takes.
+		if info.book != nil && info.kind == xdealv1.TypeDispute {
+			// What deal statement --answer takes.
+			if d, err := xdealv1.Digest(info.book.Record); err == nil {
+				out["dispute"] = d
+			}
+		}
 		if info.book != nil && info.kind == xdealv1.TypeRuling {
 			if d, err := xdealv1.Digest(info.book.Record); err == nil {
 				out["ruling"] = d

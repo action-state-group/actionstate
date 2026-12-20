@@ -427,10 +427,11 @@ check. Run again with the same flags, it rewrites the same file and seals nothin
 exists is refused for a new record.
 
 --answer DISPUTE answers a dispute the other side sent: DISPUTE is the record
-digest deal receive printed. The statement names that dispute and states only
-the disputed row, your side's own words on it. Send the file to the other side
-and to the adjudicator, both sides see the same record. A dispute you do not
-hold is refused.`
+digest deal receive printed as "dispute" when it took the other side's file.
+The statement names that dispute and states only the disputed row, your side's
+own words on it. Send the file to the other side; the adjudicator reads it in
+your deal book when it gathers the case. A dispute you do not hold, or one
+your agreement does not allow (another adjudicator or forum), is refused.`
 
 func dealStatementCommand() *cobra.Command {
 	cmd := &cobra.Command{
@@ -443,6 +444,9 @@ func dealStatementCommand() *cobra.Command {
 			statements, _ := c.Flags().GetStringArray("statement")
 			out, _ := c.Flags().GetString("out")
 			answer, _ := c.Flags().GetString("answer")
+			if c.Flags().Changed("answer") && strings.TrimSpace(answer) == "" {
+				return cli.InputError("--answer needs the record digest of the dispute it answers")
+			}
 			if !dealIDPattern.MatchString(dealID) {
 				return cli.InputError("--deal must be a deal id as printed by `deal offer`: deal- followed by 16 hex characters")
 			}
