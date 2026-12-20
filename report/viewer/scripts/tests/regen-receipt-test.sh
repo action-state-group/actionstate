@@ -11,7 +11,7 @@
 # nothing. Also: a conflict in an input stops the script with the worktree and
 # the index untouched. Needs Go and python3. Runs on a clone, never in the checkout.
 set -euo pipefail
-root="$(git rev-parse --show-toplevel)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 tmp="$(mktemp -d)"
 # A failed cleanup must not fail a passing run (capsule-viewer#1359): the clone
 # also runs with background maintenance off, so nothing writes while it goes.

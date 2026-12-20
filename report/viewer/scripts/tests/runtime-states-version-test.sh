@@ -3,7 +3,7 @@
 #
 # Tests scripts/runtime-states-version.sh (the release check's runtime version test).
 set -euo pipefail
-script="$(git rev-parse --show-toplevel)/scripts/runtime-states-version.sh"
+script="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/runtime-states-version.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 

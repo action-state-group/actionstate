@@ -8,7 +8,7 @@
 # edit, then the Go parity tests pass and a second run changes nothing.
 # Needs `npm ci` done in ts/ and Go. Runs on a clone, never in the checkout.
 set -euo pipefail
-root="$(git rev-parse --show-toplevel)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 fail() { echo "regen-goldens-test: $*" >&2; exit 1; }

@@ -19,7 +19,14 @@
 # reached only by a computed name can be missed here; ci.yml runs every suite on
 # every pull request.
 set -euo pipefail
-cd "$(git rev-parse --show-toplevel)"
+# Paths on stdin are relative to the git root. The viewer is the repository root
+# in a standalone clone and report/viewer/ in evidencebook, so work from the
+# nearest directory above the caller's that holds ts/ and go/ and read the
+# paths under its prefix from the git root.
+root="$PWD"
+while ! { [ -d "$root/ts" ] && [ -d "$root/go" ]; } && [ "$root" != / ]; do root="$(dirname "$root")"; done
+cd "$(cd "$root" && pwd -P)"
+prefix="$(git rev-parse --show-prefix)"
 
 suite="${1:-ts}"
 case "$suite" in
@@ -105,7 +112,7 @@ while IFS= read -r path; do
       ;;
   esac
   add "$(printf '%s\n' "$names" | sed '/^$/d')"
-done
+done < <(awk -v p="$prefix" 'index($0, p) == 1 { print substr($0, length(p) + 1) }')
 
 selected="$(printf '%s' "$out" | sed '/^$/d' | sort -u)"
 [ -n "$selected" ] || exit 0

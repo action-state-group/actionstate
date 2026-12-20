@@ -4,7 +4,7 @@
 # Tests scripts/ts-touched.sh on a throwaway repository, and the ts/ run step
 # of scripts/ci-local.sh on another, with stand-ins for every tool it calls.
 set -euo pipefail
-root="$(git rev-parse --show-toplevel)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 script="$root/scripts/ts-touched.sh"
 # A space in the path, as a worktree may have.
 tmp="$(mktemp -d)"

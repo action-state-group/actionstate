@@ -8,7 +8,7 @@
 # 4 GiB Colima VM, reach it; a failing `docker info` fails with its own error
 # shown and never reaches `docker run`, and so does an answer that is no number.
 set -euo pipefail
-src="$(git rev-parse --show-toplevel)/ci/visual"
+src="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/ci/visual"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 

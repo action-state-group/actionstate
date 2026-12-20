@@ -14,7 +14,7 @@ unset DOWNSTREAM_WORDING_ACK
 
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
-script="$(git rev-parse --show-toplevel)/scripts/downstream-wording-check.sh"
+script="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/downstream-wording-check.sh"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 

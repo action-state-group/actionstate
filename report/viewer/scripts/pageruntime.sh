@@ -47,7 +47,11 @@
 # until the next --write names a commit on main.
 set -euo pipefail
 
-root="$(git rev-parse --show-toplevel)"
+# The viewer's own directory, which is the repository root in a standalone clone
+# and report/viewer/ in evidencebook; prefix is its path from the git root
+# ("" or "report/viewer/"). Tree ids are read as HEAD:./ts so they hold in both.
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+prefix="$(git -C "$root" rev-parse --show-prefix)"
 dir="$root/go/pageruntime"
 asset="$dir/evidence-graph.iife.js"
 source_go="$dir/pageruntime.go"
@@ -76,7 +80,7 @@ recorded_tree() { sed -n 's/^const TsTree = "\([0-9a-f]\{40\}\)"$/\1/p' "$source
 # Uncommitted changes under ts/ are not in HEAD's tree, so they make it stale.
 is_fresh() {
   [ -z "$(git -C "$root" status --porcelain --untracked-files=no -- ts)" ] \
-    && [ "$(recorded_tree)" = "$(git -C "$root" rev-parse HEAD:ts)" ] && "$0" >/dev/null 2>&1
+    && [ "$(recorded_tree)" = "$(git -C "$root" rev-parse HEAD:./ts)" ] && "$0" >/dev/null 2>&1
 }
 
 # A pull request head is checked against its own record only when it changes
@@ -103,8 +107,8 @@ if [ "$mode" = reset ]; then
   git -C "$root" rev-parse --verify --quiet "$base^{commit}" >/dev/null \
     || { echo "pageruntime: no $base to restore from; git fetch origin main" >&2; exit 1; }
   git -C "$root" checkout "$base" -- go/pageruntime/evidence-graph.iife.js go/pageruntime/evidence-graph.iife.js.sha256 "$hashes_rel"
-  want_commit="$(git -C "$root" show "$base:go/pageruntime/pageruntime.go" | sed -n 's/^const Commit = "\([0-9a-f]\{40\}\)"$/\1/p')"
-  want_tree="$(git -C "$root" show "$base:go/pageruntime/pageruntime.go" | sed -n 's/^const TsTree = "\([0-9a-f]\{40\}\)"$/\1/p')"
+  want_commit="$(git -C "$root" show "$base:./go/pageruntime/pageruntime.go" | sed -n 's/^const Commit = "\([0-9a-f]\{40\}\)"$/\1/p')"
+  want_tree="$(git -C "$root" show "$base:./go/pageruntime/pageruntime.go" | sed -n 's/^const TsTree = "\([0-9a-f]\{40\}\)"$/\1/p')"
   [ -n "$want_commit" ] && [ -n "$want_tree" ] || { echo "pageruntime: $base's pageruntime.go has no Commit and TsTree lines" >&2; exit 1; }
   # Mid-rebase, pageruntime.go may hold conflict markers around the Commit and
   # TsTree lines. Keep the upstream side of a hunk only when the two sides
@@ -163,7 +167,7 @@ if [ "$mode" = stage ]; then
   cp "$root/ts/dist/evidence-graph.iife.js" "$asset"
   cp "$root/ts/dist/runtime-style-hashes.txt" "$hashes"
   shasum -a 256 "$asset" | cut -d' ' -f1 > "$asset.sha256"
-  tree="$(git -C "$root" rev-parse HEAD:ts)"
+  tree="$(git -C "$root" rev-parse HEAD:./ts)"
   sed -i.bak -e "s/^const Commit = \"[0-9a-f]*\"$/const Commit = \"$commit\"/" \
     -e "s/^const TsTree = \"[0-9a-f]*\"$/const TsTree = \"$tree\"/" "$source_go"
   rm -f "$source_go.bak"
@@ -172,7 +176,7 @@ if [ "$mode" = stage ]; then
 fi
 
 if [ "$mode" = write ]; then
-  if [ -n "$(git -C "$root" status --porcelain --untracked-files=no)" ]; then
+  if [ -n "$(git -C "$root" status --porcelain --untracked-files=no -- .)" ]; then
     echo "pageruntime: commit or discard tracked changes first; the runtime must be built from a commit" >&2
     exit 1
   fi
@@ -180,7 +184,7 @@ if [ "$mode" = write ]; then
   commit="$(git -C "$root" rev-parse HEAD)"
   build_ref="$commit"
 else
-  if [ -n "$need_fresh" ] && [ "$(recorded_tree)" != "$(git -C "$root" rev-parse HEAD:ts)" ]; then
+  if [ -n "$need_fresh" ] && [ "$(recorded_tree)" != "$(git -C "$root" rev-parse HEAD:./ts)" ]; then
     echo "pageruntime: the runtime is stale: its TsTree $(recorded_tree) is not HEAD's ts/ tree; a refresh pull request is due: run scripts/pageruntime-refresh.sh, or scripts/pageruntime.sh --write on a clean main, and merge the pull request" >&2
     exit 1
   fi
@@ -197,7 +201,7 @@ else
       echo "pageruntime: Commit $commit is not an ancestor of HEAD and $source_go has no 'const TsTree = \"<40 hex>\"' line; run scripts/pageruntime.sh --write" >&2
       exit 1
     fi
-    if [ "$(git -C "$root" rev-parse HEAD:ts)" != "$tree" ]; then
+    if [ "$(git -C "$root" rev-parse HEAD:./ts)" != "$tree" ]; then
       echo "pageruntime: Commit $commit is not an ancestor of HEAD and ts/ is no longer tree $tree; rebase, then run scripts/pageruntime.sh --write" >&2
       exit 1
     fi
@@ -214,18 +218,18 @@ cleanup() {
 trap cleanup EXIT
 git -C "$root" worktree add --detach --quiet "$work/tree" "$build_ref"
 (
-  cd "$work/tree/ts"
+  cd "$work/tree/${prefix}ts"
   npm ci --no-audit --no-fund --loglevel=error >/dev/null
   npm run --silent emitter:iife
 )
-built="$work/tree/ts/dist/evidence-graph.iife.js"
+built="$work/tree/${prefix}ts/dist/evidence-graph.iife.js"
 sum="$(shasum -a 256 "$built" | cut -d' ' -f1)"
 
 if [ "$mode" = write ]; then
   cp "$built" "$asset"
   echo "$sum" > "$asset.sha256"
-  cp "$work/tree/ts/dist/runtime-style-hashes.txt" "$hashes"
-  tree="$(git -C "$root" rev-parse HEAD:ts)"
+  cp "$work/tree/${prefix}ts/dist/runtime-style-hashes.txt" "$hashes"
+  tree="$(git -C "$root" rev-parse HEAD:./ts)"
   sed -i.bak -e "s/^const Commit = \"[0-9a-f]*\"$/const Commit = \"$commit\"/" \
     -e "s/^const TsTree = \"[0-9a-f]*\"$/const TsTree = \"$tree\"/" "$source_go"
   rm -f "$source_go.bak"
@@ -247,8 +251,8 @@ if [ "$(cat "$asset.sha256")" != "$sum" ]; then
 fi
 # The CSP hash list the Go emitter embeds must be the build's. A build from
 # before the list existed has none, so the list that commit committed stands in.
-if [ -f "$work/tree/ts/dist/runtime-style-hashes.txt" ]; then
-  want_hashes="$work/tree/ts/dist/runtime-style-hashes.txt"
+if [ -f "$work/tree/${prefix}ts/dist/runtime-style-hashes.txt" ]; then
+  want_hashes="$work/tree/${prefix}ts/dist/runtime-style-hashes.txt"
 else
   # The recorded Commit's own list; when a squash dropped it, the build ref's.
   want_hashes="$work/commit-hashes.txt"
