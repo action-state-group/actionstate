@@ -38,4 +38,5 @@ check bsd-tar-falls-to-gtar  0 '^gtar$'         PATH="$work/bsd+gtar:$sys"
 check no-gnu-tar-refused     1 'neither tar nor gtar is GNU tar' PATH="$work/bsd:$sys"
 check bsd-TAR-refused        1 "TAR=$work/bsd/tar is not GNU tar" PATH="$work/bsd+gtar:$sys" TAR="$work/bsd/tar"
 check gnu-TAR-used           0 "^$work/gnu/tar\$" PATH="$work/bsd:$sys" TAR="$work/gnu/tar"
+"$here/test-release-build-version.sh" || fails=$((fails + 1))
 [ "$fails" = 0 ]

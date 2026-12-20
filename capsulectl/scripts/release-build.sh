@@ -47,6 +47,14 @@ set -euo pipefail
 VERSION="${1:?version, e.g. v0.1.0}"
 COMMIT="${2:?full commit sha}"
 OUT="${3:?output directory}"
+# VERSION is the tag without its capsulectl/ prefix, or a development name such as
+# examples/ard/setup.sh's main-<short sha>. It names every asset, so the tag form
+# capsulectl/v1.2.3 (a slash) would build the launchers and fail at the first archive name
+# ("standard-history-capsulectl/v1.2.3.tar.gz"); refuse it here instead.
+if [[ ! "$VERSION" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]]; then
+  echo "release-build.sh: VERSION '$VERSION' names the assets, so it may hold only letters, digits, '.', '_' and '-'; for a tag capsulectl/vX.Y.Z pass vX.Y.Z (here: ${VERSION#capsulectl/})." >&2
+  exit 2
+fi
 CORE=github.com/action-state-group/capsule-evidence/capsulectl
 PKG=$CORE/cli
 TARGETS=(linux/amd64 linux/arm64 darwin/arm64)
