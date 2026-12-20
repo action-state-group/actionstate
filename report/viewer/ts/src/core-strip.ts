@@ -74,11 +74,12 @@ export const CORE_STRIP_CSS =
 .cv-counts .counts-failed:empty{padding:0}
 .cv-counts .counts-failed li{margin:0 0 4px;overflow-wrap:anywhere}
 .cv-counts[data-exceptions] .counts-failed{list-style:none;padding:0}
-.cv-counts[data-exceptions] .counts-failed li{display:grid;grid-template-columns:minmax(0,1fr) 4.5em 8em;gap:0 10px;overflow-wrap:normal;padding:6px 0;border-bottom:1px solid #E3E5EA;align-items:baseline}
+.cv-counts[data-exceptions] .counts-failed li{display:grid;grid-template-columns:minmax(0,1fr) 6.5em 9em;gap:0 14px;overflow-wrap:normal;padding:6px 0;border-bottom:1px solid #E3E5EA;align-items:baseline}
 .cv-counts[data-exceptions] .counts-failed li.ex-head{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid currentColor}
 .cv-counts[data-exceptions] .ex-n,.cv-counts[data-exceptions] .ex-share{text-align:right;font-variant-numeric:tabular-nums}
 .cv-counts[data-exceptions] li.ex-head span:not(:first-child){text-align:right;line-height:1.2}
-.cv-counts[data-exceptions] .ex-n small{display:block;font-size:11px;color:var(--slate)}
+.cv-counts[data-exceptions] li.ex-head small{display:block;text-transform:none;letter-spacing:0;font-size:11px;white-space:nowrap}
+.cv-counts[data-exceptions] .ex-n small{display:block;font-size:11px;color:var(--slate);white-space:nowrap}
 @media (max-width:640px){.cv-strip .agg-buckets{grid-template-columns:minmax(0,1fr)}.cv-strip .agg-bucket{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.cv-strip .agg-bucket b{font-size:22px;min-width:2.5rem}.cv-strip .agg-cap{flex:1 1 0;min-width:0}@supports (grid-template-columns:subgrid){.cv-strip .agg-buckets{grid-template-columns:max-content minmax(0,1fr)}.cv-strip .agg-bucket{display:grid;grid-column:1 / -1;grid-template-columns:subgrid;align-items:center}.cv-strip .agg-bucket b{min-width:0}.cv-strip .agg-bucket>:not(b):not(.agg-cap){grid-column:1 / -1;contain:inline-size}}.cv-strip .agg-buckets:has([data-bucket=not_checked]){gap:6px}.cv-strip .agg-buckets:has([data-bucket=not_checked]) .agg-bucket{padding-block:6px}}
 @media print{.cv-strip,.cv-counts,.cv-core-id{break-inside:avoid}}
 header[data-presentation="header"] .cv-band-label{display:none}
@@ -292,6 +293,17 @@ function fillExceptions(
   const head = document.createElement("li");
   head.className = "ex-head";
   for (const h of heads) head.append(el("span", "", h));
+  // The judge is named once, under the Missed head, when one judge made every count.
+  const judgeOf = (row: FailedRowLink): string =>
+    row.mock === row.count
+      ? (node.dataset.mockWord ?? "")
+      : row.standIn === row.count
+        ? (node.dataset.standinWord ?? "")
+        : "";
+  const judges = new Set(sorted.map(judgeOf));
+  const [only] = [...judges];
+  const oneJudge = judges.size === 1 && only !== "" ? only : "";
+  if (oneJudge !== "") head.children[1]!.append(el("small", "", oneJudge));
   list.firstElementChild!.replaceWith(head);
   sorted.forEach((row) => {
     const item = document.createElement("li");
@@ -299,14 +311,10 @@ function fillExceptions(
     link.textContent = row.text;
     link.setAttribute("href", `#${row.id}`);
     link.addEventListener("click", row.open);
-    const judge =
-      row.mock === row.count
-        ? (node.dataset.mockWord ?? "")
-        : row.standIn === row.count
-          ? (node.dataset.standinWord ?? "")
-          : "";
     const n = el("span", "ex-n", fmt(row.count));
-    if (judge !== "") n.append(el("small", "", judge));
+    // A row with its own judge, when the page has more than one, says so.
+    if (oneJudge === "" && judgeOf(row) !== "")
+      n.append(el("small", "", judgeOf(row)));
     const share = Math.min(100, Math.round((row.count / conversations) * 100));
     item.append(n, el("span", "ex-share", `${share}%`));
     list.append(item);
@@ -1009,9 +1017,13 @@ ${S} .cv-counts[data-exceptions] .counts-failed li.ex-head{font-size: var(--rpt-
 ${S} .cv-counts[data-exceptions] .counts-failed li:not(.ex-head) a{display: block; padding: 0; border: 0; border-radius: 0; background: none; color: var(--rpt-ink); font-size: var(--rpt-fs-sm); font-weight: 600; text-decoration: none;}
 ${S} .cv-counts[data-exceptions] .counts-failed li:not(.ex-head) a:hover{text-decoration: underline;}
 ${S} .cv-counts[data-exceptions] .ex-n{font-weight: 700; color: var(--rpt-bad);}
+${S} [data-region="L0-strip"]:has(.cv-counts[data-exceptions]){display: flex; flex-direction: column;}
+${S} [data-region="L0-strip"]:has(.cv-counts[data-exceptions]) .cv-counts{order: -1; margin-bottom: var(--rpt-gap);}
+@media (max-width:640px){${S}:has(.cv-counts[data-exceptions]) .cv-banner-detail{font-size: 11.5px; line-height: 1.4; margin-bottom: 8px;}${S}:has(.cv-counts[data-exceptions]) [data-region="L0"]{padding-bottom: 4px;}}
 ${S} .cv-counts .counts-failed a{display: inline-block; padding: 4px 12px; border: 1px solid var(--rpt-bad-line); border-radius: var(--rpt-radius-chip); background: var(--rpt-bad-bg); color: var(--rpt-bad-ink); font-size: var(--rpt-fs-xs); font-weight: 600; text-decoration: none;}
 ${S} .cv-counts .counts-failed a:hover{border-color: var(--rpt-bad);}
 ${S} .cv-trust-glyph,${S} .cv-trust-seal{flex:none;vertical-align:middle}
+${S} :is(.cv-shell-bar, .cv-banner-detail)::before{content: none !important; display: none !important;}
 ${S} .cv-shell-bar{margin: 0 0 var(--rpt-gap-sm); border-radius: var(--rpt-radius-card); box-shadow: var(--rpt-shadow);}
 ${S} .cv-banner-detail{margin: 0 0 var(--rpt-gap-sm); font-size: var(--rpt-fs-xs);}
 ${S} .cv-core-id{margin: 0 0 var(--rpt-gap);}
