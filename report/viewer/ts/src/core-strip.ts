@@ -1019,6 +1019,10 @@ ${S} .cv-counts[data-exceptions] .counts-failed li:not(.ex-head) a:hover{text-de
 ${S} .cv-counts[data-exceptions] .ex-n{font-weight: 700; color: var(--rpt-bad);}
 ${S} [data-region="L0-strip"]:has(.cv-counts[data-exceptions]){display: flex; flex-direction: column;}
 ${S} [data-region="L0-strip"]:has(.cv-counts[data-exceptions]) .cv-counts{order: -1; margin-bottom: var(--rpt-gap);}
+${S} [data-region="L0-strip"]:has(.cv-counts[data-exceptions]) .cv-strip{padding: 12px 16px;}
+${S} [data-region="L0-strip"]:has(.cv-counts[data-exceptions]) .cv-strip .agg-bucket{padding: 8px 12px;}
+${S} [data-region="L0-strip"]:has(.cv-counts[data-exceptions]) .cv-strip .agg-bucket b{font-size: 20px;}
+${S} [data-region="L0-strip"]:has(.cv-counts[data-exceptions]) .cv-strip .agg-bucket span{font-size: var(--rpt-fs-2xs);}
 @media (max-width:640px){${S}:has(.cv-counts[data-exceptions]) .cv-banner-detail{font-size: 11.5px; line-height: 1.4; margin-bottom: 8px;}${S}:has(.cv-counts[data-exceptions]) [data-region="L0"]{padding-bottom: 4px;}}
 ${S} .cv-counts .counts-failed a{display: inline-block; padding: 4px 12px; border: 1px solid var(--rpt-bad-line); border-radius: var(--rpt-radius-chip); background: var(--rpt-bad-bg); color: var(--rpt-bad-ink); font-size: var(--rpt-fs-xs); font-weight: 600; text-decoration: none;}
 ${S} .cv-counts .counts-failed a:hover{border-color: var(--rpt-bad);}

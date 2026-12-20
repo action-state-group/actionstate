@@ -24,6 +24,13 @@
 .cv-counts .counts-failed{margin:0;padding:0 0 0 20px;font-size:13.5px}
 .cv-counts .counts-failed:empty{padding:0}
 .cv-counts .counts-failed li{margin:0 0 4px;overflow-wrap:anywhere}
+.cv-counts[data-exceptions] .counts-failed{list-style:none;padding:0}
+.cv-counts[data-exceptions] .counts-failed li{display:grid;grid-template-columns:minmax(0,1fr) 6.5em 9em;gap:0 14px;overflow-wrap:normal;padding:6px 0;border-bottom:1px solid #E3E5EA;align-items:baseline}
+.cv-counts[data-exceptions] .counts-failed li.ex-head{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid currentColor}
+.cv-counts[data-exceptions] .ex-n,.cv-counts[data-exceptions] .ex-share{text-align:right;font-variant-numeric:tabular-nums}
+.cv-counts[data-exceptions] li.ex-head span:not(:first-child){text-align:right;line-height:1.2}
+.cv-counts[data-exceptions] li.ex-head small{display:block;text-transform:none;letter-spacing:0;font-size:11px;white-space:nowrap}
+.cv-counts[data-exceptions] .ex-n small{display:block;font-size:11px;color:var(--slate);white-space:nowrap}
 @media (max-width:640px){.cv-strip .agg-buckets{grid-template-columns:minmax(0,1fr)}.cv-strip .agg-bucket{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.cv-strip .agg-bucket b{font-size:22px;min-width:2.5rem}.cv-strip .agg-cap{flex:1 1 0;min-width:0}@supports (grid-template-columns:subgrid){.cv-strip .agg-buckets{grid-template-columns:max-content minmax(0,1fr)}.cv-strip .agg-bucket{display:grid;grid-column:1 / -1;grid-template-columns:subgrid;align-items:center}.cv-strip .agg-bucket b{min-width:0}.cv-strip .agg-bucket>:not(b):not(.agg-cap){grid-column:1 / -1;contain:inline-size}}.cv-strip .agg-buckets:has([data-bucket=not_checked]){gap:6px}.cv-strip .agg-buckets:has([data-bucket=not_checked]) .agg-bucket{padding-block:6px}}
 @media print{.cv-strip,.cv-counts,.cv-core-id{break-inside:avoid}}
 header[data-presentation="header"] .cv-band-label{display:none}
@@ -68,9 +75,23 @@ body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-counts p{margi
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-counts .counts-notmet{margin: 0 0 var(--rpt-gap-sm); font-size: var(--rpt-fs-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rpt-bad);}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-counts .counts-failed{display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none;}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-counts .counts-failed li{margin: 0;}
+body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-counts[data-exceptions] .counts-failed{display: block;}
+body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-counts[data-exceptions] .counts-failed li{border-bottom: 1px solid var(--rpt-line);}
+body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-counts[data-exceptions] .counts-failed li.ex-head{font-size: var(--rpt-fs-2xs); font-weight: 700; color: var(--rpt-muted); border-bottom: 2px solid var(--rpt-brand);}
+body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-counts[data-exceptions] .counts-failed li:not(.ex-head) a{display: block; padding: 0; border: 0; border-radius: 0; background: none; color: var(--rpt-ink); font-size: var(--rpt-fs-sm); font-weight: 600; text-decoration: none;}
+body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-counts[data-exceptions] .counts-failed li:not(.ex-head) a:hover{text-decoration: underline;}
+body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-counts[data-exceptions] .ex-n{font-weight: 700; color: var(--rpt-bad);}
+body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome [data-region="L0-strip"]:has(.cv-counts[data-exceptions]){display: flex; flex-direction: column;}
+body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome [data-region="L0-strip"]:has(.cv-counts[data-exceptions]) .cv-counts{order: -1; margin-bottom: var(--rpt-gap);}
+body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome [data-region="L0-strip"]:has(.cv-counts[data-exceptions]) .cv-strip{padding: 12px 16px;}
+body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome [data-region="L0-strip"]:has(.cv-counts[data-exceptions]) .cv-strip .agg-bucket{padding: 8px 12px;}
+body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome [data-region="L0-strip"]:has(.cv-counts[data-exceptions]) .cv-strip .agg-bucket b{font-size: 20px;}
+body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome [data-region="L0-strip"]:has(.cv-counts[data-exceptions]) .cv-strip .agg-bucket span{font-size: var(--rpt-fs-2xs);}
+@media (max-width:640px){body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome:has(.cv-counts[data-exceptions]) .cv-banner-detail{font-size: 11.5px; line-height: 1.4; margin-bottom: 8px;}body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome:has(.cv-counts[data-exceptions]) [data-region="L0"]{padding-bottom: 4px;}}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-counts .counts-failed a{display: inline-block; padding: 4px 12px; border: 1px solid var(--rpt-bad-line); border-radius: var(--rpt-radius-chip); background: var(--rpt-bad-bg); color: var(--rpt-bad-ink); font-size: var(--rpt-fs-xs); font-weight: 600; text-decoration: none;}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-counts .counts-failed a:hover{border-color: var(--rpt-bad);}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-trust-glyph,body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-trust-seal{flex:none;vertical-align:middle}
+body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome :is(.cv-shell-bar, .cv-banner-detail)::before{content: none !important; display: none !important;}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-shell-bar{margin: 0 0 var(--rpt-gap-sm); border-radius: var(--rpt-radius-card); box-shadow: var(--rpt-shadow);}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-banner-detail{margin: 0 0 var(--rpt-gap-sm); font-size: var(--rpt-fs-xs);}
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-core-id{margin: 0 0 var(--rpt-gap);}

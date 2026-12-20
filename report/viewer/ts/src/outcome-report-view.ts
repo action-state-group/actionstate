@@ -812,6 +812,41 @@ function renderConversation(
   const outOfScope = inAnswer.criteria.filter(
     (c) => c.verdict === "out_of_scope",
   );
+  // The conversation's own counts, seen before it is opened (#2416 G):
+  // met / missed / could not decide / out of scope, in the pack's own words.
+  const metCount = inAnswer.criteria.filter((c) => c.verdict === "met").length;
+  const counts = el("span", "ccounts");
+  counts.dataset.rowCounts = [
+    metCount,
+    misses.length,
+    undecided.length,
+    outOfScope.length,
+  ].join("/");
+  const tally = (cls: string, n: number, word: string): HTMLElement => {
+    const part = el("span", `cc cc-${cls}`);
+    // Each count is derived from the conversation's own rule results.
+    part.append(
+      el(
+        "b",
+        "",
+        modelDerived(
+          w,
+          `criteriacount:${cls}`,
+          [[conversation, "criteria"]],
+          fmtCount(n),
+        ),
+      ),
+      ` ${word}`,
+    );
+    return part;
+  };
+  counts.append(
+    tally("met", metCount, w.t("lines.tile.resolved")),
+    tally("missed", misses.length, w.t("lines.tile.missed")),
+    tally("undecided", undecided.length, w.t("lines.tile.undecided")),
+    tally("oos", outOfScope.length, w.t("front.agg.bucket.out_of_scope")),
+  );
+  head.append(counts);
   head.append(
     el(
       "span",

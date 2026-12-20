@@ -585,6 +585,21 @@ export function deriveReport(
       ? group.conversations.length.toLocaleString()
       : group.label;
   }
+  const criteriaCount = /^criteriacount:(met|missed|undecided|oos)$/u.exec(how);
+  if (criteriaCount !== null) {
+    // outcome-report-view.ts renderConversation (#2416 G): the conversation's own rule results of one kind.
+    const kinds: Record<string, readonly string[]> = {
+      met: ["met"],
+      missed: ["not_met"],
+      undecided: ["not_evaluable", "no_claim"],
+      oos: ["out_of_scope"],
+    };
+    return Array.isArray(v) && refs[0]?.endsWith("/criteria") === true
+      ? (v as { verdict?: string }[])
+          .filter((c) => kinds[criteriaCount[1]!]!.includes(c.verdict ?? ""))
+          .length.toLocaleString()
+      : null;
+  }
   if (how === "rulecount")
     return Array.isArray(v)
       ? v
