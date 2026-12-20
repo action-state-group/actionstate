@@ -337,8 +337,9 @@ row is a `card` row and never decides NO. From a `standard_history/7` card
 the count is `disputes.received.by_outcome.against_final` and the denominator
 is `for_final + against_final + split_final + no_finding_final`. A ruling a
 challenge can still change (the `_provisional` parts) is never counted, so it
-can never lead to a NO; the input carries their total apart as
-`disputes.provisional`, and a card with only provisional rulings reads 0 of 0.
+can never lead to a NO; the Go reader keeps their total apart as
+`Disputes.Provisional`, which the JSON input of §5 does not carry, and a card
+with only provisional rulings reads 0 of 0.
 A `/4` or `/6` card is not read. The count and denominator are
 recorded whether the row passes or not, so the decision always shows them.
 When the card is verified but carries no dispute tally, or the input gives
@@ -559,9 +560,8 @@ The evaluator's input is the deal and what was received:
   - the card, with its state, first and latest checkpoint times, witness,
     declared controller, claims held and made, per-band counts
     `{currency, decade, subjects, adverse}`, its received disputes
-    `{open, of, provisional, decided: {against, of}}` (`decided` absent when
-    the caller did not read the decided disputes; `provisional` only from a
-    `/7` card, §3.3), and its served periods (§3.4);
+    `{open, of, decided: {against, of}}` (`decided` absent when the caller
+    did not read the decided disputes), and its served periods (§3.4);
   - a bound selection, with its state and its unanswered disputes;
   - the party's own book with the counterparty, as counts and adjudications;
   - the operator's list result;
