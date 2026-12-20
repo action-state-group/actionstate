@@ -1,0 +1,1 @@
+The neutrality gate (`neutrality-skills.yml`) now lets a Dependabot pull request that only modifies `go.mod`, `go.sum` or `Cargo.lock` pass without the term list, so Go dependency bumps no longer have to be re-created by hand (evidencebook#2220). Every other Dependabot change still fails closed.
