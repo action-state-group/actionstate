@@ -727,6 +727,9 @@ func caseSetCoverageOutput(c *cobra.Command, bundle []byte, holderKey string) er
 		return errors.Join(cli.InputError("the report does not cover its case set: "+strings.Join(coverage.Findings, "; ")), cli.Output(c, printed))
 	}
 	printed.Limits = []string{coverage.Limit}
+	if extra := coverage.NotCarriedLimit(); extra != "" {
+		printed.Limits = append(printed.Limits, extra)
+	}
 	return cli.Output(c, printed)
 }
 

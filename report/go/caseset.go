@@ -491,9 +491,6 @@ func CheckCaseSet(in CaseSetInput, key string) (CaseSetCoverage, error) {
 	// The set reads backfill-only to a page only when every case was read.
 	out.BackfillOnly = carriedBackfill && out.NotCarried == 0
 	out.SourceBackfillOnly = carriedSource && out.NotCarried == 0
-	if out.NotCarried > 0 {
-		out.Limit += fmt.Sprintf(" %d of the %d cases are not carried in this copy: only the payload commitment of each is here, so its book is not checked on this page; fetch it by Evidence Request.", out.NotCarried, len(out.Cases))
-	}
 	// The holder's other published records (judgments, say) may
 	// sit beside the imported ones: a Result reads backfill-only for the
 	// conversations the cases hold, so only a case with no imported record
@@ -536,6 +533,19 @@ func checkCaseBundleRecord(entry CaseSetEntry, record CaseBundleRecord, key stri
 	checked, more := CheckCaseBundle(st, record.Payload, key)
 	checked.Case, checked.LogID, checked.Entries, checked.Record = entry.Case, entry.LogID, entry.Entries, entry.Record
 	return checked, append(findings, more...)
+}
+
+// NotCarriedLimit is the sentence `report coverage` adds to the set's limit
+// when some cases are not carried, empty otherwise. The page does not carry it:
+// the viewer's case-set banner states the not-carried cases itself.
+func (c CaseSetCoverage) NotCarriedLimit() string {
+	switch {
+	case c.NotCarried == 0:
+		return ""
+	case c.NotCarried == 1:
+		return fmt.Sprintf("1 of the %d cases is not carried in this copy: only its payload commitment is here, so its book is not checked on this page; fetch it by Evidence Request.", len(c.Cases))
+	}
+	return fmt.Sprintf("%d of the %d cases are not carried in this copy: only the payload commitment of each is here, so their books are not checked on this page; fetch them by Evidence Request.", c.NotCarried, len(c.Cases))
 }
 
 // CaseBundleNotCarried reports whether a case_bundle record's bundle is left

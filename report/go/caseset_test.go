@@ -929,8 +929,10 @@ func TestACaseWithheldByCommitmentIsNotCarriedNotAFinding(t *testing.T) {
 	assert.Equal(t, gone, got.Cases[2].Record)
 	assert.Contains(t, got.Cases[2].Line, "not in this copy")
 	assert.Contains(t, got.Cases[2].Line, "Evidence Request")
-	assert.Contains(t, got.Limit, "1 of the 3 cases are not carried in this copy")
-	assert.Contains(t, got.Limit, CaseSetLimit)
+	assert.Equal(t, CaseSetLimit, got.Limit, "the page's limit is unchanged: the viewer's banner states not-carried cases")
+	assert.Contains(t, got.NotCarriedLimit(), "1 of the 3 cases is not carried in this copy")
+	assert.Contains(t, CaseSetCoverage{NotCarried: 2, Cases: make([]CaseLine, 3)}.NotCarriedLimit(), "2 of the 3 cases are not carried")
+	assert.Empty(t, CaseSetCoverage{Cases: make([]CaseLine, 3)}.NotCarriedLimit())
 	assert.True(t, got.TextWithheld)
 }
 
