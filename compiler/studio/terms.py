@@ -1128,14 +1128,19 @@ def sealed_change(args, ws, prior, event, pack_id, digest, authorship, refs, mod
     earlier pin back, so the log and the profile never disagree. `statement` (when given) is built from the time and
     written before the log line: a record without the statement it cites is not verifiable."""
     at = wsm.now_utc().strftime("%Y-%m-%dT%H:%M:%SZ")
+    kept = []
     try:
         capsule_id, raw = seal(args.profile, decision(event, pack_id, digest, authorship, refs(at), at), model)
         record = keep_private(ws, pack_id, event, raw)
+        kept.append(record)
         if statement is not None:
-            after = {**after, "statement": keep_private(ws, pack_id, f"{event}-statement", statement(at)).name}
+            kept.append(keep_private(ws, pack_id, f"{event}-statement", statement(at)))
+            after = {**after, "statement": kept[-1].name}
         append_log(ws, args.profile, {"event": event.replace("-", "_"), "pack_id": pack_id, "digest": digest, "at": at,
-                                      "capsule_id": capsule_id, "record": record.name, **after})
+                                      "capsule_id": capsule_id, "record": record.name, "authorship": authorship, **after})
     except (TermsError, OSError) as e:
+        for path in kept:  # a record of a change that did not happen is not left behind
+            path.unlink(missing_ok=True)
         try:
             put_back(prior, args.profile)
             said = "the earlier pin was put back" if prior else "the pin was cleared"
@@ -1206,7 +1211,7 @@ def published_intact(ws, entry):
                 and pathlib.Path(entry["pin"]).name == f"rules-checker-{sha(entry['pin'])}.json"
                 and compiled["definition_digest"] == entry["digest"]
                 and json.loads((folder / "compiled.json").read_text()) == compiled)
-    except (OSError, ValueError, KeyError, yaml.YAMLError):
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, yaml.YAMLError):
         return False
 
 
@@ -1229,7 +1234,7 @@ def cmd_rollback(args):
     refs = lambda at: [("pack_digest", target["digest"]), ("rolled_back_from", now["digest"]),  # noqa: E731
                        ("previous_record", target["capsule_id"])]
     keep = {k: target[k] for k in ("root", "copy", "installed", "pin", "published", "checker_sha256")}
-    _, capsule_id, record, _ = sealed_change(args, ws, now, "rollback", pack_id, target["digest"], "human", refs, None,
+    _, capsule_id, record, _ = sealed_change(args, ws, now, "rollback", pack_id, target["digest"], target["authorship"], refs, None,
                                           {**keep, "rolled_back_from": now["digest"]})
     return out({"pack_id": pack_id, "rolled_back": True, "in_force": True, "definition_digest": target["digest"],
                 "rolled_back_from": now["digest"], "capsule_id": capsule_id, "record": str(record)})
@@ -1245,7 +1250,7 @@ def cmd_switch_off(args):
                     "plan": shlex.join(step), "next": "run again with --yes"})
     run_steps([step])
     refs = lambda at: [("pack_digest", now["digest"]), ("switched_off", digest_of({"digest": now["digest"], "at": at}))]  # noqa: E731
-    _, capsule_id, record, _ = sealed_change(args, ws, now, "switch-off", pack_id, now["digest"], "human", refs, None, {})
+    _, capsule_id, record, _ = sealed_change(args, ws, now, "switch-off", pack_id, now["digest"], now["authorship"], refs, None, {})
     return out({"pack_id": pack_id, "switched_off": True, "in_force": False, "definition_digest": now["digest"],
                 "capsule_id": capsule_id, "record": str(record)})
 

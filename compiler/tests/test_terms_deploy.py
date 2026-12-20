@@ -210,6 +210,7 @@ class DeployRecord(Deploy):
         self.assertEqual(code, 1)
         self.assertIn("disk full", res["error"])
         self.assertEqual(self.log(), [])
+        self.assertEqual(sorted((self.ws / "published" / "stickers").glob("deploy*.json")), [])  # no orphan record
         self.assertTrue(self.stub_calls()[-1].endswith("--rules-checker "))
 
     def test_an_existing_loose_log_and_folder_are_made_owner_only(self):
@@ -339,6 +340,24 @@ class RollbackAndSwitchOff(Deploy):
         self.assertEqual(code, 1)
         self.assertIn("has other in force", res["error"])
         self.assertEqual(call("switch-off", other_src, "--yes", "--workspace", self.ws)[0], 0)
+
+    def test_rollback_and_switch_off_keep_the_packs_authorship(self):
+        for version in ("0.1.0", "0.2.0"):
+            self.edit_version(version)
+            code, res = call("publish", self.src, "--deploy", "--authorship", "model", "--model", "m-1", "--yes",
+                             "--workspace", self.ws)
+            self.assertEqual(code, 0, res)
+        code, res = call("rollback", self.src, "--yes", "--workspace", self.ws)
+        self.assertEqual(json.loads(pathlib.Path(res["record"]).read_text())["capsule"]["Developer"], "model")
+        code, res = call("switch-off", self.src, "--yes", "--workspace", self.ws)
+        capsule = json.loads(pathlib.Path(res["record"]).read_text())["capsule"]
+        self.assertEqual((capsule["Developer"], capsule["Disposition"]["Approver"]), ("model", "human"))
+
+    def test_an_empty_published_source_is_a_refusal_not_a_crash(self):
+        first, _ = self.two_deploys()
+        (self.ws / first["published"] / "pack-source.yaml").write_text("")
+        code, res = call("rollback", self.src, "--yes", "--workspace", self.ws)
+        self.assertEqual((code, "no longer match" in res["error"]), (1, True))
 
     def test_a_single_deploy_has_nothing_to_roll_back_to(self):
         self.assertEqual(self.deploy("--yes")[0], 0)
