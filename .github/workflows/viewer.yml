@@ -1,9 +1,25 @@
-name: CI
+name: viewer
+
+# The capsule-viewer, imported with its history into report/viewer/ (evidencebook#1629,
+# docs/design/viewer-import.md): the Python package and its tests, the JavaScript
+# tests, the npm package in ts/, the pixel goldens, the Go module in go/ and the
+# page runtime it ships. Each job runs in report/viewer. The jobs run on every
+# push to main and on a pull request that touches the viewer's paths, and
+# `viewer result` is the one check to require. Its release workflows
+# (report/viewer/.github/workflows/) are not active here; the unified release
+# is evidencebook#1628.
 
 on:
   push:
     branches: [main]
+    paths: ["report/viewer/**", ".github/workflows/viewer.yml", ".github/scripts/paths-changed.sh"]
+  # Every pull request, so `viewer result` can be a required check; the changes job
+  # skips the rest when the pull request touches none of the push paths.
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 # A newer push cancels a pull request's older run; a run on main is never
 # cancelled or replaced, so each one finishes and reports.
@@ -12,11 +28,51 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  python:
+  changes:
+    # Whether a pull request touches this workflow's push paths
+    # (.github/scripts/paths-changed.sh); every other event runs everything.
+    name: viewer changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.changes.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request's merge commit and its first parent, the base.
+          fetch-depth: 2
+      - name: Changes
+        id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [[ "$EVENT" != pull_request ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # -z: git would otherwise quote a non-ASCII path, and no pattern would
+          # match it. The matchers read one path per line.
+          git diff --no-renames --name-only -z HEAD^1 HEAD > "$RUNNER_TEMP/changed.z"
+          newlines=$(set -o pipefail; LC_ALL=C tr -cd '\n' < "$RUNNER_TEMP/changed.z" | wc -c)
+          if ((newlines != 0)); then echo "a changed path holds a newline; rename it" >&2; exit 1; fi
+          LC_ALL=C tr '\0' '\n' < "$RUNNER_TEMP/changed.z" > "$RUNNER_TEMP/changed.txt"
+          run=$(bash .github/scripts/paths-changed.sh .github/workflows/viewer.yml < "$RUNNER_TEMP/changed.txt")
+          [[ "$run" == true || "$run" == false ]]
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo ".github/workflows/viewer.yml push paths changed: $run" >> "$GITHUB_STEP_SUMMARY"
+
+
+  viewer-python:
+    name: viewer python
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    defaults:
+      run:
+        working-directory: report/viewer
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.11"
       - run: pip install -e ".[dev]"
@@ -72,11 +128,17 @@ jobs:
       - name: Leak lint tests
         run: pytest -q .github/test_leak_lint.py
 
-  js:
+  viewer-js:
+    name: viewer js
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    defaults:
+      run:
+        working-directory: report/viewer
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
         with:
           node-version: "22"
       - run: npm install --no-audit --no-fund
@@ -92,17 +154,9 @@ jobs:
           echo "AAC_TS_SRC=$RUNNER_TEMP/aac-ts/ts/src" >> "$GITHUB_ENV"
       - run: npm test
 
-  # The npm package @action-state-group/capsule-viewer: the whole `npm run
-  # check` on Node 22 and 24 (publish-ts.yml checks it again on Node 24 before
-  # uploading). Its tests are CPU-bound jsdom work, about 72 file-minutes per
-  # Node version, so each version runs in five vitest shards on runners of their
-  # own to keep every job under 10 minutes (capsule-viewer#466, #1137). A shard
-  # runs the files ts/test/shards.json lists for it, packed by their recorded
-  # times (#1260, ts/scripts/refresh-shards.mjs). The shards together run
-  # `npm run check`'s steps: format:check and typecheck in shard 1, build and
-  # check:package in shard 2, and each runs its share of the test files. Keep
-  # them in step with ts/package.json.
-  ts:
+  viewer-ts:
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
     # A stalled run fails here, not at the runner's 360-minute default. Green
     # shards on main took at most 19.4 minutes after #971/#973 (#1069).
@@ -112,17 +166,17 @@ jobs:
       matrix:
         node: ["22", "24"]
         shard: [1, 2, 3, 4, 5]
-    name: ts (${{ matrix.node }}, shard ${{ matrix.shard }}/5)
+    name: viewer ts (${{ matrix.node }}, shard ${{ matrix.shard }}/5)
     defaults:
       run:
-        working-directory: ts
+        working-directory: report/viewer/ts
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
         with:
           node-version: ${{ matrix.node }}
           cache: npm
-          cache-dependency-path: ts/package-lock.json
+          cache-dependency-path: report/viewer/ts/package-lock.json
       - run: npm ci
       # Page-code pull requests do not commit go/pageruntime's runtime
       # (#623); the tests that read it get one built from this checkout, unless
@@ -140,20 +194,19 @@ jobs:
       # scripts/regen-goldens.sh clears a rebase conflict in the generated
       # goldens with no hand edit (#1294); the test runs it on a clone.
       - if: matrix.shard == 3 && matrix.node == '24'
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go/go.mod
-          cache-dependency-path: go/go.mod
+          go-version-file: report/viewer/go/go.mod
+          cache-dependency-path: report/viewer/go/go.mod
       - if: matrix.shard == 3 && matrix.node == '24'
         run: ../scripts/tests/regen-goldens-test.sh
 
-  # The pixel goldens of the nine page kinds (capsule-viewer#879,
-  # docs/visual-goldens.md): ci/visual/run.sh draws them in the pinned
-  # Playwright image (ci/visual/env) on an arm64 runner, the architecture the
-  # goldens are drawn on, and compares them with ts/test/goldens/visual/. It
-  # fails, never skips, without its environment. On a failure the fresh image
-  # and the diff of each page that differs are uploaded.
-  visual:
+  viewer-visual:
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    defaults:
+      run:
+        working-directory: report/viewer
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     strategy:
@@ -162,34 +215,34 @@ jobs:
         # the matrix grows.
         node: ["24"]
         shard: [1]
-    name: visual (${{ matrix.node }}, shard ${{ matrix.shard }}/1)
+    name: viewer visual (${{ matrix.node }}, shard ${{ matrix.shard }}/1)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # run.sh's Docker memory floor (#951), on a fake docker.
       - run: scripts/tests/visual-run-memory-test.sh
       - run: ci/visual/run.sh
       - if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: visual-goldens-node${{ matrix.node }}-shard${{ matrix.shard }}
-          path: ts/test/visual/out/
+          name: viewer-visual-goldens-node${{ matrix.node }}-shard${{ matrix.shard }}
+          path: report/viewer/ts/test/visual/out/
           if-no-files-found: ignore
 
-  # The Go module github.com/action-state-group/capsule-viewer/go. A Go release
-  # is the pushed go/v* tag itself, so this job on main is its gate before the
-  # tag; release-go.yml checks the tag again after it is pushed.
-  go:
+  viewer-go:
+    name: viewer go
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: go
+        working-directory: report/viewer/go
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go/go.mod
-          cache-dependency-path: go/go.mod
-      - uses: actions/setup-node@v4
+          go-version-file: report/viewer/go/go.mod
+          cache-dependency-path: report/viewer/go/go.mod
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
         with:
           node-version: "22"
       - name: Check formatting and module files
@@ -207,21 +260,20 @@ jobs:
       - run: go vet ./...
       - run: go test -race ./...
 
-  # The runtime go/pageruntime ships, rebuilt at the commit it states
-  # (pageruntime.Commit) and compared byte for byte; a squash merge that drops
-  # that commit is accepted by ts/'s tree (pageruntime.TsTree). Page-code pull
-  # requests do not commit it (#623); main's copy is refreshed by a pull request
-  # that scripts/pageruntime-refresh.sh opens from a person's gh login, not from
-  # a workflow (a workflow's token cannot get this job's check to count: see
-  # AGENTS.md).
-  pageruntime:
+  viewer-pageruntime:
+    name: viewer pageruntime
+    needs: [changes]
+    if: needs.changes.outputs.run == 'true'
+    defaults:
+      run:
+        working-directory: report/viewer
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ github.event_name == 'push' && 'main' || '' }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
         with:
           node-version: "22"
       # A pull request is checked against its own record only when it changes
@@ -235,21 +287,41 @@ jobs:
       - run: scripts/pageruntime-squash-test.sh
       - run: scripts/pageruntime-refresh-test.sh
 
-  # A red run on main opens or comments on one ci-red issue.
+  result:
+    # One result to require in branch protection: the changes job succeeded and
+    # no job failed or was cancelled (a job it skipped counts as passed).
+    name: viewer result
+    if: always()
+    needs: [changes, viewer-python, viewer-js, viewer-ts, viewer-visual, viewer-go, viewer-pageruntime]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "changes: $CHANGES; jobs: $RESULTS"
+          test "$CHANGES" = success
+          for r in $RESULTS; do [[ "$r" == success || "$r" == skipped ]]; done
+
   report-failure:
-    needs: [python, js, ts, visual, go, pageruntime]
+    # A red run on main reaches a person the same day: it opens or comments on
+    # one issue. A cancelled run is not reported.
+    name: viewer red main run
     if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [changes, viewer-python, viewer-js, viewer-ts, viewer-visual, viewer-go, viewer-pageruntime]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
       issues: write
     steps:
-      - uses: actions/checkout@v4
-      - name: Report the red run
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Report on the issue
         env:
           GH_TOKEN: ${{ github.token }}
-          TITLE: "CI failed on main"
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: viewer CI failed on main
           ASSIGNEE: ${{ vars.CI_FAILURE_ASSIGNEE }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: bash .github/scripts/report-failure.sh
