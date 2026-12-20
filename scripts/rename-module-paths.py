@@ -32,12 +32,6 @@ ORG = "github.com/action-state-group/"
 
 # Longest first, so a path is never rewritten by its prefix.
 MODULE_PATHS = [
-    # Two root-module internals that deal/go and the shelf interop program import: the
-    # root module's path prefix no longer covers deal/go, so Go's internal rule refuses
-    # them; they become ordinary packages of the root module (see PKG_MOVES), which
-    # leaves with the root package to capsule-evidence (#537).
-    (ORG + "evidencebook/internal/detrand", ORG + "evidencebook/detrand"),
-    (ORG + "evidencebook/internal/shelfscript", ORG + "evidencebook/shelfscript"),
     (ORG + "evidencebook/capsulectl", ORG + "actionstate/plugin/go"),
     (ORG + "evidencebook/deal/go", ORG + "actionstate/deal/go"),
     (ORG + "evidencebook/report/go", ORG + "actionstate/report/go"),
@@ -46,20 +40,8 @@ MODULE_PATHS = [
     (ORG + "evidencebook-skills/tests/aacverify", ORG + "actionstate/judge/tests/aacverify"),
 ]
 
-PKG_MOVES = [
-    ("internal/detrand", "detrand"),
-    ("internal/shelfscript", "shelfscript"),
-]
-
-# Relative paths inside the moved packages that climb to the repository root: the packages
-# now sit one directory higher.
-MOVED_PKG_FILES = ("detrand/", "shelfscript/")
-
 # Command lines that name a moved package by directory.
-TEXT_REPLACEMENTS = [
-    ("go test -run TestShelfVectors ./internal/shelfscript",
-     "go test -run TestShelfVectors ./shelfscript"),
-]
+TEXT_REPLACEMENTS = []
 
 # Folder references to the moved launcher module: a path that starts at a word boundary
 # (not after a letter, digit, dot, slash or hyphen) and names a child of capsulectl/.
@@ -109,12 +91,6 @@ def move_launcher():
         git("mv", "capsulectl", "plugin/go")
         return True
     return False
-
-
-def move_packages():
-    for old, new in PKG_MOVES:
-        if os.path.isdir(old) and not os.path.exists(new):
-            git("mv", old, new)
 
 
 def module_dirs():
@@ -168,11 +144,10 @@ def rewrite_modfile(text, own_new_paths):
 
 
 def main():
-    own_new = {new for _, new in MODULE_PATHS if new.startswith(ORG + "actionstate/")}
+    own_new = {new for _, new in MODULE_PATHS}
     if not os.path.isdir(".git") and not os.path.isfile(".git"):
         sys.exit("run from the repository root")
     moved = move_launcher()
-    move_packages()
     changed = 0
     for p in tracked_text_files():
         if p.startswith("capsulectl/"):
@@ -184,8 +159,6 @@ def main():
         for old, repl in MODULE_PATHS:
             new = new.replace(old, repl)
         new = DIR_REF.sub(r"plugin/go/\1", new)
-        if p.startswith(MOVED_PKG_FILES) and p.endswith(".go"):
-            new = new.replace('"..", "..", "testdata"', '"..", "testdata"').replace("../../testdata", "../testdata")
         for old_t, new_t in TEXT_REPLACEMENTS:
             new = new.replace(old_t, new_t)
         base = os.path.basename(p)

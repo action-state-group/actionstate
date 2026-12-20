@@ -19,7 +19,7 @@ printf 'module %s/evidencebook/capsulectl\n\ngo 1.27.0\n\nrequire (\n\t%s/eviden
 printf '%s/evidencebook/deal/go v0.0.0-20261201000000-aaaaaaaaaaaa h1:x=\n%s/capsule-engine/go v0.9.1-0.20261201000000-bbbbbbbbbbbb h1:y=\n%s/keep/me v1.0.0 h1:z=\n' "$org" "$org" "$org" > capsulectl/go.sum
 printf 'module %s/evidencebook/deal/go\n\ngo 1.27.0\n' "$org" > deal/go/go.mod
 printf 'module %s/capsule-engine/go\n\ngo 1.27.0\n' "$org" > engine/go/go.mod
-printf 'package main\n\nimport _ "%s/evidencebook/internal/shelfscript"\n' "$org" > capsulectl/cmd/main.go
+printf 'package main\n\nimport _ "%s/evidencebook/deal/go"\n' "$org" > capsulectl/cmd/main.go
 printf 'package shelfscript\n' > internal/shelfscript/s.go
 printf 'package detrand\n' > internal/detrand/d.go
 printf 'Run `capsulectl/scripts/test.sh` and keep tag capsulectl/v0.1.16 as is.\n' > README.md
@@ -38,14 +38,14 @@ git add . >/dev/null
 
 [ -f plugin/go/go.mod ] || fail "launcher folder not moved to plugin/go"
 [ ! -e capsulectl/go.mod ] || fail "capsulectl/go.mod still exists"
-[ -f shelfscript/s.go ] && [ -f detrand/d.go ] || fail "shelfscript and detrand not moved out of internal/"
+[ -f internal/shelfscript/s.go ] || fail "the root internals moved: they stay with the root"
 head -1 plugin/go/go.mod | grep -q "module $org/actionstate/plugin/go\$" || fail "launcher module path not renamed"
 head -1 engine/go/go.mod | grep -q "module $org/actionstate/engine/go\$" || fail "engine module path not renamed"
 grep -q "actionstate/deal/go v0.0.0-00010101000000-000000000000" plugin/go/go.mod || fail "own-module pin not replaced by the placeholder"
 grep -q "actionstate/engine/go v0.0.0-00010101000000-000000000000" plugin/go/go.mod || fail "engine pin not replaced by the placeholder"
 grep -q "keep/me" plugin/go/go.sum || fail "go.sum lost an unrelated line"
 if grep -q "actionstate/deal/go\|actionstate/engine/go" plugin/go/go.sum; then fail "go.sum kept an own-module line"; fi
-grep -q "$org/evidencebook/shelfscript" plugin/go/cmd/main.go || fail "internal import not rewritten to the public package"
+grep -q "$org/actionstate/deal/go\"" plugin/go/cmd/main.go || fail "import path not rewritten"
 grep -q 'plugin/go/scripts/test.sh' README.md || fail "folder reference not rewritten"
 grep -q 'tag capsulectl/v0.1.16' README.md || fail "a tag prefix was rewritten"
 grep -q "$org/capsule-engine/go" CHANGELOG.md || fail "a changelog was rewritten"
