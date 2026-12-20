@@ -1,0 +1,1 @@
+- `capsulectl-book report coverage` takes `--candidate-key-file`, the public COSE_Key of the ML-DSA key that signed a holder's window records, so a report over ML-DSA windows can be checked on its own without a profile; without the key those records are not checked and the range is not called covered (evidencebook#1355).

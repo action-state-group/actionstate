@@ -373,3 +373,22 @@ func keysOf(m map[string]any) []string {
 	}
 	return keys
 }
+
+// A report over case books has no ML-DSA window records to check, so
+// `report coverage` refuses --candidate-key-file there instead of ignoring it
+// (evidencebook#1355).
+func TestReportCoverageRefusesACandidateKeyFileOnACaseSet(t *testing.T) {
+	p := caseSetProfile(t)
+	sealed, err := sealSet(t, p)
+	require.NoError(t, err)
+	built, _, err := runResultBuild(t, p, caseSetResult(t, sealed, sealed.Cases, false))
+	require.NoError(t, err)
+	bundlePath := filepath.Join(t.TempDir(), "bundle.json")
+	out, err := invoke(t, "", "disclose", "--profile", p.Name, "--root", built.RecordID, "--payloads", "all", "--out", bundlePath)
+	require.NoError(t, err, out)
+	holderKey, err := holderCheckpointKey(p)
+	require.NoError(t, err)
+	out, err = invoke(t, "", "report", "coverage", "--bundle", bundlePath, "--holder-checkpoint-key", holderKey, "--candidate-key-file", filepath.Join(t.TempDir(), "missing.cbor"))
+	require.Error(t, err, out)
+	assert.Contains(t, err.Error(), "--candidate-key-file applies to a report over a holder's windows")
+}

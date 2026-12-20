@@ -168,6 +168,27 @@ func TestAReportOverWindowsAnMLDSAKeySigned(t *testing.T) {
 	require.NoError(t, cli.SaveProfile(asker, true))
 	out, err = derive("bundle.json")
 	require.NoError(t, err, out)
+
+	// `report coverage` needs no profile, so it takes the signer's public
+	// COSE_Key as a file: without it the ML-DSA window records are not
+	// checked and the range is not called covered.
+	holderKey := hex.EncodeToString(x.bKeys.checkpoint)
+	bundle := filepath.Join(x.dir, "bundle.json")
+	out, err = invoke(t, "", "report", "coverage", "--bundle", bundle, "--holder-checkpoint-key", holderKey)
+	require.Error(t, err, out)
+	keyFile := filepath.Join(x.dir, "holder-record-key.cbor")
+	encoded, err := hex.DecodeString(listed[0])
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(keyFile, encoded, 0o600))
+	out, err = invoke(t, "", "report", "coverage", "--bundle", bundle, "--holder-checkpoint-key", holderKey, "--candidate-key-file", keyFile)
+	require.NoError(t, err, out)
+	assert.True(t, strings.Contains(out, `"covered":true`), "the range is covered")
+	wrong, err := hex.DecodeString(coseKeyHex(t, other))
+	require.NoError(t, err)
+	wrongFile := filepath.Join(x.dir, "other-record-key.cbor")
+	require.NoError(t, os.WriteFile(wrongFile, wrong, 0o600))
+	out, err = invoke(t, "", "report", "coverage", "--bundle", bundle, "--holder-checkpoint-key", holderKey, "--candidate-key-file", wrongFile)
+	require.Error(t, err, out)
 }
 
 func TestAReportOverMonthWindowsThroughTheCommands(t *testing.T) {
