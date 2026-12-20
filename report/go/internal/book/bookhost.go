@@ -3,12 +3,17 @@ package book
 import (
 	"context"
 	"crypto/ed25519"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
 	"github.com/action-state-group/evidencebook"
+	"github.com/action-state-group/evidencebook/internal/plugin/recordkey"
 )
 
 // BookBackend is the evidence book behind every book profile in the
@@ -20,6 +25,67 @@ var _ cli.LogBackend = BookBackend{}
 
 // Init is `store init` on a book profile: the book's files, no signing.
 func (BookBackend) Init(ctx context.Context, p cli.Profile) error { return initBookFiles(ctx, p) }
+
+// InitWithRecordKey is `store init --record-key` on a book profile (the core's
+// cli.RecordKeyInitializer): it fixes the store's record key, then creates the
+// book's files as Init does.
+func (BookBackend) InitWithRecordKey(ctx context.Context, p cli.Profile, recordKey string) error {
+	if err := applyRecordKey(p, recordKey); err != nil {
+		return err
+	}
+	return initBookFiles(ctx, p)
+}
+
+// applyRecordKey fixes the record key a new store signs with: "ml-dsa-65"
+// gives the store's directory its key files, "ed25519" leaves them out. A
+// store's record key is fixed when it is created, so a key that differs from
+// an existing store's is refused and nothing is switched. The creation notice
+// goes to stderr, never stdout, which is the command's result.
+func applyRecordKey(p cli.Profile, key string) error {
+	dir := p.Connection.Database
+	hasKey, err := pathExists(filepath.Join(dir, recordkey.File))
+	if err != nil {
+		return err
+	}
+	switch key {
+	case recordkey.Algorithm:
+		if hasKey {
+			return nil
+		}
+		for _, existing := range []string{shelfFile(p), filepath.Join(dir, "book", "log.jsonl")} {
+			exists, err := pathExists(existing)
+			if err != nil {
+				return err
+			}
+			if exists {
+				return cli.Hint(cli.ErrInput, "this profile's store already exists and signs its records with Ed25519 ("+existing+"); a store's record key is fixed when it is created: use a new profile directory for an ML-DSA-65 store")
+			}
+		}
+		if _, err = recordkey.Create(dir); err != nil {
+			return err
+		}
+		fmt.Fprintf(noticeOut, "capsulectl: this store's records are signed with ML-DSA-65: the private key is %s in %s, keep it with the store (losing it leaves the store readable but not writable); pass --record-key ed25519 to create a store signed with Ed25519\n", recordkey.SeedFile, dir)
+		return nil
+	case "ed25519":
+		if hasKey {
+			return cli.Hint(cli.ErrInput, "this profile's store signs its records with ML-DSA-65 ("+filepath.Join(dir, recordkey.File)+"); a store's record key is fixed when it is created: use a new profile directory for an Ed25519 store")
+		}
+		return nil
+	}
+	return cli.InputError("--record-key must be ml-dsa-65 or ed25519")
+}
+
+// pathExists reports whether path exists.
+func pathExists(path string) (bool, error) {
+	_, err := os.Stat(path)
+	switch {
+	case err == nil:
+		return true, nil
+	case errors.Is(err, os.ErrNotExist):
+		return false, nil
+	}
+	return false, err
+}
 
 // Open opens the profile's book over the artifact store the core opened.
 func (BookBackend) Open(ctx context.Context, p cli.Profile, artifacts cli.ArtifactStore) (cli.OwnedLog, error) {
