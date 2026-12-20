@@ -130,6 +130,9 @@ describe("the exceptions table", () => {
       "10 passed · 0 failed · 2 not checked here",
     );
     expect(status.textContent).toContain("Mock judge");
+    expect(
+      [...node.querySelectorAll(".cv-label")].map((c) => c.textContent),
+    ).toEqual(["Evaluation Mock judge"]);
     // The plain counts line is replaced, not drawn twice.
     expect(node.querySelector(".counts-line")).toBeNull();
   });
@@ -137,18 +140,40 @@ describe("the exceptions table", () => {
   it("says the witness notice the page itself drew, and keeps the plain line without conversations", () => {
     const node = renderCoreCounts(words(PACK));
     document.body.replaceChildren(node);
-    fillCoreCounts(
-      node,
-      { passed: 1, failed: 0, notChecked: 0 },
-      [],
-      50,
-      "No outside witness has vouched for this log",
-    );
+    fillCoreCounts(node, { passed: 1, failed: 0, notChecked: 0 }, [], 50, {
+      witness: "No outside witness has vouched for this log",
+      imported: true,
+    });
     expect(node.querySelector(".evidence-status")!.textContent).toContain(
       "No outside witness has vouched for this log",
     );
+    // The origin label comes from the holder's backfill mark; with no
+    // judged rows there is no evaluation label.
+    expect(
+      [...node.querySelectorAll(".cv-label")].map((c) => c.textContent),
+    ).toEqual(["Origin Imported records (holder's mark)"]);
     const plain = draw(PACK, [row("A", 4)]);
     expect(plain.querySelector(".evidence-status")).toBeNull();
     expect(plain.querySelector(".counts-line")).not.toBeNull();
+  });
+
+  it("opens the evidence status when a check failed, and keeps it folded otherwise", () => {
+    const failed = renderCoreCounts(words(PACK));
+    document.body.replaceChildren(failed);
+    fillCoreCounts(
+      failed,
+      { passed: 8, failed: 2, notChecked: 0 },
+      [row("A", 4)],
+      50,
+    );
+    const open = failed.querySelector<HTMLDetailsElement>(
+      "details.evidence-status",
+    )!;
+    expect(open.open).toBe(true);
+    expect(open.textContent).toContain("8 passed · 2 failed");
+    const passed = draw(PACK, [row("A", 4)], 50);
+    expect(
+      passed.querySelector<HTMLDetailsElement>("details.evidence-status")!.open,
+    ).toBe(false);
   });
 });

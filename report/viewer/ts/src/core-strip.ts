@@ -215,8 +215,8 @@ export function fillCoreCounts(
   failedRows: readonly FailedRowLink[],
   /** A case-set page's conversation total: the Not met links then read as an exceptions table (#2416 D). */
   conversations?: number,
-  /** The page's own witness notice, said in the evidence status (#2416 C). */
-  witness?: string,
+  /** What the page itself states about its evidence, said in the evidence status and the labels (#2416 B, C). */
+  status: { witness?: string | undefined; imported?: boolean | undefined } = {},
 ): void {
   node.dataset.passed = String(counts.passed);
   node.dataset.failed = String(counts.failed);
@@ -226,7 +226,7 @@ export function fillCoreCounts(
       counts[key],
     );
   if (conversations !== undefined && conversations > 0)
-    drawEvidenceStatus(node, counts, witness);
+    drawEvidenceStatus(node, counts, status, failedRows);
   const label = node.querySelector<HTMLElement>(".counts-notmet")!;
   const list = node.querySelector<HTMLElement>(".counts-failed")!;
   if (failedRows.length === 0) {
@@ -1032,11 +1032,19 @@ ${S} .cv-counts .counts-failed a{display: inline-block; padding: 4px 12px; borde
 ${S} .cv-counts .counts-failed a:hover{border-color: var(--rpt-bad);}
 ${S} .cv-trust-glyph,${S} .cv-trust-seal{flex:none;vertical-align:middle}
 ${S} .evidence-status{margin:0 0 var(--rpt-gap);font-size:var(--rpt-fs-sm);}
+${S} .evidence-status[data-failed] summary,${S} .evidence-status[data-failed] li:first-child{color:var(--rpt-bad);}
 ${S} .evidence-status summary{cursor:pointer;font-weight:600;}
 ${S} .evidence-status ul{list-style:none;margin:6px 0 0;padding:0;}
 ${S} .evidence-status li{padding:2px 0;}
 ${S} .evidence-status li b{display:inline-block;min-width:8.5em;}
 ${S} :is(.cv-shell-bar, .cv-banner-detail)::before{content: none !important; display: none !important;}
+${S} .cv-nav{display:flex;gap:4px 16px;flex-wrap:wrap;margin:0 0 8px;font-size:var(--rpt-fs-sm);}
+${S} .cv-nav a{font-weight:600;text-decoration:none;}
+${S} .cv-labels{display:flex;flex-wrap:wrap;gap:4px 8px;margin:0 0 8px;}
+${S} .cv-label{border:1px solid var(--rpt-line,#d9d4c7);border-radius:999px;padding:2px 10px;font-size:var(--rpt-fs-xs);}
+${S} .cv-label small{margin-right:4px;color:var(--rpt-muted);text-transform:uppercase;letter-spacing:.04em;font-size:10.5px;}
+${S}:has(.evidence-status) .cv-shell-bar{padding:6px 12px;gap:2px 10px;font-size:14px;line-height:1.3;}
+${S}:has(.evidence-status) .cv-shell-bar :is(img,svg){max-height:22px;width:auto;}
 ${S} .cv-shell-bar{margin: 0 0 var(--rpt-gap-sm); border-radius: var(--rpt-radius-card); box-shadow: var(--rpt-shadow);}
 ${S} .cv-banner-detail{margin: 0 0 var(--rpt-gap-sm); font-size: var(--rpt-fs-xs);}
 ${S} .cv-core-id{margin: 0 0 var(--rpt-gap);}
@@ -1075,6 +1083,9 @@ const EVIDENCE_STATUS_WORDS = Object.freeze({
   witness: "Outside witness",
   evaluation: "Evaluation",
   noWitness: "None has vouched for this log",
+  evaluationLabel: "Evaluation",
+  originLabel: "Origin",
+  imported: "Imported records (holder's mark)",
 });
 
 function drawEvidenceStatus(
@@ -1084,9 +1095,11 @@ function drawEvidenceStatus(
     readonly failed: number;
     readonly notChecked: number;
   },
-  witness: string | undefined,
+  status: { witness?: string | undefined; imported?: boolean | undefined },
+  failedRows: readonly FailedRowLink[],
 ): void {
   const W = EVIDENCE_STATUS_WORDS;
+  const witness = status.witness;
   const mock = node.dataset.mockWord ?? "";
   const items: [string, string][] = [
     [
@@ -1099,6 +1112,11 @@ function drawEvidenceStatus(
   const details = document.createElement("details");
   details.className = "evidence-status";
   details.dataset.evidenceStatus = "";
+  // A failed check is never behind the fold (#2416 C): the status opens on it.
+  if (counts.failed > 0) {
+    details.open = true;
+    details.dataset.failed = "";
+  }
   const summary = el("summary", "", W.title);
   details.append(summary);
   const list = el("ul", "");
@@ -1110,4 +1128,25 @@ function drawEvidenceStatus(
   }
   details.append(list);
   node.querySelector(".counts-line")!.replaceWith(details);
+  // Three labels, each its own (#2416 B): the evaluation from the judge the
+  // verdicts name, the origin from the holder's backfill mark. No label is
+  // drawn for what the bundle does not say; "sample data" has no sealed
+  // source, so none is drawn.
+  const labels = el("p", "cv-labels");
+  const judged = failedRows.some((r) => r.mock > 0)
+    ? mock
+    : failedRows.some((r) => r.standIn > 0)
+      ? (node.dataset.standinWord ?? "")
+      : "";
+  const chips: [string, string][] = [
+    [W.evaluationLabel, judged],
+    [W.originLabel, status.imported === true ? W.imported : ""],
+  ];
+  for (const [name, said] of chips) {
+    if (said === "") continue;
+    const chip = el("span", "cv-label");
+    chip.append(el("small", "", name), ` ${said}`);
+    labels.append(chip);
+  }
+  if (labels.childElementCount > 0) details.before(labels);
 }

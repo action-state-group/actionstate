@@ -1204,6 +1204,37 @@ function openWithAncestors(target: Element | null): void {
   }
 }
 
+/**
+ * A case-set page's one navigation (#2416 F): where on the page each of its
+ * four parts is, found when the link is used so the parts the module draws
+ * later are reached too. Core-held words, like the checked line.
+ */
+const CASE_SET_NAV: readonly (readonly [string, string])[] = [
+  ["Overview", "[data-opening]"],
+  ["Conversations", "[data-conversation]"],
+  ["Rules", "[data-rule]"],
+  ["Evidence", `#${"cv-checked"}`],
+];
+
+function caseSetNav(root: HTMLElement): HTMLElement {
+  const nav = element("nav");
+  nav.className = "cv-nav";
+  nav.setAttribute("aria-label", "Report sections");
+  for (const [name, selector] of CASE_SET_NAV) {
+    const link = element("a", name);
+    link.setAttribute("href", "#");
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      const target = root.querySelector(selector);
+      if (target === null) return;
+      openWithAncestors(target);
+      target.scrollIntoView({ block: "start" });
+    });
+    nav.append(link);
+  }
+  return nav;
+}
+
 /** The folded verification section's heading. */
 export const CHECKED_SECTION_TITLE = "How this page was checked";
 
@@ -8763,9 +8794,15 @@ async function drawVerifiedContext(
       await notMetRowLinks(root, CHECKED_SECTION_ID, strip!.result),
       // A case-set page's exceptions read against its conversations (#2416 D).
       readCaseDays(options.caseDays)?.size,
-      root.querySelector(".cv-witness-notice")?.textContent ?? undefined,
+      {
+        witness:
+          root.querySelector(".cv-witness-notice")?.textContent ?? undefined,
+        imported: strip!.imported,
+      },
     );
     annotateTrustRows(root, totals, strip!.words);
+    if ((readCaseDays(options.caseDays)?.size ?? 0) > 0)
+      countsNode.prepend(caseSetNav(root));
   }
   // The receipt's links to the core's check list (#489) open it, as the
   // banner's own link does.

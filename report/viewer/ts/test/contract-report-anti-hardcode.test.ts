@@ -74,6 +74,7 @@ const GROUPING: Readonly<Record<string, ContractReportGrouping>> = {
   "contract-report": "generic",
 };
 type Drawn = {
+  root: HTMLElement;
   regions: Element[];
   inputs: ReportInputs;
 };
@@ -213,6 +214,7 @@ async function drawn(c: Case): Promise<Drawn> {
     singleContract: true,
   });
   return {
+    root,
     // The card, and the one line before the banner that states the Result (#769).
     regions: [
       ...root.querySelectorAll(
@@ -320,6 +322,26 @@ it("recomputes both figures of the mock and model split, and refuses either one 
     expect(problemsIn(d), figure).not.toEqual([]);
     node.textContent = was;
   }
+}, 120_000);
+
+it("a case-set page draws one navigation of four parts, and a page that is not a case set draws none (#2416 F)", async () => {
+  const navOf = async (c: Case): Promise<string[]> => {
+    const d = await drawn(c);
+    const nav = d.root.querySelector("nav.cv-nav");
+    return nav === null
+      ? []
+      : [...nav.querySelectorAll("a")].map((a) => a.textContent ?? "");
+  };
+  const caseSet = CASE_SET_CASES.find(
+    (c) => c.name === "outcome-case-set-none",
+  )!;
+  expect(await navOf(caseSet)).toEqual([
+    "Overview",
+    "Conversations",
+    "Rules",
+    "Evidence",
+  ]);
+  expect(await navOf(CASES[0]!)).toEqual([]);
 }, 120_000);
 
 const cases = [...CASES, ...CASE_SET_CASES, EU_WEEK, EU_MIXED_JUDGES].filter(
