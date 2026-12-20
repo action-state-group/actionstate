@@ -30,17 +30,27 @@ import (
 // the fetch path is the same.
 func fetchOmitted(t *testing.T, cp casePage, endpoint string, allowPrivate bool, responderKey string) (fetchResult, bool, bool, error) {
 	t.Helper()
+	return fetchOmittedWith(t, cp, endpoint, fetchSelection{cases: []string{caseA}}, allowPrivate, responderKey, nil)
+}
+
+// fetchOmittedWith is fetchOmitted with a selection, and edit, when set,
+// changes caseA's entry as the page lists it.
+func fetchOmittedWith(t *testing.T, cp casePage, endpoint string, sel fetchSelection, allowPrivate bool, responderKey string, edit func(*pageCase)) (fetchResult, bool, bool, error) {
+	t.Helper()
 	trusted, err := trustPage(mustRead(t, cp.page), cp.checkpointKey)
 	require.NoError(t, err)
 	for i := range trusted.cases {
 		if trusted.cases[i].entry.Case == caseA {
 			trusted.cases[i].payload = nil
+			if edit != nil {
+				edit(&trusted.cases[i])
+			}
 		}
 	}
 	origin, err := url.Parse(endpoint)
 	require.NoError(t, err)
 	keys := evidencebook.ResponderKeys{Signer: responderKey, Checkpoint: cp.checkpointKey}
-	return fetchCases(context.Background(), trusted, fetchSelection{cases: []string{caseA}}, origin, allowPrivate, keys)
+	return fetchCases(context.Background(), trusted, sel, origin, allowPrivate, keys)
 }
 
 // relay stands between fetch and serve: it passes the manifest through and
@@ -162,10 +172,20 @@ func TestAFetchedReplyThatFailsIsNeverARefusal(t *testing.T) {
 	}
 }
 
-// TestAFetchedCaseThatFailsItsCheck: a case bundle that is not the one the
-// set lists fails the case check, with the finding.
+// TestAFetchedCaseThatFailsItsCheck: a verified reply whose case is not the
+// one the set lists is "fetched, failed", and the fetch fails; the check
+// itself refuses another case's bundle.
 func TestAFetchedCaseThatFailsItsCheck(t *testing.T) {
 	cp := sealedCasePage(t)
+	srv := serveCases(t, cp.p, cp.page)
+	got, failed, open, err := fetchOmittedWith(t, cp, srv.URL, fetchSelection{all: true}, true, cp.responderKey,
+		func(c *pageCase) { c.entry.Entries++ })
+	require.NoError(t, err)
+	assert.True(t, failed)
+	assert.False(t, open)
+	assert.Equal(t, fetchFailed, lineOf(t, got, caseA).Line)
+	assert.NotEmpty(t, lineOf(t, got, caseA).Detail)
+
 	trusted, err := trustPage(mustRead(t, cp.page), cp.checkpointKey)
 	require.NoError(t, err)
 	require.Len(t, trusted.cases, 2)
@@ -319,17 +339,21 @@ func TestServeRefusesAnInvalidPolicyAtStart(t *testing.T) {
 	require.ErrorIs(t, err, cli.ErrInput)
 }
 
-// TestServeDrainsAnswersBeforeItStops: when serve is stopped, it returns only
-// after the answers in flight finish, so the book is never released under
-// one.
+// TestServeDrainsAnswersBeforeItStops: stopping serve cancels the answers
+// in flight and returns only after each has returned, so the book is never
+// released under one. An answer that waits on its context (as one waiting
+// for the book does) would hold a shutdown with a deadline until that
+// deadline, then be left running.
 func TestServeDrainsAnswersBeforeItStops(t *testing.T) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
-	started, release := make(chan struct{}), make(chan struct{})
-	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	started := make(chan struct{})
+	var finished atomic.Bool
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		close(started)
-		<-release
-		_, _ = w.Write([]byte("done"))
+		<-r.Context().Done()
+		time.Sleep(100 * time.Millisecond)
+		finished.Store(true)
 	})
 	ctx, cancel := context.WithCancel(context.Background())
 	returned := make(chan error, 1)
@@ -345,11 +369,11 @@ func TestServeDrainsAnswersBeforeItStops(t *testing.T) {
 	<-started
 	cancel()
 	select {
-	case <-returned:
-		t.Fatal("serve returned while an answer was in flight")
-	case <-time.After(300 * time.Millisecond):
+	case err := <-returned:
+		require.NoError(t, err)
+		assert.True(t, finished.Load(), "serve returned before the answer in flight did")
+	case <-time.After(3 * time.Second):
+		t.Fatal("serve did not cancel the answer in flight")
 	}
-	close(release)
-	require.NoError(t, <-answered)
-	require.NoError(t, <-returned)
+	<-answered
 }

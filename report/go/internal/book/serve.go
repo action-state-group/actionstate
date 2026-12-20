@@ -37,6 +37,8 @@ const (
 	// serveRequestPath is the one URL requests are POSTed to. The manifest
 	// names it relative to the origin it was read from.
 	serveRequestPath = "/evidence-request"
+	// serveAnswerTimeout bounds one answer, the wait for the book included.
+	serveAnswerTimeout = 30 * time.Second
 	// serveDraft is the request map revision serve accepts.
 	serveDraft = "draft-mih-agent-evidence-request-05"
 )
@@ -188,8 +190,18 @@ func (s *caseServer) answer(w http.ResponseWriter, r *http.Request) {
 		problem(w, http.StatusRequestEntityTooLarge, fmt.Sprintf("a request is at most %d bytes", s.maxBytes))
 		return
 	}
+	// One answer is bounded, and every answer, queued or running, ends
+	// when serve stops (the request context derives from serve's), so a
+	// stop drains in bounded time and only then releases the book.
+	ctx, cancel := context.WithTimeout(r.Context(), serveAnswerTimeout)
+	defer cancel()
 	s.mu.Lock()
-	reply, _, err := s.respond(r.Context(), evidencebook.Message{Octets: body, MediaType: evidencebook.MediaTypeJSON}, s.opts)
+	if ctx.Err() != nil {
+		s.mu.Unlock()
+		problem(w, http.StatusServiceUnavailable, "the holder is stopping or busy")
+		return
+	}
+	reply, _, err := s.respond(ctx, evidencebook.Message{Octets: body, MediaType: evidencebook.MediaTypeJSON}, s.opts)
 	s.mu.Unlock()
 	if err != nil {
 		// The book could not answer: a server fault, not a refusal.
@@ -270,12 +282,14 @@ func serveCommand() *cobra.Command {
 	return cmd
 }
 
-// runCaseServer serves on ln until ctx ends, then waits for every answer in
-// flight to finish: the caller releases the book only after, so no answer
-// runs on a released book. Each answer is bounded by the server's write
-// timeout.
+// runCaseServer serves on ln until ctx ends, then cancels every answer and
+// waits for each to return: the caller releases the book only after, so no
+// answer runs on a released book.
 func runCaseServer(ctx context.Context, ln net.Listener, h http.Handler) error {
-	srv := &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 60 * time.Second}
+	base, cancelAnswers := context.WithCancel(context.WithoutCancel(ctx))
+	defer cancelAnswers()
+	srv := &http.Server{Handler: h, BaseContext: func(net.Listener) context.Context { return base },
+		ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 60 * time.Second}
 	done := make(chan error, 1)
 	go func() { done <- srv.Serve(ln) }()
 	select {
@@ -283,6 +297,7 @@ func runCaseServer(ctx context.Context, ln net.Listener, h http.Handler) error {
 		return err
 	case <-ctx.Done():
 	}
+	cancelAnswers()
 	err := srv.Shutdown(context.Background())
 	if served := <-done; !errors.Is(served, http.ErrServerClosed) {
 		err = errors.Join(err, served)
