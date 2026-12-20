@@ -295,6 +295,8 @@ ${S} .oi .ccounts b{font-variant-numeric: tabular-nums; font-size: var(--rpt-fs-
 ${S} .oi .cc-met b{color: var(--rpt-ok);}
 ${S} .oi .cc-missed b{color: var(--rpt-bad);}
 ${S} .oi .cc-undecided b{color: var(--rpt-open-num);}
+${S} tr.rule td:first-child{min-width: 11em;}
+${S} tr.rule td.n .cv-ev summary, ${S} tr.rule details.line > summary{font-size: var(--rpt-fs-xs);}
 /* The three totals are the opening's headline; the tiles repeat them (#2416 C). */
 ${S} .case-tiles[data-unit="conversations"]{display: none;}
 ${S} [data-opening] .headline{font-size: 22px; line-height: 1.25;}

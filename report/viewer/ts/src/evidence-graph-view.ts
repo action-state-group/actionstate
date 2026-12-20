@@ -279,7 +279,11 @@ import {
   type CaseDays,
 } from "./case-day.js";
 import { datingStatement, outcomeModelOf } from "./outcome-report-view.js";
-import { caseTextNote, markCaseTextWithheld } from "./case-text-withheld.js";
+import {
+  caseTextNote,
+  caseTextWithheld,
+  markCaseTextWithheld,
+} from "./case-text-withheld.js";
 import {
   isNestedRecord,
   shownRecordId,
@@ -1202,6 +1206,20 @@ function openWithAncestors(target: Element | null): void {
   for (let at = target; at !== null; at = at.parentElement) {
     if (at.tagName === "DETAILS") (at as HTMLDetailsElement).open = true;
   }
+}
+
+/**
+ * How much conversation text a case-set copy carries, read from its own
+ * claims: none when every claim was judged on withheld text, all when none
+ * was, else some (#2416 A). Never from the pack.
+ */
+function carriedText(result: ResultRoot): "none" | "some" | "all" {
+  const withheld = result.claims.filter((c) => caseTextWithheld(c)).length;
+  return withheld === 0
+    ? "all"
+    : withheld === result.claims.length
+      ? "none"
+      : "some";
 }
 
 /**
@@ -7945,6 +7963,7 @@ async function drawVerifiedContext(
               ...options.trust,
               copy: copyOf(options),
               caseSet: readCaseDays(options.caseDays) !== undefined,
+              carried: carriedText(strip.result),
             },
           ),
     );
@@ -8810,8 +8829,16 @@ async function drawVerifiedContext(
       },
     );
     annotateTrustRows(root, totals, strip!.words);
-    if ((readCaseDays(options.caseDays)?.size ?? 0) > 0)
+    const days = readCaseDays(options.caseDays);
+    if ((days?.size ?? 0) > 0) {
       countsNode.prepend(caseSetNav(root));
+      // One day's cases need no by-day view (#2416 F).
+      if (new Set(days!.values()).size <= 1) root.dataset.oneDay = "";
+      // The records footnote belongs to Evidence, not to the results card (#2416).
+      const note = root.querySelector("[data-footnote=records]");
+      const trust = root.querySelector("section.trust");
+      if (note !== null && trust !== null) trust.append(note);
+    }
   }
   // The receipt's links to the core's check list (#489) open it, as the
   // banner's own link does.
