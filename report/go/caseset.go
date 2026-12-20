@@ -981,6 +981,12 @@ func checkCaseSetView(bundle []byte, view View, page *Page) error {
 	if len(coverage.Findings) > 0 {
 		return refusal("the report does not cover its case set, so no page was rendered: " + strings.Join(coverage.Findings, "; "))
 	}
+	if coverage.NotCarried > 0 {
+		// The page's case-set notice (capsule-viewer v0.41.0) says every case
+		// carries all its records; until it can state a case whose book is not
+		// in the copy, such a page is refused rather than mislabeled.
+		return refusal(fmt.Sprintf("%d of the case set's cases are not carried in this bundle, and the page cannot yet state a case whose book is not in the copy: check it with `report coverage`, or build the page from a bundle that carries every case", coverage.NotCarried))
+	}
 	page.CaseSet = &coverage
 	page.CaseDays = CaseDays(coverage)
 	return nil
