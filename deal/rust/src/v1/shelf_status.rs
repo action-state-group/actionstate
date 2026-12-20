@@ -101,6 +101,64 @@ fn logs_of(held: &[HeldRecord], sender: &str, first: impl Fn(&Record) -> bool) -
     out
 }
 
+/// The record ids the records name in `seen`.
+fn seen_of<'a>(recs: impl Iterator<Item = &'a StatusRecord>) -> Vec<String> {
+    recs.filter_map(|r| r.record.block.seen.value().cloned())
+        .collect()
+}
+
+/// The log of `sender`'s book the holder reads as the other side's, and the
+/// other logs that open with an agreement (Go `counterpartyAgreementLog`). A
+/// book's author picks its own log id, so log id order never decides: the
+/// log holding a record the holder's own records name in `seen` is read, else
+/// the log whose held records were received earliest (the first record
+/// received fixes the holder's counterparty log); two equal stamps fall to
+/// the lower log id.
+fn counterparty_agreement_log(
+    held: &[HeldRecord],
+    sender: &str,
+    own_seen: &[String],
+) -> (Option<String>, Vec<String>) {
+    let logs = logs_of(held, sender, is_agreement);
+    if logs.len() < 2 {
+        return (logs.first().cloned(), Vec::new());
+    }
+    let mut first: BTreeMap<&str, Time> = BTreeMap::new();
+    let mut named: Vec<&str> = Vec::new();
+    for h in held {
+        let r = &h.received;
+        if r.sender_key != sender || !logs.contains(&r.log_id) {
+            continue;
+        }
+        let at = first.entry(r.log_id.as_str()).or_insert(h.received_at);
+        if h.received_at < *at {
+            *at = h.received_at;
+        }
+        if own_seen.contains(&r.digest) && !named.contains(&r.log_id.as_str()) {
+            named.push(r.log_id.as_str());
+        }
+    }
+    let pool: Vec<&String> = logs
+        .iter()
+        .filter(|l| named.contains(&l.as_str()))
+        .collect();
+    let pool = if pool.is_empty() {
+        logs.iter().collect()
+    } else {
+        pool
+    };
+    // `logs` is in log id order, so the first of equal stamps is the lower id.
+    let mut pick = pool[0];
+    for l in &pool[1..] {
+        if first[l.as_str()] < first[pick.as_str()] {
+            pick = l;
+        }
+    }
+    let pick = pick.clone();
+    let others = logs.iter().filter(|l| **l != pick).cloned().collect();
+    (Some(pick), others)
+}
+
 /// `sender`'s counted prefix of `log_id`, as far as this deal's held
 /// records reach it, with the prefix it walked (Go `countedWith`): from
 /// position 1, each record the one held record that follows the last, up
@@ -384,8 +442,8 @@ fn naming_statement(
 ) -> Result<(Record, String), ShelfError> {
     let mut seen = Value::Null;
     if let Some(key) = ag.counterparty_key.value() {
-        if let Some(log) = logs_of(held, key, is_agreement).first() {
-            if let Some(last) = counted(shelf, held, key, log)?.last() {
+        if let (Some(log), _) = counterparty_agreement_log(held, key, &seen_of(own.iter())) {
+            if let Some(last) = counted(shelf, held, key, &log)?.last() {
                 seen = json!(last.rec.record_id);
             }
         }
@@ -765,7 +823,10 @@ impl DealStatus {
         let mut theirs: Vec<HeldBook> = Vec::new();
         let mut counterpart_log = None;
         if let Some(key) = ag.counterparty_key.value() {
-            if let Some(log) = logs_of(&held, key, is_agreement).first() {
+            if let (Some(log), _) =
+                counterparty_agreement_log(&held, key, &seen_of(own.iter().map(|o| &o.rec)))
+            {
+                let log = &log;
                 let (recs, prefix) = counted_with(shelf, &held, key, log)?;
                 theirs = recs;
                 for (i, t) in theirs.iter_mut().enumerate() {
@@ -1474,5 +1535,57 @@ mod tests {
         assert_eq!(stamp_time(None, 0), StatusTime::None);
         assert_eq!(stamp_time(None, 4), StatusTime::Stamp(4));
         assert_eq!(stamp_time(Some(2), 0), StatusTime::Stamp(2));
+    }
+
+    // The other side's book is the one the holder's records name in `seen`,
+    // else the first received, never the lowest log id (a book's author
+    // picks its own log id).
+    #[test]
+    fn the_counterparty_log_is_the_first_received_not_the_lowest_id() {
+        let key = signer();
+        let key_id = hex::encode(key.verifying_key().to_bytes());
+        let ag = fixture("seller-book/01-agreement.json");
+        for (first_log, second_log) in [
+            (
+                "deal/ffffffffffffffffffffffffffffffff",
+                "deal/00000000000000000000000000000000",
+            ),
+            (
+                "deal/00000000000000000000000000000000",
+                "deal/ffffffffffffffffffffffffffffffff",
+            ),
+        ] {
+            let (id1, p1) = seal(&key, first_log, 1, &ag, "");
+            let (id2, p2) = seal(&key, second_log, 1, &ag, "");
+            let mut h1 = held(p1, &key_id, first_log, 1, "", &id1);
+            let mut h2 = held(p2, &key_id, second_log, 1, "", &id2);
+            h1.received_at = Time::parse("2026-11-13T10:00:00Z").unwrap();
+            h2.received_at = Time::parse("2026-11-13T10:00:05Z").unwrap();
+            let all = vec![h1.clone(), h2.clone()];
+            assert_eq!(
+                counterparty_agreement_log(&all, &key_id, &[]),
+                (Some(first_log.to_string()), vec![second_log.to_string()])
+            );
+            // a record the holder's own records name settles it, in any order
+            assert_eq!(
+                counterparty_agreement_log(&all, &key_id, std::slice::from_ref(&id2)),
+                (Some(second_log.to_string()), vec![first_log.to_string()])
+            );
+            assert_eq!(
+                counterparty_agreement_log(&all, &key_id, &["not held".to_string()]).0,
+                Some(first_log.to_string())
+            );
+            // stamps equal to the nanosecond fall to the lower log id
+            h2.received_at = h1.received_at;
+            let tied = vec![h1, h2];
+            assert_eq!(
+                counterparty_agreement_log(&tied, &key_id, &[]).0,
+                Some("deal/00000000000000000000000000000000".to_string())
+            );
+        }
+        assert_eq!(
+            counterparty_agreement_log(&[], &key_id, &[]),
+            (None, vec![])
+        );
     }
 }

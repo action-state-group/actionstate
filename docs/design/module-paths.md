@@ -138,3 +138,82 @@ actionstate-deal` and `python -m build` on `deal/python`.
   (#1294 comment 2026-12-13).
 - Files: `eb-1917-capsule-cli-import`, `eb-2125-er-responder`, `eb-2154-capsulectl-release`
   and others hold `go.mod` files now; the coordinator gives step 2 its Files.
+
+## 6. Findings from the first run of the rename script
+
+The script is on branch `claude/eb-1294-script` of this repository (`scripts/rename-module-paths.py`,
+`check-module-paths.sh`, `test-rename-module-paths.sh`), run on a throwaway copy of main 1126b46a3. It
+renames and checks the six modules of the table that carry code (root, `engine/go`, `internal/plugin`,
+`deal/go`, `report/go`, `plugin/go`); `capsule-cli/go.mod` is eb-1917's and `judge/tests/aacverify/go.mod`
+is a test module the same script renames. Builds and `go vet` pass in the six through a temporary
+`-modfile` per module that `replace`s the repository's own modules with local directories.
+
+The proof above ran on script commit 84f280ff3, which moved `detrand/` and `shelfscript/` to public root
+packages (build and vet passed in all six modules). Commit 882c180c7 drops that move (6.1) and needs the
+helper to build `deal/go`; it is re-proved on the renamed tree after root removal.
+
+### 6.1 Go's internal rule and `internal/detrand`, `internal/shelfscript`
+
+`deal/go` was `github.com/action-state-group/evidencebook/deal/go`, under the root module's path
+prefix, so its five importers of the root's `internal/detrand` and `internal/shelfscript`
+(`deal/go/deal_test.go`, `dealprofile/xdealv1/{case_gather,entry,receive}_test.go`,
+`test/interop/caller-sealed/main.go`) were allowed. Under `.../actionstate/deal/go` they are not.
+
+Chosen (Sherlock2's smaller option, no door): `deal/go` gets its own small test helper in
+`deal/go/internal/`, holding all of `detrand` and, from `shelfscript`, the three keys, four constants,
+`Directory`, `MintReceipt` and `MintReceiptAt` that `deal/go` uses. The shelf script, its vectors and
+`test/interop/shelf` stay with the root and leave with it, so no command line changes. A test of the
+helper checks that its keys and constants equal `testdata/shelf/script.json`. Making the two packages
+public instead only postpones the break: capsule-evidence has them private too
+(`go/store/internal/detrand`, `shelfscript`), so `deal/go` could not import them there either without a
+public door in a tagged release. The script no longer moves them. The helper is written in the root-removal step (6.2 step 1), since
+removing the root takes the internals away from `deal/go`; its vector test locates `script.json` in the
+store module the vectors move with (`go list -m`), not in a copy.
+
+### 6.2 Order of the work
+
+The epic (#1290) renames the repository only after the root package has left, so the redirect does not
+send store users to `actionstate`. The order therefore is:
+
+1. **Root removal**, in staged pull requests that each pin merged commits. First `internal/plugin`
+   takes `standardhistory` with `standard_history_host.go` (`DeriveStandardHistory`,
+   `StandardHistoryCardTokens`): the book launcher's `history_check.go` and the deal launcher both call
+   it, and `report/go/cmd/launcher_boundary_test.go:34` forbids the book launcher from linking the deal
+   module, so the shared helpers module is its only legal home. `deal/go/standardhistory` stays the public path section 1 promises, as a facade
+   of type aliases, function wrappers, and re-declared constants and variables (`Derivation` through
+   `Derivation6`, `Properties`, `CounterpartyClasses`) over the shared implementation, checked by building
+   `dealprofile`, `internal/deal` and `agentactexample` against it, so `dealprofile`'s public
+   `standardhistory.Deal` keeps resolving. Then `deal/go` takes `agentact`,
+   `rowstatus` and the test helper of 6.1; then `report/go` and the plugin modules pin those merged
+   commits (`report/go`'s tests, not its launcher, import `agentact`, so the boundary test still holds).
+   Finally the three move onto the capsule-evidence store (their imports of
+   `github.com/action-state-group/evidencebook` become imports of the store module) and the root module is
+   removed (capsule-evidence#537; `adapter` and `cmd/evidencebook` go to capsule-evidence). The path list
+   is `eb-1294-root-removal-paths.txt`: 56 root files and 237 importing files. No module path changes in
+   this step, so `main` builds as it does today.
+2. **Repository rename** (#1290 item 1).
+3. **Module renames in staged pull requests, each pinning merged commits** (the repository merges by
+   squash or rebase and deletes the branch, so a commit pinned from inside its own pull request would be
+   unreachable): `engine/go` alone (E); `internal/plugin`, pinned to the store module (P); then
+   `deal/go` alone (merged commit D, pinned to E and P); then `report/go` and `plugin/go` with the folder
+   move and the CI wiring (6.3), pinned to E, P and D. With the root gone nothing requires it, so there is no root
+   revision to stage, and the script's placeholder pins appear only in the throwaway proof.
+4. **Releases and deprecations** follow (section 4), and no new `deal/go`, `report/go` or `plugin/go`
+   tag is cut before step 1 is done: otherwise the first release depends on the old root and its import
+   paths change again.
+
+Requires among the repository's own modules at 1126b46a3 (from the `go.mod` files): root requires
+`engine/go`; `internal/plugin` requires root; `deal/go`, `report/go` and `capsulectl` each require root,
+`engine/go` and `internal/plugin`. All by pseudo-version through the proxy (no `go.work`; `release.yml`
+refuses `replace`).
+
+### 6.3 What the script does not do, and who owns it
+
+| Item | Owner | Issue |
+|---|---|---|
+| Root removal and the moves of `agentact`, `rowstatus`, `standardhistory`, `adapter`, `cmd/evidencebook` (first, before any new tag) | the lane that takes capsule-evidence#537 | capsule-evidence#537 |
+| CI wiring of the `capsulectl/` to `plugin/go` move (`race-packages.sh`, `ci-scripts_test.sh`, `release.yml`, `skills-check.sh`; lands in the same PR as the folder move) | lane eb-1294-module-paths | #2216 |
+| Release-set files and `scripts/release_set_drift.py` (pin old paths by `go_module`; the drift check fails on the renamed tree; the fix lands in the PR that renames) | release lane | #1628 |
+| Tests that build a sibling module from inside a test (`report/go/internal/book/helpers_test.go:166`), run after the repository rename and before the first tag | lane eb-1294-module-paths | #2217 |
+
+The script and the check exclude history files (changelogs, `changelog.d`, this note) and `release-set/`.

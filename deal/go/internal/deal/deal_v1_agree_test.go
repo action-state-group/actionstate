@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/evidencebook"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
 	"github.com/stretchr/testify/assert"
@@ -617,4 +618,149 @@ func TestADealBookRecordsHeaderSaysDealStep(t *testing.T) {
 			assert.Equal(t, evidencebook.ProducerClaim, r.Header.EpistemicType)
 		}
 	})
+}
+
+// agreementFromAFreshStore is the seller keeping its keys but not its
+// store, taking the same offer again and agreeing again: a second agreement
+// for the offer, in a new book with a new log id, signed with the same key.
+// It returns the file.
+func agreementFromAFreshStore(t *testing.T, h *handshakeV1) string {
+	t.Helper()
+	h.seller.act(t)
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	dir := filepath.Dir(p.Connection.Database)
+	seeds := map[string][]byte{}
+	for _, n := range []string{"signing.seed", "checkpoint.seed"} {
+		seeds[n] = mustRead(t, filepath.Join(dir, n))
+	}
+	file := filepath.Join(h.seller.party.config, "capsule", "profiles", "deal.yaml")
+	require.NoError(t, os.Remove(file))
+	fresh := filepath.Join(t.TempDir(), "deal")
+	legacyInit(t)
+	_, err = invoke(t, "", "deal", "init", "--profile", "deal", "--dir", fresh, "--no-witness", "--materiality", neutralMateriality)
+	require.NoError(t, err)
+	for n, b := range seeds {
+		require.NoError(t, os.WriteFile(filepath.Join(fresh, n), b, 0o600))
+	}
+	// The profile names the keys it trusts: put the old ones back.
+	np, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	yaml := string(mustRead(t, file))
+	yaml = strings.ReplaceAll(yaml, np.TrustedKeys[0], p.TrustedKeys[0])
+	yaml = strings.ReplaceAll(yaml, np.Checkpoint.TrustedKeys[0], p.Checkpoint.TrustedKeys[0])
+	require.NoError(t, os.WriteFile(file, []byte(yaml), 0o600))
+	dealRun(t, "set-version", "x-deal-v1", "--migrate")
+	dealRun(t, "receive", h.offerFile)
+	again := filepath.Join(t.TempDir(), "agreement-again.json")
+	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", again)
+	return again
+}
+
+// The other side's first agreement stays the one the holder's report reads:
+// a second agreement for the offer, whatever its log id, is kept and said to
+// be a second agreement, and the report, its copies and the book it counts
+// are what they were.
+func TestCounterpartyBookIsTheFirstReceived(t *testing.T) {
+	h := newHandshakeV1(t)
+	h.buyer.act(t)
+	dealRun(t, "receive", h.sellerAgree)
+	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "buyer-agreement.json"))
+	countedBook := func() map[string]any {
+		report := dealRun(t, "report", "--deal", h.dealID)["report"].(map[string]any)
+		return map[string]any{"rests_on": report["rests_on"], "start": report["start"], "rows": report["rows"]}
+	}
+	before := countedBook()
+	halfOf := func() any {
+		file := filepath.Join(t.TempDir(), "keep.json")
+		dealRun(t, "report", "--deal", h.dealID, "--bundle", file)
+		return v1BundleOf(t, file)["extensions"].(map[string]any)[xdealv1.CounterpartyHalfExtension]
+	}
+	halfBefore := halfOf()
+	require.NotNil(t, halfBefore, "the copy carries the other side's half")
+
+	again := agreementFromAFreshStore(t, h)
+	h.buyer.act(t)
+	got := dealRun(t, "receive", again)
+	assert.Contains(t, got["record"], "second agreement", "%v", got)
+	assert.Contains(t, got["record"], "not counted")
+	assert.NotContains(t, got["record"], "send it again", "a resend is not what the holder needs to ask for")
+	assert.Contains(t, got["record"], "do not ask them for a resend")
+	assert.Equal(t, before, countedBook(), "the deal the holder finished is still in its report")
+	assert.Equal(t, got["record"], dealRun(t, "receive", again)["record"], "the same file again says the same")
+	assert.Equal(t, halfBefore, halfOf(), "the copy's half is still of the first agreement")
+
+	dealRun(t, "report", "--deal", h.dealID, "--bundle", filepath.Join(t.TempDir(), "keep.json"))
+	dealRun(t, "report", "--deal", h.dealID, "--share", "counterparty", "--to", "the other side", "--bundle", filepath.Join(t.TempDir(), "counterparty.json"))
+}
+
+// copyDir copies the files of a store directory, to roll the store back.
+func copyDir(t *testing.T, from, to string) {
+	t.Helper()
+	require.NoError(t, os.MkdirAll(to, 0o700))
+	ents, err := os.ReadDir(from)
+	require.NoError(t, err)
+	for _, e := range ents {
+		if e.IsDir() {
+			continue
+		}
+		require.NoError(t, os.WriteFile(filepath.Join(to, e.Name()), mustRead(t, filepath.Join(from, e.Name())), 0o600))
+	}
+}
+
+// Two different records for one place of the other side's book is said to be
+// that, not a record that waits for an earlier one: the holder is not told to
+// ask for a resend, and the report shows the fork as it did.
+func TestCounterpartyBookForkIsSaid(t *testing.T) {
+	h := agreedBoth(t, offerTo)
+	h.seller.act(t)
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	dir := filepath.Dir(p.Connection.Database)
+	saved := filepath.Join(t.TempDir(), "saved")
+	copyDir(t, dir, saved)
+	first := filepath.Join(t.TempDir(), "first.json")
+	dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=met", "--out", first)
+	third := filepath.Join(t.TempDir(), "third.json")
+	dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=cannot_tell", "--out", third)
+	copyDir(t, saved, dir) // the store as it was before that statement
+	second := filepath.Join(t.TempDir(), "second.json")
+	dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=not_met", "--out", second)
+
+	h.buyer.act(t)
+	assert.Equal(t, "kept, and counted", dealRun(t, "receive", first)["record"])
+	got := dealRun(t, "receive", second)
+	assert.Contains(t, got["record"], "two different records for this place", "%v", got)
+	assert.NotContains(t, got["record"], "send it again")
+	fork := dealRun(t, "report", "--deal", h.dealID)["report"].(map[string]any)["rests_on"].(map[string]any)["counterparty"].(map[string]any)["fork_at"]
+	assert.EqualValues(t, 2, fork)
+	// A record after the place in conflict names that place, not its own.
+	late := dealRun(t, "receive", third)
+	assert.Contains(t, late["record"], "for place 2", "%v", late)
+	assert.NotContains(t, late["record"], "send it again")
+}
+
+// A store that holds both agreements answers the adjudicator in full, from
+// the first one, with the copy of the other side's book it counts.
+func TestAFullAnswerFromAStoreHoldingTwoAgreements(t *testing.T) {
+	h, adj := adjudicatedDeal(t)
+	first, err := xdealv1.VerifyBook(readPush(t, h.sellerAgree).Record)
+	require.NoError(t, err)
+	again := agreementFromAFreshStore(t, h)
+	h.buyer.act(t)
+	require.Contains(t, dealRun(t, "receive", again)["record"], "second agreement")
+	answer := filepath.Join(t.TempDir(), "answer.json")
+	out := dealRun(t, "respond", "--request", adjudicatorRequest(t, h.dealID), "--requester", adj.party.signer, "--output", answer)
+	assert.Equal(t, evidencebook.OutcomeArtifact, out["outcome"], "%v", out)
+	var a v1Answer
+	require.NoError(t, json.Unmarshal(mustRead(t, answer), &a))
+	cc, err := caseCopyOfBundle(a.Bundle)
+	require.NoError(t, err)
+	_, full, err := xdealv1.VerifyFullCopy(cc.Report, cc.Extension)
+	require.NoError(t, err)
+	assert.NotEmpty(t, full.Received, "the copy of the other side's book the holder counts")
+	assert.Equal(t, first.LogID, full.LogID, "the book of the first agreement")
+	for _, r := range full.Received {
+		assert.Equal(t, first.LogID, r.LogID)
+	}
 }

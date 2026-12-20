@@ -192,9 +192,9 @@ def _naming_statement(shelf: Any, held: list, ag: dict, deal: str, own: list[_Ow
     seen = None
     key = ag["counterparty_key"]
     if isinstance(key, str):
-        logs = logs_of(held, key, lambda r: r.record_type == TYPE_AGREE and r.body["kind"] == KIND_AGREEMENT)
-        if logs:
-            theirs = counted(shelf, held, key, logs[0])
+        log, _ = counterparty_agreement_log(held, key, [o.record.block["seen"] for o in own if o.record.block.get("seen")])
+        if log:
+            theirs = counted(shelf, held, key, log)
             if theirs:
                 seen = theirs[-1].record_id
     last = own[-1]
@@ -266,3 +266,34 @@ def counted_with(shelf: Any, held: list, sender: str, log_id: str) -> tuple[list
         out.append(HeldBookRecord(b.record, h.received.digest, h.record))
         prev = h.received.digest
     return out, prefix
+
+
+def agreement_logs(held: list, sender: str) -> list[str]:
+    """The logs of ``sender``'s records held for the deal that open with an
+    agreement, sorted (Go ``AgreementLogs``)."""
+    return logs_of(held, sender, lambda r: r.record_type == TYPE_AGREE and r.body["kind"] == KIND_AGREEMENT)
+
+
+def counterparty_agreement_log(held: list, sender: str, own_seen: list[str]) -> tuple[str, list[str]]:
+    """The log of ``sender``'s book the holder reads as the other side's, and
+    the other such logs (Go ``counterpartyAgreementLog``). A book's author
+    picks its own log id, so log id order never decides: the log holding a
+    record the holder's own records name in seen is read, else the log whose
+    held records were received earliest (the first record received fixes the
+    holder's counterparty log); two equal stamps fall to the lower log id."""
+    logs = agreement_logs(held, sender)
+    if len(logs) < 2:
+        return (logs[0] if logs else ""), []
+    first: dict[str, datetime] = {}
+    named: set[str] = set()
+    for h in held:
+        rr = h.received
+        if rr.sender_key != sender or rr.log_id not in logs:
+            continue
+        if rr.log_id not in first or h.received_at < first[rr.log_id]:
+            first[rr.log_id] = h.received_at
+        if rr.digest in own_seen:
+            named.add(rr.log_id)
+    pool = [lg for lg in logs if lg in named] or logs
+    pick = min(pool, key=lambda lg: (first[lg], lg))
+    return pick, [lg for lg in logs if lg != pick]

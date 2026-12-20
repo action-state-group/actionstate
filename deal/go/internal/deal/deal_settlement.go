@@ -51,7 +51,7 @@ func settlementNoteEvent(c *cobra.Command, kind string) (dealEvent, error) {
 	if termsPath == "" {
 		return dealEvent{}, cli.InputError(kind + " needs --terms: the terms leg it answers (the buyer's, as a capsule file)")
 	}
-	termsRef, err := termsLegID(termsPath)
+	termsRef, err := termsLegIDWithKeys(c, termsPath)
 	if err != nil {
 		return dealEvent{}, err
 	}
@@ -183,15 +183,30 @@ func settlementNoteEvent(c *cobra.Command, kind string) (dealEvent, error) {
 
 // termsLegID reads the buyer's terms leg and returns its Capsule ID, after the
 // verifier's own checks: a terms leg that would not verify is not answered.
-func termsLegID(path string) (string, error) {
+//
+// An ML-DSA terms leg names its key only by thumbprint, so it verifies only
+// under a public COSE_Key given with --candidate-key-file (the same flag
+// `settlement status` takes); without one it is refused as unresolved, never
+// read as verified (evidencebook#1355). An Ed25519 leg needs none.
+func termsLegID(path string) (string, error) { return termsLegIDWithKeys(nil, path) }
+
+// termsLegIDWithKeys is termsLegID taking the command's --candidate-key-file
+// keys; c is nil where the command has none.
+func termsLegIDWithKeys(c *cobra.Command, path string) (string, error) {
 	leg, err := settlementplugin.ReadSettlementLeg(path)
 	if err != nil {
 		return "", err
 	}
+	in := settlement.Input{Legs: []settlement.Leg{leg}}
+	if c != nil {
+		if in, err = settlementplugin.SettlementInput(c, in.Legs, nil); err != nil {
+			return "", err
+		}
+	}
 	if s, _ := leg.Capsule["settlement"].(map[string]any); s["leg"] != settlement.LegTerms {
 		return "", cli.InputError("--terms " + path + " is not a terms leg: a leg answers the terms leg it names")
 	}
-	result := settlement.Verify(settlement.Input{Legs: []settlement.Leg{leg}})
+	result := settlement.Verify(in)
 	if !result.Conforming || len(result.Legs) != 1 {
 		var codes []string
 		for _, f := range result.Failures {
@@ -247,6 +262,7 @@ func refuseSettlementInput(e *dealEvidence) error {
 func addSettlementNoteFlags(cmd *cobra.Command) {
 	f := cmd.Flags()
 	f.String("terms", "", "payment_received, delivered: the terms leg answered (the buyer's settlement terms leg, as a capsule file)")
+	f.StringArray("candidate-key-file", nil, "payment_received, delivered: a public COSE_Key file (CBOR) of the ML-DSA-65 or ML-DSA-87 signer of the --terms leg, so that leg can be verified (repeatable). An ML-DSA leg names its key only by thumbprint, so without this file it is refused as unresolved; an Ed25519 leg needs none. This sets no key policy: the file lets the leg be verified, it does not show the key is the buyer's")
 	f.String("settle-response", "", "payment_received: the x402 settlement response, the body exactly as the facilitator returned it")
 	f.String("requirements", "", "payment_received: your own x402 payment requirements for the request (the amount you were paid)")
 	f.String("receipt", "", "payment_received: the x402 signed receipt you issued, if any (wrapped by digest)")

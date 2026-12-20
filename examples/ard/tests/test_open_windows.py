@@ -444,3 +444,43 @@ def test_goose_opens_its_windows_in_the_demos_own_folder_not_the_last_used_one(c
     assert ow.main(["--rail", "fake"]) == 0
     assert json.loads(recent.read_text())["dirs"] == [str(work), "/old/clone"]
     assert work.is_dir() and not list(work.iterdir())
+
+
+def test_windows_on_another_rail_than_the_seeded_history_are_refused_before_anything_opens(calls, capsys, tmp_path):
+    (tmp_path / "home").mkdir()
+    (tmp_path / "home" / ow.cast.SEED_RAIL).write_text("ucp")
+    assert ow.main(["--rail", "fake"]) == 2
+    assert calls == []
+    err = capsys.readouterr().err
+    assert "made on the ucp rail" in err and "windows would run on the fake rail" in err and "--rail ucp" in err
+
+
+def test_windows_open_when_nothing_is_seeded_yet(calls):
+    assert ow.main(["--rail", "fake"]) == 0
+
+
+def test_windows_open_on_the_rail_the_history_was_seeded_on(calls, tmp_path):
+    (tmp_path / "home").mkdir()
+    (tmp_path / "home" / ow.cast.SEED_RAIL).write_text("fake")
+    assert ow.main(["--rail", "fake"]) == 0
+
+
+def test_windows_on_another_rail_of_the_same_currency_open(calls, tmp_path):
+    (tmp_path / "home").mkdir()
+    (tmp_path / "home" / ow.cast.SEED_RAIL).write_text("lightning")
+    assert ow.main(["--rail", "fake"]) == 0
+
+
+def test_an_unreadable_rail_file_is_refused_in_one_line(calls, capsys, tmp_path):
+    (tmp_path / "home").mkdir()
+    (tmp_path / "home" / ow.cast.SEED_RAIL).write_bytes(b"\xff\xfe")
+    assert ow.main(["--rail", "fake"]) == 2
+    assert calls == [] and "cannot be read" in capsys.readouterr().err
+
+
+
+def test_the_default_rail_is_refused_for_a_history_seeded_on_a_msat_rail(calls, capsys, tmp_path):
+    (tmp_path / "home").mkdir()
+    (tmp_path / "home" / ow.cast.SEED_RAIL).write_text("fake")
+    assert ow.main([]) == 2
+    assert calls == [] and "made on the fake rail" in capsys.readouterr().err

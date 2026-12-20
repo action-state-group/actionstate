@@ -242,6 +242,9 @@ ADJUDICATOR = "adjudicator"
 #: The file in the demo home that says when the sample deals can first count as held (seconds since the epoch): the start
 #: of the first minute after their contest windows end (a stamp's time is cut to the minute).
 HELD_FROM = "sample-held-from"
+#: The file in the demo home that names the rail the sample history was made on (``ucp``, ``fake``): the history's bands carry
+#: its currency, so windows on another rail would read none of it and every assessment would say the history is too small.
+SEED_RAIL = "sample-rail"
 
 
 def label(name: str) -> str:

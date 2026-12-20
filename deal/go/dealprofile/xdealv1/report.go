@@ -682,11 +682,8 @@ func (p *StatusProvider) ReportSnapshot(ctx context.Context, logID string, c Rep
 				// (a fork at its first record): the full copy carries what is held.
 				if rb.Counterpart != nil {
 					in.logID = rb.Counterpart.LogID
-				} else if logs := logsOf(in.held, *ag.CounterpartyKey.V, func(r Record) bool {
-					a, ok := asAgree(r.Body)
-					return ok && a.Kind == KindAgreement
-				}); len(logs) > 0 {
-					in.logID = logs[0]
+				} else if lg, _ := counterpartyAgreementLog(in.held, *ag.CounterpartyKey.V, seenOfRecords(rb.Books.Own)); lg != "" {
+					in.logID = lg
 				}
 				if in.logID != "" {
 					if in.proofs, err = p.Shelf.HeldProofs(ctx, *ag.CounterpartyKey.V, in.logID); err != nil {

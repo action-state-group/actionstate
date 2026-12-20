@@ -232,11 +232,8 @@ func firstUnnamed(ctx context.Context, shelf *evidencebook.Shelf, held []evidenc
 func namingStatement(ctx context.Context, shelf *evidencebook.Shelf, held []evidencebook.HeldRecord, ag AgreeBody, deal string, own []StatusRecord, ruling string, at time.Time) (Record, string, error) {
 	seen := NullOf[string]()
 	if ag.CounterpartyKey.V != nil {
-		if logs := logsOf(held, *ag.CounterpartyKey.V, func(r Record) bool {
-			a, ok := asAgree(r.Body)
-			return ok && a.Kind == KindAgreement
-		}); len(logs) > 0 {
-			theirs, err := counted(ctx, shelf, held, *ag.CounterpartyKey.V, logs[0])
+		if lg, _ := counterpartyAgreementLog(held, *ag.CounterpartyKey.V, seenOfRecords(own)); lg != "" {
+			theirs, err := counted(ctx, shelf, held, *ag.CounterpartyKey.V, lg)
 			if err != nil {
 				return Record{}, "", err
 			}
