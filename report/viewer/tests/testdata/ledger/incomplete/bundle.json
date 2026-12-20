@@ -1,0 +1,133 @@
+{
+ "bundle_kind": "evidence-bundle/v2",
+ "bundle_version": "2",
+ "completeness": {
+  "closure_depth": 2,
+  "missing": [],
+  "payloads_mode": "selected",
+  "records_mode": "complete",
+  "suppressed_fields": []
+ },
+ "records": [
+  {
+   "action_id": "grant/c836c58f-b23c-47fb-8df9-d31e282ec00c",
+   "action_type": "decide",
+   "assurance": {
+    "attestation_mode": "self_attested",
+    "effect_mode": "dispatched_unconfirmed",
+    "ledger_mode": "standalone"
+   },
+   "canonicalization_id": "jcs",
+   "capsule_id": "1453294ecdca86aedf65ffb14da8e4dc68c2508bb0759a447d5c50a5c2f78abb",
+   "developer": "",
+   "disposition": {
+    "approver": "policy",
+    "decision": "accept",
+    "human_disposed": false,
+    "verdict_class": "executed"
+   },
+   "effect": {
+    "effect_attestation": "runtime_claimed",
+    "status": "dispatched",
+    "type": "memory_write"
+   },
+   "format_version": "4",
+   "key_id": "32a8877d7493c244267f840aecc8d1c0e819b4df9cc5de52535daa8938ab6f57",
+   "model_attestation": {
+    "compute_attestation": {
+     "agent_input_digest": "4b56b1702e711f4cfe292af8d45bfbf284b110ae167ddbb595ee2d713d174746"
+    }
+   },
+   "operator": "acme-co",
+   "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d696404582032a8877d7493c244267f840aecc8d1c0e819b4df9cc5de52535daa8938ab6f570127a058201453294ecdca86aedf65ffb14da8e4dc68c2508bb0759a447d5c50a5c2f78abb58402a347420085cbe790f2fe7513326dfc518c1c09195fa774512270ba438718a9f3ef505ba1fe4ab4e8c9c77287d54a47399e69c6f2bf3c7d7aec2e4c4aaf65607",
+   "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+   "timestamp": "2026-10-20T04:25:10.011243Z"
+  },
+  {
+   "action_id": "write_po/84a1d63b-53f6-4901-8288-66686a861f6b",
+   "action_type": "decide",
+   "assurance": {
+    "attestation_mode": "self_attested",
+    "effect_mode": "dispatched_unconfirmed",
+    "ledger_mode": "chained"
+   },
+   "canonicalization_id": "jcs",
+   "capsule_id": "3e9f022506d560cba97ca4b762c5b6825ab302198c16637db7b28712a93970d2",
+   "chain": {
+    "parent_capsule_id": "1453294ecdca86aedf65ffb14da8e4dc68c2508bb0759a447d5c50a5c2f78abb",
+    "relation": "confirms"
+   },
+   "developer": "po-agent@v1",
+   "disposition": {
+    "approver": "policy",
+    "decision": "accept",
+    "human_disposed": false,
+    "verdict_class": "executed"
+   },
+   "effect": {
+    "effect_attestation": "runtime_claimed",
+    "status": "dispatched",
+    "type": "spend"
+   },
+   "format_version": "4",
+   "key_id": "32a8877d7493c244267f840aecc8d1c0e819b4df9cc5de52535daa8938ab6f57",
+   "model_attestation": {
+    "compute_attestation": {
+     "agent_input_digest": "8565a568653654ae5b4d4444245fa76e8bdea8c7d0db4a75bcffbb60bd6a0452",
+     "gate_checks": [
+      {
+       "name": "AmountUnderCap",
+       "passed": true,
+       "reason": null
+      }
+     ]
+    }
+   },
+   "operator": "",
+   "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d696404582032a8877d7493c244267f840aecc8d1c0e819b4df9cc5de52535daa8938ab6f570127a058203e9f022506d560cba97ca4b762c5b6825ab302198c16637db7b28712a93970d258409dda6891463c336826c289fd60dc7c8eb1ec0a91196da282c4d93ee1e9df7903e0a2b3644b795257880b7cd1fa03459d4a3f3379cee62e614a664ea15d074b0e",
+   "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+   "timestamp": "2026-10-20T04:25:10.030160Z"
+  },
+  {
+   "action_id": "write_po/d7d4afbd-80dd-41d8-99ad-8de30c3f4ff2",
+   "action_type": "decide",
+   "assurance": {
+    "attestation_mode": "self_attested",
+    "effect_mode": "not_applicable",
+    "ledger_mode": "standalone"
+   },
+   "canonicalization_id": "jcs",
+   "capsule_id": "6e750bb0406b98b92d26a6cf6727a612eab4e57e873a0550113078430499ebbe",
+   "developer": "po-agent@v1",
+   "disposition": {
+    "approver": "policy",
+    "decision": "denied",
+    "human_disposed": false,
+    "verdict_class": "blocked"
+   },
+   "effect": {
+    "status": "planned",
+    "type": "spend"
+   },
+   "format_version": "4",
+   "key_id": "32a8877d7493c244267f840aecc8d1c0e819b4df9cc5de52535daa8938ab6f57",
+   "model_attestation": {
+    "compute_attestation": {
+     "agent_input_digest": "aebcca5f2da4999140b08302faef160fb1ee0efe9badb8415b4cb57c1b9ce0df",
+     "gate_checks": [
+      {
+       "name": "AmountUnderCap",
+       "passed": false,
+       "reason": "over cap"
+      }
+     ]
+    }
+   },
+   "operator": "",
+   "signature": "d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d696404582032a8877d7493c244267f840aecc8d1c0e819b4df9cc5de52535daa8938ab6f570127a058206e750bb0406b98b92d26a6cf6727a612eab4e57e873a0550113078430499ebbe5840243236e1aba4cc9fe35529707462dd35ec1833812d5a947b2baf3b9c14c64f9522c7253b6756ffffa2d407e92285b1365019b6f9a635b4974731cfdcf9bb1b00",
+   "spec_version": "draft-mih-scitt-agent-action-capsule-05",
+   "timestamp": "2026-10-20T04:25:10.030587Z"
+  }
+ ],
+ "root": "6e750bb0406b98b92d26a6cf6727a612eab4e57e873a0550113078430499ebbe"
+}

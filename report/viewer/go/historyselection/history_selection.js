@@ -1,0 +1,1 @@
+EvidenceGraph.registerPresentation(EvidenceGraph.historySelectionModule);

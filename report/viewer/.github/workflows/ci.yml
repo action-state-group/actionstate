@@ -1,0 +1,255 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push cancels a pull request's older run; a run on main is never
+# cancelled or replaced, so each one finishes and reports.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[dev]"
+      - run: ruff check src tests
+      - run: pytest -q
+      # The tests of two scripts scripts/ci-local.sh runs before a push.
+      - name: Local check script tests
+        run: |
+          scripts/tests/downstream-wording-check-test.sh
+          scripts/tests/ts-touched-test.sh
+          scripts/tests/runtime-states-version-test.sh
+      # The presentation contract's schema, examples and checkers, moved from
+      # agent-action-capsule (AAC#379), and the moved spec text compared with
+      # AAC at the revision the script pins.
+      - name: Presentation manifest fixtures (schema, negatives, mutants, resolution)
+        run: python schemas/check_presentation_manifest_examples.py
+      - name: Contract-report wording pack and vendored AAC files
+        run: python schemas/check_contract_report_examples.py
+      # The moved spec text is compared with the AAC revision it moved from;
+      # the vendored copies with the revision they were last taken at, which
+      # moves with each AAC pin bump.
+      - name: Moved spec text and vendored AAC files, against their pinned AAC revisions
+        run: |
+          rev="$(python scripts/check-moved-spec.py --rev)"
+          vendored="$(python scripts/check-vendored-aac.py --print-rev)"
+          git init -q "$RUNNER_TEMP/aac"
+          git -C "$RUNNER_TEMP/aac" fetch -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git "$rev" "$vendored"
+          python scripts/check-moved-spec.py --aac "$RUNNER_TEMP/aac"
+          cases="$(python scripts/check-vendored-aac.py --print-evidencebook-rev)"
+          git init -q "$RUNNER_TEMP/evidencebook"
+          git -C "$RUNNER_TEMP/evidencebook" fetch -q --depth 1 https://github.com/action-state-group/evidencebook.git "$cases"
+          python scripts/check-vendored-aac.py --aac "$RUNNER_TEMP/aac" --rev "$vendored" --evidencebook "$RUNNER_TEMP/evidencebook"
+      # The chart golden's bundle is sealed here by the test sealer; its Result
+      # and dataset are held to AAC's own checkers too (capsule-viewer#82).
+      - name: Chart golden's Result and dataset, against AAC's checkers
+        run: |
+          rev="$(python scripts/check-chart-golden.py --rev)"
+          git init -q "$RUNNER_TEMP/aac-charts"
+          git -C "$RUNNER_TEMP/aac-charts" fetch -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git "$rev"
+          python scripts/check-chart-golden.py --aac "$RUNNER_TEMP/aac-charts"
+      # Warns, never fails: a vendored agent-action-capsule file that AAC's
+      # main has since changed is due to be re-vendored, with the AAC release
+      # capsule-viewer pins.
+      - name: Vendored agent-action-capsule files against its main (warning)
+        continue-on-error: true
+        run: |
+          git clone -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git "$RUNNER_TEMP/aac-main"
+          python scripts/check-vendored-aac.py --aac "$RUNNER_TEMP/aac-main" || echo "::warning::vendored agent-action-capsule files differ from its main; re-vendor them with the next AAC pin bump"
+      - name: Release helper
+        run: pytest -q .github/test_release.py
+      # The leak lint's own tests; the lint itself runs in leak-lint.yml, where the
+      # secret term list is available. pytest's testpaths do not collect .github/.
+      - name: Leak lint tests
+        run: pytest -q .github/test_leak_lint.py
+
+  js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-audit --no-fund
+      # The vendored AAC shapes (tests/testdata/aac-context) are compared with
+      # AAC's TypeScript source at the tag of the version ts/package.json
+      # depends on, so the pin moves with that dependency.
+      - name: AAC source at the ts/ dependency's tag
+        run: |
+          version="$(node -p 'require("./ts/package.json").dependencies["@action-state-group/agent-action-capsule"]')"
+          git init -q "$RUNNER_TEMP/aac-ts"
+          git -C "$RUNNER_TEMP/aac-ts" fetch -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git "refs/tags/ts/v$version"
+          git -C "$RUNNER_TEMP/aac-ts" checkout -q FETCH_HEAD
+          echo "AAC_TS_SRC=$RUNNER_TEMP/aac-ts/ts/src" >> "$GITHUB_ENV"
+      - run: npm test
+
+  # The npm package @action-state-group/capsule-viewer: the whole `npm run
+  # check` on Node 22 and 24 (publish-ts.yml checks it again on Node 24 before
+  # uploading). Its tests are CPU-bound jsdom work, about 72 file-minutes per
+  # Node version, so each version runs in five vitest shards on runners of their
+  # own to keep every job under 10 minutes (capsule-viewer#466, #1137). A shard
+  # runs the files ts/test/shards.json lists for it, packed by their recorded
+  # times (#1260, ts/scripts/refresh-shards.mjs). The shards together run
+  # `npm run check`'s steps: format:check and typecheck in shard 1, build and
+  # check:package in shard 2, and each runs its share of the test files. Keep
+  # them in step with ts/package.json.
+  ts:
+    runs-on: ubuntu-latest
+    # A stalled run fails here, not at the runner's 360-minute default. Green
+    # shards on main took at most 19.4 minutes after #971/#973 (#1069).
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22", "24"]
+        shard: [1, 2, 3, 4, 5]
+    name: ts (${{ matrix.node }}, shard ${{ matrix.shard }}/5)
+    defaults:
+      run:
+        working-directory: ts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: ts/package-lock.json
+      - run: npm ci
+      # Page-code pull requests do not commit go/pageruntime's runtime
+      # (#623); the tests that read it get one built from this checkout, unless
+      # the committed one is already fresh for ts/.
+      - run: ../scripts/pageruntime.sh --stage
+      # The CSP, offline-page and receipt page-check (layout at 393 and 1440
+      # px, #546) browser tests skip without a Chrome; the
+      # hosted runner ships one, so its absence is a failure here.
+      - run: test -x /usr/bin/google-chrome
+      - if: matrix.shard == 1
+        run: npm run format:check && npm run typecheck
+      - run: npx vitest run --shard=${{ matrix.shard }}/5
+      - if: matrix.shard == 2
+        run: npm run build && npm run check:package
+      # scripts/regen-goldens.sh clears a rebase conflict in the generated
+      # goldens with no hand edit (#1294); the test runs it on a clone.
+      - if: matrix.shard == 3 && matrix.node == '24'
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.mod
+          cache-dependency-path: go/go.mod
+      - if: matrix.shard == 3 && matrix.node == '24'
+        run: ../scripts/tests/regen-goldens-test.sh
+
+  # The pixel goldens of the nine page kinds (capsule-viewer#879,
+  # docs/visual-goldens.md): ci/visual/run.sh draws them in the pinned
+  # Playwright image (ci/visual/env) on an arm64 runner, the architecture the
+  # goldens are drawn on, and compares them with ts/test/goldens/visual/. It
+  # fails, never skips, without its environment. On a failure the fresh image
+  # and the diff of each page that differs are uploaded.
+  visual:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        # The image's Node; one shard. Named so the artifact stays distinct if
+        # the matrix grows.
+        node: ["24"]
+        shard: [1]
+    name: visual (${{ matrix.node }}, shard ${{ matrix.shard }}/1)
+    steps:
+      - uses: actions/checkout@v4
+      # run.sh's Docker memory floor (#951), on a fake docker.
+      - run: scripts/tests/visual-run-memory-test.sh
+      - run: ci/visual/run.sh
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: visual-goldens-node${{ matrix.node }}-shard${{ matrix.shard }}
+          path: ts/test/visual/out/
+          if-no-files-found: ignore
+
+  # The Go module github.com/action-state-group/capsule-viewer/go. A Go release
+  # is the pushed go/v* tag itself, so this job on main is its gate before the
+  # tag; release-go.yml checks the tag again after it is pushed.
+  go:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: go
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.mod
+          cache-dependency-path: go/go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check formatting and module files
+        run: |
+          test -z "$(gofmt -l .)"
+          go mod tidy
+          git -C .. status --porcelain -- go
+          test -z "$(git -C .. status --porcelain -- go)"
+      # scripts/regen-receipt.sh clears a rebase conflict in the receipt's
+      # generated files with no hand edit (#1308); the test runs it on a clone.
+      - run: ../scripts/tests/regen-receipt-test.sh
+      # After the clean-tree check above: a page-code pull request's tests
+      # read a runtime built from this checkout (#623), not a committed one.
+      - run: ../scripts/pageruntime.sh --stage
+      - run: go vet ./...
+      - run: go test -race ./...
+
+  # The runtime go/pageruntime ships, rebuilt at the commit it states
+  # (pageruntime.Commit) and compared byte for byte; a squash merge that drops
+  # that commit is accepted by ts/'s tree (pageruntime.TsTree). Page-code pull
+  # requests do not commit it (#623); main's copy is refreshed by a pull request
+  # that scripts/pageruntime-refresh.sh opens from a person's gh login, not from
+  # a workflow (a workflow's token cannot get this job's check to count: see
+  # AGENTS.md).
+  pageruntime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'push' && 'main' || '' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # A pull request is checked against its own record only when it changes
+      # the runtime (--pr); main is checked in full.
+      - if: github.event_name == 'pull_request'
+        env:
+          PAGERUNTIME_BASE: origin/${{ github.base_ref }}
+        run: scripts/pageruntime.sh --pr
+      - if: github.event_name != 'pull_request'
+        run: scripts/pageruntime.sh
+      - run: scripts/pageruntime-squash-test.sh
+      - run: scripts/pageruntime-refresh-test.sh
+
+  # A red run on main opens or comments on one ci-red issue.
+  report-failure:
+    needs: [python, js, ts, visual, go, pageruntime]
+    if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Report the red run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "CI failed on main"
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ASSIGNEE: ${{ vars.CI_FAILURE_ASSIGNEE }}
+        run: bash .github/scripts/report-failure.sh

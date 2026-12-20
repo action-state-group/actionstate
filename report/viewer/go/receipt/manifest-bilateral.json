@@ -1,0 +1,46 @@
+{
+  "spec_version": "aac.presentation-manifest/v0",
+  "id": "capsuleviewer.receipt.bilateral/v0",
+  "presentation_api": "aac.presentation-api/v0",
+  "runtime_min": "0.1.0",
+  "trust_class": "trusted-executable",
+  "requires": {
+    "bundle_kind": "evidence-bundle/v2",
+    "extensions": {
+      "required": [
+        "composed/v1"
+      ]
+    }
+  },
+  "forbids": {
+    "profiles": [
+      "spec_version:report/v1",
+      "spec_version:evaluation-summary/v1",
+      "result_version:evidence-result-v0"
+    ],
+    "extensions": [
+      "x-deal-v0",
+      "x-history-selection/v0"
+    ]
+  },
+  "audiences": [
+    "keep",
+    "counterparty",
+    "adjudicator",
+    "*"
+  ],
+  "formats": [
+    "html"
+  ],
+  "fallback": false,
+  "priority": 1,
+  "executable": {
+    "carrier": "module-slot",
+    "script_sha256": "c818d73b3b193bdef935eb770edd27eebe82a9dafbca69b89a415640b1ad06d7",
+    "style_sha256": [
+      "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
+      "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
+      "8d110eae03854fec7179b9bcfdb64f886299a70fad3341dc6fb7a0e9fc636651"
+    ]
+  }
+}

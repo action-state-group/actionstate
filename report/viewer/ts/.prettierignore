@@ -1,0 +1,8 @@
+dist/
+node_modules/
+test/testdata/
+test/goldens/
+src/receipt-core.generated.ts
+src/receipt-core-words.generated.ts
+src/seal-shapes.ts
+src/amount-format.generated.ts

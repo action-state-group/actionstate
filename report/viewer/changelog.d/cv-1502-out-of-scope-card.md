@@ -1,0 +1,3 @@
+### Changed
+
+- The Result card and the kit now accept a Result v0 `out_of_scope` verdict (spec 4.2): it is worded "out of scope", sits in an "Out of scope (did not arise)" bucket shown only where a claim carries the contract's switch, and the spec's refusals stay with their reasons. A claim that applies from after the Result's date (spec 4.3) is kept out of the buckets and the evaluated population and counted as not yet in force and labeled as readiness, with the as-of date shown. The card also flags a bad or inconsistent date, a malformed bucket and a reason on an out_of_scope claim. (#1502, #1500)

@@ -1,0 +1,141 @@
+# SPDX-License-Identifier: Apache-2.0
+# Adapted from capsule-emit publish-ts.yml at 8e8f541.
+# Publish @action-state-group/capsule-viewer to npm for a ts/v<version> tag:
+# tag-release.yml dispatches this on the tag it creates when a version bump
+# merges (see RELEASING.md), and publishing a GitHub Release for such a tag
+# also runs it. The npm trusted publisher names this repository, publish-ts.yml
+# and the npm environment.
+#
+# An already-published version is refused rather than skipped: every release
+# from this workflow is a new version built from the tagged commit.
+name: Release · Publish TypeScript
+
+on:
+  release:
+    types: [published]
+  # tag-release.yml dispatches this on the ts/v<version> tag it creates.
+  # Dispatched on a branch, it does nothing.
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# One publish at a time for this package, so the dist-tag choice below sees
+# npm as the previous publish left it. GitHub keeps one pending run per group,
+# so a third release queued behind two is cancelled; re-run it.
+concurrency:
+  group: publish-ts
+  cancel-in-progress: false
+
+jobs:
+  # The pixel goldens of the nine page kinds (capsule-viewer#879,
+  # docs/visual-goldens.md): ci/visual/run.sh draws them in the pinned
+  # Playwright image (ci/visual/env) on an arm64 runner, the architecture the
+  # goldens are drawn on, and compares them with ts/test/goldens/visual/. It
+  # fails, never skips, without its environment. On a failure the fresh image
+  # and the diff of each page that differs are uploaded. It runs outside the
+  # npm environment and without id-token, and publish needs it.
+  visual:
+    if: >-
+      (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'ts/v')) ||
+      (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/ts/v'))
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        # The image's Node; one shard. Named so the artifact stays distinct if
+        # the matrix grows.
+        node: ["24"]
+        shard: [1]
+    name: visual (${{ matrix.node }}, shard ${{ matrix.shard }}/1)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref_name }}
+      - run: ci/visual/run.sh
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: visual-goldens-publish-node${{ matrix.node }}-shard${{ matrix.shard }}
+          path: ts/test/visual/out/
+          if-no-files-found: ignore
+
+  publish:
+    needs: [visual]
+    if: >-
+      (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'ts/v')) ||
+      (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/ts/v'))
+    runs-on: ubuntu-latest
+    # The same `npm run check` as ts-full.yml, which has taken up to 29 minutes
+    # (#1069). A timeout here leaves a tag that never reaches npm.
+    timeout-minutes: 60
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: ts
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref_name }}
+          fetch-depth: 0
+      - name: Validate TypeScript release identity and source
+        run: python3 ../.github/release.py --repo .. check ts "$RELEASE_TAG"
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Refuse a version that is already published
+        run: |
+          spec="$(node -p "const p = require('./package.json'); p.name + '@' + p.version")"
+          if npm view "$spec" version >"$RUNNER_TEMP/published.txt" 2>"$RUNNER_TEMP/view-error.txt"; then
+            echo "::error::$spec is already published; release a new version" >&2
+            exit 1
+          fi
+          grep -q E404 "$RUNNER_TEMP/view-error.txt" || { cat "$RUNNER_TEMP/view-error.txt" >&2; exit 1; }
+      - run: npm ci
+      # The tag's committed go/pageruntime runtime lags ts/ until its refresh
+      # merges (#623), so the tests that read it get one built from this
+      # checkout, as in ci.yml (#1263). npm does not pack the go/pageruntime
+      # copy, and `npm run check` rebuilds ts/dist after it.
+      - run: ../scripts/pageruntime.sh --stage
+      # The browser tests skip without a Chrome; its absence is a failure here.
+      - run: test -x /usr/bin/google-chrome
+      - run: npm run check
+      - name: Choose the dist-tag
+        # npm refuses a prerelease without an explicit dist-tag, and `latest`
+        # must never move backward: a stable version older than npm's current
+        # `latest` (a backport, or a release that finished out of order)
+        # publishes under `backport` instead.
+        run: |
+          version=$(node -p "require('./package.json').version")
+          # Only a clean answer or an explicit "not found" counts: treating a
+          # registry or network error as "no latest" could move latest backward.
+          if ! latest=$(npm view "$(node -p "require('./package.json').name")" dist-tags.latest 2>"$RUNNER_TEMP/latest-error.txt"); then
+            grep -q E404 "$RUNNER_TEMP/latest-error.txt" || { cat "$RUNNER_TEMP/latest-error.txt" >&2; exit 1; }
+            latest=""
+          fi
+          dist_tag=$(node -e '
+            const [version, latest] = process.argv.slice(1);
+            const core = (v) => v.split("-")[0].split(".").map(Number);
+            const older = (a, b) => { for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; };
+            console.log(version.includes("-") ? "next" : latest && older(core(version), core(latest)) ? "backport" : "latest");
+          ' "$version" "$latest")
+          echo "DIST_TAG=$dist_tag" >> "$GITHUB_ENV"
+      - name: Confirm the built bundle names this release's commit
+        # The "Verified by" line is only as good as this check: a bundle
+        # that doesn't name the tagged commit would ship reading "commit
+        # not stated" instead, silently.
+        run: |
+          commit=$(git rev-parse HEAD | cut -c1-12)
+          grep -q "$commit" dist/evidence-graph.iife.js || {
+            echo "::error::dist/evidence-graph.iife.js does not name commit $commit" >&2
+            exit 1
+          }
+      - name: Publish
+        run: npm publish --ignore-scripts --tag "$DIST_TAG"

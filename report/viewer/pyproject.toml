@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "capsule-viewer"
+version = "0.0.1"
+description = "The offline, fragment-carried capsule/Result viewer: base shell + in-browser recompute, with domain modules registered on CapsuleViewer.register(kind, renderCard)."
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Action State Group" }]
+keywords = ["agent", "capsule", "viewer", "evidence"]
+classifiers = [
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Development Status :: 2 - Pre-Alpha",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/action-state-group/capsule-viewer"
+Source = "https://github.com/action-state-group/capsule-viewer"
+
+[project.optional-dependencies]
+# The evidence report page renders capsule-evidence's verifier result; the
+# check itself is capsule-evidence's
+# (capsule_evidence.evidence_file.check_evidence_file).
+# 0.23.0: the release the tests run against, an exact pin
+# (a bump is a pull request); it carries capsule_evidence.produce,
+# which the tests use to build and sign their records.
+evidence = ["capsule-evidence==0.23.0"]
+dev = [
+    "pytest>=7.0",
+    "ruff>=0.4",
+    "jsonschema>=4.18",
+    "capsule-evidence==0.23.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["capsule_viewer*"]
+
+[tool.setuptools.package-data]
+capsule_viewer = ["static/*.js", "static/*.css", "ledger/*.json", "receipt/*.json", "receipt_slot/*.json", "rules/*.json", "history/*.json", "standard_history/*.json", "adjudications/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The deprecated Python receipt modules are still the oracle for the JS scripts
+# (capsule-viewer#71); tests/test_receipt_deprecation.py asserts the warning itself.
+filterwarnings = ["ignore:capsule_viewer.receipt .* is deprecated:DeprecationWarning"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]

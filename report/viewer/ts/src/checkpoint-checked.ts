@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/**
+ * Was the bundle's checkpoint signature checked? `bundleVerified` does not
+ * answer that: it is the gate for drawing a page, and it is true for a bundle
+ * whose checkpoint nobody signed (capsule-viewer#1398). A surface that vouches
+ * for a bundle asks here too. Both answers are read from
+ * agent-action-capsule's banner, so they hold however its plain claims report
+ * an unchecked checkpoint.
+ */
+import {
+  verificationBanner,
+  type VerifiedBundleContext,
+} from "@action-state-group/agent-action-capsule";
+
+/** The checkpoint's signature was verified. */
+export function checkpointChecked(context: VerifiedBundleContext): boolean {
+  return verificationBanner(context, []).checkpoint === "verified";
+}
+
+/**
+ * The checkpoint's signature was not checked (it has none, or no key here
+ * covers it) and nothing was found wrong: strict verification where it ran,
+ * else the plain checks. A surface that refuses such a bundle says it was not
+ * checked, never that it failed (capsule-viewer#1066).
+ */
+export function checkpointNotChecked(context: VerifiedBundleContext): boolean {
+  const { checkpoint } = verificationBanner(context, []);
+  if (checkpoint !== "absent" && checkpoint !== "unverified") return false;
+  if (context.strict !== undefined) return context.strict.verdict !== "INVALID";
+  const v = context.verification;
+  return (
+    [v.graphClosure, v.intervalCoverage, v.perRecordMembership].every(
+      (c) => c.status !== "fail",
+    ) &&
+    Object.values(v.capsuleResults).every((r) => r.ok) &&
+    v.disclosures.every(
+      (d) => d.status === "disclosure_match" || d.status === "withheld",
+    )
+  );
+}
+
+const NOT_CHECKED_ROW = "checkpoint not checked here";
+const FAILED_ROW = "checkpoint did not verify";
+// Each separately verified bundle's rows answer to the nearest host that says
+// so, so a checked receipt inside an unchecked report keeps its own rows.
+const ROWS = "data-checkpoint-rows";
+const NOT_CHECKED = "not-checked";
+const FAILED = "failed";
+const watching = new WeakMap<HTMLElement, MutationObserver>();
+
+// What a host held when it was marked ahead of a redraw: an earlier draw's, under no new mark.
+const earlierDraw = new WeakMap<Element, readonly Node[]>();
+
+/** The mark `node`'s rows answer to when it says they are not under a verified checkpoint, else null. */
+const unverifiedMark = (node: Element): string | null => {
+  const host = node.closest(`[${ROWS}]`);
+  if (host === null || earlierDraw.get(host)?.some((old) => old.contains(node)))
+    return null;
+  const mark = host.getAttribute(ROWS);
+  return mark === NOT_CHECKED || mark === FAILED ? mark : null;
+};
+
+function relabelRows(node: HTMLElement): void {
+  const own = (selector: string): HTMLElement[] =>
+    [...node.querySelectorAll<HTMLElement>(selector)].filter(
+      (found) => unverifiedMark(found) !== null,
+    );
+  const words = (found: Element): [string, string] =>
+    unverifiedMark(found) === FAILED
+      ? ["failed", FAILED_ROW]
+      : ["not_checked", NOT_CHECKED_ROW];
+  for (const row of own(
+    '[data-seal="checkpointed"], [data-record-status="checkpointed"]',
+  )) {
+    const [state, said] = words(row);
+    if (row.dataset.seal !== undefined) row.dataset.seal = state;
+    if (row.dataset.recordStatus !== undefined)
+      row.dataset.recordStatus = state;
+    row.classList.remove("seal-checkpointed");
+    row.textContent = said;
+  }
+  for (const count of own('[data-coverage-status="checkpointed"]')) {
+    const [state, said] = words(count);
+    count.dataset.coverageStatus = state;
+    count.textContent = `${count.dataset.count} × ${said}`;
+  }
+  // "0 records uncheckpointed" says every record is under the checkpoint.
+  for (const line of own('[data-coverage="uncheckpointed"][data-count="0"]'))
+    line.remove();
+}
+
+/**
+ * Sets `host`'s answer, dropping any earlier one: `NOT_CHECKED` or `FAILED`
+ * relabels its rows now and whatever a draw, a click or a fold adds later.
+ */
+function setMark(host: HTMLElement, mark: string | null, now = true): void {
+  watching.get(host)?.disconnect();
+  watching.delete(host);
+  if (mark === null) {
+    host.removeAttribute(ROWS);
+    return;
+  }
+  host.setAttribute(ROWS, mark);
+  if (mark !== NOT_CHECKED && mark !== FAILED) return;
+  // An earlier draw's rows, and what a reader opens in them while the new one
+  // is built, are never relabelled.
+  if (now) earlierDraw.delete(host);
+  else earlierDraw.set(host, [...host.childNodes]);
+  relabelRows(host);
+  const view = host.ownerDocument.defaultView ?? globalThis.window;
+  if (view === undefined) return;
+  const observer = new view.MutationObserver(() => relabelRows(host));
+  observer.observe(host, { childList: true, subtree: true });
+  watching.set(host, observer);
+}
+
+/**
+ * Under a checkpoint nobody checked, or one that did not verify, no row of
+ * `host` reads "checkpointed", whatever else the bundle's checks found
+ * (capsule-viewer#1398, #1407). Call it before `host` is drawn, so a page around it
+ * never relabels a checked bundle's rows. `inside` says `host` sits within
+ * another bundle's page, so a checked one must say so too. The returned
+ * function puts the earlier mark back, for a draw that fails and restores what
+ * `host` showed. `now` false leaves the rows `host` shows already alone: they
+ * are an earlier draw's.
+ */
+export function markUncheckedCheckpoint(
+  host: HTMLElement,
+  context: VerifiedBundleContext,
+  inside = host.parentElement?.closest(`[${ROWS}]`) != null,
+  now = true,
+): () => void {
+  const before = host.getAttribute(ROWS);
+  const { checkpoint } = verificationBanner(context, []);
+  setMark(
+    host,
+    checkpoint === "invalid"
+      ? FAILED
+      : checkpoint !== "verified"
+        ? NOT_CHECKED
+        : inside
+          ? "checked"
+          : null,
+    now,
+  );
+  return () => setMark(host, before);
+}
+
+/**
+ * Relabels a body just built under an unchecked checkpoint, at once: a page
+ * written for no script is read before any observer runs.
+ */
+export function relabelBuilt(body: HTMLElement): void {
+  if (unverifiedMark(body) !== null) relabelRows(body);
+}

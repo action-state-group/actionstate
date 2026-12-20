@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Technical details · one shared section · v15 mock (capsule-viewer#693)</title>
+<style>
+  :root{--ink:#1d1d1f;--ink2:#6e6e73;--ink3:#8e8e93;--line:#e8e8ed;--bg:#f5f5f7;--card:#fff;
+    --red:#c4271b;--redbg:#fdf1f0;--green:#1e7d3a;--greenbg:#eef8f0;--amber:#a05a00;--amberbg:#fff7e8;--blue:#0066cc;
+    --buyer:#0a6fd1;--buyerbg:#e8f2fc;--seller:#b35c00;--sellerbg:#fdf0e1;--adj:#6b3fb3;--adjbg:#f1ebfa;--r:18px}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:20px 16px 40px}
+  .grid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+  .grid>*,.card,details{min-width:0}
+  .card{background:var(--card);border-radius:var(--r);padding:20px}
+  .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--ink2);margin:0 4px 10px}
+  .seller{display:flex;align-items:center;gap:10px}
+  .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:18px;flex:none}
+  .av.b{background:var(--buyerbg)}.av.s{background:var(--sellerbg)}.av.a{background:var(--adjbg)}
+  .seller b{font-weight:600}
+  .seller span{display:block;font-size:13px;color:var(--ink3)}
+  .head{display:flex;gap:12px;align-items:center;margin:22px 0 4px}
+  .mascot{width:48px;height:48px;border-radius:50%;background:var(--redbg);display:grid;place-items:center;font-size:24px;flex:none}
+  h1{font-size:28px;line-height:1.15;letter-spacing:-.02em;margin:0;color:var(--red)}
+  .why{color:var(--ink2);margin:8px 0 0}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-radius:12px;overflow:hidden;margin-top:18px}
+  .tile{background:var(--card);padding:12px 14px}
+  .tile .k{font-size:12px;color:var(--ink3)}
+  .tile .v{font-weight:600}
+  .tile .s{font-size:12px;color:var(--ink3)}
+  .flag{margin-top:14px;padding:10px 14px;border-radius:12px;background:var(--amberbg);color:var(--amber);font-size:15px}
+  .flag b{color:var(--ink)}
+  .marks{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px;font-size:13px;color:var(--ink2)}
+  .marks .ok::before{content:"✓ ";color:var(--green);font-weight:700}
+  .marks .rep::before{content:"○ ";color:var(--ink3)}
+  .btn{display:block;text-align:center;padding:13px;border-radius:12px;background:var(--blue);color:#fff;font-weight:600;text-decoration:none}
+  .hint{font-size:13px;color:var(--ink3);margin:10px 2px 0;text-align:center}
+  h2{font-size:20px;letter-spacing:-.01em;margin:0 0 2px}
+  .sub{font-size:13px;color:var(--ink3);margin:0 0 8px}
+  /* legend */
+  .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--ink2);margin:6px 0 4px}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+  /* timeline */
+  ol{list-style:none;margin:0;padding:0}
+  .tl li{border-top:1px solid var(--line);border-left:3px solid transparent;padding-left:10px;margin-left:-10px}
+  .tl li:first-child{border-top:0}
+  .tl li.b{border-left-color:var(--buyer)}.tl li.s{border-left-color:var(--seller)}.tl li.a{border-left-color:var(--adj)}.tl li.both{border-left-color:var(--ink3)}
+  summary{list-style:none;cursor:pointer}
+  summary::-webkit-details-marker{display:none}
+  .tl summary{display:grid;grid-template-columns:36px 1fr 18px;gap:0 10px;align-items:center;padding:12px 0}
+  .tl .who{font-size:12px;color:var(--ink3);letter-spacing:.02em}
+  .tl .what{font-weight:500;line-height:1.3}
+  .tl .when{font-size:13px;color:var(--ink3)}
+  .chev{width:9px;height:9px;border-right:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(-45deg);transition:transform .15s;justify-self:end;margin-right:4px}
+  details[open]>summary .chev{transform:rotate(45deg)}
+  .tl li.ruling .what{color:var(--red);font-weight:600}
+  .tl li.ruling{background:linear-gradient(90deg,var(--redbg),transparent 70%)}
+  .body{padding:0 0 14px 46px;font-size:15px;color:var(--ink2)}
+  .quote{margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--bg);color:var(--ink);font-size:15px}
+  .quote .lbl{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);margin-bottom:2px}
+  .quote q{quotes:"“" "”";font-weight:500}
+  .quote dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0 0}
+  .quote dt{color:var(--ink3);font-size:13px}
+  .quote dd{margin:0;font-size:14px}
+  .rec{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--ink3);align-items:center}
+  .rec code{font:12px ui-monospace,"SF Mono",Menlo,monospace;color:var(--ink2);background:var(--bg);padding:1px 6px;border-radius:6px}
+  .chip{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--greenbg);color:var(--green)}
+  .chip.held{background:var(--sellerbg);color:var(--seller)}
+  .after{font-size:13px;color:var(--ink3);margin-top:6px}
+  /* other half */
+  .halves{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 6px}
+  .half{border-radius:12px;padding:10px 12px;font-size:13px}
+  .half.b{background:var(--buyerbg)}.half.s{background:var(--sellerbg)}
+  .half b{display:block;font-size:14px}
+  .match li{display:grid;grid-template-columns:22px 1fr;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+  .match li:first-child{border-top:0}
+  .match .y{color:var(--green);font-weight:700}
+  .match .n{color:var(--ink3)}
+  .match small{display:block;color:var(--ink3);font-size:12px}
+  /* trust */
+  .trusthead{display:flex;gap:12px;align-items:center;margin-bottom:4px}
+  .seal{width:44px;height:44px;border-radius:50%;background:var(--greenbg);display:grid;place-items:center;font-size:22px;flex:none}
+  .score{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
+  .score span{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--greenbg);color:var(--green);font-weight:600}
+  .score span.g{background:var(--bg);color:var(--ink2)}
+  .trust li{border-top:1px solid var(--line)}
+  .trust li:first-child{border-top:0}
+  .trust summary{display:grid;grid-template-columns:26px 1fr 18px;gap:0 8px;align-items:center;padding:11px 0}
+  .st{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700}
+  .st.ok{background:var(--greenbg);color:var(--green)}
+  .st.na{background:var(--bg);color:var(--ink3)}
+  .trust .t{font-weight:500;line-height:1.3}
+  .trust .t small{display:block;font-weight:400;font-size:13px;color:var(--ink3)}
+  .tb{padding:0 0 12px 34px;font-size:14px;color:var(--ink2)}
+  .tb p{margin:4px 0}
+  .tb .not{color:var(--ink3)}
+  .mono{font:12px/1.5 ui-monospace,"SF Mono",Menlo,monospace;background:var(--bg);border-radius:10px;padding:8px 10px;overflow-x:auto;white-space:pre;color:var(--ink)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-weight:500;color:var(--ink3);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:4px 6px 4px 0}
+  td{border-top:1px solid var(--line);padding:5px 6px 5px 0;vertical-align:top}
+  td code{font:11px ui-monospace,Menlo,monospace}
+  .fine{font-size:13px;color:var(--ink3);margin:16px 4px 0;line-height:1.5}
+  .cap{font-size:13px;color:var(--ink3);margin-top:2px}
+  .sealsvg{width:64px;height:64px;flex:none}
+  .snap{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--ink2);background:var(--card);border-radius:12px;padding:8px 12px;margin:0 0 10px}
+  .snap.stale{background:var(--amberbg);color:var(--amber)}
+  .todo{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+  .todo h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);margin:0 0 4px}
+  .todo li{display:grid;grid-template-columns:22px 1fr;padding:6px 0;font-size:15px}
+  .todo li small{display:block;color:var(--ink3);font-size:13px}
+  .todo a{color:var(--blue);text-decoration:none}
+  .disclaim{font-size:13px;color:var(--ink2);margin:0 0 6px}
+  .next{margin:16px 0 4px;border-radius:14px;background:var(--buyerbg);padding:12px 14px}
+  .next h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--buyer);margin:0 0 2px}
+  .next .lead{font-size:13px;color:var(--ink2);margin:0 0 6px}
+  .next li{padding:9px 0;border-top:1px solid #d6e6f7}
+  .next li:first-child{border-top:0}
+  .say{display:flex;justify-content:space-between;gap:10px;align-items:center}
+  .say q{quotes:"“" "”";font-weight:600;color:var(--ink)}
+  .say small{display:block;font-size:12px;color:var(--ink3);font-weight:400}
+  .copy{flex:none;border:0;border-radius:99px;background:var(--blue);color:#fff;font:600 13px/1 -apple-system,sans-serif;padding:7px 12px;cursor:pointer}
+  .runs{margin-top:4px;font:11px/1.4 ui-monospace,"SF Mono",Menlo,monospace;color:var(--ink3);overflow-wrap:anywhere}
+  .outcome{order:0}.side{order:1}.main{order:2}
+  @media (min-width:900px){
+    .wrap{padding:36px 28px 48px}
+    .layout{grid-template-columns:minmax(0,1fr) 320px;align-items:start}
+    .outcome{grid-column:1/-1}
+    .tiles{grid-template-columns:repeat(4,1fr)}
+    h1{font-size:34px}
+    .side{grid-column:2;grid-row:2;position:sticky;top:20px}
+    .main{grid-column:1;grid-row:2}
+  }
+
+  .stamps{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+  .stamps .row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+  .stamp{background:none;border:0;padding:4px 0;font:inherit;color:var(--ink);cursor:pointer;display:grid;justify-items:center;gap:4px}
+  .ring{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:700;box-sizing:border-box}
+  .on .ring{border:2.5px solid var(--green);background:var(--greenbg);color:var(--green)}
+  .rep .ring{border:2.5px solid var(--ink3);color:var(--ink3)}
+  .rep .ring::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--ink3)}
+  .off .ring{border:2px dashed #c7c7cc;color:transparent}
+  .stamp .nm{font-size:12px;font-weight:600;line-height:1.2}
+  .off .nm{color:var(--ink3);font-weight:500}
+  .stamp .nm i{font-style:normal;display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;border:1px solid var(--ink3);color:var(--ink3);font-size:9px;margin-left:3px;vertical-align:1px}
+  .stamp[aria-expanded=true] .nm i{background:var(--ink);border-color:var(--ink);color:#fff}
+  .stamps .arrow{display:none}
+  .pop{margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--bg);font-size:14px;color:var(--ink2)}
+  .pop b{color:var(--ink)}
+  .pop .up{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+  .pop code{font:12px ui-monospace,Menlo,monospace;word-break:break-all;color:var(--ink)}
+</style><style>
+  @media (min-width:900px){
+    .wrap{max-width:860px}
+    .layout{grid-template-columns:minmax(0,1fr)}
+    .side{grid-column:1;grid-row:2;position:static}
+    .main{grid-column:1;grid-row:3}
+  }
+  .side{display:flex;flex-direction:column;align-items:stretch}
+  .tl li.ok{border-left-color:var(--green)}.tl li.bad{border-left-color:var(--red)}
+  .mini{list-style:none;margin:6px 0 0;padding:0;font-size:14px}
+  .mini li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+  .mini code{font:12px ui-monospace,Menlo,monospace;color:var(--ink3)}
+  .tbl{overflow-x:auto}
+  .tbl table{border-collapse:collapse;font-size:12px;min-width:600px}
+  .tbl th,.tbl td{text-align:left;padding:6px 8px;border-top:1px solid var(--line);white-space:nowrap}
+  .mockflag{font-size:12px;color:var(--amber);border:1px dashed var(--amber);border-radius:8px;padding:2px 6px;display:inline-block;margin-top:8px}
+  .outcome h1.ink{color:var(--ink)}
+</style>
+<style>
+  .tech h2{margin-bottom:0}
+  .tech h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);margin:22px 0 6px}
+  .tech h3 .n{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;margin-right:6px;vertical-align:1px}
+  .rung summary{display:grid;grid-template-columns:28px 1fr auto 18px;gap:0 10px;align-items:center;padding:10px 0}
+  .rung li{border-top:1px solid var(--line)}
+  .rung li:first-child{border-top:0}
+  .rn{font:600 12px ui-monospace,Menlo,monospace;color:var(--ink3);text-align:right}
+  .rung .t{font-weight:500;line-height:1.3}
+  .rung .t small{display:block;font-weight:400;font-size:13px;color:var(--ink3)}
+  .pill{font:600 11px/1 ui-monospace,Menlo,monospace;padding:4px 7px;border-radius:99px;white-space:nowrap}
+  .pill.pass{background:var(--greenbg);color:var(--green)}
+  .pill.np{background:var(--bg);color:var(--ink3)}
+  .pill.nc{background:var(--amberbg);color:var(--amber)}
+  .rb{padding:0 0 12px 38px;font-size:14px;color:var(--ink2)}
+  .rb p{margin:4px 0}
+  .rb .not{color:var(--ink3)}
+  .from{font-size:12px;color:var(--blue);margin-top:4px}
+  .leg{font-size:13px;color:var(--ink3);background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:8px}
+  .leg p{margin:3px 0}
+  .recs summary{display:grid;grid-template-columns:28px 1.3fr 1fr 1.1fr 18px;gap:0 8px;align-items:center;padding:9px 0;font-size:14px}
+  .recs li{border-top:1px solid var(--line)}
+  .recs .hdr{display:grid;grid-template-columns:28px 1.3fr 1fr 1.1fr 18px;gap:0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3);padding:4px 0}
+  .recs code{font:12px ui-monospace,Menlo,monospace;color:var(--ink2)}
+  .dot{width:10px;height:10px;border-radius:50%;justify-self:center}
+  .dot.b{background:var(--buyer)}.dot.s{background:var(--seller)}.dot.a{background:var(--adj)}
+  .cov{font-size:12px;color:var(--green)}.cov.out{color:var(--ink3)}
+  .anat{padding:0 0 14px 36px}
+  .anat .k{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3);margin:10px 0 2px}
+  .terms summary{display:grid;grid-template-columns:1.2fr .8fr 1.3fr 18px;gap:0 8px;align-items:center;padding:10px 0;font-size:14px}
+  .terms li{border-top:1px solid var(--line)}
+  .terms .hdr{display:grid;grid-template-columns:1.2fr .8fr 1.3fr 18px;gap:0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3);padding:4px 0}
+  .terms .st2{font-weight:600}
+  .terms .st2.bad{color:var(--red)}
+  .terms .tbx{padding:0 0 12px 0;font-size:13px;color:var(--ink2)}
+  .foot{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:13px;color:var(--ink2);background:var(--bg);border-radius:12px;padding:12px 14px}
+  .foot dt{color:var(--ink3)}
+  .foot dd{margin:0;overflow-wrap:anywhere}
+  .foot code{font:12px ui-monospace,Menlo,monospace}
+  .gone{margin-top:22px;border:1px dashed var(--amber);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--ink2);background:#fffdf7}
+  .gone h4{margin:0 0 4px;color:var(--amber);font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+  .gone li{margin:3px 0}
+  .gone ol{list-style:decimal;padding-left:20px}
+  .pages{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
+  .pages span{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--bg);color:var(--ink2)}
+  @media (max-width:520px){
+    .recs summary,.recs .hdr{grid-template-columns:22px 1fr 18px}
+    .recs summary>:nth-child(3),.recs summary>:nth-child(4),.recs .hdr>:nth-child(3),.recs .hdr>:nth-child(4){display:none}
+    .terms summary,.terms .hdr{grid-template-columns:1fr 1fr 18px}
+    .terms summary>:nth-child(2),.terms .hdr>:nth-child(2){display:none}
+    .rb,.anat{padding-left:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap" style="max-width:860px">
+  <div class="top"><span>Receipt · Kestrel Print · Technical details only</span><span>🔒 Your private copy</span></div>
+  <p class="mockflag">v15 mock for capsule-viewer#693, 2026-12-01. Data from Steven's run of 2026-12-01 14:45 PST (deal-3e2d2a90318e0f75, viewer 611fae6). The receipt face above this section is unchanged (v14 / #713). Record labels in section 2 are the mock's reading of each record's role.</p>
+
+  <section class="card tech" style="margin-top:12px">
+    <h2>Technical details</h2>
+    <p class="sub">The same section, in the same order, on every page: receipt, History, and a page for any bundle.</p>
+    <div class="pages"><span>Receipt: 1 · 2 · 3 · 4</span><span>History: 1 · 2 · 4 (no terms)</span><span>Any bundle: 1 · 2 · 4 (3 only if it has a deal)</span></div>
+
+    <!-- 1. LADDER -->
+    <h3><span class="n">1</span>How it was checked</h3>
+    <p class="disclaim">Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself. The receipt's "How you can trust this receipt" rows open here.</p>
+    <ol class="rung">
+      <li><details><summary><span class="rn">1–2</span><span class="t">Nothing changed after sealing<small>5 of 5 records · 1 of 1 disclosed bodies match</small></span><span class="pill pass">PASS</span><span class="chev"></span></summary>
+        <div class="rb"><p>Each record's ID was recomputed from its contents, and each shown body matches the digest its record committed to.</p><p class="not">Doesn't prove: that what a record says is true, or that a copy left nothing out.</p><div class="mono">agent-action-capsule verify capsule.json</div><p class="from">From the receipt row "Nothing was changed after sealing" and "The words you see are the words sealed"</p></div></details></li>
+      <li><details><summary><span class="rn">3</span><span class="t">Signed by the keys named in the deal<small>5 of 5 records</small></span><span class="pill pass">PASS</span><span class="chev"></span></summary>
+        <div class="rb"><p>An Ed25519 signature over each record's ID, by the key the deal names.</p><p class="not">Doesn't prove: who owns a key (line 8).</p><div class="mono">capsulectl verify --profile NAME --capsule capsule.json</div></div></details></li>
+      <li><details><summary><span class="rn">4</span><span class="t">Each step links to the one before<small>No record in this copy names a parent</small></span><span class="pill np">NOT_PRESENT</span><span class="chev"></span></summary>
+        <div class="rb"><p>Deal steps sit in order in the book (line 5) instead of naming a parent.</p><div class="mono">agent-action-capsule verify --store DIR</div></div></details></li>
+      <li><details><summary><span class="rn">5</span><span class="t">Every step is in your book, none missing<small>Entries 1 to 5 under one checkpoint · 0 uncheckpointed</small></span><span class="pill pass">PASS</span><span class="chev"></span></summary>
+        <div class="rb"><p>Each record has a proof of its place under checkpoint root <code>c831ba8d…174e</code> (size 8), and the checkpoint's signature checks.</p><p class="not">Doesn't prove: that the book wasn't rewritten before this checkpoint (line 6).</p><div class="mono">capsulectl cll verify --profile NAME --proof PROOF.json</div></div></details></li>
+      <li><details><summary><span class="rn">6</span><span class="t">The book only grew<small>First look: no earlier copy to compare with</small></span><span class="pill nc">NOT_CHECKED</span><span class="chev"></span></summary>
+        <div class="rb"><p>When you open a newer copy, the page checks nothing was replaced. This file carries no earlier head.</p><p class="not">Not available in the tools yet.</p></div></details></li>
+      <li><details><summary><span class="rn">7</span><span class="t">Public time-stamp<small>capsulectl reported a stamp on your book at 2:45 PM PST; its receipt isn't in this file</small></span><span class="pill nc">NOT_CHECKED</span><span class="chev"></span></summary>
+        <div class="rb"><p>A witness stamp shows your book existed by the stamp's time. The page can't check it without the witness's receipt.</p><p class="not">Doesn't prove: that the witness read the contents.</p><div class="mono">agent-action-capsule verify --transparent STATEMENT \
+  --issuer-key PEM --log-key PEM</div></div></details></li>
+      <li><details><summary><span class="rn">8</span><span class="t">Who owns each key<small>Not checked yet</small></span><span class="pill nc">NOT_CHECKED</span><span class="chev"></span></summary>
+        <div class="rb"><p>The page shows which key signed, not the person or company behind it.</p><p class="not">Not available in the tools yet.</p></div></details></li>
+      <li><details><summary><span class="rn">9</span><span class="t">Kestrel's half matches yours<small>Signature, both keys, same deal, offer and terms · 4 of 5 references in this file</small></span><span class="pill pass">PASS</span><span class="chev"></span></summary>
+        <div class="rb"><p>Your agreement cites Kestrel's half, which lives in Kestrel's book; the page checked it against yours. Your other 4 records' references are in this file.</p><p class="not">Doesn't prove: that Kestrel cites back, or anything after its agreement.</p><div class="mono">capsulectl deal verify --bundle deal-3e2d2a90318e0f75.bundle.json</div></div></details></li>
+      <li><details><summary><span class="rn">10</span><span class="t">Sealed Result<small>A receipt has none: the ruling is one of the deal's own records</small></span><span class="pill np">NOT_PRESENT</span><span class="chev"></span></summary>
+        <div class="rb"><div class="mono">capsulectl verify --bundle bundle.json</div></div></details></li>
+      <li><details><summary><span class="rn">11</span><span class="t">Countersigned<small>None in this copy</small></span><span class="pill np">NOT_PRESENT</span><span class="chev"></span></summary>
+        <div class="rb"><div class="mono">capsulectl countersign verify --profile NAME \
+  --directory URL_OR_FILE bundle.json</div></div></details></li>
+    </ol>
+    <div class="leg">
+      <p><b>Why this order.</b> Each line rests on the one above it: a signature is over an ID, an ID is over the record, a checkpoint is over the records, a stamp is of a checkpoint.</p>
+      <p><b>Statuses.</b> PASS ran and held · FAIL ran and didn't · NOT_PRESENT not in this file · NOT_CHECKED the page didn't run it · INCONCLUSIVE ran and couldn't decide.</p>
+      <p><b>Re-check this file:</b> <code>capsulectl deal verify --bundle deal-3e2d2a90318e0f75.bundle.json</code> · expect VALID, fingerprint <code>dae33892…45b8</code>. Four implementations (Go, Rust, Python, TypeScript) pass one test corpus.</p>
+    </div>
+
+    <!-- 2. RECORDS -->
+    <h3><span class="n">2</span>Every sealed record</h3>
+    <p class="disclaim">8 records · 3 books. Open a row to see that record's signed envelope and fields, one at a time.</p>
+    <div class="recs">
+      <div class="hdr"><span></span><span>Record</span><span>Book · entry</span><span>Checkpoint</span><span></span></div>
+      <ol>
+        <li><details><summary><span class="dot b"></span><span>Agreed (yours)</span><span>yours · 1</span><span class="cov">✓ checkpointed</span><span class="chev"></span></summary><div class="anat"><code>d3c4bed0…1540</code> · cites Kestrel's half (line 9)</div></details></li>
+        <li><details><summary><span class="dot s"></span><span>Agreed (Kestrel's)</span><span>Kestrel · 1</span><span class="cov out">in Kestrel's book</span><span class="chev"></span></summary><div class="anat">Held as Kestrel's signed half; checked on line 9.</div></details></li>
+        <li><details><summary><span class="dot b"></span><span>Paid, recorded as settled</span><span>yours · 2</span><span class="cov">✓ checkpointed</span><span class="chev"></span></summary><div class="anat"><code>4b28bb36…2cba</code> · payer_observed · settled · ln.payment_hash <code>affada4f…bb09</code>. The page shows the record; it checks no payment proof.</div></details></li>
+        <li><details><summary><span class="dot b"></span><span>Your statement on the terms</span><span>yours · 3</span><span class="cov">✓ checkpointed</span><span class="chev"></span></summary><div class="anat"><code>700ea5cf…f641</code></div></details></li>
+        <li><details><summary><span class="dot s"></span><span>Kestrel's statement: payment</span><span>Kestrel</span><span class="cov out">in Kestrel's book</span><span class="chev"></span></summary><div class="anat"><code>7ef35400…f66e</code></div></details></li>
+        <li><details><summary><span class="dot s"></span><span>Kestrel's statement: delivery</span><span>Kestrel</span><span class="cov out">in Kestrel's book</span><span class="chev"></span></summary><div class="anat"><code>16550668…3928</code></div></details></li>
+        <li><details open><summary><span class="dot b"></span><span>Your dispute: delivery</span><span>yours · 4</span><span class="cov">✓ checkpointed</span><span class="chev"></span></summary>
+          <div class="anat">
+            <div class="k">Record</div><code>9a5f9096…9ed1</code> · deal_step · sealed Dec 1, 2026 · 2:41:16 PM PST · cites <code>700ea5cf…f641</code>
+            <div class="k">Signed envelope · for developers</div>
+            <div class="mono">COSE_Sign1 · alg EdDSA (Ed25519) · kid 88c3…0b94 (your key)
+payload   capsule_id = SHA-256 of the record (JCS)
+signed    the record's ID, not its text
+spec      draft-mih-scitt-agent-action-capsule-05 · format 4</div>
+            <div class="k">Fields · clear vs committed</div>
+            <div class="mono">action_id   deal/d1392eee…#4 · fyi           clear
+operator    ard-maya · capsulectl-deal        clear
+agent_input 027d…9708                         body by digest · matches
+assurance   self_attested · standalone        clear
+references  700e…f641                         clear</div>
+            <div class="k">Disclosed body</div>
+            <div class="mono">{ "record_type": "deal_step", "seq": 4,
+  "links": [{ "type": "cites", "target": "700ea5cf…f641" }],
+  "subject_ref": "deal-3e2d2a90318e0f75", "retention_state": "AVAILABLE" }</div>
+          </div></details></li>
+        <li><details><summary><span class="dot a"></span><span>Ruling: delivery not met</span><span>case book</span><span class="cov out">in the adjudicator's book</span><span class="chev"></span></summary><div class="anat"><code>b2b59f07…b443</code></div></details></li>
+        <li><details><summary><span class="dot b"></span><span>Recorded the ruling</span><span>yours · 5</span><span class="cov">✓ checkpointed</span><span class="chev"></span></summary><div class="anat"><code>69f5522a…641e</code></div></details></li>
+      </ol>
+    </div>
+
+    <!-- 3. TERMS -->
+    <h3><span class="n">3</span>Terms</h3>
+    <p class="disclaim">Each status is the one the holder's tools worked out. Open a term for the records it rests on.</p>
+    <div class="terms">
+      <div class="hdr"><span>Term</span><span>Owed by</span><span>Status</span><span></span></div>
+      <ol>
+        <li><details><summary><span>Payment as agreed</span><span>buyer</span><span class="st2">Both say met so far</span><span class="chev"></span></summary>
+          <div class="tbx">Rests on: your statement <code>700ea5cf…f641</code> · Kestrel's <code>7ef35400…f66e</code>. Your payment record <code>4b28bb36…2cba</code> is recorded as settled; this page checks no payment proof. Contest window ends Dec 8, 2026 · 2:39 PM PST.</div></details></li>
+        <li><details><summary><span>Delivery · due Dec 2</span><span>seller</span><span class="st2 bad">Ruled not met, against the seller</span><span class="chev"></span></summary>
+          <div class="tbx">Rests on: your statement <code>700ea5cf…f641</code> · Kestrel's <code>16550668…3928</code> · your dispute <code>9a5f9096…9ed1</code> · the ruling <code>b2b59f07…b443</code>. Remedy: none ordered. Contest window ends Dec 8, 2026 · 2:39 PM PST.</div></details></li>
+      </ol>
+    </div>
+
+    <!-- 4. FOOTER -->
+    <h3><span class="n">4</span>About this file</h3>
+    <dl class="foot">
+      <dt>Your book</dt><dd><code>deal/d1392eee98bc6418780aebaaede2bf4d</code> · 5 records · key …0b94</dd>
+      <dt>Kestrel's book</dt><dd>2 of its 5 records in your copy · key …ee3a</dd>
+      <dt>Fingerprint</dt><dd><code>dae33892cd015d11d06d901cd8bdf45ead2b4e079d651ec2ea507ddad2a845b8</code></dd>
+      <dt>Checked against</dt><dd>x-deal-v1 · terms pack <code>9aef2898…7999</code></dd>
+      <dt>Completeness</dt><dd>closure depth 2 · all records · all payloads · nothing suppressed</dd>
+      <dt>Extensions</dt><dd>evidencebook/payloads, x-deal-report/v0, x-deal-v1, x-deal-v1-counterparty-half · covered by the fingerprint, not read by these checks</dd>
+      <dt>Words</dt><dd>capsuleviewer.receipt.wording.en/v1 <code>210dc132…</code> · capsuleviewer.dealing.wording/v0 <code>318fab35…</code></dd>
+      <dt>Producer</dt><dd>version not recorded</dd>
+    </dl>
+    <p class="fine" style="margin-top:10px">Proves the records are unchanged since sealed and who signed them. Not that what they say is true, that the goods arrived, or who owns each key. As of Dec 1, 2026 · 2:45 PM PST.</p>
+  </section>
+
+  <div class="gone">
+    <h4>Removed from today's section (mock note, not page text)</h4>
+    <ol>
+      <li>The four repeated check lists: "How this page was checked · 10 of 10", Verification, "Checked on this page", "Reported by the verifier". Their facts live once, in section 1.</li>
+      <li>"Payment records the terms' statuses rest on: No payment record…", which contradicted the settled payment record. The payment record now sits on its term's row.</li>
+      <li>"Where it stands", which repeated the headline.</li>
+      <li>The three witness sentences ("No witness attests this time", "Time-stamped by the witness at 2:45 PM", rung 7 NOT_PRESENT). Now one line 7, NOT_CHECKED, with what was reported.</li>
+      <li>The envelope and fields stacked once per record. Now only inside one opened row.</li>
+      <li>Issue numbers on the page ("agent-action-capsule#513/#514"). Now "Not available in the tools yet".</li>
+      <li>"Other records in this file" (three bare digests). They are rows in section 2.</li>
+    </ol>
+  </div>
+</div>
+</body>
+</html>

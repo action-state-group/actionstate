@@ -1,0 +1,2412 @@
+{
+ "airline-week": {
+  "widths": {
+   "393": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 10657,
+    "daySectionsShown": 6,
+    "daySections": 6,
+    "bars": {
+     "checked": 6,
+     "fails": [
+      {
+       "day": "2025-11-05",
+       "seg": "cv-bar-open",
+       "ratio": 1.75
+      }
+     ]
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-03",
+     "href": "#cv-day-0-2025-11-03",
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 14,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-03",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(35, 47, 66) offset 1px"
+     },
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 1022,
+     "failCount": 52,
+     "fails": [
+      {
+       "path": "div.aac-banner > strong",
+       "text": "Covers the 10 case books whose first source row is",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner",
+       "text": "Each case carries every record of its own book, fr",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner > details > summary",
+       "text": "The 10 cases and what each carries",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "section.cv-strip > div.agg-buckets > div.agg-slot > div.agg-fact",
+       "text": "Which dates each rule applies from, and which rule",
+       "ratio": 4.45,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > span.cv-pill",
+       "text": "\u2713 Unchanged since it was sealed",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > a.cv-shell-link",
+       "text": "How this page was checked",
+       "ratio": 4.06,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "03",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "04",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "05",
+       "ratio": 4.15,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "07",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "08",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "09",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      }
+     ]
+    }
+   },
+   "1280": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 6973,
+    "daySectionsShown": 6,
+    "daySections": 6,
+    "bars": {
+     "checked": 6,
+     "fails": [
+      {
+       "day": "2025-11-05",
+       "seg": "cv-bar-open",
+       "ratio": 1.75
+      }
+     ]
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-03",
+     "href": "#cv-day-0-2025-11-03",
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 14,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-03",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(35, 47, 66) offset 1px"
+     },
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 1048,
+     "failCount": 52,
+     "fails": [
+      {
+       "path": "div.aac-banner > strong",
+       "text": "Covers the 10 case books whose first source row is",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner",
+       "text": "Each case carries every record of its own book, fr",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner > details > summary",
+       "text": "The 10 cases and what each carries",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "section.cv-strip > div.agg-buckets > div.agg-slot > div.agg-fact",
+       "text": "Which dates each rule applies from, and which rule",
+       "ratio": 4.45,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > span.cv-pill",
+       "text": "\u2713 Unchanged since it was sealed",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > a.cv-shell-link",
+       "text": "How this page was checked",
+       "ratio": 4.06,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "03",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "04",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "05",
+       "ratio": 4.15,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "07",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "08",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "09",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      }
+     ]
+    }
+   },
+   "1440": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 6949,
+    "daySectionsShown": 6,
+    "daySections": 6,
+    "bars": {
+     "checked": 6,
+     "fails": [
+      {
+       "day": "2025-11-05",
+       "seg": "cv-bar-open",
+       "ratio": 1.75
+      }
+     ]
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-03",
+     "href": "#cv-day-0-2025-11-03",
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 14,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-03",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(35, 47, 66) offset 1px"
+     },
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 1048,
+     "failCount": 52,
+     "fails": [
+      {
+       "path": "div.aac-banner > strong",
+       "text": "Covers the 10 case books whose first source row is",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner",
+       "text": "Each case carries every record of its own book, fr",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner > details > summary",
+       "text": "The 10 cases and what each carries",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "section.cv-strip > div.agg-buckets > div.agg-slot > div.agg-fact",
+       "text": "Which dates each rule applies from, and which rule",
+       "ratio": 4.45,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > span.cv-pill",
+       "text": "\u2713 Unchanged since it was sealed",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > a.cv-shell-link",
+       "text": "How this page was checked",
+       "ratio": 4.06,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "03",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "04",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "05",
+       "ratio": 4.15,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "07",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "08",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "09",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr.rule.x > td.cn > span.rtier > data",
+       "text": "Judged",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "airline-month": {
+  "widths": {
+   "393": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 20370,
+    "daySectionsShown": 28,
+    "daySections": 28,
+    "bars": {
+     "checked": 29,
+     "fails": [
+      {
+       "day": "2025-11-05",
+       "seg": "cv-bar-open",
+       "ratio": 1.75
+      },
+      {
+       "day": "2025-11-25",
+       "seg": "cv-bar-open",
+       "ratio": 1.71
+      }
+     ]
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-01",
+     "href": "#cv-day-0-2025-11-01",
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 14,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-01",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(35, 47, 66) offset 1px"
+     },
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 1904,
+     "failCount": 96,
+     "fails": [
+      {
+       "path": "div.aac-banner > strong",
+       "text": "Covers the 50 case books whose first source row is",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner",
+       "text": "Each case carries every record of its own book, fr",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner > details > summary",
+       "text": "The 50 cases and what each carries",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "section.cv-strip > div.agg-buckets > div.agg-slot > div.agg-fact",
+       "text": "Which dates each rule applies from, and which rule",
+       "ratio": 4.45,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > span.cv-pill",
+       "text": "\u2713 Unchanged since it was sealed",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > a.cv-shell-link",
+       "text": "How this page was checked",
+       "ratio": 4.06,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "01",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "02",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "03",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "04",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "05",
+       "ratio": 4.15,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "07",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "08",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "09",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "10",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "11",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "12",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "13",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "14",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "15",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      }
+     ]
+    }
+   },
+   "1280": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 14999,
+    "daySectionsShown": 28,
+    "daySections": 28,
+    "bars": {
+     "checked": 29,
+     "fails": [
+      {
+       "day": "2025-11-05",
+       "seg": "cv-bar-open",
+       "ratio": 1.75
+      },
+      {
+       "day": "2025-11-25",
+       "seg": "cv-bar-open",
+       "ratio": 1.71
+      }
+     ]
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-01",
+     "href": "#cv-day-0-2025-11-01",
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 14,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-01",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(35, 47, 66) offset 1px"
+     },
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 2020,
+     "failCount": 96,
+     "fails": [
+      {
+       "path": "div.aac-banner > strong",
+       "text": "Covers the 50 case books whose first source row is",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner",
+       "text": "Each case carries every record of its own book, fr",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner > details > summary",
+       "text": "The 50 cases and what each carries",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "section.cv-strip > div.agg-buckets > div.agg-slot > div.agg-fact",
+       "text": "Which dates each rule applies from, and which rule",
+       "ratio": 4.45,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > span.cv-pill",
+       "text": "\u2713 Unchanged since it was sealed",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > a.cv-shell-link",
+       "text": "How this page was checked",
+       "ratio": 4.06,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "01",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "02",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "03",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "04",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "05",
+       "ratio": 4.15,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "07",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "08",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "09",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "10",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "11",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "12",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "13",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "14",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "15",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      }
+     ]
+    }
+   },
+   "1440": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 14975,
+    "daySectionsShown": 28,
+    "daySections": 28,
+    "bars": {
+     "checked": 29,
+     "fails": [
+      {
+       "day": "2025-11-05",
+       "seg": "cv-bar-open",
+       "ratio": 1.75
+      },
+      {
+       "day": "2025-11-25",
+       "seg": "cv-bar-open",
+       "ratio": 1.71
+      }
+     ]
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-01",
+     "href": "#cv-day-0-2025-11-01",
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 14,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-01",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(35, 47, 66) offset 1px"
+     },
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 2020,
+     "failCount": 96,
+     "fails": [
+      {
+       "path": "div.aac-banner > strong",
+       "text": "Covers the 50 case books whose first source row is",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner",
+       "text": "Each case carries every record of its own book, fr",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner > details > summary",
+       "text": "The 50 cases and what each carries",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "section.cv-strip > div.agg-buckets > div.agg-slot > div.agg-fact",
+       "text": "Which dates each rule applies from, and which rule",
+       "ratio": 4.45,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > span.cv-pill",
+       "text": "\u2713 Unchanged since it was sealed",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > a.cv-shell-link",
+       "text": "How this page was checked",
+       "ratio": 4.06,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "01",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "02",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "03",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "04",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "05",
+       "ratio": 4.15,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "07",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "08",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "09",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "10",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "11",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "12",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "13",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "14",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "tr > td.cv-day > div.cv-dn > a.cv-day-link",
+       "text": "15",
+       "ratio": 3.91,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "eu-week": {
+  "widths": {
+   "393": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 31005,
+    "daySectionsShown": 6,
+    "daySections": 6,
+    "bars": {
+     "checked": 6,
+     "fails": [
+      {
+       "day": "2025-11-07",
+       "seg": "cv-bar-open",
+       "ratio": 1.75
+      }
+     ]
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-03",
+     "href": "#cv-day-0-2025-11-03",
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 157,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-03",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(35, 47, 66) offset 1px"
+     },
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 2930,
+     "failCount": 248,
+     "fails": [
+      {
+       "path": "div.aac-banner > strong",
+       "text": "Covers the 10 case books whose first source row is",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner",
+       "text": "Each case carries every record of its own book, fr",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner > details > summary",
+       "text": "The 10 cases and what each carries",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "section.cv-strip > div.agg-buckets > div.agg-slot > div.agg-fact",
+       "text": "Which dates each rule applies from, and which rule",
+       "ratio": 4.45,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div > section.cv-strip > p.agg-note",
+       "text": "In force as of 2026-12-04.",
+       "ratio": 4.45,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > span.cv-pill",
+       "text": "\u2713 Unchanged since it was sealed",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > a.cv-shell-link",
+       "text": "How this page was checked",
+       "ratio": 4.06,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Evaluation",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Agent under test",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pv > data",
+       "text": "not stated",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Judge",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Rubric",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Adjudication",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct > span.applies > i > data",
+       "text": "Applies since 2 Feb 2025",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cb > div.method > div.eu-k > data",
+       "text": "How it is checked",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct > span.applies > i > data",
+       "text": "Applies since 2 Feb 2025",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cb > div.method > div.eu-k > data",
+       "text": "How it is checked",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct > span.applies > i > data",
+       "text": "Applies since 2 Aug 2026",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cb > div.method > div.eu-k > data",
+       "text": "How it is checked",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct.wa > span.applies > i > data",
+       "text": "A practice check, not an AI Act duty; no date appl",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      }
+     ]
+    }
+   },
+   "1280": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 19346,
+    "daySectionsShown": 6,
+    "daySections": 6,
+    "bars": {
+     "checked": 6,
+     "fails": [
+      {
+       "day": "2025-11-07",
+       "seg": "cv-bar-open",
+       "ratio": 1.75
+      }
+     ]
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-03",
+     "href": "#cv-day-0-2025-11-03",
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 157,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-03",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(35, 47, 66) offset 1px"
+     },
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 3166,
+     "failCount": 456,
+     "fails": [
+      {
+       "path": "div.aac-banner > strong",
+       "text": "Covers the 10 case books whose first source row is",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner",
+       "text": "Each case carries every record of its own book, fr",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner > details > summary",
+       "text": "The 10 cases and what each carries",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "section.cv-strip > div.agg-buckets > div.agg-slot > div.agg-fact",
+       "text": "Which dates each rule applies from, and which rule",
+       "ratio": 4.45,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div > section.cv-strip > p.agg-note",
+       "text": "In force as of 2026-12-04.",
+       "ratio": 4.45,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > span.cv-pill",
+       "text": "\u2713 Unchanged since it was sealed",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > a.cv-shell-link",
+       "text": "How this page was checked",
+       "ratio": 4.06,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Evaluation",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Agent under test",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pv > data",
+       "text": "not stated",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Judge",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Rubric",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Adjudication",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct > span.applies > i > data",
+       "text": "Applies since 2 Feb 2025",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cb > div.method > div.eu-k > data",
+       "text": "How it is checked",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct > span.applies > i > data",
+       "text": "Applies since 2 Feb 2025",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cb > div.method > div.eu-k > data",
+       "text": "How it is checked",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct > span.applies > i > data",
+       "text": "Applies since 2 Aug 2026",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cb > div.method > div.eu-k > data",
+       "text": "How it is checked",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct.wa > span.applies > i > data",
+       "text": "A practice check, not an AI Act duty; no date appl",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      }
+     ]
+    }
+   },
+   "1440": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 19322,
+    "daySectionsShown": 6,
+    "daySections": 6,
+    "bars": {
+     "checked": 6,
+     "fails": [
+      {
+       "day": "2025-11-07",
+       "seg": "cv-bar-open",
+       "ratio": 1.75
+      }
+     ]
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-03",
+     "href": "#cv-day-0-2025-11-03",
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 157,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-03",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(35, 47, 66) offset 1px"
+     },
+     "hash": "#cv-day-0-2025-11-03",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 3166,
+     "failCount": 456,
+     "fails": [
+      {
+       "path": "div.aac-banner > strong",
+       "text": "Covers the 10 case books whose first source row is",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner",
+       "text": "Each case carries every record of its own book, fr",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner > details > summary",
+       "text": "The 10 cases and what each carries",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "section.cv-strip > div.agg-buckets > div.agg-slot > div.agg-fact",
+       "text": "Which dates each rule applies from, and which rule",
+       "ratio": 4.45,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div > section.cv-strip > p.agg-note",
+       "text": "In force as of 2026-12-04.",
+       "ratio": 4.45,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > span.cv-pill",
+       "text": "\u2713 Unchanged since it was sealed",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > a.cv-shell-link",
+       "text": "How this page was checked",
+       "ratio": 4.06,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Evaluation",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Agent under test",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pv > data",
+       "text": "not stated",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Judge",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Rubric",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Adjudication",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct > span.applies > i > data",
+       "text": "Applies since 2 Feb 2025",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cb > div.method > div.eu-k > data",
+       "text": "How it is checked",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct > span.applies > i > data",
+       "text": "Applies since 2 Feb 2025",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cb > div.method > div.eu-k > data",
+       "text": "How it is checked",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct > span.applies > i > data",
+       "text": "Applies since 2 Aug 2026",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cb > div.method > div.eu-k > data",
+       "text": "How it is checked",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct.wa > span.applies > i > data",
+       "text": "A practice check, not an AI Act duty; no date appl",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "eu-month": {
+  "widths": {
+   "393": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 48382,
+    "daySectionsShown": 28,
+    "daySections": 28,
+    "bars": {
+     "checked": 29,
+     "fails": [
+      {
+       "day": "2025-11-07",
+       "seg": "cv-bar-open",
+       "ratio": 1.75
+      },
+      {
+       "day": "2025-11-29",
+       "seg": "cv-bar-open",
+       "ratio": 1.75
+      }
+     ]
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-01",
+     "href": "#cv-day-0-2025-11-01",
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 258,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-01",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(35, 47, 66) offset 1px"
+     },
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 5858,
+     "failCount": 298,
+     "fails": [
+      {
+       "path": "div.aac-banner > strong",
+       "text": "Covers the 50 case books whose first source row is",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner",
+       "text": "Each case carries every record of its own book, fr",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner > details > summary",
+       "text": "The 50 cases and what each carries",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "section.cv-strip > div.agg-buckets > div.agg-slot > div.agg-fact",
+       "text": "Which dates each rule applies from, and which rule",
+       "ratio": 4.45,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div > section.cv-strip > p.agg-note",
+       "text": "In force as of 2026-12-04.",
+       "ratio": 4.45,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > span.cv-pill",
+       "text": "\u2713 Unchanged since it was sealed",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > a.cv-shell-link",
+       "text": "How this page was checked",
+       "ratio": 4.06,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Evaluation",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Agent under test",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pv > data",
+       "text": "not stated",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Judge",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Rubric",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Adjudication",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct > span.applies > i > data",
+       "text": "Applies since 2 Feb 2025",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cb > div.method > div.eu-k > data",
+       "text": "How it is checked",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct > span.applies > i > data",
+       "text": "Applies since 2 Feb 2025",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cb > div.method > div.eu-k > data",
+       "text": "How it is checked",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct > span.applies > i > data",
+       "text": "Applies since 2 Aug 2026",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cb > div.method > div.eu-k > data",
+       "text": "How it is checked",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct.wa > span.applies > i > data",
+       "text": "A practice check, not an AI Act duty; no date appl",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      }
+     ]
+    }
+   },
+   "1280": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 31955,
+    "daySectionsShown": 28,
+    "daySections": 28,
+    "bars": {
+     "checked": 29,
+     "fails": [
+      {
+       "day": "2025-11-07",
+       "seg": "cv-bar-open",
+       "ratio": 1.75
+      },
+      {
+       "day": "2025-11-29",
+       "seg": "cv-bar-open",
+       "ratio": 1.75
+      }
+     ]
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-01",
+     "href": "#cv-day-0-2025-11-01",
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 258,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-01",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(35, 47, 66) offset 1px"
+     },
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 7000,
+     "failCount": 1318,
+     "fails": [
+      {
+       "path": "div.aac-banner > strong",
+       "text": "Covers the 50 case books whose first source row is",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner",
+       "text": "Each case carries every record of its own book, fr",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner > details > summary",
+       "text": "The 50 cases and what each carries",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "section.cv-strip > div.agg-buckets > div.agg-slot > div.agg-fact",
+       "text": "Which dates each rule applies from, and which rule",
+       "ratio": 4.45,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div > section.cv-strip > p.agg-note",
+       "text": "In force as of 2026-12-04.",
+       "ratio": 4.45,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > span.cv-pill",
+       "text": "\u2713 Unchanged since it was sealed",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > a.cv-shell-link",
+       "text": "How this page was checked",
+       "ratio": 4.06,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Evaluation",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Agent under test",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pv > data",
+       "text": "not stated",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Judge",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Rubric",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Adjudication",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct > span.applies > i > data",
+       "text": "Applies since 2 Feb 2025",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cb > div.method > div.eu-k > data",
+       "text": "How it is checked",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct > span.applies > i > data",
+       "text": "Applies since 2 Feb 2025",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cb > div.method > div.eu-k > data",
+       "text": "How it is checked",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct > span.applies > i > data",
+       "text": "Applies since 2 Aug 2026",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cb > div.method > div.eu-k > data",
+       "text": "How it is checked",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct.wa > span.applies > i > data",
+       "text": "A practice check, not an AI Act duty; no date appl",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      }
+     ]
+    }
+   },
+   "1440": {
+    "verify": "verified",
+    "verdict": "valid",
+    "reportRoot": true,
+    "calendars": 1,
+    "refusal": [],
+    "overflowX": 0,
+    "height": 31931,
+    "daySectionsShown": 28,
+    "daySections": 28,
+    "bars": {
+     "checked": 29,
+     "fails": [
+      {
+       "day": "2025-11-07",
+       "seg": "cv-bar-open",
+       "ratio": 1.75
+      },
+      {
+       "day": "2025-11-29",
+       "seg": "cv-bar-open",
+       "ratio": 1.75
+      }
+     ]
+    },
+    "dayOverflowX": 0,
+    "requests": [],
+    "errors": [],
+    "csp": [],
+    "mouse": {
+     "day": "2025-11-01",
+     "href": "#cv-day-0-2025-11-01",
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "keyboard": {
+     "load": {
+      "verify": "verified",
+      "verdict": "valid",
+      "reportRoot": true,
+      "refusal": [],
+      "calendars": 1
+     },
+     "tabs": 258,
+     "cycled": false,
+     "href": "#cv-day-0-2025-11-01",
+     "ring": {
+      "shown": true,
+      "style": "solid 2px rgb(35, 47, 66) offset 1px"
+     },
+     "hash": "#cv-day-0-2025-11-01",
+     "sectionShown": true,
+     "headingInView": true
+    },
+    "contrast": {
+     "checked": 7000,
+     "failCount": 1318,
+     "fails": [
+      {
+       "path": "div.aac-banner > strong",
+       "text": "Covers the 50 case books whose first source row is",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner",
+       "text": "Each case carries every record of its own book, fr",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.aac-banner > details > summary",
+       "text": "The 50 cases and what each carries",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "section.cv-strip > div.agg-buckets > div.agg-slot > div.agg-fact",
+       "text": "Which dates each rule applies from, and which rule",
+       "ratio": 4.45,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div > section.cv-strip > p.agg-note",
+       "text": "In force as of 2026-12-04.",
+       "ratio": 4.45,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > span.cv-pill",
+       "text": "\u2713 Unchanged since it was sealed",
+       "ratio": 4.29,
+       "need": 4.5,
+       "color": "rgb(46, 125, 91)"
+      },
+      {
+       "path": "div.cv-shell-chrome > div.cv-shell-bar > a.cv-shell-link",
+       "text": "How this page was checked",
+       "ratio": 4.06,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Evaluation",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Agent under test",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pv > data",
+       "text": "not stated",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Judge",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Rubric",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.pins > span.pin > span.pk > data",
+       "text": "Adjudication",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct > span.applies > i > data",
+       "text": "Applies since 2 Feb 2025",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cb > div.method > div.eu-k > data",
+       "text": "How it is checked",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct > span.applies > i > data",
+       "text": "Applies since 2 Feb 2025",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cb > div.method > div.eu-k > data",
+       "text": "How it is checked",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct > span.applies > i > data",
+       "text": "Applies since 2 Aug 2026",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.cb > div.method > div.eu-k > data",
+       "text": "How it is checked",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      },
+      {
+       "path": "div.ct.wa > span.applies > i > data",
+       "text": "A practice check, not an AI Act duty; no date appl",
+       "ratio": 4.23,
+       "need": 4.5,
+       "color": "rgb(107, 116, 130)"
+      }
+     ]
+    }
+   }
+  }
+ }
+}
