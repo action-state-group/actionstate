@@ -1,7 +1,10 @@
 package deal
 
 import (
+	"bytes"
+	"crypto"
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"encoding/hex"
 	"encoding/json"
 	"os"
@@ -10,7 +13,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	emit "github.com/action-state-group/capsule-evidence/go"
+	"github.com/fxamacker/cbor/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -263,4 +268,67 @@ func TestAFailedSettlementIsRecordedAsFailed(t *testing.T) {
 	out := dealSettlement(t, "--deal", id, "--leg", terms, "--leg", buyer.payerObserved(termsID), "--object", writeFile(t, "payload.json", x402PaymentPayload))
 	s := out.Settlement.Settlements[0]
 	assert.Equal(t, "mismatch", s.PaymentState, "the payer reports settled, the payee's facilitator reported failure")
+}
+
+// mldsaTermsLeg seals the buyer's terms leg with an ML-DSA-65 key and writes it
+// as a bare Capsule file, with the signer's public COSE_Key beside it as a
+// --candidate-key-file takes it. An ML-DSA envelope names its key only by
+// thumbprint, so the leg verifies only under that file.
+func mldsaTermsLeg(t *testing.T, seed byte) (legPath, keyPath string) {
+	t.Helper()
+	private, err := mldsa.NewPrivateKey(mldsa.MLDSA65(), bytes.Repeat([]byte{seed}, 32))
+	require.NoError(t, err)
+	identity, err := emit.NewMLDSA65SigningIdentity(private)
+	require.NoError(t, err)
+	member, err := json.Marshal(map[string]any{"version": "0", "leg": "terms", "sealer_role": "payer", "amount": usdc("1500000"),
+		"deliverable": map[string]any{"content_digest": sha256Hex(deliveredContent)}})
+	require.NoError(t, err)
+	built, err := emit.Build(emit.Input{ActionID: "buyer/terms-mldsa", ActionType: emit.ActionTypeFYI, Operator: "buyer", Developer: "buyer-agent",
+		Timestamp: time.Date(2026, 9, 27, 17, 0, 0, 0, time.UTC), Extensions: []emit.Extension{{Name: "settlement", Value: member}}})
+	require.NoError(t, err)
+	envelope, err := emit.Sign(built, identity)
+	require.NoError(t, err)
+	key := cosekey.Key{Kty: cosekey.KtyAKP, Alg: cosekey.AlgMLDSA65, Pub: identity.PublicKey()}
+	capsule := map[string]any{}
+	for k, v := range built.Value {
+		capsule[k] = v
+	}
+	capsule["signature"] = hex.EncodeToString(envelope)
+	capsule["key_id"] = hex.EncodeToString(cosekey.Thumbprint(key, crypto.SHA256))
+	data, err := json.Marshal(capsule)
+	require.NoError(t, err)
+	dir := t.TempDir()
+	legPath = filepath.Join(dir, "terms.json")
+	require.NoError(t, os.WriteFile(legPath, data, 0o600))
+	mode, err := cbor.CoreDetEncOptions().EncMode()
+	require.NoError(t, err)
+	cose, err := mode.Marshal(map[int]any{1: cosekey.KtyAKP, 3: cosekey.AlgMLDSA65, -1: key.Pub})
+	require.NoError(t, err)
+	keyPath = filepath.Join(dir, "terms.key.cbor")
+	require.NoError(t, os.WriteFile(keyPath, cose, 0o600))
+	return legPath, keyPath
+}
+
+// A seller answers a buyer's ML-DSA terms leg only with the buyer's public key
+// in hand: without it, or with another key, the leg is refused as one that
+// cannot be verified, never taken on trust (evidencebook#1355).
+func TestAnMLDSATermsLegIsAnsweredOnlyUnderItsCandidateKey(t *testing.T) {
+	id, _ := sellerDealWithDueDelivery(t)
+	terms, key := mldsaTermsLeg(t, 7)
+	_, otherKey := mldsaTermsLeg(t, 8)
+	args := func(extra ...string) []string {
+		return append([]string{"note", "--deal", id, "--kind", "payment_received", "--terms", terms,
+			"--settle-response", writeFile(t, "settle.json", []byte(x402Settle(true))),
+			"--requirements", writeFile(t, "requirements.json", []byte(x402Requirements))}, extra...)
+	}
+
+	err := dealRunErr(t, args()...)
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "envelope_key_unresolved")
+
+	err = dealRunErr(t, args("--candidate-key-file", otherKey)...)
+	require.Error(t, err)
+
+	out := dealRun(t, args("--candidate-key-file", key)...)
+	assert.NotEmpty(t, out["step"])
 }
