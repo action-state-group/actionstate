@@ -128,6 +128,37 @@
       "kind": "gomod",
       "module": "github.com/action-state-group/capsule-evidence/capsulectl",
       "optional": true
+    },
+    {
+      "component": "capsule-viewer-go",
+      "file": "internal/plugin/go.mod",
+      "kind": "gomod",
+      "module": "github.com/action-state-group/capsule-viewer/go"
+    },
+    {
+      "component": "capsule-evidence-go",
+      "file": "internal/plugin/go.mod",
+      "kind": "gomod",
+      "module": "github.com/action-state-group/capsule-evidence/go"
+    },
+    {
+      "component": "checkpointed-local-log-go",
+      "file": "internal/plugin/go.mod",
+      "kind": "gomod",
+      "module": "github.com/action-state-group/checkpointed-local-log/go"
+    },
+    {
+      "component": "gate",
+      "file": "internal/plugin/go.mod",
+      "kind": "gomod",
+      "module": "github.com/action-state-group/agent-action-capsule/go"
+    },
+    {
+      "component": "capsule-evidence-capsulectl",
+      "file": "internal/plugin/go.mod",
+      "kind": "gomod",
+      "module": "github.com/action-state-group/capsule-evidence/capsulectl",
+      "optional": true
     }
   ],
   "install_globs": [
