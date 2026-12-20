@@ -36,7 +36,7 @@
 # $tmp/tmp and each job under $tmp/jobtmp/JOB, all removed when the run ends. A job that leaves anything in its own
 # TMPDIR, other than what tools keep there by design (leaks below), fails, naming what it left.
 #
-# evidencebook (with capsule-engine and capsule-viewer, its engine/ and report/viewer: this checkout's HEAD), capsule-cli,
+# evidencebook (with capsule-engine and capsule-viewer, its engine/ and report/viewer: this checkout's HEAD),
 # agent-action-capsule and capsule-anchor are taken at their current main, resolved by each job when it starts (main_sha,
 # which prints each commit) and cached by that commit (evidencebook-skills#513,
 # #892); the judge pin in scripts/skills-requirements.txt stays. ard-demo's end-to-end test stamps on a witness started on
@@ -195,8 +195,8 @@ light_select() {
       judge/tests/fresh_env_obligations.sh | judge/tests/fresh_env.sh) obligations_touched=1 ;;
       judge/tests/fresh_env_outcomes.sh) outcomes_touched=1 ;;
       judge/tests/quickstart_guide.sh) guide_touched=1 ;;
-      # capsule-cli's plugins (#1218): report-grades and the two book_tools jobs install them through the helper, the guide's set-up through the install script
-      judge/install-capsulectl-plugins.sh) report_touched=1 obligations_touched=1 outcomes_touched=1 guide_touched=1 ;;
+      # the plugins that were capsule-cli's (#1218), and the core's main build: report-grades and the two book_tools jobs install them through the helper, the guide's set-up through the install script
+      judge/install-capsulectl-plugins.sh|scripts/build-core-main.sh) report_touched=1 obligations_touched=1 outcomes_touched=1 guide_touched=1 ;;
       examples/quickstart/install_capsulectl.sh) guide_touched=1 ;;
       judge/tests/stub_judge.py) obligations_touched=1 ;;
       judge/tests/stub_rater.py) obligations_touched=1 guide_touched=1 ;;
@@ -460,12 +460,12 @@ gobuild() {
   printf '%s\n' "$out"
 }
 
-# ce_main CLI_SHA: capsule-evidence's capsulectl module at its main, resolved the way skills.yml does since #2008 (capsule-cli's
-# go.mod pins it to an old commit; asg-rules standing rule 3, evidencebook#2072): in a copy of capsule-cli's module files,
-# never in the checkout. Prints "<full commit> <modfile>" and, to stderr, the commit. One run resolves it once
+# ce_main: capsule-evidence's capsulectl module at its main, resolved the way scripts/build-core-main.sh does (this
+# repository's capsulectl module pins a release; asg-rules standing rule 3, evidencebook#2072): in a copy of capsulectl's module
+# files, never in the checkout. Prints "<full commit> <modfile>" and, to stderr, the commit. One run resolves it once
 # ($tmp/ce-main, the folder lock main_sha uses), so every job builds the same capsulectl. Any failure fails the call.
 ce_main() {
-  local cli ce=github.com/action-state-group/capsule-evidence/capsulectl dir="$tmp/ce-main" version json commit waited=0
+  local ce=github.com/action-state-group/capsule-evidence/capsulectl dir="$tmp/ce-main" version json commit waited=0
   mkdir -p "$dir"
   until mkdir "$dir/lock" 2>/dev/null; do
     sleep 0.1
@@ -474,11 +474,10 @@ ce_main() {
   # shellcheck disable=SC2064  # the folder is the one just taken
   trap "rmdir '$dir/lock' 2>/dev/null" EXIT
   if [[ ! -f "$dir/commit" ]]; then
-    cli=$(checkout capsule-cli "$1")
-    cp "$cli/go.mod" "$dir/cli.mod" && cp "$cli/go.sum" "$dir/cli.sum" || { echo "check.sh: could not copy capsule-cli's module files" >&2; return 1; }
-    (cd "$cli" && go get -modfile="$dir/cli.mod" "$ce@main") >&2 || { echo "check.sh: could not resolve capsule-evidence's capsulectl module at main" >&2; return 1; }
-    version=$(cd "$cli" && go list -modfile="$dir/cli.mod" -m -f '{{.Version}}' "$ce") || { echo "check.sh: could not read the capsule-evidence version it resolved" >&2; return 1; }
-    json=$(cd "$cli" && go mod download -modfile="$dir/cli.mod" -json "$ce@$version") || { echo "check.sh: could not download capsule-evidence $version" >&2; return 1; }
+    cp "$root/capsulectl/go.mod" "$dir/cli.mod" && cp "$root/capsulectl/go.sum" "$dir/cli.sum" || { echo "check.sh: could not copy capsulectl's module files" >&2; return 1; }
+    (cd "$root/capsulectl" && go get -modfile="$dir/cli.mod" "$ce@main") >&2 || { echo "check.sh: could not resolve capsule-evidence's capsulectl module at main" >&2; return 1; }
+    version=$(cd "$root/capsulectl" && go list -modfile="$dir/cli.mod" -m -f '{{.Version}}' "$ce") || { echo "check.sh: could not read the capsule-evidence version it resolved" >&2; return 1; }
+    json=$(cd "$root/capsulectl" && go mod download -modfile="$dir/cli.mod" -json "$ce@$version") || { echo "check.sh: could not download capsule-evidence $version" >&2; return 1; }
     commit=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["Origin"]["Hash"])' <<<"$json") || commit=
     [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "check.sh: capsule-evidence main resolved to no full commit ($commit)" >&2; return 1; }
     echo "check.sh: capsule-evidence main at $commit (capsulectl $version)" >&2
@@ -487,13 +486,12 @@ ce_main() {
   printf '%s %s\n' "$(<"$dir/commit")" "$dir/cli.mod"
 }
 
-# ctl_build CLI_SHA: capsulectl from capsule-cli at CLI_SHA against capsule-evidence's main (ce_main), as skills.yml builds it;
-# kept in the cache by both commits; prints the binary's path. capsule-cli's own plugins build as before.
+# ctl_build: capsule-evidence's main capsulectl (ce_main), as skills.yml builds it with scripts/build-core-main.sh; kept in the
+# cache by its commit; prints the binary's path.
 ctl_build() {
-  local cli commit mod
-  cli=$(checkout capsule-cli "$1")
-  read -r commit mod < <(ce_main "$1")
-  GOFLAGS="${GOFLAGS:+$GOFLAGS }-modfile=$mod" gobuild "$cli" capsulectl "$1-$commit" ./cmd/capsulectl
+  local commit mod
+  read -r commit mod < <(ce_main)
+  GOFLAGS="${GOFLAGS:+$GOFLAGS }-modfile=$mod" gobuild "$root/capsulectl" capsulectl "$commit" github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl
 }
 
 # viewer_build REF: capsule-viewer's ts/ built at REF; prints its path. A copy of the checkout under src/, so that no
@@ -528,17 +526,13 @@ plugin_root() {
   printf '%s\n' "$d"
 }
 
-# plugins NAME=PATH...: plugin_root, plus capsule-cli's own plugins built here; the jobs that run judge/install-capsulectl-plugins.sh
+# plugins NAME=PATH...: plugin_root, plus the plugins that were capsule-cli's, built here from this checkout; the jobs that run judge/install-capsulectl-plugins.sh
 # take plugin_root instead, so that helper builds and checks them once.
 plugins() {
   local d
   d=$(plugin_root "$@")
-  # capsule-cli's base capsulectl no longer carries these verbs: they are plugins built from the same main (capsule-cli#837)
-  local cli n
-  cli=$(main_sha capsule-cli)
-  for n in contract judge calibration result settlement; do
-    install -m 755 "$(gobuild "$(checkout capsule-cli "$cli")" "capsulectl-$n" "$cli" "./cmd/capsulectl-$n")" "$d/capsulectl-$n"
-  done
+  # the base capsulectl does not carry these verbs: they are plugins (capsule-cli#837), built from this checkout
+  bash judge/install-capsulectl-plugins.sh build "$root" "$d" >&2
   printf '%s\n' "$d"
 }
 
@@ -547,7 +541,7 @@ job_unit() {
   req=$(req_venv)
   aac=$(checkout agent-action-capsule "$(main_sha agent-action-capsule)")
   read -r ctl roots cli < <(build_capsulectl)  # the pack check is capsulectl's (evidencebook#1786), as skills.yml's unit job builds it
-  bash judge/install-capsulectl-plugins.sh root "$cli" "$ctl" "$roots" >&2  # with CAPSULECTL set, the tests that need capsule-cli's plugins run
+  bash judge/install-capsulectl-plugins.sh root "$cli" "$ctl" "$roots" >&2  # with CAPSULECTL set, the tests that need these plugins run
   export CAPSULECTL=$ctl CAPSULECTL_PLUGIN_ROOTS=$roots
   # tests/ on the path, as discover has it: modules import each other by bare name (--light names them so too).
   if ((all)); then # the whole suite on four processes, as skills.yml's unit job runs it (#1072)
@@ -744,15 +738,14 @@ main_sha() {
   printf '%s\n' "$sha"
 }
 
-# ard_setup: evidencebook, capsule-cli, capsule-engine and capsule-viewer at their current main (evidencebook-skills#513,
+# ard_setup: evidencebook, capsule-engine and capsule-viewer at their current main (and capsule-evidence's capsulectl) (evidencebook-skills#513,
 # #525: the commits are printed), and the binaries and Python environments ard-demo's two jobs use, in the caller's locals
 # eb, ce, deal, core, py and vm (each is fetched or built once per commit and kept in the cache; vm is the folder
 # of capsule-viewer main's History script, which the demo's tests read as ARD_VIEWER_MAIN). A main that does not build
 # fails the job; there is no pin to fall back to.
 ard_setup() {
-  local eb_sha cli_sha ce_sha viewer_sha vw mods helper
+  local eb_sha ce_sha viewer_sha vw mods helper
   eb_sha=$(main_sha evidencebook)
-  cli_sha=$(main_sha capsule-cli)
   ce_sha=$(main_sha capsule-engine)
   viewer_sha=$(main_sha capsule-viewer)
   eb=$(checkout evidencebook "$eb_sha")
@@ -775,7 +768,7 @@ ard_setup() {
     fi
     deps_unlock
   fi
-  core=$(ctl_build "$cli_sha")
+  core=$(ctl_build)
   # the public rules-check launcher a buyer's spending limit runs through (evidencebook#1816), from the evidencebook checkout
   act=$(gobuild "$eb/capsulectl" capsulectl-actionstate "$eb_sha" ./cmd/capsulectl-actionstate)
   # capsule-evidence#963 moved the standard_history card check out of capsulectl: `verify --history` finds it only in a
@@ -909,25 +902,23 @@ job_live_engine() {
   CAPSULE_LIVE_ENGINE="$eng/bin/capsule-engine" CAPSULE_ENGINE_PY_REF="$ref" PATH="$py/bin:$PATH" python -m unittest test_pack_schema.RealLiveEngine -v
 }
 
-# capsule-cli's capsulectl and evidencebook's capsulectl-book, both built from their current main, as skills.yml's jobs build
-# them: prints "<ctl> <plugin roots> <capsule-cli checkout>". The pack compiler and report.sh ask its `book report check-wording`
+# capsule-evidence's capsulectl and evidencebook's capsulectl-book, built as skills.yml's jobs build them: prints
+# "<ctl> <plugin roots> <this checkout>". The pack compiler and report.sh ask its `book report check-wording`
 # (evidencebook#1786), so the unit tests need it too.
 build_capsulectl() {
-  local eb_ref cli_ref eb cli ctl book roots
+  local eb_ref eb ctl book roots
   eb_ref=$(main_sha evidencebook)
-  cli_ref=$(main_sha capsule-cli)
   eb=$(checkout evidencebook "$eb_ref")
-  cli=$(checkout capsule-cli "$cli_ref")
-  ctl=$(ctl_build "$cli_ref")
+  ctl=$(ctl_build)
   book=$(gobuild "$eb/report/go" capsulectl-book "$eb_ref" ./cmd/capsulectl-book)
   roots=$(plugin_root "capsulectl-book=$book")
-  printf '%s %s %s\n' "$ctl" "$roots" "$cli"
+  printf '%s %s %s\n' "$ctl" "$roots" "$root"
 }
 
 job_report_grades() {
   local cli ctl roots py
   read -r ctl roots cli < <(build_capsulectl)
-  bash judge/install-capsulectl-plugins.sh root "$cli" "$ctl" "$roots" >&2  # capsule-cli's own plugins, as skills.yml's job installs them (#1218)
+  bash judge/install-capsulectl-plugins.sh root "$cli" "$ctl" "$roots" >&2  # the plugins that were capsule-cli's, as skills.yml's job installs them (#1218)
   py=$(venv report pyyaml rfc8785)
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash judge/tests/fresh_env_report.sh
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash judge/tests/fresh_env_deals.sh
@@ -949,13 +940,12 @@ timed() { local from=$SECONDS rc=0; "$@" || rc=$?; echo "$2 took $((SECONDS - fr
 
 # book_tools: sets ctl, roots and py, the capsulectl and book plugin built from current main and a bare venv.
 book_tools() {
-  local eb_ref cli_ref book
+  local eb_ref book
   eb_ref=$(main_sha evidencebook)
-  cli_ref=$(main_sha capsule-cli)
-  ctl=$(ctl_build "$cli_ref")
+  ctl=$(ctl_build)
   book=$(gobuild "$(checkout evidencebook "$eb_ref")/report/go" capsulectl-book "$eb_ref" ./cmd/capsulectl-book)
   roots=$(plugin_root "capsulectl-book=$book")
-  bash judge/install-capsulectl-plugins.sh root "$(checkout capsule-cli "$cli_ref")" "$ctl" "$roots" >&2  # capsule-cli's own plugins (#1218)
+  bash judge/install-capsulectl-plugins.sh root "$root" "$ctl" "$roots" >&2  # the plugins that were capsule-cli's (#1218)
   py=$(venv bare)
 }
 
@@ -982,11 +972,10 @@ job_obligations_guide() {
 }
 
 job_terms_studio_v1() {
-  local eb_ref cli_ref eb ctl deal roots py
+  local eb_ref eb ctl deal roots py
   eb_ref=$(main_sha evidencebook)
-  cli_ref=$(main_sha capsule-cli)
   eb=$(checkout evidencebook "$eb_ref")
-  ctl=$(ctl_build "$cli_ref")
+  ctl=$(ctl_build)
   deal=$(gobuild "$eb/deal/go" capsulectl-deal "$eb_ref" ./cmd/capsulectl-deal)
   roots=$(plugins "capsulectl-deal=$deal")
   py=$(venv "$(req_venv)" -r scripts/skills-requirements.txt)
@@ -1001,15 +990,14 @@ job_terms_studio_v1() {
     python judge/tests/run_no_skip.py test_terms_studio_page.Page
 }
 
-# tau2_setup: the binaries tau2-live's two jobs use, built from capsule-cli's, evidencebook's and capsule-engine's main
+# tau2_setup: the binaries tau2-live's two jobs use, built from capsule-evidence's, evidencebook's and capsule-engine's main
 # (evidencebook-skills#513; the commits are printed), capsulectl and capsule-engine on PATH and the plugin root in the
 # caller's local roots.
 tau2_setup() {
-  local ce ctl deal book bin cli_sha eb_sha
-  cli_sha=$(main_sha capsule-cli)
+  local ce ctl deal book bin eb_sha
   eb_sha=$(main_sha evidencebook)
   ce=$(engine "$(main_sha capsule-engine)")
-  ctl=$(ctl_build "$cli_sha")
+  ctl=$(ctl_build)
   deal=$(gobuild "$(checkout evidencebook "$eb_sha")/deal/go" capsulectl-deal "$eb_sha" ./cmd/capsulectl-deal)
   book=$(gobuild "$(checkout evidencebook "$eb_sha")/report/go" capsulectl-book "$eb_sha" ./cmd/capsulectl-book)
   roots=$(plugins "capsulectl-deal=$deal" "capsulectl-book=$book")

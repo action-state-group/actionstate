@@ -63,7 +63,7 @@ class SetUp(unittest.TestCase):
         shutil.copy(SETUP, src / "examples" / "quickstart" / "setup.sh")
         write_exe(src / "examples" / "quickstart" / "install_capsulectl.sh", f'''\
             echo "install_capsulectl $(git -C "$(dirname "$0")" rev-parse --short=7 HEAD)${{*:+ $*}}" >>"{self.log}"
-            [ ! -f "{self.t}/build-fails" ] || {{ echo "capsule-cli main did not build" >&2; exit 1; }}
+            [ ! -f "{self.t}/build-fails" ] || {{ echo "capsulectl main did not build" >&2; exit 1; }}
             mkdir -p ~/.local/bin && printf '#!/bin/bash\\necho "capsulectl v0.0.1 (commit c0ffee)"\\n' >~/.local/bin/capsulectl
             chmod +x ~/.local/bin/capsulectl
             ''')
@@ -385,10 +385,10 @@ class SetUp(unittest.TestCase):
 
     # ---- --main (evidencebook-skills#1007) --------------------------------------------------------------------------
     def siblings(self, *tools):
-        """The three repositories --main resolves, as local stand-ins, and stand-ins for the tools it needs."""
+        """The repositories --main resolves, as local stand-ins, and stand-ins for the tools it needs."""
         self.org = self.t / "org"
         self.heads = {}
-        for name in ("evidencebook", "capsule-cli", "capsule-viewer"):
+        for name in ("evidencebook", "capsule-viewer"):
             git("clone", "-q", "--bare", str(self.src), str(self.org / name))
             self.heads[name] = self.second
         for tool in tools or ("go", "node", "npm"):
@@ -415,7 +415,7 @@ class SetUp(unittest.TestCase):
                 self.assertEqual(self.installs(), [f"install_capsulectl {self.second[:7]} --main {folder}"])
                 self.assertEqual(self.resolved.read_text(),
                                  f"mode: main\nevidencebook-skills: {self.second}\nevidencebook: {self.second}\n"
-                                 f"capsule-cli: {self.second}\ncapsule-viewer: {self.second}\n")
+                                 f"capsule-viewer: {self.second}\n")
                 self.assertIn(f"Built from (main, recorded in {self.resolved})", run.stdout)
                 self.assertTrue((self.checkout / ".venv").is_dir())
 
@@ -469,11 +469,11 @@ class SetUp(unittest.TestCase):
     def test_a_main_that_cannot_be_fetched_stops_and_no_older_one_is_taken(self):
         self.siblings()
         self.assertEqual(self.run_main().returncode, 0)
-        git("update-ref", "-d", "refs/heads/main", cwd=self.org / "capsule-cli")  # origin/main stays in the checkout
+        git("update-ref", "-d", "refs/heads/main", cwd=self.org / "capsule-viewer")  # origin/main stays in the checkout
         self.log.write_text("")
         run = self.run_main()
         self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
-        self.assertIn("Set-up stopped: could not get capsule-cli's main", run.stderr)
+        self.assertIn("Set-up stopped: could not get capsule-viewer's main", run.stderr)
         self.assertEqual(self.installs(), [])
         self.assertFalse(self.resolved.exists())
 
@@ -484,7 +484,7 @@ class SetUp(unittest.TestCase):
         self.log.write_text("")
         run = self.run_main()
         self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
-        self.assertIn("capsule-cli main did not build", run.stderr)
+        self.assertIn("capsulectl main did not build", run.stderr)
         self.assertIn("Set-up stopped: capsulectl was not built from main", run.stderr)
         self.assertEqual(len(self.installs()), 1, "a second install (a release fallback) ran")
         self.assertIn("--main", self.installs()[0])
@@ -503,11 +503,11 @@ class SetUp(unittest.TestCase):
     def test_a_sibling_with_an_untracked_file_is_not_built_from(self):
         self.siblings()
         self.assertEqual(self.run_main().returncode, 0)
-        (self.home / "outcome-report" / "capsule-cli" / "extra.go").write_text("package main\n")
+        (self.home / "outcome-report" / "capsule-viewer" / "extra.go").write_text("package main\n")
         self.log.write_text("")
         run = self.run_main()
         self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
-        self.assertIn("capsule-cli has changes of its own", run.stderr)
+        self.assertIn("capsule-viewer has changes of its own", run.stderr)
         self.assertEqual(self.installs(), [])
 
     def test_shellcheck(self):
@@ -742,13 +742,14 @@ class InstallFromMain(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.t = pathlib.Path(tmp.name)
         self.dir = self.t / "checkouts"
-        for name in ("evidencebook", "capsule-cli", "capsule-viewer"):
+        for name in ("evidencebook", "capsule-viewer"):
             repo = self.dir / name
             (repo / "report" / "go").mkdir(parents=True)  # evidencebook#1293: the book plugin is built from report/go, its own module
             (repo / "report" / "go" / "go.mod").write_text("module x\n")
             (repo / "report" / "go" / "go.sum").write_text("")
-            (repo / "go.mod").write_text("module y\n")  # capsule-cli's own, which the main resolution copies
-            (repo / "go.sum").write_text("")
+            (repo / "capsulectl").mkdir()  # evidencebook's capsulectl module, whose files the main resolution copies
+            (repo / "capsulectl" / "go.mod").write_text("module y\n")
+            (repo / "capsulectl" / "go.sum").write_text("")
             write_exe(repo / "scripts" / "pageruntime.sh", f'[ ! -f "{self.t}/stage-fails" ]\n')
             git("init", "-q", "-b", "main", cwd=repo)
             git("add", ".", cwd=repo)
@@ -812,7 +813,7 @@ class InstallFromMain(unittest.TestCase):
         self.assertIn("-modfile=", lines[build])
         download = next(l for l in lines if l.startswith("go mod download"))
         self.assertIn("-modfile=", download)
-        self.assertEqual(git("status", "--porcelain", cwd=self.dir / "capsule-cli"), "")
+        self.assertEqual(git("status", "--porcelain", cwd=self.dir / "evidencebook"), "")
 
     def test_resolution_comes_before_the_page_runtime_build(self):
         write_exe(self.dir / "capsule-viewer" / "scripts" / "pageruntime.sh", f'echo runtime >>"{self.t}/log"\n')
@@ -831,8 +832,8 @@ class InstallFromMain(unittest.TestCase):
         write_exe(self.t / "bin" / "go", RESOLVE_ANSWERS.replace('{"Origin":{"Hash":"7ccc962fbc768f4e1cd48b1038f36f9979743834"}}', '{"Origin":{}}') + 'exit 1\n')
         self.assert_failed(self.install(), "names no commit")
 
-    def test_a_capsule_cli_that_does_not_build_is_named(self):
-        self.assert_failed(self.install(), "capsule-cli main (")
+    def test_a_capsulectl_that_does_not_build_is_named(self):
+        self.assert_failed(self.install(), "capsule-evidence main (")
 
     def test_download_and_npm_noise_goes_to_the_log_the_set_up_names(self):
         # the page runtime's npm notice and go's download lines are not among the set-up's own lines (#1220)
@@ -846,7 +847,7 @@ class InstallFromMain(unittest.TestCase):
         self.assertEqual(len(logs), 1, logs)
         log = logs[0]
         self.assertEqual(list(self.dir.glob("build*")), [])  # nothing is written into the user's folder
-        self.assert_failed(run, "capsule-cli main (")
+        self.assert_failed(run, "capsule-evidence main (")
         self.assertIn(f"goes to {log}", run.stdout)
         self.assertNotIn("npm notice", run.stdout + run.stderr)
         self.assertIn("npm notice no newline", log.read_text())

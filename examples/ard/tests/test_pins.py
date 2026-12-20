@@ -42,14 +42,14 @@ def test_setup_resolves_what_is_ours_when_it_runs_and_the_header_pins_none_of_it
 
 
 def test_ci_runs_main_of_the_four_dependencies():
-    """evidencebook-skills#513, #525: our own runs (CI included) build evidencebook, capsule-cli and capsule-engine from
+    """evidencebook-skills#513, #525: our own runs (CI included) build evidencebook, capsule-evidence's capsulectl and capsule-engine from
     their main, with capsule-viewer main under the deal plugin and as the History page's script, and record the commits;
     the header's pins are the release set a person outside Action State installs. The ard-demo job therefore carries no
     pin of those four, and no binary cache that a pin-shaped key could keep."""
     job = CI.split("  ard-demo:", 1)[1].split("\n  tau2-live:", 1)[0]
     resolve = CI.split("\n  capsule-anchor:\n", 1)[1].split("\n  ard-demo:", 1)[0]
-    assert "capsule-cli capsule-viewer" in resolve and "ls-remote" in resolve  # evidencebook and capsule-engine are this repository now
-    for repo in ("capsule-cli", "capsule-viewer"):
+    assert "repo in capsule-viewer;" in resolve and "ls-remote" in resolve  # evidencebook, capsule-engine and capsulectl's source are this repository or built from the module now
+    for repo in ("capsule-viewer",):
         ref = re.escape("${{ needs.capsule-anchor.outputs.%s || 'unresolved-by-the-run' }}" % repo)  # the commit the run resolved once (#1150)
         assert re.search(rf"repository: action-state-group/{repo}\n\s+ref: {ref}\n", job), f"ard-demo does not check out the run's {repo}"
     assert not re.search(r"(EVIDENCEBOOK_REF|CAPSULE_ENGINE_TAG|CAPSULECTL_VERSION):", job)
@@ -65,8 +65,9 @@ def test_setup_main_mode_is_the_internal_path_and_never_falls_back():
     """setup.sh --main resolves the three repositories at origin/main and records them; the default resolves the newest published release set."""
     assert re.search(r"--main\) MAIN_MODE=1", SETUP) and "ARD_SETUP_MAIN" in SETUP
     assert "if [ \"$MAIN_MODE\" = 1 ]; then capsulectl_main_step; else capsulectl_step; viewer_publish; fi" in SETUP
-    for repo in ("capsule-cli", "capsule-engine", "capsule-viewer"):
+    for repo in ("capsule-engine", "capsule-viewer"):
         assert f"at_commit {repo} origin/main built" in SETUP
+    assert "at_commit capsule-cli" not in SETUP and "capsule-evidence.git\" refs/heads/main" in SETUP  # the core is capsule-evidence's main, resolved by ls-remote
     assert 'at_commit evidencebook "${eb_ref:-origin/main}" built' in SETUP  # main unless ARD_EVIDENCEBOOK_REF tries a ref (#2160)
     assert "--main" in RUNBOOK and "resolved.txt" in RUNBOOK and "never falls back" in RUNBOOK
     assert "--main" in (HERE / "testbed.sh").read_text()
@@ -138,9 +139,7 @@ def test_tau2_live_follows_the_latest_release_for_readers_and_main_for_ci():
     """tau2-live's README resolves the latest published capsulectl release when run, for a person outside Action State;
     its CI job and ard-demo's build main instead (#513, test above and below)."""
     job = CI.split("\n  tau2-live:", 1)[1].split("\n  macos-bash3:", 1)[0]
-    for repo in ("capsule-cli",):
-        ref = re.escape("${{ needs.capsule-anchor.outputs.%s || 'unresolved-by-the-run' }}" % repo)
-        assert re.search(rf"repository: action-state-group/{repo}\n\s+ref: {ref}\n", job), repo
+    assert "repository: action-state-group/capsule-cli" not in job and "scripts/build-core-main.sh" in job, "the core is built from capsule-evidence's main"
     assert not re.search(r"(CAPSULECTL_VERSION|CAPSULE_ENGINE_REF):", job)
     tau2 = (HERE.parent / "tau2-live" / "README.md").read_text()
     assert "sort -V -r" in tau2 and "capsule-engine@$E" in tau2 and "@latest" not in tau2 and not re.search(r"V=v\d", tau2), \
@@ -159,6 +158,6 @@ def test_fast_ci_follows_the_siblings_main():
     fast = (HERE.parents[1] / ".github" / "workflows" / "skills.yml").read_text()
     assert not re.search(r"(?m)^\s+[A-Z_]+_REF: [0-9a-f]{40}", fast), "skills.yml pins a sibling"
     assert not re.search(r"CAPSULECTL_VERSION|AAC_REF|CAPSULE_CLI_REF|EVIDENCEBOOK_REF", fast)
-    for repo in ("agent-action-capsule", "capsule-cli"):
-        assert re.search(rf"repository: action-state-group/{repo}\n\s+ref: main\n", fast), repo
+    assert re.search(r"repository: action-state-group/agent-action-capsule\n\s+ref: main\n", fast)
+    assert "action-state-group/capsule-cli" not in fast and "scripts/build-core-main.sh" in fast, "the core is built from capsule-evidence's main"
     assert "GITHUB_STEP_SUMMARY" in fast

@@ -7,8 +7,8 @@
 #
 #   bash examples/quickstart/install_capsulectl.sh && export PATH=~/.local/bin:$PATH
 #
-# --main DIR (setup.sh --main, our own runs; evidencebook-skills#1007): no release. Builds capsulectl from DIR/capsule-cli
-# and capsulectl-book from DIR/evidencebook/report/go (its own module since evidencebook#1293), with every module those
+# --main DIR (setup.sh --main, our own runs; evidencebook-skills#1007): no release. Builds capsulectl from capsule-evidence's main
+# (a go -modfile copy of DIR/evidencebook/capsulectl's module files), the plugins that were capsule-cli's from DIR/evidencebook, and capsulectl-book from DIR/evidencebook/report/go (its own module since evidencebook#1293), with every module those
 # checkouts and DIR/capsule-viewer supply replaced by the checkout, so the page is drawn by capsule-viewer's main. Needs Go, Node, npm and jq. A build that fails names the
 # repository and installs nothing; the set it built is load-checked in a scratch HOME before it replaces the installed one.
 set -euo pipefail
@@ -101,7 +101,6 @@ install_main() {
   export GOTOOLCHAIN=auto
   umask 022  # capsulectl refuses a plugin folder others in the group can write, the scratch HOME's included
   dir=$(cd "$dir" && pwd -P) || die "$1 is not a folder"
-  CAPSULE_CLI_COMMIT=$(git -C "$dir/capsule-cli" rev-parse HEAD)
   EVIDENCEBOOK_COMMIT=$(git -C "$dir/evidencebook" rev-parse HEAD)
   viewer=$(git -C "$dir/capsule-viewer" rev-parse HEAD)
   eb=$EVIDENCEBOOK_COMMIT
@@ -112,7 +111,7 @@ install_main() {
   else
     ctl="$dir/evidencebook/capsulectl" main_mod="$org/evidencebook/capsulectl" shared_mod="$org/evidencebook/report" shared_dir="$dir/evidencebook/report"
   fi
-  CORE_V="main-${CAPSULE_CLI_COMMIT:0:7}" V="main-${eb:0:7}"
+  V="main-${eb:0:7}"
   # this run's own log, in a folder of its own in the temp folder (a per-user 0700 folder on macOS; /tmp is sticky, so no one
   # else can rename or replace our 0700 entry): mktemp -d makes a new folder or fails, so nothing shared is opened by name
   LOG_DIR=$(mktemp -d "${TMPDIR:-/tmp}/evidencebook-setup.XXXXXX" 2>/dev/null) || die "could not make a folder for the build log in ${TMPDIR:-/tmp}"
@@ -121,19 +120,20 @@ install_main() {
   echo "  The builds' own output (go and npm downloads, notices) goes to $BUILD_LOG; a failed step prints its last 40 distinct lines here."
   D=$(mktemp -d)
   trap 'rm -rf "$D"' EXIT  # replaced below by the one that also removes the viewer's work tree
-  # capsule-cli's go.mod pins capsule-evidence's capsulectl module to an old commit; our own runs follow its main (asg-rules
-  # standing rule 3, evidencebook#2002) and print the full commit they got. The change is made in a copy of capsule-cli's
-  # module files in $D (go -modfile), so the checkout, which setup.sh requires clean, is never touched. Only capsulectl
-  # itself is built with it; capsule-cli's own plugins and capsulectl-book build as before.
+  # The core is capsule-evidence's capsulectl at its main (asg-rules standing rule 3, evidencebook#2002; capsule-cli's cmd/capsulectl,
+  # a main.go over the same package, moved here with evidencebook#1917). This checkout's capsulectl module pins a release, so
+  # the change to main is made in a copy of its module files in $D (go -modfile) and the checkout, which setup.sh requires
+  # clean, is never touched. CAPSULE_CLI_COMMIT keeps its name for the released paths; here it is that core commit.
   ce=github.com/action-state-group/capsule-evidence/capsulectl
-  CE_MODFILE="$D/capsule-cli-main.mod"
-  cp "$dir/capsule-cli/go.mod" "$CE_MODFILE" && cp "$dir/capsule-cli/go.sum" "${CE_MODFILE%.mod}.sum" || die "could not copy capsule-cli's module files"
-  logged bash -c 'cd "$1" && go get -modfile="$3" "$2@main"' _ "$dir/capsule-cli" "$ce" "$CE_MODFILE" || die "could not resolve capsule-evidence's capsulectl module at main"
-  ce_version=$(cd "$dir/capsule-cli" && go list -modfile="$CE_MODFILE" -m -f '{{.Version}}' "$ce") || die "could not read the capsule-evidence version it resolved"
-  ce_json=$(cd "$dir/capsule-cli" && go mod download -modfile="$CE_MODFILE" -json "$ce@$ce_version") || die "could not download capsule-evidence $ce_version"
+  CE_MODFILE="$D/capsulectl-main.mod"
+  cp "$dir/evidencebook/capsulectl/go.mod" "$CE_MODFILE" && cp "$dir/evidencebook/capsulectl/go.sum" "${CE_MODFILE%.mod}.sum" || die "could not copy capsulectl's module files"
+  logged bash -c 'cd "$1" && go get -modfile="$3" "$2@main"' _ "$dir/evidencebook/capsulectl" "$ce" "$CE_MODFILE" || die "could not resolve capsule-evidence's capsulectl module at main"
+  ce_version=$(cd "$dir/evidencebook/capsulectl" && go list -modfile="$CE_MODFILE" -m -f '{{.Version}}' "$ce") || die "could not read the capsule-evidence version it resolved"
+  ce_json=$(cd "$dir/evidencebook/capsulectl" && go mod download -modfile="$CE_MODFILE" -json "$ce@$ce_version") || die "could not download capsule-evidence $ce_version"
   ce_commit=$(jq -er '.Origin.Hash' <<<"$ce_json") || die "capsule-evidence $ce_version names no commit"
   [[ "$ce_commit" =~ ^[0-9a-f]{40}$ ]] || die "capsule-evidence main resolved to no full commit ($ce_commit)"
   echo "  capsule-evidence main at $ce_commit (capsulectl $ce_version)"
+  CAPSULE_CLI_COMMIT=$ce_commit CORE_V="main-${ce_commit:0:7}"
   # the page runtime is brought up to the viewer's ts/ in a work tree of its own, so the checkout is never changed
   VIEWER_CHECKOUT="$dir/capsule-viewer"
   VIEWER_BUILD=$(mktemp -d "$dir/.viewer-build.XXXXXX")
@@ -144,26 +144,26 @@ install_main() {
   echo "  Building the page runtime of capsule-viewer ${viewer:0:7} ..."
   (cd "$VIEWER_BUILD" && logged scripts/pageruntime.sh --stage) || die "capsule-viewer main ($viewer) did not build its page runtime"
   mkdir -p "$D/bin" "$D/home" "$D/standard-history-module"
-  echo "  Building capsulectl from capsule-cli ${CAPSULE_CLI_COMMIT:0:7} ..."
-  (cd "$dir/capsule-cli" && logged go build -modfile="$CE_MODFILE" -trimpath -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT" \
-    -o "$D/bin/capsulectl" ./cmd/capsulectl) || die "capsule-cli main ($CAPSULE_CLI_COMMIT) did not build"
-  echo "  Building capsule-cli ${CAPSULE_CLI_COMMIT:0:7}'s own plugins (judge, contract, result, ...) ..."
+  echo "  Building capsulectl from capsule-evidence ${ce_commit:0:7} ..."
+  (cd "$dir/evidencebook/capsulectl" && logged go build -modfile="$CE_MODFILE" -trimpath -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT" \
+    -o "$D/bin/capsulectl" "$ce/cmd/capsulectl") || die "capsule-evidence main ($CAPSULE_CLI_COMMIT) did not build"
+  echo "  Building evidencebook ${eb:0:7}'s own plugins (judge, contract, result, ...) ..."
   PLUGIN_LDFLAGS="-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT" \
-    logged bash "$EC/judge/install-capsulectl-plugins.sh" build "$dir/capsule-cli" "$D/bin" || die "capsule-cli main ($CAPSULE_CLI_COMMIT) did not build its plugins"
-  echo "  Building capsulectl-book from evidencebook ${eb:0:7} against capsule-viewer ${viewer:0:7} and capsule-cli ${CAPSULE_CLI_COMMIT:0:7} ..."
+    logged bash "$EC/judge/install-capsulectl-plugins.sh" build "$dir/evidencebook" "$D/bin" || die "evidencebook main ($eb) did not build its plugins"
+  echo "  Building capsulectl-book from evidencebook ${eb:0:7} against capsule-viewer ${viewer:0:7} and capsule-evidence ${ce_commit:0:7} ..."
   # shellcheck disable=SC1091  # the helper is checked on its own (examples/ard/tests/test_setup.py)
   . "$EC/examples/ard/main_viewer.sh"
   logged viewer_modfile "$ctl" "$VIEWER_BUILD" "$D/mods" "$org/evidencebook=$dir/evidencebook" \
-      "$shared_mod=$shared_dir" "$org/capsule-cli=$dir/capsule-cli" \
+      "$shared_mod=$shared_dir" \
     && (cd "$ctl" && logged go build -modfile="$D/mods/go.mod" -mod=mod -trimpath -buildvcs=false \
       -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT -X $pkg.PluginVersion=$V -X $pkg.PluginCommit=$eb" \
       -o "$D/bin/capsulectl-book" ./cmd/capsulectl-book) \
-    || die "capsulectl-book did not build from evidencebook main ($eb) with capsule-viewer main ($viewer) and capsule-cli main ($CAPSULE_CLI_COMMIT); the lines above say which"
+    || die "capsulectl-book did not build from evidencebook main ($eb) with capsule-viewer main ($viewer) and capsule-evidence main ($CAPSULE_CLI_COMMIT); the lines above say which"
   info=$(go version -m "$D/bin/capsulectl-book")
   main_module "$info" "$main_mod" \
     && linked "$info" "$VIEWER_GO_MODULE" "$VIEWER_BUILD/go" && linked "$info" "$org/evidencebook" "$dir/evidencebook" \
-    && linked "$info" "$shared_mod" "$shared_dir" && linked "$info" "$org/capsule-cli" "$dir/capsule-cli" \
-    || die "capsulectl-book was not built from the checkouts (go version -m does not show report/go as its main module and the four replaces)"
+    && linked "$info" "$shared_mod" "$shared_dir" \
+    || die "capsulectl-book was not built from the checkouts (go version -m does not show report/go as its main module and the three replaces)"
   # the History view's module, the files the plugin's handshake names, as evidencebook's release build packs them
   assets="$ctl/internal/book/assets/standard-history"
   files=$(jq -er '.files[].path | sub("^standard-history-module/"; "")' "$assets/presentation.json") \
@@ -172,10 +172,10 @@ install_main() {
     cp "$assets/$f" "$D/standard-history-module/" || die "evidencebook main ($eb) is missing the History module file $f"
   done
   (export HOME="$D/home"; unset CAPSULECTL_PLUGIN_ROOTS; install_set) >/dev/null \
-    || die "capsulectl does not load the book plugin built from evidencebook main ($eb) on capsule-cli main ($CAPSULE_CLI_COMMIT); the installed one is unchanged"
+    || die "capsulectl does not load the book plugin built from evidencebook main ($eb) on capsule-evidence main ($CAPSULE_CLI_COMMIT); the installed one is unchanged"
   install_set || die "capsulectl does not load the book plugin just installed, or refuses its view (capsulectl plugin ls says why)"
   refused_note
-  echo "capsulectl $CORE_V and the capsulectl-book plugin $V: built from main and installed in ~/.local/bin; capsule-cli's own plugins (judge, contract, result, ...) built with it and installed in ~/.local/lib/capsulectl/plugins"
+  echo "capsulectl $CORE_V and the capsulectl-book plugin $V: built from main and installed in ~/.local/bin; evidencebook's own plugins (judge, contract, result, ...) built with it and installed in ~/.local/lib/capsulectl/plugins"
 }
 if [ "${1:-}" = --main ]; then
   install_main "${2:?--main needs the folder that holds the checkouts}"

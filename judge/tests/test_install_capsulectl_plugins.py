@@ -1,5 +1,5 @@
-"""judge/install-capsulectl-plugins.sh (evidencebook-skills#1218): capsule-cli's own plugins are built from the checkout's
-cmd/capsulectl-* directories, put in the plugin root, and checked against what capsulectl's `plugin ls` says it loaded.
+"""judge/install-capsulectl-plugins.sh (evidencebook-skills#1218): the plugins that were capsule-cli's are built from the
+cmd/capsulectl-* directories of an evidencebook checkout's deal/go, judge/go and internal/plugin modules (not the capsulectl-deal launcher), put in the plugin root, and checked against what capsulectl's `plugin ls` says it loaded.
 
 `go` and `capsulectl` are stand-ins here: the first writes an executable at its -o path and logs its arguments, the second
 prints the `plugin ls` listing a test file holds. The real pair is exercised by skills.yml's report-grades job.
@@ -22,10 +22,11 @@ class InstallCliPlugins(unittest.TestCase):
     def setUp(self):
         self.t = pathlib.Path(tempfile.mkdtemp(prefix="icp-"))
         self.addCleanup(lambda: subprocess.run(["rm", "-rf", str(self.t)]))
-        self.cli = self.t / "capsule-cli"
-        for name in ("judge", "contract"):
-            (self.cli / "cmd" / f"capsulectl-{name}").mkdir(parents=True)
-        (self.cli / "cmd" / "capsulectl").mkdir()  # the core is not a plugin
+        self.cli = self.t / "evidencebook"
+        for module, name in (("judge/go", "judge"), ("deal/go", "contract")):
+            (self.cli / module / "cmd" / f"capsulectl-{name}").mkdir(parents=True)
+        (self.cli / "deal/go/cmd/capsulectl-deal").mkdir()  # a launcher the release build makes, not a plugin built here
+        (self.cli / "capsulectl" / "cmd" / "capsulectl").mkdir(parents=True)  # the core is not a plugin
         self.bin = self.t / "bin"
         self.bin.mkdir()
         self.golog = self.t / "go.log"
@@ -88,10 +89,17 @@ class InstallCliPlugins(unittest.TestCase):
 
     def test_a_checkout_with_no_plugin_dir_fails(self):
         empty = self.t / "empty"
-        (empty / "cmd" / "capsulectl").mkdir(parents=True)
+        (empty / "capsulectl" / "cmd" / "capsulectl").mkdir(parents=True)
         run = self.run_script("build", empty, self.t / "out")
         self.assertNotEqual(run.returncode, 0)
         self.assertIn("no cmd/capsulectl-* plugin", run.stderr)
+
+    def test_the_deal_launcher_is_not_built_and_each_plugin_builds_in_its_module(self):
+        run = self.run_script("build", self.cli, self.t / "out")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(sorted(p.name for p in (self.t / "out").iterdir()), ["capsulectl-contract", "capsulectl-judge"])
+        cwds = sorted(l.split("|")[0].replace(str(self.cli.resolve()), "").replace(str(self.cli), "") for l in self.golog.read_text().splitlines())
+        self.assertEqual(cwds, ["/deal/go", "/judge/go"])
 
     def test_the_ldflags_of_the_core_reach_each_plugin_build(self):
         run = self.run_script("build", self.cli, self.t / "out", PLUGIN_LDFLAGS="-X p.CLIVersion=main-abc1234")

@@ -1,8 +1,8 @@
-name: capsulectl against capsule-cli main
+name: capsulectl against capsule-evidence main
 
 # The deal pages and a shared deal copy (capsulectl-deal, moved here from
 # evidencebook-deal, evidencebook#610), checked with a `capsulectl` built
-# from capsule-cli `main` rather than the release go.mod pins (capsule-cli#326,
+# from capsule-evidence `main` rather than the release go.mod pins (capsule-cli#326,
 # design note section 3.4). The plugin still builds against its pinned core
 # and writes the deal page with that core's runtime; main hosts the plugin,
 # verifies each copy (a deal's report through the plugin's `deal verify`,
@@ -22,6 +22,7 @@ on:
       - .github/workflows/capsulectl-core-main.yml
       - deal/go/scripts/check-deal-pages.sh
       - deal/go/scripts/check-portability.sh
+      - scripts/build-core-main.sh
       - scripts/release_set_drift.py
       - release-set/**
 
@@ -36,7 +37,7 @@ concurrency:
 
 jobs:
   core-main:
-    name: deal pages and portability against capsule-cli main
+    name: deal pages and portability against capsule-evidence main
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -51,50 +52,31 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           python3 scripts/release_set_drift.py resolve --main release-set/release-set.json "$RUNNER_TEMP/resolved-set.json"
-          commit=$(jq -er '.components["capsule-cli"].commit' "$RUNNER_TEMP/resolved-set.json")
-          echo "capsule-cli=$commit" >> "$GITHUB_OUTPUT"
           jq -r '.resolved.commits | to_entries[] | "resolved \(.key) main at \(.value)"' "$RUNNER_TEMP/resolved-set.json" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Check out capsule-cli at the resolved commit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: action-state-group/capsule-cli
-          ref: ${{ steps.resolve.outputs.capsule-cli }}
-          path: .core/capsule-cli
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: deal/go/go.mod
           cache-dependency-path: deal/go/go.sum
-      - name: Build capsulectl from capsule-cli main
-        run: |
-          commit=$(git -C .core/capsule-cli rev-parse HEAD)
-          echo "capsule-cli main at $commit" >> "$GITHUB_STEP_SUMMARY"
-          (cd .core/capsule-cli && go build -o "$RUNNER_TEMP/core/capsulectl" ./cmd/capsulectl)
-      # capsule-cli#719 moves `presentation build|list` out of the core into
-      # the capsulectl-presentation plugin, which the host finds only in a
-      # trusted plugin root. When the checkout has that plugin, stage it from
-      # the same checkout with the deal plugin in one private root for the
-      # page step (the deal-receipt-rebuilt check runs `presentation build`).
-      # Before the move the step stages nothing and the page step builds its
-      # own deal plugin. check-portability.sh gets none of this: it sets its own
-      # plugin roots, and its offline verification runs with an empty one on purpose.
-      - name: Stage the plugins from capsule-cli main
+      - name: Build capsulectl from capsule-evidence main
+        run: bash scripts/build-core-main.sh "$RUNNER_TEMP/core/capsulectl" | tee -a "$GITHUB_STEP_SUMMARY"
+      # The host finds capsulectl-presentation only in a trusted plugin root: stage it and the
+      # deal plugin, both built from this checkout, in one private root for the page step (the
+      # deal-receipt-rebuilt check runs `presentation build`). check-portability.sh gets none of
+      # this: it sets its own plugin roots, and its offline verification runs with an empty one on purpose.
+      - name: Stage the plugins from this checkout
         id: plugins
         run: |
-          if [[ ! -d .core/capsule-cli/cmd/capsulectl-presentation ]]; then
-            echo "capsulectl-presentation is not in this capsule-cli checkout: no plugins staged" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
           build="$RUNNER_TEMP/core/plugins.build"
           roots="$RUNNER_TEMP/core/plugins"
           mkdir -p "$build"
           mkdir -m 0700 "$roots"
-          (cd .core/capsule-cli && go build -o "$build/presentation" ./cmd/capsulectl-presentation)
+          (cd internal/plugin && go build -o "$build/presentation" ./cmd/capsulectl-presentation)
           (cd deal/go && go build -o "$build/deal" ./cmd/capsulectl-deal)
           install -m 0755 "$build/presentation" "$roots/capsulectl-presentation"
           install -m 0755 "$build/deal" "$roots/capsulectl-deal"
           echo "roots=$roots" >> "$GITHUB_OUTPUT"
-          echo "plugins staged in $roots: capsulectl-presentation (capsule-cli), capsulectl-deal (this repository)" >> "$GITHUB_STEP_SUMMARY"
+          echo "plugins staged in $roots: capsulectl-presentation, capsulectl-deal (this repository)" >> "$GITHUB_STEP_SUMMARY"
       - name: A deal receipt's page
         env:
           CAPSULECTL: ${{ runner.temp }}/core/capsulectl
@@ -112,7 +94,7 @@ jobs:
         if: failure() && github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
-          TITLE: The nightly capsulectl check against capsule-cli main failed
+          TITLE: The nightly capsulectl check against capsule-evidence main failed
           ASSIGNEE: ${{ vars.CI_FAILURE_ASSIGNEE }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: bash .github/scripts/report-failure.sh
