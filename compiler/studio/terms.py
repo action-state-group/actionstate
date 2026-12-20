@@ -343,7 +343,10 @@ def backfill_only(result):
     return records > 0
 
 
-IMPORTED = "Imported: the records behind this result were all backfilled after the fact; none was recorded at the time."
+# The viewer's own sentence, `front.agg.imported` (report/viewer/ts/src/wording/contract-report-generic.en.json), qualification included;
+# BackfillOnlyVectors.test_imported_banner_is_the_viewers_sentence keeps the two equal.
+IMPORTED = ("Imported: the records behind this result were all backfilled after the fact; none was recorded at the time. "
+            "Other records may exist that this result does not cover.")
 
 
 def page_html(result, raw):

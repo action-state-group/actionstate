@@ -1541,6 +1541,26 @@ class BackfillOnlyVectors(unittest.TestCase):
         for case in cases:
             self.assertIs(terms.backfill_only(case["result"]), case["imported"], case["name"])
 
+    def test_imported_banner_is_the_viewers_sentence(self):
+        words = json.loads((ROOT / "report" / "viewer" / "ts" / "src" / "wording" / "contract-report-generic.en.json").read_text())
+        self.assertEqual(terms.IMPORTED, words["entries"]["front.agg.imported"])
+
+    def test_the_term_table_counts_the_claims_the_viewer_counts(self):
+        # the viewer counts claim evaluations by verdict; the page's per-term cells must sum to the same
+        import re
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        code, res = call("run", SOURCE, "--deals", TRADES, "--dry-run", "--workspace", pathlib.Path(tmp.name) / "ws",
+                         "--generated-at", GENERATED)
+        self.assertEqual(code, 0, res)
+        result = json.loads(pathlib.Path(res["result"]).read_bytes())
+        page = pathlib.Path(res["page"]).read_text()
+        rows = re.findall(r"<tr><td>[^<]*</td><td>(\d+)</td><td>(\d+)</td><td>(\d+)</td></tr>", page)
+        sums = [sum(int(r[i]) for r in rows) for i in range(3)]
+        claims = [c["verdict"] for c in result["claims"]]
+        self.assertEqual(sums, [claims.count("met"), claims.count("not_met"), claims.count("not_evaluable")])
+        self.assertNotIn("bundle_digest", page)
+
     def test_a_bool_in_any_count_is_not_a_count(self):
         def one(live, back, total):
             return {"coverage_report": {"requirements": [{"sources": [
