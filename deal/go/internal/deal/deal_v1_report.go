@@ -255,9 +255,13 @@ func runV1Report(c *cobra.Command) (err error) {
 			}
 		}
 	}
-	if termsPackFile, _ := c.Flags().GetString("terms-pack"); termsPackFile != "" {
+	if c.Flags().Changed("terms-pack") {
+		termsPackFile, _ := c.Flags().GetString("terms-pack")
 		if share == dealprofile.AudienceAdjudicator {
 			return cli.InputError("--terms-pack checks the pack the offer's rows name, and an adjudicator's copy withholds the rows")
+		}
+		if termsPackFile == "" {
+			return cli.InputError("--terms-pack names a deal pack's compiled.json; it cannot be empty")
 		}
 		raw, err := os.ReadFile(termsPackFile)
 		if err != nil {

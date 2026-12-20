@@ -28,6 +28,8 @@ func TestTermsPackOf(t *testing.T) {
 		"partial":     {tpRow("d", `{"terms_pack_id":"ard-demo"}`)},
 		"bad digest":  {tpRow("d", tpOwed("ard-demo", "1.0.0", "ABC"))},
 		"bad version": {tpRow("d", tpOwed("ard-demo", "1", tpDigest))},
+		"spaced id":   {tpRow("d", tpOwed("ard demo", "1.0.0", tpDigest))},
+		"at in id":    {tpRow("d", tpOwed("ard@demo", "1.0.0", tpDigest))},
 		"two packs":   {good, tpRow("e", tpOwed("other", "1.0.0", tpDigest))},
 		"non-string":  {tpRow("d", `{"terms_pack_id":1,"terms_pack_version":"1.0.0","terms_pack_digest":"`+tpDigest+`"}`)},
 	} {
@@ -55,6 +57,7 @@ func TestTermsPackCheckCompiled(t *testing.T) {
 		"id":       {tp, file("x@1.0.0", "deal", tpDigest), "not the ard-demo@1.0.0"},
 		"scope":    {tp, file("ard-demo@1.0.0", "admission", tpDigest), "not a deal pack"},
 		"not json": {tp, []byte("nope"), "not compiled.json"},
+		"trailing": {tp, append(file("ard-demo@1.0.0", "deal", tpDigest), []byte(` {"x":1}`)...), "more than one JSON value"},
 		"no pack":  {nil, file("ard-demo@1.0.0", "deal", tpDigest), "names no deal terms pack"},
 	} {
 		if err := c.tp.CheckCompiled(c.file); err == nil || !strings.Contains(err.Error(), c.want) {
