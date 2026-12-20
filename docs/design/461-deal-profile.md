@@ -378,7 +378,7 @@ chooses a remedy (4.6).
 | `to` | REQUIRED, or `null` | the key the offer is addressed to, as the listing names it; `null` for a counterparty with no layer (4.7) | Proposed: the push rule needs it (8.3) |
 | `counter_to` | OPTIONAL | digest ref of the offer this one counters | design §4.2: "a counter-offer, which is an offer in the other direction" |
 | `terms` | REQUIRED | v0's `terms` (`types.go:66-76`): item, quantity, `price_minor`, currency and the rest | carried over |
-| `pack_digest` | REQUIRED | the deal terms pack's digest, 64 hex | design §7, `propose` |
+| `pack_digest` | REQUIRED | 64 hex: the deal terms pack's digest, as this design defines it. The ARD example puts the admission pack's digest here (`examples/ard/buyer.py`) and names the deal terms pack in the delivery row's `owed` (`terms_pack_id`, `terms_pack_version`, `terms_pack_digest`); `deal report` reads the pack from those rows, not from `pack_digest` (evidencebook#1727). Existing deals are not relabelled | design §7, `propose` |
 | `pack_url` | OPTIONAL | where the pack is fetched, for a feed with no room for the pack | design §4.2, "The rows digest" |
 | `stated_at` | REQUIRED | the offerer's own clock time the fixed dates are computed from | design §4.2: "That date is the offerer's own clock, not a witnessed time" |
 | `agree_by` | REQUIRED | the agree-by time, RFC 3339 UTC to the second | design §4.2: "it is the `valid_until` that settlement terms already carry" |

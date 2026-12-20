@@ -11,6 +11,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -503,4 +504,75 @@ func TestAV1ShareTakesTheDealsOwnIDOut(t *testing.T) {
 	agreement := []byte(`{"shelf_log_id":"` + shelfLog + `"}`)
 	assert.ErrorContains(t, dealShareGate(agreement, nil, dealprofile.AudienceCounterparty, dealID), "card number", "without it")
 	assert.NoError(t, dealShareGate(agreement, nil, dealprofile.AudienceCounterparty, dealID, shelfLog))
+}
+
+const termsPackTestDigest = "50841e3cd2c23140a2a626007ed4bbc98657721e5a0888e6da4f95b109d15e7d"
+
+// termsPackDeal is an agreed no-layer deal whose offer adds a delivery row
+// owing under a deal terms pack, as the ARD example signs it (evidencebook#1727).
+func termsPackDeal(t *testing.T) string {
+	t.Helper()
+	return noLayerAgreedWith(t, func(o string) string {
+		row := `{"id": "delivered", "owed_by": "seller", "owed": {"terms_pack_id": "ard-demo", "terms_pack_version": "1.0.0", "terms_pack_digest": "` + termsPackTestDigest + `"},
+       "due": {"at": "2026-11-01T23:59:59Z"}, "window_end": {"at": "2026-11-04T23:59:59Z"}},
+      {"id": "paid_as_agreed"`
+		return strings.Replace(o, `{"id": "paid_as_agreed"`, row, 1)
+	})
+}
+
+func termsPackFile(t *testing.T, ref, scope, digest string) string {
+	t.Helper()
+	return writeJSON(t, `{"contract_ref": "`+ref+`", "scope": "`+scope+`", "definition_digest": "`+digest+`"}`)
+}
+
+// The report shows terms_pack from the signed offer, beside the sealed
+// payload; a pack file that matches changes nothing, one that does not is
+// refused; an offer that names no pack shows none and refuses a file.
+func TestAV1ReportShowsTheTermsPackTheOfferNames(t *testing.T) {
+	dealID := termsPackDeal(t)
+	tickCovering(t)
+	report := dealRun(t, "report", "--deal", dealID)
+	assert.Equal(t, map[string]any{"id": "ard-demo", "version": "1.0.0", "definition_digest": termsPackTestDigest}, report["terms_pack"])
+	payload, _ := json.Marshal(report["report"])
+	assert.NotContains(t, string(payload), "terms_pack\":{\"id\"", "the sealed payload gains no member")
+
+	ok := termsPackFile(t, "ard-demo@1.0.0", "deal", termsPackTestDigest)
+	assert.Equal(t, report["terms_pack"], dealRun(t, "report", "--deal", dealID, "--terms-pack", ok)["terms_pack"])
+	assert.Contains(t, v1Err(t, "report", "--deal", dealID, "--terms-pack", termsPackFile(t, "ard-demo@1.0.0", "deal", strings.Repeat("b", 64))), "definition digest")
+	assert.Contains(t, v1Err(t, "report", "--deal", dealID, "--terms-pack", filepath.Join(t.TempDir(), "none.json")), "--terms-pack")
+}
+
+func TestAV1ReportWithoutATermsPackShowsNoneAndRefusesAFile(t *testing.T) {
+	dealID := noLayerAgreed(t)
+	tickCovering(t)
+	report := dealRun(t, "report", "--deal", dealID)
+	assert.NotContains(t, report, "terms_pack")
+	assert.Contains(t, v1Err(t, "report", "--deal", dealID, "--terms-pack", termsPackFile(t, "ard-demo@1.0.0", "deal", termsPackTestDigest)), "names no deal terms pack")
+}
+
+func TestAV0ReportRefusesTermsPack(t *testing.T) {
+	dealFixture(t)
+	id := openJetSki(t)
+	err := dealRunErr(t, "report", "--deal", id, "--terms-pack", "x.json")
+	require.ErrorContains(t, err, "an x-deal-v0 deal has none")
+}
+
+// An empty --terms-pack is refused, not read as absent; an adjudicator's copy
+// withholds the rows, so it shows no pack and refuses a file.
+func TestAV1ReportTermsPackEmptyAndAdjudicatorCopy(t *testing.T) {
+	dealID := termsPackDeal(t)
+	tickCovering(t)
+	assert.Contains(t, v1Err(t, "report", "--deal", dealID, "--terms-pack", ""), "cannot be empty")
+	assert.Contains(t, v1Err(t, "report", "--deal", dealID, "--terms-pack=", "--share", "keep"), "cannot be empty")
+
+	h := agreedBoth(t, func(key string) string {
+		row := `{"id": "delivered", "owed_by": "seller", "owed": {"terms_pack_id": "ard-demo", "terms_pack_version": "1.0.0", "terms_pack_digest": "` + termsPackTestDigest + `"}, "due": {"at": "2026-11-01T23:59:59Z"}, "window_end": {"at": "2026-11-04T23:59:59Z"}},
+      {"id": "paid_as_agreed"`
+		return strings.Replace(oneForum(key), `{"id": "paid_as_agreed"`, row, 1)
+	})
+	adj := filepath.Join(t.TempDir(), "adj.json")
+	got := dealRun(t, "report", "--deal", h.dealID, "--share", "adjudicator", "--to", "Lamp Court", "--out", adj)
+	assert.NotContains(t, got, "terms_pack")
+	ok := termsPackFile(t, "ard-demo@1.0.0", "deal", termsPackTestDigest)
+	assert.Contains(t, v1Err(t, "report", "--deal", h.dealID, "--share", "adjudicator", "--to", "Lamp Court", "--terms-pack", ok, "--out", filepath.Join(t.TempDir(), "x.json")), "withholds the rows")
 }
