@@ -1,7 +1,7 @@
 // Command capsule-engine runs capsule-engine's Go evaluators for callers that
 // are not Go. It has three commands:
 //
-//	capsule-engine admission evaluate --pack FILE [--pack-id ID --digest SHA256] [--input FILE] [--admit FILE]
+//	capsule-engine admission evaluate --pack FILE [--pack FILE] [--pack-id ID --digest SHA256] [--input FILE] [--admit FILE]
 //	capsule-engine admission validate --pack FILE [--pack-id ID --digest SHA256]
 //	capsule-engine guard check [--pack ID] [--limits PROFILE.json] [--unchecked-caps PERIODS] < external-check-input.json
 //
@@ -12,6 +12,14 @@
 // It loads an admission pack (pack-definition.json), reads Inputs as JSON
 // (the "input" of a conformance vector: vectors/engine/admission/v0)
 // from --input or stdin, and prints the decision as one JSON object.
+//
+// A second --pack composes two packs on one node, the baseline first
+// (admission.Compose, evidencebook#1727 part B): the output then also holds
+// "packs" (each pack's id and digest, baseline first), "composed_pack_digest",
+// "tier_pack" (the pack the tier belongs to) and each row's "pack". A
+// third pack, or two that cannot be composed, is refused; --pack-id and
+// --digest pin one pack, and --admit seals one pack's decision, so neither
+// is taken with two packs.
 //
 // With --admit, the output also holds "admit": the decision as the body of
 // an x-deal-v1 admit record, for the caller to seal in its own journal
@@ -62,7 +70,7 @@ import (
 
 const exitUnusable = 2
 
-const usage = "usage: capsule-engine admission evaluate --pack FILE [--pack-id ID --digest SHA256] [--input FILE] [--admit FILE]" +
+const usage = "usage: capsule-engine admission evaluate --pack FILE [--pack FILE] [--pack-id ID --digest SHA256] [--input FILE] [--admit FILE]" +
 	" | capsule-engine admission validate --pack FILE [--pack-id ID --digest SHA256]" +
 	" | capsule-engine guard check [--pack ID] [--limits PROFILE.json] [--unchecked-caps per_action,window] [--matched-capsule-id]"
 
@@ -97,7 +105,8 @@ func dispatch(args []string, stdin io.Reader, stdout io.Writer) error {
 	}
 	fs := flag.NewFlagSet("admission "+args[1], flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
-	packPath := fs.String("pack", "", "admission pack-definition.json")
+	var packPaths packList
+	fs.Var(&packPaths, "pack", "admission pack-definition.json; twice composes two packs, baseline first")
 	packID := fs.String("pack-id", "", "the pack_id the pack must have (with --digest)")
 	digest := fs.String("digest", "", "the definition_digest the pack must have (with --pack-id)")
 	var inputPath, admitPath *string
@@ -122,15 +131,42 @@ func dispatch(args []string, stdin io.Reader, stdout io.Writer) error {
 	if emptyPin != nil {
 		return emptyPin
 	}
-	p, err := loadPack(*packPath, *packID, *digest)
-	if err != nil {
-		return err
+	if len(packPaths) > 1 {
+		switch {
+		case args[1] == "validate":
+			return errors.New("validate takes one --pack")
+		case *packID != "" || *digest != "":
+			return errors.New("--pack-id and --digest pin one pack; give one --pack")
+		case *admitPath != "":
+			return errors.New("--admit seals one pack's decision; give one --pack")
+		}
+	}
+	if len(packPaths) == 0 {
+		packPaths = packList{""}
+	}
+	var packs []*admission.Pack
+	for _, path := range packPaths {
+		p, err := loadPack(path, *packID, *digest)
+		if err != nil {
+			return err
+		}
+		packs = append(packs, p)
 	}
 	if args[1] == "validate" {
-		return validated(p, stdout)
+		return validated(packs[0], stdout)
 	}
-	return evaluate(p, *inputPath, *admitPath, stdin, stdout)
+	// A pair that cannot be composed is refused before the deal is read.
+	if err := admission.Composable(packs); err != nil {
+		return err
+	}
+	return evaluate(packs, *inputPath, *admitPath, stdin, stdout)
 }
+
+// packList is the repeatable --pack flag.
+type packList []string
+
+func (l *packList) String() string     { return strings.Join(*l, ",") }
+func (l *packList) Set(v string) error { *l = append(*l, v); return nil }
 
 // loadPack reads the admission pack at path, pinned when packID and digest
 // are given.
@@ -187,7 +223,7 @@ func oneLine(msg string) string {
 	return b.String()
 }
 
-func evaluate(p *admission.Pack, inputPath, admitPath string, stdin io.Reader, stdout io.Writer) error {
+func evaluate(packs []*admission.Pack, inputPath, admitPath string, stdin io.Reader, stdout io.Writer) error {
 	var (
 		raw []byte
 		err error
@@ -210,7 +246,11 @@ func evaluate(p *admission.Pack, inputPath, admitPath string, stdin io.Reader, s
 			return err
 		}
 	}
-	out, err := encode(admission.Evaluate(p, in), refs)
+	d, err := admission.Compose(packs, in)
+	if err != nil {
+		return err
+	}
+	out, err := encode(d, refs)
 	if err != nil {
 		return err
 	}
@@ -222,15 +262,20 @@ func evaluate(p *admission.Pack, inputPath, admitPath string, stdin io.Reader, s
 // cites, and the admission_decision block (as JCS text) with its SHA-256,
 // which is what the shared vectors compare.
 type output struct {
-	Verdict     string  `json:"verdict"`
-	Source      string  `json:"source"`
-	Tier        *string `json:"tier"`
-	Band        *band   `json:"band"`
-	Rows        []row   `json:"rows"`
-	Asks        []ask   `json:"asks"`
-	Pack        packRef `json:"pack"`
-	Block       string  `json:"block"`
-	BlockSHA256 string  `json:"block_sha256"`
+	Verdict string  `json:"verdict"`
+	Source  string  `json:"source"`
+	Tier    *string `json:"tier"`
+	Band    *band   `json:"band"`
+	Rows    []row   `json:"rows"`
+	Asks    []ask   `json:"asks"`
+	Pack    packRef `json:"pack"`
+	// Packs, ComposedPackDigest and TierPack are set only on a decision of
+	// two composed packs.
+	Packs              []packRef `json:"packs,omitempty"`
+	ComposedPackDigest string    `json:"composed_pack_digest,omitempty"`
+	TierPack           string    `json:"tier_pack,omitempty"`
+	Block              string    `json:"block"`
+	BlockSHA256        string    `json:"block_sha256"`
 	// Admit is the x-deal-v1 admit body, present only with --admit: null
 	// for a decision without a tier. AdmitsDeal, also only with --admit,
 	// says whether an agreement may cite it: GO, or LIMIT at a tier that
@@ -253,6 +298,8 @@ type row struct {
 	// Reason is the block row's reason, such as no_dispute_tally on a
 	// card.disputes_against row whose verified card carries no tally.
 	Reason string `json:"reason,omitempty"`
+	// Pack is the pack the row result came from, on a composed decision.
+	Pack string `json:"pack,omitempty"`
 }
 
 type ask struct {
@@ -280,8 +327,17 @@ func encode(d admission.Decision, refs *admission.AdmitRefs) ([]byte, error) {
 	if d.Band != nil {
 		o.Band = &band{Currency: d.Band.Currency, Decade: d.Band.Decade}
 	}
-	for _, r := range d.Rows {
+	for i, r := range d.Rows {
 		o.Rows = append(o.Rows, row{Row: r.Row, Result: r.Result, Effect: r.Effect, Count: r.Count, Denominator: r.Denominator, Reason: r.Reason})
+		if d.Composed != nil {
+			o.Rows[i].Pack = d.Composed.RowPacks[i]
+		}
+	}
+	if c := d.Composed; c != nil {
+		for _, p := range c.Packs {
+			o.Packs = append(o.Packs, packRef{ID: p.ID, Digest: p.Digest})
+		}
+		o.ComposedPackDigest, o.TierPack = c.Digest, c.TierPack
 	}
 	for _, a := range d.Asks {
 		o.Asks = append(o.Asks, ask{Row: a.Row, Derivation: a.Derivation, DeadlineS: a.DeadlineS})

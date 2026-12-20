@@ -344,6 +344,19 @@ type Decision struct {
 	// declare the node's stream up to the anchor, and were never checked
 	// against records, so completeness is not established (ISH §4.2).
 	Coverage *Coverage
+	// Composed is set on a decision of Compose over two packs; Pack then
+	// names the first (baseline) pack only and Composed names both.
+	Composed *Composition
+}
+
+// Composition is what a decision of two composed packs adds to the block:
+// the packs, baseline first, the digest that names the pair, the pack each
+// row result came from (parallel to Rows) and the pack the tier belongs to.
+type Composition struct {
+	Packs    []PackRef
+	Digest   string
+	RowPacks []string
+	TierPack string
 }
 
 // Coverage is the coverage a card's counts declare, and whether its
@@ -395,6 +408,13 @@ const (
 // rows that could produce one, and where only the evaluator could (above
 // the top tier, or below the lowest), the pack's missing default decides.
 func Evaluate(p *Pack, in Inputs) Decision {
+	return evaluate(p, in, nil)
+}
+
+// evaluate is Evaluate with the rows in failed read as failed whatever they
+// read: composing two packs counts a row that fails in either copy as
+// failed in both (Compose).
+func evaluate(p *Pack, in Inputs, failed map[string]bool) Decision {
 	d := Decision{Pack: PackRef{ID: p.ID, Digest: p.Digest}}
 	if in.Card.Served != nil {
 		d.Coverage = &Coverage{Kind: "stream_interval", Population: "NOT_CHECKED"}
@@ -439,6 +459,13 @@ func Evaluate(p *Pack, in Inputs) Decision {
 	for _, r := range p.Rows {
 		if r.From <= dealTier {
 			read[r.ID] = readRow(r, in, p.Accept, p.TrustRoots)
+			if rr := read[r.ID]; failed[r.ID] && rr.Result != Fail {
+				// A failure forced from the other pack's copy has no earned
+				// history to hold the deal up; a copy that failed on its own
+				// keeps what its own history earned.
+				rr.Result, rr.earned = Fail, nil
+				read[r.ID] = rr
+			}
 		}
 	}
 	lifted, liftRows := liftedRows(p, read, dealTier, aboveTier)

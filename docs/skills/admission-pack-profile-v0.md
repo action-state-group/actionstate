@@ -604,6 +604,43 @@ The caller seals the block and names the counterparty by its own reference.
 The block is about one counterparty, so it is local-only and is never exported
 for another party.
 
+### 5.1 Two packs on one node
+
+A node may run its own pack beside the baseline (`Compose` in Go, `compose` in
+Rust; `capsule-engine admission evaluate --pack BASELINE --pack NODE`). One
+pack is `Evaluate`'s decision, unchanged in every byte. At most two packs, the
+baseline first; a third is refused. Each pack keeps its own trust roots, so a
+witness, controller or judge one pack trusts does not satisfy the other
+pack's row.
+
+- **Shared rows.** A row id both packs carry that fails in either copy counts
+  as failed in both, and each pack then applies its own `on_fail` on its own
+  ladder. `not_read` is not a fail. A copy counts only at the tiers its own
+  pack applies it, and a lift in one pack treats only that pack's card rows as
+  passed.
+- **A forced failure holds no earned history.** A ladder row forced to fail by
+  the other copy limits to the tier below its own, as a failing row does; the
+  history that row's own check found does not hold the deal up. A copy that failed on its own keeps what its own history earned.
+- **Refused when the packs are combined** (never from a deal's inputs): a
+  shared row id that is `NO` in one pack and a card, judged, vouch, stake or
+  bound row in the other, since a failure there would ban on a source that may
+  only limit. The error names the row and both packs; `Composable` (Go) and `composable` (Rust) check it from the packs alone, before a deal is read, and the command does. A composed decision is not sealed as an x-deal-v1 admit (`ErrComposed`), since an admit cites one pack's digest and the tier may belong to the other.
+- **The outcome.** Either pack's `NO` is `NO`. Otherwise a `LIMIT` that does not
+  admit the deal is `LIMIT`, and no ask is sent, since the answer could not
+  change it. Otherwise either pack's `ASK` is `ASK`, with the asks of both,
+  one per derivation. Otherwise `LIMIT` if either says it (an admitting
+  `LIMIT`), else `GO`. When both give the same outcome class with a `LIMIT`,
+  the lower ceiling applies, compared in the deal's own currency (a tier's ceiling in its pack's band unit less the scale that pack gives the deal's currency, since two packs may name their bands differently), and the block's
+  `tier_pack` names the pack the tier belongs to; tier names are not compared
+  across packs.
+- **The block.** A composed decision's `reads` holds one policy entry per pack,
+  baseline first; each row result names its `pack`; and `composed_pack_digest`
+  is the SHA-256 of the JCS of `{"packs": [{"id", "digest"}, {"id", "digest"}]}`
+  in that order. A one-pack decision has none of these members.
+
+The shared vectors are `vectors/engine/admission/v0/compose.json`, replayed
+by the Go and Rust evaluators.
+
 ## 6. Status and what v0 leaves out
 
 v0. The baseline's numbers are placeholders, calibrated first from the live
