@@ -214,8 +214,8 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
                    not any(e.startswith(f"{n}:") for e in errors)]
         raise SystemExit("seed stopped: " + "; ".join(errors) + "\nStart over with the RUNBOOK's step 3, then step 4:\n  "
                          + RESET_COMMAND + "\n  " + seed_command(os.environ.get("ARD_RAIL", "ucp")))
+    (home / SEED_RAIL).write_text(os.environ.get("ARD_RAIL", "ucp"))  # before HELD_FROM, which marks the seed as finished
     (home / HELD_FROM).write_text(str(_floor_minute(window_end) + 60))
-    (home / SEED_RAIL).write_text(os.environ.get("ARD_RAIL", "ucp"))
     say(sample_made_line(time.monotonic() - started, _floor_minute(window_end) + 60))
     for p in ps.values():
         p.close()

@@ -463,3 +463,17 @@ def test_windows_open_on_the_rail_the_history_was_seeded_on(calls, tmp_path):
     (tmp_path / "home").mkdir()
     (tmp_path / "home" / ow.cast.SEED_RAIL).write_text("fake")
     assert ow.main(["--rail", "fake"]) == 0
+
+
+def test_windows_on_another_rail_of_the_same_currency_open(calls, tmp_path):
+    (tmp_path / "home").mkdir()
+    (tmp_path / "home" / ow.cast.SEED_RAIL).write_text("lightning")
+    assert ow.main(["--rail", "fake"]) == 0
+
+
+def test_an_unreadable_rail_file_is_refused_in_one_line(calls, capsys, tmp_path):
+    (tmp_path / "home").mkdir()
+    (tmp_path / "home" / ow.cast.SEED_RAIL).write_bytes(b"\xff\xfe")
+    assert ow.main(["--rail", "fake"]) == 2
+    assert calls == [] and "cannot be read" in capsys.readouterr().err
+

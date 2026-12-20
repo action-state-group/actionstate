@@ -859,13 +859,16 @@ def hosted_problem(home: Path) -> str | None:
 
 
 def rail_problem(home: Path, rail: str) -> str:
-    """The refusal line when the sample history was made on another rail than the windows would run on (its bands carry its
-    currency, so every assessment would read it as no history); empty when they agree or nothing is seeded yet."""
+    """The refusal line when the sample history was made in another currency than the windows would run in (its bands carry its
+    currency, so every assessment would read it as no history): the ``ucp`` rail is dollars, every other rail is msat
+    (party.CURRENCY). Empty when they agree or nothing is seeded yet."""
     try:
-        seeded = (home / cast.SEED_RAIL).read_text().strip()
-    except OSError:
+        seeded = (home / cast.SEED_RAIL).read_text(encoding="utf-8").strip()
+    except FileNotFoundError:
         return ""
-    if not seeded or seeded == rail:
+    except (OSError, ValueError) as err:
+        return f"The sample history's rail file {home / cast.SEED_RAIL} cannot be read ({err}); reset and seed again (RUNBOOK steps 3 and 4)."
+    if not seeded or (seeded == "ucp") == (rail == "ucp"):
         return ""
     return (f"The sample history was made on the {seeded} rail and these windows would run on the {rail} rail, so Maya would find "
             f"no history in it. Open the windows with --rail {seeded}, or reset and seed again with the same rail as the windows "
