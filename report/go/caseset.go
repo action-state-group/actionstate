@@ -479,16 +479,18 @@ func CheckCaseSet(in CaseSetInput, key string) (CaseSetCoverage, error) {
 		}
 	}
 	carried := len(out.Cases) - out.NotCarried
-	out.BackfillOnly = carried > 0
-	out.SourceBackfillOnly = carried > 0
+	carriedBackfill, carriedSource := carried > 0, carried > 0
 	for _, line := range out.Cases {
 		if line.NotCarried {
 			continue
 		}
-		out.BackfillOnly = out.BackfillOnly && line.BackfillOnly
-		out.SourceBackfillOnly = out.SourceBackfillOnly && line.Imported > 0
+		carriedBackfill = carriedBackfill && line.BackfillOnly
+		carriedSource = carriedSource && line.Imported > 0
 		out.Own += line.Own
 	}
+	// The set reads backfill-only to a page only when every case was read.
+	out.BackfillOnly = carriedBackfill && out.NotCarried == 0
+	out.SourceBackfillOnly = carriedSource && out.NotCarried == 0
 	if out.NotCarried > 0 {
 		out.Limit += fmt.Sprintf(" %d of the %d cases are not carried in this copy: only the payload commitment of each is here, so its book is not checked on this page; fetch it by Evidence Request.", out.NotCarried, len(out.Cases))
 	}
@@ -500,9 +502,9 @@ func CheckCaseSet(in CaseSetInput, key string) (CaseSetCoverage, error) {
 	case carried == 0 && out.NotCarried > 0:
 		// No carried case to read it from: the Result's reading stays the
 		// holder's word.
-	case stated && !out.SourceBackfillOnly:
+	case stated && !carriedSource:
 		finding("the Result's coverage_report reads backfill-only, but a case of the set holds no record marked as imported")
-	case !stated && out.BackfillOnly && out.NotCarried == 0:
+	case !stated && out.BackfillOnly:
 		finding("every record of the case set was imported, but the Result's coverage_report does not read backfill-only")
 	}
 	return out, nil

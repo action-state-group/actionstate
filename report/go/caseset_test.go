@@ -968,6 +968,12 @@ func TestNotCarriedCasesDoNotHideTheCarriedOnes(t *testing.T) {
 		got := verify(t, f, s, true, s.bundles[threeCases[0].id])
 		assert.Empty(t, got.Findings)
 		assert.Equal(t, 1, got.NotCarried)
+		assert.False(t, got.BackfillOnly, "a set with a case not read is not claimed backfill-only")
+		assert.False(t, got.SourceBackfillOnly)
+		notice := caseSetNotice(got)
+		require.Len(t, notice.Cases, 2)
+		assert.True(t, notice.Cases[0].TextWithheld, "a not-carried case's text is not in the copy, whatever mode it states")
+		assert.False(t, notice.BackfillOnly)
 	})
 	t.Run("a not-carried case still states a readable payloads mode", func(t *testing.T) {
 		f := newCaseFixture(t)
