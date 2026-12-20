@@ -115,6 +115,7 @@ updates:
       - "/deal/go"
       - "/report/go"
       - "/internal/plugin"
+      - "/judge/go"
     schedule:
       interval: "daily"
     commit-message:
