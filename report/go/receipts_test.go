@@ -573,7 +573,7 @@ func TestAReceiptRecordSignedWithMLDSAIsCarriedUnderTheCallersKey(t *testing.T) 
 	}
 }
 
-// The report's own bundle is judged under View.Keys too: a record an ML-DSA
+// The report's own bundle is judged under View.ProducerKeys too: a record an ML-DSA
 // key signed is checked with that key, and without it the page is refused
 // as unverified rather than drawn as verified (evidencebook#1355).
 func TestAReportOverMLDSARecordsBuildsOnlyUnderTheCallersKey(t *testing.T) {
@@ -637,12 +637,19 @@ func TestAnMLDSAReportIsTamperRefusedAndSealedOnlyUnderTheKey(t *testing.T) {
 	view.Receipts = nil
 
 	tampered, key := mldsaReport(t, func(records []interface{}) {
+		// Flip one byte of the signature itself (the envelope's last bytes),
+		// keeping the envelope and its kid well formed.
 		r := records[0].(map[string]interface{})
-		r["signature"] = strings.Repeat("A", len(r["signature"].(string)))
+		envelope, err := hex.DecodeString(r["signature"].(string))
+		require.NoError(t, err)
+		envelope[len(envelope)-1] ^= 0xff
+		r["signature"] = hex.EncodeToString(envelope)
 	})
 	view.ProducerKeys = []cosekey.Key{key}
 	_, err := Build(tampered, view)
 	require.Error(t, err, "a tampered signature is refused even with the signer's key")
+	assert.ErrorContains(t, err, "INVALID", "it is invalid, not merely not checked")
+	assert.NotContains(t, err.Error(), "INCOMPLETE")
 
 	raw, key := mldsaReport(t, nil)
 	view.ProducerKeys = []cosekey.Key{key}
