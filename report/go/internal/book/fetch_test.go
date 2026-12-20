@@ -88,7 +88,7 @@ func TestAFetchStopsOnAWrongCheckpointKey(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { hits.Add(1) }))
 	t.Cleanup(srv.Close)
 	cp.checkpointKey = cp.responderKey
-	_, err := runFetch(t, cp, srv.URL, "--allow-private-network", "--case", caseA)
+	_, err := runFetch(t, cp, srv.URL, "--allow-private-network", "--page-case", caseA)
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.Contains(t, err.Error(), "not anchored under --checkpoint-key")
 	assert.Zero(t, hits.Load(), "nothing is sent")
@@ -104,7 +104,7 @@ func TestAFetchedReplyThatFailsIsNeverARefusal(t *testing.T) {
 
 	wrongKey := cp
 	wrongKey.responderKey = cp.checkpointKey
-	got, err := runFetch(t, wrongKey, backend.URL, "--allow-private-network", "--case", caseA)
+	got, err := runFetch(t, wrongKey, backend.URL, "--allow-private-network", "--page-case", caseA)
 	require.Error(t, err)
 	assert.Equal(t, fetchUnverified, lineOf(t, got, caseA).Line, "a wrong responder key fails after the reply")
 
@@ -128,7 +128,7 @@ func TestAFetchedReplyThatFailsIsNeverARefusal(t *testing.T) {
 			return editReply(t, reply, func(m map[string]any) { m["sig"] = flip(m["sig"].(string)) })
 		},
 	} {
-		got, err := runFetch(t, cp, relay(t, backend, change).URL, "--allow-private-network", "--case", caseA)
+		got, err := runFetch(t, cp, relay(t, backend, change).URL, "--allow-private-network", "--page-case", caseA)
 		require.Error(t, err, name)
 		assert.Equal(t, fetchUnverified, lineOf(t, got, caseA).Line, name)
 	}
@@ -147,7 +147,7 @@ func TestAFetchShowsASignedRefusal(t *testing.T) {
 			break
 		}
 	}
-	got, err := runFetch(t, cp, srv.URL, "--allow-private-network", "--case", caseA)
+	got, err := runFetch(t, cp, srv.URL, "--allow-private-network", "--page-case", caseA)
 	require.ErrorIs(t, err, cli.ErrPartial)
 	line := lineOf(t, got, caseA)
 	assert.Equal(t, fetchRefused, line.Line)
@@ -180,7 +180,7 @@ func TestWhatIsNotAReplyIsNoAnswer(t *testing.T) {
 			}
 			answer(w, r)
 		}))
-		got, err := runFetch(t, cp, srv.URL, "--allow-private-network", "--case", caseA)
+		got, err := runFetch(t, cp, srv.URL, "--allow-private-network", "--page-case", caseA)
 		srv.Close()
 		require.ErrorIs(t, err, cli.ErrPartial, name)
 		assert.Equal(t, fetchNoAnswer, lineOf(t, got, caseA).Line, name)
@@ -216,13 +216,13 @@ func TestAFetchReadsAReplyUpToTheLimit(t *testing.T) {
 func TestAFetchReachesPrivateHostsOnlyWhenAllowed(t *testing.T) {
 	cp := sealedCasePage(t)
 	srv := serveCases(t, cp.p, cp.page)
-	_, err := runFetch(t, cp, srv.URL, "--case", caseA)
+	_, err := runFetch(t, cp, srv.URL, "--page-case", caseA)
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.Contains(t, err.Error(), "plain http")
 
 	tls := httptest.NewTLSServer(http.NotFoundHandler())
 	t.Cleanup(tls.Close)
-	_, err = runFetch(t, cp, tls.URL, "--case", caseA)
+	_, err = runFetch(t, cp, tls.URL, "--page-case", caseA)
 	require.ErrorIs(t, err, cli.ErrNoAnswer)
 	assert.Contains(t, err.Error(), "not a public address")
 
@@ -247,7 +247,7 @@ func TestAFetchReachesPrivateHostsOnlyWhenAllowed(t *testing.T) {
 // before anything is sent.
 func TestAFetchAsksOnlyForListedCases(t *testing.T) {
 	cp := sealedCasePage(t)
-	_, err := runFetch(t, cp, "https://holder.example", "--case", "no-such-case")
+	_, err := runFetch(t, cp, "https://holder.example", "--page-case", "no-such-case")
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.Contains(t, err.Error(), "not a case this page lists")
 }

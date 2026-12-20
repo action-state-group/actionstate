@@ -384,10 +384,10 @@ func reportFetchCommand() *cobra.Command {
 		responderKey, _ := f.GetString("responder-key")
 		endpoint, _ := f.GetString("endpoint")
 		allowPrivate, _ := f.GetBool("allow-private-network")
-		wanted, _ := f.GetStringArray("case")
+		wanted, _ := f.GetStringArray("page-case")
 		all, _ := f.GetBool("all")
 		if path == "" || checkpointKey == "" || responderKey == "" || endpoint == "" || (len(wanted) == 0) == !all {
-			return cli.InputError("--page, --checkpoint-key and --responder-key (the holder's keys, obtained from the holder, never from the page), --endpoint (the holder's origin) and one of --case or --all are required")
+			return cli.InputError("--page, --checkpoint-key and --responder-key (the holder's keys, obtained from the holder, never from the page), --endpoint (the holder's origin) and one of --page-case or --all are required")
 		}
 		page, err := cli.ReadBundleInput(path)
 		if err != nil {
@@ -399,7 +399,7 @@ func reportFetchCommand() *cobra.Command {
 		}
 		for _, id := range wanted {
 			if !slices.ContainsFunc(trusted.cases, func(pc pageCase) bool { return pc.entry.Case == id || pc.entry.Record == id }) {
-				return cli.InputError("--case " + id + " is not a case this page lists")
+				return cli.InputError("--page-case " + id + " is not a case this page lists")
 			}
 		}
 		origin, err := fetchURL(endpoint, "--endpoint", allowPrivate)
@@ -453,7 +453,7 @@ func reportFetchCommand() *cobra.Command {
 	f.String("checkpoint-key", "", "The holder's checkpoint key (64-hex), obtained from the holder: the page must be anchored under it")
 	f.String("responder-key", "", "The holder's responder key (64-hex), obtained from the holder: each reply must be signed under it")
 	f.String("endpoint", "", "The holder's origin (https://host): its /.well-known/evidence-manifest names the request URL")
-	f.StringArray("case", nil, "A case the page lists, by case id or record id (repeat for each)")
+	f.StringArray("page-case", nil, "A case the page lists, by case id or record id (repeat for each)")
 	f.Bool("all", false, "Fetch every case the page lists but does not carry")
 	f.Bool("allow-private-network", false, "Reach loopback, private and link-local hosts and plain http, such as a `book serve` on this machine")
 	return cmd

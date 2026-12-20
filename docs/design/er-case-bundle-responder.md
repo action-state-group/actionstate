@@ -206,7 +206,7 @@ The reply limit applies to the encoded reply, so the check has to count encoded 
   - If capsule-evidence prefers the server beside its client (`capsulectl http serve`
     next to `http ask`), it moves there; the coordinator routes that choice.
 - **The auditor** runs `capsulectl book report fetch --page <page.html> --checkpoint-key <key>
-  --responder-key <key> [--endpoint <URL>] (--case <id> | --all)`, which carries out the
+  --responder-key <key> [--endpoint <URL>] (--page-case <id> | --all)`, which carries out the
   steps above. It needs no book: it signs nothing and seals nothing.
 - **The page's fetch line** names that command and the holder's endpoint, and only when
   the holder passes one at build (`--fetch-endpoint <URL>`).

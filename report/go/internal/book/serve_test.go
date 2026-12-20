@@ -104,7 +104,7 @@ func lineOf(t *testing.T, r fetchResult, caseID string) fetchCase {
 func TestAFetchedCaseIsChecked(t *testing.T) {
 	cp := sealedCasePage(t)
 	srv := serveCases(t, cp.p, cp.page)
-	got, err := runFetch(t, cp, srv.URL, "--allow-private-network", "--case", caseA)
+	got, err := runFetch(t, cp, srv.URL, "--allow-private-network", "--page-case", caseA)
 	require.NoError(t, err)
 	assert.Equal(t, fetchChecked, lineOf(t, got, caseA).Line, lineOf(t, got, caseA).Detail)
 	assert.NotEqual(t, fetchChecked, lineOf(t, got, caseB).Line)
