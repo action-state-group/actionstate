@@ -420,10 +420,10 @@ class InformationalPackSealed(_InformationalPack):
         # older rows' set prefix keeps them out here; rows of one set with other verdicts get another tag through
         # their digest (RowsTag, judge/tests/test_calendar_rows.py).
         # The deciding figures of cases A and B are the same with and without the informational rule. The fixture
-        # uses a mock judge, so each tile its verdicts counted says "Mock judge" (capsule-viewer#1346).
+        # uses a mock judge, so the sentence its verdicts counted names "Mock judge" (capsule-viewer#1346).
         for version, text in texts.items():
-            self.assertIn("1 Resolved · Mock judge · of 3 conversations", text, version)
-            self.assertIn("1 Missed · Mock judge · of 3 conversations", text, version)
+            self.assertIn("Mock judge: 1 of 3 conversations met every rule that applied to them.", text, version)
+            self.assertIn("1 missed at least one.", text, version)
         self.assertIn("3 informational rule checks are reported apart", texts["0.1.0"])
         self.assertRegex(texts["0.1.0"], r"Courteous tone Informational Judged")
         self.assertNotIn("Courteous tone", texts["0.2.0"])
