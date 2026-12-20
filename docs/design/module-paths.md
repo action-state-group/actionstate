@@ -11,7 +11,7 @@ the epic [#1290](https://github.com/action-state-group/evidencebook/issues/1290)
 State read 2026-12-20 from `origin/main` 10649c2e5, the Go proxy, crates.io, PyPI and npm
 public APIs. The earlier table (How ack, #1294 comments of 2026-12-15) is superseded by this one;
 Sherlock2's door confirmation of that day (names add no product meaning) covers every row marked
-"confirmed". Rows marked "new" or "open" need her answer before step 2.
+"confirmed". Her answers of 2026-12-20 settled the rows that were new or open.
 
 ## 1. Current manifests
 
@@ -19,24 +19,25 @@ Sherlock2's door confirmation of that day (names add no product meaning) covers 
 |---|---|---|---|
 | Go `github.com/action-state-group/evidencebook` (`go.mod`, bare `v*`, latest v0.27.0) | no module; the root package moves to capsule-evidence (#537), this repository keeps no root `go.mod` | ruled | final deprecating release, bare tag (see 4) |
 | Go packages of that root module: `agentact`, `rowstatus`, `standardhistory` | `github.com/action-state-group/actionstate/deal/go/agentact`, `.../rowstatus`, `.../standardhistory` (confirmed by Sherlock2, #1294 comment 2026-12-15); current importers include `deal/go/internal/deal/rules_checker.go:28`, `deal/go/dealprofile/xdealv1/report.go:18`, `deal/go/dealprofile/standard_history.go:15`, so step 2 changes those imports | confirmed | covered by the root module's deprecation |
-| Go packages `adapter` (`acp`, `ucp`, `x402`) and the command `cmd/evidencebook` of the root module | go with the root package to capsule-evidence (#537) | **open**: neither the 2026-12-15 confirmation nor #537 names them; Sherlock2 or #537 to answer | covered by the root module's deprecation |
+| Go package `adapter` (`acp`, `ucp`, `x402`) of the root module | capsule-evidence; the code is already there (`go/store/adapter`) and evidencebook's copies only re-export it, so step 2 deletes them and moves the imports, including those in `deal/go`'s tests; #537's text names `adapter/`, which this note corrects | confirmed by Sherlock2 (2026-12-20, buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=c368f1c1bc3d72833585d1a5a3afe50e8bc625bb7bb0b5995346ba9bea0379fd) | covered by the root module's deprecation |
+| Command `cmd/evidencebook` of the root module | moves to capsule-evidence under a new name that contains neither `evidencebook` nor `capsulectl` and is not a fifth `capsulectl` verb (proposal: `capsule-adapt`; step 2 shows the name free and fixes capsule-evidence's `docs/store/ADAPTERS.md:3`, which says the command stays here) | confirmed in principle, name is engineering's | covered by the root module's deprecation |
 | Go packages `evidenceplan`, `inferencehistory`, `personalhistorybasic`, `personalhistoryoutcome`, `witness` (test files only) | tests move with #537; no package to rename | confirmed (2026-12-15) | none |
-| Go `.../evidencebook/capsulectl` (`capsulectl/go.mod`, `capsulectl/v*`, latest v0.1.16): holds `cmd/capsulectl-actionstate`, `internal/check`, release scripts, `testdata/presentation` | deal code is already in `deal/go`, report entries in `report/go`; the `capsulectl-actionstate` launcher, `internal/check` and the release scripts have no home in the epic table | **open**: where they go (proposal: `github.com/action-state-group/actionstate/capsulectl/go`, tags `capsulectl/go/v*`, which no old prefix equals) | final deprecating release `capsulectl/v*` |
+| Go `.../evidencebook/capsulectl` (`capsulectl/go.mod`, `capsulectl/v*`, latest v0.1.16): holds `cmd/capsulectl-actionstate`, `internal/check`, `internal/actionstate`, release scripts, `testdata/presentation` | deal code is already in `deal/go`, report entries in `report/go`; the launcher, `internal/check` and `internal/actionstate` go to `github.com/action-state-group/actionstate/plugin/go`, tags `plugin/go/v*` (new top-level folder `plugin/`, to be added to the #1290 folder table); the command stays `capsulectl-actionstate`; the release scripts belong to the repository (#1628), not to a module | confirmed by Sherlock2 (2026-12-20), who rejected `capsulectl/go` because capsule-evidence already has a `capsulectl/` module | final deprecating release `capsulectl/v*` |
 | Go `.../evidencebook/deal/go` (`deal/go/go.mod`, unpublished: proxy shows only pseudo-versions) | `github.com/action-state-group/actionstate/deal/go`, tags `deal/go/v*` | ruled | none (no tag was ever cut) |
 | Go `.../evidencebook/report/go` (`report/go/go.mod`, unpublished: pseudo-versions only) | `github.com/action-state-group/actionstate/report/go`, tags `report/go/v*` | ruled | none |
 | Go `.../evidencebook/report` (module of the tags `report/v0.1.0` to `report/v0.9.0`, no longer in the tree) | same module as the row above is its successor | ruled | final deprecating release `report/v*` (see 3) |
 | Go `.../evidencebook/internal/plugin` (`internal/plugin/go.mod`, pseudo-versions only, private) | `.../actionstate/internal/plugin` | proposal: follows the repository path; never tagged | none |
 | Go `github.com/action-state-group/capsule-engine/go` (`engine/go/go.mod`; proxy latest v0.10.0; tags `go/v*` in that repository) | `github.com/action-state-group/actionstate/engine/go`, tags `engine/go/v*` | ruled | final deprecating release in the capsule-engine repository |
-| Go `github.com/action-state-group/capsule-viewer/go` (proxy latest v0.42.0; pinned at v0.41.0 by `deal/go`, `report/go` and `internal/plugin` `go.mod`, v0.42.0 by `capsule-cli/go.mod`) and npm `@action-state-group/capsule-viewer` (0.42.0) | npm name kept; Go `github.com/action-state-group/actionstate/report/viewer/go`, tags `report/viewer/go/v*`; the npm package's git tag becomes `report/viewer/ts/v*` | confirmed (Go path); **new**: the npm tag prefix; import is #1629, outside this step | final deprecating release of the old Go path in the capsule-viewer repository |
+| Go `github.com/action-state-group/capsule-viewer/go` (proxy latest v0.42.0; pinned at v0.41.0 by `deal/go`, `report/go` and `internal/plugin` `go.mod`, v0.42.0 by `capsule-cli/go.mod`) and npm `@action-state-group/capsule-viewer` (0.42.0) | npm name kept; Go `github.com/action-state-group/actionstate/report/viewer/go`, tags `report/viewer/go/v*`; the npm package's git tag becomes `report/viewer/ts/v*` | confirmed (Go path and, 2026-12-20, the npm tag prefix; step 2 also updates `repository.url` and `directory` in the npm `package.json`); import is #1629, outside this step | final deprecating release of the old Go path in the capsule-viewer repository |
 | Go `github.com/action-state-group/capsule-cli` (`capsule-cli/go.mod` in this tree, mid-import by #1917; proxy latest v0.1.19) | no module path of its own: packages land in the existing `deal/go` and `report/go` modules (#1917 approach) | ruled by #1917 | final deprecating release in the capsule-cli repository, then archive (#1917) |
-| Go test module `github.com/action-state-group/evidencebook-skills/tests/aacverify` (`judge/tests/aacverify/go.mod`) | `github.com/action-state-group/actionstate/judge/tests/aacverify` | proposal (the 2026-12-15 confirmation does not list it), unpublished test module | none |
+| Go test module `github.com/action-state-group/evidencebook-skills/tests/aacverify` (`judge/tests/aacverify/go.mod`) | `github.com/action-state-group/actionstate/judge/tests/aacverify` | confirmed by Sherlock2 (2026-12-20), unpublished test module | none |
 | Rust `evidencebook` 0.0.27 (`rust/evidencebook`, crates.io, tags `crates/evidencebook-v*`) | goes to capsule-evidence with the root package (#537) | ruled | final release naming capsule-evidence (#1294 comment 2026-12-13) |
 | Rust `evidencebook-deal` (`deal/rust`, `publish = false`, 0.0.1) | `actionstate-deal`, still under `deal/rust` | confirmed, free on crates.io. Step 2 also removes `publish = false` (`deal/rust/Cargo.toml:16`), renames the library (`evidencebook_deal` to `actionstate_deal` as the import name) and replaces its dependency on the old `evidencebook` crate (`:27`, `=0.0.27`) with the capsule-evidence crate | none (never published) |
 | Rust `capsule-engine` (`engine/rust/capsule-engine`, `publish = false`) | name kept, first publish from actionstate | confirmed, free on crates.io. Not packable today: `Cargo.toml:6-9` sets `publish = false` and `src/guard/pack.rs:31-47` includes files from outside the crate (`include_str!`); step 2 moves those packs inside the crate (#1290 already lists this) and shows `cargo publish --dry-run` passes | none |
 | Rust `evidencebook-interop` (`rust/interop`, `publish = false`) | stays unpublished; name changes only if its folder moves | proposal | none |
 | Python `capsule-evidencebook` (`python/`, PyPI 0.1.0 exists) | final release pointing store users to capsule-evidence's store package and `row_status` users to `actionstate-deal` | confirmed (a pointer release, not a yank). Note `deal/python/pyproject.toml:22` pins `capsule-evidencebook==0.1.0` and `evidencebook_deal/v1/status.py:18` imports `row_status` from it; step 2 moves `row_status` and the `standard_history` derivation into `actionstate-deal`, moves every other `evidencebook` import of `deal/python` (for example `errors` and `record` in `v1/holder.py:21` and `v1/naming.py:21-22`) to capsule-evidence's store package and declares that dependency, drops the `capsule-evidencebook` pin, and installs the built wheel in a clean venv to run `import actionstate_deal.v1` and call both functions | the pointer release |
 | Python `capsule-evidencebook-deal` (`deal/python`, 0.1.0.dev0, not on PyPI) | `actionstate-deal` (import `actionstate_deal`), free on PyPI | confirmed | none |
-| Python `capsule-countersign` (`python/countersign`, not on PyPI) | `actionstate-countersign` (import `actionstate_countersign`), free on PyPI | **new**: suggested by Sherlock2 on #1294 (2026-12-15), not yet confirmed as a decision | none |
+| Python `capsule-countersign` (`python/countersign`, not on PyPI) | `actionstate-countersign` (import `actionstate_countersign`), free on PyPI | confirmed by Sherlock2 (2026-12-20); step 2 changes the plugin entry point and the README install line, and before the first publish checks that its `capsule-anchor` dependency is on PyPI (404 on 2026-12-20, so the install fails today) | none |
 | Python `capsule-engine` (`engine/python` says 0.4.0, PyPI has 0.4.1) | name kept, trusted publisher moved | ruled; the version drift is for #1628 to settle | none |
 | Python `tau2-live-demo` (`examples/tau2-live/pyproject.toml`) | not a package (demo, never published); renamed with its folder only | n/a | none |
 | Launchers `capsulectl-book`, `capsulectl-deal` | command names unchanged | ruled | none |
@@ -70,8 +71,7 @@ the old paths.
 
 ## 3. Tag-prefix collision plan
 
-New prefixes: `engine/go/v*`, `deal/go/v*`, `report/go/v*`, `report/viewer/go/v*`, and (if the
-open row is accepted) `capsulectl/go/v*`.
+New prefixes: `engine/go/v*`, `deal/go/v*`, `report/go/v*`, `report/viewer/go/v*` and `plugin/go/v*`.
 
 Before step 2 cuts anything, a script lists every existing tag and asserts:
 
@@ -127,8 +127,9 @@ actionstate-deal` and `python -m build` on `deal/python`.
 
 ## 5. Gates carried to step 2
 
-- Sherlock2's answer on the rows marked **new** or **open** (the `capsulectl-actionstate`
-  launcher's home, `adapter` and `cmd/evidencebook`, the npm tag prefix, `actionstate-countersign`, `aacverify`).
+- No open naming row remains: Sherlock2 answered all five on 2026-12-20 and needs no further
+  round before step 2. Step 2 picks and checks the new name of `cmd/evidencebook`, and adds
+  `plugin/` to the #1290 folder table.
 - #1296, the repository rename preparation, and the rename itself.
 - capsule-evidence's one release (#537, #538, #539). Its own closure is not awaited: #537's
   done-when includes the `evidencebook` crate's final release, which is this step's.
