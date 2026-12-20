@@ -559,8 +559,9 @@ The evaluator's input is the deal and what was received:
   - the card, with its state, first and latest checkpoint times, witness,
     declared controller, claims held and made, per-band counts
     `{currency, decade, subjects, adverse}`, its received disputes
-    `{open, of, decided: {against, of}}` (`decided` absent when the caller
-    did not read the decided disputes), and its served periods (§3.4);
+    `{open, of, provisional, decided: {against, of}}` (`decided` absent when
+    the caller did not read the decided disputes; `provisional` only from a
+    `/7` card, §3.3), and its served periods (§3.4);
   - a bound selection, with its state and its unanswered disputes;
   - the party's own book with the counterparty, as counts and adjudications;
   - the operator's list result;

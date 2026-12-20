@@ -165,7 +165,7 @@ func sh7Card(parts map[string]int64, derivation string) []byte {
 	of := int64(0)
 	var ms []canon.Member
 	for k, n := range parts {
-		of += n
+		of += max(n, 0) // a negative part reaches the part's own check, not the card's of
 		ms = append(ms, canon.M(k, canon.Int(n)))
 	}
 	by := canon.Obj(ms...)
@@ -190,6 +190,9 @@ func TestStandardHistory7Vectors(t *testing.T) {
 		}
 		read++
 		var card struct {
+			Bands []struct {
+				Decade *int `json:"decade"`
+			} `json:"bands"`
 			Disputes struct {
 				Received struct {
 					Of        int64            `json:"of"`
@@ -202,10 +205,19 @@ func TestStandardHistory7Vectors(t *testing.T) {
 		}
 		by := card.Disputes.Received.ByOutcome
 		wantOf := by["for_final"] + by["against_final"] + by["split_final"] + by["no_finding_final"]
-		_, d, err := StandardHistory7Counts(cards[id])
+		bands, d, err := StandardHistory7Counts(cards[id])
 		if err != nil {
 			t.Errorf("%s: %v", id, err)
 			continue
+		}
+		wantBands := 0
+		for _, b := range card.Bands {
+			if b.Decade != nil {
+				wantBands++
+			}
+		}
+		if len(bands) != wantBands || wantBands == 0 {
+			t.Errorf("%s: read %d bands, want %d (nonzero)", id, len(bands), wantBands)
 		}
 		if d.Decided == nil || d.Decided.Against != by["against_final"] || d.Decided.Of != wantOf {
 			t.Errorf("%s: decided %+v, want %d of %d", id, d.Decided, by["against_final"], wantOf)
@@ -284,7 +296,7 @@ func TestStandardHistory7Refusals(t *testing.T) {
 	if _, _, err := StandardHistory7Counts(sh7Card(map[string]int64{"open": 1, "against": 2}, "standard_history/7")); err == nil || !strings.Contains(err.Error(), "for_final") {
 		t.Errorf("a /6 by_outcome: got %v, want a refusal naming for_final", err)
 	}
-	if _, _, err := StandardHistory7Counts(sh7Card(map[string]int64{"open": -1}, "standard_history/7")); err == nil {
-		t.Error("a negative count was read")
+	if _, _, err := StandardHistory7Counts(sh7Card(map[string]int64{"open": -1}, "standard_history/7")); err == nil || !strings.Contains(err.Error(), "by_outcome.open") {
+		t.Errorf("a negative open count: got %v, want a refusal naming by_outcome.open", err)
 	}
 }
