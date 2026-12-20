@@ -345,7 +345,7 @@ jobs:
     # cases, the airline pack's paths and report.sh's judged path). obligations-guide: examples/quickstart/RUNBOOK.md as
     # written (judge/tests/quickstart_guide.sh --main). capsulectl and capsulectl-book are built from capsule-cli's and
     # evidencebook's current main (evidencebook-skills#513), so a change to the case-book format shows here first; the
-    # guide's own build also takes capsule-viewer's main (#1007).
+    # guide's own build also takes capsule-viewer's main (#1007); this job's cache key reads report/viewer's go.sum.
     # The guide is on the runbook's own set-up with --main (evidencebook-skills#1007), which builds capsulectl and the
     # book plugin from current main, capsule-viewer's included, in the guide's own HOME; the commits are in the log. The
     # pages must carry the current design. The set-up takes the commit this job checked out (on a pull request its merge
@@ -368,13 +368,6 @@ jobs:
           ref: main
           path: .deps/capsule-cli
           persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: matrix.part == 'obligations-guide'  # only for its go.sum, in the cache key: the guide's set-up fetches its own
-        with:
-          repository: action-state-group/capsule-viewer
-          ref: main
-          path: .deps/capsule-viewer
-          persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v6
         id: go
         with:
@@ -389,7 +382,7 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/.cache/go-build
-          key: guide-go-${{ runner.os }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('capsulectl/go.sum', 'report/go/go.sum', '.deps/capsule-cli/go.sum', '.deps/capsule-viewer/go/go.sum') }}
+          key: guide-go-${{ runner.os }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('capsulectl/go.sum', 'report/go/go.sum', '.deps/capsule-cli/go.sum', 'report/viewer/go/go.sum') }}
           restore-keys: guide-go-${{ runner.os }}-
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
@@ -472,7 +465,7 @@ jobs:
     # runs (compiler/tests/test_terms_studio.py V1ReplayStore). capsulectl is built from capsule-cli's and capsulectl-deal from
     # evidencebook's current main (evidencebook-skills#513); the script and its fixtures come from that same evidencebook
     # checkout, and the commits are printed. The Studio page tests (compiler/tests/test_terms_studio_page.py Page, #1038) draw the
-    # page with capsule-viewer's current main, built here.
+    # page with the viewer at the commit under test (report/viewer, evidencebook#1629), built here.
     needs: [changes]
     if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
@@ -486,12 +479,6 @@ jobs:
           repository: action-state-group/capsule-cli
           ref: main
           path: .deps/capsule-cli
-          persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: action-state-group/capsule-viewer
-          ref: main
-          path: .deps/capsule-viewer
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
         with:
@@ -529,16 +516,16 @@ jobs:
         run: |
           STUDIO_V1_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
             CAPSULECTL_PLUGIN_ROOTS="$RUNNER_TEMP/plugins" python judge/tests/run_no_skip.py test_terms_studio.V1ReplayStore
-      - name: the backfill-only vectors copy equals capsule-viewer main's, a skip failing the job (evidencebook-skills#1235)
+      - name: the backfill-only vectors copy equals the viewer's (report/viewer), a skip failing the job (evidencebook-skills#1235)
         run: |
-          BACKFILL_VECTORS_VIEWER_ROOT="$GITHUB_WORKSPACE/.deps/capsule-viewer" \
+          BACKFILL_VECTORS_VIEWER_ROOT="$GITHUB_WORKSPACE/report/viewer" \
             python judge/tests/run_no_skip.py test_terms_studio.BackfillOnlyVectors.test_the_copy_is_the_owners_current_file
-      - name: build capsule-viewer from main
+      - name: build the viewer (report/viewer) at the commit under test
         run: |
-          sha=$(git -C .deps/capsule-viewer rev-parse HEAD)
+          sha=$(git rev-parse HEAD)
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
-          echo "capsule-viewer main at $sha" | tee -a "$GITHUB_STEP_SUMMARY"
-          cd .deps/capsule-viewer/ts
+          echo "the viewer: $GITHUB_REPOSITORY report/viewer at $sha" | tee -a "$GITHUB_STEP_SUMMARY"
+          cd report/viewer/ts
           npm ci --no-audit --no-fund  # its prepare script runs the build
           test -f dist/index.js
           # the build used the headers in the Node install: a fresh runner has no node-gyp cache unless it downloaded headers
@@ -547,7 +534,7 @@ jobs:
             exit 1
           fi
       - name: the Studio page drawn by that build, a skip failing the job
-        run: CAPSULE_VIEWER="$GITHUB_WORKSPACE/.deps/capsule-viewer/ts" python judge/tests/run_no_skip.py test_terms_studio_page.Page
+        run: CAPSULE_VIEWER="$GITHUB_WORKSPACE/report/viewer/ts" python judge/tests/run_no_skip.py test_terms_studio_page.Page
 
   release-set:
     # This repository against the release set it pins (evidencebook-skills#1150; evidencebook's docs/RELEASE-SET.md):
@@ -578,7 +565,6 @@ jobs:
     outputs:
       sha: ${{ steps.resolve.outputs.sha }}
       capsule-cli: ${{ steps.siblings.outputs.capsule-cli }}
-      capsule-viewer: ${{ steps.siblings.outputs.capsule-viewer }}
     steps:
       - name: capsule-anchor main, resolved once for the run
         id: resolve
@@ -594,7 +580,7 @@ jobs:
         # which no repository has, so a failed resolve never builds whatever main is by then.
         if: ${{ !cancelled() }}
         run: |
-          for repo in capsule-cli capsule-viewer; do
+          for repo in capsule-cli; do
             sha=$(git ls-remote "https://github.com/action-state-group/$repo.git" refs/heads/main | cut -f1) || sha=
             [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::git ls-remote gave no commit for action-state-group/$repo main"; exit 1; }
             echo "$repo=$sha" >> "$GITHUB_OUTPUT"
@@ -604,9 +590,9 @@ jobs:
   ard-demo:
     # The ARD two-seller demo (examples/ard): its tests, against the current main of the four repositories it depends on
     # (evidencebook-skills#513, #525): an evidencebook checkout (the Goose reference's Ctl and Node) and the capsulectl-deal
-    # built from it with capsule-viewer/go replaced by a capsule-viewer main checkout (the receipt page is capsulectl's own,
+    # built from it with capsule-viewer/go replaced by report/viewer/go at the commit under test (evidencebook#1629; the receipt page is capsulectl's own,
     # drawn by that commit), which every party and the adjudicator run, capsulectl built from capsule-cli, a capsule-engine,
-    # and the History page's script built from the same capsule-viewer checkout (ARD_VIEWER_MAIN, which pages.py reads, as
+    # and the History page's script built from the same report/viewer (ARD_VIEWER_MAIN, which pages.py reads, as
     # setup.sh --main does on a Mac). The commits each run resolved are in its job summary. A main that does
     # not build fails the run naming the repository: there is no pin to fall back to. People outside Action State
     # still install the RUNBOOK's pinned releases (tests/test_pins.py).
@@ -649,12 +635,6 @@ jobs:
           ref: ${{ needs.capsule-anchor.outputs.capsule-cli || 'unresolved-by-the-run' }}
           path: .deps/capsule-cli
           persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: action-state-group/capsule-viewer
-          ref: ${{ needs.capsule-anchor.outputs.capsule-viewer || 'unresolved-by-the-run' }}
-          path: .deps/capsule-viewer
-          persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v6
         with:
           go-version-file: capsulectl/go.mod
@@ -668,16 +648,17 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install cryptography pyyaml rfc8785 "mcp==2.3.0" "dns-aid==0.28.1" pytest pytest-xdist
-      - name: capsulectl, capsulectl-deal and capsule-engine, built from main with capsule-viewer main; the commits are recorded
+      - name: capsulectl, capsulectl-deal and capsule-engine, built from main with the viewer at the commit under test; the commits are recorded
         id: build
         # No binary cache: a cache key could only name main, and a hit would build nothing from today's main. The
         # deal plugin and the History script come from examples/ard/main_viewer.sh, the helper setup.sh --main uses.
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
-          for repo in capsule-cli capsule-viewer; do
+          for repo in capsule-cli; do
             sha=$(git -C ".deps/$repo" rev-parse HEAD)
             echo "- $repo main at \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
           done
+          echo "- the viewer: $GITHUB_REPOSITORY report/viewer at \`$(git rev-parse HEAD)\`" >> "$GITHUB_STEP_SUMMARY"
           . examples/ard/main_viewer.sh
           # capsule-cli's go.mod pins capsule-evidence's capsulectl module to an old commit; CI follows its main (asg-rules standing
           # rule 3, evidencebook#2002) and records the full commit it got. Any failure here fails the step.
@@ -689,10 +670,10 @@ jobs:
           [[ "$ce_commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::capsule-evidence main did not resolve to a commit ($ce_commit)"; exit 1; }
           echo "capsule-evidence main at $ce_commit (capsulectl $ce_version)" | tee -a "$GITHUB_STEP_SUMMARY"
           (cd .deps/capsule-cli && go build -o "$RUNNER_TEMP/bin/capsulectl" ./cmd/capsulectl)
-          viewer_modfile "$GITHUB_WORKSPACE/deal/go" "$GITHUB_WORKSPACE/.deps/capsule-viewer" "$RUNNER_TEMP/modfile"
+          viewer_modfile "$GITHUB_WORKSPACE/deal/go" "$GITHUB_WORKSPACE/report/viewer" "$RUNNER_TEMP/modfile"
           (cd deal/go && GOFLAGS="-modfile=$RUNNER_TEMP/modfile/go.mod" go build -o "$RUNNER_TEMP/bin/capsulectl-deal" ./cmd/capsulectl-deal)
-          # the plugin really carries capsule-viewer main (go lists the replacement's folder), not evidencebook's pin of it, and evidencebook's own go.mod is unchanged
-          go version -m "$RUNNER_TEMP/bin/capsulectl-deal" | grep -F "$GITHUB_WORKSPACE/.deps/capsule-viewer/go"
+          # the plugin really carries report/viewer at this commit (go lists the replacement's folder), not evidencebook's pin of it, and evidencebook's own go.mod is unchanged
+          go version -m "$RUNNER_TEMP/bin/capsulectl-deal" | grep -F "$GITHUB_WORKSPACE/report/viewer/go"
           git diff --exit-code -- deal/go/go.mod deal/go/go.sum
           (cd engine/go && go build -o "$RUNNER_TEMP/bin/capsule-engine" ./cmd/capsule-engine)
           # the public rules-check launcher a buyer's spending limit runs through (evidencebook#1816), from this commit
@@ -703,7 +684,7 @@ jobs:
           mkdir -p "$HOME/.local/lib/capsulectl/plugins"
           chmod go-w "$HOME/.local" "$HOME/.local/lib" "$HOME/.local/lib/capsulectl" "$HOME/.local/lib/capsulectl/plugins"  # the trust walk refuses a group- or other-writable directory
           (cd report/go && go build -o "$HOME/.local/lib/capsulectl/plugins/capsulectl-book" ./cmd/capsulectl-book)
-          viewer_history_bundle "$GITHUB_WORKSPACE/.deps/capsule-viewer" "$RUNNER_TEMP/viewer-main"
+          viewer_history_bundle "$GITHUB_WORKSPACE/report/viewer" "$RUNNER_TEMP/viewer-main"
           echo "ARD_VIEWER_MAIN=$RUNNER_TEMP/viewer-main" >> "$GITHUB_ENV"
       - name: the demo's countersigner, installed fresh from the run's capsule-anchor commit
         id: countersigner
