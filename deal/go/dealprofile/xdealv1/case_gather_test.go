@@ -276,6 +276,16 @@ func TestVerifyFullCopyRefusals(t *testing.T) {
 		"received without records": func(b *ReportBundle) {
 			b.Book.Records = nil
 		},
+		"received_other without records": func(b *ReportBundle) {
+			b.Book.Records = nil
+			b.Book.ReceivedOther = []ReportReceived{*b.Book.Received}
+		},
+		"received_other repeating the counted log": func(b *ReportBundle) {
+			b.Book.ReceivedOther = []ReportReceived{*b.Book.Received}
+		},
+		"received_other with no records": func(b *ReportBundle) {
+			b.Book.ReceivedOther = []ReportReceived{{LogID: "deal/ffffffffffffffffffffffffffffffff", Records: map[string]json.RawMessage{}, Proofs: []evidencebook.StampProof{}}}
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			b := clone()
