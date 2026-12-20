@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -20,37 +21,48 @@ import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	store "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/evidencebook"
+	"github.com/action-state-group/evidencebook/report/go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// fetchOmitted trusts the sealed page, takes caseA's payload out of it as
-// if the page left that case out, and asks endpoint for caseA. A page that
-// leaves a case out is built once evidencebook#2102's report change lands;
-// the fetch path is the same.
+// fetchOmitted asks endpoint for caseA from the page's bundle as the holder
+// discloses it with caseA's bundle left out by its commitment
+// (`disclose --payloads selected --withhold-payload`). The page over such a
+// bundle is built once evidencebook#2102's page change lands; fetch reads the
+// page's embedded bundle, so the path from here on is the same.
 func fetchOmitted(t *testing.T, cp casePage, endpoint string, allowPrivate bool, responderKey string) (fetchResult, bool, bool, error) {
 	t.Helper()
-	return fetchOmittedWith(t, cp, endpoint, fetchSelection{cases: []string{caseA}}, allowPrivate, responderKey, nil)
+	return fetchOmittedWith(t, cp, endpoint, fetchSelection{cases: []string{caseA}}, allowPrivate, responderKey)
 }
 
-// fetchOmittedWith is fetchOmitted with a selection, and edit, when set,
-// changes caseA's entry as the page lists it.
-func fetchOmittedWith(t *testing.T, cp casePage, endpoint string, sel fetchSelection, allowPrivate bool, responderKey string, edit func(*pageCase)) (fetchResult, bool, bool, error) {
+// fetchOmittedWith is fetchOmitted with a selection.
+func fetchOmittedWith(t *testing.T, cp casePage, endpoint string, sel fetchSelection, allowPrivate bool, responderKey string) (fetchResult, bool, bool, error) {
 	t.Helper()
-	trusted, err := trustPage(mustRead(t, cp.page), cp.checkpointKey)
+	trusted, err := trustBundle(cp.partial, cp.checkpointKey)
 	require.NoError(t, err)
-	for i := range trusted.cases {
-		if trusted.cases[i].entry.Case == caseA {
-			trusted.cases[i].payload = nil
-			if edit != nil {
-				edit(&trusted.cases[i])
-			}
-		}
-	}
 	origin, err := url.Parse(endpoint)
 	require.NoError(t, err)
 	keys := evidencebook.ResponderKeys{Signer: responderKey, Checkpoint: cp.checkpointKey}
 	return fetchCases(context.Background(), trusted, sel, origin, allowPrivate, keys)
+}
+
+// partialBundle is the page's Result disclosed with the named cases' bundles
+// left out by their commitments.
+func partialBundle(t *testing.T, cp casePage, cases ...string) []byte {
+	t.Helper()
+	full, err := trustPage(mustRead(t, cp.page), cp.checkpointKey)
+	require.NoError(t, err)
+	args := []string{"disclose", "--profile", cp.p.Name, "--root", cp.root, "--payloads", "selected"}
+	for _, pc := range full.cases {
+		if slices.Contains(cases, pc.entry.Case) {
+			args = append(args, "--withhold-payload", pc.entry.Record)
+		}
+	}
+	path := filepath.Join(t.TempDir(), "partial.json")
+	out, err := invoke(t, "", append(args, "--out", path)...)
+	require.NoError(t, err, out)
+	return mustRead(t, path)
 }
 
 // relay stands between fetch and serve: it passes the manifest through and
@@ -172,27 +184,36 @@ func TestAFetchedReplyThatFailsIsNeverARefusal(t *testing.T) {
 	}
 }
 
-// TestAFetchedCaseThatFailsItsCheck: a verified reply whose case is not the
-// one the set lists is "fetched, failed", and the fetch fails; the check
-// itself refuses another case's bundle.
+// TestAFetchedCaseThatFailsItsCheck: a fetched case whose set check finds
+// something is "fetched, failed" with the finding, a carried one "carried,
+// failed", and a finding of no one case fails the fetch on its own.
 func TestAFetchedCaseThatFailsItsCheck(t *testing.T) {
-	cp := sealedCasePage(t)
-	srv := serveCases(t, cp.p, cp.page)
-	got, failed, open, err := fetchOmittedWith(t, cp, srv.URL, fetchSelection{all: true}, true, cp.responderKey,
-		func(c *pageCase) { c.entry.Entries++ })
-	require.NoError(t, err)
-	assert.True(t, failed)
-	assert.False(t, open)
-	assert.Equal(t, fetchFailed, lineOf(t, got, caseA).Line)
-	assert.NotEmpty(t, lineOf(t, got, caseA).Detail)
+	trusted := trustedPage{cases: []pageCase{
+		{entry: report.CaseSetEntry{Case: caseA, Record: "ra"}},
+		{entry: report.CaseSetEntry{Case: caseB, Record: "rb"}, payload: []byte("{}")},
+		{entry: report.CaseSetEntry{Case: "c", Record: "rc"}},
+	}}
+	lines := []fetchCase{{Case: caseA, Record: "ra"}, {Case: caseB, Record: "rb"}, {Case: "c", Record: "rc"}}
+	coverage := report.CaseSetCoverage{
+		Cases: []report.CaseLine{
+			{Case: caseA, Fetched: true, Findings: []string{"case a: outside the period"}},
+			{Case: caseB, Findings: []string{"case b: root"}},
+			{Case: "c", Fetched: true},
+		},
+		Findings: []string{"case a: outside the period", "case b: root", "the Result reads backfill-only"},
+	}
+	got, rest := caseLines(trusted, lines, map[string][]byte{"ra": {}, "rc": {}}, coverage)
+	assert.Equal(t, fetchFailed, got[0].Line)
+	assert.Equal(t, "case a: outside the period", got[0].Detail)
+	assert.Equal(t, fetchCarriedBad, got[1].Line)
+	assert.Equal(t, fetchChecked, got[2].Line)
+	assert.Equal(t, []string{"the Result reads backfill-only"}, rest)
 
-	trusted, err := trustPage(mustRead(t, cp.page), cp.checkpointKey)
-	require.NoError(t, err)
-	require.Len(t, trusted.cases, 2)
-	a, b := trusted.cases[0], trusted.cases[1]
-	assert.Empty(t, checkFetchedCase(a, a.payload, cp.checkpointKey))
-	findings := checkFetchedCase(a, b.payload, cp.checkpointKey)
-	assert.NotEmpty(t, findings, "another case's bundle under this case's statement")
+	// A fetched bundle the set check does not mark fetched (not the one the
+	// commitment names) is never "checked".
+	coverage.Cases[2].Fetched = false
+	got, _ = caseLines(trusted, lines, map[string][]byte{"rc": {}}, coverage)
+	assert.Equal(t, fetchFailed, got[2].Line)
 }
 
 // TestAFetchShowsASignedRefusal: once the stranger budget is spent, the

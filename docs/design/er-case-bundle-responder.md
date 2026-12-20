@@ -156,18 +156,22 @@ not pages a holder chose to publish.
    signed outer checkpoint, the anchor digest the store uses (`go/store/interop_cll.go:82-87`).
 3. **Check the reply** with the stateless verifier (capsule-evidence, above), against
    the request bytes sent, the key and the pin.
-4. **Check the case.** Reuse `checkCaseBundleRecord` (`report/go/caseset.go:485-500`):
-   - the set entry matches the case_bundle statement;
-   - then `CheckCaseBundle`;
-   - then the person rule of a by-person set (`:442-444`) and the period check (`:445-453`).
-   Each of these is pulled into a per-case entry point that `CheckCaseSet` itself calls,
-   so the logic lives in one place.
+4. **Check the case.** The fetched bundles go to `VerifyCaseSet` in
+   `CaseSetOptions.Fetched`, by case_bundle record id (`report/go/caseset.go`), which
+   checks the whole set with them:
+   - a fetched bundle must be the payload its record's signed commitment names, or the
+     case is a finding;
+   - then it is checked exactly as a carried case: the set entry matches the case_bundle
+     statement, `CheckCaseBundle`, the person rule of a by-person set and the period check.
+   Each case's line carries its own findings (`CaseLine.Findings`), so a fetch reports
+   them per case; a finding of no one case fails the fetch on its own. The logic stays in
+   one place, the set check every page already runs.
 5. **Report one line per case,** keeping -04's outcomes apart:
 
    | Line | When |
    |---|---|
    | carried, checked here | the case is on the page and passes the same case checks (step 4) |
-| carried, failed | the case is on the page but a case check failed, with the finding |
+   | carried, failed | the case is on the page but a case check failed, with the finding |
    | fetched, checked | the reply verified and every case check passed |
    | fetched, failed | the reply verified but a case check failed, with the finding |
    | reply failed verification | the envelope, the proof or the commitment did not check; this is not a refusal |
@@ -178,9 +182,8 @@ not pages a holder chose to publish.
    A case not fetched is never shown as passed. No line claims the whole set is covered
    while any case is not checked.
 
-`report/` is held by eb-1293-deal-report-move until it merges, and the page side is
-eb-2102-report-size's. The per-case entry point's shape is agreed with both before the
-build.
+The page side (rendering a page that leaves cases out, with its fetch line) is
+eb-2102-report-size's.
 
 ## Size
 

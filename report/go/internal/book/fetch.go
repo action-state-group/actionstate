@@ -61,6 +61,8 @@ type fetchResult struct {
 	Page       string      `json:"page"`
 	RequestURL string      `json:"request_url,omitempty"`
 	Cases      []fetchCase `json:"cases"`
+	// Findings are the case set's findings that belong to no one case.
+	Findings []string `json:"findings,omitempty"`
 }
 
 // pageCase is a case a trusted page lists: its set entry, its case_bundle
@@ -74,8 +76,9 @@ type pageCase struct {
 // trustedPage is what fetch reads from a page after its evidence verified
 // under the holder's checkpoint key: the checkpoint to pin and its cases.
 type trustedPage struct {
-	pin   string
-	cases []pageCase
+	pin    string
+	bundle []byte
+	cases  []pageCase
 }
 
 // trustPage verifies a page's embedded bundle in full and anchored under the
@@ -89,6 +92,11 @@ func trustPage(page []byte, checkpointKey string) (trustedPage, error) {
 	if err != nil {
 		return trustedPage{}, refused(err)
 	}
+	return trustBundle(raw, checkpointKey)
+}
+
+// trustBundle is trustPage over the page's embedded bundle.
+func trustBundle(raw []byte, checkpointKey string) (trustedPage, error) {
 	verified, err := evidencebook.VerifyBundle(raw)
 	if err != nil {
 		return trustedPage{}, refused(err)
@@ -104,7 +112,7 @@ func trustPage(page []byte, checkpointKey string) (trustedPage, error) {
 		return trustedPage{}, cli.InputError("the page is not anchored under --checkpoint-key: obtain the holder's checkpoint key from the holder, never from the page; nothing is fetched")
 	}
 	sum := sha256.Sum256(verified.AnchorStatement)
-	trusted := trustedPage{pin: hex.EncodeToString(sum[:])}
+	trusted := trustedPage{pin: hex.EncodeToString(sum[:]), bundle: raw}
 	headers := map[string][]byte{}
 	payloads := map[string][]byte{}
 	var sets []report.CaseSetStatement
@@ -139,30 +147,6 @@ func trustPage(page []byte, checkpointKey string) (trustedPage, error) {
 		return trustedPage{}, cli.InputError("the page lists no case set: fetch reads a case-set page")
 	}
 	return trusted, nil
-}
-
-// checkFetchedCase checks a fetched case bundle against its set entry and
-// the case_bundle statement the page carries, then CheckCaseBundle.
-func checkFetchedCase(c pageCase, payload []byte, checkpointKey string) []string {
-	var st report.CaseBundleStatement
-	if err := json.Unmarshal(headerStatement(c.header), &st); err != nil {
-		return []string{"the page's case_bundle statement does not read: " + err.Error()}
-	}
-	var findings []string
-	if st.Case != c.entry.Case || st.LogID != c.entry.LogID || st.Entries != c.entry.Entries || st.Root != c.entry.Root {
-		findings = append(findings, fmt.Sprintf("the case_bundle states %s at %d records, not the %s at %d the set lists", st.LogID, st.Entries, c.entry.LogID, c.entry.Entries))
-	}
-	_, more := report.CheckCaseBundle(st, payload, checkpointKey)
-	return append(findings, more...)
-}
-
-// headerStatement is a header's statement member.
-func headerStatement(header []byte) []byte {
-	var h struct {
-		Statement json.RawMessage `json:"statement"`
-	}
-	_ = json.Unmarshal(header, &h)
-	return h.Statement
 }
 
 // nonPublicPrefixes are the ranges the standard library's predicates miss,
@@ -326,11 +310,13 @@ func manifestLists(v any, token string) bool {
 }
 
 // fetchOne asks for one case and returns its line.
-func fetchOne(ctx context.Context, client *http.Client, target string, c pageCase, page trustedPage, keys evidencebook.ResponderKeys) fetchCase {
+// fetchOne asks for one case and verifies the reply. A verified envelope
+// returns the case's bundle and a line the set check completes.
+func fetchOne(ctx context.Context, client *http.Client, target string, c pageCase, page trustedPage, keys evidencebook.ResponderKeys) (fetchCase, []byte) {
 	line := fetchCase{Case: c.entry.Case, Record: c.entry.Record}
 	if len(c.header) == 0 {
 		line.Line, line.Detail = fetchNotChecked, "the page does not carry this case's case_bundle header, which the reply is checked against"
-		return line
+		return line, nil
 	}
 	request, err := evidencebook.EncodeRequest(evidencebook.EvidenceRequest{
 		Profile:    evidencebook.ProfileIDv1,
@@ -340,27 +326,27 @@ func fetchOne(ctx context.Context, client *http.Client, target string, c pageCas
 	}, evidencebook.MediaTypeJSON)
 	if err != nil {
 		line.Line, line.Detail = fetchNotChecked, "the request could not be formed: "+err.Error()
-		return line
+		return line, nil
 	}
 	ex := httpExchange(ctx, client, http.MethodPost, target, request)
 	switch {
 	case ex.err != nil && errors.Is(ex.err, errTooLarge) && ex.status == http.StatusOK:
 		line.Line, line.Detail = fetchUnverified, ex.err.Error()
-		return line
+		return line, nil
 	case ex.err != nil:
 		line.Line, line.Detail = fetchNoAnswer, ex.err.Error()
-		return line
+		return line, nil
 	case ex.status != http.StatusOK:
 		line.Line, line.Detail = fetchNoAnswer, fmt.Sprintf("HTTP %d is not a reply", ex.status)
-		return line
+		return line, nil
 	case ex.contentType != evidencebook.MediaTypeJSON:
 		line.Line, line.Detail = fetchNoAnswer, fmt.Sprintf("the Content-Type %q is not the request's", ex.contentType)
-		return line
+		return line, nil
 	}
 	if !replyMarked(ex.body) {
 		// A gateway's or proxy's error object is not a reply (-05 "Asking").
 		line.Line, line.Detail = fetchNoAnswer, "the body is neither an envelope nor a refusal"
-		return line
+		return line, nil
 	}
 	got, err := store.VerifyRecordPayloadReply(
 		evidencebook.Message{Octets: request, MediaType: evidencebook.MediaTypeJSON},
@@ -372,13 +358,9 @@ func fetchOne(ctx context.Context, client *http.Client, target string, c pageCas
 	case got.Refusal != nil:
 		line.Line, line.Detail = fetchRefused, got.Refusal.Reason
 	default:
-		if findings := checkFetchedCase(c, got.Payload, keys.Checkpoint); len(findings) > 0 {
-			line.Line, line.Detail = fetchFailed, strings.Join(findings, "; ")
-		} else {
-			line.Line = fetchChecked
-		}
+		return line, got.Payload
 	}
-	return line
+	return line, nil
 }
 
 // replyMarked reports whether a 200 body is a JSON object naming
@@ -404,23 +386,23 @@ func (s fetchSelection) asks(c pageCase) bool {
 	return s.all || slices.Contains(s.cases, c.entry.Case) || slices.Contains(s.cases, c.entry.Record)
 }
 
-// fetchCases makes one line per case of a trusted page. A carried case is
-// checked from the page; a case the page leaves out and the auditor asked
-// for is fetched from origin; any other is not checked. failed is set when a
-// case failed its check or a reply failed verification, open when a case
-// asked for was refused, not answered or not checked.
+// fetchCases makes one line per case of a trusted page. A case the page
+// leaves out and the auditor asked for is fetched from origin; then the case
+// set is checked with every fetched bundle (report.VerifyCaseSet with
+// CaseSetOptions.Fetched), so a fetched case is checked exactly as a carried
+// one. A case neither carried nor fetched is not checked. failed is set when
+// a case or the set failed its check or a reply failed verification, open
+// when a case asked for was refused, not answered or not checked.
 func fetchCases(ctx context.Context, trusted trustedPage, sel fetchSelection, origin *url.URL, allowPrivate bool, keys evidencebook.ResponderKeys) (result fetchResult, failed, open bool, err error) {
 	client := fetchClient(allowPrivate)
 	var discovery error
-	for _, pc := range trusted.cases {
+	fetched := map[string][]byte{}
+	lines := make([]fetchCase, len(trusted.cases))
+	for i, pc := range trusted.cases {
 		line := fetchCase{Case: pc.entry.Case, Record: pc.entry.Record}
 		switch {
 		case pc.payload != nil:
-			if findings := checkFetchedCase(pc, pc.payload, keys.Checkpoint); len(findings) > 0 {
-				line.Line, line.Detail = fetchCarriedBad, strings.Join(findings, "; ")
-			} else {
-				line.Line = fetchCarried
-			}
+			// Carried: its line comes from the set check below.
 		case !sel.asks(pc):
 			line.Line = fetchNotChecked
 		default:
@@ -433,20 +415,74 @@ func fetchCases(ctx context.Context, trusted trustedPage, sel fetchSelection, or
 			if discovery != nil {
 				line.Line, line.Detail = fetchNoAnswer, cli.SafeError(discovery)
 			} else {
-				line = fetchOne(ctx, client, result.RequestURL, pc, trusted, keys)
+				var payload []byte
+				if line, payload = fetchOne(ctx, client, result.RequestURL, pc, trusted, keys); payload != nil {
+					fetched[pc.entry.Record] = payload
+				}
 			}
 		}
+		lines[i] = line
+	}
+	coverage, err := report.VerifyCaseSet(trusted.bundle, report.CaseSetOptions{CheckpointKey: keys.Checkpoint, Fetched: fetched})
+	if err != nil {
+		return fetchResult{}, false, false, refused(fmt.Errorf("the page's case set does not check: %w", err))
+	}
+	result.Cases, result.Findings = caseLines(trusted, lines, fetched, coverage)
+	failed = len(result.Findings) > 0
+	for i, line := range result.Cases {
 		switch line.Line {
 		case fetchFailed, fetchUnverified, fetchCarriedBad:
 			failed = true
 		case fetchRefused, fetchNoAnswer:
 			open = true
 		case fetchNotChecked:
-			open = open || sel.asks(pc)
+			open = open || sel.asks(trusted.cases[i])
 		}
-		result.Cases = append(result.Cases, line)
 	}
 	return result, failed, open, nil
+}
+
+// caseLines completes the lines of the carried and fetched cases from the
+// set check, and returns the set's findings that belong to no one case.
+func caseLines(trusted trustedPage, lines []fetchCase, fetched map[string][]byte, coverage report.CaseSetCoverage) ([]fetchCase, []string) {
+	byCase := make(map[string]report.CaseLine, len(coverage.Cases))
+	ofCases := map[string]bool{}
+	for _, cl := range coverage.Cases {
+		byCase[cl.Case] = cl
+		for _, f := range cl.Findings {
+			ofCases[f] = true
+		}
+	}
+	for i, pc := range trusted.cases {
+		cl, listed := byCase[pc.entry.Case]
+		_, wasFetched := fetched[pc.entry.Record]
+		switch {
+		case pc.payload == nil && !wasFetched:
+			continue
+		case !listed:
+			lines[i].Detail = "the case set check names no line for this case"
+		case len(cl.Findings) > 0:
+			lines[i].Detail = strings.Join(cl.Findings, "; ")
+		}
+		ok := listed && len(cl.Findings) == 0
+		switch {
+		case pc.payload != nil && ok:
+			lines[i].Line = fetchCarried
+		case pc.payload != nil:
+			lines[i].Line = fetchCarriedBad
+		case ok && cl.Fetched:
+			lines[i].Line = fetchChecked
+		default:
+			lines[i].Line = fetchFailed
+		}
+	}
+	var rest []string
+	for _, f := range coverage.Findings {
+		if !ofCases[f] {
+			rest = append(rest, f)
+		}
+	}
+	return lines, rest
 }
 
 // reportFetchCommand is `capsulectl book report fetch`.

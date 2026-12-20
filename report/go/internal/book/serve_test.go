@@ -29,6 +29,11 @@ type casePage struct {
 	sealed        caseSetSealResult
 	checkpointKey string
 	responderKey  string
+	// root is the Result the page's bundle is rooted at.
+	root string
+	// partial is that Result disclosed with caseA's bundle left out by its
+	// commitment, built before any serve holds the book.
+	partial []byte
 }
 
 // sealedCasePage seals the two-case set of caseSetProfile, builds its
@@ -50,7 +55,9 @@ func sealedCasePage(t *testing.T) casePage {
 	require.NoError(t, err)
 	signing, err := cli.PrivateKey(p.Signing)
 	require.NoError(t, err)
-	return casePage{p: p, page: page, sealed: sealed, checkpointKey: holderKey, responderKey: hex.EncodeToString(signing.Public().(ed25519.PublicKey))}
+	cp := casePage{p: p, page: page, sealed: sealed, checkpointKey: holderKey, responderKey: hex.EncodeToString(signing.Public().(ed25519.PublicKey)), root: built.RecordID}
+	cp.partial = partialBundle(t, cp, caseA)
+	return cp
 }
 
 // serveCases runs serve's handler for pages over the profile's book, held
