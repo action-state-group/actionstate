@@ -22,6 +22,7 @@ export const RECEIPT_PAGE_WORDS: Readonly<Record<string, string>> = {
   "rung.book_witness_failed_named_not_listed": "The verifier reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.",
   "rung.book_witness_withheld_named_not_listed": "The verifier found no time-stamp for your own book from {witness}. That does not mean there is none. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.",
   "receipt_page.you_chose.none_sealed": "(no act or payment sealed yet)",
+  "receipt_page.terms_pack": "Terms pack: {id} {version}, digest {digest}",
   "deal.proof.checked.own": "Checked by your {by} at {at}, not by this page",
   "deal.proof.lede.passed": "The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself.",
   "deal.proof.lede.partial": "The verifier passed every test it ran when this page was made; a test marked ○ was not checked here. The page shows its answer; it did not re-check by itself.",
