@@ -1,0 +1,133 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+# Module paths and package names (evidencebook#1294, step 1)
+
+Step 1 of [#1294](https://github.com/action-state-group/evidencebook/issues/1294): the
+inventory, the tag-prefix collision plan, the deprecation plan and the proof commands.
+It edits no `go.mod`, `package.json`, `Cargo.toml` or `pyproject.toml`. Step 2 (the
+rename PR and the one release) starts from this note. The method and rulings behind it are in
+the epic [#1290](https://github.com/action-state-group/evidencebook/issues/1290), section
+"Package and module names".
+
+State read 2026-12-20 from `origin/main` 10649c2e5, the Go proxy, crates.io, PyPI and npm
+public APIs. The earlier table (How ack, #1294 comments of 2026-12-15) is superseded by this one;
+Sherlock2's door confirmation of that day (names add no product meaning) covers every row marked
+"confirmed". Rows marked "new" or "open" need her answer before step 2.
+
+## 1. Current manifests
+
+| Today (file) | After | Status | Old name's end |
+|---|---|---|---|
+| Go `github.com/action-state-group/evidencebook` (`go.mod`, bare `v*`, latest v0.27.0) | no module; the root package moves to capsule-evidence (#537), this repository keeps no root `go.mod` | ruled | final deprecating release, bare tag (see 3) |
+| Go `.../evidencebook/capsulectl` (`capsulectl/go.mod`, `capsulectl/v*`, latest v0.1.16): holds `cmd/capsulectl-actionstate`, `internal/check`, release scripts, `testdata/presentation` | deal code is already in `deal/go`, report entries in `report/go`; the `capsulectl-actionstate` launcher, `internal/check` and the release scripts have no home in the epic table | **open**: where they go (proposal: `github.com/action-state-group/actionstate/capsulectl/go`, tags `capsulectl/go/v*`, which no old prefix equals) | final deprecating release `capsulectl/v*` |
+| Go `.../evidencebook/deal/go` (`deal/go/go.mod`, unpublished: proxy shows only pseudo-versions) | `github.com/action-state-group/actionstate/deal/go`, tags `deal/go/v*` | ruled | none (no tag was ever cut) |
+| Go `.../evidencebook/report/go` (`report/go/go.mod`, unpublished: pseudo-versions only) | `github.com/action-state-group/actionstate/report/go`, tags `report/go/v*` | ruled | none |
+| Go `.../evidencebook/report` (module of the tags `report/v0.1.0` to `report/v0.9.0`, no longer in the tree) | same module as the row above is its successor | ruled | final deprecating release `report/v*` (see 3) |
+| Go `.../evidencebook/internal/plugin` (`internal/plugin/go.mod`, pseudo-versions only, private) | `.../actionstate/internal/plugin` | proposal: follows the repository path; never tagged | none |
+| Go `github.com/action-state-group/capsule-engine/go` (`engine/go/go.mod`; proxy latest v0.10.0; tags `go/v*` in that repository) | `github.com/action-state-group/actionstate/engine/go`, tags `engine/go/v*` | ruled | final deprecating release in the capsule-engine repository |
+| Go `github.com/action-state-group/capsule-viewer/go` (proxy latest v0.42.0; pinned at v0.41.0 by `deal/go`, `report/go` and `internal/plugin` `go.mod`, v0.42.0 by `capsule-cli/go.mod`) and npm `@action-state-group/capsule-viewer` (0.42.0) | npm name kept; Go `github.com/action-state-group/actionstate/report/viewer/go`, tags `report/viewer/go/v*`; the npm package's git tag becomes `report/viewer/ts/v*` | confirmed (Go path); **new**: the npm tag prefix; import is #1629, outside this step | final deprecating release of the old Go path in the capsule-viewer repository |
+| Go `github.com/action-state-group/capsule-cli` (`capsule-cli/go.mod` in this tree, mid-import by #1917; proxy latest v0.1.19) | no module path of its own: packages land in the existing `deal/go` and `report/go` modules (#1917 approach) | ruled by #1917 | final deprecating release in the capsule-cli repository, then archive (#1917) |
+| Go test module `github.com/action-state-group/evidencebook-skills/tests/aacverify` (`judge/tests/aacverify/go.mod`) | `github.com/action-state-group/actionstate/judge/tests/aacverify` | confirmed, unpublished | none |
+| Rust `evidencebook` 0.0.27 (`rust/evidencebook`, crates.io, tags `crates/evidencebook-v*`) | goes to capsule-evidence with the root package (#537) | ruled | final release naming capsule-evidence (#1294 comment 2026-12-13) |
+| Rust `evidencebook-deal` (`deal/rust`, `publish = false`, 0.0.1) | `actionstate-deal`, still under `deal/rust` | confirmed, free on crates.io | none (never published) |
+| Rust `capsule-engine` (`engine/rust/capsule-engine`, `publish = false`) | name kept, first publish from actionstate | confirmed, free on crates.io | none |
+| Rust `evidencebook-interop` (`rust/interop`, `publish = false`) | stays unpublished; name changes only if its folder moves | proposal | none |
+| Python `capsule-evidencebook` (`python/`, PyPI 0.1.0 exists) | final release pointing store users to capsule-evidence's store package and `row_status` users to `actionstate-deal` | confirmed (a pointer release, not a yank) | the pointer release |
+| Python `capsule-evidencebook-deal` (`deal/python`, 0.1.0.dev0, not on PyPI) | `actionstate-deal` (import `actionstate_deal`), free on PyPI | confirmed | none |
+| Python `capsule-countersign` (`python/countersign`, not on PyPI) | `actionstate-countersign` (import `actionstate_countersign`), free on PyPI | **new**: suggested by Sherlock2 on #1294 (2026-12-15), not yet confirmed as a decision | none |
+| Python `capsule-engine` (`engine/python` says 0.4.0, PyPI has 0.4.1) | name kept, trusted publisher moved | ruled; the version drift is for #1628 to settle | none |
+| npm `@action-state-group/capsule-viewer` | see viewer row | | |
+| Launchers `capsulectl-book`, `capsulectl-deal` | command names unchanged | ruled | none |
+| Tags `release-set/v*`, GitHub release names | unchanged here; the one release workflow is #1628 | out of this issue | none |
+
+The unpublished intermediate paths (`.../evidencebook/deal/go`, `.../evidencebook/report/go`,
+`.../evidencebook/internal/plugin`) were never tagged, so they need no deprecating release.
+`RELEASING.md` withholds a `report/go/v*` tag for this reason.
+
+## 2. Historical released module paths and tag prefixes
+
+Read from `git tag` here and the proxy; this is the set no new prefix may equal or sit under.
+
+| Old module path | Tag prefix | Versions | Where its tags live |
+|---|---|---|---|
+| `.../evidencebook` | bare `v*` | v0.1.0 to v0.27.0 (62 tags) | this repository |
+| `.../evidencebook/report` | `report/v*` | v0.1.0 to v0.9.0 | this repository |
+| `.../evidencebook/capsulectl` | `capsulectl/v*` | v0.1.0-rc23 to v0.1.16 | this repository |
+| `.../capsule-engine/go` | `go/v*` | to v0.10.0 | capsule-engine repository |
+| `.../capsule-viewer/go` | `go/v*` | to v0.42.0 | capsule-viewer repository |
+| `.../capsule-cli` | `v*` | to v0.1.19 | capsule-cli repository |
+
+Non-module tags in this repository that are also reserved: `python/v*`, `crates/evidencebook-v*`,
+`release-set/v*`.
+
+The new repository path `github.com/action-state-group/actionstate` returns "not found" from
+the proxy today (the rename, #1296, has not happened). After it, every old
+`github.com/action-state-group/evidencebook/<sub>` path resolves to the same repository, so the
+three old prefixes in this repository (`v*`, `report/v*`, `capsulectl/v*`) are still offered to
+the old paths.
+
+## 3. Tag-prefix collision plan
+
+New prefixes: `engine/go/v*`, `deal/go/v*`, `report/go/v*`, `report/viewer/go/v*`, and (if the
+open row is accepted) `capsulectl/go/v*`.
+
+Before step 2 cuts anything, a script lists every existing tag and asserts:
+
+1. no new prefix equals one of `v`, `report/v`, `capsulectl/v`, `python/v`, `crates/`,
+   `release-set/v`;
+2. no new tag, read as a version of any old module (strip that module's prefix), is valid
+   semver. `report/go/v0.1.0` stripped of `report/` is `go/v0.1.0`, which Go ignores as a
+   version of `.../report`; the script checks this for every pair rather than relying on the
+   reading. Plain `report/v0.10.0` would be a valid version of the old module, so no `report/vX`
+   tag is cut for a new module;
+3. bare `v*` stays reserved for the old root module and is never cut again after its deprecating
+   release.
+
+After the rename (step 2 evidence, each from an empty `GOMODCACHE` and `GOFLAGS=-mod=mod`,
+`GOPROXY=https://proxy.golang.org`, `GONOSUMDB` unset):
+
+- an old pinned version installs: `go install github.com/action-state-group/evidencebook/capsulectl/cmd/capsulectl-actionstate@v0.1.16`
+  (a command that exists in that module today, `capsulectl/cmd/capsulectl-actionstate`), and
+  the same for the last tag of each other old path;
+- each old path's `@latest` resolves to its deprecating release and its `go.mod` declares the
+  old module path: `go list -m -json <old>@latest` shows `Version` equal to the deprecating tag
+  and `Deprecated` set;
+- each new path installs with no `replace`: `go list -m <new>@<tag>` and
+  `go install <new>/cmd/...@<tag>` for the launchers;
+- the module path declared at each new tag equals the path it was fetched by.
+
+The assertions of item 2 and the post-rename list are plan, not yet run: the repository is not
+renamed and no new tag exists.
+
+## 4. Deprecation release plan
+
+A deprecating final release is a tag on a commit whose tree still has that module's old
+`go.mod` (the module is gone from `main`), with the line
+`// Deprecated: moved to <new path>` above `module`. Each is cut from a short-lived branch off
+the old module's last tag, not from `main`, so `main` never regains an old module.
+
+| Old path | Tag | Branch base | Content change |
+|---|---|---|---|
+| `.../evidencebook` | next bare `v0.27.x` | `v0.27.0` | deprecation comment only |
+| `.../evidencebook/report` | next `report/v0.9.x` | `report/v0.9.0` | deprecation comment only |
+| `.../evidencebook/capsulectl` | next `capsulectl/v0.1.x` | `capsulectl/v0.1.16` | deprecation comment only |
+| `.../capsule-engine/go`, `.../capsule-viewer/go`, `.../capsule-cli` | in their own repositories | their last tag | deprecation comment only; archive stays the project lead's call |
+| crates.io `evidencebook` | 0.0.28 (or the next) | `crates/evidencebook-v0.0.27` | README and crate docs name capsule-evidence; `cargo publish --dry-run` before the tag |
+| PyPI `capsule-evidencebook` | 0.1.1 | `python/v0.1.0` | README names capsule-evidence's store package and `actionstate-deal` |
+
+Each new crate or package name is shown free by the public API at the moment of the step 2
+check (today: crates.io `actionstate-deal`, `capsule-engine` free; PyPI `actionstate-deal`,
+`actionstate-countersign` free), and its packaged form builds: `cargo publish --dry-run -p
+actionstate-deal` and `python -m build` on `deal/python`.
+
+## 5. Gates carried to step 2
+
+- Sherlock2's answer on the rows marked **new** or **open** (the `capsulectl-actionstate`
+  launcher's home, the npm tag prefix, `actionstate-countersign`).
+- #1296, the repository rename preparation, and the rename itself.
+- capsule-evidence's one release (#537, #538, #539). Its own closure is not awaited: #537's
+  done-when includes the `evidencebook` crate's final release, which is this step's.
+- The Python and Rust `history_segments=peers` fix of #1671 in a released capsule-evidence, and
+  the install pins in `ci.yml` and `python/pyproject.toml` moved with it
+  (#1294 comment 2026-12-13).
+- Files: `eb-1917-capsule-cli-import`, `eb-2125-er-responder`, `eb-2154-capsulectl-release`
+  and others hold `go.mod` files now; the coordinator gives step 2 its Files.
