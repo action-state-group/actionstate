@@ -176,9 +176,9 @@ The requires among the repository's own modules at 1126b46a3 (read from the `go.
 | root `evidencebook` | `engine/go` |
 | `engine/go` | none |
 | `internal/plugin` | root |
-| `deal/go` | root, `internal/plugin` |
-| `report/go` | root, `internal/plugin` |
-| `capsulectl` (becomes `plugin/go`) | root, `internal/plugin` |
+| `deal/go` | root, `engine/go`, `internal/plugin` |
+| `report/go` | root, `engine/go`, `internal/plugin` |
+| `capsulectl` (becomes `plugin/go`) | root, `engine/go`, `internal/plugin` |
 
 All by pseudo-version through the proxy (no `go.work`; `release.yml` refuses `replace`). A pseudo-version
 of `.../actionstate/<module>` names a commit that holds the new path, and the proxy cannot serve
@@ -190,19 +190,18 @@ pull request would be unreachable after the merge. The pins therefore follow mer
 
 1. The repository rename (#1290 item 1). Before the module rename `main` still builds: the old paths
    resolve through GitHub's redirect and each commit's `go.mod` declares the old path.
-2. PR 1: `engine/go` renamed, and the root pinned to it (the root imports it). The merged commit is E.
-3. PR 2 (option A only): the root's `detrand/` and `shelfscript/`, plus the `internal/plugin` rename
-   pinned to the root. The merged commit is P.
-4. PR 3: `deal/go`, `report/go` and `plugin/go` renamed (with the folder move and the script's other
-   rewrites), pinned to E, P and the root. Merged commit D.
-5. Release tags and the deprecating releases follow (section 4).
+2. PR 1: `engine/go` renamed alone (it requires none of the repository's modules). Merged commit E.
+3. PR 2: the root imports the engine under its new path and pins E; under option A the root's
+   `detrand/` and `shelfscript/` also become public here. Merged commit R.
+4. PR 3: `internal/plugin` renamed, pinned to R (it requires the root). Merged commit P. This PR is
+   needed under option B too, because PR 4 requires the new `internal/plugin` path.
+5. PR 4: `deal/go`, `report/go` and `plugin/go` renamed (with the folder move and the script's other
+   rewrites), pinned to E, R and P. Merged commit D.
+6. Release tags and the deprecating releases follow (section 4).
 
-Each PR builds at its own head against merged commits, so `main` builds at every tip. The script
-renames everything at once for the proof; applying it by stage (`--modules`, `--pin <path>=<sha>`) is not
-written yet and is step 2's first task. The one assumption to rehearse after the rename: Go resolves a
-module whose own `go.mod` still holds a placeholder (PR 1's root requires `internal/plugin` only after
-PR 2) without fetching the placeholder; if it does not, the stages are ordered so that no placeholder is
-left in a merged commit.
+No merged commit holds a placeholder, and each PR builds at its own head against already merged
+commits, so `main` builds at every tip. The script renames everything at once for the proof; applying
+it by stage (`--modules`, `--pin <path>=<sha>`) is not written yet and is step 2's first task.
 
 ### 6.3 What the script does not do
 
