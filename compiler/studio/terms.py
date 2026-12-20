@@ -1140,7 +1140,10 @@ def sealed_change(args, ws, prior, event, pack_id, digest, authorship, refs, mod
                                       "capsule_id": capsule_id, "record": record.name, "authorship": authorship, **after})
     except (TermsError, OSError) as e:
         for path in kept:  # a record of a change that did not happen is not left behind
-            path.unlink(missing_ok=True)
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass  # the pin is put back below regardless; the orphan is reported by its name in the error
         try:
             put_back(prior, args.profile)
             said = "the earlier pin was put back" if prior else "the pin was cleared"
@@ -1210,7 +1213,7 @@ def log_state(args):
         raise TermsError(f"profile {args.profile} has {now['pack_id']} in force, not {source['pack_id']}")
     # the log says what a deploy put there; the profile says what is pinned now (a plain install can have replaced it)
     pinned = live_pin(args.profile)
-    if pinned is None or pinned[0] != now["checker_sha256"] or now["digest"] not in pinned[1]:
+    if pinned is None or pinned[0] != now["checker_sha256"] or pinned[1] != [now["digest"]]:
         raise TermsError(f"profile {args.profile} no longer pins the checker deployed as {now['digest'][:12]}: "
                          "it was changed outside `terms`, so nothing is rolled back or switched off")
     return ws, source["pack_id"], log, now

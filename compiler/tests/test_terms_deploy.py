@@ -227,6 +227,19 @@ class DeployRecord(Deploy):
         self.assertEqual(sorted((self.ws / "published" / "stickers").glob("deploy*.json")), [])  # no orphan record
         self.assertTrue(self.stub_calls()[-1].endswith("--rules-checker "))
 
+    def test_the_pin_is_put_back_even_when_removing_the_orphan_fails(self):
+        real = terms.keep_private
+
+        def refuse_statement(ws, pack_id, name, raw):
+            if "statement" in name:
+                raise OSError("disk full")
+            return real(ws, pack_id, name, raw)
+        with unittest.mock.patch.object(terms, "keep_private", refuse_statement), \
+                unittest.mock.patch.object(pathlib.Path, "unlink", side_effect=OSError("busy")):
+            code, res = self.deploy("--yes")
+        self.assertEqual(code, 1)
+        self.assertTrue(self.stub_calls()[-1].endswith("--rules-checker "))
+
     def test_an_existing_loose_log_and_folder_are_made_owner_only(self):
         (self.ws / "deploy").mkdir(mode=0o755)
         (self.ws / "deploy" / "deal.jsonl").write_text("")
@@ -383,6 +396,14 @@ class RollbackAndSwitchOff(Deploy):
             self.assertIn("changed outside `terms`", res["error"])
         self.assertEqual(len(self.log()), 2)
         pathlib.Path(os.environ["STUB_DOCTOR"]).unlink()  # nothing pinned at all
+        self.assertEqual(call("switch-off", self.src, "--yes", "--workspace", self.ws)[0], 1)
+
+    def test_a_pin_with_extra_digests_is_not_the_deployed_one(self):
+        self.two_deploys()
+        doctor = pathlib.Path(os.environ["STUB_DOCTOR"])
+        data = json.loads(doctor.read_text())
+        data["profile"]["rules_checker"]["definition_digests"].append("e" * 64)
+        doctor.write_text(json.dumps(data))
         self.assertEqual(call("switch-off", self.src, "--yes", "--workspace", self.ws)[0], 1)
 
     def test_a_single_deploy_has_nothing_to_roll_back_to(self):
