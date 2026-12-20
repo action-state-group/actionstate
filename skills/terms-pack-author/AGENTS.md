@@ -189,16 +189,18 @@ is a judged row instead: see "Judged terms" above, which needs four labelled sal
    folder, then pins it on the seller's deal profile). Run it exactly as printed, in one go, and only
    then say the terms are on. Do not say the fingerprint will appear on a receipt: that is not in place yet.
    If it fails, say the terms are published but not switched on, and why.
-   To put the terms on the record for real, with a signed record of the pack, its judge and who wrote it, ask the
-   seller for a yes, then run `terms publish SRC --deploy --authorship human|model|both` (without `--yes` it only prints
-   the plan; with the seller's yes, add `--yes`). A judged row needs a real `terms run --judge live` at the same digest
-   first (`terms lint SRC --deploy` says so), never a `--dry-run`. `terms rollback SRC` goes back to the digest in force
-   before this one and `terms switch-off SRC` switches the terms off; each prints a plan first and acts with `--yes`,
-   and each leaves a record. Say "in force" only when the answer says `in_force: true`.
+   That is the plain way: the terms are checking, with no record of who wrote them. To put the terms on the
+   record for real, instead of running that `install` command, ask the seller for a yes and run
+   `terms publish SRC --deploy --authorship human` (or `--authorship model --model NAME`, or `both` with `--model`;
+   without `--yes` it only prints the plan, and with the seller's yes you add `--yes`, which installs the checker,
+   pins it and seals the signed record). A judged row needs a real `terms run --judge live` at the same digest
+   first (`terms lint SRC --deploy` says so), never a `--dry-run`. `terms rollback SRC` puts back the digest that
+   was in force before this one and `terms switch-off SRC` switches the terms off; each prints a plan first, acts
+   with `--yes` and leaves a record. Say the terms are on only when the answer says `in_force: true`.
 
 ## Never
 
 - Never run `publish` for a rehearsal, or before the seller said to use the terms. Never add `--yes` to `publish --deploy`, `rollback` or `switch-off` before the seller's yes.
 - Never claim sales came through that the answer did not count, or round a count.
 - Never edit a published pack: change the source, bump the version, publish again.
-- Never write anywhere but `~/studio` (the one exception: the `install` command `publish` prints, after the seller's yes; it makes `~/.local/lib/capsulectl/plugins` if needed, puts the checker file in it and has capsulectl save the pin on the seller's deal profile, and nothing else), and never read other files to "help" the rows.
+- Never write anywhere but `~/studio` (the one exception: the `install` command `publish` prints, or the install `publish --deploy --yes` and `rollback --yes` run, after the seller's yes; it makes `~/.local/lib/capsulectl/plugins` if needed, puts the checker file in it and has capsulectl save the pin on the seller's deal profile, and nothing else), and never read other files to "help" the rows.

@@ -30,7 +30,7 @@ make, and `run` makes it only inside the workspace it is given.
 
 The workspace (default ~/studio, or $TERMS_WORKSPACE) is the only place a verb
 writes: `run` writes runs/<pack_id>/<n>/{result.json,report.html,plan.json,dataset.json} and `publish`
-writes published/<pack_id>/<digest>/ (`--deploy`, `rollback` and `switch-off` also keep deploy-log.jsonl and the sealed records there); both also keep packs/<pack_id>/{workspace.json,
+writes published/<pack_id>/<digest>/ (`--deploy`, `rollback` and `switch-off` also keep their sealed records there, and a private deploy/<profile>.jsonl at the workspace root); both also keep packs/<pack_id>/{workspace.json,
 history.jsonl,history/} (the dataset, the last run, one line per pack digest; see
 compiler/studio/workspace.py), `checkout` overwrites SRC (inside the workspace) and
 `keep-transcript` writes packs/<pack_id>/private/ and `studio` writes studio-view.json and studio.html at the workspace root. --deals and the Results `compare`
@@ -633,6 +633,10 @@ def cmd_run(args):
     changed = bool(st.get("dataset")) and st["dataset"].get("sales_digest") != ref.get("sales_digest")
     st.update(pack_id=source["pack_id"], dataset=ref,
               last_run={"run": rel, "digest": result["x-pack"]["definition_digest"], "at": generated_at})
+    if not args.dry_run:
+        # history keeps one run per digest, and a later rehearsal replaces it: the model capture a deploy needs
+        # is the latest real one
+        st.setdefault("real_runs", {})[result["x-pack"]["definition_digest"]] = rel
     wsm.save_state(folder, st)
     refresh_or_say(args.src, deals, ws)
     return out({"dataset_changed": changed, "run": str(run), "result": str(run / "result.json"), "page": str(run / "report.html"),
@@ -918,11 +922,13 @@ def cmd_publish(args):
         # Refused before anything is written: a deploy that cannot go on the record changes nothing.
         if not args.authorship:
             raise TermsError("--deploy needs --authorship human, model or both: who wrote the terms the record states")
+        if (args.authorship == "human") == bool(args.model):
+            raise TermsError("--model names the writing model and goes with --authorship model or both, which need it")
         problems = deploy_issues(source, ws, compiled["definition_digest"])
         if problems:
             raise TermsError("; ".join(problems))
-    elif args.authorship or args.yes:
-        raise TermsError("--authorship and --yes go with --deploy")
+    elif args.authorship or args.yes or args.model:
+        raise TermsError("--authorship, --model and --yes go with --deploy")
     dest = inside(ws, ws / "published" / source["pack_id"] / compiled["definition_digest"][:12])
     dest.mkdir(parents=True, exist_ok=True)
     # capsulectl runs a checker only from a trusted plugin root, and pins it by its bytes: the checker is copied
@@ -966,7 +972,6 @@ def cmd_publish(args):
                 "in_force": False, "install": " && ".join(shlex.join(step) for step in steps)})
 
 
-DEPLOY_LOG = "deploy-log.jsonl"
 AUTHORSHIPS = ("human", "model", "both")
 
 
@@ -982,12 +987,16 @@ def install_steps(root, copy, installed, pin_path, profile):
 def model_capture(ws, source, digest):
     """What judged the latest real (not rehearsal) run of this pack digest in the workspace: its judge.json's
     model, route and instruction template. None when there is no such run, or it sent nothing to a model."""
+    folder = ws / "packs" / source["pack_id"]
     try:
-        entry = next((e for e in wsm.history(ws / "packs" / source["pack_id"]) if e["digest"] == digest), None)
-        if not entry or not entry.get("run") or entry.get("rehearsal"):
-            return None
-        record = json.loads((ws / entry["run"] / JUDGE_FILE).read_text())
-    except (wsm.WorkspaceError, OSError, ValueError):
+        run = wsm.state(folder).get("real_runs", {}).get(digest)
+        if run is None:  # a workspace from before `real_runs`: the history's run, when it was not a rehearsal
+            entry = next((e for e in wsm.history(folder) if e["digest"] == digest), None)
+            run = entry["run"] if entry and entry.get("run") and not entry.get("rehearsal") else None
+        record = json.loads((ws / run / JUDGE_FILE).read_text()) if run else None
+    except (wsm.WorkspaceError, OSError, ValueError, AttributeError):
+        return None
+    if not record:
         return None
     capture = {k: record.get(k) for k in ("model_id", "model", "route", "instruction_template_digest")}
     return capture if record.get("sent") and capture["model_id"] and capture["instruction_template_digest"] else None
@@ -1039,8 +1048,10 @@ def seal(profile, capsule, model=None):
             raise TermsError(f"capsulectl seal wrote no readable record: {e}")
 
 
-def read_log(ws, pack_id):
-    path = ws / "published" / pack_id / DEPLOY_LOG
+def read_log(ws, profile):
+    """The deploys, rollbacks and switch-offs made on one capsulectl profile, oldest first. The log is per profile
+    because the pin is: a profile holds one rules checker, so what is in force is the log's last entry."""
+    path = ws / "deploy" / f"{profile}.jsonl"
     try:
         return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
     except FileNotFoundError:
@@ -1049,16 +1060,31 @@ def read_log(ws, pack_id):
         raise TermsError(f"{path} is not readable: {e}")
 
 
-def append_log(ws, pack_id, entry):
-    folder = inside(ws, ws / "published" / pack_id)
-    folder.mkdir(parents=True, exist_ok=True)
-    with open(folder / DEPLOY_LOG, "a", encoding="utf-8") as handle:
+def append_log(ws, profile, entry):
+    folder = inside(ws, ws / "deploy")
+    folder.mkdir(mode=0o700, exist_ok=True)
+    fd = os.open(folder / f"{profile}.jsonl", os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+    with os.fdopen(fd, "a", encoding="utf-8") as handle:
         handle.write(json.dumps(entry, sort_keys=True) + "\n")
 
 
 def in_force(log):
     """The log's last entry when it is a deploy or a rollback: a switch-off after it leaves nothing in force."""
     return log[-1] if log and log[-1]["event"] != "switch_off" else None
+
+
+def pin_steps(entry, profile):
+    """The one command that pins the checker `entry` installed (its install is already in place)."""
+    return install_steps(*(pathlib.Path(entry[k]) for k in ("root", "copy", "installed", "pin")), profile)[2:]
+
+
+def clear_step(profile):
+    return ["capsulectl", *install_verb(), "--profile", profile, "--rules-checker", ""]
+
+
+def put_back(prior, profile):
+    """After a failure past the pin: the earlier checker pinned again, or no pin when there was none."""
+    run_steps(pin_steps(prior, profile) if prior else [clear_step(profile)])
 
 
 def decision(event, pack_id, digest, human, references, at):
@@ -1072,16 +1098,37 @@ def decision(event, pack_id, digest, human, references, at):
                            for p, d in references]}
 
 
-def keep_record(ws, pack_id, name, raw):
-    """The sealed record, beside the pack's published folders, under its own digest."""
-    path = inside(ws, ws / "published" / pack_id) / f"{name}-{hashlib.sha256(raw).hexdigest()[:12]}.record.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    write_new(path, raw, 0o644)
+def keep_private(ws, pack_id, name, raw):
+    """A sealed record or its statement, in the pack's published folder under its own digest, readable by the owner
+    only: the deploy history is the owner's book (Steven, 2026-12-19)."""
+    folder = inside(ws, ws / "published" / pack_id)
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{name}-{hashlib.sha256(raw).hexdigest()[:12]}.json"
+    write_new(path, raw, 0o600)
     return path
 
 
 ERC8004_OFFER = ("Your node's own ERC-8004 entry could list this pack's digest; `terms` writes no listing, so "
                  "nothing was changed there.")
+
+
+def sealed_change(args, ws, prior, event, pack_id, digest, human, refs, model, after):
+    """Seal the decision and keep it, with `after` (the log entry's own fields); any failure past the pin puts the
+    earlier pin back, so the log and the profile never disagree."""
+    at = wsm.now_utc().strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        capsule_id, raw = seal(args.profile, decision(event, pack_id, digest, human, refs(at), at), model)
+        record = keep_private(ws, pack_id, event, raw)
+        append_log(ws, args.profile, {"event": event.replace("-", "_"), "pack_id": pack_id, "digest": digest, "at": at,
+                                      "capsule_id": capsule_id, "record": record.name, **after})
+    except (TermsError, OSError) as e:
+        try:
+            put_back(prior, args.profile)
+            said = "the earlier pin was put back" if prior else "the pin was cleared"
+        except TermsError as again:
+            said = f"the pin could not be put back ({again}); run `terms switch-off` or pin by hand"
+        raise TermsError(f"{e}; nothing is on the record, {said}")
+    return at, capsule_id, record
 
 
 def deploy(args, ws, source, compiled, dest, steps, where):
@@ -1091,68 +1138,70 @@ def deploy(args, ws, source, compiled, dest, steps, where):
     if not args.yes:
         return out({"pack_id": pack_id, "definition_digest": digest, "deployed": False, "in_force": False, "plan": plan,
                     "next": "run again with --yes to install the checker, put it in force and seal the record"})
-    log = read_log(ws, pack_id)
-    before = in_force(log)
+    prior = in_force(read_log(ws, args.profile))
     run_steps(steps)
     human = args.authorship in ("human", "both")
-    authorship = {"by": args.authorship, "model": capture["model_id"] if capture and args.authorship != "human" else None}
+    authorship = {"by": args.authorship, "model": args.model}
     instruments = {"checker_sha256": where["checker_sha256"], "capture": capture}
-    at = wsm.now_utc().strftime("%Y-%m-%dT%H:%M:%SZ")
     judge_pin = source.get("judge")
-    statement = {"pack_id": pack_id, "pack_version": source["pack_version"], "definition_digest": digest,
-                 "judge_pin": judge_pin, "instruments": instruments, "authorship": authorship,
-                 "previous_digest": before["digest"] if before else None, "at": at}
-    refs = [("pack_digest", digest), ("judge_pin", digest_of(judge_pin)), ("instruments", digest_of(instruments)),
-            ("authorship", digest_of(authorship)), ("method_freeze", digest_of(statement))]
-    model = {"Provider": capture.get("route") or "unknown", "ModelID": capture["model_id"]} if capture else None
-    try:
-        capsule_id, raw = seal(args.profile, decision("deploy", pack_id, digest, human, refs, at), model)
-    except TermsError as e:
-        if before:
-            run_steps(install_steps(pathlib.Path(before["root"]), pathlib.Path(before["copy"]), pathlib.Path(before["installed"]),
-                                    pathlib.Path(before["pin"]), args.profile)[2:])
-        raise TermsError(f"{e}; the checker was installed but is not on the record, so the earlier pin was restored"
-                         if before else f"{e}; the checker was installed and pinned but is not on the record: "
-                         "`terms switch-off` clears the pin")
-    record = keep_record(ws, pack_id, "deploy", raw)
-    statement_path = record.with_name(record.name.replace(".record.json", ".statement.json"))
-    write_new(statement_path, (json.dumps(statement, indent=2, sort_keys=True) + "\n").encode(), 0o644)
-    append_log(ws, pack_id, {"event": "deploy", "digest": digest, "at": at, "capsule_id": capsule_id,
-                             "record": record.name, "statement": statement_path.name, **where})
+    # the model the judge reported (OpenRouter's build is not the pinned patch version, case_eval.pinned_judge)
+    model = ({"Provider": capture.get("route") or "unknown", "ModelID": capture.get("model") or capture["model_id"]}
+             if capture else None)
+
+    def refs(at):
+        statement = {"pack_id": pack_id, "pack_version": source["pack_version"], "definition_digest": digest,
+                     "judge_pin": judge_pin, "instruments": instruments, "authorship": authorship,
+                     "previous_digest": prior["digest"] if prior and prior["pack_id"] == pack_id else None, "at": at}
+        refs.statement = statement
+        return [("pack_digest", digest), ("judge_pin", digest_of(judge_pin)), ("instruments", digest_of(instruments)),
+                ("authorship", digest_of(authorship)), ("method_freeze", digest_of(statement))]
+
+    at, capsule_id, record = sealed_change(args, ws, prior, "deploy", pack_id, digest, human, refs, model, where)
+    statement_path = keep_private(ws, pack_id, "deploy-statement", (json.dumps(refs.statement, indent=2, sort_keys=True) + "\n").encode())
     return out({"pack_id": pack_id, "definition_digest": digest, "deployed": True, "in_force": True,
                 "capsule_id": capsule_id, "record": str(record), "statement": str(statement_path),
                 "authorship": authorship, "model_capture": capture, "erc8004": ERC8004_OFFER})
 
 
-def log_pack(args, ws):
+def log_state(args):
+    """(workspace, pack_id, the profile's log, what is in force on it); the pack must be the one in force."""
+    ws = workspace_of(args, create=False)
     source = load_pack(args.src)
-    return source["pack_id"], read_log(ws, source["pack_id"])
+    log = read_log(ws, args.profile)
+    now = in_force(log)
+    if not now:
+        raise TermsError(f"nothing is in force on profile {args.profile}")
+    if now["pack_id"] != source["pack_id"]:
+        raise TermsError(f"profile {args.profile} has {now['pack_id']} in force, not {source['pack_id']}")
+    return ws, source["pack_id"], log, now
 
 
 def cmd_rollback(args):
-    """Put the previous deployed digest back in force and record it."""
-    ws = workspace_of(args, create=False)
-    pack_id, log = log_pack(args, ws)
-    now = in_force(log)
-    if not now:
-        raise TermsError(f"{pack_id} is not in force here: nothing to roll back")
-    earlier = [e for e in log[:log.index(now)] if e["event"] in ("deploy", "rollback") and e["digest"] != now["digest"]]
+    """Put the digest that was in force before this one back, and record it."""
+    ws, pack_id, log, now = log_state(args)
+    earlier = [e for e in log[:log.index(now)] if e["pack_id"] == pack_id and e["event"] in ("deploy", "rollback")
+               and e["digest"] != now["digest"]]
     if not earlier:
         raise TermsError(f"{pack_id} has no earlier deployed digest to go back to")
     target = earlier[-1]
-    steps = install_steps(pathlib.Path(target["root"]), pathlib.Path(target["copy"]), pathlib.Path(target["installed"]),
-                          pathlib.Path(target["pin"]), args.profile)
+    # the logged files are re-read from disk: only what the deploy installed and published may go back in force
+    try:
+        copy_ok = hashlib.sha256(pathlib.Path(target["copy"]).read_bytes()).hexdigest() == target["checker_sha256"]
+        compiled_ok = json.loads((ws / target["published"] / "compiled.json").read_text())["definition_digest"] == target["digest"]
+    except (OSError, ValueError, KeyError):
+        copy_ok = compiled_ok = False
+    if not (copy_ok and compiled_ok):
+        raise TermsError(f"the published files of {target['digest'][:12]} no longer match what was deployed; publish it again")
+    steps = pin_steps(target, args.profile)
     if not args.yes:
         return out({"pack_id": pack_id, "from": now["digest"], "to": target["digest"], "rolled_back": False,
-                    "plan": " && ".join(shlex.join(step) for step in steps), "next": "run again with --yes"})
+                    "plan": shlex.join(steps[0]), "next": "run again with --yes"})
     run_steps(steps)
-    at = wsm.now_utc().strftime("%Y-%m-%dT%H:%M:%SZ")
-    refs = [("pack_digest", target["digest"]), ("rolled_back_from", now["digest"]), ("previous_record", target["capsule_id"])]
-    capsule_id, raw = seal(args.profile, decision("rollback", pack_id, target["digest"], True, refs, at))
-    record = keep_record(ws, pack_id, "rollback", raw)
-    append_log(ws, pack_id, {**{k: target[k] for k in ("digest", "root", "copy", "installed", "pin", "published")},
-                             "event": "rollback", "at": at, "capsule_id": capsule_id, "record": record.name,
-                             "rolled_back_from": now["digest"]})
+    refs = lambda at: [("pack_digest", target["digest"]), ("rolled_back_from", now["digest"]),  # noqa: E731
+                       ("previous_record", target["capsule_id"])]
+    keep = {k: target[k] for k in ("root", "copy", "installed", "pin", "published", "checker_sha256")}
+    _, capsule_id, record = sealed_change(args, ws, now, "rollback", pack_id, target["digest"], True, refs, None,
+                                          {**keep, "rolled_back_from": now["digest"]})
     return out({"pack_id": pack_id, "rolled_back": True, "in_force": True, "definition_digest": target["digest"],
                 "rolled_back_from": now["digest"], "capsule_id": capsule_id, "record": str(record)})
 
@@ -1160,22 +1209,14 @@ def cmd_rollback(args):
 def cmd_switch_off(args):
     """Clear the pin and record that the pack is off. The record stays in the owner's book; Results made before keep
     citing the pack that judged them."""
-    ws = workspace_of(args, create=False)
-    pack_id, log = log_pack(args, ws)
-    now = in_force(log)
-    if not now:
-        raise TermsError(f"{pack_id} is not in force here: nothing to switch off")
-    step = ["capsulectl", *install_verb(), "--profile", args.profile, "--rules-checker", ""]
+    ws, pack_id, _, now = log_state(args)
+    step = clear_step(args.profile)
     if not args.yes:
         return out({"pack_id": pack_id, "definition_digest": now["digest"], "switched_off": False,
                     "plan": shlex.join(step), "next": "run again with --yes"})
     run_steps([step])
-    at = wsm.now_utc().strftime("%Y-%m-%dT%H:%M:%SZ")
-    refs = [("pack_digest", now["digest"]), ("switched_off", digest_of({"digest": now["digest"], "at": at}))]
-    capsule_id, raw = seal(args.profile, decision("switch-off", pack_id, now["digest"], True, refs, at))
-    record = keep_record(ws, pack_id, "switch-off", raw)
-    append_log(ws, pack_id, {"event": "switch_off", "digest": now["digest"], "at": at, "capsule_id": capsule_id,
-                             "record": record.name})
+    refs = lambda at: [("pack_digest", now["digest"]), ("switched_off", digest_of({"digest": now["digest"], "at": at}))]  # noqa: E731
+    _, capsule_id, record = sealed_change(args, ws, now, "switch-off", pack_id, now["digest"], True, refs, None, {})
     return out({"pack_id": pack_id, "switched_off": True, "in_force": False, "definition_digest": now["digest"],
                 "capsule_id": capsule_id, "record": str(record)})
 
@@ -1265,6 +1306,7 @@ def main(argv):
             p.add_argument("--workspace")
             p.add_argument("--deploy", action="store_true", help="go on the record: install the checker, put it in force and seal a signed record of the pack, its judge, its instruments and who wrote it")
             p.add_argument("--authorship", choices=AUTHORSHIPS, help="with --deploy: who wrote the terms")
+            p.add_argument("--model", help="with --authorship model or both: the model that wrote them, as its provider names it")
             p.add_argument("--yes", action="store_true", help="with --deploy: the user's yes to install and pin (without it only the plan is printed)")
             p.add_argument("--profile", default="deal", help="the capsulectl profile whose checker pin and key are used (default: deal)")
         if name == "test":
