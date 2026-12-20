@@ -10,8 +10,8 @@ the epic [#1290](https://github.com/action-state-group/evidencebook/issues/1290)
 
 State read 2026-12-20 from `origin/main` 10649c2e5, the Go proxy, crates.io, PyPI and npm
 public APIs. The earlier table (How ack, #1294 comments of 2026-12-15) is superseded by this one;
-Sherlock2's door confirmation of that day (names add no product meaning) covers every row marked
-"confirmed". Her answers of 2026-12-20 settled the rows that were new or open.
+Sherlock2's door confirmations of 2026-12-15 and 2026-12-20 (names add no product meaning) cover every row marked
+"confirmed"; "proposal" rows are engineering's decisions that need no confirmation (private or unpublished names). Her answers of 2026-12-20 settled the rows that were new or open.
 
 ## 1. Current manifests
 
@@ -71,7 +71,7 @@ the old paths.
 
 ## 3. Tag-prefix collision plan
 
-New prefixes: `engine/go/v*`, `deal/go/v*`, `report/go/v*`, `report/viewer/go/v*` and `plugin/go/v*`.
+New prefixes: `engine/go/v*`, `deal/go/v*`, `report/go/v*`, `report/viewer/go/v*`, `report/viewer/ts/v*` (npm) and `plugin/go/v*`.
 
 Before step 2 cuts anything, a script lists every existing tag and asserts:
 
