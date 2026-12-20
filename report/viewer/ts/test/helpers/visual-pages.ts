@@ -248,6 +248,18 @@ const CASE_SET_GAPS: readonly GapPair[] = [
     }),
   ),
 ];
+/**
+ * The Outcomes report (the airline week) draws its counts, exceptions and navigation above the
+ * summary card, and no counts line or not-met row (#2416 B): the pairs that name them are the
+ * old layout's, and the card follows the counts.
+ */
+const OUTCOMES_CASE_SET_GAPS: readonly GapPair[] = [
+  pair(".cv-counts", ".cv-strip"),
+  REPORT_GAPS[1]!,
+  ...CASE_SET_GAPS.filter(
+    (g) => !g.above.includes("counts-") && !g.below.includes("counts-"),
+  ),
+];
 /** What only the airline week page draws: the contract note under the tiles. */
 const AIRLINE_CASE_SET_GAPS: readonly GapPair[] = [
   pair(".cv-strip .agg-buckets", ".cv-strip .agg-fact", "group"),
@@ -599,8 +611,7 @@ export function visualPages(): VisualPage[] {
       view: "day",
       ready: ['figure[data-view="calendar"] table.cv-cal'],
       gaps: [
-        ...REPORT_GAPS,
-        ...CASE_SET_GAPS,
+        ...OUTCOMES_CASE_SET_GAPS,
         ...AIRLINE_CASE_SET_GAPS,
         ...NOTICE_AFTER,
         PAGE_END_GAP,
@@ -673,7 +684,7 @@ export function visualPages(): VisualPage[] {
           ".aac-banner[data-case-set]",
           'header[data-presentation="header"]',
         ),
-        ...CASE_SET_GAPS,
+        ...OUTCOMES_CASE_SET_GAPS,
         PAGE_END_GAP,
       ],
       html: () => caseSetWeek("airline-case-set-week", "before"),

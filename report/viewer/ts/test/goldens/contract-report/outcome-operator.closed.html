@@ -649,10 +649,14 @@ body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .oi .cc-undecided 
 body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome tr.rule td:first-child{min-width: 11em;}
 /* A phone's first screens stay short (#2416 H): the rule rows read two counts a line, a conversation row is its name, its why on one line and its four counts. */
 @media (max-width: 640px){
-  body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome tr.rule{display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px;}
+  /* Each cell names itself (its data-head), so the header row, six columns wide, is dropped: it was the part that ran past the viewport. */
+  body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome table.rules.pft > thead{display: none;}
+  body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome tr.rule{display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; max-width: 100%;}
   body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome tr.rule td.desc{grid-column: 1 / -1;}
   body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome tr.rule td.desc small{display: none;}
-  body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome tr.rule td[data-column]{padding: 4px 0;}
+  body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome tr.rule td[data-column]{padding: 4px 0; min-width: 0;}
+  body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome tr.rule td[data-column] :is(.convs, .conv-row, details, .cv-ev-body, .cv-ev-body > *){min-width: 0; max-width: 100%; box-sizing: border-box;}
+  body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome tr.rule td[data-column] .conv-row{flex-wrap: wrap; overflow-wrap: anywhere;}
   body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome tr.rule td.desc .pill, body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome tr.rule td.desc .tier{display: none;}
   body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome [data-section="lines"]{display: none;}
   body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .conv-h .cwhy{display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;}
