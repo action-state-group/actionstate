@@ -7,7 +7,7 @@ use sha2::{Digest as _, Sha256};
 use super::book::verify_book;
 use super::check::{check_text, stage_err};
 use super::names::*;
-use super::report::Report;
+use super::report::{Report, CONFLICT_FIRST_RECEIVED, CONFLICT_NAMED};
 use super::sent::{pair, verify_capsule};
 use crate::names::{AUDIENCE_AUDIT, REPORT_ACTION_ID, REPORT_TYPE};
 use crate::Error;
@@ -101,6 +101,7 @@ pub fn verify_report(report: &[u8], first: &[u8]) -> Result<ReportRead, Error> {
     if r.audience == AUDIENCE_AUDIT {
         audit_withholds(&r).map_err(bad)?;
     }
+    conflict_check(&r).map_err(bad)?;
     let b = verify_book(first)?;
     let agreement = b.record.agree().is_some_and(|a| a.kind == KIND_AGREEMENT);
     if !agreement || b.seq != 1 {
@@ -182,4 +183,73 @@ fn audit_withholds(r: &Report) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// Refuses a conflict member that contradicts the report (Go `conflictCheck`):
+/// a basis other than the two named, an agreement named when nothing counts
+/// or left out when something does, an empty or unordered others list, an
+/// other agreement in the counted log, a record id that is not one, or one
+/// repeated.
+fn conflict_check(r: &Report) -> Result<(), String> {
+    let Some(cp) = r.rests_on.counterparty.as_ref() else {
+        return Ok(());
+    };
+    let Some(c) = cp.conflict.as_ref() else {
+        return Ok(());
+    };
+    if c.basis != CONFLICT_FIRST_RECEIVED && c.basis != CONFLICT_NAMED {
+        return Err(format!(
+            "conflict.basis is {:?}, not {CONFLICT_FIRST_RECEIVED:?} or {CONFLICT_NAMED:?}",
+            c.basis
+        ));
+    }
+    if (cp.counted > 0) != !c.agreement.is_empty() {
+        return Err(
+            "conflict.agreement is named exactly when the counterparty book counts a record".into(),
+        );
+    }
+    if !c.agreement.is_empty() && !is_record_id(&c.agreement) {
+        return Err(format!(
+            "conflict.agreement {:?} is not a record id",
+            c.agreement
+        ));
+    }
+    if c.others.is_empty() {
+        return Err("conflict.others is empty".into());
+    }
+    let mut seen: Vec<&str> = Vec::new();
+    if !c.agreement.is_empty() {
+        seen.push(&c.agreement);
+    }
+    for (i, o) in c.others.iter().enumerate() {
+        if o.log_id.is_empty() || o.log_id == cp.log_id {
+            return Err(format!(
+                "conflict.others[{i}].log_id {:?} is empty or the counted log",
+                o.log_id
+            ));
+        }
+        if i > 0 && o.log_id <= c.others[i - 1].log_id {
+            return Err("conflict.others is not in rising log id order".into());
+        }
+        if !is_record_id(&o.record_id) {
+            return Err(format!(
+                "conflict.others[{i}].record_id {:?} is not a record id",
+                o.record_id
+            ));
+        }
+        if seen.contains(&o.record_id.as_str()) {
+            return Err(format!(
+                "conflict.others[{i}].record_id repeats another agreement"
+            ));
+        }
+        seen.push(&o.record_id);
+    }
+    Ok(())
+}
+
+/// Whether `s` is a record id: 64 lowercase hex characters.
+fn is_record_id(s: &str) -> bool {
+    s.len() == 64
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }

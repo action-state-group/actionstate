@@ -483,6 +483,11 @@ def test_the_counterparty_log_is_the_first_received_not_the_lowest_id(monkeypatc
     # stamps equal to the nanosecond fall to the lower log id
     tied = [_held(first, "d1", 1), _held(second, "d2", 1)]
     assert naming.counterparty_agreement_log(tied, "s", [])[0] == min(first, second)
+    # the basis: first_received, or named only when the named log is not the first received
+    assert naming.choose_counterparty_log(held, "s", []) == (first, [second], "first_received")
+    assert naming.choose_counterparty_log(held, "s", ["d1"]) == (first, [second], "first_received")
+    assert naming.choose_counterparty_log(held, "s", ["d2"]) == (second, [first], "named")
+    assert naming.choose_counterparty_log(held[:1], "s", []) == (first, [], "")
 
 
 def test_the_counterparty_log_of_one_agreement_has_no_others(monkeypatch):

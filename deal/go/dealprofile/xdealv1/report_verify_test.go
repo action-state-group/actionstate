@@ -205,6 +205,41 @@ func verifyCases(t *testing.T) []verifyCase {
 			add(c.name, seal(payloadOf(t, r)), h.agreementPair, StageReport, "does not read as a report")
 		}
 	}
+	{
+		// The conflict member (evidencebook#2240): a second agreement of the
+		// other side, as basis, the counted agreement and the others.
+		rid := func(c string) string { return strings.Repeat(c, 64) }
+		withConflict := func(mut func(cp, cf map[string]any)) []byte {
+			r := sampleReport(t, h, "appendix-a-21-nov")
+			cp := r["rests_on"].(map[string]any)["counterparty"].(map[string]any)
+			cf := map[string]any{
+				"basis":     ConflictFirstReceived,
+				"agreement": rid("a"),
+				"others":    []any{map[string]any{"log_id": "deal/6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f", "record_id": rid("b")}},
+			}
+			cp["conflict"] = cf
+			if mut != nil {
+				mut(cp, cf)
+			}
+			return seal(payloadOf(t, r))
+		}
+		add("conflict-first-received", withConflict(nil), h.agreementPair, "", "")
+		add("conflict-named", withConflict(func(_, cf map[string]any) { cf["basis"] = ConflictNamed }), h.agreementPair, "", "")
+		add("conflict-nothing-counted", withConflict(func(cp, cf map[string]any) {
+			cp["counted"], cp["last"], cp["fork_at"] = 0, "", 1
+			delete(cf, "agreement")
+		}), h.agreementPair, "", "")
+		add("conflict-basis-unknown", withConflict(func(_, cf map[string]any) { cf["basis"] = "later" }), h.agreementPair, StageReport, "conflict.basis")
+		add("conflict-agreement-missing", withConflict(func(_, cf map[string]any) { delete(cf, "agreement") }), h.agreementPair, StageReport, "conflict.agreement")
+		add("conflict-no-others", withConflict(func(_, cf map[string]any) { cf["others"] = []any{} }), h.agreementPair, StageReport, "conflict.others")
+		add("conflict-other-is-the-counted-log", withConflict(func(cp, cf map[string]any) {
+			cf["others"].([]any)[0].(map[string]any)["log_id"] = cp["log_id"]
+		}), h.agreementPair, StageReport, "counted log")
+		add("conflict-record-id-repeated", withConflict(func(_, cf map[string]any) {
+			cf["others"].([]any)[0].(map[string]any)["record_id"] = cf["agreement"]
+		}), h.agreementPair, StageReport, "repeats another agreement")
+		add("conflict-unknown-member", withConflict(func(_, cf map[string]any) { cf["extra"] = true }), h.agreementPair, StageReport, "does not read as a report")
+	}
 	add("signed-by-the-counterparty", sealReport(t, "buyer", withRuling(RoleSeller), ""), h.agreementPair, StageReport,
 		"signed by another key than its deal's first record")
 	{

@@ -561,6 +561,7 @@ dealprofile/xdealv1	func	CheckJournal	x-deal-v1	frozen #976	frozen #977
 dealprofile/xdealv1	func	CheckNewPick	x-deal-v1	frozen #1582	frozen #1582
 dealprofile/xdealv1	func	CheckRuling	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	CheckSealed	x-deal-v1	ported	ported
+dealprofile/xdealv1	func	ChooseCounterpartyLog	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	DecideCase	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	func	DecideCaseOwedBy	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	func	Decode	x-deal-v1	ported	ported
@@ -569,6 +570,7 @@ dealprofile/xdealv1	func	Encode	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	EntryOf	x-deal-v1	frozen #774	frozen #858
 dealprofile/xdealv1	func	GatherCase	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	func	HeldCounterpartyHalf	x-deal-v1	frozen #882	frozen #883
+dealprofile/xdealv1	func	HeldCounterpartyHalfLog	x-deal-v1	frozen #2240	frozen #2240
 dealprofile/xdealv1	func	HeldCounterpartyHalfSeen	x-deal-v1	frozen #882	frozen #883
 dealprofile/xdealv1	func	HeldDispute	x-deal-v1	frozen #2190	frozen #2191
 dealprofile/xdealv1	func	HeldRuling	x-deal-v1	ported	ported
@@ -640,6 +642,7 @@ dealprofile/xdealv1	type	CaseSide	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	type	CheckBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	CouldNotCheckError	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	type	Counterparty	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	CounterpartyChoice	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	CounterpartyHalf	x-deal-v1	frozen #882	frozen #883
 dealprofile/xdealv1	type	Date	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	DecidingRecord	x-deal-v1	frozen #875	frozen #876
@@ -649,6 +652,7 @@ dealprofile/xdealv1	type	Entry	x-deal-v1	frozen #774	frozen #858
 dealprofile/xdealv1	type	EntryInput	x-deal-v1	frozen #774	frozen #858
 dealprofile/xdealv1	type	FirstAct	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	FullCopy	x-deal-v1	frozen #875	frozen #876
+dealprofile/xdealv1	type	FullOther	x-deal-v1	frozen #2240	frozen #2240
 dealprofile/xdealv1	type	Gap	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	type	GapState	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	type	GatheredCase	x-deal-v1	frozen #875	frozen #876
@@ -675,6 +679,7 @@ dealprofile/xdealv1	type	Report	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	ReportBook	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	ReportBooks	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ReportBundle	x-deal-v1	ported	ported
+dealprofile/xdealv1	type	ReportConflict	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ReportCopy	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	ReportCounterpartLog	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ReportFact	x-deal-v1	ported	not needed
@@ -683,6 +688,7 @@ dealprofile/xdealv1	type	ReportLateDispute	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ReportLateStatement	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ReportLog	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ReportOpening	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	ReportOtherAgreement	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ReportRead	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	ReportReceived	x-deal-v1	frozen #875	not needed
 dealprofile/xdealv1	type	ReportRestsOn	x-deal-v1	ported	not needed

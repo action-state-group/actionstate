@@ -20,8 +20,9 @@ use super::names::*;
 use super::payment::{payment_check, PaymentInput};
 use super::record::{Body, Record};
 use super::report::{
-    build_report_rows, Report, ReportBooks, ReportCheckpoint, ReportCopy, ReportCounterpartLog,
-    ReportFact, ReportLog,
+    build_report_rows, Report, ReportBooks, ReportCheckpoint, ReportConflict, ReportCopy,
+    ReportCounterpartLog, ReportFact, ReportLog, ReportOtherAgreement, CONFLICT_FIRST_RECEIVED,
+    CONFLICT_NAMED,
 };
 use super::report_bundle::ReportBook;
 use super::sent::{payment_rows, verify_sent};
@@ -107,21 +108,32 @@ fn seen_of<'a>(recs: impl Iterator<Item = &'a StatusRecord>) -> Vec<String> {
         .collect()
 }
 
-/// The log of `sender`'s book the holder reads as the other side's, and the
-/// other logs that open with an agreement (Go `counterpartyAgreementLog`). A
-/// book's author picks its own log id, so log id order never decides: the
-/// log holding a record the holder's own records name in `seen` is read, else
-/// the log whose held records were received earliest (the first record
-/// received fixes the holder's counterparty log); two equal stamps fall to
-/// the lower log id.
-fn counterparty_agreement_log(
+/// The log of `sender`'s book the holder reads as the other side's, the
+/// other logs that open with an agreement, and why this one is read (Go
+/// `ChooseCounterpartyLog`). A book's author picks its own log id, so log id
+/// order never decides: the log holding a record the holder's own records
+/// name in `seen` is read, else the log whose held records were received
+/// earliest (the first record received fixes the holder's counterparty log);
+/// two equal stamps fall to the lower log id. The basis is `named` only when
+/// the named log is not also the first received.
+pub struct CounterpartyChoice {
+    pub log: Option<String>,
+    pub others: Vec<String>,
+    pub basis: &'static str,
+}
+
+pub fn choose_counterparty_log(
     held: &[HeldRecord],
     sender: &str,
     own_seen: &[String],
-) -> (Option<String>, Vec<String>) {
+) -> CounterpartyChoice {
     let logs = logs_of(held, sender, is_agreement);
     if logs.len() < 2 {
-        return (logs.first().cloned(), Vec::new());
+        return CounterpartyChoice {
+            log: logs.first().cloned(),
+            others: Vec::new(),
+            basis: "",
+        };
     }
     let mut first: BTreeMap<&str, Time> = BTreeMap::new();
     let mut named: Vec<&str> = Vec::new();
@@ -138,25 +150,64 @@ fn counterparty_agreement_log(
             named.push(r.log_id.as_str());
         }
     }
-    let pool: Vec<&String> = logs
-        .iter()
-        .filter(|l| named.contains(&l.as_str()))
-        .collect();
-    let pool = if pool.is_empty() {
-        logs.iter().collect()
-    } else {
-        pool
-    };
     // `logs` is in log id order, so the first of equal stamps is the lower id.
-    let mut pick = pool[0];
-    for l in &pool[1..] {
-        if first[l.as_str()] < first[pick.as_str()] {
-            pick = l;
+    let earliest = |only: bool| -> Option<&String> {
+        let mut pick: Option<&String> = None;
+        for l in &logs {
+            if only && !named.contains(&l.as_str()) {
+                continue;
+            }
+            if pick.is_none_or(|p| first[l.as_str()] < first[p.as_str()]) {
+                pick = Some(l);
+            }
+        }
+        pick
+    };
+    let by_order = earliest(false).cloned();
+    let (pick, basis) = match earliest(true) {
+        Some(n) if Some(n) != by_order.as_ref() => (n.clone(), CONFLICT_NAMED),
+        _ => (by_order.expect("two logs"), CONFLICT_FIRST_RECEIVED),
+    };
+    let others = logs.iter().filter(|l| **l != pick).cloned().collect();
+    CounterpartyChoice {
+        log: Some(pick),
+        others,
+        basis,
+    }
+}
+
+/// [`choose_counterparty_log`]'s log and its others (Go
+/// `counterpartyAgreementLog`).
+fn counterparty_agreement_log(
+    held: &[HeldRecord],
+    sender: &str,
+    own_seen: &[String],
+) -> (Option<String>, Vec<String>) {
+    let c = choose_counterparty_log(held, sender, own_seen);
+    (c.log, c.others)
+}
+
+/// The record id of the agreement that opens `sender`'s log `log_id` as held
+/// for the deal: the lowest when a fork holds two at position 1 (Go
+/// `agreementRecordID`).
+fn agreement_record_id(held: &[HeldRecord], sender: &str, log_id: &str) -> String {
+    let mut id = String::new();
+    for h in held {
+        let r = &h.received;
+        if r.sender_key != sender || r.log_id != log_id || r.position != 1 {
+            continue;
+        }
+        let Ok(b) = verify_book(&h.record) else {
+            continue;
+        };
+        if b.record_id != r.digest || !is_agreement(&b.record) {
+            continue;
+        }
+        if id.is_empty() || r.digest < id {
+            id = r.digest.clone();
         }
     }
-    let pick = pick.clone();
-    let others = logs.iter().filter(|l| **l != pick).cloned().collect();
-    (Some(pick), others)
+    id
 }
 
 /// `sender`'s counted prefix of `log_id`, as far as this deal's held
@@ -823,9 +874,8 @@ impl DealStatus {
         let mut theirs: Vec<HeldBook> = Vec::new();
         let mut counterpart_log = None;
         if let Some(key) = ag.counterparty_key.value() {
-            if let (Some(log), _) =
-                counterparty_agreement_log(&held, key, &seen_of(own.iter().map(|o| &o.rec)))
-            {
+            let choice = choose_counterparty_log(&held, key, &seen_of(own.iter().map(|o| &o.rec)));
+            if let Some(log) = choice.log.clone() {
                 let log = &log;
                 let (recs, prefix) = counted_with(shelf, &held, key, log)?;
                 theirs = recs;
@@ -849,7 +899,35 @@ impl DealStatus {
                         counted: theirs.len() as u64,
                         last: last.rec.record_id.clone(),
                         fork_at: prefix.fork_at,
+                        conflict: None,
                     });
+                } else if prefix.fork_at > 0 {
+                    // Nothing read of a forked book: the fork is still shown,
+                    // with nothing counted (Go u217).
+                    counterpart_log = Some(ReportCounterpartLog {
+                        log_id: log.clone(),
+                        fork_at: prefix.fork_at,
+                        ..Default::default()
+                    });
+                }
+                if let Some(cp) = counterpart_log.as_mut() {
+                    if !choice.others.is_empty() {
+                        cp.conflict = Some(ReportConflict {
+                            basis: choice.basis.to_string(),
+                            agreement: theirs
+                                .first()
+                                .map(|t| t.rec.record_id.clone())
+                                .unwrap_or_default(),
+                            others: choice
+                                .others
+                                .iter()
+                                .map(|l| ReportOtherAgreement {
+                                    log_id: l.clone(),
+                                    record_id: agreement_record_id(&held, key, l),
+                                })
+                                .collect(),
+                        });
+                    }
                 }
             }
             b.counterpart = theirs.iter().map(|t| t.rec.clone()).collect();
@@ -1570,6 +1648,19 @@ mod tests {
             assert_eq!(
                 counterparty_agreement_log(&all, &key_id, std::slice::from_ref(&id2)),
                 (Some(second_log.to_string()), vec![first_log.to_string()])
+            );
+            // the basis says why the log is read
+            let c = choose_counterparty_log(&all, &key_id, &[]);
+            assert_eq!(
+                (c.log, c.basis),
+                (Some(first_log.to_string()), CONFLICT_FIRST_RECEIVED)
+            );
+            let c = choose_counterparty_log(&all, &key_id, std::slice::from_ref(&id1));
+            assert_eq!(c.basis, CONFLICT_FIRST_RECEIVED);
+            let c = choose_counterparty_log(&all, &key_id, std::slice::from_ref(&id2));
+            assert_eq!(
+                (c.log, c.basis),
+                (Some(second_log.to_string()), CONFLICT_NAMED)
             );
             assert_eq!(
                 counterparty_agreement_log(&all, &key_id, &["not held".to_string()]).0,

@@ -2302,6 +2302,25 @@
     }
    }
   ],
+  "dealprofile/xdealv1.ReportConflict": [
+   {
+    "name": "basis",
+    "type": "string"
+   },
+   {
+    "name": "agreement",
+    "type": "string",
+    "omitempty": true
+   },
+   {
+    "name": "others",
+    "type": {
+     "slice": {
+      "struct": "dealprofile/xdealv1.ReportOtherAgreement"
+     }
+    }
+   }
+  ],
   "dealprofile/xdealv1.ReportCounterpartLog": [
    {
     "name": "log_id",
@@ -2318,6 +2337,15 @@
    {
     "name": "fork_at",
     "type": "uint64"
+   },
+   {
+    "name": "conflict",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile/xdealv1.ReportConflict"
+     }
+    },
+    "omitempty": true
    }
   ],
   "dealprofile/xdealv1.ReportFact": [
@@ -2379,6 +2407,16 @@
    },
    {
     "name": "last",
+    "type": "string"
+   }
+  ],
+  "dealprofile/xdealv1.ReportOtherAgreement": [
+   {
+    "name": "log_id",
+    "type": "string"
+   },
+   {
+    "name": "record_id",
     "type": "string"
    }
   ],
