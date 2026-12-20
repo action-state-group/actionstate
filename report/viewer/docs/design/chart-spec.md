@@ -14,7 +14,7 @@ script from the spec or its author reaches the page.
 
 | Ref | Where | What it fixes |
 | --- | --- | --- |
-| [82] | capsule-viewer#82 body and How ack (issuecomment-6399494886) | acceptance 1 to 5; owner capsule-viewer; a closed Vega-Lite subset; the format is a door, confirmed as engineering's call by Sherlock2 (buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=da697be1652f79095bfe2709c5f546eed7dcd41f22e3164e5ab5237eb937ef7f); a spec is never carried in a bundle |
+| [82] | capsule-viewer#82 body and How ack (issuecomment-6399494886) | acceptance 1 to 5; owner capsule-viewer; a closed Vega-Lite subset; the format is a door, confirmed as engineering's call by Sherlock2 (Buzz message da697be1652f79095bfe2709c5f546eed7dcd41f22e3164e5ab5237eb937ef7f (channel 0d760ea3-529d-4dec-b309-24184967f8e0)); a spec is never carried in a bundle |
 | [107] | evidencebook#107 and Steven's 10-27 ruling on it | optional Result members `plan_ref` and `dataset_ref`; the dataset row format is defined in one AAC spec PR, "for example JCS rows of committed record refs" |
 | [pb] | `spec/presentation-builder-v0.md` §1.1, §2.2 and §2.4 (main 9213caa) | availability reasons; the fragment payload rejects unknown members; the static page is the `html` page rendered at build time by the TS modules; `static-carries-script`; CSP `script-src 'none'`; there is no Go twin of the rendering |
 | [brief] | Terms Pack engineering brief (2026-10-27), Calendar4 / EUAcross5 row and order of work step 3 | the calendar reads cited daily Results; "a day with no daily Result renders 'not run', never zero" |

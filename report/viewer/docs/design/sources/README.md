@@ -2,22 +2,24 @@
 # Page design sources (capsule-viewer#917)
 
 The design files the viewer's pages are built to, kept here byte for byte so a checkout can read
-them by path. Each file has the name it was sent under. The size is in bytes and the sha256 is of
+them by path. Each file has the name it was sent under, except the one Steven's ruling of the library's name renamed on import (below). The size is in bytes and the sha256 is of
 the file as committed, which equals the original's. Steven agreed to their public commit on
-2026-12-03 (buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=ea3b84df7479e8b8c01c3126a0397d9b221112c5d6bd7ae5ce78c481e847ff5e&thread=acee94fd50615efaa83f10e2d6a197b3f1df51347328c953bfd50b3fcfcc6447).
+2026-12-03 (Buzz message ea3b84df7479e8b8c01c3126a0397d9b221112c5d6bd7ae5ce78c481e847ff5e (channel 0d760ea3-529d-4dec-b309-24184967f8e0, thread acee94fd50615efaa83f10e2d6a197b3f1df51347328c953bfd50b3fcfcc6447)).
 
 Which design is current for which page is Sherlock2's answer of 2026-12-03
-(buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=fe8de3ded68f6b747270cc503b9b905158feb942662329ea66d902ef55b95172,
+(Buzz message fe8de3ded68f6b747270cc503b9b905158feb942662329ea66d902ef55b95172 (channel 0d760ea3-529d-4dec-b309-24184967f8e0),
 which corrects its earlier answer on capsule-viewer#879 about the reports) and Steven's ruling of
 2026-12-02 on the report layout.
 
 These files are references: no page imports, bundles or links them.
 
+`viewer-design-reference.html` was sent as "Evidence Layer Library.html"; "Evidence Layer Library" is no longer a named thing, so the file is renamed when the viewer moved into this repository (evidencebook#1629), its bytes unchanged. The heading "Evidence layer library · draft 0.3" inside the HTML is the design's own historical title, left as it was. Older notes in this folder and in `js-tests/` that say "Evidence Layer Library" mean this file.
+
 ## Page to source
 
 | Page | Current source | Marked superseded in `docs/design/` |
 |---|---|---|
-| Receipt (x-deal-v1), look and rules | `Evidence Layer Library.html`; where it and a target disagree, the library wins (capsule-viewer#713) | the mock halves of `receipt-v14-v11-comparison/compare-mock-v14-vs-page-ruled-*.png` and `compare-mock-v11-vs-page-clean-*.png` (Steven's v14 and v11 mocks) |
+| Receipt (x-deal-v1), look and rules | `viewer-design-reference.html`; where it and a target disagree, the design reference wins (capsule-viewer#713) | the mock halves of `receipt-v14-v11-comparison/compare-mock-v14-vs-page-ruled-*.png` and `compare-mock-v11-vs-page-clean-*.png` (Steven's v14 and v11 mocks) |
 | Receipt (x-deal-v1), targets | `maya-receipt-deal-9252f308aca1a728.html` (going as agreed), `maya-receipt-deal-3a033fce66f7befa.html` (ruled not met) | the same v14 and v11 mock halves |
 | Receipt, Technical details section | `technical-details-v15.html` (capsule-viewer#693; #693's section order holds where the v3 targets differ) | the Technical details part of the v14 mock |
 | History page (the owner's deals) | `maya-history.html`, `kestrel-history.html` | the mock halves of the side-by-sides `history-view-v5/692-kestrel-*.png` and `pair-*.png` (Steven's History v5 mock; `history-view.md` section 13) |
@@ -37,8 +39,8 @@ design; not kept in this public repository (capsule-viewer#917).
 
 | File | Bytes | sha256 | Source |
 |---|---|---|---|
-| `Evidence Layer Library.html` | 790598 | `872c67ff4f0bbbc69baa5416b3e0d23436e54e1adc0d51f368f736c5dbc2e739` | Buzz attachment, Steven, 2026-11-30, buzz://message?channel=ef9c2983-4bef-4df0-96a9-a34748edfe2b&id=91f0c185d0e7ada43654ef786a5cfa7ed61e59060d1428fe6290003c72cea9b2 |
-| `maya-receipt-deal-9252f308aca1a728.html` | 596144 | `600af7c70667f84efb3b421e3926258df294e05261f1c452a2880e67cc23c5bf` | Buzz attachment, Steven, 2026-11-30, buzz://message?channel=ef9c2983-4bef-4df0-96a9-a34748edfe2b&id=e4d3f6b4e0194d138e9f4bf3f355cb25e60bed32b410fa102aab6e254090b8a8 |
+| `viewer-design-reference.html` | 790598 | `872c67ff4f0bbbc69baa5416b3e0d23436e54e1adc0d51f368f736c5dbc2e739` | Buzz attachment, Steven, 2026-11-30, Buzz message 91f0c185d0e7ada43654ef786a5cfa7ed61e59060d1428fe6290003c72cea9b2 (channel ef9c2983-4bef-4df0-96a9-a34748edfe2b) |
+| `maya-receipt-deal-9252f308aca1a728.html` | 596144 | `600af7c70667f84efb3b421e3926258df294e05261f1c452a2880e67cc23c5bf` | Buzz attachment, Steven, 2026-11-30, Buzz message e4d3f6b4e0194d138e9f4bf3f355cb25e60bed32b410fa102aab6e254090b8a8 (channel ef9c2983-4bef-4df0-96a9-a34748edfe2b) |
 | `maya-receipt-deal-3a033fce66f7befa.html` | 598281 | `47dfba6a6b88f040102e98155cd48f509a396a591cfb877ddda5724efe5a989c` | the same message |
 | `maya-history.html` | 577267 | `b171beeccbc8fab022f60a9229c86e91989f95160600a19c0fc217f2fedb37da` | the same message |
 | `kestrel-history.html` | 578295 | `9f43714d9c5d210b5e2da6da50af161c7a3b758eb7ce8aa81cbeb82d5977ccb8` | the same message |

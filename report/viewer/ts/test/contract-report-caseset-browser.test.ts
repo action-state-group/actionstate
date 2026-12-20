@@ -24,7 +24,7 @@ import { launchChromium } from "./helpers/hang-ceiling.js";
 
 // The case-set page findings of the standing tester's hand runs of
 // evidencebook-skills PR 749, as Sherlock2 decided them
-// (buzz://message?channel=054513b2-0a66-4c1e-885e-2af75c56233c&id=5db97978aa43941869057dbf252dae2c37f935835dde5263e6c3ed8454a8dffa):
+// (Buzz message 5db97978aa43941869057dbf252dae2c37f935835dde5263e6c3ed8454a8dffa (channel 054513b2-0a66-4c1e-885e-2af75c56233c)):
 // conversation tiles open the module's part (#887), the legend comes last
 // (#887), out-of-scope words that do not read as "not applicable" (#891),
 // requirements out of scope in every session folded into one line (#892),

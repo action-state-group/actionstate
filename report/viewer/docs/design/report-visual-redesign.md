@@ -683,7 +683,7 @@ element. The open-day screenshots show the cards as they are today, open. Step 2
 
 - "Week" (the calendar's eighth column head; "Wk" under 760 px) and "Blind check" (each week's cell), "blind check"
   being the design target's word (`docs/design-targets/outcomes-report-sample.html`, its calendar lede and legend).
-  Sherlock2 ruled the words (buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=0e1b3d963fa8d76ff03afde8168399270f85c7b9f1511997248b8d80fa2573c0&thread=fda52578b291b46d5de129f293081fded583574dcb6646ddb4f0f1515bb0378a):
+  Sherlock2 ruled the words (Buzz message 0e1b3d963fa8d76ff03afde8168399270f85c7b9f1511997248b8d80fa2573c0 (channel 0d760ea3-529d-4dec-b309-24184967f8e0, thread fda52578b291b46d5de129f293081fded583574dcb6646ddb4f0f1515bb0378a)):
   "Case-set report", "Week", "Wk" and "Blind check" stand; the rater is whoever the user chose (in the demo a model
   session), so a week's cell shows the sealed `rater_ref`, never "a person", and the colour token is `--rpt-rater`;
   a week with no blind check reads "none sealed" (not "not stated", which would suggest a check that happened but

@@ -9,7 +9,7 @@ repository's root; `muse:` is actionstate-muse, `cli:` capsule-cli, `site:` acti
 `eb:` evidencebook, `ebs:` evidencebook-skills.
 
 **The ruling.** Steven, 2026-11-28 02:37Z
-(buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=332ec08ecc51706d6917b7e2c74579315f5f48d52c7769a0a6444b6e1e302fef&thread=b13883f9076d402ad5d762ea66c9052103c03560cc906f9d0c9890235775f48e):
+(Buzz message 332ec08ecc51706d6917b7e2c74579315f5f48d52c7769a0a6444b6e1e302fef (channel 0d760ea3-529d-4dec-b309-24184967f8e0, thread b13883f9076d402ad5d762ea66c9052103c03560cc906f9d0c9890235775f48e)):
 yes to simplifying the viewer, and anyone who wants to use the code may change the look. It
 supersedes the earlier decision (2026-10-21), which placed the kit, tokens and the
 contract-report module in capsule-viewer (basic, donatable) and our pages, logo and wording packs
@@ -316,7 +316,7 @@ what #473 already deletes.
   organisation's namespace in the neutral viewer; (c) avoids that. The ruling does not say
   whether these pages belong in the donatable viewer, which is why this is asked rather than
   assumed. Sherlock2's
-  recommendation (buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=89359656979f63be123699822b7c4d49f4dc654923b9a6f40556f02fa85fe1be&thread=a8986d8504abf9570be2ec5cc320eeec9ba50f98412e8ddc1222d0d64168b6e5): (c) for My Rules, (b) for Checkup, Statement and the UCP/ACP views
+  recommendation (Buzz message 89359656979f63be123699822b7c4d49f4dc654923b9a6f40556f02fa85fe1be (channel 0d760ea3-529d-4dec-b309-24184967f8e0, thread a8986d8504abf9570be2ec5cc320eeec9ba50f98412e8ddc1222d0d64168b6e5)): (c) for My Rules, (b) for Checkup, Statement and the UCP/ACP views
   until each has a neutral kind.
 - **Q2. Is the whole-sale page still wanted?** `receipt page --sale` is the only page of an
   x-deal-sale/v0 bundle, and only on x-deal-v0 deals. (a) Yes: rows 7, 9a and 10a build it. (b) No:
@@ -326,7 +326,7 @@ what #473 already deletes.
 **For Sherlock2 (wording, under Steven's delegation).** Q3 is ruled.
 
 - **Q3. The approval-card tags: ruled (a), drop them** (Sherlock2, 2026-11-28, under the wording
-  delegation: buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=89359656979f63be123699822b7c4d49f4dc654923b9a6f40556f02fa85fe1be&thread=a8986d8504abf9570be2ec5cc320eeec9ba50f98412e8ddc1222d0d64168b6e5). "ACTION STATE · PAUSED FOR YOU", "ACTION STATE · NOT ALLOWED BY YOUR RULES" and
+  delegation: Buzz message 89359656979f63be123699822b7c4d49f4dc654923b9a6f40556f02fa85fe1be (channel 0d760ea3-529d-4dec-b309-24184967f8e0, thread a8986d8504abf9570be2ec5cc320eeec9ba50f98412e8ddc1222d0d64168b6e5)). "ACTION STATE · PAUSED FOR YOU", "ACTION STATE · NOT ALLOWED BY YOUR RULES" and
   "ACTION STATE · STOP: CHECK THIS" (`muse: wording/capsulectl/actionstate.json`) are not shown on
   current installs (1.3); the deal plugin's built-in pack already says the same words without the
   prefix (`eb: capsulectl/internal/deal/assets/wording/capsulectl-deal-en.json:91-94`), and keeping

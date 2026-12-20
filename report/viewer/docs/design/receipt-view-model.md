@@ -16,22 +16,22 @@ History pages capsulectl and the ARD demo make today, with one owner change Stev
 - **The owner (u476, amended by u562).** PRD §14.2 and Steven's ruling u476 (ops
   `proprietary/inbox.md`, 2026-10-19, capsule-viewer#40) gave the view-model JSON to the Muse
   plugin. Steven amended it on 2026-11-27 (u562, ops commit `2438384`,
-  buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=5a60bef478fb02a319569eac19c7746733327a34fd787ce40b2719d18746c1f5):
+  Buzz message 5a60bef478fb02a319569eac19c7746733327a34fd787ce40b2719d18746c1f5 (channel 0d760ea3-529d-4dec-b309-24184967f8e0)):
   Muse is a host like Goose; the view-model shape for the neutral profiles (receipt, History,
   Results) lives in capsule-viewer's `buildModel`; the Muse plugin runs that same `buildModel` and
   only emits its JSON into Muse chat, with no Muse-only receipt or History code. This note is the
   capsule-viewer side of that. Sherlock2 also proposes folding this
   review's rules (its C11 to C18) into the PRD as v1.3
-  (buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=27cb5e160d6571767e6bf3e9495366bd5cad6e4a13f53109086802e31e3f2185&thread=29f39b3dd29d2c1318a1971af542afe0268d52588a881fb9854a9a45aca7eea6); if that lands, the PRD is the
+  (Buzz message 27cb5e160d6571767e6bf3e9495366bd5cad6e4a13f53109086802e31e3f2185 (channel 0d760ea3-529d-4dec-b309-24184967f8e0, thread 29f39b3dd29d2c1318a1971af542afe0268d52588a881fb9854a9a45aca7eea6)); if that lands, the PRD is the
   spec and this note is its implementation plan.
 
 ## 1. The problem
 
 Steven asked, in the 2026-11-27 design thread
-(buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=68ff0bd40fc3b879cc59421173cf68dc21190c0be4080d50713378be48bb0470&thread=29f39b3dd29d2c1318a1971af542afe0268d52588a881fb9854a9a45aca7eea6),
+(Buzz message 68ff0bd40fc3b879cc59421173cf68dc21190c0be4080d50713378be48bb0470 (channel 0d760ea3-529d-4dec-b309-24184967f8e0, thread 29f39b3dd29d2c1318a1971af542afe0268d52588a881fb9854a9a45aca7eea6)),
 for a design that is "human readable, easy selective disclosure, and technical depth when needed",
 and simpler. Sherlock2's review
-(buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=c987ff76613161d16701c7a9dc3fd89e278ee468cddf9cc8f65fadb171af65f4&thread=29f39b3dd29d2c1318a1971af542afe0268d52588a881fb9854a9a45aca7eea6)
+(Buzz message c987ff76613161d16701c7a9dc3fd89e278ee468cddf9cc8f65fadb171af65f4 (channel 0d760ea3-529d-4dec-b309-24184967f8e0, thread 29f39b3dd29d2c1318a1971af542afe0268d52588a881fb9854a9a45aca7eea6))
 found three causes. Checked against the code, each holds, with one correction:
 
 1. **Two renderers draw one page, each with its own words.** The receipt module

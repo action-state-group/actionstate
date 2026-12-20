@@ -222,7 +222,7 @@ Rules come before the case grid, as in v2.
 ## 5. Decisions and one-way doors
 
 D1, D3 and D5 were decided by Ethan on 2026-10-23, as recommended, in the
-ruling thread (buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=27b243c318d98b7ddb138fee10dc16713fd420ccb7df3f44eae7a7695d6cef7c&thread=187508cba40e3e501dd41d3d09568ab6c4bc3d5a3ab64ca34c5a50684a8070ad). D5 touches Steven's 2026-09-22 ruling, and he may still
+ruling thread (Buzz message 27b243c318d98b7ddb138fee10dc16713fd420ccb7df3f44eae7a7695d6cef7c (channel 0d760ea3-529d-4dec-b309-24184967f8e0, thread 187508cba40e3e501dd41d3d09568ab6c4bc3d5a3ab64ca34c5a50684a8070ad)). D5 touches Steven's 2026-09-22 ruling, and he may still
 object there.
 
 - **D1, statement header fields. Decided: keep closed.** The header shows

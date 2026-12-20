@@ -545,9 +545,9 @@ None touches the Devcon S08 image (capsules 0.1.10).
 Status: built for #384 (Steven, 2026-11-25: one History view, yours and
 their card by perspective, machine and .html forms; RECORDED means
 checkpointed), with Sherlock2's answers on the open points
-(buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=92cd3346f2982f3630699fd0c56e98ff4ff54a773b4dc478fd0b80a1b4b14fbe&thread=0614ef5a39648aaf8b77d64801310f234657fdefc5c6f90c20c9e6016c04d0a8
+(Buzz message 92cd3346f2982f3630699fd0c56e98ff4ff54a773b4dc478fd0b80a1b4b14fbe (channel 0d760ea3-529d-4dec-b309-24184967f8e0, thread 0614ef5a39648aaf8b77d64801310f234657fdefc5c6f90c20c9e6016c04d0a8)
 and her correction on the seller's name,
-buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=1623c8d3ad4192d9736caae6bc470fd910460714e9375f634ec1294ec0e8573d&thread=0614ef5a39648aaf8b77d64801310f234657fdefc5c6f90c20c9e6016c04d0a8).
+Buzz message 1623c8d3ad4192d9736caae6bc470fd910460714e9375f634ec1294ec0e8573d (channel 0d760ea3-529d-4dec-b309-24184967f8e0, thread 0614ef5a39648aaf8b77d64801310f234657fdefc5c6f90c20c9e6016c04d0a8)).
 
 **One object, two forms.** A deal page that carries `machine` is a card
 page, drawn from the signed object itself, in the x-deal-v1 receipt's look
@@ -723,15 +723,15 @@ holder's own book does not carry.
   the page host) draws the same line where it draws the counts and its own
   signature check passed: a card drawn without a signature says no disputes.
   Steven's ruling A (Buzz
-  `buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=18647cbc433f378c4d75990269fd58113741677b51fa425287cb8547d2d76fce&thread=1a21b06dc17be95594e8c119c37f611407f4591545b0ba8559c15fc89840a36e`,
+  `Buzz message 18647cbc433f378c4d75990269fd58113741677b51fa425287cb8547d2d76fce (channel 0d760ea3-529d-4dec-b309-24184967f8e0, thread 1a21b06dc17be95594e8c119c37f611407f4591545b0ba8559c15fc89840a36e)`,
   action-state-ops 8719518b) on Sherlock2's PM recommendation and words: the
   counts are already signed in the card the holder chose to send, so a page a
   buyer reads or forwards does not hide a ruling the card carries, and Q3's
   counts-only holds. `disputes.raised` is left out on purpose: it records the
   holder's own actions, not a signal about the holder (Sherlock2,
-  `buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=91d1168898fc60065d23e5f0af8faba09fd2683c2d787da429e857a32c786c2c&thread=1a21b06dc17be95594e8c119c37f611407f4591545b0ba8559c15fc89840a36e`);
+  `Buzz message 91d1168898fc60065d23e5f0af8faba09fd2683c2d787da429e857a32c786c2c (channel 0d760ea3-529d-4dec-b309-24184967f8e0, thread 1a21b06dc17be95594e8c119c37f611407f4591545b0ba8559c15fc89840a36e)`);
   `by_forum` is not drawn either. Sherlock2 confirmed the words
-  (`buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=9e3cfee86203cbfcf08dfec728fd924b800768a5a97293914d71f0b1f2c88042&thread=31c72ac9d110d7c2df7d72cb35acefa32b39ca9dbab084095fb5cddf53f794d4`,
+  (`Buzz message 9e3cfee86203cbfcf08dfec728fd924b800768a5a97293914d71f0b1f2c88042 (channel 0d760ea3-529d-4dec-b309-24184967f8e0, thread 31c72ac9d110d7c2df7d72cb35acefa32b39ca9dbab084095fb5cddf53f794d4)`,
   ops u571; Steven's ruling A is ops u568).
 - `deals` (Your History only) adds, per entry id, what the entry does not carry
   and the holder's own book does: the agreement's `terms.item`, its agreed

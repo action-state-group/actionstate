@@ -80,8 +80,8 @@ No Go twin and no DOM renderer: the page is static HTML, written by `studioViewD
 
 Issue acceptance 2: "Two report packs over one bundle draw as two pages that cite the same bundle digest, each citing its own
 pack digest and judge." Steven ruled it (capsule-viewer#291, reply
-buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=ec3e3079c4e11cf8e30ff542b177f5de9a8f06158fd461c1fcc13f444c5df185&thread=f6c54ed8d280b078cc99f20c60fcd38ef3a41e6fd12601e5682ede6554f1dac1,
-"yes looks good", on Sherlock2's summary buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=e3db34e921ad5f4b9c4b7bed6d5a1ae9c3180005f931fdc948ee9b8f1c24a8d0):
+Buzz message ec3e3079c4e11cf8e30ff542b177f5de9a8f06158fd461c1fcc13f444c5df185 (channel 0d760ea3-529d-4dec-b309-24184967f8e0, thread f6c54ed8d280b078cc99f20c60fcd38ef3a41e6fd12601e5682ede6554f1dac1),
+"yes looks good", on Sherlock2's summary Buzz message e3db34e921ad5f4b9c4b7bed6d5a1ae9c3180005f931fdc948ee9b8f1c24a8d0 (channel 0d760ea3-529d-4dec-b309-24184967f8e0)):
 **one Result per bundle**, no umbrella record, and AAC's one-headline rule (`agent-action-capsule` `ts/src/result-root.ts:1713-1733`,
 `ts/docs/result-root.md:183`) stays. What two packs over the same data share is not a bundle digest but the Result's
 `dataset_ref` and `plan_ref` (Result spec section 7.3). So the acceptance reads: two packs over the same data draw as two pages,

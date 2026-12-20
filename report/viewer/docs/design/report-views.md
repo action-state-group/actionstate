@@ -314,7 +314,7 @@ when shared, set by the wording pack the page is built with.
 
 Status: a public page-address format with no new product meaning and no spec
 text. Sherlock2 confirmed the door and that it is engineering's call
-(buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=f07bb7b2af5119fd30f8a7e0712ab5669f1ac702fdb0382b2e48396c496c1bd5;
+(Buzz message f07bb7b2af5119fd30f8a7e0712ab5669f1ac702fdb0382b2e48396c496c1bd5 (channel 0d760ea3-529d-4dec-b309-24184967f8e0);
 the proposal and the options it was chosen over are on the issue, first filed
 as evidencebook#381).
 
@@ -868,7 +868,7 @@ and Kimi's one (how the static packager signals no script, and the view
 toggles against the nesting rule) are answered above (No script, Tests).
 
 Sherlock2 reviewed the note at 61766758
-(buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=3d64cc2f008a69883f9debe6d40381e2c76a030be1a146a37cb38e2d83f7e317&thread=427cb170db0295fcf4e939504384b3b4f40709052a1889d77aaae805fdbe7ef7):
+(Buzz message 3d64cc2f008a69883f9debe6d40381e2c76a030be1a146a37cb38e2d83f7e317 (channel 0d760ea3-529d-4dec-b309-24184967f8e0, thread 427cb170db0295fcf4e939504384b3b4f40709052a1889d77aaae805fdbe7ef7)):
 yes to retiring the Day by day fallback, to what moves where, to the
 disclosure (the narrowing named in the PR and changelog) and to the drawing;
 it asked for the acceptance line on Steven's pages and a test fixture with

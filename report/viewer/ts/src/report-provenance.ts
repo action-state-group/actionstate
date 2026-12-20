@@ -859,7 +859,7 @@ function carriesWitnessEvidence(bundle: unknown): boolean {
 // (J.8), set on the model only when its strict check passed. `entries` is the
 // leaf count of the covered checkpoint, so the witness covers entries 1 to
 // `entries` and not the rest. The wording is Sherlock2's (capsule-viewer#237,
-// buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=1820d0aa7ea16203935db04ea2c034154922a7d1cd70ccec55a9faa06337f087).
+// Buzz message 1820d0aa7ea16203935db04ea2c034154922a7d1cd70ccec55a9faa06337f087 (channel 0d760ea3-529d-4dec-b309-24184967f8e0)).
 export function parentWitnessLine(parent: ParentWitnessEntry): string {
   const lead = "witnessed through a parent log: ";
   if (parent.whole)
