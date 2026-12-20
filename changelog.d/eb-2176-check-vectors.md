@@ -1,0 +1,1 @@
+- capsulectl: the contract vectors test downloads capsule-cli when a clean module cache lacks it, which the move had left red on main (#2176).
