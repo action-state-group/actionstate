@@ -270,8 +270,10 @@ func serveCommand() *cobra.Command {
 	return cmd
 }
 
-// runCaseServer serves on ln until ctx ends, then lets answers in flight
-// finish for a few seconds.
+// runCaseServer serves on ln until ctx ends, then waits for every answer in
+// flight to finish: the caller releases the book only after, so no answer
+// runs on a released book. Each answer is bounded by the server's write
+// timeout.
 func runCaseServer(ctx context.Context, ln net.Listener, h http.Handler) error {
 	srv := &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 60 * time.Second}
 	done := make(chan error, 1)
@@ -281,9 +283,7 @@ func runCaseServer(ctx context.Context, ln net.Listener, h http.Handler) error {
 		return err
 	case <-ctx.Done():
 	}
-	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	err := srv.Shutdown(shutdown)
+	err := srv.Shutdown(context.Background())
 	if served := <-done; !errors.Is(served, http.ErrServerClosed) {
 		err = errors.Join(err, served)
 	}

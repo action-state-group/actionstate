@@ -1617,6 +1617,11 @@ func loadAnswerSetup(p cli.Profile, policyPath string) (answerSetup, error) {
 			return answerSetup{}, err
 		}
 	}
+	// A policy the store would refuse to answer under is refused here,
+	// before a server starts and fails every request.
+	if err := setup.policy.Validate(); err != nil {
+		return answerSetup{}, cli.InputError("--policy " + policyPath + ": " + err.Error())
+	}
 	// A record that cites a private conduct pack is never served: the
 	// peer gets the refusal an unknown id gets (evidencebook#418).
 	conduct, err := conductPacks(p)

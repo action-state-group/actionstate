@@ -6,12 +6,16 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	store "github.com/action-state-group/capsule-evidence/go/store"
@@ -20,15 +24,37 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// fetchOmitted trusts the sealed page, takes caseA's payload out of it as
+// if the page left that case out, and asks endpoint for caseA. A page that
+// leaves a case out is built once evidencebook#2102's report change lands;
+// the fetch path is the same.
+func fetchOmitted(t *testing.T, cp casePage, endpoint string, allowPrivate bool, responderKey string) (fetchResult, bool, bool, error) {
+	t.Helper()
+	trusted, err := trustPage(mustRead(t, cp.page), cp.checkpointKey)
+	require.NoError(t, err)
+	for i := range trusted.cases {
+		if trusted.cases[i].entry.Case == caseA {
+			trusted.cases[i].payload = nil
+		}
+	}
+	origin, err := url.Parse(endpoint)
+	require.NoError(t, err)
+	keys := evidencebook.ResponderKeys{Signer: responderKey, Checkpoint: cp.checkpointKey}
+	return fetchCases(context.Background(), trusted, fetchSelection{cases: []string{caseA}}, origin, allowPrivate, keys)
+}
+
 // relay stands between fetch and serve: it passes the manifest through and
 // hands each request's reply to change before fetch reads it.
 func relay(t *testing.T, backend *httptest.Server, change func(request, reply []byte) []byte) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
-		resp, err := http.Post(backend.URL+r.URL.Path, r.Header.Get("Content-Type"), bytes.NewReader(body))
+		var resp *http.Response
+		var err error
 		if r.Method == http.MethodGet {
 			resp, err = http.Get(backend.URL + r.URL.Path)
+		} else {
+			resp, err = http.Post(backend.URL+r.URL.Path, r.Header.Get("Content-Type"), bytes.NewReader(body))
 		}
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadGateway)
@@ -66,17 +92,19 @@ func flip(s string) string {
 	return "a" + s[1:]
 }
 
-// TestAFetchDoesNotAskForCarriedCases: --all asks only the cases the page
-// does not carry; a page that carries them all asks nothing.
-func TestAFetchDoesNotAskForCarriedCases(t *testing.T) {
+// TestAFetchChecksCarriedCasesWithoutAsking: carried cases are checked from
+// the page, by --all or by name, and nothing is sent.
+func TestAFetchChecksCarriedCasesWithoutAsking(t *testing.T) {
 	cp := sealedCasePage(t)
 	var hits atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { hits.Add(1) }))
 	t.Cleanup(srv.Close)
-	got, err := runFetch(t, cp, srv.URL, "--allow-private-network", "--all")
-	require.NoError(t, err)
-	assert.Equal(t, fetchCarried, lineOf(t, got, caseA).Line)
-	assert.Equal(t, fetchCarried, lineOf(t, got, caseB).Line)
+	for _, sel := range [][]string{{"--all"}, {"--page-case", caseA}} {
+		got, err := runFetch(t, cp, srv.URL, append([]string{"--allow-private-network"}, sel...)...)
+		require.NoError(t, err, sel)
+		assert.Equal(t, fetchCarried, lineOf(t, got, caseA).Line, sel)
+		assert.Equal(t, fetchCarried, lineOf(t, got, caseB).Line, sel)
+	}
 	assert.Zero(t, hits.Load())
 }
 
@@ -102,10 +130,9 @@ func TestAFetchedReplyThatFailsIsNeverARefusal(t *testing.T) {
 	backend := serveCases(t, cp.p, cp.page)
 	other := payloadRequest(t, cp.sealed.Cases[1].Record, pinOf(t, cp))
 
-	wrongKey := cp
-	wrongKey.responderKey = cp.checkpointKey
-	got, err := runFetch(t, wrongKey, backend.URL, "--allow-private-network", "--page-case", caseA)
-	require.Error(t, err)
+	got, failed, _, err := fetchOmitted(t, cp, backend.URL, true, cp.checkpointKey)
+	require.NoError(t, err)
+	assert.True(t, failed)
 	assert.Equal(t, fetchUnverified, lineOf(t, got, caseA).Line, "a wrong responder key fails after the reply")
 
 	for name, change := range map[string]func(request, reply []byte) []byte{
@@ -128,10 +155,24 @@ func TestAFetchedReplyThatFailsIsNeverARefusal(t *testing.T) {
 			return editReply(t, reply, func(m map[string]any) { m["sig"] = flip(m["sig"].(string)) })
 		},
 	} {
-		got, err := runFetch(t, cp, relay(t, backend, change).URL, "--allow-private-network", "--page-case", caseA)
-		require.Error(t, err, name)
+		got, failed, _, err := fetchOmitted(t, cp, relay(t, backend, change).URL, true, cp.responderKey)
+		require.NoError(t, err, name)
+		assert.True(t, failed, name)
 		assert.Equal(t, fetchUnverified, lineOf(t, got, caseA).Line, name)
 	}
+}
+
+// TestAFetchedCaseThatFailsItsCheck: a case bundle that is not the one the
+// set lists fails the case check, with the finding.
+func TestAFetchedCaseThatFailsItsCheck(t *testing.T) {
+	cp := sealedCasePage(t)
+	trusted, err := trustPage(mustRead(t, cp.page), cp.checkpointKey)
+	require.NoError(t, err)
+	require.Len(t, trusted.cases, 2)
+	a, b := trusted.cases[0], trusted.cases[1]
+	assert.Empty(t, checkFetchedCase(a, a.payload, cp.checkpointKey))
+	findings := checkFetchedCase(a, b.payload, cp.checkpointKey)
+	assert.NotEmpty(t, findings, "another case's bundle under this case's statement")
 }
 
 // TestAFetchShowsASignedRefusal: once the stranger budget is spent, the
@@ -147,15 +188,18 @@ func TestAFetchShowsASignedRefusal(t *testing.T) {
 			break
 		}
 	}
-	got, err := runFetch(t, cp, srv.URL, "--allow-private-network", "--page-case", caseA)
-	require.ErrorIs(t, err, cli.ErrPartial)
+	got, failed, open, err := fetchOmitted(t, cp, srv.URL, true, cp.responderKey)
+	require.NoError(t, err)
+	assert.False(t, failed)
+	assert.True(t, open)
 	line := lineOf(t, got, caseA)
 	assert.Equal(t, fetchRefused, line.Line)
 	assert.NotEmpty(t, line.Detail)
 }
 
-// TestWhatIsNotAReplyIsNoAnswer: an HTTP error, another media type, a
-// redirect and a dropped connection each read as no answer, never refused.
+// TestWhatIsNotAReplyIsNoAnswer: an HTTP error, another media type, a 200
+// error object, a redirect, a dropped connection and a manifest that cannot
+// be read each read as no answer, never refused and never failed.
 func TestWhatIsNotAReplyIsNoAnswer(t *testing.T) {
 	cp := sealedCasePage(t)
 	manifest, err := json.Marshal(map[string]any{"request_url": serveRequestPath, "bindings": []string{"http"}})
@@ -166,30 +210,41 @@ func TestWhatIsNotAReplyIsNoAnswer(t *testing.T) {
 			w.Header().Set("Content-Type", "text/html")
 			_, _ = w.Write([]byte("{}"))
 		},
+		"a 200 error object": func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", evidencebook.MediaTypeJSON)
+			_, _ = w.Write([]byte(`{"error":"unavailable"}`))
+		},
 		"a redirect": func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/elsewhere", http.StatusFound) },
 		"dropped connect": func(w http.ResponseWriter, _ *http.Request) {
 			conn, _, _ := w.(http.Hijacker).Hijack()
 			_ = conn.Close()
 		},
+		"no manifest": nil,
 	} {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.URL.Path == serveManifestPath {
+				if answer == nil {
+					w.WriteHeader(http.StatusServiceUnavailable)
+					return
+				}
 				w.Header().Set("Content-Type", evidencebook.MediaTypeJSON)
 				_, _ = w.Write(manifest)
 				return
 			}
 			answer(w, r)
 		}))
-		got, err := runFetch(t, cp, srv.URL, "--allow-private-network", "--page-case", caseA)
+		got, failed, open, err := fetchOmitted(t, cp, srv.URL, true, cp.responderKey)
 		srv.Close()
-		require.ErrorIs(t, err, cli.ErrPartial, name)
+		require.NoError(t, err, name)
+		assert.False(t, failed, name)
+		assert.True(t, open, name)
 		assert.Equal(t, fetchNoAnswer, lineOf(t, got, caseA).Line, name)
+		assert.Equal(t, fetchCarried, lineOf(t, got, caseB).Line, name)
 	}
 }
 
 // TestAFetchReadsAReplyUpToTheLimit: a reply of exactly MaxReplyBytes is
-// read (and fails verification on its own), one byte more is refused as
-// too large; neither is a refusal.
+// read, one byte more is refused as too large.
 func TestAFetchReadsAReplyUpToTheLimit(t *testing.T) {
 	for _, size := range []int{store.MaxReplyBytes, store.MaxReplyBytes + 1} {
 		body := append([]byte(`{"reason":"`), bytes.Repeat([]byte("x"), size-len(`{"reason":""}`))...)
@@ -210,9 +265,9 @@ func TestAFetchReadsAReplyUpToTheLimit(t *testing.T) {
 	}
 }
 
-// TestAFetchReachesPrivateHostsOnlyWhenAllowed: plain http and loopback are
-// refused unless --allow-private-network; a manifest that points at plain
-// http is refused the same way.
+// TestAFetchReachesPrivateHostsOnlyWhenAllowed: plain http is refused and
+// loopback is not reached unless --allow-private-network; a manifest that
+// points at plain http is refused the same way.
 func TestAFetchReachesPrivateHostsOnlyWhenAllowed(t *testing.T) {
 	cp := sealedCasePage(t)
 	srv := serveCases(t, cp.p, cp.page)
@@ -222,9 +277,11 @@ func TestAFetchReachesPrivateHostsOnlyWhenAllowed(t *testing.T) {
 
 	tls := httptest.NewTLSServer(http.NotFoundHandler())
 	t.Cleanup(tls.Close)
-	_, err = runFetch(t, cp, tls.URL, "--page-case", caseA)
-	require.ErrorIs(t, err, cli.ErrNoAnswer)
-	assert.Contains(t, err.Error(), "not a public address")
+	got, _, open, err := fetchOmitted(t, cp, tls.URL, false, cp.responderKey)
+	require.NoError(t, err)
+	assert.True(t, open)
+	assert.Equal(t, fetchNoAnswer, lineOf(t, got, caseA).Line)
+	assert.Contains(t, lineOf(t, got, caseA).Detail, "not a public address")
 
 	for _, addr := range []string{"127.0.0.1:443", "10.1.2.3:443", "100.64.0.1:443", "[::1]:443", "169.254.1.1:443"} {
 		assert.Error(t, publicOnly("tcp", addr, nil), addr)
@@ -250,4 +307,49 @@ func TestAFetchAsksOnlyForListedCases(t *testing.T) {
 	_, err := runFetch(t, cp, "https://holder.example", "--page-case", "no-such-case")
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.Contains(t, err.Error(), "not a case this page lists")
+}
+
+// TestServeRefusesAnInvalidPolicyAtStart: a policy the store would refuse to
+// answer under stops serve (and respond) before anything is answered.
+func TestServeRefusesAnInvalidPolicyAtStart(t *testing.T) {
+	cp := sealedCasePage(t)
+	path := filepath.Join(t.TempDir(), "policy.json")
+	require.NoError(t, os.WriteFile(path, []byte(`{"record_at_completion":"sometimes","history_segments":"deny","adjudications":"deny"}`), 0o600))
+	_, err := loadAnswerSetup(cp.p, path)
+	require.ErrorIs(t, err, cli.ErrInput)
+}
+
+// TestServeDrainsAnswersBeforeItStops: when serve is stopped, it returns only
+// after the answers in flight finish, so the book is never released under
+// one.
+func TestServeDrainsAnswersBeforeItStops(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	started, release := make(chan struct{}), make(chan struct{})
+	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		close(started)
+		<-release
+		_, _ = w.Write([]byte("done"))
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	returned := make(chan error, 1)
+	go func() { returned <- runCaseServer(ctx, ln, h) }()
+	answered := make(chan error, 1)
+	go func() {
+		resp, err := http.Get("http://" + ln.Addr().String() + "/")
+		if err == nil {
+			_ = resp.Body.Close()
+		}
+		answered <- err
+	}()
+	<-started
+	cancel()
+	select {
+	case <-returned:
+		t.Fatal("serve returned while an answer was in flight")
+	case <-time.After(300 * time.Millisecond):
+	}
+	close(release)
+	require.NoError(t, <-answered)
+	require.NoError(t, <-returned)
 }

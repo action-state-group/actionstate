@@ -35,7 +35,8 @@ import (
 // Lines of a fetch, one per case the page lists (the design note's table).
 // A case not fetched is never shown as passed.
 const (
-	fetchCarried    = "carried"
+	fetchCarried    = "carried, checked here"
+	fetchCarriedBad = "carried, failed"
 	fetchChecked    = "fetched, checked"
 	fetchFailed     = "fetched, failed"
 	fetchUnverified = "reply failed verification"
@@ -356,6 +357,11 @@ func fetchOne(ctx context.Context, client *http.Client, target string, c pageCas
 		line.Line, line.Detail = fetchNoAnswer, fmt.Sprintf("the Content-Type %q is not the request's", ex.contentType)
 		return line
 	}
+	if !replyMarked(ex.body) {
+		// A gateway's or proxy's error object is not a reply (-05 "Asking").
+		line.Line, line.Detail = fetchNoAnswer, "the body is neither an envelope nor a refusal"
+		return line
+	}
 	got, err := store.VerifyRecordPayloadReply(
 		evidencebook.Message{Octets: request, MediaType: evidencebook.MediaTypeJSON},
 		evidencebook.Message{Octets: ex.body, MediaType: evidencebook.MediaTypeJSON},
@@ -373,6 +379,74 @@ func fetchOne(ctx context.Context, client *http.Client, target string, c pageCas
 		}
 	}
 	return line
+}
+
+// replyMarked reports whether a 200 body is a JSON object naming
+// artifact_digest or reason at its top level, as a reply does; anything else
+// is not a reply (capsule-evidence `http ask`, classifyHTTPReply).
+func replyMarked(body []byte) bool {
+	var top map[string]json.RawMessage
+	if err := json.Unmarshal(body, &top); err != nil {
+		return false
+	}
+	_, envelope := top["artifact_digest"]
+	_, refusal := top["reason"]
+	return envelope || refusal
+}
+
+// fetchSelection is which cases the auditor asked for.
+type fetchSelection struct {
+	cases []string
+	all   bool
+}
+
+func (s fetchSelection) asks(c pageCase) bool {
+	return s.all || slices.Contains(s.cases, c.entry.Case) || slices.Contains(s.cases, c.entry.Record)
+}
+
+// fetchCases makes one line per case of a trusted page. A carried case is
+// checked from the page; a case the page leaves out and the auditor asked
+// for is fetched from origin; any other is not checked. failed is set when a
+// case failed its check or a reply failed verification, open when a case
+// asked for was refused, not answered or not checked.
+func fetchCases(ctx context.Context, trusted trustedPage, sel fetchSelection, origin *url.URL, allowPrivate bool, keys evidencebook.ResponderKeys) (result fetchResult, failed, open bool, err error) {
+	client := fetchClient(allowPrivate)
+	var discovery error
+	for _, pc := range trusted.cases {
+		line := fetchCase{Case: pc.entry.Case, Record: pc.entry.Record}
+		switch {
+		case pc.payload != nil:
+			if findings := checkFetchedCase(pc, pc.payload, keys.Checkpoint); len(findings) > 0 {
+				line.Line, line.Detail = fetchCarriedBad, strings.Join(findings, "; ")
+			} else {
+				line.Line = fetchCarried
+			}
+		case !sel.asks(pc):
+			line.Line = fetchNotChecked
+		default:
+			if result.RequestURL == "" && discovery == nil {
+				result.RequestURL, discovery = discoverRequestURL(ctx, client, origin, allowPrivate)
+				if discovery != nil && !errors.Is(discovery, cli.ErrNoAnswer) {
+					return fetchResult{}, false, false, discovery
+				}
+			}
+			if discovery != nil {
+				line.Line, line.Detail = fetchNoAnswer, cli.SafeError(discovery)
+			} else {
+				line = fetchOne(ctx, client, result.RequestURL, pc, trusted, keys)
+			}
+		}
+		switch line.Line {
+		case fetchFailed, fetchUnverified, fetchCarriedBad:
+			failed = true
+		case fetchRefused, fetchNoAnswer:
+			open = true
+		case fetchNotChecked:
+			open = open || sel.asks(pc)
+		}
+		result.Cases = append(result.Cases, line)
+	}
+	return result, failed, open, nil
 }
 
 // reportFetchCommand is `capsulectl book report fetch`.
@@ -406,37 +480,14 @@ func reportFetchCommand() *cobra.Command {
 		if err != nil {
 			return err
 		}
-		ctx, cancel := context.WithTimeout(c.Context(), 2*fetchTimeout)
-		defer cancel()
-		client := fetchClient(allowPrivate)
-		result := fetchResult{Page: path}
+		// Each exchange is bounded by the client's own timeout; the command's
+		// context only cancels.
 		keys := evidencebook.ResponderKeys{Signer: strings.ToLower(responderKey), Checkpoint: strings.ToLower(checkpointKey)}
-		failed, open := false, false
-		for _, pc := range trusted.cases {
-			asked := all && pc.payload == nil || slices.Contains(wanted, pc.entry.Case) || slices.Contains(wanted, pc.entry.Record)
-			if !asked {
-				line := fetchCase{Case: pc.entry.Case, Record: pc.entry.Record, Line: fetchNotChecked}
-				if pc.payload != nil {
-					line.Line = fetchCarried
-				}
-				result.Cases = append(result.Cases, line)
-				continue
-			}
-			if result.RequestURL == "" {
-				if result.RequestURL, err = discoverRequestURL(ctx, client, origin, allowPrivate); err != nil {
-					return err
-				}
-			}
-			line := fetchOne(ctx, client, result.RequestURL, pc, trusted, keys)
-			switch line.Line {
-			case fetchFailed, fetchUnverified:
-				failed = true
-			case fetchChecked:
-			default:
-				open = true
-			}
-			result.Cases = append(result.Cases, line)
+		result, failed, open, err := fetchCases(c.Context(), trusted, fetchSelection{cases: wanted, all: all}, origin, allowPrivate, keys)
+		if err != nil {
+			return err
 		}
+		result.Page = path
 		if err := cli.Output(c, result); err != nil {
 			return err
 		}
@@ -454,7 +505,7 @@ func reportFetchCommand() *cobra.Command {
 	f.String("responder-key", "", "The holder's responder key (64-hex), obtained from the holder: each reply must be signed under it")
 	f.String("endpoint", "", "The holder's origin (https://host): its /.well-known/evidence-manifest names the request URL")
 	f.StringArray("page-case", nil, "A case the page lists, by case id or record id (repeat for each)")
-	f.Bool("all", false, "Fetch every case the page lists but does not carry")
+	f.Bool("all", false, "Fetch every case the page lists but does not carry (carried cases are always checked from the page)")
 	f.Bool("allow-private-network", false, "Reach loopback, private and link-local hosts and plain http, such as a `book serve` on this machine")
 	return cmd
 }

@@ -99,15 +99,17 @@ func lineOf(t *testing.T, r fetchResult, caseID string) fetchCase {
 	return fetchCase{}
 }
 
-// TestAFetchedCaseIsChecked: a case the sealed page lists is fetched from
-// the holder's serve and checked; the case not asked for is not checked.
+// TestAFetchedCaseIsChecked: a case the page leaves out is fetched from the
+// holder's serve and checked; a carried case is checked from the page.
 func TestAFetchedCaseIsChecked(t *testing.T) {
 	cp := sealedCasePage(t)
 	srv := serveCases(t, cp.p, cp.page)
-	got, err := runFetch(t, cp, srv.URL, "--allow-private-network", "--page-case", caseA)
+	got, failed, open, err := fetchOmitted(t, cp, srv.URL, true, cp.responderKey)
 	require.NoError(t, err)
+	assert.False(t, failed)
+	assert.False(t, open)
 	assert.Equal(t, fetchChecked, lineOf(t, got, caseA).Line, lineOf(t, got, caseA).Detail)
-	assert.NotEqual(t, fetchChecked, lineOf(t, got, caseB).Line)
+	assert.Equal(t, fetchCarried, lineOf(t, got, caseB).Line)
 }
 
 // pinOf is the checkpoint digest the page anchors, as fetch pins it.
