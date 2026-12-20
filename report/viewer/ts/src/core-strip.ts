@@ -215,6 +215,8 @@ export function fillCoreCounts(
   failedRows: readonly FailedRowLink[],
   /** A case-set page's conversation total: the Not met links then read as an exceptions table (#2416 D). */
   conversations?: number,
+  /** The page's own witness notice, said in the evidence status (#2416 C). */
+  witness?: string,
 ): void {
   node.dataset.passed = String(counts.passed);
   node.dataset.failed = String(counts.failed);
@@ -223,6 +225,8 @@ export function fillCoreCounts(
     node.querySelector<HTMLElement>(`[data-count="${key}"]`)!.textContent = fmt(
       counts[key],
     );
+  if (conversations !== undefined && conversations > 0)
+    drawEvidenceStatus(node, counts, witness);
   const label = node.querySelector<HTMLElement>(".counts-notmet")!;
   const list = node.querySelector<HTMLElement>(".counts-failed")!;
   if (failedRows.length === 0) {
@@ -1027,6 +1031,11 @@ ${S} [data-region="L0-strip"]:has(.cv-counts[data-exceptions]) .cv-strip .agg-bu
 ${S} .cv-counts .counts-failed a{display: inline-block; padding: 4px 12px; border: 1px solid var(--rpt-bad-line); border-radius: var(--rpt-radius-chip); background: var(--rpt-bad-bg); color: var(--rpt-bad-ink); font-size: var(--rpt-fs-xs); font-weight: 600; text-decoration: none;}
 ${S} .cv-counts .counts-failed a:hover{border-color: var(--rpt-bad);}
 ${S} .cv-trust-glyph,${S} .cv-trust-seal{flex:none;vertical-align:middle}
+${S} .evidence-status{margin:0 0 var(--rpt-gap);font-size:var(--rpt-fs-sm);}
+${S} .evidence-status summary{cursor:pointer;font-weight:600;}
+${S} .evidence-status ul{list-style:none;margin:6px 0 0;padding:0;}
+${S} .evidence-status li{padding:2px 0;}
+${S} .evidence-status li b{display:inline-block;min-width:8.5em;}
 ${S} :is(.cv-shell-bar, .cv-banner-detail)::before{content: none !important; display: none !important;}
 ${S} .cv-shell-bar{margin: 0 0 var(--rpt-gap-sm); border-radius: var(--rpt-radius-card); box-shadow: var(--rpt-shadow);}
 ${S} .cv-banner-detail{margin: 0 0 var(--rpt-gap-sm); font-size: var(--rpt-fs-xs);}
@@ -1052,4 +1061,53 @@ ${S} .cv-strip .agg-bucket{display: grid; grid-column: 1 / -1; grid-template-col
 ${S} .cv-strip .agg-bucket b{min-width: 0; margin-right: 0;}
 ${S} .cv-strip .agg-bucket > :not(b):not(.agg-cap){grid-column: 1 / -1; contain: inline-size;}}}
 `;
+}
+
+/**
+ * The evidence status of a case-set page (#2416 C): three named lines, record
+ * integrity, outside witness and evaluation, folded behind one summary so the
+ * outcome stays first. Core-held words, like the checked line: no pack or host
+ * can change what this says about the page's own evidence.
+ */
+const EVIDENCE_STATUS_WORDS = Object.freeze({
+  title: "Evidence status",
+  integrity: "Record integrity",
+  witness: "Outside witness",
+  evaluation: "Evaluation",
+  noWitness: "None has vouched for this log",
+});
+
+function drawEvidenceStatus(
+  node: HTMLElement,
+  counts: {
+    readonly passed: number;
+    readonly failed: number;
+    readonly notChecked: number;
+  },
+  witness: string | undefined,
+): void {
+  const W = EVIDENCE_STATUS_WORDS;
+  const mock = node.dataset.mockWord ?? "";
+  const items: [string, string][] = [
+    [
+      W.integrity,
+      `${fmt(counts.passed)} passed · ${fmt(counts.failed)} failed · ${fmt(counts.notChecked)} not checked here`,
+    ],
+    [W.witness, witness ?? W.noWitness],
+    [W.evaluation, mock],
+  ];
+  const details = document.createElement("details");
+  details.className = "evidence-status";
+  details.dataset.evidenceStatus = "";
+  const summary = el("summary", "", W.title);
+  details.append(summary);
+  const list = el("ul", "");
+  for (const [name, said] of items) {
+    if (said === "") continue;
+    const li = el("li", "");
+    li.append(el("b", "", name), ` ${said}`);
+    list.append(li);
+  }
+  details.append(list);
+  node.querySelector(".counts-line")!.replaceWith(details);
 }

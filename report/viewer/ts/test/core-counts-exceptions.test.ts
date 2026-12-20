@@ -116,4 +116,39 @@ describe("the exceptions table", () => {
       "A · Mock judge",
     );
   });
+
+  it("folds record integrity, outside witness and evaluation into one evidence status", () => {
+    const node = draw(PACK, [row("A", 4)], 50);
+    const status = node.querySelector("details.evidence-status")!;
+    expect(status.querySelector("summary")!.textContent).toBe(
+      "Evidence status",
+    );
+    expect(
+      [...status.querySelectorAll("li b")].map((b) => b.textContent),
+    ).toEqual(["Record integrity", "Outside witness", "Evaluation"]);
+    expect(status.textContent).toContain(
+      "10 passed · 0 failed · 2 not checked here",
+    );
+    expect(status.textContent).toContain("Mock judge");
+    // The plain counts line is replaced, not drawn twice.
+    expect(node.querySelector(".counts-line")).toBeNull();
+  });
+
+  it("says the witness notice the page itself drew, and keeps the plain line without conversations", () => {
+    const node = renderCoreCounts(words(PACK));
+    document.body.replaceChildren(node);
+    fillCoreCounts(
+      node,
+      { passed: 1, failed: 0, notChecked: 0 },
+      [],
+      50,
+      "No outside witness has vouched for this log",
+    );
+    expect(node.querySelector(".evidence-status")!.textContent).toContain(
+      "No outside witness has vouched for this log",
+    );
+    const plain = draw(PACK, [row("A", 4)]);
+    expect(plain.querySelector(".evidence-status")).toBeNull();
+    expect(plain.querySelector(".counts-line")).not.toBeNull();
+  });
 });

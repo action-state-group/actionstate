@@ -8763,6 +8763,7 @@ async function drawVerifiedContext(
       await notMetRowLinks(root, CHECKED_SECTION_ID, strip!.result),
       // A case-set page's exceptions read against its conversations (#2416 D).
       readCaseDays(options.caseDays)?.size,
+      root.querySelector(".cv-witness-notice")?.textContent ?? undefined,
     );
     annotateTrustRows(root, totals, strip!.words);
   }
