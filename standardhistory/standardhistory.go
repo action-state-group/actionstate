@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package standardhistory implements the standard_history/1 to
-// standard_history/6 derivations (the company copy of standard-history-v0.md, cited as SH;
-// /3 is SH §11, /4 is SH §12, /5 is SH §14 and /6 is SH §15): DeriveAs builds a
+// standard_history/7 derivations (the company copy of standard-history-v0.md, cited as SH;
+// /3 is SH §11, /4 is SH §12, /5 is SH §14, /6 is SH §15 and /7 is SH §16): DeriveAs builds a
 // card of any of them from the deal entries (SH §5.2, §11.2), the policy's
 // window and digest (SH §5.1) and the anchor; CheckAs reports the six
 // card properties of SH §6 for a card, under the token the request named,
@@ -1071,50 +1071,59 @@ func counts(deals []Deal, w Window, anchor time.Time, derivation string) (map[st
 	return out, nil
 }
 
-// Ruling is what SH §16.1 reads of a ruling to give its finality as of a card's
-// time: whether it is marked final, its challenge_by ("" for none), and the
-// times of the first challenge made to it and of that challenge's decision
-// ("" for none). A challenge or decision made after the card's time does not
-// yet exist.
-type Ruling struct {
-	Final       bool   `json:"final"`
-	ChallengeBy string `json:"challenge_by"`
-	ChallengeAt string `json:"challenge_at"`
-	DecidedAt   string `json:"decided_at"`
+// Challenge is a challenge made to a ruling (SH §16.1): its time and the time
+// of its decision ("" for none).
+type Challenge struct {
+	At        string `json:"at"`
+	DecidedAt string `json:"decided_at"`
 }
 
-// Finality is SH §16.1: "provisional" or "final" for a ruling as of t.
+// Ruling is what SH §16.1 reads of a ruling to give its finality as of a card's
+// time: whether it is marked final, its challenge_by ("" for none) and the
+// challenges made to it. A challenge or decision made after the card's time
+// does not yet exist.
+type Ruling struct {
+	Final       bool        `json:"final"`
+	ChallengeBy string      `json:"challenge_by"`
+	Challenges  []Challenge `json:"challenges"`
+}
+
+// Finality is SH §16.1: "provisional" or "final" for a ruling as of t. Every
+// time is read, so a malformed one is an error whatever the ruling's mark.
 func Finality(r Ruling, t time.Time) (string, error) {
-	at := func(s string) (time.Time, bool, error) {
-		if s == "" {
-			return time.Time{}, false, nil
+	var by time.Time
+	if r.ChallengeBy != "" {
+		v, err := parseTime(r.ChallengeBy)
+		if err != nil {
+			return "", err
 		}
-		v, err := parseTime(s)
-		return v, err == nil, err
+		by = v
 	}
-	by, hasBy, err := at(r.ChallengeBy)
-	if err != nil {
-		return "", err
-	}
-	made, hasMade, err := at(r.ChallengeAt)
-	if err != nil {
-		return "", err
-	}
-	decided, hasDecided, err := at(r.DecidedAt)
-	if err != nil {
-		return "", err
+	open := false
+	for _, c := range r.Challenges {
+		made, err := parseTime(c.At)
+		if err != nil {
+			return "", err
+		}
+		decided := false
+		if c.DecidedAt != "" {
+			d, err := parseTime(c.DecidedAt)
+			if err != nil {
+				return "", err
+			}
+			decided = !d.After(t)
+		}
+		// A challenge made in time and not decided as of t keeps the ruling provisional.
+		if r.ChallengeBy != "" && !made.After(by) && !made.After(t) && !decided {
+			open = true
+		}
 	}
 	switch {
 	case !r.Final:
 		return "provisional", nil
-	case !hasBy:
+	case r.ChallengeBy == "":
 		return "final", nil
-	case !t.After(by):
-		return "provisional", nil
-	}
-	// A challenge made in time and not decided as of t keeps the ruling provisional.
-	inTime := hasMade && !made.After(by) && !made.After(t)
-	if inTime && !(hasDecided && !decided.After(t)) {
+	case !t.After(by), open:
 		return "provisional", nil
 	}
 	return "final", nil
@@ -1532,6 +1541,11 @@ func denominator(v any, derivation string) bool {
 	if kinded(derivation) {
 		raised := card["disputes"].(map[string]any)["raised"]
 		if !has(raised, "of") || field(card["condition_claims"], "of") > field(raised, "of") {
+			return false
+		}
+		// SH §16.3: a loss counted is a final one the raised disputes hold.
+		if derivation == Derivation7 && field(card["condition_claims"], "lost") >
+			field(raised.(map[string]any)["by_outcome"], "against_final") {
 			return false
 		}
 	}

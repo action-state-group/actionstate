@@ -21,7 +21,7 @@
     "deals.returns": "returns in the window, by who recorded them: both sides, only the buyer or only the seller",
     "deals.returns.used_both": "returns both sides recorded as used",
     "deals.returns.condition_differs": "returns the two sides recorded in different conditions",
-    "deals.condition_claims": "condition claims the holder raised, and how many it lost",
+    "deals.condition_claims": "condition claims the holder raised, and how many it lost with a final ruling",
     "deals.deliveries": "of the holder's deliveries as a seller: confirmed by the buyer, stated only by the seller, or neither",
     "deals.kind_not_stated": "rows of the counted deals that state no kind",
     "deals.disputes.provisional": "disputes with a ruling not yet final: still inside its challenge window, challenged and not yet decided, or not marked final"

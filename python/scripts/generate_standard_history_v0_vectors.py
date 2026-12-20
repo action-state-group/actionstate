@@ -1317,14 +1317,17 @@ def cases_7() -> list:
              card7(PERSON_3M_6, {"open": 2, "for_final": 1, "against_provisional": 1},
                    {"open": 2, "against_final": 1, "for_final": 1}, lost=0),
              props(counts_recompute="FAIL"), **FULL_7),
-        case("provisional-loss-counted-lost", "deal-602's condition claim, lost but still provisional, counted in "
-             "condition_claims.lost", ["§16.3"],
-             card7(PERSON_3M_6, {"open": 2, "for_final": 1, "against_provisional": 1},
-                   {"open": 2, "against_provisional": 1, "for_final": 1}, lost=1),
-             props(counts_recompute="FAIL"), **FULL_7),
+        case("final-loss-not-counted-lost", "deal-602's lost condition claim is final but condition_claims.lost "
+             "leaves it out", ["§16.3"],
+             card7(PERSON_3M_6, {"open": 2, "for_final": 1, "against_final": 1},
+                   {"open": 2, "against_provisional": 1, "for_final": 1}, lost=0),
+             props(counts_recompute="FAIL"), **{**FULL_7, "deals": final_loss}),
         # Negative: counts that do not agree with each other.
         case("by-outcome-not-partitioned", "The raised by_outcome's parts do not add up to its of",
              ["§16.2"], mutate(PERSON_3M_7, lambda c: c["disputes"]["raised"]["by_outcome"].update(for_final=2)),
+             props(denominator="FAIL", counts_recompute=NC), **FULL_7),
+        case("lost-above-against-final", "condition_claims.lost counts a loss the raised disputes' against_final "
+             "does not hold", ["§16.3"], mutate(PERSON_3M_7, lambda c: c["condition_claims"].update(lost=1)),
              props(denominator="FAIL", counts_recompute=NC), **FULL_7),
         case("by-outcome-with-v6-parts", "A /7 card whose by_outcome has /6's parts, not split by finality",
              ["§16.2"],
@@ -1343,35 +1346,40 @@ def finality_cases() -> list:
     def z(day: str) -> str:
         return f"2026-10-{day}T12:00:00Z"
 
-    def c(cid: str, description: str, final: bool, by: str | None, made: str | None, decided: str | None,
-          at: str, expected: str) -> dict:
+    def c(cid: str, description: str, final: bool, by: str | None, challenges: list, at: str, expected: str) -> dict:
         return {"id": cid, "description": description,
-                "inputs": {"ruling": {"final": final, "challenge_by": by, "challenge_at": made,
-                                      "decided_at": decided}, "at": at},
+                "inputs": {"ruling": {"final": final, "challenge_by": by, "challenges": challenges}, "at": at},
                 "expected": expected}
+
+    def ch(made: str, decided: str | None = None) -> dict:
+        return {"at": z(made), "decided_at": z(decided) if decided else None}
     return [
-        c("before-challenge-by", "A ruling marked final, the card's time before challenge_by", True, z("20"), None,
-          None, z("10"), "provisional"),
-        c("at-challenge-by", "The card's time is challenge_by itself: still inside it", True, z("20"), None, None,
-          z("20"), "provisional"),
+        c("before-challenge-by", "A ruling marked final, the card's time before challenge_by", True, z("20"), [],
+          z("10"), "provisional"),
+        c("at-challenge-by", "The card's time is challenge_by itself: still inside it", True, z("20"), [], z("20"),
+          "provisional"),
         c("after-challenge-by-unchallenged", "The card's time is after challenge_by and no challenge was made", True,
-          z("20"), None, None, z("21"), "final"),
+          z("20"), [], z("21"), "final"),
         c("challenged-in-time-undecided", "Challenged before challenge_by, no decision, the card's time after "
-          "challenge_by", True, z("20"), z("18"), None, z("25"), "provisional"),
+          "challenge_by", True, z("20"), [ch("18")], z("25"), "provisional"),
         c("challenged-in-time-then-decided", "Challenged before challenge_by and decided before the card's time",
-          True, z("20"), z("18"), z("23"), z("25"), "final"),
+          True, z("20"), [ch("18", "23")], z("25"), "final"),
         c("challenged-at-challenge-by", "Challenged at challenge_by itself, in time, and undecided", True, z("20"),
-          z("20"), None, z("25"), "provisional"),
+          [ch("20")], z("25"), "provisional"),
         c("decision-after-card-time", "Challenged in time; the decision is after the card's time, so it does not "
-          "yet exist", True, z("20"), z("18"), z("27"), z("25"), "provisional"),
+          "yet exist", True, z("20"), [ch("18", "27")], z("25"), "provisional"),
         c("late-challenge", "A challenge made after challenge_by does not make the ruling provisional", True,
-          z("20"), z("22"), None, z("25"), "final"),
-        c("not-marked-final", "A ruling not marked final stays provisional past challenge_by", False, z("20"), None,
-          None, z("25"), "provisional"),
+          z("20"), [ch("22")], z("25"), "final"),
+        c("two-challenges-one-decided", "Two challenges made in time, the first decided and the second not: the "
+          "ruling is provisional", True, z("20"), [ch("17", "22"), ch("19")], z("25"), "provisional"),
+        c("two-challenges-both-decided", "Two challenges made in time, both decided before the card's time", True,
+          z("20"), [ch("17", "22"), ch("19", "23")], z("25"), "final"),
+        c("not-marked-final", "A ruling not marked final stays provisional past challenge_by", False, z("20"), [],
+          z("25"), "provisional"),
         c("final-without-challenge-by", "A ruling marked final with no challenge_by has no derived window and is "
-          "final", True, None, None, None, z("10"), "final"),
+          "final", True, None, [], z("10"), "final"),
         c("not-final-without-challenge-by", "A ruling not marked final and with no challenge_by is provisional",
-          False, None, None, None, z("10"), "provisional"),
+          False, None, [], z("10"), "provisional"),
     ]
 
 
@@ -1429,6 +1437,7 @@ PACK_STRINGS_6 = {**PACK_STRINGS_5,  # §15.3 "What a verifier shows"
                   "deals.deliveries": "of the holder's deliveries as a seller: confirmed by the buyer, stated only by the seller, or neither",
                   "deals.kind_not_stated": "rows of the counted deals that state no kind"}
 PACK_STRINGS_7 = {**PACK_STRINGS_6,  # §16.3 "What a verifier shows"
+                  "deals.condition_claims": "condition claims the holder raised, and how many it lost with a final ruling",
                   "deals.disputes.provisional": "disputes with a ruling not yet final: still inside its challenge window, "
                                                 "challenged and not yet decided, or not marked final"}
 FINALITIES = ["provisional", "final", "none"]  # §16.1

@@ -6,8 +6,8 @@
   "files": [
     {
       "path": "finality-7.json",
-      "sha256": "987affd87834472fa5a20e089d51b1b7b71fcabb85e7196fae423595cb77795e",
-      "count": 11
+      "sha256": "f3fb7b4ef8400b91ed2e81000375c4b71de05a27a3e0a9391c81af7f75f1bf97",
+      "count": 13
     },
     {
       "path": "vectors-2.json",
@@ -36,8 +36,8 @@
     },
     {
       "path": "vectors-7.json",
-      "sha256": "e802f5f57e97657b8fe468658d9243e5c6be05a88619d12eee10cbaae2898550",
-      "count": 11
+      "sha256": "7645aee49ece1957d635fe12c7fe007c87b12356d8eed9db0df78cadcb4584e6",
+      "count": 12
     },
     {
       "path": "vectors.json",

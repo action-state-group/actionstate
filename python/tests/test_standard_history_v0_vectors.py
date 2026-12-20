@@ -653,13 +653,18 @@ FINALITY = json.loads((VECTORS / "finality-7.json").read_text(encoding="utf-8"))
 def test_finality_vectors(c: dict) -> None:
     """SH §16.1: a ruling's finality as of the card's time."""
     r = c["inputs"]["ruling"]
-    assert sh.finality(final=r["final"], challenge_by=r["challenge_by"], challenge_at=r["challenge_at"],
-                       decided_at=r["decided_at"], at=c["inputs"]["at"]) == c["expected"]
+    assert sh.finality(final=r["final"], challenge_by=r["challenge_by"], challenges=r["challenges"],
+                       at=c["inputs"]["at"]) == c["expected"]
 
 
-def test_finality_refuses_a_time_that_is_not_one() -> None:
+@pytest.mark.parametrize("final", [True, False])
+def test_finality_refuses_a_time_that_is_not_one(final: bool) -> None:
+    """A malformed time is a ValueError whatever the ruling's mark."""
     with pytest.raises(ValueError):
-        sh.finality(final=True, challenge_by="tomorrow", challenge_at=None, decided_at=None, at="2026-10-01T00:00:00Z")
+        sh.finality(final=final, challenge_by="tomorrow", challenges=[], at="2026-10-01T00:00:00Z")
+    with pytest.raises(ValueError):
+        sh.finality(final=final, challenge_by="2026-10-20T12:00:00Z", challenges=[{"at": "soon", "decided_at": None}],
+                    at="2026-10-01T00:00:00Z")
 
 
 def _v7(cid: str = "provisional-and-final") -> dict:

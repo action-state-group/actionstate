@@ -559,7 +559,13 @@ func TestFinality(t *testing.T) {
 			assert.Equal(t, tc.Expected, got)
 		})
 	}
-	_, err = standardhistory.Finality(standardhistory.Ruling{Final: true, ChallengeBy: "tomorrow"}, time.Now())
+	// A malformed time is an error whatever the ruling's mark.
+	for _, final := range []bool{true, false} {
+		_, err = standardhistory.Finality(standardhistory.Ruling{Final: final, ChallengeBy: "tomorrow"}, time.Now())
+		require.Error(t, err)
+	}
+	_, err = standardhistory.Finality(standardhistory.Ruling{ChallengeBy: "2026-10-20T12:00:00Z",
+		Challenges: []standardhistory.Challenge{{At: "soon"}}}, time.Now())
 	require.Error(t, err)
 }
 

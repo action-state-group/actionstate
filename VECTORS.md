@@ -60,7 +60,7 @@ checksums and case count (18 sets, 547 cases) and that this table lists it; the 
 | `testdata/evidence-dataset/` | dataset plans and datasets, 32 | `spec/evidence-plan-ir-v0.md` §5.1, §6.2 | `evidenceplan/`, `schemas/check_evidence_dataset_examples.py` |
 | `testdata/viewer-core-text/` | the verification display's fixed text, 24 | `spec/verification-display-v0.md` §6.1, §6.2 | `ts/test/verification-states.test.ts` |
 | `testdata/history-frame-v0/` | history frame counting tables and wording packs, 19 | `spec/history-frame-v0.md` | `python/tests/test_history_frame_v0_vectors.py` |
-| `testdata/standard-history-v0/` | `standard_history/1` to `/7` cards, 128 | `spec/standard-history-v0.md` | `standardhistory/`, `python/tests/test_standard_history_v0_vectors.py` |
+| `testdata/standard-history-v0/` | `standard_history/1` to `/7` cards, 131 | `spec/standard-history-v0.md` | `standardhistory/`, `python/tests/test_standard_history_v0_vectors.py` |
 | `testdata/standard-history-reader/` | the reference checks' input handling, 29 | `spec/standard-history-v0.md` §6 | `standardhistory/`, `python/tests/test_standard_history_reader_vectors.py` |
 | `testdata/card-registration-v0/` | card registration, 49 | `spec/standard-history-v0.md` §13 | `python/tests/test_card_registration_v0_vectors.py`, `ts/test/card-registration-vectors.test.ts`, `report/go/internal/book/card_test.go`, `witness/card_vectors_test.go`, `deal/rust/tests/card_registration_vectors.rs` |
 | `testdata/personal-history-basic-v0/` | Personal Agent History, Basic, 23 | `spec/personal-agent-history-profile-v0.md` | `personalhistorybasic/`, `test/interop/personal-history/`, `python/tests/test_personal_history_basic_v0_vectors.py`, `python/tests/test_personal_history_outcome_v0_vectors.py` |

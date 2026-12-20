@@ -51,7 +51,7 @@
       "table": "spec/history-frame/standard-history-7-table.json",
       "pack": "spec/history-frame/standard-history-7-pack.json",
       "table_digest": "7aa964a3329dd48e49d0f03d20cd9050fb7a44945f0003333d2bb051596dcc8e",
-      "pack_digest": "451bac066bb7113e5a3a918958ef0837802d00011e8545b18602ce1cf7fc4963"
+      "pack_digest": "b4afe37f05f0ec574cf6a567de7c90c64b9a568ba63ba47b66bb762a6353cc95"
     },
     {
       "instance": "personal_history_basic/1",
@@ -1469,7 +1469,7 @@
         "instance": "standard_history/7",
         "listed": {
           "table": "7aa964a3329dd48e49d0f03d20cd9050fb7a44945f0003333d2bb051596dcc8e",
-          "pack": "451bac066bb7113e5a3a918958ef0837802d00011e8545b18602ce1cf7fc4963"
+          "pack": "b4afe37f05f0ec574cf6a567de7c90c64b9a568ba63ba47b66bb762a6353cc95"
         },
         "table": {
           "document": "counting_table",
@@ -1755,7 +1755,7 @@
             "deals.returns": "returns in the window, by who recorded them: both sides, only the buyer or only the seller",
             "deals.returns.used_both": "returns both sides recorded as used",
             "deals.returns.condition_differs": "returns the two sides recorded in different conditions",
-            "deals.condition_claims": "condition claims the holder raised, and how many it lost",
+            "deals.condition_claims": "condition claims the holder raised, and how many it lost with a final ruling",
             "deals.deliveries": "of the holder's deliveries as a seller: confirmed by the buyer, stated only by the seller, or neither",
             "deals.kind_not_stated": "rows of the counted deals that state no kind",
             "deals.disputes.provisional": "disputes with a ruling not yet final: still inside its challenge window, challenged and not yet decided, or not marked final"

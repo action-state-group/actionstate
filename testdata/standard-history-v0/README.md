@@ -119,12 +119,12 @@ and undecided is provisional, open ones are not split; the holder's one lost con
 provisional, so `condition_claims.lost` is 0), the same card without the deal entries
 (`provisional-and-final-without-shelf`) and with nothing beside it (`provisional-and-final-card-only`),
 `loss-final` (the loss is final: `against_final` and `lost` 1) and `split-no-finding-withdrawn`.
-Negative: `provisional-counted-final` and `provisional-loss-counted-lost` (`counts_recompute`);
-`by-outcome-not-partitioned` (`denominator`); `by-outcome-with-v6-parts`, `v6-card-for-v7-request`
+Negative: `provisional-counted-final` and `final-loss-not-counted-lost` (`counts_recompute`);
+`by-outcome-not-partitioned` and `lost-above-against-final` (`denominator`); `by-outcome-with-v6-parts`, `v6-card-for-v7-request`
 and `v7-card-for-v6-request` (`card_form`). A `finality` that is missing, unknown or at odds with
 the outcome is the caller's error, not a vector: the Go and Python tests refuse it.
 
-`finality-7.json` holds the cases of SH §16.1 (a ruling's mark, `challenge_by`, a challenge and its
+`finality-7.json` holds the cases of SH §16.1 (a ruling's mark, `challenge_by`, its challenges and their
 decision, and the card's time, giving `provisional` or `final`), which the Go function `Finality`
 and the Python function `finality` run.
 

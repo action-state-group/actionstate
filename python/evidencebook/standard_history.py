@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: BSD-3-Clause
-"""The ``standard_history/1`` to ``standard_history/6`` derivations (the company copy of ``standard-history-v0.md``,
-cited as SH; ``/3`` is SH §11, ``/4`` is SH §12 and ``/5`` is SH §14).
+"""The ``standard_history/1`` to ``standard_history/7`` derivations (the company copy of ``standard-history-v0.md``,
+cited as SH; ``/3`` is SH §11, ``/4`` is SH §12, ``/5`` is SH §14, ``/6`` is SH §15 and ``/7`` is SH §16).
 
 These derive a company card: agent-action-capsule's ``REGISTRY.md`` registers none of these tokens, and the
 company spec defines them. The code stays here because company consumers import it.
@@ -105,23 +105,24 @@ DISPUTE_OUTCOMES_7 = ("open", "withdrawn") + tuple(
 FINALITIES = ("provisional", "final", "none")
 
 
-def finality(*, final: bool, challenge_by: str | None, challenge_at: str | None, decided_at: str | None,
-             at: str) -> str:
-    """SH §16.1: ``"provisional"`` or ``"final"`` for a ruling as of the card's time ``at``. A challenge or
-    decision made after ``at`` does not yet exist."""
+def finality(*, final: bool, challenge_by: str | None, challenges: Sequence[Mapping[str, Any]], at: str) -> str:
+    """SH §16.1: ``"provisional"`` or ``"final"`` for a ruling as of the card's time ``at``. Each challenge
+    is ``{"at", "decided_at"}`` (``decided_at`` None for none); a challenge or decision made after ``at``
+    does not yet exist. Every time is read, so a malformed one is a ``ValueError`` whatever the mark."""
     t = _time(at)
+    by = _time(challenge_by) if challenge_by is not None else None
+    open_ = False
+    for c in challenges:
+        made = _time(c["at"])
+        decided = c.get("decided_at") is not None and _time(c["decided_at"]) <= t
+        # A challenge made in time and not decided as of ``at`` keeps the ruling provisional.
+        if by is not None and made <= by and made <= t and not decided:
+            open_ = True
     if not final:
         return "provisional"
-    if challenge_by is None:
+    if by is None:
         return "final"
-    by = _time(challenge_by)
-    if t <= by:
-        return "provisional"
-    made = _time(challenge_at) if challenge_at is not None else None
-    decided = _time(decided_at) if decided_at is not None else None
-    if made is not None and made <= by and made <= t and not (decided is not None and decided <= t):
-        return "provisional"
-    return "final"
+    return "provisional" if t <= by or open_ else "final"
 
 
 def _dispute_outcomes(derivation: str) -> tuple:
@@ -485,7 +486,7 @@ def derive_card(*, holder_kind: str, controller_class: str, anchor: str, anchor_
                 coverage_start_time: str | None = None) -> dict:
     """The card of the token ``derivation`` that SH §4 (under /3, §11.6) states for these inputs.
     ``policy`` is ``{"digest", "window"}`` (SH §5.1). ``coverage_start_time`` is the time of the
-    shelf log's coverage start (SH §11.5), required under /3 to /6 only.
+    shelf log's coverage start (SH §11.5), required under /3 to /7 only.
 
     Raises ``ValueError`` on a malformed input, a /1 deal entry without an amount included.
     """
@@ -657,6 +658,10 @@ def _denominator(card: Mapping[str, Any], derivation: str) -> bool:
             "of" not in card["disputes"]["raised"]
             or card["condition_claims"]["of"] > card["disputes"]["raised"]["of"]):
         return False
+    # SH §16.3: a loss counted is a final one the raised disputes hold.
+    if derivation == DERIVATION_7 and (
+            card["condition_claims"]["lost"] > card["disputes"]["raised"]["by_outcome"]["against_final"]):
+        return False
     for band in card["bands"]:
         if not _partitions(band, OUTCOMES) or band["of"] < 1:
             return False
@@ -697,7 +702,7 @@ def check_card(card: Any, *, policy: Mapping[str, Any] | None = None,
     ``derivation``, the one the request named.
 
     ``policy`` is ``{"digest", "window"}`` (SH §5.1); ``as_of`` is ``{"anchor", "anchor_time",
-    "first_checkpoint_time"}``, and under /3 to /6 also ``"coverage_start_time"`` (SH §11.7); ``deals`` is every deal entry the stream holds at the anchor, passed only when the verifier has
+    "first_checkpoint_time"}``, and under /3 to /7 also ``"coverage_start_time"`` (SH §11.7); ``deals`` is every deal entry the stream holds at the anchor, passed only when the verifier has
     shown coverage and no payload member the mapping reads is withheld (SH §6 "Handing the
     material"); the counts are recomputed over the card's own
     window, so the policy is not needed for them. Each is optional; a property that needs a missing one is ``NOT_CHECKED``. Raises ``ValueError`` on a

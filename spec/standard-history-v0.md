@@ -1481,7 +1481,8 @@ section states what the card means by it. A dispute whose `outcome` (§5.4) is `
 
 - **provisional** when, as of `T`, any of these holds: `T` is at or before the ruling's
   `challenge_by`; a challenge to the ruling was made at or before its `challenge_by` and no
-  decision on that challenge is held as of `T`, even if `T` is after `challenge_by`; or the ruling
+  decision on that challenge is held as of `T`, even if `T` is after `challenge_by` (with several
+  challenges made in time, one undecided challenge is enough); or the ruling
   is not marked final. A ruling marked final but still inside `challenge_by` is therefore
   provisional: the mark alone is not enough.
 - **final** otherwise: the ruling is marked final, and either it has no `challenge_by`, or `T` is
@@ -1518,6 +1519,9 @@ no other new card member, and no separate count of provisional rulings: a count 
   raised and lost provisionally is in `condition_claims.of` and in
   `disputes.raised.by_outcome.against_provisional`, and not in `lost`: a loss a challenge can still
   change is not yet a loss. `condition_claims.of` is `/6`'s.
+- **Disputes lost.** §15.3's "disputes lost" (`/5`'s `disputes.<side>.by_outcome.against`) is read
+  under `/7` as `against_final`, and what is not yet lost as `against_provisional`: a verifier
+  shows the two apart, never their sum as a loss.
 - **A deal's own result** (`outcomes`, §11.3) is unchanged: whether a provisional ruling holds
   back a deal's `held` or `did_not_hold` is not decided here, and is a change to a counting rule,
   so a new token (§15).
@@ -1527,7 +1531,8 @@ level. Any change to a member, a value list or a counting rule of `/7` is a new 
 stays as it is.
 
 **Denominators** (§15, as it holds them), and also: each side's `by_outcome` parts partition its
-`of`, and `by_outcome.of` and `by_forum.of` equal the side's `of`.
+`of`, and `by_outcome.of` and `by_forum.of` equal the side's `of`; and `condition_claims.lost` is at
+most `disputes.raised.by_outcome.against_final`.
 
 **Card properties** (§11.7, as §15 holds them): `card_form` checks this section's members and
 value lists, with `by_outcome` as §16.2 gives it. A `/7` card answering a `/1` to `/6` request, or
@@ -1570,10 +1575,10 @@ split), and the card checked without the deal entries and with nothing beside it
 `testdata/standard-history-v0/finality-7.json` holds the cases of §16.1: a ruling's mark, its
 `challenge_by`, a challenge and its decision, and the card's time, giving `provisional` or `final`
 (the card's time before, at and after `challenge_by`; a challenge made in time and undecided, and
-then decided; a decision after the card's time; a challenge after `challenge_by`; a ruling not
+then decided; several challenges, one of them undecided; a decision after the card's time; a challenge after `challenge_by`; a ruling not
 marked final; a ruling with no `challenge_by`). A card checks only the `finality` an entry states,
 so these cases test the rule a host's mapping applies, as the reference function `Finality` (Go)
 and `finality` (Python). Negatives, each failing the property named: a provisional ruling counted as
-final and a provisional loss counted in `lost` (each `counts_recompute`); `by_outcome` parts that
-do not add up to `of` (`denominator`); a `/6` `by_outcome` in a `/7` card, and a `/6` card
+final and a final loss left out of `lost` (each `counts_recompute`); `by_outcome` parts that
+do not add up to `of`, and `lost` above `against_final` (each `denominator`); a `/6` `by_outcome` in a `/7` card, and a `/6` card
 answering a `/7` request and the reverse (`card_form`).

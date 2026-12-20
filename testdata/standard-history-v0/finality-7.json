@@ -2,7 +2,7 @@
   "set": "aac-standard-history-v0",
   "status": "Conformance vectors for the informational Standard History Derivation v0 (spec/standard-history-v0.md section 16.1): a ruling's finality as of the card's time, from its mark, its challenge_by and a challenge. Every time is a UTC time to the second.",
   "spec": "spec/standard-history-v0.md",
-  "count": 11,
+  "count": 13,
   "cases": [
     {
       "id": "before-challenge-by",
@@ -11,8 +11,7 @@
         "ruling": {
           "final": true,
           "challenge_by": "2026-10-20T12:00:00Z",
-          "challenge_at": null,
-          "decided_at": null
+          "challenges": []
         },
         "at": "2026-10-10T12:00:00Z"
       },
@@ -25,8 +24,7 @@
         "ruling": {
           "final": true,
           "challenge_by": "2026-10-20T12:00:00Z",
-          "challenge_at": null,
-          "decided_at": null
+          "challenges": []
         },
         "at": "2026-10-20T12:00:00Z"
       },
@@ -39,8 +37,7 @@
         "ruling": {
           "final": true,
           "challenge_by": "2026-10-20T12:00:00Z",
-          "challenge_at": null,
-          "decided_at": null
+          "challenges": []
         },
         "at": "2026-10-21T12:00:00Z"
       },
@@ -53,8 +50,12 @@
         "ruling": {
           "final": true,
           "challenge_by": "2026-10-20T12:00:00Z",
-          "challenge_at": "2026-10-18T12:00:00Z",
-          "decided_at": null
+          "challenges": [
+            {
+              "at": "2026-10-18T12:00:00Z",
+              "decided_at": null
+            }
+          ]
         },
         "at": "2026-10-25T12:00:00Z"
       },
@@ -67,8 +68,12 @@
         "ruling": {
           "final": true,
           "challenge_by": "2026-10-20T12:00:00Z",
-          "challenge_at": "2026-10-18T12:00:00Z",
-          "decided_at": "2026-10-23T12:00:00Z"
+          "challenges": [
+            {
+              "at": "2026-10-18T12:00:00Z",
+              "decided_at": "2026-10-23T12:00:00Z"
+            }
+          ]
         },
         "at": "2026-10-25T12:00:00Z"
       },
@@ -81,8 +86,12 @@
         "ruling": {
           "final": true,
           "challenge_by": "2026-10-20T12:00:00Z",
-          "challenge_at": "2026-10-20T12:00:00Z",
-          "decided_at": null
+          "challenges": [
+            {
+              "at": "2026-10-20T12:00:00Z",
+              "decided_at": null
+            }
+          ]
         },
         "at": "2026-10-25T12:00:00Z"
       },
@@ -95,8 +104,12 @@
         "ruling": {
           "final": true,
           "challenge_by": "2026-10-20T12:00:00Z",
-          "challenge_at": "2026-10-18T12:00:00Z",
-          "decided_at": "2026-10-27T12:00:00Z"
+          "challenges": [
+            {
+              "at": "2026-10-18T12:00:00Z",
+              "decided_at": "2026-10-27T12:00:00Z"
+            }
+          ]
         },
         "at": "2026-10-25T12:00:00Z"
       },
@@ -109,8 +122,56 @@
         "ruling": {
           "final": true,
           "challenge_by": "2026-10-20T12:00:00Z",
-          "challenge_at": "2026-10-22T12:00:00Z",
-          "decided_at": null
+          "challenges": [
+            {
+              "at": "2026-10-22T12:00:00Z",
+              "decided_at": null
+            }
+          ]
+        },
+        "at": "2026-10-25T12:00:00Z"
+      },
+      "expected": "final"
+    },
+    {
+      "id": "two-challenges-one-decided",
+      "description": "Two challenges made in time, the first decided and the second not: the ruling is provisional",
+      "inputs": {
+        "ruling": {
+          "final": true,
+          "challenge_by": "2026-10-20T12:00:00Z",
+          "challenges": [
+            {
+              "at": "2026-10-17T12:00:00Z",
+              "decided_at": "2026-10-22T12:00:00Z"
+            },
+            {
+              "at": "2026-10-19T12:00:00Z",
+              "decided_at": null
+            }
+          ]
+        },
+        "at": "2026-10-25T12:00:00Z"
+      },
+      "expected": "provisional"
+    },
+    {
+      "id": "two-challenges-both-decided",
+      "description": "Two challenges made in time, both decided before the card's time",
+      "inputs": {
+        "ruling": {
+          "final": true,
+          "challenge_by": "2026-10-20T12:00:00Z",
+          "challenges": [
+            {
+              "at": "2026-10-17T12:00:00Z",
+              "decided_at": "2026-10-22T12:00:00Z"
+            },
+            {
+              "at": "2026-10-19T12:00:00Z",
+              "decided_at": "2026-10-23T12:00:00Z"
+            }
+          ]
         },
         "at": "2026-10-25T12:00:00Z"
       },
@@ -123,8 +184,7 @@
         "ruling": {
           "final": false,
           "challenge_by": "2026-10-20T12:00:00Z",
-          "challenge_at": null,
-          "decided_at": null
+          "challenges": []
         },
         "at": "2026-10-25T12:00:00Z"
       },
@@ -137,8 +197,7 @@
         "ruling": {
           "final": true,
           "challenge_by": null,
-          "challenge_at": null,
-          "decided_at": null
+          "challenges": []
         },
         "at": "2026-10-10T12:00:00Z"
       },
@@ -151,8 +210,7 @@
         "ruling": {
           "final": false,
           "challenge_by": null,
-          "challenge_at": null,
-          "decided_at": null
+          "challenges": []
         },
         "at": "2026-10-10T12:00:00Z"
       },
