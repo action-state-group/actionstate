@@ -147,7 +147,7 @@
     "lines.meta.sealed": "Report sealed",
     "lines.meta.conversations": "Conversations",
     "lines.meta.what-checked": "What was checked",
-    "lines.meta.what-checked.text": "Each conversation against {rules} in {groups}: {questions}. A conversation is met when every rule that applies to it is met, and at least one applies.",
+    "lines.meta.what-checked.text": "Each conversation against {rules} in {groups}. A conversation is met when every rule that applies to it is met, and at least one applies. Groups: {questions}",
     "lines.meta.covers": "This report covers the {conversations} listed here and the rules named above. Results rule by rule shows where a rule is not applicable, was not yet in force, or was not covered by this run.{transcripts}",
     "lines.meta.covers.transcripts": " It does not include the conversations' transcripts.",
     "lines.meta.covers.conversations.one": "{n} conversation",

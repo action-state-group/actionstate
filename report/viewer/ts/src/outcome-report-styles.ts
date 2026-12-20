@@ -289,5 +289,10 @@ ${S} .oi .sec{margin: 0 0 var(--rpt-gap); padding: var(--rpt-pad);}
 ${S} .oi .sec.rp{padding: 0;}
 ${S} .oi table.rules tr.tier b{font-family: var(--rpt-font); font-size: var(--rpt-fs-md); font-weight: 700;}
 ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
+/* The outcome opens with its three conversation totals: the one line before the banner, its numbers large (inline only: the core frame allows nothing else there). */
+${S} [data-opening] .headline{font-size: 22px; line-height: 1.25;}
+${S} [data-opening] .headline data[data-derive^="convstatus"]{font-size: 56px; line-height: 1; letter-spacing: -0.02em; margin: 0 4px 0 0;}
+${S} [data-opening] .headline data[data-derive="number"]{font-size: 30px;}
+@media (max-width: 640px){${S} [data-opening] .headline{font-size: 18px;}${S} [data-opening] .headline data[data-derive^="convstatus"]{font-size: 40px;}${S} [data-opening] .headline data[data-derive="number"]{font-size: 24px;}}
 `;
 }
