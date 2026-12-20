@@ -666,11 +666,27 @@ func TestCounterpartyBookIsTheFirstReceived(t *testing.T) {
 	h.buyer.act(t)
 	dealRun(t, "receive", h.sellerAgree)
 	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "buyer-agreement.json"))
+	// conflict is the report's second-agreement member, which a second
+	// agreement adds and nothing else about the report changes.
+	conflict := func() any {
+		report := dealRun(t, "report", "--deal", h.dealID)["report"].(map[string]any)
+		return report["rests_on"].(map[string]any)["counterparty"].(map[string]any)["conflict"]
+	}
 	countedBook := func() map[string]any {
 		report := dealRun(t, "report", "--deal", h.dealID)["report"].(map[string]any)
-		return map[string]any{"rests_on": report["rests_on"], "start": report["start"], "rows": report["rows"]}
+		rests := report["rests_on"].(map[string]any)
+		cp := map[string]any{}
+		for k, v := range rests["counterparty"].(map[string]any) {
+			if k != "conflict" {
+				cp[k] = v
+			}
+		}
+		rests["counterparty"] = cp
+		return map[string]any{"rests_on": rests, "start": report["start"], "rows": report["rows"]}
 	}
 	before := countedBook()
+	assert.Nil(t, conflict(), "no second agreement, no conflict member")
+	firstAgreement := dealRun(t, "report", "--deal", h.dealID)["report"].(map[string]any)["rests_on"].(map[string]any)["counterparty"].(map[string]any)["log_id"]
 	halfOf := func() any {
 		file := filepath.Join(t.TempDir(), "keep.json")
 		dealRun(t, "report", "--deal", h.dealID, "--bundle", file)
@@ -687,11 +703,28 @@ func TestCounterpartyBookIsTheFirstReceived(t *testing.T) {
 	assert.NotContains(t, got["record"], "send it again", "a resend is not what the holder needs to ask for")
 	assert.Contains(t, got["record"], "do not ask them for a resend")
 	assert.Equal(t, before, countedBook(), "the deal the holder finished is still in its report")
+	cf, ok := conflict().(map[string]any)
+	require.True(t, ok, "the report says a second agreement exists")
+	assert.Equal(t, xdealv1.ConflictFirstReceived, cf["basis"])
+	assert.Len(t, cf["agreement"], 64, "the counted agreement is named by its record id")
+	others := cf["others"].([]any)
+	require.Len(t, others, 1)
+	assert.NotEqual(t, firstAgreement, others[0].(map[string]any)["log_id"], "the other agreement is the other book")
+	assert.NotEqual(t, cf["agreement"], others[0].(map[string]any)["record_id"])
 	assert.Equal(t, got["record"], dealRun(t, "receive", again)["record"], "the same file again says the same")
 	assert.Equal(t, halfBefore, halfOf(), "the copy's half is still of the first agreement")
 
-	dealRun(t, "report", "--deal", h.dealID, "--bundle", filepath.Join(t.TempDir(), "keep.json"))
-	dealRun(t, "report", "--deal", h.dealID, "--share", "counterparty", "--to", "the other side", "--bundle", filepath.Join(t.TempDir(), "counterparty.json"))
+	// Every copy of the report with the conflict member verifies from the
+	// bundle alone.
+	keep := filepath.Join(t.TempDir(), "keep.json")
+	dealRun(t, "report", "--deal", h.dealID, "--bundle", keep)
+	shared := filepath.Join(t.TempDir(), "counterparty.json")
+	dealRun(t, "report", "--deal", h.dealID, "--share", "counterparty", "--to", "the other side", "--bundle", shared)
+	for _, f := range []string{keep, shared} {
+		res, err := verifyBundleOutput(t, f)
+		require.NoError(t, err, "%v", res)
+		assert.Equal(t, "VALID", res["verdict"])
+	}
 }
 
 // copyDir copies the files of a store directory, to roll the store back.

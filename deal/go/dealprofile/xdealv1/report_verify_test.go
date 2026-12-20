@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -322,4 +323,43 @@ func TestVerifyReportRulingIndependence(t *testing.T) {
 	raw, err := json.Marshal(ReportRuling{Record: "r", Value: "met"})
 	require.NoError(t, err)
 	assert.NotContains(t, string(raw), "independence")
+}
+
+// A counterparty conflict member refuses what BuildReport never writes.
+func TestConflictCheck(t *testing.T) {
+	id := func(c byte) string { return strings.Repeat(string(c), 64) }
+	good := func() Report {
+		return Report{RestsOn: ReportRestsOn{Counterparty: &ReportCounterpartLog{
+			LogID: "deal/b", Counted: 2,
+			Conflict: &ReportConflict{Basis: ConflictFirstReceived, Agreement: id('a'),
+				Others: []ReportOtherAgreement{{LogID: "deal/c", RecordID: id('b')}, {LogID: "deal/d", RecordID: id('c')}}},
+		}}}
+	}
+	require.NoError(t, conflictCheck(good()))
+	require.NoError(t, conflictCheck(Report{}), "no counterparty, no conflict")
+	r := good()
+	r.RestsOn.Counterparty.Conflict = nil
+	require.NoError(t, conflictCheck(r), "no conflict member")
+
+	for name, edit := range map[string]func(*ReportConflict, *ReportCounterpartLog){
+		"basis":                                func(c *ReportConflict, _ *ReportCounterpartLog) { c.Basis = "later" },
+		"no others":                            func(c *ReportConflict, _ *ReportCounterpartLog) { c.Others = nil },
+		"others out of order":                  func(c *ReportConflict, _ *ReportCounterpartLog) { c.Others[0].LogID = "deal/e" },
+		"other is the counted log":             func(c *ReportConflict, cp *ReportCounterpartLog) { c.Others[0].LogID = cp.LogID },
+		"empty other log":                      func(c *ReportConflict, _ *ReportCounterpartLog) { c.Others[0].LogID = "" },
+		"bad record id":                        func(c *ReportConflict, _ *ReportCounterpartLog) { c.Others[1].RecordID = "xyz" },
+		"repeated record id":                   func(c *ReportConflict, _ *ReportCounterpartLog) { c.Others[1].RecordID = c.Others[0].RecordID },
+		"other repeats the counted agreement":  func(c *ReportConflict, _ *ReportCounterpartLog) { c.Others[0].RecordID = c.Agreement },
+		"agreement missing while counting":     func(c *ReportConflict, _ *ReportCounterpartLog) { c.Agreement = "" },
+		"agreement named with nothing counted": func(_ *ReportConflict, cp *ReportCounterpartLog) { cp.Counted = 0 },
+		"agreement not a record id":            func(c *ReportConflict, _ *ReportCounterpartLog) { c.Agreement = "nope" },
+	} {
+		r := good()
+		edit(r.RestsOn.Counterparty.Conflict, r.RestsOn.Counterparty)
+		assert.Error(t, conflictCheck(r), name)
+	}
+	// Nothing counted (a fork at the first record) names no agreement.
+	r = good()
+	r.RestsOn.Counterparty.Counted, r.RestsOn.Counterparty.Conflict.Agreement = 0, ""
+	require.NoError(t, conflictCheck(r))
 }
