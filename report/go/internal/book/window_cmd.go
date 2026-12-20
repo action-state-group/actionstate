@@ -101,25 +101,32 @@ func windowCommands() *cobra.Command {
 				return cli.Hint(cli.ErrInput, "this profile already has a book store ("+existing+"); a store's window is fixed when it is created")
 			}
 		}
+		created := false
 		if recordKey != "" {
-			if err := applyRecordKey(p, recordKey); err != nil {
+			var err error
+			if created, err = applyRecordKey(p, recordKey); err != nil {
 				return err
 			}
 		}
+		// A store that is not created leaves its record key open: the key
+		// files this run made go with it.
+		fail := func(err error) error { return errors.Join(err, undoRecordKey(p, created)) }
 		if raw == "none" {
 			// One JSONL book for the whole history, as store init made
 			// before new stores were windowed.
 			if err := initJSONLBook(c.Context(), p); err != nil {
-				return err
+				return fail(err)
 			}
+			announceRecordKey(p, created)
 			return cli.Output(c, windowInitResult{Profile: p.Name, Period: "none", Notice: "no window: one book for this store's whole history, fixed for this store"})
 		}
 		if err := initWindowedStore(c.Context(), p, period, grace); err != nil {
 			if graceRaw != "" && errors.Is(err, evidencebook.ErrInvalid) {
-				return cli.InputError("--grace " + graceRaw + ": a " + string(period) + " window's grace is shorter than the period")
+				err = cli.InputError("--grace " + graceRaw + ": a " + string(period) + " window's grace is shorter than the period")
 			}
-			return err
+			return fail(err)
 		}
+		announceRecordKey(p, created)
 		policy, err := evidencebook.ReadShelfWindow(c.Context(), shelfFile(p))
 		if err != nil {
 			return err

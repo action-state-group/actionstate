@@ -91,3 +91,22 @@ func TestInitWithRecordKeyCreatesAnMLDSAStoreAndKeepsItsKey(t *testing.T) {
 	require.ErrorIs(t, err, cli.ErrInput)
 	assert.Contains(t, err.Error(), "signs its records with ML-DSA-65")
 }
+
+// A store that fails to be created leaves its record key open: a bad --grace
+// leaves no key files and no notice, and the next init may still choose.
+func TestAFailedWindowInitLeavesTheRecordKeyOpen(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	p, _ := bookProfile(t, "pq")
+	var notice strings.Builder
+	noticeOut = &notice
+	t.Cleanup(func() { noticeOut = os.Stderr })
+
+	_, _, err := invokeSplit(t, "book", "window", "init", "--profile", p.Name, "--period", "day", "--grace", "2d", "--record-key", "ml-dsa-65")
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.NoFileExists(t, filepath.Join(p.Connection.Database, recordkey.File))
+	assert.NoFileExists(t, filepath.Join(p.Connection.Database, recordkey.SeedFile))
+	assert.Empty(t, notice.String(), "no notice for a store that was not created")
+
+	_, _, err = invokeSplit(t, "book", "window", "init", "--profile", p.Name, "--period", "day", "--record-key", "ed25519")
+	require.NoError(t, err)
+}

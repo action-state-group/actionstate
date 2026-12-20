@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/evidencebook/report/go"
 	"github.com/spf13/cobra"
@@ -93,16 +94,22 @@ func reportCheckCommand() *cobra.Command {
 const pageMismatchMessage = "this page matches no page the book sealed for this report (SHA-256 differs)"
 
 // sealReport opens the profile's book and seals a written page.
-func sealReport(ctx context.Context, p cli.Profile, page []byte) (sealed report.Seal, err error) {
+func sealReport(ctx context.Context, p cli.Profile, page []byte) (report.Seal, error) {
+	keys, err := cli.ParseCOSEKeys(p.TrustedCOSEKeys)
+	if err != nil {
+		return report.Seal{}, err
+	}
+	return sealReportWithKeys(ctx, p, page, keys)
+}
+
+// sealReportWithKeys is sealReport judging the page's evidence under keys,
+// the ML-DSA producer keys the caller accepts (evidencebook#1355).
+func sealReportWithKeys(ctx context.Context, p cli.Profile, page []byte, keys []cosekey.Key) (sealed report.Seal, err error) {
 	opened, err := openBook(ctx, p, false)
 	if err != nil {
 		return report.Seal{}, err
 	}
 	defer func() { err = errors.Join(err, opened.release()) }()
-	keys, err := cli.ParseCOSEKeys(p.TrustedCOSEKeys)
-	if err != nil {
-		return report.Seal{}, err
-	}
 	sealed, err = report.SealPageWithKeys(ctx, opened.book, page, keys)
 	if err != nil && sealed.RecordID == "" {
 		err = bookError(err)

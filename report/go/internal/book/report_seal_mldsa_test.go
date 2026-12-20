@@ -54,6 +54,13 @@ func TestReportCheckReadsMLDSARecordsUnderTheProfilesKeys(t *testing.T) {
 	_, _, err = runReportBuild(t, bundle, "--card", "outcome", "--candidate-key-file", keyFile)
 	require.NoError(t, err)
 
+	// Sealing judges the page under the keys the build used, the candidate
+	// files included (a store that signs with ML-DSA lists its own key to
+	// write the seal at all, so the file adds to the profile's keys here).
+	sealed, _, err := runReportBuild(t, bundle, "--card", "outcome", "--profile", p.Name, "--seal", "--candidate-key-file", keyFile)
+	require.NoError(t, err)
+	require.NotNil(t, sealed.PageSeal)
+
 	result, err := checkPageFile(t, listed, page)
 	require.NoError(t, err)
 	assert.Equal(t, "VALID", result.Verification)

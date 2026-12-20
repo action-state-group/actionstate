@@ -30,10 +30,38 @@ func (BookBackend) Init(ctx context.Context, p cli.Profile) error { return initB
 // cli.RecordKeyInitializer): it fixes the store's record key, then creates the
 // book's files as Init does.
 func (BookBackend) InitWithRecordKey(ctx context.Context, p cli.Profile, recordKey string) error {
-	if err := applyRecordKey(p, recordKey); err != nil {
+	created, err := applyRecordKey(p, recordKey)
+	if err != nil {
 		return err
 	}
-	return initBookFiles(ctx, p)
+	if err := initBookFiles(ctx, p); err != nil {
+		return errors.Join(err, undoRecordKey(p, created))
+	}
+	announceRecordKey(p, created)
+	return nil
+}
+
+// announceRecordKey prints the creation notice of a key applyRecordKey made,
+// once its store exists, on stderr: stdout is the command's result.
+func announceRecordKey(p cli.Profile, created bool) {
+	if created {
+		fmt.Fprintf(noticeOut, "capsulectl: this store's records are signed with ML-DSA-65: the private key is %s in %s, keep it with the store (losing it leaves the store readable but not writable); pass --record-key ed25519 to create a store signed with Ed25519\n", recordkey.SeedFile, p.Connection.Database)
+	}
+}
+
+// undoRecordKey removes the key files applyRecordKey created when the store
+// was not: a failed creation leaves the choice of key open, not fixed.
+func undoRecordKey(p cli.Profile, created bool) error {
+	if !created {
+		return nil
+	}
+	var errs []error
+	for _, name := range []string{recordkey.File, recordkey.SeedFile} {
+		if err := os.Remove(filepath.Join(p.Connection.Database, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // applyRecordKey fixes the record key a new store signs with: "ml-dsa-65"
@@ -41,38 +69,37 @@ func (BookBackend) InitWithRecordKey(ctx context.Context, p cli.Profile, recordK
 // store's record key is fixed when it is created, so a key that differs from
 // an existing store's is refused and nothing is switched. The creation notice
 // goes to stderr, never stdout, which is the command's result.
-func applyRecordKey(p cli.Profile, key string) error {
+func applyRecordKey(p cli.Profile, key string) (created bool, err error) {
 	dir := p.Connection.Database
 	hasKey, err := pathExists(filepath.Join(dir, recordkey.File))
 	if err != nil {
-		return err
+		return false, err
 	}
 	switch key {
 	case recordkey.Algorithm:
 		if hasKey {
-			return nil
+			return false, nil
 		}
 		for _, existing := range []string{shelfFile(p), filepath.Join(dir, "book", "log.jsonl")} {
 			exists, err := pathExists(existing)
 			if err != nil {
-				return err
+				return false, err
 			}
 			if exists {
-				return cli.Hint(cli.ErrInput, "this profile's store already exists and signs its records with Ed25519 ("+existing+"); a store's record key is fixed when it is created: use a new profile directory for an ML-DSA-65 store")
+				return false, cli.Hint(cli.ErrInput, "this profile's store already exists and signs its records with Ed25519 ("+existing+"); a store's record key is fixed when it is created: use a new profile directory for an ML-DSA-65 store")
 			}
 		}
 		if _, err = recordkey.Create(dir); err != nil {
-			return err
+			return false, err
 		}
-		fmt.Fprintf(noticeOut, "capsulectl: this store's records are signed with ML-DSA-65: the private key is %s in %s, keep it with the store (losing it leaves the store readable but not writable); pass --record-key ed25519 to create a store signed with Ed25519\n", recordkey.SeedFile, dir)
-		return nil
+		return true, nil
 	case "ed25519":
 		if hasKey {
-			return cli.Hint(cli.ErrInput, "this profile's store signs its records with ML-DSA-65 ("+filepath.Join(dir, recordkey.File)+"); a store's record key is fixed when it is created: use a new profile directory for an Ed25519 store")
+			return false, cli.Hint(cli.ErrInput, "this profile's store signs its records with ML-DSA-65 ("+filepath.Join(dir, recordkey.File)+"); a store's record key is fixed when it is created: use a new profile directory for an Ed25519 store")
 		}
-		return nil
+		return false, nil
 	}
-	return cli.InputError("--record-key must be ml-dsa-65 or ed25519")
+	return false, cli.InputError("--record-key must be ml-dsa-65 or ed25519")
 }
 
 // pathExists reports whether path exists.

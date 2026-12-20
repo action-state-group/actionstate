@@ -357,7 +357,7 @@ func reportCommands() *cobra.Command {
 		if sealProfile != nil {
 			// The page is on disk from here on: a failure sealing it still
 			// reports the page, so the caller never loses it.
-			sealed, err := sealReport(c.Context(), *sealProfile, page.HTML)
+			sealed, err := sealReportWithKeys(c.Context(), *sealProfile, page.HTML, view.ProducerKeys)
 			result.PageSeal = &sealed
 			if err != nil {
 				return errors.Join(err, cli.Output(c, result))
