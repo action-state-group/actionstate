@@ -11,6 +11,21 @@ here. The format follows
 
 ## Unreleased
 
+## ts 0.43.0 and go 0.43.0 (2026-12-20)
+
+Both state viewer 0.43.0: `ts/v0.43.0`, then `go/v0.43.0` on the commit that ships its page runtime. Everything merged to main after ts 0.42.0. A shared copy of a report page says its times in named UTC again, as 0.41.0 did, and its "The checks ran on" line is named UTC too (#1630, #1640); a History deal row's host-formatted money string is refused by name (#1618, breaking, hence the minor version). The pull requests in this release:
+
+- #1616 build(pageruntime): ship the page runtime built at ts/v0.42.0
+- #1618 feat(history-view)!: refuse a deal row's host-formatted money string by name (#925)
+- #1619 build(pageruntime): refresh the shipped runtime at 495de886
+- #1624 fix(receipt): a ✓ says who ran the check, not a bare passed (#1623)
+- #1626 build(pageruntime): refresh the shipped runtime at 8fe7986f
+- #1628 feat(notices): state case-set cases whose book is not carried in the copy
+- #1629 build(pageruntime): refresh the shipped runtime at cabc32a2
+- #1631 fix(report): a shared report says its times in named UTC again (#1630)
+- #1638 build(pageruntime): refresh the shipped runtime at fa1ba448
+- #1641 fix(report): a shared copy says the time of its checks in named UTC (#1640)
+
 ## ts 0.42.0 and go 0.42.0 (2026-12-18)
 
 Both state viewer 0.42.0: `ts/v0.42.0`, then `go/v0.42.0` on the commit that ships its page runtime. Everything merged to main after ts 0.41.0. The pull requests in this release:
@@ -775,6 +790,7 @@ Both state viewer 0.24.0: `ts/v0.24.0`, then `go/v0.24.0` on the commit that shi
 ## ts 0.23.1 and go 0.23.1 (2026-11-23)
 
 Both state viewer 0.23.1: `ts/v0.23.1`, then `go/v0.23.1` on the commit that ships its page runtime.
+
 ### Fixed
 
 - `readerCadenceWitness` reads `parent-log-witness/v1` (Evidence Bundle -03), so the deal page's witness stamp line reads "recorded by <witness> at <time>" for a witnessed v1 bundle instead of "not checked" (#362; evidencebook#826, Sherlock2's ruling on capsule-cli#428). It reads the block as agent-action-capsule's `verifyParentLogWitness` does: the log member is `parent`, a block that is present is the claim (no `state`), coverage is `earlier` when that member is present and never a stated `extent`, and a path holds 0 to 32 lowercase hashes with `index` below `2**path.length`. A v1 block wins over a v0 chain beside it, and a block that is not an object fails as `parent_witness_malformed`. The v0 names still work, the result type and the page's wording are unchanged.
