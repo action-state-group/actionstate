@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/evidencebook"
 	"github.com/spf13/cobra"
@@ -387,6 +388,21 @@ func reportCoverageCommand() *cobra.Command {
 				return caseSetCoverageOutput(c, raw, holderKey)
 			}
 			opts := evidencebook.CoverageOptions{CheckpointKey: holderKey}
+			// The holder's window records may be signed with ML-DSA, which an
+			// envelope does not carry: the public COSE_Keys given here resolve
+			// them, and without one such a record is not checked.
+			keyFiles, _ := c.Flags().GetStringArray("candidate-key-file")
+			for _, path := range keyFiles {
+				octets, e := cli.ReadInput(path)
+				if e != nil {
+					return e
+				}
+				key, e := cosekey.Parse(octets)
+				if e != nil {
+					return cli.InputError("--candidate-key-file " + path + ": " + e.Error())
+				}
+				opts.ProducerKeys = append(opts.ProducerKeys, key.Pub)
+			}
 			if directory != "" {
 				rows, e := os.ReadFile(directory)
 				if e != nil {
@@ -414,5 +430,6 @@ func reportCoverageCommand() *cobra.Command {
 	cmd.Flags().String("bundle", "", "The report bundle `report derive --chain` wrote")
 	cmd.Flags().String("holder-checkpoint-key", "", "The holder's checkpoint key (64 hex), obtained independently of the bundle")
 	cmd.Flags().String("witness-directory", "", "A witness directory: every window's final checkpoint must then carry a receipt that verifies under it")
+	cmd.Flags().StringArray("candidate-key-file", nil, "A public COSE_Key file (CBOR) of the ML-DSA-65 or ML-DSA-87 key that signed the holder's window records, so they can be checked (repeatable). An ML-DSA record names its key only by thumbprint and carries none; without this file such a record is not checked. An Ed25519 record needs none")
 	return cmd
 }
