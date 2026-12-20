@@ -1,1 +1,0 @@
-- `capsulectl-deal deal note --kind payment_received|delivered` takes `--candidate-key-file`, the public COSE_Key of an ML-DSA-65 or ML-DSA-87 signer of the buyer's `--terms` leg, so a seller can answer an ML-DSA terms leg; without the key it is refused as unresolved, never taken on trust (evidencebook#1355).

@@ -1,1 +1,0 @@
-- Raised the `capsule-evidence/go` pin to the commit that reads the protocol-neutral names of the evidence-link extension (`commerce.deal` and the other `commerce.*` records), in the root module and in `capsulectl`, ahead of the ARD demo's UCP checkout ([evidencebook#2026](https://github.com/action-state-group/evidencebook/issues/2026)).

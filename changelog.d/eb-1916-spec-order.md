@@ -1,4 +1,0 @@
-### Changed: standard-history /6 states the order of a deal's returns
-
-- SH §15.2: a `/6` deal entry's `returns` list the results that have a record of the holder's side first, each at that record's place in the holder's book, then the results the other side recorded alone, in that side's book's order. The order is not a timeline: `at` gives each result's time. The earlier text placed each pair at its earlier record's place, which fails when that record is the other side's (evidencebook#1916; ruled by Sherlock2 2026-12-16). `/6` is in no release, so the token is unchanged.
-- `vectors-6.json`: `return-without-time` lists deal-603's added buyer return before the seller's lone receipt, and two cases on the seller's card are added, `seller-card-return-order` and `seller-card-crossed-receipts`.

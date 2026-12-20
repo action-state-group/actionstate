@@ -1,1 +1,0 @@
-- Documentation: `docs/contributing/jump-start.md`, a guide for outside contributors that walks through the ARD demo, how to take a `help wanted` issue to a pull request, and what contributors do not get (#2066).

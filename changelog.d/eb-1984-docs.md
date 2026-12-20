@@ -1,1 +1,0 @@
-- The docs no longer point at the archived `evidencebook-skills` repository: the guide links `judge/judges/` and `packs/`, the release-set page says where the pack catalog lives now, and the Goose judge page states its rule without citing a ruling by id (evidencebook#1984).

@@ -1,1 +1,0 @@
-- `report.View` takes `ProducerKeys`, the public COSE_Keys the caller accepts for ML-DSA producer signatures, so a report over records an ML-DSA-65 or ML-DSA-87 key signed, and the receipts it carries, are checked under them instead of being refused as unverifiable; without a matching key the page is still refused, never read as verified (evidencebook#1355).

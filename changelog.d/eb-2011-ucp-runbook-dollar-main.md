@@ -1,1 +1,0 @@
-The ARD demo's RUNBOOK writes its main path, Runs 2 to 14, in US dollars (the dollar run, `--rail ucp` by default); the older msat figures are one stated variant in "Before you type", and the Real rail section says the one-terminal Lightning run passed on 2026-12-19 (evidencebook#2037, #2027).
