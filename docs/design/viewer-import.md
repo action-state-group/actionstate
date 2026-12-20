@@ -52,7 +52,7 @@ path. After the filter, one ordinary commit updates the references to the old
 name: `docs/design/sources/README.md` and the comments in
 `js-tests/seal_shapes.test.js` and `js-tests/seal-design-markup.json`. The HTML itself
 contains the phrase once (`git cat-file -p` at `10e03803`, grep count 1); step 2
-looks at where. The bytes stay as they are, and the check asserts the renamed file's blob id equals the source's.
+looks at where. Sherlock confirmed the rename and unchanged bytes ([review](buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=ce5092adfc6dc0af28c7ba0c721adf5361b02cd47b0b98a264103b9b4fc1671e)) and asked for three follow-ups in step 2: in `docs/design/sources/README.md` add the exception to "Each file has the name it was sent under" and change line 20's "the library wins" to "the design reference wins"; leave the HTML's visible heading "Evidence layer library · draft 0.3" (line 389) and add a README line saying it is historical. The bytes stay as they are, and the check asserts the renamed file's blob id equals the source's.
 
 The import PR checks the map with a script, not a plain tree diff (the source
 tree has no prefix): it lists every source path with its file mode and blob id
@@ -233,6 +233,7 @@ from the old repository's `main`), with `rg capsule-viewer --glob 'go.mod' --glo
   first creates the viewer's labels in evidencebook (`gh label list` on both).
   Titles and bodies keep their old numbers; those refer to capsule-viewer and
   the list resolves them.
+- Issue bodies carry `#N` links too, which the commit-message rewrite does not reach. Step 2 transfers one issue first and checks where its `#N` links land before moving the other 162 (Sherlock's review).
 - Closed issues stay in capsule-viewer, where the history links to them.
 - A pull request cannot be transferred. Of the 11 open: #1641, #1639 and
   #1633 land or move as the lane section says; the Dependabot PRs (#1426, #1425,
