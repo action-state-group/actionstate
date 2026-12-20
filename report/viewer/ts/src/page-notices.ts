@@ -217,9 +217,7 @@ export function renderPageNotices(n: PageNotices | undefined): {
           });
     }
     const notCarried = s.cases.filter((c) => c.notCarried === true).length;
-    const withheld = s.cases.filter(
-      (c) => c.notCarried !== true && c.textWithheld === true,
-    ).length;
+    const withheld = s.cases.filter((c) => c.textWithheld === true).length;
     const carried = s.cases.length - notCarried;
     const total = count(s.cases.length);
     // With no case left out of the copy the sentences are the ones every
@@ -239,12 +237,14 @@ export function renderPageNotices(n: PageNotices | undefined): {
           ? plural("notice.case-set.each-case.carried", carried, { total }) +
             plural("notice.case-set.each-case.not-carried", notCarried)
           : plural("notice.case-set.each-case.none", s.cases.length);
-      if (withheld === carried && carried > 0)
+      // With none carried the sentence above already says only the payload
+      // commitments are here.
+      if (carried > 0 && withheld === s.cases.length)
         text = word("notice.case-set.text.carried.all");
-      else if (withheld > 0)
+      else if (carried > 0 && withheld > 0)
         text = word("notice.case-set.text.carried.some", {
           withheld: count(withheld),
-          carried: count(carried),
+          n: total,
         });
     }
     let imported = "";

@@ -295,7 +295,7 @@ func TestRenderNoticesCaseSetNotCarried(t *testing.T) {
 
 	some := render(CaseSetNoticeCase{Line: "a", TextWithheld: true}, CaseSetNoticeCase{Line: "b", NotCarried: true, TextWithheld: true}, CaseSetNoticeCase{Line: "c", NotCarried: true})
 	require.Contains(t, some, " 1 of the 3 cases carries every record of its own book, from record 1 to the count its line gives, at a tree the holder signed, and the Result cites it. The other 2 are not in this copy: only the payload commitment of each is here, so fetch them by Evidence Request.")
-	require.Contains(t, some, "The conversation text the carried cases were judged on is not in this copy: they carry")
+	require.Contains(t, some, "The conversation text 2 of the 3 cases were judged on is not in this copy: the carried cases among them carry")
 	require.NotContains(t, some, "Each case carries")
 	require.Contains(t, some, "<li>b</li>")
 
@@ -305,7 +305,10 @@ func TestRenderNoticesCaseSetNotCarried(t *testing.T) {
 	require.NotContains(t, one, "conversation text")
 
 	mixed := render(CaseSetNoticeCase{Line: "a", TextWithheld: true}, CaseSetNoticeCase{Line: "b"}, CaseSetNoticeCase{Line: "c", NotCarried: true})
-	require.Contains(t, mixed, "The conversation text 1 of the 2 carried cases were judged on is not in this copy")
+	require.Contains(t, mixed, "The conversation text 1 of the 3 cases were judged on is not in this copy")
+
+	allText := render(CaseSetNoticeCase{Line: "a", TextWithheld: true}, CaseSetNoticeCase{Line: "b", NotCarried: true, TextWithheld: true})
+	require.Contains(t, allText, "The conversation text the cases were judged on is not in this copy: the carried cases carry")
 
 	none := render(CaseSetNoticeCase{Line: "a", NotCarried: true, TextWithheld: true}, CaseSetNoticeCase{Line: "b", NotCarried: true, TextWithheld: true})
 	require.Contains(t, none, " None of the 2 cases is in this copy: only the payload commitment of each is here, so fetch them by Evidence Request.")
