@@ -16,7 +16,7 @@ responsibility, not this skill's; the word "expert" in the skill's name is histo
 rater's role and qualification are the user's or the rater's to state, never this skill's to fill in. This skill never fills a rating in on the rater's behalf, never infers a rating from a timeout, and never proceeds past the sample
 with fewer ratings than were drawn without reporting the shortfall.
 
-Runnable with `capsulectl` built from `capsule-cli` main and its `capsulectl-book` plugin, over the
+Runnable with `capsulectl` built from `capsule-evidence` main and its `capsulectl-book` plugin, over the
 same book profile as the daily skill: the clause reports are in the case books of its case shelf,
 and everything this skill seals (the manifest, ratings, summaries, its skill actions and the week's
 Close) goes in the profile's own book. Set that profile up with one book and no window,

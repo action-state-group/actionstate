@@ -24,6 +24,11 @@ capsulectl-book moved here from [capsule-cli](https://github.com/action-state-gr
 contract it implements is capsule-cli's
 [docs/PLUGINS.md](https://github.com/action-state-group/capsule-cli/blob/main/docs/PLUGINS.md).
 
+The source of capsule-cli's own plugins (result, presentation, contract, discover, map, settlement, judge and
+calibration) is in this repository too since evidencebook#1917: `internal/plugin`, `deal/go` and `judge/go`. Their
+releases stay capsule-cli's until the one company release (evidencebook#1628), which is why the install steps below
+still name capsule-cli's assets and attestations.
+
 ## Install a release
 
 One release carries capsulectl. It is tagged `capsulectl/$V` on this repository

@@ -117,7 +117,7 @@ if [ "$1" = build ]; then
   [ ! -f "$STUB_DIR/fail-build-$repo" ] || { echo "go build: $repo does not compile" >&2; exit 1; }
   out=""; ld=""; shift
   while [ $# -gt 0 ]; do case "$1" in -o) out=$2; shift ;; -ldflags) ld=$2; shift ;; esac; shift; done
-  if [ "$repo" = capsule-cli ]; then  # capsulectl: its version and commit are the -X flags
+  if [ "$repo" = capsulectl ]; then  # capsulectl (capsule-evidence's, built in evidencebook/capsulectl): its version and commit are the -X flags
     v=$(sed -n 's/.*CLIVersion=\([^ ]*\).*/\1/p' <<<"$ld"); c=$(sed -n 's/.*CLICommit=\([^ ]*\).*/\1/p' <<<"$ld")
     mkdir -p "$(dirname "$out")"; printf '#!/bin/bash\n%s\n' "$(cat "$STUB_DIR/core-body" | sed "s/@V@/$v/; s/@C@/$c/")" >"$out"; chmod +x "$out"
   else  # capsule-engine: the binary holds the commit it was built at
@@ -127,6 +127,9 @@ fi''',
     # a checkout is a folder with .git/HEAD-stub (its commit) and, when it has changes, .git/dirty
     "git": r'''echo "git $*" >>"$STUB_LOG"
 if [ "$1" = clone ]; then d=${!#}; mkdir -p "$d/.git"; echo 0000 >"$d/.git/HEAD-stub"; exit 0; fi
+if [ "$1" = ls-remote ] && [ "${!#}" = refs/heads/main ]; then  # a repository's main: $STUB_DIR/mains/<repo>
+  repo=${@: -2:1}; repo=${repo##*/}; repo=${repo%.git}; c=$(cat "$STUB_DIR/mains/$repo" 2>/dev/null) && printf '%s\trefs/heads/main\n' "$c"; exit 0
+fi
 if [ "$1" = ls-remote ]; then  # tags of a repository: $STUB_DIR/tags/<repo> lists them, tagcommits/<repo>/<tag, / as _> holds a commit
   shift; [ "$1" != --tags ] || { tags=1; shift; }
   repo=${1##*/}; shift
@@ -972,8 +975,8 @@ def test_a_witness_that_takes_no_stamp_stops_the_set_up(mac):
 
 
 # ---- --main: our own runs build from the three repositories' main (#513) ----------------------------------------------
-MAIN_SHA = {"evidencebook": "1" * 40, "capsule-cli": "2" * 40, "capsule-engine": "3" * 40, "capsule-viewer": "b" * 40}
-DEPS = ("evidencebook", "capsule-cli", "capsule-engine", "capsule-viewer")
+MAIN_SHA = {"evidencebook": "1" * 40, "capsule-evidence": "2" * 40, "capsule-engine": "3" * 40, "capsule-viewer": "b" * 40}
+DEPS = ("evidencebook", "capsule-engine", "capsule-viewer")  # the checkouts; capsulectl is capsule-evidence's main, no checkout
 
 
 def _digest(viewer_sha: str) -> str:
@@ -1004,10 +1007,10 @@ cp "$STUB_DIR/views/standard-history.tgz" "$o/standard-history-$v.tar.gz"; cp "$
 
 @pytest.fixture
 def mainmac(mac):
-    """A Mac whose three repositories' mains are ahead of the pins and that has not built them yet (capsule-cli is
-    not cloned at all)."""
+    """A Mac whose repositories' mains are ahead of the pins and that has not built them yet (capsule-evidence, whose
+    main the core is built at, is not cloned at all)."""
     for repo, sha in MAIN_SHA.items():
-        if repo not in ("capsule-cli", "capsule-viewer"):
+        if repo not in ("capsule-evidence", "capsule-viewer"):
             (mac.demo / repo / ".git" / "main-stub").write_text(sha + "\n")
     # capsule-viewer is cloned, with its ts/ folder; evidencebook's capsulectl module files are what the alternate modfile copies
     (mac.demo / "capsule-viewer" / "ts").mkdir(parents=True)
@@ -1019,9 +1022,11 @@ def mainmac(mac):
         (mac.demo / "evidencebook" / module).mkdir(parents=True, exist_ok=True)
         for f in ("go.mod", "go.sum"):
             (mac.demo / "evidencebook" / module / f).write_text(f"stand-in {f}\n")
-    mac.set_main = lambda repo, sha: (mac.demo / repo / ".git" / "main-stub").write_text(sha + "\n")
+    mac.set_main = lambda repo, sha: (_set_core_main(mac, sha) if repo == "capsule-evidence"
+                                      else (mac.demo / repo / ".git" / "main-stub").write_text(sha + "\n"))
     (mac.demo / "capsule-engine" / "go").mkdir(exist_ok=True)
     _release_build_stub(mac)
+    _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     mac.viewer_script = lambda: (mac.demo / "viewer-main" / "history-view.iife.js").read_text()
     # the clone stand-in leaves a checkout whose main is MAIN_SHA's (the stub's origin/main for a new clone)
     return mac
@@ -1035,20 +1040,21 @@ def _go_main(mac) -> None:
     mac.stubs.joinpath("core-body").write_text(_core("@V@", "@C@"))
 
 
-def _clone_capsule_cli(mac, sha: str) -> None:
-    (mac.demo / "capsule-cli" / ".git").mkdir(parents=True, exist_ok=True)
-    (mac.demo / "capsule-cli" / ".git" / "HEAD-stub").write_text("0" * 40 + "\n")
-    (mac.demo / "capsule-cli" / ".git" / "main-stub").write_text(sha + "\n")
+def _set_core_main(mac, sha: str) -> None:
+    """capsule-evidence's main, which git ls-remote names and the core is built at (it is not cloned)."""
+    (mac.stubs / "mains").mkdir(exist_ok=True)
+    (mac.stubs / "mains" / "capsule-evidence").write_text(sha + "\n")
 
 
 def test_main_builds_from_each_repositorys_main_and_records_the_commits(mainmac):
     mac = mainmac
-    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     run = mac.run(None, "--main")
     assert run.returncode == 0, run.stdout + run.stderr
     assert _resolved(mac) == {"mode": "main", **MAIN_SHA, "capsule-viewer-history-sha256": _digest(MAIN_SHA["capsule-viewer"])}
     for repo, sha in MAIN_SHA.items():
-        assert (mac.demo / repo / ".git" / "HEAD-stub").read_text().strip() == sha
+        if repo in DEPS:
+            assert (mac.demo / repo / ".git" / "HEAD-stub").read_text().strip() == sha
         assert sha in run.stdout  # printed in full
     # capsule-viewer main is what the receipt page and the History page are built from (#525): the plugins are built with
     # capsule-viewer/go replaced by its checkout (an alternate modfile, so evidencebook's own go.mod is never written), and
@@ -1062,8 +1068,8 @@ def test_main_builds_from_each_repositorys_main_and_records_the_commits(mainmac)
         assert (mac.demo / "evidencebook" / module / "go.mod").read_text() == "stand-in go.mod\n"
     assert mac.viewer_script() == f"script-{MAIN_SHA['capsule-viewer']}"
     assert (mac.demo / "viewer-main" / "built").read_text().strip() == MAIN_SHA["capsule-viewer"]
-    short = MAIN_SHA["capsule-cli"][:7]
-    assert _installed(mac)[0] == f"capsulectl main-{short} (commit {MAIN_SHA['capsule-cli']})"
+    short = MAIN_SHA["capsule-evidence"][:7]
+    assert _installed(mac)[0] == f"capsulectl main-{short} (commit {MAIN_SHA['capsule-evidence']})"
     assert _installed(mac)[1:] == [f"capsulectl-{n} main-{MAIN_SHA['evidencebook'][:7]} (commit {MAIN_SHA['evidencebook']})"
                                    for n in ("book", "deal")]
     assert (mac.demo / "bin" / "capsule-engine").read_text().strip() == MAIN_SHA["capsule-engine"]
@@ -1073,21 +1079,21 @@ def test_main_builds_from_each_repositorys_main_and_records_the_commits(mainmac)
 
 def test_main_run_again_builds_nothing_and_a_moved_main_is_built(mainmac):
     mac = mainmac
-    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     assert mac.run(None, "--main").returncode == 0
     run = mac.run(None, "--main")
     assert run.returncode == 0, run.stdout + run.stderr
     assert not [c for c in mac.calls() if CHANGES.match(c) and not c.startswith("git -C") and "checkout" not in c]
     assert "already built" in run.stdout
     # main moves: every moved repository is rebuilt and the record names the new commits
-    moved = {"evidencebook": "4" * 40, "capsule-cli": "5" * 40, "capsule-engine": "6" * 40, "capsule-viewer": "d" * 40}
+    moved = {"evidencebook": "4" * 40, "capsule-evidence": "5" * 40, "capsule-engine": "6" * 40, "capsule-viewer": "d" * 40}
     for repo, sha in moved.items():
         mac.set_main(repo, sha)
     run = mac.run(None, "--main")
     assert run.returncode == 0, run.stdout + run.stderr
     assert _resolved(mac) == {"mode": "main", **moved, "capsule-viewer-history-sha256": _digest(moved["capsule-viewer"])}
     assert mac.viewer_script() == f"script-{moved['capsule-viewer']}"
-    assert _installed(mac)[0].endswith(f"(commit {moved['capsule-cli']})")
+    assert _installed(mac)[0].endswith(f"(commit {moved['capsule-evidence']})")
     assert (mac.demo / "bin" / "capsule-engine").read_text().strip() == moved["capsule-engine"]
 
 
@@ -1101,7 +1107,7 @@ def _skills_head(mac) -> str:
 def test_a_plain_main_set_up_follows_origin_main_and_records_no_skills_ref(mainmac):
     """evidencebook-skills#669: with no ARD_SKILLS_REF, set-up and reset both follow origin/main, as before."""
     mac = mainmac
-    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     mac.demo.joinpath("evidencebook-skills", ".git", "HEAD-stub").write_text("b" * 40 + "\n")
     run = mac.run(None, "--main")
     assert run.returncode == 0, run.stdout + run.stderr
@@ -1117,7 +1123,7 @@ def test_a_tried_skills_ref_is_recorded_and_kept_by_the_reset(mainmac):
     """evidencebook-skills#669: setup.sh --main with ARD_SKILLS_REF records the commit; --update in a terminal without the
     variable stays on it; another ARD_SKILLS_REF replaces it; a plain --main set-up drops it again."""
     mac = mainmac
-    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     run = mac.run(None, "--main", extra_env={"ARD_SKILLS_REF": TRIED})
     assert run.returncode == 0, run.stdout + run.stderr
     assert _skills_head(mac) == TRIED and _resolved(mac)["evidencebook-skills-ref"] == TRIED
@@ -1142,7 +1148,7 @@ def test_a_tried_evidencebook_ref_builds_the_plugins_and_is_kept_by_the_reset(ma
     """evidencebook#2160: setup.sh --main with ARD_EVIDENCEBOOK_REF builds the plugins at that commit and records it;
     --update with the variable unset keeps it; a plain --main set-up returns to main."""
     mac = mainmac
-    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     run = mac.run(None, "--main", extra_env={"ARD_EVIDENCEBOOK_REF": TRIED})
     assert run.returncode == 0, run.stdout + run.stderr
     assert _resolved(mac)["evidencebook"] == TRIED and _resolved(mac)["evidencebook-ref"] == TRIED
@@ -1159,15 +1165,15 @@ def test_an_evidencebook_ref_without_main_stops_the_set_up(mainmac):
     assert run.returncode != 0 and "ARD_EVIDENCEBOOK_REF is for --main only" in run.stdout + run.stderr
 
 
-@pytest.mark.parametrize("repo,named", [("capsule-cli", "capsulectl from capsule-cli main"),
+@pytest.mark.parametrize("repo,named", [("capsulectl", "capsulectl from capsule-evidence main"),
                                         ("evidencebook", "the book and deal plugins from evidencebook main"),
                                         ("capsule-engine", "capsule-engine")])
 def test_a_main_that_does_not_build_stops_the_set_up_and_never_falls_back(mainmac, repo, named):
     mac = mainmac
-    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     assert mac.run(None, "--main").returncode == 0  # a warm cache: the previous binaries are there
     before = (mac.local_bin / "capsulectl").read_text(), (mac.demo / "bin" / "capsule-engine").read_text()
-    for r, sha in (("evidencebook", "7" * 40), ("capsule-cli", "8" * 40), ("capsule-engine", "9" * 40)):
+    for r, sha in (("evidencebook", "7" * 40), ("capsule-evidence", "8" * 40), ("capsule-engine", "9" * 40)):
         mac.set_main(r, sha)
     (mac.stubs / f"fail-build-{repo}").write_text("")
     run = mac.run(None, "--main")
@@ -1181,13 +1187,13 @@ def test_a_main_that_does_not_build_stops_the_set_up_and_never_falls_back(mainma
 
 def _viewer_stands_alone(mac) -> None:
     """A first main set-up is done; then only capsule-viewer's main moves (the other three are where they were built)."""
-    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     assert mac.run(None, "--main").returncode == 0
     mac.set_main("capsule-viewer", "e" * 40)
 
 
 def test_a_viewer_that_moved_alone_is_built_into_the_plugins_and_the_page_script(mainmac):
-    """capsulectl_at_pin knows only capsule-cli and evidencebook: the plugins would stay on the old receipt page."""
+    """capsulectl_at_pin knows only capsule-evidence and evidencebook: the plugins would stay on the old receipt page."""
     mac = mainmac
     _viewer_stands_alone(mac)
     run = mac.run(None, "--main")
@@ -1201,18 +1207,18 @@ def test_a_viewer_that_moved_alone_is_built_into_the_plugins_and_the_page_script
 
 def test_a_build_stopped_midway_is_built_again_and_a_script_without_its_stamp_is_never_cached(mainmac):
     mac = mainmac
-    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     assert mac.run(None, "--main").returncode == 0
     (mac.demo / "viewer-main" / "built").unlink()  # a rebuild removes the stamp first and writes it last
     run = mac.run(None, "--main")
     assert run.returncode == 0, run.stdout + run.stderr
-    assert any(c.startswith("release-build ") for c in mac.calls()) and "already built (capsule-cli" not in run.stdout
+    assert any(c.startswith("release-build ") for c in mac.calls()) and "already built (capsule-evidence" not in run.stdout
     assert (mac.demo / "viewer-main" / "built").read_text().strip() == MAIN_SHA["capsule-viewer"]
 
 
 def test_a_modfile_edit_that_fails_leaves_no_modfile_and_stops_the_set_up(mainmac):
     mac = mainmac
-    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     (mac.stubs / "fail-modedit").write_text("")
     run = mac.run(None, "--main")
     assert run.returncode != 0 and "against capsule-viewer main" in run.stderr
@@ -1240,7 +1246,7 @@ def test_the_viewer_modfile_is_checked_with_real_go_in_a_folder_with_spaces(tmp_
 def test_a_history_script_that_no_longer_matches_its_checksum_is_built_again(mainmac, fault):
     """The recovery pages.py names (setup.sh --main --update) must really rebuild, not trust the stamp alone."""
     mac = mainmac
-    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     assert mac.run(None, "--main").returncode == 0
     d = mac.demo / "viewer-main"
     if fault == "corrupted script":
@@ -1281,9 +1287,9 @@ def test_a_history_script_that_does_not_build_stops_the_set_up_naming_the_viewer
 def test_update_follows_main_and_does_nothing_else(mainmac):
     """--main --update is what `demo.py reset` runs: resolve, build what moved, record; no Goose, no witness, no summary."""
     mac = mainmac
-    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     assert mac.run(None, "--main").returncode == 0
-    for repo, sha in (("evidencebook", "4" * 40), ("capsule-cli", "5" * 40), ("capsule-engine", "6" * 40), ("capsule-viewer", "e" * 40)):
+    for repo, sha in (("evidencebook", "4" * 40), ("capsule-evidence", "5" * 40), ("capsule-engine", "6" * 40), ("capsule-viewer", "e" * 40)):
         mac.set_main(repo, sha)
     run = mac.run(None, "--main", "--update")
     assert run.returncode == 0, run.stdout + run.stderr
@@ -1308,9 +1314,9 @@ def test_a_release_set_up_removes_the_main_history_script(mac):
 @pytest.mark.parametrize("at_tip", [True, False])
 def test_main_never_builds_from_a_checkout_with_changes_of_its_own(mainmac, at_tip):
     mac = mainmac
-    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     assert mac.run(None, "--main").returncode == 0
-    for r, sha in (("evidencebook", "4" * 40), ("capsule-cli", "5" * 40), ("capsule-engine", "6" * 40)):
+    for r, sha in (("evidencebook", "4" * 40), ("capsule-evidence", "5" * 40), ("capsule-engine", "6" * 40)):
         mac.set_main(r, sha)
     if at_tip:  # the checkout already is at main's tip, with an edit: the early "already at" exit must not skip the guard
         (mac.demo / "capsule-engine" / ".git" / "HEAD-stub").write_text("6" * 40 + "\n")
@@ -1434,7 +1440,7 @@ def test_the_tau2_readme_stops_when_the_installed_engine_is_not_the_tag(fresh, t
 
 def test_the_testbed_passes_main_to_the_set_up(mainmac):
     mac = mainmac
-    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     run = mac.run(None, "--main", "--witness", "local", script=HERE / "testbed.sh")
     assert run.returncode == 0, run.stdout + run.stderr
     assert _resolved(mac)["mode"] == "main" and _resolved(mac)["capsule-viewer"] == MAIN_SHA["capsule-viewer"]
@@ -1476,7 +1482,7 @@ def _marker(mac):
 def test_the_set_up_vouches_for_its_main_in_a_marker_naming_the_testbed_process_and_commit(mainmac):
     """#542: testbed.py is the process testbed.sh became by exec, so the marker's process id is testbed.py's own."""
     mac = mainmac
-    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     run = mac.run(None, "--main", "--witness", "local", script=HERE / "testbed.sh")
     assert run.returncode == 0, run.stdout + run.stderr
     pid, (commit, stamp, parent) = _marker(mac)
@@ -1488,7 +1494,7 @@ def test_a_testbed_sh_from_before_the_fix_still_prints_the_set_up_once_through_t
     """#542, the reported case: the old text keeps running after the set-up moved the checkout and sets no flag; the set-up's
     marker, which names the old text's process, is what the new testbed.py reads."""
     mac = mainmac
-    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     old = tmp_path / "old-testbed.sh"
     old.write_text(OLD_TESTBED_SH)
     run = mac.run(None, "--main", "--witness", "local", script=old)
@@ -1501,14 +1507,14 @@ def test_a_testbed_sh_from_before_the_fix_still_prints_the_set_up_once_through_t
 @pytest.mark.parametrize("args, marker", [(("--main",), True), ((), False)])
 def test_only_a_testbed_main_set_up_leaves_a_marker(mainmac, args, marker):
     mac = mainmac
-    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     assert mac.run(None, *args, "--witness", "local", script=HERE / "testbed.sh").returncode == 0
     assert (mac.demo / ".main-resolved").exists() is marker  # the stand-in testbed.py leaves it where the real one deletes it
 
 
 def test_a_set_up_run_alone_leaves_no_marker_and_a_failed_one_clears_an_old_marker(mainmac):
     mac = mainmac
-    _clone_capsule_cli(mac, MAIN_SHA["capsule-cli"])
+    _set_core_main(mac, MAIN_SHA["capsule-evidence"])
     marker = mac.demo / ".main-resolved"
     marker.write_text("0" * 40 + " 1 1\n")  # left by some earlier run
     (mac.stubs / "witness-rc").write_text("1\n")  # outside testbed mode a refusing witness stops the set-up

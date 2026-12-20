@@ -850,21 +850,16 @@ paths "paths: report/go reaches report" true report report/go/report.go
 paths "paths: capsulectl/ does not reach report" false report capsulectl/go.mod
 paths "paths: skills-result.sh reaches skills" true skills .github/scripts/skills-result.sh
 
-# Every capsulectl build of skills.yml follows capsule-evidence's main, not capsule-cli's pin (evidencebook#2002): in the same
-# step, in this order before the build: go get, the selected version, the download (its own status, never behind a pipe),
-# the commit from it, its 40-hex check and the summary line.
+# Every capsulectl build of skills.yml follows capsule-evidence's main through scripts/build-core-main.sh, which resolves it first
+# (go get, the selected version, the download, its 40-hex check; evidencebook#2002), and none builds capsulectl from capsule-cli.
 resolved=$(awk '
-  /^      - / { stage = 0 }
-  stage == 0 && /go get "\$ce@main"/ { stage = 1 }
-  stage == 1 && /go list -m -f .\{\{\.Version\}\}. "\$ce"/ { stage = 2 }
-  stage == 2 && /ce_json=.*go mod download -json "\$ce@\$ce_version"/ { stage = 3 }
-  stage == 3 && /ce_commit=.*jq -er .\.Origin\.Hash. <<<"\$ce_json"/ { stage = 4 }
-  stage == 4 && /\[\[ "\$ce_commit" =~ \^\[0-9a-f\]\{40\}\$ \]\]/ { stage = 5 }
-  stage == 5 && /capsule-evidence main at .*GITHUB_STEP_SUMMARY/ { stage = 6 }
-  /go build -o "\$RUNNER_TEMP\/bin\/capsulectl" \.\/cmd\/capsulectl\)/ {
-    builds++; if (stage == 6) ok++; else print "step ending at line " NR " builds capsulectl on capsule-cli'"'"'s pin (stage " stage " of 6)"
-  }
-  END { printf "%d/%d\n", ok, builds }' "$here/../workflows/skills.yml")
+  /bash scripts\/build-core-main\.sh "\$RUNNER_TEMP\/bin\/capsulectl"/ { ok++ }
+  /\.\/cmd\/capsulectl\)/ { print "a capsulectl build of the capsule-cli cmd at line " NR; bad++ }
+  END { printf "%d/%d\n", ok, ok - bad }' "$here/../workflows/skills.yml")
+# every `| tee` of a core build has pipefail on, or a failed resolve would only show later (the default run shell is bash -e)
+if [[ $(grep -c 'set -o pipefail' "$here/../workflows/skills.yml") -lt 6 ]]; then resolved="a core build step lacks set -o pipefail"; fi
+if ! grep -q 'go get -modfile="\$work/ctl.mod" "\$ce@\$want"' "$here/../../scripts/build-core-main.sh" \
+  || ! grep -q 'Origin.Hash' "$here/../../scripts/build-core-main.sh"; then resolved="build-core-main.sh does not resolve main"; fi
 # The step's lines all sit inside its run block: a line at the wrong indent breaks the whole workflow file.
 if command -v ruby >/dev/null 2>&1; then
   if ruby -ryaml -e 'YAML.safe_load(File.read(ARGV[0]))' "$here/../workflows/skills.yml" 2>/dev/null; then

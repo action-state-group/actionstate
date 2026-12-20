@@ -11,7 +11,7 @@
 # done, and moves to a newer capsulectl release when one is published (it asks GitHub, so it needs the network).
 #
 # Two modes (evidencebook-skills#1007). The default installs the latest published release: what a person outside Action
-# State gets. --main (or QUICKSTART_SETUP_MAIN=1) is for our own runs: it resolves evidencebook, capsule-cli and
+# State gets. --main (or QUICKSTART_SETUP_MAIN=1) is for our own runs: it resolves evidencebook and
 # capsule-viewer at their current origin/main, builds capsulectl and its book plugin (with capsule-viewer's page) from
 # those checkouts (install_capsulectl.sh --main), and records the commits in resolved.txt beside the checkout. It needs Go, Node and
 # npm. A main that cannot be fetched or built stops the set-up naming it; nothing falls back to a release or an older
@@ -25,7 +25,7 @@
 
 REPO_URL=${QUICKSTART_REPO_URL:-https://github.com/action-state-group/evidencebook}  # another URL: tests only
 ORG_URL=${QUICKSTART_ORG_URL:-https://github.com/action-state-group}  # --main's repositories; another URL: tests only
-MAIN_REPOS=(evidencebook capsule-cli capsule-viewer)
+MAIN_REPOS=(evidencebook capsule-viewer)
 MAIN_MODE=0
 UPDATE_ONLY=0
 case ${QUICKSTART_SETUP_MAIN:-0} in 1|true|yes) MAIN_MODE=1 ;; esac
@@ -146,20 +146,23 @@ main_checkout() {
 }
 main_step() {
   local name
-  say "Resolving evidencebook, capsule-cli and capsule-viewer at main ..."
+  say "Resolving evidencebook and capsule-viewer at main ..."
   for name in "${MAIN_REPOS[@]}"; do main_checkout "$name"; done
-  say "capsulectl, its book plugin and capsule-cli's own plugins (judge, contract, result, ...), built from main ..."
+  say "capsulectl, its book plugin and evidencebook's own plugins (judge, contract, result, ...), built from main ..."
   bash "$SKILLS/examples/quickstart/install_capsulectl.sh" --main "$DIR" </dev/null \
     || stop "capsulectl was not built from main (the lines above say why). No release or older main was installed instead. Fix that, then run this again."
 }
 record_resolved() {
-  local name built record tmp=""
+  local name built record core tmp=""
   built="evidencebook-skills $(git -C "$SKILLS" rev-parse HEAD)"
   record="evidencebook-skills: $(git -C "$SKILLS" rev-parse HEAD)"
   for name in "${MAIN_REPOS[@]}"; do
     built="$built, $name $(git -C "$DIR/$name" rev-parse HEAD)"
     record="$record"$'\n'"$name: $(git -C "$DIR/$name" rev-parse HEAD)"
   done
+  # the core is capsule-evidence's main, built by install_capsulectl.sh; its commit is what the installed capsulectl reports
+  core=$("$HOME/.local/bin/capsulectl" --version 2>/dev/null | sed -n 's/.*(commit \([0-9a-f]\{40\}\)).*/\1/p' | head -1)
+  if [ -n "$core" ]; then built="$built, capsule-evidence $core"; record="$record"$'\n'"capsule-evidence: $core"; fi
   { tmp=$(mktemp "$DIR/resolved.XXXXXX") && printf 'mode: main\n%s\n' "$record" >"$tmp" && mv -f "$tmp" "$DIR/resolved.txt"; } \
     || { rm -f "${tmp:-}"; stop "$DIR/resolved.txt could not be written."; }
   say "Built from (main, recorded in $DIR/resolved.txt): $built."
