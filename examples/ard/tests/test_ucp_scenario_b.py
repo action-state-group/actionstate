@@ -392,12 +392,17 @@ def test_the_agreement_the_ucp_total_and_the_approval_name_one_item_and_amount_a
     the approval is the person's dialog. The agreed order shows the same item and amount in all three; changing the total, the deal
     or the approval in turn orders nothing."""
     home, eps, asked = world
-    for what, total, deal, yes in (("the total", 1100, DEAL, True), ("the deal", 1200, "deal-fedcba9876543210", True),
-                                   ("the approval", 1200, DEAL, False)):
-        with pytest.raises(demo.Refused):
-            _demo(eps, [], yes=yes).buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", total,
-                                               _code(home, deal="deal-" + secrets.token_hex(8), agreed=1200), deal)
+    reasons = {}
+    for what, total, deal_asked, yes in (("the total", 1100, None, True), ("the deal", 1200, "deal-fedcba9876543210", True),
+                                         ("the approval", 1200, None, False)):
+        deal = "deal-" + secrets.token_hex(8)  # the code is bound to this deal: only the one thing named above differs from it
+        with pytest.raises(demo.Refused) as exc:
+            _demo(eps, [], yes=yes).buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", total, _code(home, deal=deal, agreed=1200),
+                                               deal_asked or deal)
+        reasons[what] = str(exc.value)
         assert not eps["tallbrook"].checkout._orders, what  # nothing was ordered
+    assert "Not approved" in reasons["the approval"] and "Not approved" not in reasons["the total"] + reasons["the deal"]
+    assert len(set(reasons.values())) == 3, reasons  # three different reasons, not one check stopping all three
     got = _demo(eps, asked).buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, _code(home, deal=DEAL, agreed=1200), DEAL)
     assert got.order.ok and got.purchase.total_cents == 1200 and got.purchase.deal_id == DEAL
     title = eps["tallbrook"].checkout.catalog.variant("dock-usb4")["title"]
