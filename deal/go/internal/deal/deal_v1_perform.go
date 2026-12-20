@@ -424,7 +424,13 @@ none). The other side counts it with deal receive, and a row's status reads it.
 with :remedy for a remedy the row allows. A statement can be sent at any
 time: it does not wait for the other side's stamp proof, and it needs no
 check. Run again with the same flags, it rewrites the same file and seals nothing new. An --out file that already
-exists is refused for a new record.`
+exists is refused for a new record.
+
+--answer DISPUTE answers a dispute the other side sent: DISPUTE is the record
+digest deal receive printed. The statement names that dispute and states only
+the disputed row, your side's own words on it. Send the file to the other side
+and to the adjudicator, both sides see the same record. A dispute you do not
+hold is refused.`
 
 func dealStatementCommand() *cobra.Command {
 	cmd := &cobra.Command{
@@ -436,6 +442,7 @@ func dealStatementCommand() *cobra.Command {
 			dealID, _ := c.Flags().GetString("deal")
 			statements, _ := c.Flags().GetStringArray("statement")
 			out, _ := c.Flags().GetString("out")
+			answer, _ := c.Flags().GetString("answer")
 			if !dealIDPattern.MatchString(dealID) {
 				return cli.InputError("--deal must be a deal id as printed by `deal offer`: deal- followed by 16 hex characters")
 			}
@@ -451,7 +458,7 @@ func dealStatementCommand() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				res, err := st.Statement(ctx, dealID, dealapi.StatementIn{Statements: stmts,
+				res, err := st.Statement(ctx, dealID, dealapi.StatementIn{Statements: stmts, Dispute: strings.TrimSpace(answer),
 					Before: func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(out) }})
 				if err != nil {
 					return libErr(err)
@@ -462,6 +469,7 @@ func dealStatementCommand() *cobra.Command {
 	}
 	cmd.Flags().String("deal", "", "The x-deal-v1 deal (required)")
 	cmd.Flags().StringArray("statement", nil, "row=value[:remedy], how a row went (repeatable, required)")
+	cmd.Flags().String("answer", "", "Answer the dispute with this record digest (as deal receive printed it): the statement names it and states the disputed row only")
 	cmd.Flags().String("out", "", "Where to write the file to send (default: standard output)")
 	return cmd
 }

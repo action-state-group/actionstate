@@ -293,11 +293,14 @@ var railToken = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}(:[a-z][a-z0-9_.-]{0,63
 // Rail.
 func ValidRail(rail string) bool { return railToken.MatchString(rail) }
 
-// StatementNames is the arrived record a statement names: a cancellation or
-// a ruling, exactly one.
+// StatementNames is the arrived record a statement names: a cancellation, a
+// ruling or a dispute, exactly one. A statement naming a dispute is the other
+// side's answer to it: its statements are that side's own words on the
+// disputed row (evidencebook#404).
 type StatementNames struct {
 	Cancellation *Ref `json:"cancellation,omitzero"`
 	Ruling       *Ref `json:"ruling,omitzero"`
+	Dispute      *Ref `json:"dispute,omitzero"`
 }
 
 // StatementBody is a statement record's body (§3.3).

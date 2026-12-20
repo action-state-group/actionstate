@@ -1751,6 +1751,86 @@
       "stage": "record"
     },
     {
+      "name": "statement/dispute",
+      "record": {
+        "x-deal-v1": {
+          "profile": "x-deal-v1",
+          "canonicalization": "jcs",
+          "deal_id": "deal-0123456789abcdef",
+          "record_type": "statement",
+          "at": "2026-11-01T10:00:00Z",
+          "seq": 4,
+          "prev": {
+            "type": "deal-record",
+            "digest_alg": "SHA-256",
+            "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "agreement_ref": {
+            "type": "deal-record",
+            "digest_alg": "SHA-256",
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          "seen": null
+        },
+        "body": {
+          "statements": [
+            {
+              "row": "delivered",
+              "value": "met"
+            }
+          ],
+          "names": {
+            "dispute": {
+              "type": "deal-record",
+              "digest_alg": "SHA-256",
+              "digest": "3333333333333333333333333333333333333333333333333333333333333333"
+            }
+          }
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "statement/dispute/deal_id-flipped",
+      "record": {
+        "body": {
+          "names": {
+            "dispute": {
+              "digest": "3333333333333333333333333333333333333333333333333333333333333333",
+              "digest_alg": "SHA-256",
+              "type": "deal-record"
+            }
+          },
+          "statements": [
+            {
+              "row": "delivered",
+              "value": "met"
+            }
+          ]
+        },
+        "x-deal-v1": {
+          "agreement_ref": {
+            "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "at": "2026-11-01T10:00:00Z",
+          "canonicalization": "jcs",
+          "prev": {
+            "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "digest_alg": "SHA-256",
+            "type": "deal-record"
+          },
+          "profile": "x-deal-v1",
+          "record_type": "statement",
+          "seen": null,
+          "seq": 4
+        }
+      },
+      "valid": false,
+      "stage": "record"
+    },
+    {
       "name": "statement/names",
       "record": {
         "x-deal-v1": {

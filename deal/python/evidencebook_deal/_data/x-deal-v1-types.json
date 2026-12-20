@@ -2930,6 +2930,15 @@
      }
     },
     "omitzero": true
+   },
+   {
+    "name": "dispute",
+    "type": {
+     "ptr": {
+      "struct": "dealprofile.Ref"
+     }
+    },
+    "omitzero": true
    }
   ],
   "dealprofile/xdealv1.StatusBooks": [
