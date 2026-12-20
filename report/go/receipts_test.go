@@ -597,4 +597,15 @@ func TestAReportOverMLDSARecordsBuildsOnlyUnderTheCallersKey(t *testing.T) {
 	page, err := Build(raw, view)
 	require.NoError(t, err)
 	assert.Equal(t, "VALID", page.Verdict)
+
+	// The page that was built is read back the same way: under the key it is
+	// VALID and sealable, without it the check says it was not verified.
+	plain, err := InspectPage(page.HTML)
+	require.NoError(t, err)
+	assert.NotEqual(t, "VALID", plain.Verdict)
+	assert.Error(t, plain.Refusal)
+	keyed, err := InspectPageWithKeys(page.HTML, []cosekey.Key{signer})
+	require.NoError(t, err)
+	assert.Equal(t, "VALID", keyed.Verdict)
+	assert.NoError(t, keyed.Refusal)
 }

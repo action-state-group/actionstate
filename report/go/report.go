@@ -145,7 +145,8 @@ type View struct {
 	// signatures (AAC -07: an ML-DSA envelope names its key by thumbprint, and
 	// a bundle carries no key). A record an ML-DSA key signed verifies only
 	// under one of them; without a matching key its signature is not checked
-	// and the page says so, never that it verified. Ed25519 records need none.
+	// and Build refuses the page (a verdict short of VALID), never drawing it
+	// as verified. Ed25519 records need none.
 	// It also decides the carried receipts' records (Receipts).
 	Keys         []cosekey.Key
 	Card         string

@@ -12,6 +12,7 @@ import (
 	"fmt"
 
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/capsule-viewer/go/emitter"
 	"github.com/action-state-group/capsule-viewer/go/presentation"
@@ -71,7 +72,15 @@ type Seal struct {
 // error, so the caller never loses its id. It is not atomic: callers that
 // may seal the same page concurrently must serialize.
 func SealPage(ctx context.Context, book *evidencebook.Book, page []byte) (Seal, error) {
-	inspected, err := inspect(page)
+	return SealPageWithKeys(ctx, book, page, nil)
+}
+
+// SealPageWithKeys is SealPage judging the page's bundle under keys, the
+// public COSE_Keys the caller accepts for ML-DSA producer signatures (View.Keys):
+// a page over ML-DSA records is sealed only when they verify under one of
+// them (evidencebook#1355).
+func SealPageWithKeys(ctx context.Context, book *evidencebook.Book, page []byte, keys []cosekey.Key) (Seal, error) {
+	inspected, err := inspect(page, keys)
 	if err != nil {
 		return Seal{}, err
 	}
@@ -218,9 +227,15 @@ type Check struct {
 // InspectPage reads the Evidence Bundle page embeds and judges it, with no
 // book: the Check it returns has every answer but Outcome and RecordID. A
 // file that embeds no bundle is refused (ErrRefused).
-func InspectPage(page []byte) (Check, error) { return inspect(page) }
+func InspectPage(page []byte) (Check, error) { return inspect(page, nil) }
 
-func inspect(page []byte) (Check, error) {
+// InspectPageWithKeys is InspectPage judging the bundle under keys, the public
+// COSE_Keys the caller accepts for ML-DSA producer signatures (View.Keys).
+func InspectPageWithKeys(page []byte, keys []cosekey.Key) (Check, error) {
+	return inspect(page, keys)
+}
+
+func inspect(page []byte, keys []cosekey.Key) (Check, error) {
 	value, err := embeddedBundle(page)
 	if err != nil {
 		return Check{}, err
@@ -237,17 +252,22 @@ func inspect(page []byte) (Check, error) {
 	out.diagnostic = card["diagnostic"] == true
 	if reread, err := json.Marshal(value); err == nil {
 		if judged, err := cli.DecodeBundleJSON(reread); err == nil {
-			out.Verdict, _ = cli.BundleVerdict(judged, nil)
+			out.Verdict, _, _, _ = cli.AssessBundleWithKeys(judged, nil, keys, nil)
 		}
 	}
-	out.Refusal = cli.PageGate(value)
+	out.Refusal = cli.PageGateWithKeys(value, keys, nil)
 	return out, nil
 }
 
 // CheckPage is InspectPage, then the comparison of the page's bytes with the
 // seals book holds for the bundle it embeds.
 func CheckPage(ctx context.Context, book *evidencebook.Book, page []byte) (Check, error) {
-	out, err := inspect(page)
+	return CheckPageWithKeys(ctx, book, page, nil)
+}
+
+// CheckPageWithKeys is CheckPage judging the bundle under keys (View.Keys).
+func CheckPageWithKeys(ctx context.Context, book *evidencebook.Book, page []byte, keys []cosekey.Key) (Check, error) {
+	out, err := inspect(page, keys)
 	if err != nil {
 		return Check{}, err
 	}
