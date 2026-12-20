@@ -182,6 +182,36 @@ describe("the deal/v1 receipt", () => {
     expect(none).toContain("The other side's log was counted to - records.");
   });
 
+  it("says a second agreement of the other side exists, with both record ids and no word like fraud (#2240)", async () => {
+    const A = "a".repeat(64), B = "b".repeat(64), C = "c".repeat(64);
+    const withConflict = (conflict, counted = 6, fork_at = 0) => content({ rests_on: { own: { log_id: "l", size: 7, last: "rec-1" }, counterparty: { log_id: "m", counted, last: "rec-9", fork_at, conflict }, counterparty_layer: true, witnesses: [] } });
+    const first = (await page(withConflict({ basis: "first_received", agreement: A, others: [{ log_id: "n", record_id: B }] }))).text;
+    expect(first).toContain("The other side signed a second agreement for this offer. This report counts the first.");
+    expect(first).toContain("Agreement counted: " + A);
+    expect(first).toContain("Other agreement: " + B);
+    expect(first).not.toMatch(/fraud|forg|attack|cheat/i);
+    expect(first).toContain("The other side's log was counted to 6 records.");
+    const named = (await page(withConflict({ basis: "named", agreement: A, others: [{ log_id: "n", record_id: B }, { log_id: "o", record_id: C }] }))).text;
+    expect(named).toContain("This report counts the one your own records name.");
+    expect(named).toContain("Other agreement: " + B);
+    expect(named).toContain("Other agreement: " + C);
+    const none = (await page(withConflict({ basis: "first_received", others: [{ log_id: "n", record_id: B }] }, 0, 1))).text;
+    expect(none).toContain("The other side signed more than one agreement for this offer. This report counts none of them.");
+    expect(none).not.toContain("Agreement counted:");
+    // Separate from the fork line: both show.
+    expect(none).toContain("The other side's log forks at record 1.");
+    // Without a second agreement the report reads as it did.
+    const plain = (await page(content())).text;
+    expect(plain).not.toMatch(/second agreement|Other agreement/);
+    for (const bad of [
+      { basis: "later", agreement: A, others: [{ log_id: "n", record_id: B }] },
+      { basis: "named", agreement: A, others: [] },
+      { basis: "named", agreement: A, others: [{ log_id: "n" }] },
+      { basis: "named", agreement: "", others: [{ log_id: "n", record_id: B }] },
+      "x",
+    ]) expect((await page(withConflict(bad))).shown, JSON.stringify(bad)).toBe(false);
+  });
+
   it("declines malformed members instead of showing a value the producer never asserted", async () => {
     for (const bad of [
       { rows: null }, { rows: {} }, { rows: [null] },
