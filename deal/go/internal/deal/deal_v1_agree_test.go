@@ -799,4 +799,29 @@ func TestAFullAnswerFromAStoreHoldingTwoAgreements(t *testing.T) {
 	for _, r := range full.Received {
 		assert.Equal(t, first.LogID, r.LogID)
 	}
+	// The second agreement's book travels beside it, never mixed in: a
+	// referee reads the case from the book the holder counts.
+	require.Len(t, full.Others, 1, "the other agreement's book")
+	assert.NotEqual(t, first.LogID, full.Others[0].LogID)
+	assert.NotEmpty(t, full.Others[0].Received)
+	for _, r := range full.Others[0].Received {
+		assert.Equal(t, full.Others[0].LogID, r.LogID)
+	}
+}
+
+// With no second agreement the answer carries no other books: the copy is
+// what it was.
+func TestAFullAnswerCarriesNoOtherBooksWithoutASecondAgreement(t *testing.T) {
+	h, adj := adjudicatedDeal(t)
+	answer := filepath.Join(t.TempDir(), "answer.json")
+	out := dealRun(t, "respond", "--request", adjudicatorRequest(t, h.dealID), "--requester", adj.party.signer, "--output", answer)
+	require.Equal(t, evidencebook.OutcomeArtifact, out["outcome"], "%v", out)
+	var a v1Answer
+	require.NoError(t, json.Unmarshal(mustRead(t, answer), &a))
+	assert.NotContains(t, string(mustRead(t, answer)), "received_other")
+	cc, err := caseCopyOfBundle(a.Bundle)
+	require.NoError(t, err)
+	_, full, err := xdealv1.VerifyFullCopy(cc.Report, cc.Extension)
+	require.NoError(t, err)
+	assert.Empty(t, full.Others)
 }

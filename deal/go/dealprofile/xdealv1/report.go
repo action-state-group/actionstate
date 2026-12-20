@@ -703,14 +703,27 @@ func (p *StatusProvider) ReportSnapshot(ctx context.Context, logID string, c Rep
 				}
 				// The counterparty's log, even when nothing of it is counted
 				// (a fork at its first record): the full copy carries what is held.
+				choice := ChooseCounterpartyLog(in.held, *ag.CounterpartyKey.V, seenOfRecords(rb.Books.Own))
 				if rb.Counterpart != nil {
 					in.logID = rb.Counterpart.LogID
-				} else if lg, _ := counterpartyAgreementLog(in.held, *ag.CounterpartyKey.V, seenOfRecords(rb.Books.Own)); lg != "" {
-					in.logID = lg
+				} else if choice.Log != "" {
+					in.logID = choice.Log
 				}
 				if in.logID != "" {
 					if in.proofs, err = p.Shelf.HeldProofs(ctx, *ag.CounterpartyKey.V, in.logID); err != nil {
 						return ReportSnapshot{}, err
+					}
+					// The other agreement books travel beside the counted one.
+					in.otherProofs = map[string][]evidencebook.HeldProof{}
+					for _, l := range choice.Others {
+						if l == in.logID {
+							continue
+						}
+						ps, err := p.Shelf.HeldProofs(ctx, *ag.CounterpartyKey.V, l)
+						if err != nil {
+							return ReportSnapshot{}, err
+						}
+						in.others, in.otherProofs[l] = append(in.others, l), ps
 					}
 				}
 			}

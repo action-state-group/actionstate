@@ -31,7 +31,8 @@ import (
 // A full adjudicator copy (evidencebook#861, report_full.go) also carries
 // Records, every record of the holder's deal book by record id, and
 // Received, the copy of the other side's book it holds (absent when it holds
-// none).
+// none), and, when the other side signed a second agreement for the offer,
+// ReceivedOther, the other agreement books it holds.
 //
 // Offer is the offer the agreement cites, as its sent pair {record,
 // agent_input} (Pair), byte for byte as the holder holds it: the pair it
@@ -46,7 +47,13 @@ type ReportBook struct {
 	Offer     json.RawMessage            `json:"offer,omitempty"`
 	Records   map[string]json.RawMessage `json:"records,omitempty"`
 	Received  *ReportReceived            `json:"received,omitempty"`
-	Opening   *ReportOpening             `json:"opening,omitempty"`
+	// ReceivedOther are the other agreement books of the counterparty the
+	// holder holds, when it holds more than one (evidencebook#2240): the
+	// counted book stays Received, so a holder whose own records name only
+	// the other agreement still gives the referee both books. Absent when
+	// there is no second agreement.
+	ReceivedOther []ReportReceived `json:"received_other,omitempty"`
+	Opening       *ReportOpening   `json:"opening,omitempty"`
 }
 
 // ReportOpening is the member only a holder's stand-alone keep copy may carry
@@ -123,7 +130,7 @@ func reportWithBook(rb ReportBooks, c ReportCopy, pairs map[string][]byte, in fu
 		if c.Audience != dealprofile.AudienceAdjudicator {
 			return Report{}, ReportBook{}, fmt.Errorf("xdealv1: report: only an adjudicator's copy is full")
 		}
-		if book.Records, book.Received, err = fullBook(rb, pairs, in); err != nil {
+		if book.Records, book.Received, book.ReceivedOther, err = fullBook(rb, pairs, in); err != nil {
 			return Report{}, ReportBook{}, err
 		}
 	}
@@ -139,6 +146,10 @@ type fullInputs struct {
 	logID  string
 	held   []evidencebook.HeldRecord
 	proofs []evidencebook.HeldProof
+	// others are the other agreement logs of the counterparty, in log id
+	// order, with the stamp proofs held for each.
+	others      []string
+	otherProofs map[string][]evidencebook.HeldProof
 }
 
 // VerifyReportBundle checks a sealed v1 report (its pair, as VerifyReport
@@ -221,6 +232,9 @@ func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
 	}
 	if x.Book.Received != nil && x.Book.Records == nil {
 		return bad("received is carried only with records, in a full adjudicator copy")
+	}
+	if x.Book.ReceivedOther != nil && x.Book.Records == nil {
+		return bad("received_other is carried only with records, in a full adjudicator copy")
 	}
 	read, err := VerifyReport(report, x.Book.Agreement)
 	if err != nil {
