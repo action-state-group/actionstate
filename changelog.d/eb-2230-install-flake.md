@@ -1,1 +1,0 @@
-- Test only: the stand-in `gh` in `judge/tests/test_install_capsulectl_release.py` now stops when a checksum cannot be computed instead of serving a `SHA256SUMS` line without a digest, and a failing check prints the `SHA256SUMS` and asset listing each call served ([#2230](https://github.com/action-state-group/evidencebook/issues/2230)).

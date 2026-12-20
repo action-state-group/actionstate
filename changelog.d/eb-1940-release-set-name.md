@@ -1,1 +1,0 @@
-- Release set 5 names capsule-evidence/go `go/v0.8.0` (`c4eb14788f32`) beside capsule-emit, and the drift check accepts the `capsule-evidence-go` component: sets 1 to 4 stay valid, and no builder is required to require the new module yet, but one that does must require the set's version ([docs/RELEASE-SET.md](docs/RELEASE-SET.md#set-5), evidencebook#1940).

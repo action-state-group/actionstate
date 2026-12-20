@@ -207,6 +207,15 @@
     "registration.failed": "A card statement came with the card and failed its check. The card's own checks above are unaffected.",
     "doesnt.registration": "That the service checked anything in the card, or that this is the only card its key registered. A service you accept logged a statement about this card; that is all it shows.",
     "property.card_registered": "Registration with a service you accept",
-    "registration.note.untimed": "This shows the card existed when the service logged it; the Receipt states no time. It does not show that the service checked the counts, the deals or the anchor, or that this is the only card that key registered."
+    "registration.note.untimed": "This shows the card existed when the service logged it; the Receipt states no time. It does not show that the service checked the counts, the deals or the anchor, or that this is the only card that key registered.",
+    "deals.returns.shared": "Returns recorded on things the holder bought: {of}. By both sides: {both} of {of}. Only by the holder: {buyer_only} of {of}. Only by the seller: {seller_only} of {of}.",
+    "deals.returns.own": "Returns recorded on things you bought: {of}. By both sides: {both} of {of}. Only by you: {buyer_only} of {of}. Only by the seller: {seller_only} of {of}.",
+    "deals.returns.used_both": "Both sides recorded the returned item as used: {used_both} of {of} returns.",
+    "deals.returns.condition_differs": "The two sides recorded different conditions: {condition_differs} of {of} returns.",
+    "deals.condition_claims.shared": "Disputes the holder raised: {raised}. About an item's condition: {claims} of {raised}. Of those, ruled against the holder: {lost} of {claims}.",
+    "deals.condition_claims.own": "Disputes you raised: {raised}. About an item's condition: {claims} of {raised}. Of those, ruled against you: {lost} of {claims}.",
+    "deals.deliveries.shared": "Deliveries the holder owed as a seller: {of}. Confirmed by the buyer: {confirmed_by_buyer} of {of}. Stated only by the holder: {seller_only} of {of}. All others: {other} of {of}, such as not due yet, not met or disputed.",
+    "deals.deliveries.own": "Deliveries you owed as a seller: {of}. Confirmed by the buyer: {confirmed_by_buyer} of {of}. Stated only by you: {seller_only} of {of}. All others: {other} of {of}, such as not due yet, not met or disputed.",
+    "deals.kind_not_stated": "Deal terms that don't say what they cover: {count} of {of}. The delivery and condition counts leave these out."
   }
 }

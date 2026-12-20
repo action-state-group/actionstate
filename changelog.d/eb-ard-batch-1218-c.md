@@ -1,1 +1,0 @@
-- **examples/ard:** `goose/open-windows.py` refuses to open windows on another rail than the one the sample history was seeded on (`demo.py seed` now records it in `sample-rail`), with one line naming both rails; before, a dollar seed and msat windows made every assessment read no history (#1768).
