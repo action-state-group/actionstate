@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# check-core-pins.sh -- capsulectl, deal/go and report/go must resolve one
+# check-core-pins.sh -- capsulectl, deal/go, report/go and internal/plugin must resolve one
 # version of capsule-evidence/capsulectl (the core every launcher embeds:
 # release-build.sh reads it once) and one of capsule-cli (evidencebook#1293).
 # Three modules build the three launchers of one release, so a pin that moves in
@@ -15,8 +15,9 @@ set -euo pipefail
 ROOT=${1:-$(cd "$(dirname "$0")/../.." && pwd)}
 MODULES=(capsulectl:capsulectl deal/go:deal-go report/go:report-go)
 PINNED=(github.com/action-state-group/capsule-evidence/capsulectl github.com/action-state-group/capsule-cli)
-# internal/plugin holds the result and presentation launchers the release carries (evidencebook#1917), so it
-# resolves the same core; it has no capsule-cli requirement.
+# internal/plugin holds the result and presentation plugins (evidencebook#1917) the launchers import, so it
+# resolves the same core; it has no capsule-cli requirement. Its manifest is not among RELEASE_BUILD_MODFILES'
+# replacements, so that mode checks the three launcher modules only.
 CORE_ONLY=(internal/plugin:internal-plugin)
 
 status=0
@@ -41,5 +42,9 @@ for pkg in "${PINNED[@]}"; do
     fi
   done
 done
-[ "$status" -ne 0 ] || echo "check-core-pins.sh: capsulectl, deal/go, report/go and internal/plugin resolve one capsule-evidence/capsulectl; the first three one capsule-cli"
+[ "$status" -ne 0 ] || if [ -n "${RELEASE_BUILD_MODFILES:-}" ]; then
+  echo "check-core-pins.sh: capsulectl, deal/go and report/go resolve one capsule-evidence/capsulectl and one capsule-cli"
+else
+  echo "check-core-pins.sh: capsulectl, deal/go, report/go and internal/plugin resolve one capsule-evidence/capsulectl; the first three one capsule-cli"
+fi
 exit "$status"
