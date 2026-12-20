@@ -113,12 +113,12 @@ type Card struct {
 	Claims *Claims
 	// Bands are the card's per-band counts; nil when the card carries none,
 	// and empty when it carries them and every band is empty. A
-	// standard_history/1, /3 or /5 card carries them (StandardHistoryCounts,
-	// StandardHistory3Counts, StandardHistory5Counts).
+	// standard_history/1, /3, /5 or /7 card carries them (StandardHistoryCounts,
+	// StandardHistory3Counts, StandardHistory5Counts, StandardHistory7Counts).
 	Bands []BandCount
 	// Disputes are the card's received disputes, open out of all; nil when
 	// the card carries no dispute tally. The standard_history readers fill
-	// Bands and Disputes from a /1, /3 or /5 card.
+	// Bands and Disputes from a /1, /3, /5 or /7 card.
 	Disputes *Disputes
 	// Served are the node's self-reported served periods; nil when the card
 	// carries none. InferenceServiceHistoryCounts fills it from an
@@ -174,6 +174,10 @@ type Receipts struct {
 type Disputes struct {
 	Open int64 `json:"open"`
 	Of   int64 `json:"of"`
+	// Provisional counts the rulings of a standard_history/7 card that a
+	// challenge can still change (§16): shown beside Decided, never in it,
+	// so card.disputes_against never counts one. Zero for every other card.
+	Provisional int64 `json:"provisional,omitempty"`
 	// Decided is nil when the caller did not read the decided disputes, so
 	// a caller that fills only Open and Of never passes card.disputes_against.
 	Decided *Decided `json:"decided,omitempty"`

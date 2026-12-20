@@ -62,6 +62,20 @@ func StandardHistory5Counts(artifact []byte) ([]BandCount, *Disputes, error) {
 	return standardHistoryCounts(artifact, "standard_history/5")
 }
 
+// StandardHistory7Counts reads the same inputs from a standard_history/7 card
+// (AAC spec/standard-history-v0.md §16; evidencebook#2196). Its bands are §4's.
+// Its disputes.received.by_outcome splits each ruling by finality (§16.2): the
+// four rulings (for, against, split, no_finding) each have a _provisional and a
+// _final part. Only the final ones are decided: Disputes.Decided counts
+// against_final out of the four _final parts, so a ruling a challenge can still
+// change is never counted against the holder, and card.disputes_against never
+// leads to a NO on it (§16.3). The provisional rulings are kept apart in
+// Disputes.Provisional. A card of any other derivation, /4 and /6 included, is
+// refused by its derivation, and the other readers refuse a /7 card the same way.
+func StandardHistory7Counts(artifact []byte) ([]BandCount, *Disputes, error) {
+	return standardHistoryCounts(artifact, "standard_history/7")
+}
+
 func standardHistoryCounts(artifact []byte, token string) ([]BandCount, *Disputes, error) {
 	card0 := token + " card"
 	if err := isJCS(artifact); err != nil {
@@ -132,6 +146,13 @@ func standardHistoryCounts(artifact []byte, token string) ([]BandCount, *Dispute
 	if json.Unmarshal(r["by_outcome"], &byOutcome) != nil || byOutcome == nil {
 		return nil, nil, errors.New(card0 + ": disputes.received.by_outcome must be an object")
 	}
+	if token == "standard_history/7" {
+		d, err := finalDisputes(card0, of, byOutcome)
+		if err != nil {
+			return nil, nil, err
+		}
+		return bands, d, nil
+	}
 	var outcome [5]int64
 	for i, k := range []string{"open", "for", "against", "split", "no_finding"} {
 		n, err := cardCount(byOutcome[k])
@@ -145,6 +166,42 @@ func standardHistoryCounts(artifact []byte, token string) ([]BandCount, *Dispute
 	// partition of (§4), so it never reaches that.
 	decided := min(outcome[1]+outcome[2]+outcome[3]+outcome[4], maxSafeInteger)
 	return bands, &Disputes{Open: outcome[0], Of: of, Decided: &Decided{Against: outcome[2], Of: decided}}, nil
+}
+
+// finalDisputes reads a /7 card's received by_outcome (§16.2): the decided
+// disputes are the four _final parts, the provisional ones are the four
+// _provisional parts and are never decided.
+func finalDisputes(card0 string, of int64, byOutcome map[string]json.RawMessage) (*Disputes, error) {
+	read := func(k string) (int64, error) {
+		n, err := cardCount(byOutcome[k])
+		if err != nil {
+			return 0, fmt.Errorf("%s: disputes.received.by_outcome.%s: %w", card0, k, err)
+		}
+		return n, nil
+	}
+	open, err := read("open")
+	if err != nil {
+		return nil, err
+	}
+	var final, provisional, against int64
+	for _, k := range []string{"for", "against", "split", "no_finding"} {
+		f, err := read(k + "_final")
+		if err != nil {
+			return nil, err
+		}
+		p, err := read(k + "_provisional")
+		if err != nil {
+			return nil, err
+		}
+		final += f
+		provisional += p
+		if k == "against" {
+			against = f
+		}
+	}
+	// Each count is at most 2^53 − 1, so the sums stay inside int64 (see above).
+	final, provisional = min(final, maxSafeInteger), min(provisional, maxSafeInteger)
+	return &Disputes{Open: open, Of: of, Provisional: provisional, Decided: &Decided{Against: against, Of: final}}, nil
 }
 
 // isJCS reports why src is not exactly the JCS encoding of its own parse.

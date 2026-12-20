@@ -332,7 +332,14 @@ disputes are not decided. A `split` is not counted as lost. The `raised`
 side is left out: a dispute's outcome is stated for the holder (AAC
 `spec/standard-history-v0.md` §5.4), so `raised.against` means the holder's
 own complaint was rejected, not a dispute about its conduct that it lost. The
-row is a `card` row and never decides NO. The count and denominator are
+row is a `card` row and never decides NO. From a `standard_history/7` card
+(AAC `spec/standard-history-v0.md` §16; #2196) only final rulings are decided:
+the count is `disputes.received.by_outcome.against_final` and the denominator
+is `for_final + against_final + split_final + no_finding_final`. A ruling a
+challenge can still change (the `_provisional` parts) is never counted, so it
+can never lead to a NO; the input carries their total apart as
+`disputes.provisional`, and a card with only provisional rulings reads 0 of 0.
+A `/4` or `/6` card is not read. The count and denominator are
 recorded whether the row passes or not, so the decision always shows them.
 When the card is verified but carries no dispute tally, or the input gives
 its received disputes without `decided` (§5), the row reads `not_read` with

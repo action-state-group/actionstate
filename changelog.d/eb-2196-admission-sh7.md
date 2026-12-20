@@ -1,0 +1,2 @@
+<!-- changelog: engine/go/CHANGELOG.md -->
+- Added (evidencebook#2196): `admission.StandardHistory7Counts` reads the ladder's inputs from a `standard_history/7` card (spec/standard-history-v0.md §16). `card.disputes_against` counts `against_final` out of the four `_final` outcomes, so a provisional ruling is never counted against the holder and never leads to a NO; `Disputes.Provisional` carries the provisional total apart. `/4` and `/6` cards stay unread.
