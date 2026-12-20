@@ -602,6 +602,7 @@ dealprofile/xdealv1	func	StampTime	x-deal-v1	ported	frozen #653
 dealprofile/xdealv1	func	Start	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	StartFromBooks	x-deal-v1	ported	ported
 dealprofile/xdealv1	func	TermsLeg	x-deal-v1	ported	ported
+dealprofile/xdealv1	func	TermsPackOf	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	func	TrimBookEvidence	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	func	UnverifiedPick	x-deal-v1	frozen #1582	frozen #1582
 dealprofile/xdealv1	func	ValidCounterpartyClass	x-deal-v1	not needed	not needed
@@ -729,6 +730,7 @@ dealprofile/xdealv1	type	StatusTime	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	StatusTimeOnly	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	StatusValue	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Terms	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	TermsPack	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	type	TermsRows	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	TimedRecord	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	ValueBand	x-deal-v1	ported	ported
