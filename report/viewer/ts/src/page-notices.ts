@@ -34,6 +34,8 @@ export interface CaseSetNoticeCase {
   readonly line: string;
   /** True when the case's payloads are withheld by digest. */
   readonly textWithheld?: boolean;
+  /** True when the case's book is not in this copy: only its signed payload commitment is carried. */
+  readonly notCarried?: boolean;
 }
 
 /** A checked case set, a banner after the mount point. */
@@ -50,6 +52,8 @@ export interface CaseSetNotice {
   /** True when every case holds at least one such record; `own` is then the number of published records no case marks as imported. */
   readonly sourceBackfillOnly?: boolean;
   readonly own?: number;
+  /** The number of cases whose book is not in this copy; it must equal the number of cases marked `notCarried`. */
+  readonly notCarried?: number;
   /** The report's limit, one sentence. */
   readonly limit: string;
 }
@@ -150,6 +154,12 @@ export function checkPageNotices(
     fail(
       "case set notice needs at least one case, a limit and a count of 0 or more; no page is written",
     );
+  const flagged = s.cases.filter((c) => c.notCarried === true).length;
+  const notCarried = s.notCarried ?? 0;
+  if (notCarried !== flagged)
+    fail(
+      `case set notice counts ${notCarried} cases not carried but marks ${flagged}; no page is written`,
+    );
 }
 
 /** The tab title a diagnostic page carries, undefined when none. */
@@ -206,14 +216,37 @@ export function renderPageNotices(n: PageNotices | undefined): {
             when: word(`notice.case-set.period${oneDay}`, days),
           });
     }
-    const withheld = s.cases.filter((c) => c.textWithheld === true).length;
+    const notCarried = s.cases.filter((c) => c.notCarried === true).length;
+    const withheld = s.cases.filter(
+      (c) => c.notCarried !== true && c.textWithheld === true,
+    ).length;
+    const carried = s.cases.length - notCarried;
+    const total = count(s.cases.length);
+    // With no case left out of the copy the sentences are the ones every
+    // earlier page carried, word for word.
+    let eachCase = word("notice.case-set.each-case");
     let text = "";
-    if (withheld === s.cases.length) text = word("notice.case-set.text.all");
-    else if (withheld > 0)
-      text = word("notice.case-set.text.some", {
-        withheld: count(withheld),
-        n: count(s.cases.length),
-      });
+    if (notCarried === 0) {
+      if (withheld === s.cases.length) text = word("notice.case-set.text.all");
+      else if (withheld > 0)
+        text = word("notice.case-set.text.some", {
+          withheld: count(withheld),
+          n: total,
+        });
+    } else {
+      eachCase =
+        carried > 0
+          ? plural("notice.case-set.each-case.carried", carried, { total }) +
+            plural("notice.case-set.each-case.not-carried", notCarried)
+          : plural("notice.case-set.each-case.none", s.cases.length);
+      if (withheld === carried && carried > 0)
+        text = word("notice.case-set.text.carried.all");
+      else if (withheld > 0)
+        text = word("notice.case-set.text.carried.some", {
+          withheld: count(withheld),
+          carried: count(carried),
+        });
+    }
     let imported = "";
     if (s.backfillOnly === true)
       imported = word("notice.case-set.imported.all");
@@ -222,7 +255,7 @@ export function renderPageNotices(n: PageNotices | undefined): {
         own: count(s.own ?? 0),
       });
     const list = `<details><summary>${plural("notice.case-set.list", s.cases.length)}</summary><ul>${s.cases.map((c) => `<li>${esc(c.line)}</li>`).join("")}</ul></details>`;
-    after += `<div class="aac-banner" data-state="verified" data-case-set="${s.cases.length}" role="status"><strong>${lead}</strong>${tail}${word("notice.case-set.each-case")}${text}${imported}${word("notice.checked-by-builder")} ${esc(s.limit)} ${list}</div>`;
+    after += `<div class="aac-banner" data-state="verified" data-case-set="${s.cases.length}" role="status"><strong>${lead}</strong>${tail}${eachCase}${text}${imported}${word("notice.checked-by-builder")} ${esc(s.limit)} ${list}</div>`;
   }
   return { before, after };
 }
