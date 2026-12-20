@@ -68,14 +68,14 @@ func TestV1ReportPageGuestRun(t *testing.T) {
 	assert.Positive(t, got.Problem, got.Text)
 	assert.Zero(t, got.NoDispute)
 	assert.Equal(t, 1, got.Window, got.Text)
-	assert.Contains(t, got.Text, "raise a problem")
+	assert.Contains(t, got.Text, "Dispute a term")
 
 	got = read(guest)
 	assert.Zero(t, got.Problem, got.Text)
 	assert.Zero(t, got.Window, got.Text)
 	assert.Equal(t, 1, got.NoDispute)
 	assert.Contains(t, got.Text, "You cannot dispute a deal in the guest run.")
-	for _, offer := range []string{"raise a problem", "Raise a problem", "can dispute until", "can challenge until"} {
+	for _, offer := range []string{"raise a problem", "Raise a problem", "Dispute a term", "can dispute until", "can challenge until"} {
 		assert.NotContains(t, got.Text, offer)
 	}
 }
