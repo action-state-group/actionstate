@@ -8,8 +8,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/action-state-group/capsule-cli/contractplugin"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/action-state-group/evidencebook/internal/plugin/contractplugin"
 )
 
 func main() {

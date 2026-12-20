@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -123,14 +124,15 @@ func writeJSON(t *testing.T, body string) string {
 	return path
 }
 
-// coreDir is the capsule-cli module this plugin builds against, as go
-// resolves it: its files are read, never written.
+// coreDir is the capsule-cli staging folder of this repository (its schemas
+// and vectors are read, never written), found from this file's own path: the
+// folder holds what has not moved yet (evidencebook#1917).
 var coreDir = sync.OnceValue(func() string {
-	out, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/action-state-group/capsule-cli").Output()
-	if err != nil {
-		panic("go list -m github.com/action-state-group/capsule-cli: " + err.Error())
+	_, file, _, ok := runtime.Caller(0)
+	if !ok {
+		panic("runtime.Caller: no file for coreDir")
 	}
-	return strings.TrimSpace(string(out))
+	return filepath.Join(filepath.Dir(file), "..", "..", "..", "..", "capsule-cli")
 })
 
 // installed is capsulectl with the book and deal plugins installed, as an operator has
@@ -160,12 +162,12 @@ func installedCapsulectl(t *testing.T) string {
 		// The deal plugin is its own module (deal/go): built there with go -C, so
 		// go test's cache does not see its sources; run these tests with -count=1.
 		for _, b := range []struct{ dir, path, pkg string }{
-			{".", filepath.Join(installed.dir, "capsulectl"), "github.com/action-state-group/capsule-cli/cmd/capsulectl"},
+			{".", filepath.Join(installed.dir, "capsulectl"), "github.com/action-state-group/capsule-evidence/capsulectl/cmd/capsulectl"},
 			{".", filepath.Join(plugins, "capsulectl-book"), "github.com/action-state-group/evidencebook/report/go/cmd/capsulectl-book"},
 			// --receipts checks each receipt with the deal plugin's verify.
 			{"../../../../deal/go", filepath.Join(plugins, "capsulectl-deal"), "./cmd/capsulectl-deal"},
 			// presentation build is a plugin since capsule-cli#719.
-			{".", filepath.Join(plugins, "capsulectl-presentation"), "github.com/action-state-group/capsule-cli/cmd/capsulectl-presentation"},
+			{".", filepath.Join(plugins, "capsulectl-presentation"), "github.com/action-state-group/evidencebook/internal/plugin/cmd/capsulectl-presentation"},
 		} {
 			out, err := testtmp.Exec("go", "-C", b.dir, "build", "-o", b.path, b.pkg)
 			if err != nil {

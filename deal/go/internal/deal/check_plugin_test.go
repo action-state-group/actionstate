@@ -572,7 +572,7 @@ func builtAllowlist(t *testing.T) string {
 			return
 		}
 		allowlistPath = filepath.Join(dir, "check-allowlist")
-		out, err := testtmp.Exec("go", "build", "-o", allowlistPath, "github.com/action-state-group/capsule-cli/examples/check-allowlist")
+		out, err := testtmp.Exec("go", "build", "-o", allowlistPath, "github.com/action-state-group/evidencebook/deal/go/examples/check-allowlist")
 		if err != nil {
 			allowlistErr = fmt.Errorf("%w: %s", err, out)
 		}

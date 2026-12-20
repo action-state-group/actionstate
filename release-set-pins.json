@@ -44,12 +44,6 @@
       "module": "github.com/action-state-group/agent-action-capsule/go"
     },
     {
-      "component": "capsule-cli",
-      "file": "report/go/go.mod",
-      "kind": "gomod",
-      "module": "github.com/action-state-group/capsule-cli"
-    },
-    {
       "component": "capsule-engine",
       "file": "report/go/go.mod",
       "kind": "gomod",
@@ -78,12 +72,6 @@
       "file": "report/go/go.mod",
       "kind": "gomod",
       "module": "github.com/action-state-group/agent-action-capsule/go"
-    },
-    {
-      "component": "capsule-cli",
-      "file": "deal/go/go.mod",
-      "kind": "gomod",
-      "module": "github.com/action-state-group/capsule-cli"
     },
     {
       "component": "capsule-engine",
@@ -156,6 +144,19 @@
     {
       "component": "capsule-evidence-capsulectl",
       "file": "internal/plugin/go.mod",
+      "kind": "gomod",
+      "module": "github.com/action-state-group/capsule-evidence/capsulectl",
+      "optional": true
+    },
+    {
+      "component": "gate",
+      "file": "judge/go/go.mod",
+      "kind": "gomod",
+      "module": "github.com/action-state-group/agent-action-capsule/go"
+    },
+    {
+      "component": "capsule-evidence-capsulectl",
+      "file": "judge/go/go.mod",
       "kind": "gomod",
       "module": "github.com/action-state-group/capsule-evidence/capsulectl",
       "optional": true

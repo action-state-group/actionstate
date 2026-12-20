@@ -1,5 +1,5 @@
-// Command capsulectl-map is the `map` plugin: install it beside capsulectl
-// (capsulectl plugin install ./capsulectl-map).
+// Command capsulectl-calibration is the `calibration` plugin: install it beside capsulectl
+// (capsulectl plugin install ./capsulectl-calibration).
 package main
 
 import (
@@ -8,14 +8,14 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/action-state-group/capsule-cli/contractplugin"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/action-state-group/evidencebook/judge/go"
 )
 
 func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	code := cli.Run(ctx, contractplugin.MapRoot(), "capsulectl")
+	code := cli.Run(ctx, judge.CalibrationRoot(), "capsulectl")
 	cancel()
 	os.Exit(code)
 }

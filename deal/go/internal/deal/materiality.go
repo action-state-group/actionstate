@@ -1,7 +1,7 @@
 package deal
 
 import (
-	"github.com/action-state-group/capsule-cli/dealcheck"
+	"github.com/action-state-group/evidencebook/deal/go/dealcheck"
 )
 
 // materialityLabel names a predicate for the card: its name and version, or

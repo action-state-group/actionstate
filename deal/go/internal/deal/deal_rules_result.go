@@ -14,11 +14,11 @@ import (
 	"slices"
 	"time"
 
-	"github.com/action-state-group/capsule-cli/resultplugin"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/evidencebook"
 	"github.com/action-state-group/evidencebook/agentact"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/evidencebook/internal/plugin/resultplugin"
 	"github.com/spf13/cobra"
 )
 

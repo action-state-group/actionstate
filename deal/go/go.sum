@@ -8,8 +8,6 @@ github.com/Microsoft/go-winio v0.6.2 h1:F2VQgta7ecxGYO8k3ZZz3RS8fVIXVxONVUPlNERo
 github.com/Microsoft/go-winio v0.6.2/go.mod h1:yd8OoFMLzJbo9gZq8j5qaps8bJ9aShtEA8Ipt1oGCvU=
 github.com/action-state-group/agent-action-capsule/go v0.32.0 h1:jN9Hot89kdyMdpND8ugSSwgh96G1MwpfyFi/iMXYh6g=
 github.com/action-state-group/agent-action-capsule/go v0.32.0/go.mod h1:VZS1DEIkXNH8VU1yCb8uC46/Wsm40PHd+w8DWb0ACIE=
-github.com/action-state-group/capsule-cli v0.1.19 h1:PRM90C/VifbpzTfZIcSk4A8aOi7IRC//JgDYjVdRdSQ=
-github.com/action-state-group/capsule-cli v0.1.19/go.mod h1:2uVYPFYXDRUnu7twjuGIuzkzzluD5xr91b2MhOnOiQc=
 github.com/action-state-group/capsule-emit/go v0.7.1 h1:lZRjnDxeDkN0eYihjuuQx4sPT58OnW5hTGdpyNkkErk=
 github.com/action-state-group/capsule-emit/go v0.7.1/go.mod h1:qmKGLlM42v+XJKwr6V2os53KkF6Ohv+gMWcfySGDEn0=
 github.com/action-state-group/capsule-engine/go v0.10.0 h1:C5o+E2POta539jacbBKpnDFpStw3QtIEKoRb8tHSmsw=
@@ -24,8 +22,8 @@ github.com/action-state-group/checkpointed-local-log/go v0.10.0 h1:umsNo2pFJeFy0
 github.com/action-state-group/checkpointed-local-log/go v0.10.0/go.mod h1:EyxKl2HTyBBFyXiwypVlgbeAZXJlyvTXxmSQbmqtbZk=
 github.com/action-state-group/evidencebook v0.27.1-0.20261218122539-395cb2987e87 h1:Xs+BYChl9NnR9hzDQX6UfPnFj5zjx5gl0PJP+p+RTP8=
 github.com/action-state-group/evidencebook v0.27.1-0.20261218122539-395cb2987e87/go.mod h1:jSG5qVAAkQsDyxTA34oLh/fIFTtMm9uhrp9/De2GAxE=
-github.com/action-state-group/evidencebook/internal/plugin v0.0.0-20261217133642-76d5a289b7cb h1:1EzGiSOOaXQhdN2PTgXs1DmrkWBvakB/tzs1obQM/Gs=
-github.com/action-state-group/evidencebook/internal/plugin v0.0.0-20261217133642-76d5a289b7cb/go.mod h1:sy56g4lUyyiUPfUagM8QlN1J8E+IVi2UnTZ4Iur4RrA=
+github.com/action-state-group/evidencebook/internal/plugin v0.0.0-20261220162206-728e286a8eb8 h1:8SgjUIf1xBuWz8qa8a7a3dvH/Ug3gC1SG7rLAJmN8g4=
+github.com/action-state-group/evidencebook/internal/plugin v0.0.0-20261220162206-728e286a8eb8/go.mod h1:jVJH5pVLlgi/a8xWsHGx++eRBBz9R/1esStnXodmSPk=
 github.com/btcsuite/btcd/btcec/v2 v2.5.1 h1:zDnj4h0PTlFz69xIhoGGXYkkkYxPgTv/AfjBxQQLlnE=
 github.com/btcsuite/btcd/btcec/v2 v2.5.1/go.mod h1:jCw+V1Y+1y1AruEuF21h2wkWXiPBlAPE78UJHxwqdDk=
 github.com/btcsuite/btcd/chainhash/v2 v2.0.0 h1:PMLlSloHJuEeB80XG9EjpXWNEKAZAMLl6YHZ6YsEuoA=

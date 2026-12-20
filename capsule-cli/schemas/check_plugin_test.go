@@ -84,6 +84,6 @@ func TestCheckPluginBaseSkillCarriesTheOneLine(t *testing.T) {
 		require.NoError(t, err)
 		assert.Contains(t, string(b), "it runs the installed check if there is one and records the answer and the action", f)
 	}
-	_, err := os.Stat("../examples/check-allowlist/SKILL.md")
+	_, err := os.Stat("../../deal/go/examples/check-allowlist/SKILL.md")
 	assert.NoError(t, err, "the example plugin ships its own skill")
 }

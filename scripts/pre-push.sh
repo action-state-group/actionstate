@@ -8,7 +8,7 @@
 #
 # The steps follow the paths HEAD changes since its merge base with
 # origin/main, or since ASG_CHECK_BASE when that is set:
-#   - each touched Go module (root, capsulectl, deal/go, report/go, internal/plugin;
+#   - each touched Go module (root, capsulectl, deal/go, report/go, internal/plugin, judge/go;
 #     evidencebook#1293): gofmt, go mod tidy,
 #     go vet; then go test and go test -race on the packages the change touches
 #     (.github/scripts/race-packages.sh with RACE_PACKAGES_TOUCHED=1: not the
@@ -191,6 +191,7 @@ if touches '^capsulectl/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$capsulectl_pkg
 if touches '^deal/go/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$deal_pkgs" ]]; then go_checks deal/go; fi
 if touches '^report/go/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$report_pkgs" ]]; then go_checks report/go; fi
 if touches '^internal/plugin/'; then go_checks internal/plugin; fi
+if touches '^judge/go/'; then go_checks judge/go; fi
 if [[ -n "$root_pkgs" ]]; then
   step "root go test" "go test -count=1 $root_pkgs"
   step "root go test -race" "bash .github/scripts/go-test-queue.sh --label race --timeout 10m --flag -race --jobs $cpus -- $root_pkgs"
@@ -230,6 +231,9 @@ if touches '^report/go/internal/book/' && [[ " $report_pkgs " != *" ./cmd "* ]];
 fi
 if touches '^internal/plugin/'; then
   step "internal/plugin tests" "$(module_test internal/plugin ./... 1/1)"
+fi
+if touches '^judge/go/'; then
+  step "judge/go tests" "$(module_test judge/go ./... 1/1)"
 fi
 if ((deal)); then
   for ((i = 1; i <= deal_shards; i++)); do

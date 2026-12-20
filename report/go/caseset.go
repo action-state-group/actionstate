@@ -18,11 +18,11 @@ import (
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
-	"github.com/action-state-group/capsule-cli/resultplugin"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/capsule-viewer/go/presentation"
 	"github.com/action-state-group/checkpointed-local-log/go/mmr"
 	"github.com/action-state-group/evidencebook"
+	"github.com/action-state-group/evidencebook/internal/plugin/resultplugin"
 )
 
 // A report over a set of case books (evidencebook#1210,

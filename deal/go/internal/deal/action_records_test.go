@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/action-state-group/capsule-cli/dealcheck"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/action-state-group/evidencebook/deal/go/dealcheck"
 	"github.com/action-state-group/evidencebook/deal/go/dealprofile"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"github.com/stretchr/testify/assert"

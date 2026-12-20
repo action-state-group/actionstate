@@ -10,7 +10,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -20,12 +19,12 @@ import (
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
-	"github.com/action-state-group/capsule-cli/contractplugin"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	"github.com/action-state-group/capsule-viewer/go/presentation"
 	"github.com/action-state-group/evidencebook"
+	"github.com/action-state-group/evidencebook/internal/plugin/contractplugin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -279,9 +278,7 @@ func TestDecodePresentation(t *testing.T) {
 
 // The card set is the contract schema's own profile set, nothing invented.
 func TestCardsAreTheContractProfiles(t *testing.T) {
-	out, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/action-state-group/capsule-cli").Output()
-	require.NoError(t, err)
-	raw := mustRead(t, filepath.Join(strings.TrimSpace(string(out)), "contractplugin", "testdata", "contract", "evidence-contract-v0.json"))
+	raw := mustRead(t, filepath.Join("..", "..", "internal", "plugin", "contractplugin", "testdata", "contract", "evidence-contract-v0.json"))
 	var schema any
 	require.NoError(t, json.Unmarshal(raw, &schema))
 	assert.Equal(t, contractplugin.DiscriminatorValues(schema, "profile"), Cards())

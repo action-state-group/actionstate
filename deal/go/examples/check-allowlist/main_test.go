@@ -76,7 +76,7 @@ func TestExampleRefusesAnInputThatIsNotACheckInput(t *testing.T) {
 
 func TestExampleAnswersTheContractsInputVectors(t *testing.T) {
 	bin := buildExample(t)
-	files, err := filepath.Glob("../../schemas/check-plugin-vectors/input-*.json")
+	files, err := filepath.Glob("../../../../capsule-cli/schemas/check-plugin-vectors/input-*.json")
 	require.NoError(t, err)
 	require.NotEmpty(t, files)
 	for _, f := range files {

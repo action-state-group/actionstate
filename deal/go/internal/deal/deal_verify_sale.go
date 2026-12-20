@@ -21,7 +21,7 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/agent-action-capsule/go/disclosure"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
-	"github.com/action-state-group/capsule-cli/dealcheck"
+	"github.com/action-state-group/evidencebook/deal/go/dealcheck"
 )
 
 // dealSaleExtension carries a sale's threads in the user's own sale bundle:
