@@ -76,7 +76,7 @@ func SealPage(ctx context.Context, book *evidencebook.Book, page []byte) (Seal, 
 }
 
 // SealPageWithKeys is SealPage judging the page's bundle under keys, the
-// public COSE_Keys the caller accepts for ML-DSA producer signatures (View.Keys):
+// public COSE_Keys the caller accepts for ML-DSA producer signatures (View.ProducerKeys):
 // a page over ML-DSA records is sealed only when they verify under one of
 // them (evidencebook#1355).
 func SealPageWithKeys(ctx context.Context, book *evidencebook.Book, page []byte, keys []cosekey.Key) (Seal, error) {
@@ -230,7 +230,7 @@ type Check struct {
 func InspectPage(page []byte) (Check, error) { return inspect(page, nil) }
 
 // InspectPageWithKeys is InspectPage judging the bundle under keys, the public
-// COSE_Keys the caller accepts for ML-DSA producer signatures (View.Keys).
+// COSE_Keys the caller accepts for ML-DSA producer signatures (View.ProducerKeys).
 func InspectPageWithKeys(page []byte, keys []cosekey.Key) (Check, error) {
 	return inspect(page, keys)
 }
@@ -265,7 +265,7 @@ func CheckPage(ctx context.Context, book *evidencebook.Book, page []byte) (Check
 	return CheckPageWithKeys(ctx, book, page, nil)
 }
 
-// CheckPageWithKeys is CheckPage judging the bundle under keys (View.Keys).
+// CheckPageWithKeys is CheckPage judging the bundle under keys (View.ProducerKeys).
 func CheckPageWithKeys(ctx context.Context, book *evidencebook.Book, page []byte, keys []cosekey.Key) (Check, error) {
 	out, err := inspect(page, keys)
 	if err != nil {

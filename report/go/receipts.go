@@ -169,7 +169,7 @@ func checkReceipts(receipts *Receipts, claims []evidenceresult.Claim, records []
 	return checkReceiptsWithKeys(receipts, claims, records, nil)
 }
 
-// checkReceiptsWithKeys is checkReceipts with the caller's ML-DSA keys (View.Keys).
+// checkReceiptsWithKeys is checkReceipts with the caller's ML-DSA keys (View.ProducerKeys).
 func checkReceiptsWithKeys(receipts *Receipts, claims []evidenceresult.Claim, records []evidencebook.PeerRecord, keys []cosekey.Key) (checkedReceipts, error) {
 	var manifests []presentation.Manifest
 	for _, module := range receipts.Modules {

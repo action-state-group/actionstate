@@ -559,7 +559,7 @@ func TestAReceiptRecordSignedWithMLDSAIsCarriedUnderTheCallersKey(t *testing.T) 
 		t.Run(name, func(t *testing.T) {
 			view := settlementView(t, Receipt{Exchange: exchange(t), Bundle: string(text)})
 			view.Receipts.Modules = []emitter.Module{module}
-			view.Keys = keys
+			view.ProducerKeys = keys
 			page, err := Build(mustRead(t, settlementBundle), view)
 			if name == "the signer's key" {
 				require.NoError(t, err)
@@ -593,7 +593,7 @@ func TestAReportOverMLDSARecordsBuildsOnlyUnderTheCallersKey(t *testing.T) {
 	assert.ErrorContains(t, err, "INCOMPLETE")
 	assert.ErrorContains(t, err, "producer_signatures withheld")
 
-	view.Keys = []cosekey.Key{signer}
+	view.ProducerKeys = []cosekey.Key{signer}
 	page, err := Build(raw, view)
 	require.NoError(t, err)
 	assert.Equal(t, "VALID", page.Verdict)
@@ -608,4 +608,59 @@ func TestAReportOverMLDSARecordsBuildsOnlyUnderTheCallersKey(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "VALID", keyed.Verdict)
 	assert.NoError(t, keyed.Refusal)
+}
+
+// mldsaReport is the settlement fixture with every record's producer signature
+// an ML-DSA-65 one, and the key that verifies them.
+func mldsaReport(t *testing.T, change func(records []interface{})) ([]byte, cosekey.Key) {
+	t.Helper()
+	var value map[string]interface{}
+	require.NoError(t, json.Unmarshal(mustRead(t, settlementBundle), &value))
+	var signer cosekey.Key
+	records := value["records"].([]interface{})
+	for _, r := range records {
+		signer = mldsaSign(t, r.(map[string]interface{}))
+	}
+	if change != nil {
+		change(records)
+	}
+	raw, err := json.Marshal(value)
+	require.NoError(t, err)
+	return raw, signer
+}
+
+// A signature that does not verify under the right key is refused outright,
+// not read as "not checked", and a page over verified records is sealed and
+// checked only under the key (evidencebook#1355).
+func TestAnMLDSAReportIsTamperRefusedAndSealedOnlyUnderTheKey(t *testing.T) {
+	view := settlementView(t)
+	view.Receipts = nil
+
+	tampered, key := mldsaReport(t, func(records []interface{}) {
+		r := records[0].(map[string]interface{})
+		r["signature"] = strings.Repeat("A", len(r["signature"].(string)))
+	})
+	view.ProducerKeys = []cosekey.Key{key}
+	_, err := Build(tampered, view)
+	require.Error(t, err, "a tampered signature is refused even with the signer's key")
+
+	raw, key := mldsaReport(t, nil)
+	view.ProducerKeys = []cosekey.Key{key}
+	page, err := Build(raw, view)
+	require.NoError(t, err)
+
+	book := newBook(t)
+	_, err = SealPage(t.Context(), book, page.HTML)
+	require.Error(t, err, "without the key the page is not sealed")
+	sealed, err := SealPageWithKeys(t.Context(), book, page.HTML, []cosekey.Key{key})
+	require.NoError(t, err)
+	assert.NotEmpty(t, sealed.RecordID)
+
+	check, err := CheckPageWithKeys(t.Context(), book, page.HTML, []cosekey.Key{key})
+	require.NoError(t, err)
+	assert.Equal(t, PageMatch, check.Outcome)
+	assert.Equal(t, "VALID", check.Verdict)
+	plain, err := CheckPage(t.Context(), book, page.HTML)
+	require.NoError(t, err)
+	assert.NotEqual(t, "VALID", plain.Verdict, "without the key the check does not call it VALID")
 }
