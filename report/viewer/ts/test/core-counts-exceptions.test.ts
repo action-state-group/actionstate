@@ -104,6 +104,27 @@ describe("the exceptions table", () => {
     expect(node.querySelector(".ex-share")!.textContent).toBe("100%");
   });
 
+  it("names no judge unless the page says every verdict is a placeholder's, and still marks a clean page", () => {
+    const node = renderCoreCounts(words(PACK));
+    document.body.replaceChildren(node);
+    fillCoreCounts(node, { passed: 3, failed: 0, notChecked: 0 }, [], 50);
+    expect(node.hasAttribute("data-exceptions")).toBe(true);
+    expect(
+      [...node.querySelectorAll(".evidence-status li b")].map(
+        (b) => b.textContent,
+      ),
+    ).toEqual(["Record integrity", "Outside witness"]);
+    expect(node.querySelector(".cv-label")).toBeNull();
+    const both = renderCoreCounts(words(PACK));
+    document.body.replaceChildren(both);
+    fillCoreCounts(both, { passed: 3, failed: 0, notChecked: 0 }, [], 50, {
+      judge: "both",
+    });
+    expect(both.querySelector(".cv-label")!.textContent).toBe(
+      "Evaluation Mock judge · Stand-in judge",
+    );
+  });
+
   it("keeps the plain links without a conversation total", () => {
     const node = draw(PACK, [row("A", 4)]);
     expect(node.hasAttribute("data-exceptions")).toBe(false);
@@ -122,7 +143,15 @@ describe("the exceptions table", () => {
   });
 
   it("folds record integrity, outside witness and evaluation into one evidence status", () => {
-    const node = draw(PACK, [row("A", 4)], 50);
+    const node = renderCoreCounts(words(PACK));
+    document.body.replaceChildren(node);
+    fillCoreCounts(
+      node,
+      { passed: 10, failed: 0, notChecked: 2 },
+      [row("A", 4)],
+      50,
+      { judge: "mock" },
+    );
     const status = node.querySelector("details.evidence-status")!;
     expect(status.querySelector("summary")!.textContent).toBe(
       "Evidence status",

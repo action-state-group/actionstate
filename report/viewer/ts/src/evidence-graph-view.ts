@@ -272,6 +272,7 @@ import {
   type ResultRoot,
 } from "@action-state-group/agent-action-capsule";
 import {
+  caseCount,
   caseSetDaysOf,
   isCaseSet,
   readCaseDays,
@@ -1213,13 +1214,23 @@ function openWithAncestors(target: Element | null): void {
  * claims: none when every claim was judged on withheld text, all when none
  * was, else some (#2416 A). Never from the pack.
  */
-function carriedText(result: ResultRoot): "none" | "some" | "all" {
+function carriedText(result: ResultRoot): "none" | "some" | "all" | undefined {
   const withheld = result.claims.filter((c) => caseTextWithheld(c)).length;
-  return withheld === 0
-    ? "all"
-    : withheld === result.claims.length
-      ? "none"
-      : "some";
+  // "All" is said only of claims whose case record is disclosed and not
+  // sealed without payloads; a claim the page cannot see a case for says nothing.
+  const seen = result.claims.filter((c) =>
+    c.evidence.some((ref) => {
+      const record = result.records.get(ref.digest);
+      return (
+        record?.agentInput.state === "disclosed" &&
+        (record.agentInput.payload as { record_type?: unknown } | null)
+          ?.record_type === "case_bundle"
+      );
+    }),
+  ).length;
+  if (withheld === result.claims.length && withheld > 0) return "none";
+  if (withheld > 0) return "some";
+  return seen === result.claims.length && seen > 0 ? "all" : undefined;
 }
 
 /**
@@ -8813,27 +8824,32 @@ async function drawVerifiedContext(
   }
   // The first screen's counts, and a link to every Not met row (#605).
   if (countsNode !== undefined) {
+    const outcomePage =
+      root.querySelector('[data-page="outcome-report"]') !== null;
     const totals = withTrustRows(root, checked.counts, checked.listed);
     fillCoreCounts(
       countsNode,
       totals,
       await notMetRowLinks(root, CHECKED_SECTION_ID, strip!.result),
-      // A case-set page's exceptions read against its conversations (#2416 D).
-      readCaseDays(options.caseDays)?.size,
+      // The Outcomes report's exceptions read against its conversations
+      // (#2416 D): the case records its claims cite, not the days the builder
+      // keyed. Other case-set pages (the EU report) keep their own layout.
+      outcomePage ? caseCount(strip!.result) : undefined,
       {
         witness:
           root.querySelector(".cv-witness-notice")?.textContent ?? undefined,
         imported: strip!.imported,
         importedSome: strip!.importedSome,
         sample: options.demo === true,
+        judge: strip!.judge,
       },
     );
     annotateTrustRows(root, totals, strip!.words);
     const days = readCaseDays(options.caseDays);
-    if ((days?.size ?? 0) > 0) {
+    if (outcomePage && caseCount(strip!.result) > 0) {
       countsNode.prepend(caseSetNav(root));
       // One day's cases need no by-day view (#2416 F).
-      if (new Set(days!.values()).size <= 1) root.dataset.oneDay = "";
+      if (new Set(days?.values() ?? []).size <= 1) root.dataset.oneDay = "";
       // The records footnote belongs to Evidence, not to the results card (#2416).
       const note = root.querySelector("[data-footnote=records]");
       const trust = root.querySelector("section.trust");

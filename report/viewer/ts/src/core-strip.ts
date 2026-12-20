@@ -74,10 +74,10 @@ export const CORE_STRIP_CSS =
 .cv-counts .counts-failed:empty{padding:0}
 .cv-counts .counts-failed li{margin:0 0 4px;overflow-wrap:anywhere}
 .cv-counts[data-exceptions] .counts-failed{list-style:none;padding:0}
-.cv-counts[data-exceptions] .counts-failed li{display:grid;grid-template-columns:minmax(0,1fr) 6.5em 9em;gap:0 14px;overflow-wrap:normal;padding:6px 0;border-bottom:1px solid #E3E5EA;align-items:baseline}
+.cv-counts[data-exceptions] .counts-failed li{display:grid;grid-template-columns:minmax(0,1fr) 6.5em 10.5em;gap:0 14px;overflow-wrap:normal;padding:6px 0;border-bottom:1px solid #E3E5EA;align-items:baseline}
 .cv-counts[data-exceptions] .counts-failed li.ex-head{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid currentColor}
 .cv-counts[data-exceptions] .ex-n,.cv-counts[data-exceptions] .ex-share{text-align:right;font-variant-numeric:tabular-nums}
-.cv-counts[data-exceptions] li.ex-head span:not(:first-child){text-align:right;line-height:1.2}
+.cv-counts[data-exceptions] li.ex-head span:not(:first-child){text-align:right;line-height:1.2;min-width:0;overflow-wrap:anywhere}
 .cv-counts[data-exceptions] li.ex-head small{display:block;text-transform:none;letter-spacing:0;font-size:11px;white-space:nowrap}
 .cv-counts[data-exceptions] .ex-n small{display:block;font-size:11px;color:var(--slate);white-space:nowrap}
 @media (max-width:640px){.cv-strip .agg-buckets{grid-template-columns:minmax(0,1fr)}.cv-strip .agg-bucket{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.cv-strip .agg-bucket b{font-size:22px;min-width:2.5rem}.cv-strip .agg-cap{flex:1 1 0;min-width:0}@supports (grid-template-columns:subgrid){.cv-strip .agg-buckets{grid-template-columns:max-content minmax(0,1fr)}.cv-strip .agg-bucket{display:grid;grid-column:1 / -1;grid-template-columns:subgrid;align-items:center}.cv-strip .agg-bucket b{min-width:0}.cv-strip .agg-bucket>:not(b):not(.agg-cap){grid-column:1 / -1;contain:inline-size}}.cv-strip .agg-buckets:has([data-bucket=not_checked]){gap:6px}.cv-strip .agg-buckets:has([data-bucket=not_checked]) .agg-bucket{padding-block:6px}}
@@ -226,12 +226,15 @@ export function fillCoreCounts(
       counts[key],
     );
   if (conversations !== undefined && conversations > 0)
-    drawEvidenceStatus(node, counts, status, failedRows);
+    drawEvidenceStatus(node, counts, status);
   const label = node.querySelector<HTMLElement>(".counts-notmet")!;
   const list = node.querySelector<HTMLElement>(".counts-failed")!;
   if (failedRows.length === 0) {
     label.remove();
     list.remove();
+    // A conversation page with nothing missed keeps its layout and print (#2416).
+    if (conversations !== undefined && conversations > 0)
+      node.dataset.exceptions = "";
     return;
   }
   label.textContent = node.dataset.notMetWord ?? "";
@@ -1114,6 +1117,8 @@ export interface StatusFacts {
   importedSome?: boolean | undefined;
   /** The page builder's own statement that the data is a sample (`RenderEvidenceGraphOptions.demo`). */
   sample?: boolean | undefined;
+  /** The placeholder judge every counted verdict is from (`CoreStripModel.judge`); undefined where a named model, some or none are. */
+  judge?: "mock" | "standin" | "both" | undefined;
 }
 
 const EVIDENCE_STATUS_WORDS = Object.freeze({
@@ -1138,18 +1143,28 @@ function drawEvidenceStatus(
     readonly notChecked: number;
   },
   status: StatusFacts,
-  failedRows: readonly FailedRowLink[],
 ): void {
   const W = EVIDENCE_STATUS_WORDS;
   const witness = status.witness;
-  const mock = node.dataset.mockWord ?? "";
+  // The judge the page names, never a guess: a placeholder only where the
+  // Result's own pins say every counted verdict is one (`headlinePlaceholder`).
+  const mockWord = node.dataset.mockWord ?? "";
+  const standinWord = node.dataset.standinWord ?? "";
+  const judged =
+    status.judge === "mock"
+      ? mockWord
+      : status.judge === "standin"
+        ? standinWord
+        : status.judge === "both"
+          ? `${mockWord} · ${standinWord}`
+          : "";
   const items: [string, string][] = [
     [
       W.integrity,
       `${fmt(counts.passed)} passed · ${fmt(counts.failed)} failed · ${fmt(counts.notChecked)} not checked here`,
     ],
     [W.witness, witness ?? W.noWitness],
-    [W.evaluation, mock],
+    [W.evaluation, judged],
   ];
   const details = document.createElement("details");
   details.className = "evidence-status";
@@ -1175,11 +1190,6 @@ function drawEvidenceStatus(
   // drawn for what the bundle does not say; "sample data" has no sealed
   // source, so none is drawn.
   const labels = el("p", "cv-labels");
-  const judged = failedRows.some((r) => r.mock > 0)
-    ? mock
-    : failedRows.some((r) => r.standIn > 0)
-      ? (node.dataset.standinWord ?? "")
-      : "";
   const chips: [string, string][] = [
     [W.dataLabel, status.sample === true ? W.sample : ""],
     [W.evaluationLabel, judged],

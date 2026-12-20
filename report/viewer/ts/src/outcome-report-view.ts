@@ -846,7 +846,7 @@ function renderConversation(
     tally("undecided", undecided.length, w.t("lines.tile.undecided")),
     tally("oos", outOfScope.length, w.t("front.agg.bucket.out_of_scope")),
   );
-  head.append(counts);
+  if (caseSet) head.append(counts);
   head.append(
     el(
       "span",
@@ -1645,7 +1645,12 @@ function renderConversationList(
   list.dataset.conversationCount = String(conversations.length);
   if (conversations.length === 0)
     list.append(el("p", "small", w.t("lines.list.empty")));
-  const rule = key.startsWith("rule:") ? key.slice("rule:".length) : undefined;
+  // A case-set rule cell's key ends in its column; the rule is what comes before it.
+  const rule = key.startsWith("rule:")
+    ? key
+        .slice("rule:".length)
+        .replace(/:(met|not_met|undecided|unverified|out_of_scope)$/u, "")
+    : undefined;
   // A compact row, never the card: each view draws a case's card once, in
   // its conversation list (capsule-viewer#801, One card home per view).
   for (const conversation of conversations)

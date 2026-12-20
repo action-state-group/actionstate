@@ -73,7 +73,7 @@ export interface TrustOptions {
   /** A case-set page: its checked line says the time is this copy's own (#2416 I). */
   readonly caseSet?: boolean;
   /** A case-set copy's own carried conversation text: none of the cases', all, or some (#2416 A). */
-  readonly carried?: "none" | "some" | "all";
+  readonly carried?: "none" | "some" | "all" | undefined;
   /**
    * The host's command that re-checks the page (`RenderEvidenceGraphOptions.verifierHint`):
    * drawn once, as Technical details' "Re-check this file" line (#693).

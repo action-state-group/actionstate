@@ -134,6 +134,25 @@ export function casePeriodOf(
 }
 
 /**
+ * How many conversations a case-set page is over: the distinct disclosed
+ * `case_bundle` records its claims cite, whether or not the builder keyed a
+ * day to each. Zero when the Result is not a case set.
+ */
+export function caseCount(result: ResultRoot): number {
+  const seen = new Set<string>();
+  for (const claim of result.claims)
+    for (const ref of claim.evidence) {
+      const record = result.records.get(ref.digest);
+      if (
+        record?.agentInput.state === "disclosed" &&
+        recordTypeOf(record.agentInput.payload) === "case_bundle"
+      )
+        seen.add(ref.digest);
+    }
+  return isCaseSet(result) ? seen.size : 0;
+}
+
+/**
  * Whether the page is built over a case set: a claim cites, directly, a
  * disclosed `case_bundle` record the page was given a day for (as
  * `caseDayOf` reads days), or a claim cites a disclosed `case_set` record
