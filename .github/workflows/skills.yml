@@ -345,7 +345,7 @@ jobs:
     # cases, the airline pack's paths and report.sh's judged path). obligations-guide: examples/quickstart/RUNBOOK.md as
     # written (judge/tests/quickstart_guide.sh --main). capsulectl and capsulectl-book are built from capsule-cli's and
     # evidencebook's current main (evidencebook-skills#513), so a change to the case-book format shows here first; the
-    # guide's own build also takes capsule-viewer's main (#1007); this job's cache key reads report/viewer's go.sum.
+    # guide's own build also takes capsule-viewer's main (#1007).
     # The guide is on the runbook's own set-up with --main (evidencebook-skills#1007), which builds capsulectl and the
     # book plugin from current main, capsule-viewer's included, in the guide's own HOME; the commits are in the log. The
     # pages must carry the current design. The set-up takes the commit this job checked out (on a pull request its merge
@@ -368,6 +368,13 @@ jobs:
           ref: main
           path: .deps/capsule-cli
           persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: matrix.part == 'obligations-guide'  # only for its go.sum, in the cache key: the guide's set-up fetches its own
+        with:
+          repository: action-state-group/capsule-viewer
+          ref: main
+          path: .deps/capsule-viewer
+          persist-credentials: false
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v6
         id: go
         with:
@@ -382,7 +389,7 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/.cache/go-build
-          key: guide-go-${{ runner.os }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('capsulectl/go.sum', 'report/go/go.sum', '.deps/capsule-cli/go.sum', 'report/viewer/go/go.sum') }}
+          key: guide-go-${{ runner.os }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('capsulectl/go.sum', 'report/go/go.sum', '.deps/capsule-cli/go.sum', '.deps/capsule-viewer/go/go.sum') }}
           restore-keys: guide-go-${{ runner.os }}-
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:

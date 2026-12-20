@@ -256,8 +256,8 @@ if [ -f "$work/tree/${prefix}ts/dist/runtime-style-hashes.txt" ]; then
 else
   # The recorded Commit's own list; when a squash dropped it, the build ref's.
   want_hashes="$work/commit-hashes.txt"
-  git -C "$root" show "$commit:$hashes_rel" > "$want_hashes" 2>/dev/null \
-    || git -C "$root" show "$build_ref:$hashes_rel" > "$want_hashes" 2>/dev/null || want_hashes=""
+  git -C "$root" show "$commit:${prefix}$hashes_rel" > "$want_hashes" 2>/dev/null \
+    || git -C "$root" show "$build_ref:${prefix}$hashes_rel" > "$want_hashes" 2>/dev/null || want_hashes=""
 fi
 if [ -n "$want_hashes" ] && ! cmp -s "$want_hashes" "$hashes"; then
   echo "pageruntime: $hashes_rel is not the style hash list of the runtime built at $commit" >&2
