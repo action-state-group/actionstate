@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import types
 
+import secrets
+
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
@@ -383,3 +385,23 @@ def test_pay_b_reads_the_product_with_the_agreement_before_any_wait(monkeypatch)
     monkeypatch.setattr(ds, "_pay_b_ucp", lambda s, key, name, agreed, product=None: got.setdefault("product", product))
     ds._pay_b(types.SimpleNamespace(home="h"), "sparrow")
     assert got["product"] == "laptop-x1-used"
+
+
+def test_the_agreement_the_ucp_total_and_the_approval_name_one_item_and_amount_and_changing_each_stops_the_payment(world):
+    """#2011 group 2, box 1, on scenario B: the agreement is the seller's code (item, total, deal id), the checkout is the UCP total,
+    the approval is the person's dialog. The agreed order shows the same item and amount in all three; changing the total, the deal
+    or the approval in turn orders nothing."""
+    home, eps, asked = world
+    for what, total, deal, yes in (("the total", 1100, DEAL, True), ("the deal", 1200, "deal-fedcba9876543210", True),
+                                   ("the approval", 1200, DEAL, False)):
+        with pytest.raises(demo.Refused):
+            _demo(eps, [], yes=yes).buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", total,
+                                               _code(home, deal="deal-" + secrets.token_hex(8), agreed=1200), deal)
+        assert not eps["tallbrook"].checkout._orders, what  # nothing was ordered
+    got = _demo(eps, asked).buy_agreed("tallbrook", "Tallbrook Graphics", "dock-usb4", 1200, _code(home, deal=DEAL, agreed=1200), DEAL)
+    assert got.order.ok and got.purchase.total_cents == 1200 and got.purchase.deal_id == DEAL
+    title = eps["tallbrook"].checkout.catalog.variant("dock-usb4")["title"]
+    assert title in asked[0] and "$12.00, the price you agreed" in asked[0], asked[0]  # the approval names the agreed item and amount
+    order = eps["tallbrook"].checkout.get_order({"meta": {"ucp-agent": {"profile": "https://x.example/p"}}, "id": got.purchase.order_id},
+                                                BUYER_ID)
+    assert order["totals"][-1]["amount"] == 1200 and len(eps["tallbrook"].checkout._orders) == 1
