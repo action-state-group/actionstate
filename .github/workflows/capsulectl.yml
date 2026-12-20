@@ -27,7 +27,7 @@ name: capsulectl
 on:
   push:
     branches: [main]
-    paths: ["capsulectl/**", "deal/go/**", "report/go/**", "internal/plugin/**", "skills/deal/**", "testdata/card-registration-v0/**", "testdata/live16-ask/**", "testdata/deal-v1/**", "testdata/x-deal-v1-mldsa/**", "testdata/admission-node-baseline/**", "testdata/evidence-request/**", "testdata/mesh-history/**", "testdata/history-card-2/**", "testdata/card-registration/**", "testdata/standard-history-v0/**", "testdata/staple/**", "testdata/time-marker/**", ".github/workflows/capsulectl.yml", ".github/workflows/release.yml", "release-set.pin", "release-set-pins.json", "release-set/schema.json", "scripts/release_set_drift.py", "scripts/check-release-set.sh", ".github/scripts/race-packages.sh", ".github/scripts/go-test-queue.sh", ".github/scripts/paths-changed.sh"]
+    paths: ["capsulectl/**", "deal/go/**", "report/go/**", "internal/plugin/**", "judge/go/**", "skills/deal/**", "testdata/card-registration-v0/**", "testdata/live16-ask/**", "testdata/deal-v1/**", "testdata/x-deal-v1-mldsa/**", "testdata/admission-node-baseline/**", "testdata/evidence-request/**", "testdata/mesh-history/**", "testdata/history-card-2/**", "testdata/card-registration/**", "testdata/standard-history-v0/**", "testdata/staple/**", "testdata/time-marker/**", ".github/workflows/capsulectl.yml", ".github/workflows/release.yml", "release-set.pin", "release-set-pins.json", "release-set/schema.json", "scripts/release_set_drift.py", "scripts/check-release-set.sh", ".github/scripts/race-packages.sh", ".github/scripts/go-test-queue.sh", ".github/scripts/paths-changed.sh"]
   # Every pull request, so `capsulectl result` can be a required check; the plan
   # job skips the rest when the pull request touches none of the push paths.
   pull_request:
@@ -66,6 +66,7 @@ jobs:
             deal/go/go.sum
             report/go/go.sum
             internal/plugin/go.sum
+            judge/go/go.sum
       - name: Refuse committed env files
         # evidencebook-deal's quality job refused them; the deal's settings and
         # credentials live in a host's environment, never in this repository.
@@ -80,7 +81,7 @@ jobs:
         # report/go is also checked by report.yml; its book plugin is built here.
         working-directory: ${{ github.workspace }}
         run: |
-          for m in capsulectl deal/go report/go internal/plugin; do
+          for m in capsulectl deal/go report/go internal/plugin judge/go; do
             (cd "$m" && test -z "$(gofmt -l .)" && go mod tidy && git diff --exit-code -- go.mod go.sum) || { echo "::error::$m: gofmt or go mod tidy changes something"; exit 1; }
           done
       - name: Its modules are required at versions, never replaced
@@ -88,13 +89,13 @@ jobs:
         # (capsule-cli#326, design note section 4.2).
         working-directory: ${{ github.workspace }}
         run: |
-          for m in capsulectl deal/go report/go internal/plugin; do
+          for m in capsulectl deal/go report/go internal/plugin judge/go; do
             if grep -n '^replace\|=> ' "$m/go.mod"; then
               echo "::error::$m/go.mod replaces a module; require it at a version instead"
               exit 1
             fi
           done
-      - name: The three launcher modules resolve one core and one capsule-cli
+      - name: The launcher modules resolve one core
         # Every launcher embeds the core version release-build.sh reads once
         # (evidencebook#1293); a pin that moved in one module alone fails here.
         run: |
@@ -103,7 +104,7 @@ jobs:
       - name: Vet
         working-directory: ${{ github.workspace }}
         run: |
-          for m in capsulectl deal/go report/go internal/plugin; do
+          for m in capsulectl deal/go report/go internal/plugin judge/go; do
             (cd "$m" && go vet ./...) || exit 1
           done
       - name: The confusables table matches its generator
@@ -184,6 +185,7 @@ jobs:
             capsulectl/go.sum
             deal/go/go.sum
             internal/plugin/go.sum
+            judge/go/go.sum
       - name: Plan
         id: plan
         working-directory: ${{ github.workspace }}
@@ -193,7 +195,7 @@ jobs:
           # A part: {module, pass, shard, pkgs}. module is the folder the tests run in.
           # report/go's root package is report.yml's; its launcher packages are here.
           rest='./internal/... ./cmd/... ./scripts/...'
-          others=$(jq -cn --arg r "$rest" '[{module:"capsulectl",pass:"all",shard:"1/1",pkgs:"./..."},{module:"internal/plugin",pass:"all",shard:"1/1",pkgs:"./..."},{module:"report/go",pass:"all",shard:"1/1",pkgs:$r}]')
+          others=$(jq -cn --arg r "$rest" '[{module:"capsulectl",pass:"all",shard:"1/1",pkgs:"./..."},{module:"internal/plugin",pass:"all",shard:"1/1",pkgs:"./..."},{module:"judge/go",pass:"all",shard:"1/1",pkgs:"./..."},{module:"report/go",pass:"all",shard:"1/1",pkgs:$r}]')
           if [[ "$EVENT" == pull_request ]]; then
             # -z: git would otherwise quote a non-ASCII path, and no pattern would
             # match it. The matchers read one path per line.
@@ -240,7 +242,7 @@ jobs:
             rmodule=$(cd report/go && go list -m)
             rall=$(cd report/go && go list ./internal/... ./cmd/... ./scripts/... | sed "s#^$rmodule/#./#" | sort)
             rrest=$(comm -23 <(printf '%s\n' "$rall") <(printf '%s\n' $rpkgs | sort) | paste -sd ' ' -)
-            capsulectl_only=$(jq -cn '[{module:"capsulectl",pass:"all",shard:"1/1",pkgs:"./..."},{module:"internal/plugin",pass:"all",shard:"1/1",pkgs:"./..."}]')
+            capsulectl_only=$(jq -cn '[{module:"capsulectl",pass:"all",shard:"1/1",pkgs:"./..."},{module:"internal/plugin",pass:"all",shard:"1/1",pkgs:"./..."},{module:"judge/go",pass:"all",shard:"1/1",pkgs:"./..."}]')
             matrix=$(jq -cn --arg p "$pkgs" --arg rp "$rpkgs" --arg rr "$rrest" --argjson deal "$deal" --argjson plain "$plain" --argjson others "$capsulectl_only" \
               '(if $p == "" then [] else [{module:"deal/go",pass:"race",shard:"1/1",pkgs:$p}] end)
                + (if $rp == "" then [] else [{module:"report/go",pass:"race",shard:"1/1",pkgs:$rp}] end)
@@ -296,6 +298,7 @@ jobs:
             capsulectl/go.sum
             deal/go/go.sum
             internal/plugin/go.sum
+            judge/go/go.sum
       - name: Tests (${{ matrix.part.module }} ${{ matrix.part.pass }}, shard ${{ matrix.part.shard }})
         # From the queue, one process per CPU (GOMAXPROCS when a local gate
         # sets it): internal/deal's tests run one at a time in a process, so a
