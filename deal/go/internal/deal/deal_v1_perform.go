@@ -431,7 +431,8 @@ digest deal receive printed as "dispute" when it took the other side's file.
 The statement names that dispute and states only the disputed row, your side's
 own words on it. Send the file to the other side; the adjudicator reads it in
 your deal book when it gathers the case. A dispute you do not hold, or one
-your agreement does not allow (another adjudicator or forum), is refused.`
+that does not check against the other side's agreement (another adjudicator
+or forum), is refused.`
 
 func dealStatementCommand() *cobra.Command {
 	cmd := &cobra.Command{
