@@ -15,6 +15,8 @@ evidencebook-skills#192). `pack-source.yaml` is the source, `compiled/` is what 
 an outcome pack is [`outcome-pack-author`](../outcome-pack-author/SKILL.md), and the nightly run is
 [`daily-judge-and-close`](../daily-judge-and-close/SKILL.md); read them there, this file repeats none of it.
 
+`capsulectl` must be on `PATH` (or `$CAPSULECTL`): `validate` and `compile` ask its wording check, and without it they stop and say so.
+
 Run from the repository root. Install the scripts' requirements first: `pip install -r scripts/skills-requirements.txt`.
 
 ## Commands
@@ -28,7 +30,8 @@ Run from the repository root. Install the scripts' requirements first: `pip inst
 | Judge one evidence bundle | `python3 judge/judge_bundle.py --bundle BUNDLE.json --pack packs/everyday-rules/compiled/compiled.json --generated-at 2026-12-21T00:00:00Z --out RESULT.json` (add `--rule-ids 8,9,26` for a subset) |
 
 `judge_bundle.py` writes `RESULT.json` and, beside it, `RESULT.judge.json`. A bundle whose payloads are withheld
-returns every row `not_evaluable` without calling a judge; any other bundle calls the Jev judge
+returns every row `not_evaluable` without calling a judge, as does a bundle that declares itself incomplete or
+discloses no record (`judge/judge_bundle.py:510-525`); a bundle with disclosed records calls the Jev judge
 (`judge/judges/jev_judge.py`), which needs its own model configuration.
 
 ## Never

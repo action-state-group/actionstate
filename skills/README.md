@@ -41,8 +41,9 @@ this. The agent skills here are `buy-with-evidence`, `sell-with-evidence`, `adju
 capsule-emit's library calls in an app that already uses OpenTelemetry.
 
 **Pack-author skills** are for whoever writes and runs a Terms Pack, and keep their authoring commands:
-`outcome-pack-author`, `daily-judge-and-close`, `weekly-blind-expert` and
-`terms-pack-author`. No agent buying, selling or adjudicating loads them; `evidencebook-report` runs
+`outcome-pack-author`, `daily-judge-and-close`, `weekly-blind-expert`,
+`terms-pack-author` and the product skills for the example packs and demo they name (`everyday-rules`,
+`airline-support`, `tau2-live`). No agent buying, selling or adjudicating loads them; `evidencebook-report` runs
 `daily-judge-and-close`'s judge step only to judge a pack's cases for a sealed report.
 
 In commerce there is one card, `standard_history` (the History card), with `history_card/2` as its continuity

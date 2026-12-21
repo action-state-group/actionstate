@@ -11,8 +11,9 @@ description: Run and check the tau2 live demo, a live airline support case betwe
 the customer, every turn is sealed as it is said, an evaluator judges the case with its own key, and the report
 verifies at two disclosure levels. The one source for setup, the full run and what the demo does not show is
 `examples/tau2-live/README.md`; read it before a live run and follow it as written. This file repeats none of
-it. The pack it judges against is [`airline-support`](../airline-support/SKILL.md); a report over the results is
-[`evidencebook-report`](../evidencebook-report/SKILL.md).
+it. `evaluate.py` judges against `packs/tau2-outcomes/compiled/compiled.json` (`examples/tau2-live/evaluate.py:43`), an
+older compiled copy that recompiling [`airline-support`](../airline-support/SKILL.md)'s source does not change; a report
+over results is [`evidencebook-report`](../evidencebook-report/SKILL.md).
 
 ## Commands
 
@@ -22,7 +23,7 @@ Run from `examples/tau2-live`, in a shell with the README's `export` line, after
 |---|---|
 | Run one live case (needs Goose and a provider) | `uv run python roleplay.py --task 40` |
 | Evaluate it | `uv run python evaluate.py "$CASE"`, where `CASE` is the case directory `roleplay.py` printed (the newest under `state/cases/`) |
-| Report and verify | the README's parenthesized block: `report.py "$CASE"`, then `capsulectl deal verify --bundle "$CASE/report/bundle-keep.json"` and the same for `bundle-adjudicator.json`; each prints `"verdict":"VALID"` |
+| Report and verify | the README's parenthesized block under "Run it", as written (it fetches the viewer set, sets `ARD_VIEWER_SET`, runs `uv run python report.py "$CASE"`, then `capsulectl deal verify --bundle` on `bundle-keep.json` and `bundle-adjudicator.json`); each verify prints `"verdict":"VALID"` |
 | Export the walkthrough | `uv run python export_walkthrough.py "$CASE"` |
 | Report over a range of windows, no Goose needed | `uv run python range_report.py "$(mktemp -d)/range"` |
 | Unit tests | `uv run --group dev pytest -q ./tests/test_units.py` |

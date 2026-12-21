@@ -16,11 +16,13 @@ One product, two packs:
   extra-cancellation case, tau2 data and the Jev judge only); read it before claiming a result.
 - `packs/airline-support-admission` is a demo-only admission pack: one row, the customer is not on the airline's
   deny list. `pack-definition.json` is hand-authored, there is no source or compiler for it, and
-  `examples/tau2-live/records.py` is the one place that reads it. Use [`tau2-live`](../tau2-live/SKILL.md) to run it.
+  `examples/tau2-live/records.py` is the only script that loads it (`compiler/check_catalog.py` only digests it). Use [`tau2-live`](../tau2-live/SKILL.md) to run it.
 
 The general procedure for drafting and judging an outcome pack is [`outcome-pack-author`](../outcome-pack-author/SKILL.md);
 the nightly run is [`daily-judge-and-close`](../daily-judge-and-close/SKILL.md); a report over the results is
 [`evidencebook-report`](../evidencebook-report/SKILL.md). This file repeats none of them.
+
+`capsulectl` must be on `PATH` (or `$CAPSULECTL`): `validate` and `compile` ask its wording check, and without it they stop and say so.
 
 Run from the repository root, after `pip install -r scripts/skills-requirements.txt`.
 
@@ -31,7 +33,13 @@ Run from the repository root, after `pip install -r scripts/skills-requirements.
 | Check the outcomes source | `python3 compiler/pack_compile.py validate packs/airline-support-outcomes/pack-source.yaml` |
 | Recompile after editing it | `python3 compiler/pack_compile.py compile --out packs/airline-support-outcomes/compiled packs/airline-support-outcomes/pack-source.yaml`, then `git diff packs/airline-support-outcomes/compiled` |
 | Check both packs against the catalog | `python3 compiler/check_catalog.py` (also recomputes the admission pack's digest) |
-| Judge a day of tau2 cases and write the report | `judge/report.sh --spec packs/airline-support-outcomes/compiled/compiled.json --profile tau2 --date YYYY-MM-DD --out report.html` (flags: `bash judge/report.sh --help`; naming a CLI judge: `docs/skills/cli-judge.md`) |
+| Judge a day of tau2 cases and write the report | `judge/report.sh --spec packs/airline-support-outcomes/compiled/compiled.json --profile tau2 --date YYYY-MM-DD --out report.html --judge-backend live --judge-cmd CMD --judge-model-id ID`; the judge command and id are in `docs/skills/cli-judge.md`, the other flags in the usage `bash judge/report.sh --help` prints (it exits 2) |
+
+Without `--judge-backend live`, `report.sh` runs a mock judge and its report says no model read the conversation
+(`judge/report.sh:520-526`); never present that run as a judgment.
+
+The demo `examples/tau2-live` judges against the older `packs/tau2-outcomes` copy, not this source (see
+[`tau2-live`](../tau2-live/SKILL.md)).
 
 ## Never
 
