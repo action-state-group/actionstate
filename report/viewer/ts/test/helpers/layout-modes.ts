@@ -190,17 +190,13 @@ function historyModes(): Mode[] {
             ? (() => {
                 const sample =
                   typeof input["sample"] === "number" && input["sample"] > 0;
-                // Sample deals without their outcome split show no count of
-                // real deals at all (#556 V9), so none is asked of the page.
-                const unsplit =
-                  sample && input["sample_outcomes"] === undefined;
-                const { count: _count, ...withoutCount } = HISTORY_DEALS_FIRST;
+                // (#2422 H5: the totals are the signed file's, so a count is always drawn; the sample count is one labelled line.)
                 return {
-                  ...(unsplit ? withoutCount : HISTORY_DEALS_FIRST),
-                  // The sample tile is the page's own element, and only a
+                  ...HISTORY_DEALS_FIRST,
+                  // The sample line is the page's own element, and only a
                   // case that carries sample deals has one.
                   ...(sample
-                    ? { "sample-tile": { selector: '[data-tile="sample"]' } }
+                    ? { "sample-line": { selector: '[data-history="sample"]' } }
                     : {}),
                 };
               })()

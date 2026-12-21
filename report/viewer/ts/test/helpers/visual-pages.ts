@@ -197,12 +197,13 @@ const HISTORY_GAPS: Record<string, readonly GapPair[]> = {
     pair("details.cvh-samples", ".cvh-share"),
   ],
   // A card someone was sent has no rows block: the outcome section, then the checks card, then the footer.
+  // From 960 px the outcome card and the checks card sit side by side (#2422 H10), so they are stacked only below it.
   "history-card-v6": [
-    pair(".cvh-outcome", ".cvh-trust-block"),
+    { ...pair(".cvh-outcome", ".cvh-trust-block"), maxWidth: 959 },
     pair(".cvh-main", ".cvh-wide"),
   ],
   "history-card": [
-    pair(".cvh-rows-block", ".cvh-trust-block"),
+    { ...pair(".cvh-rows-block", ".cvh-trust-block"), maxWidth: 959 },
     // The checks card's callout and technical details are sections of one card (a divider each),
     // not blocks of the page, and are not listed.
     pair(".cvh-main", ".cvh-wide"),
