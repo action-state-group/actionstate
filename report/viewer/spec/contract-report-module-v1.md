@@ -206,7 +206,13 @@ rules bind it:
   `generic.receipt.withheld` instead, with no control, and is not a fault. A deal whose entry is
   `{"state": "not-closed"}` had no settlement or delivery recorded when the page was built, so it has no
   receipt yet; it says `generic.receipt.not_closed` ("No receipt: this deal had not closed when this page
-  was built."), with no control, and is not a fault (capsule-viewer#358). Any other object entry reads as
+  was built."), with no control, and is not a fault (capsule-viewer#358). A deal whose entry is
+  `{"state": "unsealed"}` was read by the builder from exchange records made before deals were sealed, so
+  no sealed deal record names it and no receipt can exist for it; it says `generic.receipt.unsealed`
+  ("No receipt: this deal was read from exchange records made before deals were sealed."), with no
+  control, and is not a fault (evidencebook#2481). The module also draws the claims of those deals apart from the
+  others, after the sealed deals' in-force rows (before the not-yet-in-force section), under a heading that counts the deals, each once whatever its claim count (`generic.receipt.unsealed_group`:
+  "N deals read from older exchange records, no receipt"). Any other object entry reads as
   not carried. Opening
   verifies the carried bundle with the runtime's verifier and draws it, under the claim, with the
   receipt module the page also carries (`capsulectl.deal-view/v0` or `capsulectl.deal-view-composed/v0`):
@@ -224,7 +230,7 @@ rules bind it:
   `subject_bundle` is paired by the key alone, a filing that is the page builder's and that the module
   trusts (capsule-viewer#353). The comparison is display-only: no verdict, grade, tally, bucket or count
   changes with it. The page
-  reaches nothing outside itself. These nine strings are locked entries (§3): a pack cannot reword them.
+  reaches nothing outside itself. These strings are locked entries (§3): a pack cannot reword them.
 - **Other sealed records.** A module MAY also show other sealed records of the bundle (for example
   per-case reports) under the same rules: every number traces to sealed records, withheld stays
   explicit, and producer text is labelled as the producer's.

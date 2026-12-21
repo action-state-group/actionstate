@@ -107,7 +107,7 @@ describe.skipIf(executablePath === undefined)(
 
     /** The offline page for the deals Result with `receipts` and the deal-view module. */
     async function open(
-      receipts: Record<string, string> | undefined,
+      receipts: Record<string, string | { state: string }> | undefined,
     ): Promise<{ page: Page; requests: string[]; violations: string[] }> {
       const { bundle } = await sealEvidenceBundle(dealsResult());
       const module = data("deal-receipt", "deal-view.js");
@@ -236,6 +236,37 @@ describe.skipIf(executablePath === undefined)(
         // The receipt module's stylesheet and the nested render's own are
         // listed in the page's CSP: nothing was blocked while both drew.
         expect(await violationsOf(page)).toEqual([]);
+      } finally {
+        await page.close();
+      }
+    });
+
+    it("says an unsealed deal has no receipt in the words of Steven's ruling (2026-12-21, #2481) and draws the unsealed deals apart from the sealed ones under their count, in a real browser", async () => {
+      const { page } = await open({
+        d1: data("deal-receipt", "composition-artifact.json"),
+        d2: { state: "unsealed" },
+        d3: { state: "unsealed" },
+      });
+      try {
+        const claim = (deal: string): string => `[data-claim-ref^="${deal}::"]`;
+        const apart = '[data-section="unsealed-deals"]';
+        expect(
+          await page.textContent(`${claim("d2")} [data-receipt="unsealed"]`),
+        ).toBe(
+          "No receipt: this deal was read from exchange records made before deals were sealed.",
+        );
+        expect(await page.$(`${claim("d2")} button[data-receipt]`)).toBeNull();
+        expect(await page.$('[data-receipt="not-carried"]')).toBeNull();
+        // the sealed deal still opens its receipt, outside the unsealed section
+        expect(
+          await page.$(`${claim("d1")} button[data-receipt="open"]`),
+        ).not.toBeNull();
+        expect(await page.$(`${apart} ${claim("d1")}`)).toBeNull();
+        expect(await page.textContent(`${apart} h2`)).toBe(
+          "2 deals read from older exchange records, no receipt",
+        );
+        expect(await page.$(`${apart} ${claim("d2")}`)).not.toBeNull();
+        expect(await page.$(`${apart} ${claim("d3")}`)).not.toBeNull();
       } finally {
         await page.close();
       }

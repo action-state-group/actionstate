@@ -272,8 +272,22 @@ export interface ReceiptNotClosed {
   readonly state: "not-closed";
 }
 
-/** One deal's entry in the `receipts` option: a receipt bundle's JSON text, `null` (kept off the page by the holder's policy) or {@link ReceiptNotClosed}. */
-export type DealReceiptEntry = string | null | ReceiptNotClosed;
+/**
+ * A deal the builder read from exchange records made before deals were
+ * sealed: no sealed deal record names it, so no receipt can exist for it
+ * (evidencebook#2481). It is neither a page built wrong (a sealed deal with no
+ * entry reads "not carried") nor the holder's choice.
+ */
+export interface ReceiptUnsealed {
+  readonly state: "unsealed";
+}
+
+/** One deal's entry in the `receipts` option: a receipt bundle's JSON text, `null` (kept off the page by the holder's policy), {@link ReceiptNotClosed} or {@link ReceiptUnsealed}. */
+export type DealReceiptEntry =
+  | string
+  | null
+  | ReceiptNotClosed
+  | ReceiptUnsealed;
 
 /**
  * The deal receipts a report page carries (the page's `receipts` option):
@@ -382,7 +396,8 @@ async function differentReceipts(
  * a deal report). A deal whose receipt is not carried says so and opens
  * nothing: it is a fault of how the page was built, never "no record". A deal
  * marked not closed says it has no receipt because it had not closed when the
- * page was built, and is not a fault.
+ * page was built, and is not a fault; one marked unsealed says it was read
+ * from exchange records made before deals were sealed, and is not either.
  */
 function receiptLine(
   claim: ResultClaim,
@@ -405,7 +420,9 @@ function receiptLine(
         ? "withheld"
         : text !== undefined && text.state === "not-closed"
           ? "not-closed"
-          : "not-carried";
+          : text !== undefined && text.state === "unsealed"
+            ? "unsealed"
+            : "not-carried";
     const note = el(
       "p",
       "rcpt-note",
@@ -414,7 +431,9 @@ function receiptLine(
           ? "generic.receipt.withheld"
           : kind === "not-closed"
             ? "generic.receipt.not_closed"
-            : "generic.receipt.not_carried",
+            : kind === "unsealed"
+              ? "generic.receipt.unsealed"
+              : "generic.receipt.not_carried",
       ),
     );
     note.dataset.receipt = kind;
@@ -609,6 +628,25 @@ function rowItem(
   return toggle;
 }
 
+/** Whether the claim's deal was read from exchange records made before deals were sealed (evidencebook#2481). */
+function isUnsealedClaim(
+  claim: ResultClaim,
+  receipts: DrawnReceipts | undefined,
+): boolean {
+  if (receipts === undefined) return false;
+  const deal = dealOf(claim, receipts);
+  if (deal === undefined) return false;
+  const entry = Object.prototype.hasOwnProperty.call(receipts.texts, deal)
+    ? receipts.texts[deal]
+    : undefined;
+  return (
+    entry !== null &&
+    typeof entry === "object" &&
+    entry !== undefined &&
+    entry.state === "unsealed"
+  );
+}
+
 /** A contract's rows as groups: a heading per group, the rows under it, a group with no title last. */
 function groupedRows(
   rows: readonly Row[],
@@ -665,9 +703,11 @@ function byContract(
   tierOf?: TierOf,
   reasons?: ReasonsOf,
   receipts?: DrawnReceipts,
+  /** Keep each contract's heading though these rows hold one: the page has several, and another part of it draws the rest. */
+  headed = false,
 ): HTMLElement {
   const contracts = [...new Set(rows.map((row) => row.contractRef))];
-  if (contracts.length <= 1)
+  if (!headed && contracts.length <= 1)
     return groupedRows(rows, w, later, tierOf, reasons, receipts);
   const box = el("div", "contracts");
   for (const contract of contracts) {
@@ -774,30 +814,64 @@ const GENERIC_DRAW: Readonly<
   rows: (d) => {
     const { w, tierOf, reasons, receipts } = d;
     const section = rowsCard(d);
-    const rows = rowsOf(d.inForce);
-    if (tierOf === undefined)
-      section.append(byContract(rows, w, false, undefined, reasons, receipts));
-    else
-      for (const tier of ROW_TIERS) {
-        const inTier = rows.filter(
-          (row) => tierOf(row.contractRef, row.requirementRef) === tier,
+    // The deals read from records made before deals were sealed are drawn
+    // apart from the sealed deals, with their own rows and a count of deals
+    // (evidencebook#2481): the sealed deals' rows first, so their lines are
+    // not mixed with lines that can never open a receipt.
+    const apart = d.inForce.filter((claim) => isUnsealedClaim(claim, receipts));
+    const sealed =
+      apart.length === 0
+        ? d.inForce
+        : d.inForce.filter((claim) => !isUnsealedClaim(claim, receipts));
+    // Whether the page has several contracts decides the contract headings,
+    // so a part holding one of them keeps its heading (module spec section 2).
+    const headed =
+      apart.length > 0 &&
+      new Set(d.inForce.map((claim) => claim.contractRef)).size > 1;
+    const drawRows = (into: HTMLElement, claims: readonly ResultClaim[]) => {
+      const rows = rowsOf(claims);
+      if (tierOf === undefined)
+        into.append(
+          byContract(rows, w, false, undefined, reasons, receipts, headed),
         );
-        if (inTier.length === 0) continue;
-        const part = el("div", "tier-section");
-        part.dataset.tierSection = tier;
-        part.append(
-          el(
-            "h2",
-            "",
-            w.t(`generic.rtier.${tier}.title`, {
-              n: inTier.length.toLocaleString(),
-            }),
-          ),
-          el("p", "rnote", w.t(`generic.rtier.${tier}.note`)),
-          byContract(inTier, w, false, tierOf, reasons, receipts),
-        );
-        section.append(part);
-      }
+      else
+        for (const tier of ROW_TIERS) {
+          const inTier = rows.filter(
+            (row) => tierOf(row.contractRef, row.requirementRef) === tier,
+          );
+          if (inTier.length === 0) continue;
+          const part = el("div", "tier-section");
+          part.dataset.tierSection = tier;
+          part.append(
+            el(
+              "h2",
+              "",
+              w.t(`generic.rtier.${tier}.title`, {
+                n: inTier.length.toLocaleString(),
+              }),
+            ),
+            el("p", "rnote", w.t(`generic.rtier.${tier}.note`)),
+            byContract(inTier, w, false, tierOf, reasons, receipts, headed),
+          );
+          into.append(part);
+        }
+    };
+    drawRows(section, sealed);
+    if (apart.length === 0) return;
+    const deals = new Set(apart.map((claim) => dealOf(claim, receipts!)));
+    const part = el("div", "unsealed-section");
+    part.dataset.section = "unsealed-deals";
+    part.append(
+      el(
+        "h2",
+        "",
+        w.p("generic.receipt.unsealed_group", deals.size, {
+          n: deals.size.toLocaleString(),
+        }),
+      ),
+    );
+    drawRows(part, apart);
+    section.append(part);
   },
   // Claims not yet in force: their own section after the in-force rows,
   // never merged with them, and counted in no total above (ER section 4.3).

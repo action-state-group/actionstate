@@ -183,10 +183,21 @@ type OfflineOptions struct {
 	// their claims say "No receipt: this deal had not closed when this page was
 	// built.", apart from a deal missing from Receipts (a page built wrong) and
 	// one in ReceiptsWithheld (the holder's choice). A deal id is in at most one
-	// of the three, once. Setting it, even empty, marks the page as a deal
+	// of the four states (with Receipts and ReceiptsUnsealed), once. Setting it, even empty, marks the page as a deal
 	// report like Receipts. The page runtime embedded here reads this entry only
 	// from the release that refreshes it after capsule-viewer#358.
 	ReceiptsNotClosed []string
+	// ReceiptsUnsealed are the deal ids the builder read from exchange records
+	// made before deals were sealed: no sealed deal record names them, so no
+	// receipt can exist (evidencebook#2481). They reach the page as
+	// `{"state":"unsealed"}` entries of `receipts`, and their claims say "No
+	// receipt: this deal was read from exchange records made before deals were
+	// sealed.", with the deals listed apart and counted, apart from a sealed
+	// deal missing from Receipts (a page built wrong, still "not carried"). A
+	// deal id is in at most one of Receipts, ReceiptsWithheld, ReceiptsNotClosed
+	// and this, once; only a carried receipt (Receipts) gets an "Open receipt" control. Setting it, even empty, marks the page as a deal report
+	// like Receipts.
+	ReceiptsUnsealed []string
 	// ReceiptDeals is each claim's deal, by claim id, as the page's builder
 	// decided it (evidencebook#116: evidencebook's report reads a claim's deal
 	// from the subject of the records it cites, else the claim id's part
@@ -194,7 +205,7 @@ type OfflineOptions struct {
 	// deal here and none when it is not here. Nil, the page takes a claim's
 	// deal from its id's part before "::", as before. It reaches the page as
 	// renderOptions' receiptDeals, and is refused without Receipts,
-	// ReceiptsWithheld or ReceiptsNotClosed, and for a claim id or deal id
+	// ReceiptsWithheld, ReceiptsNotClosed or ReceiptsUnsealed, and for a claim id or deal id
 	// that is empty or "__proto__".
 	ReceiptDeals map[string]string
 	// VerifierHint is the host's own re-check command, as plain text (for
@@ -263,10 +274,10 @@ func checkCaseDays(days map[string]string) error {
 // deal id or "__proto__", so a report page never carries a receipt it cannot
 // parse or reach. A deal id may contain "::": a subject id is any string
 // (evidencebook#116), and the page looks a deal up by the whole id. A
-// deal id given twice, or in more than one of carried, withheld and not closed,
+// deal id given twice, or in more than one of carried, withheld, not closed and unsealed,
 // is refused too.
-func checkReceipts(receipts map[string]string, withheld, notClosed []string, deals map[string]string) error {
-	if deals != nil && receipts == nil && withheld == nil && notClosed == nil {
+func checkReceipts(receipts map[string]string, withheld, notClosed, unsealed []string, deals map[string]string) error {
+	if deals != nil && receipts == nil && withheld == nil && notClosed == nil && unsealed == nil {
 		return fmt.Errorf("receipt deals are given for a page that carries no receipts")
 	}
 	for claim, deal := range deals {
@@ -277,14 +288,14 @@ func checkReceipts(receipts map[string]string, withheld, notClosed []string, dea
 			return err
 		}
 	}
-	seen := make(map[string]bool, len(withheld)+len(notClosed))
-	for _, deals := range [][]string{withheld, notClosed} {
+	seen := make(map[string]bool, len(withheld)+len(notClosed)+len(unsealed))
+	for _, deals := range [][]string{withheld, notClosed, unsealed} {
 		for _, deal := range deals {
 			if err := checkReceiptDealID(deal); err != nil {
 				return err
 			}
 			if _, carried := receipts[deal]; carried || seen[deal] {
-				return fmt.Errorf("receipt for deal %q is given more than once (carried, withheld or not closed)", deal)
+				return fmt.Errorf("receipt for deal %q is given more than once (carried, withheld, not closed or unsealed)", deal)
 			}
 			seen[deal] = true
 		}
@@ -560,8 +571,8 @@ func renderOptions(o OfflineOptions, format string, charts []interface{}) (strin
 	if o.Contract != nil {
 		options["contract"] = map[string]interface{}{"text": o.Contract.Text, "sha256": o.Contract.SHA256}
 	}
-	if o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil {
-		receipts := make(map[string]interface{}, len(o.Receipts)+len(o.ReceiptsWithheld)+len(o.ReceiptsNotClosed))
+	if o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil || o.ReceiptsUnsealed != nil {
+		receipts := make(map[string]interface{}, len(o.Receipts)+len(o.ReceiptsWithheld)+len(o.ReceiptsNotClosed)+len(o.ReceiptsUnsealed))
 		for deal, text := range o.Receipts {
 			receipts[deal] = text
 		}
@@ -570,6 +581,9 @@ func renderOptions(o OfflineOptions, format string, charts []interface{}) (strin
 		}
 		for _, deal := range o.ReceiptsNotClosed {
 			receipts[deal] = map[string]interface{}{"state": "not-closed"}
+		}
+		for _, deal := range o.ReceiptsUnsealed {
+			receipts[deal] = map[string]interface{}{"state": "unsealed"}
 		}
 		options["receipts"] = receipts
 	}
@@ -673,14 +687,14 @@ func BuildOfflineHTML(value interface{}, runtime []byte, o OfflineOptions) (stri
 	if err != nil {
 		return "", err
 	}
-	if err := checkReceipts(o.Receipts, o.ReceiptsWithheld, o.ReceiptsNotClosed, o.ReceiptDeals); err != nil {
+	if err := checkReceipts(o.Receipts, o.ReceiptsWithheld, o.ReceiptsNotClosed, o.ReceiptsUnsealed, o.ReceiptDeals); err != nil {
 		return "", err
 	}
 	if err := checkCaseDays(o.CaseDays); err != nil {
 		return "", err
 	}
 	bootstrap := DefaultBootstrap
-	if o.Audience != "*" || o.Depth != "" || o.Wording != nil || o.Contract != nil || len(charts) > 0 || o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil || o.VerifierHint != "" || o.VerifyCommand != "" || o.VerifierReport != "" || o.TrustCopy != "" || len(o.CaseDays) > 0 {
+	if o.Audience != "*" || o.Depth != "" || o.Wording != nil || o.Contract != nil || len(charts) > 0 || o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil || o.ReceiptsUnsealed != nil || o.VerifierHint != "" || o.VerifyCommand != "" || o.VerifierReport != "" || o.TrustCopy != "" || len(o.CaseDays) > 0 {
 		options, err := renderOptions(o, "html", charts)
 		if err != nil {
 			return "", err

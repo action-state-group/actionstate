@@ -392,7 +392,7 @@ export interface BuildPresentationOptions extends HostPageOptions {
    */
   readonly notices?: PageNotices;
   // The members of HostPageOptions (receipts, receiptsWithheld,
-  // receiptsNotClosed, receiptDeals, verifierHint, verifyCommand,
+  // receiptsNotClosed, receiptsUnsealed, receiptDeals, verifierHint, verifyCommand,
   // verifierReport, trustCopy) are carried by the `html` and `embedded`
   // packagings, as Go's OfflineOptions carries them; a `static` page and a
   // `fragment` carry none of them, so giving one refuses the build.

@@ -15,7 +15,8 @@ export interface HostPageOptions {
   /**
    * The deal receipts the page carries, by deal id: each deal's receipt
    * bundle as the JSON text the node served, kept exactly as given. Giving
-   * any of `receipts`, `receiptsWithheld` or `receiptsNotClosed`, even
+   * any of `receipts`, `receiptsWithheld`, `receiptsNotClosed` or
+   * `receiptsUnsealed`, even
    * empty, marks the page as a deal report.
    */
   readonly receipts?: Readonly<Record<string, string>>;
@@ -23,6 +24,8 @@ export interface HostPageOptions {
   readonly receiptsWithheld?: readonly string[];
   /** Deal ids that had no settlement or delivery when the page was built. */
   readonly receiptsNotClosed?: readonly string[];
+  /** Deal ids the builder read from exchange records made before deals were sealed, so no receipt can exist for them (evidencebook#2481). */
+  readonly receiptsUnsealed?: readonly string[];
   /** Each claim's deal, by claim id, as the page's builder decided it; refused without a receipt option. */
   readonly receiptDeals?: Readonly<Record<string, string>>;
   /** The host's own re-check command, as plain text, shown in the "For checkers" section; "" shows none. */
@@ -56,6 +59,7 @@ export const HOST_PAGE_OPTION_NAMES = [
   "receipts",
   "receiptsWithheld",
   "receiptsNotClosed",
+  "receiptsUnsealed",
   "receiptDeals",
   "verifierHint",
   "verifyCommand",
@@ -88,13 +92,19 @@ export function hostRenderOptions(
   options: HostPageOptions,
   fail: (message: string) => never,
 ): Record<string, unknown> {
-  const { receipts, receiptsWithheld, receiptsNotClosed, receiptDeals } =
-    options;
+  const {
+    receipts,
+    receiptsWithheld,
+    receiptsNotClosed,
+    receiptsUnsealed,
+    receiptDeals,
+  } = options;
   if (
     receiptDeals !== undefined &&
     receipts === undefined &&
     receiptsWithheld === undefined &&
-    receiptsNotClosed === undefined
+    receiptsNotClosed === undefined &&
+    receiptsUnsealed === undefined
   )
     fail("receipt deals are given for a page that carries no receipts");
   const dealId = (deal: string): void => {
@@ -109,7 +119,11 @@ export function hostRenderOptions(
     dealId(deal);
   }
   const seen = new Set<string>();
-  for (const list of [receiptsWithheld ?? [], receiptsNotClosed ?? []])
+  for (const list of [
+    receiptsWithheld ?? [],
+    receiptsNotClosed ?? [],
+    receiptsUnsealed ?? [],
+  ])
     for (const deal of list) {
       dealId(deal);
       if (
@@ -117,7 +131,7 @@ export function hostRenderOptions(
         (receipts !== undefined && Object.hasOwn(receipts, deal))
       )
         fail(
-          `receipt for deal ${JSON.stringify(deal)} is given more than once (carried, withheld or not closed)`,
+          `receipt for deal ${JSON.stringify(deal)} is given more than once (carried, withheld, not closed or unsealed)`,
         );
       seen.add(deal);
     }
@@ -154,7 +168,8 @@ export function hostRenderOptions(
   if (
     receipts !== undefined ||
     receiptsWithheld !== undefined ||
-    receiptsNotClosed !== undefined
+    receiptsNotClosed !== undefined ||
+    receiptsUnsealed !== undefined
   ) {
     const carried: Record<string, unknown> = {};
     for (const [deal, text] of Object.entries(receipts ?? {}))
@@ -162,6 +177,8 @@ export function hostRenderOptions(
     for (const deal of receiptsWithheld ?? []) carried[deal] = null;
     for (const deal of receiptsNotClosed ?? [])
       carried[deal] = { state: "not-closed" };
+    for (const deal of receiptsUnsealed ?? [])
+      carried[deal] = { state: "unsealed" };
     out["receipts"] = carried;
   }
   if (receiptDeals !== undefined) out["receiptDeals"] = { ...receiptDeals };

@@ -107,6 +107,56 @@ func TestBuildOfflineHTMLCarriesANotClosedReceiptAsAStateObject(t *testing.T) {
 	}
 }
 
+// evidencebook#2481: a deal read from records made before deals were sealed
+// reaches the page as its own state, apart from not-closed, withheld and
+// carried, and each deal is in one set, once.
+func TestBuildOfflineHTMLCarriesAnUnsealedDealAsAStateObject(t *testing.T) {
+	bundle := chartBundle(t)
+	o := OfflineOptions{
+		Audience:          "*",
+		Receipts:          map[string]string{"d1": `{}`},
+		ReceiptsWithheld:  []string{"d2"},
+		ReceiptsNotClosed: []string{"d3"},
+		ReceiptsUnsealed:  []string{"d4"},
+	}
+	got, err := BuildOfflineHTML(bundle, []byte(marker), o)
+	require.NoError(t, err)
+	require.Contains(t, got, `"receipts":{"d1":"{}","d2":null,"d3":{"state":"not-closed"},"d4":{"state":"unsealed"}}`)
+	embedded, err := BuildEmbeddedHTML(bundle, []byte(marker), o)
+	require.NoError(t, err)
+	require.Contains(t, embedded.HTML, `"d4":{"state":"unsealed"}`)
+
+	// Unsealed alone still marks the page as a deal report, and an empty
+	// non-nil list does too, as for the other states.
+	only, err := BuildOfflineHTML(bundle, []byte(marker), OfflineOptions{Audience: "*", ReceiptsUnsealed: []string{"d4"}})
+	require.NoError(t, err)
+	require.Contains(t, only, `"receipts":{"d4":{"state":"unsealed"}}`)
+	empty, err := BuildOfflineHTML(bundle, []byte(marker), OfflineOptions{Audience: "*", ReceiptsUnsealed: []string{}})
+	require.NoError(t, err)
+	require.Contains(t, empty, `"receipts":{}`)
+
+	// receiptDeals alone is refused without a state, and accepted with an
+	// unsealed one.
+	_, err = BuildOfflineHTML(bundle, []byte(marker), OfflineOptions{Audience: "*", ReceiptDeals: map[string]string{"c::1": "d4"}})
+	require.Error(t, err)
+	_, err = BuildOfflineHTML(bundle, []byte(marker), OfflineOptions{Audience: "*", ReceiptsUnsealed: []string{"d4"}, ReceiptDeals: map[string]string{"c::1": "d4"}})
+	require.NoError(t, err)
+
+	for name, o := range map[string]OfflineOptions{
+		"carried too":    {Audience: "*", Receipts: map[string]string{"d1": `{}`}, ReceiptsUnsealed: []string{"d1"}},
+		"withheld too":   {Audience: "*", ReceiptsWithheld: []string{"d1"}, ReceiptsUnsealed: []string{"d1"}},
+		"not closed too": {Audience: "*", ReceiptsNotClosed: []string{"d1"}, ReceiptsUnsealed: []string{"d1"}},
+		"twice":          {Audience: "*", ReceiptsUnsealed: []string{"d1", "d1"}},
+		"__proto__":      {Audience: "*", ReceiptsUnsealed: []string{"__proto__"}},
+		"empty deal id":  {Audience: "*", ReceiptsUnsealed: []string{""}},
+	} {
+		_, err := BuildOfflineHTML(bundle, []byte(marker), o)
+		require.Error(t, err, name)
+		_, err = BuildEmbeddedHTML(bundle, []byte(marker), o)
+		require.Error(t, err, name)
+	}
+}
+
 // evidencebook#116: a deal is its claims' subject id, which may contain "::",
 // so the page carries it as given in each of the three entries.
 func TestBuildOfflineHTMLCarriesADealIDWithColons(t *testing.T) {

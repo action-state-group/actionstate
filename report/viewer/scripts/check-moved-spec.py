@@ -946,7 +946,13 @@ CONTRACT_REPORT_MODULE = Move(
             "  `generic.receipt.withheld` instead, with no control, and is not a fault. A deal whose entry is\n"
             "  `{\"state\": \"not-closed\"}` had no settlement or delivery recorded when the page was built, so it has no\n"
             "  receipt yet; it says `generic.receipt.not_closed` (\"No receipt: this deal had not closed when this page\n"
-            "  was built.\"), with no control, and is not a fault (capsule-viewer#358). Any other object entry reads as\n"
+            "  was built.\"), with no control, and is not a fault (capsule-viewer#358). A deal whose entry is\n"
+            "  `{\"state\": \"unsealed\"}` was read by the builder from exchange records made before deals were sealed, so\n"
+            "  no sealed deal record names it and no receipt can exist for it; it says `generic.receipt.unsealed`\n"
+            "  (\"No receipt: this deal was read from exchange records made before deals were sealed.\"), with no\n"
+            "  control, and is not a fault (evidencebook#2481). The module also draws the claims of those deals apart from the\n"
+            "  others, after the sealed deals' in-force rows (before the not-yet-in-force section), under a heading that counts the deals, each once whatever its claim count (`generic.receipt.unsealed_group`:\n"
+            "  \"N deals read from older exchange records, no receipt\"). Any other object entry reads as\n"
             "  not carried. Opening\n"
             "  verifies the carried bundle with the runtime's verifier and draws it, under the claim, with the\n"
             "  receipt module the page also carries (`capsulectl.deal-view/v0` or `capsulectl.deal-view-composed/v0`):\n"
@@ -976,7 +982,7 @@ CONTRACT_REPORT_MODULE = Move(
             "  `subject_bundle` is paired by the key alone, a filing that is the page builder's and that the module\n"
             "  trusts (capsule-viewer#353). The comparison is display-only: no verdict, grade, tally, bucket or count\n"
             "  changes with it. The page\n"
-            "  reaches nothing outside itself. These nine strings are locked entries (§3): a pack cannot reword them.",
+            "  reaches nothing outside itself. These strings are locked entries (§3): a pack cannot reword them.",
             "capsule-viewer#353: a carried receipt is compared with the claim's subject_bundle",
         ),
         (
@@ -1309,7 +1315,7 @@ BUILDER = Move(
             "  exact text and its `contract_sha256`, below), `charts` (a list of chart specs, below),\n"
             "  `maxFragmentLength`, `viewerUrl`, and the host options (below).\n"
             "- Host options (capsule-viewer#846), the members Go's `emitter.OfflineOptions` carries: `receipts`,\n"
-            "  `receiptsWithheld`, `receiptsNotClosed`, `receiptDeals`, `verifierHint`, `verifyCommand`,\n"
+            "  `receiptsWithheld`, `receiptsNotClosed`, `receiptsUnsealed`, `receiptDeals`, `verifierHint`, `verifyCommand`,\n"
             "  `verifierReport` (a parsed JSON value with no `__proto__` member) and `trustCopy` (`\"shared\"`,\n"
             "  `\"private\"` or `\"\"`), checked as Go checks them; and `notices`, the facts of the diagnostic,\n"
             "  coverage and case-set banners, which the builder words from the viewer's `page-notices` wording\n"

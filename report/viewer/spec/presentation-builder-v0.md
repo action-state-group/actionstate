@@ -61,7 +61,7 @@ buildPresentation(context, { presentation, audience, format, ...settings })
   exact text and its `contract_sha256`, below), `charts` (a list of chart specs, below),
   `maxFragmentLength`, `viewerUrl`, and the host options (below).
 - Host options (capsule-viewer#846), the members Go's `emitter.OfflineOptions` carries: `receipts`,
-  `receiptsWithheld`, `receiptsNotClosed`, `receiptDeals`, `verifierHint`, `verifyCommand`,
+  `receiptsWithheld`, `receiptsNotClosed`, `receiptsUnsealed`, `receiptDeals`, `verifierHint`, `verifyCommand`,
   `verifierReport` (a parsed JSON value with no `__proto__` member) and `trustCopy` (`"shared"`,
   `"private"` or `""`), checked as Go checks them; and `notices`, the facts of the diagnostic,
   coverage and case-set banners, which the builder words from the viewer's `page-notices` wording
