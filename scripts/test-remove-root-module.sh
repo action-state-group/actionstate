@@ -53,6 +53,7 @@ func Derive(d Deal) string { return d.ID }
 EOG
 printf 'package agentact\n\nconst X = 1\n' > agentact/agentact.go
 printf 'package rowstatus\n' > rowstatus/rowstatus.go
+mkdir -p test/interop/row-status && printf 'sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "python"))\nsys.path.insert(0, str(Path(__file__).resolve().parents[1]))\n' > test/interop/row-status/diff.py
 printf 'package detrand\n\nfunc New(s string) int { return len(s) }\n' > internal/detrand/detrand.go
 cat > internal/shelfscript/receipt.go <<EOG
 package shelfscript
@@ -90,7 +91,7 @@ EOG
 printf 'module %s/evidencebook\n\ngo 1.27.0\n' "$org" > go.mod
 printf 'module %s/evidencebook/deal/go\n\ngo 1.27.0\n\nrequire %s/evidencebook v0.1.0\n' "$org" "$org" > deal/go/go.mod
 printf 'module %s/evidencebook/report/go\n\ngo 1.27.0\n\nrequire %s/evidencebook v0.1.0\n' "$org" "$org" > report/go/go.mod
-git add -- scripts facade.go standard_history_host.go standard_history_test.go standardhistory agentact rowstatus internal deal report testdata go.mod >/dev/null
+git add -- scripts facade.go standard_history_host.go standard_history_test.go standardhistory agentact rowstatus internal deal report test testdata go.mod >/dev/null
 git commit -qm fixture
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -105,7 +106,7 @@ cp -R "$work/." "$staged/"
   [ -d agentact ] || fail "stage a moved agentact"
   python3 scripts/remove-root-module.py --stage b >/dev/null
   [ -f deal/go/agentact/agentact.go ] || fail "stage b did not move agentact"
-  git add -- agentact rowstatus standardhistory internal deal report scripts standard_history_host.go standard_history_test.go go.mod facade.go testdata >/dev/null 2>&1
+  git add -- agentact rowstatus standardhistory internal deal report scripts standard_history_host.go standard_history_test.go go.mod facade.go test testdata >/dev/null 2>&1
   git commit -qm "stages a and b"
   echo "// edited after the copy" >> agentact/agentact.go && git commit -qam "drift"
   python3 scripts/remove-root-module.py --stage c >/dev/null 2>&1 && fail "stage c deleted an original changed after its copy"
@@ -129,6 +130,7 @@ grep -q "evidencebook \"$org/capsule-evidence/go/store\"" deal/go/dealprofile/us
 grep -q "$org/evidencebook/deal/go/agentact\"" deal/go/dealprofile/use.go || fail "agentact import not moved"
 grep -q "$org/evidencebook/deal/go/internal/detrand\"" deal/go/dealprofile/use.go || fail "detrand import not the helper"
 grep -q "$org/evidencebook/deal/go/standardhistory\"" deal/go/dealprofile/use.go || fail "public package not used by dealprofile"
+grep -q 'parents\[5\] / "python"' deal/go/test/interop/row-status/diff.py && grep -q 'parents\[5\] / "test" / "interop"' deal/go/test/interop/row-status/diff.py || fail "both path edits of diff.py must apply"
 grep -q "standardhistoryhost.CardChecker" report/go/use.go || fail "host name not rewritten"
 grep -q "internal/plugin v0.0.0-00010101000000-000000000000" report/go/go.mod || fail "report/go does not require internal/plugin"
 if grep -q "evidencebook v0.1.0" deal/go/go.mod; then fail "deal/go still requires the root"; fi

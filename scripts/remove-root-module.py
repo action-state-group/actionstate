@@ -437,9 +437,10 @@ def importers(modules):
 
 
 def host_import(p):
-    """Public API files of deal/go name the facade; everything else the shared package.
+    """Every file of deal/go names the public facade (so the facade is what its tests exercise); the
+    other modules, which must not link deal/go, name the shared package.
     (The host's own files are in the host package; this is for the pure package.)"""
-    if p.startswith("deal/go/dealprofile/") and not p.endswith("_test.go"):
+    if p.startswith("deal/go/") and not p.startswith("deal/go/standardhistory/"):
         return SH_PUBLIC
     return SH_SHARED
 
@@ -550,8 +551,8 @@ def rewrite_texts():
     if STAGE not in ("all", "b"):
         return n
     for p, edits in FILE_REPLACEMENTS.items():
-        text = read(p)
         for old, repl in edits:
+            text = read(p)  # again for each edit: the one before may have rewritten the file
             if text is not None and repl not in text and old in text:
                 write(p, text.replace(old, repl, 1))
                 n += 1
