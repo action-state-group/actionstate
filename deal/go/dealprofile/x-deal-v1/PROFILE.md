@@ -752,7 +752,8 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   `record` as the digest. `VerifyReport` refuses `final` true on a row that is not ruled, `final`
   false on a ruled row, a provisional ruling with no `digest`, and a `digest` that is not 64
   lowercase hex. A verifier from before the member refuses a report that carries it, since a
-  report is read strictly; Go, Rust and Python write and check it alike.
+  report is read strictly; Go, Rust and Python write and check it alike (Rust within its frozen
+  reader: see `ruling.challenge_by` below).
 - **The adjudicator's independence (`ruling.independence`).** A ruled row's `ruling` may carry the
   member `independence`, whose one value is `"shared_operator"`: the producer's finding, at the
   time it built the report (`capsulectl deal report --ruling`), that the ruling's adjudicator key
@@ -761,15 +762,17 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   recompute from the report, and not one the adjudicator declares. With no such finding the member
   is absent: a report never says a ruling is independent. `VerifyReport` refuses any other value.
   (evidencebook#1186; the Rust and Python ports are frozen and do not compute it, evidencebook#782: Python's `verify_report` accepts the member with the same closed value, Rust's strict reader refuses a report that carries it.)
-- **The challenge deadline (`ruling.challenge_by`).** A ruled row's `ruling` carries `challenge_by`
-  as the effective ruling carries it (section 5, evidencebook#2000), and the member is absent when
-  that ruling has none, so a report of a ruling without it is unchanged. A page shows it as the
+- **The challenge deadline (`ruling.challenge_by`).** A row's `ruling`, final or provisional,
+  carries `challenge_by` as that ruling carries it (section 5, evidencebook#2000), and the member is
+  absent when that ruling has none, so a report of a ruling without it is unchanged. A page shows it as the
   adjudicator's deadline for challenging that ruling. With no member, a page shows no date and says
   the adjudicator sets the deadline and this copy does not show it; it never shows the row's
   `window_end`, the end of the dispute window, as that deadline. `VerifyReport` refuses a
   `challenge_by` that is not RFC 3339 UTC to the second with `Z`. A verifier from before the member
-  refuses a report that carries it, since a report is read strictly. Implementations write and
-  accept it from evidencebook#2006 on.
+  refuses a report that carries it, since a report is read strictly. Go and Python write and accept
+  it from evidencebook#2006 on; the frozen Rust port (evidencebook#782) refuses a report that
+  carries it, so a report whose ruling, final or (from evidencebook#2550) provisional, states a
+  deadline verifies in Go and Python only.
 - **No close.** The payload has no `lifecycle` and no rules verdict. A page's deal-level line is
   `start.state` and, for a started deal, `settled`.
 - **The bundle extension.** A bundle that carries a v1 report carries the extension `x-deal-v1`:
